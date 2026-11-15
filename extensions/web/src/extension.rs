@@ -12,7 +12,6 @@ use crate::homepage::HomepageConfig;
 use crate::navigation::NavigationConfig;
 use systemprompt_web_site::config_loader;
 
-use systemprompt::extension::prelude::*;
 
 #[derive(Debug, Default, Clone, Copy)]
 pub struct WebExtension;
@@ -61,5 +60,3 @@ impl WebExtension {
         config_loader::adfs_config()
     }
 }
-
-register_extension!(WebExtension);

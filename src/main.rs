@@ -1,12 +1,12 @@
 //! Entry point for the systemprompt.io template binary.
 //!
-//! Thin by design: every capability is registered at compile time by the
-//! extension crates under `extensions/`, and this delegates to the published
-//! `systemprompt` core runtime.
+//! Thin by design: the binary is the reference composition with the
+//! template's web extension added as an install member.
 
-use systemprompt_template as _;
+use std::process::ExitCode;
 
-#[tokio::main]
-async fn main() -> anyhow::Result<()> {
-    Box::pin(systemprompt_template::cli::run()).await
+use systemprompt_web_extension::WebExtension;
+
+fn main() -> Result<ExitCode, systemprompt::RunError> {
+    systemprompt::reference().with(WebExtension).run()
 }

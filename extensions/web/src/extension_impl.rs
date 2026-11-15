@@ -1,8 +1,8 @@
 //! `Extension` trait implementation for `WebExtension`.
 //!
-//! The wiring seam: every provider, prerenderer, renderer, schema, migration
-//! and job the five web sibling crates expose is advertised to the host runtime
-//! here.
+//! The wiring seam: every schema, migration, seed, job, subject provider,
+//! gateway guard and content provider the five web sibling crates expose is
+//! contributed here, once, by `contribute`.
 
 use std::sync::Arc;
 
@@ -11,8 +11,9 @@ use systemprompt_marketplace as _;
 use systemprompt_security as _;
 use systemprompt_users as _;
 
+use systemprompt::content::contract::ContentSlot;
 use systemprompt::extension::prelude::*;
-use systemprompt::traits::Job;
+use systemprompt_web_admin::gateway_entitlement::RouteEntitlementGuard;
 
 use crate::SkillsPagePrerenderer;
 use crate::assets::web_assets;
@@ -32,122 +33,80 @@ impl Extension for WebExtension {
         }
     }
 
-    fn page_data_providers(&self) -> Vec<Arc<dyn PageDataProvider>> {
-        let mut providers: Vec<Arc<dyn PageDataProvider>> = vec![];
-
-        if let Some(nav_config) = Self::navigation_config() {
-            let branding = config_loader::branding_config();
-            providers.push(Arc::new(
-                NavigationPageDataProvider::new(nav_config).with_branding(branding),
-            ));
+    fn contribute(&self, c: &mut Contributions<'_>) -> Result<(), ContributionError> {
+        for schema in schema_definitions() {
+            c.schema(schema);
         }
-
-        if let Some(homepage_config) = Self::homepage_config() {
-            providers.push(Arc::new(HomepagePageDataProvider::new(homepage_config)));
-        }
-
-        providers.extend(crate::shared::registry::page_data_providers());
-        providers
-    }
-
-    fn content_data_providers(&self) -> Vec<Arc<dyn ContentDataProvider>> {
-        crate::shared::registry::content_data_providers()
-    }
-
-    fn page_prerenderers(&self) -> Vec<Arc<dyn PagePrerenderer>> {
-        let mut prerenderers: Vec<Arc<dyn PagePrerenderer>> = vec![];
-
-        if let Some(config) = Self::homepage_config() {
-            prerenderers.push(Arc::new(HomepagePrerenderer::new(config)));
-        }
-
-        if let Some(config) = Self::skills_page_config() {
-            prerenderers.push(Arc::new(SkillsPagePrerenderer::new(config)));
-        }
-
-        prerenderers
-    }
-
-    fn component_renderers(&self) -> Vec<Arc<dyn ComponentRenderer>> {
-        crate::shared::registry::component_renderers()
-    }
-
-    fn template_data_extenders(&self) -> Vec<Arc<dyn TemplateDataExtender>> {
-        crate::shared::registry::template_data_extenders()
-    }
-
-    fn schemas(&self) -> Vec<SchemaDefinition> {
-        schema_definitions()
-    }
-
-    fn migrations(&self) -> Vec<Migration> {
-        migrations()
-    }
-
-    fn seeds(&self) -> Vec<Seed> {
-        vec![
-            Seed::new(
+        c.migrations(migrations())
+            .seed(Seed::new(
                 "admin_oauth_client",
                 include_str!("../schema/seeds/admin_oauth_client.sql"),
-            ),
-            Seed::new(
+            ))
+            .seed(Seed::new(
                 "marketplace_plans",
                 include_str!("../schema/seeds/marketplace_plans.sql"),
-            ),
-            Seed::new(
+            ))
+            .seed(Seed::new(
                 "groups_projects",
                 include_str!("../schema/seeds/groups_projects.sql"),
-            ),
-        ]
-    }
-
-    fn dependencies(&self) -> Vec<&'static str> {
-        vec!["content", "users", "authz", "managed_resources"]
-    }
-
-    fn cross_extension_tables(&self) -> Vec<&'static str> {
-        vec![
+            ));
+        for table in [
             "managed_installation_receipts",
             "managed_publications",
             "managed_resources",
             "markdown_content",
             "mcp_tool_executions",
             "users",
-        ]
-    }
-
-    fn router(&self, ctx: &dyn ExtensionContext) -> Option<ExtensionRouter> {
-        crate::router::build(ctx)
-    }
-
-    fn site_auth(&self) -> Option<SiteAuthConfig> {
-        Some(SiteAuthConfig {
+        ] {
+            c.cross_table(table);
+        }
+        c.site_auth(SiteAuthConfig {
             login_path: "/admin/login",
             protected_prefixes: &["/admin", "/bridge-auth"],
             public_prefixes: &["/admin/login", "/admin/auth/adfs"],
             required_scope: "user",
         })
+        .asset_with(|paths: &dyn AssetPaths| {
+            let mut assets = web_assets(paths);
+            assets.extend(crate::admin::assets::admin_assets(paths));
+            assets
+        })
+        .gateway_guard(|_r: &Resolved<'_>| {
+            let guard: Arc<dyn GatewayRequestGuard> = Arc::new(RouteEntitlementGuard);
+            Ok(guard)
+        });
+        crate::admin::authz::contribute_subject_attributes(c);
+        crate::jobs::contribute_jobs(c);
+        contribute_content(c);
+        Ok(())
     }
+}
 
-    fn jobs(&self) -> Vec<Arc<dyn Job>> {
-        crate::jobs::extension_jobs()
+fn contribute_content(c: &mut Contributions<'_>) {
+    let content = c.slot::<ContentSlot>();
+    if let Some(nav_config) = WebExtension::navigation_config() {
+        let branding = config_loader::branding_config();
+        let provider: Arc<dyn PageDataProvider> =
+            Arc::new(NavigationPageDataProvider::new(nav_config).with_branding(branding));
+        content.page_data_provider(provider);
     }
-
-    fn priority(&self) -> u32 {
-        100
+    if let Some(config) = WebExtension::homepage_config() {
+        content.page_data_provider(Arc::new(HomepagePageDataProvider::new(Arc::clone(&config))));
+        content.page_prerenderer(Arc::new(HomepagePrerenderer::new(config)));
     }
-
-    fn config_prefix(&self) -> Option<&str> {
-        Some(Self::PREFIX)
+    if let Some(config) = WebExtension::skills_page_config() {
+        content.page_prerenderer(Arc::new(SkillsPagePrerenderer::new(config)));
     }
-
-    fn declares_assets(&self) -> bool {
-        true
+    for provider in crate::shared::registry::page_data_providers() {
+        content.page_data_provider(provider);
     }
-
-    fn required_assets(&self, paths: &dyn AssetPaths) -> Vec<AssetDefinition> {
-        let mut assets = web_assets(paths);
-        assets.extend(crate::admin::assets::admin_assets(paths));
-        assets
+    for provider in crate::shared::registry::content_data_providers() {
+        content.content_data_provider(provider);
+    }
+    for renderer in crate::shared::registry::component_renderers() {
+        content.component_renderer(renderer);
+    }
+    for extender in crate::shared::registry::template_data_extenders() {
+        content.template_data_extender(extender);
     }
 }
