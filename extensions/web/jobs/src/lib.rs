@@ -45,7 +45,7 @@ mod usage_retention;
 mod usage_rollup;
 
 pub use error::JobError;
-pub use registry::{JOB_TAG, extension_jobs};
+pub use registry::{JOB_TAG, contribute_jobs};
 
 pub use access_expiry::{AccessExpiryJob, ExpirySweep, lost_manage_role};
 pub use bundle_admin_css::BundleAdminCssJob;

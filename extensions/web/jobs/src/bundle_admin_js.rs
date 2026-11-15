@@ -206,5 +206,3 @@ impl Job for BundleAdminJsJob {
         Ok(Self::execute_bundle().await?)
     }
 }
-
-systemprompt::traits::submit_job!(&BundleAdminJsJob);

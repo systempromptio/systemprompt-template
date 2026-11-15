@@ -255,5 +255,3 @@ async fn bootstrap_gateway_entities(db_pool: &DbPool) -> Result<GatewayCatalog, 
         pruned: report.pruned,
     })
 }
-
-systemprompt::traits::submit_job!(&GovernanceBootstrapJob);

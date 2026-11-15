@@ -86,5 +86,3 @@ pub fn build_robots_txt_content(base_url: &str) -> Result<String, JobError> {
 
     Ok(content)
 }
-
-systemprompt::traits::submit_job!(&RobotsTxtGenerationJob);
