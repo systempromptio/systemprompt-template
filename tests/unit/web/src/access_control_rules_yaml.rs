@@ -120,7 +120,17 @@ fn why_is_required_and_globs_are_for_generated_kinds_only() {
     )
     .expect_err("rejected")
     .to_string();
-    assert!(glob.contains("only gateway_route and hook"), "{glob}");
+    assert!(glob.contains("only gateway_route, hook and model"), "{glob}");
+}
+
+#[test]
+fn a_model_takes_a_glob_or_a_written_id() {
+    for entity in ["model/*", "model/claude-haiku-4-5"] {
+        let yaml = format!(
+            "entities:\n  - entity: {entity}\n    why: x\n    allow:\n      role: [user]\n"
+        );
+        parse_rules_doc(&yaml).unwrap_or_else(|e| panic!("{entity} accepted: {e}"));
+    }
 }
 
 #[test]
