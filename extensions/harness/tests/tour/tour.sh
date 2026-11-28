@@ -147,6 +147,20 @@ quit_app() {
 }
 
 # capture NUMBER SLUG THEME
+# same_frame FILE: names an earlier capture of this run with identical pixels, which means the link or
+# relaunch before it did not change the window.
+same_frame() {
+    local sum other
+    sum="$(md5 -q "$1")"
+    for other in "$out"/*.png; do
+        [ "$other" = "$1" ] && continue
+        if [ "$(md5 -q "$other")" = "$sum" ]; then
+            printf 'same frame as %s: the window did not change' "$(basename "$other")"
+            return
+        fi
+    done
+}
+
 capture() {
     local file="$out/$1-$2-$3.png" bounds wid w h scale problem
     if [ "$dry_run" -eq 1 ]; then
@@ -168,6 +182,7 @@ capture() {
         scale="$(sips -g pixelWidth "$file" | awk -v w="$w" '/pixelWidth/ {printf "%d", $2 / w}')"
         [ "$scale" -ge 1 ] 2>/dev/null || scale=1
         problem="$(check "$file" $((w * scale)) $((h * scale)))"
+        [ -n "$problem" ] || problem="$(same_frame "$file")"
     fi
     if [ -n "$problem" ]; then
         record "$1" "$2" "$3" failed "$(basename "$file")" "$problem"
