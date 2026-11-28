@@ -1,8 +1,11 @@
 use std::path::PathBuf;
 
 use systemprompt_engine::store::SessionId;
+use systemprompt_harness_brand::Channel;
+use systemprompt_harness_shared::contract::ExtensionId;
 use systemprompt_harness_views::app::deeplink::{
-    ArgsError, LaunchRequest, Link, LinkError, is_link, parse, parse_args,
+    ArgsError, LaunchRequest, Link, LinkError, MAX_PROMPT_CHARS, is_link, parse, parse_args,
+    submits_prompts,
 };
 
 use crate::TestResult;
@@ -90,6 +93,108 @@ fn settings_links_may_name_a_page() {
             action: "launch".to_owned()
         })
     );
+}
+
+#[test]
+fn screen_links_name_an_extension_and_optionally_one_of_its_screens() -> TestResult {
+    let drive = ExtensionId::parse("drive")?;
+    assert_eq!(
+        parse(SCHEME, "sp-harness://screen?extension=drive"),
+        Ok(Link::OpenScreen {
+            extension: drive.clone(),
+            screen: None
+        })
+    );
+    assert_eq!(
+        parse(SCHEME, "sp-harness://screen?extension=drive&id=drive"),
+        Ok(Link::OpenScreen {
+            extension: drive,
+            screen: Some("drive".to_owned())
+        })
+    );
+    assert_eq!(
+        parse(SCHEME, "sp-harness://screen?id=drive"),
+        Err(LinkError::MissingParameter { name: "extension" })
+    );
+    assert_eq!(
+        parse(SCHEME, "sp-harness://screen?extension=Not%20An%20Id"),
+        Err(LinkError::InvalidExtension {
+            id: "Not An Id".to_owned()
+        })
+    );
+    Ok(())
+}
+
+#[test]
+fn prompt_links_carry_their_text_decoded() {
+    assert_eq!(
+        parse(
+            SCHEME,
+            "sp-harness://prompt?text=run%20the%20tests%20%26%20report"
+        ),
+        Ok(Link::SubmitPrompt {
+            text: "run the tests & report".to_owned()
+        })
+    );
+    assert_eq!(
+        parse(SCHEME, "sp-harness://prompt"),
+        Err(LinkError::MissingParameter { name: "text" })
+    );
+    assert_eq!(
+        parse(SCHEME, "sp-harness://prompt?text=%20%20"),
+        Err(LinkError::MissingParameter { name: "text" })
+    );
+}
+
+#[test]
+fn prompt_links_are_bounded_in_length() {
+    let longest = "a".repeat(MAX_PROMPT_CHARS);
+    assert_eq!(
+        parse(SCHEME, &format!("sp-harness://prompt?text={longest}")),
+        Ok(Link::SubmitPrompt {
+            text: longest.clone()
+        })
+    );
+    assert_eq!(
+        parse(SCHEME, &format!("sp-harness://prompt?text={longest}a")),
+        Err(LinkError::PromptTooLong {
+            limit: MAX_PROMPT_CHARS
+        })
+    );
+    let wide = "é".repeat(MAX_PROMPT_CHARS);
+    assert!(matches!(
+        parse(SCHEME, &format!("sp-harness://prompt?text={wide}")),
+        Ok(Link::SubmitPrompt { .. })
+    ));
+}
+
+#[test]
+fn prompt_links_from_another_scheme_are_refused() {
+    assert_eq!(
+        parse(SCHEME, "sp-harness-dev://prompt?text=hello"),
+        Err(LinkError::ForeignScheme {
+            found: "sp-harness-dev".to_owned()
+        })
+    );
+    assert!(!is_link(SCHEME, "https://prompt?text=hello"));
+}
+
+#[test]
+fn only_the_dev_channel_sends_a_linked_prompt() {
+    assert!(submits_prompts(Channel::Dev));
+    assert!(!submits_prompts(Channel::Canary));
+    assert!(!submits_prompts(Channel::Internal));
+}
+
+#[test]
+fn screen_and_prompt_links_name_no_project() -> TestResult {
+    let request = args(&[
+        "sp-harness://screen?extension=drive",
+        "sp-harness://prompt?text=hi",
+    ])?;
+    assert_eq!(request.links.len(), 2);
+    assert_eq!(request.project_directory(SCHEME), None);
+    Ok(())
 }
 
 #[test]

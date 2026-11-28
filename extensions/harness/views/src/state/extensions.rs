@@ -7,8 +7,8 @@ use std::rc::Rc;
 
 use systemprompt_harness::extension::EnabledExtensions;
 use systemprompt_harness_shared::contract::{
-    Contributed, Placement, ScreenKey, ScreenSpec, SettingsPaneSpec, ShellContext, ShellExtensions,
-    TitlebarItemSpec, TranscriptAdornment,
+    Contributed, ExtensionId, Placement, ScreenKey, ScreenSpec, SettingsPaneSpec, ShellContext,
+    ShellExtensions, TitlebarItemSpec, TranscriptAdornment,
 };
 
 #[derive(Default)]
@@ -38,6 +38,23 @@ impl Contributions {
             .iter()
             .find(|screen| screen.extension == key.extension && screen.item.key == key.screen)
             .map(|screen| &screen.item)
+    }
+
+    pub(crate) fn linked(
+        &self,
+        extension: &ExtensionId,
+        screen: Option<&str>,
+    ) -> Option<ScreenKey> {
+        self.screens
+            .iter()
+            .find(|contributed| {
+                &contributed.extension == extension
+                    && screen.is_none_or(|key| contributed.item.key == key)
+            })
+            .map(|contributed| ScreenKey {
+                extension: contributed.extension.clone(),
+                screen: contributed.item.key,
+            })
     }
 
     pub(crate) fn titlebar_item(&self, key: &ScreenKey) -> Option<&TitlebarItemSpec> {
