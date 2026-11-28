@@ -585,6 +585,102 @@
         "input": 120,
         "output": 18
       }
+    },
+    {
+      "expect": {
+        "tools_include": [
+          "read"
+        ],
+        "tool_results": []
+      },
+      "respond": [
+        {
+          "text": "Reading the environment file."
+        },
+        {
+          "tool_call": {
+            "id": "tour-read-env-light",
+            "name": "read",
+            "input": {
+              "path": ".env"
+            }
+          }
+        }
+      ],
+      "stop": "tool_use",
+      "usage": {
+        "input": 120,
+        "output": 18
+      }
+    },
+    {
+      "expect": {
+        "tools_include": [
+          "question"
+        ],
+        "tool_results": []
+      },
+      "respond": [
+        {
+          "text": "Before I start, one choice."
+        },
+        {
+          "tool_call": {
+            "id": "tour-question",
+            "name": "question",
+            "input": {
+              "questions": [
+                {
+                  "question": "Which database should the project use?",
+                  "header": "Database",
+                  "options": [
+                    {
+                      "label": "SQLite",
+                      "description": "One file beside the project; nothing to run."
+                    },
+                    {
+                      "label": "Postgres",
+                      "description": "A server to run; suits several users."
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "stop": "tool_use",
+      "usage": {
+        "input": 120,
+        "output": 30
+      }
+    },
+    {
+      "expect": {
+        "tools_include": [
+          "read"
+        ],
+        "tool_results": []
+      },
+      "respond": [
+        {
+          "text": "Reading the environment file."
+        },
+        {
+          "tool_call": {
+            "id": "tour-read-env-dark",
+            "name": "read",
+            "input": {
+              "path": ".env"
+            }
+          }
+        }
+      ],
+      "stop": "tool_use",
+      "usage": {
+        "input": 120,
+        "output": 18
+      }
     }
   ],
   "asides": [

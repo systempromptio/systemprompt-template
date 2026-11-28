@@ -3,6 +3,9 @@
 #   number | slug | state | themes | reach | target | needs | why
 # reach:  launch  the app started on a fresh, signed-out data root
 #         link    a deep link <scheme>://<target> sent to the running app
+#         prompt  a Dev-channel build (tour.sh --dev-app, tour.ps1 -DevInstaller) started on a new session in the tour
+#                 workspace and sent the prompt link <dev scheme>://<target>; the capture is taken while the turn it
+#                 starts is still running, and the app is quit after it. Without a Dev build the row is manual
 #         manual  no deep link or command reaches it: a person walks to it (listed, never captured blind)
 # target: the link without "<scheme>://"; {session:NAME} is the id of the session seed NAME made, {project} the tour workspace
 # needs:  -, login (signed in to the scripted instance), seed:NAME (seeds.txt), or an instance phase captured after
@@ -12,21 +15,23 @@
 #         (restarted again accepting another personal access token, so the app refuses the stored credential). A launch row with an instance phase starts the app, waits for it to act on
 #         the instance and captures what it settled on.
 # why:    on a manual row, optionally, what stands between the tour and the state
-# A link selects what the app shows. It starts no run and opens no control, so a state that exists only while a run
-# is in progress in the window, or only while a pointer or a menu is held, stays manual.
+# A link selects what the app shows; only a prompt link on the Dev channel starts a run in the window. A state that
+# exists only while a pointer or a menu is held stays manual.
+# Each prompt row takes the next turns of instance/turns.json in the order the tour visits them: every light row in
+# list order, then every dark row.
 01|signin-gate|Sign-in gate, no instance|light,dark|launch|-|-
-02|signin-paste|Sign-in gate, paste-code flow|light|manual|-|-
-03|key-trust|Key trust prompt on first manifest|light|manual|-|-
+02|signin-paste|Sign-in gate, paste-code flow|light|manual|-|-|no link action (open, new, session, settings, screen, prompt) and no start-up argument opens the sign-in flow, and the paste-code step waits for a code typed into the gate
+03|key-trust|Key trust prompt on first manifest|light|manual|-|-|the prompt belongs to the window's own sign-in flow, which no link or start-up argument opens; the tour signs in with login --stdin, which never shows it
 04|empty-project|Empty project, signed in, synced|light,dark|link|open?dir={project}|login
 05|session-stream|Session with streamed text and reasoning|light,dark|link|session?id={session:stream}|seed:stream
 06|tool-rows|Tool rows: read, edit with diff, shell with output|light,dark|link|session?id={session:tools}|seed:tools
 07|todo-subagent|Todo list and a subagent row|light|link|session?id={session:plan}|seed:plan
-08|permission-ask|Permission ask in the dock|light,dark|manual|-|-|a pending ask is held by the engine of the process that raised it and is not stored, so a headless run's ask never reaches the window, and no link or launch argument starts a run in the window: a new link leaves its prompt as a draft
-09|question-dock|Question dock|light|manual|-|-|a pending question is held by the engine of the process that raised it and is not stored, so a headless run's question never reaches the window, and no link or launch argument starts a run in the window: a new link leaves its prompt as a draft
+08|permission-ask|Permission ask in the dock|light,dark|prompt|prompt?text=Read%20the%20.env%20file.|login
+09|question-dock|Question dock|light|prompt|prompt?text=Ask%20me%20which%20database%20to%20use.|login
 10a|tool-denied-rule|Tool denied by a rule|light|link|session?id={session:denied}|seed:denied
 10b|tool-denied-instance|Tool denied by the instance|light|link|session?id={session:governed}|seed:governed
 11|composer-attachment|Composer with an attachment and a queued message|light|manual|-|-
-12|pickers|Model picker and agent picker|light|manual|-|-|each picker is a control the composer opens, not a view the link table selects; opening one from a link needs an event carried through the frame, the composer and the picker
+12|pickers|Model picker and agent picker|light|manual|-|-|no link opens a picker: the link table (views/src/app/deeplink.rs) has open, new, session, settings, screen and prompt only; a picker link from views/shared would reach it
 13a|settings-general|Settings: general|light,dark|link|settings?page=general|login
 13b|settings-permissions|Settings: permissions|light,dark|link|settings?page=permissions|login
 13c|settings-themes|Settings: themes (no themes page yet)|light,dark|manual|-|-
@@ -37,7 +42,7 @@
 16|drive|Drive: documents, a folder in sync|light|link|screen?extension=drive|login
 17|compaction|Compaction notice|light|link|session?id={session:compact}|seed:compact
 18a|revert-result|Revert: the result|light|link|session?id={session:revert}|seed:revert
-18b|revert-confirmation|Revert confirmation|light|manual|-|-|the confirmation is opened from a message's menu and nothing stores it; a link that named a message to revert would begin an action, not select a view
+18b|revert-confirmation|Revert confirmation|light|manual|-|-|no link opens the confirmation: it is opened from a message's menu and nothing stores it, and the link table has no revert link; one naming a session and a message would reach it
 19|signed-out-refused|Signed out by a refused credential (the gate does not show the reason)|light|launch|-|refused
 20|about|About, with version and build provenance|light|link|settings?page=about|-
 21|mode-selector|The mode selector, with an unavailable mode and its reason|light|manual|-|-
@@ -68,6 +73,6 @@
 48|input-focus-pointer|The composer keeping focus through clicks and drags elsewhere; the hand pointer over clickable labels|light|manual|-|-
 49|changes-panel-focus|The changes panel opened on one file of many: scrolled to it, its position kept when the panel is left and reopened|light|manual|-|-
 44a|message-chrome|Message footers and error rows (the compaction divider is state 17)|light|link|session?id={session:chrome}|seed:chrome
-44b|message-hover|Message hover actions and menus|light|manual|-|-|they show only while the pointer rests on a message or its menu is open, and a link places no pointer
+44b|message-hover|Message hover actions and menus|light|manual|-|-|they show only while the pointer rests on a message or its menu is open; no link places a pointer or opens a message menu
 45a|markdown-geometry|Markdown: tables, lists, overflowing code blocks, inline code and link geometry|light|link|session?id={session:markdown}|seed:markdown
-45b|code-wrap-toggle|A code block's wrap toggle, switched|light|manual|-|-|the toggle is a control on the block; a link does not press it
+45b|code-wrap-toggle|A code block's wrap toggle, switched|light|manual|-|-|the toggle is a control on the block and no link presses it or names a block

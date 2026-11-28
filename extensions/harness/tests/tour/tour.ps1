@@ -15,11 +15,16 @@
 #
 # Usage:
 #   powershell -NoProfile -File extensions\harness\tests\tour\tour.ps1 -Out DIR [-Core DIR] [-Installer PATH]
-#        [-Settle SECONDS] [-DryRun]
+#        [-DevInstaller PATH] [-Settle SECONDS] [-DryRun]
+#
+# -DevInstaller is an installer of the Dev channel (package.ps1 -Channel dev). Only that channel sends a prompt link,
+# so the rows reached by "prompt" (states.txt) are captured with it, signed in to the same scripted instance, while
+# the instance is online; without it they go to the manual-walk list.
 param(
     [Parameter(Mandatory = $true)][string]$Out,
     [string]$Core = "",
     [string]$Installer = "",
+    [string]$DevInstaller = "",
     [int]$Settle = 4,
     [switch]$DryRun
 )
@@ -32,12 +37,23 @@ $root = (Resolve-Path (Join-Path $here "..\..\..\..")).Path
 New-Item -ItemType Directory -Force $Out | Out-Null
 $Out = (Resolve-Path $Out).Path
 
-$scheme = "sp-harness"
-$displayName = "systemprompt Harness"
 $governancePlugin = "tour-governance"
 $localData = [Environment]::GetFolderPath("LocalApplicationData")
 if (-not $localData) { $localData = Join-Path $HOME "AppData\Local" }
-$dataRoot = Join-Path $localData "systemprompt\$displayName"
+
+# The channel the app functions below act on, with that channel's names from systemprompt-harness-brand
+# (packaging\harness\windows\package.ps1 gives an installer the same ones).
+function Use-App($channel) {
+    if ($channel -eq "dev") {
+        $script:scheme = "sp-harness-dev"; $script:displayName = "systemprompt Harness Dev"
+    } else {
+        $script:scheme = "sp-harness"; $script:displayName = "systemprompt Harness"
+    }
+    $script:dataRoot = Join-Path $localData "systemprompt\$($script:displayName)"
+    $script:installDir = Join-Path $localData "$($script:scheme)-tour"
+    $script:binary = Join-Path $script:installDir "harness.exe"
+}
+Use-App "internal"
 $cargoToml = Get-Content (Join-Path $root "extensions\harness\Cargo.toml")
 $pinnedRev = ($cargoToml | Select-String '^systemprompt-harness = .*rev = "([0-9a-f]+)"').Matches[0].Groups[1].Value
 $results = Join-Path $Out "tour.tsv"
@@ -49,8 +65,10 @@ $script:sessions = @{}
 $script:signedIn = $false
 $script:blocked = ""
 $script:proc = $null
-$installDir = Join-Path $localData "sp-harness-tour"
-$binary = Join-Path $installDir "harness.exe"
+$script:devSignedIn = $false
+$script:devBlocked = ""
+$script:devBackup = ""
+$noDev = "no Dev-channel installer given (-DevInstaller), and only that channel sends a prompt link"
 $project = Join-Path $Out ".workspace"
 $keysFile = Join-Path $Out ".instance-keys"
 $backup = ""
@@ -365,6 +383,68 @@ function Invoke-LinkPass($phase) {
     }
 }
 
+# Installs the current channel's installer silently into its tour folder; throws when the install fails.
+function Install-App($path) {
+    Stop-App
+    $run = Start-Process -FilePath $path -ArgumentList @("/S", "/D=$($script:installDir)") -Wait -PassThru
+    if ($run.ExitCode -ne 0) { throw "silent install of $path exited with $($run.ExitCode)" }
+}
+
+# The Dev installer installed, its own data root moved aside, and signed in to the running scripted instance with
+# the token the internal build signed in with.
+function Invoke-DevSignIn {
+    if ($DryRun) {
+        Write-Host "  would install the Dev installer $DevInstaller and sign it in with login --stdin"
+        $script:devSignedIn = $true
+        return
+    }
+    if (-not $script:signedIn) { $script:devBlocked = $script:blocked; return }
+    Use-App "dev"
+    try {
+        Install-App $DevInstaller
+        if (Test-Path $script:dataRoot) {
+            $script:devBackup = "$($script:dataRoot).tour-backup-" + (Get-Date -Format "yyyyMMddHHmmss")
+            Move-Item $script:dataRoot $script:devBackup
+        }
+        $ErrorActionPreference = "Continue"
+        $login = $script:pat | & $script:binary login --stdin --instance $script:baseUrl 2>&1 | ForEach-Object { "$_" }
+        $ErrorActionPreference = "Stop"
+        $login | Set-Content (Join-Path $Out "login-dev.jsonl") -Encoding utf8
+        if ($LASTEXITCODE -eq 0) { $script:devSignedIn = $true }
+        else { $script:devBlocked = "login --stdin of the Dev build failed (login-dev.jsonl)" }
+    } catch {
+        $script:devBlocked = "the Dev installer did not install: $($_.Exception.Message)"
+    } finally {
+        Use-App "internal"
+    }
+}
+
+# The rows reached by a prompt link, in the Dev build. Each starts the app, opens a new session in the tour
+# workspace, sends the row's prompt link, waits for the scripted reply to raise what the row shows, captures it and
+# quits, so the pending ask or question ends with the process. Every row takes the next turns of
+# instance\turns.json, in the order this pass visits them.
+function Invoke-PromptPass {
+    foreach ($theme in @("light", "dark")) {
+        foreach ($s in ($states | Where-Object { $_.Reach -eq "prompt" -and $_.Themes -contains $theme })) {
+            if (-not $script:devSignedIn) { Write-Record $s.Number $s.Slug $theme "blocked" "" $script:devBlocked; continue }
+            Use-App "dev"
+            try {
+                if (-not $DryRun) {
+                    Set-Theme $theme
+                    if (-not (Start-App)) { Write-Record $s.Number $s.Slug $theme "failed" "" "the Dev app did not start"; continue }
+                }
+                Open-Link (Expand-Target "new?dir={project}")
+                Open-Link (Expand-Target $s.Target)
+                if (-not $DryRun) { Start-Sleep -Seconds $Settle }
+                Save-Capture $s.Number $s.Slug $theme
+                if (-not $DryRun) { Stop-App }
+            } finally {
+                Use-App "internal"
+            }
+        }
+    }
+}
+
 # The scripted instance stopped and started again on the same port and key file.
 function Restart-Instance($extra) {
     Stop-Instance
@@ -380,18 +460,21 @@ Write-Host "tour: $($states.Count) states, out $Out$note"
 try {
     if (-not $DryRun) {
         if (-not $Installer) {
-            $Installer = Get-ChildItem (Join-Path $root "dist") -Filter "$scheme-*-windows-*-setup.exe" | Sort-Object LastWriteTime | Select-Object -Last 1 -ExpandProperty FullName
+            # Why: the filter alone also matches the canary and Dev installers, whose names extend the scheme.
+            $Installer = Get-ChildItem (Join-Path $root "dist") -Filter "$scheme-*-windows-*-setup.exe" | Where-Object { $_.Name -match "^$([regex]::Escape($scheme))-[0-9]" } | Sort-Object LastWriteTime | Select-Object -Last 1 -ExpandProperty FullName
         }
         if (-not $Installer) { throw "no installer in dist (run packaging\harness\windows\package.ps1)" }
-        Stop-App
-        $run = Start-Process -FilePath $Installer -ArgumentList @("/S", "/D=$installDir") -Wait -PassThru
-        if ($run.ExitCode -ne 0) { throw "silent install exited with $($run.ExitCode)" }
+        Install-App $Installer
         if (Test-Path $dataRoot) {
             $backup = "$dataRoot.tour-backup-" + (Get-Date -Format "yyyyMMddHHmmss")
             Move-Item $dataRoot $backup
         }
     }
 
+    foreach ($s in ($states | Where-Object { $_.Reach -eq "prompt" -and -not $DevInstaller })) {
+        Add-Content -Path $manual -Value ("{0} {1} [{2}]: {3}" -f $s.Number, $s.Title, ($s.Themes -join ","), $noDev) -Encoding utf8
+        Write-Record $s.Number $s.Slug ($s.Themes -join ",") "manual" "" $noDev
+    }
     foreach ($s in ($states | Where-Object Reach -eq "manual")) {
         $walk = "{0} {1} [{2}]" -f $s.Number, $s.Title, ($s.Themes -join ",")
         $why = "no deep link or command reaches it"
@@ -414,6 +497,10 @@ try {
 
     Invoke-SignIn
     Invoke-LinkPass "online"
+    if ($DevInstaller) {
+        Invoke-DevSignIn
+        Invoke-PromptPass
+    }
     Stop-Instance
     Invoke-LinkPass "offline"
     Restart-Instance @("--manifest-fault", "bad-signature")
@@ -426,6 +513,15 @@ try {
     Invoke-LinkPass "refused"
 } finally {
     if (-not $DryRun) {
+        if ($DevInstaller) {
+            Use-App "dev"
+            Stop-App
+            if ($script:devBackup -and (Test-Path $script:devBackup)) {
+                if (Test-Path $script:dataRoot) { Remove-Item -Recurse -Force $script:dataRoot }
+                Move-Item $script:devBackup $script:dataRoot
+            }
+            Use-App "internal"
+        }
         Stop-App
         if ($script:instance) { $script:instance.Kill() }
         if ($backup -and (Test-Path $backup)) {
