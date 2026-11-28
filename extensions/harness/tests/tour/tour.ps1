@@ -2,10 +2,12 @@
 #
 # Installs the installer packaging/harness/windows/package.ps1 produced, silently, into a tour folder; starts the
 # scripted instance (built from a core checkout at the rev extensions/harness/Cargo.toml pins); signs in with
-# "harness login --stdin"; seeds sessions with "harness run" (seeds.txt); then for each state in states.txt reachable
-# by launch or deep link: brings the window to it, waits, captures the window (user32 + System.Drawing) and checks the
-# capture is not blank and matches the window's size. States no link reaches go to the manual-walk list. The user's
-# data root is moved aside for the tour and put back after. Same outputs as tour.sh.
+# "harness login --stdin"; seeds sessions with "harness run" (seeds.txt; a seed that reverts drives the run's control
+# stream); then for each state in states.txt reachable by launch or deep link: brings the window to it, waits,
+# captures the window (user32 + System.Drawing) and checks the capture is not blank and matches the window's size.
+# States that need the instance out of reach are captured last, after it is stopped. States no link reaches go to the
+# manual-walk list with the reason states.txt gives. The user's data root is moved aside for the tour and put back
+# after. Same outputs as tour.sh.
 #
 # Usage:
 #   powershell -NoProfile -File extensions\harness\tests\tour\tour.ps1 -Out DIR [-Core DIR] [-Installer PATH]
@@ -150,6 +152,84 @@ function Expand-Target($target) {
     return $target
 }
 
+function Format-Argument($value) { return '"' + ([string]$value).Replace('"', '\"') + '"' }
+
+# Why: written as bytes, because the process's own input writer may open with a byte-order mark, which the first
+# line of a control stream cannot carry. A run that already ended has nothing to read it.
+function Send-Control($run, $text) {
+    $bytes = [System.Text.Encoding]::ASCII.GetBytes($text + "`n")
+    try {
+        $run.StandardInput.BaseStream.Write($bytes, 0, $bytes.Length)
+        $run.StandardInput.BaseStream.Flush()
+    } catch [System.IO.IOException] {
+        Write-Host "    the run had ended before: $text"
+    }
+}
+
+# A run under --control, its control stream on standard input. Each permission request is approved once as it is
+# asked; once every prompt has taken the session from busy to idle, the numbered prompt is reverted and the stream
+# ended.
+function Invoke-ControlSeed($name, $revert, $arguments, $prompts) {
+    $log = Join-Path $Out "seed-$name.jsonl"
+    if (-not (Select-String -Path $binary -Pattern "--control" -SimpleMatch -Quiet)) {
+        Set-Content -Path $log -Value "this harness binary has no run --control (core command module older than the control stream)" -Encoding utf8
+        return
+    }
+    $info = New-Object System.Diagnostics.ProcessStartInfo
+    $info.FileName = $binary
+    $info.Arguments = ((@($arguments) + "--control") | ForEach-Object { Format-Argument $_ }) -join " "
+    $info.RedirectStandardInput = $true
+    $info.RedirectStandardOutput = $true
+    $info.UseShellExecute = $false
+    $run = [System.Diagnostics.Process]::Start($info)
+    $lines = New-Object System.Collections.Generic.List[string]
+    $turns = 0
+    $busy = $false
+    $sent = $false
+    while ($null -ne ($line = $run.StandardOutput.ReadLine())) {
+        $lines.Add($line)
+        if ($line.StartsWith('{"type":"permission_asked"')) {
+            $ask = ($line | ConvertFrom-Json).ask.id
+            Send-Control $run ('{"do":"reply","id":"' + $ask + '","reply":{"type":"once"}}')
+        } elseif ($line.StartsWith('{"type":"status"')) {
+            $status = ($line | ConvertFrom-Json).status.type
+            if ($status -eq "busy") { $busy = $true }
+            elseif ($status -eq "idle") {
+                if ($busy) { $turns++ }
+                $busy = $false
+            }
+        }
+        if (-not $sent -and $turns -ge $prompts) {
+            Send-Control $run ('{"do":"revert","prompt":' + $revert + '}')
+            Send-Control $run '{"do":"end"}'
+            $sent = $true
+        }
+    }
+    $run.WaitForExit()
+    Set-Content -Path $log -Value $lines -Encoding utf8
+}
+
+# One line of seeds.txt.
+function Invoke-Seed($name, $mode, $prompts) {
+    $arguments = @("run", "--workspace", $project, "--timeout", "120")
+    $list = @($prompts -split " ;; ")
+    foreach ($prompt in $list) { $arguments += @("--prompt", $prompt) }
+    if ($mode.StartsWith("revert:")) {
+        Invoke-ControlSeed $name $mode.Substring(7) $arguments $list.Count
+        return
+    }
+    & $binary @arguments --permission-mode $mode *> (Join-Path $Out "seed-$name.jsonl")
+}
+
+function Stop-Instance {
+    if ($DryRun) { Write-Host "  would stop the scripted instance"; return }
+    if ($script:instance) {
+        $script:instance.Kill()
+        $script:instance.WaitForExit()
+        $script:instance = $null
+    }
+}
+
 function Invoke-SignIn {
     if (Test-Path $project) { Remove-Item -Recurse -Force $project }
     Copy-Item -Recurse (Join-Path $here "workspace") $project
@@ -158,6 +238,9 @@ function Invoke-SignIn {
         $script:signedIn = $true
         return
     }
+    # Why: a repository of its own, so the session's snapshots are of the workspace and not of whatever repository
+    # the output folder sits in.
+    & git -C $project init --quiet | Out-Null
     if (-not (Select-String -Path $binary -Pattern "login --stdin" -SimpleMatch -Quiet)) {
         $script:blocked = "this harness binary does not dispatch login/run (core command module not at the pinned rev)"; return
     }
@@ -173,15 +256,17 @@ function Invoke-SignIn {
     $info.RedirectStandardOutput = $true
     $info.UseShellExecute = $false
     $script:instance = [System.Diagnostics.Process]::Start($info)
-    $line = $script:instance.StandardOutput.ReadLine() | ConvertFrom-Json
+    $first = $script:instance.StandardOutput.ReadLine()
+    if (-not $first) { $script:blocked = "the scripted instance did not start"; return }
+    $line = $first | ConvertFrom-Json
     $login = $line.pat | & $binary login --stdin --instance $line.base_url 2>&1
     $login | Set-Content (Join-Path $Out "login.jsonl") -Encoding utf8
     if ($LASTEXITCODE -ne 0) { $script:blocked = "login --stdin failed (login.jsonl)"; return }
     $script:signedIn = $true
     foreach ($seed in (Get-Content (Join-Path $here "seeds.txt") | Where-Object { $_ -and -not $_.StartsWith("#") })) {
-        $name, $mode, $prompt = $seed.Split("|", 3)
+        $name, $mode, $prompts = $seed.Split("|", 3)
         $log = Join-Path $Out "seed-$name.jsonl"
-        & $binary run --workspace $project --prompt $prompt --permission-mode $mode --timeout 120 *> $log
+        Invoke-Seed $name $mode $prompts
         $started = Get-Content $log | Where-Object { $_.StartsWith('{"type":"started"') } | Select-Object -First 1
         if ($started) { $script:sessions[$name] = ($started | ConvertFrom-Json).session_id }
     }
@@ -189,7 +274,32 @@ function Invoke-SignIn {
 
 $states = Get-Content (Join-Path $here "states.txt") | Where-Object { $_ -and -not $_.StartsWith("#") } | ForEach-Object {
     $f = $_.Split("|")
-    [pscustomobject]@{ Number = $f[0]; Slug = $f[1]; Title = $f[2]; Themes = $f[3].Split(","); Reach = $f[4]; Target = $f[5]; Needs = $f[6] }
+    $why = ""
+    if ($f.Count -gt 7) { $why = $f[7] }
+    [pscustomobject]@{ Number = $f[0]; Slug = $f[1]; Title = $f[2]; Themes = $f[3].Split(","); Reach = $f[4]; Target = $f[5]; Needs = $f[6]; Why = $why }
+}
+
+# The linked states that need the instance in reach, or (with $offline) out of it.
+function Invoke-LinkPass($offline) {
+    foreach ($theme in @("light", "dark")) {
+        $launched = $false
+        foreach ($s in ($states | Where-Object { $_.Reach -eq "link" -and $_.Themes -contains $theme -and ($_.Needs -eq "offline") -eq $offline })) {
+            if ($s.Needs -ne "-" -and -not $script:signedIn) { Write-Record $s.Number $s.Slug $theme "blocked" "" $script:blocked; continue }
+            if ($s.Needs.StartsWith("seed:")) {
+                $seed = $s.Needs.Substring(5)
+                if ($DryRun) { $script:sessions[$seed] = "ses_dry_run_$seed" }
+                if (-not $script:sessions.ContainsKey($seed)) { Write-Record $s.Number $s.Slug $theme "blocked" "" "seed $seed made no session (seed-$seed.jsonl)"; continue }
+            }
+            if (-not $launched -and -not $DryRun) {
+                Set-Theme $theme
+                if (-not (Start-App)) { Write-Record $s.Number $s.Slug $theme "failed" "" "the app did not start"; continue }
+                $launched = $true
+            }
+            Open-Link (Expand-Target $s.Target)
+            Save-Capture $s.Number $s.Slug $theme
+        }
+        if ($launched) { Stop-App }
+    }
 }
 
 $note = ""
@@ -211,8 +321,11 @@ try {
     }
 
     foreach ($s in ($states | Where-Object Reach -eq "manual")) {
-        Add-Content -Path $manual -Value ("{0} {1} [{2}]" -f $s.Number, $s.Title, ($s.Themes -join ",")) -Encoding utf8
-        Write-Record $s.Number $s.Slug ($s.Themes -join ",") "manual" "" "no deep link or command reaches it"
+        $walk = "{0} {1} [{2}]" -f $s.Number, $s.Title, ($s.Themes -join ",")
+        $why = "no deep link or command reaches it"
+        if ($s.Why) { $walk += ": " + $s.Why; $why = $s.Why }
+        Add-Content -Path $manual -Value $walk -Encoding utf8
+        Write-Record $s.Number $s.Slug ($s.Themes -join ",") "manual" "" $why
     }
 
     foreach ($theme in @("light", "dark")) {
@@ -228,25 +341,9 @@ try {
     }
 
     Invoke-SignIn
-    foreach ($theme in @("light", "dark")) {
-        $launched = $false
-        foreach ($s in ($states | Where-Object { $_.Reach -eq "link" -and $_.Themes -contains $theme })) {
-            if ($s.Needs -ne "-" -and -not $script:signedIn) { Write-Record $s.Number $s.Slug $theme "blocked" "" $script:blocked; continue }
-            if ($s.Needs.StartsWith("seed:")) {
-                $seed = $s.Needs.Substring(5)
-                if ($DryRun) { $script:sessions[$seed] = "ses_dry_run_$seed" }
-                if (-not $script:sessions.ContainsKey($seed)) { Write-Record $s.Number $s.Slug $theme "blocked" "" "seed $seed made no session (seed-$seed.jsonl)"; continue }
-            }
-            if (-not $launched -and -not $DryRun) {
-                Set-Theme $theme
-                if (-not (Start-App)) { Write-Record $s.Number $s.Slug $theme "failed" "" "the app did not start"; continue }
-                $launched = $true
-            }
-            Open-Link (Expand-Target $s.Target)
-            Save-Capture $s.Number $s.Slug $theme
-        }
-        if ($launched) { Stop-App }
-    }
+    Invoke-LinkPass $false
+    Stop-Instance
+    Invoke-LinkPass $true
 } finally {
     if (-not $DryRun) {
         Stop-App
