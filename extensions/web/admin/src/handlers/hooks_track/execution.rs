@@ -8,7 +8,7 @@
 //! ingest runs off the request path.
 
 use systemprompt::extension::mcp::artifacts::{
-    DynToolResultIngest, IngestRequest, ToolResultIngest,
+    DynToolResultIngest, IngestRequest,
 };
 use systemprompt::identifiers::{
     Actor, AgentName, AiToolCallId, ContextId, McpToolName, SessionId, TraceId, UserId,

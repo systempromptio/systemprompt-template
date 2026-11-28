@@ -12,6 +12,7 @@ includes:
   - ../agents/associate_agent.yaml
   - ../external_agents/claude_desktop.yaml
   - ../external_agents/codex_cli.yaml
+  - ../external_agents/harness.yaml
 
 settings:
   agent_port_range: [9000, 9999]
