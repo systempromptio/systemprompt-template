@@ -22,6 +22,9 @@ use gpui_kit::{
     Focusable as _, InteractiveElement as _, IntoElement, ParentElement as _, Render, Styled as _,
     Subscription, Task, WeakEntity, Window, div, ease_out_quint,
 };
+use std::collections::BTreeSet;
+
+use systemprompt_device::protocol::ids::AccountId;
 use systemprompt_device::view::SyncStatus;
 use systemprompt_harness_shared::components::TextField;
 use systemprompt_harness_shared::motion;
@@ -60,7 +63,9 @@ pub(crate) struct SignInGate {
     work: Work,
     named: Option<String>,
     sync: Option<SyncStatus>,
-    refusal_feed: Option<Task<()>>,
+    answered: Option<SyncStatus>,
+    signed_in: BTreeSet<AccountId>,
+    sync_feed: Option<Task<()>>,
     _observation: Subscription,
 }
 
@@ -122,10 +127,13 @@ impl SignInGate {
             work: Work::default(),
             named: None,
             sync: None,
-            refusal_feed: None,
+            answered: None,
+            signed_in: BTreeSet::new(),
+            sync_feed: None,
             _observation: observation,
         };
-        gate.watch_refusals(cx);
+        gate.note_sign_ins(cx);
+        gate.watch_sync(cx);
         gate.follow_accounts(cx);
         gate
     }
@@ -135,6 +143,7 @@ impl SignInGate {
     }
 
     fn follow_accounts(&mut self, cx: &mut Context<Self>) {
+        self.note_sign_ins(cx);
         let default = self.services.identity().default_instance();
         let (gated, secure, named, opening) = {
             let state = self.app.read(cx);
