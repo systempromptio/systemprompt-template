@@ -115,7 +115,6 @@ pub fn skills_page_config(services: &Path) -> Option<Arc<SkillsPageConfig>> {
     )
 }
 
-#[must_use]
 // Why: an `adfs.yaml` that is present but unreadable is a broken sign-in
 // configuration, so the error reaches the caller and refuses the boot rather
 // than leaving the instance without SSO.

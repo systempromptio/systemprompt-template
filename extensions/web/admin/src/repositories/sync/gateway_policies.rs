@@ -18,8 +18,8 @@ use sqlx::PgPool;
 use super::access_control::applied_from;
 use super::declaration::read_or_text;
 use super::plane::{
-    ActionCounts, Actor, ApplyOutcome, DeclarationSource, DriftKpi, DriftRow, Export, PlaneDrift,
-    SyncMode, SyncPlane, resolution,
+    ActionCounts, ApplyOutcome, ApplyRun, DeclarationSource, DriftKpi, DriftRow, Export,
+    PlaneDrift, SyncMode, SyncPlane, resolution,
 };
 use super::state::{Applied, record_applied, record_declared};
 use crate::error::{AdminError, AdminResult};
@@ -193,10 +193,9 @@ impl SyncPlane for GatewayPoliciesPlane {
         &self,
         env: &AdminEnv,
         pool: &PgPool,
-        mode: SyncMode,
-        actor: Actor<'_>,
+        run: ApplyRun<'_>,
     ) -> AdminResult<ApplyOutcome> {
-        self.apply_from(env, pool, mode, actor, DeclarationSource::Disk)
+        self.apply_from(env, pool, run, DeclarationSource::Disk)
             .await
     }
 
@@ -204,10 +203,10 @@ impl SyncPlane for GatewayPoliciesPlane {
         &self,
         env: &AdminEnv,
         pool: &PgPool,
-        mode: SyncMode,
-        actor: Actor<'_>,
+        run: ApplyRun<'_>,
         from: DeclarationSource<'_>,
     ) -> AdminResult<ApplyOutcome> {
+        let ApplyRun { mode, actor } = run;
         let declared = declared_policies_from(env, from)?;
         let existing = list_policies(pool).await?;
         let mut outcome = ApplyOutcome::default();

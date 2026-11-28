@@ -70,97 +70,9 @@ impl Extension for WebExtension {
         for table in CROSS_TABLES {
             c.cross_table(table);
         }
-        c.migrations(migrations())
-            .seed(Seed::new(
-                "admin_oauth_client",
-                include_str!("../schema/seeds/admin_oauth_client.sql"),
-            ))
-            .seed(Seed::new(
-                "marketplace_plans",
-                include_str!("../schema/seeds/marketplace_plans.sql"),
-            ))
-            .seed(Seed::new(
-                "groups_projects",
-                include_str!("../schema/seeds/groups_projects.sql"),
-            ))
-            .site_auth(SiteAuthConfig {
-                login_path: "/admin/login",
-                protected_prefixes: &["/admin", "/bridge-auth"],
-                public_prefixes: &["/admin/login"],
-                required_scope: "user",
-            })
-            .asset_with(|paths: &dyn AssetPaths| {
-                let mut assets = web_assets(paths);
-                assets.extend(crate::admin::assets::admin_assets(paths));
-                assets
-            })
-            .conferral(InstallConferral::MemberCipher)
-            .reseal_column(ResealColumn {
-                table: "user_encryption_keys",
-                keys: &["user_id"],
-                ciphertext: "encrypted_dek",
-                layout: SealedLayout::SplitBytea { nonce: "dek_nonce" },
-            })
-            .reseal_column(ResealColumn {
-                table: "mcp_connector_credentials",
-                keys: &["user_id", "provider"],
-                ciphertext: "ciphertext",
-                layout: SealedLayout::SplitBytea { nonce: "nonce" },
-            })
-            .reseal_column(ResealColumn {
-                table: "mcp_connector_oauth_states",
-                keys: &["state"],
-                ciphertext: "ciphertext",
-                layout: SealedLayout::SplitBytea { nonce: "nonce" },
-            })
-            .conferral(InstallConferral::ShareTokens)
-            .conferral(InstallConferral::GitSourceSync)
-            .conferral(InstallConferral::BrokerCalls)
-            .secret(SecretName::new("github_mcp_client_id"))
-            .secret(SecretName::new("github_mcp_client_secret"))
-            .secret_prefix(CONNECTOR_SECRET_PREFIX)
-            .provide::<Arc<WebSettings>, _>(|r: &Resolved<'_>| {
-                let config = r.get::<Arc<ConfigView>>()?;
-                let paths = r.get::<Arc<AppPaths>>()?;
-                Ok(WebSettings::from_config(
-                    &config,
-                    paths.storage().files().join("admin"),
-                ))
-            })
-            .provide_after_governance::<AdminEnv, _>(|r: &Resolved<'_>| {
-                Ok(AdminEnv::new(AdminEnvParts {
-                    config: r.get::<Arc<ConfigView>>()?,
-                    profile: r.get::<Arc<ProfileView>>()?,
-                    services: r.get::<InstallServicesView>()?,
-                    authenticator: r.get::<DynRequestAuthenticator>()?,
-                    subjects: r.get::<SubjectSourceCell>()?,
-                    cipher: r.member_cipher()?,
-                    share_tokens: r.share_tokens()?,
-                    secrets: r.secrets()?,
-                    paths: r.get::<Arc<AppPaths>>()?,
-                    artifact_ui: r.optional::<DynArtifactUiRenderer>(),
-                    git_sync: r.git_source_sync()?,
-                    broker_calls: r.broker_calls()?,
-                }))
-            })
-            .provide_after_governance::<Arc<WebRuntime>, _>(|r: &Resolved<'_>| {
-                let db = DbHandles::resolve(r)?;
-                let settings = r.get::<Arc<WebSettings>>()?;
-                let env = r.get::<AdminEnv>()?;
-                let sign_in = r.get::<Arc<crate::sign_in::SignInSetup>>()?;
-                Ok(Arc::new(WebRuntime::build(
-                    &db,
-                    &settings,
-                    &env,
-                    sign_in.options(),
-                )))
-            })
-            .gateway_guard(|r: &Resolved<'_>| {
-                let guard: Arc<dyn GatewayRequestGuard> =
-                    Arc::new(RouteEntitlementGuard::new(r.get::<SubjectSourceCell>()?));
-                Ok(guard)
-            })
-            .routes(route_set());
+        contribute_storage(c);
+        contribute_sealing(c);
+        contribute_runtime(c);
         systemprompt_web_admin::gateway_safety::contribute_scanners(c);
         systemprompt_web_admin::marketplace_filter::contribute_marketplace_filter(c);
         crate::admin::authz::contribute_subject_attributes(c);
@@ -172,6 +84,106 @@ impl Extension for WebExtension {
         contribute_content(c);
         Ok(())
     }
+}
+
+fn contribute_storage(c: &mut Contributions<'_>) {
+    c.migrations(migrations())
+        .seed(Seed::new(
+            "admin_oauth_client",
+            include_str!("../schema/seeds/admin_oauth_client.sql"),
+        ))
+        .seed(Seed::new(
+            "marketplace_plans",
+            include_str!("../schema/seeds/marketplace_plans.sql"),
+        ))
+        .seed(Seed::new(
+            "groups_projects",
+            include_str!("../schema/seeds/groups_projects.sql"),
+        ))
+        .site_auth(SiteAuthConfig {
+            login_path: "/admin/login",
+            protected_prefixes: &["/admin", "/bridge-auth"],
+            public_prefixes: &["/admin/login"],
+            required_scope: "user",
+        })
+        .asset_with(|paths: &dyn AssetPaths| {
+            let mut assets = web_assets(paths);
+            assets.extend(crate::admin::assets::admin_assets(paths));
+            assets
+        });
+}
+
+fn contribute_sealing(c: &mut Contributions<'_>) {
+    c.conferral(InstallConferral::MemberCipher)
+        .reseal_column(ResealColumn {
+            table: "user_encryption_keys",
+            keys: &["user_id"],
+            ciphertext: "encrypted_dek",
+            layout: SealedLayout::SplitBytea { nonce: "dek_nonce" },
+        })
+        .reseal_column(ResealColumn {
+            table: "mcp_connector_credentials",
+            keys: &["user_id", "provider"],
+            ciphertext: "ciphertext",
+            layout: SealedLayout::SplitBytea { nonce: "nonce" },
+        })
+        .reseal_column(ResealColumn {
+            table: "mcp_connector_oauth_states",
+            keys: &["state"],
+            ciphertext: "ciphertext",
+            layout: SealedLayout::SplitBytea { nonce: "nonce" },
+        })
+        .conferral(InstallConferral::ShareTokens)
+        .conferral(InstallConferral::GitSourceSync)
+        .conferral(InstallConferral::BrokerCalls)
+        .secret(SecretName::new("github_mcp_client_id"))
+        .secret(SecretName::new("github_mcp_client_secret"))
+        .secret_prefix(CONNECTOR_SECRET_PREFIX);
+}
+
+fn contribute_runtime(c: &mut Contributions<'_>) {
+    c.provide::<Arc<WebSettings>, _>(|r: &Resolved<'_>| {
+        let config = r.get::<Arc<ConfigView>>()?;
+        let paths = r.get::<Arc<AppPaths>>()?;
+        Ok(WebSettings::from_config(
+            &config,
+            paths.storage().files().join("admin"),
+        ))
+    })
+    .provide_after_governance::<AdminEnv, _>(|r: &Resolved<'_>| {
+        Ok(AdminEnv::new(AdminEnvParts {
+            config: r.get::<Arc<ConfigView>>()?,
+            profile: r.get::<Arc<ProfileView>>()?,
+            services: r.get::<InstallServicesView>()?,
+            authenticator: r.get::<DynRequestAuthenticator>()?,
+            subjects: r.get::<SubjectSourceCell>()?,
+            cipher: r.member_cipher()?,
+            share_tokens: r.share_tokens()?,
+            secrets: r.secrets()?,
+            paths: r.get::<Arc<AppPaths>>()?,
+            artifact_ui: r.optional::<DynArtifactUiRenderer>(),
+            git_sync: r.git_source_sync()?,
+            broker_calls: r.broker_calls()?,
+        }))
+    })
+    .provide_after_governance::<Arc<WebRuntime>, _>(|r: &Resolved<'_>| {
+        let db = DbHandles::resolve(r)?;
+        let settings = r.get::<Arc<WebSettings>>()?;
+        let env = r.get::<AdminEnv>()?;
+        let sign_in = r.get::<Arc<crate::sign_in::SignInSetup>>()?;
+        Ok(Arc::new(WebRuntime::build(
+            &db,
+            &settings,
+            &env,
+            sign_in.options(),
+        )))
+    })
+    .gateway_guard(|r: &Resolved<'_>| {
+        let guard: Arc<dyn GatewayRequestGuard> =
+            Arc::new(RouteEntitlementGuard::new(r.get::<SubjectSourceCell>()?));
+        Ok(guard)
+    })
+    .routes(route_set());
 }
 
 fn services(r: &Resolved<'_>) -> Result<Arc<WebSettings>, FactoryError> {

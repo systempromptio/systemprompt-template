@@ -26,7 +26,6 @@ use systemprompt::manifest::services::{ServicesSourceView, SourceTransport};
 use super::source_badges::{BadgeInputs, SourceBadge, source_badges};
 use super::tree_hash::base_tree_hash;
 
-use crate::error::AdminResult;
 
 #[derive(Debug, Clone, Serialize)]
 pub struct BaseSourceView {
@@ -76,7 +75,7 @@ pub struct SourcesView {
     pub refresh_hint: String,
 }
 
-pub fn build_sources(env: &AdminEnv) -> AdminResult<SourcesView> {
+pub fn build_sources(env: &AdminEnv) -> SourcesView {
     let declaring_access = marketplaces_declaring_access(env);
     let view = env.services_view();
     let cached = BundleSources::of(view);
@@ -97,7 +96,7 @@ pub fn build_sources(env: &AdminEnv) -> AdminResult<SourcesView> {
         ServicesProvenance::LastGood { error, .. } => ("last-good", Some(error.clone())),
         ServicesProvenance::BundledFallback { error } => ("bundled-fallback", Some(error.clone())),
     };
-    Ok(SourcesView {
+    SourcesView {
         base: BaseSourceView {
             version: env!("CARGO_PKG_VERSION"),
             tree_hash: base_tree_hash(Path::new(&baked)),
@@ -111,7 +110,7 @@ pub fn build_sources(env: &AdminEnv) -> AdminResult<SourcesView> {
         restart_pending: false,
         on_fetch_failure: String::new(),
         refresh_hint: refresh_hint(env),
-    })
+    }
 }
 
 fn bundle_view(

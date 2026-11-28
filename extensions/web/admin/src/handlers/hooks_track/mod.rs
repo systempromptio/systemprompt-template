@@ -25,7 +25,9 @@ use crate::repositories::marketplace::webhook;
 use crate::types::webhook::HookEventPayload;
 use auth::extract_and_validate_jwt;
 use axum::Json;
-use axum::extract::{Extension, Query, State};
+use axum::extract::rejection::ExtensionRejection;
+use axum::extract::{Extension, FromRequestParts, Query, State};
+use axum::http::request::Parts;
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use sha2::Digest;
@@ -39,11 +41,38 @@ pub(crate) struct TrackQuery {
     plugin_id: Option<PluginId>,
 }
 
+// Why: the request extensions the ingestion path reads before it touches the
+// payload, taken as one extractor so the handler's argument list is the
+// request's own inputs.
+pub(crate) struct HookServices {
+    env: AdminEnv,
+    event_hub: EventHub,
+    ai_service: Option<Arc<AiService>>,
+}
+
+impl<S: Send + Sync> FromRequestParts<S> for HookServices {
+    type Rejection = ExtensionRejection;
+
+    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Self::Rejection> {
+        let Extension(env) = Extension::<AdminEnv>::from_request_parts(parts, state).await?;
+        let Extension(event_hub) = Extension::<EventHub>::from_request_parts(parts, state).await?;
+        let Extension(ai_service) =
+            Extension::<Option<Arc<AiService>>>::from_request_parts(parts, state).await?;
+        Ok(Self {
+            env,
+            event_hub,
+            ai_service,
+        })
+    }
+}
+
 pub(crate) async fn handle_hook_track(
-    Extension(event_hub): Extension<EventHub>,
-    Extension(env): Extension<AdminEnv>,
+    HookServices {
+        env,
+        event_hub,
+        ai_service,
+    }: HookServices,
     Query(track): Query<TrackQuery>,
-    Extension(ai_service): Extension<Option<Arc<AiService>>>,
     State(pool): State<Arc<PgPool>>,
     headers: HeaderMap,
     // JSON: protocol boundary — the third-party hook envelope, parsed into typed

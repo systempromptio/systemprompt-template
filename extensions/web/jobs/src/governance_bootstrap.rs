@@ -85,22 +85,22 @@ async fn execute_inner(ctx: &JobContext) -> Result<JobResult, JobError> {
     let services_path = env.active_services_root();
 
     let governance = check_governance_config(&services_path)?;
-    check_judge_config(&env);
+    check_judge_config(env);
 
-    let catalog = bootstrap_gateway_entities(db_pool, &env).await?;
+    let catalog = bootstrap_gateway_entities(db_pool, env).await?;
 
     let pool = db_pool.write_pool();
-    let planes = reconcile_all(&env, &pool)
+    let planes = reconcile_all(env, &pool)
         .await
         .map_err(|e| JobError::from(MarketplaceError::Internal(e.to_string())))?;
 
-    let slack_workspaces = load_slack_apps(&env, &pool).await.map_err(JobError::from)?;
+    let slack_workspaces = load_slack_apps(env, &pool).await.map_err(JobError::from)?;
 
     // Why: every skill invocation is credited to the marketplace that owns
     // its plugin and the version that marketplace was serving; ownership and
     // versions come from the composition this process booted on, so they are
     // recorded here.
-    let sources = record_service_sources(&env, &pool)
+    let sources = record_service_sources(env, &pool)
         .await
         .map_err(JobError::from)?;
 

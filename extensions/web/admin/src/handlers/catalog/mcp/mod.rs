@@ -6,7 +6,7 @@
 //! connected, or that traffic is arriving under a name nothing declares. Both
 //! states are silent everywhere else.
 
-use crate::env::AdminEnv;
+use crate::handlers::ssr::page::Page;
 
 mod columns;
 mod detail;
@@ -19,7 +19,7 @@ pub use rows::status_of;
 use std::sync::Arc;
 use systemprompt::identifiers::McpServerId;
 
-use axum::extract::{Extension, Path, Query, State};
+use axum::extract::{Path, Query, State};
 use axum::response::Response;
 use serde::Deserialize;
 use sqlx::PgPool;
@@ -29,8 +29,7 @@ use crate::handlers::shared;
 use crate::handlers::ssr::types::BreadcrumbView;
 use crate::repositories::mcp::runtime;
 use crate::repositories::overview::liveness;
-use crate::templates::AdminTemplateEngine;
-use crate::types::{ENTITY_MCP_SERVER, MarketplaceContext, UserContext};
+use crate::types::{ENTITY_MCP_SERVER, UserContext};
 
 use super::super::ssr::ssr_helpers::render_typed_page;
 use super::sorting::{direction, matches, preserved_search, sort_headers};
@@ -84,15 +83,17 @@ async fn load_runtime(pool: &PgPool) -> Runtime {
 }
 
 pub(crate) async fn mcp_servers_page(
-    Extension(env): Extension<AdminEnv>,
-    Extension(user_ctx): Extension<UserContext>,
-    Extension(mkt_ctx): Extension<MarketplaceContext>,
-    Extension(engine): Extension<AdminTemplateEngine>,
+    Page {
+        env,
+        user: user_ctx,
+        marketplace: mkt_ctx,
+        engine,
+    }: Page,
     State(pool): State<Arc<PgPool>>,
     Query(query): Query<McpListQuery>,
 ) -> AdminHtmlResult<Response> {
     console_only(&user_ctx)?;
-    let path = shared::get_services_path(&env)?;
+    let path = shared::get_services_path(&env);
 
     let catalog = super::data::load_catalog(&env, &path, &user_ctx.roles);
     let counts = assignment_counts_by_type(&pool, ENTITY_MCP_SERVER).await;
@@ -169,21 +170,19 @@ pub(crate) async fn mcp_servers_page(
     ))
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "axum extractor list; the router decides the arity, not this signature"
-)]
 pub(crate) async fn mcp_detail_page(
-    Extension(env): Extension<AdminEnv>,
-    Extension(user_ctx): Extension<UserContext>,
-    Extension(mkt_ctx): Extension<MarketplaceContext>,
-    Extension(engine): Extension<AdminTemplateEngine>,
+    Page {
+        env,
+        user: user_ctx,
+        marketplace: mkt_ctx,
+        engine,
+    }: Page,
     State(pool): State<Arc<PgPool>>,
     Path(mcp_id): Path<McpServerId>,
     Query(query): Query<McpDetailQuery>,
 ) -> AdminHtmlResult<Response> {
     console_only(&user_ctx)?;
-    let path = shared::get_services_path(&env)?;
+    let path = shared::get_services_path(&env);
 
     let catalog = super::data::load_catalog(&env, &path, &user_ctx.roles);
     let server = catalog.mcp.iter().find(|s| s.id == mcp_id);

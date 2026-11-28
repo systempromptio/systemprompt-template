@@ -3,23 +3,28 @@
 
 use crate::env::AdminEnv;
 
-use super::{Grant, Provider, seal};
+use super::{Grant, seal};
 use crate::error::{AdminError, AdminResult};
 use crate::repositories::users::connector_accounts::{ProviderConnection, update_account};
-use crate::repositories::users::connector_credentials::{self as repo, EncryptedGrant};
+use crate::repositories::users::connector_credentials as repo;
 use chrono::Utc;
 use systemprompt::identifiers::UserId;
 
 // Why: an outage or permission problem must not destroy a refresh grant; only
 // a rejected grant is deleted and the generation bumped.
+pub(super) struct GrantFailure<'a> {
+    pub(super) grant: &'a Grant,
+    pub(super) error: &'a AdminError,
+}
+
 pub(super) async fn record_grant_failure(
     env: &AdminEnv,
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     user: &UserId,
     account: &mut ProviderConnection,
-    grant: &Grant,
-    error: &AdminError,
+    failure: GrantFailure<'_>,
 ) -> AdminResult<()> {
+    let GrantFailure { grant, error } = failure;
     let provider = &grant.provider;
     if matches!(error, AdminError::Unauthorized(_)) {
         account.status = "reconnect_required".into();
@@ -55,25 +60,18 @@ pub(super) async fn record_grant_failure(
 
 // Why: A grant that cannot be opened under the current configuration flags the
 // account for reconnection before the error propagates.
-pub(super) async fn open_or_flag(
-    env: &AdminEnv,
+pub(super) async fn flag_unopenable(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     user: &UserId,
-    provider: &Provider,
-    row: &EncryptedGrant,
     account: &mut ProviderConnection,
-) -> AdminResult<Grant> {
-    match super::open(env, row, user, provider) {
-        Ok(grant) => Ok(grant),
-        Err(error) => {
-            if matches!(error, AdminError::Unauthorized(_)) {
-                account.status = "reconnect_required".into();
-                account.error_code = Some("configuration_changed".into());
-                update_account(tx, user, account).await?;
-            }
-            Err(error)
-        },
+    error: &AdminError,
+) -> AdminResult<()> {
+    if matches!(error, AdminError::Unauthorized(_)) {
+        account.status = "reconnect_required".into();
+        account.error_code = Some("configuration_changed".into());
+        update_account(tx, user, account).await?;
     }
+    Ok(())
 }
 
 // Why: every accessor call retries the provider, and during a provider

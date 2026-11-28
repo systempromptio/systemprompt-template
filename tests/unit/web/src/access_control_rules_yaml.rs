@@ -120,7 +120,10 @@ fn why_is_required_and_globs_are_for_generated_kinds_only() {
     )
     .expect_err("rejected")
     .to_string();
-    assert!(glob.contains("only gateway_route, hook and model"), "{glob}");
+    assert!(
+        glob.contains("only gateway_route, hook and model"),
+        "{glob}"
+    );
 }
 
 #[test]

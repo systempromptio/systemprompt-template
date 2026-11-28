@@ -7,7 +7,6 @@
 //! `services/marketplaces/*/config.yaml`; who reaches one is read and edited
 //! on its own detail page, in the shared "Who gets this" panel.
 
-use crate::env::AdminEnv;
 
 mod cards;
 mod data;
@@ -17,7 +16,7 @@ mod view;
 use std::sync::Arc;
 use systemprompt::identifiers::MarketplaceId;
 
-use axum::extract::{Extension, Path, Query, State};
+use axum::extract::{Path, Query, State};
 use axum::response::Response;
 use sqlx::PgPool;
 
@@ -25,8 +24,7 @@ use crate::error::{AdminError, AdminHtmlResult};
 use crate::handlers::shared;
 use crate::handlers::ssr::entity_panel::{PanelRequest, build_entity_panel};
 use crate::handlers::ssr::page::Page;
-use crate::templates::AdminTemplateEngine;
-use crate::types::{MarketplaceContext, Role, UserContext};
+use crate::types::{Role, UserContext};
 
 use self::kpis::list_kpis;
 use self::view::{
@@ -69,15 +67,17 @@ fn console_only(user_ctx: &UserContext) -> AdminHtmlResult<()> {
 }
 
 pub(crate) async fn marketplaces_page(
-    Extension(env): Extension<AdminEnv>,
-    Extension(user_ctx): Extension<UserContext>,
-    Extension(mkt_ctx): Extension<MarketplaceContext>,
-    Extension(engine): Extension<AdminTemplateEngine>,
+    Page {
+        env,
+        user: user_ctx,
+        marketplace: mkt_ctx,
+        engine,
+    }: Page,
     State(pool): State<Arc<PgPool>>,
     Query(query): Query<super::CatalogListQuery>,
 ) -> AdminHtmlResult<Response> {
     console_only(&user_ctx)?;
-    let path = shared::get_services_path(&env)?;
+    let path = shared::get_services_path(&env);
     let manifests = data::load_manifests(&pool, &path).await;
     let audience = data::audience_matrix(&env, &pool, &manifests, &known_roles()).await;
     let grants = data::group_grants(&pool).await;
@@ -175,19 +175,18 @@ pub(super) fn skills_of(
 }
 
 pub(crate) async fn marketplace_detail_page(
-    Extension(env): Extension<AdminEnv>,
-    shell: Page,
+    Page {
+        env,
+        engine,
+        user: user_ctx,
+        marketplace: mkt_ctx,
+    }: Page,
     State(pool): State<Arc<PgPool>>,
     Path(marketplace_id): Path<MarketplaceId>,
     Query(query): Query<PanelQuery>,
 ) -> AdminHtmlResult<Response> {
-    let Page {
-        engine,
-        user: user_ctx,
-        marketplace: mkt_ctx,
-    } = shell;
     console_only(&user_ctx)?;
-    let path = shared::get_services_path(&env)?;
+    let path = shared::get_services_path(&env);
     let manifests = data::load_manifests(&pool, &path).await;
     let manifest = manifests
         .iter()

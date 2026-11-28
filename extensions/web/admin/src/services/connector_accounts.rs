@@ -115,9 +115,9 @@ fn actions_for(
     provider: &Provider,
     row: Option<&repo::ProviderConnection>,
     status: &str,
-    configured: bool,
     entitled: bool,
 ) -> Vec<String> {
+    let configured = provider.configured(services);
     let mut actions = Vec::new();
     if configured && entitled && provider.is_session_attested(services) {
         actions.push("test".into());
@@ -191,7 +191,7 @@ fn describe(
         } else {
             row.and_then(|r| r.verified_at.map(|t| t.to_rfc3339()))
         },
-        actions: actions_for(services, provider, row, status, configured, entitled),
+        actions: actions_for(services, provider, row, status, entitled),
     }
 }
 

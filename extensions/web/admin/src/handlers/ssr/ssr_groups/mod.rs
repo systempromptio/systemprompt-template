@@ -10,19 +10,17 @@
 //! That is the property the page is built around: a group listing whose
 //! numbers do not add up to anything cannot answer "where did the money go".
 
-use crate::env::AdminEnv;
+use crate::handlers::ssr::page::Page;
 
 use std::sync::Arc;
 
-use axum::extract::{Extension, Query, State};
+use axum::extract::{Query, State};
 use axum::response::Response;
 use serde::Deserialize;
 use sqlx::PgPool;
 
 use crate::error::{AdminError, AdminHtmlResult};
 use crate::repositories;
-use crate::templates::AdminTemplateEngine;
-use crate::types::{MarketplaceContext, UserContext};
 
 use super::sync_plane::{is_sync_tab, plane_card_by_id, sync_tab};
 use super::types::{BreadcrumbView, GroupsPageData, MemberSetChipView, TabLinkView};
@@ -58,10 +56,12 @@ fn tabs(on_sync: bool) -> Vec<TabLinkView> {
 }
 
 pub(crate) async fn groups_page(
-    Extension(env): Extension<AdminEnv>,
-    Extension(user_ctx): Extension<UserContext>,
-    Extension(mkt_ctx): Extension<MarketplaceContext>,
-    Extension(engine): Extension<AdminTemplateEngine>,
+    Page {
+        env,
+        user: user_ctx,
+        marketplace: mkt_ctx,
+        engine,
+    }: Page,
     State(pool): State<Arc<PgPool>>,
     Query(query): Query<GroupsQuery>,
 ) -> AdminHtmlResult<Response> {

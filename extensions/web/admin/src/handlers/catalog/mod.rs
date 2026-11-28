@@ -11,7 +11,7 @@
 //! plugin ↔ member relationship in both directions. The plugin and skill pages
 //! are strictly read-only: operators edit `services/*.yaml` and restart.
 
-use crate::env::AdminEnv;
+use crate::handlers::ssr::page::Page;
 
 mod access;
 mod data;
@@ -26,15 +26,14 @@ mod visibility;
 use std::sync::Arc;
 use systemprompt::identifiers::PluginId;
 
-use axum::extract::{Extension, Path, State};
+use axum::extract::{Path, State};
 use axum::response::Response;
 use sqlx::PgPool;
 
 use crate::error::{AdminError, AdminHtmlResult};
 use crate::handlers::shared;
 use crate::repositories;
-use crate::templates::AdminTemplateEngine;
-use crate::types::{ENTITY_PLUGIN, ENTITY_SKILL, MarketplaceContext, UserContext};
+use crate::types::{ENTITY_PLUGIN, ENTITY_SKILL, UserContext};
 
 use super::ssr::ssr_helpers::render_typed_page;
 use crate::handlers::ssr::types::BreadcrumbView;
@@ -79,15 +78,17 @@ async fn visibility_inputs(
 }
 
 pub(crate) async fn plugins_page(
-    Extension(env): Extension<AdminEnv>,
-    Extension(user_ctx): Extension<UserContext>,
-    Extension(mkt_ctx): Extension<MarketplaceContext>,
-    Extension(engine): Extension<AdminTemplateEngine>,
+    Page {
+        env,
+        user: user_ctx,
+        marketplace: mkt_ctx,
+        engine,
+    }: Page,
     State(pool): State<Arc<PgPool>>,
     axum::extract::Query(query): axum::extract::Query<CatalogListQuery>,
 ) -> AdminHtmlResult<Response> {
     admin_only(&user_ctx)?;
-    let path = shared::get_services_path(&env)?;
+    let path = shared::get_services_path(&env);
 
     let catalog = data::load_catalog(&env, &path, &user_ctx.roles);
     let counts = assignment_counts_by_type(&pool, ENTITY_PLUGIN).await;
@@ -153,21 +154,19 @@ pub(crate) async fn plugins_page(
     ))
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "axum extractor list; the router decides the arity, not this signature"
-)]
 pub(crate) async fn plugin_detail_page(
-    Extension(env): Extension<AdminEnv>,
-    Extension(user_ctx): Extension<UserContext>,
-    Extension(mkt_ctx): Extension<MarketplaceContext>,
-    Extension(engine): Extension<AdminTemplateEngine>,
+    Page {
+        env,
+        user: user_ctx,
+        marketplace: mkt_ctx,
+        engine,
+    }: Page,
     State(pool): State<Arc<PgPool>>,
     Path(plugin_id): Path<PluginId>,
     axum::extract::Query(query): axum::extract::Query<view::PanelQuery>,
 ) -> AdminHtmlResult<Response> {
     admin_only(&user_ctx)?;
-    let path = shared::get_services_path(&env)?;
+    let path = shared::get_services_path(&env);
 
     let catalog = data::load_catalog(&env, &path, &user_ctx.roles);
     let counts = assignment_counts_by_type(&pool, ENTITY_PLUGIN).await;
@@ -194,15 +193,17 @@ pub(crate) async fn plugin_detail_page(
 }
 
 pub(crate) async fn skills_page(
-    Extension(env): Extension<AdminEnv>,
-    Extension(user_ctx): Extension<UserContext>,
-    Extension(mkt_ctx): Extension<MarketplaceContext>,
-    Extension(engine): Extension<AdminTemplateEngine>,
+    Page {
+        env,
+        user: user_ctx,
+        marketplace: mkt_ctx,
+        engine,
+    }: Page,
     State(pool): State<Arc<PgPool>>,
     axum::extract::Query(query): axum::extract::Query<CatalogListQuery>,
 ) -> AdminHtmlResult<Response> {
     admin_only(&user_ctx)?;
-    let path = shared::get_services_path(&env)?;
+    let path = shared::get_services_path(&env);
 
     let catalog = data::load_catalog(&env, &path, &user_ctx.roles);
     let counts = assignment_counts_by_type(&pool, ENTITY_SKILL).await;
@@ -258,21 +259,19 @@ pub(crate) async fn skills_page(
     ))
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "axum extractor list; the router decides the arity, not this signature"
-)]
 pub(crate) async fn skill_detail_page(
-    Extension(env): Extension<AdminEnv>,
-    Extension(user_ctx): Extension<UserContext>,
-    Extension(mkt_ctx): Extension<MarketplaceContext>,
-    Extension(engine): Extension<AdminTemplateEngine>,
+    Page {
+        env,
+        user: user_ctx,
+        marketplace: mkt_ctx,
+        engine,
+    }: Page,
     State(pool): State<Arc<PgPool>>,
     Path(skill_id): Path<String>,
     axum::extract::Query(query): axum::extract::Query<view::PanelQuery>,
 ) -> AdminHtmlResult<Response> {
     admin_only(&user_ctx)?;
-    let path = shared::get_services_path(&env)?;
+    let path = shared::get_services_path(&env);
 
     let catalog = data::load_catalog(&env, &path, &user_ctx.roles);
     let counts = assignment_counts_by_type(&pool, ENTITY_SKILL).await;

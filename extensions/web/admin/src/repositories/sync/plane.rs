@@ -102,6 +102,13 @@ impl Actor<'_> {
     }
 }
 
+/// One apply's direction and who asked for it.
+#[derive(Debug, Clone, Copy)]
+pub struct ApplyRun<'a> {
+    pub mode: SyncMode,
+    pub actor: Actor<'a>,
+}
+
 /// Which entities an apply may touch: the whole plane, or the named
 /// `<kind>/<id>` entities alone.
 ///
@@ -166,8 +173,7 @@ pub trait SyncPlane: Send + Sync {
         &self,
         env: &AdminEnv,
         pool: &PgPool,
-        mode: SyncMode,
-        actor: Actor<'_>,
+        run: ApplyRun<'_>,
     ) -> AdminResult<ApplyOutcome>;
     // Why: the same apply narrowed to named entities. Only a plane whose
     // rows carry an entity dimension opts in; the default refuses so a
@@ -176,12 +182,11 @@ pub trait SyncPlane: Send + Sync {
         &self,
         env: &AdminEnv,
         pool: &PgPool,
-        mode: SyncMode,
-        actor: Actor<'_>,
+        run: ApplyRun<'_>,
         scope: EntityScope<'_>,
     ) -> AdminResult<ApplyOutcome> {
         match scope {
-            EntityScope::All => self.apply(env, pool, mode, actor).await,
+            EntityScope::All => self.apply(env, pool, run).await,
             EntityScope::Entities(_) => Err(AdminError::Unprocessable(format!(
                 "the {} plane cannot be applied for single entities",
                 self.label()
@@ -216,12 +221,11 @@ pub trait SyncPlane: Send + Sync {
         &self,
         env: &AdminEnv,
         pool: &PgPool,
-        mode: SyncMode,
-        actor: Actor<'_>,
+        run: ApplyRun<'_>,
         from: DeclarationSource<'_>,
     ) -> AdminResult<ApplyOutcome> {
         match from {
-            DeclarationSource::Disk => self.apply(env, pool, mode, actor).await,
+            DeclarationSource::Disk => self.apply(env, pool, run).await,
             DeclarationSource::Text(_) => Err(self.text_unsupported()),
         }
     }

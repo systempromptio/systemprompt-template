@@ -13,13 +13,12 @@ use systemprompt::marketplace::managed::{
 
 use crate::env::AdminEnv;
 use crate::error::AdminResult;
-use crate::handlers::shared::require_write_origin;
+use crate::handlers::shared::{Caller, require_write_origin};
 use crate::routes::managed_state::ManagedState;
 use crate::types::UserContext;
 
 pub(crate) async fn create_candidate(
-    Extension(env): Extension<AdminEnv>,
-    Extension(_user): Extension<UserContext>,
+    Caller { env, .. }: Caller,
     Extension(state): Extension<Arc<ManagedState>>,
     Path(id): Path<ResourceRevisionId>,
     headers: HeaderMap,

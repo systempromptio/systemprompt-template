@@ -2,7 +2,7 @@
 
 use crate::env::AdminEnv;
 use crate::error::{AdminError, AdminResult};
-use crate::handlers::shared::require_write_origin;
+use crate::handlers::shared::{Caller, require_write_origin};
 use crate::routes::managed_state::ManagedState;
 use crate::types::UserContext;
 use axum::extract::Path;
@@ -54,8 +54,7 @@ pub(crate) async fn source(
 }
 
 pub(crate) async fn capture_snapshot(
-    Extension(env): Extension<AdminEnv>,
-    Extension(_user): Extension<UserContext>,
+    Caller { env, .. }: Caller,
     Extension(state): Extension<Arc<ManagedState>>,
     Path(id): Path<ManagedSourceId>,
     headers: HeaderMap,
@@ -154,8 +153,7 @@ pub(crate) struct ResolveConflict {
 }
 
 pub(crate) async fn resolve_conflict(
-    Extension(env): Extension<AdminEnv>,
-    Extension(_user): Extension<UserContext>,
+    Caller { env, .. }: Caller,
     Extension(state): Extension<Arc<ManagedState>>,
     Path(id): Path<ManagedReconciliationId>,
     headers: HeaderMap,
@@ -184,8 +182,7 @@ pub(crate) struct CompleteReconciliation {
 }
 
 pub(crate) async fn complete_reconciliation(
-    Extension(env): Extension<AdminEnv>,
-    Extension(user): Extension<UserContext>,
+    Caller { env, user }: Caller,
     Extension(state): Extension<Arc<ManagedState>>,
     Path(id): Path<ManagedReconciliationId>,
     headers: HeaderMap,
@@ -218,8 +215,7 @@ pub(crate) struct DecideWithdrawal {
 }
 
 pub(crate) async fn decide_withdrawal(
-    Extension(env): Extension<AdminEnv>,
-    Extension(user): Extension<UserContext>,
+    Caller { env, user }: Caller,
     Extension(state): Extension<Arc<ManagedState>>,
     Path(id): Path<WithdrawalProposalId>,
     headers: HeaderMap,

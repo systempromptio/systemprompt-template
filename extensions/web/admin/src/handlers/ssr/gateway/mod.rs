@@ -14,7 +14,7 @@
 //! `pricing`/`when`/`requires` blocks the form does not render are carried
 //! through untouched. The page never writes YAML itself.
 
-use crate::env::AdminEnv;
+use crate::handlers::ssr::page::Page;
 
 mod models;
 mod route_detail;
@@ -23,7 +23,7 @@ mod view;
 
 use std::sync::Arc;
 
-use axum::extract::{Extension, Query, State};
+use axum::extract::{Query, State};
 use axum::response::Response;
 use sqlx::PgPool;
 
@@ -33,8 +33,7 @@ use crate::handlers::ssr::ssr_helpers::render_typed_page;
 use crate::handlers::ssr::types::{BreadcrumbView, TabLinkView};
 use crate::repositories;
 use crate::repositories::config::gateway::{RouteLabels, get_route_labels_from_services};
-use crate::templates::AdminTemplateEngine;
-use crate::types::{GatewayConfigView, MarketplaceContext, UserContext};
+use crate::types::{GatewayConfigView, UserContext};
 
 pub(crate) use route_detail::gateway_route_page;
 use rows::{kpis, load_surfaces, resolved_only, route_rows};
@@ -131,10 +130,12 @@ fn console_only(user_ctx: &UserContext) -> AdminHtmlResult<()> {
 }
 
 pub(crate) async fn gateway_page(
-    Extension(env): Extension<AdminEnv>,
-    Extension(user_ctx): Extension<UserContext>,
-    Extension(mkt_ctx): Extension<MarketplaceContext>,
-    Extension(engine): Extension<AdminTemplateEngine>,
+    Page {
+        env,
+        user: user_ctx,
+        marketplace: mkt_ctx,
+        engine,
+    }: Page,
     State(pool): State<Arc<PgPool>>,
     Query(query): Query<GatewayQuery>,
 ) -> AdminHtmlResult<Response> {

@@ -12,6 +12,7 @@
 //! here is the CONSOLE tier so a project manager can audit.
 
 use crate::env::AdminEnv;
+use crate::handlers::ssr::page::Page;
 
 mod audience;
 mod audience_filter;
@@ -25,13 +26,11 @@ mod view;
 
 use std::sync::Arc;
 
-use axum::extract::{Extension, Query, State};
+use axum::extract::{Query, State};
 use axum::response::{IntoResponse, Redirect, Response};
 use sqlx::PgPool;
 
 use crate::error::{AdminError, AdminHtmlResult};
-use crate::handlers::access_control::build_matrix_sections;
-use crate::handlers::shared;
 use crate::handlers::ssr::types::{BreadcrumbView, TabLinkView};
 use crate::repositories::access_control::drift::DriftReport;
 use crate::repositories::access_control::rules::{
@@ -40,8 +39,6 @@ use crate::repositories::access_control::rules::{
 use crate::repositories::config::gateway::{RouteLabels, get_route_labels_from_services};
 use crate::repositories::sync::access_control::{declared_now, drift_now};
 use crate::repositories::sync::attention::access_attention;
-use crate::templates::AdminTemplateEngine;
-use crate::types::{MarketplaceContext, UserContext};
 
 use entities::{AcQuery, BASE_URL, DOCS_URL, EntitiesInput, SYNC_URL};
 use person::PersonCheckView;
@@ -127,7 +124,6 @@ async fn declared_drift(
 async fn tab_body(
     env: &AdminEnv,
     pool: &PgPool,
-    services_path: &std::path::Path,
     tab: AcTab,
     query: &AcQuery,
     ledger: &[LedgerRuleRow],
@@ -137,8 +133,7 @@ async fn tab_body(
         AcTab::Audience => {
             let audience = audience::audience(pool).await;
             body.audiences = audience.columns.len();
-            let sections = build_matrix_sections(env, services_path);
-            body.audience = audience::grid(env, pool, audience, &sections, query, ledger).await;
+            body.audience = audience::grid(env, pool, audience, query, ledger).await;
         },
         AcTab::Person => {
             body.person = Some(person::build(pool, query.q.as_deref()).await);
@@ -151,10 +146,12 @@ async fn tab_body(
 }
 
 pub(crate) async fn access_control_page(
-    Extension(env): Extension<AdminEnv>,
-    Extension(user_ctx): Extension<UserContext>,
-    Extension(mkt_ctx): Extension<MarketplaceContext>,
-    Extension(engine): Extension<AdminTemplateEngine>,
+    Page {
+        env,
+        user: user_ctx,
+        marketplace: mkt_ctx,
+        engine,
+    }: Page,
     State(pool): State<Arc<PgPool>>,
     Query(query): Query<AcQuery>,
 ) -> AdminHtmlResult<Response> {
@@ -174,8 +171,6 @@ pub(crate) async fn access_control_page(
         let target = format!("/admin/users/{}?tab=access", urlencoding::encode(user));
         return Ok(Redirect::to(&target).into_response());
     }
-    let services_path = shared::get_services_path(&env)?;
-
     let stats = data::load_stats(&pool).await;
     let ledger_rows = list_ledger_rules(&pool)
         .await
@@ -184,7 +179,7 @@ pub(crate) async fn access_control_page(
     let open_entities = count_open_entities(&pool).await?;
 
     let (drift, declared_count, declared_unreadable) = declared_drift(&env, &pool).await;
-    let body = tab_body(&env, &pool, &services_path, tab, &query, &ledger_rows).await?;
+    let body = tab_body(&env, &pool, tab, &query, &ledger_rows).await?;
     let labels = route_labels(&env);
 
     let capped = i64::try_from(ledger_rows.len()).unwrap_or(i64::MAX) >= RULE_CAP;

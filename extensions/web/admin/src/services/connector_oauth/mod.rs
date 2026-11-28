@@ -21,7 +21,8 @@ use crate::error::{AdminError, AdminResult};
 use crate::repositories::secrets::secret_crypto;
 use crate::repositories::users::connector_credentials::{self as repo, EncryptedGrant};
 use account_state::{
-    apply_verification, open_or_flag, record_grant_failure, require_connection, token_state,
+    GrantFailure, apply_verification, flag_unopenable, record_grant_failure, require_connection,
+    token_state,
 };
 use chrono::Utc;
 pub use config::Provider;
@@ -114,7 +115,17 @@ pub async fn verified_token(
     probe: bool,
 ) -> AdminResult<String> {
     let mut report = VerificationReport::for_provider(provider.slug());
-    resolve_token(env, pool, user, provider, probe, &mut report).await
+    resolve_token(
+        env,
+        pool,
+        TokenRequest {
+            user,
+            provider,
+            probe,
+        },
+        &mut report,
+    )
+    .await
 }
 
 // Why: a probe that fails at a stage is a result, not an error — the page
@@ -127,18 +138,31 @@ pub async fn probe_connection(
     provider: Provider,
 ) -> AdminResult<VerificationReport> {
     let mut report = VerificationReport::for_provider(provider.slug());
-    match resolve_token(env, pool, user, provider, true, &mut report).await {
+    let request = TokenRequest {
+        user,
+        provider,
+        probe: true,
+    };
+    match resolve_token(env, pool, request, &mut report).await {
         Err(error) if report.steps.is_empty() => Err(error),
         Ok(_) | Err(_) => Ok(report.finish()),
     }
 }
 
+struct TokenRequest<'a> {
+    user: &'a UserId,
+    provider: Provider,
+    probe: bool,
+}
+
 async fn resolve_token(
     env: &AdminEnv,
     pool: &PgPool,
-    user: &UserId,
-    provider: Provider,
-    probe: bool,
+    TokenRequest {
+        user,
+        provider,
+        probe,
+    }: TokenRequest<'_>,
     report: &mut VerificationReport,
 ) -> AdminResult<String> {
     use crate::repositories::users::connector_accounts as accounts;
@@ -163,9 +187,10 @@ async fn resolve_token(
         ));
     }
     let mut grant = match row {
-        Some(row) => match open_or_flag(env, &mut tx, user, &provider, &row, &mut account).await {
+        Some(row) => match open(env, &row, user, &provider) {
             Ok(grant) => grant,
             Err(error) => {
+                flag_unopenable(&mut tx, user, &mut account, &error).await?;
                 tx.commit().await?;
                 return Err(error);
             },
@@ -179,7 +204,17 @@ async fn resolve_token(
     let refresh = grant.auth_method == "oauth" && grant.expires_at <= Utc::now().timestamp() + 120;
     let result = refresh_and_verify(env, &mut grant, refresh, probe, report).await;
     if let Err(error) = result {
-        record_grant_failure(env, &mut tx, user, &mut account, &grant, &error).await?;
+        record_grant_failure(
+            env,
+            &mut tx,
+            user,
+            &mut account,
+            GrantFailure {
+                grant: &grant,
+                error: &error,
+            },
+        )
+        .await?;
         tx.commit().await?;
         return Err(error);
     }

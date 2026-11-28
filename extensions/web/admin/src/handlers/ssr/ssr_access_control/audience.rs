@@ -24,6 +24,8 @@ use super::view::{
     AcAudienceCellView, AcAudienceColumnGroupView, AcAudienceColumnView, AcAudienceLegendView,
     AcAudienceRowGroupView, AcAudienceRowView, AudienceGridView,
 };
+use crate::handlers::access_control::build_matrix_sections;
+use crate::handlers::shared;
 use crate::handlers::ssr::entity_kind::{entity_kind_label, entity_kind_plural, entity_kind_rank};
 use crate::repositories;
 use crate::repositories::access_control::rules::LedgerRuleRow;
@@ -254,21 +256,24 @@ pub(super) async fn grid(
     env: &AdminEnv,
     pool: &PgPool,
     audience: Audience,
-    sections: &[SectionInput],
     query: &AcQuery,
     ledger: &[LedgerRuleRow],
 ) -> AudienceGridView {
-    if audience.subjects.is_empty() || sections.is_empty() {
+    if audience.subjects.is_empty() {
         return AudienceGridView::default();
     }
-    let resolved = resolve_subject_matrices(env, pool, &audience.subjects, sections)
+    let sections = build_matrix_sections(env, &shared::get_services_path(env));
+    if sections.is_empty() {
+        return AudienceGridView::default();
+    }
+    let resolved = resolve_subject_matrices(env, pool, &audience.subjects, &sections)
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "access-control: audience grid failed"))
         .unwrap_or_default();
     if resolved.len() != audience.subjects.len() {
         return AudienceGridView::default();
     }
-    let all_rows = resolved_rows(&resolved, &audience.columns, sections);
+    let all_rows = resolved_rows(&resolved, &audience.columns, &sections);
     let filters = audience_filter::filters(&audience.columns, &all_rows, query);
     let Narrowed { columns, rows } = audience_filter::narrow(audience.columns, all_rows, query);
     let focus = audience_focus::build(&columns, &rows, query, ledger);

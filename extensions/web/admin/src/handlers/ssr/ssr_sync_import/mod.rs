@@ -10,24 +10,23 @@
 //! archive is never mistaken for a full one.
 
 use crate::env::AdminEnv;
+use crate::handlers::ssr::page::Page;
 
 mod view;
 
 use std::sync::Arc;
 
-use axum::extract::{Extension, Path, State};
+use axum::extract::{Path, State};
 use axum::response::Response;
 use sqlx::PgPool;
 
 use self::view::{AbsentPlaneView, ImportPreviewPageData, ManifestView, PreviewKpiView};
-use crate::error::{AdminError, AdminHtmlResult};
+use crate::error::{AdminError, AdminHtmlResult, AdminResult};
 use crate::handlers::ssr::sync_plane::{HashView, PlaneCardOpts, PlaneCardView, plane_card};
 use crate::handlers::ssr::types::BreadcrumbView;
-use crate::repositories::sync::archive::staging::StagingStore;
+use crate::repositories::sync::archive::staging::{StagedArchive, StagingStore};
 use crate::repositories::sync::plane::DeclarationSource;
 use crate::repositories::sync::registry::planes;
-use crate::templates::AdminTemplateEngine;
-use crate::types::{MarketplaceContext, UserContext};
 
 fn kpis(cards: &[PlaneCardView], other: usize) -> Vec<PreviewKpiView> {
     let clean = cards.iter().filter(|c| c.is_clean).count();
@@ -59,24 +58,14 @@ fn kpis(cards: &[PlaneCardView], other: usize) -> Vec<PreviewKpiView> {
     ]
 }
 
-pub(crate) async fn import_preview_page(
-    Extension(env): Extension<AdminEnv>,
-    Extension(user_ctx): Extension<UserContext>,
-    Extension(mkt_ctx): Extension<MarketplaceContext>,
-    Extension(engine): Extension<AdminTemplateEngine>,
-    State(pool): State<Arc<PgPool>>,
-    Path(stage_id): Path<String>,
-) -> AdminHtmlResult<Response> {
-    if !user_ctx.is_console {
-        return Err(AdminError::Forbidden("Admin access required.".to_owned()).into());
-    }
-    let Some(stage) = StagingStore::global().get(&stage_id) else {
-        return Err(AdminError::NotFound(
-            "No staged import with that id — it may have expired.".to_owned(),
-        )
-        .into());
-    };
-    let apply_url = format!("/api/public/admin/sync/import/{}/apply", stage.id);
+// Why: a plane the archive carries is previewed from its text; one it does
+// not carry is named, so a partial archive is never mistaken for a full one.
+async fn preview_cards(
+    env: &AdminEnv,
+    pool: &PgPool,
+    stage: &StagedArchive,
+    apply_url: &str,
+) -> AdminResult<(Vec<PlaneCardView>, Vec<AbsentPlaneView>)> {
     let mut cards = Vec::new();
     let mut absent = Vec::new();
     for plane in planes() {
@@ -84,14 +73,14 @@ pub(crate) async fn import_preview_page(
             Some(text) => {
                 let opts = PlaneCardOpts {
                     entity_filter: "",
-                    apply_url: Some(apply_url.clone()),
+                    apply_url: Some(apply_url.to_owned()),
                     show_export: false,
                     source_label: Some("the archive"),
                 };
                 cards.push(
                     plane_card(
-                        &env,
-                        &pool,
+                        env,
+                        pool,
                         plane.as_ref(),
                         DeclarationSource::Text(text),
                         &opts,
@@ -106,6 +95,30 @@ pub(crate) async fn import_preview_page(
             }),
         }
     }
+    Ok((cards, absent))
+}
+
+pub(crate) async fn import_preview_page(
+    Page {
+        env,
+        user: user_ctx,
+        marketplace: mkt_ctx,
+        engine,
+    }: Page,
+    State(pool): State<Arc<PgPool>>,
+    Path(stage_id): Path<String>,
+) -> AdminHtmlResult<Response> {
+    if !user_ctx.is_console {
+        return Err(AdminError::Forbidden("Admin access required.".to_owned()).into());
+    }
+    let Some(stage) = StagingStore::global().get(&stage_id) else {
+        return Err(AdminError::NotFound(
+            "No staged import with that id — it may have expired.".to_owned(),
+        )
+        .into());
+    };
+    let apply_url = format!("/api/public/admin/sync/import/{}/apply", stage.id);
+    let (cards, absent) = preview_cards(&env, &pool, &stage, &apply_url).await?;
     let kpis = kpis(&cards, stage.other.len());
     let manifest = stage.manifest.as_ref().map(|m| ManifestView {
         release: m.release.clone(),

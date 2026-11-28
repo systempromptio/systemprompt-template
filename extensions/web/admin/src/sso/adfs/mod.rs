@@ -110,7 +110,7 @@ impl AdfsProvider {
         })
     }
 
-    fn tracker(&self, state: Option<&SsoStateContext>) -> Result<Option<LoginTracker>, SsoError> {
+    fn tracker(state: Option<&SsoStateContext>) -> Result<Option<LoginTracker>, SsoError> {
         let Some(carried) = state.and_then(|s| s.nonce.as_deref()) else {
             return Ok(None);
         };
@@ -267,7 +267,7 @@ impl SsoProvider for AdfsProvider {
             .map_err(|_e| SsoError::InvalidAssertion {
                 reason: "the SAMLResponse is not base64",
             })?;
-        let tracker = self.tracker(state.as_ref())?;
+        let tracker = Self::tracker(state.as_ref())?;
         let identity = self
             .sp
             .consume_response(ConsumeResponse {

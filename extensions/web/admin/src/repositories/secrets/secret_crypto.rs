@@ -19,6 +19,8 @@ pub enum SecretCryptoError {
     Wrap(#[source] MemberCipherError),
     #[error("Invalid key material")]
     InvalidKeyMaterial,
+    #[error("Sealed value is not UTF-8")]
+    SealedNotUtf8(#[source] std::str::Utf8Error),
     #[error("Database error: {0}")]
     Database(String),
 }
@@ -88,6 +90,6 @@ pub fn seal_bytes(
 }
 
 pub fn open_bytes(cipher: &dyn MemberCipher, sealed: &[u8]) -> Result<Vec<u8>, SecretCryptoError> {
-    let sealed = std::str::from_utf8(sealed).map_err(|_| SecretCryptoError::InvalidKeyMaterial)?;
+    let sealed = std::str::from_utf8(sealed).map_err(SecretCryptoError::SealedNotUtf8)?;
     cipher.open(sealed).map_err(SecretCryptoError::Wrap)
 }
