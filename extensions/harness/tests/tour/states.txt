@@ -5,8 +5,12 @@
 #         link    a deep link <scheme>://<target> sent to the running app
 #         manual  no deep link or command reaches it: a person walks to it (listed, never captured blind)
 # target: the link without "<scheme>://"; {session:NAME} is the id of the session seed NAME made, {project} the tour workspace
-# needs:  -, login (signed in to the scripted instance), seed:NAME (seeds.txt) or offline (signed in, and the
-#         scripted instance stopped before the app starts; these are captured last)
+# needs:  -, login (signed in to the scripted instance), seed:NAME (seeds.txt), or an instance phase captured after
+#         the others, in this order: offline (the scripted instance stopped before the app starts), fault (the
+#         instance restarted on the same port serving a faulty manifest, and a fresh data root signed in to it) and
+#         refused (the instance restarted on the same port accepting another personal access token, so the app
+#         refuses the stored credential). A launch row with an instance phase starts the app, waits for it to act on
+#         the instance and captures what it settled on.
 # why:    on a manual row, optionally, what stands between the tour and the state
 # A link selects what the app shows. It starts no run and opens no control, so a state that exists only while a run
 # is in progress in the window, or only while a pointer or a menu is held, stays manual.
@@ -28,12 +32,14 @@
 13c|settings-themes|Settings: themes (no themes page yet)|light,dark|manual|-|-
 14|governance|Governance: instances, key trust, sync state|light,dark|link|settings?page=governance|login
 15a|sync-error|Sync error: the instance cannot be reached|light|link|settings?page=governance|offline
-15b|stale-manifest|Stale-manifest state|light|manual|-|-|the scripted instance's binary has no switch for the manifest faults its library has, so it never serves a version older than the one the app accepted; a restarted one serves a newer version under another key, which is the key-changed state
-16|drive|Drive: documents, a folder in sync|light|manual|-|-|the link table selects a project, a session or a settings page, never the Drive screen, and the scripted instance's document store starts empty with no switch on its binary to fill it
+15b|stale-manifest|Stale-manifest state|light|link|settings?page=governance|fault
+# 16 once the shell links to a contributed screen (the instance already holds the documents of drive/ in every phase):
+# 16|drive|Drive: documents, a folder in sync|light|link|screen?extension=drive|login
+16|drive|Drive: documents, a folder in sync|light|manual|-|-|waits for the shell's link to a contributed screen (sp-harness://screen?extension=drive)
 17|compaction|Compaction notice|light|link|session?id={session:compact}|seed:compact
 18a|revert-result|Revert: the result|light|link|session?id={session:revert}|seed:revert
 18b|revert-confirmation|Revert confirmation|light|manual|-|-|the confirmation is opened from a message's menu and nothing stores it; a link that named a message to revert would begin an action, not select a view
-19|signed-out-refused|Signed out by a refused credential|light|manual|-|-|every start of the scripted instance's binary issues the same token, with no switch to issue another or to refuse it, so a restarted instance accepts the stored credential and differs only in its manifest key
+19|signed-out-refused|Signed out by a refused credential|light|launch|-|refused
 20|about|About, with version and build provenance|light|link|settings?page=about|-
 21|mode-selector|The mode selector, with an unavailable mode and its reason|light|manual|-|-
 22|two-worktrees|Two sessions on one repository, each in its own working copy|light|manual|-|-

@@ -6,8 +6,10 @@
 # "harness login --stdin"; seeds sessions with "harness run" (seeds.txt; a seed that reverts drives the run's control
 # stream); then for each state in states.txt reachable by launch or deep link: brings the window to it, waits,
 # captures the window (user32 + System.Drawing) and checks the capture is not blank and matches the window's size.
-# States that need the instance out of reach are captured last, after it is stopped. States no link reaches go to the
-# manual-walk list with the reason states.txt gives. The user's data root is moved aside for the tour and put back
+# States that need the instance out of reach are captured last, after it is stopped; then the instance is restarted on
+# the same port serving a stale manifest to a freshly signed-in data root, and once more accepting another personal
+# access token, so the app refuses the stored credential and signs out. Every start of the instance seeds its Drive
+# store with the documents in drive\. States no link reaches go to the manual-walk list with the reason states.txt gives. The user's data root is moved aside for the tour and put back
 # after. Same outputs as tour.sh.
 #
 # Usage:
@@ -51,6 +53,16 @@ $binary = Join-Path $installDir "harness.exe"
 $project = Join-Path $Out ".workspace"
 $backup = ""
 $instance = $null
+$script:instanceExe = ""
+$script:instancePort = 0
+$script:baseUrl = ""
+$script:pat = ""
+# Why: stale-version, because the restart's new manifest key is pinned by a fresh sign-in, so the banner the app shows
+# names the one fault: a manifest older than the one it accepted. changed-key would repeat what any restart already
+# shows, and the other three refuse a manifest without saying it went backwards.
+$manifestFault = "stale-version"
+$refusedPat = "sp-live-tour-refused-credential"
+$documents = @(Get-ChildItem -File (Join-Path $here "drive") | ForEach-Object { "--document"; "tour/$($_.Name)=$($_.FullName)" })
 
 function Write-Record($number, $slug, $theme, $status, $file, $note) {
     Add-Content -Path $results -Value ("{0}|{1}|{2}|{3}|{4}|{5}" -f $number, $slug, $theme, $status, $file, $note) -Encoding utf8
@@ -241,6 +253,27 @@ function Stop-Instance {
     }
 }
 
+# The scripted instance with its fixed fixtures, the Drive documents and the arguments given, on the port the first
+# start took. Sets the base URL and token, or the blocked reason and returns false.
+function Start-Instance($extra) {
+    $arguments = @("--port", $script:instancePort, "--script", (Join-Path $here "instance\turns.json"),
+        "--verdicts", (Join-Path $here "instance\verdicts.json"), "--governance-plugin", $governancePlugin,
+        "--messages-model", "tour-model") + $documents + @($extra)
+    $info = New-Object System.Diagnostics.ProcessStartInfo
+    $info.FileName = $script:instanceExe
+    $info.Arguments = ($arguments | ForEach-Object { Format-Argument $_ }) -join " "
+    $info.RedirectStandardOutput = $true
+    $info.UseShellExecute = $false
+    $script:instance = [System.Diagnostics.Process]::Start($info)
+    $first = $script:instance.StandardOutput.ReadLine()
+    if (-not $first) { $script:blocked = "the scripted instance did not start"; return $false }
+    $line = $first | ConvertFrom-Json
+    $script:baseUrl = $line.base_url
+    $script:pat = $line.pat
+    $script:instancePort = [int]($script:baseUrl -replace '^.*:', '')
+    return $true
+}
+
 function Invoke-SignIn {
     if (Test-Path $project) { Remove-Item -Recurse -Force $project }
     Copy-Item -Recurse (Join-Path $here "workspace") $project
@@ -265,17 +298,10 @@ function Invoke-SignIn {
     & cargo build --release --manifest-path (Join-Path $Core "crates\tests\Cargo.toml") -p systemprompt-scripted-instance --target-dir $target *> (Join-Path $Out "instance-build.log")
     $ErrorActionPreference = "Stop"
     if ($LASTEXITCODE -ne 0) { $script:blocked = "scripted instance did not build (instance-build.log)"; return }
-    $info = New-Object System.Diagnostics.ProcessStartInfo
-    $info.FileName = Join-Path $target "release\systemprompt-scripted-instance.exe"
-    $info.Arguments = '--script "' + (Join-Path $here "instance\turns.json") + '" --verdicts "' + (Join-Path $here "instance\verdicts.json") + '" --governance-plugin ' + $governancePlugin + ' --messages-model tour-model'
-    $info.RedirectStandardOutput = $true
-    $info.UseShellExecute = $false
-    $script:instance = [System.Diagnostics.Process]::Start($info)
-    $first = $script:instance.StandardOutput.ReadLine()
-    if (-not $first) { $script:blocked = "the scripted instance did not start"; return }
-    $line = $first | ConvertFrom-Json
+    $script:instanceExe = Join-Path $target "release\systemprompt-scripted-instance.exe"
+    if (-not (Start-Instance @())) { return }
     $ErrorActionPreference = "Continue"
-    $login = $line.pat | & $binary login --stdin --instance $line.base_url 2>&1 | ForEach-Object { "$_" }
+    $login = $script:pat | & $binary login --stdin --instance $script:baseUrl 2>&1 | ForEach-Object { "$_" }
     $ErrorActionPreference = "Stop"
     $login | Set-Content (Join-Path $Out "login.jsonl") -Encoding utf8
     if ($LASTEXITCODE -ne 0) { $script:blocked = "login --stdin failed (login.jsonl)"; return }
@@ -296,16 +322,36 @@ $states = Get-Content (Join-Path $here "states.txt") | Where-Object { $_ -and -n
     [pscustomobject]@{ Number = $f[0]; Slug = $f[1]; Title = $f[2]; Themes = $f[3].Split(","); Reach = $f[4]; Target = $f[5]; Needs = $f[6]; Why = $why }
 }
 
-# The linked states that need the instance in reach, or (with $offline) out of it.
-function Invoke-LinkPass($offline) {
+# The instance phase a row is captured in.
+function Get-Phase($needs) {
+    if (@("offline", "fault", "refused") -contains $needs) { return $needs }
+    return "online"
+}
+
+# The states of one instance phase: online, offline, fault or refused. A linked row opens its link in the running
+# app; a launched row of a later phase starts the app, waits for it to act on the instance, and captures what it
+# settled on.
+function Invoke-LinkPass($phase) {
     foreach ($theme in @("light", "dark")) {
         $launched = $false
-        foreach ($s in ($states | Where-Object { $_.Reach -eq "link" -and $_.Themes -contains $theme -and ($_.Needs -eq "offline") -eq $offline })) {
+        foreach ($s in ($states | Where-Object { ($_.Reach -eq "link" -or ($_.Reach -eq "launch" -and $_.Needs -ne "-")) -and $_.Themes -contains $theme -and (Get-Phase $_.Needs) -eq $phase })) {
             if ($s.Needs -ne "-" -and -not $script:signedIn) { Write-Record $s.Number $s.Slug $theme "blocked" "" $script:blocked; continue }
             if ($s.Needs.StartsWith("seed:")) {
                 $seed = $s.Needs.Substring(5)
                 if ($DryRun) { $script:sessions[$seed] = "ses_dry_run_$seed" }
                 if (-not $script:sessions.ContainsKey($seed)) { Write-Record $s.Number $s.Slug $theme "blocked" "" "seed $seed made no session (seed-$seed.jsonl)"; continue }
+            }
+            if ($s.Reach -eq "launch") {
+                if ($DryRun) { Write-Host "    would launch $displayName and wait for it to act on the instance ($theme)" }
+                else {
+                    if ($launched) { Stop-App; $launched = $false }
+                    Set-Theme $theme
+                    if (-not (Start-App)) { Write-Record $s.Number $s.Slug $theme "failed" "" "the app did not start"; continue }
+                    Start-Sleep -Seconds $Settle
+                }
+                Save-Capture $s.Number $s.Slug $theme
+                if (-not $DryRun) { Stop-App }
+                continue
             }
             if (-not $launched -and -not $DryRun) {
                 Set-Theme $theme
@@ -316,6 +362,30 @@ function Invoke-LinkPass($offline) {
             Save-Capture $s.Number $s.Slug $theme
         }
         if ($launched) { Stop-App }
+    }
+}
+
+# The scripted instance stopped and started again on the same port.
+function Restart-Instance($extra) {
+    Stop-Instance
+    if ($DryRun) { Write-Host "  would restart the scripted instance on the same port with: $($extra -join ' ')"; return }
+    if (-not $script:signedIn) { return }
+    if (-not (Start-Instance $extra)) { $script:signedIn = $false }
+}
+
+# A fresh data root signed in to the restarted instance, so its key is the one pinned and its first manifest the one
+# accepted; every later poll is served the fault.
+function Invoke-FaultSignIn {
+    if ($DryRun) { Write-Host "  would sign a fresh data root in to the restarted instance with login --stdin"; return }
+    if (-not $script:signedIn) { return }
+    if (Test-Path $dataRoot) { Remove-Item -Recurse -Force $dataRoot }
+    $ErrorActionPreference = "Continue"
+    $login = $script:pat | & $binary login --stdin --instance $script:baseUrl 2>&1 | ForEach-Object { "$_" }
+    $ErrorActionPreference = "Stop"
+    $login | Set-Content (Join-Path $Out "login-fault.jsonl") -Encoding utf8
+    if ($LASTEXITCODE -ne 0) {
+        $script:blocked = "login --stdin to the restarted instance failed (login-fault.jsonl)"
+        $script:signedIn = $false
     }
 }
 
@@ -346,7 +416,7 @@ try {
     }
 
     foreach ($theme in @("light", "dark")) {
-        foreach ($s in ($states | Where-Object { $_.Reach -eq "launch" -and $_.Themes -contains $theme })) {
+        foreach ($s in ($states | Where-Object { $_.Reach -eq "launch" -and $_.Needs -eq "-" -and $_.Themes -contains $theme })) {
             if ($DryRun) { Write-Host "    would launch $displayName signed out ($theme)" }
             else {
                 Set-Theme $theme
@@ -358,9 +428,14 @@ try {
     }
 
     Invoke-SignIn
-    Invoke-LinkPass $false
+    Invoke-LinkPass "online"
     Stop-Instance
-    Invoke-LinkPass $true
+    Invoke-LinkPass "offline"
+    Restart-Instance @("--manifest-fault", $manifestFault)
+    Invoke-FaultSignIn
+    Invoke-LinkPass "fault"
+    Restart-Instance @("--pat", $refusedPat)
+    Invoke-LinkPass "refused"
 } finally {
     if (-not $DryRun) {
         Stop-App

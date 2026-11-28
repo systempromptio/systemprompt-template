@@ -7,7 +7,10 @@
 # "harness login --stdin", seeds sessions with "harness run" (seeds.txt; a seed that reverts drives the run's
 # control stream), then for each state in states.txt reachable by launch or deep link: brings the window to it,
 # waits, captures the window with screencapture and checks the capture is not blank and matches the window's
-# size. States that need the instance out of reach are captured last, after it is stopped. States no link reaches
+# size. States that need the instance out of reach are captured last, after it is stopped; then the instance is
+# restarted on the same port serving a stale manifest to a freshly signed-in data root, and once more accepting
+# another personal access token, so the app refuses the stored credential and signs out. Every start of the
+# instance seeds its Drive store with the documents in drive/. States no link reaches
 # are written to the manual-walk list with the reason states.txt gives, never driven blind. The user's data root
 # is moved aside for the tour and put back after.
 #
@@ -182,8 +185,21 @@ open_link() {
 
 # ---- the scripted instance and sign-in -------------------------------------------------------------------------
 instance_pid=""
+instance_bin=""
+instance_port=0
+base_url=""
+pat=""
 signed_in=0
 blocked_reason=""
+# Why: stale-version, because the restart's new manifest key is pinned by a fresh sign-in, so the banner the app
+# shows names the one fault: a manifest older than the one it accepted. changed-key would repeat what any restart
+# already shows, and the other three refuse a manifest without saying it went backwards.
+manifest_fault="stale-version"
+refused_pat="sp-live-tour-refused-credential"
+documents=()
+for document in "$here"/drive/*; do
+    documents+=(--document "tour/$(basename "$document")=$document")
+done
 project="$out/.workspace"
 
 cleanup() {
@@ -278,6 +294,28 @@ stop_instance() {
     fi
 }
 
+# start_instance ARGUMENTS...: the scripted instance with its fixed fixtures, the Drive documents and the
+# arguments given, on the port the first start took. Sets base_url and pat, or blocked_reason and returns 1.
+start_instance() {
+    local line
+    rm -f "$out/.instance-out"
+    mkfifo "$out/.instance-out"
+    "$instance_bin" --port "$instance_port" --script "$here/instance/turns.json" \
+        --verdicts "$here/instance/verdicts.json" --governance-plugin "$governance_plugin" \
+        --messages-model tour-model "${documents[@]}" "$@" >"$out/.instance-out" 2>>"$out/instance.log" &
+    instance_pid=$!
+    exec 3<"$out/.instance-out"
+    line=""
+    read -r line <&3 || true
+    if [ -z "$line" ]; then
+        blocked_reason="the scripted instance did not start (instance.log)"
+        return 1
+    fi
+    base_url="$(printf '%s' "$line" | sed -nE 's/.*"base_url":"([^"]+)".*/\1/p')"
+    pat="$(printf '%s' "$line" | sed -nE 's/.*"pat":"([^"]+)".*/\1/p')"
+    instance_port="${base_url##*:}"
+}
+
 sign_in() {
     rm -rf "$project"
     cp -R "$here/workspace" "$project"
@@ -297,24 +335,12 @@ sign_in() {
         blocked_reason="no core checkout at $pinned_rev (--core) to build the scripted instance from"
         return
     fi
-    local target="$out/.instance-target" line base_url pat
+    local target="$out/.instance-target"
     cargo build --release --manifest-path "$core/crates/tests/Cargo.toml" -p systemprompt-scripted-instance \
         --target-dir "$target" >"$out/instance-build.log" 2>&1 || { blocked_reason="scripted instance did not build (instance-build.log)"; return; }
-    rm -f "$out/.instance-out"
-    mkfifo "$out/.instance-out"
-    "$target/release/systemprompt-scripted-instance" --script "$here/instance/turns.json" \
-        --verdicts "$here/instance/verdicts.json" --governance-plugin "$governance_plugin" \
-        --messages-model tour-model >"$out/.instance-out" 2>"$out/instance.log" &
-    instance_pid=$!
-    exec 3<"$out/.instance-out"
-    line=""
-    read -r line <&3 || true
-    if [ -z "$line" ]; then
-        blocked_reason="the scripted instance did not start (instance.log)"
-        return
-    fi
-    base_url="$(printf '%s' "$line" | sed -nE 's/.*"base_url":"([^"]+)".*/\1/p')"
-    pat="$(printf '%s' "$line" | sed -nE 's/.*"pat":"([^"]+)".*/\1/p')"
+    instance_bin="$target/release/systemprompt-scripted-instance"
+    : >"$out/instance.log"
+    start_instance || return
     if ! printf '%s\n' "$pat" | "$binary" login --stdin --instance "$base_url" >"$out/login.jsonl" 2>&1; then
         blocked_reason="login --stdin failed (login.jsonl)"
         return
@@ -354,8 +380,8 @@ done < <(states)
 
 # Signed out: the app launched on the fresh data root.
 for theme in light dark; do
-    while IFS='|' read -r number slug _title themes reach _target _needs _why; do
-        if [ "$reach" != launch ] || ! on_theme "$themes" "$theme"; then continue; fi
+    while IFS='|' read -r number slug _title themes reach _target needs _why; do
+        if [ "$reach" != launch ] || [ "$needs" != - ] || ! on_theme "$themes" "$theme"; then continue; fi
         if [ "$dry_run" -eq 1 ]; then
             echo "    would launch $display_name signed out ($theme)"
         else
@@ -367,15 +393,22 @@ for theme in light dark; do
     done < <(states)
 done
 
-# link_pass WHICH: the linked states that need the instance in reach (online) or out of it (offline).
+# phase_of NEEDS: the instance phase a row is captured in.
+phase_of() {
+    case "$1" in offline | fault | refused) printf '%s' "$1" ;; *) printf 'online' ;; esac
+}
+
+# link_pass WHICH: the states of one instance phase: online, offline, fault or refused. A linked row opens its link
+# in the running app; a launched row of a later phase starts the app, waits for it to act on the instance, and
+# captures what it settled on.
 link_pass() {
     local which="$1" theme launched number slug _title themes reach target needs _why seed row
     for theme in light dark; do
         launched=0
         while IFS='|' read -r number slug _title themes reach target needs _why; do
-            if [ "$reach" != link ] || ! on_theme "$themes" "$theme"; then continue; fi
-            row=online
-            if [ "$needs" = offline ]; then row=offline; fi
+            if ! on_theme "$themes" "$theme"; then continue; fi
+            case "$reach" in link) ;; launch) [ "$needs" != - ] || continue ;; *) continue ;; esac
+            row="$(phase_of "$needs")"
             if [ "$row" != "$which" ]; then continue; fi
             if [ "$needs" != - ] && [ "$signed_in" -eq 0 ]; then
                 record "$number" "$slug" "$theme" blocked "" "$blocked_reason"
@@ -389,6 +422,19 @@ link_pass() {
                     continue
                 fi
             fi
+            if [ "$reach" = launch ]; then
+                if [ "$dry_run" -eq 1 ]; then
+                    echo "    would launch $display_name and wait for it to act on the instance ($theme)"
+                else
+                    if [ "$launched" -eq 1 ]; then quit_app; launched=0; fi
+                    set_theme "$theme"
+                    launch || { record "$number" "$slug" "$theme" failed "" "the app did not start"; continue; }
+                    sleep "$settle"
+                fi
+                capture "$number" "$slug" "$theme"
+                [ "$dry_run" -eq 1 ] || quit_app
+                continue
+            fi
             if [ "$launched" -eq 0 ] && [ "$dry_run" -eq 0 ]; then
                 set_theme "$theme"
                 launch || { record "$number" "$slug" "$theme" failed "" "the app did not start"; continue; }
@@ -401,10 +447,41 @@ link_pass() {
     done
 }
 
+# restart_instance ARGUMENTS...: the scripted instance stopped and started again on the same port.
+restart_instance() {
+    stop_instance
+    if [ "$dry_run" -eq 1 ]; then
+        echo "  would restart the scripted instance on the same port with: $*"
+        return
+    fi
+    [ "$signed_in" -eq 1 ] || return 0
+    start_instance "$@" || signed_in=0
+}
+
+# fault_sign_in: a fresh data root signed in to the restarted instance, so its key is the one pinned and its first
+# manifest the one accepted; every later poll is served the fault.
+fault_sign_in() {
+    if [ "$dry_run" -eq 1 ]; then
+        echo "  would sign a fresh data root in to the restarted instance with login --stdin"
+        return
+    fi
+    [ "$signed_in" -eq 1 ] || return 0
+    rm -rf "$data_root"
+    if ! printf '%s\n' "$pat" | "$binary" login --stdin --instance "$base_url" >"$out/login-fault.jsonl" 2>&1; then
+        blocked_reason="login --stdin to the restarted instance failed (login-fault.jsonl)"
+        signed_in=0
+    fi
+}
+
 sign_in
 link_pass online
 stop_instance
 link_pass offline
+restart_instance --manifest-fault "$manifest_fault"
+fault_sign_in
+link_pass fault
+restart_instance --pat "$refused_pat"
+link_pass refused
 
 captured="$(grep -c '|captured|' "$results" || true)"
 echo "tour: $captured captured, $failures failed or blocked, $(wc -l <"$manual" | tr -d ' ') on the manual walk"
