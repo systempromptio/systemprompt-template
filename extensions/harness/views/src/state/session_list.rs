@@ -28,6 +28,28 @@ pub fn bucket(today: NaiveDate, day: NaiveDate) -> DayBucket {
     }
 }
 
+/// What the sidebar says when it lists no session row.
+///
+/// `Loading` while the open project's sessions are still being read, so
+/// nothing is claimed about them yet; then `NoSessions`, or `NoMatches`
+/// when a search hides them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EmptyList {
+    Loading,
+    NoSessions,
+    NoMatches,
+}
+
+pub fn empty_list(loading: bool, query: &str) -> EmptyList {
+    if loading {
+        EmptyList::Loading
+    } else if query.trim().is_empty() {
+        EmptyList::NoSessions
+    } else {
+        EmptyList::NoMatches
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SessionRow {
     Header(DayBucket),
