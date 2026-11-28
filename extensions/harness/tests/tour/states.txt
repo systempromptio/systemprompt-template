@@ -8,19 +8,24 @@
 #                 starts is still running, and the app is quit after it. Without a Dev build the row is manual
 #         manual  no deep link or command reaches it: a person walks to it (listed, never captured blind)
 # target: the link without "<scheme>://"; {session:NAME} is the id of the session seed NAME made, {project} the tour workspace
+#         and {instance} the scripted instance's address. Links separated by " ;; " are opened in that order. A launch
+#         row's target, when it has one, is given to the app as a start-up argument. A row whose last link opens a
+#         picker or a revert confirmation leaves it open, so the app is quit after its capture.
 # needs:  -, login (signed in to the scripted instance), seed:NAME (seeds.txt), or an instance phase captured after
 #         the others, in this order: offline (the scripted instance stopped before the app starts), fault (the
 #         instance restarted on the same port and key file serving a manifest whose signature does not verify),
 #         stale (restarted again serving a manifest older than the one the data root applied) and refused
-#         (restarted again accepting another personal access token, so the app refuses the stored credential). A launch row with an instance phase starts the app, waits for it to act on
-#         the instance and captures what it settled on.
+#         (restarted again accepting another personal access token, so the app refuses the stored credential). A
+#         launch row with an instance phase starts the app, waits for it to act on the instance and captures what it
+#         settled on. A launch row with needs "-" is captured once the scripted instance is running and before
+#         anything signs in to it.
 # why:    on a manual row, optionally, what stands between the tour and the state
 # A link selects what the app shows; only a prompt link on the Dev channel starts a run in the window. A state that
 # exists only while a pointer or a menu is held stays manual.
 # Each prompt row takes the next turns of instance/turns.json in the order the tour visits them: every light row in
 # list order, then every dark row.
-01|signin-gate|Sign-in gate, no instance|light,dark|launch|-|-
-02|signin-paste|Sign-in gate, paste-code flow|light|manual|-|-|no link action (open, new, session, settings, screen, prompt) and no start-up argument opens the sign-in flow, and the paste-code step waits for a code typed into the gate
+01|signin-gate|Sign-in gate, no instance signed in|light,dark|launch|signin?instance={instance}|-
+02|signin-paste|Sign-in gate, paste-code flow|light|manual|-|-|the signin link only names the instance the gate checks; no link or start-up argument opens the sign-in flow, and the paste-code step waits for a code typed into the gate
 03|key-trust|Key trust prompt on first manifest|light|manual|-|-|the prompt belongs to the window's own sign-in flow, which no link or start-up argument opens; the tour signs in with login --stdin, which never shows it
 04|empty-project|Empty project, signed in, synced|light,dark|link|open?dir={project}|login
 05|session-stream|Session with streamed text and reasoning|light,dark|link|session?id={session:stream}|seed:stream
@@ -31,10 +36,11 @@
 10a|tool-denied-rule|Tool denied by a rule|light|link|session?id={session:denied}|seed:denied
 10b|tool-denied-instance|Tool denied by the instance|light|link|session?id={session:governed}|seed:governed
 11|composer-attachment|Composer with an attachment and a queued message|light|manual|-|-
-12|pickers|Model picker and agent picker|light|manual|-|-|no link opens a picker: the link table (views/src/app/deeplink.rs) has open, new, session, settings, screen and prompt only; a picker link from views/shared would reach it
+12a|model-picker|Model picker|light,dark|link|session?id={session:revert} ;; picker?name=model|seed:revert
+12b|agent-picker|Agent picker|light|link|session?id={session:revert} ;; picker?name=agent|seed:revert
 13a|settings-general|Settings: general|light,dark|link|settings?page=general|login
 13b|settings-permissions|Settings: permissions|light,dark|link|settings?page=permissions|login
-13c|settings-themes|Settings: themes (no themes page yet)|light,dark|manual|-|-
+13c|settings-themes|Settings: themes|light,dark|link|settings?page=themes|login
 14|governance|Governance: instances, key trust, sync state|light,dark|link|settings?page=governance|login
 15a|sync-error|Sync error: the instance cannot be reached|light|link|settings?page=governance|offline
 15b|bad-signature|Manifest rejected: the signature does not verify|light|link|settings?page=governance|fault
@@ -42,8 +48,8 @@
 16|drive|Drive: documents, a folder in sync|light|link|screen?extension=drive|login
 17|compaction|Compaction notice|light|link|session?id={session:compact}|seed:compact
 18a|revert-result|Revert: the result|light|link|session?id={session:revert}|seed:revert
-18b|revert-confirmation|Revert confirmation|light|manual|-|-|no link opens the confirmation: it is opened from a message's menu and nothing stores it, and the link table has no revert link; one naming a session and a message would reach it
-19|signed-out-refused|Signed out by a refused credential (the gate does not show the reason)|light|launch|-|refused
+18b|revert-confirmation|Revert confirmation|light,dark|link|revert?session={session:revert}&prompt=1|seed:revert
+19|signed-out-refused|Signed out by a refused credential, the gate saying why|light|launch|-|refused
 20|about|About, with version and build provenance|light|link|settings?page=about|-
 21|mode-selector|The mode selector, with an unavailable mode and its reason|light|manual|-|-
 22|two-worktrees|Two sessions on one repository, each in its own working copy|light|manual|-|-
