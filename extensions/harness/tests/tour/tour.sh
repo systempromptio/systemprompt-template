@@ -3,10 +3,12 @@
 #
 # Copies the app bundle packaging/harness/macos/bundle.sh produced into ~/Applications, starts the scripted
 # instance (built from a core checkout at the rev extensions/harness/Cargo.toml pins), signs in with
-# "harness login --stdin", seeds sessions with "harness run" (seeds.txt), then for each state in states.txt
-# reachable by launch or deep link: brings the window to it, waits, captures the window with screencapture and
-# checks the capture is not blank and matches the window's size. States no link reaches are written to the
-# manual-walk list, never driven blind. The user's data root is moved aside for the tour and put back after.
+# "harness login --stdin", seeds sessions with "harness run" (seeds.txt; a seed that reverts drives the run's
+# control stream), then for each state in states.txt reachable by launch or deep link: brings the window to it,
+# waits, captures the window with screencapture and checks the capture is not blank and matches the window's
+# size. States that need the instance out of reach are captured last, after it is stopped. States no link reaches
+# are written to the manual-walk list with the reason states.txt gives, never driven blind. The user's data root
+# is moved aside for the tour and put back after.
 #
 # Writes into --out: <number>-<slug>-<theme>.png, tour.tsv (number|slug|theme|status|file|note, status one of
 # captured, failed, blocked, manual) and manual-walk.txt. Exits 1 if any state that should be captured was not.
@@ -193,6 +195,87 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# control_seed NAME PROMPT_NUMBER RUN_ARGUMENTS...: a run under --control, its control stream on a FIFO. Each
+# permission request is approved once as it is asked; once every prompt has taken the session from busy to idle,
+# the numbered prompt is reverted and the stream ended.
+control_seed() {
+    local revert="$2" log="$out/seed-$1.jsonl" fifo="$out/.control-$1"
+    local prompts=0 turns=0 busy=0 sent=0 seen=0 waited=0 total line id argument run_pid
+    shift 2
+    if ! grep -a -q -- '--control' "$binary"; then
+        echo "this harness binary has no run --control (core command module older than the control stream)" >"$log"
+        return
+    fi
+    for argument in "$@"; do
+        if [ "$argument" = --prompt ]; then prompts=$((prompts + 1)); fi
+    done
+    rm -f "$fifo"
+    mkfifo "$fifo"
+    "$binary" "$@" --control <"$fifo" >"$log" 2>&1 &
+    run_pid=$!
+    exec 4>"$fifo"
+    # Why: a run that ended early leaves the FIFO without a reader; the write then fails instead of ending the tour.
+    trap '' PIPE
+    while kill -0 "$run_pid" 2>/dev/null && [ "$waited" -lt 150 ]; do
+        total="$(wc -l <"$log" | tr -d ' ')"
+        while [ "$seen" -lt "$total" ]; do
+            seen=$((seen + 1))
+            line="$(sed -n "${seen}p" "$log")"
+            case "$line" in
+                '{"type":"permission_asked"'*)
+                    id="$(printf '%s' "$line" | sed -nE 's/^\{"type":"permission_asked","ask":\{"id":"([^"]+)".*/\1/p')"
+                    printf '{"do":"reply","id":"%s","reply":{"type":"once"}}\n' "$id" >&4 2>/dev/null || true
+                    ;;
+                '{"type":"status"'*'"status":{"type":"busy"}'*) busy=1 ;;
+                '{"type":"status"'*'"status":{"type":"idle"}'*)
+                    if [ "$busy" -eq 1 ]; then turns=$((turns + 1)); fi
+                    busy=0
+                    ;;
+            esac
+        done
+        if [ "$sent" -eq 0 ] && [ "$turns" -ge "$prompts" ]; then
+            printf '{"do":"revert","prompt":%s}\n{"do":"end"}\n' "$revert" >&4 2>/dev/null || true
+            sent=1
+        fi
+        sleep 1
+        waited=$((waited + 1))
+    done
+    exec 4>&-
+    trap - PIPE
+    kill "$run_pid" 2>/dev/null || true
+    wait "$run_pid" 2>/dev/null || true
+    rm -f "$fifo"
+}
+
+# run_seed NAME MODE PROMPTS: one line of seeds.txt.
+run_seed() {
+    local name="$1" mode="$2" rest="$3" prompt
+    local -a arguments
+    arguments=(run --workspace "$project" --timeout 120)
+    while :; do
+        prompt="${rest%% ;; *}"
+        arguments+=(--prompt "$prompt")
+        if [ "$prompt" = "$rest" ]; then break; fi
+        rest="${rest#* ;; }"
+    done
+    case "$mode" in
+        revert:*) control_seed "$name" "${mode#revert:}" "${arguments[@]}" ;;
+        *) "$binary" "${arguments[@]}" --permission-mode "$mode" >"$out/seed-$name.jsonl" 2>&1 || true ;;
+    esac
+}
+
+stop_instance() {
+    if [ "$dry_run" -eq 1 ]; then
+        echo "  would stop the scripted instance"
+        return
+    fi
+    if [ -n "$instance_pid" ]; then
+        kill "$instance_pid" 2>/dev/null || true
+        wait "$instance_pid" 2>/dev/null || true
+        instance_pid=""
+    fi
+}
+
 sign_in() {
     rm -rf "$project"
     cp -R "$here/workspace" "$project"
@@ -201,6 +284,9 @@ sign_in() {
         signed_in=1
         return
     fi
+    # Why: a repository of its own, so the session's snapshots are of the workspace and not of whatever
+    # repository the output folder sits in.
+    git -C "$project" init --quiet
     if ! grep -a -q -- 'login --stdin' "$binary"; then
         blocked_reason="this harness binary does not dispatch login/run (core command module not at the pinned rev)"
         return
@@ -218,7 +304,12 @@ sign_in() {
         --messages-model tour-model >"$out/.instance-out" 2>"$out/instance.log" &
     instance_pid=$!
     exec 3<"$out/.instance-out"
-    read -r line <&3
+    line=""
+    read -r line <&3 || true
+    if [ -z "$line" ]; then
+        blocked_reason="the scripted instance did not start (instance.log)"
+        return
+    fi
     base_url="$(printf '%s' "$line" | sed -nE 's/.*"base_url":"([^"]+)".*/\1/p')"
     pat="$(printf '%s' "$line" | sed -nE 's/.*"pat":"([^"]+)".*/\1/p')"
     if ! printf '%s\n' "$pat" | "$binary" login --stdin --instance "$base_url" >"$out/login.jsonl" 2>&1; then
@@ -226,11 +317,10 @@ sign_in() {
         return
     fi
     signed_in=1
-    local name mode prompt id
-    while IFS='|' read -r name mode prompt; do
+    local name mode prompts id
+    while IFS='|' read -r name mode prompts; do
         case "$name" in '' | '#'*) continue ;; esac
-        "$binary" run --workspace "$project" --prompt "$prompt" --permission-mode "$mode" --timeout 120 \
-            >"$out/seed-$name.jsonl" 2>&1 || true
+        run_seed "$name" "$mode" "$prompts"
         id="$(sed -nE 's/^\{"type":"started","session_id":"([^"]+)".*/\1/p' "$out/seed-$name.jsonl" | head -n 1)"
         if [ -n "$id" ]; then printf '%s|%s\n' "$name" "$id" >>"$sessions_file"; fi
     done <"$here/seeds.txt"
@@ -252,16 +342,16 @@ if [ "$dry_run" -eq 0 ]; then
     fi
 fi
 
-while IFS='|' read -r number slug title themes reach _target _needs; do
+while IFS='|' read -r number slug title themes reach _target _needs why; do
     if [ "$reach" = manual ]; then
-        printf '%s %s [%s]\n' "$number" "$title" "$themes" >>"$manual"
-        record "$number" "$slug" "$themes" manual "" "no deep link or command reaches it"
+        printf '%s %s [%s]%s\n' "$number" "$title" "$themes" "${why:+: $why}" >>"$manual"
+        record "$number" "$slug" "$themes" manual "" "${why:-no deep link or command reaches it}"
     fi
 done < <(states)
 
 # Signed out: the app launched on the fresh data root.
 for theme in light dark; do
-    while IFS='|' read -r number slug _title themes reach _target _needs; do
+    while IFS='|' read -r number slug _title themes reach _target _needs _why; do
         if [ "$reach" != launch ] || ! on_theme "$themes" "$theme"; then continue; fi
         if [ "$dry_run" -eq 1 ]; then
             echo "    would launch $display_name signed out ($theme)"
@@ -274,33 +364,44 @@ for theme in light dark; do
     done < <(states)
 done
 
-sign_in
-for theme in light dark; do
-    launched=0
-    while IFS='|' read -r number slug _title themes reach target needs; do
-        if [ "$reach" != link ] || ! on_theme "$themes" "$theme"; then continue; fi
-        if [ "$needs" != - ] && [ "$signed_in" -eq 0 ]; then
-            record "$number" "$slug" "$theme" blocked "" "$blocked_reason"
-            continue
-        fi
-        seed="${needs#seed:}"
-        if [[ "$needs" == seed:* ]]; then
-            [ "$dry_run" -eq 1 ] && printf '%s|ses_dry_run_%s\n' "$seed" "$seed" >>"$sessions_file"
-            if [ -z "$(session_id "$seed")" ]; then
-                record "$number" "$slug" "$theme" blocked "" "seed $seed made no session (seed-$seed.jsonl)"
+# link_pass WHICH: the linked states that need the instance in reach (online) or out of it (offline).
+link_pass() {
+    local which="$1" theme launched number slug _title themes reach target needs _why seed row
+    for theme in light dark; do
+        launched=0
+        while IFS='|' read -r number slug _title themes reach target needs _why; do
+            if [ "$reach" != link ] || ! on_theme "$themes" "$theme"; then continue; fi
+            row=online
+            if [ "$needs" = offline ]; then row=offline; fi
+            if [ "$row" != "$which" ]; then continue; fi
+            if [ "$needs" != - ] && [ "$signed_in" -eq 0 ]; then
+                record "$number" "$slug" "$theme" blocked "" "$blocked_reason"
                 continue
             fi
-        fi
-        if [ "$launched" -eq 0 ] && [ "$dry_run" -eq 0 ]; then
-            set_theme "$theme"
-            launch || { record "$number" "$slug" "$theme" failed "" "the app did not start"; continue; }
-            launched=1
-        fi
-        open_link "$(expand "$target")"
-        capture "$number" "$slug" "$theme"
-    done < <(states)
-    [ "$launched" -eq 1 ] && quit_app
-done
+            seed="${needs#seed:}"
+            if [[ "$needs" == seed:* ]]; then
+                [ "$dry_run" -eq 1 ] && printf '%s|ses_dry_run_%s\n' "$seed" "$seed" >>"$sessions_file"
+                if [ -z "$(session_id "$seed")" ]; then
+                    record "$number" "$slug" "$theme" blocked "" "seed $seed made no session (seed-$seed.jsonl)"
+                    continue
+                fi
+            fi
+            if [ "$launched" -eq 0 ] && [ "$dry_run" -eq 0 ]; then
+                set_theme "$theme"
+                launch || { record "$number" "$slug" "$theme" failed "" "the app did not start"; continue; }
+                launched=1
+            fi
+            open_link "$(expand "$target")"
+            capture "$number" "$slug" "$theme"
+        done < <(states)
+        if [ "$launched" -eq 1 ]; then quit_app; fi
+    done
+}
+
+sign_in
+link_pass online
+stop_instance
+link_pass offline
 
 captured="$(grep -c '|captured|' "$results" || true)"
 echo "tour: $captured captured, $failures failed or blocked, $(wc -l <"$manual" | tr -d ' ') on the manual walk"

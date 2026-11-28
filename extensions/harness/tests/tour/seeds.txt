@@ -1,5 +1,16 @@
 # Sessions the tour creates before it captures, with the headless `run` (one per line, "|" separated):
-#   name | permission mode | prompt
+#   name | mode | prompt[ ;; prompt]...
+# mode:   allow, deny or ask: the run's --permission-mode
+#         revert:N: the run is given --control; each permission request is approved once as it is asked, and when
+#         every prompt has left the session idle, prompt N and everything after it are reverted
+# Prompts separated by " ;; " are given to one run in that order.
 # Each run takes its turns, in this order, from instance/turns.json; a seed's id fills {session:NAME} in states.txt.
+# The workspace's .harness/harness.json holds the permission rule the "denied" seed runs into.
 stream|allow|Explain what this project does.
 tools|allow|Read README.md, fix the typo in it and run the tests.
+plan|allow|Plan the work in steps and have a subagent count the lines of src/main.txt.
+denied|allow|Write a token file under secrets.
+chrome|allow|Rename item to entry in notes.txt and run the checks.
+markdown|allow|Write up how the tour workspace is laid out.
+compact|allow|What files does this project have? ;; And what does the README say?
+revert|revert:2|Change hello to greetings in src/main.txt. ;; Now call it the tour project.
