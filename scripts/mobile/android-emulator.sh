@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# A headless Android emulator for the instrumented tests.
+# A headless Android emulator for the instrumented tests and the screenshots: a
+# phone-class AVD (the Pixel profile, screen size and density toolchain.env pins).
 #   android-emulator.sh start    create the AVD if it is missing, start it in the background, wait for it to boot
 #   android-emulator.sh run      the same, in the foreground until interrupted (no wait)
 #   android-emulator.sh wait     wait for a started emulator to finish booting
@@ -38,9 +39,27 @@ ensure_avd() {
         [ "$status" -eq 0 ] || mobile_fail "sdkmanager failed installing $image"
     fi
     if ! "$emulator" -list-avds 2> /dev/null | grep -qx "$avd"; then
-        echo no | "$tools/avdmanager" create avd --name "$avd" --package "$image" --force > /dev/null
-        echo "mobile: created the AVD $avd from $image"
+        echo no | "$tools/avdmanager" create avd --name "$avd" --package "$image" \
+            --device "$MOBILE_ANDROID_AVD_DEVICE" --force > /dev/null
+        pin_screen
+        echo "mobile: created the AVD $avd ($MOBILE_ANDROID_AVD_DEVICE, ${MOBILE_ANDROID_AVD_WIDTH}x${MOBILE_ANDROID_AVD_HEIGHT} at ${MOBILE_ANDROID_AVD_DENSITY}dpi) from $image"
     fi
+}
+
+# Why: the hardware profile names a screen, but the AVD's config.ini is what
+# the emulator reads, so the pinned screen is written there whatever the
+# profile says.
+pin_screen() {
+    local config="${ANDROID_AVD_HOME:-$HOME/.android/avd}/$avd.avd/config.ini" key value
+    [ -f "$config" ] || mobile_fail "avdmanager left no config.ini at $config"
+    for key in hw.lcd.width=$MOBILE_ANDROID_AVD_WIDTH hw.lcd.height=$MOBILE_ANDROID_AVD_HEIGHT \
+        hw.lcd.density=$MOBILE_ANDROID_AVD_DENSITY skin.name=${MOBILE_ANDROID_AVD_WIDTH}x${MOBILE_ANDROID_AVD_HEIGHT}; do
+        value="${key#*=}"
+        key="${key%%=*}"
+        grep -v "^${key}[ =]" "$config" > "$config.new" || true
+        echo "$key=$value" >> "$config.new"
+        mv "$config.new" "$config"
+    done
 }
 
 flags=(-avd "$avd" -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect)

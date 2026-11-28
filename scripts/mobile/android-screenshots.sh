@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
-# Screenshots of the Android app's first screen, one PNG per state.
+# Screenshots of the Android app's first screen, one PNG per state and theme.
 #   android-screenshots.sh OUT                  the stub tour, into the directory OUT
 #   android-screenshots.sh OUT --instance URL   one screenshot of the app after it discovers the instance at URL
 # The stub tour drives the installed debug build through the states the screen
-# has today: 01-launch.png (the title and the library's versions),
-# 02-found.png (the stub instance discovered), 03-invalid-address.png and
-# 04-unreachable.png. --instance writes 05-instance.png and prints the name
+# has today, once in the light theme and once in the dark
+# (`cmd uimode night no|yes`), named <nn>-<state>-<theme>.png:
+# 01-launch (the title and the library's versions), 02-found (the stub
+# instance discovered), 03-invalid-address and 04-unreachable, each -light and
+# -dark. The device's night mode is put back afterwards. --instance writes
+# 05-instance-light.png and 05-instance-dark.png and prints the name
 # the app showed; a loopback URL is forwarded over adb first, so a server on
 # this machine is reached from the device at the same address.
 # The app is driven the way a person drives it: the field and the button are
@@ -49,8 +52,11 @@ out="$(cd "$out" && pwd)"
 work="$(mktemp -d)"
 stub_pid=""
 drawing="$("$adb" shell getprop debug.hwui.drawing_enabled | tr -d '\r')"
+# "Night mode: no", "yes" or "auto"; put back as it was.
+night="$("$adb" shell cmd uimode night | tr -d '\r' | sed -n 's/^Night mode: //p')"
 cleanup() {
     [ -z "$stub_pid" ] || kill "$stub_pid" 2> /dev/null || true
+    "$adb" shell cmd uimode night "${night:-no}" > /dev/null 2>&1 || true
     "$adb" shell setprop debug.hwui.drawing_enabled "${drawing:-\"\"}" 2> /dev/null || true
     rm -rf "$work"
 }
@@ -182,6 +188,15 @@ discover() {
     wait_for "$tag_prefix.display_name" "$tag_prefix.error"
 }
 
+# theme light|dark: the device's night mode for every launch after it.
+theme() {
+    case "$1" in
+        light) "$adb" shell cmd uimode night no > /dev/null ;;
+        dark) "$adb" shell cmd uimode night yes > /dev/null ;;
+    esac
+    sleep 1
+}
+
 forward() {
     "$adb" reverse "tcp:$1" "tcp:$1" > /dev/null || mobile_fail "adb could not forward port $1 to the device"
 }
@@ -198,11 +213,14 @@ if [ -n "$instance" ]; then
             forward "${port%%/*}"
             ;;
     esac
-    launch
-    shown="$(discover "$instance")"
-    capture 05-instance.png
-    [ "$shown" = "$tag_prefix.display_name" ] \
-        || mobile_fail "the app did not find an instance at $instance: $(node text "$tag_prefix.error" || true)"
+    for scheme in light dark; do
+        theme "$scheme"
+        launch
+        shown="$(discover "$instance")"
+        capture "05-instance-$scheme.png"
+        [ "$shown" = "$tag_prefix.display_name" ] \
+            || mobile_fail "the app did not find an instance at $instance: $(node text "$tag_prefix.error" || true)"
+    done
     echo "mobile: the app found '$(node text "$tag_prefix.display_name")' at $instance"
     exit 0
 fi
@@ -216,24 +234,32 @@ if ! python3 "$stub" --probe --port "$MOBILE_STUB_PORT"; then
 fi
 forward "$MOBILE_STUB_PORT"
 
-launch
-capture 01-launch.png
+tour() {
+    local scheme="$1" shown
+    theme "$scheme"
 
-shown="$(discover "http://127.0.0.1:$MOBILE_STUB_PORT")"
-[ "$shown" = "$tag_prefix.display_name" ] \
-    || mobile_fail "the app did not find the stub instance: $(node text "$tag_prefix.error" || true)"
-capture 02-found.png
+    launch
+    capture "01-launch-$scheme.png"
 
-launch
-shown="$(discover demo.systemprompt.io)"
-[ "$shown" = "$tag_prefix.error" ] || mobile_fail "an address with no scheme was accepted"
-capture 03-invalid-address.png
+    shown="$(discover "http://127.0.0.1:$MOBILE_STUB_PORT")"
+    [ "$shown" = "$tag_prefix.display_name" ] \
+        || mobile_fail "the app did not find the stub instance: $(node text "$tag_prefix.error" || true)"
+    capture "02-found-$scheme.png"
 
-# Why: port 9 (discard) has no listener on the device, so the connection is
-# refused at once and the screen shows the unreachable message without a wait.
-launch
-shown="$(discover http://127.0.0.1:9)"
-[ "$shown" = "$tag_prefix.error" ] || mobile_fail "an address nothing listens on was found"
-capture 04-unreachable.png
+    launch
+    shown="$(discover demo.systemprompt.io)"
+    [ "$shown" = "$tag_prefix.error" ] || mobile_fail "an address with no scheme was accepted"
+    capture "03-invalid-address-$scheme.png"
 
-echo "mobile: four states captured into $out"
+    # Why: port 9 (discard) has no listener on the device, so the connection is
+    # refused at once and the screen shows the unreachable message without a wait.
+    launch
+    shown="$(discover http://127.0.0.1:9)"
+    [ "$shown" = "$tag_prefix.error" ] || mobile_fail "an address nothing listens on was found"
+    capture "04-unreachable-$scheme.png"
+}
+
+tour light
+tour dark
+
+echo "mobile: four states in two themes captured into $out"
