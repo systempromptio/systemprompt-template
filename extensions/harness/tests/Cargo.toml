@@ -56,13 +56,13 @@ systemprompt-harness-shared = { path = "../shared" }
 systemprompt-harness-views = { path = "../views" }
 systemprompt-harness-shell = { path = "../shell" }
 
-systemprompt-device = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "095d3bf07e9ad669bf001f249b9a47997dbb0370" }
-systemprompt-drive = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "095d3bf07e9ad669bf001f249b9a47997dbb0370" }
-systemprompt-engine = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "095d3bf07e9ad669bf001f249b9a47997dbb0370" }
-systemprompt-harness = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "095d3bf07e9ad669bf001f249b9a47997dbb0370" }
-systemprompt-identifiers = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "095d3bf07e9ad669bf001f249b9a47997dbb0370" }
-systemprompt-models = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "095d3bf07e9ad669bf001f249b9a47997dbb0370" }
-systemprompt-traits = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "095d3bf07e9ad669bf001f249b9a47997dbb0370" }
+systemprompt-device = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "f613dda9c50b3614f3e526cd8705c7b3aa16b8bd" }
+systemprompt-drive = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "f613dda9c50b3614f3e526cd8705c7b3aa16b8bd" }
+systemprompt-engine = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "f613dda9c50b3614f3e526cd8705c7b3aa16b8bd" }
+systemprompt-harness = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "f613dda9c50b3614f3e526cd8705c7b3aa16b8bd" }
+systemprompt-identifiers = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "f613dda9c50b3614f3e526cd8705c7b3aa16b8bd" }
+systemprompt-models = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "f613dda9c50b3614f3e526cd8705c7b3aa16b8bd" }
+systemprompt-traits = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "f613dda9c50b3614f3e526cd8705c7b3aa16b8bd" }
 
 # Each of these is the shell manifest's entry, so a test links the versions
 # and features the shell does.
