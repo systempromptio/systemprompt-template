@@ -37,6 +37,7 @@ out=""
 core=""
 app=""
 settle=4
+sync_wait=60
 dev_app=""
 dry_run=0
 
@@ -191,8 +192,8 @@ capture() {
         h="$(sips -g pixelHeight "$file" | awk '/pixelHeight/ {print $2}')"
         problem="$(check "$file" "$w" "$h")"
     else
-        osascript -e "tell application id \"$app_id\" to activate" >/dev/null 2>&1 || true
-        sleep 1
+        # Why: the window is never brought to the front; a key typed at the machine would reach the focused window
+        # and could answer the permission or question dock a row is showing (Enter allows once).
         [ -x "$out/.window" ] || swiftc -O -o "$out/.window" "$here/window.swift" >/dev/null 2>&1 || true
         bounds="$("$out/.window" "$pid" 2>/dev/null)" || bounds=""
         if [ -z "$bounds" ]; then
@@ -211,6 +212,23 @@ capture() {
     else
         record "$1" "$2" "$3" captured "$(basename "$file")" ""
     fi
+}
+
+# sync_failures: the lines of the app's log that report a failed sync; the governance rows wait for one more than
+# were there before the app started, because the error shows only once the sync attempt gives up on the instance.
+sync_failures() {
+    cat "$data_root"/logs/*.log 2>/dev/null | grep -c 'sync failed' || true
+}
+
+# wait_sync_failure BEFORE: waits up to sync_wait seconds for the app to log a sync failure after BEFORE.
+wait_sync_failure() {
+    local tries=0
+    while [ "$tries" -lt "$sync_wait" ]; do
+        if [ "$(sync_failures)" -gt "$1" ]; then sleep 1; return 0; fi
+        sleep 1
+        tries=$((tries + 1))
+    done
+    return 1
 }
 
 open_link() {
@@ -455,7 +473,8 @@ phase_of() {
 # in the running app; a launched row of a later phase starts the app, waits for it to act on the instance, and
 # captures what it settled on.
 link_pass() {
-    local which="$1" theme launched number slug _title themes reach target needs _why seed row
+    local which="$1" theme launched number slug _title themes reach target needs _why seed row wait_sync=0 sync_mark=0
+    case "$which" in offline | fault | stale) wait_sync=1 ;; esac
     for theme in light dark; do
         launched=0
         while IFS='|' read -r number slug _title themes reach target needs _why; do
@@ -489,11 +508,16 @@ link_pass() {
                 continue
             fi
             if [ "$launched" -eq 0 ] && [ "$dry_run" -eq 0 ]; then
+                sync_mark="$(sync_failures)"
                 set_theme "$theme"
                 launch || { record "$number" "$slug" "$theme" failed "" "the app did not start"; continue; }
                 launched=1
             fi
             open_link "$(expand "$target")"
+            if [ "$wait_sync" -eq 1 ] && [ "$dry_run" -eq 0 ] && ! wait_sync_failure "$sync_mark"; then
+                record "$number" "$slug" "$theme" failed "" "the app logged no sync result within $sync_wait seconds"
+                continue
+            fi
             capture "$number" "$slug" "$theme"
         done < <(states)
         if [ "$launched" -eq 1 ]; then quit_app; fi

@@ -5,7 +5,8 @@
 # owns the governance hooks and answers with the verdicts of instance/verdicts.json); signs in with
 # "harness login --stdin"; seeds sessions with "harness run" (seeds.txt; a seed that reverts drives the run's control
 # stream); then for each state in states.txt reachable by launch or deep link: brings the window to it, waits,
-# captures the window (user32 + System.Drawing) and checks the capture is not blank and matches the window's size.
+# captures the window as it draws itself (user32 PrintWindow, so nothing over it on the desktop is in the frame)
+# and checks the capture is not blank and matches the window's size.
 # States that need the instance out of reach are captured last, after it is stopped; then the instance is restarted on
 # the same port and key file serving a manifest whose signature fails, then one older than the manifest the data root
 # applied, and once more accepting another personal access token, so the app refuses the stored credential and signs
@@ -61,6 +62,7 @@ $manual = Join-Path $Out "manual-walk.txt"
 Set-Content -Path $results -Value "number|slug|theme|status|file|note" -Encoding utf8
 Set-Content -Path $manual -Value $null -Encoding utf8
 $script:failures = 0
+$syncWait = 60
 $script:sessions = @{}
 $script:signedIn = $false
 $script:blocked = ""
@@ -90,15 +92,35 @@ function Write-Record($number, $slug, $theme, $status, $file, $note) {
 
 Add-Type -AssemblyName System.Drawing
 if (-not $DryRun) {
-    Add-Type @"
+    Add-Type -ReferencedAssemblies System.Drawing @"
 using System;
+using System.Drawing;
 using System.Runtime.InteropServices;
 public static class TourWin {
     [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
     [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int attribute, out RECT r, int size);
-    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
     [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+    [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint flags);
+    // Why: PrintWindow with PW_RENDERFULLCONTENT (2) asks the window to draw itself, so whatever lies over it on
+    // the desktop is not in the frame; it draws the whole window rectangle, invisible resize border included, and
+    // the frame as drawn (DWMWA_EXTENDED_FRAME_BOUNDS, 9) is cut out of it.
+    public static Bitmap Grab(IntPtr h) {
+        RECT win;
+        if (!GetWindowRect(h, out win)) { return null; }
+        RECT frame;
+        if (DwmGetWindowAttribute(h, 9, out frame, 16) != 0) { frame = win; }
+        using (Bitmap full = new Bitmap(win.Right - win.Left, win.Bottom - win.Top)) {
+            bool drawn;
+            using (Graphics g = Graphics.FromImage(full)) {
+                IntPtr dc = g.GetHdc();
+                try { drawn = PrintWindow(h, dc, 2); } finally { g.ReleaseHdc(dc); }
+            }
+            if (!drawn) { return null; }
+            Rectangle crop = new Rectangle(frame.Left - win.Left, frame.Top - win.Top, frame.Right - frame.Left, frame.Bottom - frame.Top);
+            return full.Clone(crop, full.PixelFormat);
+        }
+    }
 }
 "@
     [TourWin]::SetProcessDPIAware() | Out-Null
@@ -133,20 +155,13 @@ function Save-Capture($number, $slug, $theme) {
         $script:proc.Refresh()
         $handle = $script:proc.MainWindowHandle
         if ($handle -eq [IntPtr]::Zero) { Write-Record $number $slug $theme "failed" "" "no window found"; return }
-        [TourWin]::SetForegroundWindow($handle) | Out-Null
-        Start-Sleep -Seconds 1
-        $rect = New-Object TourWin+RECT
-        # Why: GetWindowRect includes the invisible resize border, which shows the desktop behind the
-        # window; attribute 9 is the frame as drawn.
-        if ([TourWin]::DwmGetWindowAttribute($handle, 9, [ref]$rect, 16) -ne 0) {
-            [TourWin]::GetWindowRect($handle, [ref]$rect) | Out-Null
-        }
-        $w = $rect.Right - $rect.Left; $h = $rect.Bottom - $rect.Top
-        $bitmap = New-Object System.Drawing.Bitmap $w, $h
-        $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-        $graphics.CopyFromScreen($rect.Left, $rect.Top, 0, 0, $bitmap.Size)
+        # Why: the window is never brought to the front; a key typed at the machine would reach the focused window
+        # and could answer the permission or question dock a row is showing (Enter allows once).
+        $bitmap = [TourWin]::Grab($handle)
+        if ($null -eq $bitmap) { Write-Record $number $slug $theme "failed" "" "the window did not draw itself (PrintWindow)"; return }
+        $w = $bitmap.Width; $h = $bitmap.Height
         $bitmap.Save($file, [System.Drawing.Imaging.ImageFormat]::Png)
-        $graphics.Dispose(); $bitmap.Dispose()
+        $bitmap.Dispose()
     }
     $problem = Test-Capture $file $w $h
     if ($problem) { Write-Record $number $slug $theme "failed" (Split-Path $file -Leaf) $problem }
@@ -173,6 +188,23 @@ function Stop-App {
         $_.CloseMainWindow() | Out-Null
         if (-not $_.WaitForExit(10000)) { $_.Kill() }
     }
+}
+
+# The lines of the app's log that report a failed sync; the governance rows wait for one more than were there
+# before the app started, because the error shows only once the sync attempt gives up on the instance.
+function Get-SyncFailures {
+    $logs = Join-Path $dataRoot "logs"
+    if (-not (Test-Path $logs)) { return 0 }
+    return @(Get-ChildItem -File -Filter "*.log" $logs | Select-String -SimpleMatch "sync failed").Count
+}
+
+# Waits up to $syncWait seconds for the app to log a sync failure after $before; false when none came.
+function Wait-SyncFailure($before) {
+    for ($i = 0; $i -lt $syncWait; $i++) {
+        if ((Get-SyncFailures) -gt $before) { Start-Sleep -Seconds 1; return $true }
+        Start-Sleep -Seconds 1
+    }
+    return $false
 }
 
 function Open-Link($target) {
@@ -350,6 +382,8 @@ function Get-Phase($needs) {
 # app; a launched row of a later phase starts the app, waits for it to act on the instance, and captures what it
 # settled on.
 function Invoke-LinkPass($phase) {
+    $waitSync = @("offline", "fault", "stale") -contains $phase
+    $syncMark = 0
     foreach ($theme in @("light", "dark")) {
         $launched = $false
         foreach ($s in ($states | Where-Object { ($_.Reach -eq "link" -or ($_.Reach -eq "launch" -and $_.Needs -ne "-")) -and $_.Themes -contains $theme -and (Get-Phase $_.Needs) -eq $phase })) {
@@ -372,11 +406,16 @@ function Invoke-LinkPass($phase) {
                 continue
             }
             if (-not $launched -and -not $DryRun) {
+                $syncMark = Get-SyncFailures
                 Set-Theme $theme
                 if (-not (Start-App)) { Write-Record $s.Number $s.Slug $theme "failed" "" "the app did not start"; continue }
                 $launched = $true
             }
             Open-Link (Expand-Target $s.Target)
+            if ($waitSync -and -not $DryRun -and -not (Wait-SyncFailure $syncMark)) {
+                Write-Record $s.Number $s.Slug $theme "failed" "" "the app logged no sync result within $syncWait seconds"
+                continue
+            }
             Save-Capture $s.Number $s.Slug $theme
         }
         if ($launched) { Stop-App }
