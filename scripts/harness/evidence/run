@@ -80,6 +80,11 @@ expand() {
     command="${command//\{core\}/$core}"
     command="${command//\{out\}/$out}"
     command="${command//\{dry\}/$dry}"
+    local dev_app="" bundle
+    for bundle in "$root"/dist/*\ Dev.app; do
+        [ -d "$bundle" ] && dev_app="--dev-app '$bundle'"
+    done
+    command="${command//\{devapp\}/$dev_app}"
     printf '%s' "$command"
 }
 

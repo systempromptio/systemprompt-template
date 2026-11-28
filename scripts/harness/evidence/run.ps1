@@ -69,7 +69,10 @@ Set-Content -Path (Join-Path $out "meta.txt") -Value $meta -Encoding utf8
 function Expand-Command($command) {
     $dry = ""
     if ($DryRun) { $dry = "-DryRun" }
-    return $command.Replace("{root}", $root).Replace("{core}", $Core).Replace("{out}", $out).Replace("{dry}", $dry).Replace("{pwsh}", '"' + $pwshPath + '"')
+    $devInstaller = ""
+    $devBuild = Get-ChildItem (Join-Path $root "dist") -Filter "*-dev-*-windows-*-setup.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($devBuild) { $devInstaller = "-DevInstaller '" + $devBuild.FullName + "'" }
+    return $command.Replace("{devinstaller}", $devInstaller).Replace("{root}", $root).Replace("{core}", $Core).Replace("{out}", $out).Replace("{dry}", $dry).Replace("{pwsh}", '"' + $pwshPath + '"')
 }
 
 foreach ($line in (Get-Content (Join-Path $here "steps.txt"))) {
