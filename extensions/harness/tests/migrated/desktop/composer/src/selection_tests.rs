@@ -17,14 +17,13 @@ fn with_nothing_highlighted_a_step_lands_on_the_end_it_moves_from() {
 }
 
 #[test]
-fn a_highlight_still_in_range_is_kept_and_one_out_of_range_moves_to_the_first() {
+fn a_highlight_still_in_range_is_kept_and_one_out_of_range_moves_to_the_last() {
     assert_eq!(initial(Some(2), 5), Some(2));
-    assert_eq!(initial(Some(7), 5), Some(0));
+    assert_eq!(initial(Some(7), 5), Some(4));
     assert_eq!(initial(None, 0), None);
 }
 
 #[test]
-#[ignore = "parity ledger: the highlight is kept by position, so removing the highlighted last option moves it to the first instead of the new last"]
 fn removing_the_highlighted_last_option_highlights_the_new_last() {
     assert_eq!(initial(Some(3), 3), Some(2));
 }
