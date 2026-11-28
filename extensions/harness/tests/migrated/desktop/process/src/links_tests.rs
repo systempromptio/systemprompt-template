@@ -32,6 +32,8 @@ fn a_start_handed_over_before_the_window_reads_it_waits_and_arrives_once() -> Te
         .build()?;
     let dir = tempfile::tempdir()?;
     let scheme = systemprompt_harness_brand::identity().scheme();
+    let project = dir.path().join("work");
+    let argument = project.to_string_lossy().into_owned();
     runtime.block_on(async {
         let Instance::Primary(guard) = acquire(dir.path(), Vec::new()).await? else {
             return Err("the first start must hold the lock".into());
@@ -44,12 +46,12 @@ fn a_start_handed_over_before_the_window_reads_it_waits_and_arrives_once() -> Te
             links: vec![format!("{scheme}://settings")],
         };
         let later = LaunchRequest {
-            directory: Some("/work".into()),
+            directory: Some(project),
             links: vec![format!("{scheme}://new")],
         };
         let starts = [
             vec![format!("{scheme}://settings")],
-            vec![format!("{scheme}://new"), "/work".to_owned()],
+            vec![format!("{scheme}://new"), argument],
         ];
         for arguments in starts {
             if !matches!(acquire(dir.path(), arguments).await?, Instance::Forwarded) {
