@@ -3,6 +3,7 @@ use systemprompt_device::protocol::ids::AccountId;
 use systemprompt_device::view::{
     AccountStatus, AccountView, InstanceSummary, SyncCounts, SyncErrorKind, SyncStatus,
 };
+use systemprompt_harness_views::app::refusals::RefusalLatch;
 use systemprompt_harness_views::signin::address::{
     Credential, SignedOutAt, choices, credential_kind, grouped_fingerprint, instance_target,
     opening_address, settled, signed_out_reason,
@@ -159,6 +160,52 @@ fn a_refused_credential_reaches_the_gate_as_the_reason_it_signed_out() {
     assert!(!flow.untouched());
     assert!(!copy::signed_out_title(SignedOut::Refused).is_empty());
     assert!(copy::signed_out_body(SignedOut::Refused).contains("refused"));
+}
+
+#[test]
+fn a_kept_refusal_is_forgotten_when_an_account_signs_in_or_out_by_hand() {
+    let alpha = AccountId::new("alpha");
+    let snapshot = |alpha_in: bool, beta_in: bool| AccountsSnapshot {
+        accounts: vec![
+            account(
+                "alpha",
+                if alpha_in {
+                    AccountStatus::SignedIn
+                } else {
+                    AccountStatus::SignedOut
+                },
+            ),
+            account(
+                "beta",
+                if beta_in {
+                    AccountStatus::SignedIn
+                } else {
+                    AccountStatus::SignedOut
+                },
+            ),
+        ],
+        ..AccountsSnapshot::default()
+    };
+    let refused = SyncStatus::Error {
+        account: alpha,
+        kind: SyncErrorKind::Refused,
+        at: chrono::Utc::now(),
+    };
+    let mut latch = RefusalLatch::default();
+    latch.on_accounts(&snapshot(true, true));
+    latch.on_accounts(&snapshot(false, true));
+    latch.on_status(&refused);
+    assert_eq!(latch.kept(), Some(&refused));
+    latch.on_status(&SyncStatus::Idle);
+    assert_eq!(latch.kept(), Some(&refused));
+    latch.on_accounts(&snapshot(false, false));
+    assert_eq!(latch.kept(), None);
+
+    let mut latch = RefusalLatch::default();
+    latch.on_accounts(&snapshot(false, false));
+    latch.on_status(&refused);
+    latch.on_accounts(&snapshot(false, true));
+    assert_eq!(latch.kept(), None);
 }
 
 #[test]

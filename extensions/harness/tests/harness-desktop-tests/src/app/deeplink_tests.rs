@@ -10,6 +10,7 @@ use systemprompt_harness_views::app::deeplink::{
     parse_args, submits_prompts,
 };
 use systemprompt_harness_views::state::linked::{LinkedControl, LinkedRequests};
+use systemprompt_harness_views::state::rules::restore_shows_session;
 
 use crate::TestResult;
 
@@ -230,6 +231,12 @@ fn sign_in_links_name_the_instance_the_gate_checks() {
     }));
     assert_eq!(linked.instance(), Some("http://127.0.0.1:18101"));
     assert_eq!(linked.control(), None);
+}
+
+#[test]
+fn a_restored_session_does_not_take_the_view_a_launch_link_chose() {
+    assert!(restore_shows_session(true));
+    assert!(!restore_shows_session(false));
 }
 
 #[test]

@@ -135,7 +135,6 @@ impl SignInGate {
     }
 
     fn follow_accounts(&mut self, cx: &mut Context<Self>) {
-        self.forget_answered_refusal(cx);
         let default = self.services.identity().default_instance();
         let (gated, secure, named, opening) = {
             let state = self.app.read(cx);

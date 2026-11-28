@@ -1,12 +1,11 @@
 //! Why the gate opened: an instance's refusal of the stored credential.
 //!
 //! The refusal comes from `crate::app::refusals`, which keeps it after the
-//! sync goes idle; the gate forgets it once that account is signed in again.
+//! sync goes idle and forgets it once an account signs in or out by hand.
 //! Step 1 shows the reason and, unless the user has begun or a link named
 //! another instance, checks the instance that refused.
 
 use gpui_kit::Context;
-use systemprompt_device::view::{AccountStatus, SyncStatus};
 
 use super::flow::{Event, Step};
 use super::{SignInGate, address};
@@ -25,26 +24,10 @@ impl SignInGate {
             feed,
             |this: &mut Self, refusal, cx| {
                 this.sync = refusal;
-                this.forget_answered_refusal(cx);
                 this.offer_reason(cx);
             },
             |_, _, _| {},
         ));
-    }
-
-    pub(super) fn forget_answered_refusal(&mut self, cx: &Context<Self>) {
-        let answered = match &self.sync {
-            Some(SyncStatus::Error { account, .. }) => self
-                .app
-                .read(cx)
-                .accounts
-                .account(account)
-                .is_none_or(|view| view.status == AccountStatus::SignedIn),
-            _ => false,
-        };
-        if answered {
-            self.sync = None;
-        }
     }
 
     pub(super) fn offer_reason(&mut self, cx: &mut Context<Self>) {

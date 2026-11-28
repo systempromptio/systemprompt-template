@@ -164,7 +164,9 @@ impl Prepared {
             cancel: parts.cancel.child_token(),
         })?;
         context.handles.insert(Arc::new(sync.clone()));
-        context.handles.insert(Refusals::watch(&sync, parts.tasks));
+        context
+            .handles
+            .insert(Refusals::watch(&sync, &context.accounts, parts.tasks));
         extension_services::spawn_all(parts.tasks, &extensions, &context);
         tracing::info!(
             extensions = extensions.entries().len(),
