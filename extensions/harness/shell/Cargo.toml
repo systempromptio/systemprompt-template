@@ -19,6 +19,9 @@ path = "src/main.rs"
 anyhow.workspace = true
 dirs.workspace = true
 gpui-kit.workspace = true
+# Why: the toolkit takes the window icon as this crate's RGBA image and does
+# not re-export the type; the version follows the toolkit's own.
+image = { version = "0.25", default-features = false, features = ["png"] }
 rustls.workspace = true
 serde_json.workspace = true
 systemprompt-harness-brand.workspace = true

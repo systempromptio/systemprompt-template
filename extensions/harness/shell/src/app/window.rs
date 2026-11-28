@@ -24,6 +24,8 @@ use systemprompt_harness_views::frame::Frame;
 use systemprompt_harness_views::state::AppState;
 use systemprompt_harness_views::{keymap, window_state};
 
+use crate::app::icon;
+
 const FATAL_WIDTH: f32 = 520.0;
 const FATAL_HEIGHT: f32 = 300.0;
 const SHUTDOWN_TASK: &str = "services-shutdown";
@@ -98,6 +100,7 @@ fn open_main_window(
         window_bounds: Some(window_state::initial_bounds(saved, cx)),
         window_min_size: Some(window_state::min_size()),
         app_id: Some(identity.app_id().to_owned()),
+        icon: icon::window_icon(),
         ..TitleBar::window_options()
     };
     let (app, services) = (app.clone(), services.clone());
@@ -162,6 +165,7 @@ pub(crate) fn show_fatal() {
                     size(px(FATAL_WIDTH), px(FATAL_HEIGHT)),
                     cx,
                 )),
+                icon: icon::window_icon(),
                 ..WindowOptions::default()
             };
             let opened = gpui_kit::open_window(options, cx, |window, cx| {

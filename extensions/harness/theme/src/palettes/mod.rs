@@ -1,8 +1,11 @@
-//! The built-in palette: a neutral graphite with a blue accent.
+//! The built-in palettes: systemprompt, the site's warm neutrals with its red
+//! accent, and graphite, a neutral grey with a blue accent.
 
 mod graphite;
+mod systemprompt;
 
 pub(super) use graphite::{GRAPHITE_DARK, GRAPHITE_LIGHT};
+pub(super) use systemprompt::{SYSTEMPROMPT_DARK, SYSTEMPROMPT_LIGHT};
 
 use super::color::Color;
 

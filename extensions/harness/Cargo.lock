@@ -6885,6 +6885,7 @@ dependencies = [
  "dirs 7.0.0",
  "embed-resource",
  "gpui-kit",
+ "image",
  "rustls",
  "serde_json",
  "systemprompt-harness-brand",
