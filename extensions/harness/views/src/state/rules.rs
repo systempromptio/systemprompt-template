@@ -55,7 +55,7 @@ pub const fn restore_shows_session(route_is_session: bool) -> bool {
 }
 
 /// Where a session opened by link is shown: `Stay` keeps the open project
-/// (the session's own, or the session's directory no longer exists), and
+/// (the session's own, or the session's directory is missing), and
 /// `Switch` makes the session's directory the open project.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LinkedSessionProject {
