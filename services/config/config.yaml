@@ -31,6 +31,7 @@ includes:
   # External agents (super-agents — native apps + CLI tools that run off our infra, distinct from A2A agents above)
   - ../external_agents/claude_desktop.yaml
   - ../external_agents/codex_cli.yaml
+  - ../external_agents/harness.yaml
 
 settings:
   agent_port_range: [9000, 9999]

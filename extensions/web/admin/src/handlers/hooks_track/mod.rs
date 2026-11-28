@@ -14,6 +14,7 @@ pub(crate) mod commits;
 mod dedup;
 mod description;
 mod entity;
+mod execution;
 mod helpers;
 pub(crate) mod loc;
 mod processing;
@@ -117,6 +118,13 @@ pub(crate) async fn handle_hook_track(
         jwt_token: &jwt_token,
     })
     .await;
+    if let (Some(source), Some(ingest)) = (
+        crate::hook_host::hook_execution_source(&headers),
+        env.tool_result_ingest(),
+    ) && let Some(request) = execution::ingest_request(source, &user_id, &payload)
+    {
+        execution::spawn_ingest(Arc::clone(ingest), request);
+    }
     crate::repositories::dashboard::usage_aggregations::ingestion::drain_ingestion_outbox(&pool)
         .await?;
     Ok(StatusCode::OK.into_response())

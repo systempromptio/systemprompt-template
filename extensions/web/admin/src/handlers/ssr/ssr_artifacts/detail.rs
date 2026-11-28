@@ -20,20 +20,10 @@ use crate::handlers::ssr::ssr_helpers::render_typed_page;
 use crate::handlers::ssr::ssr_tools::help::artifacts_help;
 use crate::handlers::ssr::ssr_tools::rows::{kind_icon, kind_label};
 use crate::handlers::ssr::types::BreadcrumbView;
+use crate::hook_host::stored_source_label;
 use crate::repositories::analytics::artifacts::{
     ArtifactDetail, ArtifactFindingRow, find_artifact,
 };
-
-fn source_label(source: &str) -> String {
-    match source {
-        "in_process" => "In-process".to_owned(),
-        "proxy" => "Proxy tap".to_owned(),
-        "gateway" => "Gateway history".to_owned(),
-        "hook_claude_code" => "Claude Code hook".to_owned(),
-        "hook_opencode" => "OpenCode hook".to_owned(),
-        other => other.to_owned(),
-    }
-}
 
 #[derive(Debug, Serialize)]
 struct ArtifactDetailContext {
@@ -225,9 +215,9 @@ fn provenance_view(detail: &ArtifactDetail) -> ProvenanceView {
     };
     ProvenanceView {
         source: row.source.clone(),
-        source_label: source_label(&row.source),
+        source_label: stored_source_label(&row.source),
         last_seen_source: detail.last_seen_source.clone(),
-        last_seen_label: detail.last_seen_source.as_deref().map(source_label),
+        last_seen_label: detail.last_seen_source.as_deref().map(stored_source_label),
         correlation_tone: if correlation == "inferred" {
             "warn"
         } else {

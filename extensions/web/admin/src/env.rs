@@ -11,6 +11,8 @@ use std::sync::Arc;
 
 use systemprompt::config::AppPaths;
 use systemprompt::extension::artifact_ui::DynArtifactUiRenderer;
+#[cfg(feature = "mcp")]
+use systemprompt::extension::mcp::artifacts::DynToolResultIngest;
 use systemprompt::governance::authz::SubjectSourceCell;
 use systemprompt::manifest::ConfigView;
 use systemprompt::manifest::profile::ProfileView;
@@ -38,6 +40,8 @@ struct Inner {
     #[cfg(feature = "mcp")]
     git_sync: Arc<dyn GitSourceSync>,
     broker_calls: Arc<dyn BrokerCallVerifier>,
+    #[cfg(feature = "mcp")]
+    tool_result_ingest: Option<DynToolResultIngest>,
 }
 
 pub struct AdminEnvParts {
@@ -72,10 +76,9 @@ impl std::fmt::Debug for AdminEnv {
     }
 }
 
-impl AdminEnv {
-    #[must_use]
-    pub fn new(parts: AdminEnvParts) -> Self {
-        Self(Arc::new(Inner {
+impl Inner {
+    fn from_parts(parts: AdminEnvParts) -> Self {
+        Self {
             config: parts.config,
             profile: parts.profile,
             services: parts.services,
@@ -89,7 +92,30 @@ impl AdminEnv {
             #[cfg(feature = "mcp")]
             git_sync: parts.git_sync,
             broker_calls: parts.broker_calls,
-        }))
+            #[cfg(feature = "mcp")]
+            tool_result_ingest: None,
+        }
+    }
+}
+
+impl AdminEnv {
+    #[must_use]
+    pub fn new(parts: AdminEnvParts) -> Self {
+        Self(Arc::new(Inner::from_parts(parts)))
+    }
+
+    // Why: the artifact ingest is the MCP member's, provided only by a
+    // composition that links it; the hook track records a reported tool
+    // result through it, and without one records none.
+    #[cfg(feature = "mcp")]
+    #[must_use]
+    pub fn with_tool_result_ingest(
+        parts: AdminEnvParts,
+        tool_result_ingest: Option<DynToolResultIngest>,
+    ) -> Self {
+        let mut inner = Inner::from_parts(parts);
+        inner.tool_result_ingest = tool_result_ingest;
+        Self(Arc::new(inner))
     }
 
     #[must_use]
@@ -171,5 +197,11 @@ impl AdminEnv {
     #[must_use]
     pub fn broker_calls(&self) -> &dyn BrokerCallVerifier {
         self.0.broker_calls.as_ref()
+    }
+
+    #[cfg(feature = "mcp")]
+    #[must_use]
+    pub fn tool_result_ingest(&self) -> Option<&DynToolResultIngest> {
+        self.0.tool_result_ingest.as_ref()
     }
 }
