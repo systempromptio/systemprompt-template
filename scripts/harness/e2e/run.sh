@@ -135,7 +135,12 @@ model="claude-e2e-scripted"
 fifo="$root/.instance-out"
 rm -f "$fifo"
 mkfifo "$fifo"
-"$instance_bin" --port 0 --script "$here/turns.json" --messages-model "$model" \
+# The server records a hook-reported tool result once per tool call id, so the
+# ids are made this run's own: a second run on the same database then records
+# its calls instead of meeting the first run's.
+run_tag="$(date +%s)-$$"
+sed "s/\"e2e-read\"/\"e2e-read-$run_tag\"/; s/\"e2e-secret\"/\"e2e-secret-$run_tag\"/" "$here/turns.json" > "$root/turns.json"
+"$instance_bin" --port 0 --script "$root/turns.json" --messages-model "$model" \
     --title-reply "harness e2e" >"$fifo" 2>"$logs/instance.log" &
 instance_pid=$!
 exec 3<"$fifo"
@@ -299,9 +304,13 @@ if [ "$mine" -ge "$turns" ] && [ "$mine" -eq "$upstream_calls" ] && [ "$others" 
 record A2 "$r" "turns $turns, upstream calls $upstream_calls, rows user $mine, rows others $others, [$statuses]"
 
 tool_rows="$(sql "select coalesce(string_agg(tool_name || ':' || source || ':' || status, ',' order by started_at), '') from mcp_tool_executions where $since")"
-harness_rows="$(sql "select count(*) from mcp_tool_executions where $since and source = 'hook_harness' and tool_name ilike '%read%'")"
+# The gateway and the harness hook both report one tool call, and core keeps
+# whichever arrives first as the row's source and the later one as the last
+# sighting, so the harness is looked for in either place.
+harness_rows="$(sql "select (select count(*) from mcp_tool_executions where $since and source = 'hook_harness' and tool_name ilike '%read%') + (select count(*) from mcp_artifacts where $since and (source = 'hook_harness' or last_seen_source = 'hook_harness'))")"
 if [ "$harness_rows" -ge 1 ]; then r=pass; else r=fail; fi
-record A3 "$r" "hook_harness read rows $harness_rows, all rows [$tool_rows]"
+artifact_rows="$(sql "select coalesce(string_agg(coalesce(tool_name,'-') || ':' || source || ':' || coalesce(last_seen_source,'-'), ',' order by created_at), '') from mcp_artifacts where $since")"
+record A3 "$r" "harness sightings $harness_rows, executions [$tool_rows], artifacts tool:source:last seen [$artifact_rows]"
 
 stream_denied="$(python3 - "$root/run.jsonl" <<'PY'
 import sys
