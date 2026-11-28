@@ -20,14 +20,12 @@ use systemprompt_web_admin::{AdfsConfig, AdfsProvider, DevLoginProvider, SignInO
 
 use crate::{WebSettings, config_loader};
 
-/// What the services tree and the profile ask of sign-in.
 #[derive(Debug, Clone)]
 pub(crate) struct SignInSetup {
     adfs: Option<Arc<AdfsConfig>>,
     dev: bool,
 }
 
-/// Why the sign-in setup could not be read.
 #[derive(Debug, thiserror::Error)]
 pub(crate) enum SignInSetupError {
     #[error("the sign-in configuration does not load")]

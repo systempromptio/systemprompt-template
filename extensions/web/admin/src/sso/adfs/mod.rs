@@ -125,6 +125,7 @@ impl AdfsProvider {
         let subject = email
             .as_deref()
             .map_or_else(|| claims.external_sub(""), |e| claims.external_sub(e));
+        // JSON: core's ExternalIdentity carries the assertion's raw claims as JSON
         let raw_claims = serde_json::Value::Object(
             claims
                 .attributes

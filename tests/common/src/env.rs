@@ -385,7 +385,6 @@ fn config_view(profile: &Profile, services_root: &Path) -> ConfigView {
     }
 }
 
-/// The admin surface's environment over one database and one services tree.
 #[derive(Debug)]
 pub struct EnvFixture {
     pub env: AdminEnv,

@@ -157,6 +157,7 @@ impl SsoProvider for DevLoginProvider {
             assertion_id: None,
             assertion_expires_at: None,
             authenticated_at: None,
+            // JSON: core's ExternalIdentity carries raw claims as JSON; a dev login has none
             raw_claims: serde_json::Value::Null,
         })
     }

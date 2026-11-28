@@ -72,6 +72,7 @@ pub(crate) async fn capture_snapshot(
     ))
 }
 
+// JSON: the sync outcome relayed in the console's tagged shape
 pub(crate) async fn sync_git(
     Extension(env): Extension<AdminEnv>,
     Extension(_user): Extension<UserContext>,
@@ -94,7 +95,6 @@ pub(crate) async fn sync_git(
             upstream_base_revision_id: input.upstream_base_revision_id,
         })
         .await?;
-    // JSON: the sync outcome relayed in the console's tagged shape
     Ok(Json(match synced {
         systemprompt::traits::GitSourceSynced::Incoming {
             snapshot_id,

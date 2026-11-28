@@ -51,6 +51,7 @@ pub(crate) async fn artifact_preview(
             id: artifact_id.clone(),
             title: detail.artifact_title.clone(),
             description: None,
+            // JSON: an A2A data part carries the artifact body as a JSON object
             parts: vec![Part::data(serde_json::Value::Object(data))],
             extensions: Vec::new(),
             metadata: ArtifactMetadata::new(

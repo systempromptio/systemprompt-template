@@ -132,8 +132,6 @@ struct DevLoginConfig {
     enabled: bool,
 }
 
-/// Whether `services/web/config/dev-login.yaml` asks for the development
-/// login link.
 pub fn dev_login_requested(services: &Path) -> Result<bool, ConfigError> {
     let filename = "dev-login.yaml";
     let Some(value) = load_config_section(services, filename)? else {
