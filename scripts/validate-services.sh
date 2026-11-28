@@ -110,8 +110,10 @@ RULES = root / "services/access-control/rules.yaml"
 BANDS = {"role", "group", "project", "connector"}
 # Nothing registers a `hook` entity and gateway_route ids are generated, so a
 # literal id of either kind would be minted rather than validated. Only the
-# glob is accepted for them, and only for them.
+# glob is accepted for them. A model takes the glob or a written id, as core's
+# rules_file::GLOB_KINDS allows.
 glob_only = {"gateway_route", "hook"}
+glob_kinds = glob_only | {"model"}
 
 groups_doc = load(root / "services/web/config/groups.yaml")
 group_ids = {g.get("id") for g in (groups_doc.get("groups") or [])} | {"unassigned"}
@@ -142,7 +144,8 @@ for decl in rules_doc.get("entities") or []:
                 f"rules.yaml: {ref}: {etype} ids are generated, never written — use {etype}/*"
             )
     elif "*" in eid:
-        errors.append(f"rules.yaml: {ref}: only gateway_route and hook take a glob")
+        if etype not in glob_kinds:
+            errors.append(f"rules.yaml: {ref}: only gateway_route, hook and model take a glob")
     else:
         pool = known.get(etype)
         owner = decl.get("owner")
