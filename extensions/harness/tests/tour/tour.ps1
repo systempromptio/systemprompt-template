@@ -221,7 +221,9 @@ function Invoke-Seed($name, $mode, $prompts) {
         return
     }
     $ErrorActionPreference = "Continue"
-    & $binary @arguments --permission-mode $mode *> (Join-Path $Out "seed-$name.jsonl")
+    # Why: the release binary is a window program; Windows PowerShell waits for one and reads its output
+    # only when that output goes down a pipeline, not when it is redirected to a file.
+    & $binary @arguments --permission-mode $mode 2>&1 | ForEach-Object { "$_" } | Set-Content -Encoding utf8 (Join-Path $Out "seed-$name.jsonl")
     $ErrorActionPreference = "Stop"
 }
 
