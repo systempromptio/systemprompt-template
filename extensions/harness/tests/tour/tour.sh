@@ -20,7 +20,12 @@
 # captured, failed, blocked, manual) and manual-walk.txt. Exits 1 if any state that should be captured was not.
 #
 # Usage:
-#   extensions/harness/tests/tour/tour.sh --out DIR [--core DIR] [--app PATH.app] [--settle SECONDS] [--dry-run]
+#   extensions/harness/tests/tour/tour.sh --out DIR [--core DIR] [--app PATH.app] [--dev-app PATH.app]
+#       [--settle SECONDS] [--dry-run]
+#
+# --dev-app is a bundle of the Dev channel (bundle.sh --channel dev). Only that channel sends a prompt link, so the
+# rows reached by "prompt" (states.txt) are captured with it, signed in to the same scripted instance, while the
+# instance is online; without it they go to the manual-walk list.
 #
 # --dry-run installs, builds and launches nothing: it reads the lists, prints what each state would do, stands
 # the fixture image in for every capture and runs the same checks on it.
@@ -32,6 +37,7 @@ out=""
 core=""
 app=""
 settle=4
+dev_app=""
 dry_run=0
 
 usage() {
@@ -44,6 +50,7 @@ while [ "$#" -gt 0 ]; do
         --out) [ "$#" -ge 2 ] || usage; out="$2"; shift 2 ;;
         --core) [ "$#" -ge 2 ] || usage; core="$2"; shift 2 ;;
         --app) [ "$#" -ge 2 ] || usage; app="$2"; shift 2 ;;
+        --dev-app) [ "$#" -ge 2 ] || usage; dev_app="$2"; shift 2 ;;
         --settle) [ "$#" -ge 2 ] || usage; settle="$2"; shift 2 ;;
         --dry-run) dry_run=1; shift ;;
         -h | --help) usage ;;
@@ -54,11 +61,7 @@ done
 mkdir -p "$out"
 out="$(cd "$out" && pwd)"
 
-scheme="sp-harness"
-app_id="io.systemprompt.harness"
-display_name="systemprompt Harness"
 governance_plugin="tour-governance"
-data_root="$HOME/Library/Application Support/systemprompt/$display_name"
 pinned_rev="$(sed -nE 's/^systemprompt-harness = .*rev = "([0-9a-f]+)".*/\1/p' "$root/extensions/harness/Cargo.toml")"
 results="$out/tour.tsv"
 manual="$out/manual-walk.txt"
@@ -68,6 +71,7 @@ failures=0
 sessions_file="$out/.sessions"
 : >"$sessions_file"
 backup=""
+dev_backup=""
 
 record() {
     printf '%s|%s|%s|%s|%s|%s\n' "$1" "$2" "$3" "$4" "$5" "$6" >>"$results"
@@ -106,17 +110,33 @@ expand() {
 }
 
 # ---- the app -------------------------------------------------------------------------------------------------
-installed="$HOME/Applications/$display_name.app"
-binary="$installed/Contents/MacOS/harness"
 pid=""
+
+# use_app internal|dev: the channel the app functions below act on, with that channel's names from
+# systemprompt-harness-brand (packaging/harness/macos/bundle.sh gives a bundle the same ones).
+use_app() {
+    case "$1" in
+        dev) scheme="sp-harness-dev"; app_id="io.systemprompt.harness.dev"; display_name="systemprompt Harness Dev" ;;
+        *) scheme="sp-harness"; app_id="io.systemprompt.harness"; display_name="systemprompt Harness" ;;
+    esac
+    data_root="$HOME/Library/Application Support/systemprompt/$display_name"
+    installed="$HOME/Applications/$display_name.app"
+    binary="$installed/Contents/MacOS/harness"
+}
+use_app internal
+
+# install_bundle SOURCE.app: the bundle copied over the current channel's installed copy and registered.
+install_bundle() {
+    [ -d "$1" ] || { echo "tour.sh: no app bundle at $1 (run packaging/harness/macos/bundle.sh)" >&2; return 1; }
+    mkdir -p "$HOME/Applications"
+    rm -rf "$installed"
+    ditto "$1" "$installed"
+    /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$installed"
+}
 
 install_app() {
     [ -n "$app" ] || app="$root/dist/$display_name.app"
-    [ -d "$app" ] || { echo "tour.sh: no app bundle at $app (run packaging/harness/macos/bundle.sh)" >&2; return 1; }
-    mkdir -p "$HOME/Applications"
-    rm -rf "$installed"
-    ditto "$app" "$installed"
-    /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$installed"
+    install_bundle "$app" || return 1
     swiftc -O -o "$out/.window" "$here/window.swift" >/dev/null 2>&1 || echo "tour.sh: window.swift did not compile" >&2
 }
 
@@ -210,6 +230,8 @@ base_url=""
 pat=""
 signed_in=0
 blocked_reason=""
+dev_signed_in=0
+dev_blocked=""
 refused_pat="sp-live-tour-refused-credential"
 documents=()
 for document in "$here"/drive/*; do
@@ -220,6 +242,15 @@ keys_file="$out/.instance-keys"
 
 cleanup() {
     [ "$dry_run" -eq 1 ] && return
+    if [ -n "$dev_app" ]; then
+        use_app dev
+        quit_app
+        if [ -n "$dev_backup" ] && [ -d "$dev_backup" ]; then
+            rm -rf "$data_root"
+            mv "$dev_backup" "$data_root"
+        fi
+    fi
+    use_app internal
     quit_app
     if [ -n "$instance_pid" ]; then kill "$instance_pid" 2>/dev/null || true; fi
     if [ -n "$backup" ] && [ -d "$backup" ]; then
@@ -389,8 +420,12 @@ if [ "$dry_run" -eq 0 ]; then
     fi
 fi
 
+no_dev="no Dev-channel bundle given (--dev-app), and only that channel sends a prompt link"
 while IFS='|' read -r number slug title themes reach _target _needs why; do
-    if [ "$reach" = manual ]; then
+    if [ "$reach" = prompt ] && [ -z "$dev_app" ]; then
+        printf '%s %s [%s]: %s\n' "$number" "$title" "$themes" "$no_dev" >>"$manual"
+        record "$number" "$slug" "$themes" manual "" "$no_dev"
+    elif [ "$reach" = manual ]; then
         printf '%s %s [%s]%s\n' "$number" "$title" "$themes" "${why:+: $why}" >>"$manual"
         record "$number" "$slug" "$themes" manual "" "${why:-no deep link or command reaches it}"
     fi
@@ -465,6 +500,67 @@ link_pass() {
     done
 }
 
+# dev_sign_in: the Dev bundle installed, its own data root moved aside, and signed in to the running scripted
+# instance with the token the internal build signed in with.
+dev_sign_in() {
+    dev_signed_in=0
+    if [ "$dry_run" -eq 1 ]; then
+        echo "  would install the Dev bundle $dev_app and sign it in with login --stdin"
+        dev_signed_in=1
+        return
+    fi
+    [ "$signed_in" -eq 1 ] || { dev_blocked="$blocked_reason"; return; }
+    use_app dev
+    if ! install_bundle "$dev_app"; then
+        dev_blocked="no Dev bundle at $dev_app"
+        use_app internal
+        return
+    fi
+    quit_app
+    if [ -d "$data_root" ]; then
+        dev_backup="$data_root.tour-backup-$(date +%Y%m%d%H%M%S)"
+        mv "$data_root" "$dev_backup"
+    fi
+    if printf '%s\n' "$pat" | "$binary" login --stdin --instance "$base_url" >"$out/login-dev.jsonl" 2>&1; then
+        dev_signed_in=1
+    else
+        dev_blocked="login --stdin of the Dev bundle failed (login-dev.jsonl)"
+    fi
+    use_app internal
+}
+
+# prompt_pass: the rows reached by a prompt link, in the Dev bundle. Each starts the app, opens a new session in the
+# tour workspace, sends the row's prompt link, waits for the scripted reply to raise what the row shows, captures
+# it and quits, so the pending ask or question ends with the process. Every row takes the next turns of
+# instance/turns.json, in the order this pass visits them.
+prompt_pass() {
+    local theme number slug _title themes reach target _needs _why
+    for theme in light dark; do
+        while IFS='|' read -r number slug _title themes reach target _needs _why; do
+            if [ "$reach" != prompt ] || ! on_theme "$themes" "$theme"; then continue; fi
+            if [ "$dev_signed_in" -eq 0 ]; then
+                record "$number" "$slug" "$theme" blocked "" "$dev_blocked"
+                continue
+            fi
+            use_app dev
+            if [ "$dry_run" -eq 0 ]; then
+                set_theme "$theme"
+                if ! launch; then
+                    record "$number" "$slug" "$theme" failed "" "the Dev app did not start"
+                    use_app internal
+                    continue
+                fi
+            fi
+            open_link "$(expand "new?dir={project}")"
+            open_link "$(expand "$target")"
+            [ "$dry_run" -eq 1 ] || sleep "$settle"
+            capture "$number" "$slug" "$theme"
+            [ "$dry_run" -eq 1 ] || quit_app
+            use_app internal
+        done < <(states)
+    done
+}
+
 # restart_instance ARGUMENTS...: the scripted instance stopped and started again on the same port and key file.
 restart_instance() {
     stop_instance
@@ -479,6 +575,10 @@ restart_instance() {
 
 sign_in
 link_pass online
+if [ -n "$dev_app" ]; then
+    dev_sign_in
+    prompt_pass
+fi
 stop_instance
 link_pass offline
 restart_instance --manifest-fault bad-signature
