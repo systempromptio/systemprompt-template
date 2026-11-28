@@ -23,12 +23,11 @@ use gpui_kit::{
     Subscription, Task, WeakEntity, Window, div, ease_out_quint,
 };
 use systemprompt_device::view::SyncStatus;
-use systemprompt_harness::sync::SyncEngine;
 use systemprompt_harness_shared::components::TextField;
 use systemprompt_harness_shared::motion;
 use systemprompt_harness_shared::theme::tokens;
 
-use crate::app::{Services, runtime};
+use crate::app::Services;
 use crate::keymap::{
     CommandPalette, FocusComposer, NewSession, OpenSettings, StopRun, ToggleSidebar,
 };
@@ -61,7 +60,7 @@ pub(crate) struct SignInGate {
     work: Work,
     named: Option<String>,
     sync: Option<SyncStatus>,
-    _sync: Option<Task<()>>,
+    refusal_feed: Option<Task<()>>,
     _observation: Subscription,
 }
 
@@ -109,10 +108,6 @@ impl SignInGate {
         });
         let observation = cx.observe(&app, |this, _, cx| this.follow_accounts(cx));
         let secure = app.read(cx).accounts.secure_storage;
-        let engine = services.handles().get::<SyncEngine>();
-        let sync = engine.as_ref().map(|engine| engine.status());
-        let sync_feed =
-            engine.map(|engine| runtime::pump(cx, engine.subscribe(), Self::on_sync, |_, _, _| {}));
         let mut gate = Self {
             app,
             services,
@@ -126,10 +121,11 @@ impl SignInGate {
             requests: Vec::new(),
             work: Work::default(),
             named: None,
-            sync,
-            _sync: sync_feed,
+            sync: None,
+            refusal_feed: None,
             _observation: observation,
         };
+        gate.watch_refusals(cx);
         gate.follow_accounts(cx);
         gate
     }
@@ -139,6 +135,7 @@ impl SignInGate {
     }
 
     fn follow_accounts(&mut self, cx: &mut Context<Self>) {
+        self.forget_answered_refusal(cx);
         let default = self.services.identity().default_instance();
         let (gated, secure, named, opening) = {
             let state = self.app.read(cx);

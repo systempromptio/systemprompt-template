@@ -4,8 +4,8 @@ use systemprompt_device::view::{
     AccountStatus, AccountView, InstanceSummary, SyncCounts, SyncErrorKind, SyncStatus,
 };
 use systemprompt_harness_views::signin::address::{
-    Credential, choices, credential_kind, grouped_fingerprint, instance_target, opening_address,
-    settled, signed_out_reason,
+    Credential, SignedOutAt, choices, credential_kind, grouped_fingerprint, instance_target,
+    opening_address, settled, signed_out_reason,
 };
 use systemprompt_harness_views::signin::flow::{Effect, Event, FirstSync, Flow, SignedOut, Step};
 use systemprompt_harness_views::strings::signin as copy;
@@ -112,7 +112,6 @@ fn a_refused_credential_reaches_the_gate_as_the_reason_it_signed_out() {
     let alpha = AccountId::new("alpha");
     let signed_out = AccountsSnapshot {
         accounts: vec![account("alpha", AccountStatus::SignedOut)],
-        active: Some(alpha.clone()),
         ..AccountsSnapshot::default()
     };
     let at = chrono::Utc::now();
@@ -123,7 +122,10 @@ fn a_refused_credential_reaches_the_gate_as_the_reason_it_signed_out() {
     };
     assert_eq!(
         signed_out_reason(&signed_out, &refused),
-        Some(SignedOut::Refused)
+        Some(SignedOutAt {
+            reason: SignedOut::Refused,
+            url: "https://alpha.example.com:8443".to_owned()
+        })
     );
     let unreachable = SyncStatus::Error {
         account: alpha.clone(),
@@ -147,12 +149,14 @@ fn a_refused_credential_reaches_the_gate_as_the_reason_it_signed_out() {
     let mut flow = Flow::new("https://alpha.example.com:8443", true);
     flow.start();
     assert_eq!(flow.signed_out, None);
+    assert!(flow.untouched());
     assert_eq!(
         flow.handle(Event::SignedOut(SignedOut::Refused)),
         Vec::<Effect>::new()
     );
     assert_eq!(flow.step, Step::Connect);
     assert_eq!(flow.signed_out, Some(SignedOut::Refused));
+    assert!(!flow.untouched());
     assert!(!copy::signed_out_title(SignedOut::Refused).is_empty());
     assert!(copy::signed_out_body(SignedOut::Refused).contains("refused"));
 }

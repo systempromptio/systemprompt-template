@@ -210,6 +210,10 @@ impl Flow {
         self.settle()
     }
 
+    pub const fn untouched(&self) -> bool {
+        self.edit == 0 && self.pending.is_none() && self.signed_out.is_none()
+    }
+
     pub fn releasable(&self) -> bool {
         self.step == Step::Closed
             || (self.step == Step::Connect && self.pending.is_none() && !self.signed_in_here)

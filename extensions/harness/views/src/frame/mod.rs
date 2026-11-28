@@ -9,6 +9,7 @@
 //! per open session and routes their events, hosts the toasts, tells the sync
 //! whether the window is in front and handles the shell's keyboard commands.
 
+mod linked;
 mod render;
 
 use std::collections::HashMap;
@@ -29,7 +30,6 @@ use crate::home::HomeView;
 use crate::settings::SettingsView;
 use crate::sidebar::SidebarView;
 use crate::signin::SignInGate;
-use crate::state::linked::LinkedControl;
 use crate::state::{AppEvent, AppState, Route};
 use crate::titlebar::TitleBarView;
 use crate::transcript::{TranscriptEvent, TranscriptView};
@@ -162,33 +162,6 @@ impl Frame {
         self.sync_screens(&route, window, cx);
         self.offer_linked_control(window, cx);
         cx.notify();
-    }
-
-    fn offer_linked_control(&self, window: &mut Window, cx: &mut Context<Self>) {
-        let (control, signed_out) = {
-            let state = self.app.read(cx);
-            (state.linked.control().cloned(), state.needs_sign_in())
-        };
-        let Some(control) = control.filter(|_| !signed_out) else {
-            return;
-        };
-        let taken = match &control {
-            LinkedControl::Picker(picker) => self
-                .composer
-                .update(cx, |composer, cx| composer.open_picker(*picker, window, cx)),
-            LinkedControl::Revert { session, prompt } => self
-                .panes
-                .iter()
-                .find(|pane| &pane.id == session)
-                .is_some_and(|pane| {
-                    pane.transcript.update(cx, |transcript, cx| {
-                        transcript.confirm_linked_revert(*prompt, window, cx)
-                    })
-                }),
-        };
-        if taken {
-            self.app.update(cx, |app, _| app.linked.take_control());
-        }
     }
 
     fn sync_screens(&mut self, route: &Route, window: &mut Window, cx: &mut Context<Self>) {

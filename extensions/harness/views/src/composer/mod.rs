@@ -134,6 +134,13 @@ impl ComposerView {
         }
     }
 
+    pub(crate) fn close_pickers(&self, window: &mut Window, cx: &mut Context<Self>) {
+        self.model_picker
+            .update(cx, |picker, cx| picker.close(window, cx));
+        self.agent_picker
+            .update(cx, |picker, cx| picker.close(window, cx));
+    }
+
     fn text(&self, cx: &App) -> String {
         self.input.read(cx).value().to_string()
     }

@@ -55,6 +55,10 @@ impl AgentPicker {
         popup::set_open(self, true, window, cx);
         true
     }
+
+    pub(crate) fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        popup::set_open(self, false, window, cx);
+    }
 }
 
 impl PickerHost for AgentPicker {

@@ -90,19 +90,26 @@ pub fn opening_address(snapshot: &AccountsSnapshot, named: Option<&str>, default
         .map_or_else(|| default.to_owned(), |account| account.url.clone())
 }
 
-pub fn signed_out_reason(snapshot: &AccountsSnapshot, status: &SyncStatus) -> Option<SignedOut> {
-    let account = snapshot.active_account()?;
-    if account.status != AccountStatus::SignedOut {
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SignedOutAt {
+    pub reason: SignedOut,
+    pub url: String,
+}
+
+pub fn signed_out_reason(snapshot: &AccountsSnapshot, status: &SyncStatus) -> Option<SignedOutAt> {
+    let SyncStatus::Error {
+        account,
+        kind: SyncErrorKind::Refused,
+        ..
+    } = status
+    else {
         return None;
-    }
-    match status {
-        SyncStatus::Error {
-            account: failed,
-            kind: SyncErrorKind::Refused,
-            ..
-        } if failed == &account.id => Some(SignedOut::Refused),
-        _ => None,
-    }
+    };
+    let account = snapshot.account(account)?;
+    (account.status == AccountStatus::SignedOut).then(|| SignedOutAt {
+        reason: SignedOut::Refused,
+        url: account.url.clone(),
+    })
 }
 
 pub fn choices(snapshot: &AccountsSnapshot) -> Vec<InstanceChoice> {
