@@ -61,6 +61,7 @@ $manual = Join-Path $Out "manual-walk.txt"
 Set-Content -Path $results -Value "number|slug|theme|status|file|note" -Encoding utf8
 Set-Content -Path $manual -Value $null -Encoding utf8
 $script:failures = 0
+$syncWait = 60
 $script:sessions = @{}
 $script:signedIn = $false
 $script:blocked = ""
@@ -173,6 +174,23 @@ function Stop-App {
         $_.CloseMainWindow() | Out-Null
         if (-not $_.WaitForExit(10000)) { $_.Kill() }
     }
+}
+
+# The lines of the app's log that report a failed sync; the governance rows wait for one more than were there
+# before the app started, because the error shows only once the sync attempt gives up on the instance.
+function Get-SyncFailures {
+    $logs = Join-Path $dataRoot "logs"
+    if (-not (Test-Path $logs)) { return 0 }
+    return @(Get-ChildItem -File -Filter "*.log" $logs | Select-String -SimpleMatch "sync failed").Count
+}
+
+# Waits up to $syncWait seconds for the app to log a sync failure after $before; false when none came.
+function Wait-SyncFailure($before) {
+    for ($i = 0; $i -lt $syncWait; $i++) {
+        if ((Get-SyncFailures) -gt $before) { Start-Sleep -Seconds 1; return $true }
+        Start-Sleep -Seconds 1
+    }
+    return $false
 }
 
 function Open-Link($target) {
@@ -350,6 +368,8 @@ function Get-Phase($needs) {
 # app; a launched row of a later phase starts the app, waits for it to act on the instance, and captures what it
 # settled on.
 function Invoke-LinkPass($phase) {
+    $waitSync = @("offline", "fault", "stale") -contains $phase
+    $syncMark = 0
     foreach ($theme in @("light", "dark")) {
         $launched = $false
         foreach ($s in ($states | Where-Object { ($_.Reach -eq "link" -or ($_.Reach -eq "launch" -and $_.Needs -ne "-")) -and $_.Themes -contains $theme -and (Get-Phase $_.Needs) -eq $phase })) {
@@ -372,11 +392,16 @@ function Invoke-LinkPass($phase) {
                 continue
             }
             if (-not $launched -and -not $DryRun) {
+                $syncMark = Get-SyncFailures
                 Set-Theme $theme
                 if (-not (Start-App)) { Write-Record $s.Number $s.Slug $theme "failed" "" "the app did not start"; continue }
                 $launched = $true
             }
             Open-Link (Expand-Target $s.Target)
+            if ($waitSync -and -not $DryRun -and -not (Wait-SyncFailure $syncMark)) {
+                Write-Record $s.Number $s.Slug $theme "failed" "" "the app logged no sync result within $syncWait seconds"
+                continue
+            }
             Save-Capture $s.Number $s.Slug $theme
         }
         if ($launched) { Stop-App }
