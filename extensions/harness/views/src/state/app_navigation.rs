@@ -2,11 +2,14 @@
 //! requests and links a launch hands over.
 
 use crate::app::deeplink::{self, LaunchRequest, Link};
+use crate::app::runtime;
 use crate::composer::input::delivery;
 use crate::state::app_state::{AppEvent, AppState, Route};
 use crate::state::input::{Submission, slash_command};
+use crate::state::rules::{LinkedSessionProject, linked_session_project};
 use crate::strings::foundation as text;
 use gpui_kit::Context;
+use systemprompt_engine::store::SessionId;
 use systemprompt_harness_shared::Tone;
 use systemprompt_harness_shared::contract::{ExtensionId, ScreenKey};
 
@@ -69,13 +72,75 @@ impl AppState {
                     cx.emit(AppEvent::Draft(prompt));
                 }
             },
-            Link::OpenSession { session } => self.select_session(session, cx),
+            Link::OpenSession { session } => self.open_linked_session(session, cx),
             Link::OpenSettings { page } => self.navigate(Route::Settings { page }, cx),
             Link::OpenScreen { extension, screen } => {
                 self.open_linked_screen(&extension, screen.as_deref(), cx);
             },
+            Link::OpenPicker { .. } => {
+                self.navigate(Route::Session, cx);
+                self.linked.record(&link);
+                cx.notify();
+            },
+            Link::ConfirmRevert { ref session, .. } => {
+                self.open_linked_session(session.clone(), cx);
+                self.linked.record(&link);
+                cx.notify();
+            },
+            Link::SignIn { .. } => {
+                self.linked.record(&link);
+                cx.notify();
+            },
             Link::SubmitPrompt { text } => self.submit_linked_prompt(text, cx),
         }
+    }
+
+    // Why: a link names only the session, so its directory is read from the
+    // store; once read, the session's own project is opened through the same
+    // path a project link takes, unless the user has moved on meanwhile.
+    fn open_linked_session(&mut self, id: SessionId, cx: &mut Context<Self>) {
+        self.select_session(id.clone(), cx);
+        let engine = self.services.engine().clone();
+        let lookup = id.clone();
+        let job = async move {
+            let session = engine.get(&lookup).await?;
+            Ok::<_, systemprompt_engine::run::EngineError>(session.map(|session| {
+                let exists = session.directory.is_dir();
+                (session.directory, exists)
+            }))
+        };
+        let task = runtime::spawn(cx, self.services.runtime(), job, move |this, result, cx| {
+            let (directory, exists) = match result {
+                Ok(Some(found)) => found,
+                Ok(None) => {
+                    tracing::warn!(session = %id, "linked session not in the store");
+                    return;
+                },
+                Err(error) => {
+                    tracing::warn!(session = %id, error = %error, "linked session not read");
+                    return;
+                },
+            };
+            if this.current.as_ref() != Some(&id) {
+                return;
+            }
+            let open = this
+                .project
+                .as_ref()
+                .map(|project| project.directory.as_path());
+            match linked_session_project(open, &directory, exists) {
+                LinkedSessionProject::Stay => {
+                    if !exists {
+                        tracing::info!(directory = %directory.display(), "linked session's directory is gone");
+                    }
+                },
+                LinkedSessionProject::Switch(directory) => {
+                    this.open_project(directory, cx);
+                    this.select_session(id, cx);
+                },
+            }
+        });
+        self.keep(task);
     }
 
     fn open_linked_screen(

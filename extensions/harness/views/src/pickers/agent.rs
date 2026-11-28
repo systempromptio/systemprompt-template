@@ -47,6 +47,18 @@ impl AgentPicker {
             _observation: observation,
         }
     }
+
+    pub(crate) fn open(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        if self.options("", cx).is_empty() {
+            return false;
+        }
+        popup::set_open(self, true, window, cx);
+        true
+    }
+
+    pub(crate) fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        popup::set_open(self, false, window, cx);
+    }
 }
 
 impl PickerHost for AgentPicker {

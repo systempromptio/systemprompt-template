@@ -14,7 +14,9 @@ use crate::app::runtime;
 use crate::state::app_state::{AppEvent, AppState, OPEN_SESSION_LIMIT, ProjectInfo, Route};
 use crate::state::input::{Intent, Selection, Submission, classify};
 use crate::state::loaders::{ProjectLoad, load_project};
-use crate::state::rules::{SubmitRoute, load_applies, session_to_restore, submit_route};
+use crate::state::rules::{
+    SubmitRoute, load_applies, restore_shows_session, session_to_restore, submit_route,
+};
 use crate::state::session_state::{SessionState, SessionStateEvent};
 use crate::strings::foundation as text;
 
@@ -82,7 +84,11 @@ impl AppState {
                     .read(|settings| settings.project(directory).last_session);
                 let listed = |id: &SessionId| self.sessions.contains(id);
                 if let Some(id) = session_to_restore(self.current.as_ref(), last, listed) {
+                    let route = self.route.clone();
                     self.select_session(id, cx);
+                    if !restore_shows_session(route == Route::Session) {
+                        self.route = route;
+                    }
                 }
             },
             Err(error) => {

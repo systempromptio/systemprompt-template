@@ -23,6 +23,7 @@ use systemprompt_harness_shared::contract::ScreenKey;
 use crate::app::Services;
 use crate::app::runtime::{self, FRAME};
 use crate::state::extensions::Contributions;
+use crate::state::linked::LinkedRequests;
 use crate::state::loaders::AgentInfo;
 use crate::state::session_list::SessionList;
 use crate::state::session_state::SessionState;
@@ -82,6 +83,7 @@ pub struct AppState {
     pub(crate) sidebar_open: bool,
     pub(crate) search: String,
     pub(crate) loading_project: bool,
+    pub(crate) linked: LinkedRequests,
     pub(super) project_task: Option<Task<()>>,
     pub(super) side_tasks: Vec<Task<()>>,
     _feeds: [Task<()>; 4],
@@ -153,6 +155,7 @@ impl AppState {
             sidebar_open,
             search: String::new(),
             loading_project: false,
+            linked: LinkedRequests::default(),
             project_task: None,
             side_tasks: Vec::new(),
             _feeds: [accounts, changes, events, enablement],

@@ -26,6 +26,7 @@ use gpui_kit::{
 };
 use systemprompt_engine::store::SessionId;
 
+use crate::app::deeplink::Picker;
 use crate::app::{Services, runtime};
 use crate::composer::drafts::{Attachment, Draft, Drafts};
 use crate::composer::popup::Popup;
@@ -115,6 +116,29 @@ impl ComposerView {
         self.popup = None;
         self.set_text(draft, window, cx);
         cx.notify();
+    }
+
+    pub(crate) fn open_picker(
+        &self,
+        picker: Picker,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        match picker {
+            Picker::Model => self
+                .model_picker
+                .update(cx, |picker, cx| picker.open(window, cx)),
+            Picker::Agent => self
+                .agent_picker
+                .update(cx, |picker, cx| picker.open(window, cx)),
+        }
+    }
+
+    pub(crate) fn close_pickers(&self, window: &mut Window, cx: &mut Context<Self>) {
+        self.model_picker
+            .update(cx, |picker, cx| picker.close(window, cx));
+        self.agent_picker
+            .update(cx, |picker, cx| picker.close(window, cx));
     }
 
     fn text(&self, cx: &App) -> String {

@@ -1,12 +1,16 @@
 use std::path::PathBuf;
 
+use std::num::NonZeroUsize;
 use systemprompt_engine::store::SessionId;
 use systemprompt_harness_brand::Channel;
 use systemprompt_harness_shared::contract::ExtensionId;
+
 use systemprompt_harness_views::app::deeplink::{
-    ArgsError, LaunchRequest, Link, LinkError, MAX_PROMPT_CHARS, is_link, parse, parse_args,
-    submits_prompts,
+    ArgsError, LaunchRequest, Link, LinkError, MAX_PROMPT_CHARS, Picker, is_link, parse,
+    parse_args, submits_prompts,
 };
+use systemprompt_harness_views::state::linked::{LinkedControl, LinkedRequests};
+use systemprompt_harness_views::state::rules::restore_shows_session;
 
 use crate::TestResult;
 
@@ -93,6 +97,146 @@ fn settings_links_may_name_a_page() {
             action: "launch".to_owned()
         })
     );
+}
+
+#[test]
+fn the_themes_page_is_reached_by_a_settings_link() {
+    let link = parse(SCHEME, "sp-harness://settings?page=themes");
+    assert_eq!(
+        link,
+        Ok(Link::OpenSettings {
+            page: Some("themes".to_owned())
+        })
+    );
+    let mut linked = LinkedRequests::default();
+    assert!(!linked.record(&Link::OpenSettings {
+        page: Some("themes".to_owned())
+    }));
+    assert_eq!(linked.control(), None);
+}
+
+#[test]
+fn picker_links_name_the_model_or_agent_picker_and_wait_for_the_composer() {
+    assert_eq!(
+        parse(SCHEME, "sp-harness://picker?name=model"),
+        Ok(Link::OpenPicker {
+            picker: Picker::Model
+        })
+    );
+    assert_eq!(
+        parse(SCHEME, "sp-harness://picker?name=Agent"),
+        Ok(Link::OpenPicker {
+            picker: Picker::Agent
+        })
+    );
+    assert_eq!(
+        parse(SCHEME, "sp-harness://picker?name=tools"),
+        Err(LinkError::UnknownPicker {
+            name: "tools".to_owned()
+        })
+    );
+    assert_eq!(
+        parse(SCHEME, "sp-harness://picker"),
+        Err(LinkError::MissingParameter { name: "name" })
+    );
+    let mut linked = LinkedRequests::default();
+    assert!(linked.record(&Link::OpenPicker {
+        picker: Picker::Model
+    }));
+    assert!(linked.record(&Link::OpenPicker {
+        picker: Picker::Agent
+    }));
+    assert_eq!(
+        linked.control(),
+        Some(&LinkedControl::Picker(Picker::Agent))
+    );
+    assert_eq!(
+        linked.take_control(),
+        Some(LinkedControl::Picker(Picker::Agent))
+    );
+    assert_eq!(linked.control(), None);
+}
+
+#[test]
+fn revert_links_name_a_session_and_optionally_a_prompt_and_only_ask() {
+    let id = SessionId::mint(&crate::IDS);
+    let second = NonZeroUsize::new(2);
+    assert_eq!(
+        parse(
+            SCHEME,
+            &format!("sp-harness://revert?session={id}&prompt=2")
+        ),
+        Ok(Link::ConfirmRevert {
+            session: id.clone(),
+            prompt: second
+        })
+    );
+    assert_eq!(
+        parse(SCHEME, &format!("sp-harness://revert?session={id}")),
+        Ok(Link::ConfirmRevert {
+            session: id.clone(),
+            prompt: None
+        })
+    );
+    assert_eq!(
+        parse(
+            SCHEME,
+            &format!("sp-harness://revert?session={id}&prompt=0")
+        ),
+        Err(LinkError::InvalidPromptNumber {
+            value: "0".to_owned()
+        })
+    );
+    assert_eq!(
+        parse(SCHEME, "sp-harness://revert?prompt=1"),
+        Err(LinkError::MissingParameter { name: "session" })
+    );
+    assert!(matches!(
+        parse(SCHEME, "sp-harness://revert?session=nope"),
+        Err(LinkError::InvalidSession(_))
+    ));
+    let mut linked = LinkedRequests::default();
+    assert!(linked.record(&Link::ConfirmRevert {
+        session: id.clone(),
+        prompt: second
+    }));
+    assert_eq!(
+        linked.take_control(),
+        Some(LinkedControl::Revert {
+            session: id,
+            prompt: second
+        })
+    );
+}
+
+#[test]
+fn sign_in_links_name_the_instance_the_gate_checks() {
+    assert_eq!(
+        parse(
+            SCHEME,
+            "sp-harness://signin?instance=http%3A%2F%2F127.0.0.1%3A18101"
+        ),
+        Ok(Link::SignIn {
+            instance: "http://127.0.0.1:18101".to_owned()
+        })
+    );
+    assert_eq!(
+        parse(SCHEME, "sp-harness://signin"),
+        Err(LinkError::MissingParameter { name: "instance" })
+    );
+    let mut linked = LinkedRequests::default();
+    assert_eq!(linked.instance(), None);
+    assert!(linked.record(&Link::SignIn {
+        instance: "http://127.0.0.1:18101".to_owned()
+    }));
+    assert_eq!(linked.instance(), Some("http://127.0.0.1:18101"));
+    assert_eq!(linked.control(), None);
+}
+
+#[test]
+fn a_restored_session_does_not_take_the_view_a_launch_link_chose() {
+    assert!(restore_shows_session(true));
+    assert!(!restore_shows_session(false));
 }
 
 #[test]

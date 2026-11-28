@@ -27,6 +27,7 @@ mod pages;
 pub mod permissions;
 mod reveal;
 pub mod shortcuts;
+mod themes;
 
 use std::rc::Rc;
 
@@ -69,6 +70,7 @@ impl std::fmt::Debug for SettingsPage {
 pub(crate) fn pages() -> Vec<SettingsPage> {
     vec![
         general::settings_page(),
+        themes::settings_page(),
         permissions::settings_page(),
         agents::settings_page(),
         mcp::settings_page(),

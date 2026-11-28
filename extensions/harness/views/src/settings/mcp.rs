@@ -34,7 +34,6 @@ fn build(app: Entity<AppState>, services: Services, _window: &mut Window, cx: &m
     cx.new(|cx| McpPage::new(app, services, cx)).into()
 }
 
-
 struct McpPage {
     app: Entity<AppState>,
     services: Services,
@@ -45,7 +44,6 @@ struct McpPage {
     tasks: Vec<Task<()>>,
     _observation: Subscription,
 }
-
 
 impl McpPage {
     fn new(app: Entity<AppState>, services: Services, cx: &mut Context<Self>) -> Self {

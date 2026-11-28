@@ -10,6 +10,7 @@ pub(crate) const UNTITLED_SESSION: &str = "Untitled session";
 pub(crate) const SEARCH_SESSIONS: &str = "Search sessions";
 pub(crate) const NO_SESSIONS_TITLE: &str = "No sessions yet";
 pub(crate) const NO_SESSIONS_BODY: &str = "Start one with the composer below.";
+pub(crate) const LOADING_SESSIONS: &str = "Loading sessions…";
 pub(crate) const NO_MATCHES: &str = "No sessions match your search.";
 pub(crate) const SESSIONS: &str = "Sessions";
 pub(crate) const SHOW_SUBTASKS: &str = "Show subtasks";

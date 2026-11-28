@@ -37,6 +37,7 @@ out=""
 core=""
 app=""
 settle=4
+sync_wait=60
 dev_app=""
 dry_run=0
 
@@ -101,6 +102,7 @@ session_id() { sed -n "s/^$1|//p" "$sessions_file" | head -n 1; }
 expand() {
     local target="$1" name id
     target="${target//\{project\}/$project}"
+    target="${target//\{instance\}/$base_url}"
     while [[ "$target" =~ \{session:([a-z0-9-]+)\} ]]; do
         name="${BASH_REMATCH[1]}"
         id="$(session_id "$name")"
@@ -145,8 +147,9 @@ set_theme() {
     printf '{"scheme":"%s"}\n' "$1" >"$data_root/state/ui-settings.json"
 }
 
+# launch [LINK...]: the app started, the links given as start-up arguments.
 launch() {
-    open -n -a "$installed"
+    if [ "$#" -gt 0 ]; then open -n -a "$installed" --args "$@"; else open -n -a "$installed"; fi
     local tries=0
     pid=""
     while [ -z "$pid" ] && [ "$tries" -lt 30 ]; do
@@ -191,8 +194,8 @@ capture() {
         h="$(sips -g pixelHeight "$file" | awk '/pixelHeight/ {print $2}')"
         problem="$(check "$file" "$w" "$h")"
     else
-        osascript -e "tell application id \"$app_id\" to activate" >/dev/null 2>&1 || true
-        sleep 1
+        # Why: the window is never brought to the front; a key typed at the machine would reach the focused window
+        # and could answer the permission or question dock a row is showing (Enter allows once).
         [ -x "$out/.window" ] || swiftc -O -o "$out/.window" "$here/window.swift" >/dev/null 2>&1 || true
         bounds="$("$out/.window" "$pid" 2>/dev/null)" || bounds=""
         if [ -z "$bounds" ]; then
@@ -213,13 +216,42 @@ capture() {
     fi
 }
 
-open_link() {
-    if [ "$dry_run" -eq 1 ]; then
-        echo "    would open $scheme://$1"
-    else
-        open "$scheme://$1"
-        sleep "$settle"
-    fi
+# sync_failures: the lines of the app's log that report a failed sync; the governance rows wait for one more than
+# were there before the app started, because the error shows only once the sync attempt gives up on the instance.
+sync_failures() {
+    cat "$data_root"/logs/*.log 2>/dev/null | grep -c 'sync failed' || true
+}
+
+# wait_sync_failure BEFORE: waits up to sync_wait seconds for the app to log a sync failure after BEFORE.
+wait_sync_failure() {
+    local tries=0
+    while [ "$tries" -lt "$sync_wait" ]; do
+        if [ "$(sync_failures)" -gt "$1" ]; then sleep 1; return 0; fi
+        sleep 1
+        tries=$((tries + 1))
+    done
+    return 1
+}
+
+# open_links TARGET: each link of an expanded target (states.txt), in order.
+open_links() {
+    local rest="$1" link
+    while :; do
+        link="${rest%% ;; *}"
+        if [ "$dry_run" -eq 1 ]; then
+            echo "    would open $scheme://$link"
+        else
+            open "$scheme://$link"
+            sleep "$settle"
+        fi
+        if [ "$link" = "$rest" ]; then break; fi
+        rest="${rest#* ;; }"
+    done
+}
+
+# leaves_overlay TARGET: true when the target's last link opens a picker or a revert confirmation, which stays open.
+leaves_overlay() {
+    case "${1##* ;; }" in picker\?* | revert\?*) return 0 ;; *) return 1 ;; esac
 }
 
 # ---- the scripted instance and sign-in -------------------------------------------------------------------------
@@ -232,6 +264,7 @@ signed_in=0
 blocked_reason=""
 dev_signed_in=0
 dev_blocked=""
+signed_out_done=0
 refused_pat="sp-live-tour-refused-credential"
 documents=()
 for document in "$here"/drive/*; do
@@ -390,6 +423,7 @@ sign_in() {
     # Why: each tour is a new instance to the fresh data root; every restart after this keeps the keys.
     rm -f "$keys_file"
     start_instance || return
+    signed_out_pass
     if ! printf '%s\n' "$pat" | "$binary" login --stdin --instance "$base_url" >"$out/login.jsonl" 2>&1; then
         blocked_reason="login --stdin failed (login.jsonl)"
         return
@@ -431,20 +465,38 @@ while IFS='|' read -r number slug title themes reach _target _needs why; do
     fi
 done < <(states)
 
-# Signed out: the app launched on the fresh data root.
-for theme in light dark; do
-    while IFS='|' read -r number slug _title themes reach _target needs _why; do
-        if [ "$reach" != launch ] || [ "$needs" != - ] || ! on_theme "$themes" "$theme"; then continue; fi
-        if [ "$dry_run" -eq 1 ]; then
-            echo "    would launch $display_name signed out ($theme)"
-        else
-            set_theme "$theme"
-            launch || { record "$number" "$slug" "$theme" failed "" "the app did not start"; continue; }
-        fi
-        capture "$number" "$slug" "$theme"
-        [ "$dry_run" -eq 1 ] || quit_app
-    done < <(states)
-done
+
+# signed_out_pass: the launch rows with needs "-", on the fresh data root while the scripted instance runs and
+# nothing has signed in; a row's link is given at launch, so a sign-in link names the scripted instance and the
+# build's default instance is never contacted.
+signed_out_pass() {
+    local theme number slug _title themes reach target needs _why link
+    signed_out_done=1
+    for theme in light dark; do
+        while IFS='|' read -r number slug _title themes reach target needs _why; do
+            if [ "$reach" != launch ] || [ "$needs" != - ] || ! on_theme "$themes" "$theme"; then continue; fi
+            link=""
+            if [ "$target" != - ]; then
+                if [[ "$target" == *"{instance}"* ]] && [ -z "$base_url" ] && [ "$dry_run" -eq 0 ]; then
+                    record "$number" "$slug" "$theme" blocked "" "$blocked_reason"
+                    continue
+                fi
+                link="$scheme://$(expand "$target")"
+            fi
+            if [ "$dry_run" -eq 1 ]; then
+                echo "    would launch $display_name signed out ($theme)${link:+ with $link}"
+            elif [ -n "$link" ]; then
+                set_theme "$theme"
+                launch "$link" || { record "$number" "$slug" "$theme" failed "" "the app did not start"; continue; }
+            else
+                set_theme "$theme"
+                launch || { record "$number" "$slug" "$theme" failed "" "the app did not start"; continue; }
+            fi
+            capture "$number" "$slug" "$theme"
+            [ "$dry_run" -eq 1 ] || quit_app
+        done < <(states)
+    done
+}
 
 # phase_of NEEDS: the instance phase a row is captured in.
 phase_of() {
@@ -455,7 +507,8 @@ phase_of() {
 # in the running app; a launched row of a later phase starts the app, waits for it to act on the instance, and
 # captures what it settled on.
 link_pass() {
-    local which="$1" theme launched number slug _title themes reach target needs _why seed row
+    local which="$1" theme launched number slug _title themes reach target needs _why seed row wait_sync=0 sync_mark=0
+    case "$which" in offline | fault | stale) wait_sync=1 ;; esac
     for theme in light dark; do
         launched=0
         while IFS='|' read -r number slug _title themes reach target needs _why; do
@@ -489,12 +542,25 @@ link_pass() {
                 continue
             fi
             if [ "$launched" -eq 0 ] && [ "$dry_run" -eq 0 ]; then
+                sync_mark="$(sync_failures)"
                 set_theme "$theme"
-                launch || { record "$number" "$slug" "$theme" failed "" "the app did not start"; continue; }
+                # Why: the app starts in the project it opens by default; a row captured after a restart shows the
+                # tour workspace and its sessions only when the start names it.
+                at_start=()
+                [ -d "$project" ] && at_start=("$scheme://$(expand "open?dir={project}")")
+                launch ${at_start[@]+"${at_start[@]}"} || { record "$number" "$slug" "$theme" failed "" "the app did not start"; continue; }
                 launched=1
             fi
-            open_link "$(expand "$target")"
+            open_links "$(expand "$target")"
+            if [ "$wait_sync" -eq 1 ] && [ "$dry_run" -eq 0 ] && ! wait_sync_failure "$sync_mark"; then
+                record "$number" "$slug" "$theme" failed "" "the app logged no sync result within $sync_wait seconds"
+                continue
+            fi
             capture "$number" "$slug" "$theme"
+            if leaves_overlay "$target" && [ "$dry_run" -eq 0 ]; then
+                quit_app
+                launched=0
+            fi
         done < <(states)
         if [ "$launched" -eq 1 ]; then quit_app; fi
     done
@@ -551,8 +617,8 @@ prompt_pass() {
                     continue
                 fi
             fi
-            open_link "$(expand "new?dir={project}")"
-            open_link "$(expand "$target")"
+            open_links "$(expand "new?dir={project}")"
+            open_links "$(expand "$target")"
             [ "$dry_run" -eq 1 ] || sleep "$settle"
             capture "$number" "$slug" "$theme"
             [ "$dry_run" -eq 1 ] || quit_app
@@ -574,6 +640,7 @@ restart_instance() {
 
 
 sign_in
+[ "$signed_out_done" -eq 1 ] || signed_out_pass
 link_pass online
 if [ -n "$dev_app" ]; then
     dev_sign_in

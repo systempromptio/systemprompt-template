@@ -5,7 +5,8 @@
 # owns the governance hooks and answers with the verdicts of instance/verdicts.json); signs in with
 # "harness login --stdin"; seeds sessions with "harness run" (seeds.txt; a seed that reverts drives the run's control
 # stream); then for each state in states.txt reachable by launch or deep link: brings the window to it, waits,
-# captures the window (user32 + System.Drawing) and checks the capture is not blank and matches the window's size.
+# captures the window as it draws itself (user32 PrintWindow, so nothing over it on the desktop is in the frame)
+# and checks the capture is not blank and matches the window's size.
 # States that need the instance out of reach are captured last, after it is stopped; then the instance is restarted on
 # the same port and key file serving a manifest whose signature fails, then one older than the manifest the data root
 # applied, and once more accepting another personal access token, so the app refuses the stored credential and signs
@@ -61,6 +62,7 @@ $manual = Join-Path $Out "manual-walk.txt"
 Set-Content -Path $results -Value "number|slug|theme|status|file|note" -Encoding utf8
 Set-Content -Path $manual -Value $null -Encoding utf8
 $script:failures = 0
+$syncWait = 60
 $script:sessions = @{}
 $script:signedIn = $false
 $script:blocked = ""
@@ -68,6 +70,7 @@ $script:proc = $null
 $script:devSignedIn = $false
 $script:devBlocked = ""
 $script:devBackup = ""
+$script:signedOutDone = $false
 $noDev = "no Dev-channel installer given (-DevInstaller), and only that channel sends a prompt link"
 $project = Join-Path $Out ".workspace"
 $keysFile = Join-Path $Out ".instance-keys"
@@ -90,15 +93,45 @@ function Write-Record($number, $slug, $theme, $status, $file, $note) {
 
 Add-Type -AssemblyName System.Drawing
 if (-not $DryRun) {
-    Add-Type @"
+    Add-Type -ReferencedAssemblies System.Drawing @"
 using System;
+using System.Drawing;
 using System.Runtime.InteropServices;
 public static class TourWin {
     [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
     [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int attribute, out RECT r, int size);
-    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
     [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+    [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint flags);
+    [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
+    [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int command);
+    [DllImport("user32.dll")] public static extern bool EnableWindow(IntPtr h, bool enable);
+    [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint message, IntPtr w, IntPtr l);
+    // Why: PrintWindow with PW_RENDERFULLCONTENT (2) asks the window to draw itself, so whatever lies over it on
+    // the desktop is not in the frame; it draws the whole window rectangle, invisible resize border included, and
+    // the frame as drawn (DWMWA_EXTENDED_FRAME_BOUNDS, 9) is cut out of it.
+    public static Bitmap Grab(IntPtr h) {
+        // Why: a minimised window has no frame to draw; SW_SHOWNOACTIVATE (4) puts it back without giving it the
+        // keyboard, so a key typed at the machine still cannot answer a dock.
+        if (IsIconic(h)) { ShowWindow(h, 4); System.Threading.Thread.Sleep(800); }
+        RECT win;
+        if (!GetWindowRect(h, out win)) { return null; }
+        RECT frame;
+        if (DwmGetWindowAttribute(h, 9, out frame, 16) != 0) { frame = win; }
+        if (win.Right - win.Left < 1 || win.Bottom - win.Top < 1) { return null; }
+        using (Bitmap full = new Bitmap(win.Right - win.Left, win.Bottom - win.Top)) {
+            bool drawn;
+            using (Graphics g = Graphics.FromImage(full)) {
+                IntPtr dc = g.GetHdc();
+                try { drawn = PrintWindow(h, dc, 2); } finally { g.ReleaseHdc(dc); }
+            }
+            if (!drawn) { return null; }
+            Rectangle crop = new Rectangle(frame.Left - win.Left, frame.Top - win.Top, frame.Right - frame.Left, frame.Bottom - frame.Top);
+            crop.Intersect(new Rectangle(0, 0, full.Width, full.Height));
+            if (crop.Width < 1 || crop.Height < 1) { return null; }
+            return full.Clone(crop, full.PixelFormat);
+        }
+    }
 }
 "@
     [TourWin]::SetProcessDPIAware() | Out-Null
@@ -133,20 +166,14 @@ function Save-Capture($number, $slug, $theme) {
         $script:proc.Refresh()
         $handle = $script:proc.MainWindowHandle
         if ($handle -eq [IntPtr]::Zero) { Write-Record $number $slug $theme "failed" "" "no window found"; return }
-        [TourWin]::SetForegroundWindow($handle) | Out-Null
-        Start-Sleep -Seconds 1
-        $rect = New-Object TourWin+RECT
-        # Why: GetWindowRect includes the invisible resize border, which shows the desktop behind the
-        # window; attribute 9 is the frame as drawn.
-        if ([TourWin]::DwmGetWindowAttribute($handle, 9, [ref]$rect, 16) -ne 0) {
-            [TourWin]::GetWindowRect($handle, [ref]$rect) | Out-Null
-        }
-        $w = $rect.Right - $rect.Left; $h = $rect.Bottom - $rect.Top
-        $bitmap = New-Object System.Drawing.Bitmap $w, $h
-        $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-        $graphics.CopyFromScreen($rect.Left, $rect.Top, 0, 0, $bitmap.Size)
+        # Why: the window is never brought to the front; a key typed at the machine would reach the focused window
+        # and could answer the permission or question dock a row is showing (Enter allows once).
+        try { $bitmap = [TourWin]::Grab($handle) }
+        catch { Write-Record $number $slug $theme "failed" "" ("the capture threw: " + $_.Exception.Message); return }
+        if ($null -eq $bitmap) { Write-Record $number $slug $theme "failed" "" "the window has no frame to draw or did not draw itself (PrintWindow)"; return }
+        $w = $bitmap.Width; $h = $bitmap.Height
         $bitmap.Save($file, [System.Drawing.Imaging.ImageFormat]::Png)
-        $graphics.Dispose(); $bitmap.Dispose()
+        $bitmap.Dispose()
     }
     $problem = Test-Capture $file $w $h
     if ($problem) { Write-Record $number $slug $theme "failed" (Split-Path $file -Leaf) $problem }
@@ -158,31 +185,70 @@ function Set-Theme($theme) {
     Set-Content -Path (Join-Path $dataRoot "state\ui-settings.json") -Value ('{"scheme":"' + $theme + '"}') -Encoding ascii
 }
 
-function Start-App {
-    $script:proc = Start-Process -FilePath $binary -PassThru
+# The app started, the links given as start-up arguments.
+function Start-App($links = @()) {
+    if (@($links).Count -gt 0) { $script:proc = Start-Process -FilePath $binary -ArgumentList @($links | ForEach-Object { Format-Argument $_ }) -PassThru }
+    else { $script:proc = Start-Process -FilePath $binary -PassThru }
     for ($i = 0; $i -lt 30; $i++) {
         Start-Sleep -Seconds 1
         $script:proc.Refresh()
-        if ($script:proc.MainWindowHandle -ne [IntPtr]::Zero) { Start-Sleep -Seconds $Settle; return $true }
+        if ($script:proc.MainWindowHandle -ne [IntPtr]::Zero) {
+            # Why: a disabled window takes no mouse or keyboard input, so a pointer resting over it draws no hover
+            # and a click or key at the machine cannot change what a row shows; links still reach the app.
+            [TourWin]::EnableWindow($script:proc.MainWindowHandle, $false) | Out-Null
+            # Why: the pointer may have been over the window as it opened; WM_MOUSELEAVE (0x02A3) ends that hover,
+            # which no later pointer message would, so no tooltip or hover follows the rows under that spot.
+            [TourWin]::PostMessage($script:proc.MainWindowHandle, 0x02A3, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
+            Start-Sleep -Seconds $Settle
+            return $true
+        }
     }
     return $false
 }
 
 function Stop-App {
     Get-Process -Name harness -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $binary } | ForEach-Object {
+        # Why: a disabled window is never asked to close, so it is enabled again first.
+        if ($_.MainWindowHandle -ne [IntPtr]::Zero) { [TourWin]::EnableWindow($_.MainWindowHandle, $true) | Out-Null }
         $_.CloseMainWindow() | Out-Null
         if (-not $_.WaitForExit(10000)) { $_.Kill() }
     }
 }
 
-function Open-Link($target) {
-    if ($DryRun) { Write-Host "    would open $($scheme)://$target"; return }
-    Start-Process "$($scheme)://$target"
-    Start-Sleep -Seconds $Settle
+# The lines of the app's log that report a failed sync; the governance rows wait for one more than were there
+# before the app started, because the error shows only once the sync attempt gives up on the instance.
+function Get-SyncFailures {
+    $logs = Join-Path $dataRoot "logs"
+    if (-not (Test-Path $logs)) { return 0 }
+    return @(Get-ChildItem -File -Filter "*.log" $logs | Select-String -SimpleMatch "sync failed").Count
+}
+
+# Waits up to $syncWait seconds for the app to log a sync failure after $before; false when none came.
+function Wait-SyncFailure($before) {
+    for ($i = 0; $i -lt $syncWait; $i++) {
+        if ((Get-SyncFailures) -gt $before) { Start-Sleep -Seconds 1; return $true }
+        Start-Sleep -Seconds 1
+    }
+    return $false
+}
+
+# Each link of an expanded target (states.txt), in order.
+function Open-Links($target) {
+    foreach ($link in ($target -split " ;; ")) {
+        if ($DryRun) { Write-Host "    would open $($scheme)://$link"; continue }
+        Start-Process "$($scheme)://$link"
+        Start-Sleep -Seconds $Settle
+    }
+}
+
+# True when the target's last link opens a picker or a revert confirmation, which stays open.
+function Test-LeavesOverlay($target) {
+    $last = @($target -split " ;; ")[-1]
+    return ($last.StartsWith("picker?") -or $last.StartsWith("revert?"))
 }
 
 function Expand-Target($target) {
-    $target = $target.Replace("{project}", $project)
+    $target = $target.Replace("{project}", $project).Replace("{instance}", $script:baseUrl)
     foreach ($name in @($script:sessions.Keys)) { $target = $target.Replace("{session:$name}", $script:sessions[$name]) }
     return $target
 }
@@ -318,6 +384,7 @@ function Invoke-SignIn {
     # Why: each tour is a new instance to the fresh data root; every restart after this keeps the keys.
     if (Test-Path $keysFile) { Remove-Item -Force $keysFile }
     if (-not (Start-Instance @())) { return }
+    Invoke-SignedOutPass
     $ErrorActionPreference = "Continue"
     $login = $script:pat | & $binary login --stdin --instance $script:baseUrl 2>&1 | ForEach-Object { "$_" }
     $ErrorActionPreference = "Stop"
@@ -340,6 +407,31 @@ $states = Get-Content (Join-Path $here "states.txt") | Where-Object { $_ -and -n
     [pscustomobject]@{ Number = $f[0]; Slug = $f[1]; Title = $f[2]; Themes = $f[3].Split(","); Reach = $f[4]; Target = $f[5]; Needs = $f[6]; Why = $why }
 }
 
+# The launch rows with needs "-", on the fresh data root while the scripted instance runs and nothing has signed in;
+# a row's link is given at launch, so a sign-in link names the scripted instance and the build's default instance is
+# never contacted.
+function Invoke-SignedOutPass {
+    $script:signedOutDone = $true
+    foreach ($theme in @("light", "dark")) {
+        foreach ($s in ($states | Where-Object { $_.Reach -eq "launch" -and $_.Needs -eq "-" -and $_.Themes -contains $theme })) {
+            $links = @()
+            if ($s.Target -ne "-") {
+                if ($s.Target.Contains("{instance}") -and -not $script:baseUrl -and -not $DryRun) {
+                    Write-Record $s.Number $s.Slug $theme "blocked" "" $script:blocked; continue
+                }
+                $links = @("$($scheme)://" + (Expand-Target $s.Target))
+            }
+            if ($DryRun) { Write-Host "    would launch $displayName signed out ($theme) $($links -join ' ')" }
+            else {
+                Set-Theme $theme
+                if (-not (Start-App $links)) { Write-Record $s.Number $s.Slug $theme "failed" "" "the app did not start"; continue }
+            }
+            Save-Capture $s.Number $s.Slug $theme
+            if (-not $DryRun) { Stop-App }
+        }
+    }
+}
+
 # The instance phase a row is captured in.
 function Get-Phase($needs) {
     if (@("offline", "fault", "stale", "refused") -contains $needs) { return $needs }
@@ -350,6 +442,8 @@ function Get-Phase($needs) {
 # app; a launched row of a later phase starts the app, waits for it to act on the instance, and captures what it
 # settled on.
 function Invoke-LinkPass($phase) {
+    $waitSync = @("offline", "fault", "stale") -contains $phase
+    $syncMark = 0
     foreach ($theme in @("light", "dark")) {
         $launched = $false
         foreach ($s in ($states | Where-Object { ($_.Reach -eq "link" -or ($_.Reach -eq "launch" -and $_.Needs -ne "-")) -and $_.Themes -contains $theme -and (Get-Phase $_.Needs) -eq $phase })) {
@@ -372,12 +466,22 @@ function Invoke-LinkPass($phase) {
                 continue
             }
             if (-not $launched -and -not $DryRun) {
+                $syncMark = Get-SyncFailures
                 Set-Theme $theme
-                if (-not (Start-App)) { Write-Record $s.Number $s.Slug $theme "failed" "" "the app did not start"; continue }
+                # Why: the app starts in the project it opens by default; a row captured after a restart shows the
+                # tour workspace and its sessions only when the start names it.
+                $atStart = @()
+                if (Test-Path $project) { $atStart = @("$($scheme)://" + (Expand-Target "open?dir={project}")) }
+                if (-not (Start-App $atStart)) { Write-Record $s.Number $s.Slug $theme "failed" "" "the app did not start"; continue }
                 $launched = $true
             }
-            Open-Link (Expand-Target $s.Target)
+            Open-Links (Expand-Target $s.Target)
+            if ($waitSync -and -not $DryRun -and -not (Wait-SyncFailure $syncMark)) {
+                Write-Record $s.Number $s.Slug $theme "failed" "" "the app logged no sync result within $syncWait seconds"
+                continue
+            }
             Save-Capture $s.Number $s.Slug $theme
+            if ((Test-LeavesOverlay $s.Target) -and -not $DryRun) { Stop-App; $launched = $false }
         }
         if ($launched) { Stop-App }
     }
@@ -433,8 +537,8 @@ function Invoke-PromptPass {
                     Set-Theme $theme
                     if (-not (Start-App)) { Write-Record $s.Number $s.Slug $theme "failed" "" "the Dev app did not start"; continue }
                 }
-                Open-Link (Expand-Target "new?dir={project}")
-                Open-Link (Expand-Target $s.Target)
+                Open-Links (Expand-Target "new?dir={project}")
+                Open-Links (Expand-Target $s.Target)
                 if (-not $DryRun) { Start-Sleep -Seconds $Settle }
                 Save-Capture $s.Number $s.Slug $theme
                 if (-not $DryRun) { Stop-App }
@@ -483,19 +587,8 @@ try {
         Write-Record $s.Number $s.Slug ($s.Themes -join ",") "manual" "" $why
     }
 
-    foreach ($theme in @("light", "dark")) {
-        foreach ($s in ($states | Where-Object { $_.Reach -eq "launch" -and $_.Needs -eq "-" -and $_.Themes -contains $theme })) {
-            if ($DryRun) { Write-Host "    would launch $displayName signed out ($theme)" }
-            else {
-                Set-Theme $theme
-                if (-not (Start-App)) { Write-Record $s.Number $s.Slug $theme "failed" "" "the app did not start"; continue }
-            }
-            Save-Capture $s.Number $s.Slug $theme
-            if (-not $DryRun) { Stop-App }
-        }
-    }
-
     Invoke-SignIn
+    if (-not $script:signedOutDone) { Invoke-SignedOutPass }
     Invoke-LinkPass "online"
     if ($DevInstaller) {
         Invoke-DevSignIn

@@ -35,6 +35,28 @@ pub(crate) const DELIVERY: &str = "Messages sent during a run";
 pub(crate) const DELIVERY_BODY: &str =
     "Steer the agent right away, or queue the message until the run ends.";
 
+pub(crate) const THEMES: &str = "Themes";
+pub(crate) const THEMES_BODY: &str = "The palettes this app paints with. Each has a light and a dark form; the colour scheme on the General page picks between them.";
+pub(crate) const THEME_USE: &str = "Use this theme";
+pub(crate) const THEME_IN_USE: &str = "In use";
+pub(crate) const THEME_SAMPLE: &str = "Aa";
+
+pub(crate) fn theme_name(id: &'static str) -> &'static str {
+    match id {
+        "systemprompt" => "Systemprompt",
+        "graphite" => "Graphite",
+        other => other,
+    }
+}
+
+pub(crate) const fn theme_body(id: &str) -> &'static str {
+    match id.as_bytes() {
+        b"systemprompt" => "Warm neutrals with a red accent, as on the systemprompt.io site.",
+        b"graphite" => "Neutral greys with a blue accent.",
+        _ => "A built-in palette.",
+    }
+}
+
 pub(crate) const PERMISSIONS: &str = "Permissions";
 pub(crate) const PERMISSIONS_BODY: &str = "The rules that decide whether a tool runs, asks first or is refused. Within \
      each group the last matching rule wins: built-in defaults come first, then your settings, the project's settings \

@@ -9,6 +9,7 @@
 //! per open session and routes their events, hosts the toasts, tells the sync
 //! whether the window is in front and handles the shell's keyboard commands.
 
+mod linked;
 mod render;
 
 use std::collections::HashMap;
@@ -19,6 +20,7 @@ use gpui_kit::{
     ParentElement as _, Styled as _, Subscription, Window, div,
 };
 use systemprompt_engine::store::SessionId;
+use systemprompt_harness_shared::BrandTheme;
 use systemprompt_harness_shared::contract::ScreenKey;
 
 use crate::app::Services;
@@ -38,6 +40,7 @@ struct SessionPane {
     transcript: Entity<TranscriptView>,
     docks: Entity<DocksView>,
     _events: Subscription,
+    _loads: Subscription,
 }
 
 #[derive(Default)]
@@ -75,6 +78,11 @@ impl Frame {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
+        let saved = services.settings().get();
+        let (theme, scheme) = (saved.theme(), saved.scheme());
+        if theme.id != BrandTheme::current().id {
+            systemprompt_harness_shared::theme::apply(cx, theme, scheme);
+        }
         let titlebar = cx.new(|cx| TitleBarView::new(app.clone(), services.clone(), window, cx));
         let sidebar = cx.new(|cx| SidebarView::new(app.clone(), services.clone(), window, cx));
         let home = cx.new(|cx| HomeView::new(app.clone(), services.clone(), window, cx));
@@ -132,6 +140,9 @@ impl Frame {
             let app = self.app.clone();
             let transcript = cx
                 .new(|cx| TranscriptView::new(session.clone(), app, services.clone(), window, cx));
+            let loads = cx.observe_in(&session, window, |this, _, window, cx| {
+                this.offer_linked_control(window, cx);
+            });
             let docks = cx.new(|cx| DocksView::new(session, services, window, cx));
             let events = cx.subscribe_in(
                 &transcript,
@@ -145,9 +156,11 @@ impl Frame {
                 transcript,
                 docks,
                 _events: events,
+                _loads: loads,
             });
         }
         self.sync_screens(&route, window, cx);
+        self.offer_linked_control(window, cx);
         cx.notify();
     }
 

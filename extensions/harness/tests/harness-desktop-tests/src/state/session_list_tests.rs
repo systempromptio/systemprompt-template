@@ -3,7 +3,9 @@ use std::path::PathBuf;
 
 use chrono::{DateTime, NaiveDate, Utc};
 use systemprompt_engine::store::{ProjectId, Session, SessionId};
-use systemprompt_harness_views::state::session_list::{DayBucket, SessionList, SessionRow, bucket};
+use systemprompt_harness_views::state::session_list::{
+    DayBucket, EmptyList, SessionList, SessionRow, bucket, empty_list,
+};
 
 const DAY_MS: i64 = 24 * 60 * 60 * 1000;
 
@@ -148,4 +150,13 @@ fn removing_a_parent_drops_its_children() {
     assert_eq!(list.children(&parent.id), []);
     assert!(list.is_empty());
     assert!(!list.remove(&parent.id));
+}
+
+#[test]
+fn an_empty_list_claims_no_sessions_only_once_the_project_is_read() {
+    assert_eq!(empty_list(true, ""), EmptyList::Loading);
+    assert_eq!(empty_list(true, "fix"), EmptyList::Loading);
+    assert_eq!(empty_list(false, ""), EmptyList::NoSessions);
+    assert_eq!(empty_list(false, "   "), EmptyList::NoSessions);
+    assert_eq!(empty_list(false, "fix"), EmptyList::NoMatches);
 }

@@ -6,7 +6,9 @@ use std::path::{Path, PathBuf};
 use systemprompt_engine::run::Delivery;
 use systemprompt_engine::store::{DiffSummary, JsonMap, ProjectId, Session, SessionId};
 use systemprompt_harness_views::state::input::{Intent, Submission};
-use systemprompt_harness_views::state::rules::{SubmitRoute, load_applies, owns, submit_route};
+use systemprompt_harness_views::state::rules::{
+    LinkedSessionProject, SubmitRoute, linked_session_project, load_applies, owns, submit_route,
+};
 use systemprompt_harness_views::state::session_model::SessionModel;
 
 fn session(project: &ProjectId, directory: &str, title: &str) -> Session {
@@ -77,4 +79,34 @@ fn a_blank_session_title_falls_back_to_the_untitled_label() {
     assert_eq!(model.title(), None);
     model.session = Some(session(&project, "/work", "Fix the build"));
     assert_eq!(model.title(), Some("Fix the build"));
+}
+
+#[test]
+fn a_linked_session_opens_its_own_project() {
+    let session = Path::new("/work/proj");
+    assert_eq!(
+        linked_session_project(Some(Path::new("/home/me")), session, true),
+        LinkedSessionProject::Switch(PathBuf::from("/work/proj"))
+    );
+    assert_eq!(
+        linked_session_project(None, session, true),
+        LinkedSessionProject::Switch(PathBuf::from("/work/proj"))
+    );
+}
+
+#[test]
+fn a_linked_session_of_the_open_project_keeps_it() {
+    let session = Path::new("/work/proj");
+    assert_eq!(
+        linked_session_project(Some(session), session, true),
+        LinkedSessionProject::Stay
+    );
+}
+
+#[test]
+fn a_linked_session_whose_directory_is_gone_keeps_the_open_project() {
+    assert_eq!(
+        linked_session_project(Some(Path::new("/home/me")), Path::new("/gone"), false),
+        LinkedSessionProject::Stay
+    );
 }
