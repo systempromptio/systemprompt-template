@@ -17,10 +17,10 @@
 05|session-stream|Session with streamed text and reasoning|light,dark|link|session?id={session:stream}|seed:stream
 06|tool-rows|Tool rows: read, edit with diff, shell with output|light,dark|link|session?id={session:tools}|seed:tools
 07|todo-subagent|Todo list and a subagent row|light|link|session?id={session:plan}|seed:plan
-08|permission-ask|Permission ask in the dock|light,dark|manual|-|-|a pending ask is held by the engine of the process that raised it and is not stored, so a headless run's ask never reaches the window, and no link starts a run in the window
-09|question-dock|Question dock|light|manual|-|-|a pending question is held by the engine of the process that raised it and is not stored, so a headless run's question never reaches the window, and no link starts a run in the window
+08|permission-ask|Permission ask in the dock|light,dark|manual|-|-|a pending ask is held by the engine of the process that raised it and is not stored, so a headless run's ask never reaches the window, and no link or launch argument starts a run in the window: a new link leaves its prompt as a draft
+09|question-dock|Question dock|light|manual|-|-|a pending question is held by the engine of the process that raised it and is not stored, so a headless run's question never reaches the window, and no link or launch argument starts a run in the window: a new link leaves its prompt as a draft
 10a|tool-denied-rule|Tool denied by a rule|light|link|session?id={session:denied}|seed:denied
-10b|tool-denied-instance|Tool denied by the instance|light|manual|-|-|the app asks for a verdict only through a governance plugin, and the scripted instance's binary serves a manifest with no plugin and has no switch to add one
+10b|tool-denied-instance|Tool denied by the instance|light|link|session?id={session:governed}|seed:governed
 11|composer-attachment|Composer with an attachment and a queued message|light|manual|-|-
 12|pickers|Model picker and agent picker|light|manual|-|-|each picker is a control the composer opens, not a view the link table selects; opening one from a link needs an event carried through the frame, the composer and the picker
 13a|settings-general|Settings: general|light,dark|link|settings?page=general|login
@@ -28,12 +28,12 @@
 13c|settings-themes|Settings: themes (no themes page yet)|light,dark|manual|-|-
 14|governance|Governance: instances, key trust, sync state|light,dark|link|settings?page=governance|login
 15a|sync-error|Sync error: the instance cannot be reached|light|link|settings?page=governance|offline
-15b|stale-manifest|Stale-manifest state|light|manual|-|-|the scripted instance's binary has no switch for its manifest faults, so it never serves a version older than the one the app accepted
-16|drive|Drive: documents, a folder in sync|light|manual|-|-|the scripted instance's document store starts empty and its binary takes no documents, and a folder in sync is a folder the user chose; a link to the view would show neither
+15b|stale-manifest|Stale-manifest state|light|manual|-|-|the scripted instance's binary has no switch for the manifest faults its library has, so it never serves a version older than the one the app accepted; a restarted one serves a newer version under another key, which is the key-changed state
+16|drive|Drive: documents, a folder in sync|light|manual|-|-|the link table selects a project, a session or a settings page, never the Drive screen, and the scripted instance's document store starts empty with no switch on its binary to fill it
 17|compaction|Compaction notice|light|link|session?id={session:compact}|seed:compact
 18a|revert-result|Revert: the result|light|link|session?id={session:revert}|seed:revert
 18b|revert-confirmation|Revert confirmation|light|manual|-|-|the confirmation is opened from a message's menu and nothing stores it; a link that named a message to revert would begin an action, not select a view
-19|signed-out-refused|Signed out by a refused credential|light|manual|-|-|the scripted instance's binary has no switch that makes it refuse a credential it issued, and restarting it also changes its manifest key, so the state the app lands in is not determined
+19|signed-out-refused|Signed out by a refused credential|light|manual|-|-|every start of the scripted instance's binary issues the same token, with no switch to issue another or to refuse it, so a restarted instance accepts the stored credential and differs only in its manifest key
 20|about|About, with version and build provenance|light|link|settings?page=about|-
 21|mode-selector|The mode selector, with an unavailable mode and its reason|light|manual|-|-
 22|two-worktrees|Two sessions on one repository, each in its own working copy|light|manual|-|-

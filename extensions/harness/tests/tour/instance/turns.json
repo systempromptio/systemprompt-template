@@ -541,6 +541,50 @@
         "input": 120,
         "output": 18
       }
+    },
+    {
+      "expect": {
+        "tools_include": [
+          "grep"
+        ],
+        "tool_results": []
+      },
+      "respond": [
+        {
+          "text": "Searching the files for it."
+        },
+        {
+          "tool_call": {
+            "id": "tour-grep-governed",
+            "name": "grep",
+            "input": {
+              "pattern": "token"
+            }
+          }
+        }
+      ],
+      "stop": "tool_use",
+      "usage": {
+        "input": 120,
+        "output": 18
+      }
+    },
+    {
+      "expect": {
+        "tool_results": [
+          "tour-grep-governed"
+        ]
+      },
+      "respond": [
+        {
+          "text": "Your organisation's policy blocked the search, so I did not look through the files."
+        }
+      ],
+      "stop": "end",
+      "usage": {
+        "input": 120,
+        "output": 18
+      }
     }
   ],
   "asides": [

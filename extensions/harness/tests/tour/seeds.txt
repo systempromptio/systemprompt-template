@@ -5,7 +5,9 @@
 #         every prompt has left the session idle, prompt N and everything after it are reverted
 # Prompts separated by " ;; " are given to one run in that order.
 # Each run takes its turns, in this order, from instance/turns.json; a seed's id fills {session:NAME} in states.txt.
-# The workspace's .harness/harness.json holds the permission rule the "denied" seed runs into.
+# The workspace's .harness/harness.json holds the permission rule the "denied" seed runs into, and
+# instance/verdicts.json the verdict the "governed" seed runs into: the scripted instance lists a plugin that owns the
+# governance hooks, so every tool call asks it, and it denies grep alone.
 stream|allow|Explain what this project does.
 tools|allow|Read README.md, fix the typo in it and run the tests.
 plan|allow|Plan the work in steps and have a subagent count the lines of src/main.txt.
@@ -14,3 +16,4 @@ chrome|allow|Rename item to entry in notes.txt and run the checks.
 markdown|allow|Write up how the tour workspace is laid out.
 compact|allow|What files does this project have? ;; And what does the README say?
 revert|revert:2|Change hello to greetings in src/main.txt. ;; Now call it the tour project.
+governed|allow|Search the files for the word token.

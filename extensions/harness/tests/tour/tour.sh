@@ -2,7 +2,8 @@
 # tour.sh: the screenshot tour on macOS (S2-C1; core testing/05-evidence.md section 2).
 #
 # Copies the app bundle packaging/harness/macos/bundle.sh produced into ~/Applications, starts the scripted
-# instance (built from a core checkout at the rev extensions/harness/Cargo.toml pins), signs in with
+# instance (built from a core checkout at the rev extensions/harness/Cargo.toml pins; it lists a plugin that owns
+# the governance hooks and answers with the verdicts of instance/verdicts.json), signs in with
 # "harness login --stdin", seeds sessions with "harness run" (seeds.txt; a seed that reverts drives the run's
 # control stream), then for each state in states.txt reachable by launch or deep link: brings the window to it,
 # waits, captures the window with screencapture and checks the capture is not blank and matches the window's
@@ -51,6 +52,7 @@ out="$(cd "$out" && pwd)"
 scheme="sp-harness"
 app_id="io.systemprompt.harness"
 display_name="systemprompt Harness"
+governance_plugin="tour-governance"
 data_root="$HOME/Library/Application Support/systemprompt/$display_name"
 pinned_rev="$(sed -nE 's/^systemprompt-harness = .*rev = "([0-9a-f]+)".*/\1/p' "$root/extensions/harness/Cargo.toml")"
 results="$out/tour.tsv"
@@ -301,6 +303,7 @@ sign_in() {
     rm -f "$out/.instance-out"
     mkfifo "$out/.instance-out"
     "$target/release/systemprompt-scripted-instance" --script "$here/instance/turns.json" \
+        --verdicts "$here/instance/verdicts.json" --governance-plugin "$governance_plugin" \
         --messages-model tour-model >"$out/.instance-out" 2>"$out/instance.log" &
     instance_pid=$!
     exec 3<"$out/.instance-out"

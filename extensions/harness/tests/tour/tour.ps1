@@ -1,7 +1,8 @@
 # tour.ps1: the screenshot tour on Windows (S2-C1; core testing/05-evidence.md section 2), the twin of tour.sh.
 #
 # Installs the installer packaging/harness/windows/package.ps1 produced, silently, into a tour folder; starts the
-# scripted instance (built from a core checkout at the rev extensions/harness/Cargo.toml pins); signs in with
+# scripted instance (built from a core checkout at the rev extensions/harness/Cargo.toml pins; it lists a plugin that
+# owns the governance hooks and answers with the verdicts of instance/verdicts.json); signs in with
 # "harness login --stdin"; seeds sessions with "harness run" (seeds.txt; a seed that reverts drives the run's control
 # stream); then for each state in states.txt reachable by launch or deep link: brings the window to it, waits,
 # captures the window (user32 + System.Drawing) and checks the capture is not blank and matches the window's size.
@@ -30,6 +31,7 @@ $Out = (Resolve-Path $Out).Path
 
 $scheme = "sp-harness"
 $displayName = "systemprompt Harness"
+$governancePlugin = "tour-governance"
 $localData = [Environment]::GetFolderPath("LocalApplicationData")
 if (-not $localData) { $localData = Join-Path $HOME "AppData\Local" }
 $dataRoot = Join-Path $localData "systemprompt\$displayName"
@@ -252,7 +254,7 @@ function Invoke-SignIn {
     if ($LASTEXITCODE -ne 0) { $script:blocked = "scripted instance did not build (instance-build.log)"; return }
     $info = New-Object System.Diagnostics.ProcessStartInfo
     $info.FileName = Join-Path $target "release\systemprompt-scripted-instance.exe"
-    $info.Arguments = '--script "' + (Join-Path $here "instance\turns.json") + '" --messages-model tour-model'
+    $info.Arguments = '--script "' + (Join-Path $here "instance\turns.json") + '" --verdicts "' + (Join-Path $here "instance\verdicts.json") + '" --governance-plugin ' + $governancePlugin + ' --messages-model tour-model'
     $info.RedirectStandardOutput = $true
     $info.UseShellExecute = $false
     $script:instance = [System.Diagnostics.Process]::Start($info)

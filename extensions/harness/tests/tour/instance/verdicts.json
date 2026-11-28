@@ -1,0 +1,10 @@
+{
+  "default": "allow",
+  "tools": {
+    "grep": {
+      "deny": {
+        "reason": "Searching file contents is blocked by your organisation's policy."
+      }
+    }
+  }
+}
