@@ -2,7 +2,7 @@
 
 use systemprompt_device::view::{InstanceSummary, SignInFailure};
 
-use crate::signin::flow::{Failure, FirstSync, Problem};
+use crate::signin::flow::{Failure, FirstSync, Problem, SignedOut};
 
 pub(crate) const STEP_CONNECT: &str = "Step 1 of 2";
 pub(crate) const STEP_CHOOSE: &str = "Step 2 of 2";
@@ -70,6 +70,20 @@ pub(crate) const fn problem(problem: Problem) -> &'static str {
             "The instance did not answer. Check the address and your connection."
         },
         Problem::Unsupported => "This address answers, but it is not a supported instance.",
+    }
+}
+
+pub const fn signed_out_title(reason: SignedOut) -> &'static str {
+    match reason {
+        SignedOut::Refused => "You were signed out",
+    }
+}
+
+pub const fn signed_out_body(reason: SignedOut) -> &'static str {
+    match reason {
+        SignedOut::Refused => {
+            "The instance refused the sign-in this device kept, so it was removed. Sign in again to continue."
+        },
     }
 }
 

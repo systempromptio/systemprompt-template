@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use systemprompt_engine::store::SessionId;
-use systemprompt_harness_shared::Scheme;
+use systemprompt_harness_shared::{BrandTheme, Scheme};
 use systemprompt_harness_views::app::settings::{DeliveryPref, UiSettings, WindowGeometry};
 use systemprompt_harness_views::app::settings_store::{SettingsStore, decode, encode};
 
@@ -28,6 +28,22 @@ fn a_round_trip_keeps_every_field() -> TestResult {
     let back = decode(&bytes)?;
     assert_eq!(back, settings);
     assert_eq!(back.scheme(), Scheme::Dark);
+    Ok(())
+}
+
+#[test]
+fn the_chosen_theme_is_kept_and_an_unknown_one_falls_back_to_the_brand() -> TestResult {
+    let mut settings = UiSettings::default();
+    assert_eq!(settings.theme().id, BrandTheme::current().id);
+    let other = BrandTheme::all()
+        .into_iter()
+        .find(|theme| theme.id != BrandTheme::current().id)
+        .ok_or("only one theme is built in")?;
+    settings.set_theme(other);
+    let back = decode(&encode(&settings)?)?;
+    assert_eq!(back.theme().id, other.id);
+    let unknown = decode(br#"{"theme":"no-such-theme"}"#)?;
+    assert_eq!(unknown.theme().id, BrandTheme::current().id);
     Ok(())
 }
 

@@ -50,7 +50,9 @@ impl TranscriptView {
                 IconButton::new(("transcript-revert", index), IconName::Undo, text::REVERT)
                     .small()
                     .disabled(busy)
-                    .on_click(cx.listener(move |this, _, _, cx| this.revert_message(index, cx))),
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.revert_message(index, window, cx);
+                    })),
             );
         }
         bar = bar.child(

@@ -70,6 +70,11 @@ pub enum Failure {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SignedOut {
+    Refused,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FirstSync {
     Synced { skills: u32 },
     Failed,
@@ -118,6 +123,7 @@ pub enum Event {
     FinishRequested,
     Activated(bool),
     FirstSync(FirstSync),
+    SignedOut(SignedOut),
     Faded,
 }
 
@@ -168,6 +174,7 @@ pub struct Flow {
     pub(crate) instances: Vec<InstanceChoice>,
     pub selected: Option<AccountId>,
     pub choose_error: Option<Failure>,
+    pub signed_out: Option<SignedOut>,
     pub(crate) synced: Option<FirstSync>,
     edit: u64,
     attempt: u64,
@@ -191,6 +198,7 @@ impl Flow {
             instances: Vec::new(),
             selected: None,
             choose_error: None,
+            signed_out: None,
             synced: None,
             edit: 0,
             attempt: 0,
@@ -238,7 +246,12 @@ impl Flow {
             Event::TokenSubmitted(credential) => self.token(credential),
             Event::CodePageRequested => self.code_page(),
             Event::CodePageOpened(result) => self.set(|flow| flow.code_page_answered(result)),
-            Event::SignInEnded { attempt, outcome } => self.ended(attempt, outcome),
+            Event::SignInEnded { attempt, outcome } => {
+                if outcome == SignInOutcome::SignedIn {
+                    self.signed_out = None;
+                }
+                self.ended(attempt, outcome)
+            },
             Event::Instances(list) => self.set(|flow| flow.instances_loaded(list)),
             Event::Summary { account, summary } => {
                 self.set(|flow| flow.summary_loaded(&account, summary))
@@ -249,6 +262,11 @@ impl Flow {
             Event::FinishRequested => self.finish(),
             Event::Activated(activated) => self.activated(activated),
             Event::FirstSync(result) => self.first_sync(result),
+            Event::SignedOut(reason) => self.set(|flow| {
+                if flow.step == Step::Connect {
+                    flow.signed_out = Some(reason);
+                }
+            }),
             Event::Faded => self.set(|flow| {
                 if flow.step == Step::Closing {
                     flow.step = Step::Closed;

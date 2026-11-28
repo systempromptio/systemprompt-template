@@ -28,6 +28,10 @@ impl SignInGate {
             .flex()
             .flex_col()
             .gap(space::LG)
+            .children(self.flow.signed_out.map(|reason| {
+                Banner::warning("signin-signed-out", copy::signed_out_body(reason))
+                    .title(copy::signed_out_title(reason))
+            }))
             .children((!self.flow.secure).then(|| {
                 Banner::error("signin-insecure", copy::INSECURE_BODY).title(copy::INSECURE_TITLE)
             }))

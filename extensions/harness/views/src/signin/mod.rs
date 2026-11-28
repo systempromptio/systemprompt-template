@@ -15,17 +15,20 @@ mod connect;
 mod effects;
 pub mod flow;
 mod page;
+mod refusal;
 
 use gpui_kit::{
     Animation, AnimationExt as _, App, AppContext as _, Context, Entity, FocusHandle,
     Focusable as _, InteractiveElement as _, IntoElement, ParentElement as _, Render, Styled as _,
-    Subscription, WeakEntity, Window, div, ease_out_quint,
+    Subscription, Task, WeakEntity, Window, div, ease_out_quint,
 };
+use systemprompt_device::view::SyncStatus;
+use systemprompt_harness::sync::SyncEngine;
 use systemprompt_harness_shared::components::TextField;
 use systemprompt_harness_shared::motion;
 use systemprompt_harness_shared::theme::tokens;
 
-use crate::app::Services;
+use crate::app::{Services, runtime};
 use crate::keymap::{
     CommandPalette, FocusComposer, NewSession, OpenSettings, StopRun, ToggleSidebar,
 };
@@ -56,6 +59,9 @@ pub(crate) struct SignInGate {
     list_focus: FocusHandle,
     requests: Vec<UiRequest>,
     work: Work,
+    named: Option<String>,
+    sync: Option<SyncStatus>,
+    _sync: Option<Task<()>>,
     _observation: Subscription,
 }
 
@@ -103,6 +109,10 @@ impl SignInGate {
         });
         let observation = cx.observe(&app, |this, _, cx| this.follow_accounts(cx));
         let secure = app.read(cx).accounts.secure_storage;
+        let engine = services.handles().get::<SyncEngine>();
+        let sync = engine.as_ref().map(|engine| engine.status());
+        let sync_feed =
+            engine.map(|engine| runtime::pump(cx, engine.subscribe(), Self::on_sync, |_, _, _| {}));
         let mut gate = Self {
             app,
             services,
@@ -115,6 +125,9 @@ impl SignInGate {
             list_focus: cx.focus_handle(),
             requests: Vec::new(),
             work: Work::default(),
+            named: None,
+            sync,
+            _sync: sync_feed,
             _observation: observation,
         };
         gate.follow_accounts(cx);
@@ -127,18 +140,28 @@ impl SignInGate {
 
     fn follow_accounts(&mut self, cx: &mut Context<Self>) {
         let default = self.services.identity().default_instance();
-        let (gated, secure, opening) = {
-            let snapshot = &self.app.read(cx).accounts;
+        let (gated, secure, named, opening) = {
+            let state = self.app.read(cx);
+            let named = state.linked.instance().map(str::to_owned);
+            let snapshot = &state.accounts;
             (
                 snapshot.needs_sign_in(),
                 snapshot.secure_storage,
-                address::opening_address(snapshot, default),
+                named.clone(),
+                address::opening_address(snapshot, named.as_deref(), default),
             )
         };
-        if gated && !self.engaged {
+        let renamed = named.is_some() && named != self.named;
+        let reopen = self.engaged
+            && renamed
+            && self.flow.step == Step::Connect
+            && self.flow.pending.is_none();
+        if gated && (!self.engaged || reopen) {
+            self.named = named;
             self.engage(&opening, secure, cx);
             return;
         }
+        self.offer_reason(cx);
         if secure != self.flow.secure {
             self.apply(Event::SecureStorage(secure), cx);
         }
@@ -158,6 +181,7 @@ impl SignInGate {
         self.requests.push(UiRequest::FocusStep);
         let effects = self.flow.start();
         self.run_all(effects, cx);
+        self.offer_reason(cx);
         cx.notify();
     }
 

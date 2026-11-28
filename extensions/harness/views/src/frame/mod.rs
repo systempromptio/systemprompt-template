@@ -19,6 +19,7 @@ use gpui_kit::{
     ParentElement as _, Styled as _, Subscription, Window, div,
 };
 use systemprompt_engine::store::SessionId;
+use systemprompt_harness_shared::BrandTheme;
 use systemprompt_harness_shared::contract::ScreenKey;
 
 use crate::app::Services;
@@ -28,6 +29,7 @@ use crate::home::HomeView;
 use crate::settings::SettingsView;
 use crate::sidebar::SidebarView;
 use crate::signin::SignInGate;
+use crate::state::linked::LinkedControl;
 use crate::state::{AppEvent, AppState, Route};
 use crate::titlebar::TitleBarView;
 use crate::transcript::{TranscriptEvent, TranscriptView};
@@ -38,6 +40,7 @@ struct SessionPane {
     transcript: Entity<TranscriptView>,
     docks: Entity<DocksView>,
     _events: Subscription,
+    _loads: Subscription,
 }
 
 #[derive(Default)]
@@ -75,6 +78,11 @@ impl Frame {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
+        let saved = services.settings().get();
+        let (theme, scheme) = (saved.theme(), saved.scheme());
+        if theme.id != BrandTheme::current().id {
+            systemprompt_harness_shared::theme::apply(cx, theme, scheme);
+        }
         let titlebar = cx.new(|cx| TitleBarView::new(app.clone(), services.clone(), window, cx));
         let sidebar = cx.new(|cx| SidebarView::new(app.clone(), services.clone(), window, cx));
         let home = cx.new(|cx| HomeView::new(app.clone(), services.clone(), window, cx));
@@ -132,6 +140,9 @@ impl Frame {
             let app = self.app.clone();
             let transcript = cx
                 .new(|cx| TranscriptView::new(session.clone(), app, services.clone(), window, cx));
+            let loads = cx.observe_in(&session, window, |this, _, window, cx| {
+                this.offer_linked_control(window, cx);
+            });
             let docks = cx.new(|cx| DocksView::new(session, services, window, cx));
             let events = cx.subscribe_in(
                 &transcript,
@@ -145,10 +156,39 @@ impl Frame {
                 transcript,
                 docks,
                 _events: events,
+                _loads: loads,
             });
         }
         self.sync_screens(&route, window, cx);
+        self.offer_linked_control(window, cx);
         cx.notify();
+    }
+
+    fn offer_linked_control(&self, window: &mut Window, cx: &mut Context<Self>) {
+        let (control, signed_out) = {
+            let state = self.app.read(cx);
+            (state.linked.control().cloned(), state.needs_sign_in())
+        };
+        let Some(control) = control.filter(|_| !signed_out) else {
+            return;
+        };
+        let taken = match &control {
+            LinkedControl::Picker(picker) => self
+                .composer
+                .update(cx, |composer, cx| composer.open_picker(*picker, window, cx)),
+            LinkedControl::Revert { session, prompt } => self
+                .panes
+                .iter()
+                .find(|pane| &pane.id == session)
+                .is_some_and(|pane| {
+                    pane.transcript.update(cx, |transcript, cx| {
+                        transcript.confirm_linked_revert(*prompt, window, cx)
+                    })
+                }),
+        };
+        if taken {
+            self.app.update(cx, |app, _| app.linked.take_control());
+        }
     }
 
     fn sync_screens(&mut self, route: &Route, window: &mut Window, cx: &mut Context<Self>) {
