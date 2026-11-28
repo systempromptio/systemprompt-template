@@ -270,7 +270,7 @@ function Invoke-SignIn {
     if (-not $first) { $script:blocked = "the scripted instance did not start"; return }
     $line = $first | ConvertFrom-Json
     $ErrorActionPreference = "Continue"
-    $login = $line.pat | & $binary login --stdin --instance $line.base_url 2>&1
+    $login = $line.pat | & $binary login --stdin --instance $line.base_url 2>&1 | ForEach-Object { "$_" }
     $ErrorActionPreference = "Stop"
     $login | Set-Content (Join-Path $Out "login.jsonl") -Encoding utf8
     if ($LASTEXITCODE -ne 0) { $script:blocked = "login --stdin failed (login.jsonl)"; return }
