@@ -17,6 +17,8 @@ fn a_second_start_hands_its_link_to_the_first() -> TestResult {
     let dir = tempfile::tempdir()?;
     let scheme = systemprompt_harness_brand::identity().scheme();
     let link = format!("{scheme}://settings?page=about");
+    let project = dir.path().join("work");
+    let argument = project.to_string_lossy().into_owned();
     runtime()?.block_on(async {
         let Instance::Primary(guard) = acquire(dir.path(), Vec::new()).await? else {
             return Err("the first start must hold the lock".into());
@@ -24,12 +26,12 @@ fn a_second_start_hands_its_link_to_the_first() -> TestResult {
         let tasks = BackgroundTasks::new();
         let (sender, mut received) = tokio::sync::mpsc::unbounded_channel();
         serve(guard, scheme, &tasks, sender);
-        let second = acquire(dir.path(), vec![link.clone(), "/work".to_owned()]).await?;
+        let second = acquire(dir.path(), vec![link.clone(), argument]).await?;
         if !matches!(second, Instance::Forwarded) {
             return Err("the second start must hand off".into());
         }
         let expected = LaunchRequest {
-            directory: Some("/work".into()),
+            directory: Some(project),
             links: vec![link],
         };
         if received.recv().await != Some(expected) {
