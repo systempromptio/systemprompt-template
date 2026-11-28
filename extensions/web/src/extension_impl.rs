@@ -141,7 +141,7 @@ fn contribute_values(c: &mut Contributions<'_>) {
         ))
     })
     .provide_after_governance::<AdminEnv, _>(|r: &Resolved<'_>| {
-        Ok(AdminEnv::new(AdminEnvParts {
+        let parts = AdminEnvParts {
             config: r.get::<Arc<ConfigView>>()?,
             profile: r.get::<Arc<ProfileView>>()?,
             services: r.get::<InstallServicesView>()?,
@@ -155,7 +155,15 @@ fn contribute_values(c: &mut Contributions<'_>) {
             #[cfg(feature = "mcp")]
             git_sync: r.git_source_sync()?,
             broker_calls: r.broker_calls()?,
-        }))
+        };
+        #[cfg(feature = "mcp")]
+        let env = AdminEnv::with_tool_result_ingest(
+            parts,
+            r.optional::<systemprompt::extension::mcp::artifacts::DynToolResultIngest>(),
+        );
+        #[cfg(not(feature = "mcp"))]
+        let env = AdminEnv::new(parts);
+        Ok(env)
     })
     .provide::<Arc<ConsoleDashboard>, _>(|r: &Resolved<'_>| {
         let settings = r.get::<Arc<WebSettings>>()?;
