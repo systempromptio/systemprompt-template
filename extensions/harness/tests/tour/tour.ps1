@@ -7,9 +7,10 @@
 # stream); then for each state in states.txt reachable by launch or deep link: brings the window to it, waits,
 # captures the window (user32 + System.Drawing) and checks the capture is not blank and matches the window's size.
 # States that need the instance out of reach are captured last, after it is stopped; then the instance is restarted on
-# the same port serving a manifest whose signature fails to a freshly signed-in data root, and once more accepting another personal
-# access token, so the app refuses the stored credential and signs out. Every start of the instance seeds its Drive
-# store with the documents in drive\. States no link reaches go to the manual-walk list with the reason states.txt gives. The user's data root is moved aside for the tour and put back
+# the same port and key file serving a manifest whose signature fails, then one older than the manifest the data root
+# applied, and once more accepting another personal access token, so the app refuses the stored credential and signs
+# out. Every start of the instance signs with the keys in -Out\.instance-keys, so a restart is the same instance to
+# the app, enables the Drive extension, and seeds its Drive store with the documents in drive\. States no link reaches go to the manual-walk list with the reason states.txt gives. The user's data root is moved aside for the tour and put back
 # after. Same outputs as tour.sh.
 #
 # Usage:
@@ -51,18 +52,13 @@ $script:proc = $null
 $installDir = Join-Path $localData "sp-harness-tour"
 $binary = Join-Path $installDir "harness.exe"
 $project = Join-Path $Out ".workspace"
+$keysFile = Join-Path $Out ".instance-keys"
 $backup = ""
 $instance = $null
 $script:instanceExe = ""
 $script:instancePort = 0
 $script:baseUrl = ""
 $script:pat = ""
-# Why: bad-signature, because no stale version can be refused here: the restart generates new keys, so the data
-# root signed in before cannot keep its pin and is replaced, and a fresh one accepts any first version. The sign-in
-# itself fetches the first manifest to summarise it, so stale-version serves the older version from the app's
-# first poll on, with nothing applied to compare it with, and the same version every poll after. A signature
-# that does not verify is refused on every poll, the first included, and shows the rejected-manifest banner.
-$manifestFault = "bad-signature"
 $refusedPat = "sp-live-tour-refused-credential"
 $documents = @(Get-ChildItem -File (Join-Path $here "drive") | ForEach-Object { "--document"; "tour/$($_.Name)=$($_.FullName)" })
 
@@ -260,7 +256,7 @@ function Stop-Instance {
 function Start-Instance($extra) {
     $arguments = @("--port", $script:instancePort, "--script", (Join-Path $here "instance\turns.json"),
         "--verdicts", (Join-Path $here "instance\verdicts.json"), "--governance-plugin", $governancePlugin,
-        "--messages-model", "tour-model") + $documents + @($extra)
+        "--messages-model", "tour-model", "--keys", $keysFile, "--extension", "drive") + $documents + @($extra)
     $info = New-Object System.Diagnostics.ProcessStartInfo
     $info.FileName = $script:instanceExe
     $info.Arguments = ($arguments | ForEach-Object { Format-Argument $_ }) -join " "
@@ -301,6 +297,8 @@ function Invoke-SignIn {
     $ErrorActionPreference = "Stop"
     if ($LASTEXITCODE -ne 0) { $script:blocked = "scripted instance did not build (instance-build.log)"; return }
     $script:instanceExe = Join-Path $target "release\systemprompt-scripted-instance.exe"
+    # Why: each tour is a new instance to the fresh data root; every restart after this keeps the keys.
+    if (Test-Path $keysFile) { Remove-Item -Force $keysFile }
     if (-not (Start-Instance @())) { return }
     $ErrorActionPreference = "Continue"
     $login = $script:pat | & $binary login --stdin --instance $script:baseUrl 2>&1 | ForEach-Object { "$_" }
@@ -326,11 +324,11 @@ $states = Get-Content (Join-Path $here "states.txt") | Where-Object { $_ -and -n
 
 # The instance phase a row is captured in.
 function Get-Phase($needs) {
-    if (@("offline", "fault", "refused") -contains $needs) { return $needs }
+    if (@("offline", "fault", "stale", "refused") -contains $needs) { return $needs }
     return "online"
 }
 
-# The states of one instance phase: online, offline, fault or refused. A linked row opens its link in the running
+# The states of one instance phase: online, offline, fault, stale or refused. A linked row opens its link in the running
 # app; a launched row of a later phase starts the app, waits for it to act on the instance, and captures what it
 # settled on.
 function Invoke-LinkPass($phase) {
@@ -367,7 +365,7 @@ function Invoke-LinkPass($phase) {
     }
 }
 
-# The scripted instance stopped and started again on the same port.
+# The scripted instance stopped and started again on the same port and key file.
 function Restart-Instance($extra) {
     Stop-Instance
     if ($DryRun) { Write-Host "  would restart the scripted instance on the same port with: $($extra -join ' ')"; return }
@@ -375,21 +373,6 @@ function Restart-Instance($extra) {
     if (-not (Start-Instance $extra)) { $script:signedIn = $false }
 }
 
-# A fresh data root signed in to the restarted instance, so its key is the one pinned; every manifest it is served
-# carries the fault.
-function Invoke-FaultSignIn {
-    if ($DryRun) { Write-Host "  would sign a fresh data root in to the restarted instance with login --stdin"; return }
-    if (-not $script:signedIn) { return }
-    if (Test-Path $dataRoot) { Remove-Item -Recurse -Force $dataRoot }
-    $ErrorActionPreference = "Continue"
-    $login = $script:pat | & $binary login --stdin --instance $script:baseUrl 2>&1 | ForEach-Object { "$_" }
-    $ErrorActionPreference = "Stop"
-    $login | Set-Content (Join-Path $Out "login-fault.jsonl") -Encoding utf8
-    if ($LASTEXITCODE -ne 0) {
-        $script:blocked = "login --stdin to the restarted instance failed (login-fault.jsonl)"
-        $script:signedIn = $false
-    }
-}
 
 $note = ""
 if ($DryRun) { $note = ", dry run" }
@@ -433,9 +416,12 @@ try {
     Invoke-LinkPass "online"
     Stop-Instance
     Invoke-LinkPass "offline"
-    Restart-Instance @("--manifest-fault", $manifestFault)
-    Invoke-FaultSignIn
+    Restart-Instance @("--manifest-fault", "bad-signature")
     Invoke-LinkPass "fault"
+    # Why: the data root keeps the healthy manifest the online phase applied (a refused signature applies nothing),
+    # so an older version is refused against it.
+    Restart-Instance @("--manifest-fault", "stale-version")
+    Invoke-LinkPass "stale"
     Restart-Instance @("--pat", $refusedPat)
     Invoke-LinkPass "refused"
 } finally {
