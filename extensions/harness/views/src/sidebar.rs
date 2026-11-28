@@ -21,6 +21,7 @@ use systemprompt_harness_shared::theme::{space, tokens};
 
 use crate::app::Services;
 use crate::session_menu::session_menu;
+use crate::state::session_list::{EmptyList, empty_list};
 use crate::state::{AppState, Route, SessionRow};
 use crate::strings::foundation as text;
 use crate::{extension_entries, projects};
@@ -150,18 +151,18 @@ impl SidebarView {
         let rows = state
             .sessions
             .rows(&state.search, today, &self.expanded, local_day);
-        let empty = if state.search.trim().is_empty() {
-            text::NO_SESSIONS_TITLE
-        } else {
-            text::NO_MATCHES
-        };
-        let searching = !state.search.trim().is_empty();
+        let empty = empty_list(state.loading_project, &state.search);
         self.rows = Rc::new(rows);
         if self.rows.is_empty() {
-            let mut placeholder = EmptyState::new(empty).icon(IconName::ListTodo);
-            if !searching {
-                placeholder = placeholder.description(text::NO_SESSIONS_BODY);
-            }
+            let placeholder = match empty {
+                EmptyList::Loading => EmptyState::new(text::LOADING_SESSIONS)
+                    .icon(IconName::ListTodo)
+                    .action(Spinner::new()),
+                EmptyList::NoSessions => EmptyState::new(text::NO_SESSIONS_TITLE)
+                    .icon(IconName::ListTodo)
+                    .description(text::NO_SESSIONS_BODY),
+                EmptyList::NoMatches => EmptyState::new(text::NO_MATCHES).icon(IconName::ListTodo),
+            };
             return div().flex_1().child(placeholder).into_any_element();
         }
         uniform_list(
