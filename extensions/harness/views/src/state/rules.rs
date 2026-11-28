@@ -49,6 +49,10 @@ pub fn session_to_restore(
     last.filter(|id| listed(id))
 }
 
+pub const fn restore_shows_session(route_is_session: bool) -> bool {
+    route_is_session
+}
+
 pub fn owns(project: Option<&ProjectId>, directory: &Path, session: &Session) -> bool {
     project.map_or_else(
         || session.directory == directory,

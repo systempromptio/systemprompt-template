@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use systemprompt_engine::store::SessionId;
-use systemprompt_harness_shared::Scheme;
+use systemprompt_harness_shared::{BrandTheme, Scheme};
 use systemprompt_identifiers::engine::ExtensionId;
 
 const VERSION: u32 = 1;
@@ -76,6 +76,8 @@ impl WindowGeometry {
 pub struct UiSettings {
     pub version: u32,
     pub(crate) scheme: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) theme: Option<String>,
     pub last_project: Option<PathBuf>,
     pub recent_projects: Vec<PathBuf>,
     pub(crate) projects: BTreeMap<String, ProjectPrefs>,
@@ -92,6 +94,7 @@ impl Default for UiSettings {
         Self {
             version: VERSION,
             scheme: Scheme::System.key().to_owned(),
+            theme: None,
             last_project: None,
             recent_projects: Vec::new(),
             projects: BTreeMap::new(),
@@ -111,6 +114,17 @@ impl UiSettings {
 
     pub fn set_scheme(&mut self, scheme: Scheme) {
         scheme.key().clone_into(&mut self.scheme);
+    }
+
+    pub fn theme(&self) -> &'static BrandTheme {
+        self.theme
+            .as_deref()
+            .and_then(|id| BrandTheme::all().into_iter().find(|theme| theme.id == id))
+            .unwrap_or_else(BrandTheme::current)
+    }
+
+    pub fn set_theme(&mut self, theme: &BrandTheme) {
+        self.theme = Some(theme.id.to_owned());
     }
 
     pub(crate) fn project(&self, directory: &Path) -> ProjectPrefs {

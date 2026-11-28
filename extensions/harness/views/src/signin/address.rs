@@ -5,11 +5,11 @@
 use systemprompt_device::accounts::AccountsSnapshot;
 use systemprompt_device::protocol::ids::AccountId;
 use systemprompt_device::view::{
-    AccountStatus, AccountView, InstanceSummary, KeyFingerprint, SyncStatus,
+    AccountStatus, AccountView, InstanceSummary, KeyFingerprint, SyncErrorKind, SyncStatus,
 };
 use url::Url;
 
-use super::flow::FirstSync;
+use super::flow::{FirstSync, SignedOut};
 
 const LOOPBACK_HOSTS: [&str; 3] = ["localhost", "127.0.0.1", "[::1]"];
 const CODE_LENGTH: usize = 64;
@@ -81,10 +81,35 @@ pub(crate) fn host_of(url: &str) -> String {
         .unwrap_or_else(|| url.to_owned())
 }
 
-pub fn opening_address(snapshot: &AccountsSnapshot, default: &str) -> String {
+pub fn opening_address(snapshot: &AccountsSnapshot, named: Option<&str>, default: &str) -> String {
+    if let Some(named) = named {
+        return named.to_owned();
+    }
     snapshot
         .active_account()
         .map_or_else(|| default.to_owned(), |account| account.url.clone())
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SignedOutAt {
+    pub reason: SignedOut,
+    pub url: String,
+}
+
+pub fn signed_out_reason(snapshot: &AccountsSnapshot, status: &SyncStatus) -> Option<SignedOutAt> {
+    let SyncStatus::Error {
+        account,
+        kind: SyncErrorKind::Refused,
+        ..
+    } = status
+    else {
+        return None;
+    };
+    let account = snapshot.account(account)?;
+    (account.status == AccountStatus::SignedOut).then(|| SignedOutAt {
+        reason: SignedOut::Refused,
+        url: account.url.clone(),
+    })
 }
 
 pub fn choices(snapshot: &AccountsSnapshot) -> Vec<InstanceChoice> {

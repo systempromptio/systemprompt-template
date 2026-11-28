@@ -74,6 +74,20 @@ impl AppState {
             Link::OpenScreen { extension, screen } => {
                 self.open_linked_screen(&extension, screen.as_deref(), cx);
             },
+            Link::OpenPicker { .. } => {
+                self.navigate(Route::Session, cx);
+                self.linked.record(&link);
+                cx.notify();
+            },
+            Link::ConfirmRevert { ref session, .. } => {
+                self.select_session(session.clone(), cx);
+                self.linked.record(&link);
+                cx.notify();
+            },
+            Link::SignIn { .. } => {
+                self.linked.record(&link);
+                cx.notify();
+            },
             Link::SubmitPrompt { text } => self.submit_linked_prompt(text, cx),
         }
     }

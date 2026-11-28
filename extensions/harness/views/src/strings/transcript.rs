@@ -14,6 +14,10 @@ pub(crate) const COPIED: &str = "Copied to the clipboard.";
 pub(crate) const COPY_CODE: &str = "Copy code";
 pub(crate) const REVERT: &str = "Undo from here";
 pub(crate) const FORK: &str = "Fork from here";
+pub(crate) const REVERT_TITLE: &str = "Undo from this message?";
+pub(crate) const REVERT_BODY: &str = "This message and everything after it are undone, and their file changes are rolled back. The message returns to the composer, and you can restore what was undone afterwards.";
+pub(crate) const REVERT_CONFIRM: &str = "Undo";
+pub(crate) const REVERT_CANCEL: &str = "Cancel";
 
 pub(crate) const THINKING: &str = "Thinking";
 pub(crate) const THINKING_LIVE: &str = "Thinking…";

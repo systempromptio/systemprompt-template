@@ -13,6 +13,15 @@
 //!   extension contributes, and `&id=<screen key>` names one of several
 //!   (`<scheme>://screen?extension=drive&id=drive` is the Drive). A screen the
 //!   instance does not admit is not opened.
+//! - `<scheme>://picker?name=model` (or `agent`) opens that composer picker in
+//!   the window's current session.
+//! - `<scheme>://revert?session=<session id>&prompt=<n>` opens the session and
+//!   asks to confirm undoing from its `n`th prompt (counted from 1; the last
+//!   prompt when `prompt` is left out). Nothing is undone until the user
+//!   confirms.
+//! - `<scheme>://signin?instance=<address>` names the instance the sign-in gate
+//!   checks, in place of the build's default; only that address is contacted,
+//!   and signing in still needs the user.
 //! - `<scheme>://prompt?text=<text>` sends `text` in the window's current
 //!   session (a new one when none is open) as if it were typed and sent, with
 //!   the agent, model and delivery the composer would use.
@@ -25,6 +34,7 @@
 //! ordinary user turn: every permission and question it leads to is still
 //! asked.
 
+use std::num::NonZeroUsize;
 use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
@@ -37,6 +47,22 @@ pub const MAX_PROMPT_CHARS: usize = 4_000;
 
 pub const fn submits_prompts(channel: Channel) -> bool {
     matches!(channel, Channel::Dev)
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Picker {
+    Model,
+    Agent,
+}
+
+impl Picker {
+    pub fn from_name(name: &str) -> Option<Self> {
+        match name.to_ascii_lowercase().as_str() {
+            "model" => Some(Self::Model),
+            "agent" => Some(Self::Agent),
+            _ => None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -58,6 +84,16 @@ pub enum Link {
         extension: ExtensionId,
         screen: Option<String>,
     },
+    OpenPicker {
+        picker: Picker,
+    },
+    ConfirmRevert {
+        session: SessionId,
+        prompt: Option<NonZeroUsize>,
+    },
+    SignIn {
+        instance: String,
+    },
     SubmitPrompt {
         text: String,
     },
@@ -77,6 +113,10 @@ pub enum LinkError {
     InvalidSession(#[source] IdError),
     #[error("the link's extension id {id:?} is not valid")]
     InvalidExtension { id: String },
+    #[error("unknown picker {name:?}")]
+    UnknownPicker { name: String },
+    #[error("the link's prompt number {value:?} is not a number from 1")]
+    InvalidPromptNumber { value: String },
     #[error("the link's prompt is longer than {limit} characters")]
     PromptTooLong { limit: usize },
 }
@@ -100,43 +140,42 @@ pub fn parse(scheme: &str, link: &str) -> Result<Link, LinkError> {
     } else {
         action
     };
-    let query = |name: &str| {
-        url.query_pairs()
-            .find(|(key, _)| key == name)
-            .map(|(_, value)| value.into_owned())
-            .filter(|value| !value.trim().is_empty())
-    };
     match action.as_str() {
         "open" => {
-            let directory = query("dir").ok_or(LinkError::MissingParameter { name: "dir" })?;
+            let directory =
+                query(&url, "dir").ok_or(LinkError::MissingParameter { name: "dir" })?;
             Ok(Link::OpenProject {
                 directory: PathBuf::from(directory),
             })
         },
         "new" => Ok(Link::NewSession {
-            directory: query("dir").map(PathBuf::from),
-            prompt: query("prompt"),
+            directory: query(&url, "dir").map(PathBuf::from),
+            prompt: query(&url, "prompt"),
         }),
         "session" => {
-            let id = query("id").ok_or(LinkError::MissingParameter { name: "id" })?;
+            let id = query(&url, "id").ok_or(LinkError::MissingParameter { name: "id" })?;
             let session = SessionId::parse(&id).map_err(LinkError::InvalidSession)?;
             Ok(Link::OpenSession { session })
         },
         "settings" => Ok(Link::OpenSettings {
-            page: query("page"),
+            page: query(&url, "page"),
         }),
         "screen" => {
-            let id = query("extension").ok_or(LinkError::MissingParameter { name: "extension" })?;
+            let id = query(&url, "extension")
+                .ok_or(LinkError::MissingParameter { name: "extension" })?;
             let Ok(extension) = ExtensionId::parse(&id) else {
                 return Err(LinkError::InvalidExtension { id });
             };
             Ok(Link::OpenScreen {
                 extension,
-                screen: query("id"),
+                screen: query(&url, "id"),
             })
         },
+        "picker" => picker_link(&url),
+        "revert" => revert_link(&url),
+        "signin" => sign_in_link(&url),
         "prompt" => {
-            let text = query("text").ok_or(LinkError::MissingParameter { name: "text" })?;
+            let text = query(&url, "text").ok_or(LinkError::MissingParameter { name: "text" })?;
             if text.chars().count() > MAX_PROMPT_CHARS {
                 return Err(LinkError::PromptTooLong {
                     limit: MAX_PROMPT_CHARS,
@@ -148,6 +187,42 @@ pub fn parse(scheme: &str, link: &str) -> Result<Link, LinkError> {
             action: other.to_owned(),
         }),
     }
+}
+
+fn query(url: &Url, name: &str) -> Option<String> {
+    url.query_pairs()
+        .find(|(key, _)| key == name)
+        .map(|(_, value)| value.into_owned())
+        .filter(|value| !value.trim().is_empty())
+}
+
+fn picker_link(url: &Url) -> Result<Link, LinkError> {
+    let name = query(url, "name").ok_or(LinkError::MissingParameter { name: "name" })?;
+    let picker = Picker::from_name(&name).ok_or(LinkError::UnknownPicker { name })?;
+    Ok(Link::OpenPicker { picker })
+}
+
+fn revert_link(url: &Url) -> Result<Link, LinkError> {
+    let id = query(url, "session").ok_or(LinkError::MissingParameter { name: "session" })?;
+    let session = SessionId::parse(&id).map_err(LinkError::InvalidSession)?;
+    let prompt = query(url, "prompt")
+        .map(|value| {
+            value
+                .trim()
+                .parse::<NonZeroUsize>()
+                .ok()
+                .ok_or(LinkError::InvalidPromptNumber { value })
+        })
+        .transpose()?;
+    Ok(Link::ConfirmRevert { session, prompt })
+}
+
+fn sign_in_link(url: &Url) -> Result<Link, LinkError> {
+    let instance =
+        query(url, "instance").ok_or(LinkError::MissingParameter { name: "instance" })?;
+    Ok(Link::SignIn {
+        instance: instance.trim().to_owned(),
+    })
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]

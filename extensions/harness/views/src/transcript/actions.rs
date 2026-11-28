@@ -2,12 +2,15 @@
 //! to it, fork a new session from it, and the list selection that the keyboard
 //! moves.
 
+use std::num::NonZeroUsize;
+
 use gpui_kit::{
     ClipboardItem, Context, Div, InteractiveElement as _, KeyDownEvent, Stateful, Window,
 };
-use systemprompt_engine::store::{Message, MessageWithParts, PartBody};
+use systemprompt_engine::store::{Message, MessageId, MessageWithParts, PartBody};
 use systemprompt_harness_shared::components::{
-    Activate, Dismiss, SelectFirst, SelectLast, SelectNext, SelectPrevious, Toast,
+    Activate, ButtonKind, DialogAction, DialogSpec, Dismiss, SelectFirst, SelectLast, SelectNext,
+    SelectPrevious, Toast,
 };
 
 use crate::strings::transcript as text;
@@ -94,7 +97,7 @@ impl TranscriptView {
         }
         match (event.keystroke.key.as_str(), modifiers.control) {
             ("c", _) => self.copy_message(index, window, cx),
-            ("r", false) => self.revert_message(index, cx),
+            ("r", false) => self.revert_message(index, window, cx),
             ("f", false) => self.fork_message(index, cx),
             _ => return,
         }
@@ -123,18 +126,74 @@ impl TranscriptView {
         Toast::success(text::COPIED).show(window, cx);
     }
 
-    pub(super) fn revert_message(&self, index: usize, cx: &mut Context<Self>) {
+    pub(super) fn revert_message(&self, index: usize, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(entry) = self.entry(index, cx) {
+            self.confirm_revert(&entry, window, cx);
+        }
+    }
+
+    pub(crate) fn confirm_linked_revert(
+        &self,
+        prompt: Option<NonZeroUsize>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let model = self.session.read(cx).model();
+        if model.is_busy() {
+            return false;
+        }
+        let mut prompts = model
+            .visible_messages()
+            .iter()
+            .filter(|entry| matches!(entry.message, Message::User(_)));
+        let entry = match prompt {
+            Some(number) => prompts.nth(number.get() - 1),
+            None => prompts.next_back(),
+        };
+        let Some(entry) = entry.cloned() else {
+            return false;
+        };
+        self.confirm_revert(&entry, window, cx);
+        true
+    }
+
+    fn confirm_revert(
+        &self,
+        entry: &MessageWithParts,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         if self.session.read(cx).model().is_busy() {
             return;
         }
-        let Some(entry) = self.entry(index, cx) else {
-            return;
-        };
         let Message::User(user) = &entry.message else {
             return;
         };
         let id = user.id.clone();
-        let body = rows::plain_text(&entry);
+        let body = rows::plain_text(entry);
+        let view = cx.weak_entity();
+        let revert = DialogAction::new(text::REVERT_CONFIRM, move |_, cx| {
+            let (id, body) = (id.clone(), body.clone());
+            if view
+                .update(cx, |this, cx| this.revert(id, body, cx))
+                .is_err()
+            {
+                tracing::trace!("the transcript closed before the revert was confirmed");
+            }
+            true
+        })
+        .kind(ButtonKind::Danger);
+        DialogSpec::new(text::REVERT_TITLE)
+            .description(text::REVERT_BODY)
+            .confirm(revert)
+            .cancel(DialogAction::new(text::REVERT_CANCEL, |_, _| true))
+            .open(window, cx);
+    }
+
+    fn revert(&self, id: MessageId, body: String, cx: &mut Context<Self>) {
+        if self.session.read(cx).model().is_busy() {
+            return;
+        }
         if !body.is_empty() {
             cx.emit(TranscriptEvent::RestoreDraft(body));
         }
