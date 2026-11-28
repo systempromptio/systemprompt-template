@@ -68,6 +68,7 @@ using System.Runtime.InteropServices;
 public static class TourWin {
     [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+    [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int attribute, out RECT r, int size);
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
     [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
 }
@@ -107,7 +108,11 @@ function Save-Capture($number, $slug, $theme) {
         [TourWin]::SetForegroundWindow($handle) | Out-Null
         Start-Sleep -Seconds 1
         $rect = New-Object TourWin+RECT
-        [TourWin]::GetWindowRect($handle, [ref]$rect) | Out-Null
+        # Why: GetWindowRect includes the invisible resize border, which shows the desktop behind the
+        # window; attribute 9 is the frame as drawn.
+        if ([TourWin]::DwmGetWindowAttribute($handle, 9, [ref]$rect, 16) -ne 0) {
+            [TourWin]::GetWindowRect($handle, [ref]$rect) | Out-Null
+        }
         $w = $rect.Right - $rect.Left; $h = $rect.Bottom - $rect.Top
         $bitmap = New-Object System.Drawing.Bitmap $w, $h
         $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
