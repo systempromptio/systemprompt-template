@@ -28,10 +28,10 @@ pub mod error;
 pub mod event_hub;
 pub(crate) mod export;
 pub mod gateway_entitlement;
-pub mod hook_host;
 #[cfg(feature = "gateway")]
 pub mod gateway_safety;
 pub(crate) mod handlers;
+pub mod hook_host;
 pub mod jobs;
 mod marketplace_context;
 #[cfg(feature = "mcp")]
