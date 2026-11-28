@@ -36,6 +36,8 @@ mod picker_state_tests;
 #[cfg(test)]
 mod selection_tests;
 #[cfg(test)]
+mod session_nav;
+#[cfg(test)]
 mod tool_text_tests;
 #[cfg(test)]
 mod transcript_client;
