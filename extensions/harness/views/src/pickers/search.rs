@@ -24,19 +24,11 @@ pub fn step(current: Option<usize>, len: usize, delta: isize) -> Option<usize> {
     Some(wrapped as usize)
 }
 
-/// The highlight a list of `len` rows starts with: `current` when it is still
-/// a row, the last row when the list ends before it, the first row when
-/// nothing was highlighted.
 pub fn initial(current: Option<usize>, len: usize) -> Option<usize> {
     let last = len.checked_sub(1)?;
     Some(current.map_or(0, |index| index.min(last)))
 }
 
-/// A token count as a short label.
-///
-/// Plain under a thousand, then whole thousands, then millions to one decimal,
-/// each rounded to nearest. A count that would round to a thousand thousands
-/// is shown in millions.
 pub fn context_size(tokens: u32, thousand: &str, million: &str) -> Option<String> {
     const THOUSAND: u64 = 1_000;
     const TENTH_OF_A_MILLION: u64 = 100_000;

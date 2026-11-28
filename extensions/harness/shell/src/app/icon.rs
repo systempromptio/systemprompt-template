@@ -8,7 +8,6 @@ use std::sync::Arc;
 
 use image::{ImageFormat, RgbaImage};
 
-/// The 256 px app icon, PNG-encoded (`assets/icons/icon.png`).
 pub const PNG: &[u8] = include_bytes!("../../assets/icons/icon.png");
 
 pub(crate) fn window_icon() -> Option<Arc<RgbaImage>> {

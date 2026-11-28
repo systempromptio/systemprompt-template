@@ -17,7 +17,7 @@ pub(crate) const GENERAL_BODY: &str =
     "Appearance, what opens at start, and how the composer sends.";
 pub(crate) const APPEARANCE: &str = "Appearance";
 pub(crate) const SCHEME: &str = "Colour scheme";
-pub(crate) const SCHEME_BODY: &str = "System follows the Windows light or dark setting.";
+pub(crate) const SCHEME_BODY: &str = "System follows the light or dark setting of this computer.";
 pub(crate) const STARTUP: &str = "Startup";
 pub(crate) const START_FOLDER: &str = "Project opened at start";
 pub(crate) const START_FOLDER_BODY: &str =
