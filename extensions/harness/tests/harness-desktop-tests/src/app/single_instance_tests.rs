@@ -1,65 +1,82 @@
-use systemprompt_harness_shell::app::single_instance::pipe_name;
+use std::time::Duration;
+
+use systemprompt_harness_shell::app::single_instance::{Instance, acquire, serve};
+use systemprompt_harness_views::app::deeplink::LaunchRequest;
+use systemprompt_traits::BackgroundTasks;
 
 use crate::TestResult;
 
-#[test]
-fn pipe_names_are_per_build_and_per_root() {
-    let a = pipe_name("io.example.app", r"C:\Users\a\AppData\Local\Vendor\App");
-    assert_eq!(
-        a,
-        pipe_name("io.example.app", r"c:\users\A\appdata\local\vendor\app")
-    );
-    assert_ne!(
-        a,
-        pipe_name("io.example.app", r"C:\Users\b\AppData\Local\Vendor\App")
-    );
-    assert_ne!(
-        a,
-        pipe_name("io.example.app.dev", r"C:\Users\a\AppData\Local\Vendor\App")
-    );
-    assert!(a.starts_with(r"\\.\pipe\io.example.app-"));
+fn runtime() -> std::io::Result<tokio::runtime::Runtime> {
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
 }
 
-#[cfg(unix)]
 #[test]
-fn a_second_start_hands_its_request_to_the_first() -> TestResult {
-    use std::time::Duration;
-
-    use systemprompt_harness_shell::app::single_instance::{Endpoint, Instance, acquire, serve};
-    use systemprompt_harness_views::app::deeplink::LaunchRequest;
-    use systemprompt_harness_views::app::paths::AppPaths;
-    use systemprompt_traits::BackgroundTasks;
-
-    let runtime = tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()?;
+fn a_second_start_hands_its_link_to_the_first() -> TestResult {
     let dir = tempfile::tempdir()?;
-    let paths = AppPaths::under(dir.path().to_path_buf(), dir.path().to_path_buf());
-    std::fs::create_dir_all(&paths.state)?;
-    let endpoint = Endpoint::for_app(systemprompt_harness_brand::identity(), &paths);
-    runtime.block_on(async {
-        let Instance::Primary(listener) = acquire(&endpoint, &LaunchRequest::default()).await
-        else {
-            return Err("the first start must own the endpoint".into());
+    let scheme = systemprompt_harness_brand::identity().scheme();
+    let link = format!("{scheme}://settings?page=about");
+    runtime()?.block_on(async {
+        let Instance::Primary(guard) = acquire(dir.path(), Vec::new()).await? else {
+            return Err("the first start must hold the lock".into());
         };
         let tasks = BackgroundTasks::new();
         let (sender, mut received) = tokio::sync::mpsc::unbounded_channel();
-        serve(listener, endpoint.clone(), &tasks, sender);
-        let request = LaunchRequest {
+        serve(guard, scheme, &tasks, sender);
+        let second = acquire(dir.path(), vec![link.clone(), "/work".to_owned()]).await?;
+        if !matches!(second, Instance::Forwarded) {
+            return Err("the second start must hand off".into());
+        }
+        let expected = LaunchRequest {
             directory: Some("/work".into()),
-            links: vec!["sp-harness://settings".into()],
+            links: vec![link],
         };
-        assert!(matches!(
-            acquire(&endpoint, &request).await,
-            Instance::Forwarded
-        ));
-        assert_eq!(received.recv().await, Some(request));
-        assert!(
-            tasks
-                .shutdown_or_abort(Duration::from_secs(1))
-                .await
-                .is_drained()
-        );
+        if received.recv().await != Some(expected) {
+            return Err("the first start did not receive the hand-off".into());
+        }
+        if !tasks
+            .shutdown_or_abort(Duration::from_secs(1))
+            .await
+            .is_drained()
+        {
+            return Err("the listener did not stop".into());
+        }
+        Ok(())
+    })
+}
+
+#[test]
+fn a_second_start_exits_even_when_the_first_does_not_answer() -> TestResult {
+    let dir = tempfile::tempdir()?;
+    runtime()?.block_on(async {
+        let Instance::Primary(_guard) = acquire(dir.path(), Vec::new()).await? else {
+            return Err("the first start must hold the lock".into());
+        };
+        let second = tokio::time::timeout(
+            Duration::from_secs(15),
+            acquire(dir.path(), vec!["/work".to_owned()]),
+        )
+        .await??;
+        if !matches!(second, Instance::Forwarded) {
+            return Err("a second start never becomes a second primary".into());
+        }
+        Ok(())
+    })
+}
+
+#[test]
+fn a_start_after_the_first_quits_becomes_the_primary() -> TestResult {
+    let dir = tempfile::tempdir()?;
+    runtime()?.block_on(async {
+        let first = acquire(dir.path(), Vec::new()).await?;
+        if !matches!(first, Instance::Primary(_)) {
+            return Err("the first start must hold the lock".into());
+        }
+        drop(first);
+        if !matches!(acquire(dir.path(), Vec::new()).await?, Instance::Primary(_)) {
+            return Err("the lock outlived the first start".into());
+        }
         Ok(())
     })
 }

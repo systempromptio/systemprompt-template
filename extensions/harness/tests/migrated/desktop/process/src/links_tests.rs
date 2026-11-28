@@ -20,32 +20,25 @@ fn links_given_at_launch_reach_the_app_once_and_in_order() -> TestResult {
     Ok(())
 }
 
-#[cfg(unix)]
 #[test]
 fn a_start_handed_over_before_the_window_reads_it_waits_and_arrives_once() -> TestResult {
     use std::time::Duration;
 
-    use systemprompt_harness_shell::app::single_instance::{Endpoint, Instance, acquire, serve};
-    use systemprompt_harness_views::app::paths::AppPaths;
+    use systemprompt_harness_shell::app::single_instance::{Instance, acquire, serve};
     use systemprompt_traits::BackgroundTasks;
 
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()?;
     let dir = tempfile::tempdir()?;
-    let paths = AppPaths::under(dir.path().to_path_buf(), dir.path().to_path_buf());
-    std::fs::create_dir_all(&paths.state)?;
-    let identity = systemprompt_harness_brand::identity();
-    let endpoint = Endpoint::for_app(identity, &paths);
-    let scheme = identity.scheme();
+    let scheme = systemprompt_harness_brand::identity().scheme();
     runtime.block_on(async {
-        let Instance::Primary(listener) = acquire(&endpoint, &LaunchRequest::default()).await
-        else {
-            return Err("the first start must own the endpoint".into());
+        let Instance::Primary(guard) = acquire(dir.path(), Vec::new()).await? else {
+            return Err("the first start must hold the lock".into());
         };
         let tasks = BackgroundTasks::new();
         let (sender, mut window) = tokio::sync::mpsc::unbounded_channel();
-        serve(listener, endpoint.clone(), &tasks, sender);
+        serve(guard, scheme, &tasks, sender);
         let early = LaunchRequest {
             directory: None,
             links: vec![format!("{scheme}://settings")],
@@ -54,24 +47,28 @@ fn a_start_handed_over_before_the_window_reads_it_waits_and_arrives_once() -> Te
             directory: Some("/work".into()),
             links: vec![format!("{scheme}://new")],
         };
-        for request in [&early, &later] {
-            assert!(matches!(
-                acquire(&endpoint, request).await,
-                Instance::Forwarded
-            ));
+        let starts = [
+            vec![format!("{scheme}://settings")],
+            vec![format!("{scheme}://new"), "/work".to_owned()],
+        ];
+        for arguments in starts {
+            if !matches!(acquire(dir.path(), arguments).await?, Instance::Forwarded) {
+                return Err("a later start must hand off".into());
+            }
         }
-        assert_eq!(window.recv().await, Some(early));
-        assert_eq!(window.recv().await, Some(later));
-        assert!(
-            window.try_recv().is_err(),
-            "a taken start is not delivered again"
-        );
-        assert!(
-            tasks
-                .shutdown_or_abort(Duration::from_secs(1))
-                .await
-                .is_drained()
-        );
+        if window.recv().await != Some(early) || window.recv().await != Some(later) {
+            return Err("the starts did not arrive in order".into());
+        }
+        if window.try_recv().is_ok() {
+            return Err("a taken start is delivered again".into());
+        }
+        if !tasks
+            .shutdown_or_abort(Duration::from_secs(1))
+            .await
+            .is_drained()
+        {
+            return Err("the listener did not stop".into());
+        }
         Ok(())
     })
 }
