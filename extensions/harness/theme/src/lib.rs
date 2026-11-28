@@ -69,6 +69,12 @@ pub struct BrandTheme {
     pub dark: Palette,
 }
 
+pub static SYSTEMPROMPT: BrandTheme = BrandTheme {
+    id: "systemprompt",
+    light: palettes::SYSTEMPROMPT_LIGHT,
+    dark: palettes::SYSTEMPROMPT_DARK,
+};
+
 pub static GRAPHITE: BrandTheme = BrandTheme {
     id: "graphite",
     light: palettes::GRAPHITE_LIGHT,
@@ -79,7 +85,7 @@ impl BrandTheme {
     #[must_use]
     pub fn for_brand(brand: Brand) -> &'static Self {
         match brand {
-            Brand::Systemprompt => &GRAPHITE,
+            Brand::Systemprompt => &SYSTEMPROMPT,
         }
     }
 
@@ -89,8 +95,8 @@ impl BrandTheme {
     }
 
     #[must_use]
-    pub fn all() -> [&'static Self; 1] {
-        [&GRAPHITE]
+    pub fn all() -> [&'static Self; 2] {
+        [&SYSTEMPROMPT, &GRAPHITE]
     }
 
     #[must_use]

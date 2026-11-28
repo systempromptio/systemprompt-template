@@ -199,7 +199,91 @@ fn palettes_declare_their_appearance() {
 
 #[test]
 fn brands_map_to_their_themes() {
-    assert_eq!(BrandTheme::for_brand(Brand::Systemprompt).id, "graphite");
+    assert_eq!(
+        BrandTheme::for_brand(Brand::Systemprompt).id,
+        "systemprompt"
+    );
+}
+
+#[test]
+fn the_brand_palette_and_graphite_are_both_listed() {
+    let ids: Vec<&str> = BrandTheme::all()
+        .into_iter()
+        .map(|theme| theme.id)
+        .collect();
+    assert_eq!(ids, ["systemprompt", "graphite"]);
+    for id in ids {
+        assert_eq!(palettes().iter().filter(|(name, _)| *name == id).count(), 2);
+    }
+}
+
+#[test]
+fn the_brand_palette_meets_the_contrast_floor_in_both_appearances() {
+    let theme = BrandTheme::for_brand(Brand::Systemprompt);
+    for (name, p) in [
+        ("systemprompt light", &theme.light),
+        ("systemprompt dark", &theme.dark),
+    ] {
+        for (surface, bg) in p.text_surfaces() {
+            for (level, fg) in [
+                ("primary", p.text.primary),
+                ("secondary", p.text.secondary),
+                ("muted", p.text.muted),
+                ("accent", p.text.accent),
+            ] {
+                assert_aa(name, &format!("text.{level} on {surface}"), fg, bg, AA_TEXT);
+            }
+            assert_aa(
+                name,
+                &format!("accent tone on {surface}"),
+                p.tone(Tone::Accent).fg,
+                bg,
+                AA_TEXT,
+            );
+        }
+        for (state, fill) in [
+            ("base", p.accent.base),
+            ("hover", p.accent.hover),
+            ("active", p.accent.active),
+        ] {
+            assert_aa(
+                name,
+                &format!("on_accent on accent.{state}"),
+                p.text.on_accent,
+                fill,
+                AA_TEXT,
+            );
+        }
+        for (surface, bg) in [
+            ("app", p.surface.app),
+            ("panel", p.surface.panel),
+            ("raised", p.surface.raised),
+            ("sunken", p.surface.sunken),
+        ] {
+            assert_aa(
+                name,
+                &format!("focus ring on {surface}"),
+                p.border.focus,
+                bg,
+                AA_LARGE,
+            );
+            assert_aa(
+                name,
+                &format!("control border on {surface}"),
+                p.border.strong,
+                bg,
+                AA_LARGE,
+            );
+        }
+    }
+}
+
+#[test]
+fn the_brand_accent_is_the_site_accent_fill() {
+    let theme = BrandTheme::for_brand(Brand::Systemprompt);
+    assert_eq!(theme.light.accent.base.to_hex(), "#c72219");
+    assert_eq!(theme.dark.accent.base.to_hex(), "#c72219");
+    assert_eq!(theme.light.border.focus.to_hex(), "#f51611");
 }
 
 #[test]

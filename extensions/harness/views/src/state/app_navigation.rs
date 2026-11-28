@@ -2,11 +2,13 @@
 //! requests and links a launch hands over.
 
 use crate::app::deeplink::{self, LaunchRequest, Link};
+use crate::composer::input::delivery;
 use crate::state::app_state::{AppEvent, AppState, Route};
+use crate::state::input::{Submission, slash_command};
 use crate::strings::foundation as text;
 use gpui_kit::Context;
 use systemprompt_harness_shared::Tone;
-use systemprompt_harness_shared::contract::ScreenKey;
+use systemprompt_harness_shared::contract::{ExtensionId, ScreenKey};
 
 impl AppState {
     pub(crate) fn navigate(&mut self, route: Route, cx: &mut Context<Self>) {
@@ -69,6 +71,47 @@ impl AppState {
             },
             Link::OpenSession { session } => self.select_session(session, cx),
             Link::OpenSettings { page } => self.navigate(Route::Settings { page }, cx),
+            Link::OpenScreen { extension, screen } => {
+                self.open_linked_screen(&extension, screen.as_deref(), cx);
+            },
+            Link::SubmitPrompt { text } => self.submit_linked_prompt(text, cx),
         }
+    }
+
+    fn open_linked_screen(
+        &mut self,
+        extension: &ExtensionId,
+        screen: Option<&str>,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(key) = self.contributions.linked(extension, screen) else {
+            tracing::warn!(extension = %extension, screen = ?screen, "linked screen not on offer");
+            Self::notify_user(Tone::Warning, text::LINK_NOT_UNDERSTOOD, cx);
+            return;
+        };
+        self.navigate(Route::Screen(key), cx);
+    }
+
+    // Why: the link comes from outside the app. It is sent only where the
+    // composer would send it and only on a channel that sends linked prompts;
+    // otherwise it waits in the composer for the user.
+    fn submit_linked_prompt(&mut self, prompt: String, cx: &mut Context<Self>) {
+        self.navigate(Route::Session, cx);
+        let identity = self.services.identity();
+        let sends = deeplink::submits_prompts(identity.channel())
+            && !self.needs_sign_in()
+            && !self.models.is_empty()
+            && slash_command(&prompt, &self.commands).is_none();
+        if !sends {
+            tracing::info!("a linked prompt is left as a draft");
+            cx.emit(AppEvent::Draft(prompt));
+            return;
+        }
+        let preference = self
+            .services
+            .settings()
+            .read(|settings| settings.composer.delivery);
+        let submission = Submission::text(prompt.trim_end(), delivery(preference, false));
+        self.send(submission, cx);
     }
 }

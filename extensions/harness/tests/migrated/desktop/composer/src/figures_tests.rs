@@ -12,7 +12,6 @@ fn counts_are_shown_plain_then_in_thousands_then_in_millions() {
 }
 
 #[test]
-#[ignore = "parity ledger: a count just under a million rounds to 1000K instead of rolling over to the next unit"]
 fn a_count_that_rounds_to_the_next_unit_rolls_over() {
     assert_eq!(context_size(999_950, "K", "M").as_deref(), Some("1M"));
 }

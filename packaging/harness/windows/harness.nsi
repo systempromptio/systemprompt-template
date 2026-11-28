@@ -25,9 +25,9 @@
 ; data_root) and the uninstaller never touches it, so a reinstall finds the same accounts, sessions and settings.
 ;
 ; Icon pipeline: app.ico, when present, is staged by package.ps1 from extensions/harness/shell/assets/icons/icon.ico,
-; the same file the shell crate embeds as icon resource 1 (window and taskbar). It should hold 16, 24, 32, 48, 64 and
-; 256 px images; to change it, export those sizes from the brand's square master SVG as PNG and join them into one
-; .ico (for example `magick icon-16.png icon-24.png icon-32.png icon-48.png icon-64.png icon-256.png icon.ico`). A
+; the same file the shell crate embeds as icon resource 1 (window and taskbar), and is the installer's and the
+; uninstaller's own icon (Icon, UninstallIcon). It holds 16, 24, 32, 48, 64, 128 and 256 px images; to change it, run
+; `python3 extensions/harness/shell/assets/icons/generate.py`, which writes it from the site's icon. A
 ; per-brand or per-channel tint goes in a sibling file (icon-<brand>-<channel>.ico) that package.ps1 prefers when it
 ; exists.
 

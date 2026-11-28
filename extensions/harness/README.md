@@ -27,9 +27,8 @@ bundles through `rusqlite` 0.39; the fix is a newer `rusqlite` in core.
 Nothing here has been built on Windows or Linux yet: the `Harness` workflow
 (`.github/workflows/harness.yml`) does that on the three systems and has
 not run on this state. The app has not been launched from this tree, and no
-release build or installer has been made from it. The binary has no version
-argument and no version resource, so the workflow reads the version back
-from the installer.
+release build or installer has been made from it. `harness --version` prints the product name
+and version, and the Windows binary carries a version resource.
 
 ## Members
 

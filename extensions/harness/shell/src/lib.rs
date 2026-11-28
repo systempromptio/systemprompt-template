@@ -23,15 +23,19 @@ use systemprompt_harness_views::app::paths::{self, AppPaths, Forbidden};
 use systemprompt_harness_views::app::settings_store::SettingsStore;
 use systemprompt_harness_views::app::{Services, ServicesConfig};
 
-use crate::app::logging;
+use crate::app::{logging, version};
 
 const SHUTDOWN_WAIT: Duration = Duration::from_secs(5);
 const RUNTIME_DRAIN: Duration = Duration::from_secs(2);
 const RUNTIME_THREAD: &str = "harness-runtime";
 
 pub fn run() -> ExitCode {
+    let arguments: Vec<String> = launch_arguments().collect();
+    if version::requested(&arguments) {
+        return version::print(systemprompt_harness_brand::identity());
+    }
     app::tls::install_crypto_provider();
-    match start() {
+    match start(arguments) {
         Ok(code) => code,
         Err(error) => {
             tracing::error!(error = ?error, "startup failed");
@@ -40,7 +44,7 @@ pub fn run() -> ExitCode {
     }
 }
 
-fn start() -> anyhow::Result<ExitCode> {
+fn start(arguments: Vec<String>) -> anyhow::Result<ExitCode> {
     let identity = systemprompt_harness_brand::identity();
     let home = dirs::home_dir().unwrap_or_else(|| identity.data_root());
     let paths = AppPaths {
@@ -51,7 +55,6 @@ fn start() -> anyhow::Result<ExitCode> {
     // Why: discard-ok: without a log file the failure has nowhere to go.
     let _log = logging::init(&paths.logs, identity.scheme()).ok();
 
-    let arguments: Vec<String> = launch_arguments().collect();
     if let Invocation::Command(args) = invocation::invocation(arguments.clone()) {
         let runtime = build_runtime()?;
         let environment = Environment {
