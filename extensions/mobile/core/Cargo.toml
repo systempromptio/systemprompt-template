@@ -71,7 +71,7 @@ required-features = ["cli"]
 # One package, so its dependencies are declared here and not in a
 # [workspace.dependencies] table. scripts/core-pin.sh rewrites the rev.
 [dependencies]
-systemprompt-mobile = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "23f848b6cdd0c44bb5ae69f56507433b99190f2f" }
+systemprompt-mobile = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "490858c77e94866b9aef3762823562ef1e718e42" }
 uniffi = "0.33"
 
 [target.'cfg(target_os = "android")'.dependencies]
