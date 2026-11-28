@@ -1,7 +1,9 @@
 //! The permission asks a session shows: only its own, from the snapshot and
 //! from the event feed, and what a snapshot read before a reply brings back.
 
-use systemprompt_engine::run::{CallId, EngineEvent, PermissionAsk, PermissionId, Reply, RunStatus};
+use systemprompt_engine::run::{
+    CallId, EngineEvent, PermissionAsk, PermissionId, Reply, RunStatus,
+};
 use systemprompt_engine::store::SessionId;
 use systemprompt_harness_views::state::session_model::{ModelEffect, SessionModel, Snapshot};
 

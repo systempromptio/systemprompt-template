@@ -58,5 +58,9 @@ fn an_expanded_root_lists_its_direct_child_under_it() {
 #[ignore = "parity ledger: a subagent started by a subagent is held under its parent but never listed in the root's family"]
 fn a_subagent_of_a_subagent_is_listed_in_its_root_family() {
     let (list, expanded, [_, _, grandchild]) = family();
-    assert!(shown(&list, &expanded).iter().any(|(id, _)| id == &grandchild));
+    assert!(
+        shown(&list, &expanded)
+            .iter()
+            .any(|(id, _)| id == &grandchild)
+    );
 }

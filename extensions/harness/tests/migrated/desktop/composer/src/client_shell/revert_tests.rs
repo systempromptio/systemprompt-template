@@ -14,13 +14,23 @@ fn exchange(id: &SessionId) -> Vec<MessageWithParts> {
     let second_reply = assistant(id, &second.id);
     vec![
         entry(first.clone(), vec![text(id, &first.id, "Read the parser")]),
-        entry(first_reply.clone(), vec![text(id, &first_reply.id, "It reads.")]),
+        entry(
+            first_reply.clone(),
+            vec![text(id, &first_reply.id, "It reads.")],
+        ),
         entry(second.clone(), vec![text(id, &second.id, "Fix the bug")]),
-        entry(second_reply.clone(), vec![text(id, &second_reply.id, "Fixed it.")]),
+        entry(
+            second_reply.clone(),
+            vec![text(id, &second_reply.id, "Fixed it.")],
+        ),
     ]
 }
 
-fn with_messages(id: &SessionId, messages: Vec<MessageWithParts>, revert: Option<RevertMarker>) -> SessionModel {
+fn with_messages(
+    id: &SessionId,
+    messages: Vec<MessageWithParts>,
+    revert: Option<RevertMarker>,
+) -> SessionModel {
     let mut model = loaded(id);
     let mut session = model.session.clone();
     if let Some(session) = session.as_mut() {
@@ -58,7 +68,9 @@ fn a_revert_hides_the_prompt_it_names_and_everything_after_it() {
     let model = with_messages(&id, messages.clone(), Some(marker));
     assert!(model.is_reverted());
     assert_eq!(model.visible_messages(), &messages[..2]);
-    let last = model.last_user_message().map(|entry| entry.message.id().clone());
+    let last = model
+        .last_user_message()
+        .map(|entry| entry.message.id().clone());
     assert_eq!(last, Some(messages[0].message.id().clone()));
 }
 

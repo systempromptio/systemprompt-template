@@ -13,7 +13,10 @@ fn a_failed_call_keeps_its_salient_argument_and_reads_as_failed() -> TestResult 
     let call = failed(json!({ "path": "src/index.rs" }), "No such file", json!({}))?;
     let summary = summarize("read", &call);
     assert_eq!(summary.subject.as_deref(), Some("src/index.rs"));
-    assert_eq!(summary.phase, Phase::Failed(Outcome::Error("No such file".to_owned())));
+    assert_eq!(
+        summary.phase,
+        Phase::Failed(Outcome::Error("No such file".to_owned()))
+    );
     Ok(())
 }
 
@@ -32,7 +35,11 @@ fn a_call_the_person_stopped_reads_as_aborted() -> TestResult {
 
 #[test]
 fn a_search_row_is_labelled_by_its_pattern() -> TestResult {
-    let call = done(json!({ "pattern": "*.rs" }), "src/a.rs\nsrc/b.rs", json!({}))?;
+    let call = done(
+        json!({ "pattern": "*.rs" }),
+        "src/a.rs\nsrc/b.rs",
+        json!({}),
+    )?;
     let summary = summarize("glob", &call);
     assert_eq!(summary.kind, ToolKind::Glob);
     assert_eq!(summary.subject.as_deref(), Some("*.rs"));
@@ -48,7 +55,10 @@ fn a_patch_row_lists_only_the_file_names_it_can_read_and_none_while_pending() ->
         "",
         json!({ "files": ["a.rs", null, 3, { "file": "c.rs" }, "b.rs"] }),
     )?;
-    assert_eq!(summarize("patch", &call).subject.as_deref(), Some("a.rs, b.rs"));
+    assert_eq!(
+        summarize("patch", &call).subject.as_deref(),
+        Some("a.rs, b.rs")
+    );
     Ok(())
 }
 

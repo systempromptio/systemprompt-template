@@ -43,9 +43,18 @@ fn delta(id: &SessionId, part: &systemprompt_engine::store::Part, text: &str) ->
 fn deltas_of_one_part_join_in_the_order_they_arrive() {
     let id = SessionId::mint(&crate::IDS);
     let (mut model, part) = with_reply(&id);
-    assert_eq!(model.apply_change(&delta(&id, &part, "lo")), ModelEffect::Changed);
-    assert_eq!(model.apply_change(&delta(&id, &part, ", world")), ModelEffect::Changed);
-    assert_eq!(model.apply_change(&delta(&id, &part, "")), ModelEffect::Unchanged);
+    assert_eq!(
+        model.apply_change(&delta(&id, &part, "lo")),
+        ModelEffect::Changed
+    );
+    assert_eq!(
+        model.apply_change(&delta(&id, &part, ", world")),
+        ModelEffect::Changed
+    );
+    assert_eq!(
+        model.apply_change(&delta(&id, &part, "")),
+        ModelEffect::Unchanged
+    );
     assert_eq!(shown_text(&model), ["Hello, world"]);
 }
 
@@ -54,13 +63,19 @@ fn writing_the_same_part_again_or_an_older_copy_changes_nothing() {
     let id = SessionId::mint(&crate::IDS);
     let (mut model, part) = with_reply(&id);
     let revision = model.revision;
-    assert_eq!(model.apply_change(&Change::PartUpdated(part.clone())), ModelEffect::Unchanged);
+    assert_eq!(
+        model.apply_change(&Change::PartUpdated(part.clone())),
+        ModelEffect::Unchanged
+    );
     let mut older = part;
     older.updated_at -= 1;
     if let PartBody::Text { text, .. } = &mut older.body {
         text.clear();
     }
-    assert_eq!(model.apply_change(&Change::PartUpdated(older)), ModelEffect::Unchanged);
+    assert_eq!(
+        model.apply_change(&Change::PartUpdated(older)),
+        ModelEffect::Unchanged
+    );
     assert_eq!(model.revision, revision);
     assert_eq!(shown_text(&model), ["Hel"]);
 }
@@ -74,7 +89,10 @@ fn every_visible_change_raises_the_revision_and_a_change_elsewhere_does_not() {
     assert!(model.revision > before);
     let other = SessionId::mint(&crate::IDS);
     let after = model.revision;
-    assert_eq!(model.apply_change(&delta(&other, &part, "!")), ModelEffect::Unchanged);
+    assert_eq!(
+        model.apply_change(&delta(&other, &part, "!")),
+        ModelEffect::Unchanged
+    );
     assert_eq!(model.revision, after);
 }
 
@@ -85,7 +103,10 @@ fn a_part_for_a_message_the_model_has_not_seen_asks_for_a_reload() {
     let prompt = user(&id);
     let reply = assistant(&id, &prompt.id);
     let orphan = text(&id, &reply.id, "lost");
-    assert_eq!(model.apply_change(&Change::PartUpdated(orphan)), ModelEffect::Reload);
+    assert_eq!(
+        model.apply_change(&Change::PartUpdated(orphan)),
+        ModelEffect::Reload
+    );
 }
 
 #[test]
@@ -103,7 +124,10 @@ fn a_delta_the_model_cannot_place_is_reloaded_once_the_run_ends() {
         status: RunStatus::Idle,
     };
     assert_eq!(model.apply_event(&busy), ModelEffect::Changed);
-    assert_eq!(model.apply_change(&delta(&id, &unknown, "x")), ModelEffect::Unchanged);
+    assert_eq!(
+        model.apply_change(&delta(&id, &unknown, "x")),
+        ModelEffect::Unchanged
+    );
     assert!(model.stale);
     assert_eq!(model.apply_event(&idle), ModelEffect::Reload);
 }
