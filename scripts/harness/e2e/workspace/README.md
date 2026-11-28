@@ -1,0 +1,1 @@
+# e2e fixture\n\nA README the scripted model reads.\n

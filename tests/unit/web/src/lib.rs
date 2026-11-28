@@ -101,6 +101,8 @@ mod history_scope;
 #[cfg(test)]
 mod hook_event_dispatch;
 #[cfg(test)]
+mod hook_host;
+#[cfg(test)]
 mod html_escape;
 #[cfg(test)]
 mod jobs_assets_copy;

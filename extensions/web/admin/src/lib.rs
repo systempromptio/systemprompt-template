@@ -9,6 +9,8 @@
 //! - [`hooks_webhook_router`] — the four governance webhooks called by gateway
 //!   / MCP / Claude Code (`/hooks/track`, `/hooks/govern`, `/govern/authz`,
 //!   statusline/transcript ingest).
+//! - [`hook_host`] — the host a hook call names and the execution source its
+//!   tool results are recorded under.
 //! - [`secrets_router`], [`share_manifest_router`] — per-plugin secret
 //!   resolution and public manifest sharing.
 //!
@@ -26,6 +28,7 @@ pub mod error;
 pub mod event_hub;
 pub(crate) mod export;
 pub mod gateway_entitlement;
+pub mod hook_host;
 #[cfg(feature = "gateway")]
 pub mod gateway_safety;
 pub(crate) mod handlers;

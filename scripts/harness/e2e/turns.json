@@ -1,0 +1,74 @@
+{
+  "turns": [
+    {
+      "expect": {
+        "tools_include": [
+          "read"
+        ],
+        "tool_results": []
+      },
+      "respond": [
+        {
+          "text": "Reading the README."
+        },
+        {
+          "tool_call": {
+            "id": "e2e-read",
+            "name": "read",
+            "input": {
+              "path": "README.md"
+            }
+          }
+        }
+      ],
+      "stop": "tool_use",
+      "usage": {
+        "input": 120,
+        "output": 20
+      }
+    },
+    {
+      "expect": {
+        "tool_results": [
+          "e2e-read"
+        ]
+      },
+      "respond": [
+        {
+          "text": "Now echoing a credential."
+        },
+        {
+          "tool_call": {
+            "id": "e2e-secret",
+            "name": "shell",
+            "input": {
+              "command": "echo AKIAIOSFODNN7EXAMPLE"
+            }
+          }
+        }
+      ],
+      "stop": "tool_use",
+      "usage": {
+        "input": 160,
+        "output": 20
+      }
+    },
+    {
+      "expect": {
+        "tool_results": [
+          "e2e-secret"
+        ]
+      },
+      "respond": [
+        {
+          "text": "harness e2e finished"
+        }
+      ],
+      "stop": "end",
+      "usage": {
+        "input": 200,
+        "output": 10
+      }
+    }
+  ]
+}

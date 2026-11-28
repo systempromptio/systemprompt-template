@@ -40,6 +40,10 @@ harness-build-release *ARGS:
 harness-deny:
     bash scripts/harness/cargo.sh deny
 
+# The headless harness against a real agents-flavour server with a scripted model upstream (no inference): scripts/harness/e2e/README.md
+harness-e2e *ARGS:
+    bash scripts/harness/e2e/run.sh {{ARGS}}
+
 # The screenshot tour on this Mac (installs the bundle, signs in to the scripted instance); --dry-run launches nothing
 harness-tour *ARGS:
     bash extensions/harness/tests/tour/tour.sh {{ARGS}}

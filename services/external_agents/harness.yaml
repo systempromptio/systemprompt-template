@@ -1,0 +1,16 @@
+# Harness: external-agent catalog entry for the desktop harness device.
+#
+# The harness configures itself from the signed manifest, so the instance
+# serves it only while this entry says `enabled: true`; with no entry it is
+# withheld. It reaches a user only once that user turns it on (its own
+# preference row); `default_enabled` does not apply to it. A manifest that
+# names it carries a `min_bridge_version` of at least 0.88.0.
+
+external_agents:
+  harness:
+    id: harness
+    display_name: "Harness"
+    kind: desktop_app
+    enabled: true
+    description: "The desktop harness device. Signs in to this instance, reads its signed manifest and reports governed tool calls through the hook webhooks."
+    platforms: [macos, windows, linux]
