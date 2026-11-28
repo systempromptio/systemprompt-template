@@ -16,6 +16,8 @@ type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
 static IDS: systemprompt_engine::store::IdClock = systemprompt_engine::store::IdClock::new();
 
 #[cfg(test)]
+mod app_shell;
+#[cfg(test)]
 mod attachments_tests;
 #[cfg(test)]
 mod client_shell;
