@@ -17,4 +17,6 @@ mod mcp_tests;
 #[cfg(test)]
 mod paths_tests;
 #[cfg(test)]
+mod picker_list_tests;
+#[cfg(test)]
 mod theme_tests;
