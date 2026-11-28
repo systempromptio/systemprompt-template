@@ -4060,6 +4060,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "migrated-desktop-composer"
+version = "0.0.0"
+dependencies = [
+ "serde_json",
+ "systemprompt-engine",
+ "systemprompt-harness-shared",
+ "systemprompt-harness-views",
+]
+
+[[package]]
+name = "migrated-desktop-panels"
+version = "0.0.0"
+dependencies = [
+ "systemprompt-harness-shared",
+ "systemprompt-harness-theme",
+ "systemprompt-harness-views",
+]
+
+[[package]]
 name = "migrated-desktop-process"
 version = "0.0.0"
 dependencies = [

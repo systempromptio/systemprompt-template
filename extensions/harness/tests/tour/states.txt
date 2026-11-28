@@ -53,3 +53,7 @@
 43|row-stability|Rows streaming, completing and expanding without jumps, overlap or stray animation|light|link|session?id={session:tools}|seed:tools
 44|message-chrome|Message hover actions, menus and footers; error rows; the compaction divider|light|manual|-|-
 45|markdown-geometry|Overflowing code blocks and their wrap toggle; inline code and link geometry|light|manual|-|-
+46|history-backfill|Older history loading while streaming, resizing or switching sessions; jumping to the start and back; reading position restored at another width|light|manual|-|-
+47|animations-off|Indicators drawn still with animations turned off, the setting taking effect at once|light|manual|-|-
+48|input-focus-pointer|The composer keeping focus through clicks and drags elsewhere; the hand pointer over clickable labels|light|manual|-|-
+49|changes-panel-focus|The changes panel opened on one file of many: scrolled to it, its position kept when the panel is left and reopened|light|manual|-|-
