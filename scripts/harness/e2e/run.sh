@@ -21,7 +21,7 @@
 # failed assertion. Tears down what it started; logs stay under the root.
 #
 # Usage:
-#   scripts/harness/e2e/run.sh [--core DIR] [--http-port N] [--pg-port N] [--root DIR] [--no-build]
+#   scripts/harness/e2e/run.sh [--core DIR] [--http-port N] [--pg-port N] [--root DIR] [--no-build] [--hold FILE]
 #
 # --core defaults to $CORE, else ../systemprompt-core beside the repository.
 set -euo pipefail
@@ -33,6 +33,7 @@ http_port=18080
 pg_port=15432
 root=""
 build=1
+hold=""
 flavour=agents
 admin_email="admin@localhost.localdomain"
 
@@ -48,6 +49,7 @@ while [ "$#" -gt 0 ]; do
         --pg-port) [ "$#" -ge 2 ] || usage; pg_port="$2"; shift 2 ;;
         --root) [ "$#" -ge 2 ] || usage; root="$2"; shift 2 ;;
         --no-build) build=0; shift ;;
+        --hold) [ "$#" -ge 2 ] || usage; hold="$2"; shift 2 ;;
         -h | --help) usage ;;
         *) echo "run.sh: unknown argument '$1'" >&2; usage ;;
     esac
@@ -356,4 +358,10 @@ echo
 column -t -s "$(printf '\t')" "$summary" 2>/dev/null || cat "$summary"
 echo
 echo "harness e2e: $failures failed; summary $summary"
+# --hold FILE keeps the server and the signed-in data root up until FILE
+# exists, so the window can be opened on what the run left.
+if [ -n "$hold" ]; then
+    echo "harness e2e: holding at $base until $hold exists"
+    while [ ! -e "$hold" ]; do sleep 1; done
+fi
 [ "$failures" -eq 0 ]
