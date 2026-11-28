@@ -42,9 +42,6 @@ documentation = "https://systemprompt.io/documentation"
 # ============================================
 systemprompt = { version = "0.70.0", default-features = false, features = ["core", "database", "config"] }
 systemprompt-security = { version = "0.70.0" }
-systemprompt-users = { version = "0.70.0" }
-systemprompt-content = { version = "0.70.0" }
-systemprompt-marketplace = { version = "0.70.0" }
 systemprompt-extension = { version = "0.70.0" }
 
 # ============================================
@@ -87,7 +84,6 @@ reqwest = { version = "0.13", default-features = false, features = ["json", "str
 # Utilities
 chacha20poly1305 = "0.10"
 schemars = { version = "1.0", features = ["derive"] }
-inventory = "0.3"
 walkdir = "2.0"
 tempfile = "3.0"
 zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
