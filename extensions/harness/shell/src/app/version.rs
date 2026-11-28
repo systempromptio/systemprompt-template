@@ -13,14 +13,12 @@ use systemprompt_harness_brand::Identity;
 
 pub const FLAGS: [&str; 2] = ["--version", "-V"];
 
-/// Whether the first argument asks for the version.
 #[must_use]
 pub fn requested(args: &[String]) -> bool {
     args.first()
         .is_some_and(|first| FLAGS.contains(&first.as_str()))
 }
 
-/// The line a version request prints: the display name, then the version.
 #[must_use]
 pub fn line(identity: &Identity) -> String {
     format!("{} {}", identity.display_name(), identity.version())

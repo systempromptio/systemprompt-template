@@ -33,11 +33,8 @@ use systemprompt_harness_brand::Channel;
 use systemprompt_identifiers::engine::ExtensionId;
 use url::Url;
 
-/// The longest text a prompt link may carry, in characters.
 pub const MAX_PROMPT_CHARS: usize = 4_000;
 
-/// Whether a build on `channel` sends the text of a prompt link, or only
-/// drafts it.
 pub const fn submits_prompts(channel: Channel) -> bool {
     matches!(channel, Channel::Dev)
 }
