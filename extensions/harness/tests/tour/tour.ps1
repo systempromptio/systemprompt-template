@@ -70,6 +70,7 @@ $script:proc = $null
 $script:devSignedIn = $false
 $script:devBlocked = ""
 $script:devBackup = ""
+$script:signedOutDone = $false
 $noDev = "no Dev-channel installer given (-DevInstaller), and only that channel sends a prompt link"
 $project = Join-Path $Out ".workspace"
 $keysFile = Join-Path $Out ".instance-keys"
@@ -173,8 +174,10 @@ function Set-Theme($theme) {
     Set-Content -Path (Join-Path $dataRoot "state\ui-settings.json") -Value ('{"scheme":"' + $theme + '"}') -Encoding ascii
 }
 
-function Start-App {
-    $script:proc = Start-Process -FilePath $binary -PassThru
+# The app started, the links given as start-up arguments.
+function Start-App($links = @()) {
+    if (@($links).Count -gt 0) { $script:proc = Start-Process -FilePath $binary -ArgumentList @($links | ForEach-Object { Format-Argument $_ }) -PassThru }
+    else { $script:proc = Start-Process -FilePath $binary -PassThru }
     for ($i = 0; $i -lt 30; $i++) {
         Start-Sleep -Seconds 1
         $script:proc.Refresh()
@@ -207,14 +210,23 @@ function Wait-SyncFailure($before) {
     return $false
 }
 
-function Open-Link($target) {
-    if ($DryRun) { Write-Host "    would open $($scheme)://$target"; return }
-    Start-Process "$($scheme)://$target"
-    Start-Sleep -Seconds $Settle
+# Each link of an expanded target (states.txt), in order.
+function Open-Links($target) {
+    foreach ($link in ($target -split " ;; ")) {
+        if ($DryRun) { Write-Host "    would open $($scheme)://$link"; continue }
+        Start-Process "$($scheme)://$link"
+        Start-Sleep -Seconds $Settle
+    }
+}
+
+# True when the target's last link opens a picker or a revert confirmation, which stays open.
+function Test-LeavesOverlay($target) {
+    $last = @($target -split " ;; ")[-1]
+    return ($last.StartsWith("picker?") -or $last.StartsWith("revert?"))
 }
 
 function Expand-Target($target) {
-    $target = $target.Replace("{project}", $project)
+    $target = $target.Replace("{project}", $project).Replace("{instance}", $script:baseUrl)
     foreach ($name in @($script:sessions.Keys)) { $target = $target.Replace("{session:$name}", $script:sessions[$name]) }
     return $target
 }
@@ -350,6 +362,7 @@ function Invoke-SignIn {
     # Why: each tour is a new instance to the fresh data root; every restart after this keeps the keys.
     if (Test-Path $keysFile) { Remove-Item -Force $keysFile }
     if (-not (Start-Instance @())) { return }
+    Invoke-SignedOutPass
     $ErrorActionPreference = "Continue"
     $login = $script:pat | & $binary login --stdin --instance $script:baseUrl 2>&1 | ForEach-Object { "$_" }
     $ErrorActionPreference = "Stop"
@@ -370,6 +383,31 @@ $states = Get-Content (Join-Path $here "states.txt") | Where-Object { $_ -and -n
     $why = ""
     if ($f.Count -gt 7) { $why = $f[7] }
     [pscustomobject]@{ Number = $f[0]; Slug = $f[1]; Title = $f[2]; Themes = $f[3].Split(","); Reach = $f[4]; Target = $f[5]; Needs = $f[6]; Why = $why }
+}
+
+# The launch rows with needs "-", on the fresh data root while the scripted instance runs and nothing has signed in;
+# a row's link is given at launch, so a sign-in link names the scripted instance and the build's default instance is
+# never contacted.
+function Invoke-SignedOutPass {
+    $script:signedOutDone = $true
+    foreach ($theme in @("light", "dark")) {
+        foreach ($s in ($states | Where-Object { $_.Reach -eq "launch" -and $_.Needs -eq "-" -and $_.Themes -contains $theme })) {
+            $links = @()
+            if ($s.Target -ne "-") {
+                if ($s.Target.Contains("{instance}") -and -not $script:baseUrl -and -not $DryRun) {
+                    Write-Record $s.Number $s.Slug $theme "blocked" "" $script:blocked; continue
+                }
+                $links = @("$($scheme)://" + (Expand-Target $s.Target))
+            }
+            if ($DryRun) { Write-Host "    would launch $displayName signed out ($theme) $($links -join ' ')" }
+            else {
+                Set-Theme $theme
+                if (-not (Start-App $links)) { Write-Record $s.Number $s.Slug $theme "failed" "" "the app did not start"; continue }
+            }
+            Save-Capture $s.Number $s.Slug $theme
+            if (-not $DryRun) { Stop-App }
+        }
+    }
 }
 
 # The instance phase a row is captured in.
@@ -411,12 +449,13 @@ function Invoke-LinkPass($phase) {
                 if (-not (Start-App)) { Write-Record $s.Number $s.Slug $theme "failed" "" "the app did not start"; continue }
                 $launched = $true
             }
-            Open-Link (Expand-Target $s.Target)
+            Open-Links (Expand-Target $s.Target)
             if ($waitSync -and -not $DryRun -and -not (Wait-SyncFailure $syncMark)) {
                 Write-Record $s.Number $s.Slug $theme "failed" "" "the app logged no sync result within $syncWait seconds"
                 continue
             }
             Save-Capture $s.Number $s.Slug $theme
+            if ((Test-LeavesOverlay $s.Target) -and -not $DryRun) { Stop-App; $launched = $false }
         }
         if ($launched) { Stop-App }
     }
@@ -472,8 +511,8 @@ function Invoke-PromptPass {
                     Set-Theme $theme
                     if (-not (Start-App)) { Write-Record $s.Number $s.Slug $theme "failed" "" "the Dev app did not start"; continue }
                 }
-                Open-Link (Expand-Target "new?dir={project}")
-                Open-Link (Expand-Target $s.Target)
+                Open-Links (Expand-Target "new?dir={project}")
+                Open-Links (Expand-Target $s.Target)
                 if (-not $DryRun) { Start-Sleep -Seconds $Settle }
                 Save-Capture $s.Number $s.Slug $theme
                 if (-not $DryRun) { Stop-App }
@@ -522,19 +561,8 @@ try {
         Write-Record $s.Number $s.Slug ($s.Themes -join ",") "manual" "" $why
     }
 
-    foreach ($theme in @("light", "dark")) {
-        foreach ($s in ($states | Where-Object { $_.Reach -eq "launch" -and $_.Needs -eq "-" -and $_.Themes -contains $theme })) {
-            if ($DryRun) { Write-Host "    would launch $displayName signed out ($theme)" }
-            else {
-                Set-Theme $theme
-                if (-not (Start-App)) { Write-Record $s.Number $s.Slug $theme "failed" "" "the app did not start"; continue }
-            }
-            Save-Capture $s.Number $s.Slug $theme
-            if (-not $DryRun) { Stop-App }
-        }
-    }
-
     Invoke-SignIn
+    if (-not $script:signedOutDone) { Invoke-SignedOutPass }
     Invoke-LinkPass "online"
     if ($DevInstaller) {
         Invoke-DevSignIn
