@@ -14,6 +14,7 @@ use systemprompt_harness_shared::{IconName, Tone};
 use crate::app::settings::DeliveryPref;
 use crate::composer::ComposerView;
 use crate::composer::popup::PopupKind;
+use crate::composer::state::{self, Hint};
 use crate::strings::composer as text;
 
 const POPUP_WIDTH: f32 = 520.0;
@@ -158,11 +159,11 @@ impl ComposerView {
             .services
             .settings()
             .read(|settings| settings.composer.delivery);
-        let hint = match (busy, self.enter_sends, preference) {
-            (false, true, _) => text::HINT_IDLE,
-            (false, false, _) => text::HINT_IDLE_CTRL,
-            (true, _, DeliveryPref::Steer) => text::HINT_STEER,
-            (true, _, DeliveryPref::Queue) => text::HINT_QUEUE,
+        let hint = match state::hint(busy, self.enter_sends, preference) {
+            Hint::Idle => text::HINT_IDLE,
+            Hint::IdleCtrl => text::HINT_IDLE_CTRL,
+            Hint::Steer => text::HINT_STEER,
+            Hint::Queue => text::HINT_QUEUE,
         };
         let mut bar = div()
             .flex()
@@ -231,8 +232,7 @@ impl Render for ComposerView {
         let busy = self.is_busy(cx);
         let has_model = self.has_model(cx);
         self.sync_input(busy, window, cx);
-        let written = !self.text(cx).trim().is_empty() || !self.attachments.is_empty();
-        let ready = has_model && written;
+        let ready = state::ready(has_model, &self.text(cx), &self.attachments);
         let view = cx.weak_entity();
         let textarea = Textarea::new(&self.input)
             .appearance(false)

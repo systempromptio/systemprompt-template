@@ -236,18 +236,12 @@ impl SessionState {
         let engine = self.services.engine().clone();
         let id = self.id().clone();
         let job = async move { engine.diff(&id).await };
-        runtime::spawn(
-            cx,
-            self.services.runtime(),
-            job,
-            |this, result, cx| match result {
-                Ok(diffs) => {
-                    this.diffs = diffs;
-                    cx.notify();
-                },
+        runtime::spawn(cx, self.services.runtime(), job, |this, result, cx| {
+            match crate::state::rules::settle_diffs(&mut this.diffs, result) {
+                Ok(()) => cx.notify(),
                 Err(error) => this.fail(&error, cx),
-            },
-        )
+            }
+        })
         .detach();
     }
 

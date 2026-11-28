@@ -44,6 +44,15 @@ pub fn add(list: &mut Vec<Attachment>, added: impl IntoIterator<Item = Attachmen
     list.len() != before
 }
 
+pub fn remove(list: &mut Vec<Attachment>, index: usize) -> bool {
+    if index < list.len() {
+        list.remove(index);
+        true
+    } else {
+        false
+    }
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Draft {
     pub text: String,
@@ -72,5 +81,15 @@ impl Drafts {
 
     pub fn take(&mut self, session: Option<&SessionId>) -> Draft {
         self.entries.remove(&session.cloned()).unwrap_or_default()
+    }
+
+    pub fn switch(
+        &mut self,
+        leaving: Option<SessionId>,
+        arriving: Option<&SessionId>,
+        draft: Draft,
+    ) -> Draft {
+        self.keep(leaving, draft);
+        self.take(arriving)
     }
 }

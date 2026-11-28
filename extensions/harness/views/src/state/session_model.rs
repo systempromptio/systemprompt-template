@@ -246,7 +246,7 @@ impl SessionModel {
         effect
     }
 
-    pub(crate) fn resolve_permission(&mut self, id: &PermissionId) -> bool {
+    pub fn resolve_permission(&mut self, id: &PermissionId) -> bool {
         let changed = remove_by(&mut self.permissions, |ask| &ask.id == id) == ModelEffect::Changed;
         if changed {
             self.bump();

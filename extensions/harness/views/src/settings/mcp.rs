@@ -16,6 +16,7 @@ use systemprompt_harness_shared::theme::{space, text as type_scale, tokens};
 use systemprompt_harness_shared::{IconName, Tone};
 
 use crate::app::{Services, runtime};
+use crate::settings::mcp_model::{McpContent as Content, status_view};
 use crate::settings::{SettingsPage, layout, reveal};
 use crate::state::AppState;
 use crate::strings::settings as text;
@@ -33,15 +34,6 @@ fn build(app: Entity<AppState>, services: Services, _window: &mut Window, cx: &m
     cx.new(|cx| McpPage::new(app, services, cx)).into()
 }
 
-enum Content {
-    NoProject,
-    Loading,
-    Failed,
-    Ready {
-        servers: StatusMap,
-        managed: Vec<String>,
-    },
-}
 
 struct McpPage {
     app: Entity<AppState>,
@@ -54,35 +46,6 @@ struct McpPage {
     _observation: Subscription,
 }
 
-fn status_view(status: &ServerStatus) -> (Tone, SharedString, bool) {
-    match status {
-        ServerStatus::Connecting => (
-            Tone::Info,
-            SharedString::new_static(text::STATUS_CONNECTING),
-            true,
-        ),
-        ServerStatus::Connected { tools } => (
-            Tone::Success,
-            SharedString::from(text::connected(*tools)),
-            false,
-        ),
-        ServerStatus::Failed { error } => (
-            Tone::Danger,
-            SharedString::from(text::with_detail(text::STATUS_FAILED, error)),
-            false,
-        ),
-        ServerStatus::Disabled => (
-            Tone::Neutral,
-            SharedString::new_static(text::STATUS_DISABLED),
-            false,
-        ),
-        ServerStatus::NeedsAuth => (
-            Tone::Warning,
-            SharedString::new_static(text::STATUS_NEEDS_AUTH),
-            false,
-        ),
-    }
-}
 
 impl McpPage {
     fn new(app: Entity<AppState>, services: Services, cx: &mut Context<Self>) -> Self {
@@ -136,19 +99,14 @@ impl McpPage {
                 .collect();
             Ok::<_, EngineError>((servers, managed))
         };
-        if !matches!(self.content, Content::Ready { .. }) {
-            self.content = Content::Loading;
-        }
+        self.content = std::mem::replace(&mut self.content, Content::Loading).reloading();
         self.refreshing = true;
         let task = runtime::spawn(cx, self.services.runtime(), job, |page, result, cx| {
             page.refreshing = false;
-            page.content = match result {
-                Ok((servers, managed)) => Content::Ready { servers, managed },
-                Err(error) => {
-                    tracing::warn!(error = %error, "MCP status not loaded");
-                    Content::Failed
-                },
-            };
+            if let Err(error) = &result {
+                tracing::warn!(error = %error, "MCP status not loaded");
+            }
+            page.content = Content::settled(result);
             cx.notify();
         });
         self.load_task = Some(task);
@@ -192,6 +150,7 @@ impl McpPage {
     ) -> AnyElement {
         let palette = *tokens(cx);
         let (tone, label, live) = status_view(status);
+        let label = SharedString::from(label);
         let badges = managed.then(|| {
             div()
                 .flex()
@@ -248,13 +207,7 @@ impl McpPage {
                 .iter()
                 .enumerate()
                 .map(|(index, (name, status))| {
-                    Self::render_server(
-                        index,
-                        name,
-                        status,
-                        managed.iter().any(|known| known == name),
-                        cx,
-                    )
+                    Self::render_server(index, name, status, Content::is_managed(managed, name), cx)
                 })
                 .collect()
         };

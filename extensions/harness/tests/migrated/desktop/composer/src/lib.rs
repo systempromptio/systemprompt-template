@@ -20,9 +20,13 @@ mod attachments_tests;
 #[cfg(test)]
 mod completion_tests;
 #[cfg(test)]
+mod composer_state_tests;
+#[cfg(test)]
 mod diff_tests;
 #[cfg(test)]
 mod figures_tests;
+#[cfg(test)]
+mod picker_state_tests;
 #[cfg(test)]
 mod selection_tests;
 #[cfg(test)]

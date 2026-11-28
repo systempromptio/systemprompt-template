@@ -11,6 +11,7 @@ homepage.workspace = true
 publish.workspace = true
 
 [dev-dependencies]
+systemprompt-engine.workspace = true
 systemprompt-harness-shared.workspace = true
 systemprompt-harness-theme.workspace = true
 systemprompt-harness-views.workspace = true

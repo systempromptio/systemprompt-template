@@ -16,6 +16,8 @@ type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
 static IDS: systemprompt_engine::store::IdClock = systemprompt_engine::store::IdClock::new();
 
 #[cfg(test)]
+mod docks_tests;
+#[cfg(test)]
 mod links_tests;
 #[cfg(test)]
 mod pickers_tests;
@@ -24,7 +26,11 @@ mod popup_tests;
 #[cfg(test)]
 mod preferences_tests;
 #[cfg(test)]
+mod rules_tests;
+#[cfg(test)]
 mod session_list_tests;
+#[cfg(test)]
+mod sidebar_tests;
 #[cfg(test)]
 mod submission_tests;
 #[cfg(test)]

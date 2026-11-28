@@ -2,9 +2,9 @@
 //! state.
 
 use super::popup::{
-    EmptyCopy, LIST_HEIGHT, PickerHost, PickerOption, SURFACE_WIDTH, choose_value, move_active,
-    set_open,
+    EmptyCopy, LIST_HEIGHT, PickerHost, SURFACE_WIDTH, choose_value, move_active, set_open,
 };
+use crate::pickers::state::Choice;
 use gpui_kit::component::input::{Escape, MoveDown, MoveUp};
 use gpui_kit::{
     AnyElement, ClickEvent, Context, FontWeight, InteractiveElement as _, IntoElement, MouseButton,
@@ -20,7 +20,7 @@ pub(super) fn render_surface<H: PickerHost>(
     cx: &Context<H>,
 ) -> AnyElement {
     let popup = host.popup();
-    let options = host.options(&popup.query, cx);
+    let options = host.options(popup.state.query(), cx);
     let list = if options.is_empty() {
         render_empty(empty, cx)
     } else {
@@ -32,7 +32,7 @@ pub(super) fn render_surface<H: PickerHost>(
                     popup.ids.row,
                     index,
                     option,
-                    popup.active == Some(index),
+                    popup.state.active() == Some(index),
                     cx,
                 )
             })
@@ -74,7 +74,7 @@ pub(super) fn render_surface<H: PickerHost>(
 pub(super) fn render_row<H: PickerHost>(
     id: &'static str,
     index: usize,
-    option: PickerOption,
+    option: Choice,
     active: bool,
     cx: &Context<H>,
 ) -> AnyElement {

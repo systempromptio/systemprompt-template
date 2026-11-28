@@ -16,7 +16,7 @@ use gpui_kit::{
 };
 use systemprompt_harness_shared::components::TextField;
 
-use crate::pickers::search;
+use crate::pickers::state::{Choice, Highlight};
 
 pub(super) const SURFACE_WIDTH: f32 = 380.0;
 pub(super) const LIST_HEIGHT: f32 = 320.0;
@@ -27,15 +27,6 @@ pub(super) struct PickerIds {
     pub(super) trigger: &'static str,
     pub(super) list: &'static str,
     pub(super) row: &'static str,
-}
-
-#[derive(Debug, Clone)]
-pub(super) struct PickerOption {
-    pub(super) value: Option<String>,
-    pub(super) title: SharedString,
-    pub(super) detail: Option<SharedString>,
-    pub(super) badges: Vec<SharedString>,
-    pub(super) current: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -55,25 +46,22 @@ pub(super) trait PickerHost: Sized + 'static {
 
     fn popup_mut(&mut self) -> &mut PickerPopup;
 
-    fn options(&self, query: &str, cx: &App) -> Vec<PickerOption>;
+    fn options(&self, query: &str, cx: &App) -> Vec<Choice>;
 
     fn choose(&mut self, value: Option<String>, cx: &mut Context<Self>);
 }
 
 pub(super) struct PickerPopup {
     pub(super) ids: PickerIds,
-    open: bool,
+    pub(super) state: Highlight,
     pub(super) field: Entity<TextField>,
-    pub(super) query: String,
-    pub(super) active: Option<usize>,
     pub(super) scroll: ScrollHandle,
 }
 
 impl std::fmt::Debug for PickerPopup {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("PickerPopup")
-            .field("open", &self.open)
-            .field("active", &self.active)
+            .field("state", &self.state)
             .finish_non_exhaustive()
     }
 }
@@ -113,10 +101,8 @@ impl PickerPopup {
         });
         Self {
             ids,
-            open: false,
+            state: Highlight::default(),
             field,
-            query: String::new(),
-            active: None,
             scroll: ScrollHandle::new(),
         }
     }
@@ -125,8 +111,7 @@ impl PickerPopup {
 fn query_changed<H: PickerHost>(host: &mut H, query: String, cx: &mut Context<H>) {
     let count = host.options(&query, cx).len();
     let popup = host.popup_mut();
-    popup.query = query;
-    popup.active = search::initial(None, count);
+    popup.state.search(query, count);
     popup.scroll.scroll_to_item(0);
     cx.notify();
 }
@@ -137,45 +122,41 @@ pub(super) fn set_open<H: PickerHost>(
     window: &mut Window,
     cx: &mut Context<H>,
 ) {
-    if host.popup().open == open {
+    if !open {
+        if host.popup_mut().state.close() {
+            cx.notify();
+        }
         return;
     }
-    host.popup_mut().open = open;
-    if open {
-        let field = host.popup().field.clone();
-        field.update(cx, |field, cx| {
-            field.set_text(SharedString::default(), window, cx);
-            field.focus(window, cx);
-        });
-        let options = host.options("", cx);
-        let current = options.iter().position(|option| option.current);
-        let popup = host.popup_mut();
-        popup.query.clear();
-        popup.active = search::initial(current, options.len());
-        if let Some(index) = popup.active {
-            popup.scroll.scroll_to_item(index);
-        }
+    let options = host.options("", cx);
+    if !host.popup_mut().state.open(&options) {
+        return;
+    }
+    let field = host.popup().field.clone();
+    field.update(cx, |field, cx| {
+        field.set_text(SharedString::default(), window, cx);
+        field.focus(window, cx);
+    });
+    let popup = host.popup_mut();
+    if let Some(index) = popup.state.active() {
+        popup.scroll.scroll_to_item(index);
     }
     cx.notify();
 }
 
 pub(super) fn move_active<H: PickerHost>(host: &mut H, delta: isize, cx: &mut Context<H>) {
-    let count = host.options(&host.popup().query, cx).len();
+    let count = host.options(host.popup().state.query(), cx).len();
     let popup = host.popup_mut();
-    popup.active = search::step(popup.active, count, delta);
-    if let Some(index) = popup.active {
+    popup.state.step(count, delta);
+    if let Some(index) = popup.state.active() {
         popup.scroll.scroll_to_item(index);
     }
     cx.notify();
 }
 
 fn choose_active<H: PickerHost>(host: &mut H, window: &mut Window, cx: &mut Context<H>) {
-    let options = host.options(&host.popup().query, cx);
-    let Some(option) = host
-        .popup()
-        .active
-        .and_then(|index| options.into_iter().nth(index))
-    else {
+    let options = host.options(host.popup().state.query(), cx);
+    let Some(option) = host.popup().state.chosen(options) else {
         return;
     };
     choose_value(host, option.value, window, cx);
@@ -208,7 +189,7 @@ pub(super) fn render<H: PickerHost>(
         .dropdown_caret(true);
     let mut popover = Popover::new(popup.ids.popover)
         .anchor(Anchor::BottomLeft)
-        .open(popup.open)
+        .open(popup.state.is_open())
         .track_focus(&focus)
         .on_open_change(move |open, window, cx| {
             if toggled
@@ -219,7 +200,7 @@ pub(super) fn render<H: PickerHost>(
             }
         })
         .trigger(button);
-    if popup.open {
+    if popup.state.is_open() {
         popover = popover.child(render_surface(host, empty, cx));
     }
     popover.into_any_element()

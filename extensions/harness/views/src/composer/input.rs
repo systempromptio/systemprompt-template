@@ -11,10 +11,8 @@ use gpui_kit::{Context, Div, Entity, InteractiveElement as _, SharedString, Wind
 use systemprompt_engine::run::Delivery;
 
 use crate::app::settings::DeliveryPref;
-use crate::composer::ComposerView;
-use crate::composer::drafts::{self, Attachment};
-use crate::composer::popup::{self, Popup, PopupKind, Trigger};
-use crate::state::Submission;
+use crate::composer::state::{self, Accepted, EscapeAction};
+use crate::composer::{ComposerView, drafts};
 
 pub const fn delivery(preference: DeliveryPref, alternate: bool) -> Delivery {
     match (preference, alternate) {
@@ -36,11 +34,9 @@ impl ComposerView {
                 self.refresh_popup(cx);
                 cx.notify();
             },
-            InputEvent::PressEnter { secondary, shift } if !*shift => {
-                if self.enter_sends {
-                    self.submit(*secondary, window, cx);
-                } else if *secondary {
-                    self.submit(false, window, cx);
+            InputEvent::PressEnter { secondary, shift } => {
+                if let Some(alternate) = state::enter(self.enter_sends, *secondary, *shift) {
+                    self.submit(alternate, window, cx);
                 }
             },
             _ => {},
@@ -72,12 +68,17 @@ impl ComposerView {
                 }
             }))
             .capture_action(cx.listener(|this, _: &Escape, _, cx| {
-                if this.popup.take().is_some() {
-                    cx.notify();
-                    cx.stop_propagation();
-                } else if this.is_busy(cx) {
-                    this.stop(cx);
-                    cx.stop_propagation();
+                match state::escape(this.popup.is_some(), this.is_busy(cx)) {
+                    EscapeAction::ClosePopup => {
+                        this.popup = None;
+                        cx.notify();
+                        cx.stop_propagation();
+                    },
+                    EscapeAction::Stop => {
+                        this.stop(cx);
+                        cx.stop_propagation();
+                    },
+                    EscapeAction::Pass => {},
                 }
             }))
     }
@@ -90,18 +91,11 @@ impl ComposerView {
             .services
             .settings()
             .read(|settings| settings.composer.delivery);
-        let submission = Submission {
-            text: self.text(cx).trim_end().to_owned(),
-            attachments: self
-                .attachments
-                .iter()
-                .map(|attachment| attachment.input.clone())
-                .collect(),
-            delivery: delivery(preference, alternate),
-        };
-        if submission.is_empty() {
+        let Some(submission) =
+            state::submission(&self.text(cx), &self.attachments, preference, alternate)
+        else {
             return;
-        }
+        };
         self.app.update(cx, |app, cx| app.send(submission, cx));
         self.attachments.clear();
         self.popup = None;
@@ -119,9 +113,7 @@ impl ComposerView {
     }
 
     fn popup_has_items(&self) -> bool {
-        self.popup
-            .as_ref()
-            .is_some_and(|popup| !popup.items.is_empty())
+        state::popup_has_items(self.popup.as_ref())
     }
 
     fn step_popup(&mut self, delta: isize, cx: &mut Context<Self>) -> bool {
@@ -138,19 +130,7 @@ impl ComposerView {
             let input = self.input.read(cx);
             (input.value().to_string(), input.cursor())
         };
-        self.popup = match popup::trigger(&value, cursor) {
-            Some(Trigger::Slash { query }) => Some(Popup {
-                kind: PopupKind::Slash,
-                items: popup::command_items(&query, &self.app.read(cx).commands),
-                selected: 0,
-            }),
-            Some(Trigger::Mention { start, query }) => Some(Popup {
-                kind: PopupKind::Mention { start },
-                items: popup::path_items(&query, &self.files),
-                selected: 0,
-            }),
-            None => None,
-        };
+        self.popup = state::open_popup(&value, cursor, &self.app.read(cx).commands, &self.files);
     }
 
     pub(super) fn accept_popup(
@@ -162,28 +142,24 @@ impl ComposerView {
         let Some(open) = self.popup.take() else {
             return;
         };
-        let chosen = match index {
-            Some(index) => open.items.get(index).cloned(),
-            None => open.current().cloned(),
+        let (value, cursor) = {
+            let input = self.input.read(cx);
+            (input.value().to_string(), input.cursor())
         };
-        let Some(item) = chosen else {
-            cx.notify();
-            return;
-        };
-        match open.kind {
-            PopupKind::Slash => self.set_text(format!("/{} ", item.value), window, cx),
-            PopupKind::Mention { start } => {
-                let (value, cursor) = {
-                    let input = self.input.read(cx);
-                    (input.value().to_string(), input.cursor())
-                };
-                let (next, caret) = popup::insert_mention(&value, start, cursor, &item.value);
+        match state::accept(&open, index, &value, cursor) {
+            Some(Accepted::Command(command)) => self.set_text(command, window, cx),
+            Some(Accepted::Mention {
+                text,
+                caret,
+                attachment,
+            }) => {
                 self.input.update(cx, |input, cx| {
-                    input.set_value(SharedString::from(next), window, cx);
+                    input.set_value(SharedString::from(text), window, cx);
                     input.set_selected_range(caret..caret, cx);
                 });
-                drafts::add(&mut self.attachments, [Attachment::mention(&item.value)]);
+                drafts::add(&mut self.attachments, [attachment]);
             },
+            None => {},
         }
         cx.notify();
     }

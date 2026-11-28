@@ -8,6 +8,7 @@ pub(crate) mod app_state;
 pub(crate) mod extensions;
 pub mod input;
 pub(crate) mod loaders;
+pub mod rules;
 mod session_actions;
 mod session_feed;
 pub mod session_list;

@@ -14,6 +14,7 @@ pub mod drafts;
 pub mod files;
 pub mod input;
 pub mod popup;
+pub mod state;
 mod view;
 
 use std::path::PathBuf;
@@ -172,8 +173,7 @@ impl ComposerView {
             attachments: std::mem::take(&mut self.attachments),
         };
         let previous = std::mem::replace(&mut self.session, next);
-        self.drafts.keep(previous, leaving);
-        let arriving = self.drafts.take(self.session.as_ref());
+        let arriving = self.drafts.switch(previous, self.session.as_ref(), leaving);
         self.attachments = arriving.attachments;
         self.popup = None;
         self.set_text(arriving.text, window, cx);

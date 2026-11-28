@@ -11,6 +11,7 @@
 //! accepted only after a short delay, so keys typed elsewhere a moment before
 //! cannot answer it.
 
+pub mod dock_model;
 mod keys;
 mod permission;
 pub mod permission_info;
@@ -18,7 +19,7 @@ mod question;
 pub mod question_draft;
 
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use gpui_kit::component::input;
 use gpui_kit::{
@@ -26,49 +27,17 @@ use gpui_kit::{
     InteractiveElement as _, IntoElement, ParentElement as _, Render, SharedString, Styled as _,
     Subscription, Window, div,
 };
-use systemprompt_engine::run::{PermissionAsk, PermissionId, QuestionAsk, Reply};
+use systemprompt_engine::run::{PermissionId, Reply};
 use systemprompt_harness_shared::Patch;
 use systemprompt_harness_shared::components::{Activate, Dismiss, LIST_CONTEXT, TextField};
 use systemprompt_harness_shared::motion::{self, Edge};
 use systemprompt_harness_shared::theme::space;
 
 use crate::app::Services;
+use crate::docks::dock_model::{DockHead, head, is_armed};
 use crate::docks::question_draft::QuestionDraft;
 use crate::state::SessionState;
-use crate::state::session_model::SessionModel;
 use crate::strings::docks as text;
-
-const ARM_DELAY: Duration = Duration::from_millis(600);
-
-#[derive(Debug, Clone, PartialEq)]
-enum Head {
-    Permission(PermissionAsk),
-    Question(QuestionAsk),
-}
-
-impl Head {
-    const fn id(&self) -> &str {
-        match self {
-            Self::Permission(ask) => ask.id.as_str(),
-            Self::Question(ask) => ask.id.as_str(),
-        }
-    }
-}
-
-fn head(model: &SessionModel) -> Option<(Head, usize)> {
-    let waiting = (model.permissions.len() + model.questions.len()).saturating_sub(1);
-    let first = model
-        .permissions
-        .first()
-        .map(|ask| Head::Permission(ask.clone()))
-        .or_else(|| {
-            model
-                .questions
-                .first()
-                .map(|ask| Head::Question(ask.clone()))
-        })?;
-    Some((first, waiting))
-}
 
 struct QuestionForm {
     draft: QuestionDraft,
@@ -128,7 +97,7 @@ impl DocksView {
         docks
     }
 
-    fn head(&self, cx: &Context<Self>) -> Option<(Head, usize)> {
+    fn head(&self, cx: &Context<Self>) -> Option<(DockHead, usize)> {
         head(self.session.read(cx).model())
     }
 
@@ -147,7 +116,7 @@ impl DocksView {
             field.set_text(SharedString::default(), window, cx);
         });
         self.form = match &current {
-            Some(Head::Question(ask)) => Some(QuestionForm {
+            Some(DockHead::Question(ask)) => Some(QuestionForm {
                 draft: QuestionDraft::new(&ask.questions),
                 typed: ask
                     .questions
@@ -166,7 +135,7 @@ impl DocksView {
     }
 
     fn armed(&self) -> bool {
-        self.armed_at.elapsed() >= ARM_DELAY
+        is_armed(self.armed_at.elapsed())
     }
 
     fn reply(&self, id: &PermissionId, reply: Reply, cx: &mut Context<Self>) {
@@ -218,8 +187,8 @@ impl Render for DocksView {
             self.take_focus(window, cx);
         }
         let content: AnyElement = match &head {
-            Head::Permission(ask) => self.render_permission(ask, waiting, cx),
-            Head::Question(ask) => self.render_question(ask, waiting, cx),
+            DockHead::Permission(ask) => self.render_permission(ask, waiting, cx),
+            DockHead::Question(ask) => self.render_question(ask, waiting, cx),
         };
         let animation = ElementId::Name(SharedString::from(format!("dock-{}", head.id())));
         div()

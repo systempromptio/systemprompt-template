@@ -129,8 +129,7 @@ impl ComposerView {
     }
 
     pub(super) fn remove_attachment(&mut self, index: usize, cx: &mut Context<Self>) {
-        if index < self.attachments.len() {
-            self.attachments.remove(index);
+        if drafts::remove(&mut self.attachments, index) {
             cx.notify();
         }
     }

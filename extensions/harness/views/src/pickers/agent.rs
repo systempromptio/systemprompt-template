@@ -4,10 +4,8 @@
 use gpui_kit::{App, Context, Entity, IntoElement, Render, SharedString, Subscription, Window};
 
 use crate::app::Services;
-use crate::pickers::popup::{
-    self, EmptyCopy, PickerHost, PickerIds, PickerOption, PickerPopup, TriggerCopy,
-};
-use crate::pickers::search;
+use crate::pickers::popup::{self, EmptyCopy, PickerHost, PickerIds, PickerPopup, TriggerCopy};
+use crate::pickers::state::{self, Choice};
 use crate::state::{AppEvent, AppState};
 use crate::strings::pickers as text;
 
@@ -60,35 +58,14 @@ impl PickerHost for AgentPicker {
         &mut self.popup
     }
 
-    fn options(&self, query: &str, cx: &App) -> Vec<PickerOption> {
+    fn options(&self, query: &str, cx: &App) -> Vec<Choice> {
         let state = self.app.read(cx);
-        if state.agents.is_empty() {
-            return Vec::new();
-        }
-        let mut options = Vec::with_capacity(state.agents.len() + 1);
-        if search::matches(query, &[text::DEFAULT_AGENT, text::DEFAULT_AGENT_DETAIL]) {
-            options.push(PickerOption {
-                value: None,
-                title: SharedString::new_static(text::DEFAULT_AGENT),
-                detail: Some(SharedString::new_static(text::DEFAULT_AGENT_DETAIL)),
-                badges: Vec::new(),
-                current: state.agent.is_none(),
-            });
-        }
-        for agent in &state.agents {
-            let description = agent.description.as_deref().unwrap_or_default();
-            if !search::matches(query, &[agent.name.as_str(), description]) {
-                continue;
-            }
-            options.push(PickerOption {
-                value: Some(agent.name.clone()),
-                title: SharedString::from(agent.name.clone()),
-                detail: agent.description.clone().map(SharedString::from),
-                badges: Vec::new(),
-                current: state.agent.as_ref() == Some(&agent.name),
-            });
-        }
-        options
+        let agents: Vec<(&str, Option<&str>)> = state
+            .agents
+            .iter()
+            .map(|agent| (agent.name.as_str(), agent.description.as_deref()))
+            .collect();
+        state::agent_choices(&agents, state.agent.as_deref(), query)
     }
 
     fn choose(&mut self, value: Option<String>, cx: &mut Context<Self>) {
@@ -102,10 +79,7 @@ impl PickerHost for AgentPicker {
 impl Render for AgentPicker {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let state = self.app.read(cx);
-        let label = state.agent.clone().map_or_else(
-            || SharedString::new_static(text::DEFAULT_AGENT),
-            SharedString::from,
-        );
+        let label = SharedString::from(state::agent_label(state.agent.as_deref()));
         let empty = if state.agents.is_empty() {
             EmptyCopy {
                 title: SharedString::new_static(text::NO_AGENTS_TITLE),

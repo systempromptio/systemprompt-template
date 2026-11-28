@@ -4,10 +4,8 @@
 use gpui_kit::{App, Context, Entity, IntoElement, Render, SharedString, Subscription, Window};
 
 use crate::app::Services;
-use crate::pickers::popup::{
-    self, EmptyCopy, PickerHost, PickerIds, PickerOption, PickerPopup, TriggerCopy,
-};
-use crate::pickers::search;
+use crate::pickers::popup::{self, EmptyCopy, PickerHost, PickerIds, PickerPopup, TriggerCopy};
+use crate::pickers::state::{self, Choice};
 use crate::state::{AppEvent, AppState};
 use crate::strings::pickers as text;
 
@@ -60,44 +58,9 @@ impl PickerHost for ModelPicker {
         &mut self.popup
     }
 
-    fn options(&self, query: &str, cx: &App) -> Vec<PickerOption> {
+    fn options(&self, query: &str, cx: &App) -> Vec<Choice> {
         let state = self.app.read(cx);
-        let Some(first) = state.models.first() else {
-            return Vec::new();
-        };
-        let mut options = Vec::with_capacity(state.models.len() + 1);
-        let default_detail = text::default_model_detail(&first.name);
-        if search::matches(query, &[text::DEFAULT_MODEL, default_detail.as_str()]) {
-            options.push(PickerOption {
-                value: None,
-                title: SharedString::new_static(text::DEFAULT_MODEL),
-                detail: Some(SharedString::from(default_detail)),
-                badges: Vec::new(),
-                current: state.model.is_none(),
-            });
-        }
-        for model in &state.models {
-            let protocol = text::protocol(model.protocol);
-            if !search::matches(query, &[model.name.as_str(), model.id.as_str(), protocol]) {
-                continue;
-            }
-            let mut badges = vec![SharedString::new_static(protocol)];
-            if let Some(size) = search::context_size(
-                model.context_window,
-                text::THOUSAND_TOKENS,
-                text::MILLION_TOKENS,
-            ) {
-                badges.push(SharedString::from(text::context_badge(&size)));
-            }
-            options.push(PickerOption {
-                value: Some(model.id.clone()),
-                title: SharedString::from(model.name.clone()),
-                detail: (model.id != model.name).then(|| SharedString::from(model.id.clone())),
-                badges,
-                current: state.model.as_ref() == Some(&model.id),
-            });
-        }
-        options
+        state::model_choices(&state.models, state.model.as_deref(), query)
     }
 
     fn choose(&mut self, value: Option<String>, cx: &mut Context<Self>) {

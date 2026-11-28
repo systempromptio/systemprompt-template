@@ -22,6 +22,7 @@ mod agents;
 mod general;
 mod layout;
 mod mcp;
+pub mod mcp_model;
 mod pages;
 pub mod permissions;
 mod reveal;

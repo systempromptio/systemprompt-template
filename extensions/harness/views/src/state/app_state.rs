@@ -45,10 +45,7 @@ pub(crate) struct ProjectInfo {
 
 impl ProjectInfo {
     pub(crate) fn owns(&self, session: &Session) -> bool {
-        self.id.as_ref().map_or_else(
-            || session.directory == self.directory,
-            |id| &session.project_id == id,
-        )
+        crate::state::rules::owns(self.id.as_ref(), &self.directory, session)
     }
 }
 

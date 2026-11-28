@@ -9,7 +9,11 @@
 type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
 
 #[cfg(test)]
+mod changes_tests;
+#[cfg(test)]
 mod markdown_tests;
+#[cfg(test)]
+mod mcp_tests;
 #[cfg(test)]
 mod paths_tests;
 #[cfg(test)]

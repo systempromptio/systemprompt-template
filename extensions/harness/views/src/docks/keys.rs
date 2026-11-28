@@ -1,39 +1,58 @@
 //! The keys a dock answers to: Enter and Esc through the list bindings, A and R
-//! as plain keys, and the feedback field.
+//! as plain keys, and the feedback field. What each key means is decided in
+//! [`super::dock_model::dock_action`].
 
-use super::{DocksView, Head};
+use super::DocksView;
+use super::dock_model::{DockAction, DockHead, DockKey, dock_action};
 use gpui_kit::{Context, KeyDownEvent, Window};
 use systemprompt_engine::run::Reply;
 
 impl DocksView {
-    pub(super) fn primary(&self, window: &Window, cx: &mut Context<Self>) {
-        if self.typing(window, cx) || !self.armed() {
-            return;
-        }
-        match self.head(cx).map(|(head, _)| head) {
-            Some(Head::Permission(ask)) => self.reply(&ask.id, Reply::Once, cx),
-            Some(Head::Question(ask)) => self.submit_question(&ask, cx),
-            None => {},
-        }
+    pub(super) fn primary(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.press(DockKey::Activate, window, cx);
     }
 
-    pub(super) fn secondary(&self, window: &Window, cx: &mut Context<Self>) {
-        if self.typing(window, cx) || !self.armed() {
-            return;
-        }
-        match self.head(cx).map(|(head, _)| head) {
-            Some(Head::Permission(ask)) => {
+    pub(super) fn secondary(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.press(DockKey::Dismiss, window, cx);
+    }
+
+    fn press(&mut self, key: DockKey<'_>, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        let head = self.head(cx).map(|(head, _)| head);
+        let typing = self.typing(window, cx);
+        let action = dock_action(head.as_ref().map(DockHead::kind), key, typing, self.armed());
+        let (Some(action), Some(head)) = (action, head) else {
+            return false;
+        };
+        match (action, head) {
+            (DockAction::AllowOnce, DockHead::Permission(ask)) => {
+                self.reply(&ask.id, Reply::Once, cx);
+            },
+            (DockAction::AllowAlways, DockHead::Permission(ask)) => {
+                self.reply(&ask.id, Reply::Always, cx);
+            },
+            (DockAction::Reject, DockHead::Permission(ask)) => {
                 self.reply(&ask.id, Reply::Reject { feedback: None }, cx);
             },
-            Some(Head::Question(ask)) => self.dismiss_question(&ask.id, cx),
-            None => {},
+            (DockAction::StartRejecting, DockHead::Permission(_)) => {
+                self.start_rejecting(window, cx);
+            },
+            (DockAction::SubmitQuestion, DockHead::Question(ask)) => {
+                self.submit_question(&ask, cx);
+            },
+            (DockAction::DismissQuestion, DockHead::Question(ask)) => {
+                self.dismiss_question(&ask.id, cx);
+            },
+            _ => return false,
         }
+        true
     }
 
     pub(super) fn field_submitted(&self, cx: &mut Context<Self>) {
         match self.head(cx).map(|(head, _)| head) {
-            Some(Head::Permission(ask)) if self.rejecting => self.reject_with_feedback(&ask.id, cx),
-            Some(Head::Question(ask)) => self.submit_question(&ask, cx),
+            Some(DockHead::Permission(ask)) if self.rejecting => {
+                self.reject_with_feedback(&ask.id, cx);
+            },
+            Some(DockHead::Question(ask)) => self.submit_question(&ask, cx),
             _ => {},
         }
     }
@@ -51,20 +70,13 @@ impl DocksView {
         cx: &mut Context<Self>,
     ) {
         let modifiers = &event.keystroke.modifiers;
-        if modifiers.control || modifiers.alt || modifiers.platform || modifiers.shift {
-            return;
-        }
-        if self.typing(window, cx) || !self.armed() {
-            return;
-        }
-        let Some((Head::Permission(ask), _)) = self.head(cx) else {
-            return;
+        let modified = modifiers.control || modifiers.alt || modifiers.platform || modifiers.shift;
+        let key = DockKey::Plain {
+            key: event.keystroke.key.as_str(),
+            modified,
         };
-        match event.keystroke.key.as_str() {
-            "a" => self.reply(&ask.id, Reply::Always, cx),
-            "r" => self.start_rejecting(window, cx),
-            _ => return,
+        if self.press(key, window, cx) {
+            cx.stop_propagation();
         }
-        cx.stop_propagation();
     }
 }

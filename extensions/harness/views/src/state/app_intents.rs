@@ -14,6 +14,7 @@ use crate::app::runtime;
 use crate::state::app_state::{AppEvent, AppState, OPEN_SESSION_LIMIT, ProjectInfo, Route};
 use crate::state::input::{Intent, Selection, Submission, classify};
 use crate::state::loaders::{ProjectLoad, load_project};
+use crate::state::rules::{SubmitRoute, load_applies, session_to_restore, submit_route};
 use crate::state::session_state::{SessionState, SessionStateEvent};
 use crate::strings::foundation as text;
 
@@ -62,11 +63,8 @@ impl AppState {
         result: Result<ProjectLoad, EngineError>,
         cx: &mut Context<Self>,
     ) {
-        if self
-            .project
-            .as_ref()
-            .is_none_or(|project| project.directory.as_path() != directory)
-        {
+        let open = self.project.as_ref().map(|open| open.directory.as_path());
+        if !load_applies(open, directory) {
             return;
         }
         self.loading_project = false;
@@ -82,9 +80,8 @@ impl AppState {
                     .services
                     .settings()
                     .read(|settings| settings.project(directory).last_session);
-                if self.current.is_none()
-                    && let Some(id) = last.filter(|id| self.sessions.contains(id))
-                {
+                let listed = |id: &SessionId| self.sessions.contains(id);
+                if let Some(id) = session_to_restore(self.current.as_ref(), last, listed) {
                     self.select_session(id, cx);
                 }
             },
@@ -170,22 +167,22 @@ impl AppState {
     }
 
     pub(crate) fn send(&mut self, submission: Submission, cx: &mut Context<Self>) {
-        if submission.is_empty() {
-            return;
-        }
         let selection = Selection {
             agent: self.agent.clone(),
             model: self.model.clone(),
         };
-        match self.current_session() {
-            Some(session) => {
-                let intent = classify(submission, &self.commands);
-                session.update(cx, |session, cx| match intent {
-                    Intent::Prompt(submission) => session.send(submission, selection, cx),
-                    Intent::Command(command) => session.run_command(command, selection, cx),
-                });
+        let session = self.current_session();
+        match submit_route(submission, session.is_some(), &self.commands) {
+            SubmitRoute::Nothing => {},
+            SubmitRoute::Session(intent) => {
+                if let Some(session) = session {
+                    session.update(cx, |session, cx| match intent {
+                        Intent::Prompt(submission) => session.send(submission, selection, cx),
+                        Intent::Command(command) => session.run_command(command, selection, cx),
+                    });
+                }
             },
-            None => self.start_session(submission, selection, cx),
+            SubmitRoute::NewSession(submission) => self.start_session(submission, selection, cx),
         }
     }
 
