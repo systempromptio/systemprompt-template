@@ -5,7 +5,8 @@
 # owns the governance hooks and answers with the verdicts of instance/verdicts.json); signs in with
 # "harness login --stdin"; seeds sessions with "harness run" (seeds.txt; a seed that reverts drives the run's control
 # stream); then for each state in states.txt reachable by launch or deep link: brings the window to it, waits,
-# captures the window (user32 + System.Drawing) and checks the capture is not blank and matches the window's size.
+# captures the window as it draws itself (user32 PrintWindow, so nothing over it on the desktop is in the frame)
+# and checks the capture is not blank and matches the window's size.
 # States that need the instance out of reach are captured last, after it is stopped; then the instance is restarted on
 # the same port and key file serving a manifest whose signature fails, then one older than the manifest the data root
 # applied, and once more accepting another personal access token, so the app refuses the stored credential and signs
@@ -91,8 +92,9 @@ function Write-Record($number, $slug, $theme, $status, $file, $note) {
 
 Add-Type -AssemblyName System.Drawing
 if (-not $DryRun) {
-    Add-Type @"
+    Add-Type -ReferencedAssemblies System.Drawing @"
 using System;
+using System.Drawing;
 using System.Runtime.InteropServices;
 public static class TourWin {
     [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
@@ -100,6 +102,26 @@ public static class TourWin {
     [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int attribute, out RECT r, int size);
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
     [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+    [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint flags);
+    // Why: PrintWindow with PW_RENDERFULLCONTENT (2) asks the window to draw itself, so whatever lies over it on
+    // the desktop is not in the frame; it draws the whole window rectangle, invisible resize border included, and
+    // the frame as drawn (DWMWA_EXTENDED_FRAME_BOUNDS, 9) is cut out of it.
+    public static Bitmap Grab(IntPtr h) {
+        RECT win;
+        if (!GetWindowRect(h, out win)) { return null; }
+        RECT frame;
+        if (DwmGetWindowAttribute(h, 9, out frame, 16) != 0) { frame = win; }
+        using (Bitmap full = new Bitmap(win.Right - win.Left, win.Bottom - win.Top)) {
+            bool drawn;
+            using (Graphics g = Graphics.FromImage(full)) {
+                IntPtr dc = g.GetHdc();
+                try { drawn = PrintWindow(h, dc, 2); } finally { g.ReleaseHdc(dc); }
+            }
+            if (!drawn) { return null; }
+            Rectangle crop = new Rectangle(frame.Left - win.Left, frame.Top - win.Top, frame.Right - frame.Left, frame.Bottom - frame.Top);
+            return full.Clone(crop, full.PixelFormat);
+        }
+    }
 }
 "@
     [TourWin]::SetProcessDPIAware() | Out-Null
@@ -136,18 +158,11 @@ function Save-Capture($number, $slug, $theme) {
         if ($handle -eq [IntPtr]::Zero) { Write-Record $number $slug $theme "failed" "" "no window found"; return }
         [TourWin]::SetForegroundWindow($handle) | Out-Null
         Start-Sleep -Seconds 1
-        $rect = New-Object TourWin+RECT
-        # Why: GetWindowRect includes the invisible resize border, which shows the desktop behind the
-        # window; attribute 9 is the frame as drawn.
-        if ([TourWin]::DwmGetWindowAttribute($handle, 9, [ref]$rect, 16) -ne 0) {
-            [TourWin]::GetWindowRect($handle, [ref]$rect) | Out-Null
-        }
-        $w = $rect.Right - $rect.Left; $h = $rect.Bottom - $rect.Top
-        $bitmap = New-Object System.Drawing.Bitmap $w, $h
-        $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-        $graphics.CopyFromScreen($rect.Left, $rect.Top, 0, 0, $bitmap.Size)
+        $bitmap = [TourWin]::Grab($handle)
+        if ($null -eq $bitmap) { Write-Record $number $slug $theme "failed" "" "the window did not draw itself (PrintWindow)"; return }
+        $w = $bitmap.Width; $h = $bitmap.Height
         $bitmap.Save($file, [System.Drawing.Imaging.ImageFormat]::Png)
-        $graphics.Dispose(); $bitmap.Dispose()
+        $bitmap.Dispose()
     }
     $problem = Test-Capture $file $w $h
     if ($problem) { Write-Record $number $slug $theme "failed" (Split-Path $file -Leaf) $problem }
