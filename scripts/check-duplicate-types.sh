@@ -57,7 +57,7 @@ for root in $SRC_DIRS; do
         fi
         SITES["$(crate_of "$file")	$name"]+=" $file:$line"
     done < <(grep -rnE '^[[:space:]]*pub(\([a-z]+([[:space:]]+[a-z:]+)?\))?[[:space:]]+(struct|enum)[[:space:]]+' \
-                  "$root" --include='*.rs' 2>/dev/null)
+                  "$root" --include='*.rs' --exclude-dir=target 2>/dev/null)
 done
 
 violations=0

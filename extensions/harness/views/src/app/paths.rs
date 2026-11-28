@@ -11,8 +11,6 @@ use std::path::{Path, PathBuf};
 const STORE_FILE: &str = "sessions.db";
 const ACCOUNTS_FILE: &str = "accounts.json";
 const UI_SETTINGS_FILE: &str = "ui-settings.json";
-#[cfg(unix)]
-const INSTANCE_SOCKET: &str = "instance.sock";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AppPaths {
@@ -77,11 +75,6 @@ impl AppPaths {
 
     pub fn ui_settings_file(&self) -> PathBuf {
         self.state.join(UI_SETTINGS_FILE)
-    }
-
-    #[cfg(unix)]
-    pub fn instance_socket(&self) -> PathBuf {
-        self.state.join(INSTANCE_SOCKET)
     }
 }
 

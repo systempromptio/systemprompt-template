@@ -7026,6 +7026,7 @@ dependencies = [
  "image",
  "rustls",
  "serde_json",
+ "systemprompt-device",
  "systemprompt-harness-brand",
  "systemprompt-harness-shared",
  "systemprompt-harness-views",

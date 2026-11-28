@@ -15,7 +15,7 @@ use anyhow::Context as _;
 use tokio::runtime::Runtime;
 
 use crate::app::headless::Environment;
-use crate::app::single_instance::{self, Endpoint, Instance};
+use crate::app::single_instance::{self, Instance};
 use crate::app::window::{self, Launch};
 use systemprompt_harness_views::app::deeplink::{self, LaunchRequest};
 use systemprompt_harness_views::app::headless::{self as invocation, Invocation};
@@ -66,6 +66,7 @@ fn start(arguments: Vec<String>) -> anyhow::Result<ExitCode> {
         return Ok(code);
     }
 
+    let handed_on = arguments.clone();
     let mut request = deeplink::parse_args(identity.scheme(), arguments).unwrap_or_else(|error| {
         tracing::warn!(error = %error, "command line not understood");
         LaunchRequest::default()
@@ -73,8 +74,9 @@ fn start(arguments: Vec<String>) -> anyhow::Result<ExitCode> {
     request.directory = request.directory.as_deref().and_then(paths::absolute);
 
     let runtime = build_runtime()?;
-    let endpoint = Endpoint::for_app(identity, &paths);
-    let instance = runtime.block_on(single_instance::acquire(&endpoint, &request));
+    let instance = runtime
+        .block_on(single_instance::acquire(&identity.data_root(), handed_on))
+        .context("claiming the single instance")?;
     if matches!(instance, Instance::Forwarded) {
         tracing::info!("handed the start to the running app");
         return Ok(ExitCode::SUCCESS);
@@ -100,9 +102,9 @@ fn start(arguments: Vec<String>) -> anyhow::Result<ExitCode> {
     };
 
     let (sender, requests) = tokio::sync::mpsc::unbounded_channel();
-    if let Instance::Primary(listener) = instance {
+    if let Instance::Primary(guard) = instance {
         let _entered = runtime.enter();
-        single_instance::serve(listener, endpoint, services.tasks(), sender.clone());
+        single_instance::serve(guard, identity.scheme(), services.tasks(), sender.clone());
     }
     window::run(Launch {
         services: services.clone(),
