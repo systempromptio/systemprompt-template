@@ -7,7 +7,7 @@
 # stream); then for each state in states.txt reachable by launch or deep link: brings the window to it, waits,
 # captures the window (user32 + System.Drawing) and checks the capture is not blank and matches the window's size.
 # States that need the instance out of reach are captured last, after it is stopped; then the instance is restarted on
-# the same port serving a stale manifest to a freshly signed-in data root, and once more accepting another personal
+# the same port serving a manifest whose signature fails to a freshly signed-in data root, and once more accepting another personal
 # access token, so the app refuses the stored credential and signs out. Every start of the instance seeds its Drive
 # store with the documents in drive\. States no link reaches go to the manual-walk list with the reason states.txt gives. The user's data root is moved aside for the tour and put back
 # after. Same outputs as tour.sh.
@@ -57,10 +57,12 @@ $script:instanceExe = ""
 $script:instancePort = 0
 $script:baseUrl = ""
 $script:pat = ""
-# Why: stale-version, because the restart's new manifest key is pinned by a fresh sign-in, so the banner the app shows
-# names the one fault: a manifest older than the one it accepted. changed-key would repeat what any restart already
-# shows, and the other three refuse a manifest without saying it went backwards.
-$manifestFault = "stale-version"
+# Why: bad-signature, because no stale version can be refused here: the restart generates new keys, so the data
+# root signed in before cannot keep its pin and is replaced, and a fresh one accepts any first version. The sign-in
+# itself fetches the first manifest to summarise it, so stale-version serves the older version from the app's
+# first poll on, with nothing applied to compare it with, and the same version every poll after. A signature
+# that does not verify is refused on every poll, the first included, and shows the rejected-manifest banner.
+$manifestFault = "bad-signature"
 $refusedPat = "sp-live-tour-refused-credential"
 $documents = @(Get-ChildItem -File (Join-Path $here "drive") | ForEach-Object { "--document"; "tour/$($_.Name)=$($_.FullName)" })
 
@@ -373,8 +375,8 @@ function Restart-Instance($extra) {
     if (-not (Start-Instance $extra)) { $script:signedIn = $false }
 }
 
-# A fresh data root signed in to the restarted instance, so its key is the one pinned and its first manifest the one
-# accepted; every later poll is served the fault.
+# A fresh data root signed in to the restarted instance, so its key is the one pinned; every manifest it is served
+# carries the fault.
 function Invoke-FaultSignIn {
     if ($DryRun) { Write-Host "  would sign a fresh data root in to the restarted instance with login --stdin"; return }
     if (-not $script:signedIn) { return }

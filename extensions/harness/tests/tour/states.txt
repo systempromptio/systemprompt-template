@@ -32,13 +32,14 @@
 13c|settings-themes|Settings: themes (no themes page yet)|light,dark|manual|-|-
 14|governance|Governance: instances, key trust, sync state|light,dark|link|settings?page=governance|login
 15a|sync-error|Sync error: the instance cannot be reached|light|link|settings?page=governance|offline
-15b|stale-manifest|Stale-manifest state|light|link|settings?page=governance|fault
-# 16 once the shell links to a contributed screen (the instance already holds the documents of drive/ in every phase):
-16|drive|Drive: documents, a folder in sync|light|link|screen?extension=drive|login
+# 15b shows a manifest refused as not verifying: a stale version is accepted on a fresh data root (tour.sh says why);
+# the stale state itself needs the scripted instance to keep its keys across a restart.
+15b|stale-manifest|Manifest rejected: the signature does not verify (stale version not reachable)|light|link|settings?page=governance|fault
+16|drive|Drive: documents, a folder in sync|light|manual|-|-|the scripted instance's manifest carries no host_extensions entry for the app, so nothing enables Drive and its screen is not admitted; the link opens it once the instance can be told which extensions to enable
 17|compaction|Compaction notice|light|link|session?id={session:compact}|seed:compact
 18a|revert-result|Revert: the result|light|link|session?id={session:revert}|seed:revert
 18b|revert-confirmation|Revert confirmation|light|manual|-|-|the confirmation is opened from a message's menu and nothing stores it; a link that named a message to revert would begin an action, not select a view
-19|signed-out-refused|Signed out by a refused credential|light|launch|-|refused
+19|signed-out-refused|Signed out by a refused credential (the gate does not show the reason)|light|launch|-|refused
 20|about|About, with version and build provenance|light|link|settings?page=about|-
 21|mode-selector|The mode selector, with an unavailable mode and its reason|light|manual|-|-
 22|two-worktrees|Two sessions on one repository, each in its own working copy|light|manual|-|-
