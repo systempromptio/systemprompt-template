@@ -7,9 +7,7 @@
 //! `hook_harness`. A call that names no host records no execution here. The
 //! ingest runs off the request path.
 
-use systemprompt::extension::mcp::artifacts::{
-    DynToolResultIngest, IngestRequest,
-};
+use systemprompt::extension::mcp::artifacts::{DynToolResultIngest, IngestRequest};
 use systemprompt::identifiers::{
     Actor, AgentName, AiToolCallId, ContextId, McpToolName, SessionId, TraceId, UserId,
 };
