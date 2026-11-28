@@ -32,9 +32,11 @@ pub fn initial(current: Option<usize>, len: usize) -> Option<usize> {
     Some(current.map_or(0, |index| index.min(last)))
 }
 
-/// A token count as a short label: plain under a thousand, then whole
-/// thousands, then millions to one decimal, each rounded to nearest. A count
-/// that would round to a thousand thousands is shown in millions.
+/// A token count as a short label.
+///
+/// Plain under a thousand, then whole thousands, then millions to one decimal,
+/// each rounded to nearest. A count that would round to a thousand thousands
+/// is shown in millions.
 pub fn context_size(tokens: u32, thousand: &str, million: &str) -> Option<String> {
     const THOUSAND: u64 = 1_000;
     const TENTH_OF_A_MILLION: u64 = 100_000;
