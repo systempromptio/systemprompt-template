@@ -62,7 +62,6 @@ cosign verify-blob \
 | Path | Purpose |
 |---|---|
 | `systemprompt` | Gateway binary |
-| `systemprompt-mcp-agent` | MCP agent server |
 | `systemprompt-mcp-marketplace` | MCP marketplace server |
 | `services/` | YAML configuration tree |
 | `migrations/` | Database migrations |

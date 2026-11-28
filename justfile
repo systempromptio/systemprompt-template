@@ -1164,13 +1164,12 @@ airgap-up:
     # deploy/scenarios/airgap/.bin/ — `target` is a symlink to a shared cargo
     # cache that buildkit can't follow, so we dereference-copy them in first
     # (mirrors scaled-up).
-    if [[ ! -x target/release/systemprompt || ! -x target/release/systemprompt-mcp-agent ]]; then
-        echo "ERROR: release binaries missing. Run: just build --release" >&2
+    if [[ ! -x target/release/systemprompt ]]; then
+        echo "ERROR: release binary missing. Run: just build --release" >&2
         exit 1
     fi
     mkdir -p deploy/scenarios/airgap/.bin
-    cp -L target/release/systemprompt           deploy/scenarios/airgap/.bin/systemprompt
-    cp -L target/release/systemprompt-mcp-agent deploy/scenarios/airgap/.bin/systemprompt-mcp-agent
+    cp -L target/release/systemprompt deploy/scenarios/airgap/.bin/systemprompt
     docker compose -f deploy/scenarios/airgap/docker-compose.airgap.yml up -d --build
 
 # Tear down the air-gap stack and remove its volumes
@@ -1323,13 +1322,12 @@ scaled-up REPLICAS="3":
     set -euo pipefail
     # Stage the host-built binaries into a real dir inside the build context —
     # `target` is a symlink to a shared cargo cache that buildkit can't follow.
-    if [[ ! -x target/release/systemprompt || ! -x target/release/systemprompt-mcp-agent ]]; then
-        echo "ERROR: release binaries missing. Run: just build --release" >&2
+    if [[ ! -x target/release/systemprompt ]]; then
+        echo "ERROR: release binary missing. Run: just build --release" >&2
         exit 1
     fi
     mkdir -p deploy/scenarios/scaled/.bin
-    cp -L target/release/systemprompt           deploy/scenarios/scaled/.bin/systemprompt
-    cp -L target/release/systemprompt-mcp-agent deploy/scenarios/scaled/.bin/systemprompt-mcp-agent
+    cp -L target/release/systemprompt deploy/scenarios/scaled/.bin/systemprompt
     docker compose -f deploy/scenarios/scaled/docker-compose.scaled.yml up -d --build --scale app={{REPLICAS}}
 
 # Tear down the scaled stack and remove its volumes
@@ -1575,8 +1573,8 @@ core-checkout MISMATCH="fail":
 
 # Install the compiled gateway binaries from a GitHub Release instead of
 # building them: `systemprompt-gateway-<version>-<target>.tar.gz` (linux-amd64,
-# linux-arm64, darwin-arm64) holds systemprompt and systemprompt-mcp-agent,
-# built by release-gateway.yml. They land in target/release/, where
+# linux-arm64, darwin-arm64) holds the systemprompt binary,
+# built by release-gateway.yml. It lands in target/release/, where
 # `just start` and setup-local already look, so a clone needs no Rust
 # toolchain. Verified against the release's SHA256SUMS.gateway. Default
 # version = the workspace version in Cargo.toml.

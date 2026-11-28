@@ -228,15 +228,15 @@ jobs:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: "22"
-      # The stack needs only the server and the MCP agent it spawns
-      # (services/mcp/systemprompt.yaml). This tier used to run `just build`
+      # The stack needs only the server, which hosts the systemprompt MCP
+      # toolset (services/mcp/systemprompt.yaml). This tier used to run `just build`
       # (the whole debug workspace) and then setup-local's full-workspace
       # release build on top; setup-local is now told not to build (last arg).
-      - name: Build the server and MCP agent
+      - name: Build the server
         timeout-minutes: 45
         run: |
           bash scripts/check-core-ref.sh
-          cargo build --locked --workspace --bin systemprompt --bin systemprompt-mcp-agent
+          cargo build --locked --workspace --bin systemprompt
       # setup-local brings up its own Docker Postgres, so this job takes no
       # `services:` block: the seed then reads the same profile secrets a
       # developer's machine does. The key is a placeholder and is never used —

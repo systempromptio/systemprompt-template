@@ -109,8 +109,6 @@ curl -fsSL "$base/" > "$work/index.html"
 test -s "$work/index.html"
 "${compose[@]}" exec -T "$app_service" test -s /app/storage/files/admin/templates/layout.hbs || \
     "${compose[@]}" exec -T "$app_service" sh -c 'test -n "$(find /app/storage/files/admin -name "*.hbs" -print -quit)"'
-"${compose[@]}" exec -T "$app_service" test -x /app/bin/systemprompt-mcp-agent
-"${compose[@]}" exec -T "$app_service" sh -c 'test -f /app/extensions/mcp/systemprompt/manifest.yaml'
 "${compose[@]}" up -d --force-recreate --no-deps "$app_service"
 wait_health
 test "$(users)" = "$before_users"

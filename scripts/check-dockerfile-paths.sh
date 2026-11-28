@@ -27,7 +27,7 @@ cd "$(dirname "$0")/.."
 
 fail=0
 
-declared=$(grep -h '^[[:space:]]*binary:' extensions/mcp/*/manifest.yaml 2>/dev/null |
+declared=$({ grep -h '^[[:space:]]*binary:' extensions/mcp/*/manifest.yaml 2>/dev/null || true; } |
     sed 's/.*binary:[[:space:]]*//' | tr -d '"' | sort -u)
 
 while IFS= read -r file; do

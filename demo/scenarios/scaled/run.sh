@@ -62,8 +62,7 @@ step "1/5  Reset any stale stack, then build and start $REPLICAS replicas"
 # The scaled image COPIes host-built release binaries (the Dockerfile cannot see
 # the sibling core repo, so it assembles a runtime layer around binaries built
 # on the host where the path-patch resolves). Ensure they exist before building.
-if [[ ! -x "$PROJECT_DIR/target/release/systemprompt" \
-   || ! -x "$PROJECT_DIR/target/release/systemprompt-mcp-agent" ]]; then
+if [[ ! -x "$PROJECT_DIR/target/release/systemprompt" ]]; then
   info "Release binaries missing — building them first (just build --release)"
   ( cd "$PROJECT_DIR" && just build --release ) || { fail "host release build failed"; exit 1; }
 fi
@@ -71,8 +70,7 @@ fi
 # to a shared cargo cache that buildkit cannot follow out of the context.
 STAGE_BIN="$PROJECT_DIR/deploy/scenarios/scaled/.bin"
 mkdir -p "$STAGE_BIN"
-cp -L "$PROJECT_DIR/target/release/systemprompt"           "$STAGE_BIN/systemprompt"
-cp -L "$PROJECT_DIR/target/release/systemprompt-mcp-agent" "$STAGE_BIN/systemprompt-mcp-agent"
+cp -L "$PROJECT_DIR/target/release/systemprompt" "$STAGE_BIN/systemprompt"
 
 "${DC[@]}" down -v --remove-orphans 2>/dev/null || true
 if ! "${DC[@]}" up -d --build --scale app="$REPLICAS"; then

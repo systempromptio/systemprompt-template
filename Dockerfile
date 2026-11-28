@@ -35,8 +35,7 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/src/target \
     cargo build --release --workspace --locked \
     && mkdir -p /out/bin \
-    && cp target/release/systemprompt /out/bin/ \
-    && cp target/release/systemprompt-mcp-agent /out/bin/
+    && cp target/release/systemprompt /out/bin/
 
 # Binaries only, from the same compile as the runtime image.
 FROM scratch AS artifacts
