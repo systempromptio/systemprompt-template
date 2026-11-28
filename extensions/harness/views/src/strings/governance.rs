@@ -52,6 +52,7 @@ pub(crate) const WARNINGS_TITLE: &str = "Left out by this device";
 pub(crate) const SYNCED_TITLE: &str = "Synced content";
 pub(crate) const SYNCED_EMPTY: &str =
     "Nothing is applied yet. Content appears after the first sync.";
+pub(crate) const SYNCED_EMPTY_FAILED: &str = "Nothing is loaded in this session because sync has not succeeded since the app started. Content appears after the next successful sync.";
 pub(crate) const SKILLS: &str = "Skills";
 pub(crate) const MCP_SERVERS: &str = "MCP servers";
 pub(crate) const RULES: &str = "Rules";
@@ -72,6 +73,8 @@ pub(crate) const VERDICT_UNAVAILABLE: &str = "Verdicts are not available in this
 
 pub(crate) const HEARTBEAT_TITLE: &str = "Heartbeat";
 pub(crate) const HEARTBEAT_PAUSED: &str = "Paused until an instance is signed in.";
+pub(crate) const HEARTBEAT_WAITING: &str =
+    "Waiting for the first report. This device reports to the instance every 30 seconds.";
 pub(crate) const HEARTBEAT_ONLINE: &str = "Online. The instance sees this device every 30 seconds.";
 pub(crate) const HEARTBEAT_FAILING: &str = "Not reaching the instance. It keeps trying.";
 pub(crate) const HEARTBEAT_UNAVAILABLE: &str = "The heartbeat is not running in this session.";
@@ -196,6 +199,7 @@ pub(crate) fn heartbeat(line: &HeartbeatLine) -> String {
     match line {
         HeartbeatLine::Unavailable => HEARTBEAT_UNAVAILABLE.to_owned(),
         HeartbeatLine::Paused => HEARTBEAT_PAUSED.to_owned(),
+        HeartbeatLine::Waiting => HEARTBEAT_WAITING.to_owned(),
         HeartbeatLine::Online => HEARTBEAT_ONLINE.to_owned(),
         HeartbeatLine::Failing => HEARTBEAT_FAILING.to_owned(),
         HeartbeatLine::Unsupported { minimum, reason } => match reason {
@@ -225,6 +229,14 @@ pub(crate) fn rules_line(rules: u32) -> String {
             "{} reach every session through the managed part of AGENTS.md.",
             plural(count, "rule", "rules")
         ),
+    }
+}
+
+pub(crate) const fn synced_empty(sync_failed: bool) -> &'static str {
+    if sync_failed {
+        SYNCED_EMPTY_FAILED
+    } else {
+        SYNCED_EMPTY
     }
 }
 

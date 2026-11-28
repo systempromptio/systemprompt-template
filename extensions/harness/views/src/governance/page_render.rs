@@ -22,10 +22,10 @@ impl Render for GovernancePage {
             now: Utc::now(),
         };
         let rows = instances(inputs);
-        let active_name = rows
+        let active = rows
             .iter()
             .find(|row| row.active && row.signed_in)
-            .map(|row| row.name.clone());
+            .map(|row| (row.name.clone(), row.sync.failure().is_some()));
         let verdict = page_sections::VerdictState {
             enabled: self
                 .services
@@ -34,7 +34,7 @@ impl Render for GovernancePage {
             available: feeds::governance(&self.services).is_some(),
             governed: self.held.as_ref().map(|held| held.governed),
         };
-        let heartbeat = heartbeat_line(self.heartbeat.as_ref());
+        let heartbeat = heartbeat_line(self.heartbeat.as_ref(), active.is_some());
         div()
             .id("governance-page")
             .size_full()
@@ -53,10 +53,9 @@ impl Render for GovernancePage {
                     ))
                     .children((!accounts.secure_storage).then(page_sections::insecure_banner))
                     .child(page_view::instance_list(&rows, cx))
-                    .children(
-                        active_name
-                            .map(|name| page_sections::synced(&name, self.held.as_ref(), cx)),
-                    )
+                    .children(active.map(|(name, sync_failed)| {
+                        page_sections::synced(&name, self.held.as_ref(), sync_failed, cx)
+                    }))
                     .child(page_sections::verdict(verdict, cx))
                     .child(page_sections::heartbeat(&heartbeat, cx)),
             )
