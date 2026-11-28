@@ -24,6 +24,10 @@ mod composer_state_tests;
 #[cfg(test)]
 mod diff_tests;
 #[cfg(test)]
+mod diff_view;
+#[cfg(test)]
+mod dock_forms;
+#[cfg(test)]
 mod figures_tests;
 #[cfg(test)]
 mod picker_state_tests;
@@ -31,3 +35,5 @@ mod picker_state_tests;
 mod selection_tests;
 #[cfg(test)]
 mod tool_text_tests;
+#[cfg(test)]
+mod transcript_client;
