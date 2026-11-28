@@ -220,7 +220,9 @@ function Invoke-Seed($name, $mode, $prompts) {
         Invoke-ControlSeed $name $mode.Substring(7) $arguments $list.Count
         return
     }
+    $ErrorActionPreference = "Continue"
     & $binary @arguments --permission-mode $mode *> (Join-Path $Out "seed-$name.jsonl")
+    $ErrorActionPreference = "Stop"
 }
 
 function Stop-Instance {
