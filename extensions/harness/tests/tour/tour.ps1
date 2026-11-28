@@ -250,7 +250,11 @@ function Invoke-SignIn {
     if ($Core) { $coreHead = (& git -C $Core rev-parse HEAD 2>$null) }
     if ($coreHead -ne $pinnedRev) { $script:blocked = "no core checkout at $pinnedRev (-Core) to build the scripted instance from"; return }
     $target = Join-Path $Out ".instance-target"
+    # Why: Windows PowerShell turns a native program's stderr into an error record once it is redirected,
+    # and "Stop" would end the tour on cargo's first progress line; the exit code is what is checked.
+    $ErrorActionPreference = "Continue"
     & cargo build --release --manifest-path (Join-Path $Core "crates\tests\Cargo.toml") -p systemprompt-scripted-instance --target-dir $target *> (Join-Path $Out "instance-build.log")
+    $ErrorActionPreference = "Stop"
     if ($LASTEXITCODE -ne 0) { $script:blocked = "scripted instance did not build (instance-build.log)"; return }
     $info = New-Object System.Diagnostics.ProcessStartInfo
     $info.FileName = Join-Path $target "release\systemprompt-scripted-instance.exe"
@@ -261,7 +265,9 @@ function Invoke-SignIn {
     $first = $script:instance.StandardOutput.ReadLine()
     if (-not $first) { $script:blocked = "the scripted instance did not start"; return }
     $line = $first | ConvertFrom-Json
+    $ErrorActionPreference = "Continue"
     $login = $line.pat | & $binary login --stdin --instance $line.base_url 2>&1
+    $ErrorActionPreference = "Stop"
     $login | Set-Content (Join-Path $Out "login.jsonl") -Encoding utf8
     if ($LASTEXITCODE -ne 0) { $script:blocked = "login --stdin failed (login.jsonl)"; return }
     $script:signedIn = $true
