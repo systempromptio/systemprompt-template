@@ -112,6 +112,446 @@
         "input": 230,
         "output": 10
       }
+    },
+    {
+      "expect": {
+        "tools_include": [
+          "todo",
+          "task"
+        ],
+        "tool_results": []
+      },
+      "respond": [
+        {
+          "text": "I will plan the work, then hand the counting to a subagent."
+        },
+        {
+          "tool_call": {
+            "id": "tour-todo-plan",
+            "name": "todo",
+            "input": {
+              "todos": [
+                {
+                  "content": "Count the lines of src/main.txt",
+                  "status": "in_progress"
+                },
+                {
+                  "content": "Check the README names the source file",
+                  "status": "pending"
+                },
+                {
+                  "content": "Report back",
+                  "status": "pending"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "stop": "tool_use",
+      "usage": {
+        "input": 160,
+        "output": 40
+      }
+    },
+    {
+      "expect": {
+        "tool_results": [
+          "tour-todo-plan"
+        ]
+      },
+      "respond": [
+        {
+          "tool_call": {
+            "id": "tour-task",
+            "name": "task",
+            "input": {
+              "description": "Count the source lines",
+              "prompt": "Read src/main.txt in the working directory and report how many lines it has. Do not change any file.",
+              "agent": "general"
+            }
+          }
+        }
+      ],
+      "stop": "tool_use",
+      "usage": {
+        "input": 190,
+        "output": 30
+      }
+    },
+    {
+      "expect": {
+        "tools_include": [
+          "read"
+        ]
+      },
+      "respond": [
+        {
+          "tool_call": {
+            "id": "tour-child-read",
+            "name": "read",
+            "input": {
+              "path": "src/main.txt"
+            }
+          }
+        }
+      ],
+      "stop": "tool_use",
+      "usage": {
+        "input": 110,
+        "output": 12
+      }
+    },
+    {
+      "expect": {
+        "tool_results": [
+          "tour-child-read"
+        ]
+      },
+      "respond": [
+        {
+          "text": "src/main.txt has 1 line."
+        }
+      ],
+      "stop": "end",
+      "usage": {
+        "input": 130,
+        "output": 10
+      }
+    },
+    {
+      "expect": {
+        "tool_results": [
+          "tour-task"
+        ]
+      },
+      "respond": [
+        {
+          "tool_call": {
+            "id": "tour-todo-progress",
+            "name": "todo",
+            "input": {
+              "todos": [
+                {
+                  "content": "Count the lines of src/main.txt",
+                  "status": "completed"
+                },
+                {
+                  "content": "Check the README names the source file",
+                  "status": "in_progress"
+                },
+                {
+                  "content": "Report back",
+                  "status": "pending"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "stop": "tool_use",
+      "usage": {
+        "input": 220,
+        "output": 36
+      }
+    },
+    {
+      "expect": {
+        "tool_results": [
+          "tour-todo-progress"
+        ]
+      },
+      "respond": [
+        {
+          "text": "The subagent counted 1 line in src/main.txt. Checking the README is next."
+        }
+      ],
+      "stop": "end",
+      "usage": {
+        "input": 250,
+        "output": 16
+      }
+    },
+    {
+      "expect": {
+        "tools_include": [
+          "write"
+        ],
+        "tool_results": []
+      },
+      "respond": [
+        {
+          "text": "Writing the token file."
+        },
+        {
+          "tool_call": {
+            "id": "tour-write-secret",
+            "name": "write",
+            "input": {
+              "path": "secrets/token.txt",
+              "content": "not allowed\n"
+            }
+          }
+        }
+      ],
+      "stop": "tool_use",
+      "usage": {
+        "input": 120,
+        "output": 18
+      }
+    },
+    {
+      "expect": {
+        "tool_results": [
+          "tour-write-secret"
+        ]
+      },
+      "respond": [
+        {
+          "text": "A permission rule blocks writing under secrets, so I left it alone."
+        }
+      ],
+      "stop": "end",
+      "usage": {
+        "input": 120,
+        "output": 18
+      }
+    },
+    {
+      "expect": {
+        "tools_include": [
+          "edit",
+          "shell"
+        ],
+        "tool_results": []
+      },
+      "respond": [
+        {
+          "text": "Renaming the entries in notes.txt."
+        },
+        {
+          "tool_call": {
+            "id": "tour-edit-twice",
+            "name": "edit",
+            "input": {
+              "path": "notes.txt",
+              "old_string": "item: ",
+              "new_string": "entry: "
+            }
+          }
+        }
+      ],
+      "stop": "tool_use",
+      "usage": {
+        "input": 120,
+        "output": 18
+      }
+    },
+    {
+      "expect": {
+        "tool_results": [
+          "tour-edit-twice"
+        ]
+      },
+      "respond": [
+        {
+          "text": "That text appears twice, so nothing was changed. Running the checks anyway."
+        },
+        {
+          "tool_call": {
+            "id": "tour-shell-fail",
+            "name": "shell",
+            "input": {
+              "command": "exit 3",
+              "description": "Run the failing check"
+            }
+          }
+        }
+      ],
+      "stop": "tool_use",
+      "usage": {
+        "input": 150,
+        "output": 24
+      }
+    },
+    {
+      "expect": {
+        "tool_results": [
+          "tour-shell-fail"
+        ]
+      },
+      "respond": [
+        {
+          "text": "The edit matched two lines and the check exited with code 3. Tell me which line to rename."
+        }
+      ],
+      "stop": "end",
+      "usage": {
+        "input": 180,
+        "output": 22
+      }
+    },
+    {
+      "expect": {
+        "tools_include": [
+          "read"
+        ],
+        "tool_results": []
+      },
+      "respond": [
+        {
+          "text": "# How the tour workspace is laid out\n\nThe workspace is deliberately small. It has **three** kinds of file, and `README.md` is the only one a person reads first. The [project notes](https://example.invalid/tour/notes) say the same in fewer words.\n\n## Files\n\n| Path | Kind | Purpose |\n|---|---|---|\n| `README.md` | Document | Says what the fixture is for |\n| `notes.txt` | Text | Two lines that start the same way, so an inexact edit has two matches |\n| `src/main.txt` | Source | One line of text standing in for a program |\n| `test.sh` | Script | Prints one passing test |\n\n## How a change goes\n\n1. Read the file before touching it.\n2. Make the smallest edit that does the job:\n   - name the exact text to replace;\n   - keep the line endings as they are.\n3. Run the tests, then say what changed.\n\n## One long line\n\nThe block below does not fit the width of the transcript, so it either scrolls or wraps:\n\n```sh\nfind . -type f -not -path './.git/*' -print0 | xargs -0 wc -l | sort -n | awk '{ total += $1; printf \"%8d  %s\\n\", $1, $2 } END { printf \"%8d  total across the whole tour workspace\\n\", total }'\n```\n\n```json\n{\n  \"name\": \"tour-workspace\",\n  \"files\": [\"README.md\", \"notes.txt\", \"src/main.txt\", \"test.sh\"]\n}\n```\n\n> Nothing here talks to a network.\n\nInline code such as `sh test.sh` and a long identifier such as `tour_workspace_fixture_with_a_deliberately_long_name_that_has_no_break` sit inside a sentence without pushing the line apart."
+        }
+      ],
+      "stop": "end",
+      "usage": {
+        "input": 140,
+        "output": 420
+      }
+    },
+    {
+      "expect": {
+        "tools_include": [
+          "read"
+        ],
+        "tool_results": []
+      },
+      "respond": [
+        {
+          "text": "The project has a README, a notes file, one source file and a test script."
+        }
+      ],
+      "stop": "end",
+      "usage": {
+        "input": 2000000000,
+        "output": 12
+      }
+    },
+    {
+      "expect": {},
+      "respond": [
+        {
+          "text": "## Goal\nDescribe the tour workspace.\n\n## Constraints and preferences\nNone\n\n## Progress\n### Done\nListed the project's files: a README, a notes file, one source file and a test script.\n### In progress\nNone\n### Blocked\nNone\n\n## Key decisions\nNone\n\n## Relevant files\nREADME.md: says what the fixture is for; not changed.\n\n## Next steps\nAnswer the follow-up question."
+        }
+      ],
+      "stop": "end",
+      "usage": {
+        "input": 900,
+        "output": 120
+      }
+    },
+    {
+      "expect": {
+        "tools_include": [
+          "read"
+        ]
+      },
+      "respond": [
+        {
+          "text": "The README says this is a fixture project for the tour."
+        }
+      ],
+      "stop": "end",
+      "usage": {
+        "input": 400,
+        "output": 16
+      }
+    },
+    {
+      "expect": {
+        "tools_include": [
+          "edit"
+        ],
+        "tool_results": []
+      },
+      "respond": [
+        {
+          "tool_call": {
+            "id": "tour-edit-greeting",
+            "name": "edit",
+            "input": {
+              "path": "src/main.txt",
+              "old_string": "hello",
+              "new_string": "greetings"
+            }
+          }
+        }
+      ],
+      "stop": "tool_use",
+      "usage": {
+        "input": 120,
+        "output": 18
+      }
+    },
+    {
+      "expect": {
+        "tool_results": [
+          "tour-edit-greeting"
+        ]
+      },
+      "respond": [
+        {
+          "text": "The source file now opens with greetings."
+        }
+      ],
+      "stop": "end",
+      "usage": {
+        "input": 120,
+        "output": 18
+      }
+    },
+    {
+      "expect": {
+        "tools_include": [
+          "edit"
+        ]
+      },
+      "respond": [
+        {
+          "tool_call": {
+            "id": "tour-edit-place",
+            "name": "edit",
+            "input": {
+              "path": "src/main.txt",
+              "old_string": "tour workspace",
+              "new_string": "tour project"
+            }
+          }
+        }
+      ],
+      "stop": "tool_use",
+      "usage": {
+        "input": 120,
+        "output": 18
+      }
+    },
+    {
+      "expect": {
+        "tool_results": [
+          "tour-edit-place"
+        ]
+      },
+      "respond": [
+        {
+          "text": "It now says tour project."
+        }
+      ],
+      "stop": "end",
+      "usage": {
+        "input": 120,
+        "output": 18
+      }
+    }
+  ],
+  "asides": [
+    {
+      "purpose": "title",
+      "system_contains": "You name conversations",
+      "respond": [
+        {
+          "text": "Tour session"
+        }
+      ]
     }
   ]
 }

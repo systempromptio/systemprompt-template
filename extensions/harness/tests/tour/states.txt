@@ -1,32 +1,39 @@
 # The screenshot tour list (core documentation/future/harness/testing/05-evidence.md section 2.2).
 # Read by tour.sh and tour.ps1; one state per line, fields separated by "|":
-#   number | slug | state | themes | reach | target | needs
+#   number | slug | state | themes | reach | target | needs | why
 # reach:  launch  the app started on a fresh, signed-out data root
 #         link    a deep link <scheme>://<target> sent to the running app
 #         manual  no deep link or command reaches it: a person walks to it (listed, never captured blind)
 # target: the link without "<scheme>://"; {session:NAME} is the id of the session seed NAME made, {project} the tour workspace
-# needs:  -, login (signed in to the scripted instance) or seed:NAME (seeds.txt)
+# needs:  -, login (signed in to the scripted instance), seed:NAME (seeds.txt) or offline (signed in, and the
+#         scripted instance stopped before the app starts; these are captured last)
+# why:    on a manual row, optionally, what stands between the tour and the state
+# A link selects what the app shows. It starts no run and opens no control, so a state that exists only while a run
+# is in progress in the window, or only while a pointer or a menu is held, stays manual.
 01|signin-gate|Sign-in gate, no instance|light,dark|launch|-|-
 02|signin-paste|Sign-in gate, paste-code flow|light|manual|-|-
 03|key-trust|Key trust prompt on first manifest|light|manual|-|-
 04|empty-project|Empty project, signed in, synced|light,dark|link|open?dir={project}|login
 05|session-stream|Session with streamed text and reasoning|light,dark|link|session?id={session:stream}|seed:stream
 06|tool-rows|Tool rows: read, edit with diff, shell with output|light,dark|link|session?id={session:tools}|seed:tools
-07|todo-subagent|Todo list and a subagent row|light|manual|-|-
-08|permission-ask|Permission ask in the dock|light,dark|manual|-|-
-09|question-dock|Question dock|light|manual|-|-
-10|tool-denied|Tool denied by a rule; tool denied by the instance|light|manual|-|-
+07|todo-subagent|Todo list and a subagent row|light|link|session?id={session:plan}|seed:plan
+08|permission-ask|Permission ask in the dock|light,dark|manual|-|-|a pending ask is held by the engine of the process that raised it and is not stored, so a headless run's ask never reaches the window, and no link starts a run in the window
+09|question-dock|Question dock|light|manual|-|-|a pending question is held by the engine of the process that raised it and is not stored, so a headless run's question never reaches the window, and no link starts a run in the window
+10a|tool-denied-rule|Tool denied by a rule|light|link|session?id={session:denied}|seed:denied
+10b|tool-denied-instance|Tool denied by the instance|light|manual|-|-|the app asks for a verdict only through a governance plugin, and the scripted instance's binary serves a manifest with no plugin and has no switch to add one
 11|composer-attachment|Composer with an attachment and a queued message|light|manual|-|-
-12|pickers|Model picker and agent picker|light|manual|-|-
+12|pickers|Model picker and agent picker|light|manual|-|-|each picker is a control the composer opens, not a view the link table selects; opening one from a link needs an event carried through the frame, the composer and the picker
 13a|settings-general|Settings: general|light,dark|link|settings?page=general|login
 13b|settings-permissions|Settings: permissions|light,dark|link|settings?page=permissions|login
 13c|settings-themes|Settings: themes (no themes page yet)|light,dark|manual|-|-
 14|governance|Governance: instances, key trust, sync state|light,dark|link|settings?page=governance|login
-15|sync-error|Sync error and stale-manifest states|light|manual|-|-
-16|drive|Drive: documents, a folder in sync|light|manual|-|-
-17|compaction|Compaction notice|light|manual|-|-
-18|revert|Revert confirmation and the result|light|manual|-|-
-19|signed-out-refused|Signed out by a refused credential|light|manual|-|-
+15a|sync-error|Sync error: the instance cannot be reached|light|link|settings?page=governance|offline
+15b|stale-manifest|Stale-manifest state|light|manual|-|-|the scripted instance's binary has no switch for its manifest faults, so it never serves a version older than the one the app accepted
+16|drive|Drive: documents, a folder in sync|light|manual|-|-|the scripted instance's document store starts empty and its binary takes no documents, and a folder in sync is a folder the user chose; a link to the view would show neither
+17|compaction|Compaction notice|light|link|session?id={session:compact}|seed:compact
+18a|revert-result|Revert: the result|light|link|session?id={session:revert}|seed:revert
+18b|revert-confirmation|Revert confirmation|light|manual|-|-|the confirmation is opened from a message's menu and nothing stores it; a link that named a message to revert would begin an action, not select a view
+19|signed-out-refused|Signed out by a refused credential|light|manual|-|-|the scripted instance's binary has no switch that makes it refuse a credential it issued, and restarting it also changes its manifest key, so the state the app lands in is not determined
 20|about|About, with version and build provenance|light|link|settings?page=about|-
 21|mode-selector|The mode selector, with an unavailable mode and its reason|light|manual|-|-
 22|two-worktrees|Two sessions on one repository, each in its own working copy|light|manual|-|-
@@ -51,9 +58,11 @@
 41|diff-scroll|A long diff: file headers while scrolling, an update in place, an off-screen selection|light|manual|-|-
 42|transcript-scroll|Reading position: first paint at the latest message, following at the end, staying when scrolled up, keyboard traversal|light|link|session?id={session:stream}|seed:stream
 43|row-stability|Rows streaming, completing and expanding without jumps, overlap or stray animation|light|link|session?id={session:tools}|seed:tools
-44|message-chrome|Message hover actions, menus and footers; error rows; the compaction divider|light|manual|-|-
-45|markdown-geometry|Overflowing code blocks and their wrap toggle; inline code and link geometry|light|manual|-|-
 46|history-backfill|Older history loading while streaming, resizing or switching sessions; jumping to the start and back; reading position restored at another width|light|manual|-|-
 47|animations-off|Indicators drawn still with animations turned off, the setting taking effect at once|light|manual|-|-
 48|input-focus-pointer|The composer keeping focus through clicks and drags elsewhere; the hand pointer over clickable labels|light|manual|-|-
 49|changes-panel-focus|The changes panel opened on one file of many: scrolled to it, its position kept when the panel is left and reopened|light|manual|-|-
+44a|message-chrome|Message footers and error rows (the compaction divider is state 17)|light|link|session?id={session:chrome}|seed:chrome
+44b|message-hover|Message hover actions and menus|light|manual|-|-|they show only while the pointer rests on a message or its menu is open, and a link places no pointer
+45a|markdown-geometry|Markdown: tables, lists, overflowing code blocks, inline code and link geometry|light|link|session?id={session:markdown}|seed:markdown
+45b|code-wrap-toggle|A code block's wrap toggle, switched|light|manual|-|-|the toggle is a control on the block; a link does not press it
