@@ -1,4 +1,5 @@
-//! Sessions, messages, parts and tool states the transcript tests are built from.
+//! Sessions, messages, parts and tool states the transcript tests are built
+//! from.
 
 use std::path::PathBuf;
 

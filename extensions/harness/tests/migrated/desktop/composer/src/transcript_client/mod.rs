@@ -1,4 +1,5 @@
-//! Transcript rows of the native client: message lists, tool rows, shell rows and subagents.
+//! Transcript rows of the native client: message lists, tool rows, shell rows
+//! and subagents.
 
 mod children_tests;
 pub(crate) mod fixtures;
