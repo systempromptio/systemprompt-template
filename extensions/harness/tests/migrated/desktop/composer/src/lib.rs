@@ -18,6 +18,8 @@ static IDS: systemprompt_engine::store::IdClock = systemprompt_engine::store::Id
 #[cfg(test)]
 mod attachments_tests;
 #[cfg(test)]
+mod client_shell;
+#[cfg(test)]
 mod completion_tests;
 #[cfg(test)]
 mod composer_state_tests;

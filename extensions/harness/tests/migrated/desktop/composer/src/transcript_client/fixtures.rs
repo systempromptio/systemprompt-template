@@ -12,7 +12,7 @@ use systemprompt_harness_views::state::session_model::{SessionModel, Snapshot};
 
 use crate::TestResult;
 
-pub(super) fn loaded(id: &SessionId) -> SessionModel {
+pub(crate) fn loaded(id: &SessionId) -> SessionModel {
     let mut model = SessionModel::new(id.clone());
     model.load(Snapshot {
         session: Some(Session {
@@ -40,11 +40,11 @@ pub(super) fn loaded(id: &SessionId) -> SessionModel {
     model
 }
 
-pub(super) fn user(session: &SessionId) -> UserMessage {
+pub(crate) fn user(session: &SessionId) -> UserMessage {
     UserMessage::new(&crate::IDS, session.clone(), "build", "model")
 }
 
-pub(super) fn assistant(session: &SessionId, parent: &MessageId) -> AssistantMessage {
+pub(crate) fn assistant(session: &SessionId, parent: &MessageId) -> AssistantMessage {
     AssistantMessage::new(
         &crate::IDS,
         session.clone(),
@@ -54,11 +54,11 @@ pub(super) fn assistant(session: &SessionId, parent: &MessageId) -> AssistantMes
     )
 }
 
-pub(super) fn part(session: &SessionId, message: &MessageId, body: PartBody) -> Part {
+pub(crate) fn part(session: &SessionId, message: &MessageId, body: PartBody) -> Part {
     Part::new(&crate::IDS, session.clone(), message.clone(), body)
 }
 
-pub(super) fn text(session: &SessionId, message: &MessageId, text: &str) -> Part {
+pub(crate) fn text(session: &SessionId, message: &MessageId, text: &str) -> Part {
     part(
         session,
         message,
@@ -69,7 +69,7 @@ pub(super) fn text(session: &SessionId, message: &MessageId, text: &str) -> Part
     )
 }
 
-pub(super) fn reasoning(session: &SessionId, message: &MessageId, text: &str) -> Part {
+pub(crate) fn reasoning(session: &SessionId, message: &MessageId, text: &str) -> Part {
     part(
         session,
         message,
@@ -80,7 +80,7 @@ pub(super) fn reasoning(session: &SessionId, message: &MessageId, text: &str) ->
     )
 }
 
-pub(super) fn call(name: &str, state: ToolState) -> TestResult<PartBody> {
+pub(crate) fn call(name: &str, state: ToolState) -> TestResult<PartBody> {
     Ok(PartBody::Tool {
         call_id: CallId::try_new("call-1")?,
         tool: name.to_owned(),
@@ -88,7 +88,7 @@ pub(super) fn call(name: &str, state: ToolState) -> TestResult<PartBody> {
     })
 }
 
-pub(super) fn tool(
+pub(crate) fn tool(
     session: &SessionId,
     message: &MessageId,
     name: &str,
@@ -97,15 +97,15 @@ pub(super) fn tool(
     Ok(part(session, message, call(name, state)?))
 }
 
-pub(super) fn state(value: Value) -> TestResult<ToolState> {
+pub(crate) fn state(value: Value) -> TestResult<ToolState> {
     Ok(serde_json::from_value(value)?)
 }
 
-pub(super) fn running(input: Value) -> TestResult<ToolState> {
+pub(crate) fn running(input: Value) -> TestResult<ToolState> {
     state(serde_json::json!({ "status": "running", "input": input, "started": 1 }))
 }
 
-pub(super) fn done(input: Value, output: &str, metadata: Value) -> TestResult<ToolState> {
+pub(crate) fn done(input: Value, output: &str, metadata: Value) -> TestResult<ToolState> {
     state(serde_json::json!({
         "status": "completed",
         "input": input,
@@ -117,7 +117,7 @@ pub(super) fn done(input: Value, output: &str, metadata: Value) -> TestResult<To
     }))
 }
 
-pub(super) fn failed(input: Value, error: &str, metadata: Value) -> TestResult<ToolState> {
+pub(crate) fn failed(input: Value, error: &str, metadata: Value) -> TestResult<ToolState> {
     state(serde_json::json!({
         "status": "error",
         "input": input,
@@ -128,7 +128,7 @@ pub(super) fn failed(input: Value, error: &str, metadata: Value) -> TestResult<T
     }))
 }
 
-pub(super) fn entry(message: impl Into<Message>, parts: Vec<Part>) -> MessageWithParts {
+pub(crate) fn entry(message: impl Into<Message>, parts: Vec<Part>) -> MessageWithParts {
     MessageWithParts {
         message: message.into(),
         parts,
