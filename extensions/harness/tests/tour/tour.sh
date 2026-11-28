@@ -115,6 +115,7 @@ install_app() {
     rm -rf "$installed"
     ditto "$app" "$installed"
     /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$installed"
+    swiftc -O -o "$out/.window" "$here/window.swift" >/dev/null 2>&1 || echo "tour.sh: window.swift did not compile" >&2
 }
 
 set_theme() {
@@ -147,7 +148,7 @@ quit_app() {
 
 # capture NUMBER SLUG THEME
 capture() {
-    local file="$out/$1-$2-$3.png" bounds x y w h scale problem
+    local file="$out/$1-$2-$3.png" bounds wid x y w h scale problem
     if [ "$dry_run" -eq 1 ]; then
         cp "$here/fixture/screenshot.png" "$file"
         w="$(sips -g pixelWidth "$file" | awk '/pixelWidth/ {print $2}')"
@@ -156,13 +157,14 @@ capture() {
     else
         osascript -e "tell application id \"$app_id\" to activate" >/dev/null 2>&1 || true
         sleep 1
-        bounds="$(osascript -e "tell application \"System Events\" to tell (first process whose unix id is $pid) to get {position, size} of window 1" 2>/dev/null | tr -d ' ')" || bounds=""
+        [ -x "$out/.window" ] || swiftc -O -o "$out/.window" "$here/window.swift" >/dev/null 2>&1 || true
+        bounds="$("$out/.window" "$pid" 2>/dev/null)" || bounds=""
         if [ -z "$bounds" ]; then
-            record "$1" "$2" "$3" failed "" "no window found (grant Accessibility to the terminal)"
+            record "$1" "$2" "$3" failed "" "no window found (grant Screen Recording to the terminal)"
             return
         fi
-        IFS=, read -r x y w h <<<"$bounds"
-        screencapture -x -o -R "$x,$y,$w,$h" "$file"
+        read -r wid x y w h <<<"$bounds"
+        screencapture -x -o -l "$wid" "$file"
         scale="$(sips -g pixelWidth "$file" | awk -v w="$w" '/pixelWidth/ {printf "%d", $2 / w}')"
         [ "$scale" -ge 1 ] 2>/dev/null || scale=1
         problem="$(check "$file" $((w * scale)) $((h * scale)))"
