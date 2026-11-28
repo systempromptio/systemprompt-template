@@ -192,8 +192,8 @@ capture() {
         h="$(sips -g pixelHeight "$file" | awk '/pixelHeight/ {print $2}')"
         problem="$(check "$file" "$w" "$h")"
     else
-        osascript -e "tell application id \"$app_id\" to activate" >/dev/null 2>&1 || true
-        sleep 1
+        # Why: the window is never brought to the front; a key typed at the machine would reach the focused window
+        # and could answer the permission or question dock a row is showing (Enter allows once).
         [ -x "$out/.window" ] || swiftc -O -o "$out/.window" "$here/window.swift" >/dev/null 2>&1 || true
         bounds="$("$out/.window" "$pid" 2>/dev/null)" || bounds=""
         if [ -z "$bounds" ]; then

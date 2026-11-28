@@ -100,7 +100,6 @@ public static class TourWin {
     [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
     [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int attribute, out RECT r, int size);
-    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
     [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
     [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint flags);
     // Why: PrintWindow with PW_RENDERFULLCONTENT (2) asks the window to draw itself, so whatever lies over it on
@@ -156,8 +155,8 @@ function Save-Capture($number, $slug, $theme) {
         $script:proc.Refresh()
         $handle = $script:proc.MainWindowHandle
         if ($handle -eq [IntPtr]::Zero) { Write-Record $number $slug $theme "failed" "" "no window found"; return }
-        [TourWin]::SetForegroundWindow($handle) | Out-Null
-        Start-Sleep -Seconds 1
+        # Why: the window is never brought to the front; a key typed at the machine would reach the focused window
+        # and could answer the permission or question dock a row is showing (Enter allows once).
         $bitmap = [TourWin]::Grab($handle)
         if ($null -eq $bitmap) { Write-Record $number $slug $theme "failed" "" "the window did not draw itself (PrintWindow)"; return }
         $w = $bitmap.Width; $h = $bitmap.Height
