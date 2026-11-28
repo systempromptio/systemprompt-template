@@ -34,8 +34,7 @@
 15a|sync-error|Sync error: the instance cannot be reached|light|link|settings?page=governance|offline
 15b|stale-manifest|Stale-manifest state|light|link|settings?page=governance|fault
 # 16 once the shell links to a contributed screen (the instance already holds the documents of drive/ in every phase):
-# 16|drive|Drive: documents, a folder in sync|light|link|screen?extension=drive|login
-16|drive|Drive: documents, a folder in sync|light|manual|-|-|waits for the shell's link to a contributed screen (sp-harness://screen?extension=drive)
+16|drive|Drive: documents, a folder in sync|light|link|screen?extension=drive|login
 17|compaction|Compaction notice|light|link|session?id={session:compact}|seed:compact
 18a|revert-result|Revert: the result|light|link|session?id={session:revert}|seed:revert
 18b|revert-confirmation|Revert confirmation|light|manual|-|-|the confirmation is opened from a message's menu and nothing stores it; a link that named a message to revert would begin an action, not select a view
