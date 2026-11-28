@@ -103,14 +103,22 @@ public static class TourWin {
     [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int attribute, out RECT r, int size);
     [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
     [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint flags);
+    [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
+    [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int command);
+    [DllImport("user32.dll")] public static extern bool EnableWindow(IntPtr h, bool enable);
+    [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint message, IntPtr w, IntPtr l);
     // Why: PrintWindow with PW_RENDERFULLCONTENT (2) asks the window to draw itself, so whatever lies over it on
     // the desktop is not in the frame; it draws the whole window rectangle, invisible resize border included, and
     // the frame as drawn (DWMWA_EXTENDED_FRAME_BOUNDS, 9) is cut out of it.
     public static Bitmap Grab(IntPtr h) {
+        // Why: a minimised window has no frame to draw; SW_SHOWNOACTIVATE (4) puts it back without giving it the
+        // keyboard, so a key typed at the machine still cannot answer a dock.
+        if (IsIconic(h)) { ShowWindow(h, 4); System.Threading.Thread.Sleep(800); }
         RECT win;
         if (!GetWindowRect(h, out win)) { return null; }
         RECT frame;
         if (DwmGetWindowAttribute(h, 9, out frame, 16) != 0) { frame = win; }
+        if (win.Right - win.Left < 1 || win.Bottom - win.Top < 1) { return null; }
         using (Bitmap full = new Bitmap(win.Right - win.Left, win.Bottom - win.Top)) {
             bool drawn;
             using (Graphics g = Graphics.FromImage(full)) {
@@ -119,6 +127,8 @@ public static class TourWin {
             }
             if (!drawn) { return null; }
             Rectangle crop = new Rectangle(frame.Left - win.Left, frame.Top - win.Top, frame.Right - frame.Left, frame.Bottom - frame.Top);
+            crop.Intersect(new Rectangle(0, 0, full.Width, full.Height));
+            if (crop.Width < 1 || crop.Height < 1) { return null; }
             return full.Clone(crop, full.PixelFormat);
         }
     }
@@ -158,8 +168,9 @@ function Save-Capture($number, $slug, $theme) {
         if ($handle -eq [IntPtr]::Zero) { Write-Record $number $slug $theme "failed" "" "no window found"; return }
         # Why: the window is never brought to the front; a key typed at the machine would reach the focused window
         # and could answer the permission or question dock a row is showing (Enter allows once).
-        $bitmap = [TourWin]::Grab($handle)
-        if ($null -eq $bitmap) { Write-Record $number $slug $theme "failed" "" "the window did not draw itself (PrintWindow)"; return }
+        try { $bitmap = [TourWin]::Grab($handle) }
+        catch { Write-Record $number $slug $theme "failed" "" ("the capture threw: " + $_.Exception.Message); return }
+        if ($null -eq $bitmap) { Write-Record $number $slug $theme "failed" "" "the window has no frame to draw or did not draw itself (PrintWindow)"; return }
         $w = $bitmap.Width; $h = $bitmap.Height
         $bitmap.Save($file, [System.Drawing.Imaging.ImageFormat]::Png)
         $bitmap.Dispose()
@@ -181,13 +192,24 @@ function Start-App($links = @()) {
     for ($i = 0; $i -lt 30; $i++) {
         Start-Sleep -Seconds 1
         $script:proc.Refresh()
-        if ($script:proc.MainWindowHandle -ne [IntPtr]::Zero) { Start-Sleep -Seconds $Settle; return $true }
+        if ($script:proc.MainWindowHandle -ne [IntPtr]::Zero) {
+            # Why: a disabled window takes no mouse or keyboard input, so a pointer resting over it draws no hover
+            # and a click or key at the machine cannot change what a row shows; links still reach the app.
+            [TourWin]::EnableWindow($script:proc.MainWindowHandle, $false) | Out-Null
+            # Why: the pointer may have been over the window as it opened; WM_MOUSELEAVE (0x02A3) ends that hover,
+            # which no later pointer message would, so no tooltip or hover follows the rows under that spot.
+            [TourWin]::PostMessage($script:proc.MainWindowHandle, 0x02A3, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
+            Start-Sleep -Seconds $Settle
+            return $true
+        }
     }
     return $false
 }
 
 function Stop-App {
     Get-Process -Name harness -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $binary } | ForEach-Object {
+        # Why: a disabled window is never asked to close, so it is enabled again first.
+        if ($_.MainWindowHandle -ne [IntPtr]::Zero) { [TourWin]::EnableWindow($_.MainWindowHandle, $true) | Out-Null }
         $_.CloseMainWindow() | Out-Null
         if (-not $_.WaitForExit(10000)) { $_.Kill() }
     }
@@ -446,7 +468,11 @@ function Invoke-LinkPass($phase) {
             if (-not $launched -and -not $DryRun) {
                 $syncMark = Get-SyncFailures
                 Set-Theme $theme
-                if (-not (Start-App)) { Write-Record $s.Number $s.Slug $theme "failed" "" "the app did not start"; continue }
+                # Why: the app starts in the project it opens by default; a row captured after a restart shows the
+                # tour workspace and its sessions only when the start names it.
+                $atStart = @()
+                if (Test-Path $project) { $atStart = @("$($scheme)://" + (Expand-Target "open?dir={project}")) }
+                if (-not (Start-App $atStart)) { Write-Record $s.Number $s.Slug $theme "failed" "" "the app did not start"; continue }
                 $launched = $true
             }
             Open-Links (Expand-Target $s.Target)

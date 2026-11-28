@@ -544,7 +544,11 @@ link_pass() {
             if [ "$launched" -eq 0 ] && [ "$dry_run" -eq 0 ]; then
                 sync_mark="$(sync_failures)"
                 set_theme "$theme"
-                launch || { record "$number" "$slug" "$theme" failed "" "the app did not start"; continue; }
+                # Why: the app starts in the project it opens by default; a row captured after a restart shows the
+                # tour workspace and its sessions only when the start names it.
+                at_start=()
+                [ -d "$project" ] && at_start=("$scheme://$(expand "open?dir={project}")")
+                launch ${at_start[@]+"${at_start[@]}"} || { record "$number" "$slug" "$theme" failed "" "the app did not start"; continue; }
                 launched=1
             fi
             open_links "$(expand "$target")"
