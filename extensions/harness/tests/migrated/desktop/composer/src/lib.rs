@@ -40,6 +40,8 @@ mod session_nav;
 #[cfg(test)]
 mod store_state;
 #[cfg(test)]
+mod stream_feed;
+#[cfg(test)]
 mod tool_text_tests;
 #[cfg(test)]
 mod transcript_client;
