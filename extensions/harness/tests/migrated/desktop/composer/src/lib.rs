@@ -43,3 +43,5 @@ mod store_state;
 mod tool_text_tests;
 #[cfg(test)]
 mod transcript_client;
+#[cfg(test)]
+mod transcript_rows;
