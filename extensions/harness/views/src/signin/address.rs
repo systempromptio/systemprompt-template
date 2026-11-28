@@ -2,6 +2,8 @@
 //! use, what the token field holds, the instances step 2 lists and the sync
 //! status that ends the finishing step.
 
+use std::collections::BTreeSet;
+
 use systemprompt_device::accounts::AccountsSnapshot;
 use systemprompt_device::protocol::ids::AccountId;
 use systemprompt_device::view::{
@@ -110,6 +112,31 @@ pub fn signed_out_reason(snapshot: &AccountsSnapshot, status: &SyncStatus) -> Op
         reason: SignedOut::Refused,
         url: account.url.clone(),
     })
+}
+
+pub fn signed_in(snapshot: &AccountsSnapshot) -> BTreeSet<AccountId> {
+    snapshot
+        .accounts
+        .iter()
+        .filter(|account| account.status == AccountStatus::SignedIn)
+        .map(|account| account.id.clone())
+        .collect()
+}
+
+pub fn answers_refusal(
+    before: &BTreeSet<AccountId>,
+    now: &BTreeSet<AccountId>,
+    status: &SyncStatus,
+) -> bool {
+    let SyncStatus::Error {
+        account,
+        kind: SyncErrorKind::Refused,
+        ..
+    } = status
+    else {
+        return false;
+    };
+    now.difference(before).next().is_some() || before.difference(now).any(|id| id != account)
 }
 
 pub fn choices(snapshot: &AccountsSnapshot) -> Vec<InstanceChoice> {

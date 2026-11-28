@@ -31,7 +31,6 @@ use tokio::runtime::Handle;
 
 use crate::app::governor::GovernorSlot;
 use crate::app::paths::AppPaths;
-use crate::app::refusals::Refusals;
 use crate::app::settings_store::SettingsStore;
 use crate::app::{extension_services, linked};
 
@@ -164,9 +163,6 @@ impl Prepared {
             cancel: parts.cancel.child_token(),
         })?;
         context.handles.insert(Arc::new(sync.clone()));
-        context
-            .handles
-            .insert(Refusals::watch(&sync, &context.accounts, parts.tasks));
         extension_services::spawn_all(parts.tasks, &extensions, &context);
         tracing::info!(
             extensions = extensions.entries().len(),
