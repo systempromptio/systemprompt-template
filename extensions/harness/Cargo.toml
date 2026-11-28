@@ -51,13 +51,13 @@ systemprompt-harness-shared = { path = "shared" }
 systemprompt-harness-views = { path = "views" }
 systemprompt-harness-shell = { path = "shell" }
 
-systemprompt-device = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "5f1c649dd84ff6b9c7cc871dc7bfe19e2da3c597" }
-systemprompt-drive = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "5f1c649dd84ff6b9c7cc871dc7bfe19e2da3c597" }
-systemprompt-engine = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "5f1c649dd84ff6b9c7cc871dc7bfe19e2da3c597" }
-systemprompt-harness = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "5f1c649dd84ff6b9c7cc871dc7bfe19e2da3c597" }
-systemprompt-identifiers = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "5f1c649dd84ff6b9c7cc871dc7bfe19e2da3c597" }
-systemprompt-models = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "5f1c649dd84ff6b9c7cc871dc7bfe19e2da3c597" }
-systemprompt-traits = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "5f1c649dd84ff6b9c7cc871dc7bfe19e2da3c597" }
+systemprompt-device = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "6d079361b8013cf776f9c5318eb5f8cc6399bf81" }
+systemprompt-drive = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "6d079361b8013cf776f9c5318eb5f8cc6399bf81" }
+systemprompt-engine = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "6d079361b8013cf776f9c5318eb5f8cc6399bf81" }
+systemprompt-harness = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "6d079361b8013cf776f9c5318eb5f8cc6399bf81" }
+systemprompt-identifiers = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "6d079361b8013cf776f9c5318eb5f8cc6399bf81" }
+systemprompt-models = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "6d079361b8013cf776f9c5318eb5f8cc6399bf81" }
+systemprompt-traits = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "6d079361b8013cf776f9c5318eb5f8cc6399bf81" }
 
 # The window toolkit, pinned exactly: a bump is re-checked against every view.
 gpui-kit = { version = "=0.9.1", features = ["syntect"] }
