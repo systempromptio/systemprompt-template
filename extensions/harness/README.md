@@ -14,21 +14,38 @@ from this one the way the root excludes its own `tests/`, with its own
 
 ## State
 
-Five crates and, in the `tests/` workspace, seven test crates, imported from
-the harness repository at `a214511` and moved onto core's crates at core
-`8bebe160` (`future`). On macOS, over both workspaces: `cargo check
---all-targets` passes, the 269 tests pass, and `cargo clippy --all-targets
--- -D warnings` is clean (the five crates under the root lint table, the
-test crates under the tests table). Formatting and the template's source
-gates pass. `cargo deny` passes licences, bans and sources and fails
-advisories on one finding, RUSTSEC-2026-0459: the SQLite that core's engine
-bundles through `rusqlite` 0.39; the fix is a newer `rusqlite` in core.
+As of 28 November 2026, on the `future` branch.
 
-Nothing here has been built on Windows or Linux yet: the `Harness` workflow
-(`.github/workflows/harness.yml`) does that on the three systems and has
-not run on this state. The app has not been launched from this tree, and no
-release build or installer has been made from it. `harness --version` prints the product name
-and version, and the Windows binary carries a version resource.
+Five crates and, in the `tests/` workspace, the test crates: seven that test
+the five through their public API, and five under `tests/migrated/desktop`
+(app, composer, panels, process, session) that carry the reference app's
+test catalogue, one `cases.md` per crate naming what each case became. The
+sources were imported from the harness repository at `a214511` and build on
+core's crates at the rev `Cargo.toml` names (see Core below).
+
+What has been run:
+
+- The `Harness` workflow (`.github/workflows/harness.yml`) checks, tests and
+  release-builds both workspaces on Windows and macOS, checks and tests them
+  on Linux, and on Windows packs the installer, installs it silently and
+  uninstalls it. Read the workflow's latest run for the current result.
+- On Linux the release binary has been launched under X11 and captured
+  against a real template server (`just harness-e2e`,
+  `scripts/harness/e2e/README.md`) and against core's scripted instance.
+- A second start hands its arguments to the running app through core's
+  single-instance lock (`systemprompt_device::platform::instance`) and
+  exits. Run on Linux; type-checked for Windows; not run on macOS.
+- `tests/tour` drives the app through the states in `states.txt` and
+  captures each one; some states are still reached by hand.
+
+What has not:
+
+- No Linux package exists. Nothing is signed. No release has been made.
+- The brand's Dev channel (`--features systemprompt-harness-brand/channel-dev`)
+  is what enables the prompt-sending link; no workflow builds it.
+
+`harness --version` prints the product name and version, and the Windows
+binary carries a version resource.
 
 ## Members
 
@@ -107,6 +124,9 @@ just harness-clippy         # cargo clippy --workspace --all-targets --locked --
 just harness-fmt-check      # rustfmt --check under the template's toolchain
 just harness-build-release  # the release `harness` binary, target/release here
 just harness-deny           # cargo deny check
+just harness-e2e            # the headless harness against a real server, scripted model upstream
+just harness-tour           # the screenshot tour (macOS); --dry-run launches nothing
+just harness-evidence       # suites and tour into an untracked evidence folder
 ```
 
 Every recipe but `harness-build-release` covers this workspace and then
