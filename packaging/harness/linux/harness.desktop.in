@@ -1,0 +1,17 @@
+# The desktop entry the shell writes for itself at start on Linux, so the
+# launcher shows the app, the window matches its entry by app id (Wayland) or
+# WM_CLASS (X11), and <scheme>:// links open it. Each @KEY@ is filled by
+# extensions/harness/shell/src/app/desktop_entry.rs with an escaped value:
+# NAME the display name, EXEC the quoted executable, APP_ID the brand and
+# channel app id (also the icon name), SCHEME the brand and channel URL scheme.
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=@NAME@
+Exec=@EXEC@ %u
+Icon=@APP_ID@
+Terminal=false
+StartupNotify=true
+StartupWMClass=@APP_ID@
+Categories=Development;
+MimeType=x-scheme-handler/@SCHEME@;

@@ -1,6 +1,6 @@
 [package]
 name = "harness-shell-tests"
-description = "Tests for the shell extension contract of systemprompt-harness-shared, through its public API."
+description = "Tests for the shell extension contract of systemprompt-harness-shared and the desktop entry of systemprompt-harness-shell, through their public API."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -16,6 +16,7 @@ systemprompt-harness-shared.workspace = true
 [dev-dependencies]
 gpui-kit.workspace = true
 systemprompt-harness.workspace = true
+systemprompt-harness-shell.workspace = true
 
 [lints]
 workspace = true
