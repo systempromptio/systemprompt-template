@@ -8,9 +8,11 @@
 # control stream), then for each state in states.txt reachable by launch or deep link: brings the window to it,
 # waits, captures the window with screencapture and checks the capture is not blank and matches the window's
 # size. States that need the instance out of reach are captured last, after it is stopped; then the instance is
-# restarted on the same port serving a manifest whose signature fails to a freshly signed-in data root, and once more accepting
-# another personal access token, so the app refuses the stored credential and signs out. Every start of the
-# instance seeds its Drive store with the documents in drive/. States no link reaches
+# restarted on the same port and key file serving a manifest whose signature fails, then one older than the
+# manifest the data root applied, and once more accepting another personal access token, so the app refuses the
+# stored credential and signs out. Every start of the instance signs with the keys in --out/.instance-keys, so a
+# restart is the same instance to the app, enables the Drive extension, and seeds its Drive store with the
+# documents in drive/. States no link reaches
 # are written to the manual-walk list with the reason states.txt gives, never driven blind. The user's data root
 # is moved aside for the tour and put back after.
 #
@@ -208,18 +210,13 @@ base_url=""
 pat=""
 signed_in=0
 blocked_reason=""
-# Why: bad-signature, because no stale version can be refused here: the restart generates new keys, so the data
-# root signed in before cannot keep its pin and is replaced, and a fresh one accepts any first version. The sign-in
-# itself fetches the first manifest to summarise it, so stale-version serves the older version from the app's
-# first poll on, with nothing applied to compare it with, and the same version every poll after. A signature
-# that does not verify is refused on every poll, the first included, and shows the rejected-manifest banner.
-manifest_fault="bad-signature"
 refused_pat="sp-live-tour-refused-credential"
 documents=()
 for document in "$here"/drive/*; do
     documents+=(--document "tour/$(basename "$document")=$document")
 done
 project="$out/.workspace"
+keys_file="$out/.instance-keys"
 
 cleanup() {
     [ "$dry_run" -eq 1 ] && return
@@ -321,7 +318,7 @@ start_instance() {
     mkfifo "$out/.instance-out"
     "$instance_bin" --port "$instance_port" --script "$here/instance/turns.json" \
         --verdicts "$here/instance/verdicts.json" --governance-plugin "$governance_plugin" \
-        --messages-model tour-model "${documents[@]}" "$@" >"$out/.instance-out" 2>>"$out/instance.log" &
+        --messages-model tour-model --keys "$keys_file" --extension drive "${documents[@]}" "$@" >"$out/.instance-out" 2>>"$out/instance.log" &
     instance_pid=$!
     exec 3<"$out/.instance-out"
     line=""
@@ -359,6 +356,8 @@ sign_in() {
         --target-dir "$target" >"$out/instance-build.log" 2>&1 || { blocked_reason="scripted instance did not build (instance-build.log)"; return; }
     instance_bin="$target/release/systemprompt-scripted-instance"
     : >"$out/instance.log"
+    # Why: each tour is a new instance to the fresh data root; every restart after this keeps the keys.
+    rm -f "$keys_file"
     start_instance || return
     if ! printf '%s\n' "$pat" | "$binary" login --stdin --instance "$base_url" >"$out/login.jsonl" 2>&1; then
         blocked_reason="login --stdin failed (login.jsonl)"
@@ -414,10 +413,10 @@ done
 
 # phase_of NEEDS: the instance phase a row is captured in.
 phase_of() {
-    case "$1" in offline | fault | refused) printf '%s' "$1" ;; *) printf 'online' ;; esac
+    case "$1" in offline | fault | stale | refused) printf '%s' "$1" ;; *) printf 'online' ;; esac
 }
 
-# link_pass WHICH: the states of one instance phase: online, offline, fault or refused. A linked row opens its link
+# link_pass WHICH: the states of one instance phase: online, offline, fault, stale or refused. A linked row opens its link
 # in the running app; a launched row of a later phase starts the app, waits for it to act on the instance, and
 # captures what it settled on.
 link_pass() {
@@ -466,7 +465,7 @@ link_pass() {
     done
 }
 
-# restart_instance ARGUMENTS...: the scripted instance stopped and started again on the same port.
+# restart_instance ARGUMENTS...: the scripted instance stopped and started again on the same port and key file.
 restart_instance() {
     stop_instance
     if [ "$dry_run" -eq 1 ]; then
@@ -477,28 +476,17 @@ restart_instance() {
     start_instance "$@" || signed_in=0
 }
 
-# fault_sign_in: a fresh data root signed in to the restarted instance, so its key is the one pinned; every manifest
-# it is served carries the fault.
-fault_sign_in() {
-    if [ "$dry_run" -eq 1 ]; then
-        echo "  would sign a fresh data root in to the restarted instance with login --stdin"
-        return
-    fi
-    [ "$signed_in" -eq 1 ] || return 0
-    rm -rf "$data_root"
-    if ! printf '%s\n' "$pat" | "$binary" login --stdin --instance "$base_url" >"$out/login-fault.jsonl" 2>&1; then
-        blocked_reason="login --stdin to the restarted instance failed (login-fault.jsonl)"
-        signed_in=0
-    fi
-}
 
 sign_in
 link_pass online
 stop_instance
 link_pass offline
-restart_instance --manifest-fault "$manifest_fault"
-fault_sign_in
+restart_instance --manifest-fault bad-signature
 link_pass fault
+# Why: the data root keeps the healthy manifest the online phase applied (a refused signature applies nothing), so
+# an older version is refused against it.
+restart_instance --manifest-fault stale-version
+link_pass stale
 restart_instance --pat "$refused_pat"
 link_pass refused
 

@@ -7,9 +7,9 @@
 # target: the link without "<scheme>://"; {session:NAME} is the id of the session seed NAME made, {project} the tour workspace
 # needs:  -, login (signed in to the scripted instance), seed:NAME (seeds.txt), or an instance phase captured after
 #         the others, in this order: offline (the scripted instance stopped before the app starts), fault (the
-#         instance restarted on the same port serving a faulty manifest, and a fresh data root signed in to it) and
-#         refused (the instance restarted on the same port accepting another personal access token, so the app
-#         refuses the stored credential). A launch row with an instance phase starts the app, waits for it to act on
+#         instance restarted on the same port and key file serving a manifest whose signature does not verify),
+#         stale (restarted again serving a manifest older than the one the data root applied) and refused
+#         (restarted again accepting another personal access token, so the app refuses the stored credential). A launch row with an instance phase starts the app, waits for it to act on
 #         the instance and captures what it settled on.
 # why:    on a manual row, optionally, what stands between the tour and the state
 # A link selects what the app shows. It starts no run and opens no control, so a state that exists only while a run
@@ -32,10 +32,9 @@
 13c|settings-themes|Settings: themes (no themes page yet)|light,dark|manual|-|-
 14|governance|Governance: instances, key trust, sync state|light,dark|link|settings?page=governance|login
 15a|sync-error|Sync error: the instance cannot be reached|light|link|settings?page=governance|offline
-# 15b shows a manifest refused as not verifying: a stale version is accepted on a fresh data root (tour.sh says why);
-# the stale state itself needs the scripted instance to keep its keys across a restart.
-15b|stale-manifest|Manifest rejected: the signature does not verify (stale version not reachable)|light|link|settings?page=governance|fault
-16|drive|Drive: documents, a folder in sync|light|manual|-|-|the scripted instance's manifest carries no host_extensions entry for the app, so nothing enables Drive and its screen is not admitted; the link opens it once the instance can be told which extensions to enable
+15b|bad-signature|Manifest rejected: the signature does not verify|light|link|settings?page=governance|fault
+15c|stale-manifest|A manifest older than the one applied|light|link|settings?page=governance|stale
+16|drive|Drive: documents, a folder in sync|light|link|screen?extension=drive|login
 17|compaction|Compaction notice|light|link|session?id={session:compact}|seed:compact
 18a|revert-result|Revert: the result|light|link|session?id={session:revert}|seed:revert
 18b|revert-confirmation|Revert confirmation|light|manual|-|-|the confirmation is opened from a message's menu and nothing stores it; a link that named a message to revert would begin an action, not select a view
