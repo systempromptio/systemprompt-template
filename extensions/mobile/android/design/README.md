@@ -1,11 +1,51 @@
 # design
 
-The theme and the components every screen is drawn from, over colour and
-string resources generated from the product's brand and theme declarations.
-The iOS project's `Design/` group is its counterpart: the same names, the
-same split.
+The theme and the components every screen is drawn from. The iOS project's
+`Design/` group is its counterpart: the same names, the same split. It is a
+source directory compiled by `:app` (`app/build.gradle.kts`) until the first
+feature module needs it as a module. Design code never imports a feature.
 
-It is a source directory today, compiled by `:app`
-(`app/build.gradle.kts`), and holds the placeholder palette and the theme.
-It becomes a Gradle module of its own when the first feature module needs it.
-Design code never imports a feature.
+## Tokens
+
+| File | What it holds |
+|---|---|
+| `ColourTokens.kt` | Every Material 3 colour role, the brand mark's pair and the run statuses (running, waiting, succeeded, failed, denied), light and dark, as ARGB. Each value names the web `--sp-` token and the OKLCH value it was converted from. |
+| `TypeTokens.kt` | The type scale, display to label, as data (`TypeStep`), set in Inter, the web product's typeface, bundled under `app/src/main/res/font` (SIL OFL 1.1). |
+| `LayoutTokens.kt` | `Spacing` (the web's `--sp-space-*`), `Sizes`, `ShapeTokens` (the brand's asymmetric corners: the top-end corner is cut tighter, after `--sp-corners-*`) and `Elevation`. |
+| `ContrastPair.kt` | Every foreground and background pair a component draws; `app/src/test/.../design/ColourTokensTest.kt` checks each meets WCAG AA in both themes. |
+
+The token types are plain data so a generator can emit them from the brand
+and theme declarations later; the shape stays, the values move.
+
+`AppTheme { }` puts the colours, the typography and the shapes into
+`MaterialTheme` and the rest into `LocalAppTokens`, read as
+`AppTheme.spacing`, `AppTheme.sizes`, `AppTheme.shapes` and
+`AppTheme.tokens`. It also sets the system bar icons for the theme; the
+window itself is edge to edge (`enableEdgeToEdge`), and the launch and splash
+theme in `app/src/main/res` uses the same surface and brand colours.
+
+## Components
+
+`AppButton` (primary, secondary, text; loading), `AppIconButton`,
+`AppTextField` (label, helper, error), `AppCard`, `SectionHeader`,
+`ListRow` and `IconTile`, `StatusChip`, `Banner` (offline, sync error),
+`AppTopBar`, `AppBottomBar`, `EmptyState`, `LoadingSkeleton`,
+`ErrorState` (with retry), `AgentAvatar`, `BrandMark`, `ApprovalSheet` and
+`ApprovalSheetContent`, and the line icons in `AppIcons`. `DesignCatalogue`
+draws every one in every state for a theme.
+
+## Rules for feature code
+
+1. No raw colours. A colour comes from `MaterialTheme.colorScheme` or
+   `AppTheme.tokens`. A new role is added to `ColourTokens` in both themes
+   and its pair to `contrastPairs()`.
+2. No raw dp. Gaps and padding come from `AppTheme.spacing`, fixed sizes
+   from `AppTheme.sizes`, corners from `AppTheme.shapes`.
+3. No Material defaults for the components listed above: use `AppButton`,
+   not `Button`; `AppTextField`, not `OutlinedTextField`; and so on.
+4. Text uses a `MaterialTheme.typography` style; no ad hoc sizes.
+5. Anything tappable is at least `AppTheme.spacing.touchTarget` (48dp), every
+   icon that acts has a content description, and no text is given a fixed
+   height, so a font scale of 2.0 wraps instead of clipping.
+6. Loading is a `LoadingSkeleton`, never a bare spinner; a failure offers a
+   retry.

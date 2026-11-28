@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Enterprise Demo</string>
+    <!-- Read aloud for a loading skeleton (design/States.kt). -->
+    <string name="design_loading">Loading</string>
 </resources>

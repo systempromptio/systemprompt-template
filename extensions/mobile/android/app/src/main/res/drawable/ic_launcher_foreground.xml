@@ -1,11 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Placeholder mark (a plain disc) until icons are generated from the brand declaration. -->
+<!-- The brand mark: the chevron and slash of the product's icon (storage/files/images/icon.svg, a 32 unit
+     grid), centred in the adaptive icon's 72 unit safe zone. Also the splash screen's icon. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M54,54m-20,0a20,20 0,1 1,40 0a20,20 0,1 1,-40 0" />
+    <group
+        android:scaleX="2.25"
+        android:scaleY="2.25"
+        android:translateX="18"
+        android:translateY="18">
+        <path
+            android:pathData="M14,10 L8,16 L14,22 M24,10 L18,22"
+            android:strokeWidth="2.75"
+            android:strokeColor="@color/on_brand"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
 </vector>

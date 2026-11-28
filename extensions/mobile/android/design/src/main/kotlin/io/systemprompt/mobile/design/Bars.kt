@@ -1,0 +1,148 @@
+package io.systemprompt.mobile.design
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+
+/** The bar at the top of a screen: an optional back or close action, the title and subtitle, and actions. */
+@Composable
+fun AppTopBar(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    navigation: IconAction? = null,
+    actions: @Composable RowScope.() -> Unit = {}
+) {
+    Surface(modifier = modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface) {
+        Row(
+            modifier = Modifier
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .heightIn(min = AppTheme.sizes.topBar)
+                .padding(horizontal = AppTheme.spacing.x1),
+            horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.x1),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (navigation != null) {
+                AppIconButton(
+                    icon = navigation.icon,
+                    contentDescription = navigation.label,
+                    onClick = navigation.onClick
+                )
+            } else {
+                Spacer(modifier = Modifier.width(AppTheme.spacing.x3))
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { heading() }
+                )
+                subtitle?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            actions()
+        }
+    }
+}
+
+/** One destination of the bottom bar. */
+data class BottomBarItem(val label: String, val icon: ImageVector)
+
+/** The app's bottom navigation: one tab per feature, the selected one on the brand-tinted indicator. */
+@Composable
+fun AppBottomBar(items: List<BottomBarItem>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(modifier = modifier.fillMaxWidth(), color = scheme.surfaceContainerLow) {
+        Column {
+            HorizontalDivider(thickness = AppTheme.sizes.hairline, color = scheme.outlineVariant)
+            Row(
+                modifier = Modifier
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .heightIn(min = AppTheme.sizes.bottomBar)
+                    .selectableGroup(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                items.forEachIndexed { index, item ->
+                    BottomBarTab(item = item, selected = index == selected, onClick = { onSelect(index) })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RowScope.BottomBarTab(item: BottomBarItem, selected: Boolean, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Column(
+        modifier = Modifier
+            .weight(1f)
+            .heightIn(min = AppTheme.sizes.bottomBar)
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .padding(vertical = AppTheme.spacing.x2),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x1, Alignment.CenterVertically)
+    ) {
+        Box(
+            modifier = Modifier
+                .width(AppTheme.sizes.navIndicatorWidth)
+                .height(AppTheme.sizes.navIndicatorHeight)
+                .background(
+                    color = if (selected) scheme.primaryContainer else scheme.surfaceContainerLow,
+                    shape = AppTheme.shapes.control.shape()
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = item.icon,
+                contentDescription = null,
+                tint = if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+                modifier = Modifier.size(AppTheme.sizes.icon)
+            )
+        }
+        Text(
+            text = item.label,
+            style = MaterialTheme.typography.labelMedium,
+            color = if (selected) scheme.onSurface else scheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
