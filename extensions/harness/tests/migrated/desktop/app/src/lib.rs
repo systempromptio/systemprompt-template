@@ -18,6 +18,8 @@ static IDS: systemprompt_engine::store::IdClock = systemprompt_engine::store::Id
 #[cfg(test)]
 mod docks_tests;
 #[cfg(test)]
+mod drafts_tests;
+#[cfg(test)]
 mod links_tests;
 #[cfg(test)]
 mod pickers_tests;
@@ -29,6 +31,8 @@ mod preferences_tests;
 mod rules_tests;
 #[cfg(test)]
 mod session_list_tests;
+#[cfg(test)]
+mod settings_store_tests;
 #[cfg(test)]
 mod sidebar_tests;
 #[cfg(test)]
