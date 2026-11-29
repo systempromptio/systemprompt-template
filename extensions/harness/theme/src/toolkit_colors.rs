@@ -11,8 +11,7 @@ use super::tokens::{
     Accent, Borders, DiffColors, Palette, StatusColors, Surfaces, SyntaxPalette, TextColors,
 };
 
-/// The palette of one scheme of a resolved theme: every token is the role of
-/// the same name in the declaration.
+// Why: each palette token is the role of the same name in the declaration.
 pub(super) fn palette(roles: &Roles<ResolvedColor>, dark: bool) -> Palette {
     let s = &roles.status;
     Palette {

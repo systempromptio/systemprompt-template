@@ -15,9 +15,8 @@ fn main() -> Result<(), Box<dyn Error>> {
     for id in THEMES {
         let path = root.join(id).join("theme.json");
         println!("cargo:rerun-if-changed={}", path.display());
-        let decl: ThemeDecl = serde_json::from_str(&fs::read_to_string(&path)?)
-            .map_err(|err| format!("{}: {err}", path.display()))?;
-        let theme = resolve(&decl).map_err(|err| format!("{}: {err}", path.display()))?;
+        let decl: ThemeDecl = serde_json::from_str(&fs::read_to_string(&path)?)?;
+        let theme = resolve(&decl)?;
         if theme.id.as_str() != id {
             return Err(format!(
                 "{}: id is {}, expected {id}",

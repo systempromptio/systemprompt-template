@@ -71,7 +71,7 @@ pub struct BrandTheme {
     pub id: &'static str,
     pub light: Palette,
     pub dark: Palette,
-    /// The resolved declaration both palettes were read from.
+    // Why: both palettes are read from this resolved declaration.
     pub source: &'static ResolvedTheme,
 }
 
