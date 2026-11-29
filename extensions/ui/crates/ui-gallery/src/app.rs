@@ -1,0 +1,65 @@
+//! The gallery's views: the window (a story list beside the stage) and the
+//! stage alone, which headless captures and the tour render.
+
+use systemprompt_ui_components::empty_state::EmptyState;
+use systemprompt_ui_components::list_row::ListRow;
+use systemprompt_ui_components::scroll::ScrollArea;
+use systemprompt_ui_components::theme::rune::{Cx, El, col, row};
+use systemprompt_ui_components::theme::{Tokens, UiTheme};
+
+use crate::all;
+use crate::story::{Gallery, page};
+
+pub const TITLE: &str = "Enterprise Demo gallery";
+
+fn tokens(s: &Gallery, cx: &Cx<Gallery>) -> &'static Tokens {
+    UiTheme::embedded(s.brand).tokens(cx.system_dark())
+}
+
+fn stage(t: &Tokens, s: &Gallery) -> El {
+    match s.story.and_then(|i| all().get(i)) {
+        Some(story) => (story.view)(t, s),
+        None => page(
+            t,
+            EmptyState::new("no-story", "Choose a story")
+                .description("Every component in every state is listed on the left.")
+                .build(t),
+        ),
+    }
+}
+
+pub fn stage_view(s: &Gallery, cx: &mut Cx<Gallery>) -> El {
+    stage(tokens(s, cx), s)
+}
+
+pub fn view(s: &Gallery, cx: &mut Cx<Gallery>) -> El {
+    let t = tokens(s, cx);
+    if !s.browsing {
+        return stage(t, s);
+    }
+    let list = all().iter().enumerate().fold(
+        ScrollArea::new("stories").label("Stories"),
+        |list, (i, story)| {
+            list.child(
+                ListRow::new(format!("story-{i}"), story.title)
+                    .subtitle(story.id)
+                    .selected(s.story == Some(i))
+                    .on_press(move |g: &mut Gallery| g.show(i))
+                    .build(t),
+            )
+        },
+    );
+    row()
+        .w_full()
+        .h_full()
+        .fill(t.kit.c.page)
+        .child(
+            col()
+                .w(t.layout.row_tall * 7.0)
+                .h_full()
+                .role("listbox")
+                .label("Stories")
+                .child(list.build(t)),
+        )
+        .child(col().w_full().h_full().child(stage(t, s)))
+}

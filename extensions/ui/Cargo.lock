@@ -3565,7 +3565,10 @@ dependencies = [
 name = "systemprompt-ui-gallery"
 version = "0.70.0"
 dependencies = [
- "systemprompt-ui-views",
+ "serde",
+ "serde_json",
+ "systemprompt-ui-components",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

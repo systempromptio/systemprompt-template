@@ -1,0 +1,40 @@
+{
+  "story": "menu/open",
+  "purpose": "An open menu with one item and its shortcut.",
+  "nodes": [
+    {
+      "key": "rename",
+      "role": "menu-item",
+      "label": "Rename",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "more",
+      "role": "button",
+      "label": "More",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "actions-menu",
+      "role": "menu",
+      "label": "Session actions"
+    },
+    {
+      "key": "scroll",
+      "role": "scroll-view"
+    }
+  ],
+  "focus": [
+    "rename"
+  ]
+}

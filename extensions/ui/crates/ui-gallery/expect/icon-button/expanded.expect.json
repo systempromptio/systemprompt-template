@@ -1,0 +1,23 @@
+{
+  "story": "icon-button/expanded",
+  "purpose": "An icon button that opens a menu reports it open.",
+  "nodes": [
+    {
+      "key": "more",
+      "role": "button",
+      "label": "More actions",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": true,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": [
+    "more"
+  ]
+}

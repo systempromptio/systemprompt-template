@@ -1,0 +1,23 @@
+{
+  "story": "list-row/tall",
+  "purpose": "A tall row with leading and trailing parts.",
+  "nodes": [
+    {
+      "key": "full",
+      "role": "list-box-option",
+      "label": "Release notes",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": [
+    "full"
+  ]
+}

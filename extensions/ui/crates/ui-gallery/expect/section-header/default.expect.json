@@ -1,0 +1,32 @@
+{
+  "story": "section-header/default",
+  "purpose": "A heading with a count and a trailing action, the only Tab stop.",
+  "nodes": [
+    {
+      "key": "today",
+      "role": "group",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "title",
+      "role": "heading",
+      "label": "Today"
+    },
+    {
+      "key": "clear",
+      "role": "button",
+      "label": "Clear"
+    }
+  ],
+  "focus": [
+    "clear"
+  ]
+}

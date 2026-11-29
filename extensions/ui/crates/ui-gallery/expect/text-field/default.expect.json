@@ -1,0 +1,28 @@
+{
+  "story": "text-field/default",
+  "purpose": "An empty labelled field with a placeholder.",
+  "nodes": [
+    {
+      "key": "name",
+      "role": "group",
+      "label": "Display name",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "input",
+      "role": "text-input",
+      "label": "Display name"
+    }
+  ],
+  "focus": [
+    "input"
+  ]
+}

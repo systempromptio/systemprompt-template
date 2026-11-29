@@ -1,0 +1,23 @@
+{
+  "story": "checkbox/description",
+  "purpose": "A checkbox with a description line under its label.",
+  "nodes": [
+    {
+      "key": "terms",
+      "role": "check-box",
+      "label": "Accept the terms",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": [
+    "terms"
+  ]
+}

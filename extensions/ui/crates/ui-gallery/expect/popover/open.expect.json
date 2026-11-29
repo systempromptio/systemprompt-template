@@ -1,0 +1,34 @@
+{
+  "story": "popover/open",
+  "purpose": "An open popover below its trigger, the trigger expanded.",
+  "nodes": [
+    {
+      "key": "details",
+      "role": "button",
+      "label": "Details",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": true,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "info-content",
+      "role": "dialog",
+      "label": "Session details"
+    },
+    {
+      "key": "close",
+      "role": "button",
+      "label": "Close"
+    }
+  ],
+  "focus": [
+    "details",
+    "close"
+  ]
+}

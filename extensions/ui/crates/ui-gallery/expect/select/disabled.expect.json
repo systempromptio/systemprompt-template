@@ -1,0 +1,21 @@
+{
+  "story": "select/disabled",
+  "purpose": "A disabled select keeps its value, says disabled and takes no focus.",
+  "nodes": [
+    {
+      "key": "model-trigger",
+      "role": "combo-box",
+      "label": "Model",
+      "states": {
+        "disabled": true,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": []
+}

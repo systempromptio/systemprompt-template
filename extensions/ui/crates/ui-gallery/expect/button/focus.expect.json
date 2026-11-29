@@ -1,0 +1,23 @@
+{
+  "story": "button/focus",
+  "purpose": "The focus ring forced on a primary button.",
+  "nodes": [
+    {
+      "key": "save",
+      "role": "button",
+      "label": "Save",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": [
+    "save"
+  ]
+}

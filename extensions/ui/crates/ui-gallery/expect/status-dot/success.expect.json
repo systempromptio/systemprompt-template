@@ -1,0 +1,21 @@
+{
+  "story": "status-dot/success",
+  "purpose": "A success status dot.",
+  "nodes": [
+    {
+      "key": "status",
+      "role": "status",
+      "label": "Connected",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": []
+}

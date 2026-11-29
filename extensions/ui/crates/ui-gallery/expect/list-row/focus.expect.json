@@ -1,0 +1,23 @@
+{
+  "story": "list-row/focus",
+  "purpose": "A row holding keyboard focus after one Tab.",
+  "nodes": [
+    {
+      "key": "plain",
+      "role": "list-box-option",
+      "label": "Release notes",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": [
+    "plain"
+  ]
+}

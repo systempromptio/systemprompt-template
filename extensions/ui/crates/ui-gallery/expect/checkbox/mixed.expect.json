@@ -1,0 +1,23 @@
+{
+  "story": "checkbox/mixed",
+  "purpose": "A parent checkbox over a partial selection says mixed.",
+  "nodes": [
+    {
+      "key": "all",
+      "role": "check-box",
+      "label": "All projects",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": true,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": [
+    "all"
+  ]
+}

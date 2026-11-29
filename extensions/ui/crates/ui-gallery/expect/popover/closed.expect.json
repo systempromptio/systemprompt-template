@@ -1,0 +1,23 @@
+{
+  "story": "popover/closed",
+  "purpose": "A closed popover: only its trigger, collapsed, the one Tab stop.",
+  "nodes": [
+    {
+      "key": "details",
+      "role": "button",
+      "label": "Details",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": [
+    "details"
+  ]
+}

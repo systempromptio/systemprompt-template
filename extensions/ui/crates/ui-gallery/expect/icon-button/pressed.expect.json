@@ -1,0 +1,23 @@
+{
+  "story": "icon-button/pressed",
+  "purpose": "A toggle icon button that is on reports its pressed state.",
+  "nodes": [
+    {
+      "key": "pin",
+      "role": "button",
+      "label": "Pin sidebar",
+      "states": {
+        "disabled": false,
+        "checked": true,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": [
+    "pin"
+  ]
+}

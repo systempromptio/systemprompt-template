@@ -1,0 +1,20 @@
+{
+  "story": "divider/vertical",
+  "purpose": "A vertical rule between two items.",
+  "nodes": [
+    {
+      "key": "bar",
+      "role": "separator",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": []
+}

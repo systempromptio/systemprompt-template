@@ -1,0 +1,34 @@
+{
+  "story": "card/toned",
+  "purpose": "The same card in the accent tone.",
+  "nodes": [
+    {
+      "key": "usage",
+      "role": "group",
+      "label": "Usage",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "open",
+      "role": "button",
+      "label": "Open"
+    },
+    {
+      "key": "share",
+      "role": "button",
+      "label": "Share"
+    }
+  ],
+  "focus": [
+    "open",
+    "share"
+  ]
+}

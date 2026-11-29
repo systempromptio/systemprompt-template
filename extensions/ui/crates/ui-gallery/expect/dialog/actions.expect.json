@@ -1,0 +1,40 @@
+{
+  "story": "dialog/actions",
+  "purpose": "An open dialog with a cancel and a danger action; focus stays inside it.",
+  "nodes": [
+    {
+      "key": "confirm-dialog",
+      "role": "dialog",
+      "label": "Delete this session?",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "close",
+      "role": "button",
+      "label": "Close"
+    },
+    {
+      "key": "cancel",
+      "role": "button",
+      "label": "Cancel"
+    },
+    {
+      "key": "delete",
+      "role": "button",
+      "label": "Delete"
+    }
+  ],
+  "focus": [
+    "cancel",
+    "delete",
+    "close"
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "story": "text-field/disabled",
+  "purpose": "A disabled field says so and takes no focus.",
+  "nodes": [
+    {
+      "key": "name",
+      "role": "group",
+      "label": "Display name",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "input",
+      "role": "text-input",
+      "label": "Display name",
+      "states": {
+        "disabled": true
+      }
+    }
+  ],
+  "focus": []
+}

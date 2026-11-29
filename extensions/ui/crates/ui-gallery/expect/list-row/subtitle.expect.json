@@ -1,0 +1,23 @@
+{
+  "story": "list-row/subtitle",
+  "purpose": "A row with a subtitle under its title.",
+  "nodes": [
+    {
+      "key": "full",
+      "role": "list-box-option",
+      "label": "Release notes",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": [
+    "full"
+  ]
+}

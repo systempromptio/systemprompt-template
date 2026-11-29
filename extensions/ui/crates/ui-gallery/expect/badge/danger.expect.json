@@ -1,0 +1,21 @@
+{
+  "story": "badge/danger",
+  "purpose": "A danger badge.",
+  "nodes": [
+    {
+      "key": "badge",
+      "role": "status",
+      "label": "Failed",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": []
+}

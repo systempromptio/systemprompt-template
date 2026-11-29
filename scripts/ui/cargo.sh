@@ -14,10 +14,12 @@
 #   scripts/ui/cargo.sh fmt-check      rustfmt --check under the template's toolchain
 #   scripts/ui/cargo.sh hello [args]   run the desktop host (opens a window)
 #   scripts/ui/cargo.sh snap [args]    run the desktop host with Rune's headless flags
+#   scripts/ui/cargo.sh gallery [args] run the component gallery (a window, or --scene, --tour, --list)
+#   scripts/ui/cargo.sh build-gallery  build the gallery binary (scripts/ui/tour.sh runs it directly)
 #   scripts/ui/cargo.sh themegen [args] run tools/themegen (generate, --check, --version)
 # Anything after the verb is passed on (for clippy, before the "--").
 set -euo pipefail
-usage="usage: scripts/ui/cargo.sh resolve|lock|check|test|clippy|fmt-check|hello|snap|themegen [args]"
+usage="usage: scripts/ui/cargo.sh resolve|lock|check|test|clippy|fmt-check|hello|snap|gallery|build-gallery|themegen [args]"
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$root/extensions/ui"
 # Why: cargo on a Windows runner is a native program and wants a drive-letter
@@ -48,6 +50,8 @@ case "$verb" in
         mkdir -p target/snap
         cargo run --locked -p systemprompt-ui-desktop -- "$@"
         ;;
+    gallery) cargo run --locked -p systemprompt-ui-gallery -- "$@" ;;
+    build-gallery) cargo build --locked -p systemprompt-ui-gallery "$@" ;;
     themegen) cargo run --locked -p systemprompt-ui-themegen -- "$@" ;;
     *)
         echo "$usage" >&2

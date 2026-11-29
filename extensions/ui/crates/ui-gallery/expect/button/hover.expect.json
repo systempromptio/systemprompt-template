@@ -1,0 +1,23 @@
+{
+  "story": "button/hover",
+  "purpose": "The hover look forced on a primary button; the tree is the rest state's.",
+  "nodes": [
+    {
+      "key": "save",
+      "role": "button",
+      "label": "Save",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": [
+    "save"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "story": "list-row/selected",
+  "purpose": "A selected row says selected.",
+  "nodes": [
+    {
+      "key": "chosen",
+      "role": "list-box-option",
+      "label": "Release notes",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": true,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": [
+    "chosen"
+  ]
+}
