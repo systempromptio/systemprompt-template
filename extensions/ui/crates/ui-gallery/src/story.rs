@@ -1,9 +1,12 @@
 //! A story: one component in one state, drawn from the tokens alone.
 
 use systemprompt_ui_components::diff::{DiffLayout, State as Diff, diff_state};
+use systemprompt_ui_components::palette::PaletteState;
+use systemprompt_ui_components::split::PaneState;
 use systemprompt_ui_components::theme::rune::{El, TextEdit, col};
 use systemprompt_ui_components::theme::rune_kit::root;
 use systemprompt_ui_components::theme::{Embedded, Tokens};
+use systemprompt_ui_components::toast::ToastQueue;
 
 // Why: room for an overlay below or beside its trigger.
 pub const SIZE: (f32, f32) = (720.0, 480.0);
@@ -48,6 +51,9 @@ pub struct Gallery {
     pub filled: TextEdit,
     pub typing: TextEdit,
     pub diff: Diff,
+    pub palette: PaletteState,
+    pub toasts: ToastQueue,
+    pub pane: PaneState,
 }
 
 impl Gallery {
@@ -60,6 +66,9 @@ impl Gallery {
             filled: TextEdit::new("Ada Lovelace"),
             typing: TextEdit::new("ada@exam"),
             diff: Self::seed(story),
+            palette: crate::stories::kit::palette_open(),
+            toasts: crate::stories::kit::toasts_seeded(),
+            pane: crate::stories::kit::pane(),
         }
     }
 

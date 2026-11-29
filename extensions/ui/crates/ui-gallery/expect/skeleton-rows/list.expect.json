@@ -1,0 +1,21 @@
+{
+  "story": "skeleton-rows/list",
+  "purpose": "Placeholder rows in a list row's exact geometry, busy for readers.",
+  "nodes": [
+    {
+      "key": "sessions",
+      "role": "status",
+      "label": "Loading sessions",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": true
+      }
+    }
+  ],
+  "focus": []
+}

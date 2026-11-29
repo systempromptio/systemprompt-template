@@ -112,7 +112,11 @@ impl ButtonProps {
         } else {
             button = button.on_press(on_press);
         }
-        button.build(kit).key(self.key.clone()).busy(self.busy)
+        let el = button.build(kit).key(self.key.clone()).busy(self.busy);
+        if self.disabled || self.busy {
+            return el;
+        }
+        crate::motion::pressable(tokens, el)
     }
 }
 

@@ -2,6 +2,7 @@
 //! and any body, on rune-kit's card.
 
 use crate::feedback::Tone;
+use crate::surface::{Elevation, Notch};
 use crate::theme::Tokens;
 use crate::theme::rune::{El, Icon};
 use crate::theme::rune_kit::Card as KitCard;
@@ -76,9 +77,11 @@ impl Card {
         for child in self.children {
             card = card.child(child);
         }
-        k.elevate(
+        crate::surface::shape(
+            t,
             card.build(k).key(self.key).fill(k.c.surface_raised),
-            &k.elevation.raised,
+            Elevation::Raised,
+            Notch::Medium,
         )
     }
 }

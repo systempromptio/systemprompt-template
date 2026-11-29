@@ -3,6 +3,7 @@
 //! Escape and returns focus to where it was; whether it is open is the
 //! caller's.
 
+use crate::motion;
 use crate::theme::Tokens;
 use crate::theme::rune::{El, col, row};
 use crate::theme::rune_kit::{Button, ButtonVariant, ControlSize, Dialog as KitDialog};
@@ -201,6 +202,24 @@ impl Dialog {
         if let Some(close) = self.close {
             dialog = close(dialog);
         }
+        let before = layer.len();
         dialog.build(&t.kit, layer);
+        // Why: rune-kit mounts the scrim, then the centring layer that holds
+        // the panel; the panel itself carries no presence transition, so
+        // without these the dialog would pop in and vanish on close.
+        if layer.len() == before + 2 {
+            let surface = layer.pop().map(|l| motion::overlay(t, l, motion::centre()));
+            let scrim = layer.pop().map(|s| frost(t, s));
+            layer.extend(scrim);
+            layer.extend(surface);
+        }
     }
+}
+
+// Why: the scrim blurs the page behind the dialog. Under reduced
+// transparency Rune skips the blur and the scrim's own translucent fill
+// stays, so the page still reads as set back. The theme has no blur token;
+// the space scale's small step stands in (listed in the hand-off).
+fn frost(t: &Tokens, scrim: El) -> El {
+    motion::backdrop(t, scrim.backdrop_blur(t.layout.space.sm))
 }
