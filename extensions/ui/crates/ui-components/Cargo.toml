@@ -9,8 +9,6 @@ publish.workspace = true
 
 [dependencies]
 systemprompt-ui-theme = { workspace = true }
-# Why: rune-kit's Markdown and MarkdownStyle sit behind this feature.
-rune-kit = { workspace = true, features = ["markdown"] }
 
 [dev-dependencies]
 serde_json = "1"
