@@ -63,8 +63,11 @@ class ColourTokensTest {
     @Test
     fun theDigestStringIsTheOneInTheGeneratedCss() {
         val digest = element("values/theme_digest.xml", "string").textContent.trim()
-        val css = generated.resolve("../web").walkTopDown().filter { it.extension == "css" }.toList()
-        assertTrue("no generated CSS under ${generated.resolve("../web")}", css.isNotEmpty())
+        val webRoot = generated.resolve(WEB_ROOT)
+        val css = webRoot.walkTopDown()
+            .filter { it.extension == "css" && it.useLines { lines -> lines.firstOrNull().orEmpty().startsWith(GENERATED) } }
+            .toList()
+        assertTrue("no generated CSS under $webRoot", css.isNotEmpty())
         for (file in css) {
             val header = file.useLines { lines -> lines.take(HEADER_LINES).toList() }
             assertTrue("${file.name} carries another digest", header.any { it.trim() == "digest: $digest */" })
