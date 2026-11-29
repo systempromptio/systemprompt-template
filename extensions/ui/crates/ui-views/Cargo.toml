@@ -9,3 +9,6 @@ publish.workspace = true
 
 [dependencies]
 systemprompt-ui-components = { workspace = true }
+systemprompt-harness = { workspace = true }
+systemprompt-engine = { workspace = true }
+systemprompt-device = { workspace = true }
