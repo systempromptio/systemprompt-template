@@ -42,6 +42,7 @@ members = [
     "crates/ui-views",
     "crates/ui-gallery",
     "hosts/desktop",
+    "hosts/android",
     "tools/themegen",
 ]
 resolver = "2"
