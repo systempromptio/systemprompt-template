@@ -1,10 +1,11 @@
 //! The kit parts added for the UX bar: the notched surface and brand mark,
 //! the command palette, the toast queue, skeleton rows, the split pane, the
-//! bottom navigation bar and wrapped code.
+//! leading and trailing drawers and wrapped code.
 
-use systemprompt_ui_components::bottom_nav::{BottomNav, NavItem};
 use systemprompt_ui_components::code::CodeBlock;
+use systemprompt_ui_components::drawer::{Drawer, DrawerSide, DrawerState};
 use systemprompt_ui_components::feedback::Tone;
+use systemprompt_ui_components::list_row::ListRow;
 use systemprompt_ui_components::palette::{
     self, CommandPalette, PaletteEntry, PaletteEvents, PaletteState,
 };
@@ -81,7 +82,7 @@ fn surfaces(t: &Tokens) -> El {
                 Notch::Medium,
             ))
             .child(card("overlay", "Overlay", Elevation::Overlay, Notch::Large))
-            .child(brand_mark(t, "mark", t.icons.lg)),
+            .child(brand_mark(t, "mark", t.icons.lg * 2.0)),
     )
 }
 
@@ -126,21 +127,28 @@ fn split(t: &Tokens, g: &Gallery) -> El {
         .build(t)
 }
 
-fn bottom_nav(t: &Tokens) -> El {
-    let k = &t.kit;
-    let nav = BottomNav::new("nav", "Sections")
-        .item(NavItem::new("chats", "Chats", k.glyph.check))
-        .item(NavItem::new("drive", "Drive", k.glyph.copy))
-        .item(NavItem::new("settings", "Settings", k.glyph.chevron_down))
-        .selected(0)
-        .safe_bottom(t.layout.space.lg)
-        .build(t, |_: &mut Gallery, _| {});
-    col()
-        .w_full()
-        .h_full()
-        .fill(k.c.page)
-        .justify_end()
-        .child(nav)
+fn drawer(t: &Tokens, side: DrawerSide) -> El {
+    let mut open = DrawerState::default();
+    open.open();
+    let (key, label, rows) = match side {
+        DrawerSide::Leading => (
+            "sidebar",
+            "Sessions",
+            ["Refactor the parser", "Release notes", "Flaky test"],
+        ),
+        DrawerSide::Trailing => ("inspector", "Details", ["Model", "Tokens", "Started"]),
+    };
+    let mut panel = Drawer::<Gallery>::new(key, label).side(side).child(
+        text(label.to_owned())
+            .font(t.headings.title)
+            .color(t.kit.c.text_base),
+    );
+    for (i, title) in rows.into_iter().enumerate() {
+        panel = panel.child(ListRow::new(format!("{key}-row-{i}"), title).build(t));
+    }
+    let mut layer = Vec::new();
+    panel.build(t, &open, &mut layer);
+    page_with(t, body(t, "Transcript", "main"), layer)
 }
 
 pub const STORIES: &[Story] = &[
@@ -187,11 +195,18 @@ pub const STORIES: &[Story] = &[
         split
     ),
     story!(
-        "bottom-nav/compact",
-        "Bottom navigation",
-        "nav",
-        "Three destinations for the compact size, each at least the minimum hit target.",
-        |t, _| bottom_nav(t)
+        "drawer/leading",
+        "Drawer, leading",
+        "sidebar-drawer",
+        "The sidebar as an open drawer from the leading edge over a scrim; focus is trapped in it.",
+        |t, _| drawer(t, DrawerSide::Leading)
+    ),
+    story!(
+        "drawer/trailing",
+        "Drawer, trailing",
+        "inspector-drawer",
+        "The inspector as an open drawer from the trailing edge over a scrim.",
+        |t, _| drawer(t, DrawerSide::Trailing)
     ),
     story!(
         "code/wrapped",

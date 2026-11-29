@@ -1,0 +1,40 @@
+{
+  "story": "drawer/leading",
+  "purpose": "The sidebar as an open drawer from the leading edge over a scrim; focus is trapped in it.",
+  "nodes": [
+    {
+      "key": "sidebar-drawer",
+      "role": "dialog",
+      "label": "Sessions",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "sidebar-row-0",
+      "role": "list-box-option",
+      "label": "Refactor the parser"
+    },
+    {
+      "key": "sidebar-row-1",
+      "role": "list-box-option",
+      "label": "Release notes"
+    },
+    {
+      "key": "sidebar-row-2",
+      "role": "list-box-option",
+      "label": "Flaky test"
+    }
+  ],
+  "focus": [
+    "sidebar-row-1",
+    "sidebar-row-2",
+    "sidebar-row-0"
+  ]
+}

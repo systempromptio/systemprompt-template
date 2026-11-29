@@ -1,5 +1,6 @@
 //! Section headers, dividers, cards, empty states, list rows and scroll areas.
 
+use systemprompt_ui_components::button::ButtonProps;
 use systemprompt_ui_components::card::Card;
 use systemprompt_ui_components::empty_state::EmptyState;
 use systemprompt_ui_components::feedback::Tone;
@@ -26,9 +27,9 @@ fn card(t: &Tokens, tone: Option<Tone>) -> El {
     let mut card = Card::new("usage")
         .title("Usage", None)
         .description("Tokens this week")
-        .child(text("1,024").key("figure"))
-        .action(Button::new("Open").build(&t.kit).key("open"))
-        .action(Button::new("Share").build(&t.kit).key("share"));
+        .figure("1,024")
+        .action(ButtonProps::new("open", "Open").view(t, ignore))
+        .action(ButtonProps::new("share", "Share").view(t, ignore));
     if let Some(tone) = tone {
         card = card.tone(tone);
     }
