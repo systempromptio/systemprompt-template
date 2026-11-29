@@ -2,10 +2,10 @@ use std::path::Path;
 
 use serde_json::Value;
 use systemprompt_engine::config::{Action, Rule};
-use systemprompt_harness_views::settings::permissions::jsonc::strip_jsonc;
-use systemprompt_harness_views::settings::permissions::rules::{
+use systemprompt_harness::client::screen::settings::{
     EditValue, RulesError, ShownRule, add_edit, group, parse_file, remove_edit, to_json,
 };
+use systemprompt_harness_views::settings::permissions::jsonc::strip_jsonc;
 
 use crate::TestResult;
 
@@ -79,7 +79,7 @@ fn an_empty_file_is_editable_and_has_no_rules() -> TestResult {
     assert!(file.editable);
     assert_eq!(
         file.entries,
-        Vec::<systemprompt_harness_views::settings::permissions::rules::Entry>::new()
+        Vec::<systemprompt_harness::client::screen::settings::Entry>::new()
     );
     Ok(())
 }

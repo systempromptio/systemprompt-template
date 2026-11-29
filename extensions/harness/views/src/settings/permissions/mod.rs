@@ -21,10 +21,10 @@ use systemprompt_harness_shared::{IconName, Tone};
 
 use crate::app::{Services, runtime};
 use crate::settings::permissions::load::{Request, RulesView};
-use crate::settings::permissions::rules::RuleEdit;
 use crate::settings::{SettingsPage, reveal};
 use crate::state::AppState;
 use crate::strings::settings as text;
+use systemprompt_harness::client::screen::settings::{self, RuleEdit};
 
 pub(super) fn settings_page() -> SettingsPage {
     SettingsPage {
@@ -179,7 +179,8 @@ impl PermissionsPage {
         if !rules.user.editable {
             return;
         }
-        let Some(edit) = rules::add_edit(&rules.user, &self.permission, &self.pattern, self.action)
+        let Some(edit) =
+            settings::add_edit(&rules.user, &self.permission, &self.pattern, self.action)
         else {
             self.app.update(cx, |_, cx| {
                 AppState::notify_user(Tone::Warning, text::RULE_INVALID, cx);
@@ -198,7 +199,7 @@ impl PermissionsPage {
         let layout = self.services.layout().clone();
         let write = move || {
             let keys: Vec<&str> = edit.key.iter().map(String::as_str).collect();
-            let value = edit.value.as_ref().map(rules::to_json);
+            let value = edit.value.as_ref().map(settings::to_json);
             systemprompt_engine::config::update_global_setting(
                 &paths,
                 &layout,
