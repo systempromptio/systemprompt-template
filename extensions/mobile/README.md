@@ -25,21 +25,27 @@ generated Kotlin.
   (instance address, browser sign-in, pairing by camera scan or typed code,
   the key-trust prompt and a changed key, first sync, a managed device, every
   refusal the library reports); home; the screen a disabled feature draws.
-- **Built and tested, per feature** (core e8df358a0e, emulator, scripted
+- **Built and tested, per feature** (core d396c5fa53, emulator, scripted
   instance):
-  - approvals: the queue and a request with its decision (policy refusal,
-    widening, offline, stale); 15 JVM tests, ApprovalsFlowTest (10) and
-    ApprovalsGalleryTest (2); 38 captures.
-  - runs: the run list with its filters, a run's events and outputs, starting
-    and cancelling a run, schedules with their cadence in words; 12 JVM tests,
-    RunsFlowTest (5); 54 captures.
-  - chat: the agents, a conversation with its stream and tool activity, the
-    composer with attachments and dictation; 17 JVM tests, ChatFlowTest (7)
-    and ChatGalleryTest (3); 40 captures. Chat has no stop control and no
-    link to a pending approval until core's conversation offers them.
-  Across the app 57 instrumented tests pass (the two flow suites that need
-  their own phone script run on their own), 67 JVM tests pass, and the tour
-  captures 188 states in light and dark.
+  - approvals: the queue and a request with its decision (a policy refusal
+    read from the typed PolicyDenied fault, widening, a decision whose
+    connection drops, offline, stale with why); the opened request is the
+    library's, kept until the screen closes it; 15 JVM tests,
+    ApprovalsFlowTest (12) and ApprovalsGalleryTest (2); 44 captures.
+  - runs: the run list with compact filters, a run's events (reconnecting
+    included) and outputs, starting and cancelling a run with why a Remote run
+    cannot start, schedules with their cadence in words and a refused change
+    on its card; 14 JVM tests, RunsFlowTest (5); 54 captures.
+  - chat: the agents, a conversation drawn from the library's ordered
+    transcript with each held call linked to its approval, stop and retry,
+    the composer with uploads and their progress, dictation, and the history
+    of past conversations; 22 JVM tests, ChatFlowTest (11) and
+    ChatGalleryTest (5); 80 captures. The history has no entry in
+    `shared/screens.yaml` yet.
+  Across the app 42 instrumented tests pass in the default run (the two flow
+  suites that need their own phone script run on their own), 77 JVM tests
+  run and pass but for the front end's design digest test, and the tour
+  captures 238 states in light and dark.
 - **Placeholders:** inbox, documents and preferences each have a module, an
   entry object and routes, and draw a screen saying the feature is part of the
   build.
