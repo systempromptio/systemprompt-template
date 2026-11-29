@@ -183,6 +183,7 @@ impl Dialog {
                 .key(body_key)
                 .w_full()
                 .px(s.md)
+                .pb(s.md)
                 .gap(s.sm)
                 .children(self.body);
             dialog = dialog.child(body);
