@@ -20,7 +20,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.style.TextOverflowimport io.systemprompt.mobile.design.AppCard
+import androidx.compose.ui.text.style.TextOverflow
+import io.systemprompt.mobile.design.AppCard
 import io.systemprompt.mobile.design.AppIcons
 import io.systemprompt.mobile.design.AppTheme
 import io.systemprompt.mobile.design.BubbleSide
