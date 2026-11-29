@@ -38,7 +38,7 @@ $dist = Join-Path $root "dist"
 $release = Join-Path $workspace "target\release"
 $nsiScript = Join-Path $PSScriptRoot "harness.nsi"
 $iconDir = Join-Path $workspace "shell\assets\icons"
-$brandSource = Join-Path $workspace "brand\src\lib.rs"
+$manifest = Join-Path $workspace "Cargo.toml"
 $exe = "harness.exe"
 
 $brands = @{
@@ -57,8 +57,8 @@ $appId = $b.AppId + $c.AppId
 $scheme = $b.Scheme + $c.Scheme
 
 if (-not $Version) {
-    $source = Get-Content $brandSource -Raw
-    if ($source -notmatch '(?m)^const VERSION: &str = "([^"]+)";') { throw "no 'const VERSION' in $brandSource" }
+    $source = Get-Content $manifest -Raw
+    if ($source -notmatch '(?ms)^\[workspace\.package\].*?^version = "([^"]+)"') { throw "no workspace version in $manifest" }
     $Version = $Matches[1]
 }
 if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw "version '$Version' is not MAJOR.MINOR.PATCH" }
