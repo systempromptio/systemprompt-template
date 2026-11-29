@@ -1,10 +1,10 @@
-//! Why the gallery could not read or write a file.
+//! Why the tour could not read or write a file.
 
 use std::path::PathBuf;
 
-/// A file the tour or the gallery needed, and what went wrong with it.
+/// A file the tour needed, and what went wrong with it.
 #[derive(Debug, thiserror::Error)]
-pub enum GalleryError {
+pub enum TourError {
     #[error("{}: {source}", path.display())]
     Io {
         path: PathBuf,
@@ -19,7 +19,7 @@ pub enum GalleryError {
     NoSubject(String),
 }
 
-impl GalleryError {
+impl TourError {
     pub fn io(path: impl Into<PathBuf>) -> impl FnOnce(std::io::Error) -> Self {
         let path = path.into();
         move |source| Self::Io { path, source }

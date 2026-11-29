@@ -16,7 +16,10 @@ name: UI
 #   Linux, gallery tour    in the same image: gate G7 for the gallery, every
 #                          story's tree assertions over each scheme and brand
 #                          (scripts/ui/tour.sh --check), then every story's
-#                          PNGs, hashed and printed (advisory, never compared)
+#                          PNGs, hashed and printed (advisory, never compared);
+#                          then the same for every desktop state over scheme,
+#                          brand, motion and size class (--states-check,
+#                          --states-pixels)
 #
 # Rune is a git dependency on the one rev extensions/ui/rune.lock-rev names,
 # fetched from its public repository. No job reads a secret or stores an
@@ -161,4 +164,10 @@ jobs:
         timeout-minutes: 60
       - name: Every story's PNGs (advisory, hashed and printed, uploaded nowhere)
         run: bash scripts/ui/snap-container.sh bash scripts/ui/tour.sh --pixels
+        timeout-minutes: 60
+      - name: Tree assertions over every desktop state and matrix cell (G7)
+        run: bash scripts/ui/snap-container.sh bash scripts/ui/tour.sh --states-check
+        timeout-minutes: 60
+      - name: Every desktop state's PNGs (advisory, hashed and printed, uploaded nowhere)
+        run: bash scripts/ui/snap-container.sh bash scripts/ui/tour.sh --states-pixels
         timeout-minutes: 60

@@ -14,10 +14,11 @@ use std::sync::OnceLock;
 use serde::Serialize;
 use systemprompt_ui_components::theme::rune::{App, AppSpec};
 use systemprompt_ui_components::theme::{Embedded, UiTheme, install};
-use systemprompt_ui_gallery::error::GalleryError;
 use systemprompt_ui_gallery::story::Gallery;
 use systemprompt_ui_gallery::tour::{self, Mode};
 use systemprompt_ui_gallery::{SIZE, all, app, find};
+use systemprompt_ui_tour::TourError;
+use systemprompt_ui_tour::cell::BRAND_SCHEME;
 
 #[derive(Debug, PartialEq, Eq)]
 enum Run {
@@ -90,7 +91,7 @@ struct ScriptKey {
 // Why: a state only real keyboard focus shows (a focused row) is reached by
 // Tab presses; the window gets them as a Rune input script so the PNG and
 // the in-process tree show the same state.
-fn tab_script(id: &str, tabs: u8) -> Result<PathBuf, GalleryError> {
+fn tab_script(id: &str, tabs: u8) -> Result<PathBuf, TourError> {
     let events: Vec<ScriptKey> = (1..=tabs)
         .map(|i| ScriptKey {
             t: 0.1 * f64::from(i),
@@ -103,8 +104,8 @@ fn tab_script(id: &str, tabs: u8) -> Result<PathBuf, GalleryError> {
         id.replace('/', "-"),
         std::process::id()
     ));
-    let text = serde_json::to_string(&events).map_err(GalleryError::json(&path))?;
-    std::fs::write(&path, text).map_err(GalleryError::io(&path))?;
+    let text = serde_json::to_string(&events).map_err(TourError::json(&path))?;
+    std::fs::write(&path, text).map_err(TourError::io(&path))?;
     Ok(path)
 }
 
@@ -158,7 +159,7 @@ fn main() {
         },
         Run::Tour(mode) => {
             let failures = tour::run(mode, &cli.out, &cli.expect);
-            let cells = all().len() * tour::CELLS.len();
+            let cells = all().len() * BRAND_SCHEME.len();
             for failure in &failures {
                 eprintln!("ui-tour: FAIL {failure}");
             }

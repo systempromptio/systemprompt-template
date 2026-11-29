@@ -12,4 +12,5 @@ name = "systemprompt-ui-desktop"
 path = "src/main.rs"
 
 [dependencies]
+systemprompt-ui-tour = { workspace = true }
 systemprompt-ui-views = { workspace = true }

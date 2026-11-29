@@ -3565,6 +3565,7 @@ dependencies = [
 name = "systemprompt-ui-desktop"
 version = "0.70.0"
 dependencies = [
+ "systemprompt-ui-tour",
  "systemprompt-ui-views",
 ]
 
@@ -3575,6 +3576,7 @@ dependencies = [
  "serde",
  "serde_json",
  "systemprompt-ui-components",
+ "systemprompt-ui-tour",
  "thiserror 2.0.21",
 ]
 
@@ -3595,6 +3597,16 @@ version = "0.70.0"
 dependencies = [
  "serde_json",
  "systemprompt-theme",
+]
+
+[[package]]
+name = "systemprompt-ui-tour"
+version = "0.70.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "systemprompt-ui-components",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
