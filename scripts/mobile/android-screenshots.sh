@@ -267,8 +267,8 @@ tls_pid=$!
 "$adb" reverse "tcp:$tls_port" "tcp:$tls_port" > /dev/null || mobile_fail "adb could not forward port $tls_port"
 tour_dir="$(dirname "$0")/tour"
 # MOBILE_TOURS names the tour parts to run (each tour/<name>.sh), in order;
-# every part by default, shell first.
-tours="${MOBILE_TOURS:-shell $(find "$tour_dir" -maxdepth 1 -name '*.sh' ! -name shell.sh -exec basename {} .sh \; | sort | tr '\n' ' ')}"
+# every part by default: shell, approvals, chat, runs.
+tours="${MOBILE_TOURS:-shell approvals chat runs}"
 mkdir -p "$work/manifest.d"
 for part in $tours; do
     [ -f "$tour_dir/$part.sh" ] || mobile_fail "no tour part $tour_dir/$part.sh"

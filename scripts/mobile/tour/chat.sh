@@ -22,6 +22,12 @@ chat_route_extra="io.systemprompt.mobile.extra.ROUTE"
 chat_live="3b0c7d1e-2f4a-4c5b-8d6e-7f8091a2b3c4"
 chat_done="9e8d7c6b-5a49-4b3c-8d2e-1f0a9b8c7d6e"
 
+chat_unreached_file="$work/chat-unreached.jsonl"
+: > "$chat_unreached_file"
+chat_unreached() {
+    printf '{"screen": "%s", "state": "%s", "why": "%s"}\n' "$1" "$2" "$3" >> "$chat_unreached_file"
+}
+
 # chat_route ROUTE TAG: a cold start that opens ROUTE, then waits for TAG.
 chat_route() {
     launch "$chat_route_extra" "$1"
@@ -126,10 +132,11 @@ chat_gallery() {
 }
 
 manifest_chat() {
-python3 - "$work/manifest.d/chat.json" << 'PY'
+    python3 - "$chat_unreached_file" "$work/manifest.d/chat.json" << 'PY'
 import json
 import sys
 
+unreached = [json.loads(line) for line in open(sys.argv[1], encoding="utf-8") if line.strip()]
 notes = [
     {"screen": "chat.composer", "state": "attachments",
      "note": "drawn from a snapshot (drawn_from: snapshot): the platform's camera, photo and file pickers cannot be "
@@ -162,6 +169,6 @@ notes = [
      "note": "no stop control is drawn: the library's conversation has no stop or cancel action, and no approval "
              "link is drawn: its snapshot names no pending approval"},
 ]
-json.dump({"unreached": [], "notes": notes}, open(sys.argv[1], "w", encoding="utf-8"), indent=2)
+json.dump({"unreached": unreached, "notes": notes}, open(sys.argv[2], "w", encoding="utf-8"), indent=2)
 PY
 }

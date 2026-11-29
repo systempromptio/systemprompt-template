@@ -59,28 +59,29 @@ runs_back() {
 # ask for with the run on screen; RunsFlowTest's paused test draws it and
 # saves the window under the app's external files, from where it is copied
 # with its manifest entry. Without that file the state is listed as unreached.
-runs_paused_pulled=""
-runs_paused() {
+runs_pull_paused() {
     local theme name saved
-    # Why: the first fresh sign-in clears the app's files, so every theme's capture is pulled at once.
-    if [ -z "$runs_paused_pulled" ]; then
-        runs_paused_pulled=1
-        for theme in light dark; do
-            name="runs.events--paused--$theme.png"
-            saved="/sdcard/Android/data/$app_id/files/$name"
-            if "$adb" shell ls "$saved" > /dev/null 2>&1 && "$adb" pull "$saved" "$out/$name" > /dev/null 2>&1; then
-                printf '{"screen": "runs.events", "state": "paused", "theme": "%s", "file": "%s", "commit": "%s", "by": "RunsFlowTest"}\n' \
-                    "$theme" "$name" "$commit" >> "$work/captured.jsonl"
-                echo "mobile: $out/$name (from RunsFlowTest)"
-            fi
-        done
-    fi
+    for theme in light dark; do
+        name="runs.events--paused--$theme.png"
+        saved="/sdcard/Android/data/$app_id/files/$name"
+        if "$adb" shell ls "$saved" > /dev/null 2>&1 && "$adb" pull "$saved" "$out/$name" > /dev/null 2>&1; then
+            printf '{"screen": "runs.events", "state": "paused", "theme": "%s", "file": "%s", "commit": "%s", "by": "RunsFlowTest"}\n' \
+                "$theme" "$name" "$commit" >> "$work/captured.jsonl"
+            echo "mobile: $out/$name (from RunsFlowTest)"
+        fi
+    done
+}
+runs_paused() {
     [ -f "$out/runs.events--paused--$1.png" ] \
         || runs_unreached runs.events paused "the stream pauses only with the library in the background; run RunsFlowTest (aStreamClosedInTheBackgroundIsDrawnPausedAndResumes) in this theme first, which saves the window"
 }
 
 runs_unreached_file="$work/runs-unreached.jsonl"
 : > "$runs_unreached_file"
+# Why: every other part's fresh sign-in (pm clear) wipes the app's external
+# files, so RunsFlowTest's captures are pulled when this part is sourced,
+# before any part has run.
+runs_pull_paused
 runs_unreached() {
     printf '{"screen": "%s", "state": "%s", "why": "%s"}\n' "$1" "$2" "$3" >> "$runs_unreached_file"
 }
