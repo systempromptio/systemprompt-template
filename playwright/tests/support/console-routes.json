@@ -1,0 +1,567 @@
+{
+  "$comment": "Every admin console template, tracked. pages: one GET route per template, walked by tests/console.spec.ts. layouts and partials: storage/files/admin/partials, rendered only inside pages. unrouted: templates no route reaches, dated. waivers: a known failure of one check on one page, dated and owned; the walker fails a waiver whose check passes. scripts/check-console-routes.sh keeps this file and the template tree in step.",
+  "pages": [
+    {
+      "template": "overview",
+      "route": "/admin",
+      "kind": "dashboard"
+    },
+    {
+      "template": "login",
+      "route": "/admin/login",
+      "kind": "form",
+      "as": "anon",
+      "shell": false
+    },
+    {
+      "template": "users",
+      "route": "/admin/users",
+      "kind": "list"
+    },
+    {
+      "template": "user-detail",
+      "route": "/admin/users/{user_id}",
+      "kind": "detail",
+      "density": "waterfall",
+      "seed": {
+        "from": "users",
+        "link": "a[href^=\"/admin/users/\"]"
+      }
+    },
+    {
+      "template": "roles",
+      "route": "/admin/roles",
+      "kind": "list"
+    },
+    {
+      "template": "devices",
+      "route": "/admin/devices",
+      "kind": "list"
+    },
+    {
+      "template": "access-control",
+      "route": "/admin/access-control",
+      "kind": "list",
+      "density": "stackedList"
+    },
+    {
+      "template": "groups",
+      "route": "/admin/groups",
+      "kind": "list"
+    },
+    {
+      "template": "group-detail",
+      "route": "/admin/groups/{group_id}",
+      "kind": "detail",
+      "seed": {
+        "from": "groups",
+        "link": "a[href^=\"/admin/groups/\"]"
+      }
+    },
+    {
+      "template": "projects",
+      "route": "/admin/projects",
+      "kind": "list"
+    },
+    {
+      "template": "project-detail",
+      "route": "/admin/projects/{project_id}",
+      "kind": "detail",
+      "seed": {
+        "from": "projects",
+        "link": "a[href^=\"/admin/projects/\"]"
+      }
+    },
+    {
+      "template": "project-report",
+      "route": "/admin/projects/{project_id}/report",
+      "kind": "detail",
+      "seed": {
+        "from": "projects",
+        "link": "a[href^=\"/admin/projects/\"]",
+        "suffix": "/report"
+      }
+    },
+    {
+      "template": "analytics-dashboard",
+      "route": "/admin/analytics",
+      "kind": "dashboard"
+    },
+    {
+      "template": "analytics-requests",
+      "route": "/admin/requests",
+      "kind": "list",
+      "density": "stackedList"
+    },
+    {
+      "template": "governance-audit-detail",
+      "route": "/admin/requests/{request_id}",
+      "kind": "detail",
+      "seed": {
+        "from": "analytics-requests",
+        "link": "a[href^=\"/admin/requests/\"]"
+      }
+    },
+    {
+      "template": "sessions",
+      "route": "/admin/sessions",
+      "kind": "list",
+      "density": "stackedList"
+    },
+    {
+      "template": "session-detail",
+      "route": "/admin/sessions/{session_id}",
+      "kind": "detail",
+      "seed": {
+        "from": "sessions",
+        "link": "a[href^=\"/admin/sessions/\"]"
+      }
+    },
+    {
+      "template": "conversations",
+      "route": "/admin/conversations",
+      "kind": "list"
+    },
+    {
+      "template": "perf-traces",
+      "route": "/admin/traces",
+      "kind": "list"
+    },
+    {
+      "template": "perf-trace-detail",
+      "route": "/admin/traces/{trace_id}",
+      "kind": "detail",
+      "density": "waterfall",
+      "seed": {
+        "from": "perf-traces",
+        "link": "a[href^=\"/admin/traces/\"]"
+      }
+    },
+    {
+      "template": "tools",
+      "route": "/admin/tools",
+      "kind": "list"
+    },
+    {
+      "template": "artifacts",
+      "route": "/admin/artifacts",
+      "kind": "list"
+    },
+    {
+      "template": "artifact-detail",
+      "route": "/admin/artifacts/{artifact_id}",
+      "kind": "detail",
+      "seed": {
+        "from": "artifacts",
+        "link": "a[href^=\"/admin/artifacts/\"]:not([href$=\"/preview\"])"
+      }
+    },
+    {
+      "template": "skills-contexts",
+      "route": "/admin/contexts",
+      "kind": "list"
+    },
+    {
+      "template": "context-detail",
+      "route": "/admin/contexts/{context_id}",
+      "kind": "detail",
+      "seed": {
+        "from": "skills-contexts",
+        "link": "a[href^=\"/admin/contexts/\"]"
+      }
+    },
+    {
+      "template": "profile",
+      "route": "/admin/profile",
+      "kind": "form",
+      "as": "user"
+    },
+    {
+      "template": "settings",
+      "route": "/admin/settings",
+      "kind": "form",
+      "as": "user"
+    },
+    {
+      "template": "setup",
+      "route": "/admin/setup",
+      "kind": "form",
+      "as": "user"
+    },
+    {
+      "template": "history",
+      "route": "/admin/history",
+      "kind": "list"
+    },
+    {
+      "template": "history-conversation",
+      "route": "/admin/history/conversations/{context_id}",
+      "kind": "detail",
+      "seed": {
+        "from": "history",
+        "link": "a[href^=\"/admin/history/conversations/\"]"
+      }
+    },
+    {
+      "template": "connect",
+      "route": "/admin/connect",
+      "kind": "form"
+    },
+    {
+      "template": "connectors",
+      "route": "/admin/connectors",
+      "kind": "form"
+    },
+    {
+      "template": "analysis-marketplaces",
+      "route": "/admin/analysis/versions",
+      "kind": "list"
+    },
+    {
+      "template": "analysis-marketplace-versions",
+      "route": "/admin/analysis/versions/{marketplace_id}",
+      "kind": "detail",
+      "seed": {
+        "from": "analysis-marketplaces",
+        "link": "a[href^=\"/admin/analysis/versions/\"]"
+      }
+    },
+    {
+      "template": "analysis-revision",
+      "route": "/admin/analysis/revisions/{id}",
+      "kind": "detail",
+      "seed": {
+        "from": "analysis-marketplace-versions",
+        "link": "a[href^=\"/admin/analysis/revisions/\"]"
+      }
+    },
+    {
+      "template": "analysis-skills",
+      "route": "/admin/analysis/skills",
+      "kind": "dashboard"
+    },
+    {
+      "template": "analysis-skill",
+      "route": "/admin/analysis/skills/{skill}",
+      "kind": "detail",
+      "seed": {
+        "from": "analysis-skills",
+        "link": "a[href^=\"/admin/analysis/skills/\"]"
+      }
+    },
+    {
+      "template": "analysis-conversations",
+      "route": "/admin/analysis/conversations",
+      "kind": "list"
+    },
+    {
+      "template": "analysis-conversation",
+      "route": "/admin/analysis/conversations/{context_id}",
+      "kind": "detail",
+      "seed": {
+        "from": "analysis-conversations",
+        "link": "a[href^=\"/admin/analysis/conversations/\"]"
+      }
+    },
+    {
+      "template": "analysis-reports",
+      "route": "/admin/analysis/reports",
+      "kind": "list"
+    },
+    {
+      "template": "analysis-report",
+      "route": "/admin/analysis/reports/{id}",
+      "kind": "detail",
+      "seed": {
+        "from": "analysis-reports",
+        "link": "a[href^=\"/admin/analysis/reports/\"]"
+      }
+    },
+    {
+      "template": "governance-warnings",
+      "route": "/admin/governance",
+      "kind": "list",
+      "density": "stackedList"
+    },
+    {
+      "template": "governance-approvals",
+      "route": "/admin/governance/approvals",
+      "kind": "list"
+    },
+    {
+      "template": "governance-secrets",
+      "route": "/admin/governance/secrets",
+      "kind": "list"
+    },
+    {
+      "template": "governance-quotas",
+      "route": "/admin/governance/quotas",
+      "kind": "list"
+    },
+    {
+      "template": "configuration",
+      "route": "/admin/configuration",
+      "kind": "dashboard"
+    },
+    {
+      "template": "lifecycle",
+      "route": "/admin/lifecycle",
+      "kind": "dashboard"
+    },
+    {
+      "template": "sync",
+      "route": "/admin/sync",
+      "kind": "dashboard"
+    },
+    {
+      "template": "sync-import",
+      "route": "/admin/sync/import/{stage_id}",
+      "kind": "detail",
+      "seed": {
+        "from": "sync",
+        "link": "a[href^=\"/admin/sync/import/\"]"
+      }
+    },
+    {
+      "template": "system-observability",
+      "route": "/admin/system/observability",
+      "kind": "dashboard"
+    },
+    {
+      "template": "catalog-mcp",
+      "route": "/admin/mcp",
+      "kind": "list"
+    },
+    {
+      "template": "catalog-mcp-detail",
+      "route": "/admin/mcp/{mcp_id}",
+      "kind": "detail",
+      "seed": {
+        "from": "catalog-mcp",
+        "link": "a[href^=\"/admin/mcp/\"]"
+      }
+    },
+    {
+      "template": "catalog-marketplaces",
+      "route": "/admin/marketplaces",
+      "kind": "list"
+    },
+    {
+      "template": "catalog-marketplace-detail",
+      "route": "/admin/marketplaces/{marketplace_id}",
+      "kind": "detail",
+      "seed": {
+        "from": "catalog-marketplaces",
+        "link": "a[href^=\"/admin/marketplaces/\"]"
+      }
+    },
+    {
+      "template": "catalog-plugins",
+      "route": "/admin/plugins",
+      "kind": "list"
+    },
+    {
+      "template": "catalog-plugin-detail",
+      "route": "/admin/plugins/{plugin_id}",
+      "kind": "detail",
+      "seed": {
+        "from": "catalog-plugins",
+        "link": "a[href^=\"/admin/plugins/\"]"
+      }
+    },
+    {
+      "template": "catalog-skills",
+      "route": "/admin/skills",
+      "kind": "list"
+    },
+    {
+      "template": "catalog-skill-detail",
+      "route": "/admin/skills/{skill_id}",
+      "kind": "detail",
+      "seed": {
+        "from": "catalog-skills",
+        "link": "a[href^=\"/admin/skills/\"]"
+      }
+    },
+    {
+      "template": "gateway",
+      "route": "/admin/gateway",
+      "kind": "dashboard"
+    },
+    {
+      "template": "gateway-route",
+      "route": "/admin/gateway/routes/{route_id}",
+      "kind": "detail",
+      "seed": {
+        "from": "gateway",
+        "link": "a[href^=\"/admin/gateway/routes/\"]"
+      }
+    },
+    {
+      "template": "gateway-policies",
+      "route": "/admin/gateway/policies",
+      "kind": "list"
+    },
+    {
+      "template": "bridge-setup",
+      "route": "/bridge-auth/setup",
+      "kind": "form",
+      "as": "user"
+    },
+    {
+      "template": "bridge-device-link",
+      "route": "/bridge-auth/device-link",
+      "kind": "form",
+      "as": "user",
+      "shell": false
+    }
+  ],
+  "layouts": [
+    "layout.hbs",
+    "sidebar.hbs"
+  ],
+  "partials": [
+    "analysis-subnav.hbs",
+    "analysis/report-banner.hbs",
+    "analysis/skills-activity.hbs",
+    "analysis/skills-overview.hbs",
+    "analysis/skills-table.hbs",
+    "analytics/cost.hbs",
+    "analytics/kpi-row.hbs",
+    "analytics/models.hbs",
+    "analytics/overview.hbs",
+    "analytics/sessions.hbs",
+    "analytics/skills.hbs",
+    "analytics/tools.hbs",
+    "components/access-badge.hbs",
+    "components/access-reason-dialog.hbs",
+    "components/access-review-lines.hbs",
+    "components/access-review-row.hbs",
+    "components/access-why.hbs",
+    "components/admin-footer.hbs",
+    "components/ai-score.hbs",
+    "components/audience-grid.hbs",
+    "components/audience-matrix.hbs",
+    "components/badge-stack.hbs",
+    "components/badge.hbs",
+    "components/breadcrumbs.hbs",
+    "components/breakdown-table.hbs",
+    "components/bulk-bar.hbs",
+    "components/chain-drawer.hbs",
+    "components/conversation.hbs",
+    "components/create-token-panel.hbs",
+    "components/create-user-panel.hbs",
+    "components/empty-state.hbs",
+    "components/entity-access.hbs",
+    "components/export-button.hbs",
+    "components/export-dialog.hbs",
+    "components/filter-ribbon-group.hbs",
+    "components/filter-ribbon.hbs",
+    "components/group-chips.hbs",
+    "components/help-dialog.hbs",
+    "components/icon.hbs",
+    "components/identity-filter-ribbon.hbs",
+    "components/install-widget.hbs",
+    "components/kpi.hbs",
+    "components/latency-histogram.hbs",
+    "components/notice.hbs",
+    "components/page-header.hbs",
+    "components/pagination.hbs",
+    "components/pie-chart.hbs",
+    "components/scope-filter.hbs",
+    "components/scope-selector.hbs",
+    "components/section.hbs",
+    "components/share-bar.hbs",
+    "components/sort-header.hbs",
+    "components/source-badge.hbs",
+    "components/sparkline.hbs",
+    "components/svg-line-chart.hbs",
+    "components/sync-plane-dialogs.hbs",
+    "components/sync-plane.hbs",
+    "components/table-select.hbs",
+    "components/table.hbs",
+    "components/tabs.hbs",
+    "components/time-range.hbs",
+    "components/timeseries-chart.hbs",
+    "components/toolbar.hbs",
+    "components/user-access.hbs",
+    "components/visibility-badge.hbs",
+    "gateway-policy-fields.hbs",
+    "nav-item.hbs",
+    "overview/models-board.hbs",
+    "overview/scope-board.hbs"
+  ],
+  "unrouted": [
+    {
+      "template": "add-passkey",
+      "since": "2026-11-29",
+      "reason": "No handler under extensions/web/admin renders this template, so no route reaches it. Delete it, or route it and move it to pages."
+    },
+    {
+      "template": "bridge-device-code",
+      "since": "2026-11-29",
+      "reason": "Rendered only as the response to POST /bridge-auth/device-link/approve; a GET walk cannot reach it. Needs a scripted approve flow in the walker."
+    },
+    {
+      "template": "demo-register",
+      "since": "2026-11-29",
+      "reason": "No handler under extensions/web/admin renders this template, so no route reaches it. Delete it, or route it and move it to pages."
+    },
+    {
+      "template": "demo-trace",
+      "since": "2026-11-29",
+      "reason": "No handler under extensions/web/admin renders this template, so no route reaches it. Delete it, or route it and move it to pages."
+    },
+    {
+      "template": "governance-decisions",
+      "since": "2026-11-29",
+      "reason": "No handler under extensions/web/admin renders this template, so no route reaches it. Delete it, or route it and move it to pages."
+    },
+    {
+      "template": "governance-hooks",
+      "since": "2026-11-29",
+      "reason": "No handler under extensions/web/admin renders this template, so no route reaches it. Delete it, or route it and move it to pages."
+    },
+    {
+      "template": "governance-policy-edit",
+      "since": "2026-11-29",
+      "reason": "No handler under extensions/web/admin renders this template, so no route reaches it. Delete it, or route it and move it to pages."
+    },
+    {
+      "template": "governance-unknown-policy",
+      "since": "2026-11-29",
+      "reason": "No handler under extensions/web/admin renders this template, so no route reaches it. Delete it, or route it and move it to pages."
+    },
+    {
+      "template": "management-access-tokens",
+      "since": "2026-11-29",
+      "reason": "No handler under extensions/web/admin renders this template, so no route reaches it. Delete it, or route it and move it to pages."
+    },
+    {
+      "template": "management-department-detail",
+      "since": "2026-11-29",
+      "reason": "No handler under extensions/web/admin renders this template, so no route reaches it. Delete it, or route it and move it to pages."
+    },
+    {
+      "template": "management-departments",
+      "since": "2026-11-29",
+      "reason": "No handler under extensions/web/admin renders this template, so no route reaches it. Delete it, or route it and move it to pages."
+    },
+    {
+      "template": "models",
+      "since": "2026-11-29",
+      "reason": "No handler under extensions/web/admin renders this template, so no route reaches it. Delete it, or route it and move it to pages."
+    },
+    {
+      "template": "register",
+      "since": "2026-11-29",
+      "reason": "No handler under extensions/web/admin renders this template, so no route reaches it. Delete it, or route it and move it to pages."
+    },
+    {
+      "template": "verify-pending",
+      "since": "2026-11-29",
+      "reason": "No handler under extensions/web/admin renders this template, so no route reaches it. Delete it, or route it and move it to pages."
+    }
+  ],
+  "waivers": []
+}
