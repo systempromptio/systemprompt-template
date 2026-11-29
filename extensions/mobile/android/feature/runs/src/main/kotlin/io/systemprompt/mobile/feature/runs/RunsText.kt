@@ -112,8 +112,10 @@ internal fun StreamPhase.look(hasEvents: Boolean): StreamLook = when (this) {
 }
 
 /** A list or card time, to the minute; only a run's event rows carry seconds ([formatTime]). */
-internal fun formatInstant(instant: Instant): String =
-    DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withZone(ZoneId.systemDefault()).format(instant)
+internal fun formatInstant(instant: Instant): String = DateTimeFormatter
+    .ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+    .withZone(ZoneId.systemDefault())
+    .format(instant)
 
 internal fun formatTime(instant: Instant): String =
     DateTimeFormatter.ofLocalizedTime(FormatStyle.MEDIUM).withZone(ZoneId.systemDefault()).format(instant)
