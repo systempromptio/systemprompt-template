@@ -1,0 +1,180 @@
+//! Driving a subject in Rune's in-process runtime and capturing what a
+//! reader finds: the accessibility tree with the busy flags, the keyed
+//! elements and where they are drawn, the Tab order and where focus is. No
+//! GPU is needed.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+// JSON: the accessibility tree is the toolkit's own JSON dump.
+use serde_json::Value;
+use systemprompt_ui_components::theme::rune::{
+    Cx, El, ElementInfo, Env, Key, KeyEvent, Mods, Runtime,
+};
+
+use crate::cell::{Cell, Motion};
+use crate::layout::Geometry;
+
+const STEP: f64 = 1.0 / 60.0;
+const SETTLE_FRAMES: usize = 90;
+const MAX_STOPS: usize = 16;
+
+/// A screen or story drawn from its state alone.
+pub type View<S> = fn(&S, &mut Cx<S>) -> El;
+
+/// What one subject looks like to a reader in one cell. `focus` is the Tab
+/// order walked after the capture and `stops` the keyed chain of each stop;
+/// `cycled` is true when the walk came back to a stop it had visited.
+/// `focused` is where focus was before the walk, and `history` where it was
+/// after each step of the subject's script.
+pub struct Capture {
+    pub tree: Value,
+    pub busy: BTreeSet<String>,
+    pub elements: BTreeMap<String, Value>,
+    pub geometry: Vec<Geometry>,
+    pub viewport: (f32, f32),
+    pub focus: Vec<String>,
+    pub stops: Vec<Vec<String>>,
+    pub cycled: bool,
+    pub focused: Option<String>,
+    pub history: Vec<Option<String>>,
+}
+
+pub fn settle<S: 'static>(rt: &mut Runtime<S>) {
+    for _ in 0..SETTLE_FRAMES {
+        rt.frame(STEP);
+    }
+}
+
+pub fn press<S: 'static>(rt: &mut Runtime<S>, event: KeyEvent) {
+    rt.key(event);
+    settle(rt);
+}
+
+pub fn tab<S: 'static>(rt: &mut Runtime<S>) {
+    press(
+        rt,
+        KeyEvent {
+            key: Key::Tab,
+            mods: Mods::default(),
+        },
+    );
+}
+
+pub fn start<S: 'static>(state: S, view: View<S>, cell: Cell, viewport: (f32, f32)) -> Runtime<S> {
+    let mut rt = Runtime::new(state, view, viewport, Env::new(cell.dark, 2.0));
+    rt.set_tab_visits_controls(true);
+    rt.set_system_reduced_motion(cell.motion == Motion::Reduced);
+    rt.frame(0.0);
+    settle(&mut rt);
+    rt
+}
+
+fn chain(all: &[ElementInfo], mut at: Option<usize>) -> Vec<String> {
+    let mut keys = Vec::new();
+    while let Some(i) = at {
+        if let Some(k) = &all[i].key {
+            keys.push(k.clone());
+        }
+        at = all[i].parent;
+    }
+    keys.reverse();
+    keys
+}
+
+// Why: focus often lands on an inner part with no key (a field's editor), so
+// a stop is named by the nearest keyed element that holds it, with that
+// element's keyed chain.
+fn holder(all: &[ElementInfo]) -> Option<(String, Vec<String>)> {
+    let at = all.iter().find(|e| e.focused && !e.exiting)?;
+    let within = |p: &str| at.path == p || at.path.starts_with(&format!("{p}/"));
+    let keyed = all
+        .iter()
+        .enumerate()
+        .filter(|(_, e)| e.key.is_some() && !e.exiting && within(&e.path))
+        .max_by_key(|(_, e)| e.path.len());
+    Some(match keyed {
+        Some((i, e)) => (e.key.clone().unwrap_or_default(), chain(all, Some(i))),
+        None => (at.path.clone(), vec![at.path.clone()]),
+    })
+}
+
+pub fn focused<S: 'static>(rt: &Runtime<S>) -> Option<String> {
+    holder(&rt.elements()).map(|(key, _)| key)
+}
+
+// Why: an element is named by its keyed ancestors as a tree node is, so a
+// layout rule can pick out a key Rune repeats.
+fn geometry(all: &[ElementInfo]) -> Vec<Geometry> {
+    all.iter()
+        .enumerate()
+        .filter(|(_, e)| !e.exiting && e.key.is_some())
+        .map(|(i, e)| Geometry {
+            chain: chain(all, Some(i)),
+            rect: e.rect,
+            text_size: e.text_style.as_ref().map(|s| s.size),
+        })
+        .collect()
+}
+
+fn elements(all: Vec<ElementInfo>) -> BTreeMap<String, Value> {
+    all.into_iter()
+        .filter(|e| !e.exiting)
+        .filter_map(|e| {
+            let key = e.key?;
+            let mut node = serde_json::Map::new();
+            node.insert("key".to_owned(), Value::from(key.clone()));
+            node.insert("role".to_owned(), Value::from(e.role));
+            if let Some(label) = e.label {
+                node.insert("name".to_owned(), Value::from(label));
+            }
+            Some((key, Value::Object(node)))
+        })
+        .collect()
+}
+
+// Why: the Tab walk moves focus, so the tree and focus are read first.
+pub fn capture<S: 'static>(
+    rt: &mut Runtime<S>,
+    viewport: (f32, f32),
+    history: Vec<Option<String>>,
+) -> Capture {
+    let tree = rt.accessibility_json();
+    let busy = rt
+        .accessibility_tree()
+        .nodes
+        .iter()
+        .filter(|(_, n)| n.is_busy())
+        .filter_map(|(_, n)| n.author_id().map(str::to_owned))
+        .collect();
+    let all = rt.elements();
+    let focused = holder(&all).map(|(key, _)| key);
+    let geometry = geometry(&all);
+    let elements = elements(all);
+    let (mut focus, mut stops, mut cycled) = (Vec::new(), Vec::new(), false);
+    for _ in 0..MAX_STOPS {
+        tab(rt);
+        match holder(&rt.elements()) {
+            Some((key, _)) if focus.contains(&key) => {
+                cycled = true;
+                break;
+            },
+            Some((key, keys)) => {
+                focus.push(key);
+                stops.push(keys);
+            },
+            None => break,
+        }
+    }
+    Capture {
+        tree,
+        busy,
+        elements,
+        geometry,
+        viewport,
+        focus,
+        stops,
+        cycled,
+        focused,
+        history,
+    }
+}

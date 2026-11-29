@@ -280,6 +280,7 @@ _lint-gates-uncoordinated:
         check-themegen.sh
         check-theme-digest.sh
         check-toolkit-closure.sh
+        check-tour-ledger.sh
         coverage-badge.sh
         check-docs-version.sh
         check-schema-baseline.sh

@@ -8,9 +8,9 @@ use systemprompt_models::brain::FactRevision;
 
 use super::BrainScreen;
 use super::detail::row;
-use crate::brain::model::{FactDetail, Load};
 use crate::brain::strings;
 use crate::brain::view::tone;
+use systemprompt_harness::client::screen::brain::{FactDetail, Load};
 
 impl BrainScreen {
     pub(super) fn render_why(detail: &FactDetail, cx: &Context<Self>) -> AnyElement {

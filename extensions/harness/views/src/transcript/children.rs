@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, HashMap};
 
 use systemprompt_engine::store::{Change, MessageWithParts, Part, PartBody, PartId, SessionId};
 
-use crate::transcript::tool_info::{self, Phase};
+use systemprompt_harness::client::screen::transcript::{Phase, summarize};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ChildProgress {
@@ -79,7 +79,7 @@ fn brief(part: &Part) -> Option<StepBrief> {
     let PartBody::Tool { tool, state, .. } = &part.body else {
         return None;
     };
-    let summary = tool_info::summarize(tool, state);
+    let summary = summarize(tool, state);
     let label = match &summary.subject {
         Some(subject) => format!("{} {subject}", summary.name),
         None => summary.name.clone(),

@@ -1,8 +1,8 @@
 //! What the Drive screen writes: new folders and documents, comments, replies
 //! and resolving a thread. After a write the parts it changed are read again.
 
-use crate::drive::items::DriveFailure;
 use gpui_kit::{Context, Window};
+use systemprompt_harness::client::screen::drive::DriveFailure;
 use systemprompt_harness::members::drive::DocumentKind;
 use systemprompt_harness_shared::Tone;
 use systemprompt_identifiers::DocumentCommentId;

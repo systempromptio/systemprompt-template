@@ -2,13 +2,13 @@
 //! which signing key it trusts.
 
 use super::page_view::LABEL_WIDTH;
-use crate::governance::model::{InstanceModel, KeyTrust};
 use crate::governance::page::{AccountTarget, GovernancePage};
 use crate::strings::governance as text;
 use gpui_kit::{
     AnyElement, Context, FontWeight, IntoElement, ParentElement as _, Styled as _, div, px,
 };
 use systemprompt_device::view::SyncCounts;
+use systemprompt_harness::client::screen::governance::{InstanceModel, KeyTrust, SyncLine};
 use systemprompt_harness_shared::components::{Button, StatusDot};
 use systemprompt_harness_shared::theme::{mono_font, radius, space, text as type_scale, tokens};
 use systemprompt_harness_shared::{Icon, IconName, Tone};
@@ -32,7 +32,7 @@ pub(super) fn sync_status(
                 .gap(space::SM)
                 .text_size(type_scale::SMALL)
                 .child(
-                    StatusDot::new(("instance-sync", index), row.sync.tone())
+                    StatusDot::new(("instance-sync", index), sync_tone(row.sync))
                         .pulse(row.sync.live()),
                 )
                 .child(
@@ -157,4 +157,15 @@ pub(super) fn key_trust(
         ))
         .child(div().flex().flex_row().justify_end().child(trust))
         .into_any_element()
+}
+
+// Why: a tone is a colour role, so the shell maps core's sync line to it.
+const fn sync_tone(line: SyncLine) -> Tone {
+    match line {
+        SyncLine::SignedOut => Tone::Warning,
+        SyncLine::Inactive | SyncLine::NoSync | SyncLine::Waiting => Tone::Neutral,
+        SyncLine::Syncing => Tone::Accent,
+        SyncLine::Synced { .. } => Tone::Success,
+        SyncLine::Failed { .. } => Tone::Danger,
+    }
 }

@@ -2,10 +2,10 @@
 //! listing failed.
 
 use super::DriveView;
-use crate::drive::items::{DocumentItem, DriveFailure};
-use crate::drive::model::DriveLoad;
 use crate::drive::strings as text;
 use gpui_kit::{AnyElement, Context, IntoElement, ParentElement as _, Styled as _, div};
+use systemprompt_drive::view::DocumentItem;
+use systemprompt_harness::client::screen::drive::{DriveFailure, DriveLoad};
 use systemprompt_harness_shared::IconName;
 use systemprompt_harness_shared::components::{Button, EmptyState, ListRow, Spinner};
 use systemprompt_harness_shared::theme::space;

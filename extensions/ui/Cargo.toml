@@ -8,8 +8,8 @@
 # names it.
 #
 # Members, in dependency order: crates/ui-theme -> crates/ui-components ->
-# crates/ui-views -> crates/ui-gallery and hosts/desktop. tools/themegen does
-# not depend on Rune.
+# crates/ui-views and crates/ui-tour -> crates/ui-gallery and hosts/desktop.
+# tools/themegen does not depend on Rune.
 #
 # Rune is named as git dependencies on ONE rev of https://github.com/anomalyco/rune, every
 # entry on one line in the form scripts/rune-bump.sh rewrites. rune.lock-rev
@@ -40,6 +40,7 @@ members = [
     "crates/ui-theme",
     "crates/ui-components",
     "crates/ui-views",
+    "crates/ui-tour",
     "crates/ui-gallery",
     "hosts/desktop",
     "hosts/android",
@@ -62,6 +63,7 @@ documentation = "https://systemprompt.io/documentation"
 systemprompt-ui-theme = { path = "crates/ui-theme" }
 systemprompt-ui-components = { path = "crates/ui-components" }
 systemprompt-ui-views = { path = "crates/ui-views" }
+systemprompt-ui-tour = { path = "crates/ui-tour" }
 
 rune = { git = "https://github.com/anomalyco/rune", rev = "7b4354bbbab514357c23e9eee29f9aa67cadac09" }
 rune-kit = { git = "https://github.com/anomalyco/rune", rev = "7b4354bbbab514357c23e9eee29f9aa67cadac09" }

@@ -8,7 +8,9 @@ use systemprompt_device::protocol::ids::AccountId;
 use systemprompt_device::view::{AccountStatus, SyncErrorKind, SyncStatus};
 use systemprompt_harness_shared::{IconName, Tone};
 
-use crate::governance::model::{Ago, Fix, ago, display_name, fix};
+use systemprompt_harness::client::screen::governance::{Ago, Fix, ago, display_name, fix};
+
+use crate::strings::governance as text;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PillStatus {
@@ -88,7 +90,7 @@ pub fn pill(
         .filter(|account| !account.active && account.status == AccountStatus::SignedIn)
         .map(|account| SwitchTarget {
             id: account.id.clone(),
-            name: display_name(account, &accounts.accounts),
+            name: text::instance_name(&display_name(account, &accounts.accounts)),
         })
         .collect();
     let Some(active) = accounts
@@ -118,7 +120,7 @@ pub fn pill(
         (None, Some(SyncStatus::Error { kind, .. })) => PillStatus::Failed(*kind),
     };
     PillModel {
-        label: display_name(active, &accounts.accounts),
+        label: text::instance_name(&display_name(active, &accounts.accounts)),
         status,
         others,
         can_sync: sync.is_some() && pending.is_none(),

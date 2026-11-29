@@ -36,5 +36,13 @@
     "cancel",
     "delete",
     "close"
+  ],
+  "layout": [
+    {
+      "rule": "inset",
+      "node": "detail",
+      "container": "confirm-dialog",
+      "min": 8
+    }
   ]
 }

@@ -2,13 +2,13 @@
 //! attention, Sync now and the settings page.
 
 use super::pill::{GovernancePill, MENU_WIDTH};
-use crate::governance::model::Fix;
 use crate::governance::pill_model::{PillModel, PillStatus};
 use crate::strings::governance as text;
 use gpui_kit::{
     AnyElement, Context, Div, FontWeight, IntoElement, ParentElement as _, SharedString,
     Styled as _, div, px,
 };
+use systemprompt_harness::client::screen::governance::Fix;
 use systemprompt_harness_shared::IconName;
 use systemprompt_harness_shared::components::{Button, Divider, ListRow, SectionHeader};
 use systemprompt_harness_shared::theme::{space, text as type_scale, tokens};

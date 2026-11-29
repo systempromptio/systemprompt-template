@@ -2,10 +2,10 @@
 //! reply to a thread) and the threads, open ones first, each with Reply and
 //! Resolve.
 
-use crate::drive::items::CommentThread;
 use gpui_kit::{
     AnyElement, Context, IntoElement, ParentElement as _, SharedString, Styled as _, div,
 };
+use systemprompt_harness::client::screen::drive::CommentThread;
 use systemprompt_harness_shared::components::{
     Badge, Button, Card, IconButton, Select, SelectOption, Spinner,
 };
@@ -15,8 +15,8 @@ use systemprompt_models::documents::client::DriveComment;
 
 use super::preview_parts::muted;
 use super::{DriveView, OpenDocument};
-use crate::drive::model::DriveLoad;
 use crate::drive::strings as text;
+use systemprompt_harness::client::screen::drive::DriveLoad;
 
 impl DriveView {
     pub(super) fn render_comments(&self, open: &OpenDocument, cx: &Context<Self>) -> AnyElement {

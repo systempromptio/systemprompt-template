@@ -4,7 +4,7 @@
 //! caller's.
 
 use crate::theme::Tokens;
-use crate::theme::rune::{El, row};
+use crate::theme::rune::{El, col, row};
 use crate::theme::rune_kit::{Button, ButtonVariant, ControlSize, Dialog as KitDialog};
 
 type Attach<T> = Box<dyn FnOnce(T) -> T>;
@@ -163,6 +163,8 @@ impl Dialog {
 
     pub fn build(self, t: &Tokens, layer: &mut Vec<El>) {
         let s = &t.layout.space;
+        let footer_key = format!("{}-actions", self.key);
+        let body_key = format!("{}-body", self.key);
         let mut dialog = KitDialog::new(self.key, self.title)
             .open(self.open)
             .fit()
@@ -174,12 +176,21 @@ impl Dialog {
         if let Some(label) = self.close_label {
             dialog = dialog.close_label(label);
         }
-        for child in self.body {
-            dialog = dialog.child(child);
+        // Why: rune-kit pads the title and description but places children
+        // flush with the dialog's edge, so the body gets the same inset.
+        if !self.body.is_empty() {
+            let body = col()
+                .key(body_key)
+                .w_full()
+                .px(s.md)
+                .pb(s.md)
+                .gap(s.sm)
+                .children(self.body);
+            dialog = dialog.child(body);
         }
         if !self.actions.is_empty() {
             let footer = row()
-                .key("actions")
+                .key(footer_key)
                 .w_full()
                 .padding(s.lg)
                 .gap(s.sm)

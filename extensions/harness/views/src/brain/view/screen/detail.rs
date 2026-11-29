@@ -17,9 +17,9 @@ use serde_json::Value;
 use systemprompt_models::brain::BrainFact;
 
 use super::BrainScreen;
-use crate::brain::model::{ActionOutcome, FactAction, FactDetail, Load};
 use crate::brain::strings;
 use crate::brain::view::tone;
+use systemprompt_harness::client::screen::brain::{ActionOutcome, FactAction, FactDetail, Load};
 
 impl BrainScreen {
     pub(super) fn render_detail(&self, cx: &Context<Self>) -> AnyElement {

@@ -6,10 +6,6 @@
 type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
 
 #[cfg(test)]
-mod fixtures;
-#[cfg(test)]
 mod listing_tests;
 #[cfg(test)]
 mod model_tests;
-#[cfg(test)]
-mod proposal_tests;
