@@ -7053,6 +7053,7 @@ dependencies = [
  "gpui-kit",
  "serde_json",
  "systemprompt-harness-brand",
+ "systemprompt-theme",
  "tracing",
 ]
 
@@ -7141,6 +7142,17 @@ dependencies = [
  "serde_yaml_ng",
  "sha2 0.11.2",
  "systemprompt-identifiers",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "systemprompt-theme"
+version = "0.87.0"
+dependencies = [
+ "schemars",
+ "serde",
+ "serde_json",
+ "sha2 0.11.2",
  "thiserror 2.0.21",
 ]
 
