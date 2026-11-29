@@ -64,7 +64,6 @@
         </form>
 
         <form class="sp-form-section" data-form="user-roles" data-user-id="{{header.user_id}}" novalidate>
-            {{#if can_write}}<label>Additional roles (comma separated)<input type="text" name="additional_roles" autocomplete="off"></label>{{/if}}
             {{> components/section title="Roles" note="Flat and additive. Saving replaces the whole set."}}
             <div class="sp-form-section__body">
                 <div class="sp-choice-group">
@@ -84,6 +83,12 @@
                     {{/if}}
                     {{/each}}
                 </div>
+                {{#if can_write}}
+                <label class="sp-form-field">
+                    <span class="sp-form-label">Additional roles (comma separated)</span>
+                    <input type="text" name="additional_roles" class="sp-search-input" autocomplete="off">
+                </label>
+                {{/if}}
                 <label class="sp-form-field" for="roles-valid-until">
                     <span>Manual grants expire</span>
                     <input type="date" id="roles-valid-until" name="valid_until" class="sp-search-input" value="{{identity.roles_valid_until_day}}"{{#unless can_write}} disabled{{/unless}}>
