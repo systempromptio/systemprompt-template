@@ -40,7 +40,7 @@ android {
 
     testOptions {
         unitTests.all { test ->
-            test.systemProperty("theme.generated", themeResources.parentFile.absolutePath)
+            test.systemProperty("theme.generated", themeResources.absolutePath)
             test.inputs.dir(themeResources)
         }
     }
