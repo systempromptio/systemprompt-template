@@ -67,7 +67,7 @@ def load_exemptions() -> set:
 def markup_corpus() -> str:
     chunks = []
     for base, pattern in MARKUP_GLOBS:
-        for f in (ROOT / base).rglob(pattern):
+        for f in walk_files(ROOT / base, pattern):
             chunks.append(read(f))
     return "\n".join(chunks)
 
