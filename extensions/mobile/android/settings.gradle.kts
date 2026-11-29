@@ -1,6 +1,7 @@
-// The Android app of the mobile flavour. One module today (:app), which also
-// compiles the sources under design/ and feature/ until each becomes a module
-// of its own (README.md in each says what arrives).
+// The Android app of the mobile flavour: the app (:app), which also compiles
+// the sources under design/ and feature/ until each becomes a module of its
+// own (README.md in each says what arrives), and the shared Rust library with
+// its generated Kotlin (:bindings), which also packages as an AAR.
 pluginManagement {
     repositories {
         google {
@@ -34,3 +35,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "mobile"
 include(":app")
+// The shared Rust library and its generated Kotlin (shared/build-android.sh).
+include(":bindings")
