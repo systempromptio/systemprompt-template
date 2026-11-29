@@ -41,7 +41,6 @@ pub(crate) const CANCEL: &str = "Cancel";
 pub(crate) const SESSION_COMPACTED: &str = "The session was compacted.";
 
 pub(crate) const HOME_TITLE: &str = "What should we work on?";
-pub(crate) const HOME_HINT: &str = "Describe a change, ask about the code, or type / for commands.";
 
 pub(crate) const PROJECT_LOAD_FAILED: &str = "The project could not be opened.";
 pub(crate) const LINK_NOT_UNDERSTOOD: &str = "That link could not be opened.";
@@ -89,6 +88,6 @@ pub(crate) fn delete_session_body(title: &str) -> String {
     )
 }
 
-pub(crate) fn home_project(name: &str) -> String {
-    format!("in {name}")
+pub(crate) fn home_hint(project: &str) -> String {
+    format!("Describe a change in {project}, ask about the code, or type / for commands.")
 }
