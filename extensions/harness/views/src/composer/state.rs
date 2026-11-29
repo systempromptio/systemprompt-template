@@ -10,7 +10,7 @@ use crate::app::settings::DeliveryPref;
 use crate::composer::drafts::Attachment;
 use crate::composer::input::delivery;
 use crate::composer::popup::{self, Popup, PopupKind, Trigger};
-use crate::state::Submission;
+use systemprompt_harness::client::screen::composer::Submission;
 
 pub const fn enter(enter_sends: bool, secondary: bool, shift: bool) -> Option<bool> {
     match (shift, enter_sends, secondary) {

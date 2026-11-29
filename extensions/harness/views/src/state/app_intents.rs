@@ -14,13 +14,14 @@ use systemprompt_harness_shared::Tone;
 use crate::app::paths::display_name;
 use crate::app::runtime;
 use crate::state::app_state::{AppEvent, AppState, OPEN_SESSION_LIMIT, ProjectInfo};
-use crate::state::input::{Intent, Selection, Submission, classify};
+use crate::state::input::Selection;
 use crate::state::loaders::{ProjectLoad, load_project};
-use crate::state::rules::{
-    SubmitRoute, load_applies, restore_shows_session, session_to_restore, submit_route,
-};
+use crate::state::rules::{load_applies, restore_shows_session, session_to_restore};
 use crate::state::session_state::{SessionState, SessionStateEvent};
 use crate::strings::foundation as text;
+use systemprompt_harness::client::screen::composer::{
+    Intent, Submission, SubmitRoute, classify, submit_route,
+};
 
 impl AppState {
     pub fn open_project(&mut self, directory: PathBuf, cx: &mut Context<Self>) {

@@ -10,8 +10,8 @@ use std::path::{Path, PathBuf};
 
 use systemprompt_engine::store::{ProjectId, Session, SessionId};
 
-use crate::state::input::{Intent, Submission, classify};
 use systemprompt_engine::run::CommandInfo;
+use systemprompt_harness::client::screen::composer::{Intent, Submission, classify};
 
 /// Where the composer's submission goes.
 #[derive(Debug, Clone, PartialEq, Eq)]
