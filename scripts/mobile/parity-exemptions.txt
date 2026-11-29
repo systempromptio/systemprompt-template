@@ -1,0 +1,108 @@
+# Exemptions for scripts/mobile/parity.py, the parity gate of the Android app
+# against extensions/mobile/shared/screens.yaml. One entry per line:
+#   KIND SCREEN [STATE]: reason
+# Kinds: unbuilt, unnamed-screen, unnamed, not-drawn, unreached (the script's
+# header says what each means). An entry that matches nothing is stale and
+# FAILS the gate, so this list only shrinks; an entry needs a reason.
+#
+# Written 2026-11-29 against the tree at 103cd8d7.
+
+# Screens whose feature module is still a placeholder ("<feature>.placeholder").
+# Stale, and failing, once the module draws the screen: delete the line then.
+unbuilt inbox.feed: the inbox module is a placeholder; lane M3-C2 has not started
+unbuilt documents.list: the documents module is a placeholder; lane M3-C4 has not started
+unbuilt documents.document: the documents module is a placeholder; lane M3-C4 has not started
+unbuilt preferences.settings: the preferences module is a placeholder; lane M3-C4 has not started
+
+# Screens the Android app draws that screens.yaml does not list. The spec's
+# sign-in screens (architecture/05-native-apps.md section 2) do not name the
+# restore either, so adding it is a contract decision for both apps.
+unnamed-screen sign_in.restore: the restore of a saved session between launch and home (SignInTags.RESTORING)
+
+# States the Android app draws (the tour captures or declares them) that
+# screens.yaml does not name, so the iOS app is under no obligation to draw
+# them. Each is a finding: the fix is a line in screens.yaml, decided for both
+# apps, which makes the entry stale. "The stage rule" is
+# stages/m3-native-apps.md: every feature reports loading, empty, content,
+# error, stale and waiting.
+unnamed approvals.recent empty: the queue with nothing waiting or decided; a phase of the library snapshot (stages/m3-native-apps.md names empty), not yet a state in screens.yaml
+unnamed approvals.recent error: a first load that failed; the error phase the stage rule names, not yet in screens.yaml
+unnamed approvals.recent loading: the loading phase the stage rule names, not yet in screens.yaml
+unnamed approvals.recent stale: the stale phase the stage rule names, not yet in screens.yaml
+unnamed approvals.request confirm_allow: the confirmation before an allow for the session; an action step screens.yaml folds into pending
+unnamed approvals.request decided: the outcome after the owner decided here; screens.yaml names only the outcome decided elsewhere
+unnamed approvals.request deciding: a decision in flight; drawn from a snapshot, not yet in screens.yaml
+unnamed approvals.request decision_offline: a decision that could not reach the instance; not yet in screens.yaml
+unnamed approvals.request error: the error phase the stage rule names, not yet in screens.yaml
+unnamed approvals.request large_text: the request at the largest font scale; screens.yaml names large text only on shell.home
+unnamed approvals.request loading: the loading phase the stage rule names, not yet in screens.yaml
+unnamed approvals.request not_found: a call the instance does not hold; not yet in screens.yaml
+unnamed approvals.request pending_widening: a pending request that widens the grant; a variant of pending not yet in screens.yaml
+unnamed approvals.request refused_by_policy: an allow the instance refused by policy at decision time; not yet in screens.yaml
+unnamed approvals.request stale: the stale phase the stage rule names, not yet in screens.yaml
+unnamed chat.agents empty: the empty phase the stage rule names, not yet in screens.yaml
+unnamed chat.agents error: the error phase the stage rule names, not yet in screens.yaml
+unnamed chat.agents loading: the loading phase the stage rule names, not yet in screens.yaml
+unnamed chat.agents stale: the stale phase the stage rule names, not yet in screens.yaml
+unnamed chat.composer attachment_refused: an attachment the library refused to open; not yet in screens.yaml
+unnamed chat.composer keyboard: the composer with the keyboard open; a layout variant not yet in screens.yaml
+unnamed chat.composer keyboard_large_text: the keyboard open at the largest font scale; a layout variant not yet in screens.yaml
+unnamed chat.composer send_refused: a send the instance refused; not yet in screens.yaml
+unnamed chat.conversation empty: a new conversation before its first message; not yet in screens.yaml
+unnamed chat.conversation finished: a reply that has finished streaming; screens.yaml names only streaming
+unnamed chat.conversation large_text: the conversation at the largest font scale; screens.yaml names large text only on shell.home
+unnamed chat.conversation loading: the loading phase the stage rule names, not yet in screens.yaml
+unnamed chat.conversation open_failed: a conversation the instance would not open; not yet in screens.yaml
+unnamed chat.conversation paused: the stream paused while the app is in the background; not yet in screens.yaml
+unnamed chat.conversation sent: a message sent before the reply starts; not yet in screens.yaml
+unnamed chat.conversation stream_failed: a stream that failed; not yet in screens.yaml
+unnamed runs.events awaiting_approval: a run waiting on an approval, with the link to it; not yet in screens.yaml
+unnamed runs.events finished: a run that has finished; screens.yaml names only live
+unnamed runs.events large_text: the events at the largest font scale; screens.yaml names large text only on shell.home
+unnamed runs.events new_run: a run just started from runs.start; not yet in screens.yaml
+unnamed runs.events paused: the stream paused while the library is in the background; not yet in screens.yaml
+unnamed runs.events reconnecting: the stream reconnecting; declared unreached by the tour (see unreached below), not yet in screens.yaml
+unnamed runs.events run_failed: a run that failed; not yet in screens.yaml
+unnamed runs.list content: the unfiltered list; screens.yaml names only filtered
+unnamed runs.list empty: the empty phase the stage rule names, not yet in screens.yaml
+unnamed runs.list empty_filtered: a filter that matches nothing; not yet in screens.yaml
+unnamed runs.list error: the error phase the stage rule names, not yet in screens.yaml
+unnamed runs.list large_text: the list at the largest font scale; screens.yaml names large text only on shell.home
+unnamed runs.list stale: the stale phase the stage rule names, not yet in screens.yaml
+unnamed runs.outputs empty: a run with no outputs; not yet in screens.yaml
+unnamed runs.schedules create: the form that creates a schedule; the spec names create, screens.yaml only the list
+unnamed runs.schedules empty: the empty phase the stage rule names, not yet in screens.yaml
+unnamed runs.schedules fired: a schedule just run now; the spec names run now, screens.yaml only the list
+unnamed runs.schedules refused: a schedule change the instance refused; not yet in screens.yaml
+unnamed runs.schedules saved: a schedule just created; not yet in screens.yaml
+unnamed runs.schedules stale: the stale phase the stage rule names, not yet in screens.yaml
+unnamed runs.start address_fault: a start refused for its workspace address; not yet in screens.yaml
+unnamed runs.start started: a run just started, with the link to it; not yet in screens.yaml
+unnamed runs.start unavailable: starting a run the instance does not offer; not yet in screens.yaml
+unnamed shell.home cutout: home under a tall display cutout; a layout variant not yet in screens.yaml
+unnamed sign_in.instance certificate_refused: an origin whose certificate is refused; not yet in screens.yaml (the tour notes core reports it as unreachable)
+unnamed sign_in.instance cleartext_refused: a plain-HTTP address the library refuses; not yet in screens.yaml
+unnamed sign_in.instance cutout: the instance screen under a tall display cutout; a layout variant not yet in screens.yaml
+unnamed sign_in.instance invalid_address: an address that does not parse; not yet in screens.yaml
+unnamed sign_in.instance managed_lock: the instance preset and locked on a managed device; not yet in screens.yaml
+unnamed sign_in.instance unreachable: an instance that does not answer; not yet in screens.yaml
+unnamed sign_in.options signed_out: the options after the person signed out; screens.yaml names only the refused-credential sign-out
+unnamed sign_in.pairing camera_denied: the scanner after the camera permission was refused; not yet in screens.yaml
+unnamed sign_in.pairing camera_rationale: why the scanner wants the camera, before the permission prompt; not yet in screens.yaml
+unnamed sign_in.pairing expired: a pairing code that expired; not yet in screens.yaml
+unnamed sign_in.pairing rate_limited: pairing attempts the instance rate-limited; not yet in screens.yaml
+unnamed sign_in.pairing typing: the code typed instead of scanned; not yet in screens.yaml
+unnamed sign_in.pairing wrong_code: a pairing code the instance does not know; not yet in screens.yaml
+unnamed sign_in.restore restoring: the restore of a saved session at launch, on the unnamed screen sign_in.restore
+unnamed sign_in.sync build_refused: a build the instance refuses for its features (a chat-only build against an instance requiring runs); not yet in screens.yaml
+unnamed sign_in.sync pin_unwritable: a trusted key that cannot be written; not yet in screens.yaml
+
+# States the tour cannot put the app in. The manifest mode honours these and
+# fails on one captured in light and dark (the entry is then stale).
+# sign_in.sync build_refused is not here: the tour reaches it when given a
+# chat-only build (MOBILE_CHAT_APK), and the evidence run must give one.
+unreached shell.home second_brand: the app does not apply an instance's brand yet; the design module has one token set
+unreached sign_in.restore restoring: the restore usually finishes before the window can be read; the instrumented restore test asserts no sign-in screen is drawn during it
+unreached runs.events reconnecting: a dropped stream reconnects within milliseconds against the scripted instance; reachable once the app adopts core's new reconnect phase (another lane)
+unreached runs.list large_text: the runs part captures large text in light only, as the spec's tour asks (testing/03-evidence.md, state 19); no dark capture
+unreached runs.events large_text: the runs part captures large text in light only, as the spec's tour asks (testing/03-evidence.md, state 19); no dark capture

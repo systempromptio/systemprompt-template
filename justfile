@@ -352,6 +352,7 @@ preflight-static:
     check "themegen self-test" bash scripts/check-themegen.sh --self-test
     check "theme digest self-test" bash scripts/check-theme-digest.sh --self-test
     check "toolkit closure self-test" bash scripts/check-toolkit-closure.sh --self-test
+    check "mobile parity self-test" python3 scripts/mobile/parity.py --self-test
     check "deploy config" python3 scripts/check-deploy-config.py
     check "docker entrypoint" sh -n docker/entrypoint.sh
     check "source gates" {{just_executable()}} _lint-gates-uncoordinated
