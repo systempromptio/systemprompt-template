@@ -91,7 +91,7 @@
     visibility: hidden;
     opacity: 0;
     transform: translateY(calc(-1 * var(--sp-space-2)));
-    transition: visibility 0s linear var(--sp-duration-moderate),
+    transition: visibility 0s var(--sp-duration-moderate),
                 opacity var(--sp-duration-normal) var(--sp-ease-out),
                 transform var(--sp-duration-moderate) var(--sp-ease-out);
 }

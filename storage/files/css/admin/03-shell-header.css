@@ -12,7 +12,7 @@
     background: var(--sp-bg-surface-raised);
     border: 1px solid var(--sp-border-subtle);
     border-radius: var(--sp-radius-full);
-    transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    transition: border-color var(--sp-duration-fast) var(--sp-ease-in-out), box-shadow var(--sp-duration-fast) var(--sp-ease-in-out), background var(--sp-duration-fast) var(--sp-ease-in-out);
     position: relative;
 }
 
@@ -81,7 +81,7 @@
 }
 
 .sp-topbar__search--loading .sp-topbar__search-icon {
-    animation: admin-header-search-spin 0.9s linear infinite;
+    animation: admin-header-search-spin var(--sp-duration-slower) linear infinite;
 }
 
 .sp-topbar__search-list {

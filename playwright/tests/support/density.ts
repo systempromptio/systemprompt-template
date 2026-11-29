@@ -41,6 +41,8 @@ export interface DensityMetrics {
   filterRows: number;
   /** Which of the four counted, so a page author can see where the budget went. */
   filterRowsBy: Record<string, number>;
+  /** Primary actions (header actions, .sp-btn--primary) not wholly visible. */
+  clippedActions: string[];
   crumbs: boolean;
   noHeader: boolean;
 }
@@ -166,6 +168,25 @@ export async function densityMetrics(page: Page): Promise<DensityMetrics> {
         '.sp-filter-ribbon': document.querySelectorAll('.sp-filter-ribbon').length,
         'form.sp-filters': document.querySelectorAll('form.sp-filters').length,
       },
+      // Why: a primary action pushed past the viewport edge or cut by an
+      // overflow-hidden ancestor is unusable even when nothing scrolls, which
+      // is the narrow-width failure the scroll checks cannot see.
+      clippedActions: Array.from(
+        document.querySelectorAll(`${sel.headerActions} a, ${sel.headerActions} button, .sp-btn--primary`),
+      )
+        .filter((el) => el.getClientRects().length > 0)
+        .filter((el) => {
+          const b = el.getBoundingClientRect();
+          if (b.left < -1 || b.right > window.innerWidth + 1) return true;
+          for (let p = el.parentElement; p; p = p.parentElement) {
+            const s = getComputedStyle(p);
+            if (s.overflowX === 'visible' && s.overflowY === 'visible') continue;
+            const c = p.getBoundingClientRect();
+            if (b.left < c.left - 1 || b.right > c.right + 1) return true;
+          }
+          return false;
+        })
+        .map((el) => `${el.tagName.toLowerCase()} "${(el.textContent ?? '').trim().slice(0, 40)}"`),
       crumbs: !!document.querySelector(`${sel.breadcrumb}, nav[aria-label=Breadcrumb]`),
       noHeader: !document.querySelector(sel.pageHeader),
     };
@@ -176,5 +197,6 @@ export async function densityMetrics(page: Page): Promise<DensityMetrics> {
     kpiGrid: SEL.kpiGrid,
     breadcrumb: SEL.breadcrumb,
     pageHeader: SEL.pageHeader,
+    headerActions: SEL.headerActions,
   });
 }

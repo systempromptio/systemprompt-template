@@ -21,7 +21,7 @@
     min-height: 0;
     overflow: hidden;
     visibility: hidden;
-    transition: visibility 0s linear var(--sp-duration-moderate);
+    transition: visibility 0s var(--sp-duration-moderate);
 }
 
 .sp-nav-group__inner::before {

@@ -62,7 +62,7 @@
 /* A slice lifts on hover and its siblings step back, so the one under the
    pointer is the one the tooltip names. */
 .sp-pie-chart__arc {
-    transition: opacity var(--sp-duration-fast) ease, transform var(--sp-duration-fast) ease;
+    transition: opacity var(--sp-duration-fast) var(--sp-ease-in-out), transform var(--sp-duration-fast) var(--sp-ease-in-out);
     transform-origin: 50% 50%;
     transform-box: view-box;
 }

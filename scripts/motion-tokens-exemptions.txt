@@ -8,56 +8,20 @@
 # Written 2026-11-29: 191 offending lines in 97 files, each
 # listed at path level so unrelated edits do not churn the list. Every entry is a duration, curve or spring that a motion token is to own (03-motion.md).
 # Later waves move each file onto tokens and delete its line.
+#
+# 2026-11-29: the gate now reads --sp-duration-* and --sp-ease-* as motion
+# tokens and checks every timing part of a declaration. The admin entries left
+# are narrowed to their 'linear infinite' loops (spinners, shimmer): the theme
+# has no linear easing token yet. Delete them when theme.json gains one.
 
 extensions/harness/shared/src/motion.rs
 extensions/harness/views/src/signin/mod.rs
 extensions/mobile/android/design/src/main/kotlin/io/systemprompt/mobile/design/States.kt
-storage/files/css/admin/02-reset.css
-storage/files/css/admin/03-shell-footer.css
-storage/files/css/admin/03-shell-header.css
-storage/files/css/admin/03-shell-nav-groups.css
-storage/files/css/admin/03-shell-sections.css
-storage/files/css/admin/03-shell-sidebar-controls.css
-storage/files/css/admin/03-shell-sidebar.css
-storage/files/css/admin/03-shell-sidebar2.css
-storage/files/css/admin/05-ai-score.css
-storage/files/css/admin/05-avatar.css
-storage/files/css/admin/05-badge-stack.css
-storage/files/css/admin/05-button.css
-storage/files/css/admin/05-kpi.css
-storage/files/css/admin/05-skeleton.css
-storage/files/css/admin/05-tabs.css
-storage/files/css/admin/06-filter-controls.css
-storage/files/css/admin/06-filter-ribbon.css
-storage/files/css/admin/06-filter-ribbon2.css
-storage/files/css/admin/06-table-cell.css
-storage/files/css/admin/06-table-expand.css
-storage/files/css/admin/06-table-extras.css
-storage/files/css/admin/06-table-select.css
-storage/files/css/admin/06-time-range.css
-storage/files/css/admin/07-detail-summary.css
-storage/files/css/admin/07-dialog3-export.css
-storage/files/css/admin/07-drawer.css
-storage/files/css/admin/07-field.css
-storage/files/css/admin/07-form-section.css
-storage/files/css/admin/07-panel.css
-storage/files/css/admin/07-user-widget.css
-storage/files/css/admin/08-chart-live.css
-storage/files/css/admin/08-chart.css
-storage/files/css/admin/08-chart2.css
-storage/files/css/admin/08-connect-command.css
-storage/files/css/admin/08-install-widget.css
-storage/files/css/admin/20-page-analytics-pie.css
-storage/files/css/admin/20-page-bridge-setup.css
-storage/files/css/admin/20-page-catalog2.css
-storage/files/css/admin/20-page-connectors-check.css
-storage/files/css/admin/20-page-connectors-health.css
-storage/files/css/admin/20-page-connectors.css
-storage/files/css/admin/20-page-conversation.css
-storage/files/css/admin/20-page-conversation2.css
-storage/files/css/admin/80-analysis-adoption.css
-storage/files/css/admin/83-analysis-reports2.css
-storage/files/css/admin/90-login.css
+storage/files/css/admin/03-shell-header.css:linear infinite
+storage/files/css/admin/05-skeleton.css:linear infinite
+storage/files/css/admin/07-field.css:linear infinite
+storage/files/css/admin/20-page-connectors-check.css:linear infinite
+storage/files/css/admin/90-login.css:linear infinite
 storage/files/css/blog-background.css
 storage/files/css/blog-base.css
 storage/files/css/blog-breadcrumb.css
@@ -82,10 +46,7 @@ storage/files/css/blog-related.css
 storage/files/css/blog-social-bar.css
 storage/files/css/blog-social-content.css
 storage/files/css/components/cta-buttons.css
-storage/files/css/components/footer.css
 storage/files/css/components/header-core.css
-storage/files/css/components/header-dropdown.css
-storage/files/css/components/header-theme-toggle.css
 storage/files/css/components/mobile-menu.css
 storage/files/css/content-cards-base.css
 storage/files/css/core/tokens-primitives.css

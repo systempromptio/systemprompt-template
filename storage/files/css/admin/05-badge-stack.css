@@ -71,7 +71,7 @@
     transition:
         opacity var(--sp-duration-fast) var(--sp-ease-out),
         transform var(--sp-duration-fast) var(--sp-ease-out),
-        visibility 0s linear var(--sp-duration-fast);
+        visibility 0s var(--sp-duration-fast);
 }
 
 /* Table cells clip to ellipsis; a cell holding a stack must let the list out. */
