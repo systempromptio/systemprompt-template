@@ -1,16 +1,23 @@
-//! A transient notification on rune-kit's toast, and the region toasts stack
-//! in. Which toasts show and for how long is the caller's.
+//! A transient notification on the notched surface, and the region toasts
+//! stack in. Which toasts show and for how long is the caller's. Its status
+//! dot is the tone's status mark, its action a secondary button, and the
+//! newest toast enters a stagger step after the one before it.
 
 mod queue;
 
 pub use queue::{Queued, ToastQueue, ToastSpec};
 
+use crate::button::{self, ButtonKind};
 use crate::feedback::Tone;
+use crate::surface::{self, Elevation, Notch};
 use crate::theme::Tokens;
-use crate::theme::rune::{El, Tx, el};
-use crate::theme::rune_kit::{Kit, Toast as KitToast, ToastRegion as KitToastRegion};
+use crate::theme::rune::{Edge, El, Transition, Tx, col, el, row, text};
+use crate::theme::rune_kit::{ControlSize, IconButton, IconButtonVariant};
 
-type AttachKit<T> = Box<dyn FnOnce(T, &Kit) -> T>;
+type Attach<T> = Box<dyn FnOnce(T) -> T>;
+
+// Why: a toast's width in body-text ems, room for a two-line message.
+const MEASURE: f32 = 23.0;
 
 /// One notification: a tone mark, a title, an optional description, an
 /// optional action and an optional close button.
@@ -19,7 +26,9 @@ pub struct Toast {
     tone: Tone,
     title: String,
     description: Option<String>,
-    attach: Vec<AttachKit<KitToast>>,
+    actions: Vec<(String, Attach<El>)>,
+    close: Option<Attach<El>>,
+    order: usize,
 }
 
 impl Toast {
@@ -29,7 +38,9 @@ impl Toast {
             tone,
             title: title.into(),
             description: None,
-            attach: Vec::new(),
+            actions: Vec::new(),
+            close: None,
+            order: 0,
         }
     }
 
@@ -45,41 +56,116 @@ impl Toast {
         label: impl Into<String>,
         f: impl Fn(&mut S, &mut Tx) + 'static,
     ) -> Self {
-        let label = label.into();
-        self.attach.push(Box::new(move |toast: KitToast, k: &Kit| {
-            toast.action(k, &label, true, f)
-        }));
+        let press: Attach<El> = Box::new(move |b: El| b.on_press_tx(f));
+        self.actions.push((label.into(), press));
         self
     }
 
     #[must_use]
     pub fn on_close<S: 'static>(mut self, f: impl Fn(&mut S) + 'static) -> Self {
-        self.attach
-            .push(Box::new(move |toast: KitToast, _: &Kit| toast.on_close(f)));
+        self.close = Some(Box::new(move |b: El| b.on_press(f)));
+        self
+    }
+
+    // Why: the toast's place in its stack, oldest first; each later toast
+    // holds its entrance one stagger step longer.
+    #[must_use]
+    pub const fn order(mut self, order: usize) -> Self {
+        self.order = order;
         self
     }
 
     pub fn build(self, t: &Tokens) -> El {
         let k = &t.kit;
-        let size = t.layout.space.sm;
-        let mark = el()
-            .size(size, size)
+        let s = &t.layout.space;
+        let dot = el()
+            .key("mark")
+            .size(s.xs, s.xs)
             .radius(t.layout.radius_full)
-            .fill(self.tone.colors(t).solid);
-        let mut toast = KitToast::new(self.key, self.title).lead(mark);
-        if let Some(description) = self.description {
-            toast = toast.description(description);
+            .fill(self.tone.colors(t).solid)
+            .a11y_hidden();
+        let mut copy = col()
+            .key("content")
+            .grow(1.0)
+            .shrink()
+            .gap(s.xxs)
+            .a11y_hidden()
+            .child(
+                text(self.title.clone())
+                    .key("title")
+                    .font(k.ty.ui_medium)
+                    .color(k.c.text_base)
+                    .truncate(),
+            );
+        if let Some(d) = &self.description {
+            copy = copy.child(
+                text(d.clone())
+                    .key("description")
+                    .font(k.ty.ui)
+                    .color(k.c.text_muted)
+                    .wrap()
+                    .w_full(),
+            );
         }
-        for attach in self.attach {
-            toast = attach(toast, k);
+        let lead = col().key("lead").h(k.ty.ui.line_height).center().child(dot);
+        let mut top = row()
+            .key("top")
+            .w_full()
+            .gap(s.sm)
+            .items_start()
+            .child(lead)
+            .child(copy);
+        if let Some(press) = self.close {
+            let close = IconButton::new(k.glyph.close)
+                .variant(IconButtonVariant::Ghost)
+                .control_size(ControlSize::Small)
+                .label(crate::theme::rune::labels::label(
+                    crate::theme::rune::Label::Close,
+                ))
+                .build(k)
+                .key("close");
+            top = top.child(press(close));
+        }
+        let mut root = col()
+            .key(self.key)
+            .role(self.tone.role())
+            .label(self.title)
+            .description(self.description.unwrap_or_default())
+            .w(k.ty.ui.size * MEASURE)
+            .padding(s.md)
+            .gap(s.sm)
+            .fill(surface::fill(t, Elevation::Floating))
+            .child(top);
+        if !self.actions.is_empty() {
+            let actions = self.actions.into_iter().map(|(label, press)| {
+                let b = button::kit_button(t, ButtonKind::Secondary, label)
+                    .control_size(ControlSize::Small)
+                    .build(k);
+                crate::motion::pressable(t, press(button::skin(t, ButtonKind::Secondary, b)))
+            });
+            root = root.child(
+                row()
+                    .key("actions")
+                    .pl(s.xs + s.sm)
+                    .gap(s.xs)
+                    .children(actions),
+            );
         }
         let overlay = t.motion.overlay;
-        toast
-            .build(k)
-            .role(self.tone.role())
+        surface::shape(t, root, Elevation::Floating, Notch::Medium)
+            .transition(Transition::move_edge(Edge::Bottom).combined(Transition::opacity()))
             .token_motion(overlay)
             .transition_motion(overlay, overlay)
+            .enter_delay(stagger(t) * self.order as f32)
     }
+}
+
+// Why: The step between staggered entrances. The theme has no stagger token
+// (listed in the hand-off); the press spring's duration is the shortest
+// step it declares and sits inside U3's 30 ms an item.
+#[must_use]
+pub fn stagger(t: &Tokens) -> f32 {
+    t.motion.press.duration
 }
 
 /// The stack toasts live in, named for assistive technology by the caller.
@@ -103,13 +189,13 @@ impl ToastRegion {
     }
 
     pub fn build(self, t: &Tokens) -> El {
-        let mut region = KitToastRegion::new();
-        for toast in self.toasts {
-            region = region.toast(toast);
-        }
-        region
-            .build(&t.kit)
+        let s = &t.layout.space;
+        col()
+            .key("toast-region")
+            .role("region")
             .label(self.label)
-            .gap(t.layout.space.md)
+            .pin(None, None, Some(s.xl), Some(s.xxl))
+            .gap(s.sm)
+            .children(self.toasts)
     }
 }
