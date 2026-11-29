@@ -38,6 +38,9 @@ fun DesignCatalogue(darkTheme: Boolean, modifier: Modifier = Modifier) {
                 CatalogueRows()
                 CatalogueStatus()
                 CatalogueStates()
+                Notice(tone = NoticeTone.Info, title = "Managed", body = "Your organisation set the instance.")
+                Notice(tone = NoticeTone.Critical, title = "Key changed", body = "Do not continue unless expected.")
+                Fingerprint(label = "Offered key", value = "SHA256:3f9a 1c2e 77b0", critical = true)
                 ApprovalSheetContent(
                     request = ApprovalRequest(
                         agentName = "Developer agent",

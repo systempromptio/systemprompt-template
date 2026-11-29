@@ -62,7 +62,7 @@ mobile-android-emulator ACTION="start":
 mobile-android-test:
     bash {{MOBILE_SHARED}}/build-android.sh connected
 
-# One PNG per state of the first screen into OUT, from the connected device or emulator (--instance URL: one screenshot against that instance)
+# Every sign_in.* and shell.* state of shared/screens.yaml, light and dark, into OUT with a manifest.json, from the connected device or emulator
 mobile-android-screenshots OUT *FLAGS:
     bash scripts/mobile/android-screenshots.sh {{OUT}} {{FLAGS}}
 

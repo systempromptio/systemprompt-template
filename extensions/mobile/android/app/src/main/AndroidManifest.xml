@@ -4,6 +4,13 @@
     <!-- The shared Rust library talks to the instance; the app itself opens no connection. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- The browser sign-in opens the instance's page in a Custom Tab: the browsers that offer one. -->
+    <queries>
+        <intent>
+            <action android:name="android.support.customtabs.action.CustomTabsService" />
+        </intent>
+    </queries>
+
     <application
         android:name=".MobileApplication"
         android:allowBackup="false"
@@ -14,13 +21,30 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Mobile"
         android:usesCleartextTraffic="false">
+
+        <!-- The managed configuration an EMM may set: the instance the app is locked to. -->
+        <meta-data
+            android:name="android.content.APP_RESTRICTIONS"
+            android:resource="@xml/app_restrictions" />
+
+        <!-- singleTask: the browser sheet's redirect comes back to this one activity (onNewIntent). -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- The browser sign-in's redirect: <application id>://sign-in (AppHolder.redirect). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:host="sign-in"
+                    android:scheme="${applicationId}" />
             </intent-filter>
         </activity>
     </application>

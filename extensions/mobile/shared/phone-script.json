@@ -72,15 +72,132 @@
       "hold_open": false
     }
   ],
+  "approvals": [
+    {
+      "state": "pending",
+      "view": {
+        "call_id": "call-approve-1",
+        "context_id": "7f1c2a4e-5b6d-4e8f-9a0b-1c2d3e4f5a6b",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "tool": "edit",
+        "summary": "Edit README.md",
+        "requested_at": "2026-11-28T10:00:02Z",
+        "expires_at": "2099-01-01T00:00:00Z"
+      }
+    }
+  ],
+  "agents": [
+    {
+      "name": "scripted-agent",
+      "description": "Tidies documentation and opens pull requests",
+      "supportedInterfaces": [
+        {
+          "url": "http://127.0.0.1/agent",
+          "protocolBinding": "JSONRPC",
+          "protocolVersion": "1.0.0"
+        }
+      ],
+      "version": "1.0.0",
+      "capabilities": {
+        "streaming": true
+      },
+      "defaultInputModes": [
+        "text/plain"
+      ],
+      "defaultOutputModes": [
+        "text/plain"
+      ]
+    }
+  ],
   "pairing_codes": [
     "PAIR-PROOF",
-    "PAIR-SEAL"
+    "PAIR-SEAL",
+    "PAIR-SHELL-01",
+    "PAIR-SHELL-02",
+    "PAIR-SHELL-03",
+    "PAIR-SHELL-04",
+    "PAIR-SHELL-05",
+    "PAIR-SHELL-06",
+    "PAIR-SHELL-07",
+    "PAIR-SHELL-08",
+    "PAIR-SHELL-09",
+    "PAIR-SHELL-10",
+    "PAIR-SHELL-11",
+    "PAIR-SHELL-12",
+    "PAIR-SHELL-13",
+    "PAIR-SHELL-14",
+    "PAIR-SHELL-15",
+    "PAIR-SHELL-16",
+    "PAIR-TOUR-01",
+    "PAIR-TOUR-02",
+    "PAIR-TOUR-03",
+    "PAIR-TOUR-04",
+    "PAIR-TOUR-05",
+    "PAIR-TOUR-06",
+    "PAIR-TOUR-07",
+    "PAIR-TOUR-08",
+    "PAIR-TOUR-09",
+    "PAIR-TOUR-10",
+    "PAIR-TOUR-11",
+    "PAIR-TOUR-12",
+    "PAIR-TOUR-13",
+    "PAIR-TOUR-14",
+    "PAIR-TOUR-15",
+    "PAIR-TOUR-16",
+    "PAIR-TOUR-17",
+    "PAIR-TOUR-18",
+    "PAIR-TOUR-19",
+    "PAIR-TOUR-20",
+    "PAIR-TOUR-21",
+    "PAIR-TOUR-22",
+    "PAIR-TOUR-23",
+    "PAIR-TOUR-24",
+    "PAIR-TOUR-25",
+    "PAIR-TOUR-26",
+    "PAIR-TOUR-27",
+    "PAIR-TOUR-28",
+    "PAIR-TOUR-29",
+    "PAIR-TOUR-30",
+    "PAIR-TOUR-31",
+    "PAIR-TOUR-32",
+    "PAIR-TOUR-33",
+    "PAIR-TOUR-34",
+    "PAIR-TOUR-35",
+    "PAIR-TOUR-36",
+    "PAIR-TOUR-37",
+    "PAIR-TOUR-38",
+    "PAIR-TOUR-39",
+    "PAIR-TOUR-40"
+  ],
+  "refused_pairing_codes": [
+    {
+      "code": "PAIR-EXPIRED",
+      "refusal": {
+        "kind": "expired"
+      }
+    },
+    {
+      "code": "PAIR-LIMITED",
+      "refusal": {
+        "kind": "rate_limited",
+        "retry_after_secs": 30
+      }
+    }
   ],
   "clients": {
     "android": {
       "app_id": "io.systemprompt.mobile",
       "min_version": "0.1.0",
       "download_path": "/v1/bridge/download/android"
+    }
+  },
+  "member_policy": {
+    "features": {
+      "documents": "disabled"
     }
   }
 }

@@ -30,7 +30,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.text.style.TextAlign
-import io.systemprompt.mobile.R
 
 /** Nothing to show yet: an icon, what would be here, and the one action that fills it. */
 @Composable

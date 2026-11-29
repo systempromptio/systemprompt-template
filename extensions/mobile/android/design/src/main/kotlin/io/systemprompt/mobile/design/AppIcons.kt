@@ -17,6 +17,44 @@ object AppIcons {
 
     val Close: ImageVector by lazy { lineIcon("Close", "M6 6 L18 18 M18 6 L6 18") }
 
+    val Back: ImageVector by lazy { lineIcon("Back", "M19 12 L5 12 M11 6 L5 12 L11 18") }
+
+    val SignOut: ImageVector by lazy {
+        lineIcon("SignOut", "M10 4 L5 4 L5 20 L10 20 M15 8 L19 12 L15 16 M19 12 L9 12")
+    }
+
+    val Key: ImageVector by lazy {
+        lineIcon(
+            "Key",
+            "M8 15.5 C5.8 15.5 4 13.7 4 11.5 C4 9.3 5.8 7.5 8 7.5 C10.2 7.5 12 9.3 12 11.5 C12 13.7 10.2 15.5",
+            "8 15.5 M12 11.5 L20 11.5 L20 14.5 M17 11.5 L17 14"
+        )
+    }
+
+    val Lock: ImageVector by lazy {
+        lineIcon("Lock", "M6 11 L18 11 L18 21 L6 21 Z M8.5 11 L8.5 7.5 C8.5 3.5 15.5 3.5 15.5 7.5 L15.5 11")
+    }
+
+    val Browser: ImageVector by lazy {
+        lineIcon(
+            "Browser",
+            "M12 3 C17 3 21 7 21 12 C21 17 17 21 12 21 C7 21 3 17 3 12 C3 7 7 3 12 3 Z M3 12 L21 12 M12 3 C9.5",
+            "6 9.5 18 12 21 C14.5 18 14.5 6 12 3"
+        )
+    }
+
+    val Code: ImageVector by lazy {
+        lineIcon("Code", "M4 7 L20 7 L20 17 L4 17 Z M7.5 12 L7.51 12 M12 12 L12.01 12 M16.5 12 L16.51 12")
+    }
+
+    val Info: ImageVector by lazy {
+        lineIcon(
+            "Info",
+            "M12 3 C17 3 21 7 21 12 C21 17 17 21 12 21 C7 21 3 17 3 12 C3 7 7 3 12 3 Z M12 11 L12 16.5 M12 7.5",
+            "L12 7.51"
+        )
+    }
+
     val Check: ImageVector by lazy { lineIcon("Check", "M5 12.5 L10 17.5 L19 7") }
 
     val Alert: ImageVector by lazy { lineIcon("Alert", "M12 3.5 L21.5 20 L2.5 20 Z M12 10 L12 14 M12 17 L12 17.01") }

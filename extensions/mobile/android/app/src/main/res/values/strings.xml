@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Enterprise Demo</string>
-    <!-- Read aloud for a loading skeleton (design/States.kt). -->
-    <string name="design_loading">Loading</string>
+    <string name="shell_home">Home</string>
+    <string name="shell_syncing">Getting your instance ready.</string>
+    <!-- The managed configuration an EMM can set (res/xml/app_restrictions.xml). -->
+    <string name="restriction_instance_title">Instance address</string>
+    <string name="restriction_instance_description">The only instance this app signs in to. When set, the address cannot be changed on the device.</string>
 </resources>

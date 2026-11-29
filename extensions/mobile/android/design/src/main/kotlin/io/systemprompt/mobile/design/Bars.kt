@@ -8,13 +8,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
@@ -25,14 +27,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 
 /** The bar at the top of a screen: an optional back or close action, the title and subtitle, and actions. */
 @Composable
@@ -46,7 +52,10 @@ fun AppTopBar(
     Surface(modifier = modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface) {
         Row(
             modifier = Modifier
-                .windowInsetsPadding(WindowInsets.statusBars)
+                // Why: the bar keeps its content below the status bar and any display cutout at the top.
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                )
                 .heightIn(min = AppTheme.sizes.topBar)
                 .padding(horizontal = AppTheme.spacing.x1),
             horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.x1),
@@ -83,7 +92,7 @@ fun AppTopBar(
 }
 
 /** One destination of the bottom bar. */
-data class BottomBarItem(val label: String, val icon: ImageVector)
+data class BottomBarItem(val label: String, val icon: ImageVector, val tag: String? = null)
 
 /** The app's bottom navigation: one tab per feature, the selected one on the brand-tinted indicator. */
 @Composable
@@ -115,6 +124,7 @@ private fun RowScope.BottomBarTab(item: BottomBarItem, selected: Boolean, onClic
             .weight(1f)
             .heightIn(min = AppTheme.sizes.bottomBar)
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .then(item.tag?.let { Modifier.testTag(it) } ?: Modifier)
             .padding(vertical = AppTheme.spacing.x2),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x1, Alignment.CenterVertically)
@@ -136,13 +146,25 @@ private fun RowScope.BottomBarTab(item: BottomBarItem, selected: Boolean, onClic
                 modifier = Modifier.size(AppTheme.sizes.icon)
             )
         }
-        Text(
-            text = item.label,
-            style = MaterialTheme.typography.labelMedium,
-            color = if (selected) scheme.onSurface else scheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+        // Why: five tab labels share the width of a phone; past a font scale of
+        // MAX_TAB_FONT_SCALE a one-word label no longer fits its tab, so the label
+        // stops growing there (as the platform's own navigation bar does). The
+        // tab is a selectable with the label as its content, so it is still read
+        // aloud in full.
+        val density = LocalDensity.current
+        CompositionLocalProvider(
+            LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(MAX_TAB_FONT_SCALE))
+        ) {
+            Text(
+                text = item.label,
+                style = MaterialTheme.typography.labelMedium,
+                color = if (selected) scheme.onSurface else scheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
+
+private const val MAX_TAB_FONT_SCALE = 1.3f
