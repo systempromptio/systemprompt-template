@@ -5,22 +5,16 @@
 //! set from it.
 
 use rune::{Anim, Color, Family, TextStyle};
-use rune_kit::{
-    ButtonMetrics, BySize, CheckboxColors, DialogMetrics, Elevation, FieldMetrics,
-    IconButtonMetrics, KeybindMetrics, Kit, MenuMetrics, Metrics, Palette, PopupRowMetrics,
-    ProgressMetrics, Radius, SegmentedMetrics, SelectMetrics, StateColors, TextAreaMetrics, Type,
-    glyphs,
-};
+use rune_kit::{Elevation, Kit, Metrics, Palette, Radius, StateColors, Type, glyphs};
 use systemprompt_theme::{
-    AccentRole, BorderRole, ControlRole, ControlSize, DiffRole, ElevationLevel, FontRole,
-    GlyphStep, IconRole, InteractionRole, LeadingStep, LoopName, RadiusStep, Role, ScrollbarRole,
-    SelectionRole, SpaceStep, SpringName, StatusRole, SurfaceRole, SyntaxRole, TextRole, Tone,
-    TypeStep, WeightStep,
+    AccentRole, BorderRole, ControlRole, ElevationLevel, FontRole, GlyphStep, IconRole,
+    InteractionRole, LeadingStep, LoopName, RadiusStep, Role, SpringName, StatusRole, SurfaceRole,
+    TextRole, Tone, TypeStep, WeightStep,
 };
 
-use crate::ext::{
-    DiffColors, ExtraColors, Headings, Icons, Layout, Motion, Space, SyntaxColors, Tokens,
-};
+use crate::ext::{Headings, Icons, Motion, Tokens};
+use crate::kit_groups::{diff, extra_colors, layout, syntax};
+use crate::kit_metrics::metrics;
 use crate::reader::{PAGE, Reader};
 
 #[derive(Debug, Clone, Copy)]
@@ -248,184 +242,5 @@ fn motion(r: &Reader<'_>) -> Motion {
         reflow: r.spring(SpringName::Reflow),
         morph: r.spring(SpringName::Morph),
         pulse_period: r.period(LoopName::Pulse),
-    }
-}
-
-// Why: Rune sizes controls in five steps and the declaration in three. The
-// two outer steps sit one `space.xs` beyond the declared ends, so the scale
-// keeps its spacing and every step still comes from tokens.
-fn by_size<T>(r: &Reader<'_>, at: impl Fn(f32, f32, f32, f32) -> T) -> BySize<T> {
-    let gap = r.space(SpaceStep::Xs);
-    let (sm, md, lg) = (
-        r.control(ControlSize::Sm),
-        r.control(ControlSize::Md),
-        r.control(ControlSize::Lg),
-    );
-    let (pad_sm, pad_md, pad_lg) = (
-        r.space(SpaceStep::Sm),
-        r.space(SpaceStep::Md),
-        r.space(SpaceStep::Lg),
-    );
-    let (radius_sm, radius_md, radius_lg) = (
-        r.radius(RadiusStep::Sm),
-        r.radius(RadiusStep::Md),
-        r.radius(RadiusStep::Lg),
-    );
-    let (glyph_sm, glyph_md, glyph_lg) = (
-        r.glyph(GlyphStep::Sm),
-        r.glyph(GlyphStep::Md),
-        r.glyph(GlyphStep::Lg),
-    );
-    BySize {
-        mini: at(sm - gap, pad_sm, radius_sm, glyph_sm),
-        small: at(sm, pad_sm, radius_sm, glyph_sm),
-        regular: at(md, pad_md, radius_md, glyph_md),
-        large: at(lg, pad_md, radius_md, glyph_md),
-        extra_large: at(lg + gap, pad_lg, radius_lg, glyph_lg),
-    }
-}
-
-fn metrics(r: &Reader<'_>, kit: &Kit) -> Metrics {
-    let control = |role| r.color(Role::Control(role));
-    Metrics {
-        button: Some(by_size(r, |height, padding_x, radius, icon| {
-            ButtonMetrics {
-                height,
-                padding_x,
-                radius,
-                icon,
-            }
-        })),
-        icon_button: Some(by_size(r, |size, _, radius, icon| IconButtonMetrics {
-            size,
-            radius,
-            icon,
-        })),
-        field: Some(FieldMetrics {
-            height: r.control(ControlSize::Md),
-            large_height: r.control(ControlSize::Lg),
-            padding_x: r.space(SpaceStep::Xs),
-            radius: r.radius(RadiusStep::Md),
-            ..FieldMetrics::kit(kit)
-        }),
-        text_area: Some(TextAreaMetrics {
-            style: kit.ty.ui,
-            padding: r.space(SpaceStep::Xs),
-        }),
-        checkbox: Some(CheckboxColors {
-            fill: control(ControlRole::Checked),
-            border: control(ControlRole::Border),
-            mark: control(ControlRole::OnChecked),
-        }),
-        segmented: Some(SegmentedMetrics {
-            height: r.control(ControlSize::Sm),
-            padding_x: r.space(SpaceStep::Sm),
-            radius: r.radius(RadiusStep::Md),
-            ..SegmentedMetrics::kit(kit)
-        }),
-        disclosure_header_height: Some(r.row()),
-        progress: Some(ProgressMetrics {
-            fill_radius: r.radius(RadiusStep::Full),
-            ..ProgressMetrics::kit(kit)
-        }),
-        keybind: Some(KeybindMetrics {
-            height: r.glyph(GlyphStep::Md),
-            radius: r.radius(RadiusStep::Xs),
-            label: kit.ty.small_medium,
-            border_color: kit.c.border_base,
-            ..KeybindMetrics::kit(kit)
-        }),
-        dialog: Some(DialogMetrics {
-            radius: r.radius(RadiusStep::Lg),
-            padding: r.space(SpaceStep::Md),
-            ..DialogMetrics::kit(kit)
-        }),
-        popup_row: Some(PopupRowMetrics {
-            height: r.row(),
-            radius: r.radius(RadiusStep::Sm),
-        }),
-        select: Some(SelectMetrics {
-            chevron: r.glyph(GlyphStep::Md),
-            chevron_box: r.glyph(GlyphStep::Lg),
-        }),
-        menu: Some(MenuMetrics {
-            padding: r.space(SpaceStep::Xxs),
-            standard_padding: r.space(SpaceStep::Xs),
-            separator_above: r.space(SpaceStep::Xxs),
-            separator_below: r.space(SpaceStep::Xxs),
-            standard_separator_above: r.space(SpaceStep::Xs),
-            standard_separator_below: r.space(SpaceStep::Xs),
-            ..MenuMetrics::kit(kit)
-        }),
-        ..Metrics::default()
-    }
-}
-
-fn diff(r: &Reader<'_>) -> DiffColors {
-    let c = |role| r.color(Role::Diff(role));
-    DiffColors {
-        added_bg: c(DiffRole::AddedBg),
-        removed_bg: c(DiffRole::RemovedBg),
-        added_fg: c(DiffRole::AddedFg),
-        removed_fg: c(DiffRole::RemovedFg),
-        hunk_bg: c(DiffRole::HunkBg),
-    }
-}
-
-fn syntax(r: &Reader<'_>) -> SyntaxColors {
-    let c = |role| r.color(Role::Syntax(role));
-    SyntaxColors {
-        keyword: c(SyntaxRole::Keyword),
-        string: c(SyntaxRole::String),
-        comment: c(SyntaxRole::Comment),
-        function: c(SyntaxRole::Function),
-        type_name: c(SyntaxRole::TypeName),
-        number: c(SyntaxRole::Number),
-        constant: c(SyntaxRole::Constant),
-        operator: c(SyntaxRole::Operator),
-        punctuation: c(SyntaxRole::Punctuation),
-        variable: c(SyntaxRole::Variable),
-        property: c(SyntaxRole::Property),
-        tag: c(SyntaxRole::Tag),
-        attribute: c(SyntaxRole::Attribute),
-    }
-}
-
-fn extra_colors(r: &Reader<'_>) -> ExtraColors {
-    let on_solid = |tone| r.color(Role::Status(tone, StatusRole::OnSolid));
-    let scrollbar = |role| r.color(Role::Scrollbar(role));
-    ExtraColors {
-        text_disabled: r.color(Role::Text(TextRole::Disabled)),
-        interaction_selected: r.color(Role::Interaction(InteractionRole::Selected)),
-        accent_subtle: r.color(Role::Accent(AccentRole::Subtle)),
-        selection: r.color(Role::Selection(SelectionRole::Background)),
-        scrollbar_thumb: scrollbar(ScrollbarRole::Thumb),
-        scrollbar_thumb_hover: scrollbar(ScrollbarRole::ThumbHover),
-        scrollbar_track: scrollbar(ScrollbarRole::Track),
-        success_on_solid: on_solid(Tone::Success),
-        warning_on_solid: on_solid(Tone::Warning),
-        danger_on_solid: on_solid(Tone::Danger),
-        info_on_solid: on_solid(Tone::Info),
-    }
-}
-
-fn layout(r: &Reader<'_>) -> Layout {
-    let s = |step| r.space(step);
-    Layout {
-        space: Space {
-            none: s(SpaceStep::None),
-            xxs: s(SpaceStep::Xxs),
-            xs: s(SpaceStep::Xs),
-            sm: s(SpaceStep::Sm),
-            md: s(SpaceStep::Md),
-            lg: s(SpaceStep::Lg),
-            xl: s(SpaceStep::Xl),
-            xxl: s(SpaceStep::Xxl),
-            xxxl: s(SpaceStep::Xxxl),
-        },
-        radius_none: r.radius(RadiusStep::None),
-        radius_full: r.radius(RadiusStep::Full),
-        row_tall: r.row_tall(),
-        min_hit_target: r.min_hit_target(),
     }
 }

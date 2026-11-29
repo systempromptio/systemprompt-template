@@ -3,9 +3,9 @@
 //! Font files are embedded by brand. A declared family name is the site's
 //! `@font-face` name (`OpenSans`); the file registers under its own family
 //! name (`Open Sans`), so each brand carries that pair too. Rune reads
-//! TrueType and OpenType only: Open Sans comes from the brand's `fonts/`
-//! directory as it is; Inter is shipped there as WOFF2, so this crate holds
-//! the same four faces decoded to TrueType under `fonts/Inter/`.
+//! TrueType and OpenType only, so the brand's `fonts/` directory holds each
+//! face as TrueType beside the WOFF2 the web serves, and this crate embeds
+//! the TrueType files from there and keeps none of its own.
 
 /// A brand whose declaration and fonts are compiled into the binary.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -25,10 +25,10 @@ const SYSTEMPROMPT: Faces = Faces {
         include_bytes!("../../../themes/systemprompt/fonts/OpenSans/OpenSans-Medium.ttf"),
         include_bytes!("../../../themes/systemprompt/fonts/OpenSans/OpenSans-SemiBold.ttf"),
         include_bytes!("../../../themes/systemprompt/fonts/OpenSans/OpenSans-Bold.ttf"),
-        include_bytes!("../fonts/Inter/Inter-Regular.ttf"),
-        include_bytes!("../fonts/Inter/Inter-Medium.ttf"),
-        include_bytes!("../fonts/Inter/Inter-SemiBold.ttf"),
-        include_bytes!("../fonts/Inter/Inter-Bold.ttf"),
+        include_bytes!("../../../themes/systemprompt/fonts/Inter/Inter-Regular.ttf"),
+        include_bytes!("../../../themes/systemprompt/fonts/Inter/Inter-Medium.ttf"),
+        include_bytes!("../../../themes/systemprompt/fonts/Inter/Inter-SemiBold.ttf"),
+        include_bytes!("../../../themes/systemprompt/fonts/Inter/Inter-Bold.ttf"),
     ],
     families: &[("OpenSans", "Open Sans"), ("Inter", "Inter")],
 };

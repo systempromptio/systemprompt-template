@@ -2,7 +2,9 @@
 
 mod common;
 
-use systemprompt_ui_theme::source::{ThemeDecl, digest};
+use systemprompt_ui_theme::source::{
+    IsoDate, ThemeDecl, Violation, Waiver, digest, resolve, validate,
+};
 use systemprompt_ui_theme::{Embedded, ThemeError, UiTheme};
 
 fn scratch(name: &str, body: &str) -> std::path::PathBuf {
@@ -36,6 +38,47 @@ fn the_digest_is_cores_digest_of_the_declaration() {
         let decl: ThemeDecl = serde_json::from_str(brand.declaration()).expect("parses");
         assert_eq!(UiTheme::embedded(brand).digest(), digest(&decl));
     }
+}
+
+// Light muted text painted in the page colour: every pair it is measured
+// in falls short.
+fn faded() -> ThemeDecl {
+    let mut decl: ThemeDecl =
+        serde_json::from_str(Embedded::Systemprompt.declaration()).expect("parses");
+    decl.schemes.light.text.muted = decl.schemes.light.surface.app.clone();
+    decl
+}
+
+#[test]
+fn a_contrast_violation_refuses_the_load() {
+    let source = serde_json::to_string(&faded()).expect("serialises");
+    assert!(matches!(
+        UiTheme::from_json(&source, None),
+        Err(ThemeError::Contrast(violations)) if !violations.is_empty()
+    ));
+}
+
+#[test]
+fn a_waived_pair_is_not_a_violation() {
+    let mut decl = faded();
+    let report = validate(&resolve(&decl).expect("resolves"));
+    let date: IsoDate = serde_json::from_str("\"2026-11-29\"").expect("a date");
+    for violation in report.violations {
+        let Violation::Shortfall(shortfall) = violation else {
+            panic!("only shortfalls are expected: {violation}");
+        };
+        decl.waivers.push(Waiver {
+            scheme: shortfall.scheme,
+            fg: shortfall.pair.fg,
+            bg: shortfall.pair.bg,
+            floor: shortfall.ratio,
+            reason: "test".to_owned(),
+            date: date.clone(),
+        });
+    }
+    assert!(!decl.waivers.is_empty());
+    let source = serde_json::to_string(&decl).expect("serialises");
+    UiTheme::from_json(&source, None).expect("a theme whose shortfalls are waived loads");
 }
 
 #[test]

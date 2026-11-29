@@ -11,7 +11,8 @@ use std::fmt::Display;
 use rune::{Color, Shadow, Spring};
 use systemprompt_theme::{
     ControlSize, ElevationLevel, FontRole, GlyphStep, LeadingStep, LoopName, RadiusStep,
-    ResolvedTheme, Rgba, Role, SpaceStep, SpringName, SurfaceRole, TypeStep, WeightStep,
+    ResolvedTheme, Rgba, Role, SchemeName, SpaceStep, SpringName, SurfaceRole, TypeStep,
+    WeightStep,
 };
 
 pub(crate) const PAGE: Role = Role::Surface(SurfaceRole::App);
@@ -19,6 +20,7 @@ pub(crate) const PAGE: Role = Role::Surface(SurfaceRole::App);
 pub(crate) struct Reader<'a> {
     theme: &'a ResolvedTheme,
     colors: &'a rune::Theme,
+    scheme: SchemeName,
     used: RefCell<BTreeSet<String>>,
 }
 
@@ -53,10 +55,16 @@ pub(crate) fn declared() -> BTreeSet<String> {
 }
 
 impl<'a> Reader<'a> {
-    pub(crate) fn new(theme: &'a ResolvedTheme, colors: &'a rune::Theme) -> Self {
+    pub(crate) fn new(theme: &'a ResolvedTheme, colors: &'a rune::Theme, dark: bool) -> Self {
+        let scheme = if dark {
+            SchemeName::Dark
+        } else {
+            SchemeName::Light
+        };
         Self {
             theme,
             colors,
+            scheme,
             used: RefCell::new(BTreeSet::new()),
         }
     }
@@ -79,13 +87,16 @@ impl<'a> Reader<'a> {
         *self.theme.space.get(step) as f32
     }
 
-    // Why: Kit radii are one value per step; the declaration's four corners
-    // are uniform in both brands, so the top-left corner stands for the step.
+    // Why: Rune's Kit takes one radius per step and has no per-corner slot,
+    // so the declared corner set is read as uniform: the top-left corner
+    // stands for the step. Both brands declare uniform corners.
     pub(crate) fn radius(&self, step: RadiusStep) -> f32 {
         self.mark("radius", step);
         self.theme.radius.get(step).0[0] as f32
     }
 
+    // Why: a fluid size resolves to its upper bound, the size a desktop
+    // window reads.
     pub(crate) fn size(&self, step: TypeStep) -> f32 {
         self.mark("size", step);
         *self.theme.ty.sizes.get(step) as f32
@@ -110,7 +121,7 @@ impl<'a> Reader<'a> {
         self.mark("elevation", level);
         let page = self.color(PAGE);
         self.theme
-            .elevation
+            .elevation_for(self.scheme)
             .get(level)
             .iter()
             .map(|shadow| Shadow {
