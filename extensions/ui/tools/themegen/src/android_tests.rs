@@ -1,4 +1,5 @@
-//! Tests of the Android colour table: every row resolves, and each drawn pair\n//! meets its contrast or is waived by the theme.\n
+//! Tests of the Android colour table: every row resolves, and each drawn
+//! pair\n//! meets its contrast or is waived by the theme.\n
 use std::path::Path;
 
 use systemprompt_theme::{ResolvedTheme, SchemeName, ThemeDecl, contrast_ratio, resolve};
@@ -20,7 +21,8 @@ fn colour(theme: &ResolvedTheme, dark: bool, name: &str) -> Rgba {
     source.resolve(theme, dark).expect("every row resolves")
 }
 
-// Why: the pairs the design module's ContrastPair.kt draws, as (fg, bg, minimum).
+// Why: the pairs the design module's ContrastPair.kt draws, as (fg, bg,
+// minimum).
 const TEXT: f64 = 4.5;
 const EDGE: f64 = 3.0;
 const PAIRS: &[(&str, &str, f64)] = &[
