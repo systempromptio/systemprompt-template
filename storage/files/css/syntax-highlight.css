@@ -121,7 +121,7 @@
 .post-content pre code .highlight-line,
 .docs-content pre code .highlight-line {
   display: block;
-  background-color: rgba(var(--sp-color-white-rgb), 0.05);
+  background-color: var(--sp-color-surface-hover);
   margin: 0 calc(-1 * var(--sp-space-6));
   padding: 0 var(--sp-space-6);
   border-left: 3px solid var(--sp-syntax-function);

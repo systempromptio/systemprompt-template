@@ -22,7 +22,7 @@
   gap: var(--sp-space-4);
   margin-bottom: var(--sp-space-8);
   padding: var(--sp-space-4);
-  background: rgba(var(--sp-color-white-rgb), 0.02);
+  background: var(--sp-color-surface-hover);
   border: 1px solid var(--sp-color-border);
   border-radius: var(--sp-radius-md);
 }
