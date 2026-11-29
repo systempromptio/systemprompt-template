@@ -2,12 +2,28 @@
 // and the collapsed column.
 
 use systemprompt_harness::client::screen::sidebar::EmptyList;
+use systemprompt_ui_views::components::theme::rune::{Key, KeyEvent, Mods, Runtime};
 use systemprompt_ui_views::frame::{FrameIntent, SizeClass};
 
 use crate::common::{
     BRAND, DESKTOP, Host, LONG, PHONE, Run, assert_focus_in_visual_order, assert_labelled,
-    assert_still, at, find, has, height, matrix, run, sidebar_view, width,
+    assert_still, at, find, frame_view, has, height, matrix, run, sidebar_view, width,
 };
+
+fn press(rt: &mut Runtime<Host>, key: Key) {
+    rt.key(KeyEvent {
+        key,
+        mods: Mods::default(),
+    });
+    rt.frame(0.0);
+}
+
+fn focused(rt: &Runtime<Host>) -> Option<String> {
+    rt.elements()
+        .into_iter()
+        .find(|e| e.focused && !e.exiting)
+        .and_then(|e| e.key)
+}
 
 fn row_key(host: &Host, i: usize) -> String {
     format!("session-{}", host.ids[i].as_str())
@@ -34,6 +50,9 @@ fn rows_are_grouped_by_day_and_dense() {
             height(&row)
         );
         assert_eq!(find(&rt, &keys[1]).description.as_deref(), Some("Running"));
+        let running = at(&rt, &format!("{}/running", keys[1]));
+        assert_eq!(running.label.as_deref(), Some("Running"));
+        assert_eq!(running.role, "status");
         assert_eq!(
             find(&rt, &keys[2]).label.as_deref(),
             Some("Untitled session")
@@ -44,11 +63,108 @@ fn rows_are_grouped_by_day_and_dense() {
 
 #[test]
 fn the_selected_row_is_marked() {
-    let mut host = Host::new(BRAND, true);
-    host.selected = Some(1);
-    let key = row_key(&host, 1);
+    for (brand, dark) in matrix() {
+        let mut host = Host::new(brand, dark);
+        host.selected = Some(1);
+        let key = row_key(&host, 1);
+        let t = host.tokens();
+        let rt = run(host, sidebar_view, DESKTOP);
+        let row = find(&rt, &key);
+        assert!(row.item_selected);
+        assert_eq!(row.fill, t.colors.accent_subtle);
+        let rule = at(&rt, &format!("{key}/selected-rule"));
+        assert!((width(&rule) - t.icons.stroke).abs() < 0.5);
+        assert_eq!(rule.fill, t.kit.c.bg_accent);
+    }
+}
+
+#[test]
+fn leaf_titles_and_day_labels_share_one_inset() {
+    for (brand, dark) in matrix() {
+        let host = Host::new(brand, dark);
+        let keys: Vec<String> = (1..3).map(|i| row_key(&host, i)).collect();
+        let rt = run(host, sidebar_view, DESKTOP);
+        let edge = at(&rt, "day-Today/label").rect[0];
+        for key in &keys {
+            let title = at(&rt, &format!("{key}/title-slot/title"));
+            assert!(
+                (title.rect[0] - edge).abs() < 0.5,
+                "{key} starts at {}",
+                title.rect[0]
+            );
+        }
+    }
+}
+
+#[test]
+fn the_disclosure_is_a_small_chevron() {
+    let host = Host::new(BRAND, false);
+    let t = host.tokens();
+    let side = t.icons.md + t.layout.space.xs;
     let rt = run(host, sidebar_view, DESKTOP);
-    assert!(find(&rt, &key).item_selected);
+    let expander = find(&rt, "expander");
+    assert!((width(&expander) - side).abs() < 0.5 && (height(&expander) - side).abs() < 0.5);
+    assert!(!expander.focusable, "Left and Right on the row reach it");
+}
+
+#[test]
+fn a_full_list_shows_at_least_fourteen_rows() {
+    for (brand, dark) in matrix() {
+        let host = Host::with_sessions(brand, dark, 24);
+        let rt = run(host, frame_view, DESKTOP);
+        let list = find(&rt, "session-list");
+        let bottom = list.rect[1] + height(&list);
+        let shown = rt
+            .elements()
+            .into_iter()
+            .filter(|e| e.role == "option" && !e.exiting && e.rect[1] + height(e) <= bottom + 0.5)
+            .count();
+        assert!(shown >= 14, "{} {dark}: {shown} rows show", brand.id());
+    }
+}
+
+#[test]
+fn arrows_rove_enter_opens_and_left_right_disclose() {
+    let host = Host::new(BRAND, false);
+    let (first, second, id) = (row_key(&host, 0), row_key(&host, 1), host.ids[1].clone());
+    let parent = host.ids[0].clone();
+    let mut rt = run(host, sidebar_view, DESKTOP);
+    rt.update(|_, tx| tx.focus(first.clone(), true));
+    rt.frame(0.0);
+    assert_eq!(focused(&rt).as_deref(), Some(first.as_str()));
+    press(&mut rt, Key::Right);
+    rt.update(|host, _| assert!(host.expanded));
+    press(&mut rt, Key::Left);
+    press(&mut rt, Key::Down);
+    assert_eq!(focused(&rt).as_deref(), Some(second.as_str()));
+    press(&mut rt, Key::Enter);
+    rt.update(|host, _| {
+        assert_eq!(
+            host.intents,
+            [
+                FrameIntent::ToggleExpanded(parent.clone()),
+                FrameIntent::ToggleExpanded(parent.clone()),
+                FrameIntent::SelectSession(id.clone()),
+            ]
+        );
+    });
+}
+
+#[test]
+fn day_labels_are_sticky_section_headers() {
+    let host = Host::with_sessions(BRAND, false, 40);
+    let mut rt = run(host, sidebar_view, DESKTOP);
+    let list = find(&rt, "session-list");
+    let top = list.rect[1];
+    rt.wheel_xy(list.rect[0] + 10.0, top + 40.0, 0.0, 200.0);
+    rt.frame(0.0);
+    let label = find(&rt, "day-Today");
+    assert!(
+        (label.rect[1] - top).abs() < 1.0,
+        "the label holds at the top: {}",
+        label.rect[1]
+    );
+    assert_eq!(label.role, "heading");
 }
 
 #[test]
