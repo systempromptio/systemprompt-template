@@ -16,7 +16,7 @@
     align-items: center;
     gap: 0.4rem;
     background: var(--sp-accent-dim);
-    color: var(--sp-accent-hover);
+    color: var(--sp-accent-text);
     font-size: var(--sp-text-xs);
     font-weight: 600;
     padding: 0.3rem 0.75rem;

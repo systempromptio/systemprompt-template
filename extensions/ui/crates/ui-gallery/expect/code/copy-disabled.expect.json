@@ -1,0 +1,33 @@
+{
+  "story": "code/copy-disabled",
+  "purpose": "The copy button disabled: no Tab stop.",
+  "nodes": [
+    {
+      "key": "rust",
+      "role": "group",
+      "label": "rust code",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "rust-copy",
+      "role": "button",
+      "label": "Copy code",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "rust-scroll",
+      "role": "scroll-view"
+    }
+  ],
+  "focus": []
+}

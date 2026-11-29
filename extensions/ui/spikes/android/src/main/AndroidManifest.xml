@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application
+        android:label="UI spike"
+        android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+        android:hasCode="true">
+        <activity
+            android:name="dev.rune.RuneActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustNothing"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode|keyboard|keyboardHidden|navigation|density">
+            <meta-data
+                android:name="dev.rune.lib_name"
+                android:value="systemprompt_ui_android" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <provider
+            android:name="dev.rune.RuneClipboardProvider"
+            android:authorities="${applicationId}.rune.clipboard"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+    </application>
+</manifest>

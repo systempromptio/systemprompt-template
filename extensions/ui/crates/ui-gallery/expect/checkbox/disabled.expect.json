@@ -1,0 +1,21 @@
+{
+  "story": "checkbox/disabled",
+  "purpose": "A disabled checked checkbox keeps its value and says disabled.",
+  "nodes": [
+    {
+      "key": "locked",
+      "role": "check-box",
+      "label": "Locked",
+      "states": {
+        "disabled": true,
+        "checked": true,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": []
+}

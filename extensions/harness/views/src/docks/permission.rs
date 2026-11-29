@@ -9,11 +9,12 @@ use gpui_kit::{
     Styled as _, div, px,
 };
 use systemprompt_engine::run::{PermissionAsk, PermissionId, Reply};
+use systemprompt_harness::client::screen::diff::Patch;
 use systemprompt_harness_shared::components::{Badge, Button, KeyHint};
 use systemprompt_harness_shared::theme::{
     mono_font, radius, size, space, text as type_scale, tokens,
 };
-use systemprompt_harness_shared::{CodeBlock, DiffView, Icon, IconName, Patch, Tone};
+use systemprompt_harness_shared::{CodeBlock, DiffView, Icon, IconName, Tone};
 
 use crate::docks::DocksView;
 use crate::docks::permission_info::{self, Preview};

@@ -3,12 +3,13 @@
 
 use std::rc::Rc;
 
-use crate::state::app_state::{AppState, Route};
+use crate::state::app_state::AppState;
 use crate::state::extensions::Contributions;
 use gpui_kit::Context;
 use systemprompt_device::accounts::AccountsSnapshot;
 use systemprompt_engine::run::{EngineEvent, RunStatus};
 use systemprompt_engine::store::Change;
+use systemprompt_harness::client::screen::frame::Route;
 use systemprompt_harness::extension::EnabledExtensions;
 use systemprompt_harness_shared::Tone;
 

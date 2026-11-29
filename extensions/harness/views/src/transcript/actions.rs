@@ -8,6 +8,7 @@ use gpui_kit::{
     ClipboardItem, Context, Div, InteractiveElement as _, KeyDownEvent, Stateful, Window,
 };
 use systemprompt_engine::store::{Message, MessageId, MessageWithParts, PartBody};
+use systemprompt_harness::client::screen::session_header::RunPhase;
 use systemprompt_harness_shared::components::{
     Activate, ButtonKind, DialogAction, DialogSpec, Dismiss, SelectFirst, SelectLast, SelectNext,
     SelectPrevious, Toast,
@@ -139,7 +140,7 @@ impl TranscriptView {
         cx: &mut Context<Self>,
     ) -> bool {
         let model = self.session.read(cx).model();
-        if model.is_busy() {
+        if RunPhase::from(&model.status) != RunPhase::Idle {
             return false;
         }
         let mut prompts = model
@@ -163,7 +164,7 @@ impl TranscriptView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if self.session.read(cx).model().is_busy() {
+        if RunPhase::from(&self.session.read(cx).model().status) != RunPhase::Idle {
             return;
         }
         let Message::User(user) = &entry.message else {
@@ -191,7 +192,7 @@ impl TranscriptView {
     }
 
     fn revert(&self, id: MessageId, body: String, cx: &mut Context<Self>) {
-        if self.session.read(cx).model().is_busy() {
+        if RunPhase::from(&self.session.read(cx).model().status) != RunPhase::Idle {
             return;
         }
         if !body.is_empty() {

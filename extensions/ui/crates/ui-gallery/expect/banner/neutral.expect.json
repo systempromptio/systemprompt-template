@@ -1,0 +1,21 @@
+{
+  "story": "banner/neutral",
+  "purpose": "A neutral banner: a message readers reach as a status.",
+  "nodes": [
+    {
+      "key": "banner",
+      "role": "status",
+      "label": "Sync resumes when you are online.",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": []
+}

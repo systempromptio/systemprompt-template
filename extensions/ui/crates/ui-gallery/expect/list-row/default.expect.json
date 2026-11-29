@@ -1,0 +1,23 @@
+{
+  "story": "list-row/default",
+  "purpose": "A pressable row in a list: an option, enabled, not selected.",
+  "nodes": [
+    {
+      "key": "plain",
+      "role": "list-box-option",
+      "label": "Release notes",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": [
+    "plain"
+  ]
+}

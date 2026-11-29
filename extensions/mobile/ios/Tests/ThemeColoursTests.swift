@@ -13,7 +13,7 @@ final class ThemeColoursTests: XCTestCase {
     func testLightAndDarkDiffer() {
         let light = UITraitCollection(userInterfaceStyle: .light)
         let dark = UITraitCollection(userInterfaceStyle: .dark)
-        XCTAssertNotEqual(AppTheme.colour("background", light), AppTheme.colour("background", dark))
+        XCTAssertNotEqual(AppTheme.colour("themeBackground", light), AppTheme.colour("themeBackground", dark))
     }
 
     func testTheDigestIsASha256() {

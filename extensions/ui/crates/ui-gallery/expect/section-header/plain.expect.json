@@ -1,0 +1,25 @@
+{
+  "story": "section-header/plain",
+  "purpose": "A heading alone.",
+  "nodes": [
+    {
+      "key": "today",
+      "role": "group",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "title",
+      "role": "heading",
+      "label": "Today"
+    }
+  ],
+  "focus": []
+}

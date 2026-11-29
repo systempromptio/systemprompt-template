@@ -1,0 +1,21 @@
+{
+  "story": "status-dot/pulse",
+  "purpose": "A pulsing status dot for work in progress.",
+  "nodes": [
+    {
+      "key": "syncing",
+      "role": "status",
+      "label": "Syncing",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": true
+      }
+    }
+  ],
+  "focus": []
+}

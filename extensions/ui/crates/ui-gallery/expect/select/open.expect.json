@@ -1,0 +1,50 @@
+{
+  "story": "select/open",
+  "purpose": "An open select lists its options over the page; expanded.",
+  "nodes": [
+    {
+      "key": "model-trigger",
+      "role": "combo-box",
+      "label": "Model",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": true,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "model-content",
+      "role": "list-box",
+      "label": "Model"
+    },
+    {
+      "key": "scroll",
+      "role": "scroll-view"
+    },
+    {
+      "key": "option0",
+      "role": "list-box-option",
+      "label": "Fast",
+      "states": {
+        "selected": true
+      }
+    },
+    {
+      "key": "option1",
+      "role": "list-box-option",
+      "label": "Balanced"
+    },
+    {
+      "key": "option2",
+      "role": "list-box-option",
+      "label": "Thorough"
+    }
+  ],
+  "focus": [
+    "option0"
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "story": "text-field/invalid",
+  "purpose": "A field with an error says invalid and shows the message.",
+  "nodes": [
+    {
+      "key": "email",
+      "role": "group",
+      "label": "Email",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "input",
+      "role": "text-input",
+      "label": "Email",
+      "states": {
+        "invalid": true
+      }
+    }
+  ],
+  "focus": [
+    "input"
+  ]
+}

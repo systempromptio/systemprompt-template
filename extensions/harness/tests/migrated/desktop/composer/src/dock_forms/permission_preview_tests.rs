@@ -3,7 +3,7 @@
 //! hunks and numbered lines.
 
 use serde_json::{Value, json};
-use systemprompt_harness_shared::diff::{LineKind, Patch};
+use systemprompt_harness::client::screen::diff::{LineKind, Patch};
 use systemprompt_harness_views::docks::permission_info::{Preview, preview};
 
 use crate::TestResult;

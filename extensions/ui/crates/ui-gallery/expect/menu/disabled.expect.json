@@ -1,0 +1,45 @@
+{
+  "story": "menu/disabled",
+  "purpose": "A disabled menu item says disabled.",
+  "nodes": [
+    {
+      "key": "archive",
+      "role": "menu-item",
+      "label": "Archive",
+      "states": {
+        "disabled": true,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "more",
+      "role": "button",
+      "label": "More",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "actions-menu",
+      "role": "menu",
+      "label": "Session actions"
+    },
+    {
+      "key": "scroll",
+      "role": "scroll-view"
+    },
+    {
+      "key": "rename",
+      "role": "menu-item",
+      "label": "Rename"
+    }
+  ],
+  "focus": [
+    "rename"
+  ]
+}

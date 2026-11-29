@@ -1,0 +1,89 @@
+{
+  "story": "diff/unified",
+  "purpose": "Two files in one column: a modified file with folded context and an added file.",
+  "nodes": [
+    {
+      "key": "diff",
+      "role": "group",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "scroll",
+      "role": "scroll-view"
+    },
+    {
+      "key": "rows",
+      "role": "list",
+      "label": "Diff"
+    },
+    {
+      "key": "df0",
+      "role": "heading",
+      "label": "src/a.rs, 1 added, 1 removed"
+    },
+    {
+      "key": "df0.c17",
+      "role": "list-item",
+      "label": "unchanged line 17: line 17"
+    },
+    {
+      "key": "df0.c18",
+      "role": "list-item",
+      "label": "unchanged line 18: line 18"
+    },
+    {
+      "key": "df0.c19",
+      "role": "list-item",
+      "label": "unchanged line 19: line 19"
+    },
+    {
+      "key": "df0.o20",
+      "role": "list-item",
+      "label": "removed line 20: line 20"
+    },
+    {
+      "key": "df0.n20",
+      "role": "list-item",
+      "label": "added line 20: line twenty"
+    },
+    {
+      "key": "df0.c21",
+      "role": "list-item",
+      "label": "unchanged line 21: line 21"
+    },
+    {
+      "key": "df0.c22",
+      "role": "list-item",
+      "label": "unchanged line 22: line 22"
+    },
+    {
+      "key": "df0.c23",
+      "role": "list-item",
+      "label": "unchanged line 23: line 23"
+    },
+    {
+      "key": "df1",
+      "role": "heading",
+      "label": "src/new.rs, 2 added, 0 removed"
+    },
+    {
+      "key": "df1.n1",
+      "role": "list-item",
+      "label": "added line 1: pub fn one() {}"
+    },
+    {
+      "key": "df1.n2",
+      "role": "list-item",
+      "label": "added line 2: pub fn two() {}"
+    }
+  ],
+  "focus": []
+}

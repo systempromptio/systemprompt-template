@@ -47,7 +47,8 @@
         "base": {"oklch": [0.5302, 0.2056, 262.2502]},
         "hover": {"oklch": [0.4775, 0.1874, 262.4143]},
         "active": {"oklch": [0.4255, 0.1672, 262.5468]},
-        "subtle": {"oklch": [0.9284, 0.0284, 261.4771]}
+        "subtle": {"oklch": [0.9284, 0.0284, 261.4771]},
+        "fill": {"role": "accent.base"}
       },
       "control": {
         "background": {"role": "surface.raised"},
@@ -159,7 +160,8 @@
         "base": {"oklch": [0.5511, 0.2152, 262.8809]},
         "hover": {"oklch": [0.4913, 0.1933, 262.9213]},
         "active": {"oklch": [0.4372, 0.1694, 262.9144]},
-        "subtle": {"oklch": [0.3128, 0.0617, 258.8713]}
+        "subtle": {"oklch": [0.3128, 0.0617, 258.8713]},
+        "fill": {"role": "accent.base"}
       },
       "control": {
         "background": {"role": "surface.raised"},
@@ -286,7 +288,7 @@
   "css": {
     "--sp-accent": {"role": "accent.base"},
     "--sp-accent-dim": {"role": "interaction.selected"},
-    "--sp-accent-fill": {"role": "accent.base"},
+    "--sp-accent-fill": {"role": "accent.fill"},
     "--sp-accent-hover": {"role": "accent.hover"},
     "--sp-accent-strong": {"role": "selection.background"},
     "--sp-accent-surface": {"role": "accent.subtle"},

@@ -1,0 +1,28 @@
+{
+  "story": "tooltip/shown",
+  "purpose": "A shown tooltip that names what its trigger does.",
+  "nodes": [
+    {
+      "key": "save",
+      "role": "button",
+      "label": "Save",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "save-tip-tooltip",
+      "role": "tooltip",
+      "label": "Save the session (Ctrl+S)"
+    }
+  ],
+  "focus": [
+    "save"
+  ]
+}

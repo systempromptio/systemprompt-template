@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 
 use systemprompt_engine::run::Delivery;
 use systemprompt_engine::store::{DiffSummary, JsonMap, ProjectId, Session, SessionId};
+use systemprompt_harness::client::screen::session_header::HeaderState;
 use systemprompt_harness_views::state::input::{Intent, Submission};
 use systemprompt_harness_views::state::rules::{
     LinkedSessionProject, SubmitRoute, linked_session_project, load_applies, owns, submit_route,
@@ -74,11 +75,13 @@ fn sessions_are_filtered_to_the_open_project() {
 fn a_blank_session_title_falls_back_to_the_untitled_label() {
     let project = ProjectId::mint(&crate::IDS);
     let mut model = SessionModel::new(SessionId::mint(&crate::IDS));
-    assert_eq!(model.title(), None);
+    assert_eq!(model.header(), HeaderState::Loading);
     model.session = Some(session(&project, "/work", "   "));
-    assert_eq!(model.title(), None);
+    assert!(matches!(model.header(), HeaderState::Ready(header) if header.title.is_none()));
     model.session = Some(session(&project, "/work", "Fix the build"));
-    assert_eq!(model.title(), Some("Fix the build"));
+    assert!(
+        matches!(model.header(), HeaderState::Ready(header) if header.title.as_deref() == Some("Fix the build"))
+    );
 }
 
 #[test]

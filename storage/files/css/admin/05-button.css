@@ -47,8 +47,8 @@
 }
 
 .sp-btn--primary:hover {
-    background: var(--sp-accent-hover);
-    border-color: var(--sp-accent-hover);
+    background: color-mix(in oklch, var(--sp-accent-fill) 88%, var(--sp-primitive-black));
+    border-color: var(--sp-accent);
     box-shadow: var(--sp-shadow-accent-md);
 }
 
@@ -168,7 +168,7 @@
 }
 .sp-btn--tertiary:hover {
     background: var(--sp-accent-dim);
-    color: var(--sp-accent-hover);
+    color: var(--sp-accent-text);
 }
 
 .sp-btn--xs {

@@ -5,7 +5,7 @@ use std::collections::HashSet;
 
 use chrono::NaiveDate;
 use systemprompt_engine::store::SessionId;
-use systemprompt_harness_views::state::session_list::{SessionList, SessionRow};
+use systemprompt_harness::client::screen::sidebar::{SessionList, SessionRow};
 
 use crate::TestResult;
 use crate::fixtures::session;

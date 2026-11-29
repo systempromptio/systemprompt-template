@@ -1,0 +1,35 @@
+{
+  "story": "markdown/streaming",
+  "purpose": "A reply still arriving: the unfinished list item is shown as it stands.",
+  "nodes": [
+    {
+      "key": "reply",
+      "role": "group",
+      "label": "Assistant reply",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "b2",
+      "role": "list"
+    },
+    {
+      "key": "i0",
+      "role": "list-item",
+      "label": "first"
+    },
+    {
+      "key": "i1",
+      "role": "list-item",
+      "label": "sec"
+    }
+  ],
+  "focus": []
+}

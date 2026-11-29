@@ -13,6 +13,10 @@ use gpui_kit::{
     SharedString, Styled as _, Subscription, Window, div, px, uniform_list,
 };
 use systemprompt_engine::store::SessionId;
+use systemprompt_harness::client::screen::frame::Route;
+use systemprompt_harness::client::screen::sidebar::{
+    EmptyList, SidebarInput, SidebarModel, SidebarRow,
+};
 use systemprompt_harness_shared::IconName;
 use systemprompt_harness_shared::components::{
     Avatar, Button, EmptyState, IconButton, ListRow, SectionHeader, Spinner, TextField,
@@ -21,8 +25,7 @@ use systemprompt_harness_shared::theme::{space, tokens};
 
 use crate::app::Services;
 use crate::session_menu::session_menu;
-use crate::state::session_list::{EmptyList, empty_list};
-use crate::state::{AppState, Route, SessionRow};
+use crate::state::AppState;
 use crate::strings::foundation as text;
 use crate::{extension_entries, projects};
 
@@ -33,7 +36,7 @@ pub(crate) struct SidebarView {
     _services: Services,
     search: Entity<TextField>,
     expanded: HashSet<SessionId>,
-    rows: Rc<Vec<SessionRow>>,
+    rows: Rc<Vec<SidebarRow>>,
     _observation: Subscription,
 }
 
@@ -86,56 +89,45 @@ impl SidebarView {
             .collect()
     }
 
-    fn render_row(&self, index: usize, row: &SessionRow, cx: &Context<Self>) -> AnyElement {
-        let SessionRow::Session {
-            id,
-            depth,
-            has_children,
-            expanded,
-        } = row
-        else {
-            let SessionRow::Header(bucket) = row else {
-                return div().into_any_element();
-            };
-            return SectionHeader::new(text::day(*bucket)).into_any_element();
+    fn render_row(&self, index: usize, row: &SidebarRow, cx: &Context<Self>) -> AnyElement {
+        let entry = match row {
+            SidebarRow::Header(bucket) => {
+                return SectionHeader::new(text::day(*bucket)).into_any_element();
+            },
+            SidebarRow::Session(entry) => entry,
         };
-        let state = self.app.read(cx);
-        let title = state
-            .sessions
-            .get(id)
-            .map(|session| session.title.trim().to_owned())
-            .filter(|title| !title.is_empty())
+        let title = entry
+            .title
+            .clone()
             .unwrap_or_else(|| text::UNTITLED_SESSION.to_owned());
-        let selected = state.current.as_ref() == Some(id);
-        let busy = state.is_busy(id);
         let menu = session_menu(
             &self.app,
-            id,
+            &entry.id,
             SharedString::from(title.clone()),
-            busy,
+            entry.busy,
             index,
         );
         let app = self.app.clone();
-        let target = id.clone();
+        let target = entry.id.clone();
         let mut item = ListRow::new(("session-row", index), title)
-            .selected(selected)
+            .selected(entry.selected)
             .on_click(move |_, _, cx| {
                 let target = target.clone();
                 app.update(cx, |app, cx| app.select_session(target, cx));
             });
-        if *depth > 0 {
+        if entry.depth > 0 {
             item = item.leading(div().w(px(12.)));
         }
         let mut trailing = div().flex().flex_row().items_center();
-        if busy {
+        if entry.busy {
             trailing = trailing.child(Spinner::new().size(px(12.)));
-        } else if *has_children {
-            let (icon, tooltip) = if *expanded {
+        } else if entry.has_children {
+            let (icon, tooltip) = if entry.expanded {
                 (IconName::ChevronDown, text::HIDE_SUBTASKS)
             } else {
                 (IconName::ChevronRight, text::SHOW_SUBTASKS)
             };
-            let parent = id.clone();
+            let parent = entry.id.clone();
             trailing = trailing.child(
                 IconButton::new(("session-expand", index), icon, tooltip)
                     .small()
@@ -147,24 +139,37 @@ impl SidebarView {
 
     fn render_list(&mut self, cx: &Context<Self>) -> AnyElement {
         let state = self.app.read(cx);
-        let today = Local::now().date_naive();
-        let rows = state
-            .sessions
-            .rows(&state.search, today, &self.expanded, local_day);
-        let empty = empty_list(state.loading_project, &state.search);
+        let model = SidebarModel::new(
+            SidebarInput {
+                list: &state.sessions,
+                query: &state.search,
+                loading: state.loading_project,
+                today: Local::now().date_naive(),
+                expanded: &self.expanded,
+                current: state.current.as_ref(),
+                statuses: &state.statuses,
+            },
+            local_day,
+        );
+        let rows = match model {
+            SidebarModel::Rows(rows) => rows,
+            SidebarModel::Empty(empty) => {
+                self.rows = Rc::default();
+                let placeholder = match empty {
+                    EmptyList::Loading => EmptyState::new(text::LOADING_SESSIONS)
+                        .icon(IconName::ListTodo)
+                        .action(Spinner::new()),
+                    EmptyList::NoSessions => EmptyState::new(text::NO_SESSIONS_TITLE)
+                        .icon(IconName::ListTodo)
+                        .description(text::NO_SESSIONS_BODY),
+                    EmptyList::NoMatches => {
+                        EmptyState::new(text::NO_MATCHES).icon(IconName::ListTodo)
+                    },
+                };
+                return div().flex_1().child(placeholder).into_any_element();
+            },
+        };
         self.rows = Rc::new(rows);
-        if self.rows.is_empty() {
-            let placeholder = match empty {
-                EmptyList::Loading => EmptyState::new(text::LOADING_SESSIONS)
-                    .icon(IconName::ListTodo)
-                    .action(Spinner::new()),
-                EmptyList::NoSessions => EmptyState::new(text::NO_SESSIONS_TITLE)
-                    .icon(IconName::ListTodo)
-                    .description(text::NO_SESSIONS_BODY),
-                EmptyList::NoMatches => EmptyState::new(text::NO_MATCHES).icon(IconName::ListTodo),
-            };
-            return div().flex_1().child(placeholder).into_any_element();
-        }
         uniform_list(
             "sessions",
             self.rows.len(),

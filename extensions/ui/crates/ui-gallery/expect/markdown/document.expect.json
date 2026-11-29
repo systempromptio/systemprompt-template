@@ -1,0 +1,63 @@
+{
+  "story": "markdown/document",
+  "purpose": "A labelled reply with headings, lists, a table, a link as the one Tab stop and code and diff fences.",
+  "nodes": [
+    {
+      "key": "reply",
+      "role": "group",
+      "label": "Assistant reply",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "b1",
+      "role": "heading",
+      "label": "Changes"
+    },
+    {
+      "key": "https://example.com/docs",
+      "role": "link",
+      "label": "the docs"
+    },
+    {
+      "key": "b3",
+      "role": "list"
+    },
+    {
+      "key": "b4",
+      "role": "list"
+    },
+    {
+      "key": "b5",
+      "role": "table"
+    },
+    {
+      "key": "th",
+      "role": "row",
+      "label": "Model Speed"
+    },
+    {
+      "key": "r0",
+      "role": "row",
+      "label": "Fast High"
+    },
+    {
+      "key": "b6",
+      "role": "code"
+    },
+    {
+      "key": "b7",
+      "role": "code"
+    }
+  ],
+  "focus": [
+    "https://example.com/docs"
+  ]
+}

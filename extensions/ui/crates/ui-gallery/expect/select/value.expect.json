@@ -1,0 +1,23 @@
+{
+  "story": "select/value",
+  "purpose": "A closed select showing its current value; collapsed.",
+  "nodes": [
+    {
+      "key": "model-trigger",
+      "role": "combo-box",
+      "label": "Model",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": [
+    "model-trigger"
+  ]
+}

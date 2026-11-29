@@ -1,0 +1,23 @@
+{
+  "story": "button/busy",
+  "purpose": "A busy button keeps its label and its Tab stop, is marked busy and is not disabled.",
+  "nodes": [
+    {
+      "key": "save",
+      "role": "button",
+      "label": "Save",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": true
+      }
+    }
+  ],
+  "focus": [
+    "save"
+  ]
+}

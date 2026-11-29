@@ -30,7 +30,7 @@
     height: 1.1rem;
     padding-inline: var(--sp-space-1);
     border-radius: var(--sp-radius-full);
-    background: var(--sp-accent);
+    background: var(--sp-accent-fill);
     color: var(--sp-text-on-accent);
     font-size: var(--sp-text-2xs);
     font-weight: var(--sp-font-semibold);

@@ -1,0 +1,21 @@
+{
+  "story": "status-dot/neutral",
+  "purpose": "A status dot names its status in words.",
+  "nodes": [
+    {
+      "key": "status",
+      "role": "status",
+      "label": "Connected",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": []
+}

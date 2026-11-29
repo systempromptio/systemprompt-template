@@ -1,0 +1,28 @@
+{
+  "story": "banner/action",
+  "purpose": "A banner with one action button, the only Tab stop.",
+  "nodes": [
+    {
+      "key": "banner",
+      "role": "alert",
+      "label": "Sign-in failed",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "action",
+      "role": "button",
+      "label": "Retry"
+    }
+  ],
+  "focus": [
+    "action"
+  ]
+}

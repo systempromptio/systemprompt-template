@@ -111,7 +111,7 @@
 
 .sp-admin-sidebar nav a.is-active {
     background: var(--sp-sidebar-active-bg);
-    color: var(--sp-sidebar-active-color);
+    color: var(--sp-accent-text);
     font-weight: 600;
 }
 

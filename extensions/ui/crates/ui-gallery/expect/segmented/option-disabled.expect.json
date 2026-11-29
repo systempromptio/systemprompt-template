@@ -1,0 +1,44 @@
+{
+  "story": "segmented/option-disabled",
+  "purpose": "A segmented control with one option disabled.",
+  "nodes": [
+    {
+      "key": "layout",
+      "role": "radio-group",
+      "label": "Layout",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "segment0",
+      "role": "radio-button",
+      "label": "List",
+      "states": {
+        "checked": true
+      }
+    },
+    {
+      "key": "segment1",
+      "role": "radio-button",
+      "label": "Grid"
+    },
+    {
+      "key": "segment2",
+      "role": "radio-button",
+      "label": "Board",
+      "states": {
+        "disabled": true
+      }
+    }
+  ],
+  "focus": [
+    "segment0"
+  ]
+}

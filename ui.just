@@ -35,9 +35,26 @@ ui-snap *ARGS:
 ui-snap-container *ARGS:
     bash scripts/ui/snap-container.sh {{ARGS}}
 
-# Render every state in extensions/ui/tour.states over each scheme and size into extensions/ui/target/tour/
+# Gate G7 for the gallery: every story over each scheme and brand; ARGS --check (tree assertions, no GPU), --update (rewrite expectations), --pixels [ID...] (PNGs, in the pinned image), --sheet; none runs --check then --pixels
 ui-tour *ARGS:
     bash scripts/ui/tour.sh {{ARGS}}
+
+# The tour's tree gate inside the pinned headless image, then its advisory PNGs
+ui-tour-container:
+    bash scripts/ui/snap-container.sh bash scripts/ui/tour.sh
+
+# The contact sheet: the systemprompt light and dark PNG of every story, rendered in the pinned image into extensions/ui/target/tour/sheet/
+ui-tour-sheet:
+    bash scripts/ui/snap-container.sh bash scripts/ui/tour.sh --sheet
+
+# Open the component gallery's window; ARGS go to it (--brand graphite)
+ui-gallery *ARGS:
+    bash scripts/ui/cargo.sh gallery {{ARGS}}
+
+# Render one gallery story headless: just ui-snap-story button/busy [light|dark] [systemprompt|graphite]; writes extensions/ui/target/tour/<story>/<brand>-<scheme>.{png,json}
+ui-snap-story STORY SCHEME="light" BRAND="systemprompt":
+    mkdir -p extensions/ui/target/tour/{{STORY}}
+    bash scripts/ui/cargo.sh gallery --scene {{STORY}} --theme {{SCHEME}} --brand {{BRAND}} --size 720x480 --settle --snap target/tour/{{STORY}}/{{BRAND}}-{{SCHEME}}.png --tree target/tour/{{STORY}}/{{BRAND}}-{{SCHEME}}.json
 
 # Generate every theme artefact (web tokens, Android colours, iOS catalogue, theme.schema.json); --check compares instead (G2), --version prints each theme's digest
 ui-themegen *ARGS:

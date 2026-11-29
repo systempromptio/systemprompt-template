@@ -1,0 +1,23 @@
+{
+  "story": "switch/large",
+  "purpose": "The large size: the same switch, larger.",
+  "nodes": [
+    {
+      "key": "sync",
+      "role": "switch",
+      "label": "Sync sessions",
+      "states": {
+        "disabled": false,
+        "checked": true,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": [
+    "sync"
+  ]
+}

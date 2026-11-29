@@ -2,7 +2,9 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 
+/* The console follows the system scheme, so native controls do too. */
 html {
+    color-scheme: light dark;
     background: var(--sp-bg-base);
     color: var(--sp-text-primary);
     overflow-x: hidden;

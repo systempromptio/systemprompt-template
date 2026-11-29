@@ -28,7 +28,7 @@ use gpui_kit::{
     Subscription, Window, div,
 };
 use systemprompt_engine::run::{PermissionId, Reply};
-use systemprompt_harness_shared::Patch;
+use systemprompt_harness::client::screen::diff::Patch;
 use systemprompt_harness_shared::components::{Activate, Dismiss, LIST_CONTEXT, TextField};
 use systemprompt_harness_shared::motion::{self, Edge};
 use systemprompt_harness_shared::theme::space;

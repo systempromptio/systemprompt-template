@@ -1,0 +1,21 @@
+{
+  "story": "progress-bar/indeterminate",
+  "purpose": "A progress bar with no known fraction.",
+  "nodes": [
+    {
+      "key": "pending",
+      "role": "progress-indicator",
+      "label": "Waiting",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": true
+      }
+    }
+  ],
+  "focus": []
+}

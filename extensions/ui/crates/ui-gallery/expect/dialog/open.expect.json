@@ -1,0 +1,28 @@
+{
+  "story": "dialog/open",
+  "purpose": "An open modal dialog with its title, description and close button.",
+  "nodes": [
+    {
+      "key": "confirm-dialog",
+      "role": "dialog",
+      "label": "Delete this session?",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "close",
+      "role": "button",
+      "label": "Close"
+    }
+  ],
+  "focus": [
+    "close"
+  ]
+}

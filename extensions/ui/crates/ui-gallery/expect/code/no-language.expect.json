@@ -1,0 +1,32 @@
+{
+  "story": "code/no-language",
+  "purpose": "A block with no language is named plainly.",
+  "nodes": [
+    {
+      "key": "plain",
+      "role": "group",
+      "label": "Code",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "plain-copy",
+      "role": "button",
+      "label": "Copy code"
+    },
+    {
+      "key": "plain-scroll",
+      "role": "scroll-view"
+    }
+  ],
+  "focus": [
+    "plain-copy"
+  ]
+}

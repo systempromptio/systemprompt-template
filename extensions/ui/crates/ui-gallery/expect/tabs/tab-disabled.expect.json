@@ -1,0 +1,49 @@
+{
+  "story": "tabs/tab-disabled",
+  "purpose": "A tab list whose third tab is disabled.",
+  "nodes": [
+    {
+      "key": "sections",
+      "role": "tab-list",
+      "label": "Settings sections",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "segment0",
+      "role": "tab",
+      "label": "General"
+    },
+    {
+      "key": "segment1",
+      "role": "tab",
+      "label": "Network",
+      "states": {
+        "selected": true
+      }
+    },
+    {
+      "key": "segment2",
+      "role": "tab",
+      "label": "Security",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "panel",
+      "role": "tab-panel",
+      "label": "Network settings"
+    }
+  ],
+  "focus": [
+    "segment1"
+  ]
+}

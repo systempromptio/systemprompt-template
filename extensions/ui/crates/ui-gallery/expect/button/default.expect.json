@@ -1,0 +1,23 @@
+{
+  "story": "button/default",
+  "purpose": "A primary button at rest: one named button that takes a press, not disabled or busy.",
+  "nodes": [
+    {
+      "key": "save",
+      "role": "button",
+      "label": "Save",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": [
+    "save"
+  ]
+}

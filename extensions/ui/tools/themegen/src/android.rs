@@ -5,6 +5,7 @@ use std::str::FromStr;
 
 use systemprompt_theme::{ResolvedTheme, Rgba, Role, SchemeName};
 
+use crate::android_pairs::{drawn_pairs, role_of};
 use crate::error::Error;
 use crate::web::Stamp;
 
@@ -31,7 +32,7 @@ const APP: Source = Source::Role("surface.app");
 // composite the tone's translucent bg over surface.app, the scrim drops the
 // overlay's alpha, and denied (no status tone) uses the purple extras.
 pub const ANDROID: &[(&str, Source)] = &[
-    ("primary", Source::Role("accent.base")),
+    ("primary", Source::Role("accent.fill")),
     ("on_primary", Source::Role("text.on_accent")),
     ("primary_container", Source::Role("accent.subtle")),
     ("on_primary_container", Source::Role("text.accent")),
@@ -214,9 +215,13 @@ pub fn digest_xml(stamp: &Stamp) -> String {
 }
 
 // Why: the design module's contrast test accepts a pair below AA only where
-// the theme waives it; it reads the theme's own list, resolved to colours, so
-// there is no second list to keep in step.
+// the theme waives it. Only the theme's waivers for a pair the phone draws
+// are written, so a waiver kept for another surface never reaches the phone.
 pub fn waivers_xml(theme: &ResolvedTheme, stamp: &Stamp, dark: bool) -> String {
+    let drawn: Vec<(&str, &str)> = drawn_pairs()
+        .iter()
+        .filter_map(|(fg, bg, _)| Some((role_of(fg)?, role_of(bg)?)))
+        .collect();
     let scheme = if dark { &theme.dark } else { &theme.light };
     let mut out = xml_header(stamp);
     out.push_str("<resources xmlns:tools=\"http://schemas.android.com/tools\">\n");
@@ -225,6 +230,11 @@ pub fn waivers_xml(theme: &ResolvedTheme, stamp: &Stamp, dark: bool) -> String {
         .waivers
         .iter()
         .filter(|w| matches!(w.scheme, SchemeName::Dark) == dark)
+        .filter(|w| {
+            drawn
+                .iter()
+                .any(|(fg, bg)| w.fg.to_string() == *fg && w.bg.to_string() == *bg)
+        })
     {
         out.push_str(&format!(
             "        <item>{} {} {} {} {}</item>\n",

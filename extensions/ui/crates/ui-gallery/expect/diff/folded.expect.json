@@ -1,0 +1,82 @@
+{
+  "story": "diff/folded",
+  "purpose": "A file given in full: unchanged lines folded behind a control to show them.",
+  "nodes": [
+    {
+      "key": "diff",
+      "role": "group",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "scroll",
+      "role": "scroll-view"
+    },
+    {
+      "key": "rows",
+      "role": "list",
+      "label": "Diff"
+    },
+    {
+      "key": "df0",
+      "role": "heading",
+      "label": "src/a.rs, 1 added, 1 removed"
+    },
+    {
+      "key": "toggle",
+      "role": "button",
+      "label": "Collapse file",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "df0.c17",
+      "role": "list-item",
+      "label": "unchanged line 17: line 17"
+    },
+    {
+      "key": "df0.c18",
+      "role": "list-item",
+      "label": "unchanged line 18: line 18"
+    },
+    {
+      "key": "df0.c19",
+      "role": "list-item",
+      "label": "unchanged line 19: line 19"
+    },
+    {
+      "key": "df0.o20",
+      "role": "list-item",
+      "label": "removed line 20: line 20"
+    },
+    {
+      "key": "df0.n20",
+      "role": "list-item",
+      "label": "added line 20: line twenty"
+    },
+    {
+      "key": "df0.c21",
+      "role": "list-item",
+      "label": "unchanged line 21: line 21"
+    },
+    {
+      "key": "df0.c22",
+      "role": "list-item",
+      "label": "unchanged line 22: line 22"
+    },
+    {
+      "key": "df0.c23",
+      "role": "list-item",
+      "label": "unchanged line 23: line 23"
+    }
+  ],
+  "focus": []
+}

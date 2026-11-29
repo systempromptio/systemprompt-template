@@ -1,0 +1,23 @@
+{
+  "story": "checkbox/checked",
+  "purpose": "A checked checkbox says checked.",
+  "nodes": [
+    {
+      "key": "terms",
+      "role": "check-box",
+      "label": "Accept the terms",
+      "states": {
+        "disabled": false,
+        "checked": true,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": [
+    "terms"
+  ]
+}

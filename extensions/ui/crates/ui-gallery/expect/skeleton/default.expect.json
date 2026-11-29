@@ -1,0 +1,21 @@
+{
+  "story": "skeleton/default",
+  "purpose": "A three-line skeleton that readers hear as one busy, labelled region.",
+  "nodes": [
+    {
+      "key": "loading",
+      "role": "status",
+      "label": "Loading sessions",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": true
+      }
+    }
+  ],
+  "focus": []
+}
