@@ -1,0 +1,11 @@
+{
+  "provisional": true,
+  "note": "Seeded with the plan's provisional numbers (U4). The hosted Linux runner's motion audit prints measured values in this file's shape; paste them, set provisional to false, and from then on scripts/check-ui-budgets.sh refuses any change that loosens a number.",
+  "cold_start_ms": 400,
+  "flows": {
+    "hello": { "commit_p95_ms": 4, "commit_max_ms": 8, "mounts_max": 8 },
+    "dialog": { "commit_p95_ms": 4, "commit_max_ms": 8, "mounts_max": 64 },
+    "transcript-10000": { "commit_p95_ms": 4, "commit_max_ms": 8, "mounts_max": 160 },
+    "sidebar-5000": { "commit_p95_ms": 4, "commit_max_ms": 8, "mounts_max": 160 }
+  }
+}

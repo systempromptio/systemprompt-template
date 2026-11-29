@@ -6,6 +6,20 @@ rust-version.workspace = true
 authors.workspace = true
 license.workspace = true
 publish.workspace = true
+# Why: the frame tests share one host module and build as one binary
+# (tests/frame.rs); auto-discovery would also build each frame_*.rs alone.
+autotests = false
+
+[[test]]
+name = "hello_tree"
+path = "tests/hello_tree.rs"
+
+[[test]]
+name = "frame"
+path = "tests/frame.rs"
 
 [dependencies]
 systemprompt-ui-components = { workspace = true }
+systemprompt-harness = { workspace = true }
+systemprompt-engine = { workspace = true }
+systemprompt-device = { workspace = true }
