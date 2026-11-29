@@ -3190,7 +3190,7 @@ dependencies = [
  "js-sys",
  "log",
  "wasm-bindgen",
- "windows-core 0.62.2",
+ "windows-core 0.57.0",
 ]
 
 [[package]]
@@ -6250,7 +6250,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b8050abb251097357e24aff63ba2c52a6309ecb7d23a5474023df960a02694d8"
 dependencies = [
  "annotate-snippets",
- "base64 0.23.1",
+ "base64 0.22.1",
  "encoding_rs_io",
  "granit-parser",
  "nohash-hasher",
@@ -6970,17 +6970,28 @@ name = "systemprompt-harness"
 version = "0.87.0"
 source = "git+https://github.com/systempromptio/systemprompt-core?rev=c6b8ab4f7222fcff95f7a9e4762e3783700d6462#c6b8ab4f7222fcff95f7a9e4762e3783700d6462"
 dependencies = [
+ "arc-swap",
  "async-trait",
+ "bytes",
  "chrono",
+ "hostname",
+ "indexmap",
+ "jsonc-parser",
  "parking_lot 0.13.0",
+ "rand 0.10.4",
+ "reqwest",
  "serde",
  "serde_json",
+ "serde_yaml_ng",
  "systemprompt-device",
+ "systemprompt-drive",
+ "systemprompt-engine",
  "systemprompt-identifiers",
  "systemprompt-models",
  "systemprompt-traits",
  "thiserror 2.0.21",
  "tokio",
+ "tokio-util",
  "tracing",
  "url",
  "uuid",
@@ -7200,7 +7211,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.4.3",
+ "getrandom 0.3.4",
  "once_cell",
  "rustix",
  "windows-sys 0.61.2",
@@ -8418,7 +8429,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.48.0",
 ]
 
 [[package]]
