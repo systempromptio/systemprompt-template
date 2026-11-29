@@ -15,6 +15,7 @@ object Screens {
         Routes.CHAT to listOf("chat.agents"),
         Routes.CHAT_AGENT to listOf("chat.conversation", "chat.composer"),
         Routes.CHAT_CONVERSATION to listOf("chat.conversation", "chat.composer"),
+        Routes.CHAT_HISTORY to listOf("chat.history"),
         Routes.RUNS to listOf("runs.list"),
         Routes.RUN to listOf("runs.events", "runs.outputs"),
         Routes.RUNS_START to listOf("runs.start"),

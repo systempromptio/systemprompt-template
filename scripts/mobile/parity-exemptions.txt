@@ -28,9 +28,11 @@ unnamed approvals.recent empty: the queue with nothing waiting or decided; a pha
 unnamed approvals.recent error: a first load that failed; the error phase the stage rule names, not yet in screens.yaml
 unnamed approvals.recent loading: the loading phase the stage rule names, not yet in screens.yaml
 unnamed approvals.recent stale: the stale phase the stage rule names, not yet in screens.yaml
+unnamed approvals.recent stale_scripted: the stale queue the tour reaches against the scripted instance; a tour variant of stale, not yet in screens.yaml
 unnamed approvals.request confirm_allow: the confirmation before an allow for the session; an action step screens.yaml folds into pending
 unnamed approvals.request decided: the outcome after the owner decided here; screens.yaml names only the outcome decided elsewhere
 unnamed approvals.request deciding: a decision in flight; drawn from a snapshot, not yet in screens.yaml
+unnamed approvals.request decision_dropped: a decision the connection dropped before the instance answered; not yet in screens.yaml
 unnamed approvals.request decision_offline: a decision that could not reach the instance; not yet in screens.yaml
 unnamed approvals.request error: the error phase the stage rule names, not yet in screens.yaml
 unnamed approvals.request large_text: the request at the largest font scale; screens.yaml names large text only on shell.home
@@ -38,29 +40,39 @@ unnamed approvals.request loading: the loading phase the stage rule names, not y
 unnamed approvals.request not_found: a call the instance does not hold; not yet in screens.yaml
 unnamed approvals.request pending_widening: a pending request that widens the grant; a variant of pending not yet in screens.yaml
 unnamed approvals.request refused_by_policy: an allow the instance refused by policy at decision time; not yet in screens.yaml
+unnamed approvals.request refused_by_policy_scripted: the policy refusal the tour reaches against the scripted instance; a tour variant, not yet in screens.yaml
 unnamed approvals.request stale: the stale phase the stage rule names, not yet in screens.yaml
 unnamed chat.agents empty: the empty phase the stage rule names, not yet in screens.yaml
 unnamed chat.agents error: the error phase the stage rule names, not yet in screens.yaml
 unnamed chat.agents loading: the loading phase the stage rule names, not yet in screens.yaml
 unnamed chat.agents stale: the stale phase the stage rule names, not yet in screens.yaml
-unnamed chat.composer attachment_refused: an attachment the library refused to open; not yet in screens.yaml
 unnamed chat.composer keyboard: the composer with the keyboard open; a layout variant not yet in screens.yaml
 unnamed chat.composer keyboard_large_text: the keyboard open at the largest font scale; a layout variant not yet in screens.yaml
 unnamed chat.composer send_refused: a send the instance refused; not yet in screens.yaml
+unnamed chat.composer upload_failed: an attachment whose upload failed; not yet in screens.yaml
+unnamed chat.conversation control_fault: a stop or retry the instance refused; not yet in screens.yaml
 unnamed chat.conversation empty: a new conversation before its first message; not yet in screens.yaml
 unnamed chat.conversation finished: a reply that has finished streaming; screens.yaml names only streaming
+unnamed chat.conversation held_opened: a held call opened at its approval request; not yet in screens.yaml
 unnamed chat.conversation large_text: the conversation at the largest font scale; screens.yaml names large text only on shell.home
 unnamed chat.conversation loading: the loading phase the stage rule names, not yet in screens.yaml
 unnamed chat.conversation open_failed: a conversation the instance would not open; not yet in screens.yaml
+unnamed chat.conversation open_refused: a conversation the instance refused to reopen; not yet in screens.yaml
 unnamed chat.conversation paused: the stream paused while the app is in the background; not yet in screens.yaml
+unnamed chat.conversation reconnecting: a dropped stream reconnecting; not yet in screens.yaml
+unnamed chat.conversation reconnecting_scripted: the reconnect the tour reaches against the scripted instance; a tour variant, not yet in screens.yaml
+unnamed chat.conversation retried: a failed reply retried; not yet in screens.yaml
 unnamed chat.conversation sent: a message sent before the reply starts; not yet in screens.yaml
-unnamed chat.conversation stream_failed: a stream that failed; not yet in screens.yaml
+unnamed chat.conversation stopping: a stop in flight; not yet in screens.yaml
+unnamed chat.conversation stream_failed_scripted: the failed stream the tour reaches against the scripted instance; a tour variant of stream_failed, not yet in screens.yaml
+unnamed chat.history last_page: the history with no older page left; not yet in screens.yaml
+unnamed chat.history list_scripted: the history the tour reaches against the scripted instance; a tour variant of list, not yet in screens.yaml
+unnamed chat.history more: an older page loading; not yet in screens.yaml
 unnamed runs.events awaiting_approval: a run waiting on an approval, with the link to it; not yet in screens.yaml
 unnamed runs.events finished: a run that has finished; screens.yaml names only live
 unnamed runs.events large_text: the events at the largest font scale; screens.yaml names large text only on shell.home
 unnamed runs.events new_run: a run just started from runs.start; not yet in screens.yaml
 unnamed runs.events paused: the stream paused while the library is in the background; not yet in screens.yaml
-unnamed runs.events reconnecting: the stream reconnecting; declared unreached by the tour (see unreached below), not yet in screens.yaml
 unnamed runs.events run_failed: a run that failed; not yet in screens.yaml
 unnamed runs.list content: the unfiltered list; screens.yaml names only filtered
 unnamed runs.list empty: the empty phase the stage rule names, not yet in screens.yaml
