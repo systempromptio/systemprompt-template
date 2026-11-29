@@ -44,7 +44,7 @@ impl Render for HomeView {
         let state = self.app.read(cx);
         let hint = state.project.as_ref().map_or_else(
             || text::NO_PROJECT.to_owned(),
-            |project| format!("{} {}", text::HOME_HINT, text::home_project(&project.name)),
+            |project| text::home_hint(&project.name),
         );
         div().size_full().child(
             EmptyState::new(text::HOME_TITLE)
