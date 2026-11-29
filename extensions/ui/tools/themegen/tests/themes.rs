@@ -24,7 +24,7 @@ fn theme_files() -> Result<Vec<PathBuf>, String> {
     Ok(files)
 }
 
-/// Every problem with one theme file, each line naming the file.
+// Why: Every problem with one theme file, each line naming the file.
 fn problems(path: &Path) -> Vec<String> {
     let at = path.display();
     let text = match fs::read_to_string(path) {
