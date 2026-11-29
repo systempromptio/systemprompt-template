@@ -1,0 +1,319 @@
+// Shared by the frame tests: a small host that holds the core models, applies
+// the intents a press sends, and draws one part of the frame or all of it.
+
+use std::path::PathBuf;
+
+use systemprompt_device::view::SyncErrorKind;
+use systemprompt_engine::store::{DiffSummary, IdClock, SessionId};
+use systemprompt_harness::client::screen::frame::{
+    FrameModel, MainArea, ProjectEntry, TitleBarModel,
+};
+use systemprompt_harness::client::screen::governance::{Ago, InstanceName, SyncLine};
+use systemprompt_harness::client::screen::session_header::{HeaderState, RunPhase, SessionHeader};
+use systemprompt_harness::client::screen::sidebar::{
+    DayBucket, EmptyList, SessionEntry, SidebarModel, SidebarRow,
+};
+use systemprompt_ui_views::components::theme::rune::{
+    Cx, El, ElementInfo, Env, Runtime, col, text,
+};
+use systemprompt_ui_views::components::theme::{Embedded, Tokens, UiTheme};
+use systemprompt_ui_views::frame::{
+    FrameIntent, FrameParts, SizeClass, TitleBarStatus, frame, session_header, sidebar, titlebar,
+};
+
+pub use systemprompt_ui_views::components::theme::rune::motion_gate::Run;
+
+pub const BRAND: Embedded = Embedded::Systemprompt;
+pub const DESKTOP: (f32, f32) = (1280.0, 800.0);
+pub const PHONE: (f32, f32) = (390.0, 800.0);
+const HOME: &str = "Home";
+const SIGN_IN: &str = "Sign in";
+pub const LONG: &str =
+    "A session title long enough that no sidebar or header could ever show all of it on one line";
+
+pub struct Host {
+    pub brand: Embedded,
+    pub dark: bool,
+    pub size: SizeClass,
+    pub ids: Vec<SessionId>,
+    pub titles: Vec<Option<String>>,
+    pub busy: Vec<bool>,
+    pub selected: Option<usize>,
+    pub empty: Option<EmptyList>,
+    pub open: bool,
+    pub gated: bool,
+    pub header: Option<HeaderState>,
+    pub project: Option<ProjectEntry>,
+    pub signed_in: bool,
+    pub sync: SyncLine,
+    pub instance: InstanceName,
+    pub intents: Vec<FrameIntent>,
+}
+
+impl Host {
+    pub fn new(brand: Embedded, dark: bool) -> Self {
+        let clock = IdClock::new();
+        let ids: Vec<SessionId> = (0..3).map(|_| SessionId::mint(&clock)).collect();
+        Self {
+            brand,
+            dark,
+            size: SizeClass::Regular,
+            ids,
+            titles: vec![
+                Some("Fix the login flow".to_owned()),
+                Some("Write the release notes".to_owned()),
+                None,
+            ],
+            busy: vec![false, true, false],
+            selected: None,
+            empty: None,
+            open: true,
+            gated: false,
+            header: None,
+            project: Some(ProjectEntry {
+                name: "enterprise-demo".to_owned(),
+                directory: PathBuf::from(
+                    "/home/someone/work/clients/enterprise/projects/enterprise-demo",
+                ),
+            }),
+            signed_in: true,
+            sync: SyncLine::Synced {
+                ago: Ago::Minutes(5),
+            },
+            instance: InstanceName::Label("Production".to_owned()),
+            intents: Vec::new(),
+        }
+    }
+
+    pub fn tokens(&self) -> &'static Tokens {
+        UiTheme::embedded(self.brand).tokens(self.dark)
+    }
+
+    pub fn ready(&self, i: usize) -> HeaderState {
+        HeaderState::Ready(SessionHeader {
+            title: self.titles[i].clone(),
+            run: if self.busy[i] {
+                RunPhase::Busy
+            } else {
+                RunPhase::Idle
+            },
+            changes: DiffSummary {
+                additions: 12,
+                deletions: 3,
+                files: 2,
+            },
+            reverted: false,
+            child: false,
+            failed: false,
+        })
+    }
+
+    pub fn sidebar_model(&self) -> SidebarModel {
+        if let Some(why) = self.empty {
+            return SidebarModel::Empty(why);
+        }
+        let mut rows = vec![SidebarRow::Header(DayBucket::Today)];
+        for (i, id) in self.ids.iter().enumerate() {
+            if i == 2 {
+                rows.push(SidebarRow::Header(DayBucket::Yesterday));
+            }
+            rows.push(SidebarRow::Session(SessionEntry {
+                id: id.clone(),
+                title: self.titles[i].clone(),
+                depth: 0,
+                has_children: i == 0,
+                expanded: false,
+                selected: self.selected == Some(i),
+                busy: self.busy[i],
+            }));
+        }
+        SidebarModel::Rows(rows)
+    }
+
+    pub fn titlebar_model(&self) -> TitleBarModel {
+        TitleBarModel {
+            sidebar_open: self.open,
+            project: self.project.clone(),
+            projects: 2,
+            signed_in: self.signed_in,
+        }
+    }
+
+    pub fn frame_model(&self) -> FrameModel<()> {
+        FrameModel {
+            gated: self.gated,
+            sidebar_open: self.open,
+            main: self
+                .selected
+                .map_or(MainArea::Home, |i| MainArea::Session(self.ids[i].clone())),
+        }
+    }
+}
+
+// The host's side of an intent: what the real host does through the harness.
+pub fn apply(host: &mut Host, intent: FrameIntent) {
+    match &intent {
+        FrameIntent::ToggleSidebar => host.open = !host.open,
+        FrameIntent::SelectSession(id) => {
+            host.selected = host.ids.iter().position(|known| known == id);
+            host.header = host.selected.map(|i| host.ready(i));
+        },
+        _ => {},
+    }
+    host.intents.push(intent);
+}
+
+fn status(host: &Host) -> TitleBarStatus<'_> {
+    TitleBarStatus {
+        instance: Some(&host.instance),
+        sync: host.sync,
+        window_controls: host.tokens().layout.row_tall,
+    }
+}
+
+pub fn titlebar_view(host: &Host, _: &mut Cx<Host>) -> El {
+    titlebar(
+        host.tokens(),
+        &host.titlebar_model(),
+        &status(host),
+        host.size,
+        apply,
+    )
+}
+
+pub fn sidebar_view(host: &Host, _: &mut Cx<Host>) -> El {
+    sidebar(
+        host.tokens(),
+        &host.sidebar_model(),
+        host.open,
+        host.size,
+        apply,
+    )
+}
+
+pub fn header_view(host: &Host, _: &mut Cx<Host>) -> El {
+    let state = host.header.clone().unwrap_or(HeaderState::Loading);
+    session_header(
+        host.tokens(),
+        &state,
+        &host.ids[host.selected.unwrap_or(0)],
+        host.size,
+        apply,
+    )
+}
+
+pub fn frame_view(host: &Host, cx: &mut Cx<Host>) -> El {
+    let t = host.tokens();
+    let main = match (host.selected, &host.header) {
+        (Some(i), Some(state)) => session_header(t, state, &host.ids[i], host.size, apply),
+        _ => col().key("home").child(text(HOME)),
+    };
+    let parts = FrameParts {
+        titlebar: titlebar_view(host, cx),
+        sidebar: sidebar_view(host, cx),
+        main,
+        gate: host
+            .gated
+            .then(|| col().key("sign-in").child(text(SIGN_IN))),
+    };
+    frame(t, &host.frame_model(), host.size, parts)
+}
+
+pub type View = fn(&Host, &mut Cx<Host>) -> El;
+
+pub fn run(host: Host, view: View, size: (f32, f32)) -> Runtime<Host> {
+    let dark = host.dark;
+    let mut rt = Runtime::new(host, view, size, Env::new(dark, 2.0));
+    rt.frame(0.0);
+    rt
+}
+
+// Every brand in light and dark.
+pub fn matrix() -> impl Iterator<Item = (Embedded, bool)> {
+    Embedded::ALL
+        .into_iter()
+        .flat_map(|brand| [(brand, false), (brand, true)])
+}
+
+pub fn find(rt: &Runtime<Host>, key: &str) -> ElementInfo {
+    let all = rt.elements();
+    all.iter()
+        .find(|e| e.key.as_deref() == Some(key) && !e.exiting)
+        .cloned()
+        .unwrap_or_else(|| panic!("no element keyed {key}"))
+}
+
+// The element whose tree path ends with `suffix`, for keys that repeat.
+pub fn at(rt: &Runtime<Host>, suffix: &str) -> ElementInfo {
+    rt.elements()
+        .into_iter()
+        .find(|e| e.path.ends_with(suffix) && !e.exiting)
+        .unwrap_or_else(|| panic!("no element at {suffix}"))
+}
+
+pub fn has(rt: &Runtime<Host>, key: &str) -> bool {
+    rt.elements()
+        .iter()
+        .any(|e| e.key.as_deref() == Some(key) && !e.exiting)
+}
+
+pub fn height(e: &ElementInfo) -> f32 {
+    e.rect[3]
+}
+
+pub fn width(e: &ElementInfo) -> f32 {
+    e.rect[2]
+}
+
+// Every focusable element in tree order must also be in reading order: top
+// to bottom, then leading to trailing within a line.
+pub fn assert_focus_in_visual_order(rt: &Runtime<Host>) {
+    let stops: Vec<ElementInfo> = rt
+        .elements()
+        .into_iter()
+        .filter(|e| e.focusable && !e.exiting)
+        .collect();
+    for pair in stops.windows(2) {
+        let (a, b) = (&pair[0], &pair[1]);
+        let same_line = (a.rect[1] - b.rect[1]).abs() < height(a).min(height(b)) / 2.0;
+        let in_order = if same_line {
+            a.rect[0] <= b.rect[0]
+        } else {
+            a.rect[1] < b.rect[1]
+        };
+        assert!(
+            in_order,
+            "focus goes from {:?} to {:?} against the reading order",
+            a.key, b.key
+        );
+    }
+}
+
+// Every interactive element has a role and a label.
+pub fn assert_labelled(rt: &Runtime<Host>) {
+    for e in rt.elements().into_iter().filter(|e| e.focusable) {
+        assert!(!e.role.is_empty(), "{:?} has no role", e.key);
+        assert!(
+            e.label.as_deref().is_some_and(|l| !l.is_empty()),
+            "{:?} has no label",
+            e.key
+        );
+    }
+}
+
+// Nothing animates on the first frame.
+pub fn assert_still(rt: &Runtime<Host>) {
+    // Loops (the running pulse) are meant to move from the start.
+    let moving: Vec<_> = rt
+        .elements()
+        .into_iter()
+        .filter(|e| e.moving && e.loop_phase.is_none())
+        .map(|e| e.path)
+        .collect();
+    assert!(moving.is_empty(), "moving on the first frame: {moving:?}");
+}
+
+pub const FAILED: SyncLine = SyncLine::Failed {
+    kind: SyncErrorKind::Unreachable,
+    ago: Ago::JustNow,
+};

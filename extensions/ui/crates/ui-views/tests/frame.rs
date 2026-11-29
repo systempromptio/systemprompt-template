@@ -1,0 +1,9 @@
+// One test binary for the frame views, so the shared host compiles and links
+// once: each part's tests live in their own frame_*.rs file.
+
+mod common;
+mod frame_frame;
+mod frame_header;
+mod frame_motion;
+mod frame_sidebar;
+mod frame_titlebar;
