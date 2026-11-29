@@ -31,7 +31,9 @@ fn a_session_update_brings_its_new_title_and_folder() {
     if let Some(change) = change {
         assert_eq!(model.apply_change(&change), ModelEffect::Changed);
     }
-    assert!(matches!(model.header(), HeaderState::Ready(header) if header.title.as_deref() == Some("Ship the parser")));
+    assert!(
+        matches!(model.header(), HeaderState::Ready(header) if header.title.as_deref() == Some("Ship the parser"))
+    );
     let folder = model
         .session
         .as_ref()

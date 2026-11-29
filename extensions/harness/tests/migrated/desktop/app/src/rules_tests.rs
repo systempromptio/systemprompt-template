@@ -5,12 +5,12 @@ use std::path::{Path, PathBuf};
 
 use systemprompt_engine::run::Delivery;
 use systemprompt_engine::store::{DiffSummary, JsonMap, ProjectId, Session, SessionId};
+use systemprompt_harness::client::screen::session_header::HeaderState;
 use systemprompt_harness_views::state::input::{Intent, Submission};
 use systemprompt_harness_views::state::rules::{
     LinkedSessionProject, SubmitRoute, linked_session_project, load_applies, owns, submit_route,
 };
 use systemprompt_harness_views::state::session_model::SessionModel;
-use systemprompt_harness::client::screen::session_header::HeaderState;
 
 fn session(project: &ProjectId, directory: &str, title: &str) -> Session {
     Session {
@@ -79,7 +79,9 @@ fn a_blank_session_title_falls_back_to_the_untitled_label() {
     model.session = Some(session(&project, "/work", "   "));
     assert!(matches!(model.header(), HeaderState::Ready(header) if header.title.is_none()));
     model.session = Some(session(&project, "/work", "Fix the build"));
-    assert!(matches!(model.header(), HeaderState::Ready(header) if header.title.as_deref() == Some("Fix the build")));
+    assert!(
+        matches!(model.header(), HeaderState::Ready(header) if header.title.as_deref() == Some("Fix the build"))
+    );
 }
 
 #[test]

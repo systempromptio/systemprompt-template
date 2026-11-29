@@ -2931,6 +2931,7 @@ name = "harness-ui-tests"
 version = "0.0.0"
 dependencies = [
  "gpui-kit",
+ "systemprompt-harness",
  "systemprompt-harness-brand",
  "systemprompt-harness-shared",
 ]
@@ -4058,6 +4059,7 @@ version = "0.0.0"
 dependencies = [
  "chrono",
  "systemprompt-engine",
+ "systemprompt-harness",
  "systemprompt-harness-views",
 ]
 
@@ -4067,6 +4069,7 @@ version = "0.0.0"
 dependencies = [
  "serde_json",
  "systemprompt-engine",
+ "systemprompt-harness",
  "systemprompt-harness-shared",
  "systemprompt-harness-views",
 ]
@@ -4103,6 +4106,7 @@ dependencies = [
  "chrono",
  "serde_json",
  "systemprompt-engine",
+ "systemprompt-harness",
  "systemprompt-harness-shared",
  "systemprompt-harness-views",
 ]

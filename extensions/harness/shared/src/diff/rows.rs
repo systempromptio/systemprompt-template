@@ -2,8 +2,8 @@
 //! lines.
 
 use gpui_kit::{Div, ParentElement as _, Pixels, SharedString, Styled as _, div, px};
+use systemprompt_harness::client::screen::diff::{DiffLine, FilePatch, FileStatus, Hunk, LineKind};
 
-use super::model::{DiffLine, FilePatch, FileStatus, Hunk, LineKind};
 use super::stat::DiffStat;
 use crate::icons::{Icon, IconName};
 use crate::theme::{Palette, size, space, text};

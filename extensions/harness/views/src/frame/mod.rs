@@ -16,13 +16,13 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use gpui_kit::{
-    AnyElement, AnyView, AppContext as _, Context, Div, Entity, FocusHandle, Focusable, IntoElement,
-    ParentElement as _, Styled as _, Subscription, Window, div,
+    AnyElement, AnyView, AppContext as _, Context, Div, Entity, FocusHandle, Focusable,
+    IntoElement, ParentElement as _, Styled as _, Subscription, Window, div,
 };
 use systemprompt_engine::store::SessionId;
+use systemprompt_harness::client::screen::frame::{MainArea, Route};
 use systemprompt_harness_shared::BrandTheme;
 use systemprompt_harness_shared::contract::ScreenKey;
-use systemprompt_harness::client::screen::frame::{MainArea, Route};
 
 use crate::app::Services;
 use crate::composer::ComposerView;
@@ -165,7 +165,12 @@ impl Frame {
         cx.notify();
     }
 
-    fn sync_screens(&mut self, route: &Route<ScreenKey>, window: &mut Window, cx: &mut Context<Self>) {
+    fn sync_screens(
+        &mut self,
+        route: &Route<ScreenKey>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         match route {
             Route::Settings { .. } if self.screens.settings.is_none() => {
                 let (app, services) = (self.app.clone(), self.services.clone());

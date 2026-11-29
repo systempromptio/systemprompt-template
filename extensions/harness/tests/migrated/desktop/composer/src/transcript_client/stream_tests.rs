@@ -5,9 +5,9 @@ use systemprompt_engine::run::{EngineEvent, RunStatus};
 use systemprompt_engine::store::{
     Change, FinishReason, MessageError, MessageErrorKind, PartBody, RevertMarker, SessionId,
 };
+use systemprompt_harness::client::screen::session_header::{HeaderState, RunPhase};
 use systemprompt_harness_views::state::session_model::{ModelEffect, SessionModel};
 use systemprompt_harness_views::transcript::rows::{changed_range, row_keys};
-use systemprompt_harness::client::screen::session_header::{HeaderState, RunPhase};
 
 use super::fixtures::{assistant, entry, loaded, reasoning, text, user};
 use crate::TestResult;
@@ -51,7 +51,10 @@ fn streamed_text_grows_in_place_and_the_final_text_replaces_it() {
         });
         assert_eq!(grown, ModelEffect::Changed);
     }
-    let streamed = row_keys(&model.messages, RunPhase::from(&model.status) != RunPhase::Idle);
+    let streamed = row_keys(
+        &model.messages,
+        RunPhase::from(&model.status) != RunPhase::Idle,
+    );
     assert_eq!(streamed.len(), 2);
     assert_eq!(
         model.messages[1].parts[1].body.text(),
@@ -85,7 +88,10 @@ fn streamed_text_grows_in_place_and_the_final_text_replaces_it() {
         status(&mut model, &id, RunStatus::Idle),
         ModelEffect::Changed
     );
-    let ended = row_keys(&model.messages, RunPhase::from(&model.status) != RunPhase::Idle);
+    let ended = row_keys(
+        &model.messages,
+        RunPhase::from(&model.status) != RunPhase::Idle,
+    );
     assert_eq!(changed_range(&streamed, &ended), Some((1..2, 1)));
 }
 

@@ -8,11 +8,11 @@ use gpui_kit::{
     ClipboardItem, Context, Div, InteractiveElement as _, KeyDownEvent, Stateful, Window,
 };
 use systemprompt_engine::store::{Message, MessageId, MessageWithParts, PartBody};
+use systemprompt_harness::client::screen::session_header::RunPhase;
 use systemprompt_harness_shared::components::{
     Activate, ButtonKind, DialogAction, DialogSpec, Dismiss, SelectFirst, SelectLast, SelectNext,
     SelectPrevious, Toast,
 };
-use systemprompt_harness::client::screen::session_header::RunPhase;
 
 use crate::strings::transcript as text;
 use crate::transcript::{TranscriptEvent, TranscriptView, rows};

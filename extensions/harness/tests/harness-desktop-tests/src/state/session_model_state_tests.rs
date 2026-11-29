@@ -5,8 +5,8 @@ use systemprompt_engine::store::{
     Change, DiffSummary, MessageWithParts, ProjectId, RevertMarker, SessionId, Todo, TodoPriority,
     TodoStatus, UserMessage,
 };
-use systemprompt_harness_views::state::session_model::{ModelEffect, SessionModel, Snapshot};
 use systemprompt_harness::client::screen::session_header::{HeaderState, RunPhase};
+use systemprompt_harness_views::state::session_model::{ModelEffect, SessionModel, Snapshot};
 
 use super::session_model_fixtures::{loaded, permission, session};
 use crate::TestResult;
@@ -107,7 +107,9 @@ fn todos_and_session_updates_replace_their_values() {
         files: 2,
     };
     model.apply_change(&Change::SessionUpdated(Box::new(renamed)));
-    assert!(matches!(model.header(), HeaderState::Ready(header) if header.title.as_deref() == Some("Ship it") && header.changes.files == 2));
+    assert!(
+        matches!(model.header(), HeaderState::Ready(header) if header.title.as_deref() == Some("Ship it") && header.changes.files == 2)
+    );
 }
 
 #[test]

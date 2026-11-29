@@ -10,9 +10,9 @@ use crate::state::rules::{LinkedSessionProject, linked_session_project};
 use crate::strings::foundation as text;
 use gpui_kit::Context;
 use systemprompt_engine::store::SessionId;
+use systemprompt_harness::client::screen::frame::Route;
 use systemprompt_harness_shared::Tone;
 use systemprompt_harness_shared::contract::{ExtensionId, ScreenKey};
-use systemprompt_harness::client::screen::frame::Route;
 
 impl AppState {
     pub(crate) fn navigate(&mut self, route: Route<ScreenKey>, cx: &mut Context<Self>) {

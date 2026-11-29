@@ -6,12 +6,12 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use gpui_kit::{AnyElement, AnyView, App, Entity, IntoElement, Window};
+use systemprompt_harness::client::screen::frame::Route;
 use systemprompt_harness_shared::components::{IconButton, ListRow};
 use systemprompt_harness_shared::contract::{OpenScreen, Placement, ScreenKey, ShellContext};
-use systemprompt_harness::client::screen::frame::Route;
 
-use crate::state::extensions::Contributions;
 use crate::state::AppState;
+use crate::state::extensions::Contributions;
 
 pub(crate) fn titlebar_items(
     app: &Entity<AppState>,

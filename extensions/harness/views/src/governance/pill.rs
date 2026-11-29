@@ -14,9 +14,9 @@ use gpui_kit::{
 };
 use systemprompt_device::protocol::ids::AccountId;
 use systemprompt_device::view::SyncStatus;
+use systemprompt_harness::client::screen::frame::Route;
 use systemprompt_harness_shared::theme::{size, space, text as type_scale, tokens};
 use systemprompt_harness_shared::{Icon, motion};
-use systemprompt_harness::client::screen::frame::Route;
 
 use crate::app::{Services, runtime};
 use crate::governance::model::Fix;

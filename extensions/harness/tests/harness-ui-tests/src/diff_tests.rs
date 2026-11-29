@@ -1,4 +1,4 @@
-use systemprompt_harness_shared::diff::{
+use systemprompt_harness::client::screen::diff::{
     DiffLine, FileStatus, LineKind, Patch, Segment, Stat, fold_unchanged,
 };
 

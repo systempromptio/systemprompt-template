@@ -2,9 +2,9 @@
 //! undo puts back in the composer is the prompt's own text.
 
 use systemprompt_engine::store::{MessageWithParts, PartBody, RevertMarker, SessionId};
+use systemprompt_harness::client::screen::session_header::HeaderState;
 use systemprompt_harness_views::state::session_model::{SessionModel, Snapshot};
 use systemprompt_harness_views::transcript::rows::plain_text;
-use systemprompt_harness::client::screen::session_header::HeaderState;
 
 use crate::transcript_client::fixtures::{assistant, entry, loaded, part, text, user};
 

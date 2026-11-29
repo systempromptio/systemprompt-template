@@ -11,10 +11,10 @@ use gpui_kit::{
 use systemprompt_engine::store::{
     AssistantMessage, Message, MessageErrorKind, MessageWithParts, PartBody,
 };
+use systemprompt_harness::client::screen::session_header::RunPhase;
 use systemprompt_harness_shared::IconName;
 use systemprompt_harness_shared::components::{Button, EmptyState, Spinner};
 use systemprompt_harness_shared::theme::{radius, size, space, text as type_scale, tokens};
-use systemprompt_harness::client::screen::session_header::RunPhase;
 
 use crate::strings::transcript as text;
 use crate::transcript::{TranscriptView, rows};

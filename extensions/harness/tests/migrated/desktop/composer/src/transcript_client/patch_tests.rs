@@ -3,7 +3,7 @@
 
 use std::fmt::Write as _;
 
-use systemprompt_harness_shared::diff::{FileStatus, LineKind, Patch};
+use systemprompt_harness::client::screen::diff::{FileStatus, LineKind, Patch};
 
 use crate::TestResult;
 

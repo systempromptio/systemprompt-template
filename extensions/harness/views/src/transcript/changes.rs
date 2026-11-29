@@ -7,10 +7,10 @@ use gpui_kit::{
 };
 use systemprompt_engine::store::{DiffSummary, TodoStatus};
 use systemprompt_engine::workspace::FileDiff;
+use systemprompt_harness::client::screen::session_header::HeaderState;
 use systemprompt_harness_shared::components::{Badge, EmptyState, IconButton, SectionHeader};
 use systemprompt_harness_shared::theme::{radius, size, space, text as type_scale, tokens};
 use systemprompt_harness_shared::{DiffStat, DiffView, Icon, IconName};
-use systemprompt_harness::client::screen::session_header::HeaderState;
 
 use crate::strings::transcript as text;
 use crate::transcript::TranscriptView;
@@ -41,12 +41,7 @@ impl TranscriptView {
                     (text::UNTITLED.to_owned(), DiffSummary::default())
                 },
             };
-            (
-                title,
-                diff,
-                done,
-                model.todos.len(),
-            )
+            (title, diff, done, model.todos.len())
         };
         let mut row = div()
             .flex()

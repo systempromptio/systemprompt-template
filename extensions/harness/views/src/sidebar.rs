@@ -13,15 +13,15 @@ use gpui_kit::{
     SharedString, Styled as _, Subscription, Window, div, px, uniform_list,
 };
 use systemprompt_engine::store::SessionId;
+use systemprompt_harness::client::screen::frame::Route;
+use systemprompt_harness::client::screen::sidebar::{
+    EmptyList, SidebarInput, SidebarModel, SidebarRow,
+};
 use systemprompt_harness_shared::IconName;
 use systemprompt_harness_shared::components::{
     Avatar, Button, EmptyState, IconButton, ListRow, SectionHeader, Spinner, TextField,
 };
 use systemprompt_harness_shared::theme::{space, tokens};
-use systemprompt_harness::client::screen::frame::Route;
-use systemprompt_harness::client::screen::sidebar::{
-    EmptyList, SidebarInput, SidebarModel, SidebarRow,
-};
 
 use crate::app::Services;
 use crate::session_menu::session_menu;

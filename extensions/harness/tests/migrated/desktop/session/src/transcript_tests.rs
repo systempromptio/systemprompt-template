@@ -4,10 +4,10 @@
 
 use serde_json::json;
 use systemprompt_engine::store::{Change, SessionId};
+use systemprompt_harness::client::screen::session_header::RunPhase;
 use systemprompt_harness_views::state::session_model::ModelEffect;
 use systemprompt_harness_views::transcript::rows::{changed_range, row_keys};
 use systemprompt_harness_views::transcript::tool_info::{Phase, summarize};
-use systemprompt_harness::client::screen::session_header::RunPhase;
 
 use crate::TestResult;
 use crate::fixtures::{assistant, entry, loaded, state, text, tool, user};

@@ -1,8 +1,6 @@
 //! Unified diff rendering: a file-by-file view with numbered, tinted lines and
 //! folded unchanged runs, and an inline `+n −m` stat.
 
-mod model;
-mod parse;
 mod rows;
 mod stat;
 
@@ -15,10 +13,8 @@ use gpui_kit::{
     Pixels, RenderOnce, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
 };
 
-pub use model::{
-    DiffLine, FilePatch, FileStatus, Hunk, LineKind, Patch, Segment, Stat, fold_unchanged,
-};
 pub use stat::DiffStat;
+use systemprompt_harness::client::screen::diff::{Hunk, Patch, Segment, fold_unchanged};
 
 use crate::icons::{Icon, IconName};
 use crate::theme::{self, radius, space, text};

@@ -7,9 +7,9 @@ use std::path::{Path, PathBuf};
 use gpui_kit::{AppContext as _, Context, Entity};
 use systemprompt_engine::run::EngineError;
 use systemprompt_engine::store::{Session, SessionId};
-use systemprompt_harness_shared::Tone;
 use systemprompt_harness::client::screen::frame::Route;
 use systemprompt_harness::client::screen::session_header::RunPhase;
+use systemprompt_harness_shared::Tone;
 
 use crate::app::paths::display_name;
 use crate::app::runtime;
