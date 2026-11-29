@@ -12,7 +12,12 @@ pub fn start() {
     App::new(AppSpec::<spike::State> {
         fonts: theme.fonts(),
         families: theme.families(),
-        ..AppSpec::new(spike::TITLE, spike::SIZE, spike::State::default, spike::view)
+        ..AppSpec::new(
+            spike::TITLE,
+            spike::SIZE,
+            spike::State::default,
+            spike::view,
+        )
     })
     .run();
 }
