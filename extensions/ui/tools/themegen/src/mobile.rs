@@ -2,11 +2,16 @@
 //! asset catalogue, each name mapped to the theme, plus the digest in each.
 
 use std::collections::BTreeMap;
+use std::path::Path;
 use std::str::FromStr;
 
 use systemprompt_theme::{ResolvedTheme, Rgba, Role};
 
 use crate::android::{colours_xml, digest_xml, waivers_xml};
+use crate::android_fonts::font_files;
+use crate::android_neutrals::neutrals_xml;
+use crate::android_shape::{shape_xml, space_xml};
+use crate::android_type::type_xml;
 use crate::error::Error;
 use crate::web::{Stamp, quote};
 
@@ -62,36 +67,47 @@ fn digest_swift(stamp: &Stamp) -> String {
 
 pub fn mobile_files(
     theme: &ResolvedTheme,
+    theme_root: &Path,
     stamp: &Stamp,
-) -> Result<BTreeMap<String, String>, Error> {
-    let mut files = BTreeMap::new();
-    files.insert(
-        "android/values/colors.xml".to_owned(),
-        colours_xml(theme, stamp, false)?,
-    );
-    files.insert(
-        "android/values-night/colors.xml".to_owned(),
-        colours_xml(theme, stamp, true)?,
-    );
-    files.insert(
-        "android/values/theme_waivers.xml".to_owned(),
-        waivers_xml(theme, stamp, false),
-    );
-    files.insert(
-        "android/values-night/theme_waivers.xml".to_owned(),
-        waivers_xml(theme, stamp, true),
-    );
-    files.insert(
+) -> Result<BTreeMap<String, Vec<u8>>, Error> {
+    let mut text = BTreeMap::new();
+    for (dir, dark) in [("values", false), ("values-night", true)] {
+        text.insert(
+            format!("android/{dir}/colors.xml"),
+            colours_xml(theme, stamp, dark)?,
+        );
+        text.insert(
+            format!("android/{dir}/theme_waivers.xml"),
+            waivers_xml(theme, stamp, dark),
+        );
+        text.insert(
+            format!("android/{dir}/theme_neutrals.xml"),
+            neutrals_xml(theme, stamp, dark)?,
+        );
+    }
+    text.insert(
         "android/values/theme_digest.xml".to_owned(),
         digest_xml(stamp),
     );
-    files.insert(
+    text.insert(
+        "android/values/theme_type.xml".to_owned(),
+        type_xml(theme, stamp),
+    );
+    text.insert(
+        "android/values/theme_shape.xml".to_owned(),
+        shape_xml(theme, stamp),
+    );
+    text.insert(
+        "android/values/theme_space.xml".to_owned(),
+        space_xml(theme, stamp),
+    );
+    text.insert(
         "ios/Colours.xcassets/Contents.json".to_owned(),
         format!("{{\n  {IOS_INFO}\n}}\n"),
     );
     for (name, role_name) in IOS {
         let (light, dark) = pair(theme, role_name)?;
-        files.insert(
+        text.insert(
             format!(
                 "ios/Colours.xcassets/{}.colorset/Contents.json",
                 ios_name(name)
@@ -99,7 +115,12 @@ pub fn mobile_files(
             colorset(light, dark),
         );
     }
-    files.insert("ios/ThemeDigest.swift".to_owned(), digest_swift(stamp));
+    text.insert("ios/ThemeDigest.swift".to_owned(), digest_swift(stamp));
+    let mut files: BTreeMap<String, Vec<u8>> = text
+        .into_iter()
+        .map(|(path, body)| (path, body.into_bytes()))
+        .collect();
+    files.extend(font_files(theme, theme_root, stamp)?);
     Ok(files)
 }
 
