@@ -3556,7 +3556,6 @@ dependencies = [
 name = "systemprompt-ui-components"
 version = "0.70.0"
 dependencies = [
- "rune-kit",
  "serde_json",
  "systemprompt-ui-theme",
 ]
@@ -3577,7 +3576,6 @@ dependencies = [
  "serde_json",
  "systemprompt-ui-components",
  "systemprompt-ui-tour",
- "thiserror 2.0.21",
 ]
 
 [[package]]
