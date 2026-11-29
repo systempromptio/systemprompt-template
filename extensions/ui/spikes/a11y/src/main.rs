@@ -82,6 +82,7 @@ fn main() {
 mod tests {
     use super::*;
     use rune::{Env, Runtime};
+    // JSON: the accessibility tree is the toolkit's own JSON dump, walked as a tree in these tests.
     use serde_json::Value;
 
     fn runtime() -> Runtime<State> {
@@ -91,7 +92,7 @@ mod tests {
         rt
     }
 
-    /// The node with author key `key`, searched depth first.
+    // Why: The node with author key `key`, searched depth first.
     fn node<'a>(v: &'a Value, key: &str) -> Option<&'a Value> {
         if v.get("key").and_then(Value::as_str) == Some(key) {
             return Some(v);

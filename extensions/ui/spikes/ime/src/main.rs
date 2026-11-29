@@ -67,8 +67,8 @@ mod tests {
         rt
     }
 
-    // A Japanese conversion as IBus (Mozc) or Fcitx 5 sends it through winit: Enabled,
-    // growing preedits, then a commit that replaces the preedit.
+    // Why: a Japanese conversion as IBus (Mozc) or Fcitx 5 sends it through winit: Enabled,
+    // Why: growing preedits, then a commit that replaces the preedit.
     #[test]
     fn a_cjk_composition_shows_as_preedit_and_commits_once() {
         let mut rt = focused();
@@ -97,7 +97,7 @@ mod tests {
         assert_eq!(rt.state.field.text, "");
     }
 
-    // A blur or a window going inactive mid-composition keeps what was shown.
+    // Why: a blur or a window going inactive mid-composition keeps what was shown.
     #[test]
     fn finishing_a_composition_keeps_what_it_showed() {
         let mut rt = focused();

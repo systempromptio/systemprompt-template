@@ -13,7 +13,7 @@ pub const URL: &str = "http://127.0.0.1:8080/";
 
 #[derive(Default)]
 pub struct State {
-    /// None before any open; then what the system said about the last one.
+    // Why: None before any open; then what the system said about the last one.
     pub opened: Option<Result<(), String>>,
 }
 
@@ -29,7 +29,7 @@ fn open(s: &mut State, tx: &mut Tx) {
     let asked = tx.open_url_then(URL, |s: &mut State, result, _| {
         s.opened = Some(result.map_err(|e| e.to_string()));
     });
-    // A refused link (bad scheme or syntax) never reaches on_result, so say so here.
+    // Why: a refused link (bad scheme or syntax) never reaches on_result, so say so here.
     if let Err(e) = asked {
         s.opened = Some(Err(e.to_string()));
     }
