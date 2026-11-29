@@ -10,6 +10,14 @@ macro_rules! story {
     ($id:literal, $title:literal, $subject:literal, $purpose:literal, $view:expr) => {
         story!($id, $title, $subject, $purpose, 0, $view)
     };
+    ($id:literal, $title:literal, $subject:literal, $purpose:literal, diff $diff:expr) => {
+        $crate::story::Story {
+            diff: Some($diff),
+            ..story!($id, $title, $subject, $purpose, 0, |t, g| {
+                $crate::stories::rich::diff(t, g)
+            })
+        }
+    };
     ($id:literal, $title:literal, $subject:literal, $purpose:literal, $tabs:literal, $view:expr) => {
         $crate::story::Story {
             id: $id,
@@ -18,6 +26,7 @@ macro_rules! story {
             purpose: $purpose,
             tabs: $tabs,
             view: $view,
+            diff: None,
         }
     };
 }
@@ -26,7 +35,7 @@ mod choices;
 mod controls;
 mod feedback;
 mod overlays;
-mod rich;
+pub(crate) mod rich;
 mod surfaces;
 
 pub fn all() -> &'static [Story] {

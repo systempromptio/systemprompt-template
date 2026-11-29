@@ -1,0 +1,39 @@
+{
+  "story": "diff/split",
+  "purpose": "The same two files with old and new side by side.",
+  "nodes": [
+    {
+      "key": "diff",
+      "role": "group",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "scroll",
+      "role": "scroll-view"
+    },
+    {
+      "key": "rows",
+      "role": "list",
+      "label": "Diff"
+    },
+    {
+      "key": "df0",
+      "role": "heading",
+      "label": "src/a.rs, 1 added, 1 removed"
+    },
+    {
+      "key": "df1",
+      "role": "heading",
+      "label": "src/new.rs, 2 added, 0 removed"
+    }
+  ],
+  "focus": []
+}

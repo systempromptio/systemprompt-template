@@ -1,5 +1,6 @@
 //! A story: one component in one state, drawn from the tokens alone.
 
+use systemprompt_ui_components::diff::{DiffLayout, State as Diff, diff_state};
 use systemprompt_ui_components::theme::rune::{El, TextEdit, col};
 use systemprompt_ui_components::theme::rune_kit::root;
 use systemprompt_ui_components::theme::{Embedded, Tokens};
@@ -23,6 +24,7 @@ pub struct Story {
     pub purpose: &'static str,
     pub tabs: u8,
     pub view: View,
+    pub diff: Option<fn() -> Diff>,
 }
 
 impl Story {
@@ -44,6 +46,7 @@ pub struct Gallery {
     pub empty: TextEdit,
     pub filled: TextEdit,
     pub typing: TextEdit,
+    pub diff: Diff,
 }
 
 impl Gallery {
@@ -55,7 +58,22 @@ impl Gallery {
             empty: TextEdit::default(),
             filled: TextEdit::new("Ada Lovelace"),
             typing: TextEdit::new("ada@exam"),
+            diff: Self::seed(story),
         }
+    }
+
+    // Why: a diff view keeps its expansion and scroll in state the caller
+    // stores, so a diff story seeds it when it is shown.
+    pub fn seed(story: Option<usize>) -> Diff {
+        story
+            .and_then(|i| crate::all().get(i))
+            .and_then(|s| s.diff)
+            .map_or_else(|| diff_state(&[], DiffLayout::Unified), |make| make())
+    }
+
+    pub fn show(&mut self, story: usize) {
+        self.story = Some(story);
+        self.diff = Self::seed(Some(story));
     }
 }
 

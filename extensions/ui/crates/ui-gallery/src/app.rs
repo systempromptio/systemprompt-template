@@ -44,7 +44,7 @@ pub fn view(s: &Gallery, cx: &mut Cx<Gallery>) -> El {
                 ListRow::new(format!("story-{i}"), story.title)
                     .subtitle(story.id)
                     .selected(s.story == Some(i))
-                    .on_press(move |g: &mut Gallery| g.story = Some(i))
+                    .on_press(move |g: &mut Gallery| g.show(i))
                     .build(t),
             )
         },
