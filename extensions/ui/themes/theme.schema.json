@@ -466,6 +466,7 @@
         "accent.hover",
         "accent.active",
         "accent.subtle",
+        "accent.fill",
         "control.background",
         "control.foreground",
         "control.border",
@@ -700,6 +701,9 @@
         },
         "subtle": {
           "$ref": "#/$defs/ColorValue"
+        },
+        "fill": {
+          "$ref": "#/$defs/ColorValue"
         }
       },
       "additionalProperties": false,
@@ -707,7 +711,8 @@
         "base",
         "hover",
         "active",
-        "subtle"
+        "subtle",
+        "fill"
       ]
     },
     "ControlRoles": {

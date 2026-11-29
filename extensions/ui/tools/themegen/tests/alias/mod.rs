@@ -22,7 +22,19 @@ const PARITY_EXCEPTIONS: &[(&str, &str)] = &[
         "--sp-color-final-cta-gradient",
         "the site's dark value interpolates in oklch (`in oklch`); a declared gradient has no interpolation space",
     ),
+    ("--sp-leading-normal", CONSOLE_SCALE),
+    ("--sp-text-2xl", CONSOLE_SCALE),
+    ("--sp-text-3xl", CONSOLE_SCALE),
+    ("--sp-text-4xl", CONSOLE_SCALE),
+    ("--sp-text-base", CONSOLE_SCALE),
+    ("--sp-text-lg", CONSOLE_SCALE),
+    ("--sp-text-md", CONSOLE_SCALE),
+    ("--sp-text-sm", CONSOLE_SCALE),
+    ("--sp-text-xl", CONSOLE_SCALE),
+    ("--sp-text-xs", CONSOLE_SCALE),
 ];
+
+const CONSOLE_SCALE: &str = "the console keeps its fixed data-tier scale for density (ruling F-D12 splits the console from the public site, which keeps its own fluid values)";
 
 fn rows() -> Result<BTreeMap<String, CssRow>, String> {
     let theme = resolve(&load_theme("systemprompt")?).map_err(|e| e.to_string())?;

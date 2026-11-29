@@ -105,6 +105,23 @@ radius `xs` (2 px), elevation, glyph stroke and the minimum hit target are
 not in the desktop scale and are assumed. Graphite's `css` table is the
 systemprompt table without the ramp aliases (graphite has no ramps).
 
+## The accent split (ruling F-D12)
+
+The accent is split by use. `accent.base` is the brand orange (orange 600
+light, orange 500 dark) and decorates: borders, focus rings, icons and
+highlights. `accent.fill` is orange 700 in both schemes, the surface that
+carries `text.on_accent` (4.75:1). `text.accent` is orange 800 light and
+orange 300 dark, for accent-coloured text. `control.checked` is the fill in
+light; in dark it stays the brand and `control.on_checked` is
+`surface.app`, because orange 700 measures 2.96:1 as a border on the dark
+raised surface. The pairs still waived on `accent.base`, `accent.hover` and
+`accent.active` are the public site's primary button, which keeps the site's
+values.
+
+The type sizes and `leading.normal` are the console's fixed data-tier scale
+(14 px body, 1.45 leading), not the site's fluid scale; the site keeps its own
+token file, and `tests/alias` lists those names as parity exceptions.
+
 ## Contrast waivers
 
 The accent, `text.on_accent`, the dark `surface.selected` and
@@ -120,7 +137,6 @@ floor, fails validation, so the list only shrinks.
 | light | `text.on_accent` | `accent.base` | 3.17 |
 | light | `text.on_accent` | `accent.hover` | 2.62 |
 | light | `border.focus` | `surface.sunken` | 2.91 |
-| light | `control.checked` | `surface.sunken` | 2.91 |
 | light | `icon.accent` | `surface.sunken` | 2.91 |
 | light | `syntax.variable` | `surface.sunken` | 3.81 |
 | light | `syntax.variable` | `surface.raised` | 4.15 |
@@ -136,8 +152,6 @@ floor, fails validation, so the list only shrinks.
 | dark | `text.on_accent` | `accent.base` | 2.62 |
 | dark | `text.on_accent` | `accent.hover` | 2.33 |
 | dark | `text.on_accent` | `accent.active` | 3.17 |
-| dark | `icon.on_accent` | `accent.base` | 2.62 |
-| dark | `control.on_checked` | `control.checked` | 2.62 |
 
 `syntax.property` refers to `syntax.variable`, so it is waived on the same
 grounds. The site sets `--sp-syntax-variable` for code, so the earlier
@@ -214,7 +228,7 @@ since follow the rule above. Values are resolved sRGB bytes from
 |---|---|---|---|---|
 | `--sp-accent` | admin/01-tokens-semantic.css | `var(--sp-primitive-accent-red)` | role accent.base | #e86d00 light, #f58028 dark |
 | `--sp-accent-dim` | admin/01-tokens-semantic.css | `color-mix(in oklch, var(--sp-accent) 10%, transparent)` | role interaction.selected | #e86d00 / 0.1 light, #f58028 / 0.1 dark |
-| `--sp-accent-fill` | admin/01-tokens-semantic.css | `oklch(0.535 0.200 29)` | role accent.base | #e86d00 light, #f58028 dark |
+| `--sp-accent-fill` | admin/01-tokens-semantic.css | `oklch(0.535 0.200 29)` | role accent.fill | #bf5200 light and dark |
 | `--sp-accent-hover` | admin/01-tokens-semantic.css | `color-mix(in oklch, var(--sp-accent) 88%, var(--sp-primitive-black))` | role accent.hover | #f58028 light, #fb8d41 dark |
 | `--sp-accent-strong` | admin/01-tokens-semantic.css | `color-mix(in oklch, var(--sp-accent) 18%, transparent)` | role selection.background | #e86d00 / 0.2 light, #f58028 / 0.2 dark |
 | `--sp-accent-surface` | admin/01-tokens-semantic.css | `color-mix(in oklch, var(--sp-accent) 6%, var(--sp-bg-surface))` | role accent.subtle | #ffeee2 light, #35190c dark |

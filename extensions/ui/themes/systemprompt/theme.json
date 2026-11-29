@@ -396,6 +396,10 @@
         "subtle": {
           "ramp": "orange",
           "step": 50
+        },
+        "fill": {
+          "ramp": "orange",
+          "step": 700
         }
       },
       "control": {
@@ -412,7 +416,7 @@
           "role": "text.muted"
         },
         "checked": {
-          "role": "accent.base"
+          "role": "accent.fill"
         },
         "on_checked": {
           "role": "text.on_accent"
@@ -799,6 +803,10 @@
         "subtle": {
           "ramp": "orange",
           "step": 950
+        },
+        "fill": {
+          "ramp": "orange",
+          "step": 700
         }
       },
       "control": {
@@ -818,7 +826,7 @@
           "role": "accent.base"
         },
         "on_checked": {
-          "role": "text.on_accent"
+          "role": "surface.app"
         },
         "thumb": {
           "ramp": "mono",
@@ -1052,48 +1060,13 @@
       ]
     },
     "sizes": {
-      "caption": {
-        "min": 11.2,
-        "rem": 0.66,
-        "vw": 0.2,
-        "max": 12
-      },
-      "small": {
-        "min": 12.8,
-        "rem": 0.75,
-        "vw": 0.25,
-        "max": 14
-      },
-      "body": {
-        "min": 14,
-        "rem": 0.82,
-        "vw": 0.28,
-        "max": 15
-      },
-      "body_large": {
-        "min": 16,
-        "rem": 0.93,
-        "vw": 0.35,
-        "max": 18
-      },
-      "title": {
-        "min": 18,
-        "rem": 1,
-        "vw": 0.5,
-        "max": 20
-      },
-      "heading": {
-        "min": 22.4,
-        "rem": 1.2,
-        "vw": 1,
-        "max": 28
-      },
-      "display": {
-        "min": 28,
-        "rem": 1.4,
-        "vw": 1.75,
-        "max": 40
-      },
+      "caption": 12,
+      "small": 13,
+      "body": 14,
+      "body_large": 17,
+      "title": 20,
+      "heading": 24,
+      "display": 30,
       "mono": 14
     },
     "weights": {
@@ -1105,29 +1078,19 @@
     "leading": {
       "tight": 1.1,
       "snug": 1.25,
-      "normal": 1.5,
+      "normal": 1.45,
       "relaxed": 1.625
     },
     "extra_sizes": {
       "2xs": 11,
-      "4xl": {
-        "min": 36,
-        "rem": 1.6,
-        "vw": 3.2,
-        "max": 64
-      },
+      "4xl": 36,
       "kpi": {
         "min": 22,
         "rem": 1.1,
         "vw": 0.9,
         "max": 30
       },
-      "md": {
-        "min": 15,
-        "rem": 0.87,
-        "vw": 0.33,
-        "max": 16
-      }
+      "md": 15
     },
     "tracking": {
       "normal": 0,
@@ -1438,7 +1401,7 @@
       "role": "interaction.selected"
     },
     "--sp-accent-fill": {
-      "role": "accent.base"
+      "role": "accent.fill"
     },
     "--sp-accent-hover": {
       "role": "accent.hover"
@@ -7815,14 +7778,6 @@
     },
     {
       "scheme": "light",
-      "fg": "control.checked",
-      "bg": "surface.sunken",
-      "floor": 2.91,
-      "reason": "the site ships this pair; ruling F-O5 pending",
-      "date": "2026-11-29"
-    },
-    {
-      "scheme": "light",
       "fg": "icon.accent",
       "bg": "surface.sunken",
       "floor": 2.91,
@@ -7938,22 +7893,6 @@
       "fg": "text.on_accent",
       "bg": "accent.active",
       "floor": 3.17,
-      "reason": "the site ships this pair; ruling F-O5 pending",
-      "date": "2026-11-29"
-    },
-    {
-      "scheme": "dark",
-      "fg": "icon.on_accent",
-      "bg": "accent.base",
-      "floor": 2.62,
-      "reason": "the site ships this pair; ruling F-O5 pending",
-      "date": "2026-11-29"
-    },
-    {
-      "scheme": "dark",
-      "fg": "control.on_checked",
-      "bg": "control.checked",
-      "floor": 2.62,
       "reason": "the site ships this pair; ruling F-O5 pending",
       "date": "2026-11-29"
     }
