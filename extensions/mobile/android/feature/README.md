@@ -1,15 +1,75 @@
 # feature
 
-One Gradle module per screen group lands here: `sign-in`, `chat`, `runs`,
-`approvals`, `inbox`, `documents`, `preferences`. `sign-in` is the first: it
-holds the "enter an instance" screen, and is a source directory `:app`
-compiles (`app/build.gradle.kts`) until it becomes a module. The iOS
-project's `Features/` group is its counterpart, one directory per group under
-the same names.
+One Gradle module per screen group: `sign-in` and `home` (the shell's own
+screens), and one per opt-in feature: `chat`, `runs`, `approvals`,
+`inbox`, `documents`, `preferences`. `api` is the contract between the
+shell and a feature module. The iOS project's `Features/` group is the
+counterpart, one directory per group under the same names;
+`../../shared/screens.yaml` lists the screens and states each one draws.
 
-A feature module shapes and draws its screens and forwards actions to the
-shared Rust library through the generated bindings; its view models hold
-view state and nothing else. Features do not import each
-other, and each is opt-in: a build includes only the features its composition
-names. `../../shared/screens.yaml` lists the screens and states each one
-draws.
+## Which features a build includes
+
+The Gradle property `mobile.features` (else the `MOBILE_FEATURES` the Rust
+library step was given, else `all`) names the opt-in features:
+`settings.gradle.kts` includes only their modules, the app depends on them,
+and `app/build.gradle.kts` generates `IncludedFeatures.kt`, the list of their
+entry objects. It must name the features the shared library was built with
+(`just mobile-android-library runs,approvals`): a feature module calls its
+slice of the generated Kotlin, which exists only when the slice is compiled in.
+Home's snapshot has one part per compiled feature, so `home` compiles
+`src/part/<feature>` for a feature in the build and `src/absent/<feature>`
+otherwise. Three sets are built and checked: all, `runs,approvals`, and
+`chat`.
+
+## How a feature module plugs in
+
+1. **One entry object.** The module exports `<Name>Feature : FeatureEntry`
+   (`api/.../FeatureEntry.kt`) in package
+   `io.systemprompt.mobile.feature.<name>`: the library's `Feature` it
+   draws, its title (a string resource), its icon (from `AppIcons`), where the
+   shell offers it (`Placement.Tab`, a bottom-bar tab; `Placement.TopBar`, an
+   action in home's top bar), and its destinations. The generator finds it by
+   that name.
+2. **Destinations and routes.** Each `FeatureDestination` is a route pattern
+   from `Routes` (`api/.../Routes.kt`) and the composable drawing it; the first
+   is the feature's root. Routes are named so a notification can open one
+   without knowing the module: `Routes.approval(callId)`, `Routes.run(contextId)`,
+   `Routes.document(id)`, `Routes.agent(name)`; an intent carrying
+   `Routes.EXTRA_ROUTE` opens it over its tab. A new route is added to
+   `Routes`, never built by hand.
+3. **Admission.** The shell offers a feature only when the instance admits it
+   (`App.featureAdmission()`). A compiled feature the instance disabled keeps
+   its place but draws `shell.feature_disabled` instead of its destinations;
+   before the first sync (`NotSynced`) the shell draws the sync screen.
+4. **The Rust object.** A destination is drawn with a `FeatureContext`: its
+   route arguments and the `FeatureHost`, whose `app` is the process's one
+   `App` from the app-level holder (`app/.../AppHolder.kt`). The feature builds
+   its object from it (`app.runs()`, `app.approvals()`, ...) inside a
+   ViewModel created with `viewModel { }`: the shell provides the signed-in
+   session's `ViewModelStoreOwner`, so signing out clears every feature
+   ViewModel. The ViewModel holds the object, registers its listener (the
+   callback arrives on a runtime worker thread: hop to the main dispatcher),
+   exposes the snapshot as a `StateFlow`, forwards actions, and cancels its
+   `FeatureWatch` in `onCleared`.
+5. **Navigation.** `host.navigate(route)` pushes a destination,
+   `host.back()` pops it, `host.canGoBack` says whether a back arrow belongs
+   in the top bar. A destination draws its own `AppTopBar`; the shell draws the
+   bottom bar.
+
+## What a feature module may depend on
+
+`:design`, `:feature:api` (which carries `:bindings`), Compose and the
+lifecycle libraries in the catalog. Never another feature module, never
+`:app`, never `:feature:home` or `:feature:sign-in`. No networking, no
+domain state, no grouping, sorting, filtering or retry: the library's
+snapshot is drawn as it is; formatting for display (dates, plurals, strings)
+is the module's. Every string is a resource, every screen is drawn from the
+design module's components and tokens (rules in `../design/README.md`), and
+every state of the machine is drawn.
+
+## Today
+
+`sign-in` draws every sign_in.* screen and `home` draws shell.home and
+shell.feature_disabled. The six opt-in modules are placeholders: one entry
+object, its routes, and a screen that says the feature is part of the build.
+Their lanes replace the placeholder screens and keep the entry object.

@@ -92,11 +92,8 @@ private fun SessionHost(holder: AppHolder, session: Session, pendingRoute: Mutab
             } else {
                 Shell(
                     holder = holder,
-                    session = session,
-                    snapshot = state.snapshot,
-                    admission = admission,
-                    pendingRoute = pendingRoute,
-                    onSignOut = model::signOut
+                    signedIn = SignedIn(session, state.snapshot, admission, model::signOut),
+                    pendingRoute = pendingRoute
                 )
             }
         }

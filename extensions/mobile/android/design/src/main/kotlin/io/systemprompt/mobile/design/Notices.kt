@@ -59,7 +59,12 @@ fun Notice(
         horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.x3)
     ) {
         Box(modifier = Modifier.size(AppTheme.sizes.iconLarge), contentAlignment = Alignment.Center) {
-            Icon(imageVector = icon, contentDescription = null, tint = content, modifier = Modifier.size(AppTheme.sizes.iconLarge))
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = content,
+                modifier = Modifier.size(AppTheme.sizes.iconLarge)
+            )
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x1)) {
             Text(

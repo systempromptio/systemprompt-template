@@ -43,7 +43,9 @@ object AppIcons {
         )
     }
 
-    val Code: ImageVector by lazy { lineIcon("Code", "M4 7 L20 7 L20 17 L4 17 Z M7.5 12 L7.51 12 M12 12 L12.01 12 M16.5 12 L16.51 12") }
+    val Code: ImageVector by lazy {
+        lineIcon("Code", "M4 7 L20 7 L20 17 L4 17 Z M7.5 12 L7.51 12 M12 12 L12.01 12 M16.5 12 L16.51 12")
+    }
 
     val Info: ImageVector by lazy {
         lineIcon(

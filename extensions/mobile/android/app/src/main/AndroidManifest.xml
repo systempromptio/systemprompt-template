@@ -37,14 +37,14 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- The browser sign-in's redirect: <application id>:/sign-in (AppHolder.redirect). -->
+            <!-- The browser sign-in's redirect: <application id>://sign-in (AppHolder.redirect). -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data
-                    android:scheme="${applicationId}"
-                    android:path="/sign-in" />
+                    android:host="sign-in"
+                    android:scheme="${applicationId}" />
             </intent-filter>
         </activity>
     </application>

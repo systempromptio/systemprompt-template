@@ -31,6 +31,8 @@ object SignInTags {
     const val PAIRING_ERROR = "sign_in.pairing.error"
     const val BROWSER_WAITING = "sign_in.browser"
     const val EXCHANGING = "sign_in.exchanging"
+    const val EXCHANGE_FAILED = "sign_in.exchange_failed"
+    const val EXCHANGE_ERROR = "sign_in.exchange_failed.error"
     const val BACK = "sign_in.back"
     const val KEY_PROMPT = "sign_in.key_trust.prompt"
     const val KEY_CHANGED = "sign_in.key_trust.changed_key"

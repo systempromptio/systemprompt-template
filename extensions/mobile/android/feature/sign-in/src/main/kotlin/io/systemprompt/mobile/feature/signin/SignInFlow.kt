@@ -5,23 +5,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import uniffi.systemprompt_mobile.SignInPath
 
-/** What the sign-in screens can ask of the sign-in, and of the platform (an update's store page). */
-data class SignInActions(
-    val enterAddress: (String) -> Unit,
-    val choosePath: (SignInPath) -> Unit,
-    val pairingCode: (String) -> Unit,
-    val back: () -> Unit,
-    val openUpdate: (String) -> Unit
-)
-
 /** Every sign_in.* screen before the session, by the screen the state is drawn as. */
 @Composable
-fun SignInFlow(
-    screen: SignInScreen,
-    versions: LibraryVersions,
-    actions: SignInActions,
-    modifier: Modifier = Modifier
-) {
+fun SignInFlow(screen: SignInScreen, versions: LibraryVersions, actions: SignInActions, modifier: Modifier = Modifier) {
     when (screen) {
         is SignInScreen.Instance -> InstanceScreen(screen, versions, actions.enterAddress, modifier)
 
@@ -38,6 +24,8 @@ fun SignInFlow(
             onCancel = actions.back,
             modifier = modifier
         )
+
+        is SignInScreen.ExchangeFailed -> ExchangeFailedScreen(screen, actions.back, modifier)
 
         SignInScreen.Exchanging, SignInScreen.SignedIn -> ProgressScreen(
             tag = SignInTags.EXCHANGING,

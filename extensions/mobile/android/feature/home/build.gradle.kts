@@ -61,7 +61,13 @@ kotlin {
 detekt {
     buildUponDefaultConfig = true
     config.setFrom(rootProject.file("config/detekt/detekt.yml"))
-    source.setFrom("src/main", "src/test", homeParts.map { (feature, present) -> if (present) "src/part/$feature" else "src/absent/$feature" })
+    source.setFrom(
+        "src/main",
+        "src/test",
+        homeParts.map { (feature, present) ->
+            if (present) "src/part/$feature" else "src/absent/$feature"
+        }
+    )
 }
 
 ktlint {
@@ -80,4 +86,15 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    // Why: the JVM tests stand in for the shared library with fakes of its generated interfaces, whose
+    // records reference JNA types; the library itself never loads on the JVM.
+    testImplementation(project(":bindings"))
+}
+
+// Why: the instrumented tests are the app's (app/src/androidTest); a library
+// module builds no test APK of its own for the device.
+androidComponents {
+    beforeVariants { variant ->
+        variant.deviceTests[com.android.build.api.variant.DeviceTestBuilder.ANDROID_TEST_TYPE]?.enable = false
+    }
 }

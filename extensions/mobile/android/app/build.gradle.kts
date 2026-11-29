@@ -151,6 +151,7 @@ dependencies {
     androidTestImplementation(libs.androidx.test.runner)
     androidTestUtil(libs.androidx.test.orchestrator)
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.test.core)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
 
@@ -160,6 +161,11 @@ val includedFeatures = tasks.register<IncludedFeaturesTask>("includedFeatures") 
 }
 
 androidComponents {
+    // Why: the release build's own JVM test proves it reads no launch arguments
+    // (src/testRelease); the plugin builds host tests for debug alone otherwise.
+    beforeVariants(selector().withBuildType("release")) { variant ->
+        variant.hostTests[com.android.build.api.variant.HostTestBuilder.UNIT_TEST_TYPE]?.enable = true
+    }
     onVariants { variant ->
         variant.sources.kotlin?.addGeneratedSourceDirectory(includedFeatures, IncludedFeaturesTask::outputDirectory)
     }

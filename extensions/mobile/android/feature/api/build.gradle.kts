@@ -63,3 +63,11 @@ dependencies {
 
     testImplementation(libs.junit)
 }
+
+// Why: the instrumented tests are the app's (app/src/androidTest); a library
+// module builds no test APK of its own for the device.
+androidComponents {
+    beforeVariants { variant ->
+        variant.deviceTests[com.android.build.api.variant.DeviceTestBuilder.ANDROID_TEST_TYPE]?.enable = false
+    }
+}

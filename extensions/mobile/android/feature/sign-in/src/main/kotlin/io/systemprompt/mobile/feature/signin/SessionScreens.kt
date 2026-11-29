@@ -17,30 +17,24 @@ import io.systemprompt.mobile.design.AppIcons
 import io.systemprompt.mobile.design.AppTheme
 import io.systemprompt.mobile.design.ButtonOptions
 import io.systemprompt.mobile.design.ButtonVariant
-import io.systemprompt.mobile.design.ErrorState
 import io.systemprompt.mobile.design.Fingerprint
 import io.systemprompt.mobile.design.ListRow
 import io.systemprompt.mobile.design.Notice
 import io.systemprompt.mobile.design.NoticeTone
 import io.systemprompt.mobile.design.RowDetails
-import io.systemprompt.mobile.design.UiAction
-
-/** What the session screens can ask of the session. */
-data class SessionActions(
-    val acceptKey: () -> Unit,
-    val acceptChangedKey: () -> Unit,
-    val sync: () -> Unit,
-    val signOut: () -> Unit
-)
 
 /** The key-trust and sync screens, by the session screen the state is drawn as. */
 @Composable
 fun SessionFlow(screen: SessionScreen, actions: SessionActions, fault: ActionFault?, modifier: Modifier = Modifier) {
     when (screen) {
         is SessionScreen.KeyPrompt -> KeyPromptScreen(screen, actions, fault, modifier)
+
         is SessionScreen.KeyChanged -> KeyChangedScreen(screen, actions, fault, modifier)
+
         is SessionScreen.SyncFailed -> SyncFailedScreen(screen, actions, fault, modifier)
+
         is SessionScreen.BuildRefused -> BuildRefusedScreen(screen, actions, fault, modifier)
+
         SessionScreen.Syncing, SessionScreen.SignedOut, SessionScreen.Ready -> ProgressScreen(
             tag = SignInTags.SYNCING,
             title = stringResource(R.string.sign_in_sync_title),
@@ -70,7 +64,10 @@ private fun KeyPromptScreen(
 ) {
     SignInFrame(tag = SignInTags.KEY_PROMPT, modifier = modifier) {
         ActionFaultNotice(fault)
-        SignInHeader(title = stringResource(R.string.sign_in_key_title), body = stringResource(R.string.sign_in_key_body))
+        SignInHeader(
+            title = stringResource(R.string.sign_in_key_title),
+            body = stringResource(R.string.sign_in_key_body)
+        )
         Fingerprint(
             label = stringResource(R.string.sign_in_key_offered),
             value = screen.offered,
@@ -135,36 +132,7 @@ private fun KeyChangedScreen(
                 .fillMaxWidth()
                 .testTag(SignInTags.KEY_REFUSE)
         )
-        if (confirming) {
-            Notice(
-                tone = NoticeTone.Critical,
-                title = stringResource(R.string.sign_in_key_changed_confirm_title),
-                body = stringResource(R.string.sign_in_key_changed_confirm_body)
-            )
-            AppButton(
-                text = stringResource(R.string.sign_in_key_changed_confirm),
-                onClick = actions.acceptChangedKey,
-                variant = ButtonVariant.Secondary,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag(SignInTags.KEY_CONFIRM)
-            )
-            AppButton(
-                text = stringResource(R.string.sign_in_key_changed_cancel),
-                onClick = { confirming = false },
-                variant = ButtonVariant.Text,
-                modifier = Modifier.fillMaxWidth()
-            )
-        } else {
-            AppButton(
-                text = stringResource(R.string.sign_in_key_changed_review),
-                onClick = { confirming = true },
-                variant = ButtonVariant.Text,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag(SignInTags.KEY_REVIEW)
-            )
-        }
+        ChangedKeyDecision(confirming, onConfirming = { confirming = it }, onAccept = actions.acceptChangedKey)
     }
 }
 
@@ -178,15 +146,22 @@ private fun SyncFailedScreen(
 ) {
     SignInFrame(tag = SignInTags.SYNC_ERROR, modifier = modifier, footer = { SignOutButton(actions.signOut) }) {
         ActionFaultNotice(fault)
-        SignInHeader(title = stringResource(R.string.sign_in_sync_error_title), body = null)
         val message = screen.fault.message().text()
-        val body = screen.lastSynced?.let { message + " " + stringResource(R.string.sign_in_sync_last, formatInstant(it)) }
-            ?: message
-        ErrorState(
+        val body =
+            screen.lastSynced?.let { message + " " + stringResource(R.string.sign_in_sync_last, formatInstant(it)) }
+                ?: message
+        SignInHeader(
             title = stringResource(R.string.sign_in_sync_error_title),
             body = body,
-            retry = UiAction(stringResource(R.string.sign_in_sync_retry), actions.sync),
-            bodyModifier = Modifier.testTag(SignInTags.SYNC_ERROR_MESSAGE)
+            bodyTag = SignInTags.SYNC_ERROR_MESSAGE
+        )
+        AppButton(
+            text = stringResource(R.string.sign_in_sync_retry),
+            onClick = actions.sync,
+            options = ButtonOptions(leadingIcon = AppIcons.Refresh),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag(SignInTags.SYNC_RETRY)
         )
     }
 }
@@ -225,4 +200,39 @@ private fun SignOutButton(onSignOut: () -> Unit) {
             .fillMaxWidth()
             .testTag(SignInTags.SYNC_SIGN_OUT)
     )
+}
+
+/** Trusting a changed key: one step to ask for it, a second, explained one to do it. */
+@Composable
+private fun ChangedKeyDecision(confirming: Boolean, onConfirming: (Boolean) -> Unit, onAccept: () -> Unit) {
+    if (confirming) {
+        Notice(
+            tone = NoticeTone.Critical,
+            title = stringResource(R.string.sign_in_key_changed_confirm_title),
+            body = stringResource(R.string.sign_in_key_changed_confirm_body)
+        )
+        AppButton(
+            text = stringResource(R.string.sign_in_key_changed_confirm),
+            onClick = onAccept,
+            variant = ButtonVariant.Secondary,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag(SignInTags.KEY_CONFIRM)
+        )
+        AppButton(
+            text = stringResource(R.string.sign_in_key_changed_cancel),
+            onClick = { onConfirming(false) },
+            variant = ButtonVariant.Text,
+            modifier = Modifier.fillMaxWidth()
+        )
+    } else {
+        AppButton(
+            text = stringResource(R.string.sign_in_key_changed_review),
+            onClick = { onConfirming(true) },
+            variant = ButtonVariant.Text,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag(SignInTags.KEY_REVIEW)
+        )
+    }
 }

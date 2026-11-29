@@ -49,6 +49,7 @@
     <string name="sign_in_browser_cancel">Cancel sign-in</string>
     <string name="sign_in_exchanging_title">Signing in</string>
     <string name="sign_in_exchanging_body">Saving this device\'s credential in its secure storage.</string>
+    <string name="sign_in_exchange_failed_title">Sign-in did not complete</string>
     <string name="sign_in_restoring">Opening your saved sign-in</string>
 
     <!-- sign_in.key_trust -->

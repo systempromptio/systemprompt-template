@@ -31,9 +31,6 @@ import io.systemprompt.mobile.design.Notice
 import io.systemprompt.mobile.design.NoticeTone
 import io.systemprompt.mobile.design.UiAction
 
-/** What the shared library is: the binding library's version and the core it was built from. */
-data class LibraryVersions(val library: String, val core: String)
-
 /**
  * sign_in.instance.empty: the brand, the instance's address (fixed, when a managed configuration locks it),
  * the failure of the last attempt, and the library's versions as a quiet footer.
@@ -56,17 +53,9 @@ fun InstanceScreen(
         SignInHeader(
             title = stringResource(R.string.sign_in_brand),
             body = stringResource(R.string.sign_in_instance_prompt),
-            titleModifier = Modifier.testTag(InstanceScreenTags.TITLE)
+            titleTag = InstanceScreenTags.TITLE
         )
-        screen.locked?.let {
-            Notice(
-                tone = NoticeTone.Info,
-                icon = AppIcons.Lock,
-                title = stringResource(R.string.sign_in_instance_locked_title),
-                body = stringResource(R.string.sign_in_instance_locked_body, it),
-                modifier = Modifier.testTag(InstanceScreenTags.LOCKED)
-            )
-        }
+        screen.locked?.let { LockedNotice(it) }
         Column(verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x4)) {
             AppTextField(
                 value = address,
@@ -109,6 +98,17 @@ fun InstanceScreen(
 }
 
 @Composable
+private fun LockedNotice(locked: String) {
+    Notice(
+        tone = NoticeTone.Info,
+        icon = AppIcons.Lock,
+        title = stringResource(R.string.sign_in_instance_locked_title),
+        body = stringResource(R.string.sign_in_instance_locked_body, locked),
+        modifier = Modifier.testTag(InstanceScreenTags.LOCKED)
+    )
+}
+
+@Composable
 private fun LibraryVersionLines(versions: LibraryVersions) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -131,7 +131,11 @@ private fun LibraryVersionLines(versions: LibraryVersions) {
 @Composable
 private fun VersionLine(label: String, version: String, tag: String) {
     Row(horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.x2)) {
-        Text(text = label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         Text(
             text = version,
             style = MaterialTheme.typography.labelMedium,

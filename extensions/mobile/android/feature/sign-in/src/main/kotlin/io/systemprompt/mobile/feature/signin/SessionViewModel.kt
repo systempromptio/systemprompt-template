@@ -24,10 +24,8 @@ data class SessionUiState(val snapshot: SessionSnapshot, val actionFault: Action
  * Holds the shared library's Session, follows its state and forwards the key decision, a sync and sign-out.
  * The pin, the manifest check and the policy are the library's.
  */
-class SessionViewModel(
-    private val session: SessionInterface,
-    private val signOutScope: CoroutineScope? = null
-) : ViewModel() {
+class SessionViewModel(private val session: SessionInterface, private val signOutScope: CoroutineScope? = null) :
+    ViewModel() {
     private val mutable = MutableStateFlow(SessionUiState(snapshot = session.state()))
     val state: StateFlow<SessionUiState> = mutable.asStateFlow()
     private var watch: FeatureWatch? = null

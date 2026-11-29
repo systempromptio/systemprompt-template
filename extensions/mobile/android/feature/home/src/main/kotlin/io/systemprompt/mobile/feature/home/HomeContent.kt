@@ -22,7 +22,13 @@ sealed interface RowText {
 @Composable
 internal fun RowText.text(): String = when (this) {
     is RowText.Raw -> value
-    is RowText.Res -> if (args.isEmpty()) stringResource(id) else stringResource(id, *args.toTypedArray())
+
+    is RowText.Res -> when (args.size) {
+        0 -> stringResource(id)
+        1 -> stringResource(id, args[0])
+        else -> stringResource(id, args[0], args[1])
+    }
+
     is RowText.Plural -> pluralStringResource(id, count, count)
 }
 

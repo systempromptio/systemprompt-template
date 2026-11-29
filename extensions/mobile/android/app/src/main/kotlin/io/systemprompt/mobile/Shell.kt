@@ -37,6 +37,7 @@ import io.systemprompt.mobile.feature.api.Placement
 import io.systemprompt.mobile.feature.api.Routes
 import io.systemprompt.mobile.feature.api.rootRoute
 import io.systemprompt.mobile.feature.home.FeatureDisabledScreen
+import io.systemprompt.mobile.feature.home.HomeActions
 import io.systemprompt.mobile.feature.home.HomeHeader
 import io.systemprompt.mobile.feature.home.HomeScreen
 import io.systemprompt.mobile.feature.home.HomeViewModel
@@ -47,6 +48,14 @@ import uniffi.systemprompt_mobile.FeatureAdmission
 import uniffi.systemprompt_mobile.MobileException
 import uniffi.systemprompt_mobile.Session
 import uniffi.systemprompt_mobile.SessionSnapshot
+
+/** The signed-in session the shell draws: the library's session, its last snapshot and admission, and sign-out. */
+internal class SignedIn(
+    val session: Session,
+    val snapshot: SessionSnapshot,
+    val admission: FeatureAdmission,
+    val onSignOut: () -> Unit
+)
 
 /** The ids the tests and the screenshot tour look for. */
 object ShellTags {
@@ -94,14 +103,8 @@ internal class ShellNavigator(override val app: App, private val stack: Snapshot
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-internal fun Shell(
-    holder: AppHolder,
-    session: Session,
-    snapshot: SessionSnapshot,
-    admission: FeatureAdmission,
-    pendingRoute: MutableStateFlow<String?>,
-    onSignOut: () -> Unit
-) {
+internal fun Shell(holder: AppHolder, signedIn: SignedIn, pendingRoute: MutableStateFlow<String?>) {
+    val admission = signedIn.admission
     val offered = includedFeatures.filter { it.feature in admission.admitted || it.feature in admission.disabled }
     val stack = rememberSaveable(saver = stackSaver) { listOf(Routes.HOME).toMutableStateList() }
     val navigator = remember(stack) { ShellNavigator(holder.app, stack) }
@@ -109,7 +112,9 @@ internal fun Shell(
     val route by pendingRoute.collectAsStateWithLifecycle()
     LaunchedEffect(route) {
         route?.let { wanted ->
-            val owner = offered.firstOrNull { entry -> entry.destinations.any { Routes.match(it.pattern, wanted) != null } }
+            val owner = offered.firstOrNull { entry ->
+                entry.destinations.any { Routes.match(it.pattern, wanted) != null }
+            }
             val root = owner?.rootRoute?.takeIf { it in tabs } ?: Routes.HOME
             navigator.open(wanted, root)
             pendingRoute.value = null
@@ -126,7 +131,7 @@ internal fun Shell(
         ) {
             Column {
                 Box(modifier = Modifier.weight(1f)) {
-                    Destination(navigator, offered, admission, session, snapshot, onSignOut)
+                    Destination(navigator, offered, signedIn)
                 }
                 if (tabs.size > 1) {
                     AppBottomBar(
@@ -152,50 +157,38 @@ private fun tabItem(route: String, offered: List<FeatureEntry>): BottomBarItem {
 }
 
 @Composable
-private fun Destination(
-    navigator: ShellNavigator,
-    offered: List<FeatureEntry>,
-    admission: FeatureAdmission,
-    session: Session,
-    snapshot: SessionSnapshot,
-    onSignOut: () -> Unit
-) {
+private fun Destination(navigator: ShellNavigator, offered: List<FeatureEntry>, signedIn: SignedIn) {
     val route = navigator.current
     val back = if (navigator.canGoBack) navigator::back else null
-    if (route == Routes.HOME) {
-        HomeDestination(navigator, offered, session, snapshot, onSignOut)
-        return
-    }
-    Routes.match(Routes.DISABLED, route)?.let { arguments ->
-        featureOfRoute(arguments["feature"])?.let { FeatureDisabledScreen(it, back) }
-        return
-    }
-    for (entry in offered) {
-        val (destination, arguments) = entry.destinations.firstNotNullOfOrNull { destination ->
-            Routes.match(destination.pattern, route)?.let { destination to it }
-        } ?: continue
-        if (entry.feature in admission.admitted) {
-            Box(modifier = Modifier.statusBarsPadding()) {
-                destination.content(FeatureContext(navigator, arguments))
-            }
-        } else {
-            FeatureDisabledScreen(entry.feature, back)
+    val disabled = Routes.match(Routes.DISABLED, route)
+    val found = offered.firstNotNullOfOrNull { entry ->
+        entry.destinations.firstNotNullOfOrNull { destination ->
+            Routes.match(destination.pattern, route)?.let { Triple(entry, destination, it) }
         }
-        return
     }
-    // Why: a route no feature of this build draws (a notification for a feature left out of the build) opens
-    // home instead.
-    LaunchedEffect(route) { navigator.select(Routes.HOME) }
+    when {
+        route == Routes.HOME -> HomeDestination(navigator, offered, signedIn)
+
+        disabled != null -> featureOfRoute(disabled["feature"])?.let { FeatureDisabledScreen(it, back) }
+
+        found == null -> {
+            // Why: a route no feature of this build draws (a notification for a feature left out of the
+            // build) opens home instead.
+            LaunchedEffect(route) { navigator.select(Routes.HOME) }
+        }
+
+        found.first.feature in signedIn.admission.admitted -> Box(modifier = Modifier.statusBarsPadding()) {
+            found.second.content(FeatureContext(navigator, found.third))
+        }
+
+        else -> FeatureDisabledScreen(found.first.feature, back)
+    }
 }
 
 @Composable
-private fun HomeDestination(
-    navigator: ShellNavigator,
-    offered: List<FeatureEntry>,
-    session: Session,
-    snapshot: SessionSnapshot,
-    onSignOut: () -> Unit
-) {
+private fun HomeDestination(navigator: ShellNavigator, offered: List<FeatureEntry>, signedIn: SignedIn) {
+    val session = signedIn.session
+    val snapshot = signedIn.snapshot
     val home = remember(session) {
         try {
             session.home()
@@ -219,9 +212,7 @@ private fun HomeDestination(
             subtitle = snapshot.user?.let { it.displayName ?: it.email },
             actions = actions
         ),
-        onOpen = navigator::navigate,
-        onRefresh = model::refresh,
-        onSignOut = onSignOut
+        actions = HomeActions(onOpen = navigator::navigate, onRefresh = model::refresh, onSignOut = signedIn.onSignOut)
     )
 }
 

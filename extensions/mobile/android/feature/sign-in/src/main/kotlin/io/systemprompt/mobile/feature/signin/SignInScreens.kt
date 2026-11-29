@@ -1,5 +1,6 @@
 package io.systemprompt.mobile.feature.signin
 
+import java.time.Instant
 import uniffi.systemprompt_mobile.InstanceFacts
 import uniffi.systemprompt_mobile.KeyTrust
 import uniffi.systemprompt_mobile.PhoneFeature
@@ -13,7 +14,6 @@ import uniffi.systemprompt_mobile.SyncFault
 import uniffi.systemprompt_mobile.SyncState
 import uniffi.systemprompt_mobile.SyncStop
 import uniffi.systemprompt_mobile.UpdateOffer
-import java.time.Instant
 
 /** The sign_in.* screen a sign-in state is drawn as (extensions/mobile/shared/screens.yaml). */
 sealed interface SignInScreen {
@@ -45,6 +45,12 @@ sealed interface SignInScreen {
     /** The credential is being minted. */
     data object Exchanging : SignInScreen
 
+    /**
+     * The exchange was refused (a wrong, used or expired pairing code; a refused browser sign-in). The library
+     * keeps the step at Exchanging with the fault in its phase; back returns to the choice of path.
+     */
+    data class ExchangeFailed(val path: SignInPath?, val fault: Fault) : SignInScreen
+
     /** Signed in: the session's screens take over. */
     data object SignedIn : SignInScreen
 }
@@ -56,16 +62,19 @@ sealed interface Fault {
     data class OfAction(val fault: ActionFault) : Fault
 }
 
+/** The failure to draw: an action's thrown error first, else the phase's fault. */
+private fun SignInUiState.fault(): Fault? = actionFault?.let { Fault.OfAction(it) }
+    ?: (snapshot.phase as? SignInPhase.Error)?.fault
+        // Why: "nothing kept" is the answer to a restore with no sealed credential, not a failure the
+        // person can act on; the instance screen is drawn without a message.
+        ?.takeUnless { it == SignInFault.NothingKept }
+        ?.let { Fault.OfSignIn(it) }
+
 /** The screen [state] is drawn as. */
 fun signInScreen(state: SignInUiState): SignInScreen {
     val snapshot = state.snapshot
     val busy = snapshot.phase == SignInPhase.Waiting
-    val fault = state.actionFault?.let { Fault.OfAction(it) }
-        ?: (snapshot.phase as? SignInPhase.Error)?.fault
-            // Why: "nothing kept" is the answer to a restore with no sealed credential, not a failure the
-            // person can act on; the instance screen is drawn without a message.
-            ?.takeUnless { it == SignInFault.NothingKept }
-            ?.let { Fault.OfSignIn(it) }
+    val fault = state.fault()
     if (state.restoring) return SignInScreen.Restoring
     return when (val step = snapshot.step) {
         SignInStep.EnterAddress -> SignInScreen.Instance(snapshot.lockedInstance, fault, busy)
@@ -89,7 +98,9 @@ fun signInScreen(state: SignInUiState): SignInScreen {
 
         is SignInStep.Browser -> SignInScreen.Browser(step.url)
 
-        is SignInStep.Passkey, is SignInStep.Exchanging -> SignInScreen.Exchanging
+        is SignInStep.Exchanging -> fault?.let { SignInScreen.ExchangeFailed(step.path, it) } ?: SignInScreen.Exchanging
+
+        is SignInStep.Passkey -> SignInScreen.Exchanging
 
         SignInStep.SignedIn -> SignInScreen.SignedIn
     }
@@ -125,15 +136,21 @@ fun sessionScreen(snapshot: SessionSnapshot): SessionScreen {
     val sync = snapshot.sync
     return when {
         snapshot.signedOut != null -> SessionScreen.SignedOut
+
         trust is KeyTrust.Changed -> SessionScreen.KeyChanged(trust.pinned, trust.offered)
+
         trust is KeyTrust.Prompt -> SessionScreen.KeyPrompt(trust.offered)
+
         sync is SyncState.Failed -> SessionScreen.SyncFailed(sync.fault, sync.lastSynced)
+
         sync is SyncState.Stopped -> when (val stop = sync.stop) {
             is SyncStop.BuildRefused -> SessionScreen.BuildRefused(stop.missing)
             SyncStop.SignedOut -> SessionScreen.SignedOut
             SyncStop.AwaitingKeyTrust, SyncStop.KeyChanged -> SessionScreen.Syncing
         }
+
         sync is SyncState.Synced -> SessionScreen.Ready
+
         else -> SessionScreen.Syncing
     }
 }

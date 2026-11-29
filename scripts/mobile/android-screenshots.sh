@@ -1,71 +1,61 @@
 #!/usr/bin/env bash
-# Screenshots of the Android app's first screen, one PNG per state and theme.
-#   android-screenshots.sh OUT                  the tour, into the directory OUT
-#   android-screenshots.sh OUT --instance URL   one screenshot of the app after it discovers the instance at URL
-# The tour drives the installed debug build through the states the screen
-# has today, once in the light theme and once in the dark
-# (`cmd uimode night no|yes`), named <nn>-<state>-<theme>.png:
-# 01-launch (the title and the library's versions), 02-found (core's
-# scripted instance discovered), 03-invalid-address and 04-unreachable, each -light and
-# -dark. The device's night mode is put back afterwards. --instance writes
-# 05-instance-light.png and 05-instance-dark.png and prints the name
-# the app showed; a loopback URL is forwarded over adb first, so a server on
-# this machine is reached from the device at the same address.
-# The app is driven the way a person drives it: the field and the button are
-# found by their test tags in a uiautomator dump (the screen publishes them as
-# resource ids), tapped, and typed into with `adb shell input`. What was typed
-# is read back from the field and typed again when the device dropped a
-# character. The pinned emulator image (aosp_atd) ships with drawing switched
-# off (debug.hwui.drawing_enabled=0) and captures as an empty frame, so the
-# property is set for the run and put back afterwards. A capture that is
-# still blank fails the run.
-# Needs a connected device or emulator (just mobile-android-emulator), the
-# debug APK (just mobile-android) and python3. The scripted instance
-# (scripts/mobile/scripted-instance.sh) is started unless it is running, and
-# read over adb reverse at the device's loopback.
-# Run by `just mobile-android-screenshots`.
+# The screenshot tour of the Android app: every sign_in.* and shell.* state of
+# extensions/mobile/shared/screens.yaml, in the light and the dark theme.
+#   android-screenshots.sh OUT
+# Each capture is OUT/<screen id>--<state>--<light|dark>.png, and
+# OUT/manifest.json lists {screen, state, theme, file, commit}. A state the
+# tour cannot put the app in is listed in the manifest's "unreached" with why.
+# The installed debug build is driven with its debug-only launch arguments
+# (app/src/debug: debug.instance, debug.pairing_code, debug.app_version,
+# debug.path), with taps on the test tags the screens publish as resource ids
+# (read from a uiautomator dump), and with the platform: the night mode
+# (`cmd uimode night`), the font scale (shell.home.large_text), the app's
+# own pinned-key file under run-as (a changed key, an unreadable pin), and a
+# restart of the scripted instance, which serves a new manifest key and the
+# phone scripts under extensions/mobile/shared/scripts/ (empty-home.json).
+# The scripted instance (scripts/mobile/scripted-instance.sh, port
+# MOBILE_INSTANCE_PORT) is started by this script, read over adb reverse at
+# the device's loopback, and stopped afterwards. MOBILE_APP_ID_SUFFIX names a
+# debug build installed under a suffixed id (-Pmobile.applicationIdSuffix).
+# The pinned emulator image ships with drawing switched off
+# (debug.hwui.drawing_enabled=0) and captures as an empty frame, so the
+# property is set for the run; it, the night mode and the font scale are put
+# back afterwards. A capture that is still blank fails the run.
+# Needs a connected device or emulator, the debug APK (just mobile-android)
+# and python3. Run by `just mobile-android-screenshots`.
 set -euo pipefail
 source "$(dirname "$0")/../../extensions/mobile/shared/env.sh"
 [ -n "${ANDROID_HOME:-}" ] || mobile_fail "no Android SDK found: set ANDROID_HOME"
 adb="$ANDROID_HOME/platform-tools/adb"
 apk="$MOBILE_ROOT/android/app/build/outputs/apk/debug/app-debug.apk"
 scripted_instance="$(dirname "$0")/scripted-instance.sh"
-usage() {
-    echo "usage: android-screenshots.sh OUT [--instance URL]" >&2
-    exit 2
-}
 out="${1:-}"
-[ -n "$out" ] || usage
-instance=""
-case "${2:-}" in
-    "") [ "$#" -eq 1 ] || usage ;;
-    --instance)
-        [ "$#" -eq 3 ] || usage
-        instance="$3"
-        ;;
-    *) usage ;;
-esac
+[ -n "$out" ] && [ "$#" -eq 1 ] || { echo "usage: android-screenshots.sh OUT" >&2; exit 2; }
+app_id="$MOBILE_APP_ID${MOBILE_APP_ID_SUFFIX:-}"
+port="$MOBILE_INSTANCE_PORT"
+origin="http://127.0.0.1:$port"
+repo="$(cd "$MOBILE_ROOT/../.." && pwd)"
+commit="$(git -C "$repo" rev-parse --short HEAD)"
 [ "$("$adb" get-state 2> /dev/null || true)" = device ] \
     || mobile_fail "no device or emulator is connected, or more than one is (set ANDROID_SERIAL): just mobile-android-emulator starts one"
 [ -f "$apk" ] || mobile_fail "no debug APK at $apk: just mobile-android builds it"
 mkdir -p "$out"
 out="$(cd "$out" && pwd)"
 work="$(mktemp -d)"
-started_instance=""
 drawing="$("$adb" shell getprop debug.hwui.drawing_enabled | tr -d '\r')"
 # "Night mode: no", "yes" or "auto"; put back as it was.
 night="$("$adb" shell cmd uimode night | tr -d '\r' | sed -n 's/^Night mode: //p')"
+font_scale="$("$adb" shell settings get system font_scale | tr -d '\r')"
 cleanup() {
-    [ -z "$started_instance" ] || bash "$scripted_instance" stop > /dev/null 2>&1 || true
+    bash "$scripted_instance" stop > /dev/null 2>&1 || true
+    "$adb" shell settings put system font_scale "${font_scale:-1.0}" > /dev/null 2>&1 || true
     "$adb" shell cmd uimode night "${night:-no}" > /dev/null 2>&1 || true
     "$adb" shell setprop debug.hwui.drawing_enabled "${drawing:-\"\"}" 2> /dev/null || true
     rm -rf "$work"
 }
 trap cleanup EXIT
 
-tag_prefix=sign_in.instance
 wait_seconds=60
-
 # node FIELD TAG: the centre ("x y") or the text of the node whose resource id
 # is TAG in the current window; exit 1 when the window has no such node.
 node() {
@@ -123,36 +113,10 @@ hide_keyboard() {
     fi
 }
 
-launch() {
-    "$adb" shell am force-stop "$MOBILE_APP_ID"
-    "$adb" shell am start -W -n "$MOBILE_APP_ID/.MainActivity" > /dev/null
-    wait_for root.title > /dev/null
-}
-
-# type_address TEXT: typed into the address field and read back; the field is
-# emptied and the text typed again when what arrived is not what was sent.
-type_address() {
-    local text="$1" attempt=0 held="" erase
-    while [ "$attempt" -lt 4 ]; do
-        tap "$tag_prefix.address"
-        sleep 1
-        "$adb" shell input text "$text"
-        sleep 1
-        held="$(node text "$tag_prefix.address" || true)"
-        [ "$held" != "$text" ] || return 0
-        "$adb" shell input keyevent KEYCODE_MOVE_END
-        erase=0
-        while [ "$erase" -le "${#held}" ]; do
-            "$adb" shell input keyevent KEYCODE_DEL
-            erase=$((erase + 1))
-        done
-        attempt=$((attempt + 1))
-    done
-    mobile_fail "the device kept dropping characters: sent '$text', the field holds '$held'"
-}
-
+# capture SCREEN STATE THEME: the screen as it is now, and its manifest entry.
 capture() {
-    local file="$out/$1"
+    local name="$1--$2--$3.png"
+    local file="$out/$name"
     hide_keyboard
     "$adb" exec-out screencap -p > "$file"
     python3 - "$file" << 'PY' || mobile_fail "the capture $1 is blank: the device drew nothing"
@@ -179,17 +143,64 @@ rows = {pixels[row * stride:(row + 1) * stride] for row in range(height)}
 # screen is one with many distinct rows, not merely more than one.
 sys.exit(0 if width and len(rows) > 8 else 1)
 PY
+    printf '{"screen": "%s", "state": "%s", "theme": "%s", "file": "%s", "commit": "%s"}\n' \
+        "$1" "$2" "$3" "$name" "$commit" >> "$work/captured.jsonl"
     echo "mobile: $file"
 }
 
-discover() {
-    type_address "$1"
-    hide_keyboard
-    tap "$tag_prefix.discover"
-    wait_for "$tag_prefix.display_name" "$tag_prefix.error"
+
+# launch [EXTRA VALUE]...: a cold start of the app with these debug launch arguments.
+launch() {
+    local -a extras=()
+    while [ "$#" -ge 2 ]; do
+        extras+=(--es "$1" "$2")
+        shift 2
+    done
+    "$adb" shell am force-stop "$app_id"
+    "$adb" shell am start -W -n "$app_id/io.systemprompt.mobile.MainActivity" ${extras[@]+"${extras[@]}"} > /dev/null
 }
 
-# theme light|dark: the device's night mode for every launch after it.
+# fresh: the app as installed, nothing signed in and no key pinned.
+fresh() {
+    "$adb" shell am force-stop "$app_id"
+    "$adb" shell pm clear "$app_id" > /dev/null
+}
+
+codes=0
+# code: a pairing code the running script has not redeemed yet.
+code() {
+    codes=$((codes + 1))
+    printf '%s-%02d' "$code_prefix" "$codes"
+}
+
+# instance SCRIPT PREFIX: (re)start the scripted instance with a phone script
+# whose pairing codes start with PREFIX. A restart also changes its manifest key.
+instance() {
+    bash "$scripted_instance" stop > /dev/null 2>&1 || true
+    MOBILE_PHONE_SCRIPT="$1" MOBILE_INSTANCE_ORIGIN="$origin" bash "$scripted_instance" start > /dev/null
+    code_prefix="$2"
+    codes=0
+    "$adb" reverse "tcp:$port" "tcp:$port" > /dev/null || mobile_fail "adb could not forward port $port to the device"
+}
+
+# pin TEXT: replace the app's pinned key for the instance with TEXT.
+pin() {
+    local file
+    file="$("$adb" shell run-as "$app_id" find files/key-pins -name '*.pin' | head -1 | tr -d '\r')"
+    [ -n "$file" ] || mobile_fail "the app has pinned no key"
+    "$adb" shell am force-stop "$app_id"
+    "$adb" shell "run-as $app_id sh -c 'printf %s $1 > $file'"
+}
+
+# signed_in: a fresh sign-in by pairing code, the key trusted, home on screen.
+signed_in() {
+    fresh
+    launch debug.instance "$origin" debug.pairing_code "$(code)"
+    wait_for sign_in.key_trust.prompt > /dev/null
+    tap sign_in.key_trust.trust
+    wait_for shell.home > /dev/null
+}
+
 theme() {
     case "$1" in
         light) "$adb" shell cmd uimode night no > /dev/null ;;
@@ -198,66 +209,98 @@ theme() {
     sleep 1
 }
 
-forward() {
-    "$adb" reverse "tcp:$1" "tcp:$1" > /dev/null || mobile_fail "adb could not forward port $1 to the device"
-}
-
 "$adb" install -r "$apk" > /dev/null
-# Why: the property is read when the app's process starts; every state below
-# begins with launch, which force-stops the app first.
 "$adb" shell setprop debug.hwui.drawing_enabled 1
-
-if [ -n "$instance" ]; then
-    case "$instance" in
-        http://127.0.0.1:* | http://localhost:*)
-            port="${instance##*:}"
-            forward "${port%%/*}"
-            ;;
-    esac
-    for scheme in light dark; do
-        theme "$scheme"
-        launch
-        shown="$(discover "$instance")"
-        capture "05-instance-$scheme.png"
-        [ "$shown" = "$tag_prefix.display_name" ] \
-            || mobile_fail "the app did not find an instance at $instance: $(node text "$tag_prefix.error" || true)"
-    done
-    echo "mobile: the app found '$(node text "$tag_prefix.display_name")' at $instance"
-    exit 0
-fi
-
-if ! bash "$scripted_instance" status > /dev/null 2>&1; then
-    bash "$scripted_instance" start > /dev/null
-    started_instance=1
-fi
-forward "$MOBILE_INSTANCE_PORT"
+default_script="$MOBILE_ROOT/shared/phone-script.json"
+empty_script="$MOBILE_ROOT/shared/scripts/empty-home.json"
+syncing_seen=""
 
 tour() {
-    local scheme="$1" shown
-    theme "$scheme"
+    local t="$1"
+    theme "$t"
+    instance "$default_script" PAIR-TOUR
 
+    fresh
     launch
-    capture "01-launch-$scheme.png"
+    wait_for sign_in.instance > /dev/null
+    capture sign_in.instance empty "$t"
 
-    shown="$(discover "http://127.0.0.1:$MOBILE_INSTANCE_PORT")"
-    [ "$shown" = "$tag_prefix.display_name" ] \
-        || mobile_fail "the app did not find the scripted instance: $(node text "$tag_prefix.error" || true)"
-    capture "02-found-$scheme.png"
+    fresh
+    launch debug.instance "$origin" debug.app_version 0.0.1
+    wait_for sign_in.instance.below_minimum_version > /dev/null
+    capture sign_in.instance below_minimum_version "$t"
 
+    fresh
+    launch debug.instance "$origin"
+    wait_for sign_in.options > /dev/null
+    capture sign_in.options options "$t"
+
+    fresh
+    launch debug.instance "$origin" debug.path pairing
+    wait_for sign_in.pairing > /dev/null
+    capture sign_in.pairing scanning "$t"
+
+    fresh
+    launch debug.instance "$origin" debug.pairing_code "$(code)"
+    wait_for sign_in.key_trust.prompt > /dev/null
+    capture sign_in.key_trust prompt "$t"
+
+    # Why: the sync after the key is trusted is short; the capture is taken
+    # only if the syncing screen is still up when the window is read.
+    tap sign_in.key_trust.trust
+    if node text sign_in.sync.syncing > /dev/null; then
+        capture sign_in.sync syncing "$t"
+        syncing_seen=1
+    fi
+    wait_for shell.home.approvals > /dev/null
+    capture shell.home populated "$t"
+
+    tap shell.home.row.disabled.documents
+    wait_for shell.feature_disabled > /dev/null
+    capture shell.feature_disabled disabled "$t"
+
+    "$adb" shell settings put system font_scale 2.0
     launch
-    shown="$(discover demo.systemprompt.io)"
-    [ "$shown" = "$tag_prefix.error" ] || mobile_fail "an address with no scheme was accepted"
-    capture "03-invalid-address-$scheme.png"
+    wait_for shell.home > /dev/null
+    sleep 2
+    capture shell.home large_text "$t"
+    "$adb" shell settings put system font_scale "${font_scale:-1.0}"
 
-    # Why: port 9 (discard) has no listener on the device, so the connection is
-    # refused at once and the screen shows the unreachable message without a wait.
+    pin AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
     launch
-    shown="$(discover http://127.0.0.1:9)"
-    [ "$shown" = "$tag_prefix.error" ] || mobile_fail "an address nothing listens on was found"
-    capture "04-unreachable-$scheme.png"
+    wait_for sign_in.key_trust.changed_key > /dev/null
+    capture sign_in.key_trust changed_key "$t"
+
+    pin not-a-key
+    launch
+    wait_for sign_in.sync.error > /dev/null
+    capture sign_in.sync error "$t"
+
+    instance "$empty_script" EMPTY-TOUR
+    signed_in
+    wait_for shell.home.empty > /dev/null
+    capture shell.home empty "$t"
 }
 
 tour light
 tour dark
 
-echo "mobile: four states in two themes captured into $out"
+python3 - "$work/captured.jsonl" "$out/manifest.json" "$commit" "${syncing_seen:-}" << 'PY'
+import json
+import sys
+
+source, target, commit, syncing = sys.argv[1:]
+captures = [json.loads(line) for line in open(source, encoding="utf-8")]
+unreached = [
+    {"screen": "sign_in.options", "state": "refused_credential",
+     "why": "the scripted instance accepts every credential it minted, even across a restart, so no route answers a "
+            "refused credential; the screen draws SignInSnapshot.signed_out == CREDENTIAL_REFUSED"},
+    {"screen": "shell.home", "state": "second_brand",
+     "why": "no phone script sets the instance's appearance, and the design module has one brand"},
+]
+if not syncing:
+    unreached.append({"screen": "sign_in.sync", "state": "syncing",
+                      "why": "the scripted instance syncs before the window can be read"})
+json.dump({"commit": commit, "captures": captures, "unreached": unreached}, open(target, "w", encoding="utf-8"), indent=2)
+PY
+echo "mobile: $(wc -l < "$work/captured.jsonl" | tr -d ' ') captures into $out (manifest.json)"

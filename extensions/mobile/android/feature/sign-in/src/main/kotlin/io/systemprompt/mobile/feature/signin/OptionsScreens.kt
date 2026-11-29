@@ -137,9 +137,15 @@ private fun InstanceCard(instance: InstanceFacts) {
 @Composable
 private fun PathButton(path: SignInPath, busy: Boolean, onChoose: (SignInPath) -> Unit) {
     val (label, body, tag) = when (path) {
-        SignInPath.BROWSER -> Triple(R.string.sign_in_options_browser, R.string.sign_in_options_browser_body, SignInTags.BROWSER)
+        SignInPath.BROWSER -> Triple(
+            R.string.sign_in_options_browser,
+            R.string.sign_in_options_browser_body,
+            SignInTags.BROWSER
+        )
+
         SignInPath.PAIRING_CODE ->
             Triple(R.string.sign_in_options_pairing, R.string.sign_in_options_pairing_body, SignInTags.PAIRING)
+
         SignInPath.PASSKEY -> Triple(R.string.sign_in_options_passkey, null, SignInTags.PASSKEY)
     }
     Column(verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x1)) {
@@ -249,6 +255,28 @@ fun BelowMinimumScreen(
                 body = stringResource(R.string.sign_in_update_none)
             )
         }
+    }
+}
+
+/** The exchange was refused: why, and back to the choice of path to try again. */
+@Composable
+fun ExchangeFailedScreen(screen: SignInScreen.ExchangeFailed, onBack: () -> Unit, modifier: Modifier = Modifier) {
+    val pairing = screen.path == SignInPath.PAIRING_CODE
+    SignInFrame(tag = SignInTags.EXCHANGE_FAILED, modifier = modifier) {
+        SignInHeader(title = stringResource(R.string.sign_in_exchange_failed_title), body = null)
+        Notice(
+            tone = NoticeTone.Critical,
+            title = stringResource(R.string.sign_in_instance_failed_title),
+            body = screen.fault.message(pairing = pairing).text(),
+            modifier = Modifier.testTag(SignInTags.EXCHANGE_ERROR)
+        )
+        AppButton(
+            text = stringResource(R.string.sign_in_instance_try_again),
+            onClick = onBack,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag(SignInTags.BACK)
+        )
     }
 }
 

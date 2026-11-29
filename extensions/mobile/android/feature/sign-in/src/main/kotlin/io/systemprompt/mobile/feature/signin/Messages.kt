@@ -3,21 +3,15 @@ package io.systemprompt.mobile.feature.signin
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import uniffi.systemprompt_mobile.CertificateRefusal
 import uniffi.systemprompt_mobile.PhoneFeature
 import uniffi.systemprompt_mobile.SignInFault
 import uniffi.systemprompt_mobile.SyncFault
 import uniffi.systemprompt_mobile.VaultFailure
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
-
-/** A string of the catalogue and the values it is formatted with. */
-data class Message(@param:StringRes val id: Int, val args: List<String> = emptyList())
-
-@Composable
-fun Message.text(): String = if (args.isEmpty()) stringResource(id) else stringResource(id, *args.toTypedArray())
 
 /** Whether the fault is about what was typed in the address field, so the field shows it. */
 val Fault.isAboutTheAddress: Boolean
@@ -41,22 +35,35 @@ private fun ActionFault.message(): Message = when (this) {
 
 private fun SignInFault.message(pairing: Boolean): Message = when (this) {
     SignInFault.UnusableAddress -> Message(R.string.sign_in_error_unusable_address)
+
     SignInFault.NotAnInstance -> Message(R.string.sign_in_error_not_an_instance)
+
     SignInFault.Unreachable -> Message(R.string.sign_in_error_unreachable)
+
     SignInFault.Incompatible -> Message(R.string.sign_in_error_incompatible)
+
     is SignInFault.Locked -> Message(R.string.sign_in_error_locked, listOf(instance))
+
     SignInFault.OutOfStep -> Message(R.string.sign_in_error_out_of_step)
+
     SignInFault.ForeignRedirect -> Message(R.string.sign_in_error_foreign_redirect)
+
     SignInFault.Refused ->
         Message(if (pairing) R.string.sign_in_error_pairing_refused else R.string.sign_in_error_refused)
+
     is SignInFault.Passkey -> Message(R.string.sign_in_error_passkey)
-    is SignInFault.Vault -> when (failure) {
-        VaultFailure.UNAVAILABLE -> Message(R.string.sign_in_error_vault_unavailable)
-        VaultFailure.UNREADABLE -> Message(R.string.sign_in_error_vault_unreadable)
-        VaultFailure.WRITE -> Message(R.string.sign_in_error_vault_write)
-    }
+
+    is SignInFault.Vault -> failure.message()
+
     SignInFault.NothingKept -> Message(R.string.sign_in_error_unexpected)
+
     is SignInFault.CertificateRefused -> refusal.message()
+}
+
+private fun VaultFailure.message(): Message = when (this) {
+    VaultFailure.UNAVAILABLE -> Message(R.string.sign_in_error_vault_unavailable)
+    VaultFailure.UNREADABLE -> Message(R.string.sign_in_error_vault_unreadable)
+    VaultFailure.WRITE -> Message(R.string.sign_in_error_vault_write)
 }
 
 /** The message a refused certificate is drawn as. */

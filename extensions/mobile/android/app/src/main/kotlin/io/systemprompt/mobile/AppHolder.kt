@@ -3,11 +3,12 @@ package io.systemprompt.mobile
 import android.app.Activity
 import android.content.Context
 import android.content.RestrictionsManager
-import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import androidx.browser.customtabs.CustomTabsIntent
+import androidx.core.content.edit
+import androidx.core.net.toUri
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
@@ -83,7 +84,8 @@ class AppHolder(private val context: Context) {
     ).also { signIn = it }
 
     /** The browser sign-in's redirect: the app id as a scheme, caught by MainActivity's intent filter. */
-    val redirect: String get() = context.packageName + ":/sign-in"
+    // Why: the host is what the manifest's intent filter names; MainActivity checks the same one.
+    val redirect: String get() = context.packageName + "://" + REDIRECT_HOST
 
     /** The signed-in session, or null when nobody is signed in. */
     fun session(): Session? = try {
@@ -122,10 +124,8 @@ class AppHolder(private val context: Context) {
     /** The address of the instance the last session was signed in to: what a relaunch restores. Not a secret. */
     var lastInstance: String?
         get() = preferences.getString(LAST_INSTANCE, null)
-        set(value) {
-            val editor = preferences.edit()
-            if (value == null) editor.remove(LAST_INSTANCE) else editor.putString(LAST_INSTANCE, value)
-            editor.apply()
+        set(value) = preferences.edit {
+            if (value == null) remove(LAST_INSTANCE) else putString(LAST_INSTANCE, value)
         }
 
     /** The instance a managed configuration (an EMM's app restrictions) fixes the app to, if any. */
@@ -148,13 +148,14 @@ class AppHolder(private val context: Context) {
         override fun open(url: String) {
             main.post {
                 val host = activity.get() ?: return@post
-                CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(host, Uri.parse(url))
+                CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(host, url.toUri())
             }
         }
     }
 
     private companion object {
         const val PREFERENCES = "shell"
+        const val REDIRECT_HOST = "sign-in"
         const val LAST_INSTANCE = "last_instance"
         const val MANAGED_INSTANCE = "instance_address"
 

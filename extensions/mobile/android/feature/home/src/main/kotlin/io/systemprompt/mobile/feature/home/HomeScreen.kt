@@ -34,16 +34,16 @@ import io.systemprompt.mobile.design.SectionHeader
 import io.systemprompt.mobile.design.StatusChip
 import io.systemprompt.mobile.design.UiAction
 import io.systemprompt.mobile.feature.api.Routes
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import uniffi.systemprompt_mobile.CertificateRefusal
 import uniffi.systemprompt_mobile.Feature
 import uniffi.systemprompt_mobile.FeatureFault
 import uniffi.systemprompt_mobile.FeaturePhase
 import uniffi.systemprompt_mobile.HomeSnapshot
 import uniffi.systemprompt_mobile.TransportFailure
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 /** The ids the tests and the screenshot tour look for. */
 object HomeTags {
@@ -59,6 +59,9 @@ object HomeTags {
     fun row(key: String): String = "shell.home.row.$key"
 }
 
+/** What home can ask: open a route, refresh, sign out. */
+data class HomeActions(val onOpen: (String) -> Unit, val onRefresh: () -> Unit, val onSignOut: () -> Unit)
+
 /** What home's top bar shows: the instance and who is signed in, and the actions the shell puts there. */
 data class HomeHeader(val title: String, val subtitle: String?, val actions: List<IconAction>)
 
@@ -68,21 +71,16 @@ data class HomeHeader(val title: String, val subtitle: String?, val actions: Lis
  * every phase of the library's home (loading, empty, stale with its time, error with a retry).
  */
 @Composable
-fun HomeScreen(
-    state: HomeSnapshot,
-    header: HomeHeader,
-    onOpen: (String) -> Unit,
-    onRefresh: () -> Unit,
-    onSignOut: () -> Unit,
-    modifier: Modifier = Modifier
-) {
+fun HomeScreen(state: HomeSnapshot, header: HomeHeader, actions: HomeActions, modifier: Modifier = Modifier) {
     Column(modifier = modifier.fillMaxSize().testTag(HomeTags.SCREEN)) {
         AppTopBar(title = header.title, subtitle = header.subtitle) {
-            header.actions.forEach { AppIconButton(icon = it.icon, contentDescription = it.label, onClick = it.onClick) }
+            header.actions.forEach {
+                AppIconButton(icon = it.icon, contentDescription = it.label, onClick = it.onClick)
+            }
             AppIconButton(
                 icon = AppIcons.SignOut,
                 contentDescription = stringResource(R.string.home_sign_out),
-                onClick = onSignOut,
+                onClick = actions.onSignOut,
                 modifier = Modifier.testTag(HomeTags.SIGN_OUT)
             )
         }
@@ -95,8 +93,8 @@ fun HomeScreen(
                 .padding(horizontal = AppTheme.spacing.x4, vertical = AppTheme.spacing.x3),
             verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x4)
         ) {
-            HomeBody(state, onOpen, onRefresh)
-            DisabledFeatures(state.disabled, onOpen)
+            HomeBody(state, actions.onOpen, actions.onRefresh)
+            DisabledFeatures(state.disabled, actions.onOpen)
         }
     }
 }
@@ -169,7 +167,10 @@ private fun HomeRowItem(row: HomeRow, kind: HomeSectionKind, onOpen: (String) ->
         StatusChip(
             status = status,
             label = stringResource(label),
-            modifier = Modifier.padding(start = AppTheme.spacing.x16 + AppTheme.spacing.x4, bottom = AppTheme.spacing.x3)
+            modifier = Modifier.padding(
+                start = AppTheme.spacing.x16 + AppTheme.spacing.x1,
+                bottom = AppTheme.spacing.x3
+            )
         )
     }
 }
@@ -199,49 +200,5 @@ private fun DisabledFeatures(disabled: List<Feature>, onOpen: (String) -> Unit) 
         }
     }
 }
-
-/** The message a fault of home's phase is drawn as. */
-@Composable
-internal fun faultText(fault: FeatureFault): String = when (fault) {
-    FeatureFault.CredentialRefused -> stringResource(R.string.home_fault_credential)
-    is FeatureFault.Forbidden -> stringResource(R.string.home_fault_forbidden)
-    is FeatureFault.NotFound -> stringResource(R.string.home_fault_not_found)
-    is FeatureFault.Limit -> stringResource(R.string.home_fault_limit)
-    FeatureFault.BelowMinimumVersion -> stringResource(R.string.home_fault_below_minimum)
-    is FeatureFault.Network -> when (val failure = fault.failure) {
-        is TransportFailure.Certificate -> stringResource(certificateText(failure.refusal))
-        else -> stringResource(R.string.home_fault_network)
-    }
-    is FeatureFault.Protocol -> fault.status?.let { stringResource(R.string.home_fault_protocol_status, it.toString()) }
-        ?: stringResource(R.string.home_fault_protocol)
-}
-
-@StringRes
-private fun certificateText(refusal: CertificateRefusal): Int = when (refusal) {
-    CertificateRefusal.UNTRUSTED -> R.string.home_fault_certificate_untrusted
-    CertificateRefusal.HOSTNAME_MISMATCH -> R.string.home_fault_certificate_hostname
-    CertificateRefusal.EXPIRED -> R.string.home_fault_certificate_expired
-    CertificateRefusal.OTHER -> R.string.home_fault_certificate_other
-}
-
-/** The name a feature is shown by. */
-@StringRes
-fun Feature.title(): Int = when (this) {
-    Feature.CHAT -> R.string.home_feature_chat
-    Feature.RUNS -> R.string.home_feature_runs
-    Feature.APPROVALS -> R.string.home_feature_approvals
-    Feature.INBOX -> R.string.home_feature_inbox
-    Feature.DOCUMENTS -> R.string.home_feature_documents
-    Feature.PREFERENCES -> R.string.home_feature_preferences
-}
-
-/** The feature's name in a route ([Routes.disabled]). */
-fun Feature.routeName(): String = name.lowercase()
-
-/** The feature a [Routes.DISABLED] route names, if any. */
-fun featureOfRoute(name: String?): Feature? = Feature.entries.firstOrNull { it.routeName() == name }
-
-internal fun formatInstant(instant: Instant): String =
-    DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM).withZone(ZoneId.systemDefault()).format(instant)
 
 private const val SKELETON_ROWS = 4

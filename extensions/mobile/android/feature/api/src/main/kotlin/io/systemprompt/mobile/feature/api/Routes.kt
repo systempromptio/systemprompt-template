@@ -37,17 +37,13 @@ object Routes {
     fun match(pattern: String, route: String): RouteArguments? {
         val wanted = pattern.split('/')
         val given = route.split('/')
-        if (wanted.size != given.size) return null
         val values = mutableMapOf<String, String>()
-        wanted.zip(given).forEach { (part, value) ->
-            when {
-                part.startsWith('{') && part.endsWith('}') && value.isNotEmpty() ->
-                    values[part.substring(1, part.length - 1)] = decode(value)
-
-                part != value -> return null
-            }
+        val matches = wanted.size == given.size && wanted.zip(given).all { (part, value) ->
+            val argument = part.startsWith('{') && part.endsWith('}')
+            if (argument && value.isNotEmpty()) values[part.substring(1, part.length - 1)] = decode(value)
+            if (argument) value.isNotEmpty() else part == value
         }
-        return RouteArguments(values)
+        return if (matches) RouteArguments(values) else null
     }
 
     private fun fill(pattern: String, value: String): String = pattern.substringBefore('{') + encode(value)

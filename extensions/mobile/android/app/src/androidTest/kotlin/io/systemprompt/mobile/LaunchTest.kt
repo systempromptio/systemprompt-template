@@ -8,13 +8,16 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.systemprompt.mobile.feature.signin.InstanceScreenTags
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import uniffi.systemprompt_mobile.diagnostics
 
 @RunWith(AndroidJUnit4::class)
 class LaunchTest {
+    private val compose = createAndroidComposeRule<MainActivity>()
+
     @get:Rule
-    val compose = createAndroidComposeRule<MainActivity>()
+    val rules: RuleChain = RuleChain.outerRule(CleanSlate()).around(compose)
 
     @Test
     fun launchShowsTheAppName() {

@@ -25,14 +25,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 
 /** The bar at the top of a screen: an optional back or close action, the title and subtitle, and actions. */
 @Composable
@@ -136,13 +139,25 @@ private fun RowScope.BottomBarTab(item: BottomBarItem, selected: Boolean, onClic
                 modifier = Modifier.size(AppTheme.sizes.icon)
             )
         }
-        Text(
-            text = item.label,
-            style = MaterialTheme.typography.labelMedium,
-            color = if (selected) scheme.onSurface else scheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+        // Why: five tab labels share the width of a phone; past a font scale of
+        // MAX_TAB_FONT_SCALE a one-word label no longer fits its tab, so the label
+        // stops growing there (as the platform's own navigation bar does). The
+        // tab is a selectable with the label as its content, so it is still read
+        // aloud in full.
+        val density = LocalDensity.current
+        CompositionLocalProvider(
+            LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(MAX_TAB_FONT_SCALE))
+        ) {
+            Text(
+                text = item.label,
+                style = MaterialTheme.typography.labelMedium,
+                color = if (selected) scheme.onSurface else scheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
+
+private const val MAX_TAB_FONT_SCALE = 1.3f

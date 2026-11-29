@@ -71,16 +71,29 @@ internal fun SignInFrame(
 
 /** The brand mark, a heading and the line under it. */
 @Composable
-internal fun SignInHeader(title: String, body: String?, titleModifier: Modifier = Modifier) {
-    Column(verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x2)) {
+internal fun SignInHeader(
+    title: String,
+    body: String?,
+    modifier: Modifier = Modifier,
+    titleTag: String? = null,
+    bodyTag: String? = null
+) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x2)) {
         BrandMark(modifier = Modifier.padding(top = AppTheme.spacing.x4, bottom = AppTheme.spacing.x4))
         Text(
             text = title,
             style = MaterialTheme.typography.headlineMedium,
-            modifier = titleModifier.semantics { heading() }
+            modifier = Modifier
+                .then(titleTag?.let { Modifier.testTag(it) } ?: Modifier)
+                .semantics { heading() }
         )
         body?.let {
-            Text(text = it, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                text = it,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = bodyTag?.let { Modifier.testTag(it) } ?: Modifier
+            )
         }
     }
 }

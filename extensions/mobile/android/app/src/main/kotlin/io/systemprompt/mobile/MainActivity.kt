@@ -2,12 +2,12 @@ package io.systemprompt.mobile
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import io.systemprompt.mobile.design.AppTheme
 import io.systemprompt.mobile.feature.api.Routes
@@ -73,15 +73,16 @@ class MainActivity : ComponentActivity() {
 
     private fun receive(intent: Intent) {
         val data = intent.data
-        if (data != null && data.scheme == packageName && data.path == REDIRECT_PATH) {
+        if (data != null && data.scheme == packageName && data.host == REDIRECT_HOST) {
             signIn.browserRedirect(data.toString())
         }
         intent.getStringExtra(Routes.EXTRA_ROUTE)?.let { pendingRoute.value = it }
     }
 
     /**
-     * The first thing the sign-in does in this process (once, however often the activity is created): restore the sealed credential of the last instance, or,
-     * when a debug build was started with launch arguments, sign in with them.
+     * The first thing the sign-in does in this process (once, however often the activity is created):
+     * restore the sealed credential of the last instance, or, when a debug build was started with launch
+     * arguments, sign in with them.
      */
     private fun start(arguments: LaunchArguments?) {
         val machine = holder.signIn(lockedInstance)
@@ -102,13 +103,13 @@ class MainActivity : ComponentActivity() {
 
     private fun openAddress(address: String) {
         try {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(address)))
+            startActivity(Intent(Intent.ACTION_VIEW, address.toUri()))
         } catch (_: ActivityNotFoundException) {
             // Why: no app on the device opens the address; the screen still shows it.
         }
     }
 
     private companion object {
-        const val REDIRECT_PATH = "/sign-in"
+        const val REDIRECT_HOST = "sign-in"
     }
 }
