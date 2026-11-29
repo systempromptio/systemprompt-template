@@ -14,7 +14,6 @@ mod session_actions;
 mod session_feed;
 pub mod session_model;
 pub(crate) mod session_state;
-pub(crate) mod transcript;
 
 pub use app_state::AppState;
 pub(crate) use app_state::{AppEvent, Notice};

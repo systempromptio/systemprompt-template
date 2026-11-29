@@ -23,7 +23,6 @@ mod parts;
 pub mod rows;
 mod survey;
 mod tool_body;
-pub mod tool_info;
 mod tool_row;
 
 use std::collections::HashSet;

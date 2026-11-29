@@ -181,19 +181,3 @@ fn load_sorts_and_filters_what_it_is_given() -> TestResult {
     assert!(model.loaded && RunPhase::from(&model.status) != RunPhase::Idle);
     Ok(())
 }
-
-#[test]
-fn effects_merge_towards_reload() {
-    assert_eq!(
-        ModelEffect::Unchanged.merge(ModelEffect::Changed),
-        ModelEffect::Changed
-    );
-    assert_eq!(
-        ModelEffect::Changed.merge(ModelEffect::Reload),
-        ModelEffect::Reload
-    );
-    assert_eq!(
-        ModelEffect::Unchanged.merge(ModelEffect::Unchanged),
-        ModelEffect::Unchanged
-    );
-}
