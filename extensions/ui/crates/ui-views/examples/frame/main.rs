@@ -1,146 +1,47 @@
 //! The frame views in each of their states, for headless pictures:
 //!   cargo run -p systemprompt-ui-views --example frame -- [--brand graphite]
 //!       --scene <state> --theme light|dark --snap <png> [--size WxH]
-//! Every other flag goes to Rune's tooling parser, as the desktop host does.
+//! The size class follows the width `--size` gives (Compact under 600,
+//! Wide from 1280). Every other flag goes to Rune's tooling parser, as the
+//! desktop host does.
 
-use std::path::PathBuf;
+mod state;
 
-use systemprompt_device::view::SyncErrorKind;
-use systemprompt_engine::store::{DiffSummary, IdClock, SessionId};
-use systemprompt_harness::client::screen::frame::{
-    FrameModel, MainArea, ProjectEntry, TitleBarModel,
-};
-use systemprompt_harness::client::screen::governance::{Ago, InstanceName, SyncLine};
-use systemprompt_harness::client::screen::session_header::{HeaderState, RunPhase, SessionHeader};
-use systemprompt_harness::client::screen::sidebar::{
-    DayBucket, EmptyList, SessionEntry, SidebarModel, SidebarRow,
-};
+use state::{CLASS, SCENES, State, WIDTH, apply};
+use systemprompt_harness::client::screen::frame::{FrameModel, MainArea, TitleBarModel};
+use systemprompt_harness::client::screen::governance::InstanceName;
+use systemprompt_harness::client::screen::session_header::HeaderState;
 use systemprompt_ui_views::components::empty_state::EmptyState;
-use systemprompt_ui_views::components::theme::rune::{App, AppSpec, Cx, El};
-use systemprompt_ui_views::components::theme::{Embedded, UiTheme, current, install};
+use systemprompt_ui_views::components::surface::{Elevation, Surface};
+use systemprompt_ui_views::components::theme::rune::{App, AppSpec, Cx, El, col, text};
+use systemprompt_ui_views::components::theme::rune_kit::{TextInput, glyphs};
+use systemprompt_ui_views::components::theme::{Embedded, Tokens, UiTheme, current, install};
 use systemprompt_ui_views::frame::{
-    FrameIntent, FrameParts, SizeClass, TitleBarStatus, frame, session_header, sidebar, titlebar,
+    Destination, FrameEvents, FrameParts, SidebarParts, SizeClass, TitleBarStatus, frame, home,
+    session_header, sidebar, titlebar,
 };
 
 const TITLE: &str = "Frame views";
 const SIZE: (f32, f32) = (1280.0, 800.0);
-const HOME: &str = "Home";
-const LONG: &str =
-    "A session title long enough that neither the sidebar nor the header can show all of it";
-
-struct State {
-    ids: Vec<SessionId>,
-    titles: Vec<Option<String>>,
-    selected: Option<usize>,
-    empty: Option<EmptyList>,
-    open: bool,
-    header: Option<HeaderState>,
-    project: Option<ProjectEntry>,
-    sync: SyncLine,
-    compact: bool,
-}
-
-impl Default for State {
-    fn default() -> Self {
-        let clock = IdClock::new();
-        Self {
-            ids: (0..5).map(|_| SessionId::mint(&clock)).collect(),
-            titles: [
-                "Fix the login flow",
-                "Write the release notes",
-                "Review the sync errors",
-                "Plan the phone build",
-            ]
-            .into_iter()
-            .map(|t| Some(t.to_owned()))
-            .chain([None])
-            .collect(),
-            selected: None,
-            empty: None,
-            open: true,
-            header: None,
-            project: Some(ProjectEntry {
-                name: "enterprise-demo".to_owned(),
-                directory: PathBuf::from(
-                    "/home/someone/work/clients/enterprise/projects/enterprise-demo",
-                ),
-            }),
-            sync: SyncLine::Synced {
-                ago: Ago::Minutes(5),
-            },
-            compact: false,
-        }
-    }
-}
-
-impl State {
-    fn select(&mut self, i: usize) {
-        self.selected = Some(i);
-        self.header = Some(HeaderState::Ready(SessionHeader {
-            title: self.titles[i].clone(),
-            run: if i == 1 {
-                RunPhase::Busy
-            } else {
-                RunPhase::Idle
-            },
-            changes: DiffSummary {
-                additions: 42,
-                deletions: 7,
-                files: 3,
-            },
-            reverted: false,
-            child: false,
-            failed: false,
-        }));
-    }
-
-    fn sidebar(&self) -> SidebarModel {
-        if let Some(why) = self.empty {
-            return SidebarModel::Empty(why);
-        }
-        let mut rows = vec![SidebarRow::Header(DayBucket::Today)];
-        for (i, id) in self.ids.iter().enumerate() {
-            if i == 3 {
-                rows.push(SidebarRow::Header(DayBucket::PreviousWeek));
-            }
-            rows.push(SidebarRow::Session(SessionEntry {
-                id: id.clone(),
-                title: self.titles[i].clone(),
-                depth: u8::from(i == 2),
-                has_children: i == 1,
-                expanded: i == 1,
-                selected: self.selected == Some(i),
-                busy: i == 1,
-            }));
-        }
-        SidebarModel::Rows(rows)
-    }
-}
-
-fn apply(state: &mut State, intent: FrameIntent) {
-    match intent {
-        FrameIntent::ToggleSidebar => state.open = !state.open,
-        FrameIntent::SelectSession(id) => {
-            if let Some(i) = state.ids.iter().position(|known| *known == id) {
-                state.select(i);
-            }
-        },
-        _ => {},
-    }
-}
+const INSPECTOR: &str = "Session details";
+const INSPECTOR_BODY: &str = "Files, tools and costs for the open session appear here.";
+const SEARCH: &str = "Search sessions";
+const SEARCH_HINT: &str = "Search";
+const COMPOSER_HINT: &str = "Ask, or type / for commands";
 
 fn view(state: &State, cx: &mut Cx<State>) -> El {
     let t = current().tokens(cx.system_dark());
     let size = if state.compact {
         SizeClass::Compact
     } else {
-        SizeClass::Regular
+        CLASS.get().copied().unwrap_or_default()
     };
     let instance = InstanceName::Label("Production".to_owned());
     let status = TitleBarStatus {
         instance: Some(&instance),
         sync: state.sync,
         window_controls: cx.titlebar_inset(),
+        inspector: state.selected.map(|_| state.inspector),
     };
     let bar = TitleBarModel {
         sidebar_open: state.open,
@@ -148,15 +49,22 @@ fn view(state: &State, cx: &mut Cx<State>) -> El {
         projects: 2,
         signed_in: true,
     };
-    let main = match state.selected {
-        Some(i) => session_header(
-            t,
-            state.header.as_ref().unwrap_or(&HeaderState::Loading),
-            &state.ids[i],
-            size,
-            apply,
+    let destinations = destinations();
+    let side = SidebarParts {
+        destinations: &destinations,
+        search: Some(
+            TextInput::new(&state.search)
+                .label(SEARCH)
+                .placeholder(SEARCH_HINT)
+                .width(None)
+                .on_edit(|s: &mut State| &mut s.search)
+                .build(&t.kit)
+                .key("search-field"),
         ),
-        None => EmptyState::new("home", HOME).build(t),
+        filter: None,
+        status,
+        signed_in: true,
+        open: state.open,
     };
     let model = FrameModel::<()> {
         gated: false,
@@ -165,71 +73,87 @@ fn view(state: &State, cx: &mut Cx<State>) -> El {
             .selected
             .map_or(MainArea::Home, |i| MainArea::Session(state.ids[i].clone())),
     };
-    let parts = FrameParts {
-        titlebar: titlebar(t, &bar, &status, size, apply),
-        sidebar: sidebar(t, &state.sidebar(), state.open, size, apply),
-        main,
-        gate: None,
+    let main = match state.selected {
+        Some(_) => col().key("transcript-placeholder"),
+        None => home(t),
     };
-    frame(t, &model, size, parts)
+    let mut parts = FrameParts::new(
+        titlebar(t, &bar, &status, size, apply),
+        sidebar(t, &state.sidebar(), side, size, apply),
+        main,
+    );
+    if let Some(i) = state.selected {
+        parts.header = Some(session_header(
+            t,
+            state.header.as_ref().unwrap_or(&HeaderState::Loading),
+            &state.ids[i],
+            size,
+            apply,
+        ));
+    }
+    parts.composer = Some(composer(t));
+    parts.safe_area = cx.safe_area();
+    parts.width = WIDTH.get().copied().unwrap_or(SIZE.0);
+    if state.inspector {
+        parts.inspector = Some(
+            EmptyState::new("inspector-empty", INSPECTOR)
+                .description(INSPECTOR_BODY)
+                .build(t),
+        );
+    }
+    let events = FrameEvents {
+        send: apply,
+        drawer: |s: &mut State| &mut s.drag,
+    };
+    frame(t, &model, size, parts, events)
 }
 
-type Scene = (&'static str, fn(&mut State));
+// Why: the composer is wave 8's view; this stands in for its dock so the
+// pictures show where it sits and how much room it takes.
+fn composer(t: &Tokens) -> El {
+    Surface::new("composer-placeholder")
+        .elevation(Elevation::Floating)
+        .child(
+            text(COMPOSER_HINT)
+                .font(t.kit.ty.ui)
+                .color(t.kit.c.text_muted),
+        )
+        .build(t)
+        .w_full()
+        .min_h(t.layout.row_tall * 2.0)
+}
 
-const SCENES: &[Scene] = &[
-    ("default", |_| {}),
-    ("selected", |s| s.select(1)),
-    ("header-loading", |s| {
-        s.select(0);
-        s.header = Some(HeaderState::Loading);
-    }),
-    ("header-missing", |s| {
-        s.select(0);
-        s.header = Some(HeaderState::Missing);
-    }),
-    ("loading", |s| s.empty = Some(EmptyList::Loading)),
-    ("no-sessions", |s| s.empty = Some(EmptyList::NoSessions)),
-    ("no-matches", |s| s.empty = Some(EmptyList::NoMatches)),
-    ("collapsed", |s| {
-        s.open = false;
-        s.select(0);
-    }),
-    ("sync-failed", |s| {
-        s.sync = SyncLine::Failed {
-            kind: SyncErrorKind::Unreachable,
-            ago: Ago::Minutes(2),
-        }
-    }),
-    ("empty-project", |s| {
-        s.project = None;
-        s.empty = Some(EmptyList::NoSessions);
-    }),
-    ("long-names", |s| {
-        s.titles[0] = Some(LONG.to_owned());
-        if let Some(project) = s.project.as_mut() {
-            project.name = "a-project-with-a-very-long-name-indeed".to_owned();
-            project.directory = PathBuf::from(format!(
-                "/home/someone/{}/enterprise-demo",
-                "nested/".repeat(12)
-            ));
-        }
-        s.select(0);
-    }),
-    ("compact", |s| {
-        s.compact = true;
-        s.sync = SyncLine::Failed {
-            kind: SyncErrorKind::Refused,
-            ago: Ago::JustNow,
-        };
-    }),
-];
+fn destinations() -> Vec<Destination> {
+    let d = |id: &str, label: &str, icon, count| Destination {
+        id: id.to_owned(),
+        label: label.to_owned(),
+        icon,
+        count,
+        selected: false,
+    };
+    vec![
+        d("approvals", "Approvals", &glyphs::CHECK, Some(2)),
+        d("inbox", "Inbox", &glyphs::FILE, Some(5)),
+        d("drive", "Drive", &glyphs::FOLDER, None),
+        d("settings", "Settings", &glyphs::FIT, None),
+    ]
+}
 
 fn main() {
     let mut brand = Embedded::Systemprompt;
     let mut rest = Vec::new();
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
-        if arg == "--brand" {
+        if arg == "--size" {
+            let size = args.next().unwrap_or_default();
+            let width = size.split('x').next().and_then(|w| w.parse::<f32>().ok());
+            if let Some(width) = width {
+                CLASS.get_or_init(|| SizeClass::from_width(width));
+                WIDTH.get_or_init(|| width);
+            }
+            rest.push(arg);
+            rest.push(size);
+        } else if arg == "--brand" {
             brand = args
                 .next()
                 .and_then(|id| Embedded::from_id(&id))
