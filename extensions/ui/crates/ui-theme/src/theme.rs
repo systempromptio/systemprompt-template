@@ -70,9 +70,11 @@ impl UiTheme {
     pub fn from_json(source: &str, brand: Option<Embedded>) -> Result<Self, ThemeError> {
         let decl: ThemeDecl = serde_json::from_str(source).map_err(ThemeError::Parse)?;
         let resolved = resolve(&decl).map_err(ThemeError::Resolve)?;
-        let violations = validate(&resolved);
-        if !violations.is_empty() {
-            return Err(ThemeError::Contrast(violations));
+        // Why: a waived pair is the theme's accepted shortfall, so only the
+        // report's violations refuse the load.
+        let report = validate(&resolved);
+        if !report.is_clean() {
+            return Err(ThemeError::Contrast(report.violations));
         }
         let faces = brand
             .or_else(|| Embedded::from_id(resolved.id.as_str()))
@@ -149,7 +151,7 @@ impl UiTheme {
         let srgb = rune::theme::blends_srgb();
         self.tokens[usize::from(dark)][usize::from(srgb)].get_or_init(|| {
             rune::theme::with_blend(srgb, || {
-                let reader = Reader::new(&self.resolved, self.toolkit_theme(dark));
+                let reader = Reader::new(&self.resolved, self.toolkit_theme(dark), dark);
                 kit::build(&reader, self.family_slots(), dark)
             })
         })
@@ -158,7 +160,7 @@ impl UiTheme {
     pub fn coverage(&'static self) -> Coverage {
         let mut used = BTreeSet::new();
         for dark in [false, true] {
-            let reader = Reader::new(&self.resolved, self.toolkit_theme(dark));
+            let reader = Reader::new(&self.resolved, self.toolkit_theme(dark), dark);
             kit::build(&reader, self.family_slots(), dark);
             used.extend(reader.into_used());
         }

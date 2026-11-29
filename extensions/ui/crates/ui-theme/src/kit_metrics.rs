@@ -3,8 +3,8 @@
 
 use rune_kit::{
     ButtonMetrics, BySize, CheckboxColors, DialogMetrics, FieldMetrics, IconButtonMetrics,
-    KeybindMetrics, Kit, MenuMetrics, Metrics, PopupRowMetrics, ProgressMetrics,
-    SegmentedMetrics, SelectMetrics, TextAreaMetrics,
+    KeybindMetrics, Kit, MenuMetrics, Metrics, PopupRowMetrics, ProgressMetrics, SegmentedMetrics,
+    SelectMetrics, TextAreaMetrics,
 };
 use systemprompt_theme::{ControlRole, ControlSize, GlyphStep, RadiusStep, Role, SpaceStep};
 
@@ -119,4 +119,3 @@ pub(crate) fn metrics(r: &Reader<'_>, kit: &Kit) -> Metrics {
         ..Metrics::default()
     }
 }
-
