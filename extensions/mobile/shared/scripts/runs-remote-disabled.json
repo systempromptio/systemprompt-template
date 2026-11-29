@@ -1,0 +1,123 @@
+{
+  "sessions": [
+    {
+      "summary": {
+        "context_id": "6c3f2e4a-8d9b-4eaf-9a2c-3d4e5f6a7b82",
+        "title": "Triage new issues",
+        "agent": "scripted-agent",
+        "mode": "sandboxed",
+        "provenance": {
+          "kind": "instance"
+        },
+        "state": "completed",
+        "pending_approvals": 0,
+        "created_at": "2026-11-28T10:00:00Z",
+        "updated_at": "2026-11-28T08:10:00Z"
+      },
+      "events": [
+        {
+          "turn": 0,
+          "event": {
+            "type": "RUN_STARTED",
+            "timestamp": "2026-11-28T10:00:01Z",
+            "threadId": "6c3f2e4a-8d9b-4eaf-9a2c-3d4e5f6a7b82",
+            "runId": "9f6c5b7d-b0ce-4bd2-8d5f-6a7b8c9daeb5"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TEXT_MESSAGE_CONTENT",
+            "timestamp": "2026-11-28T10:00:02Z",
+            "messageId": "m1",
+            "delta": "Labelled 12 issues."
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "RUN_FINISHED",
+            "timestamp": "2026-11-28T10:00:03Z",
+            "threadId": "6c3f2e4a-8d9b-4eaf-9a2c-3d4e5f6a7b82",
+            "runId": "9f6c5b7d-b0ce-4bd2-8d5f-6a7b8c9daeb5"
+          }
+        }
+      ],
+      "hold_open": false
+    }
+  ],
+  "pairing_codes": [
+    "RUNS-LOCKED-01",
+    "RUNS-LOCKED-02",
+    "RUNS-LOCKED-03",
+    "RUNS-LOCKED-04",
+    "RUNS-LOCKED-05",
+    "RUNS-LOCKED-06",
+    "RUNS-LOCKED-07",
+    "RUNS-LOCKED-08",
+    "RUNS-LOCKED-09",
+    "RUNS-LOCKED-10",
+    "RUNS-LOCKED-11",
+    "RUNS-LOCKED-12",
+    "RUNS-LOCKED-13",
+    "RUNS-LOCKED-14",
+    "RUNS-LOCKED-15",
+    "RUNS-LOCKED-16",
+    "RUNS-LOCKED-17",
+    "RUNS-LOCKED-18",
+    "RUNS-LOCKED-19",
+    "RUNS-LOCKED-20",
+    "RUNS-LOCKED-21",
+    "RUNS-LOCKED-22",
+    "RUNS-LOCKED-23",
+    "RUNS-LOCKED-24",
+    "RUNS-LOCKED-25",
+    "RUNS-LOCKED-26",
+    "RUNS-LOCKED-27",
+    "RUNS-LOCKED-28",
+    "RUNS-LOCKED-29",
+    "RUNS-LOCKED-30",
+    "RUNS-LOCKED-31",
+    "RUNS-LOCKED-32",
+    "RUNS-LOCKED-33",
+    "RUNS-LOCKED-34",
+    "RUNS-LOCKED-35",
+    "RUNS-LOCKED-36",
+    "RUNS-LOCKED-37",
+    "RUNS-LOCKED-38",
+    "RUNS-LOCKED-39",
+    "RUNS-LOCKED-40",
+    "RUNS-LOCKED-41",
+    "RUNS-LOCKED-42",
+    "RUNS-LOCKED-43",
+    "RUNS-LOCKED-44",
+    "RUNS-LOCKED-45",
+    "RUNS-LOCKED-46",
+    "RUNS-LOCKED-47",
+    "RUNS-LOCKED-48",
+    "RUNS-LOCKED-49",
+    "RUNS-LOCKED-50",
+    "RUNS-LOCKED-51",
+    "RUNS-LOCKED-52",
+    "RUNS-LOCKED-53",
+    "RUNS-LOCKED-54",
+    "RUNS-LOCKED-55",
+    "RUNS-LOCKED-56",
+    "RUNS-LOCKED-57",
+    "RUNS-LOCKED-58",
+    "RUNS-LOCKED-59",
+    "RUNS-LOCKED-60"
+  ],
+  "clients": {
+    "android": {
+      "app_id": "io.systemprompt.mobile",
+      "min_version": "0.1.0",
+      "download_path": "/v1/bridge/download/android"
+    }
+  },
+  "mode_policy": {
+    "allowed": [
+      "sandboxed"
+    ]
+  }
+}

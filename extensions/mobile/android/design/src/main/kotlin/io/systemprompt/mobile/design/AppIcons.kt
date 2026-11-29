@@ -124,6 +124,20 @@ object AppIcons {
         )
     }
 
+    val Add: ImageVector by lazy { lineIcon("Add", "M12 5 L12 19 M5 12 L19 12") }
+
+    val Schedule: ImageVector by lazy {
+        lineIcon(
+            "Schedule",
+            "M12 4 C16.4 4 20 7.6 20 12 C20 16.4 16.4 20 12 20 C7.6 20 4 16.4 4 12 C4 7.6 7.6 4 12 4 Z",
+            "M12 8 L12 12 L15 14"
+        )
+    }
+
+    val Send: ImageVector by lazy { lineIcon("Send", "M4 12 L20 4 L14 20 L11 13 Z M11 13 L20 4") }
+
+    val Stop: ImageVector by lazy { lineIcon("Stop", "M7 7 L17 7 L17 17 L7 17 Z") }
+
     /** The brand mark: the chevron and slash of the product's icon (storage/files/images/icon.svg). */
     val Mark: ImageVector by lazy {
         lineIcon("Mark", "M14 10 L8 16 L14 22 M24 10 L18 22", grid = MARK_GRID, stroke = MARK_STROKE)
