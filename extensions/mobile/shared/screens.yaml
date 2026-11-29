@@ -94,12 +94,17 @@ screens:
     title: A conversation with streamed text and tool activity
     states:
       - { id: streaming, title: Chat with streamed reply and tool activity, tour: 6, themes: [light, dark] }
+      - { id: held, title: A call held for approval at its tool, linked to the request }
+      - { id: stopped, title: A reply the person stopped }
+      - { id: stream_failed, title: A stream that ended failed, with retry }
   - id: chat.composer
     feature: chat
     title: The composer, with dictation, camera, photo and file attachments
     states:
       - { id: attachments, title: Composer with a photo and a file attached, tour: 21, themes: [light] }
       - { id: dictating, title: Dictation in progress, tour: 22, themes: [light] }
+      - { id: uploading, title: An attachment uploading, sent of total }
+      - { id: attachment_refused, title: An attachment refused, removable before sending }
 
   - id: runs.list
     feature: runs
@@ -111,6 +116,7 @@ screens:
     title: A run's live events
     states:
       - { id: live, title: A run's live events, tour: 8, themes: [light, dark] }
+      - { id: reconnecting, title: A dropped stream reconnecting }
   - id: runs.outputs
     feature: runs
     title: A run's outputs
