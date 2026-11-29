@@ -93,15 +93,23 @@ const runSync = async () => {
 
 // Why: the export is the plane's file (YAML), not JSON, so it is read as
 // text through the raw response rather than the JSON helper.
+// Why: the export's shape (lines of YAML) is known before it arrives.
+const exportSkeleton = () =>
+  ['long', 'short', 'medium', 'long', 'medium', 'short'].map((width) => {
+    const line = document.createElement('span');
+    line.className = `sp-skeleton sp-skeleton__text sp-skeleton__text--${width}`;
+    return line;
+  });
+
 const showExport = async (button) => {
   const url = button.dataset.exportUrl;
   const link = field('export-download');
   link.href = url;
   link.setAttribute('download', button.dataset.file?.split('/').pop() ?? 'export.yaml');
   field('export-title').textContent = `This database as ${button.dataset.file}`;
-  dialog('sync-export')?.showModal();
   const target = field('export-content');
-  target.textContent = 'Loading…';
+  target.replaceChildren(...exportSkeleton());
+  dialog('sync-export')?.showModal();
   try {
     const resp = await rawResponse(url);
     if (!resp.ok) throw new Error(await errorMessage(resp));
