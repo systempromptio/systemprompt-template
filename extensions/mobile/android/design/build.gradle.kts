@@ -10,6 +10,8 @@ plugins {
     alias(libs.plugins.ktlint)
 }
 
+val themeResources: File = rootProject.file("../../ui/generated/android")
+
 android {
     namespace = "io.systemprompt.mobile.design"
     compileSdk = libs.versions.compileSdk.get().toInt()
@@ -26,6 +28,21 @@ android {
 
     buildFeatures {
         compose = true
+    }
+
+    // Why: the colours are themegen's output, read where it writes them
+    // (extensions/ui/generated/android), so there is no copy to drift.
+    sourceSets {
+        getByName("main") {
+            res.srcDir(themeResources)
+        }
+    }
+
+    testOptions {
+        unitTests.all { test ->
+            test.systemProperty("theme.generated", themeResources.absolutePath)
+            test.inputs.dir(themeResources)
+        }
     }
 
     lint {

@@ -4,6 +4,12 @@
 //! tests/snapshots/:
 //!
 //! `UPDATE_SNAPSHOTS=1 cargo test -p systemprompt-ui-theme --test snapshots`
+//!
+//! The snapshots are recorded and compared on Linux only: the toolkit fills
+//! some kit fields from the host system, so the same theme renders a different
+//! kit on Windows and macOS. The coverage test proves the mapping there.
+
+#![cfg(target_os = "linux")]
 
 mod common;
 
@@ -23,8 +29,20 @@ fn kit_matches_the_snapshot_per_theme_and_scheme() {
             if update {
                 std::fs::create_dir_all(&dir).expect("create the snapshot directory");
                 std::fs::write(&path, &got).expect("write the snapshot");
-            } else if std::fs::read_to_string(&path).ok().as_deref() != Some(got.as_str()) {
-                stale.push(path.display().to_string());
+            } else {
+                let want = std::fs::read_to_string(&path).unwrap_or_default();
+                let differs = want.lines().zip(got.lines()).position(|(w, g)| w != g);
+                let line = differs.or_else(|| {
+                    (want.lines().count() != got.lines().count())
+                        .then(|| want.lines().count().min(got.lines().count()))
+                });
+                if let Some(index) = line {
+                    stale.push(format!(
+                        "{} (first difference at line {})",
+                        path.display(),
+                        index + 1
+                    ));
+                }
             }
         }
     }

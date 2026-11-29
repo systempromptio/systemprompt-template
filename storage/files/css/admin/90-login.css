@@ -79,6 +79,14 @@
 
 .sp-login-logo .sp-logo-dark { display: none; }
 
+/* The wordmark follows the scheme: data-theme when set, else the OS preference. */
+[data-theme="dark"] .sp-login-logo .sp-logo-light { display: none; }
+[data-theme="dark"] .sp-login-logo .sp-logo-dark { display: block; }
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .sp-login-logo .sp-logo-light { display: none; }
+    :root:not([data-theme="light"]) .sp-login-logo .sp-logo-dark { display: block; }
+}
+
 .sp-login-container .sp-form-group input:focus-visible,
 .sp-login-container .sp-form-group select:focus-visible,
 .sp-login-container .sp-form-group textarea:focus-visible {

@@ -1,0 +1,172 @@
+//! A menu of commands on rune-kit's menu: a trigger that reads as expanded
+//! and has a menu popup, and a keyboard-navigable list in the overlay layer.
+
+use crate::popover::Placement;
+use crate::theme::Tokens;
+use crate::theme::rune::{El, Icon};
+use crate::theme::rune_kit::{Menu as KitMenu, MenuItem as KitMenuItem};
+
+type Attach<T> = Box<dyn FnOnce(T) -> T>;
+
+/// A command in a [`Menu`]. `checked` makes it a checkable item.
+pub struct MenuItem {
+    key: String,
+    label: String,
+    icon: Option<&'static Icon>,
+    shortcut: Option<String>,
+    checked: Option<bool>,
+    disabled: bool,
+    danger: bool,
+    select: Option<Attach<KitMenuItem>>,
+}
+
+impl MenuItem {
+    pub fn new(key: impl Into<String>, label: impl Into<String>) -> Self {
+        Self {
+            key: key.into(),
+            label: label.into(),
+            icon: None,
+            shortcut: None,
+            checked: None,
+            disabled: false,
+            danger: false,
+            select: None,
+        }
+    }
+
+    #[must_use]
+    pub const fn icon(mut self, glyph: &'static Icon) -> Self {
+        self.icon = Some(glyph);
+        self
+    }
+
+    #[must_use]
+    pub fn shortcut(mut self, shortcut: impl Into<String>) -> Self {
+        self.shortcut = Some(shortcut.into());
+        self
+    }
+
+    #[must_use]
+    pub const fn checked(mut self, checked: bool) -> Self {
+        self.checked = Some(checked);
+        self
+    }
+
+    #[must_use]
+    pub const fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    #[must_use]
+    pub const fn danger(mut self, danger: bool) -> Self {
+        self.danger = danger;
+        self
+    }
+
+    #[must_use]
+    pub fn on_select<S: 'static>(mut self, f: impl Fn(&mut S) + 'static) -> Self {
+        self.select = Some(Box::new(move |i: KitMenuItem| i.on_select(f)));
+        self
+    }
+
+    fn into_kit(self) -> KitMenuItem {
+        let mut item = KitMenuItem::new(self.label)
+            .key(self.key)
+            .disabled(self.disabled)
+            .danger(self.danger);
+        if let Some(glyph) = self.icon {
+            item = item.icon(glyph);
+        }
+        if let Some(shortcut) = self.shortcut {
+            item = item.shortcut(shortcut);
+        }
+        if let Some(checked) = self.checked {
+            item = item.checked(checked);
+        }
+        match self.select {
+            Some(select) if !self.disabled => select(item),
+            _ => item,
+        }
+    }
+}
+
+/// One line of a [`Menu`].
+pub enum MenuEntry {
+    Item(MenuItem),
+    Separator,
+}
+
+/// A trigger and the commands it opens.
+pub struct Menu {
+    key: String,
+    label: String,
+    trigger: El,
+    entries: Vec<MenuEntry>,
+    open: bool,
+    placement: Placement,
+    close: Option<Attach<KitMenu>>,
+}
+
+impl Menu {
+    pub fn new(key: impl Into<String>, label: impl Into<String>, trigger: El) -> Self {
+        Self {
+            key: key.into(),
+            label: label.into(),
+            trigger,
+            entries: Vec::new(),
+            open: false,
+            placement: Placement::BottomStart,
+            close: None,
+        }
+    }
+
+    #[must_use]
+    pub fn item(mut self, item: MenuItem) -> Self {
+        self.entries.push(MenuEntry::Item(item));
+        self
+    }
+
+    #[must_use]
+    pub fn separator(mut self) -> Self {
+        self.entries.push(MenuEntry::Separator);
+        self
+    }
+
+    #[must_use]
+    pub const fn open(mut self, open: bool) -> Self {
+        self.open = open;
+        self
+    }
+
+    #[must_use]
+    pub const fn placement(mut self, placement: Placement) -> Self {
+        self.placement = placement;
+        self
+    }
+
+    #[must_use]
+    pub fn on_close<S: 'static>(mut self, f: impl Fn(&mut S) + 'static) -> Self {
+        self.close = Some(Box::new(move |m: KitMenu| m.on_close(f)));
+        self
+    }
+
+    pub fn build(self, t: &Tokens, layer: &mut Vec<El>) -> El {
+        let mut menu = KitMenu::new(self.key)
+            .label(self.label)
+            .trigger(self.trigger)
+            .open(self.open)
+            .placement(self.placement)
+            .gutter(t.layout.space.xs);
+        for entry in self.entries {
+            menu = match entry {
+                MenuEntry::Item(item) => menu.item(item.into_kit()),
+                MenuEntry::Separator => menu.separator(),
+            };
+        }
+        if let Some(close) = self.close {
+            menu = close(menu);
+        }
+        menu.build(&t.kit, layer)
+    }
+}

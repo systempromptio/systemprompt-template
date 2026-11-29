@@ -3,7 +3,7 @@
     <!-- The window before Compose draws: the theme's surface edge to edge, so the launch does not flash a
          different colour. Everything visible after that is themed in design/. -->
     <style name="Base.Theme.Mobile" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@color/launch_background</item>
+        <item name="android:windowBackground">@color/theme_background</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">@bool/light_system_bars</item>

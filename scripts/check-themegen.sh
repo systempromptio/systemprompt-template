@@ -8,8 +8,8 @@
 # Builds themegen once into extensions/ui/target (cargo honours
 # CARGO_BUILD_JOBS). THEMEGEN_BIN names a built binary and skips the build.
 # Without cargo the gate skips with a message, except under CI=true, where it
-# fails. THEMEGEN_WEB_ROOT names where the web token files live (after the web
-# cut-over: storage/files/css); the default is the staging copy.
+# fails. THEMEGEN_WEB_ROOT names where the web token files live; the default
+# is themegen's own, storage/files/css.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 ui="$root/extensions/ui"
@@ -28,8 +28,25 @@ themegen_bin() {
         echo "check-themegen: cargo is not installed; skipped (CI runs it)" >&2
         return 3
     fi
-    local target="${CARGO_TARGET_DIR:-$ui/target}"
-    (cd "$ui" && CARGO_TARGET_DIR="$target" cargo build --quiet --locked -p systemprompt-ui-themegen) >&2
+    # Why: lint-gates runs G2 and G9 at once and both build here; two cargo
+    # runs that each install the pinned toolchain race in rustup, so the build
+    # is taken one at a time, and a failed build fails the gate.
+    local target="${CARGO_TARGET_DIR:-$ui/target}" lock="$ui/target/.themegen-build.lock" waited=0
+    mkdir -p "$ui/target"
+    until mkdir "$lock" 2> /dev/null; do
+        sleep 1
+        waited=$((waited + 1))
+        if [ "$waited" -ge 900 ]; then
+            echo "check-themegen: $lock has been held for 15 minutes; remove it if no build is running" >&2
+            return 1
+        fi
+    done
+    if ! (cd "$ui" && CARGO_TARGET_DIR="$target" cargo build --quiet --locked -p systemprompt-ui-themegen) >&2; then
+        rmdir "$lock"
+        echo "check-themegen: themegen did not build" >&2
+        return 1
+    fi
+    rmdir "$lock"
     echo "$target/debug/systemprompt-ui-themegen"
 }
 
