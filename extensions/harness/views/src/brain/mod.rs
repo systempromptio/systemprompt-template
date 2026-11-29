@@ -11,11 +11,10 @@
 //! provides and follows its feed; nothing is shown as usable unless the
 //! instance admits the extension and has confirmed its brain is enabled.
 //!
-//! - [`model`]: the views' pure state, tested on its own.
+//! - [`reduce`]: the brain service's types reduced to core's screen models.
 //! - [`strings`]: every user-facing string of this crate.
 
 mod extension;
-pub mod model;
 pub mod reduce;
 pub mod strings;
 mod view;
