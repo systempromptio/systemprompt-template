@@ -93,6 +93,7 @@ private fun Modifier.attachedToReply(): Modifier {
         }
         .padding(start = inset)
 }
+
 /** What this phone sent, as it was sent, with when and what went with it. */
 internal fun LazyListScope.sentItems(sent: List<SentMessage>) {
     if (sent.isEmpty()) return

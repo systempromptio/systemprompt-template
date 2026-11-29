@@ -101,6 +101,7 @@ internal fun DecisionPanel(view: ApprovalView, state: DecisionState, onDecide: (
 @Composable
 private fun AllowChoices(view: ApprovalView, state: DecisionState, chosen: Choice?, onChoose: (Choice) -> Unit) {
     val deciding = state.deciding
+    val offered = !deciding && !state.allowRefused
     val refusal = if (state.allowRefused) stringResource(R.string.approvals_fault_policy_body) else null
     ChoiceButton(
         text = ChoiceText(
@@ -108,7 +109,7 @@ private fun AllowChoices(view: ApprovalView, state: DecisionState, chosen: Choic
             consequence = refusal ?: stringResource(R.string.approvals_allow_once_consequence, view.tool)
         ),
         variant = allowOnceVariant(widening = view.widening != null || state.allowRefused),
-        options = ButtonOptions(enabled = !deciding && !state.allowRefused, loading = deciding && chosen == Choice.Once),
+        options = ButtonOptions(enabled = offered, loading = deciding && chosen == Choice.Once),
         tag = ApprovalsTags.ALLOW_ONCE
     ) { onChoose(Choice.Once) }
     ChoiceButton(
@@ -117,7 +118,7 @@ private fun AllowChoices(view: ApprovalView, state: DecisionState, chosen: Choic
             consequence = refusal ?: stringResource(R.string.approvals_allow_session_consequence, view.tool)
         ),
         variant = ButtonVariant.Secondary,
-        options = ButtonOptions(enabled = !deciding && !state.allowRefused, loading = deciding && chosen == Choice.Session),
+        options = ButtonOptions(enabled = offered, loading = deciding && chosen == Choice.Session),
         tag = ApprovalsTags.ALLOW_SESSION
     ) { onChoose(Choice.Session) }
 }
