@@ -183,9 +183,9 @@ pub const STORIES: &[Story] = &[
         "menu/separator",
         "Menu, separator",
         "delete",
-        "A separator between two groups; Rune draws it unkeyed, so the tree pins the items either side.",
+        "A keyed separator between two groups; Rune keeps it out of the accessibility tree.",
         |t, _| menu(t, |m| m
-            .separator()
+            .separator("danger-sep")
             .item(MenuItem::new("delete", "Delete").danger(true)))
     ),
     story!(
