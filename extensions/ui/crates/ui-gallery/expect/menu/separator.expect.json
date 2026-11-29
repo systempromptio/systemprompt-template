@@ -1,6 +1,6 @@
 {
   "story": "menu/separator",
-  "purpose": "A separator between two groups; Rune draws it unkeyed, so the tree pins the items either side.",
+  "purpose": "A keyed separator between two groups; Rune keeps it out of the accessibility tree.",
   "nodes": [
     {
       "key": "delete",

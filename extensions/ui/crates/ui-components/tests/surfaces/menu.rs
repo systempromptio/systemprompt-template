@@ -27,7 +27,7 @@ fn view(s: &State, cx: &mut Cx<State>) -> El {
                 }),
         )
         .item(MenuItem::new("pin", "Pinned").checked(true))
-        .separator()
+        .separator("edit-sep")
         .item(
             MenuItem::new("delete", "Delete")
                 .danger(true)

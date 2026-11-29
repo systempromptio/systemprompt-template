@@ -64,8 +64,10 @@ impl Badge {
         } else {
             k.radius.xs
         };
+        // Why: a badge is a static label; the status role is a live region
+        // that a screen reader may announce on every change.
         let mut root = row()
-            .role("status")
+            .role("text")
             .label(self.label.clone())
             .center()
             .gap(s.xxs)

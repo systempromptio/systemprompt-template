@@ -87,12 +87,16 @@ fn palette(r: &Reader<'_>) -> Palette {
         layer_03: surface(SurfaceRole::Active),
         layer_04: surface(SurfaceRole::Selected),
         bg_inverse: ink,
-        bg_contrast: ink,
+        // Why: rune-kit paints the submit button and the icon button's
+        // submit and contrast variants on bg_icon_button_contrast, and the
+        // contrast button on bg_contrast, both with white text, so both are
+        // the accent fill step (ruling F-D12), never the inverse ink.
+        bg_contrast: accent(AccentRole::Fill),
         bg_button_neutral: control(ControlRole::Background),
-        bg_icon_button_contrast: ink,
+        bg_icon_button_contrast: accent(AccentRole::Fill),
         // Why: white text clears AA only on the fill step. The sheen and the
         // hover are straight-alpha brand overlays on it, kept at 0.04 so text
-        // under both still measures 4.53:1 in the dark scheme.
+        // under both still measures 4.5:1 in the dark scheme.
         bg_accent: accent(AccentRole::Fill),
         submit_highlight: accent(AccentRole::Hover).alpha(0.04),
         submit_hover: accent(AccentRole::Active).alpha(0.04),
@@ -116,8 +120,11 @@ fn palette(r: &Reader<'_>) -> Palette {
         border_focus: border(BorderRole::Focus),
         hover: interaction(InteractionRole::Hover),
         pressed: interaction(InteractionRole::Press),
-        contrast_hover: interaction(InteractionRole::Hover),
-        contrast_pressed: interaction(InteractionRole::Press),
+        // Why: these lie over the accent fill (pressed submit, hovered
+        // checked radio and switch), where the neutral overlays would lift
+        // the dark fill under white text below AA.
+        contrast_hover: accent(AccentRole::Active).alpha(0.04),
+        contrast_pressed: accent(AccentRole::Active).alpha(0.06),
         scrim: surface(SurfaceRole::Overlay),
         depth_top: raised,
         depth_bottom: surface(SurfaceRole::Panel),

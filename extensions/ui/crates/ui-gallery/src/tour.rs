@@ -9,10 +9,11 @@ use std::path::{Path, PathBuf};
 // JSON: the accessibility tree is the toolkit's own JSON dump.
 use serde_json::Value;
 use systemprompt_ui_components::theme::Embedded;
-use systemprompt_ui_components::theme::rune::{Env, Key, KeyEvent, Mods, Runtime};
+use systemprompt_ui_components::theme::rune::{ElementInfo, Env, Key, KeyEvent, Mods, Runtime};
 
 use crate::error::GalleryError;
 use crate::expect::{self, Expectation};
+use crate::layout::Geometry;
 use crate::story::{Gallery, SIZE, Story};
 use crate::{all, app};
 
@@ -58,11 +59,13 @@ pub const CELLS: [Cell; 4] = [
     },
 ];
 
-/// What one story looks like to a reader in one cell.
+/// What one story looks like to a reader in one cell, and where each keyed
+/// element is drawn.
 pub struct Capture {
     pub tree: Value,
     pub busy: BTreeSet<String>,
     pub elements: BTreeMap<String, Value>,
+    pub geometry: Vec<Geometry>,
     pub focus: Vec<String>,
 }
 
@@ -94,6 +97,31 @@ fn focused(rt: &Runtime<Gallery>) -> Option<String> {
         .or_else(|| Some(at.path.clone()))
 }
 
+// Why: an element is named by its keyed ancestors as a tree node is, so a
+// layout rule can pick out a key Rune repeats.
+fn geometry(all: &[ElementInfo]) -> Vec<Geometry> {
+    let chain = |mut at: Option<usize>| {
+        let mut keys = Vec::new();
+        while let Some(i) = at {
+            if let Some(k) = &all[i].key {
+                keys.push(k.clone());
+            }
+            at = all[i].parent;
+        }
+        keys.reverse();
+        keys
+    };
+    all.iter()
+        .enumerate()
+        .filter(|(_, e)| !e.exiting && e.key.is_some())
+        .map(|(i, e)| Geometry {
+            chain: chain(Some(i)),
+            rect: e.rect,
+            text_size: e.text_style.as_ref().map(|s| s.size),
+        })
+        .collect()
+}
+
 pub fn capture(index: usize, story: &Story, cell: Cell) -> Capture {
     let state = Gallery::new(Some(index), cell.brand, false);
     let mut rt = Runtime::new(state, app::stage_view, SIZE, Env::new(cell.dark, 2.0));
@@ -111,8 +139,9 @@ pub fn capture(index: usize, story: &Story, cell: Cell) -> Capture {
         .filter(|(_, n)| n.is_busy())
         .filter_map(|(_, n)| n.author_id().map(str::to_owned))
         .collect();
-    let elements = rt
-        .elements()
+    let all = rt.elements();
+    let geometry = geometry(&all);
+    let elements = all
         .into_iter()
         .filter(|e| !e.exiting)
         .filter_map(|e| {
@@ -138,6 +167,7 @@ pub fn capture(index: usize, story: &Story, cell: Cell) -> Capture {
         tree,
         busy,
         elements,
+        geometry,
         focus,
     }
 }
@@ -164,7 +194,11 @@ fn expectation(
 ) -> Result<Expectation, GalleryError> {
     let path = expect::path(dir, story.id);
     if mode == Mode::Update {
-        let made = Expectation::from_capture(story, first)?;
+        let mut made = Expectation::from_capture(story, first)?;
+        // Why: layout rules are written by hand, so an update keeps them.
+        if let Ok(old) = Expectation::load(&path) {
+            made.layout = old.layout;
+        }
         made.save(&path)?;
         return Ok(made);
     }
