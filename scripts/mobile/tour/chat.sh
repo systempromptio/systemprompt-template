@@ -197,8 +197,8 @@ notes = [
      "note": "a call held for approval, drawn at the tool call it holds; held_opened is the approval request its "
              "link opens through Routes.approval"},
     {"screen": "chat.history", "state": "list",
-     "note": "chat.history is not in shared/screens.yaml; its states are drawn and captured but the screen has no "
-             "entry there. list_scripted and last_page are the scripted instance's 30 sessions, 25 to a page"},
+     "note": "drawn from a snapshot in both themes; list_scripted is the same state against the scripted instance's "
+             "30 sessions, 25 to a page, and last_page the second page loaded"},
     {"screen": "chat.conversation", "state": "stopping",
      "note": "drawn from a snapshot: the scripted instance accepts a stop before the window can be read"},
     {"screen": "chat.composer", "state": "uploading",
