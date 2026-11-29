@@ -1,0 +1,18 @@
+@layer components {
+
+.sp-kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 1.75em;
+    padding: var(--sp-space-1) var(--sp-space-1);
+    border: var(--sp-card-border-width) solid var(--sp-border-default);
+    border-radius: var(--sp-radius-xs);
+    background: var(--sp-bg-surface-raised);
+    color: var(--sp-text-secondary);
+    font-family: var(--sp-font-mono);
+    font-size: var(--sp-text-2xs);
+    line-height: 1;
+}
+
+}

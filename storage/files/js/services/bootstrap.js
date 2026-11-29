@@ -11,6 +11,7 @@ import { initScope } from './scope.js';
 import { initExport } from './export.js';
 import { showToast } from './toast.js';
 import { initHelp } from '../components/sp-help.js';
+import { initCommands } from './commands.js';
 
 const run = (init) => {
   try {
@@ -38,6 +39,7 @@ for (const init of [
   initScope,
   initExport,
   initHelp,
+  initCommands,
   initLogout,
   initUserDisplay,
   getUserContext
