@@ -93,33 +93,7 @@ data class ColourTokens(
             brand = colour(R.color.theme_brand),
             onBrand = colour(R.color.theme_on_brand),
             accentText = colour(R.color.theme_accent_text),
-            status = StatusPalette(
-                running = StatusColours(
-                    fg = colour(R.color.theme_status_running_fg),
-                    container = colour(R.color.theme_status_running_container),
-                    onContainer = colour(R.color.theme_status_running_on_container)
-                ),
-                waiting = StatusColours(
-                    fg = colour(R.color.theme_status_waiting_fg),
-                    container = colour(R.color.theme_status_waiting_container),
-                    onContainer = colour(R.color.theme_status_waiting_on_container)
-                ),
-                succeeded = StatusColours(
-                    fg = colour(R.color.theme_status_succeeded_fg),
-                    container = colour(R.color.theme_status_succeeded_container),
-                    onContainer = colour(R.color.theme_status_succeeded_on_container)
-                ),
-                failed = StatusColours(
-                    fg = colour(R.color.theme_status_failed_fg),
-                    container = colour(R.color.theme_status_failed_container),
-                    onContainer = colour(R.color.theme_status_failed_on_container)
-                ),
-                denied = StatusColours(
-                    fg = colour(R.color.theme_status_denied_fg),
-                    container = colour(R.color.theme_status_denied_container),
-                    onContainer = colour(R.color.theme_status_denied_on_container)
-                )
-            )
+            status = StatusPalette.read(colour)
         )
     }
 }
@@ -135,6 +109,37 @@ data class StatusPalette(
     val failed: StatusColours,
     val denied: StatusColours
 ) {
+    companion object {
+        /** The status colours from the generated colour resources, each read by [colour] for one theme. */
+        fun read(colour: (Int) -> Long): StatusPalette = StatusPalette(
+            running = StatusColours(
+                fg = colour(R.color.theme_status_running_fg),
+                container = colour(R.color.theme_status_running_container),
+                onContainer = colour(R.color.theme_status_running_on_container)
+            ),
+            waiting = StatusColours(
+                fg = colour(R.color.theme_status_waiting_fg),
+                container = colour(R.color.theme_status_waiting_container),
+                onContainer = colour(R.color.theme_status_waiting_on_container)
+            ),
+            succeeded = StatusColours(
+                fg = colour(R.color.theme_status_succeeded_fg),
+                container = colour(R.color.theme_status_succeeded_container),
+                onContainer = colour(R.color.theme_status_succeeded_on_container)
+            ),
+            failed = StatusColours(
+                fg = colour(R.color.theme_status_failed_fg),
+                container = colour(R.color.theme_status_failed_container),
+                onContainer = colour(R.color.theme_status_failed_on_container)
+            ),
+            denied = StatusColours(
+                fg = colour(R.color.theme_status_denied_fg),
+                container = colour(R.color.theme_status_denied_container),
+                onContainer = colour(R.color.theme_status_denied_on_container)
+            )
+        )
+    }
+
     fun of(status: RunStatus): StatusColours = when (status) {
         RunStatus.Running -> running
         RunStatus.Waiting -> waiting
