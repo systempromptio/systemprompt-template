@@ -31,6 +31,10 @@ ui-hello *ARGS:
 ui-snap *ARGS:
     bash scripts/ui/cargo.sh snap {{ARGS}}
 
+# Build the pinned headless image (extensions/ui/tools/headless) and run ARGS in it; none runs the 20-run variance report
+ui-snap-container *ARGS:
+    bash scripts/ui/snap-container.sh {{ARGS}}
+
 # Render every state in extensions/ui/tour.states over each scheme and size into extensions/ui/target/tour/
 ui-tour *ARGS:
     bash scripts/ui/tour.sh {{ARGS}}
