@@ -35,6 +35,7 @@ import io.systemprompt.mobile.design.NoticeTone
 import io.systemprompt.mobile.design.SectionHeader
 import io.systemprompt.mobile.design.SegmentedTabs
 import uniffi.systemprompt_mobile.FeaturePhase
+import uniffi.systemprompt_mobile.ModeAvailability
 import uniffi.systemprompt_mobile.RunListSnapshot
 import uniffi.systemprompt_mobile.RunStart
 import uniffi.systemprompt_mobile.StartRemoteSessionRequest
@@ -65,7 +66,7 @@ fun StartRunScreen(
                 .padding(horizontal = AppTheme.spacing.x4, vertical = AppTheme.spacing.x3),
             verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x4)
         ) {
-            when (state.canStart) {
+            when (val availability = state.startAvailability) {
                 null -> if (state.phase == FeaturePhase.Loading) {
                     LoadingSkeleton(rows = 2, modifier = Modifier.testTag(RunsTags.START_LOADING))
                 } else {
@@ -83,14 +84,14 @@ fun StartRunScreen(
                     )
                 }
 
-                false -> Notice(
+                is ModeAvailability.Unavailable -> Notice(
                     tone = NoticeTone.Info,
                     title = stringResource(R.string.runs_start_unavailable_title),
-                    body = stringResource(R.string.runs_start_unavailable_body),
+                    body = stringResource(availability.reason.explanation()),
                     modifier = Modifier.testTag(RunsTags.START_UNAVAILABLE)
                 )
 
-                true -> StartForm(state, refusal, actions)
+                ModeAvailability.Available -> StartForm(state, refusal, actions)
             }
         }
     }

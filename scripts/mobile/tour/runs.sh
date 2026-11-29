@@ -15,6 +15,7 @@ runs_awaiting="5b2e1d3f-7c8a-4d9e-8f1b-2c3d4e5f6a71"
 runs_done="6c3f2e4a-8d9b-4eaf-9a2c-3d4e5f6a7b82"
 runs_failed="7d4a3f5b-9eac-4fb0-8b3d-4e5f6a7b8c93"
 runs_nightly="0b6c8a52-3f0e-4c1d-9e2a-7b5d4c3a2f10"
+runs_reconnecting="9f6c5b7d-b0ce-4bd2-8d5f-6a7b8c9daeb5"
 
 # runs_tap TAG: taps TAG, scrolling the screen up (then down) until it is on it;
 # a filter chip's line is scrolled sideways instead.
@@ -154,6 +155,14 @@ tour_runs() {
     capture runs.outputs empty "$t"
     runs_back
 
+    # Its first connection drops after two events and every later one is held
+    # back (reconnect_delay_ms), so the stream stays Reconnecting.
+    runs_tap "runs.list.row.$runs_reconnecting"
+    wait_for runs.events.stream.reconnecting > /dev/null
+    sleep 1
+    capture runs.events reconnecting "$t"
+    runs_back
+
     runs_tap "runs.list.row.$runs_failed"
     wait_for runs.events.stream.finished runs.events.stream.failed > /dev/null
     sleep 1
@@ -205,7 +214,7 @@ tour_runs() {
     # The instance goes away: a change is refused, a refresh leaves the last list stale.
     bash "$scripted_instance" stop > /dev/null 2>&1 || true
     runs_tap "runs.schedules.pause.$runs_nightly"
-    if (wait_seconds=20 wait_for runs.schedules.refused) > /dev/null 2>&1; then
+    if (wait_seconds=20 wait_for "runs.schedules.refused.$runs_nightly") > /dev/null 2>&1; then
         capture runs.schedules refused "$t"
     else
         runs_unreached runs.schedules refused "a change to a schedule while the instance is away did not report Refused within 20 s"
@@ -252,6 +261,5 @@ tour_runs() {
         sleep 2
         capture runs.events large_text "$t"
         "$adb" shell settings put system font_scale "${font_scale:-1.0}"
-        runs_unreached runs.events reconnecting "a dropped stream reconnects within a few milliseconds against the scripted instance, faster than a window can be read"
     fi
 }

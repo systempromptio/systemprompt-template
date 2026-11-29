@@ -83,6 +83,7 @@ object RunsTags {
     fun stream(phase: StreamPhase): String = "runs.events.stream." + when (phase) {
         StreamPhase.Idle -> "idle"
         StreamPhase.Connecting -> "connecting"
+        is StreamPhase.Reconnecting -> "reconnecting"
         StreamPhase.Live -> "live"
         StreamPhase.Paused -> "paused"
         StreamPhase.Finished -> "finished"
@@ -96,4 +97,7 @@ object RunsTags {
     fun schedulePause(id: String): String = "runs.schedules.pause.$id"
 
     fun scheduleRunNow(id: String): String = "runs.schedules.run_now.$id"
+
+    /** Why the last change to schedule [id] (pause, resume, run now) was refused, on its card. */
+    fun scheduleRefused(id: String): String = "runs.schedules.refused.$id"
 }

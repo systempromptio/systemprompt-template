@@ -60,8 +60,8 @@ import uniffi.systemprompt_mobile.SessionSummary
 import uniffi.systemprompt_mobile.StreamPhase
 
 @Composable
-internal fun StreamRow(stream: StreamPhase, hasEvents: Boolean, modifier: Modifier = Modifier) {
-    val look = stream.look(hasEvents)
+internal fun StreamRow(stream: StreamPhase, modifier: Modifier = Modifier) {
+    val look = stream.look()
     Column(
         modifier = modifier.testTag(RunsTags.STREAM),
         verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x1)
@@ -83,6 +83,7 @@ internal fun StreamRow(stream: StreamPhase, hasEvents: Boolean, modifier: Modifi
         }
         val explanation = when (stream) {
             StreamPhase.Paused -> stringResource(R.string.runs_stream_paused_body)
+            is StreamPhase.Reconnecting -> stringResource(R.string.runs_stream_reconnecting_body, stream.attempt.toInt())
             is StreamPhase.Failed -> faultText(stream.fault)
             else -> null
         }
@@ -98,7 +99,9 @@ internal fun StreamRow(stream: StreamPhase, hasEvents: Boolean, modifier: Modifi
 
 @Composable
 internal fun EmptyTab(tab: RunTab, snapshot: RunDetailSnapshot) {
-    val waiting = snapshot.stream is StreamPhase.Connecting || snapshot.stream is StreamPhase.Live
+    val waiting = snapshot.stream is StreamPhase.Connecting ||
+        snapshot.stream is StreamPhase.Reconnecting ||
+        snapshot.stream is StreamPhase.Live
     EmptyState(
         icon = if (tab == RunTab.Events) AppIcons.Runs else AppIcons.Document,
         title = stringResource(

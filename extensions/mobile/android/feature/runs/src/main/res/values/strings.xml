@@ -121,8 +121,12 @@
     <string name="runs_start_open">Start a run</string>
     <string name="runs_start_refused_title">The run did not start</string>
     <string name="runs_start_title">Start a run</string>
-    <string name="runs_start_unavailable_body">Your administrator has not enabled Remote runs for phones. Runs started elsewhere still appear in your list.</string>
-    <string name="runs_start_unavailable_title">Remote runs are not enabled on this instance</string>
+    <string name="runs_start_unavailable_by_administrator">Your administrator has turned Remote runs off. Runs started elsewhere still appear in your list.</string>
+    <string name="runs_start_unavailable_by_instance">This instance has turned Remote runs off. Runs started elsewhere still appear in your list.</string>
+    <string name="runs_start_unavailable_no_sandbox">This instance has no sandbox to run them in, so Remote runs cannot start. Runs started elsewhere still appear in your list.</string>
+    <string name="runs_start_unavailable_not_enabled">Remote runs are not enabled on this instance. Runs started elsewhere still appear in your list.</string>
+    <string name="runs_start_unavailable_surface">This instance does not offer Remote runs to phones. Start one from the desktop app; it still appears in your list.</string>
+    <string name="runs_start_unavailable_title">You cannot start a Remote run from here</string>
     <string name="runs_start_unknown_body">Try again to ask it.</string>
     <string name="runs_start_unknown_title">The instance did not say whether it offers Remote runs</string>
     <string name="runs_started_body">The instance started a %1$s run.</string>
@@ -148,6 +152,7 @@
     <string name="runs_stream_paused">Paused</string>
     <string name="runs_stream_paused_body">The stream is paused while the app is in the background and resumes where it left off.</string>
     <string name="runs_stream_reconnecting">Reconnecting</string>
+    <string name="runs_stream_reconnecting_body">The connection dropped. Reconnecting (try %1$d) and resuming after the last event.</string>
     <string name="runs_tab_events">Events (%1$d)</string>
     <string name="runs_tab_outputs">Outputs (%1$d)</string>
     <string name="runs_title">Runs</string>

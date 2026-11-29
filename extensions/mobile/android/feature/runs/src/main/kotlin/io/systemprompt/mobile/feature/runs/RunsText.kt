@@ -14,6 +14,7 @@ import uniffi.systemprompt_mobile.FeatureFault
 import uniffi.systemprompt_mobile.MobileException
 import uniffi.systemprompt_mobile.SchedulePauseReason
 import uniffi.systemprompt_mobile.SessionState
+import uniffi.systemprompt_mobile.ModeUnavailable
 import uniffi.systemprompt_mobile.StreamPhase
 import uniffi.systemprompt_mobile.TransportFailure
 
@@ -90,17 +91,25 @@ internal fun SchedulePauseReason.label(): Int = when (this) {
     SchedulePauseReason.REPEATED_FAILURE -> R.string.runs_schedule_paused_repeated_failure
 }
 
-/** How a followed stream is shown: its colour and its words. [reconnecting] is a connect after events arrived. */
+/** Why a Remote run cannot be started from this phone, as the sentence under the start screen's notice. */
+@StringRes
+internal fun ModeUnavailable.explanation(): Int = when (this) {
+    ModeUnavailable.NOT_ON_THIS_SURFACE -> R.string.runs_start_unavailable_surface
+    ModeUnavailable.NOT_ENABLED_ON_THIS_INSTANCE -> R.string.runs_start_unavailable_not_enabled
+    ModeUnavailable.NO_SANDBOX_BACKEND -> R.string.runs_start_unavailable_no_sandbox
+    ModeUnavailable.DISABLED_BY_INSTANCE -> R.string.runs_start_unavailable_by_instance
+    ModeUnavailable.DISABLED_BY_ADMINISTRATOR -> R.string.runs_start_unavailable_by_administrator
+}
+
+/** How a followed stream is shown: its colour and its words. */
 internal data class StreamLook(val status: RunStatus, @param:StringRes val label: Int)
 
-internal fun StreamPhase.look(hasEvents: Boolean): StreamLook = when (this) {
+internal fun StreamPhase.look(): StreamLook = when (this) {
     StreamPhase.Idle -> StreamLook(RunStatus.Waiting, R.string.runs_stream_idle)
 
-    StreamPhase.Connecting -> if (hasEvents) {
-        StreamLook(RunStatus.Waiting, R.string.runs_stream_reconnecting)
-    } else {
-        StreamLook(RunStatus.Waiting, R.string.runs_stream_connecting)
-    }
+    StreamPhase.Connecting -> StreamLook(RunStatus.Waiting, R.string.runs_stream_connecting)
+
+    is StreamPhase.Reconnecting -> StreamLook(RunStatus.Waiting, R.string.runs_stream_reconnecting)
 
     StreamPhase.Live -> StreamLook(RunStatus.Running, R.string.runs_stream_live)
 

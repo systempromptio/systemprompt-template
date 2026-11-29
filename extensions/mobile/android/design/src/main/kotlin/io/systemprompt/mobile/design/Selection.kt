@@ -58,6 +58,38 @@ fun ToggleChip(label: String, selected: Boolean, onToggle: (Boolean) -> Unit, mo
     }
 }
 
+/**
+ * A compact filter value, on or off: one line of label text in a pill, filled when on (with a check mark) and
+ * outlined when off, with the toggle role. It is drawn at the height of its text, not of a button, so a row of
+ * filters stays small above the list it filters; its tap area is the pill.
+ */
+@Composable
+fun FilterPill(label: String, selected: Boolean, onToggle: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        modifier = modifier.toggleable(value = selected, role = Role.Checkbox, onValueChange = onToggle),
+        shape = AppTheme.shapes.small.shape(),
+        color = if (selected) scheme.secondaryContainer else scheme.surface,
+        contentColor = if (selected) scheme.onSecondaryContainer else scheme.onSurfaceVariant,
+        border = if (selected) null else BorderStroke(AppTheme.sizes.hairline, scheme.outlineVariant)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = AppTheme.spacing.x2, vertical = AppTheme.sizes.pillInset),
+            horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.x1),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (selected) {
+                Icon(
+                    imageVector = AppIcons.Check,
+                    contentDescription = null,
+                    modifier = Modifier.size(AppTheme.sizes.iconSmall)
+                )
+            }
+            Text(text = label, style = MaterialTheme.typography.labelMedium)
+        }
+    }
+}
+
 /** One of a few views of the same thing, side by side (a run's events and its outputs): one is selected. */
 @Composable
 fun SegmentedTabs(

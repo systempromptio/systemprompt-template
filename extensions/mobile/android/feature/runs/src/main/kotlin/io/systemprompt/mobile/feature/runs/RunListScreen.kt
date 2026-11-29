@@ -33,13 +33,13 @@ import io.systemprompt.mobile.design.ButtonOptions
 import io.systemprompt.mobile.design.ButtonVariant
 import io.systemprompt.mobile.design.EmptyState
 import io.systemprompt.mobile.design.ErrorState
+import io.systemprompt.mobile.design.FilterPill
 import io.systemprompt.mobile.design.IconAction
 import io.systemprompt.mobile.design.ListRow
 import io.systemprompt.mobile.design.LoadingSkeleton
 import io.systemprompt.mobile.design.RowDetails
 import io.systemprompt.mobile.design.SectionHeader
 import io.systemprompt.mobile.design.StatusChip
-import io.systemprompt.mobile.design.ToggleChip
 import io.systemprompt.mobile.design.UiAction
 import uniffi.systemprompt_mobile.ExecutionMode
 import uniffi.systemprompt_mobile.FeaturePhase
@@ -98,15 +98,16 @@ fun RunListScreen(
 
 @Composable
 private fun Filters(filter: RunFilter, onFilter: (RunFilter) -> Unit) {
-    // Why: ten chips wrapped over several lines filled half the first screen; one scrolling line per group
-    // keeps the runs in view.
+    // Why: ten chips wrapped over several lines filled half the first screen, and button-height chips on one
+    // line per group still took more room than the list's own action; one scrolling line of compact pills per
+    // group keeps the runs in view.
     Column(
         modifier = Modifier.testTag(RunsTags.FILTERS),
         verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x1)
     ) {
         FilterRow(stringResource(R.string.runs_filter_state), RunsTags.FILTERS_STATE) {
             SessionState.entries.forEach { value ->
-                ToggleChip(
+                FilterPill(
                     label = stringResource(value.label()),
                     selected = value in filter.states,
                     onToggle = { on ->
@@ -118,7 +119,7 @@ private fun Filters(filter: RunFilter, onFilter: (RunFilter) -> Unit) {
         }
         FilterRow(stringResource(R.string.runs_filter_mode), RunsTags.FILTERS_MODE) {
             ExecutionMode.entries.forEach { value ->
-                ToggleChip(
+                FilterPill(
                     label = stringResource(value.label()),
                     selected = value in filter.modes,
                     onToggle = { on ->
@@ -144,7 +145,7 @@ private fun FilterRow(label: String, tag: String, chips: @Composable () -> Unit)
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.semantics { heading() }
         )
@@ -229,21 +230,26 @@ private fun RunRows(runs: List<SessionSummary>, onOpen: (String) -> Unit) {
                             run.agent,
                             stringResource(run.mode.label())
                         ),
-                        secondarySupporting = stringResource(R.string.runs_row_updated, formatInstant(run.updatedAt)),
-                        leadingIcon = AppIcons.Runs,
                         chevron = true
                     ),
                     onClick = { onOpen(run.contextId) },
                     modifier = Modifier.testTag(RunsTags.row(run.contextId))
                 )
-                StatusChip(
-                    status = run.state.status(),
-                    label = stringResource(run.state.label()),
-                    modifier = Modifier.padding(
-                        start = AppTheme.spacing.x16 - AppTheme.spacing.x2,
-                        bottom = AppTheme.spacing.x3
+                // Why: the state and the time share one line under the row, and the row has no icon tile, so a
+                // run stays a few lines tall at a large text size and several fit on one screen.
+                Row(
+                    modifier = Modifier.padding(bottom = AppTheme.spacing.x3),
+                    horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.x2),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    StatusChip(status = run.state.status(), label = stringResource(run.state.label()))
+                    Text(
+                        text = stringResource(R.string.runs_row_updated, formatInstant(run.updatedAt)),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
                     )
-                )
+                }
             }
         }
     }

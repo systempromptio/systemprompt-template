@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import io.systemprompt.mobile.design.AppButton
 import io.systemprompt.mobile.design.AppCard
 import io.systemprompt.mobile.design.AppIconButton
@@ -44,6 +45,7 @@ import io.systemprompt.mobile.design.SectionHeader
 import io.systemprompt.mobile.design.StatusChip
 import io.systemprompt.mobile.design.UiAction
 import uniffi.systemprompt_mobile.CreateScheduleRequest
+import uniffi.systemprompt_mobile.FeatureFault
 import uniffi.systemprompt_mobile.FeaturePhase
 import uniffi.systemprompt_mobile.RunSchedulesSnapshot
 import uniffi.systemprompt_mobile.ScheduleCadence
@@ -87,7 +89,9 @@ fun SchedulesScreen(
             SchedulesBody(state, actions)
             CreateSchedule(creating = null in state.changing, refusal = refusal, onCreate = actions.onCreate)
         }
-        state.lastChange?.let {
+        // Why: a refused change to a schedule is drawn on its card; only a refused create, and saves and fires, are
+        // drawn here.
+        state.lastChange?.takeUnless { it is ScheduleOutcome.Refused && it.schedule != null }?.let {
             LastChange(
                 it,
                 state.schedules,
@@ -134,13 +138,27 @@ private fun SchedulesBody(state: RunSchedulesSnapshot, actions: SchedulesActions
                 )
             }
             SectionHeader(title = stringResource(R.string.runs_schedules_section))
-            state.schedules.forEach { ScheduleCard(it, it.id in state.changing, actions) }
+            val refused = state.lastChange as? ScheduleOutcome.Refused
+            state.schedules.forEach { schedule ->
+                ScheduleCard(
+                    schedule,
+                    ScheduleCardState(
+                        changing = schedule.id in state.changing,
+                        refused = refused?.takeIf { it.schedule == schedule.id }?.fault
+                    ),
+                    actions
+                )
+            }
         }
     }
 }
 
+/** What a schedule's card shows beyond the schedule: a change in flight, and why its last change was refused. */
+private data class ScheduleCardState(val changing: Boolean, val refused: FeatureFault?)
+
 @Composable
-private fun ScheduleCard(schedule: ScheduleSummary, changing: Boolean, actions: SchedulesActions) {
+private fun ScheduleCard(schedule: ScheduleSummary, card: ScheduleCardState, actions: SchedulesActions) {
+    val changing = card.changing
     AppCard(modifier = Modifier.testTag(RunsTags.schedule(schedule.id))) {
         Column(verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x2)) {
             Text(text = schedule.name, style = MaterialTheme.typography.titleMedium)
@@ -159,8 +177,14 @@ private fun ScheduleCard(schedule: ScheduleSummary, changing: Boolean, actions: 
             Detail(stringResource(R.string.runs_schedule_agent, schedule.agent))
             val words = cadenceText(schedule.cadence.cron)
             if (words != null) {
-                Detail(stringResource(R.string.runs_schedule_cadence, words))
-                Detail(stringResource(R.string.runs_schedule_cron, schedule.cadence.cron))
+                Column {
+                    Detail(stringResource(R.string.runs_schedule_cadence, words))
+                    Text(
+                        text = stringResource(R.string.runs_schedule_cron, schedule.cadence.cron),
+                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             } else {
                 Detail(stringResource(R.string.runs_schedule_cadence, schedule.cadence.cron))
             }
@@ -197,6 +221,14 @@ private fun ScheduleCard(schedule: ScheduleSummary, changing: Boolean, actions: 
                     variant = ButtonVariant.Secondary,
                     options = ButtonOptions(loading = changing, leadingIcon = AppIcons.Runs),
                     modifier = Modifier.testTag(RunsTags.scheduleRunNow(schedule.id))
+                )
+            }
+            card.refused?.let {
+                Notice(
+                    tone = NoticeTone.Critical,
+                    title = stringResource(R.string.runs_schedule_refused_title),
+                    body = faultText(it),
+                    modifier = Modifier.testTag(RunsTags.scheduleRefused(schedule.id))
                 )
             }
         }
