@@ -45,6 +45,7 @@ fun ColourTokens.contrastPairs(): List<ContrastPair> {
         "onSurface on surfaceContainerLowest (card, field text)" to (onSurface to surfaceContainerLowest),
         "onSurface on surfaceContainerLow (sheet, bars)" to (onSurface to surfaceContainerLow),
         "onSurface on surfaceContainerHighest" to (onSurface to surfaceContainerHighest),
+        "onSurface on surfaceContainerHigh (information notice)" to (onSurface to surfaceContainerHigh),
         "onSurfaceVariant on surface (supporting text)" to (onSurfaceVariant to surface),
         "onSurfaceVariant on surfaceContainerLowest (card supporting text)" to
             (onSurfaceVariant to surfaceContainerLowest),

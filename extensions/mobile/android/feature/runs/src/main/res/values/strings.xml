@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="runs_title">Runs</string>
+    <string name="runs_back">Back</string>
+    <string name="runs_placeholder_title">Runs is part of this build</string>
+    <string name="runs_placeholder_body">Its screens arrive in a later release of the app.</string>
+    <string name="runs_placeholder_opened">Opened for %1$s. Its screens arrive in a later release of the app.</string>
+</resources>

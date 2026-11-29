@@ -8,7 +8,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import io.systemprompt.mobile.R
 
 /**
  * One step of the type scale: size and line height in sp, weight (100 to 900) and tracking in em. Data a

@@ -1,0 +1,186 @@
+{
+  "sessions": [
+    {
+      "summary": {
+        "context_id": "7f1c2a4e-5b6d-4e8f-9a0b-1c2d3e4f5a6b",
+        "title": "Tidy the docs",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "state": "running",
+        "pending_approvals": 0,
+        "created_at": "2026-11-28T10:00:00Z",
+        "updated_at": "2026-11-28T10:05:00Z"
+      },
+      "events": [
+        {
+          "turn": 0,
+          "event": {
+            "type": "STEP_STARTED",
+            "timestamp": "2026-11-28T10:00:01Z",
+            "stepName": "plan"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TOOL_CALL_ARGS",
+            "timestamp": "2026-11-28T10:00:02Z",
+            "toolCallId": "call-1",
+            "delta": "{\"path\":\"README.md\"}"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "MESSAGES_SNAPSHOT",
+            "timestamp": "2026-11-28T10:00:03Z",
+            "messages": [
+              {
+                "id": "m1",
+                "role": "user",
+                "content": "Tidy the docs"
+              },
+              {
+                "id": "m2",
+                "role": "assistant",
+                "content": "The docs are tidy."
+              }
+            ]
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "STEP_FINISHED",
+            "timestamp": "2026-11-28T10:00:04Z",
+            "stepName": "plan"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "RUN_FINISHED",
+            "timestamp": "2026-11-28T10:00:05Z",
+            "threadId": "7f1c2a4e-5b6d-4e8f-9a0b-1c2d3e4f5a6b",
+            "runId": "5b2e8c1d-3f4a-4b6c-9d7e-8f9a0b1c2d3e"
+          }
+        }
+      ],
+      "hold_open": false
+    }
+  ],
+  "approvals": [
+    {
+      "state": "pending",
+      "view": {
+        "call_id": "call-approve-1",
+        "context_id": "7f1c2a4e-5b6d-4e8f-9a0b-1c2d3e4f5a6b",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "tool": "edit",
+        "summary": "Edit README.md",
+        "requested_at": "2026-11-28T10:00:02Z",
+        "expires_at": "2099-01-01T00:00:00Z"
+      }
+    }
+  ],
+  "agents": [
+    {
+      "name": "scripted-agent",
+      "description": "Tidies documentation and opens pull requests",
+      "supportedInterfaces": [
+        {
+          "url": "http://127.0.0.1/agent",
+          "protocolBinding": "JSONRPC",
+          "protocolVersion": "1.0.0"
+        }
+      ],
+      "version": "1.0.0",
+      "capabilities": {
+        "streaming": true
+      },
+      "defaultInputModes": [
+        "text/plain"
+      ],
+      "defaultOutputModes": [
+        "text/plain"
+      ]
+    }
+  ],
+  "pairing_codes": [
+    "REFUSE-SHELL-01",
+    "REFUSE-SHELL-02",
+    "REFUSE-SHELL-03",
+    "REFUSE-SHELL-04",
+    "REFUSE-SHELL-05",
+    "REFUSE-SHELL-06",
+    "REFUSE-SHELL-07",
+    "REFUSE-SHELL-08",
+    "REFUSE-SHELL-09",
+    "REFUSE-SHELL-10",
+    "REFUSE-SHELL-11",
+    "REFUSE-SHELL-12",
+    "REFUSE-SHELL-13",
+    "REFUSE-SHELL-14",
+    "REFUSE-SHELL-15",
+    "REFUSE-SHELL-16",
+    "REFUSE-TOUR-01",
+    "REFUSE-TOUR-02",
+    "REFUSE-TOUR-03",
+    "REFUSE-TOUR-04",
+    "REFUSE-TOUR-05",
+    "REFUSE-TOUR-06",
+    "REFUSE-TOUR-07",
+    "REFUSE-TOUR-08",
+    "REFUSE-TOUR-09",
+    "REFUSE-TOUR-10",
+    "REFUSE-TOUR-11",
+    "REFUSE-TOUR-12",
+    "REFUSE-TOUR-13",
+    "REFUSE-TOUR-14",
+    "REFUSE-TOUR-15",
+    "REFUSE-TOUR-16",
+    "REFUSE-TOUR-17",
+    "REFUSE-TOUR-18",
+    "REFUSE-TOUR-19",
+    "REFUSE-TOUR-20",
+    "REFUSE-TOUR-21",
+    "REFUSE-TOUR-22",
+    "REFUSE-TOUR-23",
+    "REFUSE-TOUR-24",
+    "REFUSE-TOUR-25",
+    "REFUSE-TOUR-26",
+    "REFUSE-TOUR-27",
+    "REFUSE-TOUR-28",
+    "REFUSE-TOUR-29",
+    "REFUSE-TOUR-30",
+    "REFUSE-TOUR-31",
+    "REFUSE-TOUR-32",
+    "REFUSE-TOUR-33",
+    "REFUSE-TOUR-34",
+    "REFUSE-TOUR-35",
+    "REFUSE-TOUR-36",
+    "REFUSE-TOUR-37",
+    "REFUSE-TOUR-38",
+    "REFUSE-TOUR-39",
+    "REFUSE-TOUR-40"
+  ],
+  "clients": {
+    "android": {
+      "app_id": "io.systemprompt.mobile",
+      "min_version": "0.1.0",
+      "download_path": "/v1/bridge/download/android"
+    }
+  },
+  "member_policy": {
+    "features": {
+      "chat": "required"
+    }
+  }
+}

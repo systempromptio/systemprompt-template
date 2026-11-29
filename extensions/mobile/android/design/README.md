@@ -1,18 +1,19 @@
 # design
 
-The theme and the components every screen is drawn from. The iOS project's
-`Design/` group is its counterpart: the same names, the same split. It is a
-source directory compiled by `:app` (`app/build.gradle.kts`) until the first
-feature module needs it as a module. Design code never imports a feature.
+The theme and the components every screen is drawn from, as the `:design`
+module. The iOS project's `Design/` group is its counterpart: the same names,
+the same split. Every feature module and the app depend on it; it depends on
+Compose alone, never on a feature or on the bindings. The Inter font files
+live in its `src/main/res/font`.
 
 ## Tokens
 
 | File | What it holds |
 |---|---|
 | `ColourTokens.kt` | Every Material 3 colour role, the brand mark's pair and the run statuses (running, waiting, succeeded, failed, denied), light and dark, as ARGB. Each value names the web `--sp-` token and the OKLCH value it was converted from. |
-| `TypeTokens.kt` | The type scale, display to label, as data (`TypeStep`), set in Inter, the web product's typeface, bundled under `app/src/main/res/font` (SIL OFL 1.1). |
+| `TypeTokens.kt` | The type scale, display to label, as data (`TypeStep`), set in Inter, the web product's typeface, bundled under `design/src/main/res/font` (SIL OFL 1.1). |
 | `LayoutTokens.kt` | `Spacing` (the web's `--sp-space-*`), `Sizes`, `ShapeTokens` (the brand's asymmetric corners: the top-end corner is cut tighter, after `--sp-corners-*`) and `Elevation`. |
-| `ContrastPair.kt` | Every foreground and background pair a component draws; `app/src/test/.../design/ColourTokensTest.kt` checks each meets WCAG AA in both themes. |
+| `ContrastPair.kt` | Every foreground and background pair a component draws; `src/test/.../design/ColourTokensTest.kt` checks each meets WCAG AA in both themes. |
 
 The token types are plain data so a generator can emit them from the brand
 and theme declarations later; the shape stays, the values move.
@@ -30,7 +31,9 @@ theme in `app/src/main/res` uses the same surface and brand colours.
 `AppTextField` (label, helper, error), `AppCard`, `SectionHeader`,
 `ListRow` and `IconTile`, `StatusChip`, `Banner` (offline, sync error),
 `AppTopBar`, `AppBottomBar`, `EmptyState`, `LoadingSkeleton`,
-`ErrorState` (with retry), `AgentAvatar`, `BrandMark`, `ApprovalSheet` and
+`ErrorState` (with retry), `Notice` (information, or a critical warning such
+as a changed key), `Fingerprint` (a key fingerprint in a fixed-width face),
+`AgentAvatar`, `BrandMark`, `ApprovalSheet` and
 `ApprovalSheetContent`, and the line icons in `AppIcons`. `DesignCatalogue`
 draws every one in every state for a theme.
 

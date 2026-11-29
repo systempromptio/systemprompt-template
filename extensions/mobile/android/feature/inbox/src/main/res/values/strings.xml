@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="inbox_title">Inbox</string>
+    <string name="inbox_back">Back</string>
+    <string name="inbox_placeholder_title">Inbox is part of this build</string>
+    <string name="inbox_placeholder_body">Its screens arrive in a later release of the app.</string>
+    <string name="inbox_placeholder_opened">Opened for %1$s. Its screens arrive in a later release of the app.</string>
+</resources>
