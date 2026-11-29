@@ -1,6 +1,8 @@
 //! The `Info.plist` of the macOS bundle, rendered from the build's identity
 //! so the bundle and the binary inside it always name the same app, version
-//! and URL scheme. `harness --info-plist` prints it for
+//! and URL scheme.
+//!
+//! `harness --info-plist` prints it for
 //! `packaging/harness/macos/bundle.sh`.
 
 use std::fmt;
@@ -10,12 +12,12 @@ use std::process::ExitCode;
 use systemprompt_harness_brand::Identity;
 
 pub const FLAG: &str = "--info-plist";
-/// The bundle's executable, `Contents/MacOS/harness`.
+// Why: The bundle's executable, `Contents/MacOS/harness`.
 pub const EXECUTABLE: &str = "harness";
-/// The icon file the bundle copies into `Contents/Resources`.
+// Why: The icon file the bundle copies into `Contents/Resources`.
 pub const ICON_FILE: &str = "app.icns";
-/// The oldest macOS the build runs on; `bundle.sh` builds with the same
-/// `MACOSX_DEPLOYMENT_TARGET`.
+// Why: The oldest macOS the build runs on; `bundle.sh` builds with the same
+// `MACOSX_DEPLOYMENT_TARGET`.
 pub const MINIMUM_SYSTEM_VERSION: &str = "11.0";
 pub const CATEGORY: &str = "public.app-category.developer-tools";
 
@@ -91,7 +93,7 @@ impl fmt::Display for InfoPlist<'_> {
     }
 }
 
-/// The text of a plist `<string>`: `&`, `<` and `>` as entities.
+// Why: The text of a plist `<string>`: `&`, `<` and `>` as entities.
 #[must_use]
 pub fn escape(text: &str) -> String {
     text.replace('&', "&amp;")

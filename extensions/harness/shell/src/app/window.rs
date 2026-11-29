@@ -99,7 +99,7 @@ pub(crate) fn run(launch: Launch) {
     });
 }
 
-/// The main window of the run, and what it is opened over.
+// Why: The main window of the run, and what it is opened over.
 pub(crate) struct MainWindow {
     app: Entity<AppState>,
     services: Services,
@@ -109,8 +109,8 @@ pub(crate) struct MainWindow {
 impl Global for MainWindow {}
 
 impl MainWindow {
-    /// Brings the main window to the front, opening it again when it was
-    /// closed. `None` before the run has set it up or when it does not open.
+    // Why: Brings the main window to the front, opening it again when it was
+    // closed. `None` before the run has set it up or when it does not open.
     pub(crate) fn show(cx: &mut App) -> Option<AnyWindowHandle> {
         let main = cx.try_global::<Self>()?;
         let (handle, app, services) = (main.handle, main.app.clone(), main.services.clone());

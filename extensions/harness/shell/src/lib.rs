@@ -7,6 +7,7 @@
 
 pub mod app;
 
+use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::Duration;
@@ -29,6 +30,11 @@ const SHUTDOWN_WAIT: Duration = Duration::from_secs(5);
 const RUNTIME_DRAIN: Duration = Duration::from_secs(2);
 const RUNTIME_THREAD: &str = "harness-runtime";
 
+fn report(message: &str) {
+    // Why: discard-ok: standard error is the last place left to report to.
+    drop(writeln!(std::io::stderr(), "{message}"));
+}
+
 pub fn run() -> ExitCode {
     let arguments: Vec<String> = launch_arguments().collect();
     if version::requested(&arguments) {
@@ -41,7 +47,7 @@ pub fn run() -> ExitCode {
     match start(arguments) {
         Ok(code) => code,
         Err(error) => {
-            eprintln!("startup failed: {error:#}");
+            report(&format!("startup failed: {error:#}"));
             tracing::error!(error = ?error, "startup failed");
             ExitCode::FAILURE
         },
@@ -83,7 +89,7 @@ fn start(arguments: Vec<String>) -> anyhow::Result<ExitCode> {
             Ok(instance) => instance,
             Err(error) => {
                 let refusal = single_instance::refusal(&error);
-                eprintln!("{}", refusal.message);
+                report(&refusal.message);
                 tracing::error!(error = ?error, "{}", refusal.message);
                 window::show_fatal();
                 return Ok(ExitCode::from(refusal.status));
