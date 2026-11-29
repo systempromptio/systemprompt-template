@@ -3524,6 +3524,7 @@ dependencies = [
 [[package]]
 name = "systemprompt-theme"
 version = "0.87.0"
+source = "git+https://github.com/systempromptio/systemprompt-core?rev=85ce9a01f1ae6c54572a8d1f97c25ee21749ed5f#85ce9a01f1ae6c54572a8d1f97c25ee21749ed5f"
 dependencies = [
  "schemars",
  "serde",
