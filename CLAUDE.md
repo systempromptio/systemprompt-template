@@ -195,6 +195,8 @@ fields live in `scripts/template-fields-exemptions.txt` and unreferenced
 assets in `scripts/asset-reachability-exemptions.txt`; both fail on stale
 entries, so the lists only shrink.
 
+**Theme source gates.** Four gates keep design values in the theme declaration: `check-colour-literals.sh` (G1, colour literals), `check-raw-metrics.sh` (G4, raw px/rem/dp sizes, radii, shadows), `check-motion-tokens.sh` (G5, durations, easings and springs not naming a `--sp-motion-*` or `ui_theme::Motion` token) and `check-toolkit-closure.sh` (G6, Rune only inside `extensions/ui`; gpui is report-only until F3-Z). Each runs in `lint-gates`, has a `--self-test` that `preflight-static` runs, and reads `scripts/<name>-exemptions.txt` (`path` or `path:ERE` entries; the lists only shrink, a stale entry fails). The generated token files and `extensions/ui/{themes,generated}/` are allowed by rule. Prose under `extensions/ui` is `README.md` only; reports go in `docs/ui/`.
+
 **Coverage floor + ratchet.** `just coverage` runs an instrumented llvm-cov
 pass over both workspaces (root, `tests/`) into `coverage-report/`
 (gitignored); `just coverage-check` enforces the tracked
