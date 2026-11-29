@@ -274,6 +274,10 @@ _lint-gates-uncoordinated:
         check-release-tag.sh
         check-core-ref.sh
         check-rune-pin.sh
+        check-colour-literals.sh
+        check-raw-metrics.sh
+        check-motion-tokens.sh
+        check-toolkit-closure.sh
         coverage-badge.sh
         check-docs-version.sh
         check-schema-baseline.sh
@@ -340,6 +344,10 @@ preflight-static:
     check "release proof self-test" bash tests/scripts/release-proof.sh
     check "release merge self-test" bash tests/scripts/release-merge.sh
     check "release helper self-test" bash tests/scripts/release-helper.sh
+    check "colour literals self-test" bash scripts/check-colour-literals.sh --self-test
+    check "raw metrics self-test" bash scripts/check-raw-metrics.sh --self-test
+    check "motion tokens self-test" bash scripts/check-motion-tokens.sh --self-test
+    check "toolkit closure self-test" bash scripts/check-toolkit-closure.sh --self-test
     check "deploy config" python3 scripts/check-deploy-config.py
     check "docker entrypoint" sh -n docker/entrypoint.sh
     check "source gates" {{just_executable()}} _lint-gates-uncoordinated
