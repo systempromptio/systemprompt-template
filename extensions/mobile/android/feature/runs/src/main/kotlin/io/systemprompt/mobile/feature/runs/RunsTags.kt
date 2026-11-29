@@ -12,6 +12,8 @@ object RunsTags {
     const val LIST_CONTENT = "runs.list.content"
     const val LIST_REFRESH = "runs.list.refresh"
     const val FILTERS = "runs.list.filters"
+    const val FILTERS_STATE = "runs.list.filters.state"
+    const val FILTERS_MODE = "runs.list.filters.mode"
     const val NEXT_PAGE = "runs.list.next_page"
     const val OPEN_START = "runs.list.start"
     const val OPEN_SCHEDULES = "runs.list.schedules"

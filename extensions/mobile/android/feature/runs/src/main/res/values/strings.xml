@@ -3,6 +3,12 @@
     <string name="runs_awaiting_body_one">This run waits for a decision.</string>
     <string name="runs_awaiting_title">Waiting for an approval</string>
     <string name="runs_back">Back</string>
+    <string name="runs_cadence_daily">Daily at %1$s</string>
+    <string name="runs_cadence_every_minutes">Every %1$d minutes</string>
+    <string name="runs_cadence_hourly">Every hour, on the hour</string>
+    <string name="runs_cadence_hourly_at">Every hour, at %1$d minutes past</string>
+    <string name="runs_cadence_weekdays">Weekdays at %1$s</string>
+    <string name="runs_cadence_weekly">Weekly on %1$s at %2$s</string>
     <string name="runs_cancel">Cancel run</string>
     <string name="runs_cancelled_body">The instance stopped this run at your request.</string>
     <string name="runs_cancelled_title">Run cancelled</string>
@@ -87,6 +93,7 @@
     <string name="runs_schedule_cadence">Cadence: %1$s</string>
     <string name="runs_schedule_create">Create schedule</string>
     <string name="runs_schedule_creating">Creating</string>
+    <string name="runs_schedule_cron">Cron: %1$s</string>
     <string name="runs_schedule_fired_body">%1$s started a run now.</string>
     <string name="runs_schedule_fired_title">Run started</string>
     <string name="runs_schedule_last">Last ran %1$s</string>

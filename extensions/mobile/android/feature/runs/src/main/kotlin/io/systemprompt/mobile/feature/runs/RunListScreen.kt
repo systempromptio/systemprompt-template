@@ -1,9 +1,10 @@
 package io.systemprompt.mobile.feature.runs
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -12,11 +13,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import io.systemprompt.mobile.design.AppButton
 import io.systemprompt.mobile.design.AppCard
 import io.systemprompt.mobile.design.AppIconButton
@@ -94,15 +98,13 @@ fun RunListScreen(
 
 @Composable
 private fun Filters(filter: RunFilter, onFilter: (RunFilter) -> Unit) {
+    // Why: ten chips wrapped over several lines filled half the first screen; one scrolling line per group
+    // keeps the runs in view.
     Column(
         modifier = Modifier.testTag(RunsTags.FILTERS),
-        verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x2)
+        verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x1)
     ) {
-        SectionHeader(title = stringResource(R.string.runs_filter_state))
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.x2),
-            verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x2)
-        ) {
+        FilterRow(stringResource(R.string.runs_filter_state), RunsTags.FILTERS_STATE) {
             SessionState.entries.forEach { value ->
                 ToggleChip(
                     label = stringResource(value.label()),
@@ -114,11 +116,7 @@ private fun Filters(filter: RunFilter, onFilter: (RunFilter) -> Unit) {
                 )
             }
         }
-        SectionHeader(title = stringResource(R.string.runs_filter_mode))
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.x2),
-            verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x2)
-        ) {
+        FilterRow(stringResource(R.string.runs_filter_mode), RunsTags.FILTERS_MODE) {
             ExecutionMode.entries.forEach { value ->
                 ToggleChip(
                     label = stringResource(value.label()),
@@ -130,6 +128,27 @@ private fun Filters(filter: RunFilter, onFilter: (RunFilter) -> Unit) {
                 )
             }
         }
+    }
+}
+
+/** One filter group on a single line: its name, then its chips, scrolling sideways. */
+@Composable
+private fun FilterRow(label: String, tag: String, chips: @Composable () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .testTag(tag),
+        horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.x2),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.semantics { heading() }
+        )
+        chips()
     }
 }
 

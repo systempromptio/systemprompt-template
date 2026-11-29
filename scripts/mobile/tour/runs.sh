@@ -16,12 +16,24 @@ runs_done="6c3f2e4a-8d9b-4eaf-9a2c-3d4e5f6a7b82"
 runs_failed="7d4a3f5b-9eac-4fb0-8b3d-4e5f6a7b8c93"
 runs_nightly="0b6c8a52-3f0e-4c1d-9e2a-7b5d4c3a2f10"
 
-# runs_tap TAG: taps TAG, scrolling the screen up (then down) until it is on it.
+# runs_tap TAG: taps TAG, scrolling the screen up (then down) until it is on it;
+# a filter chip's line is scrolled sideways instead.
 runs_tap() {
-    local swipes=0
+    local swipes=0 row y
     while ! node centre "$1" > /dev/null; do
         [ "$swipes" -lt 6 ] || mobile_fail "the screen has no $1 to tap, even scrolled"
-        if [ "$swipes" -lt 3 ]; then
+        row=""
+        case "$1" in
+            runs.list.filter.state.*) row=runs.list.filters.state ;;
+            runs.list.filter.mode.*) row=runs.list.filters.mode ;;
+        esac
+        if [ -n "$row" ] && y="$(node centre "$row" | cut -d' ' -f2)" && [ -n "$y" ]; then
+            if [ "$swipes" -lt 3 ]; then
+                "$adb" shell input swipe 900 "$y" 300 "$y" 300
+            else
+                "$adb" shell input swipe 300 "$y" 900 "$y" 300
+            fi
+        elif [ "$swipes" -lt 3 ]; then
             "$adb" shell input swipe 540 1500 540 800 300
         else
             "$adb" shell input swipe 540 800 540 1500 300

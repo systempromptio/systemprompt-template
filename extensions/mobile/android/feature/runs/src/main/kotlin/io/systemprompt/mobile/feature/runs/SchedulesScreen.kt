@@ -157,7 +157,13 @@ private fun ScheduleCard(schedule: ScheduleSummary, changing: Boolean, actions: 
                 )
             }
             Detail(stringResource(R.string.runs_schedule_agent, schedule.agent))
-            Detail(stringResource(R.string.runs_schedule_cadence, schedule.cadence.cron))
+            val words = cadenceText(schedule.cadence.cron)
+            if (words != null) {
+                Detail(stringResource(R.string.runs_schedule_cadence, words))
+                Detail(stringResource(R.string.runs_schedule_cron, schedule.cadence.cron))
+            } else {
+                Detail(stringResource(R.string.runs_schedule_cadence, schedule.cadence.cron))
+            }
             Detail(
                 when (val workspace = schedule.workspace) {
                     is WorkspaceSource.RepositoryCheckout -> stringResource(
