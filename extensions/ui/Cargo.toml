@@ -65,6 +65,12 @@ systemprompt-ui-components = { path = "crates/ui-components" }
 systemprompt-ui-views = { path = "crates/ui-views" }
 systemprompt-ui-tour = { path = "crates/ui-tour" }
 
+# Core's screen models, on the rev scripts/core-pin.sh pins for this workspace
+# (its UI group). Only the client-screens slice: the models are plain structs.
+systemprompt-harness = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "1f915d56e861c0dc37b0169ef1346b18a3e1b32f", default-features = false, features = ["client-screens"] }
+systemprompt-engine = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "1f915d56e861c0dc37b0169ef1346b18a3e1b32f", default-features = false }
+systemprompt-device = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "1f915d56e861c0dc37b0169ef1346b18a3e1b32f", default-features = false }
+
 rune = { git = "https://github.com/anomalyco/rune", rev = "7b4354bbbab514357c23e9eee29f9aa67cadac09" }
 rune-kit = { git = "https://github.com/anomalyco/rune", rev = "7b4354bbbab514357c23e9eee29f9aa67cadac09" }
 
