@@ -105,6 +105,7 @@ fn start(arguments: Vec<String>) -> anyhow::Result<ExitCode> {
     if let Instance::Primary(guard) = instance {
         let _entered = runtime.enter();
         single_instance::serve(guard, identity.scheme(), services.tasks(), sender.clone());
+        app::platform::register_link_handler(identity, services.tasks());
     }
     window::run(Launch {
         services: services.clone(),

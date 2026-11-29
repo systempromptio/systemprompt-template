@@ -2922,6 +2922,8 @@ dependencies = [
  "gpui-kit",
  "systemprompt-harness",
  "systemprompt-harness-shared",
+ "systemprompt-harness-shell",
+ "tempfile",
 ]
 
 [[package]]
