@@ -91,9 +91,17 @@ fn muted(message: impl Into<SharedString>, cx: &Context<GovernancePage>) -> AnyE
         .into_any_element()
 }
 
-pub(crate) fn synced(name: &str, held: Option<&Held>, cx: &Context<GovernancePage>) -> AnyElement {
+pub(crate) fn synced(
+    name: &str,
+    held: Option<&Held>,
+    sync_failed: bool,
+    cx: &Context<GovernancePage>,
+) -> AnyElement {
     let Some(held) = held else {
-        return section(text::synced_from(name), muted(text::SYNCED_EMPTY, cx));
+        return section(
+            text::synced_from(name),
+            muted(text::synced_empty(sync_failed), cx),
+        );
     };
     let skills: Vec<AnyElement> = held
         .skills
