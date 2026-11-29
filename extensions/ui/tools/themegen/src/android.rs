@@ -13,11 +13,11 @@ use crate::web::Stamp;
 pub enum Source {
     Role(&'static str),
     Extra(&'static str),
-    /// The colour with its alpha dropped.
+    // Why: a solid stand-in for a translucent role (the scrim).
     Solid(&'static Self),
-    /// The first colour composited over the second.
+    // Why: a translucent tint flattened onto its ground, for an opaque slot.
     Over(&'static Self, &'static Self),
-    /// One source in the light scheme, another in the dark.
+    // Why: one source in the light scheme, another in the dark.
     Scheme {
         light: &'static Self,
         dark: &'static Self,

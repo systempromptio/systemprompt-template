@@ -19,7 +19,7 @@ fn colour(theme: &ResolvedTheme, dark: bool, name: &str) -> Rgba {
     source.resolve(theme, dark).expect("every row resolves")
 }
 
-// The pairs the design module's ContrastPair.kt draws, as (fg, bg, minimum).
+// Why: the pairs the design module's ContrastPair.kt draws, as (fg, bg, minimum).
 const TEXT: f64 = 4.5;
 const EDGE: f64 = 3.0;
 const PAIRS: &[(&str, &str, f64)] = &[
