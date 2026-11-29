@@ -40,7 +40,7 @@ class ShellNavigationTest {
             assertEquals("tab ${entry.feature}", offered, shown)
         }
         robot.tap(HomeTags.row("7f1c2a4e-5b6d-4e8f-9a0b-1c2d3e4f5a6b"))
-        robot.await("runs.placeholder")
+        robot.await("runs.events")
         compose.onNodeWithText(context.getString(R.string.shell_home)).performClick()
         robot.await(HomeTags.SCREEN)
     }
