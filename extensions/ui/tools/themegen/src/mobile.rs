@@ -6,7 +6,7 @@ use std::str::FromStr;
 
 use systemprompt_theme::{ResolvedTheme, Rgba, Role};
 
-use crate::android::{colours_xml, digest_xml};
+use crate::android::{colours_xml, digest_xml, waivers_xml};
 use crate::error::Error;
 use crate::web::{Stamp, quote};
 
@@ -64,6 +64,14 @@ pub fn mobile_files(
     files.insert(
         "android/values-night/colors.xml".to_owned(),
         colours_xml(theme, stamp, true)?,
+    );
+    files.insert(
+        "android/values/theme_waivers.xml".to_owned(),
+        waivers_xml(theme, stamp, false),
+    );
+    files.insert(
+        "android/values-night/theme_waivers.xml".to_owned(),
+        waivers_xml(theme, stamp, true),
     );
     files.insert(
         "android/values/theme_digest.xml".to_owned(),

@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use systemprompt_theme::{ResolvedTheme, ThemeDecl, contrast_ratio, resolve};
+use systemprompt_theme::{ResolvedTheme, SchemeName, ThemeDecl, contrast_ratio, resolve};
 
 use super::*;
 
@@ -38,8 +38,8 @@ const PAIRS: &[(&str, &str, f64)] = &[
     ("on_surface_variant", "surface", TEXT),
     ("on_surface_variant", "surface_container_lowest", TEXT),
     ("on_surface_variant", "surface_container_low", TEXT),
-    ("primary", "surface", TEXT),
-    ("primary", "surface_container_lowest", TEXT),
+    ("accent_text", "surface", TEXT),
+    ("accent_text", "surface_container_lowest", TEXT),
     ("secondary", "surface", TEXT),
     ("error", "surface", TEXT),
     ("error", "surface_container_lowest", TEXT),
@@ -47,7 +47,33 @@ const PAIRS: &[(&str, &str, f64)] = &[
     ("on_brand", "brand", TEXT),
     ("outline", "surface", EDGE),
     ("outline", "surface_container_lowest", EDGE),
+    ("primary", "surface_container_lowest", EDGE),
 ];
+
+fn role_of(name: &str) -> Option<&'static str> {
+    ANDROID
+        .iter()
+        .find(|(row, _)| *row == name)
+        .and_then(|(_, source)| match source {
+            Source::Role(role) => Some(*role),
+            _ => None,
+        })
+}
+
+// Why: a pair the theme waives may sit under AA, but only at or above the
+// waiver's floor and only while it still fails; the waiver list is the theme's.
+fn waiver_floor(theme: &ResolvedTheme, dark: bool, fg: &str, bg: &str) -> Option<f64> {
+    let (fg, bg) = (role_of(fg)?, role_of(bg)?);
+    theme
+        .waivers
+        .iter()
+        .find(|w| {
+            matches!(w.scheme, SchemeName::Dark) == dark
+                && w.fg.to_string() == fg
+                && w.bg.to_string() == bg
+        })
+        .map(|w| w.floor)
+}
 
 const STATUSES: &[&str] = &["running", "waiting", "succeeded", "failed", "denied"];
 
@@ -63,7 +89,7 @@ fn every_row_resolves_opaque_in_both_schemes() {
 }
 
 #[test]
-fn every_drawn_pair_meets_wcag_aa() {
+fn every_drawn_pair_meets_wcag_aa_or_its_waiver() {
     let theme = shipped();
     let mut failures = Vec::new();
     for dark in [false, true] {
@@ -85,10 +111,18 @@ fn every_drawn_pair_meets_wcag_aa() {
         }
         for (fg, bg, min) in pairs {
             let ratio = contrast_ratio(colour(&theme, dark, &fg), colour(&theme, dark, &bg));
-            if ratio < min {
-                failures.push(format!(
-                    "dark {dark}: {fg} on {bg} is {ratio:.2}, needs {min}"
-                ));
+            match waiver_floor(&theme, dark, &fg, &bg) {
+                Some(_) if ratio >= min => failures.push(format!(
+                    "dark {dark}: {fg} on {bg} is {ratio:.2} and passes; its waiver is stale"
+                )),
+                Some(floor) if ratio < floor => failures.push(format!(
+                    "dark {dark}: {fg} on {bg} is {ratio:.2}, under its waiver floor {floor}"
+                )),
+                Some(_) => {},
+                None if ratio < min => failures.push(format!(
+                    "dark {dark}: {fg} on {bg} is {ratio:.2}, needs {min} and the theme waives nothing"
+                )),
+                None => {},
             }
         }
     }

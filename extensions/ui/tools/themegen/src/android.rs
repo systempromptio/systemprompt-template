@@ -3,7 +3,7 @@
 
 use std::str::FromStr;
 
-use systemprompt_theme::{ResolvedTheme, Rgba, Role};
+use systemprompt_theme::{ResolvedTheme, Rgba, Role, SchemeName};
 
 use crate::error::Error;
 use crate::web::Stamp;
@@ -31,8 +31,8 @@ const APP: Source = Source::Role("surface.app");
 // composite the tone's translucent bg over surface.app, the scrim drops the
 // overlay's alpha, and denied (no status tone) uses the purple extras.
 pub const ANDROID: &[(&str, Source)] = &[
-    ("primary", Source::Role("text.accent")),
-    ("on_primary", APP),
+    ("primary", Source::Role("accent.base")),
+    ("on_primary", Source::Role("text.on_accent")),
     ("primary_container", Source::Role("accent.subtle")),
     ("on_primary_container", Source::Role("text.accent")),
     ("inverse_primary", Source::Role("accent.base")),
@@ -60,7 +60,7 @@ pub const ANDROID: &[(&str, Source)] = &[
     ("on_surface", Source::Role("text.primary")),
     ("surface_variant", Source::Role("surface.sunken")),
     ("on_surface_variant", Source::Role("text.secondary")),
-    ("surface_tint", Source::Role("text.accent")),
+    ("surface_tint", Source::Role("accent.base")),
     ("inverse_surface", Source::Role("text.primary")),
     ("inverse_on_surface", APP),
     ("outline", Source::Role("border.strong")),
@@ -73,8 +73,9 @@ pub const ANDROID: &[(&str, Source)] = &[
     ("surface_container", Source::Role("surface.sunken")),
     ("surface_container_high", Source::Role("surface.hover")),
     ("surface_container_highest", Source::Role("surface.active")),
-    ("brand", Source::Role("text.accent")),
-    ("on_brand", APP),
+    ("brand", Source::Role("accent.base")),
+    ("on_brand", Source::Role("text.on_accent")),
+    ("accent_text", Source::Role("text.accent")),
     ("status_running_fg", Source::Role("status.info.fg")),
     (
         "status_running_container",
@@ -210,6 +211,32 @@ pub fn digest_xml(stamp: &Stamp) -> String {
         xml_header(stamp),
         stamp.digest
     )
+}
+
+// Why: the design module's contrast test accepts a pair below AA only where
+// the theme waives it; it reads the theme's own list, resolved to colours, so
+// there is no second list to keep in step.
+pub fn waivers_xml(theme: &ResolvedTheme, stamp: &Stamp, dark: bool) -> String {
+    let scheme = if dark { &theme.dark } else { &theme.light };
+    let mut out = xml_header(stamp);
+    out.push_str("<resources xmlns:tools=\"http://schemas.android.com/tools\">\n");
+    out.push_str("    <string-array name=\"theme_waivers\" translatable=\"false\" tools:ignore=\"UnusedResources\">\n");
+    for waiver in theme
+        .waivers
+        .iter()
+        .filter(|w| matches!(w.scheme, SchemeName::Dark) == dark)
+    {
+        out.push_str(&format!(
+            "        <item>{} {} {} {} {}</item>\n",
+            waiver.fg,
+            waiver.bg,
+            waiver.floor,
+            android_hex(scheme.get(waiver.fg).srgb),
+            android_hex(scheme.get(waiver.bg).srgb)
+        ));
+    }
+    out.push_str("    </string-array>\n</resources>\n");
+    out
 }
 
 #[cfg(test)]
