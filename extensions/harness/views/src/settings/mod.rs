@@ -35,6 +35,7 @@ use gpui_kit::{
     AnyView, App, Context, Entity, FocusHandle, InteractiveElement as _, IntoElement,
     ParentElement as _, Render, Styled as _, Subscription, Window, div, px,
 };
+use systemprompt_harness::client::screen::frame::Route;
 use systemprompt_harness_shared::IconName;
 use systemprompt_harness_shared::components::{
     Dismiss, EmptyState, LIST_CONTEXT, ListRow, SelectFirst, SelectLast, SelectNext, SelectPrevious,
@@ -43,8 +44,8 @@ use systemprompt_harness_shared::theme::{space, tokens};
 
 use crate::app::Services;
 use crate::settings::pages::Page;
+use crate::state::AppState;
 use crate::state::extensions::Contributions;
-use crate::state::{AppState, Route};
 use crate::strings::foundation as text;
 
 const NAV_WIDTH: f32 = 220.0;

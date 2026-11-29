@@ -13,6 +13,7 @@ publish.workspace = true
 [dev-dependencies]
 chrono.workspace = true
 systemprompt-engine.workspace = true
+systemprompt-harness.workspace = true
 systemprompt-harness-views.workspace = true
 
 [lints]

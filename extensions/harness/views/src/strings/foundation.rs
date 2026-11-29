@@ -3,7 +3,7 @@
 
 use systemprompt_engine::run::ErrorKind;
 
-use crate::state::DayBucket;
+use systemprompt_harness::client::screen::sidebar::DayBucket;
 
 pub(crate) const NEW_SESSION: &str = "New session";
 pub(crate) const UNTITLED_SESSION: &str = "Untitled session";

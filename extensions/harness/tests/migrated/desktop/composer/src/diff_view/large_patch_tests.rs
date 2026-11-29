@@ -1,7 +1,9 @@
 //! Whole-file additions and deletions, however long, and patches that are
 //! partial or mixed.
 
-use systemprompt_harness_shared::diff::{FileStatus, LineKind, Patch, Segment, fold_unchanged};
+use systemprompt_harness::client::screen::diff::{
+    FileStatus, LineKind, Patch, Segment, fold_unchanged,
+};
 
 use crate::TestResult;
 

@@ -16,10 +16,11 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use gpui_kit::{
-    AnyElement, AnyView, AppContext as _, Context, Entity, FocusHandle, Focusable, IntoElement,
-    ParentElement as _, Styled as _, Subscription, Window, div,
+    AnyElement, AnyView, AppContext as _, Context, Div, Entity, FocusHandle, Focusable,
+    IntoElement, ParentElement as _, Styled as _, Subscription, Window, div,
 };
 use systemprompt_engine::store::SessionId;
+use systemprompt_harness::client::screen::frame::{MainArea, Route};
 use systemprompt_harness_shared::BrandTheme;
 use systemprompt_harness_shared::contract::ScreenKey;
 
@@ -30,7 +31,7 @@ use crate::home::HomeView;
 use crate::settings::SettingsView;
 use crate::sidebar::SidebarView;
 use crate::signin::SignInGate;
-use crate::state::{AppEvent, AppState, Route};
+use crate::state::{AppEvent, AppState};
 use crate::titlebar::TitleBarView;
 use crate::transcript::{TranscriptEvent, TranscriptView};
 use crate::{toasts, window_state};
@@ -164,7 +165,12 @@ impl Frame {
         cx.notify();
     }
 
-    fn sync_screens(&mut self, route: &Route, window: &mut Window, cx: &mut Context<Self>) {
+    fn sync_screens(
+        &mut self,
+        route: &Route<ScreenKey>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         match route {
             Route::Settings { .. } if self.screens.settings.is_none() => {
                 let (app, services) = (self.app.clone(), self.services.clone());
@@ -240,39 +246,37 @@ impl Frame {
         }
     }
 
-    fn render_main(&self, cx: &Context<Self>) -> AnyElement {
-        let state = self.app.read(cx);
-        match &state.route {
-            Route::Settings { .. } => self
+    fn render_main(&self, main: &MainArea<ScreenKey>) -> AnyElement {
+        let column = div().flex().flex_col().size_full();
+        match main {
+            MainArea::Settings { .. } => self
                 .screens
                 .settings
                 .clone()
                 .map_or_else(|| div().into_any_element(), IntoElement::into_any_element),
-            Route::Screen(key) => self
+            MainArea::Screen(key) => self
                 .screens
                 .extension
                 .get(key)
                 .cloned()
                 .map_or_else(|| div().into_any_element(), IntoElement::into_any_element),
-            Route::Session => {
-                let pane = state
-                    .current
-                    .as_ref()
-                    .and_then(|id| self.panes.iter().find(|pane| &pane.id == id));
-                let column = div().flex().flex_col().size_full();
-                match pane {
-                    Some(pane) => column
-                        .child(div().flex_1().min_h_0().child(pane.transcript.clone()))
-                        .child(pane.docks.clone())
-                        .child(self.composer.clone())
-                        .into_any_element(),
-                    None => column
-                        .child(div().flex_1().min_h_0().child(self.home.clone()))
-                        .child(self.composer.clone())
-                        .into_any_element(),
-                }
+            MainArea::Session(id) => match self.panes.iter().find(|pane| &pane.id == id) {
+                Some(pane) => column
+                    .child(div().flex_1().min_h_0().child(pane.transcript.clone()))
+                    .child(pane.docks.clone())
+                    .child(self.composer.clone())
+                    .into_any_element(),
+                None => self.render_home(column),
             },
+            MainArea::Home => self.render_home(column),
         }
+    }
+
+    fn render_home(&self, column: Div) -> AnyElement {
+        column
+            .child(div().flex_1().min_h_0().child(self.home.clone()))
+            .child(self.composer.clone())
+            .into_any_element()
     }
 }
 

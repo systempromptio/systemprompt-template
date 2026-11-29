@@ -6,7 +6,7 @@ use std::path::PathBuf;
 
 use chrono::{DateTime, NaiveDate, Utc};
 use systemprompt_engine::store::{DiffSummary, JsonMap, ProjectId, Session, SessionId};
-use systemprompt_harness_views::state::session_list::{SessionList, SessionRow};
+use systemprompt_harness::client::screen::sidebar::{SessionList, SessionRow};
 
 const DAY_MS: i64 = 24 * 60 * 60 * 1000;
 

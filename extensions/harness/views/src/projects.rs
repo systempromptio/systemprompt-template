@@ -3,6 +3,7 @@
 use std::path::PathBuf;
 
 use gpui_kit::{App, AsyncApp, Entity, PathPromptOptions, SharedString};
+use systemprompt_harness::client::screen::frame::ProjectEntry;
 use systemprompt_harness_shared::IconName;
 use systemprompt_harness_shared::components::{Menu, MenuEntry, MenuItem};
 
@@ -33,16 +34,13 @@ pub(crate) fn pick_folder(app: Entity<AppState>, cx: &App) {
     .detach();
 }
 
-pub(crate) fn switcher(app: &Entity<AppState>, cx: &App) -> Menu {
+pub(crate) fn switcher(app: &Entity<AppState>, project: Option<&ProjectEntry>, cx: &App) -> Menu {
     let state = app.read(cx);
-    let label = state.project.as_ref().map_or_else(
+    let label = project.map_or_else(
         || text::NO_PROJECT_NAME.to_owned(),
         |project| project.name.clone(),
     );
-    let current = state
-        .project
-        .as_ref()
-        .map(|project| project.directory.clone());
+    let current = project.map(|project| project.directory.clone());
     let recent: Vec<PathBuf> = state
         .services()
         .settings()

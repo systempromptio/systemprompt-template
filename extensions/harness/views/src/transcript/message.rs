@@ -11,6 +11,7 @@ use gpui_kit::{
 use systemprompt_engine::store::{
     AssistantMessage, Message, MessageErrorKind, MessageWithParts, PartBody,
 };
+use systemprompt_harness::client::screen::session_header::RunPhase;
 use systemprompt_harness_shared::IconName;
 use systemprompt_harness_shared::components::{Button, EmptyState, Spinner};
 use systemprompt_harness_shared::theme::{radius, size, space, text as type_scale, tokens};
@@ -83,12 +84,13 @@ impl TranscriptView {
         };
         let found = {
             let model = self.session.read(cx).model();
+            let busy = RunPhase::from(&model.status) != RunPhase::Idle;
             let messages = model.visible_messages();
-            let live = model.is_busy() && key.index + 1 == messages.len();
+            let live = busy && key.index + 1 == messages.len();
             messages
                 .get(key.index)
                 .cloned()
-                .map(|entry| (entry, live, model.is_busy()))
+                .map(|entry| (entry, live, busy))
         };
         let Some((entry, live, busy)) = found else {
             return div().into_any_element();

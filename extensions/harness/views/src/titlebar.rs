@@ -12,6 +12,7 @@ use gpui_kit::{
     ParentElement as _, Render, StatefulInteractiveElement as _, Styled as _, Subscription, Window,
     div,
 };
+use systemprompt_harness::client::screen::frame::TitleBarModel;
 use systemprompt_harness_shared::IconName;
 use systemprompt_harness_shared::components::{Badge, IconButton, tooltip_with_keys};
 use systemprompt_harness_shared::contract::ScreenKey;
@@ -86,6 +87,18 @@ impl Render for TitleBarView {
         self.follow_contributions(window, cx);
         let palette = *tokens(cx);
         let identity = self.services.identity();
+        let model = {
+            let state = self.app.read(cx);
+            TitleBarModel::new(
+                state.sidebar_open,
+                state
+                    .project
+                    .as_ref()
+                    .map(|project| (project.name.as_str(), project.directory.as_path())),
+                state.projects.len(),
+                state.needs_sign_in(),
+            )
+        };
         let app = self.app.clone();
         let toggle = IconButton::new(
             "toggle-sidebar",
@@ -116,7 +129,7 @@ impl Render for TitleBarView {
                     .channel_label()
                     .map(|label| Badge::new(label).pill()),
             )
-            .child(projects::switcher(&self.app, cx));
+            .child(projects::switcher(&self.app, model.project.as_ref(), cx));
         let right = div()
             .flex()
             .flex_row()

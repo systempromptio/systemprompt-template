@@ -3,8 +3,8 @@
 use gpui_kit::{
     App, IntoElement, ParentElement as _, RenderOnce, SharedString, Styled as _, Window, div,
 };
+use systemprompt_harness::client::screen::diff::Stat;
 
-use super::model::Stat;
 use crate::theme::{self, space, text};
 
 /// An inline `+added −removed` count.

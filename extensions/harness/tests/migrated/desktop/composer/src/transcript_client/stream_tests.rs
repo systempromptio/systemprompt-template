@@ -5,6 +5,7 @@ use systemprompt_engine::run::{EngineEvent, RunStatus};
 use systemprompt_engine::store::{
     Change, FinishReason, MessageError, MessageErrorKind, PartBody, RevertMarker, SessionId,
 };
+use systemprompt_harness::client::screen::session_header::{HeaderState, RunPhase};
 use systemprompt_harness_views::state::session_model::{ModelEffect, SessionModel};
 use systemprompt_harness_views::transcript::rows::{changed_range, row_keys};
 
@@ -50,7 +51,10 @@ fn streamed_text_grows_in_place_and_the_final_text_replaces_it() {
         });
         assert_eq!(grown, ModelEffect::Changed);
     }
-    let streamed = row_keys(&model.messages, model.is_busy());
+    let streamed = row_keys(
+        &model.messages,
+        RunPhase::from(&model.status) != RunPhase::Idle,
+    );
     assert_eq!(streamed.len(), 2);
     assert_eq!(
         model.messages[1].parts[1].body.text(),
@@ -84,7 +88,10 @@ fn streamed_text_grows_in_place_and_the_final_text_replaces_it() {
         status(&mut model, &id, RunStatus::Idle),
         ModelEffect::Changed
     );
-    let ended = row_keys(&model.messages, model.is_busy());
+    let ended = row_keys(
+        &model.messages,
+        RunPhase::from(&model.status) != RunPhase::Idle,
+    );
     assert_eq!(changed_range(&streamed, &ended), Some((1..2, 1)));
 }
 
@@ -121,14 +128,14 @@ fn a_failed_reply_without_content_keeps_its_row_and_a_retry_is_held_with_its_att
         status(&mut model, &id, waiting.clone()),
         ModelEffect::Changed
     );
-    assert!(model.is_busy());
+    assert_ne!(RunPhase::from(&model.status), RunPhase::Idle);
     assert_eq!(model.status, waiting);
     assert_eq!(status(&mut model, &id, waiting), ModelEffect::Unchanged);
     assert_eq!(
         status(&mut model, &id, RunStatus::Idle),
         ModelEffect::Changed
     );
-    assert!(!model.is_busy());
+    assert_eq!(RunPhase::from(&model.status), RunPhase::Idle);
 }
 
 #[test]
@@ -163,7 +170,7 @@ fn a_revert_hides_later_messages_and_clearing_it_brings_them_back() -> TestResul
         model.apply_change(&Change::SessionUpdated(Box::new(reverted))),
         ModelEffect::Changed
     );
-    assert!(model.is_reverted());
+    assert!(matches!(model.header(), HeaderState::Ready(header) if header.reverted));
     assert_eq!(model.messages.len(), 4);
     assert_eq!(row_keys(model.visible_messages(), false).len(), 1);
     assert_eq!(
@@ -175,7 +182,7 @@ fn a_revert_hides_later_messages_and_clearing_it_brings_them_back() -> TestResul
         model.apply_change(&Change::SessionUpdated(Box::new(whole))),
         ModelEffect::Changed
     );
-    assert!(!model.is_reverted());
+    assert!(matches!(model.header(), HeaderState::Ready(header) if !header.reverted));
     assert_eq!(row_keys(model.visible_messages(), false).len(), 4);
     Ok(())
 }

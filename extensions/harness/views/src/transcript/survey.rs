@@ -6,6 +6,7 @@ use std::collections::HashSet;
 
 use systemprompt_engine::run::RunStatus;
 use systemprompt_engine::store::{PartBody, PartId, SessionId};
+use systemprompt_harness::client::screen::session_header::RunPhase;
 
 use crate::state::session_model::SessionModel;
 use crate::transcript::rows::{self, RowKey};
@@ -40,7 +41,7 @@ pub(super) fn survey(model: &SessionModel) -> Survey {
     }
     Survey {
         revision: model.revision,
-        rows: rows::row_keys(messages, model.is_busy()),
+        rows: rows::row_keys(messages, RunPhase::from(&model.status) != RunPhase::Idle),
         status: model.status.clone(),
         children,
         live_parts,

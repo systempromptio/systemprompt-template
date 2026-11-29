@@ -8,7 +8,8 @@ use std::hash::{Hash, Hasher as _};
 use std::sync::Arc;
 
 use systemprompt_engine::store::PartId;
-use systemprompt_harness_shared::{MarkdownDocument, Patch};
+use systemprompt_harness::client::screen::diff::Patch;
+use systemprompt_harness_shared::MarkdownDocument;
 
 #[derive(Debug, Default)]
 pub(crate) struct DocumentCache {

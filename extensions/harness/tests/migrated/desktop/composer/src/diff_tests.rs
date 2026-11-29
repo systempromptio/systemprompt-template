@@ -1,6 +1,6 @@
 //! Diffs as a tool row and the change viewer read them.
 
-use systemprompt_harness_shared::diff::{FileStatus, LineKind, Patch};
+use systemprompt_harness::client::screen::diff::{FileStatus, LineKind, Patch};
 
 const ADDED: &str = "diff --git a/notes.txt b/notes.txt
 new file mode 100644

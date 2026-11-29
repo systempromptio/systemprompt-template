@@ -31,7 +31,7 @@ pub use systemprompt_harness_theme as theme;
 
 pub use code::CodeBlock;
 pub use components::tooltip;
-pub use diff::{DiffStat, DiffView, Patch};
+pub use diff::{DiffStat, DiffView};
 pub use icons::{Assets, Icon, IconName};
 pub use markdown::{Markdown, MarkdownDocument};
 pub use theme::{BrandTheme, Palette, Scheme, Tone, tokens};

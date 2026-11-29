@@ -3,7 +3,7 @@ use std::path::PathBuf;
 
 use chrono::{DateTime, NaiveDate, Utc};
 use systemprompt_engine::store::{ProjectId, Session, SessionId};
-use systemprompt_harness_views::state::session_list::{
+use systemprompt_harness::client::screen::sidebar::{
     DayBucket, EmptyList, SessionList, SessionRow, bucket, empty_list,
 };
 
