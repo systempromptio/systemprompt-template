@@ -10,8 +10,6 @@ mod governance_pill_tests;
 #[cfg(test)]
 mod pickers_search_tests;
 #[cfg(test)]
-mod settings_rules_tests;
-#[cfg(test)]
 mod settings_shortcuts_tests;
 #[cfg(test)]
 mod signin_address_tests;

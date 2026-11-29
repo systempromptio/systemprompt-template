@@ -5,10 +5,8 @@
 //! rules added and removed in the global settings file through
 //! `systemprompt_engine::config::update_global_setting` on the runtime.
 
-pub mod jsonc;
 mod load;
 mod render;
-pub mod rules;
 
 use std::path::PathBuf;
 
