@@ -65,13 +65,13 @@ impl<S: 'static> Header<S> {
             .variant(IconButtonVariant::GhostMuted)
             .control_size(ControlSize::Small)
             .label(name)
-            .expanded(!collapsed)
             .on_press(move |state: &mut S| {
                 let st = get_mut(state);
                 st.set_collapsed(file, !st.collapsed(file));
             })
             .build(k)
-            .key(format!("file{file}-toggle"));
+            .key(format!("file{file}-toggle"))
+            .expanded(!collapsed);
         let mut inner = row()
             .w_full()
             .px(s.sm)
