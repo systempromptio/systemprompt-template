@@ -29,6 +29,7 @@ pub enum Error {
         dir: PathBuf,
     },
     Role(UnknownRole),
+    Extra(&'static str),
 }
 
 impl fmt::Display for Error {
@@ -41,6 +42,7 @@ impl fmt::Display for Error {
             Self::Placement { line, message } => write!(f, "placement.list line {line}: {message}"),
             Self::NoTheme { id, dir } => write!(f, "no theme {id} under {}", dir.display()),
             Self::Role(source) => write!(f, "{source}"),
+            Self::Extra(name) => write!(f, "the theme declares no extra colour {name}"),
         }
     }
 }
