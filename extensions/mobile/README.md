@@ -20,7 +20,11 @@ The Android app calls real Rust through generated Kotlin. Its one screen,
 instance's discovery document and shows what came back: the display name, the
 sign-in hint and where the instance offers each platform's app, or one message
 per error the library can return. Beneath it are the binding library's version
-and the core version the library reports. There is no sign-in yet.
+and the core version the library reports. The app constructs the library's
+one `App` at start-up; sign-in, the session, home and the six feature
+surfaces are linked and exercised by the instrumented tests (a pairing-code
+sign-in that follows one run's stream to its end), but no screen draws them
+yet.
 
 The iOS app is still the blank, themed screen showing the app name. It does
 not link the library: its Rust library step builds nothing and says so.
@@ -39,29 +43,34 @@ extensions/mobile/
     Features/                  one directory per screen group (none yet)
     Tests/  UITests/           unit tests; launch and UI tests
   android/                     a Gradle project (Kotlin DSL, wrapper committed)
-    app/                       entry point, the application class that starts the library; src/test, src/androidTest
+    app/                       entry point, the application class that starts the library and holds its App; src/test, src/androidTest
+    bindings/                  the shared library and its generated Kotlin as one Android library module (and AAR); all build output
     design/                    the theme and palette; components over generated brand resources
     feature/sign-in/           the "enter an instance" screen, its view model and strings
     gradle/libs.versions.toml  the version catalog, which is the dependency allowlist
   core/                        the binding library: a cargo workspace of one crate, with its own Cargo.lock
-    src/lib.rs                 core's surface re-exported, plus this crate's own namespace
-    src/android.rs             the one JNI entry point (Android only)
+    src/lib.rs                 core's surface re-exported, this crate's own namespace, and the JNI entry (core's android_initialiser!)
     src/bin/uniffi-bindgen.rs  the generator, from the same UniFFI release the library links
   shared/
     toolchain.env              every pinned version
     env.sh                     sourced by the scripts: the pins, ANDROID_HOME, the Rust library step
-    build-android.sh           the Rust library step, then gradlew assembleDebug, check or the instrumented tests
+    build-android.sh           the Rust library step, then gradlew assembleDebug, check, the AAR or the instrumented tests
     build-ios.sh               the Rust library step (a stub), then xcodebuild for the simulator, or the linters
-    stub-instance.py           a stub instance that serves the discovery document, for development and the tests
+    phone-script.json          what core's scripted instance serves the tests: one run, two pairing codes, the Android client
     screens.yaml               the screens and states both apps draw
 ```
 
 ## The binding library
 
 The apps do not import Rust source. `core/` links core's `systemprompt-mobile`
-crate, which annotates the shared surface (`Instances`, `diagnostics()`, the
-records they return and the one error type), adds this crate's own annotated
-items (`library_version()` today) and builds one library. The generator reads
+crate, which annotates the shared surface (`App`, `SignIn`, `Session`, `Home`,
+`FeatureAdmission`, the six feature surfaces, `Instances`, `diagnostics()` and
+the one error type; its README lists them), adds this crate's own annotated
+items (`library_version()` today) and builds one library. Each of core's
+feature slices is a Cargo feature of `core/` of the same name (`chat`, `runs`,
+`approvals`, `inbox`, `documents`, `preferences`; all on by default), and
+`MOBILE_FEATURES` picks the set a build links (`all`, `runs,approvals`,
+`chat`, ...). The generator reads
 that library and writes one Kotlin package for each annotated crate:
 `uniffi.systemprompt_mobile` and `uniffi.systemprompt_mobile_app`. A fork
 exports its own Rust to the apps by annotating it in `core/`, without
@@ -70,12 +79,17 @@ changing core.
 `build-android.sh` runs the step before Gradle:
 
 1. `cargo ndk` builds `libsystemprompt_mobile_app.so` for arm64-v8a,
-   armeabi-v7a and x86_64 into `android/app/src/main/jniLibs/`.
+   armeabi-v7a and x86_64 into `android/bindings/build/rust/jniLibs/`.
 2. The crate's `uniffi-bindgen` binary (feature `cli`, built for the host)
    generates Kotlin from one of those libraries into
-   `android/app/build/generated/uniffi/kotlin/`, which `:app` compiles.
+   `android/bindings/build/generated/uniffi/kotlin/`.
 
-Both are build output and neither is tracked. The Kotlin calls the library
+The `:bindings` Gradle module compiles that Kotlin and packages the
+libraries; `:app` depends on it, and `build-android.sh aar` builds it as
+`bindings-release.aar` for an app built elsewhere. Both are build output and
+neither is tracked; `scripts/mobile/bindings-drift.sh` fails when either is,
+or when the app no longer compiles against bindings regenerated from the
+pinned core. The Kotlin calls the library
 through JNA, and its `suspend` functions use kotlinx-coroutines.
 
 The library's HTTP client verifies certificates with the system's verifier,
@@ -83,7 +97,10 @@ which on Android is reached through the JVM. `MobileApplication` therefore
 loads the library and calls `NativeLibrary.initialisePlatform` with the
 application context once, before anything else; the Kotlin half of that
 verifier is the `org.rustls:rustls-platform-verifier` artefact, whose version
-Gradle reads from `core/Cargo.lock` so the two halves cannot differ.
+`:bindings` reads from `core/Cargo.lock` so the two halves cannot differ. The
+JNI symbol is defined in `core/src/lib.rs` with core's `android_initialiser!`
+under the name of this app's `NativeLibrary` class; a fork that moves the
+class renames the symbol there.
 
 The core the crate links is a git dependency on the rev in `bridge/CORE_REF`.
 `scripts/core-pin.sh` moves it with the root's and `tests/`' entries and
@@ -110,14 +127,16 @@ each becomes a module of its own.
 just mobile-toolchain          # the pins, what this machine has, and whether the pins agree
 just mobile-android-sdk --ndk  # install the pinned platform, build tools and NDK with sdkmanager
 just mobile-rust-targets       # add the pinned Android Rust targets to the pinned toolchain
-just mobile-android-library    # the shared library for every Android ABI, and its Kotlin
+just mobile-android-library    # the shared library for every Android ABI, and its Kotlin (FEATURES: all, runs,approvals, chat, ...)
+just mobile-android-aar        # the same as one AAR
+just mobile-bindings-drift     # nothing generated is tracked; the app compiles against regenerated bindings
 just mobile-android-check      # rustfmt and clippy over core/; Android lint, ktlint, detekt, the JVM unit tests
 just mobile-android            # the debug APK
 just mobile-android-install    # install it on the connected device or emulator and launch it
 just mobile-android-emulator   # create and start a headless emulator (stop: just mobile-android-emulator stop)
-just mobile-android-test       # the instrumented tests on it, against the stub instance
+just mobile-android-test       # the instrumented tests on it, against core's scripted instance
 just mobile-android-screenshots OUT   # one PNG per state of the first screen, into the directory OUT
-just mobile-stub-instance      # the stub instance alone, for trying the app by hand
+just mobile-scripted-instance  # core's scripted instance alone (start, stop, status), for trying the app by hand
 just mobile-ios-check          # SwiftLint and swift-format (macOS only)
 just mobile-ios                # the simulator build, unsigned (macOS only)
 ```
@@ -142,29 +161,29 @@ written against a small interface, `InstanceDirectory`, so a test stands in
 for the shared library, which only loads on a device.
 
 The instrumented tests (`just mobile-android-test`) need a running emulator
-or device. They launch the app, assert it shows the core version the library
-reports, type the stub instance's address and assert the stub's display name
-appears. `shared/stub-instance.py` serves the discovery document on this
-machine's loopback, port 8765 (`MOBILE_STUB_PORT` moves it), which an
-emulator reaches at `http://10.0.2.2:8765`; the recipe starts it when none is
-listening. The library admits plain HTTP for loopback and private addresses
-only, and the app permits it in the debug build only.
+or device, and run each test in a process of its own (the AndroidX test
+orchestrator, keeping the app's data between tests). They read core's
+scripted instance (`scripts/mobile/scripted-instance.sh`, built from the core
+checkout beside this repository or `MOBILE_CORE_CHECKOUT`), which serves
+`shared/phone-script.json` on this machine's loopback, port 8765
+(`MOBILE_INSTANCE_PORT`), and names itself `http://10.0.2.2:8765`, which is how
+an emulator reaches it; the recipe restarts it so its one-use pairing codes
+are fresh. The tests:
 
-`just mobile-android-screenshots OUT` drives the installed debug build on the
-same emulator or device and writes one PNG per state of the first screen:
-launch, the stub instance found, an invalid address and an unreachable one.
-`--instance URL` writes one more against a real instance; a loopback URL is
-forwarded over adb first. It finds the field and the button by their test
-tags, which the screen publishes as resource ids, reads back what it typed,
-and fails on a capture that is one flat colour, which is what an emulator
-without hardware acceleration produces.
+- `LaunchTest`, `InstanceDiscoveryTest`: the first screen shows the app name
+  and the core version, and finds the scripted instance by its address.
+- `ScriptedInstanceProofTest`: through the generated Kotlin alone, discovery,
+  sign-in by pairing code, the key accepted and the first sync, the feature
+  admission, home, and one run's stream followed to its end.
+- `KeystoreSealerTest`: the credential is sealed under the app's Keystore key,
+  signs in again in a new process, and fails closed once the key is deleted.
+- `TlsPolicyTest`: the system verifier accepts a publicly trusted host (when
+  the emulator has a network), rejects a self-signed one (an `openssl
+  s_server` the recipe starts on port 8766), and plain HTTP to a public host
+  is refused while the development instance at 10.0.2.2 is admitted.
 
-`shared/stub-instance.py --releases APK` is a second stand-in, for the
-release API an instance reads its Android download from: it serves one
-release whose assets are that file and its `SHA256SUMS`. Point a local
-instance's `gateway.bridge_releases.api_base` at it to try
-`/v1/bridge/latest` and `/v1/bridge/download/android` without a GitHub
-release.
+The library admits plain HTTP for loopback and private addresses only, and
+the app permits it in the debug build only.
 
 The iOS tests (`xcodebuild test`) need a simulator; no recipe starts one yet.
 

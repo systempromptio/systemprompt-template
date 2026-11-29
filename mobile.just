@@ -22,9 +22,17 @@ mobile-android-sdk *FLAGS:
 mobile-rust-targets PLATFORM="android":
     bash scripts/mobile/rust-targets.sh {{PLATFORM}}
 
-# Build the shared Rust library for every Android ABI and generate its Kotlin
-mobile-android-library:
-    bash {{MOBILE_SHARED}}/build-android.sh library
+# Build the shared Rust library for every Android ABI with FEATURES (all, or a list such as runs,approvals) and generate its Kotlin into the :bindings module
+mobile-android-library FEATURES="all":
+    MOBILE_FEATURES={{FEATURES}} bash {{MOBILE_SHARED}}/build-android.sh library
+
+# The shared Rust library and its Kotlin as one AAR (android/bindings/build/outputs/aar) with FEATURES
+mobile-android-aar FEATURES="all":
+    MOBILE_FEATURES={{FEATURES}} bash {{MOBILE_SHARED}}/build-android.sh aar
+
+# Regenerate the bindings from the pinned core; fail if generated sources are tracked or the app no longer compiles against them
+mobile-bindings-drift:
+    bash scripts/mobile/bindings-drift.sh
 
 # Build the Android debug APK (the Rust library first)
 mobile-android:
@@ -50,7 +58,7 @@ mobile-android-install: mobile-android
 mobile-android-emulator ACTION="start":
     bash scripts/mobile/android-emulator.sh {{ACTION}}
 
-# The instrumented tests on the connected device or emulator, against the stub instance
+# The instrumented tests on the connected device or emulator, against core's scripted instance and a self-signed HTTPS origin
 mobile-android-test:
     bash {{MOBILE_SHARED}}/build-android.sh connected
 
@@ -58,9 +66,9 @@ mobile-android-test:
 mobile-android-screenshots OUT *FLAGS:
     bash scripts/mobile/android-screenshots.sh {{OUT}} {{FLAGS}}
 
-# Serve the stub instance the discovery test reads (--port, --name; an emulator reaches it at http://10.0.2.2:8765)
-mobile-stub-instance *FLAGS:
-    python3 {{MOBILE_SHARED}}/stub-instance.py {{FLAGS}}
+# Core's scripted instance with shared/phone-script.json: start (the default), stop or status (an emulator reaches it at http://10.0.2.2:8765)
+mobile-scripted-instance ACTION="start":
+    bash scripts/mobile/scripted-instance.sh {{ACTION}}
 
 # Build the iOS app for the simulator, unsigned (macOS only)
 mobile-ios:
