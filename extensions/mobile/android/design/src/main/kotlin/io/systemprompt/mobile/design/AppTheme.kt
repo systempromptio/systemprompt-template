@@ -37,6 +37,7 @@ data class AppTokens(
 ) {
     val brand: Color get() = Color(colours.brand)
     val onBrand: Color get() = Color(colours.onBrand)
+    val accentText: Color get() = Color(colours.accentText)
 
     fun status(status: RunStatus): StatusColourSet = colours.status.of(status).let {
         StatusColourSet(fg = Color(it.fg), container = Color(it.container), onContainer = Color(it.onContainer))

@@ -47,6 +47,8 @@ data class ColourTokens(
     val surfaceContainerHighest: Long,
     val brand: Long,
     val onBrand: Long,
+    /** Accent-coloured text (a text button's label): the theme's text.accent, which reads on every surface. */
+    val accentText: Long,
     val status: StatusPalette
 ) {
     companion object {
@@ -90,6 +92,7 @@ data class ColourTokens(
             surfaceContainerHighest = colour(R.color.theme_surface_container_highest),
             brand = colour(R.color.theme_brand),
             onBrand = colour(R.color.theme_on_brand),
+            accentText = colour(R.color.theme_accent_text),
             status = StatusPalette(
                 running = StatusColours(
                     fg = colour(R.color.theme_status_running_fg),

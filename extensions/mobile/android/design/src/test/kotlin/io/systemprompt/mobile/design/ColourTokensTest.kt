@@ -34,12 +34,22 @@ class ColourTokensTest {
     }
 
     @Test
-    fun everyPairAComponentDrawsMeetsWcagAa() {
+    fun everyPairAComponentDrawsMeetsWcagAaOrItsWaiver() {
+        val waivers = mapOf("light" to waivers("values"), "dark" to waivers("values-night"))
         val failures = themes.flatMap { (theme, tokens) ->
-            tokens.contrastPairs()
-                .map { pair -> Triple(theme, pair, contrastRatio(pair.foreground, pair.background)) }
-                .filter { (_, pair, ratio) -> ratio < pair.minimum }
-                .map { (theme, pair, ratio) -> "$theme: ${pair.name} is %.2f:1, needs ${pair.minimum}:1".format(ratio) }
+            tokens.contrastPairs().mapNotNull { pair ->
+                val ratio = contrastRatio(pair.foreground, pair.background)
+                val waiver = waivers.getValue(theme)
+                    .firstOrNull { it.foreground == pair.foreground && it.background == pair.background }
+                val shown = "$theme: ${pair.name} is %.2f:1".format(ratio)
+                when {
+                    waiver == null && ratio < pair.minimum -> "$shown, needs ${pair.minimum}:1 and the theme waives nothing"
+                    waiver == null -> null
+                    ratio >= pair.minimum -> "$shown and passes; the waiver ${waiver.pair} is stale"
+                    ratio < waiver.floor - ROUNDING -> "$shown, under the floor ${waiver.floor} of ${waiver.pair}"
+                    else -> null
+                }
+            }
         }
         assertTrue(failures.joinToString("\n"), failures.isEmpty())
     }
@@ -64,6 +74,15 @@ class ColourTokensTest {
     private fun element(path: String, tag: String): Element =
         DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(generated.resolve(path))
             .getElementsByTagName(tag).item(0) as Element
+
+    private fun waivers(dir: String): List<ContrastWaiver> {
+        val items = DocumentBuilderFactory.newInstance().newDocumentBuilder()
+            .parse(generated.resolve("$dir/theme_waivers.xml")).getElementsByTagName("item")
+        return (0 until items.length).map { index ->
+            val (fg, bg, floor, fgHex, bgHex) = items.item(index).textContent.trim().split(" ")
+            ContrastWaiver("$fg on $bg", argb(fgHex), argb(bgHex), floor.toDouble())
+        }
+    }
 
     private fun resources(path: String): Map<String, Long> {
         val nodes = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(generated.resolve(path))
@@ -99,5 +118,8 @@ class ColourTokensTest {
         const val WHITE = 0xFFFFFFFF
         const val MAX_CONTRAST = 21.0
         const val TOLERANCE = 0.001
+
+        // Why: the theme records each floor to two decimals.
+        const val ROUNDING = 0.005
     }
 }

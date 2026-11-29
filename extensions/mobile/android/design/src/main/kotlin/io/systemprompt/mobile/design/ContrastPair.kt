@@ -29,6 +29,12 @@ const val CONTRAST_TEXT = 4.5
 const val CONTRAST_NON_TEXT = 3.0
 
 /**
+ * A pair the theme ships under its minimum: [floor] is the lowest ratio the theme's waiver accepts. The list is
+ * the theme's own (themegen writes it to the generated theme_waivers resource), never typed here.
+ */
+data class ContrastWaiver(val pair: String, val foreground: Long, val background: Long, val floor: Double)
+
+/**
  * Every foreground and background pair the components in this directory draw. A component that draws a new
  * pair adds it here, so the contrast test covers it in both themes.
  */
@@ -50,8 +56,8 @@ fun ColourTokens.contrastPairs(): List<ContrastPair> {
         "onSurfaceVariant on surfaceContainerLowest (card supporting text)" to
             (onSurfaceVariant to surfaceContainerLowest),
         "onSurfaceVariant on surfaceContainerLow (bar labels)" to (onSurfaceVariant to surfaceContainerLow),
-        "primary on surface (text button)" to (primary to surface),
-        "primary on surfaceContainerLowest (text button in a card)" to (primary to surfaceContainerLowest),
+        "accentText on surface (text button)" to (accentText to surface),
+        "accentText on surfaceContainerLowest (text button in a card)" to (accentText to surfaceContainerLowest),
         "secondary on surface (secondary button)" to (secondary to surface),
         "error on surface (field error)" to (error to surface),
         "error on surfaceContainerLowest" to (error to surfaceContainerLowest),
