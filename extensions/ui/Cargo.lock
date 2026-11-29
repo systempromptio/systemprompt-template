@@ -3537,6 +3537,7 @@ dependencies = [
 name = "systemprompt-ui-components"
 version = "0.70.0"
 dependencies = [
+ "serde_json",
  "systemprompt-ui-theme",
 ]
 
