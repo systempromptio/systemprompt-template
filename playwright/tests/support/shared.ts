@@ -61,50 +61,21 @@ export function designLanguageTests(path: PathLike, opts: DesignOptions = {}): v
   const pick = (pages: { adminPage: Page; userPage: Page }): Page => pages[as];
 
   test('wears the shell', async ({ adminPage, userPage }) => {
-    const page = await open(pick({ adminPage, userPage }));
-    // scope.js legitimately appends the active preset to AI-activity links
-    // when the URL carries one, so only the path is the shell's claim.
-    const href = await page.activeNavItem().getAttribute('href');
-    expect(new URL(href ?? '', 'http://shell.local').pathname).toBe(navPath());
-    await expect(page.breadcrumb()).toBeVisible();
-    await expect(page.heading()).toBeVisible();
+    const driver = pick({ adminPage, userPage });
+    await open(driver);
+    await expectShell(driver, navPath());
   });
 
   test('paints from design tokens', async ({ adminPage, userPage }) => {
     const driver = pick({ adminPage, userPage });
     await open(driver);
-    const values = await driver.evaluate((tokens) => {
-      const style = getComputedStyle(document.documentElement);
-      return tokens.map((t) => style.getPropertyValue(t).trim());
-    }, Object.values(TOKENS));
-    for (const value of values) expect(value).not.toBe('');
+    await expectTokens(driver);
   });
 
-  // The first Tab lands on the skip link, which is a real control but not one
-  // that represents the page — so tab past it to the first control a reader
-  // would actually reach. The ring is not always an outline: the skip link
-  // and some controls draw theirs with a box shadow, so either satisfies
-  // WCAG 1.4.11 and either is accepted here.
   test('keeps a visible focus ring', async ({ adminPage, userPage }) => {
     const driver = pick({ adminPage, userPage });
     await open(driver);
-    await driver.keyboard.press('Tab');
-    if (await driver.locator('.sp-skip-link:focus').count()) {
-      await driver.keyboard.press('Tab');
-    }
-    const ring = await driver.evaluate(() => {
-      const el = document.activeElement;
-      if (!el || el === document.body) return null;
-      const s = getComputedStyle(el);
-      return { outline: `${s.outlineStyle} ${s.outlineWidth}`, shadow: s.boxShadow, tag: el.tagName };
-    });
-    expect(ring, 'nothing took focus on Tab').not.toBeNull();
-    const hasOutline =
-      !ring?.outline.startsWith('none') && Number.parseFloat(ring?.outline.split(' ')[1] ?? '0') > 0;
-    const hasShadow = !!ring?.shadow && ring.shadow !== 'none';
-    expect(hasOutline || hasShadow, `no focus ring on <${ring?.tag}>: ${JSON.stringify(ring)}`).toBe(
-      true,
-    );
+    await expectFocusRing(driver);
   });
 
   test('does not scroll horizontally at 1440 or 1024', async ({ adminPage, userPage }) => {
@@ -123,4 +94,70 @@ export function designLanguageTests(path: PathLike, opts: DesignOptions = {}): v
     await expect(driver.locator(SEL.pageHeader)).toBeVisible();
     await expectAccessible(driver);
   });
+}
+
+/** The sidebar marks this page's item current, and the breadcrumb and title are drawn.
+ *
+ *  'exact' wants the current item's path to be navPath. 'prefix' accepts an
+ *  item whose path leads to navPath, which is how a detail page marks the
+ *  list it belongs to. */
+export async function expectShell(
+  page: Page,
+  navPath: string,
+  match: 'exact' | 'prefix' = 'exact',
+): Promise<void> {
+  const object = new BasePage(page, navPath);
+  // scope.js legitimately appends the active preset to AI-activity links
+  // when the URL carries one, so only the path is the shell's claim.
+  const hrefs = await object.activeNavItem().evaluateAll((links) =>
+    links.map((a) => a.getAttribute('href') ?? ''),
+  );
+  const paths = hrefs.map((h) => new URL(h, 'http://shell.local').pathname);
+  if (match === 'exact') {
+    expect(paths[0], 'the sidebar marks no item current').toBe(navPath);
+  } else {
+    const leads = paths.some((p) => navPath === p || navPath.startsWith(`${p.replace(/\/$/, '')}/`));
+    expect(leads, `no current sidebar item leads to ${navPath}; current: ${paths.join(', ') || 'none'}`).toBe(true);
+  }
+  await expect(object.breadcrumb()).toBeVisible();
+  await expect(object.heading()).toBeVisible();
+}
+
+/** Every shell token resolves on the document root. */
+export async function expectTokens(page: Page): Promise<void> {
+  const values = await page.evaluate((tokens) => {
+    const style = getComputedStyle(document.documentElement);
+    return tokens.map((t) => [t, style.getPropertyValue(t).trim()]);
+  }, Object.values(TOKENS));
+  for (const [token, value] of values) expect(value, `${token} is unset`).not.toBe('');
+}
+
+/** The first control a keyboard reader reaches draws a focus ring.
+ *
+ *  The first Tab lands on the skip link, which is a real control but not one
+ *  that represents the page, so tab past it. The ring is not always an
+ *  outline: the skip link and some controls draw theirs with a box shadow, so
+ *  either satisfies WCAG 1.4.11 and either is accepted here. */
+export async function expectFocusRing(page: Page): Promise<void> {
+  await page.keyboard.press('Tab');
+  if (await page.locator('.sp-skip-link:focus').count()) {
+    await page.keyboard.press('Tab');
+  }
+  const ring = await page.evaluate(() => {
+    const el = document.activeElement;
+    if (!el || el === document.body) return null;
+    const s = getComputedStyle(el);
+    return {
+      outline: `${s.outlineStyle} ${s.outlineWidth}`,
+      shadow: s.boxShadow,
+      tag: el.tagName,
+      focusVisible: el.matches(':focus-visible'),
+    };
+  });
+  expect(ring, 'nothing took focus on Tab').not.toBeNull();
+  expect(ring?.focusVisible, `<${ring?.tag}> took focus without :focus-visible`).toBe(true);
+  const hasOutline =
+    !ring?.outline.startsWith('none') && Number.parseFloat(ring?.outline.split(' ')[1] ?? '0') > 0;
+  const hasShadow = !!ring?.shadow && ring.shadow !== 'none';
+  expect(hasOutline || hasShadow, `no focus ring on <${ring?.tag}>: ${JSON.stringify(ring)}`).toBe(true);
 }

@@ -12,6 +12,15 @@ pub fn hairline(t: &Tokens) -> f32 {
     t.kit.metrics.divider_thickness.unwrap_or(t.icons.stroke)
 }
 
+// Why: The edge of a box (a surface, a secondary button, a keycap): half a
+// divider's weight, one device pixel at 2x, so a box reads as outlined
+// rather than framed. The theme has no border-width token (listed in the
+// hand-off).
+#[must_use]
+pub fn edge(t: &Tokens) -> f32 {
+    hairline(t) / 2.0
+}
+
 /// A small heading above a group of rows, with an optional count and a
 /// trailing element (an action, say).
 pub struct SectionHeader {

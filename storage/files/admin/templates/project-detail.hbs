@@ -9,7 +9,7 @@
         {{#*inline "header_actions"}}
         <a class="sp-btn sp-btn--sm sp-btn--outline" href="/admin/projects/{{project_id}}/report" title="One printable page: members, spend, models, agents, tools, skills and artifacts">{{> components/icon name="report" class="sp-icon--sm"}} Report</a>
         {{#if can_manage}}
-        {{#if members}}<button type="button" class="sp-btn sp-btn--sm sp-btn--primary" data-action="add-member">Add member</button>{{/if}}
+        {{#if members}}<button type="button" class="sp-btn sp-btn--sm sp-btn--primary" data-action="add-member" data-command data-command-primary>Add member</button>{{/if}}
         <a class="sp-btn sp-btn--sm sp-btn--outline" href="/admin/projects/{{project_id}}?tab=settings">Settings</a>
         {{/if}}
         {{> components/export-button export}}

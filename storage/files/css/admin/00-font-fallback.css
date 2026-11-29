@@ -1,0 +1,95 @@
+/* The metric-matched fallbacks the font tokens name ("OpenSans Fallback",
+   "Inter Fallback"). Text first paints in Arial, or Liberation Sans, its
+   metric twin on Linux, scaled per weight to the web font's advance width
+   and line box, so the swap to the web font reflows nothing. Without them a
+   header's meta row or a section heading wrapped differently before and
+   after the swap, and the shift scored up to 0.34 on the console walk. The
+   figures were measured in the browser: the web font's advance over the
+   fallback's for one sample line, and its ascent and descent per em. */
+@font-face {
+    font-family: "OpenSans Fallback";
+    font-style: normal;
+    font-weight: 100 450;
+    src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans");
+    size-adjust: 103.46%;
+    ascent-override: 103.42%;
+    descent-override: 28.03%;
+    line-gap-override: 0%;
+}
+
+@font-face {
+    font-family: "OpenSans Fallback";
+    font-style: normal;
+    font-weight: 451 550;
+    src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans");
+    size-adjust: 104.78%;
+    ascent-override: 102.12%;
+    descent-override: 27.68%;
+    line-gap-override: 0%;
+}
+
+@font-face {
+    font-family: "OpenSans Fallback";
+    font-style: normal;
+    font-weight: 551 650;
+    src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold");
+    size-adjust: 100.14%;
+    ascent-override: 106.85%;
+    descent-override: 28.96%;
+    line-gap-override: 0%;
+}
+
+@font-face {
+    font-family: "OpenSans Fallback";
+    font-style: normal;
+    font-weight: 651 900;
+    src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold");
+    size-adjust: 102.98%;
+    ascent-override: 103.90%;
+    descent-override: 28.16%;
+    line-gap-override: 0%;
+}
+
+@font-face {
+    font-family: "Inter Fallback";
+    font-style: normal;
+    font-weight: 100 450;
+    src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans");
+    size-adjust: 106.47%;
+    ascent-override: 91.11%;
+    descent-override: 22.54%;
+    line-gap-override: 0%;
+}
+
+@font-face {
+    font-family: "Inter Fallback";
+    font-style: normal;
+    font-weight: 451 550;
+    src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans");
+    size-adjust: 107.37%;
+    ascent-override: 90.34%;
+    descent-override: 22.35%;
+    line-gap-override: 0%;
+}
+
+@font-face {
+    font-family: "Inter Fallback";
+    font-style: normal;
+    font-weight: 551 650;
+    src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold");
+    size-adjust: 101.40%;
+    ascent-override: 95.66%;
+    descent-override: 23.67%;
+    line-gap-override: 0%;
+}
+
+@font-face {
+    font-family: "Inter Fallback";
+    font-style: normal;
+    font-weight: 651 900;
+    src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold");
+    size-adjust: 102.22%;
+    ascent-override: 94.89%;
+    descent-override: 23.48%;
+    line-gap-override: 0%;
+}

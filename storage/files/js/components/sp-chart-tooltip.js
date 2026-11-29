@@ -80,9 +80,11 @@ export const buildLegend = (model, onToggle) => {
   if (model.series.length < 2) return null;
   const list = node('ul', 'sp-chart__legend');
   for (const s of model.series) {
-    const item = node('li', 'sp-chart__legend-item');
-    item.setAttribute('role', 'button');
-    item.tabIndex = 0;
+    // Why a button inside the item: a list may only hold list items, so the
+    // toggle is a real button and gets Enter and Space for free.
+    const entry = node('li');
+    const item = node('button', 'sp-chart__legend-item');
+    item.type = 'button';
     item.setAttribute('aria-pressed', 'true');
     const swatch = node('i', model.kind === 'line' ? 'sp-chart__key sp-chart__key--line' : 'sp-chart__key');
     swatch.style.setProperty('--sp-series', `var(${s.color})`);
@@ -94,12 +96,8 @@ export const buildLegend = (model, onToggle) => {
       onToggle();
     };
     item.addEventListener('click', toggle);
-    item.addEventListener('keydown', (event) => {
-      if (event.key !== 'Enter' && event.key !== ' ') return;
-      event.preventDefault();
-      toggle();
-    });
-    list.append(item);
+    entry.append(item);
+    list.append(entry);
   }
   return list;
 };

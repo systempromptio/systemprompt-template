@@ -30,11 +30,13 @@ body {
     outline-offset: 2px;
 }
 
+/* Why: a five-thousandth of the instant step (0.01ms), not zero, so scripts
+   waiting on transitionend and animationend still hear them. */
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
-        animation-duration: 0.01ms !important;
+        animation-duration: calc(var(--sp-duration-instant) / 5000) !important;
         animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
+        transition-duration: calc(var(--sp-duration-instant) / 5000) !important;
         scroll-behavior: auto !important;
     }
 }

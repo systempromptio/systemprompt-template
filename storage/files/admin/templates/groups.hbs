@@ -9,10 +9,10 @@
         {{#*inline "header_actions"}}
         {{> components/export-button export}}
         {{#if can_manage}}
-        <button type="button" class="sp-btn sp-btn--sm sp-btn--primary" data-action="create-group">New group</button>
+        <button type="button" class="sp-btn sp-btn--sm sp-btn--primary" data-action="create-group" data-command data-command-primary>New group</button>
         {{/if}}
         {{#if can_map}}
-        <button type="button" class="sp-btn sp-btn--sm sp-btn--outline" data-action="map-directory">Map a directory group</button>
+        <button type="button" class="sp-btn sp-btn--sm sp-btn--outline" data-action="map-directory" data-command>Map a directory group</button>
         {{/if}}
         {{#if can_manage}}
         <button type="button" class="sp-btn sp-btn--sm sp-btn--outline" data-action="recompute-defaults">Recompute attribution</button>

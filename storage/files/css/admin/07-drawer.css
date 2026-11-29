@@ -32,7 +32,7 @@
     flex-direction: column;
     overflow-y: auto;
     transform: translateX(0);
-    animation: chain-drawer-slide-in 180ms ease-out;
+    animation: chain-drawer-slide-in var(--sp-duration-normal) var(--sp-ease-out);
 }
 
 @keyframes chain-drawer-slide-in {

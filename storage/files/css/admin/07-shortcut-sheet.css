@@ -1,0 +1,97 @@
+@layer components {
+
+.sp-shortcuts {
+    inline-size: min(45em, calc(100vw - 2 * var(--sp-space-4)));
+    max-block-size: calc(100dvh - 2 * var(--sp-space-6));
+    padding: 0;
+    border: var(--sp-card-border-width) solid var(--sp-border-default);
+    border-radius: var(--sp-corners-lg);
+    background: var(--sp-bg-surface-overlay);
+    color: var(--sp-text-primary);
+    box-shadow: var(--sp-shadow-float);
+    opacity: 0;
+    transform: scale(0.98);
+    transition:
+        opacity var(--sp-duration-normal) var(--sp-ease-out),
+        transform var(--sp-duration-normal) var(--sp-ease-out),
+        overlay var(--sp-duration-normal) allow-discrete,
+        display var(--sp-duration-normal) allow-discrete;
+}
+
+.sp-shortcuts[open] {
+    opacity: 1;
+    transform: none;
+}
+
+@starting-style {
+    .sp-shortcuts[open] {
+        opacity: 0;
+        transform: scale(0.98);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sp-shortcuts {
+        transition: none;
+        transform: none;
+    }
+}
+
+.sp-shortcuts__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-space-3);
+    padding: var(--sp-space-4) var(--sp-space-5);
+    border-block-end: var(--sp-card-border-width) solid var(--sp-border-subtle);
+}
+
+.sp-shortcuts__title {
+    margin: 0;
+    font-size: var(--sp-text-lg);
+    font-weight: var(--sp-font-semibold);
+}
+
+.sp-shortcuts__body {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16em, 1fr));
+    gap: var(--sp-space-5);
+    padding: var(--sp-space-5);
+}
+
+.sp-shortcuts__heading {
+    margin: 0 0 var(--sp-space-2);
+    color: var(--sp-text-tertiary);
+    font-size: var(--sp-text-xs);
+    font-weight: var(--sp-font-semibold);
+}
+
+.sp-shortcuts__list {
+    margin: 0;
+}
+
+.sp-shortcuts__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-space-3);
+    padding-block: var(--sp-space-1);
+    border-block-end: var(--sp-card-border-width) solid var(--sp-border-subtle);
+    font-size: var(--sp-text-sm);
+}
+
+.sp-shortcuts__label {
+    color: var(--sp-text-secondary);
+}
+
+.sp-shortcuts__keys {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--sp-space-1);
+    margin: 0;
+    color: var(--sp-text-tertiary);
+    font-size: var(--sp-text-xs);
+}
+
+}

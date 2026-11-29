@@ -2,19 +2,23 @@
 //
 // Serious and critical are the two axe severities that describe a barrier
 // rather than a preference: a control with no accessible name, a contrast
-// failure, a form field with no label. Those are treated as defects. Minor and
-// moderate findings are reported in the failure message when there is one, but
-// do not fail a run on their own.
+// failure, a form field with no label. Those are treated as defects by every
+// page spec. The console walk (tests/console.spec.ts) holds the stricter bar
+// and fails on moderate findings as well; minor ones never fail a run.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 import { densityMetrics } from './density';
 
-export async function expectAccessible(page: Page): Promise<void> {
+const IMPACTS = ['minor', 'moderate', 'serious', 'critical'] as const;
+export type AxeThreshold = 'moderate' | 'serious';
+
+export async function expectAccessible(page: Page, threshold: AxeThreshold = 'serious'): Promise<void> {
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
+  const floor = IMPACTS.indexOf(threshold);
   const blocking = results.violations.filter(
-    (v) => v.impact === 'serious' || v.impact === 'critical',
+    (v) => IMPACTS.indexOf(v.impact ?? 'minor') >= floor,
   );
   const summary = blocking
     .map((v) => `${v.id} (${v.impact}, ${v.nodes.length} nodes): ${v.help}`)
@@ -32,6 +36,8 @@ const BAR = {
   form: { rowsVisible: 0, rowHeight: 36 },
   // Why: a page whose body is a chart, with the table as its index below it.
   waterfall: { rowsVisible: 0, rowHeight: 36 },
+  // Why: KPI strips and boards lead; any table is a secondary index.
+  dashboard: { rowsVisible: 0, rowHeight: 36 },
 } as const;
 
 export type PageShape = keyof typeof BAR;
@@ -45,19 +51,37 @@ export type PageShape = keyof typeof BAR;
  *  Everything else is unconditional, because a tall row, a clipped cell or a
  *  sideways scroll is a defect at any row count.
  */
-export async function expectDensity(page: Page, shape: PageShape): Promise<void> {
+export interface DensityOptions {
+  /** Hold the row count, row height and KPI strip to the bar. True at desktop
+   *  widths; under 1024 the layout reflows and only the defects below apply. */
+  rows?: boolean;
+  /** The page wears the console shell, so breadcrumbs and the header are owed. */
+  chrome?: boolean;
+}
+
+export async function expectDensity(
+  page: Page,
+  shape: PageShape,
+  opts: DensityOptions = {},
+): Promise<void> {
+  const { rows = true, chrome = true } = opts;
   const m = await densityMetrics(page);
   const context = `density: ${JSON.stringify(m)}`;
 
-  const wanted = Math.min(BAR[shape].rowsVisible, m.rowsTotal);
-  expect(m.rowsVisible, `${wanted} rows should fit above the fold — ${context}`).toBeGreaterThanOrEqual(wanted);
-
-  if (m.rowH !== null) {
-    expect(m.rowH, `row height — ${context}`).toBeLessThanOrEqual(BAR[shape].rowHeight);
+  if (rows) {
+    const wanted = Math.min(BAR[shape].rowsVisible, m.rowsTotal);
+    expect(m.rowsVisible, `${wanted} rows should fit above the fold. ${context}`).toBeGreaterThanOrEqual(wanted);
+    if (m.rowH !== null) {
+      expect(m.rowH, `row height. ${context}`).toBeLessThanOrEqual(BAR[shape].rowHeight);
+    }
+    if (m.kpiH !== null) {
+      expect(m.kpiH, `KPI strip height. ${context}`).toBeLessThanOrEqual(110);
+    }
   }
-  if (m.kpiH !== null) {
-    expect(m.kpiH, `KPI strip height — ${context}`).toBeLessThanOrEqual(110);
-  }
+  expect(
+    m.clippedActions,
+    `primary actions cut off by the viewport or a clipping ancestor. ${context}`,
+  ).toEqual([]);
   expect(m.overflowCells, `cells clipping their own content — ${context}`).toBe(0);
   expect(m.overlap, `overlapping cells in the first row — ${context}`).toBe(0);
   expect(
@@ -89,6 +113,8 @@ export async function expectDensity(page: Page, shape: PageShape): Promise<void>
   ).toBeLessThanOrEqual(2);
   expect(m.dupTabs, `duplicate tab labels — ${context}`).toBe(false);
   expect(m.zeroSubs, `sub-labels reading a bare zero — ${context}`).toBe(0);
-  expect(m.crumbs, `breadcrumbs are present — ${context}`).toBe(true);
-  expect(m.noHeader, `the page has a design-system header — ${context}`).toBe(false);
+  if (chrome) {
+    expect(m.crumbs, `breadcrumbs are present — ${context}`).toBe(true);
+    expect(m.noHeader, `the page has a design-system header — ${context}`).toBe(false);
+  }
 }

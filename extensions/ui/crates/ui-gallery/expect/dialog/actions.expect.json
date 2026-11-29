@@ -33,9 +33,9 @@
     }
   ],
   "focus": [
-    "cancel",
     "delete",
-    "close"
+    "close",
+    "cancel"
   ],
   "layout": [
     {

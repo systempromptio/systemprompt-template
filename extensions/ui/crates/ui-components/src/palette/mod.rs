@@ -1,17 +1,32 @@
-//! The command palette on rune-kit's `Combobox`: a searchable list of every
-//! intent the app offers, ranked by Rune's fuzzy scorer over the label and
-//! the group, drawn with virtual rows so a long list mounts only what shows.
-//! Choosing an entry hands its intent id to the caller. Opening it on a key
-//! binding is the caller's: [`open`] does it from a handler.
+//! The command palette: a centred overlay on the overlay elevation over a
+//! frosted scrim, listing every intent the app offers under its group, ranked
+//! by subsequence over the label and the group, drawn with virtual rows so a
+//! long list mounts only what shows. The active row carries the accent, the
+//! characters the query matched are emphasised, each binding shows as
+//! keycaps, an empty result says so, and a footer names the keys. Choosing
+//! an entry hands its intent id to the caller. Opening it on a key binding
+//! is the caller's: [`open`] does it from a handler.
 
-pub use crate::theme::rune_kit::ComboboxState as PaletteState;
+mod list;
+mod rank;
+mod view;
 
+pub use rank::{Hit, Line, lines, rank};
+
+use std::rc::Rc;
+
+use crate::button::{self, ButtonKind};
+use crate::motion;
+use crate::surface::{self, Elevation, Notch};
 use crate::theme::Tokens;
-use crate::theme::rune::El;
-use crate::theme::rune_kit::{Button, Combobox, ComboboxEvent, ComboboxOption, Placement};
+use crate::theme::rune::{El, TextEdit, col, el};
+
+// Why: the panel's width in body-text ems, about 640 points at the
+// systemprompt brand's body size.
+const MEASURE: f32 = 46.0;
 
 /// One intent the palette lists. `keybind` is the binding's display text
-/// (`Ctrl+K`) when it has one; `group` heads the row's detail and is
+/// (`Ctrl+K`) when it has one; `group` heads the row's section and is
 /// searched too.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PaletteEntry {
@@ -36,21 +51,47 @@ impl PaletteEntry {
         self.keybind = Some(keybind.into());
         self
     }
+}
 
-    fn option(&self) -> ComboboxOption {
-        let mut option = ComboboxOption::new(self.id.clone(), self.label.clone());
-        option.detail = match &self.keybind {
-            Some(bind) => format!("{} \u{b7} {bind}", self.group),
-            None => self.group.clone(),
-        };
-        option
+/// Whether the palette is open, its query and its active row, owned by the
+/// caller.
+#[derive(Debug, Clone, Default)]
+pub struct PaletteState {
+    search: TextEdit,
+    open: bool,
+    active: usize,
+}
+
+impl PaletteState {
+    #[must_use]
+    pub const fn is_open(&self) -> bool {
+        self.open
+    }
+
+    #[must_use]
+    pub fn query(&self) -> &str {
+        &self.search.text
+    }
+
+    // Why: the active row's position among the rows the query lists.
+    #[must_use]
+    pub const fn active(&self) -> usize {
+        self.active
+    }
+
+    pub fn close(&mut self) {
+        self.open = false;
+        self.search.focused = false;
     }
 }
 
 // Why: Opens the palette with an empty query and its search field focused.
 pub fn open(state: &mut PaletteState) {
-    if !state.is_open() {
-        state.step(ComboboxEvent::Toggle { current: None });
+    if !state.open {
+        state.search.clear();
+        state.search.focused = true;
+        state.open = true;
+        state.active = 0;
     }
 }
 
@@ -64,11 +105,14 @@ pub struct PaletteEvents<S> {
     pub intent: OnIntent<S>,
 }
 
-/// The palette's trigger in place and its list in the overlay layer.
+/// The palette's trigger in place and its panel in the overlay layer.
 pub struct CommandPalette<'a> {
     key: String,
     label: String,
     trigger: String,
+    placeholder: String,
+    empty: String,
+    hints: [(&'static str, &'static str); 3],
     entries: &'a [PaletteEntry],
 }
 
@@ -83,6 +127,13 @@ impl<'a> CommandPalette<'a> {
             key: key.into(),
             trigger: label.clone(),
             label,
+            placeholder: "Search commands".to_owned(),
+            empty: "No command matches".to_owned(),
+            hints: [
+                ("Enter", "to run"),
+                ("Up+Down", "to move"),
+                ("Esc", "to close"),
+            ],
             entries,
         }
     }
@@ -95,6 +146,18 @@ impl<'a> CommandPalette<'a> {
         self
     }
 
+    #[must_use]
+    pub fn placeholder(mut self, text: impl Into<String>) -> Self {
+        self.placeholder = text.into();
+        self
+    }
+
+    #[must_use]
+    pub fn empty_message(mut self, text: impl Into<String>) -> Self {
+        self.empty = text.into();
+        self
+    }
+
     pub fn build<S: 'static>(
         self,
         t: &Tokens,
@@ -103,16 +166,82 @@ impl<'a> CommandPalette<'a> {
         layer: &mut Vec<El>,
     ) -> El {
         let PaletteEvents { access, intent } = events;
-        let options: Vec<ComboboxOption> = self.entries.iter().map(PaletteEntry::option).collect();
-        let trigger = Button::new(self.trigger).build(&t.kit);
-        let trigger = crate::motion::pressable(t, trigger);
-        Combobox::new(self.key, state, &options, move |s: &mut S| access(s))
+        let trigger =
+            button::kit_button(t, ButtonKind::Secondary, self.trigger.clone()).build(&t.kit);
+        let trigger = button::skin(t, ButtonKind::Secondary, trigger)
+            .key(format!("{}-trigger", self.key))
             .label(self.label.clone())
-            .search_label(self.label)
-            .trigger(trigger)
-            .placement(Placement::BottomStart)
-            .animate_filtering(true)
-            .on_choose(move |s: &mut S, id: &str, _| intent(s, id))
-            .build(&t.kit, layer)
+            .on_press(move |s: &mut S| open(access(s)));
+        if state.open {
+            let ctx = list::Ctx {
+                t: Rc::new(t.clone()),
+                key: self.key.clone(),
+                label: self.label.clone(),
+                access,
+                intent: Rc::new(intent),
+            };
+            self.overlay(&ctx, state, layer);
+        }
+        motion::pressable(t, trigger)
+    }
+
+    fn overlay<S: 'static>(self, ctx: &list::Ctx<S>, state: &PaletteState, layer: &mut Vec<El>) {
+        let t = &*ctx.t;
+        let access = ctx.access;
+        let s = &t.layout.space;
+        let width = t.kit.ty.ui.size * MEASURE;
+        let lines = lines(self.entries, rank(self.entries, state.query()));
+        let ids: Rc<Vec<String>> = Rc::new(
+            lines
+                .iter()
+                .filter_map(|l| match l {
+                    Line::Row(h) => Some(self.entries[h.index].id.clone()),
+                    Line::Header(_) => None,
+                })
+                .collect(),
+        );
+        let field = list::field(ctx, state, &self.placeholder, ids.clone());
+        let results = if ids.is_empty() {
+            view::empty(t, &self.empty, state.query())
+        } else {
+            list::results(ctx, state, self.entries, lines)
+        };
+        let panel = col()
+            .key(format!("{}-panel", self.key))
+            .role("dialog")
+            .label(self.label.clone())
+            .w(width)
+            .max_w(width)
+            .shrink()
+            .fill(surface::fill(t, Elevation::Overlay))
+            .clip_rounded(t.kit.radius.lg)
+            .child(field)
+            .child(
+                el().w_full()
+                    .h(crate::layout::hairline(t))
+                    .fill(t.kit.c.border_base)
+                    .a11y_hidden(),
+            )
+            .child(results)
+            .child(view::footer(t, &self.hints));
+        let panel = surface::shape(t, panel, Elevation::Overlay, Notch::Large)
+            .modal(true, move |s: &mut S| access(s).close());
+        let scrim = el()
+            .key(format!("{}-scrim", self.key))
+            .absolute(s.none, s.none)
+            .w_full()
+            .h_full()
+            .fill(t.kit.c.scrim)
+            .a11y_hidden();
+        layer.push(motion::backdrop(t, motion::frost(t, scrim)));
+        let centre = col()
+            .key(format!("{}-layer", self.key))
+            .absolute(s.none, s.none)
+            .w_full()
+            .h_full()
+            .padding(s.md)
+            .center()
+            .child(motion::overlay_by(t, panel, width, motion::centre()));
+        layer.push(motion::backdrop(t, centre));
     }
 }

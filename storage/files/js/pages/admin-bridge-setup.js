@@ -71,5 +71,4 @@ const wireCopy = (btnId, srcId) => {
 };
 
 wireCopy('cli-copy-btn', 'cli-snippet');
-wireCopy('linux-copy-btn', 'linux-snippet');
 wireCopy('toml-copy-btn', 'toml-snippet');
