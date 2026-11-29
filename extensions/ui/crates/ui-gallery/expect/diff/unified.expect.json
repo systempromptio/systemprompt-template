@@ -5,6 +5,7 @@
     {
       "key": "diff",
       "role": "group",
+      "label": "Changes",
       "states": {
         "disabled": false,
         "checked": false,
@@ -28,6 +29,19 @@
       "key": "df0",
       "role": "heading",
       "label": "src/a.rs, 1 added, 1 removed"
+    },
+    {
+      "key": "file0-toggle",
+      "role": "button",
+      "label": "Collapse file",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "df0.g0/inner/expand/All",
+      "role": "button",
+      "label": "Show 16 hidden lines"
     },
     {
       "key": "df0.c17",
@@ -70,9 +84,22 @@
       "label": "unchanged line 23: line 23"
     },
     {
+      "key": "df0.g1/inner/expand/All",
+      "role": "button",
+      "label": "Show 17 hidden lines"
+    },
+    {
       "key": "df1",
       "role": "heading",
       "label": "src/new.rs, 2 added, 0 removed"
+    },
+    {
+      "key": "file1-toggle",
+      "role": "button",
+      "label": "Collapse file",
+      "states": {
+        "expanded": true
+      }
     },
     {
       "key": "df1.n1",
@@ -85,5 +112,8 @@
       "label": "added line 2: pub fn two() {}"
     }
   ],
-  "focus": []
+  "focus": [
+    "file0-toggle",
+    "file1-toggle"
+  ]
 }

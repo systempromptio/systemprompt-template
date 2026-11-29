@@ -17,6 +17,11 @@
       }
     },
     {
+      "key": "reply/b0",
+      "role": "heading",
+      "label": "Thinking"
+    },
+    {
       "key": "b2",
       "role": "list"
     },

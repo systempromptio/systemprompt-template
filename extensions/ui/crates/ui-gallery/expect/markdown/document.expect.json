@@ -1,6 +1,6 @@
 {
   "story": "markdown/document",
-  "purpose": "A labelled reply with headings, lists, a table, a link as the one Tab stop and code and diff fences.",
+  "purpose": "A labelled reply with headings, lists, a table, a link as the one Tab stop and a code fence.",
   "nodes": [
     {
       "key": "reply",
@@ -17,6 +17,11 @@
       }
     },
     {
+      "key": "reply/b0",
+      "role": "heading",
+      "label": "Release notes"
+    },
+    {
       "key": "b1",
       "role": "heading",
       "label": "Changes"
@@ -31,8 +36,28 @@
       "role": "list"
     },
     {
+      "key": "b3/i0",
+      "role": "list-item",
+      "label": "Faster sync"
+    },
+    {
+      "key": "b3/i1",
+      "role": "list-item",
+      "label": "Fewer prompts"
+    },
+    {
       "key": "b4",
       "role": "list"
+    },
+    {
+      "key": "b4/i0",
+      "role": "list-item",
+      "label": "Update"
+    },
+    {
+      "key": "b4/i1",
+      "role": "list-item",
+      "label": "Restart"
     },
     {
       "key": "b5",
@@ -44,20 +69,47 @@
       "label": "Model Speed"
     },
     {
+      "key": "th/c0",
+      "role": "column-header",
+      "label": "Model"
+    },
+    {
+      "key": "th/c1",
+      "role": "column-header",
+      "label": "Speed"
+    },
+    {
       "key": "r0",
       "role": "row",
       "label": "Fast High"
     },
     {
-      "key": "b6",
-      "role": "code"
+      "key": "r0/c0",
+      "role": "cell",
+      "label": "Fast"
     },
     {
-      "key": "b7",
+      "key": "r0/c1",
+      "role": "cell",
+      "label": "High"
+    },
+    {
+      "key": "b6",
       "role": "code"
     }
   ],
   "focus": [
     "https://example.com/docs"
+  ],
+  "layout": [
+    {
+      "rule": "larger_text",
+      "node": "reply/b0",
+      "than": "b1"
+    },
+    {
+      "rule": "in_viewport",
+      "node": "b6"
+    }
   ]
 }

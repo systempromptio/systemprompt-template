@@ -10,7 +10,9 @@ use systemprompt_ui_components::theme::rune::El;
 
 use crate::story::{Gallery, Story, ignore, page};
 
-const DOCUMENT: &str = "# Release notes\n\n## Changes\n\nSee [the docs](https://example.com/docs) for details.\n\n- Faster sync\n- Fewer prompts\n\n1. Update\n2. Restart\n\n| Model | Speed |\n|---|---|\n| Fast | High |\n\n```rust\nfn main() {}\n```\n\n```diff\n-old line\n+new line\n```\n";
+const DOCUMENT: &str = "# Release notes\n\n## Changes\n\nSee [the docs](https://example.com/docs) for details.\n\n- Faster sync\n- Fewer prompts\n\n1. Update\n2. Restart\n\n| Model | Speed |\n|---|---|\n| Fast | High |\n\n```rust\nfn main() {}\n```\n";
+
+const DIFF_FENCE: &str = "The patch:\n\n```diff\n-old line\n+new line\n```\n";
 
 const PARTIAL: &str = "## Thinking\n\nThe answer so far, with a list:\n\n- first\n- sec";
 
@@ -31,7 +33,12 @@ fn rust() -> CodeBlock {
 pub fn diff(t: &Tokens, g: &Gallery) -> El {
     page(
         t,
-        DiffView::new("diff").view(g, t, |s: &Gallery| &s.diff, |s: &mut Gallery| &mut s.diff),
+        DiffView::new("diff", "Changes").view(
+            g,
+            t,
+            |s: &Gallery| &s.diff,
+            |s: &mut Gallery| &mut s.diff,
+        ),
     )
 }
 
@@ -95,10 +102,20 @@ pub const STORIES: &[Story] = &[
         "markdown/document",
         "Markdown",
         "reply",
-        "A labelled reply with headings, lists, a table, a link as the one Tab stop and code and diff fences.",
+        "A labelled reply with headings, lists, a table, a link as the one Tab stop and a code fence.",
         |t, _| markdown(
             t,
             &Markdown::new("reply", DOCUMENT).label("Assistant reply")
+        )
+    ),
+    story!(
+        "markdown/diff-fence",
+        "Markdown, diff fence",
+        "reply",
+        "A reply holding a diff fence in the diff colours.",
+        |t, _| markdown(
+            t,
+            &Markdown::new("reply", DIFF_FENCE).label("Assistant reply")
         )
     ),
     story!(

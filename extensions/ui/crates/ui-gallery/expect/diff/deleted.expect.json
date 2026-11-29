@@ -5,6 +5,7 @@
     {
       "key": "diff",
       "role": "group",
+      "label": "Changes",
       "states": {
         "disabled": false,
         "checked": false,
@@ -30,7 +31,7 @@
       "label": "src/gone.rs, 0 added, 2 removed"
     },
     {
-      "key": "toggle",
+      "key": "file0-toggle",
       "role": "button",
       "label": "Collapse file",
       "states": {
@@ -48,5 +49,7 @@
       "label": "removed line 2: pub fn also() {}"
     }
   ],
-  "focus": []
+  "focus": [
+    "file0-toggle"
+  ]
 }

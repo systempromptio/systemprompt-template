@@ -1,0 +1,31 @@
+{
+  "story": "markdown/diff-fence",
+  "purpose": "A reply holding a diff fence in the diff colours.",
+  "nodes": [
+    {
+      "key": "reply",
+      "role": "group",
+      "label": "Assistant reply",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "b1",
+      "role": "code"
+    }
+  ],
+  "focus": [],
+  "layout": [
+    {
+      "rule": "in_viewport",
+      "node": "b1"
+    }
+  ]
+}
