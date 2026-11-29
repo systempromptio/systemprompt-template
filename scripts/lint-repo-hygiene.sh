@@ -17,7 +17,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 prose='\.(md|txt|org|rst|adoc|pdf|docx)$'
-sanctioned='^(docs|demo|services|storage|deploy|examples|pdf|vendor|tests)/|^extensions/harness/tests/|^scripts/harness/evidence/|^scripts/[^/]+\.txt$|^(AGENTS|CLAUDE|SECURITY)\.md$|(^|/)(README|CHANGELOG)\.md$'
+sanctioned='^(docs|demo|services|storage|deploy|examples|pdf|vendor|tests)/|^extensions/harness/tests/|^scripts/harness/evidence/|^scripts/(mobile/)?[^/]+\.txt$|^(AGENTS|CLAUDE|SECURITY)\.md$|(^|/)(README|CHANGELOG)\.md$'
 hits=$( { git ls-files | grep -E "$prose" | grep -vE "$sanctioned" || true
           git ls-files | grep -iE "(status|plan|report|summary|progress|findings)[^/]*${prose}" || true
         } | sort -u)

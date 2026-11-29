@@ -7,12 +7,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.systemprompt.mobile.design.AppButton
 import io.systemprompt.mobile.design.AppTheme
 import io.systemprompt.mobile.design.FilterPill
+import io.systemprompt.mobile.design.Spacing
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -56,7 +56,7 @@ class FilterPillTouchTest {
         const val BUTTON = "button"
         const val ROW = "row"
         const val PILL = "pill"
-        val TARGET = 48.dp
-        val MARGIN = 12.dp
+        val TARGET = Spacing().touchTarget
+        val MARGIN = Spacing().x3
     }
 }
