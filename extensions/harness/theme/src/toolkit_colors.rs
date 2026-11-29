@@ -1,11 +1,112 @@
-//! The projection of a palette onto the toolkit's theme colours, so the
-//! toolkit's own controls match.
+//! The palette of one scheme, read from the resolved theme declaration, and
+//! its projection onto the toolkit's theme colours, so the toolkit's own
+//! controls match.
 
 use gpui_kit::Hsla;
 use gpui_kit::component::ThemeColor;
+use systemprompt_theme::{ResolvedColor, Scheme as Roles, StatusRoles};
 
 use super::color::Color;
-use super::tokens::Palette;
+use super::tokens::{
+    Accent, Borders, DiffColors, Palette, StatusColors, Surfaces, SyntaxPalette, TextColors,
+};
+
+/// The palette of one scheme of a resolved theme: every token is the role of
+/// the same name in the declaration.
+pub(super) fn palette(roles: &Roles<ResolvedColor>, dark: bool) -> Palette {
+    let s = &roles.status;
+    Palette {
+        dark,
+        surface: surfaces(roles),
+        text: text_colors(roles),
+        border: Borders {
+            subtle: c(roles.border.subtle),
+            strong: c(roles.border.strong),
+            divider: c(roles.border.divider),
+            focus: c(roles.border.focus),
+        },
+        accent: Accent {
+            base: c(roles.accent.base),
+            hover: c(roles.accent.hover),
+            active: c(roles.accent.active),
+            subtle: c(roles.accent.subtle),
+        },
+        success: status(&s.success),
+        warning: status(&s.warning),
+        danger: status(&s.danger),
+        info: status(&s.info),
+        diff: DiffColors {
+            added_bg: c(roles.diff.added_bg),
+            removed_bg: c(roles.diff.removed_bg),
+            added_fg: c(roles.diff.added_fg),
+            removed_fg: c(roles.diff.removed_fg),
+            hunk_bg: c(roles.diff.hunk_bg),
+        },
+        syntax: syntax(roles),
+        selection: c(roles.selection.background),
+        scrollbar: c(roles.scrollbar.thumb),
+        scrollbar_hover: c(roles.scrollbar.thumb_hover),
+    }
+}
+
+fn c(color: ResolvedColor) -> Color {
+    Color::from(color.srgb)
+}
+
+fn surfaces(roles: &Roles<ResolvedColor>) -> Surfaces {
+    let r = &roles.surface;
+    Surfaces {
+        app: c(r.app),
+        panel: c(r.panel),
+        raised: c(r.raised),
+        sunken: c(r.sunken),
+        hover: c(r.hover),
+        active: c(r.active),
+        selected: c(r.selected),
+        overlay: c(r.overlay),
+    }
+}
+
+fn text_colors(roles: &Roles<ResolvedColor>) -> TextColors {
+    let r = &roles.text;
+    TextColors {
+        primary: c(r.primary),
+        secondary: c(r.secondary),
+        muted: c(r.muted),
+        disabled: c(r.disabled),
+        on_accent: c(r.on_accent),
+        accent: c(r.accent),
+    }
+}
+
+fn status(r: &StatusRoles<ResolvedColor>) -> StatusColors {
+    StatusColors {
+        fg: c(r.fg),
+        bg: c(r.bg),
+        border: c(r.border),
+        solid: c(r.solid),
+        on_solid: c(r.on_solid),
+    }
+}
+
+fn syntax(roles: &Roles<ResolvedColor>) -> SyntaxPalette {
+    let r = &roles.syntax;
+    SyntaxPalette {
+        keyword: c(r.keyword),
+        string: c(r.string),
+        comment: c(r.comment),
+        function: c(r.function),
+        type_name: c(r.type_name),
+        number: c(r.number),
+        constant: c(r.constant),
+        operator: c(r.operator),
+        punctuation: c(r.punctuation),
+        variable: c(r.variable),
+        property: c(r.property),
+        tag: c(r.tag),
+        attribute: c(r.attribute),
+    }
+}
 
 pub(super) fn apply(p: &Palette, c: &mut ThemeColor) {
     surface_colors(c, p);
@@ -160,7 +261,7 @@ fn data_colors(c: &mut ThemeColor, p: &Palette) {
 
     c.scrollbar = clear;
     c.scrollbar_thumb = h(p.scrollbar);
-    c.scrollbar_thumb_hover = h(p.scrollbar.with_alpha((p.scrollbar.alpha() * 1.6).min(1.0)));
+    c.scrollbar_thumb_hover = h(p.scrollbar_hover);
     c.switch = h(p.border.strong);
     c.switch_thumb = h(Color::hex(0xFF_FF_FF));
     c.slider_bar = h(p.accent.base);
