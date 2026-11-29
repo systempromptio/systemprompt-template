@@ -120,6 +120,11 @@ The alternative for the accent fills is dark text on the site's orange
 left as it is; that is a larger lightness change to one role and is left to
 the accent ruling.
 
+Graphite: the dark `accent.base` (`#2563eb`, `oklch(0.5461 0.2152 262.8809)`)
+measures 2.94 on `surface.raised` against the 3:1 large-text pair for the
+accent fill; it is now `oklch(0.5511 0.2152 262.8809)` (`#2665ed`), which
+keeps `text.on_accent` on it above 4.5.
+
 ## The css alias table
 
 The table must name every `--sp-*` custom property the template's token
