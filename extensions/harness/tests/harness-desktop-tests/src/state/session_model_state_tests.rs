@@ -6,7 +6,8 @@ use systemprompt_engine::store::{
     TodoStatus, UserMessage,
 };
 use systemprompt_harness::client::screen::session_header::{HeaderState, RunPhase};
-use systemprompt_harness_views::state::session_model::{ModelEffect, SessionModel, Snapshot};
+use systemprompt_harness::client::screen::transcript::ModelEffect;
+use systemprompt_harness_views::state::session_model::{SessionModel, Snapshot};
 
 use super::session_model_fixtures::{loaded, permission, session};
 use crate::TestResult;

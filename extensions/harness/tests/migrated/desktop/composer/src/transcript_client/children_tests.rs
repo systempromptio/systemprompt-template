@@ -3,8 +3,8 @@
 
 use serde_json::json;
 use systemprompt_engine::store::{Change, SessionId};
+use systemprompt_harness::client::screen::transcript::summarize;
 use systemprompt_harness_views::transcript::children::{ChildProgress, Children};
-use systemprompt_harness_views::transcript::tool_info::summarize;
 
 use super::fixtures::{assistant, call, done, reasoning, running, tool, user};
 use crate::TestResult;

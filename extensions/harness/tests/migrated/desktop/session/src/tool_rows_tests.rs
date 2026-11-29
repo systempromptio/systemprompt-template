@@ -4,8 +4,8 @@
 use serde_json::json;
 use systemprompt_engine::run::denied;
 use systemprompt_engine::store::{Change, SessionId};
+use systemprompt_harness::client::screen::transcript::{Outcome, Phase, ToolKind, summarize};
 use systemprompt_harness_views::transcript::children::Children;
-use systemprompt_harness_views::transcript::tool_info::{Outcome, Phase, ToolKind, summarize};
 
 use crate::TestResult;
 use crate::fixtures::{assistant, state, tool, user};

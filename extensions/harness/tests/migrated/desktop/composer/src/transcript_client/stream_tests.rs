@@ -6,7 +6,8 @@ use systemprompt_engine::store::{
     Change, FinishReason, MessageError, MessageErrorKind, PartBody, RevertMarker, SessionId,
 };
 use systemprompt_harness::client::screen::session_header::{HeaderState, RunPhase};
-use systemprompt_harness_views::state::session_model::{ModelEffect, SessionModel};
+use systemprompt_harness::client::screen::transcript::ModelEffect;
+use systemprompt_harness_views::state::session_model::SessionModel;
 use systemprompt_harness_views::transcript::rows::{changed_range, row_keys};
 
 use super::fixtures::{assistant, entry, loaded, reasoning, text, user};

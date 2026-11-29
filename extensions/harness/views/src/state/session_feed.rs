@@ -1,11 +1,12 @@
 //! How an open session takes in its load result, store changes and engine
 //! events, and settles what they change.
 
-use crate::state::session_model::{ModelEffect, Snapshot};
+use crate::state::session_model::Snapshot;
 use crate::state::session_state::SessionState;
 use gpui_kit::Context;
 use systemprompt_engine::run::{EngineError, EngineEvent};
 use systemprompt_engine::store::Change;
+use systemprompt_harness::client::screen::transcript::ModelEffect;
 
 impl SessionState {
     pub(super) fn loaded(&mut self, result: Result<Snapshot, EngineError>, cx: &mut Context<Self>) {

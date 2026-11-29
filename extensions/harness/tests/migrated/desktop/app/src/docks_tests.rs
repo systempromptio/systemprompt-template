@@ -8,11 +8,12 @@ use systemprompt_engine::run::{
     QuestionOption, Reply,
 };
 use systemprompt_engine::store::SessionId;
+use systemprompt_harness::client::screen::transcript::ModelEffect;
 use systemprompt_harness_views::docks::dock_model::{
     ARM_DELAY, DockAction, DockHead, DockKey, HeadKind, dock_action, head, is_armed,
 };
 use systemprompt_harness_views::docks::question_draft::QuestionDraft;
-use systemprompt_harness_views::state::session_model::{ModelEffect, SessionModel};
+use systemprompt_harness_views::state::session_model::SessionModel;
 
 use crate::TestResult;
 

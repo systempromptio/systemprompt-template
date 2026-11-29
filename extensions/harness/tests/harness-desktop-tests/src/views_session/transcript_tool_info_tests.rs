@@ -1,7 +1,7 @@
 use serde_json::{Value, json};
 use systemprompt_engine::run::denied;
 use systemprompt_engine::store::{TodoStatus, ToolState};
-use systemprompt_harness_views::transcript::tool_info::{
+use systemprompt_harness::client::screen::transcript::{
     Outcome, Phase, TodoLine, ToolKind, exit_code, summarize, todos, truncate,
 };
 

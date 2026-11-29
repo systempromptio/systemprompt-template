@@ -4,7 +4,8 @@
 
 use systemprompt_engine::run::{EngineEvent, RunStatus};
 use systemprompt_engine::store::{Change, Message, PartBody, SessionId};
-use systemprompt_harness_views::state::session_model::{ModelEffect, SessionModel};
+use systemprompt_harness::client::screen::transcript::ModelEffect;
+use systemprompt_harness_views::state::session_model::SessionModel;
 
 use crate::transcript_client::fixtures::{assistant, loaded, text, user};
 

@@ -10,7 +10,7 @@ use systemprompt_harness::client::screen::session_header::RunPhase;
 
 use crate::state::session_model::SessionModel;
 use crate::transcript::rows::{self, RowKey};
-use crate::transcript::tool_info;
+use systemprompt_harness::client::screen::transcript::{ToolKind, child_session};
 
 pub(super) struct Survey {
     pub(super) revision: u64,
@@ -27,10 +27,8 @@ pub(super) fn survey(model: &SessionModel) -> Survey {
     for part in messages.iter().flat_map(|entry| entry.parts.iter()) {
         live_parts.insert(part.id.clone());
         match &part.body {
-            PartBody::Tool { tool, state, .. }
-                if tool_info::ToolKind::of(tool) == tool_info::ToolKind::Task =>
-            {
-                children.extend(tool_info::child_session(state));
+            PartBody::Tool { tool, state, .. } if ToolKind::of(tool) == ToolKind::Task => {
+                children.extend(child_session(state));
             },
             PartBody::Subtask {
                 child_session: Some(child),
