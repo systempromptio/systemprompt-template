@@ -15,7 +15,7 @@ mod titlebar;
 mod window;
 
 pub use header::session_header;
-pub use motion::{SHARED_TITLE_PREFIX, shared_title};
+pub use motion::{SHARED_MATCH_PREFIX, shared_title};
 pub use sidebar::sidebar;
 pub use size::SizeClass;
 pub use titlebar::{TitleBarStatus, titlebar};

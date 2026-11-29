@@ -5,7 +5,7 @@ use systemprompt_harness::client::screen::session_header::HeaderState;
 use systemprompt_ui_views::components::theme::Embedded;
 use systemprompt_ui_views::components::theme::rune::motion_gate::{self, AllowRow, Job, Recording};
 use systemprompt_ui_views::components::theme::rune::{Env, Runtime};
-use systemprompt_ui_views::frame::{SHARED_TITLE_PREFIX, shared_title};
+use systemprompt_ui_views::frame::{SHARED_MATCH_PREFIX, shared_title};
 
 use crate::common::{
     BRAND, DESKTOP, FAILED, Host, Run, View, at, find, frame_view, has, header_view, matrix,
@@ -127,7 +127,7 @@ fn selecting_a_session_flies_its_title_to_the_header() {
     let host = Host::new(BRAND, false);
     let key = format!("session-{}", host.ids[0].as_str());
     let id = shared_title(&host.ids[0]);
-    assert!(id.starts_with(SHARED_TITLE_PREFIX));
+    assert!(id.starts_with(SHARED_MATCH_PREFIX));
     let mut rt = Runtime::new(host, frame_view, DESKTOP, Env::new(false, 1.0));
     rt.frame(0.0);
     let row_title = at(&rt, &format!("{key}/title-slot/title"));
