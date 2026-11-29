@@ -61,6 +61,18 @@ fn admin_files_sit_in_the_tokens_layer() {
 }
 
 #[test]
+fn admin_dark_follows_the_system_unless_the_page_pins_a_scheme() {
+    let differs = row("--sp-b", "oklch(0.9 0 0)", "oklch(0.2 0 0)");
+    let text = css_file("admin/01-tokens-surface.css", &[&differs], &stamp());
+    assert!(text.contains("[data-theme=\"dark\"] {\n    --sp-b: oklch(0.2 0 0);\n}\n"));
+    assert!(text.contains(
+        "@media (prefers-color-scheme: dark) {\n:root:not([data-theme=\"light\"]) {\n    --sp-b: oklch(0.2 0 0);\n}\n}\n"
+    ));
+    let site = css_file("core/tokens.css", &[&differs], &stamp());
+    assert!(!site.contains("prefers-color-scheme"));
+}
+
+#[test]
 fn placement_orders_names_and_sends_the_rest_to_the_fallback() -> Result<(), crate::error::Error> {
     let placement = Placement::parse(
         "[b.css]\n--sp-z\n--sp-a\n--sp-gone\n[unplaced]\nb.css\n[layout]\n--sp-w a.css\n",
