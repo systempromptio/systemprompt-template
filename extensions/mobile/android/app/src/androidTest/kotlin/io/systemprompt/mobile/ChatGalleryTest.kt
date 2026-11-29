@@ -344,8 +344,10 @@ class ChatGalleryTest {
             stopped = false,
             controlFault = null
         )
-        // Why: the library takes attachments only before a conversation's first send (after it, AttachmentsAfterStart);
-        // the composer's attachment states are drawn in a new conversation, nothing sent and no stream.
+
+        // Why: the library takes attachments only before a conversation's first send (after it, it answers
+        // AttachmentsAfterStart); the composer's attachment states are drawn in a new conversation, nothing sent
+        // and no stream.
         val unstarted = started.copy(
             phase = FeaturePhase.Empty,
             messages = emptyList(),

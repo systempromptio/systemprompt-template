@@ -8,6 +8,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.systemprompt.mobile.design.AppButton
 import io.systemprompt.mobile.design.AppTheme
@@ -40,13 +41,15 @@ class FilterPillTouchTest {
         }
         val touch = compose.onNodeWithTag(PILL).fetchSemanticsNode().touchBoundsInRoot
         with(compose.density) {
-            assertTrue("the pill is touched ${touch.height.toDp()} high, under ${TARGET}", touch.height.toDp() >= TARGET)
-            assertTrue("the pill is touched ${touch.width.toDp()} wide, under ${TARGET}", touch.width.toDp() >= TARGET)
+            val high = touch.height.toDp()
+            val wide = touch.width.toDp()
+            assertTrue("the pill is touched $high high, under $TARGET", high >= TARGET)
+            assertTrue("the pill is touched $wide wide, under $TARGET", wide >= TARGET)
         }
         val row = compose.onNodeWithTag(ROW).getUnclippedBoundsInRoot().height
         val button = compose.onNodeWithTag(BUTTON).getUnclippedBoundsInRoot().height
-        assertTrue("the pill's row is ${row}, under the 48dp target it is touched at", row < TARGET)
-        assertTrue("the pill's row (${row}) is not clearly shorter than the button (${button})", row + MARGIN <= button)
+        assertTrue("the pill's row is $row, under the 48dp target it is touched at", row < TARGET)
+        assertTrue("the pill's row ($row) is not clearly shorter than the button ($button)", row + MARGIN <= button)
     }
 
     private companion object {
