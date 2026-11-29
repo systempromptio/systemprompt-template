@@ -34,7 +34,6 @@ storage/files/css/blog-related.css
 storage/files/css/blog-social-bar.css
 storage/files/css/blog-social-content.css
 storage/files/css/components/cta-buttons.css
-storage/files/css/components/header-core.css
 storage/files/css/components/mobile-menu.css
 storage/files/css/content-cards-base.css
 storage/files/css/content-cards-categories.css
@@ -46,9 +45,6 @@ storage/files/css/docs-responsive.css
 storage/files/css/docs-sidebar-links.css
 storage/files/css/feature-base-details.css
 storage/files/css/feature-base-hero.css
-storage/files/css/homepage-demos-nav.css
-storage/files/css/homepage-demos-story-commands.css
 storage/files/css/homepage-hero.css
 storage/files/css/homepage-showreel.css
 storage/files/css/requirements-review.css
-storage/files/css/syntax-highlight.css
