@@ -5,13 +5,9 @@
 //! against `expect/<story-id>.expect.json` (gate G7).
 
 pub mod app;
-pub mod error;
-pub mod expect;
-pub mod layout;
 mod stories;
 pub mod story;
 pub mod tour;
-pub mod tree;
 
 pub use stories::all;
 pub use story::{Gallery, SIZE, Story, View};

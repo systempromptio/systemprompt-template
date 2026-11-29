@@ -1,6 +1,7 @@
-//! A story's expectation: the nodes a reader must find, with role, label and
-//! the states that matter, and the Tab order. Stored as
-//! `expect/<component>/<state>.expect.json`.
+//! A subject's expectation: the nodes a reader must find, with role, label
+//! and the states that matter, the Tab order and the hand-written rules.
+//! Stored as `<dir>/<id>.expect.json`; the gallery's `<id>` is
+//! `<component>/<state>`, the desktop host's `<group>/<state>`.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -10,17 +11,16 @@ use serde::{Deserialize, Serialize};
 // JSON: the accessibility tree is the toolkit's own JSON dump, walked here.
 use serde_json::Value;
 
-use crate::error::GalleryError;
-use crate::layout::Rule;
-use crate::story::Story;
-use crate::tour::Capture;
+use crate::capture::Capture;
+use crate::error::TourError;
+use crate::rules::Rule;
 use crate::tree::{self, key};
 
 pub const SUFFIX: &str = ".expect.json";
 
 // Why: roles that only group or lay out; a node with one of them says nothing
 // a reader acts on, so a generated expectation leaves it out unless it is the
-// story's subject.
+// subject.
 const QUIET_ROLES: &[&str] = &["generic", "none", "unknown", "group", "label", "text"];
 
 const SEPARATOR: &str = "separator";
@@ -89,18 +89,29 @@ pub struct NodeExpect {
     pub outside_tree: bool,
 }
 
-/// What one story must show to a reader in every cell of the matrix, and
-/// the layout rules its parts must keep. The rules are written by hand and
-/// an update keeps them.
+/// What one subject must show to a reader in every cell of the matrix, and
+/// the rules its parts and focus must keep. The rules are written by hand and
+/// an update keeps them. The JSON key `story` holds the subject's id, a
+/// gallery story or a desktop state.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Expectation {
-    pub story: String,
+    #[serde(rename = "story")]
+    pub id: String,
     pub purpose: String,
     pub nodes: Vec<NodeExpect>,
     pub focus: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub layout: Vec<Rule>,
+}
+
+/// What an expectation is written about: the id, the key of the element it
+/// is about, whose every tracked state it pins, and what it shows.
+#[derive(Debug, Clone, Copy)]
+pub struct Subject<'a> {
+    pub id: &'a str,
+    pub subject: &'a str,
+    pub purpose: &'a str,
 }
 
 pub fn path(dir: &Path, id: &str) -> PathBuf {
@@ -147,12 +158,12 @@ fn describe(
 }
 
 impl Expectation {
-    // Why: the subject carries every flag, true or false, so a story pins
-    // what it is about and what it is not; other nodes carry only the flags
+    // Why: the subject carries every flag, true or false, so an expectation
+    // pins what it is about and what it is not; other nodes carry only the flags
     // that are on, and nodes that only lay out are left out.
-    pub fn from_capture(story: &Story, got: &Capture) -> Result<Self, GalleryError> {
+    pub fn from_capture(story: &Subject<'_>, got: &Capture) -> Result<Self, TourError> {
         let (subject, in_tree) = find(got, story.subject)
-            .ok_or_else(|| GalleryError::NoSubject(story.subject.to_owned()))?;
+            .ok_or_else(|| TourError::NoSubject(story.subject.to_owned()))?;
         let mut nodes = vec![describe(
             story.subject.to_owned(),
             (&subject, in_tree),
@@ -190,7 +201,7 @@ impl Expectation {
             }
         }
         Ok(Self {
-            story: story.id.to_owned(),
+            id: story.id.to_owned(),
             purpose: story.purpose.to_owned(),
             nodes,
             focus: got.focus.clone(),
@@ -198,21 +209,21 @@ impl Expectation {
         })
     }
 
-    pub fn load(path: &Path) -> Result<Self, GalleryError> {
-        let text = fs::read_to_string(path).map_err(GalleryError::io(path))?;
-        serde_json::from_str(&text).map_err(GalleryError::json(path))
+    pub fn load(path: &Path) -> Result<Self, TourError> {
+        let text = fs::read_to_string(path).map_err(TourError::io(path))?;
+        serde_json::from_str(&text).map_err(TourError::json(path))
     }
 
-    pub fn save(&self, path: &Path) -> Result<(), GalleryError> {
+    pub fn save(&self, path: &Path) -> Result<(), TourError> {
         if let Some(dir) = path.parent() {
-            fs::create_dir_all(dir).map_err(GalleryError::io(dir))?;
+            fs::create_dir_all(dir).map_err(TourError::io(dir))?;
         }
-        let text = serde_json::to_string_pretty(self).map_err(GalleryError::json(path))?;
-        fs::write(path, text + "\n").map_err(GalleryError::io(path))
+        let text = serde_json::to_string_pretty(self).map_err(TourError::json(path))?;
+        fs::write(path, text + "\n").map_err(TourError::io(path))
     }
 
     // Why: the first failing assertion is the one reported; the rest of the
-    // story usually fails for the same reason.
+    // subject usually fails for the same reason.
     pub fn check(&self, got: &Capture) -> Result<(), String> {
         for want in &self.nodes {
             let (node, in_tree) =
@@ -256,7 +267,7 @@ impl Expectation {
             ));
         }
         for rule in &self.layout {
-            rule.check(&got.geometry)?;
+            rule.check(got)?;
         }
         Ok(())
     }
