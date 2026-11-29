@@ -16,6 +16,12 @@ mod focused;
 mod in_viewport;
 mod inset;
 mod larger_text;
+mod min_size;
+mod no_overflow;
+mod not_truncated;
+mod one_primary;
+mod row_height;
+mod rows_visible;
 
 pub use aligned_start::AlignedStart;
 pub use below::Below;
@@ -25,6 +31,12 @@ pub use focused::Focused;
 pub use in_viewport::InViewport;
 pub use inset::Inset;
 pub use larger_text::LargerText;
+pub use min_size::MinSize;
+pub use no_overflow::NoOverflow;
+pub use not_truncated::NotTruncated;
+pub use one_primary::OnePrimary;
+pub use row_height::RowHeight;
+pub use rows_visible::RowsVisible;
 
 /// What one rule kind checks against a capture.
 pub trait Check {
@@ -32,8 +44,10 @@ pub trait Check {
 }
 
 /// One rule, tagged by its kind in the JSON (`"rule": "below"`). Layout:
-/// `aligned_start`, `below`, `inset`, `in_viewport`, `larger_text`. Focus:
-/// `focused`, `focus_trapped`, `focus_restored`.
+/// `aligned_start`, `below`, `inset`, `in_viewport`, `larger_text`. Density
+/// and fit: `min_size`, `row_height`, `rows_visible`, `not_truncated`,
+/// `no_overflow`, `one_primary`. Focus: `focused`, `focus_trapped`,
+/// `focus_restored`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "rule", rename_all = "snake_case")]
 pub enum Rule {
@@ -42,6 +56,12 @@ pub enum Rule {
     Inset(Inset),
     InViewport(InViewport),
     LargerText(LargerText),
+    MinSize(MinSize),
+    RowHeight(RowHeight),
+    RowsVisible(RowsVisible),
+    NotTruncated(NotTruncated),
+    NoOverflow(NoOverflow),
+    OnePrimary(OnePrimary),
     Focused(Focused),
     FocusTrapped(FocusTrapped),
     FocusRestored(FocusRestored),
@@ -55,6 +75,12 @@ impl Rule {
             Self::Inset(r) => r.check(got),
             Self::InViewport(r) => r.check(got),
             Self::LargerText(r) => r.check(got),
+            Self::MinSize(r) => r.check(got),
+            Self::RowHeight(r) => r.check(got),
+            Self::RowsVisible(r) => r.check(got),
+            Self::NotTruncated(r) => r.check(got),
+            Self::NoOverflow(r) => r.check(got),
+            Self::OnePrimary(r) => r.check(got),
             Self::Focused(r) => r.check(got),
             Self::FocusTrapped(r) => r.check(got),
             Self::FocusRestored(r) => r.check(got),
@@ -62,5 +88,7 @@ impl Rule {
     }
 }
 
+#[cfg(test)]
+mod density_tests;
 #[cfg(test)]
 mod tests;

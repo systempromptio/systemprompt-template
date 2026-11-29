@@ -9,7 +9,8 @@ fn capture(focused: Option<&str>, history: &[Option<&str>]) -> Capture {
     let at = |chain: &[&str], rect: [f32; 4]| Geometry {
         chain: chain.iter().map(|s| (*s).to_owned()).collect(),
         rect,
-        text_size: None,
+        visible: rect,
+        ..Geometry::default()
     };
     Capture {
         // JSON: a capture holds the toolkit's tree dump; these rules never read it.
