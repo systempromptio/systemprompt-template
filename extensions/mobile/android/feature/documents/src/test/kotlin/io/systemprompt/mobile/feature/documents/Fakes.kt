@@ -99,9 +99,8 @@ internal class FakeWatch : FeatureWatch(NoHandle) {
 }
 
 /** The library's document list, recording every action the ViewModel forwards. */
-internal class FakeList(
-    var snapshot: DocumentListSnapshot = listSnapshot(FeaturePhase.Loading)
-) : DocumentListInterface {
+internal class FakeList(var snapshot: DocumentListSnapshot = listSnapshot(FeaturePhase.Loading)) :
+    DocumentListInterface {
     val actions = mutableListOf<String>()
     var watch: FakeWatch? = null
 

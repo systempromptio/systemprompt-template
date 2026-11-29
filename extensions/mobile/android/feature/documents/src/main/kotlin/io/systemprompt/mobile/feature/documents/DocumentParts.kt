@@ -158,12 +158,7 @@ private fun CommentContext(comment: DriveComment, parent: DriveComment?) {
  * other, so the field and send wait; a refused comment is said with its fault, and the draft is kept.
  */
 @Composable
-internal fun Composer(
-    draft: CommentDraft,
-    commenting: Boolean,
-    fault: FeatureFault?,
-    actions: ComposerActions
-) {
+internal fun Composer(draft: CommentDraft, commenting: Boolean, fault: FeatureFault?, actions: ComposerActions) {
     AppCard(modifier = Modifier.testTag(DocumentsTags.COMPOSER)) {
         Column(verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x3)) {
             Text(

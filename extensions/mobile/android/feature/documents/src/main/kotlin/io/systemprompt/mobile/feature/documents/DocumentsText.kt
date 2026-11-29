@@ -2,6 +2,7 @@ package io.systemprompt.mobile.feature.documents
 
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import java.time.Instant
@@ -101,10 +102,13 @@ internal fun sizeText(bytes: ULong): String {
     return if (size.unit == SizeUnit.Bytes) {
         pluralStringResource(R.plurals.documents_size_bytes, bytes.toInt(), bytes.toLong())
     } else {
-        stringResource(checkNotNull(size.unit.label), String.format(Locale.getDefault(), "%.1f", size.amount))
+        stringResource(
+            checkNotNull(size.unit.label),
+            String.format(LocalLocale.current.platformLocale, "%.1f", size.amount)
+        )
     }
 }
 
-private val KIB: ULong = 1024u
-private val MIB: ULong = KIB * KIB
-private val GIB: ULong = MIB * KIB
+private const val KIB: ULong = 1024u
+private const val MIB: ULong = 1_048_576u
+private const val GIB: ULong = 1_073_741_824u
