@@ -13,6 +13,10 @@ name: UI
 #                          Vulkan driver: the headless snapshot rendered 20
 #                          times per cell, pixel and tree variance reported
 #                          (scripts/ui/snap-container.sh, snap-variance.sh)
+#   Linux, gallery tour    in the same image: gate G7 for the gallery, every
+#                          story's tree assertions over each scheme and brand
+#                          (scripts/ui/tour.sh --check), then every story's
+#                          PNGs, hashed and printed (advisory, never compared)
 #
 # Rune is a git dependency on the one rev extensions/ui/rune.lock-rev names,
 # fetched from its public repository. No job reads a secret or stores an
@@ -142,4 +146,19 @@ jobs:
             bash scripts/ui/snap-variance.sh 20 --theme light &&
             bash scripts/ui/snap-variance.sh 20 --theme dark --size 1024x640 &&
             bash scripts/ui/snap-variance.sh 20 --theme light --size 1024x640'
+        timeout-minutes: 60
+
+  gallery-tour:
+    name: Gallery tour, G7 (Linux, software Vulkan)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Tree assertions over every story, scheme and brand (G7)
+        run: bash scripts/ui/snap-container.sh bash scripts/ui/tour.sh --check
+        timeout-minutes: 60
+      - name: Every story's PNGs (advisory, hashed and printed, uploaded nowhere)
+        run: bash scripts/ui/snap-container.sh bash scripts/ui/tour.sh --pixels
         timeout-minutes: 60
