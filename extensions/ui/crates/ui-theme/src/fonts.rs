@@ -1,0 +1,93 @@
+//! The brands embedded at build time: their declarations and font files.
+//!
+//! Font files are embedded by brand. A declared family name is the site's
+//! `@font-face` name (`OpenSans`); the file registers under its own family
+//! name (`Open Sans`), so each brand carries that pair too. Rune reads
+//! TrueType and OpenType only: Open Sans comes from the brand's `fonts/`
+//! directory as it is; Inter is shipped there as WOFF2, so this crate holds
+//! the same four faces decoded to TrueType under `fonts/Inter/`.
+
+/// A brand whose declaration and fonts are compiled into the binary.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Embedded {
+    Systemprompt,
+    Graphite,
+}
+
+pub(crate) struct Faces {
+    pub(crate) files: &'static [&'static [u8]],
+    pub(crate) families: &'static [(&'static str, &'static str)],
+}
+
+const SYSTEMPROMPT: Faces = Faces {
+    files: &[
+        include_bytes!("../../../themes/systemprompt/fonts/OpenSans/OpenSans-Regular.ttf"),
+        include_bytes!("../../../themes/systemprompt/fonts/OpenSans/OpenSans-Medium.ttf"),
+        include_bytes!("../../../themes/systemprompt/fonts/OpenSans/OpenSans-SemiBold.ttf"),
+        include_bytes!("../../../themes/systemprompt/fonts/OpenSans/OpenSans-Bold.ttf"),
+        include_bytes!("../fonts/Inter/Inter-Regular.ttf"),
+        include_bytes!("../fonts/Inter/Inter-Medium.ttf"),
+        include_bytes!("../fonts/Inter/Inter-SemiBold.ttf"),
+        include_bytes!("../fonts/Inter/Inter-Bold.ttf"),
+    ],
+    families: &[("OpenSans", "Open Sans"), ("Inter", "Inter")],
+};
+
+const NONE: Faces = Faces {
+    files: &[],
+    families: &[],
+};
+
+impl Embedded {
+    pub const ALL: [Self; 2] = [Self::Systemprompt, Self::Graphite];
+
+    pub const fn id(self) -> &'static str {
+        match self {
+            Self::Systemprompt => "systemprompt",
+            Self::Graphite => "graphite",
+        }
+    }
+
+    pub fn from_id(id: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|brand| brand.id() == id)
+    }
+
+    pub const fn declaration(self) -> &'static str {
+        match self {
+            Self::Systemprompt => include_str!("../../../themes/systemprompt/theme.json"),
+            Self::Graphite => include_str!("../../../themes/graphite/theme.json"),
+        }
+    }
+
+    pub(crate) const fn faces(self) -> &'static Faces {
+        match self {
+            Self::Systemprompt => &SYSTEMPROMPT,
+            Self::Graphite => &NONE,
+        }
+    }
+}
+
+impl Faces {
+    pub(crate) const fn none() -> &'static Self {
+        &NONE
+    }
+
+    pub(crate) fn css_list(&self, declared: &[String]) -> String {
+        declared
+            .iter()
+            .map(|name| {
+                let family = self
+                    .families
+                    .iter()
+                    .find(|(alias, _)| alias == name)
+                    .map_or(name.as_str(), |(_, family)| family);
+                if family.contains(' ') {
+                    format!("\"{family}\"")
+                } else {
+                    family.to_owned()
+                }
+            })
+            .collect::<Vec<_>>()
+            .join(", ")
+    }
+}

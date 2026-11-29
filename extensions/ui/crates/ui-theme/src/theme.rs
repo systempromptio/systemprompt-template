@@ -1,0 +1,170 @@
+//! A loaded theme: resolved, validated, handed to Rune once per scheme, and
+//! turned into [`Tokens`] on first use for each scheme and blend mode.
+
+use std::collections::BTreeSet;
+use std::path::Path;
+use std::sync::OnceLock;
+
+use rune::Family;
+use systemprompt_theme::{FontRole, ResolvedTheme, ThemeDecl, resolve, validate};
+
+use crate::error::ThemeError;
+use crate::ext::Tokens;
+use crate::fonts::{Embedded, Faces};
+use crate::kit::{self, Families};
+use crate::reader::{Reader, declared};
+use crate::rune_doc::rune_theme;
+
+// Why: Rune's name for the mono slot that loads the platform's monospaced
+// font on first use (`Family::SystemMono`), for `AppSpec::families`.
+pub const MONO_SLOT: &str = "ui-monospace";
+
+/// One brand's theme, ready for a view to read.
+#[derive(Debug)]
+pub struct UiTheme {
+    resolved: ResolvedTheme,
+    fonts: &'static [&'static [u8]],
+    ui_family: String,
+    display_family: String,
+    schemes: [rune::Theme; 2],
+    tokens: [[OnceLock<Tokens>; 2]; 2],
+}
+
+/// Which declared tokens the mapping read, over both schemes (gate G8).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Coverage {
+    pub declared: BTreeSet<String>,
+    pub used: BTreeSet<String>,
+}
+
+impl Coverage {
+    pub fn unused(&self) -> Vec<&str> {
+        self.declared
+            .difference(&self.used)
+            .map(String::as_str)
+            .collect()
+    }
+
+    pub fn undeclared(&self) -> Vec<&str> {
+        self.used
+            .difference(&self.declared)
+            .map(String::as_str)
+            .collect()
+    }
+}
+
+static INSTALLED: OnceLock<&'static UiTheme> = OnceLock::new();
+
+pub fn install(theme: &'static UiTheme) -> bool {
+    INSTALLED.set(theme).is_ok()
+}
+
+pub fn current() -> &'static UiTheme {
+    INSTALLED
+        .get()
+        .copied()
+        .unwrap_or_else(|| UiTheme::embedded(Embedded::Systemprompt))
+}
+
+impl UiTheme {
+    pub fn from_json(source: &str, brand: Option<Embedded>) -> Result<Self, ThemeError> {
+        let decl: ThemeDecl = serde_json::from_str(source).map_err(ThemeError::Parse)?;
+        let resolved = resolve(&decl).map_err(ThemeError::Resolve)?;
+        let violations = validate(&resolved);
+        if !violations.is_empty() {
+            return Err(ThemeError::Contrast(violations));
+        }
+        let faces = brand
+            .or_else(|| Embedded::from_id(resolved.id.as_str()))
+            .map_or_else(Faces::none, Embedded::faces);
+        Ok(Self {
+            fonts: faces.files,
+            ui_family: faces.css_list(resolved.ty.families.get(FontRole::Ui)),
+            display_family: faces.css_list(resolved.ty.families.get(FontRole::Display)),
+            schemes: [rune_theme(&resolved, false)?, rune_theme(&resolved, true)?],
+            resolved,
+            tokens: Default::default(),
+        })
+    }
+
+    pub fn embedded(brand: Embedded) -> &'static Self {
+        static THEMES: [OnceLock<UiTheme>; 2] = [const { OnceLock::new() }; 2];
+        let slot = &THEMES[Embedded::ALL
+            .iter()
+            .position(|b| *b == brand)
+            .unwrap_or_default()];
+        slot.get_or_init(|| {
+            Self::from_json(brand.declaration(), Some(brand))
+                .unwrap_or_else(|error| panic!("embedded theme {} is invalid: {error}", brand.id()))
+        })
+    }
+
+    // Why: a theme loaded from disk lives as long as the process, as the
+    // embedded ones do, so views can hold `&'static` tokens; it is leaked
+    // once per load, and a process loads one.
+    pub fn load(path: &Path) -> Result<&'static Self, ThemeError> {
+        let source = std::fs::read_to_string(path).map_err(|source| ThemeError::Read {
+            path: path.to_path_buf(),
+            source,
+        })?;
+        Ok(Box::leak(Box::new(Self::from_json(&source, None)?)))
+    }
+
+    pub fn id(&self) -> &str {
+        self.resolved.id.as_str()
+    }
+
+    pub fn name(&self) -> &str {
+        &self.resolved.name
+    }
+
+    pub fn digest(&self) -> &str {
+        &self.resolved.digest
+    }
+
+    pub const fn resolved(&self) -> &ResolvedTheme {
+        &self.resolved
+    }
+
+    pub const fn fonts(&self) -> &'static [&'static [u8]] {
+        self.fonts
+    }
+
+    pub fn families(&self) -> (&str, &str) {
+        (&self.ui_family, MONO_SLOT)
+    }
+
+    pub const fn toolkit_theme(&self, dark: bool) -> &rune::Theme {
+        &self.schemes[dark as usize]
+    }
+
+    fn family_slots(&'static self) -> Families {
+        Families {
+            ui: Family::Named(&self.ui_family),
+            display: Family::Named(&self.display_family),
+        }
+    }
+
+    pub fn tokens(&'static self, dark: bool) -> &'static Tokens {
+        let srgb = rune::theme::blends_srgb();
+        self.tokens[usize::from(dark)][usize::from(srgb)].get_or_init(|| {
+            rune::theme::with_blend(srgb, || {
+                let reader = Reader::new(&self.resolved, self.toolkit_theme(dark));
+                kit::build(&reader, self.family_slots(), dark)
+            })
+        })
+    }
+
+    pub fn coverage(&'static self) -> Coverage {
+        let mut used = BTreeSet::new();
+        for dark in [false, true] {
+            let reader = Reader::new(&self.resolved, self.toolkit_theme(dark));
+            kit::build(&reader, self.family_slots(), dark);
+            used.extend(reader.into_used());
+        }
+        Coverage {
+            declared: declared(),
+            used,
+        }
+    }
+}
