@@ -1,7 +1,9 @@
 //! One running app per data root.
 //!
 //! A later start hands its arguments and working directory to the running app
-//! and exits, whether or not the hand-off was acknowledged. The lock, the
+//! and exits. A start that can neither claim the data root nor reach the
+//! running app is refused: [`refusal`] turns the error into the message the
+//! shell prints and logs and the status it exits with. The lock, the
 //! endpoint and every bounded wait are core's
 //! `systemprompt_device::platform::instance`; this module only turns a
 //! hand-off back into a `LaunchRequest` and runs the accept loop as an owned
@@ -9,15 +11,17 @@
 
 use std::path::Path;
 
-use systemprompt_device::platform::instance::{
-    self, Acquisition, HandOff, InstanceError, InstanceGuard,
-};
+pub use systemprompt_device::platform::instance::InstanceError;
+use systemprompt_device::platform::instance::{self, Acquisition, HandOff, InstanceGuard};
 use systemprompt_traits::BackgroundTasks;
 use tokio::sync::mpsc::UnboundedSender;
 
 use systemprompt_harness_views::app::deeplink::{self, LaunchRequest};
 
 const LISTEN_TASK: &str = "single-instance";
+
+// Why: The exit status of a start the single instance refused.
+pub const REFUSED_STATUS: u8 = 1;
 
 #[derive(Debug)]
 pub enum Instance {
@@ -33,11 +37,34 @@ pub async fn acquire(data_root: &Path, arguments: Vec<String>) -> Result<Instanc
                 arguments,
                 working_directory: std::env::current_dir().ok(),
             };
-            if let Err(error) = running.hand_off(&hand_off).await {
-                tracing::warn!(error = %error, "the running app did not take this start");
-            }
+            running.hand_off(&hand_off).await?;
             Ok(Instance::Forwarded)
         },
+    }
+}
+
+/// What a refused start reports on standard error and in the log, and the
+/// status the process exits with.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Refusal {
+    pub message: String,
+    pub status: u8,
+}
+
+#[must_use]
+pub fn refusal(error: &InstanceError) -> Refusal {
+    let message = match error {
+        InstanceError::EndpointTooLong { .. } => {
+            format!("the app could not start: {error}; use a data root with a shorter path")
+        },
+        InstanceError::Unreachable { .. } | InstanceError::Rejected { .. } => {
+            format!("the running app did not take this start: {error}")
+        },
+        _ => format!("the app could not start: {error}"),
+    };
+    Refusal {
+        message,
+        status: REFUSED_STATUS,
     }
 }
 

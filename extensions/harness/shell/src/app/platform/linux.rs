@@ -11,6 +11,9 @@
 //! The external tools run with a time limit, after which they are killed. A
 //! missing or failing tool is logged, not fatal: the entry alone still gives
 //! the launcher and the window match.
+//!
+//! Closing the last window ends the app. The application menu is not shown,
+//! so no key is bound for it.
 
 use std::io::Read as _;
 use std::path::Path;
@@ -22,6 +25,9 @@ use systemprompt_traits::BackgroundTasks;
 
 use crate::app::desktop_entry::{self, DesktopEntry, EntryError, HandlerDecision};
 use crate::app::icon;
+
+pub(crate) const QUITS_WITH_LAST_WINDOW: bool = true;
+pub(crate) const BINDS_MENU_KEYS: bool = false;
 
 const TASK: &str = "link-handler";
 const PORTABLE_IMAGE: &str = "APPIMAGE";
@@ -120,9 +126,9 @@ fn claim_scheme(entry: &DesktopEntry<'_>) {
     }
 }
 
-/// Runs `program` with no input, waits at most [`TOOL_TIMEOUT`] and returns
-/// its exit status and standard output. `None` when it did not start or was
-/// killed at the time limit; each case is logged.
+// Why: Runs `program` with no input, waits at most [`TOOL_TIMEOUT`] and returns
+// its exit status and standard output. `None` when it did not start or was
+// killed at the time limit; each case is logged.
 fn bounded<I, A>(program: &str, arguments: I) -> Option<(ExitStatus, Vec<u8>)>
 where
     I: IntoIterator<Item = A>,

@@ -6,6 +6,7 @@ set positional-arguments
 
 import 'harness.just'
 import 'mobile.just'
+import 'ui.just'
 
 # The flavour every build, run and test recipe targets (flavours/index.yaml;
 # `just flavours` lists them). Each flavour builds into its own target dir and
@@ -272,6 +273,7 @@ _lint-gates-uncoordinated:
         validate-services.sh
         check-release-tag.sh
         check-core-ref.sh
+        check-rune-pin.sh
         coverage-badge.sh
         check-docs-version.sh
         check-schema-baseline.sh

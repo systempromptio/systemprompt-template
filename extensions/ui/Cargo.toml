@@ -1,0 +1,85 @@
+# Native UI workspace for the Enterprise Demo template.
+#
+# Kept as a SEPARATE workspace (the root [workspace] lists it under `exclude`)
+# with its own Cargo.lock, so the server image never compiles the Rune toolkit
+# and this workspace never compiles the server closure. The crates under this
+# directory are the only ones in the repository that depend on Rune;
+# scripts/check-rune-pin.sh (gate G10) fails when any other manifest or lockfile
+# names it.
+#
+# Members, in dependency order: crates/ui-theme -> crates/ui-components ->
+# crates/ui-views -> crates/ui-gallery and hosts/desktop. tools/themegen does
+# not depend on Rune.
+#
+# Rune is named as git dependencies on ONE rev of https://github.com/anomalyco/rune, every
+# entry on one line in the form scripts/rune-bump.sh rewrites. rune.lock-rev
+# holds the same rev and Cargo.lock must resolve to it; the gate checks all
+# three agree.
+#
+# Rune's own root manifest patches eight crates.io packages with copies it
+# vendors under vendor/ in its repository, and a dependency's [patch] does not
+# apply to the workspace that depends on it, so this workspace repeats them.
+# A path into the Rune repository is not available from here, so each entry
+# is a git patch on the same repository and rev: cargo searches the whole
+# checkout for a package of that name and finds vendor/<name>. Checked with
+# `cargo generate-lockfile` and `cargo check`: Cargo.lock lists every one of
+# them with source git+https://github.com/anomalyco/rune?rev=<rev>.
+# The crate set must equal scripts/rune-upstream-patches.txt, which
+# rune-bump.sh regenerates from Rune's manifest at the new rev.
+#
+# Temporary patches of our own go in [workspace.metadata.temporary-rune-patch]
+# below, one dated entry each; the gate fails once an entry is past its
+# expiry date. The table is inert: cargo ignores metadata. To make an entry
+# live, add the same crate to [patch.crates-io] as well.
+#
+# rustfmt.toml, clippy.toml and deny.toml are the template's: rustfmt, clippy
+# and cargo-deny each find them by walking up from this directory. The
+# toolchain is this directory's own rust-toolchain.toml.
+[workspace]
+members = [
+    "crates/ui-theme",
+    "crates/ui-components",
+    "crates/ui-views",
+    "crates/ui-gallery",
+    "hosts/desktop",
+    "tools/themegen",
+]
+resolver = "2"
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.99"
+version = "0.70.0"
+authors = ["systemprompt.io <ed@systemprompt.io>"]
+license = "MIT"
+publish = false
+repository = "https://github.com/systempromptio/systemprompt-template"
+homepage = "https://systemprompt.io"
+documentation = "https://systemprompt.io/documentation"
+
+[workspace.dependencies]
+systemprompt-ui-theme = { path = "crates/ui-theme" }
+systemprompt-ui-components = { path = "crates/ui-components" }
+systemprompt-ui-views = { path = "crates/ui-views" }
+
+rune = { git = "https://github.com/anomalyco/rune", rev = "7b4354bbbab514357c23e9eee29f9aa67cadac09" }
+rune-kit = { git = "https://github.com/anomalyco/rune", rev = "7b4354bbbab514357c23e9eee29f9aa67cadac09" }
+
+[patch.crates-io]
+accesskit_atspi_common = { git = "https://github.com/anomalyco/rune", rev = "7b4354bbbab514357c23e9eee29f9aa67cadac09" }
+accesskit_macos = { git = "https://github.com/anomalyco/rune", rev = "7b4354bbbab514357c23e9eee29f9aa67cadac09" }
+accesskit_windows = { git = "https://github.com/anomalyco/rune", rev = "7b4354bbbab514357c23e9eee29f9aa67cadac09" }
+naga = { git = "https://github.com/anomalyco/rune", rev = "7b4354bbbab514357c23e9eee29f9aa67cadac09" }
+parley_engine = { git = "https://github.com/anomalyco/rune", rev = "7b4354bbbab514357c23e9eee29f9aa67cadac09" }
+sctk-adwaita = { git = "https://github.com/anomalyco/rune", rev = "7b4354bbbab514357c23e9eee29f9aa67cadac09" }
+wgpu-hal = { git = "https://github.com/anomalyco/rune", rev = "7b4354bbbab514357c23e9eee29f9aa67cadac09" }
+winit = { git = "https://github.com/anomalyco/rune", rev = "7b4354bbbab514357c23e9eee29f9aa67cadac09" }
+
+# Dated temporary patches, inert. One entry per crate, in this form:
+#   [[workspace.metadata.temporary-rune-patch.entries]]
+#   crate = "winit"
+#   rev = "<40-hex rev the live [patch.crates-io] entry points at>"
+#   reason = "one line: what it fixes and where the upstream change is"
+#   expires = "YYYY-MM-DD"
+[workspace.metadata.temporary-rune-patch]
+entries = []

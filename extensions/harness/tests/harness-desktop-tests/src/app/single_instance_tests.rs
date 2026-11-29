@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use systemprompt_harness_shell::app::single_instance::{Instance, acquire, serve};
+use systemprompt_harness_shell::app::single_instance::{Instance, InstanceError, acquire, serve};
 use systemprompt_harness_views::app::deeplink::LaunchRequest;
 use systemprompt_traits::BackgroundTasks;
 
@@ -49,7 +49,7 @@ fn a_second_start_hands_its_link_to_the_first() -> TestResult {
 }
 
 #[test]
-fn a_second_start_exits_even_when_the_first_does_not_answer() -> TestResult {
+fn a_second_start_is_refused_when_the_first_does_not_answer() -> TestResult {
     let dir = tempfile::tempdir()?;
     runtime()?.block_on(async {
         let Instance::Primary(_guard) = acquire(dir.path(), Vec::new()).await? else {
@@ -59,11 +59,12 @@ fn a_second_start_exits_even_when_the_first_does_not_answer() -> TestResult {
             Duration::from_secs(15),
             acquire(dir.path(), vec!["/work".to_owned()]),
         )
-        .await??;
-        if !matches!(second, Instance::Forwarded) {
-            return Err("a second start never becomes a second primary".into());
+        .await?;
+        match second {
+            Err(InstanceError::Unreachable { .. } | InstanceError::Rejected { .. }) => Ok(()),
+            Ok(Instance::Primary(_)) => Err("a second start never becomes a second primary".into()),
+            other => Err(format!("an unanswered hand-off must be refused, got {other:?}").into()),
         }
-        Ok(())
     })
 }
 

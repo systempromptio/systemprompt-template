@@ -1,0 +1,6 @@
+# The UI workspace builds on stable 1.99.1, the toolchain Rune pins at the rev
+# in rune.lock-rev. Formatting still follows the template's rustfmt.toml, which
+# needs its nightly: `just ui-fmt-check` runs rustfmt under that toolchain.
+[toolchain]
+channel = "1.99.1"
+components = ["rustfmt", "clippy"]

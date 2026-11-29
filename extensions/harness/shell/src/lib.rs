@@ -7,6 +7,7 @@
 
 pub mod app;
 
+use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::Duration;
@@ -29,15 +30,24 @@ const SHUTDOWN_WAIT: Duration = Duration::from_secs(5);
 const RUNTIME_DRAIN: Duration = Duration::from_secs(2);
 const RUNTIME_THREAD: &str = "harness-runtime";
 
+fn report(message: &str) {
+    // Why: discard-ok: standard error is the last place left to report to.
+    drop(writeln!(std::io::stderr(), "{message}"));
+}
+
 pub fn run() -> ExitCode {
     let arguments: Vec<String> = launch_arguments().collect();
     if version::requested(&arguments) {
         return version::print(systemprompt_harness_brand::identity());
     }
+    if app::info_plist::requested(&arguments) {
+        return app::info_plist::print(systemprompt_harness_brand::identity());
+    }
     app::tls::install_crypto_provider();
     match start(arguments) {
         Ok(code) => code,
         Err(error) => {
+            report(&format!("startup failed: {error:#}"));
             tracing::error!(error = ?error, "startup failed");
             ExitCode::FAILURE
         },
@@ -74,9 +84,17 @@ fn start(arguments: Vec<String>) -> anyhow::Result<ExitCode> {
     request.directory = request.directory.as_deref().and_then(paths::absolute);
 
     let runtime = build_runtime()?;
-    let instance = runtime
-        .block_on(single_instance::acquire(&identity.data_root(), handed_on))
-        .context("claiming the single instance")?;
+    let instance =
+        match runtime.block_on(single_instance::acquire(&identity.data_root(), handed_on)) {
+            Ok(instance) => instance,
+            Err(error) => {
+                let refusal = single_instance::refusal(&error);
+                report(&refusal.message);
+                tracing::error!(error = ?error, "{}", refusal.message);
+                window::show_fatal();
+                return Ok(ExitCode::from(refusal.status));
+            },
+        };
     if matches!(instance, Instance::Forwarded) {
         tracing::info!("handed the start to the running app");
         return Ok(ExitCode::SUCCESS);
