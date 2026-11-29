@@ -8,7 +8,8 @@ use systemprompt_ui_components::theme::{Embedded, Tokens};
 // Why: room for an overlay below or beside its trigger.
 pub const SIZE: (f32, f32) = (720.0, 480.0);
 
-/// Builds a story's element from the tokens of one brand and scheme.
+/// A plain function of tokens and gallery state, so a story draws the same
+/// way in every brand and scheme cell of the tour.
 pub type View = fn(&Tokens, &Gallery) -> El;
 
 /// One component in one state. `id` is `<component>/<state>`; `subject` is

@@ -123,12 +123,14 @@ impl DiffFile {
                 (format!("a/{p}"), "/dev/null".to_owned())
             },
             DiffStatus::Renamed { from } => {
+                // Why: discard-ok: writing into a String cannot fail.
                 let _ = write!(out, "rename from {from}\nrename to {p}\n");
                 (format!("a/{from}"), format!("b/{p}"))
             },
             DiffStatus::Modified => (format!("a/{p}"), format!("b/{p}")),
         };
         if !self.hunks.is_empty() {
+            // Why: discard-ok: writing into a String cannot fail.
             let _ = write!(out, "--- {minus}\n+++ {plus}\n");
         }
         for hunk in &self.hunks {
@@ -164,6 +166,7 @@ impl DiffHunk {
                 start
             }
         };
+        // Why: discard-ok: writing into a String cannot fail.
         let _ = write!(
             out,
             "@@ -{},{old_count} +{},{new_count} @@",
@@ -171,6 +174,7 @@ impl DiffHunk {
             start(self.new_start, new_count)
         );
         if !self.section.is_empty() {
+            // Why: discard-ok: writing into a String cannot fail.
             let _ = write!(out, " {}", self.section);
         }
         out.push('\n');
@@ -180,6 +184,7 @@ impl DiffHunk {
                 DiffLineKind::Added => '+',
                 DiffLineKind::Removed => '-',
             };
+            // Why: discard-ok: writing into a String cannot fail.
             let _ = writeln!(out, "{mark}{}", line.text);
         }
     }

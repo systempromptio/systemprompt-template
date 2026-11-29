@@ -219,7 +219,7 @@ fn files(dir: &Path, found: &mut Vec<PathBuf>) {
     }
 }
 
-// Why: an expectation for a story that no longer exists would pass forever
+// Why: an expectation without a story would pass forever
 // unread, so it fails the tour until it is deleted.
 fn stale(dir: &Path) -> Vec<String> {
     let mut found = Vec::new();
