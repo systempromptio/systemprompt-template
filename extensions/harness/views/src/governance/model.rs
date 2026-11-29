@@ -99,7 +99,9 @@ pub const fn fix(kind: SyncErrorKind) -> Fix {
         SyncErrorKind::Unreachable | SyncErrorKind::RateLimited => Fix::Wait,
         SyncErrorKind::Refused => Fix::SignIn,
         SyncErrorKind::KeyChanged => Fix::ReviewKey,
-        SyncErrorKind::Invalid => Fix::AskAdministrator,
+        SyncErrorKind::BadSignature | SyncErrorKind::Stale | SyncErrorKind::Invalid => {
+            Fix::AskAdministrator
+        },
         SyncErrorKind::Insecure | SyncErrorKind::Service => Fix::SyncNow,
     }
 }

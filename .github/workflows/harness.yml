@@ -122,18 +122,19 @@ jobs:
         timeout-minutes: 10
       # Why: the harness binary has no version resource and no version
       # argument, so the version that can be read back from what was packed is
-      # the installer's own; it must be the one the brand crate declares.
+      # the installer's own; it must be the shell workspace's version, which the
+      # brand crate reports.
       - name: The installer reports the brand's version
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $source = Get-Content extensions/harness/brand/src/lib.rs -Raw
-          if ($source -notmatch '(?m)^const VERSION: &str = "([^"]+)";') { throw "no 'const VERSION' in the brand crate" }
+          $source = Get-Content extensions/harness/Cargo.toml -Raw
+          if ($source -notmatch '(?ms)^\[workspace\.package\].*?^version = "([^"]+)"') { throw "no workspace version in extensions/harness/Cargo.toml" }
           $expected = $Matches[1]
           $installer = @(Get-ChildItem dist -Filter "*-windows-x64-setup.exe")
           if ($installer.Count -ne 1) { throw "expected one installer in dist, found $($installer.Count)" }
           $reported = $installer[0].VersionInfo.ProductVersion
-          Write-Host "$($installer[0].Name) reports version $reported; the brand crate declares $expected"
+          Write-Host "$($installer[0].Name) reports version $reported; the shell workspace declares $expected"
           if ($reported -ne $expected) { throw "the installer reports $reported, not $expected" }
           if ($installer[0].Name -notlike "*-$expected-windows-x64-setup.exe") { throw "the installer's name does not carry $expected" }
 

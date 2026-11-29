@@ -124,6 +124,8 @@ pub(crate) const fn sync_error(kind: SyncErrorKind) -> &'static str {
         SyncErrorKind::RateLimited => "Instance is busy",
         SyncErrorKind::Refused => "Sign-in refused",
         SyncErrorKind::KeyChanged => "Signing key changed",
+        SyncErrorKind::BadSignature => "Manifest signature not valid",
+        SyncErrorKind::Stale => "Manifest older than the one applied",
         SyncErrorKind::Invalid => "Manifest rejected",
         SyncErrorKind::Insecure => "Secure storage locked",
         SyncErrorKind::Service => "Could not apply the content",
@@ -138,8 +140,14 @@ pub(crate) const fn sync_error_hint(kind: SyncErrorKind) -> &'static str {
             "The instance no longer accepts this device's token. Sign in again."
         },
         SyncErrorKind::KeyChanged => "Review the new key below and trust it to resume sync.",
+        SyncErrorKind::BadSignature => {
+            "The manifest's signature does not verify against the trusted key, so nothing was applied. Ask your administrator to publish again."
+        },
+        SyncErrorKind::Stale => {
+            "The instance served a manifest older than the one this device applied, so nothing changed. Ask your administrator to publish again."
+        },
         SyncErrorKind::Invalid => {
-            "The manifest did not verify or was not newer. Ask your administrator to publish again."
+            "The instance served a manifest this device does not accept. Ask your administrator to publish again."
         },
         SyncErrorKind::Insecure => {
             "Windows could not open the stored token. Unlock your session, then sync again."
