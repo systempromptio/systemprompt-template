@@ -15,7 +15,7 @@ Vulkan) as the only driver the loader loads, and the Rust toolchain
 
 Every pin is an `ARG` or a `pkg=version` line in the Dockerfile. To move Mesa,
 change the snapshot date and the versions together, rebuild, and rerun the
-variance report (`extensions/ui/variance.md`): a new Mesa may move pixels.
+variance report (`docs/ui/headless-variance.md`): a new Mesa may move pixels.
 
 ## Use
 
