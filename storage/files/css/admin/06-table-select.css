@@ -29,7 +29,7 @@
 .sp-select__box:checked,
 .sp-select__box:indeterminate {
     border-color: var(--sp-accent);
-    background: var(--sp-accent);
+    background: var(--sp-accent-fill);
 }
 
 .sp-select__box::before {
