@@ -5,6 +5,7 @@
 //! against `expect/<story-id>.expect.json` (gate G7).
 
 pub mod app;
+pub mod error;
 pub mod expect;
 mod stories;
 pub mod story;

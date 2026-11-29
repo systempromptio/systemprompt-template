@@ -3568,6 +3568,7 @@ dependencies = [
  "serde",
  "serde_json",
  "systemprompt-ui-components",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

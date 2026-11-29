@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 // JSON: the accessibility tree is the toolkit's own JSON dump, walked here.
 use serde_json::Value;
 
+use crate::error::GalleryError;
 use crate::story::Story;
 use crate::tour::Capture;
 
@@ -143,14 +144,20 @@ impl Expectation {
     // Why: the subject carries every flag, true or false, so a story pins
     // what it is about and what it is not; other nodes carry only the flags
     // that are on, and nodes that only lay out are left out.
-    pub fn from_capture(story: &Story, got: &Capture) -> Result<Self, String> {
+    pub fn from_capture(story: &Story, got: &Capture) -> Result<Self, GalleryError> {
         let subject = find(got, story.subject)
-            .ok_or_else(|| format!("subject {:?} is not in the tree", story.subject))?;
+            .ok_or_else(|| GalleryError::NoSubject(story.subject.to_owned()))?;
         let mut nodes = vec![describe(&subject, &FLAGS, &got.busy, true)];
         let mut all = Vec::new();
         walk(&got.tree, &mut all);
-        for node in all {
+        // Why: a key repeated in one tree (a split diff's two sides) names no
+        // one node, so it is left out rather than matched by position.
+        let repeated = |k: &str| all.iter().filter(|n| key(n) == Some(k)).count() > 1;
+        for node in &all {
             let Some(k) = key(node) else { continue };
+            if repeated(k) {
+                continue;
+            }
             let role = field(node, "role").unwrap_or_default();
             if k.starts_with("kit-")
                 || QUIET_ROLES.contains(&role)
@@ -168,18 +175,17 @@ impl Expectation {
         })
     }
 
-    pub fn load(path: &Path) -> Result<Self, String> {
-        let text = fs::read_to_string(path)
-            .map_err(|e| format!("no expectation at {}: {e}", path.display()))?;
-        serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))
+    pub fn load(path: &Path) -> Result<Self, GalleryError> {
+        let text = fs::read_to_string(path).map_err(GalleryError::io(path))?;
+        serde_json::from_str(&text).map_err(GalleryError::json(path))
     }
 
-    pub fn save(&self, path: &Path) -> Result<(), String> {
+    pub fn save(&self, path: &Path) -> Result<(), GalleryError> {
         if let Some(dir) = path.parent() {
-            fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+            fs::create_dir_all(dir).map_err(GalleryError::io(dir))?;
         }
-        let text = serde_json::to_string_pretty(self).map_err(|e| e.to_string())?;
-        fs::write(path, text + "\n").map_err(|e| format!("{}: {e}", path.display()))
+        let text = serde_json::to_string_pretty(self).map_err(GalleryError::json(path))?;
+        fs::write(path, text + "\n").map_err(GalleryError::io(path))
     }
 
     // Why: the first failing assertion is the one reported; the rest of the

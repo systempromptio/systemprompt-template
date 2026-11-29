@@ -11,6 +11,7 @@ use serde_json::Value;
 use systemprompt_ui_components::theme::Embedded;
 use systemprompt_ui_components::theme::rune::{Env, Key, KeyEvent, Mods, Runtime};
 
+use crate::error::GalleryError;
 use crate::expect::{self, Expectation};
 use crate::story::{Gallery, SIZE, Story};
 use crate::{all, app};
@@ -147,12 +148,12 @@ pub enum Mode {
     Update,
 }
 
-fn write_tree(out: &Path, story: &Story, cell: Cell, tree: &Value) -> Result<(), String> {
+fn write_tree(out: &Path, story: &Story, cell: Cell, tree: &Value) -> Result<(), GalleryError> {
     let dir = out.join(story.id);
-    fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    fs::create_dir_all(&dir).map_err(GalleryError::io(&dir))?;
     let path = dir.join(format!("{}.a11y.json", cell.name()));
-    let text = serde_json::to_string_pretty(tree).map_err(|e| e.to_string())?;
-    fs::write(&path, text + "\n").map_err(|e| format!("{}: {e}", path.display()))
+    let text = serde_json::to_string_pretty(tree).map_err(GalleryError::json(&path))?;
+    fs::write(&path, text + "\n").map_err(GalleryError::io(&path))
 }
 
 fn expectation(
@@ -160,7 +161,7 @@ fn expectation(
     dir: &Path,
     story: &Story,
     first: &Capture,
-) -> Result<Expectation, String> {
+) -> Result<Expectation, GalleryError> {
     let path = expect::path(dir, story.id);
     if mode == Mode::Update {
         let made = Expectation::from_capture(story, first)?;
@@ -188,7 +189,7 @@ pub fn run(mode: Mode, out: &Path, dir: &Path) -> Vec<String> {
                 )
             };
             if let Err(e) = write_tree(out, story, *cell, &got.tree) {
-                failures.push(fail(e));
+                failures.push(fail(e.to_string()));
             }
             match &wanted {
                 Ok(want) => {
@@ -196,7 +197,7 @@ pub fn run(mode: Mode, out: &Path, dir: &Path) -> Vec<String> {
                         failures.push(fail(e));
                     }
                 },
-                Err(e) => failures.push(fail(e.clone())),
+                Err(e) => failures.push(fail(e.to_string())),
             }
         }
     }
