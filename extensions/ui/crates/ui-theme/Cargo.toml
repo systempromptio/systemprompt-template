@@ -10,3 +10,4 @@ publish.workspace = true
 [dependencies]
 rune = { workspace = true }
 rune-kit = { workspace = true }
+systemprompt-theme = { path = "../../../../../core-c1/crates/shared/theme" }
