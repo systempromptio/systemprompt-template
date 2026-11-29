@@ -32,7 +32,6 @@ object DocumentsTags {
     const val COMMENT_FAULT = "documents.document.comment_fault"
     const val REPLYING = "documents.document.replying"
     const val CANCEL_REPLY = "documents.document.cancel_reply"
-    const val OPEN_ALL = "documents.document.open_all"
 
     fun row(documentId: String): String = "documents.list.row.$documentId"
 

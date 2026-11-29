@@ -11,6 +11,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.systemprompt.mobile.feature.api.Routes
 import io.systemprompt.mobile.feature.documents.DocumentsTags
+import io.systemprompt.mobile.feature.documents.R
 import org.junit.After
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -93,19 +94,22 @@ class DocumentsFlowTest {
         robot.await(DocumentsTags.COMMENT_FIELD).performTextInput("Thanks, that reads right now.")
         robot.tap(DocumentsTags.SEND)
         robot.waitFor("the reply in the thread") { !robot.shows(DocumentsTags.REPLYING) }
-        robot.waitFor("three comments") { shows("3 comments") }
+        robot.waitFor("three comments") { shows("3 comments", ignoreCase = true) }
     }
 
     @Test
     fun aDocumentTheInstanceDoesNotHoldIsNotFoundAndLeadsToTheList() {
         open("DOCS-06", Routes.document(MISSING))
         robot.await(DocumentsTags.DOCUMENT_NOT_FOUND)
-        robot.tap(DocumentsTags.OPEN_ALL)
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        compose.onNodeWithText(context.getString(R.string.documents_open_all)).performClick()
         robot.await(DocumentsTags.LIST)
     }
 
-    private fun shows(text: String): Boolean =
-        compose.onAllNodesWithText(text, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+    private fun shows(text: String, ignoreCase: Boolean = false): Boolean = compose
+        .onAllNodesWithText(text, ignoreCase = ignoreCase, useUnmergedTree = true)
+        .fetchSemanticsNodes()
+        .isNotEmpty()
 
     /** Signs in with [code], then opens [route] from a cold start, as a notification would. */
     private fun open(code: String, route: String) {
