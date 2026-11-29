@@ -4,7 +4,8 @@
   "nodes": [
     {
       "key": "palette-trigger",
-      "role": "group",
+      "role": "button",
+      "label": "Commands",
       "states": {
         "disabled": false,
         "checked": false,
@@ -13,10 +14,11 @@
         "expanded": false,
         "invalid": false,
         "busy": false
-      }
+      },
+      "outside_tree": true
     },
     {
-      "key": "palette-content",
+      "key": "palette-panel",
       "role": "dialog",
       "label": "Commands"
     },
@@ -26,7 +28,11 @@
       "label": "Commands"
     },
     {
-      "key": "viewport",
+      "key": "palette-results",
+      "role": "scroll-view"
+    },
+    {
+      "key": "palette-rows",
       "role": "list-box",
       "label": "Commands"
     },
@@ -55,7 +61,6 @@
     }
   ],
   "focus": [
-    "palette-trigger",
     "input"
   ]
 }

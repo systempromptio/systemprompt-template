@@ -13,37 +13,24 @@
         "expanded": false,
         "invalid": false,
         "busy": false
-      },
-      "outside_tree": true
+      }
     },
     {
-      "key": "sidebar-pane",
+      "key": "sidebar",
       "role": "region",
       "label": "Sidebar"
     },
     {
-      "key": "sidebar-grip",
+      "key": "sidebar-divider",
       "role": "splitter",
       "label": "Resize sidebar"
     },
     {
-      "key": "toolbar",
-      "role": "toolbar"
-    },
-    {
       "key": "main-pane",
       "role": "main"
-    },
-    {
-      "key": "sidebar-toggle",
-      "role": "button",
-      "label": "Hide sidebar",
-      "states": {
-        "expanded": true
-      }
     }
   ],
   "focus": [
-    "sidebar-toggle"
+    "sidebar-divider"
   ]
 }

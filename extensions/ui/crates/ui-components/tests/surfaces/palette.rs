@@ -112,3 +112,34 @@ fn open_from_a_handler_shows_every_entry_as_an_option() {
     assert_eq!(field(row, "role"), Some("list-box-option"), "{row:#}");
     assert_eq!(field(row, "description"), Some("Sessions \u{b7} Ctrl+N"));
 }
+
+#[test]
+fn a_query_with_no_match_shows_the_empty_state() {
+    let mut rt = opened(0);
+    for c in ["q", "q", "q"] {
+        key(&mut rt, Key::Text(c.into()));
+    }
+    let tree = rt.accessibility_json();
+    assert_eq!(field(node(&tree, "palette-empty"), "role"), Some("status"));
+}
+
+#[test]
+fn the_rows_sit_under_group_headers_and_the_arrows_move_the_accent() {
+    let mut rt = opened(0);
+    let first = crate::element(&rt, "palette-option-session.new").fill;
+    assert!(
+        rt.elements()
+            .iter()
+            .any(|e| e.key.as_deref() == Some("palette-group-Sessions"))
+    );
+    key(&mut rt, Key::Down);
+    assert_eq!(rt.state.palette.active(), 1);
+    let moved = crate::element(&rt, "palette-option-session.new").fill;
+    assert_ne!(first, moved, "the active row's fill moved with it");
+    let panel = crate::element(&rt, "palette-panel").rect;
+    let mid = panel[0] + panel[2] / 2.0;
+    assert!(
+        (mid - crate::SIZE.0 / 2.0).abs() < 1.0,
+        "the panel is centred: {panel:?}"
+    );
+}
