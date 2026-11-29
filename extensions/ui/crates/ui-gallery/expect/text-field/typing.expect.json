@@ -1,0 +1,28 @@
+{
+  "story": "text-field/typing",
+  "purpose": "A field holding real keyboard focus with text being typed.",
+  "nodes": [
+    {
+      "key": "email",
+      "role": "group",
+      "label": "Email",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "input",
+      "role": "text-input",
+      "label": "Email"
+    }
+  ],
+  "focus": [
+    "input"
+  ]
+}

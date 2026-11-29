@@ -1,0 +1,28 @@
+{
+  "story": "empty-state/default",
+  "purpose": "An empty state with an icon, description and its one action.",
+  "nodes": [
+    {
+      "key": "empty",
+      "role": "group",
+      "label": "No sessions yet",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "new",
+      "role": "button",
+      "label": "New session"
+    }
+  ],
+  "focus": [
+    "new"
+  ]
+}

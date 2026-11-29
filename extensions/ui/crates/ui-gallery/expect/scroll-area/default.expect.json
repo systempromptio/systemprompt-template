@@ -1,0 +1,21 @@
+{
+  "story": "scroll-area/default",
+  "purpose": "A labelled scroll area over more rows than fit.",
+  "nodes": [
+    {
+      "key": "rows",
+      "role": "scroll-view",
+      "label": "Sessions",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": []
+}

@@ -1,0 +1,46 @@
+{
+  "story": "radio/group-disabled",
+  "purpose": "The whole group disabled.",
+  "nodes": [
+    {
+      "key": "model",
+      "role": "radio-group",
+      "label": "Model",
+      "states": {
+        "disabled": true,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "item0",
+      "role": "radio-button",
+      "label": "Fast",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "item1",
+      "role": "radio-button",
+      "label": "Balanced",
+      "states": {
+        "disabled": true,
+        "checked": true
+      }
+    },
+    {
+      "key": "item2",
+      "role": "radio-button",
+      "label": "Thorough",
+      "states": {
+        "disabled": true
+      }
+    }
+  ],
+  "focus": []
+}

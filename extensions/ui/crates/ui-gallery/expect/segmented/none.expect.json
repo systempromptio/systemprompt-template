@@ -1,0 +1,38 @@
+{
+  "story": "segmented/none",
+  "purpose": "A segmented control with nothing chosen.",
+  "nodes": [
+    {
+      "key": "layout",
+      "role": "radio-group",
+      "label": "Layout",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "segment0",
+      "role": "radio-button",
+      "label": "List"
+    },
+    {
+      "key": "segment1",
+      "role": "radio-button",
+      "label": "Grid"
+    },
+    {
+      "key": "segment2",
+      "role": "radio-button",
+      "label": "Board"
+    }
+  ],
+  "focus": [
+    "segment0"
+  ]
+}

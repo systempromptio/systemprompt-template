@@ -1,0 +1,21 @@
+{
+  "story": "divider/labelled",
+  "purpose": "A rule with a label in it.",
+  "nodes": [
+    {
+      "key": "older",
+      "role": "separator",
+      "label": "Older",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": []
+}

@@ -1,0 +1,21 @@
+{
+  "story": "switch/disabled",
+  "purpose": "A switch held by policy: on, disabled, out of the Tab order.",
+  "nodes": [
+    {
+      "key": "managed",
+      "role": "switch",
+      "label": "Managed by policy",
+      "states": {
+        "disabled": true,
+        "checked": true,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": []
+}

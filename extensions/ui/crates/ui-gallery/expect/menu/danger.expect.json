@@ -1,0 +1,45 @@
+{
+  "story": "menu/danger",
+  "purpose": "A danger item is an ordinary enabled item to readers.",
+  "nodes": [
+    {
+      "key": "delete",
+      "role": "menu-item",
+      "label": "Delete",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "more",
+      "role": "button",
+      "label": "More",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "actions-menu",
+      "role": "menu",
+      "label": "Session actions"
+    },
+    {
+      "key": "scroll",
+      "role": "scroll-view"
+    },
+    {
+      "key": "rename",
+      "role": "menu-item",
+      "label": "Rename"
+    }
+  ],
+  "focus": [
+    "rename"
+  ]
+}

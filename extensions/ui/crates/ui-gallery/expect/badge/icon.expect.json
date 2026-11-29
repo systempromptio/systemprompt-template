@@ -1,0 +1,21 @@
+{
+  "story": "badge/icon",
+  "purpose": "A badge with a leading glyph; the label still names it.",
+  "nodes": [
+    {
+      "key": "badge",
+      "role": "status",
+      "label": "Verified",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": []
+}

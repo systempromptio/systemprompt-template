@@ -1,0 +1,23 @@
+{
+  "story": "icon-button/default",
+  "purpose": "An icon-only button carries its label for readers.",
+  "nodes": [
+    {
+      "key": "more",
+      "role": "button",
+      "label": "More actions",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": [
+    "more"
+  ]
+}

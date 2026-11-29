@@ -1,0 +1,34 @@
+{
+  "story": "toast/default",
+  "purpose": "One toast with a description, an action and a close button.",
+  "nodes": [
+    {
+      "key": "saved",
+      "role": "status",
+      "label": "Saved",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "toast-region",
+      "role": "region",
+      "label": "Notifications"
+    },
+    {
+      "key": "close",
+      "role": "button",
+      "label": "Close"
+    }
+  ],
+  "focus": [
+    "close",
+    "actions"
+  ]
+}

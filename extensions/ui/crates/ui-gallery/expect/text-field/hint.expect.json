@@ -1,0 +1,28 @@
+{
+  "story": "text-field/hint",
+  "purpose": "A filled field with a hint under it; the hint is not an error.",
+  "nodes": [
+    {
+      "key": "name",
+      "role": "group",
+      "label": "Display name",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "input",
+      "role": "text-input",
+      "label": "Display name"
+    }
+  ],
+  "focus": [
+    "input"
+  ]
+}

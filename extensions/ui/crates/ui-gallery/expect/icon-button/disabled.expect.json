@@ -1,0 +1,21 @@
+{
+  "story": "icon-button/disabled",
+  "purpose": "A disabled icon button says so and leaves the Tab order.",
+  "nodes": [
+    {
+      "key": "close",
+      "role": "button",
+      "label": "Close",
+      "states": {
+        "disabled": true,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": []
+}

@@ -1,0 +1,20 @@
+{
+  "story": "divider/horizontal",
+  "purpose": "A horizontal rule, a separator to readers.",
+  "nodes": [
+    {
+      "key": "rule",
+      "role": "separator",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": []
+}

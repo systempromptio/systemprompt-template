@@ -1,0 +1,23 @@
+{
+  "story": "select/placeholder",
+  "purpose": "A closed select with no value shows its placeholder.",
+  "nodes": [
+    {
+      "key": "model-trigger",
+      "role": "combo-box",
+      "label": "Model",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": [
+    "model-trigger"
+  ]
+}

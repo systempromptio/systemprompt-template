@@ -1,0 +1,41 @@
+{
+  "story": "dialog/busy",
+  "purpose": "While saving the action is busy and disabled and the close button is disabled.",
+  "nodes": [
+    {
+      "key": "delete",
+      "role": "button",
+      "label": "Delete",
+      "states": {
+        "disabled": true,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": true
+      }
+    },
+    {
+      "key": "confirm-dialog",
+      "role": "dialog",
+      "label": "Delete this session?"
+    },
+    {
+      "key": "close",
+      "role": "button",
+      "label": "Close",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "cancel",
+      "role": "button",
+      "label": "Cancel"
+    }
+  ],
+  "focus": [
+    "cancel"
+  ]
+}

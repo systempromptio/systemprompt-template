@@ -1,0 +1,23 @@
+{
+  "story": "icon-button/focus",
+  "purpose": "The focus ring forced on an icon button.",
+  "nodes": [
+    {
+      "key": "more",
+      "role": "button",
+      "label": "More actions",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": [
+    "more"
+  ]
+}
