@@ -1,8 +1,11 @@
 package io.systemprompt.mobile
 
-import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.systemprompt.mobile.feature.home.HomeTags
 import io.systemprompt.mobile.feature.signin.InstanceScreenTags
@@ -49,6 +52,18 @@ class SignInFlowTest {
         robot.signInWith("PAIR-WRONG")
         robot.await(SignInTags.PAIRING_ERROR)
         assertTrue("a refused code returns to the pairing step", robot.shows(SignInTags.PAIRING_SCREEN))
+    }
+
+    @Test
+    fun b1_aRefusedTypedCodeReturnsToTypedEntryWithTheFieldFocused() {
+        robot.launch(LaunchArguments.INSTANCE to TestInstance.address, LaunchArguments.PATH to LaunchArguments.PATH_PAIRING)
+        robot.tap(SignInTags.PAIRING_TYPE)
+        robot.await(SignInTags.PAIRING_CODE).performTextInput("PAIR-WRONG")
+        robot.tap(SignInTags.PAIRING_SUBMIT)
+        robot.await(SignInTags.PAIRING_ERROR)
+        robot.await(SignInTags.PAIRING_CODE).assertIsFocused().assertTextContains("PAIR-WRONG")
+        assertFalse("the camera prompt is not drawn again", robot.shows(SignInTags.PAIRING_RATIONALE))
+        assertFalse("the scanner is not opened again", robot.shows(SignInTags.PAIRING_SCANNER))
     }
 
     @Test
@@ -106,7 +121,11 @@ class SignInFlowTest {
     fun g_aManagedLockFixesTheInstance() {
         robot.launch(LaunchArguments.LOCKED_INSTANCE to TestInstance.address)
         robot.await(InstanceScreenTags.LOCKED)
-        robot.await(InstanceScreenTags.ADDRESS).assertIsNotEnabled()
+        robot.await(InstanceScreenTags.ADDRESS).assertTextEquals(TestInstance.address)
+        assertTrue(
+            "the address is text, not a field",
+            compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty()
+        )
         robot.tap(InstanceScreenTags.DISCOVER)
         robot.await(SignInTags.OPTIONS)
         assertFalse("a locked app offers no other instance", robot.shows(SignInTags.BACK))

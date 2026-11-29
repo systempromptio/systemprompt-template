@@ -199,20 +199,18 @@ tour_shell() {
     wait_for shell.home.empty > /dev/null
     capture shell.home empty "$t"
 
-    if [ "$t" = light ]; then
-        # A tall display cutout (an overlay of the platform): the content stays below it.
-        "$adb" shell cmd overlay enable com.android.internal.display.cutout.emulation.tall
-        sleep 3
-        launch
-        wait_for shell.home > /dev/null
-        capture shell.home cutout "$t"
-        fresh
-        launch
-        wait_for sign_in.instance > /dev/null
-        capture sign_in.instance cutout "$t"
-        "$adb" shell cmd overlay disable com.android.internal.display.cutout.emulation.tall
-        sleep 3
-    fi
+    # A tall display cutout (an overlay of the platform): the content stays below it, in both themes.
+    "$adb" shell cmd overlay enable com.android.internal.display.cutout.emulation.tall
+    sleep 3
+    launch
+    wait_for shell.home > /dev/null
+    capture shell.home cutout "$t"
+    fresh
+    launch
+    wait_for sign_in.instance > /dev/null
+    capture sign_in.instance cutout "$t"
+    "$adb" shell cmd overlay disable com.android.internal.display.cutout.emulation.tall
+    sleep 3
 }
 
 manifest_shell() {

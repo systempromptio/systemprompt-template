@@ -12,11 +12,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -42,6 +42,7 @@ import io.systemprompt.mobile.design.NoticeTone
 @Composable
 fun PairingScreen(
     screen: SignInScreen.Pairing,
+    entry: PairingEntry,
     onSubmit: (String) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
@@ -49,10 +50,12 @@ fun PairingScreen(
     val context = LocalContext.current
     val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
         PackageManager.PERMISSION_GRANTED
-    var input by rememberSaveable { mutableStateOf(if (granted) PairingInput.Scanning else PairingInput.Rationale) }
+    val input = entry.input ?: if (granted) PairingInput.Scanning else PairingInput.Rationale
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
-        input = if (allowed) PairingInput.Scanning else PairingInput.Denied
+        entry.input = if (allowed) PairingInput.Scanning else PairingInput.Denied
     }
+    // Why: a refused code is corrected by typing it; the camera would read the same code again.
+    LaunchedEffect(screen.fault) { if (screen.fault != null) entry.input = PairingInput.Typing }
     SignInFrame(tag = SignInTags.PAIRING_SCREEN, modifier = modifier, footer = { BackButton(onBack) }) {
         SignInHeader(
             title = stringResource(R.string.sign_in_pairing_title),
@@ -69,7 +72,7 @@ fun PairingScreen(
         when (input) {
             PairingInput.Rationale -> CameraRationale(
                 onAllow = { ask.launch(Manifest.permission.CAMERA) },
-                onType = { input = PairingInput.Typing }
+                onType = { entry.input = PairingInput.Typing }
             )
 
             // Why: while a code is being exchanged the camera is not opened; there is nothing to read.
@@ -82,7 +85,7 @@ fun PairingScreen(
                         onCode = onSubmit,
                         modifier = Modifier.testTag(SignInTags.PAIRING_SCANNER)
                     )
-                    TypeInsteadButton { input = PairingInput.Typing }
+                    TypeInsteadButton { entry.input = PairingInput.Typing }
                 }
             }
 
@@ -92,11 +95,11 @@ fun PairingScreen(
                         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, ("package:" + context.packageName).toUri())
                     )
                 },
-                onType = { input = PairingInput.Typing }
+                onType = { entry.input = PairingInput.Typing }
             )
 
-            PairingInput.Typing -> TypedCode(screen.busy, onSubmit) {
-                input = if (granted) PairingInput.Scanning else PairingInput.Rationale
+            PairingInput.Typing -> TypedCode(entry, TypedState(busy = screen.busy, refused = screen.fault != null), onSubmit) {
+                entry.input = if (granted) PairingInput.Scanning else PairingInput.Rationale
             }
         }
     }
@@ -164,13 +167,19 @@ private fun TypeInsteadButton(onType: () -> Unit) {
     )
 }
 
+/** The typed entry's state: a code in flight, or the last one refused (the field then takes the focus). */
+private data class TypedState(val busy: Boolean, val refused: Boolean)
+
 @Composable
-private fun TypedCode(busy: Boolean, onSubmit: (String) -> Unit, onScan: () -> Unit) {
-    var code by rememberSaveable { mutableStateOf("") }
+private fun TypedCode(entry: PairingEntry, state: TypedState, onSubmit: (String) -> Unit, onScan: () -> Unit) {
+    val code = entry.code
+    val busy = state.busy
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(state.refused) { if (state.refused) focus.requestFocus() }
     Column(verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x4)) {
         AppTextField(
             value = code,
-            onValueChange = { code = it },
+            onValueChange = { entry.code = it },
             label = stringResource(R.string.sign_in_pairing_label),
             options = FieldOptions(
                 placeholder = stringResource(R.string.sign_in_pairing_placeholder),
@@ -182,7 +191,9 @@ private fun TypedCode(busy: Boolean, onSubmit: (String) -> Unit, onScan: () -> U
                     imeAction = ImeAction.Done
                 ),
                 keyboardActions = KeyboardActions(onDone = { onSubmit(code) }),
-                inputModifier = Modifier.testTag(SignInTags.PAIRING_CODE)
+                inputModifier = Modifier
+                    .focusRequester(focus)
+                    .testTag(SignInTags.PAIRING_CODE)
             )
         )
         AppButton(
