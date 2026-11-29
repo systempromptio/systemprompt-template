@@ -3,7 +3,7 @@ package io.systemprompt.mobile
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -20,6 +20,7 @@ import io.systemprompt.mobile.feature.signin.SignInTags
 import io.systemprompt.mobile.feature.signin.SignInViewModel
 import io.systemprompt.mobile.feature.signin.sessionScreen
 import io.systemprompt.mobile.feature.signin.signInScreen
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import uniffi.systemprompt_mobile.Session
 
@@ -62,13 +63,19 @@ internal fun AppRoot(
         )
         return
     }
-    // Why: the step can read SignedIn a moment before the library hands out the session; it is asked again
-    // on every sign-in snapshot until it does.
-    val session = remember(state.snapshot) { holder.session() }
-    if (session == null) {
+    // Why: the sign-in reports SignedIn a moment before the library hands out the session, and no further
+    // sign-in snapshot follows; the session is asked for until it is there (a core surface defect, reported).
+    val session by produceState<Session?>(initialValue = holder.session()) {
+        while (value == null) {
+            delay(HANDOFF_POLL_MILLIS)
+            value = holder.session()
+        }
+    }
+    val current = session
+    if (current == null) {
         Syncing()
     } else {
-        SessionHost(holder, session, pendingRoute)
+        SessionHost(holder, current, pendingRoute)
     }
 }
 
@@ -88,9 +95,15 @@ private fun SessionHost(holder: AppHolder, session: Session, pendingRoute: Mutab
     )
     when (val screen = sessionScreen(state.snapshot)) {
         SessionScreen.Ready -> {
-            // Why: the snapshot carries the admission once the manifest is applied; the snapshot that reports
-            // the sync can arrive first, so the admission is also asked for directly until it is there.
-            val admission = state.snapshot.features ?: remember(state.snapshot) { holder.admission() }
+            // Why: the snapshot that reports the sync can arrive before the one carrying the admission, and
+            // none may follow; the admission is asked for until it is there (a core surface defect, reported).
+            val polled by produceState(initialValue = holder.admission()) {
+                while (value == null) {
+                    delay(HANDOFF_POLL_MILLIS)
+                    value = holder.admission()
+                }
+            }
+            val admission = state.snapshot.features ?: polled
             if (admission == null) {
                 Syncing()
             } else {
@@ -116,3 +129,4 @@ private fun Syncing() {
 }
 
 private const val SESSION_KEY = "session"
+private const val HANDOFF_POLL_MILLIS = 100L

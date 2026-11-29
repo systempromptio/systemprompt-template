@@ -42,7 +42,10 @@ class ShellRobot(private val compose: ComposeTestRule) {
         try {
             compose.waitUntil(timeoutMillis) { done() }
         } catch (timeout: androidx.compose.ui.test.ComposeTimeoutException) {
-            TestInstance.log("timed out waiting for $what")
+            val window = InstrumentationRegistry.getInstrumentation().uiAutomation.rootInActiveWindow
+            TestInstance.log(
+                "timed out waiting for $what; the active window is ${window?.packageName} ${window?.className}"
+            )
             runCatching { compose.onRoot(useUnmergedTree = true).printToLog(TestInstance.TAG) }
             throw timeout
         }

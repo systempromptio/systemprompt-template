@@ -17,7 +17,13 @@ class CleanSlate : ExternalResource() {
         private const val TASK_POLL_MILLIS = 100L
 
         fun wipe() {
-            val context = InstrumentationRegistry.getInstrumentation().targetContext
+            val instrumentation = InstrumentationRegistry.getInstrumentation()
+            val context = instrumentation.targetContext
+            // Why: the shared emulator turns its screen off between long runs; an activity started behind a
+            // dark screen or the keyguard is never resumed, and the test would find nothing drawn.
+            listOf("input keyevent KEYCODE_WAKEUP", "wm dismiss-keyguard").forEach {
+                instrumentation.uiAutomation.executeShellCommand(it).close()
+            }
             // Why: MainActivity is singleTask; a task a previous test left behind would take the next launch
             // into the background.
             val activities = context.getSystemService(android.app.ActivityManager::class.java)
