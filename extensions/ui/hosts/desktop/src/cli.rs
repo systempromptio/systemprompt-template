@@ -1,0 +1,117 @@
+//! The host's own flags, read before the rest go to Rune's tooling parser.
+
+use std::path::PathBuf;
+
+use systemprompt_ui_views::components::theme::Embedded;
+
+use crate::tour::run::Mode;
+use crate::tour::{self};
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum Run {
+    Window,
+    Version,
+    List,
+    Tour(Mode),
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct Cli {
+    pub run: Run,
+    pub brand: Embedded,
+    pub state: Option<String>,
+    pub out: PathBuf,
+    pub expect: PathBuf,
+    pub rune: Vec<String>,
+}
+
+fn brand(name: &str) -> Result<Embedded, String> {
+    Embedded::from_id(name).ok_or_else(|| {
+        let known: Vec<&str> = Embedded::ALL.iter().map(|b| b.id()).collect();
+        format!("--brand {name:?}: expected one of {}", known.join(", "))
+    })
+}
+
+fn mode(name: &str) -> Result<Mode, String> {
+    match name {
+        "check" => Ok(Mode::Check),
+        "update" => Ok(Mode::Update),
+        _ => Err(format!("--tour {name:?}: expected check or update")),
+    }
+}
+
+pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Cli, String> {
+    let mut cli = Cli {
+        run: Run::Window,
+        brand: Embedded::Systemprompt,
+        state: None,
+        out: PathBuf::from("target/tour/states"),
+        expect: PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/tour")),
+        rune: Vec::new(),
+    };
+    let mut args = args.into_iter();
+    while let Some(arg) = args.next() {
+        if let Some(name) = arg.strip_prefix("--brand=") {
+            cli.brand = brand(name)?;
+            continue;
+        }
+        let mut value = || args.next().ok_or_else(|| format!("{arg} needs a value"));
+        match arg.as_str() {
+            "--version" => cli.run = Run::Version,
+            "--brand" => cli.brand = brand(&value()?)?,
+            "--state" => cli.state = Some(value()?),
+            "--list" => cli.run = Run::List,
+            "--tour" => cli.run = Run::Tour(mode(&value()?)?),
+            "--out" => cli.out = PathBuf::from(value()?),
+            "--expect" => cli.expect = PathBuf::from(value()?),
+            _ => cli.rune.push(arg),
+        }
+    }
+    if let Some(id) = &cli.state {
+        tour::find(id)
+            .ok_or_else(|| format!("--state {id:?}: no such state (--list names them)"))?;
+    }
+    Ok(cli)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn args(list: &[&str]) -> Vec<String> {
+        list.iter().map(|s| (*s).to_owned()).collect()
+    }
+
+    #[test]
+    fn brand_flags_are_the_hosts_and_the_rest_go_to_rune() {
+        let cli = parse(args(&[
+            "--brand", "graphite", "--theme", "light", "--snap", "a.png",
+        ]))
+        .expect("parses");
+        assert_eq!(cli.brand, Embedded::Graphite);
+        assert_eq!(cli.rune, args(&["--theme", "light", "--snap", "a.png"]));
+        assert_eq!(
+            parse(args(&["--brand=systemprompt"])).map(|c| c.brand),
+            Ok(Embedded::Systemprompt)
+        );
+        assert!(parse(args(&["--brand", "nope"])).is_err());
+        assert!(parse(args(&["--brand"])).is_err());
+    }
+
+    #[test]
+    fn tour_flags_name_a_mode_and_a_known_state() {
+        let cli =
+            parse(args(&["--tour", "update", "--out", "o", "--expect", "e"])).expect("parses");
+        assert_eq!(cli.run, Run::Tour(Mode::Update));
+        assert_eq!(
+            (cli.out, cli.expect),
+            (PathBuf::from("o"), PathBuf::from("e"))
+        );
+        assert!(parse(args(&["--tour", "maybe"])).is_err());
+        assert_eq!(parse(args(&["--list"])).map(|c| c.run), Ok(Run::List));
+        let state = parse(args(&["--state", "hello", "--snap", "a.png"])).expect("parses");
+        assert_eq!(state.state.as_deref(), Some("hello"));
+        assert_eq!(state.rune, args(&["--snap", "a.png"]));
+        assert!(parse(args(&["--state", "no-such-state"])).is_err());
+    }
+}
