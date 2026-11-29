@@ -4,8 +4,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.assertTouchHeightIsAtLeast
-import androidx.compose.ui.test.assertTouchWidthIsAtLeast
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -40,7 +38,11 @@ class FilterPillTouchTest {
                 }
             }
         }
-        compose.onNodeWithTag(PILL).assertTouchHeightIsAtLeast(TARGET).assertTouchWidthIsAtLeast(TARGET)
+        val touch = compose.onNodeWithTag(PILL).fetchSemanticsNode().touchBoundsInRoot
+        with(compose.density) {
+            assertTrue("the pill is touched ${touch.height.toDp()} high, under ${TARGET}", touch.height.toDp() >= TARGET)
+            assertTrue("the pill is touched ${touch.width.toDp()} wide, under ${TARGET}", touch.width.toDp() >= TARGET)
+        }
         val row = compose.onNodeWithTag(ROW).getUnclippedBoundsInRoot().height
         val button = compose.onNodeWithTag(BUTTON).getUnclippedBoundsInRoot().height
         assertTrue("the pill's row is ${row}, under the 48dp target it is touched at", row < TARGET)
