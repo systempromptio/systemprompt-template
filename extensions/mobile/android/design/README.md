@@ -10,20 +10,22 @@ live in its `src/main/res/font`.
 
 | File | What it holds |
 |---|---|
-| `ColourTokens.kt` | Every Material 3 colour role, the brand mark's pair and the run statuses (running, waiting, succeeded, failed, denied), light and dark, as ARGB. Each value names the web `--sp-` token and the OKLCH value it was converted from. |
+| `ColourTokens.kt` | Every Material 3 colour role, the brand mark's pair and the run statuses (running, waiting, succeeded, failed, denied), as ARGB, read from the colour resources themegen generates in `extensions/ui/generated/android` (light in `values/`, dark in `values-night/`), which `build.gradle.kts` adds as a resource directory. |
 | `TypeTokens.kt` | The type scale, display to label, as data (`TypeStep`), set in Inter, the web product's typeface, bundled under `design/src/main/res/font` (SIL OFL 1.1). |
 | `LayoutTokens.kt` | `Spacing` (the web's `--sp-space-*`), `Sizes`, `ShapeTokens` (the brand's asymmetric corners: the top-end corner is cut tighter, after `--sp-corners-*`) and `Elevation`. |
-| `ContrastPair.kt` | Every foreground and background pair a component draws; `src/test/.../design/ColourTokensTest.kt` checks each meets WCAG AA in both themes. |
+| `ContrastPair.kt` | Every foreground and background pair a component draws; `src/test/.../design/ColourTokensTest.kt` checks each meets WCAG AA in both themes, over the generated files, and that their digest is the one in the generated CSS. |
 
-The token types are plain data so a generator can emit them from the brand
-and theme declarations later; the shape stays, the values move.
+The colour values are never typed here: change the theme
+(`extensions/ui/themes/`) or themegen's mapping table and run
+`just ui-themegen`.
 
 `AppTheme { }` puts the colours, the typography and the shapes into
 `MaterialTheme` and the rest into `LocalAppTokens`, read as
 `AppTheme.spacing`, `AppTheme.sizes`, `AppTheme.shapes` and
 `AppTheme.tokens`. It also sets the system bar icons for the theme; the
 window itself is edge to edge (`enableEdgeToEdge`), and the launch and splash
-theme in `app/src/main/res` uses the same surface and brand colours.
+theme in `app/src/main/res` uses the same generated `theme_background` and
+`theme_brand` resources.
 
 ## Components
 
@@ -48,8 +50,8 @@ draws every one in every state for a theme.
 ## Rules for feature code
 
 1. No raw colours. A colour comes from `MaterialTheme.colorScheme` or
-   `AppTheme.tokens`. A new role is added to `ColourTokens` in both themes
-   and its pair to `contrastPairs()`.
+   `AppTheme.tokens`. A new role is added to themegen's Android table, then
+   to `ColourTokens`, and its pair to `contrastPairs()`.
 2. No raw dp. Gaps and padding come from `AppTheme.spacing`, fixed sizes
    from `AppTheme.sizes`, corners from `AppTheme.shapes`.
 3. No Material defaults for the components listed above: use `AppButton`,

@@ -14,7 +14,7 @@
         <path
             android:pathData="M14,10 L8,16 L14,22 M24,10 L18,22"
             android:strokeWidth="2.75"
-            android:strokeColor="@color/on_brand"
+            android:strokeColor="@color/theme_on_brand"
             android:strokeLineCap="round"
             android:strokeLineJoin="round" />
     </group>
