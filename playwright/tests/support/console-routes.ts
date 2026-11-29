@@ -18,6 +18,8 @@ export type CheckName =
   | 'focus'
   | 'axe-light'
   | 'axe-dark'
+  | 'layout-shift'
+  | 'spinner'
   | `density-${1440 | 1024 | 768 | 390}`;
 
 export interface ConsolePage {

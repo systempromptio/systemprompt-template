@@ -1,7 +1,9 @@
 // The console walk: every page in support/console-routes.json held to the
 // same bar, in one pass.
 //
-// Per page: the shell, the tokens, a keyboard focus ring, the density bar at
+// Per page: load stability (layout shift while data arrives at most 0.02, and
+// no spinner where the region's shape is known), the shell, the tokens, a
+// keyboard focus ring, the density bar at
 // 1440, 1024, 768 and 390 wide (rows and row height at the two desktop widths;
 // sideways scroll, clipped cells, truncated names and clipped primary actions
 // at all four), and axe in light and dark failing on moderate findings.
@@ -25,6 +27,7 @@ import {
   type ConsolePage,
 } from './support/console-routes';
 import { AUTH } from './support/fixtures';
+import { expectNoSpinner, expectStableLoad } from './support/layout-shift';
 import { expectFocusRing, expectShell, expectTokens } from './support/shared';
 
 const WIDTHS = [
@@ -97,6 +100,8 @@ for (const entry of CONSOLE_PAGES) {
       await page.setViewportSize(WIDTHS[0]);
       await scheme(page, 'light');
       await open();
+      await check('layout-shift', () => expectStableLoad(page));
+      await check('spinner', () => expectNoSpinner(page));
       if (chrome) {
         const navPath = entry.nav ?? new URL(url, 'http://console.local').pathname;
         await check('shell', () => expectShell(page, navPath, 'prefix'));
