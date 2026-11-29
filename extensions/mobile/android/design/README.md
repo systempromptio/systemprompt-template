@@ -31,7 +31,8 @@ theme in `app/src/main/res` uses the same surface and brand colours.
 `AppTextField` (label, helper, error), `AppCard`, `SectionHeader`,
 `ListRow` and `IconTile`, `StatusChip`, `Banner` (offline, sync error),
 `AppTopBar`, `AppBottomBar`, `EmptyState`, `LoadingSkeleton`,
-`ErrorState` (with retry), `Notice` (information, or a critical warning such
+`ErrorState` (with retry), `ToggleChip` (a filter value, on or off),
+`SegmentedTabs` (one of a few views), `ServedText` (text as an instance served it), `Notice` (information, or a critical warning such
 as a changed key), `Fingerprint` (a key fingerprint in a fixed-width face),
 `AgentAvatar`, `BrandMark`, `ApprovalSheet` and
 `ApprovalSheetContent`, and the line icons in `AppIcons`. `DesignCatalogue`
