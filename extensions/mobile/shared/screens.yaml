@@ -153,6 +153,31 @@ screens:
     title: The notification feed
     states:
       - { id: list, title: Notification feed, tour: 12, themes: [light] }
+      - { id: loading, title: The feed loading }
+      - { id: empty, title: Nothing in the feed }
+      - { id: error, title: "A first load that failed, with its fault and a retry" }
+      - { id: stale, title: "A feed whose last refresh failed, with when and why" }
+      - { id: offline, title: A feed the phone cannot refresh because the instance is out of reach }
+      - { id: all_read, title: Every notification read }
+      - { id: next_page, title: A feed with older notifications to read }
+      - { id: action_failed, title: A mark as read the instance refused }
+      - { id: large_text, title: The feed at the largest font scale }
+      - { id: push_prompt, title: The system prompt to allow notifications }
+      - { id: push_denied, title: "Notifications refused, with the way to the settings" }
+      - { id: push_unavailable, title: A build with no push provider }
+      - { id: push_registering, title: The push token of this device being registered }
+      - { id: push_registered, title: This device registered for push }
+      - { id: push_revoked, title: Push stopped on this device }
+      - { id: push_failed, title: "A registration that failed, with its fault" }
+      - { id: push_refused, title: A token the library refused }
+  - id: inbox.notification
+    feature: inbox
+    title: One notification opened by its id, handed on to the screen it leads to
+    states:
+      - { id: resolving, title: Resolving where a notification leads }
+      - { id: unknown, title: A notification the instance does not hold }
+      - { id: unavailable, title: A notification leading to a feature this phone does not offer }
+      - { id: failed, title: "A notification that could not be resolved, with its fault" }
 
   - id: documents.list
     feature: documents

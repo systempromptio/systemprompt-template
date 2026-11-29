@@ -9,7 +9,6 @@
 
 # Screens whose feature module is still a placeholder ("<feature>.placeholder").
 # Stale, and failing, once the module draws the screen: delete the line then.
-unbuilt inbox.feed: the inbox module is a placeholder; lane M3-C2 has not started
 unbuilt documents.list: the documents module is a placeholder; lane M3-C4 has not started
 unbuilt documents.document: the documents module is a placeholder; lane M3-C4 has not started
 unbuilt preferences.settings: the preferences module is a placeholder; lane M3-C4 has not started
