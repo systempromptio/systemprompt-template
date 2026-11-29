@@ -12,12 +12,14 @@ inline in `mobile.just`.
 | `rust-targets.sh` | adds the pinned Rust targets for `android` or `ios` to the toolchain `rust-toolchain.toml` names |
 | `android-emulator.sh` | creates the AVD from the pinned system image when it is missing and starts it headless (`start`, `run`, `wait`, `stop`); local only, no workflow runs it |
 | `android-screenshots.sh` | installs the debug APK on the connected device or emulator, drives the first screen by its test tags and writes one PNG per state (launch, found, invalid address, unreachable) into a directory; `--instance URL` captures one against a real instance; fails on a capture that is one flat colour; local only |
+| `scripted-instance.sh` | builds core's `systemprompt-scripted-instance` from the core checkout beside this repository (or `MOBILE_CORE_CHECKOUT`) into `target/`, and starts, stops or reports it serving `extensions/mobile/shared/phone-script.json` on the loopback, named `http://10.0.2.2:8765` for an emulator; local only |
+| `bindings-drift.sh` | fails when a generated binding source or native library is tracked, then regenerates the library and its Kotlin from the pinned core and compiles the `:bindings` AAR and every app source set against them; the `bindings-drift` job of the `Mobile` workflow |
 | `ios-tools.sh` | installs the pinned SwiftLint binary, checked against its pinned sha256, into `extensions/mobile/ios/build/tools` (macOS only) |
 
 The build scripts themselves are part of the extension a fork takes with it:
 `extensions/mobile/shared/build-android.sh` and `build-ios.sh`, with the
-Rust library step in `env.sh` and the stub instance the instrumented test
-reads (`stub-instance.py`).
+Rust library step in `env.sh` and the phone script the instrumented tests
+read (`phone-script.json`).
 
 Every script here runs on macOS and Linux: no GNU-only flags.
 

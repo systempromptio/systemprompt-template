@@ -22,10 +22,8 @@ interface InstanceDirectory {
     suspend fun discover(address: String): InstanceDiscovery
 }
 
-/** The shared library itself. */
-class BoundInstanceDirectory : InstanceDirectory {
-    private val instances = Instances()
-
+/** The shared library itself: the known instances of the app's one [uniffi.systemprompt_mobile.App]. */
+class BoundInstanceDirectory(private val instances: Instances) : InstanceDirectory {
     override fun versions(): LibraryVersions =
         LibraryVersions(library = libraryVersion(), core = diagnostics().coreVersion)
 

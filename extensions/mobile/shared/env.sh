@@ -2,8 +2,9 @@
 # Sourced by the mobile scripts: loads toolchain.env and finds the Android SDK.
 # Sets MOBILE_ROOT (extensions/mobile), every MOBILE_* pin, and ANDROID_HOME
 # when it is unset and the SDK sits in its default place for this system, and
-# defines the Rust library step of each platform's build. MOBILE_STUB_PORT is
-# where the stub instance (stub-instance.py) listens; set it to move it.
+# defines the Rust library step of each platform's build. MOBILE_INSTANCE_PORT
+# is where the scripted instance (scripts/mobile/scripted-instance.sh) listens;
+# set it to move it.
 MOBILE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 set -a
 # shellcheck source=toolchain.env
@@ -20,12 +21,35 @@ if [ -z "${ANDROID_HOME:-}" ]; then
 fi
 
 # The binding crate, the library it builds, and where the Android build puts
-# what it makes of it. Both directories are build output and never tracked.
+# what it makes of it: the :bindings Gradle module (android/bindings), which
+# packages both as one AAR the app depends on. Both directories are under that
+# module's build/ and never tracked.
 MOBILE_CORE="$MOBILE_ROOT/core"
 MOBILE_LIBRARY=systemprompt_mobile_app
-MOBILE_ANDROID_JNILIBS="$MOBILE_ROOT/android/app/src/main/jniLibs"
-MOBILE_ANDROID_BINDINGS="$MOBILE_ROOT/android/app/build/generated/uniffi/kotlin"
-MOBILE_STUB_PORT="${MOBILE_STUB_PORT:-8765}"
+MOBILE_ANDROID_JNILIBS="$MOBILE_ROOT/android/bindings/build/rust/jniLibs"
+MOBILE_ANDROID_BINDINGS="$MOBILE_ROOT/android/bindings/build/generated/uniffi/kotlin"
+MOBILE_INSTANCE_PORT="${MOBILE_INSTANCE_PORT:-8765}"
+
+# The feature slices the library is built with: "all" (the default), or a
+# comma-separated list of the binding crate's features (chat, runs, approvals,
+# inbox, documents, preferences), such as "runs,approvals" or "chat".
+MOBILE_FEATURES="${MOBILE_FEATURES:-all}"
+
+# The cargo flags that select MOBILE_FEATURES, one per line.
+mobile_feature_flags() {
+    local feature
+    case "$MOBILE_FEATURES" in
+        all) return 0 ;;
+        "") mobile_fail "MOBILE_FEATURES is empty; it is all or a comma-separated list of features" ;;
+    esac
+    for feature in $(printf '%s' "$MOBILE_FEATURES" | tr ',' ' '); do
+        case "$feature" in
+            chat | runs | approvals | inbox | documents | preferences) ;;
+            *) mobile_fail "MOBILE_FEATURES names '$feature'; the features are chat, runs, approvals, inbox, documents and preferences" ;;
+        esac
+    done
+    printf '%s\n' --no-default-features --features "$MOBILE_FEATURES"
+}
 
 mobile_fail() {
     echo "mobile: $1" >&2
@@ -33,12 +57,13 @@ mobile_fail() {
 }
 
 # The Rust library step of the Android build: the binding crate compiled for
-# every ABI in MOBILE_RUST_TARGETS_ANDROID into the app's jniLibs, then the
-# Kotlin generated from one of those libraries by the crate's own generator.
+# every ABI in MOBILE_RUST_TARGETS_ANDROID with the MOBILE_FEATURES slices,
+# into the :bindings module's jniLibs, then the Kotlin generated from one of
+# those libraries by the crate's own generator into the same module.
 # MOBILE_RUST_PROFILE picks the cargo profile: dev (the default) or release.
 mobile_rust_library_android() {
-    local profile="${MOBILE_RUST_PROFILE:-dev}" ndk library target
-    local -a targets=() flags=(--locked)
+    local profile="${MOBILE_RUST_PROFILE:-dev}" ndk library target flag
+    local -a targets=() flags=(--locked) features=()
     [ -n "${ANDROID_HOME:-}" ] || mobile_fail "no Android SDK found: set ANDROID_HOME"
     ndk="$ANDROID_HOME/ndk/$MOBILE_ANDROID_NDK"
     [ -d "$ndk" ] || mobile_fail "the NDK $MOBILE_ANDROID_NDK is not installed (just mobile-android-sdk --ndk)"
@@ -49,6 +74,12 @@ mobile_rust_library_android() {
         release) flags+=(--release) ;;
         *) mobile_fail "MOBILE_RUST_PROFILE is '$profile'; it is dev or release" ;;
     esac
+    # Why: run once in this shell first, so a bad MOBILE_FEATURES stops the
+    # build instead of failing inside the process substitution.
+    mobile_feature_flags > /dev/null
+    while IFS= read -r flag; do
+        [ -n "$flag" ] && features+=("$flag")
+    done < <(mobile_feature_flags)
     for target in $(printf '%s' "$MOBILE_RUST_TARGETS_ANDROID" | tr ',' ' '); do
         targets+=(--target "$target")
     done
@@ -57,7 +88,7 @@ mobile_rust_library_android() {
         cd "$MOBILE_CORE"
         export CARGO_TARGET_DIR="$MOBILE_CORE/target" ANDROID_NDK_HOME="$ndk"
         cargo ndk "${targets[@]}" --platform "$MOBILE_ANDROID_MIN_SDK" --output-dir "$MOBILE_ANDROID_JNILIBS" \
-            build "${flags[@]}"
+            build "${flags[@]}" ${features[@]+"${features[@]}"}
         library="$(find "$MOBILE_ANDROID_JNILIBS" -name "lib$MOBILE_LIBRARY.so" | sort | head -1)"
         [ -n "$library" ] || mobile_fail "the build left no lib$MOBILE_LIBRARY.so under $MOBILE_ANDROID_JNILIBS"
         cargo run --locked --quiet --features cli --bin uniffi-bindgen -- \
@@ -65,7 +96,7 @@ mobile_rust_library_android() {
             --out-dir "$MOBILE_ANDROID_BINDINGS" "$library"
     )
     find "$MOBILE_ANDROID_JNILIBS" -name "lib$MOBILE_LIBRARY.so" | sort | while read -r library; do
-        echo "mobile: $library ($(wc -c < "$library" | tr -d ' ') bytes, $profile)"
+        echo "mobile: $library ($(wc -c < "$library" | tr -d ' ') bytes, $profile, features $MOBILE_FEATURES)"
     done
     echo "mobile: Kotlin bindings generated into $MOBILE_ANDROID_BINDINGS"
 }

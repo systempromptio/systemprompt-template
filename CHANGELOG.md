@@ -143,6 +143,17 @@ Conventions (strict — hold every entry to them):
   auditor only.
 
 ### Added
+- `just mobile-bindings-drift` (`scripts/mobile/bindings-drift.sh`, and the
+  `bindings-drift` job of the `Mobile` workflow) fails when generated binding
+  sources or native libraries are tracked, or when the Android app no longer
+  compiles against bindings regenerated from the pinned core.
+- Android instrumented tests against core's scripted instance
+  (`just mobile-scripted-instance`, `extensions/mobile/shared/phone-script.json`):
+  a pairing-code sign-in that syncs, reads the feature admission and home and
+  follows one run's stream to its end through the generated Kotlin alone; the
+  Keystore-sealed credential across a process restart and with its key
+  deleted; and the TLS and plain-HTTP policy. Each test runs in a process of
+  its own (the AndroidX test orchestrator).
 - Flavours: five builds of the template (`gateway`, `mcp`, `agents`, `site`,
   `full`), each one cargo feature mirroring core's composition of the same
   name, with its own services tree, profile overlay, image and smoke
@@ -510,6 +521,15 @@ Conventions (strict — hold every entry to them):
   `mobile-rust-targets` do what they say. No workflow runs the emulator.
 
 ### Changed
+- The phone binding crate (`extensions/mobile/core`) links core's whole
+  phone surface (`App`, `SignIn`, `Session`, `Home`, `FeatureAdmission` and
+  the six feature surfaces): one Cargo feature per slice (`chat`, `runs`,
+  `approvals`, `inbox`, `documents`, `preferences`, all on by default), and
+  `MOBILE_FEATURES` picks the set a build links. Its hand-written JNI entry is
+  replaced by core's `android_initialiser!`. The library and the generated
+  Kotlin now live in a `:bindings` Gradle module the app depends on
+  (`just mobile-android-aar` packages it as an AAR), and the app builds the
+  library's one `App` at start-up.
 - The core pin covers three workspaces. `scripts/core-pin.sh` writes and
   checks the binding crate's manifest and lockfile
   (`extensions/mobile/core`) with the root's and `tests/`, and
@@ -675,6 +695,11 @@ Conventions (strict — hold every entry to them):
   now queued and recorded as failed with "no AI provider is configured".
 
 ### Removed
+- `extensions/mobile/shared/stub-instance.py` and `just mobile-stub-instance`
+  are gone: the instrumented tests and the screenshot tour read core's
+  scripted instance instead (`just mobile-scripted-instance`), which serves
+  every phone route. The stub's `--releases` stand-in for the release API had
+  no other user.
 - The marketplace detail page's per-group Assign table and resolved-audience
   tables, with `admin-marketplace-groups.js` (the group-marketplaces API stays).
 - `documentation/skills-and-evaluations` (customer content; see

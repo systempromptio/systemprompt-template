@@ -300,34 +300,36 @@ the server image never touch any of it. Build that crate with
 `CARGO_TARGET_DIR` inside `extensions/mobile/core/target`, as the scripts do.
 
 ```
-extensions/mobile/android/   Gradle project (Kotlin DSL, wrapper committed), :app, Jetpack Compose
+extensions/mobile/android/   Gradle project (Kotlin DSL, wrapper committed), :app (Jetpack Compose) and :bindings (the library + generated Kotlin, an AAR)
 extensions/mobile/ios/       Mobile.xcodeproj (scheme Mobile), SwiftUI
 extensions/mobile/core/      the binding crate: links core's systemprompt-mobile at bridge/CORE_REF, adds the fork's own exports
-extensions/mobile/shared/    toolchain.env (every pin), env.sh (the Rust library step), build-android.sh, build-ios.sh, stub-instance.py, screens.yaml
+extensions/mobile/shared/    toolchain.env (every pin), env.sh (the Rust library step), build-android.sh, build-ios.sh, phone-script.json, screens.yaml
 flavours/mobile/             the flavour entry
 packaging/mobile/            signing templates only; no key is ever tracked
-scripts/mobile/              toolchain.sh, android-sdk.sh, rust-targets.sh, android-emulator.sh, ios-tools.sh
+scripts/mobile/              toolchain.sh, android-sdk.sh, rust-targets.sh, android-emulator.sh, scripted-instance.sh, bindings-drift.sh, ios-tools.sh
 ```
 
 ```bash
 just mobile-toolchain         # pins, what this machine has, pin drift
-just mobile-android-library   # cargo ndk for three ABIs into jniLibs, then the generated Kotlin
+just mobile-android-library   # cargo ndk for three ABIs into :bindings, then the generated Kotlin (FEATURES=all|runs,approvals|chat)
+just mobile-android-aar       # the same, packaged as bindings-release.aar
+just mobile-bindings-drift    # nothing generated tracked; the app compiles against bindings regenerated from the pinned core
 just mobile-android-check     # rustfmt + clippy on core/; Android lint, ktlint, detekt, JVM unit tests (warnings are errors)
 just mobile-android           # debug APK
 just mobile-android-install   # adb install + launch on the connected device or emulator
 just mobile-android-emulator  # headless emulator from the pinned image (stop: ... stop)
-just mobile-android-test      # instrumented tests against shared/stub-instance.py
+just mobile-android-test      # instrumented tests against core's scripted instance (just mobile-scripted-instance)
 just mobile-ios               # simulator build, unsigned
 just mobile-ios-check         # SwiftLint + swift-format
 ```
 
-The generated Kotlin (`android/app/build/generated/uniffi/`) and the `.so`
-files (`android/app/src/main/jniLibs/`) are build output, never committed;
+The generated Kotlin (`android/bindings/build/generated/uniffi/`) and the `.so`
+files (`android/bindings/build/rust/jniLibs/`) are build output, never committed;
 the Android app does not compile until `build-android.sh` has made them. The
 core rev the library links moves with `just core-pin`, never by hand. On
 Android the library must be given the application context before its first
 HTTPS request (`MobileApplication` → `NativeLibrary.initialisePlatform`,
-exported by `core/src/android.rs` under that class's name: rename both
+defined in `core/src/lib.rs` by core's `android_initialiser!` under that class's name: rename both
 together). The iOS app does not link the library yet.
 
 **iOS builds only on macOS**; elsewhere the two iOS recipes refuse. Android

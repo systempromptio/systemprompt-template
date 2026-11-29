@@ -7,9 +7,9 @@ import android.content.Context
  * context, which its certificate verifier needs before the first HTTPS
  * request; nothing in the generated bindings may be called before it.
  *
- * The library exports [initialisePlatform] under this object's qualified name,
- * so moving or renaming the object means renaming that export in
- * extensions/mobile/core/src/android.rs.
+ * The library exports [initialisePlatform] under this object's qualified name
+ * (core's android_initialiser! in extensions/mobile/core/src/lib.rs), so
+ * moving or renaming the object means renaming that symbol there.
  */
 object NativeLibrary {
     private const val NAME = "systemprompt_mobile_app"

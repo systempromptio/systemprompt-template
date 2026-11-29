@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Screenshots of the Android app's first screen, one PNG per state and theme.
-#   android-screenshots.sh OUT                  the stub tour, into the directory OUT
+#   android-screenshots.sh OUT                  the tour, into the directory OUT
 #   android-screenshots.sh OUT --instance URL   one screenshot of the app after it discovers the instance at URL
-# The stub tour drives the installed debug build through the states the screen
+# The tour drives the installed debug build through the states the screen
 # has today, once in the light theme and once in the dark
 # (`cmd uimode night no|yes`), named <nn>-<state>-<theme>.png:
-# 01-launch (the title and the library's versions), 02-found (the stub
-# instance discovered), 03-invalid-address and 04-unreachable, each -light and
+# 01-launch (the title and the library's versions), 02-found (core's
+# scripted instance discovered), 03-invalid-address and 04-unreachable, each -light and
 # -dark. The device's night mode is put back afterwards. --instance writes
 # 05-instance-light.png and 05-instance-dark.png and prints the name
 # the app showed; a loopback URL is forwarded over adb first, so a server on
@@ -20,15 +20,16 @@
 # property is set for the run and put back afterwards. A capture that is
 # still blank fails the run.
 # Needs a connected device or emulator (just mobile-android-emulator), the
-# debug APK (just mobile-android) and python3. The stub instance is started
-# unless one is listening on MOBILE_STUB_PORT.
+# debug APK (just mobile-android) and python3. The scripted instance
+# (scripts/mobile/scripted-instance.sh) is started unless it is running, and
+# read over adb reverse at the device's loopback.
 # Run by `just mobile-android-screenshots`.
 set -euo pipefail
 source "$(dirname "$0")/../../extensions/mobile/shared/env.sh"
 [ -n "${ANDROID_HOME:-}" ] || mobile_fail "no Android SDK found: set ANDROID_HOME"
 adb="$ANDROID_HOME/platform-tools/adb"
 apk="$MOBILE_ROOT/android/app/build/outputs/apk/debug/app-debug.apk"
-stub="$MOBILE_ROOT/shared/stub-instance.py"
+scripted_instance="$(dirname "$0")/scripted-instance.sh"
 usage() {
     echo "usage: android-screenshots.sh OUT [--instance URL]" >&2
     exit 2
@@ -50,12 +51,12 @@ esac
 mkdir -p "$out"
 out="$(cd "$out" && pwd)"
 work="$(mktemp -d)"
-stub_pid=""
+started_instance=""
 drawing="$("$adb" shell getprop debug.hwui.drawing_enabled | tr -d '\r')"
 # "Night mode: no", "yes" or "auto"; put back as it was.
 night="$("$adb" shell cmd uimode night | tr -d '\r' | sed -n 's/^Night mode: //p')"
 cleanup() {
-    [ -z "$stub_pid" ] || kill "$stub_pid" 2> /dev/null || true
+    [ -z "$started_instance" ] || bash "$scripted_instance" stop > /dev/null 2>&1 || true
     "$adb" shell cmd uimode night "${night:-no}" > /dev/null 2>&1 || true
     "$adb" shell setprop debug.hwui.drawing_enabled "${drawing:-\"\"}" 2> /dev/null || true
     rm -rf "$work"
@@ -225,14 +226,11 @@ if [ -n "$instance" ]; then
     exit 0
 fi
 
-if ! python3 "$stub" --probe --port "$MOBILE_STUB_PORT"; then
-    python3 "$stub" --port "$MOBILE_STUB_PORT" > /dev/null &
-    stub_pid=$!
-    sleep 1
-    python3 "$stub" --probe --port "$MOBILE_STUB_PORT" \
-        || mobile_fail "the stub instance did not start on port $MOBILE_STUB_PORT"
+if ! bash "$scripted_instance" status > /dev/null 2>&1; then
+    bash "$scripted_instance" start > /dev/null
+    started_instance=1
 fi
-forward "$MOBILE_STUB_PORT"
+forward "$MOBILE_INSTANCE_PORT"
 
 tour() {
     local scheme="$1" shown
@@ -241,9 +239,9 @@ tour() {
     launch
     capture "01-launch-$scheme.png"
 
-    shown="$(discover "http://127.0.0.1:$MOBILE_STUB_PORT")"
+    shown="$(discover "http://127.0.0.1:$MOBILE_INSTANCE_PORT")"
     [ "$shown" = "$tag_prefix.display_name" ] \
-        || mobile_fail "the app did not find the stub instance: $(node text "$tag_prefix.error" || true)"
+        || mobile_fail "the app did not find the scripted instance: $(node text "$tag_prefix.error" || true)"
     capture "02-found-$scheme.png"
 
     launch
