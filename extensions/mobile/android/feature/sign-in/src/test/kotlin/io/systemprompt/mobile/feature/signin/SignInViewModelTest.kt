@@ -1,5 +1,6 @@
 package io.systemprompt.mobile.feature.signin
 
+import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -104,6 +105,13 @@ class SignInViewModelTest {
             R.string.sign_in_error_pairing_refused,
             (screen as SignInScreen.Pairing).fault?.message(pairing = true)?.id
         )
+    }
+
+    @Test
+    fun aStaleStepIsDrawnWithWhyItsLastAttemptFailed() {
+        val stale = SignInPhase.Stale(Instant.EPOCH, SignInFault.Refused)
+        val screen = signInScreen(SignInUiState(signInSnapshot(SignInStep.Pairing, stale)))
+        assertEquals(SignInScreen.Pairing(Fault.OfSignIn(SignInFault.Refused), busy = false), screen)
     }
 
     @Test
