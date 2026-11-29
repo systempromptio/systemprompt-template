@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -119,18 +120,12 @@ private fun ReplyLine(snapshot: ConversationSnapshot, reply: ReplyActions) {
         verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x2)
     ) {
         if (snapshot.stopped) {
-            Row(
+            Column(
                 modifier = Modifier.fillMaxWidth().testTag(ChatTags.STOPPED),
-                horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.x2),
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x1)
             ) {
                 StatusChip(status = RunStatus.Denied, label = stringResource(R.string.chat_stopped))
-                Text(
-                    text = stringResource(R.string.chat_stopped_body),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f)
-                )
+                ReplySentence(stringResource(R.string.chat_stopped_body))
             }
         } else if (status != null) {
             StreamLine(status, snapshot, reply)
@@ -146,38 +141,58 @@ private fun ReplyLine(snapshot: ConversationSnapshot, reply: ReplyActions) {
     }
 }
 
+/**
+ * The stream's chip and its one action (Stop, Try again) on one line, and why it failed on its own full-width line
+ * beneath, so the sentence is not squeezed between the two at a large text size.
+ */
 @Composable
 private fun StreamLine(status: StreamStatus, snapshot: ConversationSnapshot, reply: ReplyActions) {
     val phase = snapshot.stream
-    Row(
+    Column(
         modifier = Modifier.fillMaxWidth().testTag(ChatTags.stream(status.name)),
-        horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.x2),
-        verticalAlignment = Alignment.CenterVertically
+        verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x1)
     ) {
-        StatusChip(status = status.status, label = streamLabel(status, phase))
-        Text(
-            text = if (phase is StreamPhase.Failed) faultText(phase.fault) else "",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f)
-        )
-        when {
-            phase is StreamPhase.Failed -> AppButton(
-                text = stringResource(R.string.chat_try_again),
-                onClick = reply.onRetry,
-                variant = ButtonVariant.Secondary,
-                options = ButtonOptions(leadingIcon = AppIcons.Refresh),
-                modifier = Modifier.testTag(ChatTags.RETRY_STREAM)
-            )
-
-            phase.streaming() -> AppButton(
-                text = stringResource(if (snapshot.stopping) R.string.chat_stopping else R.string.chat_stop),
-                onClick = reply.onStop,
-                variant = ButtonVariant.Secondary,
-                options = ButtonOptions(loading = snapshot.stopping, leadingIcon = AppIcons.Stop),
-                modifier = Modifier.testTag(if (snapshot.stopping) ChatTags.STOPPING else ChatTags.STOP)
-            )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.x2),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            StatusChip(status = status.status, label = streamLabel(status, phase))
+            Spacer(modifier = Modifier.weight(1f))
+            StreamAction(phase, snapshot, reply)
         }
+        if (phase is StreamPhase.Failed) ReplySentence(faultText(phase.fault))
+    }
+}
+
+@Composable
+private fun ReplySentence(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.fillMaxWidth()
+    )
+}
+
+@Composable
+private fun StreamAction(phase: StreamPhase, snapshot: ConversationSnapshot, reply: ReplyActions) {
+    when {
+        phase is StreamPhase.Failed -> AppButton(
+            text = stringResource(R.string.chat_try_again),
+            onClick = reply.onRetry,
+            variant = ButtonVariant.Secondary,
+            options = ButtonOptions(leadingIcon = AppIcons.Refresh),
+            modifier = Modifier.testTag(ChatTags.RETRY_STREAM)
+        )
+
+        phase.streaming() -> AppButton(
+            text = stringResource(if (snapshot.stopping) R.string.chat_stopping else R.string.chat_stop),
+            onClick = reply.onStop,
+            variant = ButtonVariant.Secondary,
+            options = ButtonOptions(loading = snapshot.stopping, leadingIcon = AppIcons.Stop),
+            modifier = Modifier.testTag(if (snapshot.stopping) ChatTags.STOPPING else ChatTags.STOP)
+        )
     }
 }
 
