@@ -1,12 +1,12 @@
 package io.systemprompt.mobile.design
 
+import java.io.File
+import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.w3c.dom.Element
-import java.io.File
-import javax.xml.parsers.DocumentBuilderFactory
 
 class ColourTokensTest {
     private val generated = File(System.getProperty("theme.generated") ?: error("theme.generated is not set"))
@@ -43,7 +43,7 @@ class ColourTokensTest {
                     .firstOrNull { it.foreground == pair.foreground && it.background == pair.background }
                 val shown = "$theme: ${pair.name} is %.2f:1".format(ratio)
                 when {
-                    waiver == null && ratio < pair.minimum -> "$shown, needs ${pair.minimum}:1 and the theme waives nothing"
+                    waiver == null && ratio < pair.minimum -> "$shown, needs ${pair.minimum}:1 and has no waiver"
                     waiver == null -> null
                     ratio >= pair.minimum -> "$shown and passes; the waiver ${waiver.pair} is stale"
                     ratio < waiver.floor - ROUNDING -> "$shown, under the floor ${waiver.floor} of ${waiver.pair}"
@@ -78,10 +78,19 @@ class ColourTokensTest {
     private fun waivers(dir: String): List<ContrastWaiver> {
         val items = DocumentBuilderFactory.newInstance().newDocumentBuilder()
             .parse(generated.resolve("$dir/theme_waivers.xml")).getElementsByTagName("item")
-        return (0 until items.length).map { index ->
-            val (fg, bg, floor, fgHex, bgHex) = items.item(index).textContent.trim().split(" ")
-            ContrastWaiver("$fg on $bg", argb(fgHex), argb(bgHex), floor.toDouble())
-        }
+        return (0 until items.length).map { index -> waiver(items.item(index).textContent.trim()) }
+    }
+
+    // Each item reads "<fg role> <bg role> <floor> <fg hex> <bg hex>".
+    private fun waiver(item: String): ContrastWaiver {
+        val fields = item.split(" ")
+        assertEquals("waiver item \"$item\"", WAIVER_FIELDS, fields.size)
+        return ContrastWaiver(
+            pair = "${fields[FG_ROLE]} on ${fields[BG_ROLE]}",
+            foreground = argb(fields[FG_HEX]),
+            background = argb(fields[BG_HEX]),
+            floor = fields[FLOOR].toDouble()
+        )
     }
 
     private fun resources(path: String): Map<String, Long> {
@@ -118,6 +127,12 @@ class ColourTokensTest {
         const val WHITE = 0xFFFFFFFF
         const val MAX_CONTRAST = 21.0
         const val TOLERANCE = 0.001
+        const val WAIVER_FIELDS = 5
+        const val FG_ROLE = 0
+        const val BG_ROLE = 1
+        const val FLOOR = 2
+        const val FG_HEX = 3
+        const val BG_HEX = 4
 
         // Why: the theme records each floor to two decimals.
         const val ROUNDING = 0.005
