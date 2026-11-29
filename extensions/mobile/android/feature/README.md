@@ -92,7 +92,14 @@ the platform's on-device recogniser, and camera, photo and file attachments
 through its pickers, handed to the library as bytes, which it measures and
 uploads) and the history of past conversations, which `shared/screens.yaml`
 does not list yet. 77 JVM tests cover the modules, and 30 instrumented flow
-tests and 7 gallery tests drive them on the emulator. The three
-other opt-in modules (inbox, documents, preferences) are placeholders: one
-entry object, its routes, and a screen that says the feature is part of the
-build. Their lanes replace the placeholder screens and keep the entry object.
+tests and 7 gallery tests drive them on the emulator. `inbox` draws inbox.feed (the
+notifications newest first, read and unread, the permission to post
+notifications with its refusal, and this device's push token as the library
+reports it) and inbox.notification (one notification opened by its id, as a
+push opens it through `Routes.notification`, handed on to the screen the
+library resolves it to). The reference build links no push provider, so
+`PushTokens.source` is null and the feed says this build cannot receive
+push; a fork that adds one sets it. The two other opt-in modules (documents,
+preferences) are placeholders: one entry object, its routes, and a screen that
+says the feature is part of the build. Their lanes replace the placeholder
+screens and keep the entry object.
