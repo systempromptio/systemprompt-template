@@ -18,3 +18,6 @@ services/skills/**/assets/**    linguist-vendored
 # Preserve skill metadata as primary content
 services/skills/**/*.yaml       -linguist-generated
 services/skills/**/*.md         -linguist-generated
+
+# The shell embeds this template; a desktop entry is LF on every build host
+packaging/harness/linux/*.desktop.in text eol=lf

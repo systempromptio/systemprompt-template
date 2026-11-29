@@ -29,6 +29,9 @@ fn chosen(current: &str, image: Option<&OsStr>, dir: Option<&OsStr>) -> TestResu
     Ok(choose_executable(Path::new(current), image, dir)?)
 }
 
+// Why: these paths are absolute only where '/' is a root; the registration
+// they feed runs on Linux alone.
+#[cfg(unix)]
 #[test]
 fn the_image_is_named_when_the_executable_runs_from_it() -> TestResult {
     let path = chosen(
@@ -99,6 +102,9 @@ fn the_scheme_is_claimed_only_when_no_handler_is_set() {
     assert_eq!(ENTRY.handler_decision(None), HandlerDecision::Unknown);
 }
 
+// Why: these paths are absolute only where '/' is a root; the registration
+// they feed runs on Linux alone.
+#[cfg(unix)]
 #[test]
 fn system_data_directories_default_and_drop_relative_entries() {
     let default = [
@@ -113,6 +119,9 @@ fn system_data_directories_default_and_drop_relative_entries() {
     );
 }
 
+// Why: these paths are absolute only where '/' is a root; the registration
+// they feed runs on Linux alone.
+#[cfg(unix)]
 #[test]
 fn a_system_entry_of_the_same_name_is_found() {
     let data = Path::new("/home/u/.local/share");
