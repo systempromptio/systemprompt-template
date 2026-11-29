@@ -16,17 +16,21 @@ ndk="$sdk/ndk/29.0.14206865"
 [ -d "$ndk" ] || { echo "NDK 29.0.14206865 is not installed under $sdk" >&2; exit 1; }
 bin="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin"
 api=26
+# Why: a debug build turns on wgpu's debug labels, and the emulator's Vulkan
+# driver crashes naming an image (vkSetDebugUtilsObjectNameEXT), so the spike
+# ships release native code. SPIKE_ABIS narrows the build when disk is short.
+abis="${SPIKE_ABIS:-arm64-v8a:aarch64-linux-android x86_64:x86_64-linux-android}"
 
-for pair in arm64-v8a:aarch64-linux-android x86_64:x86_64-linux-android; do
+for pair in $abis; do
     abi="${pair%%:*}" target="${pair#*:}"
     env_target="${target//-/_}"
     upper="$(printf '%s' "$env_target" | tr '[:lower:]' '[:upper:]')"
     export "CC_${env_target}=$bin/${target}${api}-clang" "AR_${env_target}=$bin/llvm-ar"
     export "CARGO_TARGET_${upper}_LINKER=$bin/${target}${api}-clang"
-    (cd "$ui" && cargo build --locked --target "$target" -p systemprompt-ui-android)
+    (cd "$ui" && cargo build --locked --release --target "$target" -p systemprompt-ui-android)
     out="$here/build/jniLibs/$abi"
     mkdir -p "$out"
-    cp "${CARGO_TARGET_DIR:-$ui/target}/$target/debug/libsystemprompt_ui_android.so" "$out/"
+    cp "${CARGO_TARGET_DIR:-$ui/target}/$target/release/libsystemprompt_ui_android.so" "$out/"
 done
 
 manifest="$(cd "$ui" && cargo metadata --format-version 1 --locked \
@@ -35,4 +39,4 @@ rune_src="$(dirname "$manifest")/android/src/main/java"
 [ -d "$rune_src/dev/rune" ] || { echo "Rune's Kotlin host is not at $rune_src" >&2; exit 1; }
 
 "$gradlew" -p "$here" --offline -Prune.android.src="$rune_src" assembleDebug
-echo "APK: $here/build/outputs/apk/debug/$(basename "$here")-debug.apk"
+echo "APK: $here/build/outputs/apk/debug/ui-android-spike-debug.apk"
