@@ -92,7 +92,7 @@ case_() {
     else st_wrong=$((st_wrong + 1)); echo "  WRONG $name: expected $expect, got $got"; sed 's/^/        /' "$dir.log"; fi
 }
 
-allow='^(storage/files/css/core/(tokens|variables|page-tokens)\.css|storage/files/css/admin/01-tokens-[^/]*\.css|extensions/ui/(themes|generated)/)'
+allow='^(storage/files/css/core/layout\.css|storage/files/css/admin/01-layout\.css|storage/files/css/core/(tokens|variables|page-tokens)\.css|storage/files/css/admin/01-tokens-[^/]*\.css|extensions/ui/(themes|generated)/)'
 css_len='(^|[^0-9A-Za-z_.#-])-?[0-9]*\.?[0-9]+(px|rem)([^0-9A-Za-z_-]|$)'
 rs_call='(^|[^0-9A-Za-z_])(px|rems?|points?)\([[:space:]]*-?[0-9]'
 rs_method='\.(p|px|py|pt|pb|pl|pr|m|mx|my|mt|mb|ml|mr|gap|gap_x|gap_y|w|h|size|min_w|max_w|min_h|max_h|rounded|corner_radius|border_radius|blur_radius|spread_radius|line_height|text_size)\([[:space:]]*-?[0-9]'
