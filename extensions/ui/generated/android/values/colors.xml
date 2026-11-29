@@ -3,9 +3,9 @@
      theme: systemprompt
      digest: fe4d434ca5f6adffd670d376d9cf6b9ddb38d054e8b309f2c8d8f25a1fb52848 -->
 <resources>
-    <!-- text.accent -->
-    <color name="theme_primary">#933E00</color>
-    <!-- surface.app -->
+    <!-- accent.base -->
+    <color name="theme_primary">#E86D00</color>
+    <!-- text.on_accent -->
     <color name="theme_on_primary">#FFFFFF</color>
     <!-- accent.subtle -->
     <color name="theme_primary_container">#FFEEE2</color>
@@ -49,8 +49,8 @@
     <color name="theme_surface_variant">#F7F5F2</color>
     <!-- text.secondary -->
     <color name="theme_on_surface_variant">#4F4945</color>
-    <!-- text.accent -->
-    <color name="theme_surface_tint">#933E00</color>
+    <!-- accent.base -->
+    <color name="theme_surface_tint">#E86D00</color>
     <!-- text.primary -->
     <color name="theme_inverse_surface">#1A1512</color>
     <!-- surface.app -->
@@ -75,10 +75,12 @@
     <color name="theme_surface_container_high">#F4F1EE</color>
     <!-- surface.active -->
     <color name="theme_surface_container_highest">#E8E4DF</color>
-    <!-- text.accent -->
-    <color name="theme_brand">#933E00</color>
-    <!-- surface.app -->
+    <!-- accent.base -->
+    <color name="theme_brand">#E86D00</color>
+    <!-- text.on_accent -->
     <color name="theme_on_brand">#FFFFFF</color>
+    <!-- text.accent -->
+    <color name="theme_accent_text">#933E00</color>
     <!-- status.info.fg -->
     <color name="theme_status_running_fg">#2D61B1</color>
     <!-- status.info.bg over surface.app -->
