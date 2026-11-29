@@ -220,7 +220,7 @@ pub fn waivers_xml(theme: &ResolvedTheme, stamp: &Stamp, dark: bool) -> String {
     let scheme = if dark { &theme.dark } else { &theme.light };
     let mut out = xml_header(stamp);
     out.push_str("<resources xmlns:tools=\"http://schemas.android.com/tools\">\n");
-    out.push_str("    <string-array name=\"theme_waivers\" translatable=\"false\" tools:ignore=\"UnusedResources\">\n");
+    out.push_str("    <string-array name=\"theme_waivers\" translatable=\"false\" tools:ignore=\"UnusedResources,InconsistentArrays\">\n");
     for waiver in theme
         .waivers
         .iter()
