@@ -21,6 +21,7 @@ pub mod radio;
 pub mod scroll;
 pub mod select;
 pub mod skeleton;
+pub mod surface;
 pub mod switch;
 pub mod tabs;
 pub mod text_field;
