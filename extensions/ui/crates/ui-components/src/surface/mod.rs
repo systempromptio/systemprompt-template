@@ -1,8 +1,8 @@
 //! The brand's notched surface: a box with three large corners and one small
-//! one (top right), the corner the site draws on its cards. Cards, the
-//! dialog and the brand mark use it. A surface sits on the theme's elevation
-//! scale, and its shadow is the toolkit's analytic one, which follows each
-//! corner's radius.
+//! one (top right), the corner the site draws on its cards. Cards, toasts,
+//! the dialog, the palette and the brand mark use it. A surface sits on the
+//! theme's elevation scale, and its shadow is the toolkit's analytic one, which
+//! follows each corner's radius.
 
 mod path;
 
@@ -52,21 +52,23 @@ pub enum Notch {
     Large,
 }
 
-/// The four radii of a notched box: top left, top right (the notch),
-/// bottom right, bottom left.
-// Why: the theme declares the notched sets (corners.sm, .md, .lg) but the
-// token reader does not expose them yet, so each set is composed from the
-// radius scale at the same proportion, a large corner about three times the
-// notch (listed in the hand-off for the theme crate).
+// Why: The four radii of a notched box: top left, top right (the notch),
+// bottom right, bottom left. The theme declares the notched sets
+// (corners.sm, .md, .lg) but the token reader does not expose them yet, so
+// each set is composed from the radius scale as the site's card draws it: a
+// large corner on three sides and the radius scale's smallest step on the
+// fourth (`border-radius: lg; border-top-right-radius: xs`). At a ratio of
+// six or more to one the cut corner reads at a glance; the theme's own sets
+// at three to one did not (listed in the hand-off for the theme crate).
 #[must_use]
 pub const fn corners(k: &Kit, notch: Notch) -> [f32; 4] {
     let r = &k.radius;
-    let (main, small) = match notch {
-        Notch::Small => (r.sm, r.xs),
-        Notch::Medium => (r.lg, r.sm),
-        Notch::Large => (r.xl, r.sm),
+    let main = match notch {
+        Notch::Small => r.md,
+        Notch::Medium => r.lg,
+        Notch::Large => r.xl,
     };
-    [main, small, main, main]
+    [main, r.xs, main, main]
 }
 
 /// A notched box on the elevation scale, holding any children.
@@ -130,11 +132,22 @@ impl Surface {
     }
 }
 
-// Why: Gives any element the notched corners and the elevation's shadow and
-// clip, for a surface built elsewhere (rune-kit's card).
+// Why: Gives any element the notched corners, the hairline edge the site's
+// cards draw and the elevation's shadow, for a surface built elsewhere (a
+// dialog panel, a toast, the palette).
 #[must_use]
 pub fn shape(t: &Tokens, el: El, elevation: Elevation, notch: Notch) -> El {
     let k = &t.kit;
     let radii = corners(k, notch);
-    k.elevate(el.corners(radii), elevation.shadows(k))
+    let edged = el
+        .corners(radii)
+        .border(crate::layout::hairline(t), k.c.border_base);
+    k.elevate(edged, elevation.shadows(k))
+}
+
+// Why: The fill a surface at `elevation` takes, for a part drawn outside
+// [`Surface`] that must match one.
+#[must_use]
+pub fn fill(t: &Tokens, elevation: Elevation) -> Color {
+    elevation.fill(&t.kit)
 }

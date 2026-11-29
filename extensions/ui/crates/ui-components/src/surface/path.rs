@@ -7,6 +7,9 @@ use crate::theme::rune::{El, Path, Shape, canvas};
 
 use super::{Notch, corners};
 
+// Why: the mark's side over its large corner radius.
+const MARK_CORNER: f32 = 5.0;
+
 // Why: the control point distance that makes a cubic Bezier match a
 // quarter circle to within 0.03 percent of its radius.
 const KAPPA: f32 = 0.552_284_8;
@@ -32,11 +35,15 @@ pub fn notch_path(w: f32, h: f32, radii: [f32; 4]) -> Path {
 }
 
 // Why: the brand mark is a square of side `side` in the notched shape,
-// filled with the accent and hidden from readers as decoration. It takes the
-// small set: at icon size the larger sets clamp to a near circle.
+// filled with the accent and hidden from readers as decoration. Its large
+// corners are a fifth of the side, so the cut corner reads at any size; a
+// radius from the scale clamps to a near circle at icon size or vanishes on a
+// large mark.
 #[must_use]
 pub fn brand_mark(t: &Tokens, key: impl Into<String>, side: f32) -> El {
-    let radii = corners(&t.kit, Notch::Small);
+    let [_, notch, _, _] = corners(&t.kit, Notch::Small);
+    let main = side / MARK_CORNER;
+    let radii = [main, notch.min(main), main, main];
     let fill = Tone::Accent.colors(t).solid;
     canvas(Shape::new().fill_path(&notch_path(side, side, radii), fill))
         .key(key.into())
