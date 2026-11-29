@@ -2,7 +2,7 @@ import { initDelegation, setCloseMenus } from './events.js';
 import { initDropdown, closeAllMenus } from './dropdown.js';
 import { initSidebar } from './sidebar.js';
 import { initNavGroups } from './nav-groups.js';
-import { initTableExpand } from './table-expand.js';
+import { initTableExpand, initTableScroll } from './table-expand.js';
 import { initHeaderActions } from './header-actions.js';
 import { initHeaderSearch } from './header-search.js';
 import { initLogout, initUserDisplay, getUserContext } from './auth.js';
@@ -31,6 +31,7 @@ for (const init of [
   initSidebar,
   initNavGroups,
   initTableExpand,
+  initTableScroll,
   initHeaderActions,
   initHeaderSearch,
   initFilterRibbon,

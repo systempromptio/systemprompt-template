@@ -47,3 +47,41 @@ export const initTableExpand = () => {
     toggleRow(row);
   });
 };
+
+// A table wider than its card pans inside .sp-table__scroll. While it overflows
+// the region is a named, focusable landmark, so a keyboard reader can scroll it
+// with the arrow keys; data-overflow is also what pins the first column
+// (06-table.css). It lives beside the row expander because the
+// asset manifest lists this module and not a new one.. A table that fits gets neither, so it adds no tab stop.
+const label = (region) => {
+  const caption = region.querySelector('caption');
+  const text = caption?.textContent?.trim();
+  if (text) return text;
+  const heading = region.closest('section')?.querySelector('h2, h3');
+  return heading?.textContent?.trim() || 'Table';
+};
+
+const mark = (region) => {
+  const overflows = region.scrollWidth > region.clientWidth + 1;
+  if (overflows === region.hasAttribute('data-overflow')) return;
+  if (overflows) {
+    region.setAttribute('data-overflow', '');
+    region.setAttribute('role', 'region');
+    region.setAttribute('aria-label', label(region));
+    region.tabIndex = 0;
+  } else {
+    for (const name of ['data-overflow', 'role', 'aria-label', 'tabindex']) region.removeAttribute(name);
+  }
+};
+
+export const initTableScroll = () => {
+  const regions = document.querySelectorAll('.sp-table__scroll');
+  if (regions.length === 0) return;
+  const observer = new ResizeObserver((entries) => {
+    for (const entry of entries) mark(entry.target);
+  });
+  for (const region of regions) {
+    mark(region);
+    observer.observe(region);
+  }
+};
