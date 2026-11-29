@@ -94,7 +94,7 @@ pub fn generate(args: &Args) -> Result<OutputSet, Error> {
         })
         .collect();
     files.push(Output {
-        path: args.out_root.join("web/LAYOUT-NAMES.json"),
+        path: args.out_root.join("LAYOUT-NAMES.json"),
         text: layout_names_json(&placement),
     });
     files.extend(

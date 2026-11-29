@@ -21,6 +21,7 @@ pub fn css_assets(storage_css: &Path) -> Vec<AssetDefinition> {
 
 fn core_css(p: &Path) -> Vec<AssetDefinition> {
     vec![
+        css!(p, "core/layout.css"),
         css!(p, "core/variables.css"),
         css!(p, "core/compat.css"),
         css!(p, "core/page-tokens.css"),

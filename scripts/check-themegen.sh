@@ -8,8 +8,8 @@
 # Builds themegen once into extensions/ui/target (cargo honours
 # CARGO_BUILD_JOBS). THEMEGEN_BIN names a built binary and skips the build.
 # Without cargo the gate skips with a message, except under CI=true, where it
-# fails. THEMEGEN_WEB_ROOT names where the web token files live (after the web
-# cut-over: storage/files/css); the default is the staging copy.
+# fails. THEMEGEN_WEB_ROOT names where the web token files live; the default
+# is themegen's own, storage/files/css.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 ui="$root/extensions/ui"

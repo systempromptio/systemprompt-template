@@ -37,6 +37,9 @@ struct Convention {
     layer: bool,
     // Why: the site's page tokens write colours as light-dark() in :root.
     light_dark: bool,
+    // Why: the admin console has no scheme switch, so it follows the system
+    // scheme unless the page pins one with data-theme, as the site does.
+    system_dark: bool,
     indent: &'static str,
 }
 
@@ -45,6 +48,7 @@ fn convention(path: &str) -> Convention {
     Convention {
         layer: admin,
         light_dark: path == "core/page-tokens.css",
+        system_dark: admin,
         indent: if admin { "    " } else { "  " },
     }
 }
@@ -75,6 +79,11 @@ pub fn css_file(path: &str, rows: &[&CssRow], stamp: &Stamp) -> String {
     let mut body = format!(":root {{\n{root}}}\n");
     if !dark.is_empty() {
         body.push_str(&format!("\n[data-theme=\"dark\"] {{\n{dark}}}\n"));
+        if style.system_dark {
+            body.push_str(&format!(
+                "\n@media (prefers-color-scheme: dark) {{\n:root:not([data-theme=\"light\"]) {{\n{dark}}}\n}}\n"
+            ));
+        }
     }
     let mut out = stamp.css_header();
     out.push('\n');
