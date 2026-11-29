@@ -6,13 +6,9 @@ mod governance_feeds_tests;
 #[cfg(test)]
 mod governance_heartbeat_tests;
 #[cfg(test)]
-mod governance_model_tests;
-#[cfg(test)]
 mod governance_pill_tests;
 #[cfg(test)]
 mod pickers_search_tests;
-#[cfg(test)]
-mod settings_rules_tests;
 #[cfg(test)]
 mod settings_shortcuts_tests;
 #[cfg(test)]

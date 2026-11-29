@@ -2,7 +2,7 @@
 
 use serde_json::json;
 use systemprompt_engine::store::ToolState;
-use systemprompt_harness_views::transcript::tool_info::{Phase, ToolKind, summarize};
+use systemprompt_harness::client::screen::transcript::{Phase, ToolKind, summarize};
 
 use crate::TestResult;
 

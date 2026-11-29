@@ -6,7 +6,7 @@ mod app_intents;
 mod app_navigation;
 pub(crate) mod app_state;
 pub(crate) mod extensions;
-pub mod input;
+pub(crate) mod input;
 pub mod linked;
 pub(crate) mod loaders;
 pub mod rules;
@@ -14,9 +14,7 @@ mod session_actions;
 mod session_feed;
 pub mod session_model;
 pub(crate) mod session_state;
-pub(crate) mod transcript;
 
 pub use app_state::AppState;
 pub(crate) use app_state::{AppEvent, Notice};
-pub(crate) use input::Submission;
 pub(crate) use session_state::SessionState;

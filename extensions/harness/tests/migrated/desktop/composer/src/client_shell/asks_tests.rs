@@ -6,7 +6,8 @@ use systemprompt_engine::run::{
 };
 use systemprompt_engine::store::SessionId;
 use systemprompt_harness::client::screen::session_header::RunPhase;
-use systemprompt_harness_views::state::session_model::{ModelEffect, SessionModel, Snapshot};
+use systemprompt_harness::client::screen::transcript::ModelEffect;
+use systemprompt_harness_views::state::session_model::{SessionModel, Snapshot};
 
 use crate::TestResult;
 use crate::transcript_client::fixtures::loaded;

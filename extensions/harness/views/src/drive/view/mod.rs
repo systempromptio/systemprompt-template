@@ -22,22 +22,24 @@ mod sync_details;
 mod sync_panel;
 mod writes;
 
-use crate::drive::items::{CommentThread, DocumentItem, DriveFailure, RevisionItem, ShareState};
 use gpui_kit::{AppContext as _, Context, Entity, FocusHandle, Task, Window};
 use systemprompt_device::accounts::Accounts;
+use systemprompt_drive::view::DocumentItem;
 use systemprompt_drive::{DriveClient, DriveStatus, UploadProgress};
 use systemprompt_harness::members::drive::DriveHandle;
 use systemprompt_harness_shared::components::TextField;
 use systemprompt_harness_shared::contract::ShellContext;
 use systemprompt_harness_shared::{MarkdownDocument, Tone};
 use systemprompt_identifiers::{DocumentCommentId, DocumentId};
-use systemprompt_models::documents::client::DriveDetail;
+use systemprompt_models::documents::client::{DriveAccess, DriveDetail, DriveRevision};
 use systemprompt_traits::CancellationToken;
 use tokio::runtime::Handle;
 use tokio::sync::watch;
 
-use crate::drive::model::{Browse, DriveLoad, DriveTarget, PreviewText};
 use crate::drive::{bridge, strings as text};
+use systemprompt_harness::client::screen::drive::{
+    Browse, CommentThread, DriveFailure, DriveLoad, DriveTarget, PreviewText,
+};
 
 const FOLDER_PANE: f32 = 232.0;
 const LIST_PANE: f32 = 360.0;
@@ -76,8 +78,8 @@ struct OpenDocument {
     preview: DriveLoad<PreviewText>,
     markdown: MarkdownDocument,
     comments: DriveLoad<Vec<CommentThread>>,
-    revisions: DriveLoad<Vec<RevisionItem>>,
-    access: DriveLoad<ShareState>,
+    revisions: DriveLoad<Vec<DriveRevision>>,
+    access: DriveLoad<DriveAccess>,
 }
 
 impl OpenDocument {

@@ -17,8 +17,8 @@ use systemprompt_harness_shared::contract::{OnChange, ShellContext, TranscriptAd
 use systemprompt_harness_shared::theme::space;
 use systemprompt_harness_shared::{IconName, Tone, tooltip};
 
-use crate::brain::model::LatestReplies;
 use crate::brain::strings;
+use systemprompt_harness::client::screen::brain::LatestReplies;
 
 pub(crate) struct RecalledFacts {
     service: BrainService,

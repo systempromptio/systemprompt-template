@@ -21,8 +21,8 @@ use systemprompt_harness_shared::{Icon, IconName, Tone};
 use tokio::sync::watch;
 
 use crate::drive::bridge;
-use crate::drive::model::{SyncFolder, default_folder};
 use crate::drive::strings::settings as text;
+use systemprompt_harness::client::screen::drive::{SyncFolder, default_folder};
 
 const PAGE_WIDTH: f32 = 760.0;
 
@@ -63,7 +63,10 @@ impl DriveSettingsPane {
         if let Err(error) = &preference {
             tracing::debug!(error = %error, "the Drive folder preference does not decode");
         }
-        SyncFolder::resolve(preference.as_ref().cloned(), self.default.as_deref())
+        SyncFolder::resolve(
+            preference.as_ref().map(|settings| settings.folder.clone()),
+            self.default.as_deref(),
+        )
     }
 
     fn choose(&mut self, cx: &mut Context<Self>) {

@@ -16,7 +16,9 @@ use systemprompt_harness_shared::{Icon, IconName, Palette, Tone};
 use crate::strings::transcript as text;
 use crate::transcript::TranscriptView;
 use crate::transcript::parts::part_element_id;
-use crate::transcript::tool_info::{self, Outcome, Phase, ToolKind, ToolSummary};
+use systemprompt_harness::client::screen::transcript::{
+    Outcome, Phase, ToolKind, ToolSummary, exit_code, summarize,
+};
 
 const TITLE_WIDTH: f32 = 320.0;
 
@@ -29,7 +31,7 @@ impl TranscriptView {
         cx: &Context<Self>,
     ) -> AnyElement {
         let palette = *tokens(cx);
-        let summary = tool_info::summarize(tool, state);
+        let summary = summarize(tool, state);
         let open = self.expanded.contains(&part.id);
         let header = self.tool_header(part, &summary, state, cx);
         let refused = matches!(
@@ -103,7 +105,7 @@ impl TranscriptView {
             .hover(|style| style.bg(palette.surface.hover))
             .on_click(cx.listener(move |this, _, _, cx| this.toggle_part(&id, &message, cx)))
             .child(
-                Icon::new(summary.kind.icon())
+                Icon::new(kind_icon(summary.kind))
                     .size(size::ICON_SM)
                     .color(palette.text.secondary),
             )
@@ -159,7 +161,7 @@ fn status_mark(summary: &ToolSummary, state: &ToolState, palette: &Palette) -> A
         Phase::Pending | Phase::Running => Spinner::new().size(size::ICON_SM).into_any_element(),
         Phase::Done
             if summary.kind == ToolKind::Shell
-                && tool_info::exit_code(state).is_some_and(|code| code != 0) =>
+                && exit_code(state).is_some_and(|code| code != 0) =>
         {
             icon(IconName::Alert, palette.warning.fg)
         },
@@ -208,4 +210,20 @@ fn outcome_note(outcome: &Outcome, palette: &Palette) -> Option<AnyElement> {
             )
             .into_any_element(),
     )
+}
+
+// Why: the icon is drawing, so the shell maps core's tool kind to its own icon
+// set.
+const fn kind_icon(kind: ToolKind) -> IconName {
+    match kind {
+        ToolKind::Shell => IconName::Terminal,
+        ToolKind::Read | ToolKind::Write | ToolKind::Edit | ToolKind::Patch => IconName::File,
+        ToolKind::Glob | ToolKind::Grep => IconName::Search,
+        ToolKind::Fetch => IconName::Globe,
+        ToolKind::Todo => IconName::ListTodo,
+        ToolKind::Task => IconName::Branch,
+        ToolKind::Skill => IconName::Sparkle,
+        ToolKind::Question => IconName::Info,
+        ToolKind::External => IconName::Plug,
+    }
 }

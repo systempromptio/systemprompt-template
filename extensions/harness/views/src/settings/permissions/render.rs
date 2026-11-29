@@ -17,10 +17,10 @@ use systemprompt_harness_shared::theme::{space, text as type_scale, tokens};
 use systemprompt_harness_shared::{IconName, Tone};
 
 use crate::settings::layout;
-use crate::settings::permissions::load::RulesView;
-use crate::settings::permissions::rules::{Group, ShownRule, Source};
+use crate::settings::permissions::load::{RulesView, Source};
 use crate::settings::permissions::{Loading, PermissionsPage};
 use crate::strings::settings as text;
+use systemprompt_harness::client::screen::settings::{Group, ShownRule};
 
 const ANY: &str = "*";
 const PERMISSIONS: [&str; 12] = [

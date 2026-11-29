@@ -13,7 +13,6 @@ use systemprompt_harness_shared::contract::ShellContext;
 use systemprompt_harness_shared::theme::{space, text, tokens};
 
 use super::{bridge, tone};
-use crate::brain::model::Availability;
 use crate::brain::strings;
 
 pub(crate) struct BrainSettingsPane {
@@ -108,8 +107,10 @@ impl BrainSettingsPane {
 
     fn availability_row(&self, cx: &Context<Self>) -> AnyElement {
         let palette = *tokens(cx);
-        let availability =
-            Availability::of(self.enablement.current().as_ref(), self.service.status());
+        let availability = crate::brain::reduce::availability(
+            self.enablement.current().as_ref(),
+            self.service.status(),
+        );
         div()
             .flex()
             .flex_row()

@@ -14,8 +14,7 @@ use systemprompt_engine::run::{
 use systemprompt_engine::store::{Change, Message, MessageWithParts, Session, SessionId, Todo};
 use systemprompt_harness::client::screen::session_header::HeaderState;
 
-pub use crate::state::transcript::ModelEffect;
-use crate::state::transcript::{self, remove_by};
+use systemprompt_harness::client::screen::transcript::{self, ModelEffect, remove_by};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Snapshot {

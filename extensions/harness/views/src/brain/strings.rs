@@ -9,7 +9,9 @@ use systemprompt_models::brain::{
     FactStatus, ProposalKind, ProposalStatus, RevisionChange, ScopeLevel, WithheldReason,
 };
 
-use crate::brain::model::{Availability, BrainFailure, Decision, FactAction};
+use systemprompt_harness::client::screen::brain::{
+    Availability, BrainFailure, Decision, FactAction,
+};
 
 pub const EXTENSION_NAME: &str = "Brain";
 pub const SCREEN_TITLE: &str = "Brain";

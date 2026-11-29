@@ -15,8 +15,10 @@ use serde_json::Value;
 
 use crate::strings::transcript as text;
 use crate::transcript::parts::part_element_id;
-use crate::transcript::tool_info::{self, Outcome, Phase, TodoLine, ToolKind, ToolSummary};
 use crate::transcript::{TranscriptEvent, TranscriptView};
+use systemprompt_harness::client::screen::transcript::{
+    self, Outcome, Phase, TodoLine, ToolKind, ToolSummary,
+};
 
 const OUTPUT_HEIGHT: f32 = 320.0;
 const DIFF_HEIGHT: f32 = 420.0;
@@ -32,7 +34,7 @@ impl TranscriptView {
         if let Phase::Failed(Outcome::Error(error)) = &summary.phase {
             return output_block(part, text::OUTPUT, error);
         }
-        let diff = tool_info::metadata_text(state, "diff").map(str::to_owned);
+        let diff = transcript::metadata_text(state, "diff").map(str::to_owned);
         match summary.kind {
             ToolKind::Shell => shell_body(part, state),
             kind if kind.writes_files() && diff.is_some() => {
@@ -43,7 +45,7 @@ impl TranscriptView {
                     .fold_label(|hidden| SharedString::from(text::folded(hidden)))
                     .into_any_element()
             },
-            ToolKind::Todo => checklist(&tool_info::todos(state), cx),
+            ToolKind::Todo => checklist(&transcript::todos(state), cx),
             ToolKind::Task => self.task_body(part, state, cx),
             _ => generic_body(part, state),
         }
@@ -51,7 +53,7 @@ impl TranscriptView {
 
     fn task_body(&mut self, part: &Part, state: &ToolState, cx: &Context<Self>) -> AnyElement {
         let palette = *tokens(cx);
-        let child = tool_info::child_session(state);
+        let child = transcript::child_session(state);
         let progress = child
             .as_ref()
             .and_then(|child| self.children.progress(child));
@@ -103,7 +105,7 @@ fn shell_body(part: &Part, state: &ToolState) -> AnyElement {
         .and_then(Value::as_str)
         .unwrap_or_default()
         .to_owned();
-    let shell = tool_info::metadata_text(state, "shell")
+    let shell = transcript::metadata_text(state, "shell")
         .unwrap_or("shell")
         .to_owned();
     let mut column = div().flex().flex_col().gap(space::SM).child(
@@ -112,8 +114,8 @@ fn shell_body(part: &Part, state: &ToolState) -> AnyElement {
             .copy_button(text::COPY),
     );
     let mut badges = div().flex().flex_row().gap(space::XS);
-    let exit_code = tool_info::exit_code(state).filter(|code| *code != 0);
-    let timed_out = tool_info::metadata(state)
+    let exit_code = transcript::exit_code(state).filter(|code| *code != 0);
+    let timed_out = transcript::metadata(state)
         .and_then(|map| map.get("timed_out"))
         .and_then(Value::as_bool)
         == Some(true);
@@ -127,7 +129,7 @@ fn shell_body(part: &Part, state: &ToolState) -> AnyElement {
     if exit_code.is_some() || timed_out {
         column = column.child(badges);
     }
-    let output = tool_info::output(state)
+    let output = transcript::output(state)
         .unwrap_or(text::NO_OUTPUT)
         .to_owned();
     column
@@ -154,7 +156,7 @@ fn generic_body(part: &Part, state: &ToolState) -> AnyElement {
             .label(text::INPUT)
             .max_height(px(OUTPUT_HEIGHT)),
     );
-    if let Some(output) = tool_info::output(state) {
+    if let Some(output) = transcript::output(state) {
         column = column.child(output_block(part, text::OUTPUT, output));
     }
     column.into_any_element()

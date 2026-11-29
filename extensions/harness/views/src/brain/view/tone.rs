@@ -3,7 +3,7 @@
 use systemprompt_harness_shared::Tone;
 use systemprompt_models::brain::{FactStatus, ProposalStatus};
 
-use crate::brain::model::Availability;
+use systemprompt_harness::client::screen::brain::Availability;
 
 pub(crate) const fn status(status: FactStatus) -> Tone {
     match status {

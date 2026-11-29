@@ -4,8 +4,8 @@ use systemprompt_device::protocol::ids::AccountId;
 use systemprompt_device::view::{
     AccountStatus, AccountView, KeyFingerprint, KeyOffer, SyncCounts, SyncErrorKind, SyncStatus,
 };
+use systemprompt_harness::client::screen::governance::Fix;
 use systemprompt_harness_shared::{IconName, Tone};
-use systemprompt_harness_views::governance::model::Fix;
 use systemprompt_harness_views::governance::pill_model::{PillStatus, SwitchTarget, pill};
 
 fn at(seconds: i64) -> DateTime<Utc> {

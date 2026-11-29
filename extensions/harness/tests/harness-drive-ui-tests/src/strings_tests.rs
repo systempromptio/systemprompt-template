@@ -1,8 +1,7 @@
 use chrono::{Local, TimeZone as _};
 use systemprompt_drive::SyncPhase;
+use systemprompt_harness::client::screen::drive::{BrowseScope, DriveFailure};
 use systemprompt_harness::members::drive::DocumentKind;
-use systemprompt_harness_views::drive::items::DriveFailure;
-use systemprompt_harness_views::drive::model::BrowseScope;
 use systemprompt_harness_views::drive::strings::{self as text, sync};
 
 use crate::TestResult;

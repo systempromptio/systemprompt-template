@@ -2,7 +2,7 @@
 //! slash command is told apart from a prompt.
 
 use systemprompt_engine::run::{CommandInfo, Delivery};
-use systemprompt_harness_views::state::input::{Intent, Submission, classify, slash_command};
+use systemprompt_harness::client::screen::composer::{Intent, Submission, classify, slash_command};
 
 #[test]
 fn an_empty_or_blank_submission_sends_nothing() {

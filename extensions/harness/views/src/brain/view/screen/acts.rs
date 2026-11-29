@@ -7,8 +7,8 @@ use systemprompt_harness::members::brain::{BrainError, BrainService};
 use systemprompt_identifiers::{BrainFactId, BrainProposalId};
 
 use super::{BrainScreen, bridge};
-use crate::brain::model::{BrainFailure, Decision, FactAction};
 use crate::brain::strings;
+use systemprompt_harness::client::screen::brain::{Decision, FactAction};
 
 impl BrainScreen {
     pub(super) fn start_action(&mut self, action: FactAction, cx: &mut Context<Self>) {
@@ -68,7 +68,7 @@ impl BrainScreen {
             move |this, result, cx| {
                 let result = result.map_err(|error| {
                     tracing::warn!(action = ?action, error = %error, "a brain fact action failed");
-                    BrainFailure::of(&error)
+                    crate::brain::reduce::failure(&error)
                 });
                 if let Some(detail) = this.detail.as_mut().filter(|detail| detail.id == id) {
                     detail.finish(action, result);
@@ -105,7 +105,7 @@ impl BrainScreen {
             move |this, result, cx| {
                 let result = result.map_err(|error| {
                 tracing::warn!(decision = ?decision, error = %error, "a brain proposal decision failed");
-                BrainFailure::of(&error)
+                crate::brain::reduce::failure(&error)
             });
                 this.inbox.finish(&id, result);
                 cx.notify();

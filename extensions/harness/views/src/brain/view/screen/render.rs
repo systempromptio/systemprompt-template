@@ -10,8 +10,8 @@ use systemprompt_harness_shared::components::{Button, EmptyState, IconButton, Sp
 use systemprompt_harness_shared::theme::{space, tokens};
 
 use super::{BrainScreen, Tab};
-use crate::brain::model::{Availability, BrainFailure};
 use crate::brain::strings;
+use systemprompt_harness::client::screen::brain::{Availability, BrainFailure};
 
 impl Render for BrainScreen {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {

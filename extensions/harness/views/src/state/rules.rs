@@ -1,7 +1,6 @@
 //! Decisions the app state makes without a window.
 //!
-//! Where a submission goes,
-//! whether a project load still applies, which session a loaded project
+//! Whether a project load still applies, which session a loaded project
 //! reopens, whether a session belongs to the open project, which project a
 //! linked session opens in, and how a diff load lands on the diffs already
 //! shown.
@@ -9,31 +8,6 @@
 use std::path::{Path, PathBuf};
 
 use systemprompt_engine::store::{ProjectId, Session, SessionId};
-
-use crate::state::input::{Intent, Submission, classify};
-use systemprompt_engine::run::CommandInfo;
-
-/// Where the composer's submission goes.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum SubmitRoute {
-    Nothing,
-    Session(Intent),
-    NewSession(Submission),
-}
-
-pub fn submit_route(
-    submission: Submission,
-    has_session: bool,
-    commands: &[CommandInfo],
-) -> SubmitRoute {
-    if submission.is_empty() {
-        SubmitRoute::Nothing
-    } else if has_session {
-        SubmitRoute::Session(classify(submission, commands))
-    } else {
-        SubmitRoute::NewSession(submission)
-    }
-}
 
 pub fn load_applies(open: Option<&Path>, loaded: &Path) -> bool {
     open.is_some_and(|open| open == loaded)
