@@ -31,13 +31,14 @@ repository = "https://github.com/systempromptio/systemprompt-template"
 homepage = "https://systemprompt.io"
 documentation = "https://systemprompt.io/documentation"
 
-# What a phone ships: small, and with the symbols the generator reads left in
-# the dynamic table (strip removes only debug information and the static
-# symbol table).
+# What a phone ships: small. Only debug information is stripped here: the
+# generator reads the library's UniFFI metadata through its symbol table,
+# which `strip = true` removes ("No UniFFI metadata found"). The Android
+# plugin strips what is left when it packages the app or the AAR.
 [profile.release]
 lto = "thin"
 codegen-units = 1
-strip = true
+strip = "debuginfo"
 opt-level = "z"
 
 [profile.dev]
@@ -59,9 +60,18 @@ publish = false
 [lib]
 crate-type = ["cdylib", "staticlib", "lib"]
 
-# The generator is a host tool: the feature keeps its command-line
+# One feature per feature slice of core's surface, each enabling core's
+# feature of the same name; a build that names a subset links no other
+# slice. The generator is a host tool: `cli` keeps its command-line
 # dependencies out of every phone build.
 [features]
+default = ["chat", "runs", "approvals", "inbox", "documents", "preferences"]
+chat = ["systemprompt-mobile/chat"]
+runs = ["systemprompt-mobile/runs"]
+approvals = ["systemprompt-mobile/approvals"]
+inbox = ["systemprompt-mobile/inbox"]
+documents = ["systemprompt-mobile/documents"]
+preferences = ["systemprompt-mobile/preferences"]
 cli = ["uniffi/cli"]
 
 [[bin]]
@@ -74,8 +84,10 @@ required-features = ["cli"]
 systemprompt-mobile = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "423d5bed0bce903cdf2c624500eca544af9fc710" }
 uniffi = "0.33"
 
+# Why: the Kotlin half of the certificate verifier is packaged by the app at
+# the version this crate resolves (android/app/build.gradle.kts reads it from
+# Cargo.lock), so the crate stays in this lockfile; core initialises it.
 [target.'cfg(target_os = "android")'.dependencies]
-jni = { version = "0.22", default-features = false }
 rustls-platform-verifier = "0.7"
 
 [lints]
