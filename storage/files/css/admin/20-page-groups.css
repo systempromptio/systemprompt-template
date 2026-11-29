@@ -47,16 +47,15 @@
     inline-size: 5rem;
     block-size: 0.5rem;
     border-radius: var(--sp-radius-full);
-    background: var(--sp-bg-tertiary);
+    background: var(--sp-border-default);
     overflow: hidden;
     vertical-align: middle;
 }
 
 .sp-share-bar__fill {
-    --sp-share-pct: 0%;
     display: block;
     block-size: 100%;
-    inline-size: var(--sp-share-pct);
+    inline-size: var(--sp-share-pct, 0%);
     border-radius: var(--sp-radius-full);
     background: var(--sp-accent-fill);
 }
