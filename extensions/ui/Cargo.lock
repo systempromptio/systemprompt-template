@@ -3546,6 +3546,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "systemprompt-ui-android"
+version = "0.70.0"
+dependencies = [
+ "systemprompt-ui-views",
+]
+
+[[package]]
 name = "systemprompt-ui-components"
 version = "0.70.0"
 dependencies = [

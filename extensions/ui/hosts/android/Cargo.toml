@@ -1,0 +1,16 @@
+[package]
+name = "systemprompt-ui-android"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "systemprompt_ui_android"
+# Why: cdylib is what the Android activity loads; rlib lets the tests link it.
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+systemprompt-ui-views = { workspace = true }
