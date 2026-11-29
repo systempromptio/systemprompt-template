@@ -1,0 +1,362 @@
+{
+  "sessions": [
+    {
+      "summary": {
+        "context_id": "7f1c2a4e-5b6d-4e8f-9a0b-1c2d3e4f5a6b",
+        "title": "Tidy the docs",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "state": "running",
+        "pending_approvals": 5,
+        "created_at": "2026-11-28T10:00:00Z",
+        "updated_at": "2026-11-28T10:05:00Z"
+      },
+      "events": [
+        {
+          "turn": 0,
+          "event": {
+            "type": "STEP_STARTED",
+            "timestamp": "2026-11-28T10:00:01Z",
+            "stepName": "plan"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TOOL_CALL_ARGS",
+            "timestamp": "2026-11-28T10:00:02Z",
+            "toolCallId": "call-1",
+            "delta": "{\"path\":\"README.md\"}"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "MESSAGES_SNAPSHOT",
+            "timestamp": "2026-11-28T10:00:03Z",
+            "messages": [
+              {
+                "id": "m1",
+                "role": "user",
+                "content": "Tidy the docs"
+              },
+              {
+                "id": "m2",
+                "role": "assistant",
+                "content": "The docs are tidy."
+              }
+            ]
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "STEP_FINISHED",
+            "timestamp": "2026-11-28T10:00:04Z",
+            "stepName": "plan"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "RUN_FINISHED",
+            "timestamp": "2026-11-28T10:00:05Z",
+            "threadId": "7f1c2a4e-5b6d-4e8f-9a0b-1c2d3e4f5a6b",
+            "runId": "5b2e8c1d-3f4a-4b6c-9d7e-8f9a0b1c2d3e"
+          }
+        }
+      ],
+      "hold_open": false
+    }
+  ],
+  "approvals": [
+    {
+      "state": "pending",
+      "view": {
+        "call_id": "call-approve-1",
+        "context_id": "7f1c2a4e-5b6d-4e8f-9a0b-1c2d3e4f5a6b",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "tool": "edit",
+        "summary": "Edit README.md",
+        "requested_at": "2026-11-28T10:00:02Z",
+        "expires_at": "2099-01-01T00:00:00Z"
+      }
+    }
+  ],
+  "agents": [
+    {
+      "name": "scripted-agent",
+      "description": "Tidies documentation and opens pull requests",
+      "supportedInterfaces": [
+        {
+          "url": "http://127.0.0.1/agent",
+          "protocolBinding": "JSONRPC",
+          "protocolVersion": "1.0.0"
+        }
+      ],
+      "version": "1.0.0",
+      "capabilities": {
+        "streaming": true
+      },
+      "defaultInputModes": [
+        "text/plain"
+      ],
+      "defaultOutputModes": [
+        "text/plain"
+      ]
+    }
+  ],
+  "notifications": [
+    {
+      "recipient": "scripted-user",
+      "stream": null,
+      "actor": "scripted-user",
+      "actor_is_agent": true,
+      "via_agent": "scripted-agent",
+      "subjects": [
+        {
+          "kind": "approval",
+          "id": "call-approve-1"
+        }
+      ],
+      "attention": "human",
+      "attention_reason": "default",
+      "title": "An approval is waiting",
+      "body": "scripted-agent wants to run edit on README.md",
+      "coalesce_count": 1,
+      "read_at": null,
+      "escalated_from": null,
+      "escalation_note": null,
+      "held_until": null,
+      "delivery_state": "delivered",
+      "id": "1e0c7a52-0001-4a00-8000-000000000001",
+      "kind": "approval.requested",
+      "action": {
+        "prompt": "Review the call",
+        "open_url": null,
+        "document_id": null,
+        "comment_id": null,
+        "kind": "approval.requested",
+        "actor": "scripted-user"
+      },
+      "first_event_at": "2026-11-28T10:01:00Z",
+      "last_event_at": "2026-11-28T10:01:00Z",
+      "created_at": "2026-11-28T10:01:00Z"
+    },
+    {
+      "recipient": "scripted-user",
+      "stream": null,
+      "actor": "scripted-user",
+      "actor_is_agent": false,
+      "via_agent": "scripted-agent",
+      "subjects": [
+        {
+          "kind": "session",
+          "id": "7f1c2a4e-5b6d-4e8f-9a0b-1c2d3e4f5a6b"
+        }
+      ],
+      "attention": "agent",
+      "attention_reason": "default",
+      "title": "Tidy the docs finished",
+      "body": "The run finished and wrote one output.",
+      "coalesce_count": 3,
+      "read_at": null,
+      "escalated_from": null,
+      "escalation_note": null,
+      "held_until": null,
+      "delivery_state": "delivered",
+      "id": "1e0c7a52-0001-4a00-8000-000000000002",
+      "kind": "run.completed",
+      "action": {
+        "prompt": "Open the run",
+        "open_url": null,
+        "document_id": null,
+        "comment_id": null,
+        "kind": "run.completed",
+        "actor": "scripted-user"
+      },
+      "first_event_at": "2026-11-28T09:40:00Z",
+      "last_event_at": "2026-11-28T09:58:00Z",
+      "created_at": "2026-11-28T09:58:00Z"
+    },
+    {
+      "recipient": "scripted-user",
+      "stream": null,
+      "actor": "ada",
+      "actor_is_agent": false,
+      "via_agent": null,
+      "subjects": [],
+      "attention": "human",
+      "attention_reason": "default",
+      "title": "Ada mentioned you on Plan",
+      "body": "Is this the first step?",
+      "coalesce_count": 1,
+      "read_at": null,
+      "escalated_from": null,
+      "escalation_note": null,
+      "held_until": null,
+      "delivery_state": "delivered",
+      "id": "1e0c7a52-0001-4a00-8000-000000000003",
+      "kind": "document.comment.mentioned",
+      "action": {
+        "prompt": "Read the comment",
+        "open_url": null,
+        "document_id": "3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f",
+        "comment_id": null,
+        "kind": "document.comment.mentioned",
+        "actor": "ada"
+      },
+      "first_event_at": "2026-11-28T09:40:00Z",
+      "last_event_at": "2026-11-28T09:40:00Z",
+      "created_at": "2026-11-28T09:40:00Z"
+    },
+    {
+      "recipient": "scripted-user",
+      "stream": null,
+      "actor": "scripted-user",
+      "actor_is_agent": true,
+      "via_agent": "scripted-agent",
+      "subjects": [],
+      "attention": "silent",
+      "attention_reason": "default",
+      "title": "Your weekly summary",
+      "body": "Four runs finished and two approvals were decided this week.",
+      "coalesce_count": 1,
+      "read_at": null,
+      "escalated_from": null,
+      "escalation_note": null,
+      "held_until": "2026-11-29T08:00:00Z",
+      "delivery_state": "held",
+      "id": "1e0c7a52-0001-4a00-8000-000000000004",
+      "kind": "digest.weekly",
+      "action": {
+        "prompt": "Read the summary",
+        "open_url": null,
+        "document_id": null,
+        "comment_id": null,
+        "kind": "digest.weekly",
+        "actor": "scripted-user"
+      },
+      "first_event_at": "2026-11-28T09:00:00Z",
+      "last_event_at": "2026-11-28T09:00:00Z",
+      "created_at": "2026-11-28T09:00:00Z"
+    },
+    {
+      "recipient": "scripted-user",
+      "stream": null,
+      "actor": "scripted-user",
+      "actor_is_agent": true,
+      "via_agent": "scripted-agent",
+      "subjects": [
+        {
+          "kind": "session",
+          "id": "7f1c2a4e-5b6d-4e8f-9a0b-1c2d3e4f5a6b"
+        }
+      ],
+      "attention": "human",
+      "attention_reason": "escalated",
+      "title": "A run needs attention",
+      "body": "Publish the release notes stopped at its second step.",
+      "coalesce_count": 1,
+      "read_at": "2026-11-28T08:45:00Z",
+      "escalated_from": "agent",
+      "escalation_note": "no answer within 30 minutes",
+      "held_until": null,
+      "delivery_state": "delivered",
+      "id": "1e0c7a52-0001-4a00-8000-000000000005",
+      "kind": "run.failed",
+      "action": {
+        "prompt": "Open the run",
+        "open_url": null,
+        "document_id": null,
+        "comment_id": null,
+        "kind": "run.failed",
+        "actor": "scripted-user"
+      },
+      "first_event_at": "2026-11-28T08:00:00Z",
+      "last_event_at": "2026-11-28T08:30:00Z",
+      "created_at": "2026-11-28T08:30:00Z"
+    }
+  ],
+  "pairing_codes": [
+    "INBX-01",
+    "INBX-02",
+    "INBX-03",
+    "INBX-04",
+    "INBX-05",
+    "INBX-06",
+    "INBX-07",
+    "INBX-08",
+    "INBX-09",
+    "INBX-10",
+    "INBX-11",
+    "INBX-12",
+    "INBX-13",
+    "INBX-14",
+    "INBX-15",
+    "INBX-16",
+    "INBX-17",
+    "INBX-18",
+    "INBX-19",
+    "INBX-20",
+    "INBX-21",
+    "INBX-22",
+    "INBX-23",
+    "INBX-24",
+    "INBX-25",
+    "INBX-26",
+    "INBX-27",
+    "INBX-28",
+    "INBX-29",
+    "INBX-30",
+    "INBX-31",
+    "INBX-32",
+    "INBX-33",
+    "INBX-34",
+    "INBX-35",
+    "INBX-36",
+    "INBX-37",
+    "INBX-38",
+    "INBX-39",
+    "INBX-40",
+    "INBX-41",
+    "INBX-42",
+    "INBX-43",
+    "INBX-44",
+    "INBX-45",
+    "INBX-46",
+    "INBX-47",
+    "INBX-48",
+    "INBX-49",
+    "INBX-50",
+    "INBX-51",
+    "INBX-52",
+    "INBX-53",
+    "INBX-54",
+    "INBX-55",
+    "INBX-56",
+    "INBX-57",
+    "INBX-58",
+    "INBX-59",
+    "INBX-60"
+  ],
+  "clients": {
+    "android": {
+      "app_id": "io.systemprompt.mobile",
+      "min_version": "0.1.0",
+      "download_path": "/v1/bridge/download/android"
+    }
+  },
+  "member_policy": {
+    "features": {
+      "documents": "disabled"
+    }
+  }
+}
