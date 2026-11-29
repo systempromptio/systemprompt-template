@@ -1,10 +1,16 @@
 //! A labelled push button on rune-kit's `Button`: four kinds, three sizes, and
 //! a busy state that keeps the label, draws a spinner beside it and drops the
-//! press until the work ends.
+//! press until the work ends. Every kind has a visible shape on every
+//! container: secondary is a filled box with a hairline border, ghost is text
+//! that fills on hover and rings on focus, danger is white on a danger fill.
 
 use systemprompt_ui_theme::Tokens;
-use systemprompt_ui_theme::rune::{El, row, text};
+use systemprompt_ui_theme::rune::{Color, El, row, text};
 use systemprompt_ui_theme::rune_kit::{Button, ButtonVariant, ControlSize, Spinner, State};
+
+use crate::contrast;
+use crate::feedback::Tone;
+use crate::layout::hairline;
 
 /// How much a button stands out among its neighbours.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
@@ -90,8 +96,7 @@ impl ButtonProps {
 
     pub fn view<S: 'static>(&self, tokens: &Tokens, on_press: impl Fn(&mut S) + 'static) -> El {
         let kit = &tokens.kit;
-        let mut button = Button::new(self.label.clone())
-            .variant(variant(self.kind))
+        let mut button = kit_button(tokens, self.kind, self.label.clone())
             .control_size(self.size.control())
             .state(self.shown)
             .disabled(self.disabled);
@@ -102,17 +107,20 @@ impl ButtonProps {
                 .key("spinner");
             let label = self.label.clone();
             let gap = tokens.layout.space.xs;
-            button = button.label_with(move |font, ink| {
+            let own = ink(tokens, self.kind);
+            button = button.label_with(move |font, kit_ink| {
                 row()
                     .gap(gap)
                     .center_y()
                     .child(spinner)
-                    .child(text(label).font(font).color(ink))
+                    .child(text(label).font(font).color(own.unwrap_or(kit_ink)))
             });
         } else {
             button = button.on_press(on_press);
         }
-        let el = button.build(kit).key(self.key.clone()).busy(self.busy);
+        let el = skin(tokens, self.kind, button.build(kit))
+            .key(self.key.clone())
+            .busy(self.busy);
         if self.disabled || self.busy {
             return el;
         }
@@ -123,8 +131,61 @@ impl ButtonProps {
 const fn variant(kind: ButtonKind) -> ButtonVariant {
     match kind {
         ButtonKind::Primary => ButtonVariant::Submit,
-        ButtonKind::Secondary => ButtonVariant::Neutral,
+        ButtonKind::Secondary | ButtonKind::Danger => ButtonVariant::Neutral,
         ButtonKind::Ghost => ButtonVariant::Ghost,
-        ButtonKind::Danger => ButtonVariant::Danger,
     }
 }
+
+// Why: the label ink a kind sets over the kit's: white on the danger fill.
+fn ink(t: &Tokens, kind: ButtonKind) -> Option<Color> {
+    (kind == ButtonKind::Danger).then_some(t.kit.c.white)
+}
+
+// Why: rune-kit's button for `kind`, its label in the kind's own ink.
+pub(crate) fn kit_button(t: &Tokens, kind: ButtonKind, label: String) -> Button {
+    let button = Button::new(label.clone()).variant(variant(kind));
+    match ink(t, kind) {
+        Some(ink) => button.label_with(move |font, _| text(label).font(font).color(ink)),
+        None => button,
+    }
+}
+
+// Why: Gives a built kit button its kind's shape. rune-kit's neutral fill is
+// the container's own colour and its outline ring is under 1.2 to 1, so a
+// secondary button would read as bare text on a card or a dialog.
+pub(crate) fn skin(t: &Tokens, kind: ButtonKind, el: El) -> El {
+    let c = &t.kit.c;
+    match kind {
+        ButtonKind::Primary => el,
+        ButtonKind::Secondary => el
+            .fill(secondary_fill(t))
+            .border(hairline(t), c.border_strong)
+            .hover_border(c.text_base),
+        ButtonKind::Ghost => el.hover(c.pressed).focus_fill(c.hover),
+        ButtonKind::Danger => el.fill(danger_fill(t)),
+    }
+}
+
+// Why: The fill of a secondary button: the first raised layer that stands
+// off the container colour every surface here uses (`layer_01`).
+#[must_use]
+pub fn secondary_fill(t: &Tokens) -> Color {
+    let c = &t.kit.c;
+    contrast::first_reaching(&[c.layer_02, c.layer_03], c.layer_01, SEPARATE)
+}
+
+// Why: The fill white text sits on in a danger button, at AA: the theme's
+// danger mark when white reads on it, else its danger text colour, else the
+// mark deepened toward black (a theme with no dark danger fill, the dark
+// scheme here; listed in the hand-off for the theme crate).
+#[must_use]
+pub fn danger_fill(t: &Tokens) -> Color {
+    let c = &t.kit.c;
+    let solid = Tone::Danger.colors(t).solid;
+    let fill = contrast::first_reaching(&[solid, c.danger.fg], c.white, contrast::TEXT);
+    contrast::deepen(fill, c.white, c.black, contrast::TEXT)
+}
+
+// Why: the least luminance ratio at which two flat fills read as two
+// surfaces side by side.
+const SEPARATE: f32 = 1.1;
