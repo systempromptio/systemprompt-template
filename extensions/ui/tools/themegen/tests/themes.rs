@@ -1,14 +1,17 @@
 //! Every theme under `extensions/ui/themes` reads as core's `ThemeDecl`,
-//! resolves in both schemes and clears the contrast pair table (gate G3).
+//! resolves in both schemes and clears the contrast pair table (gate G3);
+//! a pair the theme waives is allowed and printed. The css alias table tests
+//! live in `alias`.
+
+mod alias;
+mod support;
 
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use systemprompt_theme::{ThemeDecl, resolve, validate};
 
-fn themes_dir() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../themes")
-}
+use crate::support::themes_dir;
 
 fn theme_files() -> Result<Vec<PathBuf>, String> {
     let dir = themes_dir();
@@ -45,7 +48,16 @@ fn problems(path: &Path) -> Vec<String> {
         found.push(format!("{at}: id {} does not match its directory", decl.id));
     }
     match resolve(&decl) {
-        Ok(theme) => found.extend(validate(&theme).iter().map(|v| format!("{at}: {v}"))),
+        Ok(theme) => {
+            let report = validate(&theme);
+            for waived in &report.waived {
+                eprintln!(
+                    "{at}: waived {} (measured {}, floor {})",
+                    waived.shortfall, waived.shortfall.ratio, waived.floor
+                );
+            }
+            found.extend(report.violations.iter().map(|v| format!("{at}: {v}")));
+        },
         Err(e) => found.push(format!("{at}: {e}")),
     }
     found

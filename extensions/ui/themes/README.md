@@ -8,17 +8,22 @@ turns these files into the web, Android and iOS token files.
 | Theme | Source it was transcribed from |
 |---|---|
 | `systemprompt` | The public site's tokens: `storage/files/css/core/{tokens-primitives,tokens,page-tokens,fonts}.css` in the site repository |
-| `graphite` | `extensions/harness/theme/src/palettes/graphite.rs`, `scale.rs` and `extensions/harness/shared/src/motion.rs` |
+| `graphite` | `extensions/harness/theme/src/palettes/graphite.rs` (since deleted: this file is now graphite's only source), `extensions/harness/theme/src/scale.rs` and `extensions/harness/shared/src/motion.rs` |
 
 `tools/themegen/tests/themes.rs` loads every `*/theme.json` here, resolves
-it and runs the contrast pair table in both schemes (gate G3).
+it and runs the contrast pair table in both schemes (gate G3); a pair the
+theme waives passes and is printed with its measured ratio. Its `alias`
+module checks the css alias table against the stylesheets (see below).
 
 ## Fonts
 
-`systemprompt/fonts/{OpenSans,Inter}` are copies of the site's files. The
-site ships no licence files beside them, so none are here; both families are
-published under the SIL Open Font License 1.1, and the licence text has to be
-added before these files are distributed in a build.
+`systemprompt/fonts/{OpenSans,Inter}` are copies of the site's files. Both
+families are published under the SIL Open Font License 1.1; each directory
+holds the family's licence as `OFL`, copied unchanged from the family's
+`OFL.txt` as the `@betteroffice/fonts` 0.4.0 package ships it
+(`LICENSES/OFL-OpenSans.txt`, `LICENSES/OFL-Inter.txt`). The files carry no
+extension because the repository hygiene gate refuses a tracked `.txt`
+under `extensions/`.
 
 ## How the systemprompt roles were chosen
 
@@ -31,7 +36,7 @@ were filled as follows:
 |---|---|---|
 | `surface.sunken` | site `--sp-color-surface-alt` | the site's recessed ground |
 | `surface.hover` | site `--sp-sidebar-hover-bg` | the site's only hover ground |
-| `surface.selected` | site `--sp-sidebar-active-bg` | the site's only selected ground |
+| `surface.selected` | site `--sp-sidebar-active-bg`, both schemes | the site's only selected ground |
 | `surface.overlay` | warm 900 at 0.5 light, black at 0.6 dark | no site scrim |
 | `border.strong`, `control.border` | warm 500 light, warm 400 dark | the site border is decorative and does not reach 3:1 |
 | `status.*.solid` | site `--sp-color-{success,warning,error,info}` | |
@@ -44,12 +49,14 @@ were filled as follows:
 | `selection.background` | accent at 0.20 | |
 | `scrollbar.*` | warm 300 / 400 light, warm 600 / 500 dark, track transparent | |
 
-Non-colour groups: type sizes are the upper bound of each site `clamp()`
-(see gap H); space is the site's 4 px based scale; radius is uniform per step
-(see gap E); elevation is the light scheme's shadows (see gap F). Metrics
-(controls 32 / 40 / 48 px, rows 32 / 40 px from the admin density tokens,
-44 px minimum hit target) and glyphs (14 / 16 / 20 px, stroke 2) have no site
-token and are assumed.
+Non-colour groups: the seven fixed type sizes are the site's `clamp()`
+ranges (a toolkit reads the upper bound); space is the site's 4 px based
+scale; radius is uniform per step; elevation is the site's `:root` shadows
+in light and its `[data-theme="dark"]` shadows in `elevation_dark` (the site
+has no dark `xs`, so dark `xs` repeats light). Metrics (controls 32 / 40 /
+48 px, rows 32 / 40 px from the admin density tokens, 44 px minimum hit
+target) and glyphs (14 / 16 / 20 px, stroke 2) have no site token and are
+assumed.
 
 ## Motion: site durations as springs
 
@@ -98,104 +105,110 @@ radius `xs` (2 px), elevation, glyph stroke and the minimum hit target are
 not in the desktop scale and are assumed. Graphite's `css` table is the
 systemprompt table without the ramp aliases (graphite has no ramps).
 
-## Contrast changes
+## Contrast waivers
 
-The site's own colours fail these pairs of core's contrast table. Each was
-changed by the smallest lightness step (0.001, chroma and hue kept) that
-clears every pair it is in; the site ramp steps are untouched, the role now
-holds a literal. The accent changes touch the reserved accent ruling (F-O1).
+The accent, `text.on_accent`, the dark `surface.selected` and
+`syntax.variable` are the site's own values (ruling F-O5 pending). The site's
+colours fall short of core's contrast table in the pairs below; each is a
+waiver in `theme.json` with the measured ratio rounded down to two decimals
+as its floor, the reason "the site ships this pair; ruling F-O5 pending" and
+the date 2026-11-29. A waiver whose pair later passes, or measures under its
+floor, fails validation, so the list only shrinks.
 
-| Scheme | Role | Site value | Failing pair (ratio, needs) | Now |
-|---|---|---|---|---|
-| light | `accent.base` | orange 600, `oklch(0.67 0.18 50)` | `text.on_accent` on it 3.17, 4.5; `border.focus`, `control.checked`, `icon.accent` on `surface.sunken` 2.92, 3 | `oklch(0.58 0.18 50)` |
-| light | `accent.hover` | orange 500, `oklch(0.72 0.17 52)` | `text.on_accent` on it 2.62, 4.5 | `oklch(0.582 0.17 52)` |
-| light | `syntax.variable` (and `syntax.property`) | `oklch(0.60 0.16 55)` | on `diff.removed_bg` 3.62, on `surface.sunken` 3.82, on `surface.raised` 4.16, needs 4.5 | `oklch(0.546 0.16 55)` |
-| dark | `accent.base` | orange 500, `oklch(0.72 0.17 52)` | `text.on_accent` on it 2.62, 4.5; `icon.on_accent`, `control.on_checked` 2.62, 3 | `oklch(0.582 0.17 52)` |
-| dark | `accent.hover` | orange 400, `oklch(0.75 0.16 52)` | `text.on_accent` on it 2.34, 4.5 | `oklch(0.582 0.16 52)` |
-| dark | `accent.active` | orange 600, `oklch(0.67 0.18 50)` | `text.on_accent` on it 3.17, 4.5 | `oklch(0.58 0.18 50)` |
-| dark | `surface.selected` | `--sp-sidebar-active-bg`, `oklch(0.34 0.02 52)` | `text.muted` on it 4.41, `status.danger.fg` 4.09, `status.info.fg` 4.44, needs 4.5 | `oklch(0.313 0.02 52)` |
+| Scheme | Foreground | Background | Floor |
+|---|---|---|---|
+| light | `text.on_accent` | `accent.base` | 3.17 |
+| light | `text.on_accent` | `accent.hover` | 2.62 |
+| light | `border.focus` | `surface.sunken` | 2.91 |
+| light | `control.checked` | `surface.sunken` | 2.91 |
+| light | `icon.accent` | `surface.sunken` | 2.91 |
+| light | `syntax.variable` | `surface.sunken` | 3.81 |
+| light | `syntax.variable` | `surface.raised` | 4.15 |
+| light | `syntax.variable` | `diff.added_bg` | 3.8 |
+| light | `syntax.variable` | `diff.removed_bg` | 3.62 |
+| light | `syntax.property` | `surface.sunken` | 3.81 |
+| light | `syntax.property` | `surface.raised` | 4.15 |
+| light | `syntax.property` | `diff.added_bg` | 3.8 |
+| light | `syntax.property` | `diff.removed_bg` | 3.62 |
+| dark | `text.muted` | `surface.selected` | 4.41 |
+| dark | `status.danger.fg` | `surface.selected` | 4.09 |
+| dark | `status.info.fg` | `surface.selected` | 4.44 |
+| dark | `text.on_accent` | `accent.base` | 2.62 |
+| dark | `text.on_accent` | `accent.hover` | 2.33 |
+| dark | `text.on_accent` | `accent.active` | 3.17 |
+| dark | `icon.on_accent` | `accent.base` | 2.62 |
+| dark | `control.on_checked` | `control.checked` | 2.62 |
 
-The alternative for the accent fills is dark text on the site's orange
-(`text.on_accent` = warm 950 clears 4.5 on every orange fill) with the accent
-left as it is; that is a larger lightness change to one role and is left to
-the accent ruling.
+`syntax.property` refers to `syntax.variable`, so it is waived on the same
+grounds. The site sets `--sp-syntax-variable` for code, so the earlier
+lightness fix to it is gone.
 
 Graphite: the dark `accent.base` (`#2563eb`, `oklch(0.5461 0.2152 262.8809)`)
 measures 2.94 on `surface.raised` against the 3:1 large-text pair for the
-accent fill; it is now `oklch(0.5511 0.2152 262.8809)` (`#2665ed`), which
-keeps `text.on_accent` on it above 4.5.
+accent fill; it is `oklch(0.5511 0.2152 262.8809)` (`#2665ed`), which keeps
+`text.on_accent` on it above 4.5. Graphite has no site to match, so it keeps
+the fix and needs no waiver.
 
 ## The css alias table
 
-The table must name every `--sp-*` custom property the template's token
-files define. The list is produced with (from the repository root):
+The table names 545 `--sp-*` properties: every name the template's token
+files define (`storage/files/css/core/{tokens,variables,page-tokens}.css` and
+`storage/files/css/admin/01-tokens-*.css`, 535 names) and every name the
+site's token files define (`storage/files/css/core/{tokens-primitives,tokens,page-tokens,fonts}.css`
+in the site repository, copied unchanged into `tools/themegen/tests/site/`),
+except the layout constants below. `tests/themes.rs` (module `alias`) proves
+both mechanically:
 
-```sh
-grep -ohE '^\s*--sp-[a-z0-9-]+\s*:' \
-  storage/files/css/core/{tokens,variables,page-tokens}.css \
-  storage/files/css/admin/01-tokens-*.css \
-  | sed -E 's/^\s*//; s/\s*:$//' | sort -u
-```
+- `table_covers_every_template_token` reads those stylesheets and fails on a
+  name the table lacks, so a token added to the CSS later fails the test, and
+  on a layout constant in the table.
+- `site_tokens_keep_the_site_values` computes each site token in each scheme
+  as the browser does (`var()` substituted, `light-dark()` picked,
+  `[data-theme="dark"]` overriding `:root`) and requires the generated
+  text to equal it after normalising whitespace, quotes and number formatting
+  (rem as px at 16 px, at most four decimals), or to give the same sRGB bytes
+  and alpha. Its exception list holds the names that cannot match:
 
-and the names the table does not cover with:
+| Name | Why |
+|---|---|
+| `--sp-card-bg-gradient` | the site interpolates in oklch (`linear-gradient(in oklch ...)`); a declared gradient has no interpolation space |
+| `--sp-color-final-cta-gradient` | the same, in the dark scheme |
 
-```sh
-comm -23 <(that command) \
-  <(jq -r '.css | keys[]' extensions/ui/themes/systemprompt/theme.json | sort -u)
-```
+How each group is declared:
 
-On 2026-11-29 the listing has 535 names. The table maps
-210. The other 325 cannot be written with the current
-format without bending the data; each group below is a format gap, reported
-in the hand-off note with a proposed extension to the core types.
+| Group | Declared as |
+|---|---|
+| Colours no role carries (page, chart, rank, badge, sidebar, platform, terminal, client) | `extras`, per scheme (278 keys, including one per scheme-dependent shadow layer) |
+| Gradients | `gradients`, per scheme; `--sp-bg-main-accent-tl` and `-br` (the template's `none`) are a two-stop transparent gradient, and the gradient names whose value is a plain colour alias that colour |
+| Channel triplets (`-rgb`, `-hsl`, `--sp-brand-hue`) | `channels` of the colour of the same name where its bytes equal the triplet, otherwise of an extra holding the triplet's own colour |
+| Corners | `corners` (the site's notched sets in px, `xl` from the template's rule over the theme's radius) and `radius_extra` (`xxl`, `card-radius-main`, `card-radius-notch`) |
+| Shadows | `elevation` and `elevation_dark` for the five levels, `shadows` for the eighteen named stacks |
+| Space and type | `space_extra`, `type.extra_sizes` (fluid where the site writes `clamp()`), `type.tracking` |
+| Motion | `motion.durations`, `motion.easings`, `motion.transitions` beside the springs |
 
-### A. Colours that no role carries (page, chart, rank, badge, sidebar, platform and terminal colours; scheme-dependent pairs; tints mixed with `transparent`)
+A name the site defines carries the site's value. A name only the template
+defines carries the template's expression evaluated over the theme: a
+reference to a token the table maps follows that mapping (so the admin's
+`--sp-accent` mixes and `oklch(from ...)` tones use the site's orange), and a
+hex, `rgb()` or `hsl()` literal is written in OKLCH at four decimals,
+checked to give back the same bytes. The template has no dark rules, so a
+template-only literal is the same in both schemes.
 
-200 names: `--sp-avatar-tone-0`, `--sp-avatar-tone-1`, `--sp-avatar-tone-10`, `--sp-avatar-tone-11`, `--sp-avatar-tone-2`, `--sp-avatar-tone-3`, `--sp-avatar-tone-4`, `--sp-avatar-tone-5`, `--sp-avatar-tone-6`, `--sp-avatar-tone-7`, `--sp-avatar-tone-8`, `--sp-avatar-tone-9`, `--sp-badge-accent-bg`, `--sp-badge-accent-fg`, `--sp-badge-danger-bg`, `--sp-badge-danger-fg`, `--sp-badge-purple`, `--sp-badge-purple-dim`, `--sp-badge-warning-bg`, `--sp-badge-warning-fg`, `--sp-bg-glass`, `--sp-bg-glass-border`, `--sp-bg-warning`, `--sp-border-primary`, `--sp-brand-green`, `--sp-card-bg-glass`, `--sp-chart-amber`, `--sp-chart-blue`, `--sp-chart-cyan`, `--sp-chart-green`, `--sp-chart-indigo`, `--sp-chart-purple`, `--sp-chart-red`, `--sp-client-black`, `--sp-client-cards-card-bg`, `--sp-client-grey`, `--sp-client-orange`, `--sp-client-sand`, `--sp-client-sand-60`, `--sp-client-teal`, `--sp-client-tints-cta-orange`, `--sp-client-tints-orange-3`, `--sp-client-yellow`, `--sp-color-accent-blue`, `--sp-color-accent-coral`, `--sp-color-accent-mint`, `--sp-color-accent-rose`, `--sp-color-accent-sky`, `--sp-color-background-dark`, `--sp-color-border-primary-10`, `--sp-color-border-primary-15`, `--sp-color-border-primary-20`, `--sp-color-brand-pill-bg`, `--sp-color-chat-bubble-ai`, `--sp-color-chat-bubble-ai-border`, `--sp-color-chat-bubble-user`, `--sp-color-header-bg`, `--sp-color-header-border`, `--sp-color-hero-bg`, `--sp-color-hiw-badge-bg`, `--sp-color-hiw-connected`, `--sp-color-hiw-inline-code-bg`, `--sp-color-hiw-nav-active-bg`, `--sp-color-hiw-nav-active-text`, `--sp-color-hiw-step-number`, `--sp-color-hiw-sync-btn-bg`, `--sp-color-hiw-tool-bg`, `--sp-color-hiw-tool-header`, `--sp-color-hiw-tool-text`, `--sp-color-hiw-warning-bg`, `--sp-color-hiw-warning-border`, `--sp-color-hiw-warning-text`, `--sp-color-mini-terminal-bg`, `--sp-color-mini-terminal-body-end`, `--sp-color-mini-terminal-border`, `--sp-color-mini-terminal-header`, `--sp-color-mini-terminal-title`, `--sp-color-mockup-badge`, `--sp-color-mockup-bg`, `--sp-color-mockup-border`, `--sp-color-mockup-chrome`, `--sp-color-mockup-chrome-border`, `--sp-color-mockup-input`, `--sp-color-mockup-sidebar`, `--sp-color-neutral-300`, `--sp-color-neutral-400`, `--sp-color-neutral-500`, `--sp-color-neutral-600`, `--sp-color-neutral-800`, `--sp-color-neutral-black`, `--sp-color-platform-hackernews`, `--sp-color-platform-linkedin`, `--sp-color-platform-substack`, `--sp-color-platform-terminal`, `--sp-color-platform-terminal-bright`, `--sp-color-platform-x`, `--sp-color-surface-variant`, `--sp-color-text-inverted`, `--sp-drawer-overlay`, `--sp-feed-cyan`, `--sp-feed-gold`, `--sp-feed-indigo`, `--sp-feed-purple`, `--sp-login-glow`, `--sp-nav-label-1`, `--sp-nav-label-2`, `--sp-nav-label-3`, `--sp-nav-label-4`, `--sp-nav-label-5`, `--sp-overlay-heavy`, `--sp-overlay-light`, `--sp-primitive-accent-red`, `--sp-progress-amber-from`, `--sp-progress-amber-to`, `--sp-progress-green-from`, `--sp-progress-green-to`, `--sp-progress-red-from`, `--sp-progress-red-to`, `--sp-rank-1-bg`, `--sp-rank-1-color`, `--sp-rank-1-ladder-bg`, `--sp-rank-10-bg`, `--sp-rank-10-color`, `--sp-rank-10-ladder-bg`, `--sp-rank-2-bg`, `--sp-rank-2-color`, `--sp-rank-3-bg`, `--sp-rank-3-color`, `--sp-rank-3-ladder-bg`, `--sp-rank-4-bg`, `--sp-rank-4-color`, `--sp-rank-5-bg`, `--sp-rank-5-color`, `--sp-rank-5-ladder-bg`, `--sp-rank-6-bg`, `--sp-rank-6-color`, `--sp-rank-7-bg`, `--sp-rank-7-color`, `--sp-rank-7-ladder-bg`, `--sp-rank-8-bg`, `--sp-rank-8-color`, `--sp-rank-9-bg`, `--sp-rank-9-color`, `--sp-rank-tier-1-bg`, `--sp-rank-tier-1-color`, `--sp-rank-tier-10-bg`, `--sp-rank-tier-10-color`, `--sp-rank-tier-2-bg`, `--sp-rank-tier-2-color`, `--sp-rank-tier-3-bg`, `--sp-rank-tier-3-color`, `--sp-rank-tier-4-bg`, `--sp-rank-tier-4-color`, `--sp-rank-tier-5-bg`, `--sp-rank-tier-5-color`, `--sp-rank-tier-6-bg`, `--sp-rank-tier-6-color`, `--sp-rank-tier-7-bg`, `--sp-rank-tier-7-color`, `--sp-rank-tier-8-bg`, `--sp-rank-tier-8-color`, `--sp-rank-tier-9-bg`, `--sp-rank-tier-9-color`, `--sp-rarity-epic-bg`, `--sp-rarity-epic-fg`, `--sp-section-audit`, `--sp-section-audit-dim`, `--sp-section-color`, `--sp-section-dashboard`, `--sp-section-dashboard-dim`, `--sp-section-export`, `--sp-section-export-dim`, `--sp-section-plugins`, `--sp-section-plugins-dim`, `--sp-section-skills`, `--sp-section-skills-dim`, `--sp-section-users`, `--sp-section-users-dim`, `--sp-shadow-a04`, `--sp-shadow-a07`, `--sp-shadow-a10`, `--sp-shadow-color`, `--sp-shimmer-from`, `--sp-shimmer-to`, `--sp-shimmer-via`, `--sp-sidebar-active-color`, `--sp-sidebar-bg`, `--sp-sidebar-brand-glow`, `--sp-sidebar-control-bg`, `--sp-sidebar-control-bg-hover`, `--sp-sidebar-edge-line`, `--sp-sso-brand`, `--sp-sso-brand-hover`, `--sp-syntax-bg`, `--sp-syntax-bg-dark`, `--sp-syntax-fg-dark`, `--sp-terminal-dot-close`, `--sp-terminal-dot-maximize`, `--sp-terminal-dot-minimize`, `--sp-text-on-dark`
+### Layout constants (hand-written, not theme data)
 
-### B. Gradients
+These do not vary by brand or scheme and stay in the template's hand-written
+layout CSS; the tests leave them out by the same rule (`--sp-z-*`,
+`--sp-bp-*`, `--sp-density-*` and eight fixed names):
 
-14 names: `--sp-bg-accent-wash`, `--sp-bg-hero-gradient`, `--sp-bg-main-accent-br`, `--sp-bg-main-accent-tl`, `--sp-bg-main-gradient`, `--sp-bg-surface-gradient`, `--sp-bg-surface-raised-gradient`, `--sp-brand-gradient`, `--sp-brand-gradient-reverse`, `--sp-card-bg-gradient`, `--sp-color-final-cta-gradient`, `--sp-feature-hero-gradient-from`, `--sp-feature-hero-gradient-mid`, `--sp-feature-hero-gradient-to`
-
-### C. Bare channel triplets (`r, g, b`, `h, s%, l%`, a hue number)
-
-22 names: `--sp-brand-glow-hsl`, `--sp-brand-glow-soft-hsl`, `--sp-brand-hue`, `--sp-color-accent-blue-rgb`, `--sp-color-accent-rose-rgb`, `--sp-color-accent-sky-rgb`, `--sp-color-black-rgb`, `--sp-color-error-rgb`, `--sp-color-info-rgb`, `--sp-color-neutral-400-rgb`, `--sp-color-neutral-600-rgb`, `--sp-color-neutral-800-rgb`, `--sp-color-platform-hackernews-rgb`, `--sp-color-platform-linkedin-rgb`, `--sp-color-platform-substack-rgb`, `--sp-color-platform-terminal-rgb`, `--sp-color-platform-x-rgb`, `--sp-color-primary-rgb`, `--sp-color-success-rgb`, `--sp-color-warning-rgb`, `--sp-color-white-rgb`, `--sp-terminal-bg-rgb`
-
-### D. Layout constants (z-index, widths, heights, density, breakpoints)
-
-32 names: `--sp-card-border-width`, `--sp-container-max`, `--sp-density-cell-line`, `--sp-density-cell-x`, `--sp-density-cell-y`, `--sp-density-gap`, `--sp-density-row`, `--sp-density-section`, `--sp-density-tile`, `--sp-density-tile-h`, `--sp-gutter`, `--sp-header-height`, `--sp-scrollbar-width`, `--sp-sidebar-left-width`, `--sp-sidebar-right-width`, `--sp-table-cell-max`, `--sp-z-base`, `--sp-z-content`, `--sp-z-dropdown`, `--sp-z-lightbox`, `--sp-z-mobile-menu`, `--sp-z-modal`, `--sp-z-modal-backdrop`, `--sp-z-navigation`, `--sp-z-panel`, `--sp-z-sidebar`, `--sp-z-sidebar-drawer`, `--sp-z-sidebar-toggle`, `--sp-z-sticky`, `--sp-z-sticky-header`, `--sp-z-toast`, `--sp-z-tooltip`
-
-### E. Notched corners
-
-10 names: `--sp-card-radius`, `--sp-card-radius-main`, `--sp-card-radius-notch`, `--sp-corners-inner-lg`, `--sp-corners-inner-md`, `--sp-corners-inner-sm`, `--sp-corners-lg`, `--sp-corners-md`, `--sp-corners-sm`, `--sp-corners-xl`
-
-### F. Named shadow stacks beyond the five elevation levels
-
-18 names: `--sp-card-shadow`, `--sp-card-shadow-highlight`, `--sp-card-shadow-hover`, `--sp-shadow-accent`, `--sp-shadow-accent-md`, `--sp-shadow-accent-sm`, `--sp-shadow-card`, `--sp-shadow-card-hover`, `--sp-shadow-drawer-panel`, `--sp-shadow-elevated`, `--sp-shadow-float`, `--sp-shadow-focus-inset`, `--sp-shadow-hero`, `--sp-shadow-inner-glow`, `--sp-shadow-inset-sm`, `--sp-shadow-lift`, `--sp-shadow-login-card`, `--sp-text-shadow-badge`
-
-### G. Space and radius steps outside the closed scales
-
-9 names: `--sp-radius-xxl`, `--sp-space-05`, `--sp-space-10`, `--sp-space-15`, `--sp-space-20`, `--sp-space-24`, `--sp-space-32`, `--sp-space-5`, `--sp-space-7`
-
-### H. Fluid type steps and letter spacing
-
-7 names: `--sp-text-2xs`, `--sp-text-4xl`, `--sp-text-kpi`, `--sp-text-md`, `--sp-tracking-normal`, `--sp-tracking-tight`, `--sp-tracking-wide`
-
-### I. Durations, transitions and cubic-bezier easings without a spring
-
-13 names: `--sp-animation-fast`, `--sp-animation-normal`, `--sp-animation-slow`, `--sp-duration-micro`, `--sp-ease-bounce`, `--sp-ease-default`, `--sp-ease-in`, `--sp-ease-in-out`, `--sp-ease-out`, `--sp-ease-spring`, `--sp-transition-fast`, `--sp-transition-normal`, `--sp-transition-slow`
+`--sp-bp-lg`, `--sp-bp-md`, `--sp-bp-sm`, `--sp-bp-xl`, `--sp-card-border-width`, `--sp-container-max`, `--sp-density-cell-line`, `--sp-density-cell-x`, `--sp-density-cell-y`, `--sp-density-gap`, `--sp-density-row`, `--sp-density-section`, `--sp-density-tile`, `--sp-density-tile-h`, `--sp-gutter`, `--sp-header-height`, `--sp-scrollbar-width`, `--sp-sidebar-left-width`, `--sp-sidebar-right-width`, `--sp-table-cell-max`, `--sp-z-base`, `--sp-z-behind`, `--sp-z-content`, `--sp-z-dropdown`, `--sp-z-dropdown-menu`, `--sp-z-header`, `--sp-z-lightbox`, `--sp-z-mobile-menu`, `--sp-z-modal`, `--sp-z-modal-backdrop`, `--sp-z-navigation`, `--sp-z-panel`, `--sp-z-panel-overlay`, `--sp-z-sidebar`, `--sp-z-sidebar-drawer`, `--sp-z-sidebar-nav`, `--sp-z-sidebar-toggle`, `--sp-z-sticky`, `--sp-z-sticky-header`, `--sp-z-toast`, `--sp-z-tooltip`, `--sp-z-zero`
 
 ## Intended changes
 
-Where a template name's value today differs from the theme's, the theme wins
-(it is the site's value, or the role the name now stands for). The web
-cut-over lane checks render-diff against this list. Values are the resolved
-sRGB bytes; an alpha follows a slash. Rows whose template value already equals
-the theme's are left out. Two changes cover most rows: the template's HSL
-brand ramp (`--sp-brand-*`) becomes the site's OKLCH orange ramp, and the
-admin's neutral-grey ramp with its red accent (`--sp-primitive-brand-*`,
-`--sp-primary-*`, `--sp-accent` = `oklch(0.615 0.245 29)`) becomes the
-site's warm ramp and orange accent.
+Where a template name's value differs from the theme's, the theme wins (it is
+the site's value, or the role the name now stands for). The rows below are
+the names the table mapped before the extended format; the names it added
+since follow the rule above. Values are resolved sRGB bytes from
+`css_table`; an alpha follows a slash.
 
 | Name | Template file | Template value | Theme target | Theme value |
 |---|---|---|---|---|
@@ -251,27 +264,27 @@ site's warm ramp and orange accent.
 | `--sp-danger` | admin/01-tokens-semantic.css | `var(--sp-primitive-red-500)` | role status.danger.solid | #ed4042 light, #f66b71 dark |
 | `--sp-danger-dim` | admin/01-tokens-semantic.css | `color-mix(in oklch, var(--sp-danger) 12%, transparent)` | role status.danger.bg | #ed4042 / 0.12 light, #f66b71 / 0.12 dark |
 | `--sp-danger-strong` | admin/01-tokens-semantic.css | `oklch(0.505 0.140 25)` | role status.danger.fg | #a63c39 light, #f66b71 dark |
-| `--sp-duration-fast` | core/tokens.css | `150ms` | spring hover | spring hover, settles in 100ms |
-| `--sp-duration-fast` | admin/01-tokens-scale.css | `100ms` | spring hover | spring hover, settles in 100ms |
-| `--sp-duration-instant` | admin/01-tokens-scale.css | `50ms` | spring press | spring press, settles in 50ms |
-| `--sp-duration-moderate` | admin/01-tokens-scale.css | `300ms` | spring disclosure | spring disclosure, settles in 300ms |
-| `--sp-duration-normal` | core/tokens.css | `250ms` | spring control | spring control, settles in 200ms |
-| `--sp-duration-normal` | admin/01-tokens-scale.css | `200ms` | spring control | spring control, settles in 200ms |
-| `--sp-duration-slow` | admin/01-tokens-scale.css | `400ms` | spring reflow | spring reflow, settles in 400ms |
-| `--sp-duration-slower` | admin/01-tokens-scale.css | `600ms` | spring morph | spring morph, settles in 600ms |
+| `--sp-duration-fast` | core/tokens.css | `150ms` | spring hover | `100ms` |
+| `--sp-duration-fast` | admin/01-tokens-scale.css | `100ms` | spring hover | `100ms` |
+| `--sp-duration-instant` | admin/01-tokens-scale.css | `50ms` | spring press | `50ms` |
+| `--sp-duration-moderate` | admin/01-tokens-scale.css | `300ms` | spring disclosure | `300ms` |
+| `--sp-duration-normal` | core/tokens.css | `250ms` | spring control | `200ms` |
+| `--sp-duration-normal` | admin/01-tokens-scale.css | `200ms` | spring control | `200ms` |
+| `--sp-duration-slow` | admin/01-tokens-scale.css | `400ms` | spring reflow | `400ms` |
+| `--sp-duration-slower` | admin/01-tokens-scale.css | `600ms` | spring morph | `600ms` |
 | `--sp-focus-ring` | admin/01-tokens-semantic.css | `color-mix(in oklch, var(--sp-accent) 55%, transparent)` | role border.focus | #e86d00 light, #f58028 dark |
-| `--sp-font-body` | core/tokens.css | `'OpenSans', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif` | font ui | OpenSans, OpenSans Fallback, ... |
-| `--sp-font-body` | admin/01-tokens-semantic.css | `var(--sp-font-family)` | font ui | OpenSans, OpenSans Fallback, ... |
-| `--sp-font-brand` | core/tokens.css | `inherit` | font display | Inter, Inter Fallback, ... |
-| `--sp-font-brand` | admin/01-tokens-semantic.css | `var(--sp-font-family)` | font display | Inter, Inter Fallback, ... |
-| `--sp-font-family` | admin/01-tokens-semantic.css | `"Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif` | font ui | OpenSans, OpenSans Fallback, ... |
-| `--sp-font-heading` | core/tokens.css | `'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif` | font display | Inter, Inter Fallback, ... |
-| `--sp-font-heading` | admin/01-tokens-semantic.css | `var(--sp-font-family)` | font display | Inter, Inter Fallback, ... |
-| `--sp-font-mono` | admin/01-tokens-semantic.css | `"Roboto Mono", "SF Mono", "Cascadia Code", "Fira Code", monospace` | font mono | ui-monospace, Cascadia Code, ... |
+| `--sp-font-body` | core/tokens.css | `'OpenSans', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif` | font ui | `OpenSans, "OpenSans Fallback", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif` |
+| `--sp-font-body` | admin/01-tokens-semantic.css | `var(--sp-font-family)` | font ui | `OpenSans, "OpenSans Fallback", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif` |
+| `--sp-font-brand` | core/tokens.css | `inherit` | font display | `Inter, "Inter Fallback", system-ui, sans-serif` |
+| `--sp-font-brand` | admin/01-tokens-semantic.css | `var(--sp-font-family)` | font display | `Inter, "Inter Fallback", system-ui, sans-serif` |
+| `--sp-font-family` | admin/01-tokens-semantic.css | `"Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif` | font ui | `OpenSans, "OpenSans Fallback", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif` |
+| `--sp-font-heading` | core/tokens.css | `'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif` | font display | `Inter, "Inter Fallback", system-ui, sans-serif` |
+| `--sp-font-heading` | admin/01-tokens-semantic.css | `var(--sp-font-family)` | font display | `Inter, "Inter Fallback", system-ui, sans-serif` |
+| `--sp-font-mono` | admin/01-tokens-semantic.css | `"Roboto Mono", "SF Mono", "Cascadia Code", "Fira Code", monospace` | font mono | `ui-monospace, "Cascadia Code", "Fira Code", monospace` |
 | `--sp-info` | admin/01-tokens-semantic.css | `var(--sp-primitive-blue-500)` | role status.info.solid | #3f82f0 light, #53a3f2 dark |
 | `--sp-info-strong` | admin/01-tokens-semantic.css | `oklch(0.500 0.140 259)` | role status.info.fg | #2d61b1 light, #53a3f2 dark |
 | `--sp-interactive` | admin/01-tokens-semantic.css | `var(--sp-primitive-accent-red)` | role accent.base | #e86d00 light, #f58028 dark |
-| `--sp-leading-normal` | admin/01-tokens-scale.css | `1.45` | leading normal | 1.5 |
+| `--sp-leading-normal` | admin/01-tokens-scale.css | `1.45` | leading normal | `1.5` |
 | `--sp-overlay-medium` | admin/01-tokens-layout.css | `color-mix(in oklch, var(--sp-shadow-color) 50%, transparent)` | role surface.overlay | #1a1512 / 0.5 light, #000000 / 0.6 dark |
 | `--sp-primary-100` | admin/01-tokens-semantic.css | `var(--sp-primitive-brand-100)` | ramp warm.100 | #f4f1ee |
 | `--sp-primary-200` | admin/01-tokens-semantic.css | `var(--sp-primitive-brand-200)` | ramp warm.200 | #e8e4df |
@@ -310,21 +323,21 @@ site's warm ramp and orange accent.
 | `--sp-primitive-warm-800` | admin/01-tokens-primitives.css | `var(--sp-primitive-brand-700)` | ramp warm.800 | #231e1b |
 | `--sp-primitive-warm-900` | admin/01-tokens-primitives.css | `var(--sp-primitive-brand-700)` | ramp warm.900 | #1a1512 |
 | `--sp-primitive-warm-950` | admin/01-tokens-primitives.css | `var(--sp-primitive-brand-900)` | ramp warm.950 | #0b0605 |
-| `--sp-radius-lg` | admin/01-tokens-scale.css | `0.875rem` | radius lg | 12px |
-| `--sp-radius-md` | admin/01-tokens-scale.css | `0.625rem` | radius md | 8px |
-| `--sp-radius-sm` | admin/01-tokens-scale.css | `0.375rem` | radius sm | 4px |
-| `--sp-radius-xl` | admin/01-tokens-scale.css | `1.125rem` | radius xl | 16px |
+| `--sp-radius-lg` | admin/01-tokens-scale.css | `0.875rem` | radius lg | `12px` |
+| `--sp-radius-md` | admin/01-tokens-scale.css | `0.625rem` | radius md | `8px` |
+| `--sp-radius-sm` | admin/01-tokens-scale.css | `0.375rem` | radius sm | `4px` |
+| `--sp-radius-xl` | admin/01-tokens-scale.css | `1.125rem` | radius xl | `16px` |
 | `--sp-scrollbar-thumb` | admin/01-tokens-surface.css | `var(--sp-warm-300)` | role scrollbar.thumb | #d6d0cb light, #4f4945 dark |
 | `--sp-scrollbar-thumb-hover` | admin/01-tokens-surface.css | `var(--sp-warm-400)` | role scrollbar.thumb_hover | #a39d98 light, #706b66 dark |
 | `--sp-scrollbar-track` | admin/01-tokens-surface.css | `transparent` | role scrollbar.track | #000000 / 0 |
-| `--sp-shadow-lg` | core/tokens.css | `0 10px 20px rgba(0, 0, 0, 0.1)` | shadow lg | elevation lg |
-| `--sp-shadow-lg` | admin/01-tokens-shadow.css | `0 10px 25px var(--sp-shadow-a10), 0 4px 10px var(--sp-shadow-a07)` | shadow lg | elevation lg |
-| `--sp-shadow-md` | core/tokens.css | `0 4px 8px rgba(0, 0, 0, 0.08)` | shadow md | elevation md |
-| `--sp-shadow-md` | admin/01-tokens-shadow.css | `0 4px 8px var(--sp-shadow-a07), 0 2px 4px var(--sp-shadow-a04)` | shadow md | elevation md |
-| `--sp-shadow-sm` | core/tokens.css | `0 2px 4px rgba(0, 0, 0, 0.06)` | shadow sm | elevation sm |
-| `--sp-shadow-sm` | admin/01-tokens-shadow.css | `0 1px 3px var(--sp-shadow-a07), 0 1px 2px var(--sp-shadow-a04)` | shadow sm | elevation sm |
-| `--sp-shadow-xl` | admin/01-tokens-shadow.css | `0 20px 40px var(--sp-shadow-a10), 0 8px 16px var(--sp-shadow-a07)` | shadow xl | elevation xl |
-| `--sp-shadow-xs` | admin/01-tokens-shadow.css | `0 1px 2px var(--sp-shadow-a04)` | shadow xs | elevation xs |
+| `--sp-shadow-lg` | core/tokens.css | `0 10px 20px rgba(0, 0, 0, 0.1)` | shadow lg | `0 10px 25px oklch(0.2 0.01 50 / 0.06), 0 4px 10px oklch(0.2 0.01 50 / 0.04)` light, `0 10px 25px oklch(0 0 0 / 0.4), 0 4px 10px oklch(0 0 0 / 0.25)` dark |
+| `--sp-shadow-lg` | admin/01-tokens-shadow.css | `0 10px 25px var(--sp-shadow-a10), 0 4px 10px var(--sp-shadow-a07)` | shadow lg | `0 10px 25px oklch(0.2 0.01 50 / 0.06), 0 4px 10px oklch(0.2 0.01 50 / 0.04)` light, `0 10px 25px oklch(0 0 0 / 0.4), 0 4px 10px oklch(0 0 0 / 0.25)` dark |
+| `--sp-shadow-md` | core/tokens.css | `0 4px 8px rgba(0, 0, 0, 0.08)` | shadow md | `0 4px 6px oklch(0.2 0.01 50 / 0.04), 0 2px 4px oklch(0.2 0.01 50 / 0.06)` light, `0 4px 6px oklch(0 0 0 / 0.3), 0 2px 4px oklch(0 0 0 / 0.2)` dark |
+| `--sp-shadow-md` | admin/01-tokens-shadow.css | `0 4px 8px var(--sp-shadow-a07), 0 2px 4px var(--sp-shadow-a04)` | shadow md | `0 4px 6px oklch(0.2 0.01 50 / 0.04), 0 2px 4px oklch(0.2 0.01 50 / 0.06)` light, `0 4px 6px oklch(0 0 0 / 0.3), 0 2px 4px oklch(0 0 0 / 0.2)` dark |
+| `--sp-shadow-sm` | core/tokens.css | `0 2px 4px rgba(0, 0, 0, 0.06)` | shadow sm | `0 1px 3px oklch(0.2 0.01 50 / 0.04), 0 1px 2px oklch(0.2 0.01 50 / 0.06)` light, `0 1px 3px oklch(0 0 0 / 0.3), 0 1px 2px oklch(0 0 0 / 0.2)` dark |
+| `--sp-shadow-sm` | admin/01-tokens-shadow.css | `0 1px 3px var(--sp-shadow-a07), 0 1px 2px var(--sp-shadow-a04)` | shadow sm | `0 1px 3px oklch(0.2 0.01 50 / 0.04), 0 1px 2px oklch(0.2 0.01 50 / 0.06)` light, `0 1px 3px oklch(0 0 0 / 0.3), 0 1px 2px oklch(0 0 0 / 0.2)` dark |
+| `--sp-shadow-xl` | admin/01-tokens-shadow.css | `0 20px 40px var(--sp-shadow-a10), 0 8px 16px var(--sp-shadow-a07)` | shadow xl | `0 20px 40px oklch(0.2 0.01 50 / 0.08), 0 8px 16px oklch(0.2 0.01 50 / 0.04)` light, `0 20px 40px oklch(0 0 0 / 0.5), 0 8px 16px oklch(0 0 0 / 0.3)` dark |
+| `--sp-shadow-xs` | admin/01-tokens-shadow.css | `0 1px 2px var(--sp-shadow-a04)` | shadow xs | `0 1px 2px oklch(0.3 0.02 50 / 0.06)` |
 | `--sp-sidebar-active-bg` | admin/01-tokens-semantic.css | `color-mix(in oklch, var(--sp-accent) 8%, transparent)` | role surface.selected | #f7ece5 light, #41352f dark |
 | `--sp-sidebar-border` | admin/01-tokens-semantic.css | `var(--sp-primitive-brand-200)` | role border.divider | #e8e4df light, #3c3733 dark |
 | `--sp-sidebar-hover-bg` | admin/01-tokens-semantic.css | `var(--sp-primitive-brand-100)` | role surface.hover | #f4f1ee light, #322c29 dark |
@@ -353,15 +366,15 @@ site's warm ramp and orange accent.
 | `--sp-syntax-string` | core/page-tokens.css | `light-dark(oklch(0.35 0.10 260), oklch(0.78 0.10 255))` | role syntax.string | #18386e light, #8cbaf7 dark |
 | `--sp-syntax-variable` | core/variables.css | `#e06c75` | role syntax.variable | #c16300 light, #f6ab6b dark |
 | `--sp-syntax-variable` | core/page-tokens.css | `light-dark(oklch(0.60 0.16 55), oklch(0.80 0.12 60))` | role syntax.variable | #c16300 light, #f6ab6b dark |
-| `--sp-text-2xl` | admin/01-tokens-scale.css | `1.5rem` | size heading | 28px |
-| `--sp-text-3xl` | admin/01-tokens-scale.css | `1.875rem` | size display | 40px |
-| `--sp-text-base` | admin/01-tokens-scale.css | `0.875rem` | size body | 15px |
+| `--sp-text-2xl` | admin/01-tokens-scale.css | `1.5rem` | size heading | `clamp(1.4rem, 1.2rem + 1vw, 1.75rem)` |
+| `--sp-text-3xl` | admin/01-tokens-scale.css | `1.875rem` | size display | `clamp(1.75rem, 1.4rem + 1.75vw, 2.5rem)` |
+| `--sp-text-base` | admin/01-tokens-scale.css | `0.875rem` | size body | `clamp(0.875rem, 0.82rem + 0.28vw, 0.9375rem)` |
 | `--sp-text-disabled` | admin/01-tokens-semantic.css | `var(--sp-primitive-brand-300)` | role text.disabled | #a39d98 light, #4f4945 dark |
-| `--sp-text-lg` | admin/01-tokens-scale.css | `1.0625rem` | size body_large | 18px |
+| `--sp-text-lg` | admin/01-tokens-scale.css | `1.0625rem` | size body_large | `clamp(1rem, 0.93rem + 0.35vw, 1.125rem)` |
 | `--sp-text-on-accent` | admin/01-tokens-semantic.css | `var(--sp-primitive-brand-50)` | role text.on_accent | #ffffff |
 | `--sp-text-primary` | admin/01-tokens-semantic.css | `var(--sp-primitive-brand-700)` | role text.primary | #1a1512 light, #faf8f6 dark |
 | `--sp-text-secondary` | admin/01-tokens-semantic.css | `var(--sp-primitive-brand-500)` | role text.secondary | #4f4945 light, #d6d0cb dark |
-| `--sp-text-sm` | admin/01-tokens-scale.css | `0.8125rem` | size small | 14px |
+| `--sp-text-sm` | admin/01-tokens-scale.css | `0.8125rem` | size small | `clamp(0.8rem, 0.75rem + 0.25vw, 0.875rem)` |
 | `--sp-text-tertiary` | admin/01-tokens-semantic.css | `oklch(0.520 0 0)` | role text.muted | #706b66 light, #a39d98 dark |
 | `--sp-warm-100` | admin/01-tokens-semantic.css | `var(--sp-primitive-warm-100)` | ramp warm.100 | #f4f1ee |
 | `--sp-warm-200` | admin/01-tokens-semantic.css | `var(--sp-primitive-warm-200)` | ramp warm.200 | #e8e4df |
