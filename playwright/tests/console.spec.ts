@@ -118,7 +118,14 @@ for (const entry of CONSOLE_PAGES) {
         );
       }
     } catch (e) {
-      failures.push(`open: ${e instanceof Error ? e.message : String(e)}`);
+      // Why waivable: an id route whose seed has no row to follow is a dataset
+      // gap, dated and owned in the manifest like any other known failure.
+      const waiver = waiverFor(entry, 'open');
+      if (waiver) {
+        test.info().annotations.push({ type: 'waived', description: `open (${waiver.since}): ${waiver.reason}` });
+      } else {
+        failures.push(`open: ${e instanceof Error ? e.message : String(e)}`);
+      }
     } finally {
       await page.close();
     }

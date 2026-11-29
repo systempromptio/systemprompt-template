@@ -20,7 +20,7 @@ export LC_ALL
 kinds='^(list|detail|form|dashboard)$'
 shapes='^(list|detail|stackedList|form|waterfall|dashboard)$'
 principals='^(admin|user|anon)$'
-checks='^(shell|tokens|focus|axe-light|axe-dark|density-(1440|1024|768|390))$'
+checks='^(open|shell|tokens|focus|axe-light|axe-dark|density-(1440|1024|768|390))$'
 dated='^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
 
 # check ROOT : prints every problem, returns 1 when there is one.

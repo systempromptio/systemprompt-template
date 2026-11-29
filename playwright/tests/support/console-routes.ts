@@ -12,6 +12,7 @@ import type { PageShape } from './a11y';
 
 export type PageKind = 'list' | 'detail' | 'form' | 'dashboard';
 export type CheckName =
+  | 'open'
   | 'shell'
   | 'tokens'
   | 'focus'
