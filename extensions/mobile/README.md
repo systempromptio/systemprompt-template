@@ -109,8 +109,9 @@ all three to a local core checkout. The lint table in `core/Cargo.toml` is the
 root's, copied; keep them identical.
 
 The two apps mirror each other's structure and names, so a change is made in
-the same place twice: `Design/BrandPalette.swift` and
-`design/.../BrandPalette.kt`, the string `app_name` in both catalogues, the
+the same place twice: `Design/AppTheme.swift` and
+`design/.../AppTheme.kt` (both over themegen's colours in
+`extensions/ui/generated/`), the string `app_name` in both catalogues, the
 test id `root.title` in both launch tests. Until the iOS app links the
 library, its root screen is still `App/RootScreen.swift`, and the Android
 screen under `feature/sign-in` has no iOS counterpart.
