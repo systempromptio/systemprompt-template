@@ -17,6 +17,7 @@ pub mod list_row;
 pub mod markdown;
 pub mod menu;
 pub mod motion;
+pub mod palette;
 pub mod popover;
 pub mod radio;
 pub mod scroll;
