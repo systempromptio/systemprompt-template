@@ -4,9 +4,7 @@
     <string name="runs_awaiting_title">Waiting for an approval</string>
     <string name="runs_back">Back</string>
     <string name="runs_cadence_daily">Daily at %1$s</string>
-    <string name="runs_cadence_every_minutes">Every %1$d minutes</string>
     <string name="runs_cadence_hourly">Every hour, on the hour</string>
-    <string name="runs_cadence_hourly_at">Every hour, at %1$d minutes past</string>
     <string name="runs_cadence_weekdays">Weekdays at %1$s</string>
     <string name="runs_cadence_weekly">Weekly on %1$s at %2$s</string>
     <string name="runs_cancel">Cancel run</string>
@@ -162,5 +160,13 @@
     <plurals name="runs_event_messages">
         <item quantity="one">%1$d message</item>
         <item quantity="other">%1$d messages</item>
+    </plurals>
+    <plurals name="runs_cadence_every_minutes">
+        <item quantity="one">Every minute</item>
+        <item quantity="other">Every %1$d minutes</item>
+    </plurals>
+    <plurals name="runs_cadence_hourly_at">
+        <item quantity="one">Every hour, at %1$d minute past</item>
+        <item quantity="other">Every hour, at %1$d minutes past</item>
     </plurals>
 </resources>

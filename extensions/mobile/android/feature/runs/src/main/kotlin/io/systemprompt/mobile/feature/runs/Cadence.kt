@@ -2,6 +2,7 @@ package io.systemprompt.mobile.feature.runs
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import java.time.DayOfWeek
 import java.time.LocalTime
@@ -66,7 +67,9 @@ private fun atTime(minute: String, hour: String): LocalTime? {
 
 private fun timed(at: LocalTime, dayOfWeek: String): Cadence? = when (dayOfWeek) {
     "*" -> Cadence.Daily(at)
+
     "1-5" -> Cadence.Weekdays(at)
+
     else -> number(dayOfWeek, SUNDAY_AFTER)?.let {
         Cadence.Weekly(if (it == 0) DayOfWeek.SUNDAY else DayOfWeek.of(it), at)
     }
@@ -82,18 +85,24 @@ internal fun cadenceText(cron: String): String? {
     val time = { at: LocalTime -> DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).format(at) }
     return when (val cadence = cadenceOf(cron)) {
         is Cadence.Daily -> stringResource(R.string.runs_cadence_daily, time(cadence.at))
+
         is Cadence.Weekdays -> stringResource(R.string.runs_cadence_weekdays, time(cadence.at))
+
         is Cadence.Weekly -> stringResource(
             R.string.runs_cadence_weekly,
             cadence.day.getDisplayName(TextStyle.FULL, locale),
             time(cadence.at)
         )
+
         is Cadence.Hourly -> if (cadence.minute == 0) {
             stringResource(R.string.runs_cadence_hourly)
         } else {
-            stringResource(R.string.runs_cadence_hourly_at, cadence.minute)
+            pluralStringResource(R.plurals.runs_cadence_hourly_at, cadence.minute, cadence.minute)
         }
-        is Cadence.EveryMinutes -> stringResource(R.string.runs_cadence_every_minutes, cadence.minutes)
+
+        is Cadence.EveryMinutes ->
+            pluralStringResource(R.plurals.runs_cadence_every_minutes, cadence.minutes, cadence.minutes)
+
         null -> null
     }
 }
