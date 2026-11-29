@@ -54,6 +54,16 @@ pub fn open(state: &mut PaletteState) {
     }
 }
 
+/// Receives the chosen entry's intent id.
+pub type OnIntent<S> = Box<dyn Fn(&mut S, &str)>;
+
+/// What the palette calls: `access` reaches its state in the caller's, and
+/// `intent` receives the id of the entry chosen.
+pub struct PaletteEvents<S> {
+    pub access: fn(&mut S) -> &mut PaletteState,
+    pub intent: OnIntent<S>,
+}
+
 /// The palette's trigger in place and its list in the overlay layer.
 pub struct CommandPalette<'a> {
     key: String,
@@ -89,20 +99,20 @@ impl<'a> CommandPalette<'a> {
         self,
         t: &Tokens,
         state: &PaletteState,
-        access: impl for<'b> Fn(&'b mut S) -> &'b mut PaletteState + 'static,
-        on_intent: impl Fn(&mut S, &str) + 'static,
+        events: PaletteEvents<S>,
         layer: &mut Vec<El>,
     ) -> El {
+        let PaletteEvents { access, intent } = events;
         let options: Vec<ComboboxOption> = self.entries.iter().map(PaletteEntry::option).collect();
         let trigger = Button::new(self.trigger).build(&t.kit);
         let trigger = crate::motion::pressable(t, trigger);
-        Combobox::new(self.key, state, &options, access)
+        Combobox::new(self.key, state, &options, move |s: &mut S| access(s))
             .label(self.label.clone())
             .search_label(self.label)
             .trigger(trigger)
             .placement(Placement::BottomStart)
             .animate_filtering(true)
-            .on_choose(move |s: &mut S, id: &str, _| on_intent(s, id))
+            .on_choose(move |s: &mut S, id: &str, _| intent(s, id))
             .build(&t.kit, layer)
     }
 }

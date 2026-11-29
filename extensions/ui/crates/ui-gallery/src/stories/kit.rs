@@ -5,7 +5,9 @@
 use systemprompt_ui_components::bottom_nav::{BottomNav, NavItem};
 use systemprompt_ui_components::code::CodeBlock;
 use systemprompt_ui_components::feedback::Tone;
-use systemprompt_ui_components::palette::{self, CommandPalette, PaletteEntry, PaletteState};
+use systemprompt_ui_components::palette::{
+    self, CommandPalette, PaletteEntry, PaletteEvents, PaletteState,
+};
 use systemprompt_ui_components::skeleton::{RowKind, skeleton_list};
 use systemprompt_ui_components::split::{PaneState, SplitPane};
 use systemprompt_ui_components::surface::{Elevation, Notch, Surface, brand_mark};
@@ -91,8 +93,10 @@ fn palette_view(t: &Tokens, g: &Gallery) -> El {
         .build(
             t,
             &g.palette,
-            |g: &mut Gallery| &mut g.palette,
-            |_: &mut Gallery, _: &str| {},
+            PaletteEvents {
+                access: |g: &mut Gallery| &mut g.palette,
+                intent: Box::new(|_: &mut Gallery, _: &str| {}),
+            },
             &mut layer,
         );
     page_with(t, el, layer)
@@ -166,14 +170,14 @@ pub const STORIES: &[Story] = &[
         "Skeleton rows",
         "sessions",
         "Placeholder rows in a list row's exact geometry, busy for readers.",
-        |t, _| skeleton(t, RowKind::ListRow)
+        |t, _| skeleton(t, RowKind::Title)
     ),
     story!(
         "skeleton-rows/subtitled",
         "Skeleton rows, subtitled",
         "sessions",
         "Placeholder rows with a title and a subtitle line.",
-        |t, _| skeleton(t, RowKind::ListRowSubtitled)
+        |t, _| skeleton(t, RowKind::Subtitled)
     ),
     story!(
         "split-pane/sidebar",

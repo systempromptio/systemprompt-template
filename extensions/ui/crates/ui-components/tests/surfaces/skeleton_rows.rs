@@ -28,9 +28,9 @@ fn same(a: &[[f32; 4]], b: &[[f32; 4]]) -> bool {
 fn real(kind: RowKind, i: usize, t: &systemprompt_ui_components::theme::Tokens) -> El {
     let row = ListRow::new(format!("row-{i}"), format!("Session {i}"));
     match kind {
-        RowKind::ListRow => row,
-        RowKind::ListRowSubtitled => row.subtitle("2 hours ago"),
-        RowKind::ListRowTall => row.subtitle("2 hours ago").tall(),
+        RowKind::Title => row,
+        RowKind::Subtitled => row.subtitle("2 hours ago"),
+        RowKind::Tall => row.subtitle("2 hours ago").tall(),
     }
     .build(t)
 }
@@ -53,11 +53,7 @@ fn view(s: &State, cx: &mut Cx<State>) -> El {
 
 #[test]
 fn swapping_skeleton_rows_for_the_loaded_rows_moves_nothing() {
-    for kind in [
-        RowKind::ListRow,
-        RowKind::ListRowSubtitled,
-        RowKind::ListRowTall,
-    ] {
+    for kind in [RowKind::Title, RowKind::Subtitled, RowKind::Tall] {
         let mut rt = runtime(
             State {
                 loaded: false,

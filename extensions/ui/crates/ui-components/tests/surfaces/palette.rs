@@ -1,4 +1,6 @@
-use systemprompt_ui_components::palette::{self, CommandPalette, PaletteEntry, PaletteState};
+use systemprompt_ui_components::palette::{
+    self, CommandPalette, PaletteEntry, PaletteEvents, PaletteState,
+};
 use systemprompt_ui_components::theme::rune::{Cx, El, Key, col};
 use systemprompt_ui_components::theme::rune_kit::root;
 
@@ -37,13 +39,12 @@ fn state(n: usize) -> State {
 fn view(s: &State, cx: &mut Cx<State>) -> El {
     let t = tokens(cx);
     let mut layer = Vec::new();
-    let el = CommandPalette::new("palette", "Commands", &s.entries).build(
-        t,
-        &s.palette,
-        |s: &mut State| &mut s.palette,
-        |s: &mut State, id: &str| s.intent = Some(id.to_owned()),
-        &mut layer,
-    );
+    let events = PaletteEvents {
+        access: |s: &mut State| &mut s.palette,
+        intent: Box::new(|s: &mut State, id: &str| s.intent = Some(id.to_owned())),
+    };
+    let el = CommandPalette::new("palette", "Commands", &s.entries)
+        .build(t, &s.palette, events, &mut layer);
     root(col().child(el), layer)
 }
 

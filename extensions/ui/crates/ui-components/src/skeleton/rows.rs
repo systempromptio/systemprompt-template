@@ -13,18 +13,18 @@ use crate::theme::rune::{El, col, el, row};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum RowKind {
     #[default]
-    ListRow,
-    ListRowSubtitled,
-    ListRowTall,
+    Title,
+    Subtitled,
+    Tall,
 }
 
 impl RowKind {
     const fn tall(self) -> bool {
-        matches!(self, Self::ListRowTall)
+        matches!(self, Self::Tall)
     }
 
     const fn subtitled(self) -> bool {
-        !matches!(self, Self::ListRow)
+        !matches!(self, Self::Title)
     }
 }
 
