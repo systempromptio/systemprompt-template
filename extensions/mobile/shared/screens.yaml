@@ -159,14 +159,35 @@ screens:
     title: Documents
     states:
       - { id: list, title: Documents }
+      - { id: loading, title: The listing loading }
+      - { id: empty, title: No documents at all }
+      - { id: search, title: Documents matched by name }
+      - { id: search_empty, title: "A search that matched nothing, with clear" }
+      - { id: error, title: "A first load that failed, with why and retry" }
+      - { id: stale, title: "A listing gone stale, with when and why" }
+      - { id: more, title: "Folders, and more documents held than listed" }
+      - { id: large_text, title: The list at the largest font scale }
   - id: documents.document
     feature: documents
     title: A document with comments
     states:
       - { id: with_comments, title: A document with comments, tour: 13, themes: [light] }
+      - { id: no_comments, title: A document with no comments yet }
+      - { id: replying, title: The composer replying to a comment }
+      - { id: commenting, title: A comment in flight }
+      - { id: comment_refused, title: "A comment the instance refused, with why, the draft kept" }
+      - { id: loading, title: The document loading }
+      - { id: error, title: "A read that failed, with why and retry" }
+      - { id: not_found, title: A document the instance does not hold }
+      - { id: stale, title: "A document gone stale, with when and why" }
+      - { id: large_text, title: The document at the largest font scale }
 
   - id: preferences.settings
     feature: preferences
     title: Appearance, notification preferences, sign out, diagnostics
     states:
       - { id: overview, title: "Settings: instances, devices, notifications, appearance", tour: 14, themes: [light, dark] }
+      - { id: confirm_sign_out, title: Sign-out asked to confirm }
+      - { id: signing_out, title: A sign-out in flight }
+      - { id: save_failed, title: A setting this device could not keep }
+      - { id: large_text, title: The settings at the largest font scale }
