@@ -11,8 +11,10 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::error::GalleryError;
+use crate::layout::Rule;
 use crate::story::Story;
 use crate::tour::Capture;
+use crate::tree::{self, key};
 
 pub const SUFFIX: &str = ".expect.json";
 
@@ -20,6 +22,8 @@ pub const SUFFIX: &str = ".expect.json";
 // a reader acts on, so a generated expectation leaves it out unless it is the
 // story's subject.
 const QUIET_ROLES: &[&str] = &["generic", "none", "unknown", "group", "label", "text"];
+
+const SEPARATOR: &str = "separator";
 
 /// A state a story can pin. `busy` is read from the accessibility tree API,
 /// since the JSON dump at this pin leaves it out.
@@ -68,7 +72,10 @@ impl Flag {
     }
 }
 
-/// One node a reader must find, by its key.
+/// One node a reader must find, by its key or, where Rune repeats a key,
+/// by its keyed ancestors joined with `/`. `outside_tree` marks a node
+/// Rune keeps out of the accessibility tree (a static separator), found in
+/// its element list instead; every other node must be in the tree.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct NodeExpect {
@@ -78,9 +85,13 @@ pub struct NodeExpect {
     pub label: Option<String>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub states: BTreeMap<Flag, bool>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub outside_tree: bool,
 }
 
-/// What one story must show to a reader in every cell of the matrix.
+/// What one story must show to a reader in every cell of the matrix, and
+/// the layout rules its parts must keep. The rules are written by hand and
+/// an update keeps them.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Expectation {
@@ -88,55 +99,50 @@ pub struct Expectation {
     pub purpose: String,
     pub nodes: Vec<NodeExpect>,
     pub focus: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub layout: Vec<Rule>,
 }
 
 pub fn path(dir: &Path, id: &str) -> PathBuf {
     dir.join(format!("{id}{SUFFIX}"))
 }
 
-fn key(node: &Value) -> Option<&str> {
-    node.get("key").and_then(Value::as_str)
-}
-
 fn field<'a>(node: &'a Value, name: &str) -> Option<&'a str> {
     node.get(name).and_then(Value::as_str)
 }
 
-fn walk<'a>(node: &'a Value, out: &mut Vec<&'a Value>) {
-    out.push(node);
-    for child in node
-        .get("children")
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-    {
-        walk(child, out);
-    }
-}
-
 // Why: Rune leaves static parts (a separator) out of the accessibility tree;
-// the element list still has them with role and label, so a node missing
-// from the tree is looked up there.
-fn find(got: &Capture, wanted: &str) -> Option<Value> {
-    let mut all = Vec::new();
-    walk(&got.tree, &mut all);
-    all.into_iter()
-        .find(|n| key(n) == Some(wanted))
-        .cloned()
-        .or_else(|| got.elements.get(wanted).cloned())
+// the element list still has them with role and label, so a bare key missing
+// from the tree is looked up there, and the bool says which one held it.
+fn find(got: &Capture, wanted: &str) -> Option<(Value, bool)> {
+    let all = tree::keyed(&got.tree);
+    if let Some(node) = tree::lookup(&all, wanted) {
+        return Some((node.clone(), true));
+    }
+    if wanted.contains('/') {
+        return None;
+    }
+    got.elements.get(wanted).map(|n| (n.clone(), false))
 }
 
-fn describe(node: &Value, flags: &[Flag], busy: &BTreeSet<String>, every: bool) -> NodeExpect {
+fn describe(
+    name: String,
+    (node, in_tree): (&Value, bool),
+    flags: &[Flag],
+    busy: &BTreeSet<String>,
+    every: bool,
+) -> NodeExpect {
     let states = flags
         .iter()
         .map(|&f| (f, f.on(node, busy)))
         .filter(|&(_, on)| every || on)
         .collect();
     NodeExpect {
-        key: key(node).unwrap_or_default().to_owned(),
+        key: name,
         role: field(node, "role").unwrap_or_default().to_owned(),
         label: field(node, "name").map(str::to_owned),
         states,
+        outside_tree: !in_tree,
     }
 }
 
@@ -145,33 +151,50 @@ impl Expectation {
     // what it is about and what it is not; other nodes carry only the flags
     // that are on, and nodes that only lay out are left out.
     pub fn from_capture(story: &Story, got: &Capture) -> Result<Self, GalleryError> {
-        let subject = find(got, story.subject)
+        let (subject, in_tree) = find(got, story.subject)
             .ok_or_else(|| GalleryError::NoSubject(story.subject.to_owned()))?;
-        let mut nodes = vec![describe(&subject, &FLAGS, &got.busy, true)];
-        let mut all = Vec::new();
-        walk(&got.tree, &mut all);
-        // Why: a key repeated in one tree (a split diff's two sides) names no
-        // one node, so it is left out rather than matched by position.
-        let repeated = |k: &str| all.iter().filter(|n| key(n) == Some(k)).count() > 1;
-        for node in &all {
-            let Some(k) = key(node) else { continue };
-            if repeated(k) {
+        let mut nodes = vec![describe(
+            story.subject.to_owned(),
+            (&subject, in_tree),
+            &FLAGS,
+            &got.busy,
+            true,
+        )];
+        let all = tree::keyed(&got.tree);
+        for keyed in &all {
+            let Some(name) = keyed.name(&all) else {
                 continue;
-            }
-            let role = field(node, "role").unwrap_or_default();
-            if k.starts_with("kit-")
+            };
+            let role = field(keyed.node, "role").unwrap_or_default();
+            let bare = keyed.chain.last().copied().unwrap_or_default();
+            if bare.starts_with("kit-")
                 || QUIET_ROLES.contains(&role)
-                || nodes.iter().any(|n| n.key == k)
+                || nodes.iter().any(|n| n.key == name || n.key == bare)
             {
                 continue;
             }
-            nodes.push(describe(node, &FLAGS, &got.busy, false));
+            nodes.push(describe(name, (keyed.node, true), &FLAGS, &got.busy, false));
+        }
+        // Why: Rune keeps a static separator out of the tree whatever its
+        // key, so a keyed one is pinned from the element list.
+        for (key, node) in &got.elements {
+            let separator = field(node, "role") == Some(SEPARATOR);
+            if separator && !nodes.iter().any(|n| &n.key == key) {
+                nodes.push(describe(
+                    key.clone(),
+                    (node, false),
+                    &FLAGS,
+                    &got.busy,
+                    false,
+                ));
+            }
         }
         Ok(Self {
             story: story.id.to_owned(),
             purpose: story.purpose.to_owned(),
             nodes,
             focus: got.focus.clone(),
+            layout: Vec::new(),
         })
     }
 
@@ -192,8 +215,15 @@ impl Expectation {
     // story usually fails for the same reason.
     pub fn check(&self, got: &Capture) -> Result<(), String> {
         for want in &self.nodes {
-            let node =
+            let (node, in_tree) =
                 find(got, &want.key).ok_or_else(|| format!("node {:?} is missing", want.key))?;
+            if in_tree == want.outside_tree {
+                let is = if in_tree { "is" } else { "is not" };
+                return Err(format!(
+                    "node {:?} {is} in the accessibility tree",
+                    want.key
+                ));
+            }
             let node = &node;
             let role = field(node, "role").unwrap_or_default();
             if role != want.role {
@@ -224,6 +254,9 @@ impl Expectation {
                 "focus order {:?}, expected {:?}",
                 got.focus, self.focus
             ));
+        }
+        for rule in &self.layout {
+            rule.check(&got.geometry)?;
         }
         Ok(())
     }
