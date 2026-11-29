@@ -58,6 +58,15 @@
             "timestamp": "2026-11-28T10:00:04Z",
             "stepName": "plan"
           }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "RUN_FINISHED",
+            "timestamp": "2026-11-28T10:00:05Z",
+            "threadId": "7f1c2a4e-5b6d-4e8f-9a0b-1c2d3e4f5a6b",
+            "runId": "5b2e8c1d-3f4a-4b6c-9d7e-8f9a0b1c2d3e"
+          }
         }
       ],
       "hold_open": false

@@ -21,7 +21,7 @@ object TestInstance {
     const val DISPLAY_NAME = "Scripted Instance"
     const val USER_NAME = "Scripted User"
     const val CONTEXT_ID = "7f1c2a4e-5b6d-4e8f-9a0b-1c2d3e4f5a6b"
-    const val SCRIPTED_EVENTS = 4
+    const val SCRIPTED_EVENTS = 5
     private const val DEFAULT_ADDRESS = "http://10.0.2.2:8765"
     private const val DEFAULT_SELF_SIGNED = "https://10.0.2.2:8766"
     private const val REDIRECT = "io.systemprompt.mobile:/sign-in"
