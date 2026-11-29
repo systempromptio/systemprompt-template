@@ -88,7 +88,9 @@ private fun SessionHost(holder: AppHolder, session: Session, pendingRoute: Mutab
     )
     when (val screen = sessionScreen(state.snapshot)) {
         SessionScreen.Ready -> {
-            val admission = state.snapshot.features
+            // Why: the snapshot carries the admission once the manifest is applied; the snapshot that reports
+            // the sync can arrive first, so the admission is also asked for directly until it is there.
+            val admission = state.snapshot.features ?: remember(state.snapshot) { holder.admission() }
             if (admission == null) {
                 Syncing()
             } else {

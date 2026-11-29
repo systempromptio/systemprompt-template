@@ -73,7 +73,7 @@ class MainActivity : ComponentActivity() {
 
     private fun receive(intent: Intent) {
         val data = intent.data
-        if (data != null && data.scheme == packageName && data.host == REDIRECT_HOST) {
+        if (data != null && data.toString().startsWith(holder.redirect)) {
             signIn.browserRedirect(data.toString())
         }
         intent.getStringExtra(Routes.EXTRA_ROUTE)?.let { pendingRoute.value = it }
@@ -108,9 +108,5 @@ class MainActivity : ComponentActivity() {
         } catch (_: ActivityNotFoundException) {
             // Why: no app on the device opens the address; the screen still shows it.
         }
-    }
-
-    private companion object {
-        const val REDIRECT_HOST = "sign-in"
     }
 }

@@ -31,6 +31,7 @@ import io.systemprompt.mobile.design.AppTheme
 import io.systemprompt.mobile.design.ButtonOptions
 import io.systemprompt.mobile.design.ButtonVariant
 import io.systemprompt.mobile.design.FieldOptions
+import io.systemprompt.mobile.design.LoadingSkeleton
 import io.systemprompt.mobile.design.Notice
 import io.systemprompt.mobile.design.NoticeTone
 
@@ -71,13 +72,18 @@ fun PairingScreen(
                 onType = { input = PairingInput.Typing }
             )
 
-            PairingInput.Scanning -> Column(verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x4)) {
-                PairingScanner(
-                    description = stringResource(R.string.sign_in_pairing_scanner),
-                    onCode = onSubmit,
-                    modifier = Modifier.testTag(SignInTags.PAIRING_SCANNER)
-                )
-                TypeInsteadButton { input = PairingInput.Typing }
+            // Why: while a code is being exchanged the camera is not opened; there is nothing to read.
+            PairingInput.Scanning -> if (screen.busy) {
+                LoadingSkeleton(rows = 2)
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x4)) {
+                    PairingScanner(
+                        description = stringResource(R.string.sign_in_pairing_scanner),
+                        onCode = onSubmit,
+                        modifier = Modifier.testTag(SignInTags.PAIRING_SCANNER)
+                    )
+                    TypeInsteadButton { input = PairingInput.Typing }
+                }
             }
 
             PairingInput.Denied -> CameraDenied(

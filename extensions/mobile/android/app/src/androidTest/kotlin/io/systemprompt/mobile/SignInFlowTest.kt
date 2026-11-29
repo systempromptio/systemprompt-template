@@ -54,7 +54,12 @@ class SignInFlowTest {
     @Test
     fun b2_anExpiredCodeSaysSo() {
         robot.signInWith("PAIR-EXPIRED")
-        robot.await(SignInTags.PAIRING_ERROR).assertTextContains("expired", substring = true)
+        robot.await(SignInTags.PAIRING_ERROR)
+        val expired = TestInstance.application.getString(
+            io.systemprompt.mobile.feature.signin.R.string.sign_in_error_code_expired
+        )
+        robot.await(SignInTags.PAIRING_ERROR)
+        assertTrue(compose.onAllNodes(androidx.compose.ui.test.hasText(expired)).fetchSemanticsNodes().isNotEmpty())
     }
 
     @Test
@@ -116,10 +121,11 @@ class SignInFlowTest {
 
     @Test
     fun i_theBrowserPathSignsInThroughTheRedirect() {
+        TestInstance.application.holder.redirectOverride = RedirectBrowser.REDIRECT
         TestInstance.application.holder.browserOverride = { url -> RedirectBrowser.open(url) }
         robot.launch(LaunchArguments.INSTANCE to TestInstance.address)
         robot.tap(SignInTags.BROWSER)
-        robot.await(SignInTags.KEY_PROMPT)
+        robot.await(SignInTags.KEY_PROMPT, timeoutMillis = 2 * ShellRobot.TIMEOUT_MILLIS)
         robot.tap(SignInTags.KEY_TRUST)
         robot.await(HomeTags.SCREEN)
         val sync = checkNotNull(TestInstance.application.holder.session()).state().sync

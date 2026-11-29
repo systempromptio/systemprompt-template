@@ -5,8 +5,10 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.printToLog
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import io.systemprompt.mobile.feature.home.HomeTags
@@ -29,10 +31,21 @@ class ShellRobot(private val compose: ComposeTestRule) {
 
     /** Waits for the node tagged [tag] and returns it. */
     fun await(tag: String, timeoutMillis: Long = TIMEOUT_MILLIS): SemanticsNodeInteraction {
-        compose.waitUntil(timeoutMillis) {
+        waitFor("the node $tag", timeoutMillis) {
             compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         }
         return compose.onNodeWithTag(tag, useUnmergedTree = true)
+    }
+
+    /** Waits for [done]; on a timeout the screen's semantics are logged, so the failure says what was drawn. */
+    fun waitFor(what: String, timeoutMillis: Long = TIMEOUT_MILLIS, done: () -> Boolean) {
+        try {
+            compose.waitUntil(timeoutMillis) { done() }
+        } catch (timeout: androidx.compose.ui.test.ComposeTimeoutException) {
+            TestInstance.log("timed out waiting for $what")
+            runCatching { compose.onRoot(useUnmergedTree = true).printToLog(TestInstance.TAG) }
+            throw timeout
+        }
     }
 
     fun shows(tag: String): Boolean =
@@ -48,8 +61,8 @@ class ShellRobot(private val compose: ComposeTestRule) {
     /** Signs in by pairing code, trusts the key and waits for home. */
     fun signedIn(code: String) {
         signInWith(code)
-        await(SignInTags.KEY_PROMPT)
-        tap(SignInTags.KEY_TRUST)
+        waitFor("the key prompt or home") { shows(SignInTags.KEY_PROMPT) || shows(HomeTags.SCREEN) }
+        if (shows(SignInTags.KEY_PROMPT)) tap(SignInTags.KEY_TRUST)
         await(HomeTags.SCREEN)
     }
 

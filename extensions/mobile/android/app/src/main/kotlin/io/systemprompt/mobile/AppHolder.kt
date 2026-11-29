@@ -85,7 +85,14 @@ class AppHolder(private val context: Context) {
 
     /** The browser sign-in's redirect: the app id as a scheme, caught by MainActivity's intent filter. */
     // Why: the host is what the manifest's intent filter names; MainActivity checks the same one.
-    val redirect: String get() = context.packageName + "://" + REDIRECT_HOST
+    val redirect: String get() = redirectOverride ?: (context.packageName + "://" + REDIRECT_HOST)
+
+    /**
+     * A loopback redirect for the instrumented tests: core's scripted instance redirects only to loopback
+     * addresses, so the browser test signs in with one and hands the redirect to the activity itself.
+     */
+    @Volatile
+    var redirectOverride: String? = null
 
     /** The signed-in session, or null when nobody is signed in. */
     fun session(): Session? = try {
