@@ -6,7 +6,7 @@ import UIKit
 /// light or dark setting.
 struct AppTheme {
     /// The colour sets the theme reads; every one is generated.
-    static let colourNames = ["background", "onBackground", "primary", "onPrimary"]
+    static let colourNames = ["themeBackground", "themeOnBackground", "themePrimary", "themeOnPrimary"]
 
     let background: Color
     let onBackground: Color
@@ -15,10 +15,10 @@ struct AppTheme {
 
     init(colorScheme: ColorScheme) {
         let traits = UITraitCollection(userInterfaceStyle: colorScheme == .dark ? .dark : .light)
-        background = Self.colour("background", traits)
-        onBackground = Self.colour("onBackground", traits)
-        primary = Self.colour("primary", traits)
-        onPrimary = Self.colour("onPrimary", traits)
+        background = Self.colour("themeBackground", traits)
+        onBackground = Self.colour("themeOnBackground", traits)
+        primary = Self.colour("themePrimary", traits)
+        onPrimary = Self.colour("themeOnPrimary", traits)
     }
 
     /// The generated colour set [name] resolved for [traits]; a missing set is a
