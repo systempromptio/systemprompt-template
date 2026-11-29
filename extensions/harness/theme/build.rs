@@ -1,11 +1,12 @@
-//! Resolves every embedded theme declaration at build time, so a declaration
-//! that does not parse or resolve fails the build instead of the app's start.
+//! Resolves and validates every embedded theme declaration at build time, so
+//! a declaration that does not parse, resolve or meet its contrast table
+//! fails the build instead of the app's start. Waived pairs pass.
 
 use std::error::Error;
 use std::path::PathBuf;
 use std::{env, fs};
 
-use systemprompt_theme::{ThemeDecl, resolve};
+use systemprompt_theme::{ThemeDecl, resolve, validate};
 
 // Keep in step with the include_str! paths in src/lib.rs.
 const THEMES: [&str; 2] = ["systemprompt", "graphite"];
@@ -24,6 +25,11 @@ fn main() -> Result<(), Box<dyn Error>> {
                 theme.id.as_str()
             )
             .into());
+        }
+        let report = validate(&theme);
+        if !report.is_clean() {
+            let lines: Vec<String> = report.violations.iter().map(ToString::to_string).collect();
+            return Err(format!("{}: {}", path.display(), lines.join("; ")).into());
         }
     }
     Ok(())

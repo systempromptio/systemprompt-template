@@ -69,12 +69,13 @@ fn every_palette_is_read_from_its_resolved_declaration() {
 #[test]
 fn every_theme_passes_cores_contrast_table_in_both_schemes() {
     for theme in BrandTheme::all() {
-        let violations = validate(theme.source);
+        let report = validate(theme.source);
         assert!(
-            violations.is_empty(),
+            report.is_clean(),
             "{}: {}",
             theme.id,
-            violations
+            report
+                .violations
                 .iter()
                 .map(ToString::to_string)
                 .collect::<Vec<_>>()
