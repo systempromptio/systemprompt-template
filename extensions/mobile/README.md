@@ -45,8 +45,15 @@ generated Kotlin.
   build.
 - **Absent:** passkey sign-in (the instance has no ceremony for it); a second
   brand; a signed release build, the update prompt and the managed
-  configuration schema; the gate that checks drawn states against
-  `shared/screens.yaml`.
+  configuration schema.
+- **The parity gate:** `scripts/mobile/parity.py` checks the navigation table
+  and the states the tour draws against `shared/screens.yaml` on every
+  `just mobile-android-check` and in the `Mobile` workflow, and a tour's
+  manifest with `parity.py manifest OUT`. It is green with exemptions
+  (`scripts/mobile/parity-exemptions.txt`): the three placeholder features,
+  the restore screen, five states the tour cannot reach or captures in light
+  only, and 71 states the app draws that `screens.yaml` does not name yet, so iOS is not held to
+  them.
 - **Never run:** the app on a real phone; push delivery.
 
 The iOS app is still the blank, themed screen showing the app name. It does
@@ -173,7 +180,7 @@ just mobile-rust-targets       # add the pinned Android Rust targets to the pinn
 just mobile-android-library    # the shared library for every Android ABI, and its Kotlin (FEATURES: all, runs,approvals, chat, ...)
 just mobile-android-aar        # the same as one AAR
 just mobile-bindings-drift     # nothing generated is tracked; the app compiles against regenerated bindings
-just mobile-android-check      # rustfmt and clippy over core/; Android lint, ktlint, detekt, the JVM unit tests
+just mobile-android-check      # the parity gate; rustfmt and clippy over core/; Android lint, ktlint, detekt, the JVM unit tests
 just mobile-android            # the debug APK
 just mobile-android-install    # install it on the connected device or emulator and launch it
 just mobile-android-emulator   # create and start a headless emulator (stop: just mobile-android-emulator stop)

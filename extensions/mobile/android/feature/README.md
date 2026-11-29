@@ -37,7 +37,9 @@ otherwise. Three sets are built and checked: all, `runs,approvals`, and
    `Routes.document(id)`, `Routes.agent(name)` (a new conversation with an
    agent), `Routes.conversation(contextId)` (one the instance holds); an intent carrying
    `Routes.EXTRA_ROUTE` opens it over its tab. A new route is added to
-   `Routes`, never built by hand.
+   `Routes`, never built by hand, and to `Screens` (`api/.../Screens.kt`)
+   with the `screens.yaml` screens it draws: `scripts/mobile/parity.py` and
+   `ScreensTest` fail otherwise.
 3. **Admission.** The shell offers a feature only when the instance admits it
    (`App.featureAdmission()`). A compiled feature the instance disabled keeps
    its place but draws `shell.feature_disabled` instead of its destinations;
