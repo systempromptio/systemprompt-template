@@ -28,11 +28,8 @@ pub enum Command {
 /// One line of a menu.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Entry {
-    Command {
-        label: String,
-        command: Command,
-    },
-    /// The system's Services submenu.
+    Command { label: String, command: Command },
+    // Why: The system's Services submenu.
     Services,
     Separator,
 }
@@ -55,8 +52,8 @@ fn command(label: impl Into<String>, command: Command) -> Entry {
     }
 }
 
-/// The menu bar of an app shown as `display_name`: the application menu,
-/// Edit, so copy and paste reach the focused field, and Window.
+// Why: The menu bar of an app shown as `display_name`: the application menu,
+// Edit, so copy and paste reach the focused field, and Window.
 #[must_use]
 pub fn menu_bar(display_name: &str) -> Vec<MenuModel> {
     vec![
@@ -100,9 +97,9 @@ pub fn menu_bar(display_name: &str) -> Vec<MenuModel> {
     ]
 }
 
-/// The key the menu bar binds for a command, in the toolkit's notation.
-/// `secondary` is Cmd on macOS. Settings keeps the binding the views' keymap
-/// gives it, and the edit commands the fields' own bindings.
+// Why: The key the menu bar binds for a command, in the toolkit's notation.
+// `secondary` is Cmd on macOS. Settings keeps the binding the views' keymap
+// gives it, and the edit commands the fields' own bindings.
 #[must_use]
 pub const fn keys(command: Command) -> Option<&'static str> {
     match command {

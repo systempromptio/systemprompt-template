@@ -20,7 +20,7 @@ use systemprompt_harness_views::app::deeplink::{self, LaunchRequest};
 
 const LISTEN_TASK: &str = "single-instance";
 
-/// The exit status of a start the single instance refused.
+// Why: The exit status of a start the single instance refused.
 pub const REFUSED_STATUS: u8 = 1;
 
 #[derive(Debug)]

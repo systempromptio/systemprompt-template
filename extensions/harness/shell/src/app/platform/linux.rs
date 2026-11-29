@@ -126,9 +126,9 @@ fn claim_scheme(entry: &DesktopEntry<'_>) {
     }
 }
 
-/// Runs `program` with no input, waits at most [`TOOL_TIMEOUT`] and returns
-/// its exit status and standard output. `None` when it did not start or was
-/// killed at the time limit; each case is logged.
+// Why: Runs `program` with no input, waits at most [`TOOL_TIMEOUT`] and returns
+// its exit status and standard output. `None` when it did not start or was
+// killed at the time limit; each case is logged.
 fn bounded<I, A>(program: &str, arguments: I) -> Option<(ExitStatus, Vec<u8>)>
 where
     I: IntoIterator<Item = A>,

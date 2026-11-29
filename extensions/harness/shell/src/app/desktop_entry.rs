@@ -1,6 +1,9 @@
-//! The freedesktop desktop entry for the app and its URL scheme, the
-//! `xdg-mime` calls that claim the scheme, and the decisions around them:
-//! the executable named, a system package's entry, and whether to claim.
+//! The freedesktop desktop entry for the app and its URL scheme.
+//!
+//! It covers the `xdg-mime` calls that claim the scheme, and the decisions
+//! around them: the executable named, a system package's entry, and whether to
+//! claim.
+//!
 //! Only [`write_if_changed`] touches the file system; the Linux platform
 //! module gathers the inputs and runs the commands named here. The entry text
 //! is `packaging/harness/linux/harness.desktop.in` with every value escaped
@@ -16,9 +19,9 @@ const ICON_SIZE: &str = "256x256";
 
 pub const XDG_MIME: &str = "xdg-mime";
 pub const UPDATE_DATABASE: &str = "update-desktop-database";
-/// The suffix Linux appends to `/proc/self/exe` once the file was replaced.
+// Why: The suffix Linux appends to `/proc/self/exe` once the file was replaced.
 pub const DELETED_SUFFIX: &str = " (deleted)";
-/// The system data directories when `XDG_DATA_DIRS` is unset or empty.
+// Why: The system data directories when `XDG_DATA_DIRS` is unset or empty.
 pub const DEFAULT_SYSTEM_DATA_DIRS: &str = "/usr/local/share:/usr/share";
 
 #[derive(Debug, thiserror::Error)]
@@ -38,13 +41,13 @@ pub enum EntryError {
 /// What to do about the scheme's handler, from the `xdg-mime` query.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HandlerDecision {
-    /// No handler is set: this entry becomes the default.
+    // Why: No handler is set: this entry becomes the default.
     Claim,
-    /// This entry is already the default.
+    // Why: This entry is already the default.
     AlreadyHandler,
-    /// The user or another package chose a handler: it is left in place.
+    // Why: The user or another package chose a handler: it is left in place.
     OtherHandler,
-    /// The query failed: nothing is changed.
+    // Why: The query failed: nothing is changed.
     Unknown,
 }
 
@@ -57,7 +60,7 @@ pub struct DesktopEntry<'a> {
 }
 
 impl DesktopEntry<'_> {
-    /// Checks the app id and scheme before any path or `MimeType` uses them.
+    // Why: Checks the app id and scheme before any path or `MimeType` uses them.
     pub fn validate(&self) -> Result<(), EntryError> {
         validate_app_id(self.app_id)?;
         validate_scheme(self.scheme)
@@ -86,15 +89,12 @@ impl DesktopEntry<'_> {
                 };
                 value.map(|value| (value, &after_marker[end + MARKER.len_utf8()..]))
             });
-            match value {
-                Some((value, remainder)) => {
-                    rendered.push_str(value);
-                    rest = remainder;
-                },
-                None => {
-                    rendered.push(MARKER);
-                    rest = after_marker;
-                },
+            if let Some((value, remainder)) = value {
+                rendered.push_str(value);
+                rest = remainder;
+            } else {
+                rendered.push(MARKER);
+                rest = after_marker;
             }
         }
         rendered.push_str(rest);
@@ -136,7 +136,7 @@ impl DesktopEntry<'_> {
         ["default".to_owned(), self.file_name(), self.scheme_mime()]
     }
 
-    /// `query` is the query's output, `None` when it did not run or failed.
+    // Why: `query` is the query's output, `None` when it did not run or failed.
     #[must_use]
     pub fn handler_decision(&self, query: Option<&str>) -> HandlerDecision {
         match query.map(str::trim) {
@@ -147,8 +147,8 @@ impl DesktopEntry<'_> {
         }
     }
 
-    /// The first system data directory, other than `data_dir`, holding an
-    /// entry with this entry's file name, as judged by `exists`.
+    // Why: The first system data directory, other than `data_dir`, holding an
+    // entry with this entry's file name, as judged by `exists`.
     pub fn system_entry(
         &self,
         data_dir: &Path,
@@ -163,7 +163,7 @@ impl DesktopEntry<'_> {
     }
 }
 
-/// RFC 3986: `ALPHA *( ALPHA / DIGIT / "+" / "-" / "." )`.
+// Why: RFC 3986: `ALPHA *( ALPHA / DIGIT / "+" / "-" / "." )`.
 pub fn validate_scheme(scheme: &str) -> Result<(), EntryError> {
     let mut characters = scheme.chars();
     let valid = characters
@@ -175,7 +175,8 @@ pub fn validate_scheme(scheme: &str) -> Result<(), EntryError> {
         .ok_or_else(|| EntryError::InvalidScheme(scheme.to_owned()))
 }
 
-/// Letters, digits, `.`, `_`, `-`; not empty, no `..`, no `.` at either end.
+// Why: Letters, digits, `.`, `_`, `-`; not empty, no `..`, no `.` at either
+// end.
 pub fn validate_app_id(app_id: &str) -> Result<(), EntryError> {
     let valid = !app_id.is_empty()
         && !app_id.starts_with('.')
@@ -189,10 +190,10 @@ pub fn validate_app_id(app_id: &str) -> Result<(), EntryError> {
         .ok_or_else(|| EntryError::InvalidAppId(app_id.to_owned()))
 }
 
-/// The executable the entry names. `image` and `image_dir` are `APPIMAGE` and
-/// `APPDIR`: the image is named only when both are absolute and `current`
-/// lies under `image_dir`, so one inherited from another image's process is
-/// ignored. A `current` marked deleted is an error.
+// Why: The executable the entry names. `image` and `image_dir` are `APPIMAGE`
+// and `APPDIR`: the image is named only when both are absolute and `current`
+// lies under `image_dir`, so one inherited from another image's process is
+// ignored. A `current` marked deleted is an error.
 pub fn choose_executable(
     current: &Path,
     image: Option<&OsStr>,
@@ -215,8 +216,8 @@ pub fn choose_executable(
     }
 }
 
-/// The absolute directories of `XDG_DATA_DIRS`, or the specification's
-/// default when it is unset or empty.
+// Why: The absolute directories of `XDG_DATA_DIRS`, or the specification's
+// default when it is unset or empty.
 #[must_use]
 pub fn system_data_dirs(value: Option<&OsStr>) -> Vec<PathBuf> {
     let value = value
@@ -227,8 +228,9 @@ pub fn system_data_dirs(value: Option<&OsStr>) -> Vec<PathBuf> {
         .collect()
 }
 
-/// Writes `content` unless `path` holds it, through a temporary file renamed
-/// into place in the created parent. True when it wrote.
+// Why: a reader never sees a half-written file: `content` goes to a
+// temporary file in the created parent that is moved over `path`, and an
+// unchanged `path` is not written at all. True when it wrote.
 pub fn write_if_changed(path: &Path, content: &[u8]) -> Result<bool, EntryError> {
     if std::fs::read(path).is_ok_and(|existing| existing == content) {
         return Ok(false);
@@ -253,7 +255,7 @@ pub fn write_if_changed(path: &Path, content: &[u8]) -> Result<bool, EntryError>
         std::fs::write(&temporary, content).and_then(|()| std::fs::rename(&temporary, path));
     if let Err(source) = written {
         // Why: discard-ok: the write error is reported; the temporary may not exist.
-        let _ = std::fs::remove_file(&temporary);
+        drop(std::fs::remove_file(&temporary));
         return Err(failed(source));
     }
     Ok(true)
