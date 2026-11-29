@@ -23,6 +23,7 @@ pub mod scroll;
 pub mod select;
 pub mod size_class;
 pub mod skeleton;
+pub mod split;
 pub mod surface;
 pub mod switch;
 pub mod tabs;
