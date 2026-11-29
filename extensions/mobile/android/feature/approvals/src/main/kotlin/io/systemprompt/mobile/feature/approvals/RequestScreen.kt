@@ -22,16 +22,6 @@ import io.systemprompt.mobile.design.ErrorState
 import io.systemprompt.mobile.design.IconAction
 import io.systemprompt.mobile.design.LoadingSkeleton
 import io.systemprompt.mobile.design.UiAction
-import uniffi.systemprompt_mobile.ApprovalDecision
-
-/** What approvals.request can ask: decide, read the call again, refresh the queue, go to the list, go back. */
-data class RequestActions(
-    val onDecide: (ApprovalDecision) -> Unit,
-    val onRetry: () -> Unit,
-    val onRefresh: () -> Unit,
-    val onOpenAll: () -> Unit,
-    val onBack: (() -> Unit)?
-)
 
 /**
  * approvals.request: one held call as the library reports it. Pending: what is asked (tool, agent, session, the

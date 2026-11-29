@@ -1,6 +1,7 @@
 package io.systemprompt.mobile
 
 import android.graphics.Bitmap
+import android.os.SystemClock
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -52,7 +53,9 @@ class ApprovalsGalleryTest {
         shows(ApprovalsTags.DECIDING)
         capture("approvals.request", "deciding", theme)
 
-        request(RequestScreen.Pending(view, deciding = false, fault = FeatureFault.Forbidden("forbidden"), stale = null))
+        request(
+            RequestScreen.Pending(view, deciding = false, fault = FeatureFault.Forbidden("forbidden"), stale = null)
+        )
         shows(ApprovalsTags.REFUSED_BY_POLICY)
         capture("approvals.request", "refused_by_policy", theme)
 
@@ -82,6 +85,10 @@ class ApprovalsGalleryTest {
         recent(snapshot(FeaturePhase.Error(offline)))
         shows(ApprovalsTags.RECENT_ERROR)
         capture("approvals.recent", "error", theme)
+
+        recent(snapshot(FeaturePhase.Stale(since)).copy(pending = listOf(view)))
+        shows(ApprovalsTags.STALE)
+        capture("approvals.recent", "stale", theme)
     }
 
     private val content = mutableStateOf<@Composable () -> Unit>({})
@@ -98,6 +105,9 @@ class ApprovalsGalleryTest {
                 ) { content.value() }
             }
         }
+        // Why: the test's window is shown after setContent returns; the first capture of a run came back blank.
+        compose.waitForIdle()
+        SystemClock.sleep(WINDOW_SHOWN_MILLIS)
         listOf(false to "light", true to "dark").forEach { (isDark, theme) ->
             compose.runOnIdle { dark.value = isDark }
             body(theme)
@@ -123,6 +133,9 @@ class ApprovalsGalleryTest {
 
     private fun capture(screen: String, name: String, theme: String) {
         val out = InstrumentationRegistry.getArguments().getString("approvalsGallery") ?: return
+        // Why: the window posts its first frame after the composition is idle; a screenshot taken before it is blank.
+        compose.waitForIdle()
+        SystemClock.sleep(FRAME_SETTLE_MILLIS)
         val shot = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot() ?: return
         val directory = File(InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null), out)
         directory.mkdirs()
@@ -142,6 +155,8 @@ class ApprovalsGalleryTest {
 
     private companion object {
         const val PNG_QUALITY = 100
+        const val FRAME_SETTLE_MILLIS = 500L
+        const val WINDOW_SHOWN_MILLIS = 2_000L
         const val PROTOCOL_STATUS: UShort = 502u
         val since: Instant = Instant.parse("2026-11-28T10:05:00Z")
         val offline = FeatureFault.Network(TransportFailure.Connect)

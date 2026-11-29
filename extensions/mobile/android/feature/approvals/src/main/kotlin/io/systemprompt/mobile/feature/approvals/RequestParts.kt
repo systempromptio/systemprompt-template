@@ -55,13 +55,13 @@ internal fun PendingRequest(screen: RequestScreen.Pending, actions: RequestActio
                 modifier = Modifier.testTag(ApprovalsTags.WIDENING)
             )
         }
-        RequestFacts(view)
         screen.fault?.let { DecisionFaultNotice(it) }
         DecisionPanel(
             view = view,
             state = DecisionState(deciding = screen.deciding),
             onDecide = actions.onDecide
         )
+        RequestFacts(view)
     }
 }
 
@@ -125,7 +125,10 @@ private fun Outcome(screen: RequestScreen.Decided) {
         DecidedKind.TimedOut -> Notice(
             tone = NoticeTone.Info,
             title = stringResource(R.string.approvals_timed_out_title),
-            body = stringResource(R.string.approvals_timed_out_body, formatInstant(decided.view?.expiresAt ?: decided.decidedAt))
+            body = stringResource(
+                R.string.approvals_timed_out_body,
+                formatInstant(decided.view?.expiresAt ?: decided.decidedAt)
+            )
         )
     }
 }
@@ -179,7 +182,7 @@ internal fun RequestHeader(view: ApprovalView, status: @Composable () -> Unit) {
 /** The facts of a call: the tool, the session, how it runs, who reported it, and when it asked. */
 @Composable
 internal fun RequestFacts(view: ApprovalView) {
-    AppCard {
+    AppCard(modifier = Modifier.testTag(ApprovalsTags.FACTS)) {
         Column(verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x3)) {
             LabelledValue(label = stringResource(R.string.approvals_request_tool), value = view.tool, monospace = true)
             LabelledValue(
@@ -187,8 +190,14 @@ internal fun RequestFacts(view: ApprovalView) {
                 value = view.contextId,
                 monospace = true
             )
-            LabelledValue(label = stringResource(R.string.approvals_request_mode), value = stringResource(view.mode.label()))
-            LabelledValue(label = stringResource(R.string.approvals_request_reported_by), value = view.provenance.text())
+            LabelledValue(
+                label = stringResource(R.string.approvals_request_mode),
+                value = stringResource(view.mode.label())
+            )
+            LabelledValue(
+                label = stringResource(R.string.approvals_request_reported_by),
+                value = view.provenance.text()
+            )
             LabelledValue(
                 label = stringResource(R.string.approvals_request_requested),
                 value = formatInstant(view.requestedAt)
@@ -219,7 +228,11 @@ private fun DecisionFaultNotice(fault: FeatureFault) {
             faultText(fault)
         )
 
-        else -> Triple(ApprovalsTags.DECISION_FAULT, stringResource(R.string.approvals_fault_other_title), faultText(fault))
+        else -> Triple(
+            ApprovalsTags.DECISION_FAULT,
+            stringResource(R.string.approvals_fault_other_title),
+            faultText(fault)
+        )
     }
     Notice(tone = NoticeTone.Critical, title = title, body = body, modifier = Modifier.testTag(tag))
 }

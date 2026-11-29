@@ -98,7 +98,11 @@ fun PairingScreen(
                 onType = { entry.input = PairingInput.Typing }
             )
 
-            PairingInput.Typing -> TypedCode(entry, TypedState(busy = screen.busy, refused = screen.fault != null), onSubmit) {
+            PairingInput.Typing -> TypedCode(
+                entry,
+                TypedState(busy = screen.busy, refused = screen.fault != null),
+                onSubmit
+            ) {
                 entry.input = if (granted) PairingInput.Scanning else PairingInput.Rationale
             }
         }

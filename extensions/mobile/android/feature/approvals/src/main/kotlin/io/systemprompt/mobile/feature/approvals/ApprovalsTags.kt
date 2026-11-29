@@ -23,6 +23,7 @@ object ApprovalsTags {
     const val DECISION_FAULT = "approvals.request.decision_fault"
     const val WIDENING = "approvals.request.widening"
     const val SUMMARY = "approvals.request.summary"
+    const val FACTS = "approvals.request.facts"
     const val DECIDING = "approvals.request.deciding"
     const val DENY = "approvals.request.deny"
     const val REASON = "approvals.request.reason"

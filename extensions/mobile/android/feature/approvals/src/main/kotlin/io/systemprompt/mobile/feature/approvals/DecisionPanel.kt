@@ -80,8 +80,10 @@ internal fun DecisionPanel(view: ApprovalView, state: DecisionState, onDecide: (
             options = FieldOptions(enabled = !deciding, inputModifier = Modifier.testTag(ApprovalsTags.REASON))
         )
         ChoiceButton(
-            label = stringResource(R.string.approvals_deny),
-            consequence = stringResource(R.string.approvals_deny_consequence),
+            text = ChoiceText(
+                label = stringResource(R.string.approvals_deny),
+                consequence = stringResource(R.string.approvals_deny_consequence)
+            ),
             variant = ButtonVariant.Secondary,
             options = ButtonOptions(enabled = !deciding, loading = deciding && chosen == Choice.Deny),
             tag = ApprovalsTags.DENY
@@ -92,15 +94,19 @@ internal fun DecisionPanel(view: ApprovalView, state: DecisionState, onDecide: (
 @Composable
 private fun AllowChoices(view: ApprovalView, deciding: Boolean, chosen: Choice?, onChoose: (Choice) -> Unit) {
     ChoiceButton(
-        label = stringResource(R.string.approvals_allow_once),
-        consequence = stringResource(R.string.approvals_allow_once_consequence, view.tool),
-        variant = ButtonVariant.Primary,
+        text = ChoiceText(
+            label = stringResource(R.string.approvals_allow_once),
+            consequence = stringResource(R.string.approvals_allow_once_consequence, view.tool)
+        ),
+        variant = allowOnceVariant(widening = view.widening != null),
         options = ButtonOptions(enabled = !deciding, loading = deciding && chosen == Choice.Once),
         tag = ApprovalsTags.ALLOW_ONCE
     ) { onChoose(Choice.Once) }
     ChoiceButton(
-        label = stringResource(R.string.approvals_allow_session),
-        consequence = stringResource(R.string.approvals_allow_session_consequence, view.tool),
+        text = ChoiceText(
+            label = stringResource(R.string.approvals_allow_session),
+            consequence = stringResource(R.string.approvals_allow_session_consequence, view.tool)
+        ),
         variant = ButtonVariant.Secondary,
         options = ButtonOptions(enabled = !deciding, loading = deciding && chosen == Choice.Session),
         tag = ApprovalsTags.ALLOW_SESSION
@@ -141,7 +147,9 @@ private fun ConfirmAllow(view: ApprovalView, choice: Choice, onConfirm: () -> Un
                 )
             }
             AppButton(
-                text = stringResource(if (session) R.string.approvals_confirm_session else R.string.approvals_confirm_once),
+                text = stringResource(
+                    if (session) R.string.approvals_confirm_session else R.string.approvals_confirm_once
+                ),
                 onClick = onConfirm,
                 options = ButtonOptions(leadingIcon = AppIcons.Check),
                 modifier = Modifier
@@ -162,8 +170,7 @@ private fun ConfirmAllow(view: ApprovalView, choice: Choice, onConfirm: () -> Un
 
 @Composable
 private fun ChoiceButton(
-    label: String,
-    consequence: String,
+    text: ChoiceText,
     variant: ButtonVariant,
     options: ButtonOptions,
     tag: String,
@@ -171,7 +178,7 @@ private fun ChoiceButton(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x1)) {
         AppButton(
-            text = label,
+            text = text.label,
             onClick = onClick,
             variant = variant,
             options = options,
@@ -180,13 +187,23 @@ private fun ChoiceButton(
                 .testTag(tag)
         )
         Text(
-            text = consequence,
+            text = text.consequence,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = AppTheme.spacing.x1)
         )
     }
 }
+
+/**
+ * Allow once is the filled answer only when it widens nothing: a widening must not pull the eye to the risky
+ * answer.
+ */
+internal fun allowOnceVariant(widening: Boolean): ButtonVariant =
+    if (widening) ButtonVariant.Secondary else ButtonVariant.Primary
+
+/** An answer's label and what it does. */
+private data class ChoiceText(val label: String, val consequence: String)
 
 /** The decision a choice sends; a deny carries the reason typed, when there is one. */
 internal fun decisionOf(choice: Choice, reason: String): ApprovalDecision = when (choice) {

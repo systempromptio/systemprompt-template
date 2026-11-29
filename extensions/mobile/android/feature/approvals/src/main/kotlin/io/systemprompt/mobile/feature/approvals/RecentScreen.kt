@@ -37,9 +37,6 @@ import uniffi.systemprompt_mobile.DecidedApproval
 import uniffi.systemprompt_mobile.FeaturePhase
 import uniffi.systemprompt_mobile.Recording
 
-/** What approvals.recent can ask: open a call, refresh, go back. */
-data class RecentActions(val onOpen: (String) -> Unit, val onRefresh: () -> Unit, val onBack: (() -> Unit)?)
-
 /**
  * approvals.recent: the calls waiting for the person, then those decided, each in the order the library gives
  * them; every phase of the queue (loading, empty, stale with its time, error with a retry); pull to refresh.
@@ -111,14 +108,16 @@ private fun RecentBody(state: ApprovalsSnapshot, actions: RecentActions) {
 private fun PendingSection(state: ApprovalsSnapshot, onOpen: (String) -> Unit) {
     RowsCard(stringResource(R.string.approvals_recent_waiting), ApprovalsTags.RECENT_WAITING, state.pending.size) { i ->
         val view = state.pending[i]
+        val deciding = view.callId in state.deciding
+        val waiting = if (deciding) R.string.approvals_deciding else R.string.approvals_request_status_waiting
         RecentRow(
             key = view.callId,
-            title = view.summary,
-            supporting = stringResource(R.string.approvals_recent_row_supporting, view.agent, view.tool),
-            secondary = stringResource(R.string.approvals_request_expires, formatInstant(view.expiresAt)),
-            status = RunStatus.Waiting to stringResource(
-                if (view.callId in state.deciding) R.string.approvals_deciding else R.string.approvals_request_status_waiting
+            text = RowText(
+                title = view.summary,
+                supporting = stringResource(R.string.approvals_recent_row_supporting, view.agent, view.tool),
+                secondary = stringResource(R.string.approvals_request_expires, formatInstant(view.expiresAt))
             ),
+            status = RunStatus.Waiting to stringResource(waiting),
             onOpen = onOpen
         )
     }
@@ -132,9 +131,11 @@ private fun DecidedSection(decided: List<DecidedApproval>, onOpen: (String) -> U
         val label = stringResource(done.outcome.label())
         RecentRow(
             key = done.callId,
-            title = view?.summary ?: stringResource(R.string.approvals_unknown_call, done.callId),
-            supporting = view?.let { stringResource(R.string.approvals_recent_row_supporting, it.agent, it.tool) },
-            secondary = stringResource(R.string.approvals_decided_at, formatInstant(done.decidedAt)),
+            text = RowText(
+                title = view?.summary ?: stringResource(R.string.approvals_unknown_call, done.callId),
+                supporting = view?.let { stringResource(R.string.approvals_recent_row_supporting, it.agent, it.tool) },
+                secondary = stringResource(R.string.approvals_decided_at, formatInstant(done.decidedAt))
+            ),
             status = done.outcome.status() to if (done.recording == Recording.DECIDED_ELSEWHERE) {
                 stringResource(R.string.approvals_outcome_elsewhere, label)
             } else {
@@ -159,24 +160,17 @@ private fun RowsCard(title: String, tag: String, count: Int, row: @Composable (I
 }
 
 @Composable
-private fun RecentRow(
-    key: String,
-    title: String,
-    supporting: String?,
-    secondary: String,
-    status: Pair<RunStatus, String>,
-    onOpen: (String) -> Unit
-) {
+private fun RecentRow(key: String, text: RowText, status: Pair<RunStatus, String>, onOpen: (String) -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = AppTheme.spacing.x4)
     ) {
         ListRow(
-            title = title,
+            title = text.title,
             details = RowDetails(
-                supporting = supporting,
-                secondarySupporting = secondary,
+                supporting = text.supporting,
+                secondarySupporting = text.secondary,
                 leadingIcon = AppIcons.Approval,
                 chevron = true
             ),
@@ -186,7 +180,13 @@ private fun RecentRow(
         StatusChip(
             status = status.first,
             label = status.second,
-            modifier = Modifier.padding(start = AppTheme.sizes.avatar + AppTheme.spacing.x3, bottom = AppTheme.spacing.x3)
+            modifier = Modifier.padding(
+                start = AppTheme.sizes.avatar + AppTheme.spacing.x3,
+                bottom = AppTheme.spacing.x3
+            )
         )
     }
 }
+
+/** A row's title and its two supporting lines. */
+private data class RowText(val title: String, val supporting: String?, val secondary: String)

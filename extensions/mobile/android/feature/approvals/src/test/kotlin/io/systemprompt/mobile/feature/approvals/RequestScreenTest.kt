@@ -1,5 +1,6 @@
 package io.systemprompt.mobile.feature.approvals
 
+import io.systemprompt.mobile.design.ButtonVariant
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -14,7 +15,12 @@ class RequestScreenTest {
     fun aPendingCallIsDrawnWithItsFlightAndItsLastFault() {
         val refused = FeatureFault.Forbidden("forbidden")
         val screen = requestScreen(
-            snapshot(FeaturePhase.Waiting, pending = listOf(view()), deciding = listOf("call-1"), fault = "call-1" to refused),
+            snapshot(
+                FeaturePhase.Waiting,
+                pending = listOf(view()),
+                deciding = listOf("call-1"),
+                fault = "call-1" to refused
+            ),
             "call-1",
             opened = true
         )
@@ -34,8 +40,19 @@ class RequestScreenTest {
     @Test
     fun eachRecordingIsItsOwnDecidedState() {
         val kinds = listOf(Recording.RECORDED, Recording.DECIDED_ELSEWHERE, Recording.EXPIRED, Recording.TIMED_OUT)
-            .map { (requestScreen(snapshot(decided = listOf(decided(recording = it))), "call-1", true) as RequestScreen.Decided).kind }
-        assertEquals(listOf(DecidedKind.Recorded, DecidedKind.Elsewhere, DecidedKind.TimedOut, DecidedKind.TimedOut), kinds)
+            .map {
+                (
+                    requestScreen(
+                        snapshot(decided = listOf(decided(recording = it))),
+                        "call-1",
+                        true
+                    ) as RequestScreen.Decided
+                    ).kind
+            }
+        assertEquals(
+            listOf(DecidedKind.Recorded, DecidedKind.Elsewhere, DecidedKind.TimedOut, DecidedKind.TimedOut),
+            kinds
+        )
     }
 
     @Test
@@ -74,6 +91,12 @@ class RequestScreenTest {
         assertEquals(ApprovalDecision.Deny("too wide"), decisionOf(Choice.Deny, " too wide "))
         assertEquals(ApprovalDecision.Allow, decisionOf(Choice.Once, "ignored"))
         assertEquals(ApprovalDecision.AllowForSession, decisionOf(Choice.Session, ""))
+    }
+
+    @Test
+    fun allowOnceIsNotTheFilledAnswerWhenItWidensAccess() {
+        assertEquals(ButtonVariant.Secondary, allowOnceVariant(widening = true))
+        assertEquals(ButtonVariant.Primary, allowOnceVariant(widening = false))
     }
 
     private companion object {

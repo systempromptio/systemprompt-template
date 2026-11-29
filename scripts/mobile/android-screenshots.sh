@@ -67,7 +67,7 @@ cleanup() {
 trap cleanup EXIT
 
 wait_seconds=60
-# node FIELD TAG: the centre ("x y") or the text of the node whose resource id
+# node FIELD TAG: the centre ("x y"), the bottom edge or the text of the node whose resource id
 # is TAG in the current window; exit 1 when the window has no such node.
 node() {
     "$adb" exec-out uiautomator dump /dev/tty > "$work/window.xml" 2> /dev/null || true
@@ -86,6 +86,8 @@ for found in root.iter("node"):
     if found.get("resource-id") == tag:
         if field == "text":
             print(found.get("text", ""))
+        elif field == "bottom":
+            print(re.findall(r"-?\d+", found.get("bounds", ""))[3])
         else:
             left, top, right, bottom = map(int, re.findall(r"-?\d+", found.get("bounds", "")))
             print((left + right) // 2, (top + bottom) // 2)
@@ -110,8 +112,28 @@ wait_for() {
     mobile_fail "none of these appeared on the screen in $wait_seconds seconds: $*"
 }
 
+# reveal TAG: scroll the window until TAG is on it and clear of the bottom bar
+# (its bottom edge inside the top 85% of the display); a node off the window is
+# not in the dump, so a missing one is scrolled for too.
+reveal() {
+    local height bottom last="" tries=0
+    height="$("$adb" shell wm size | sed -n 's/^Physical size: [0-9]*x\([0-9]*\).*/\1/p' | tr -d '\r')"
+    while [ "$tries" -lt 8 ]; do
+        bottom="$(node bottom "$1")" || bottom=""
+        if [ -n "$bottom" ] && [ "$bottom" -le $((height * 85 / 100)) ]; then return 0; fi
+        # Why: a node that did not move under the last swipe is on a screen that does not scroll.
+        if [ -n "$bottom" ] && [ "$bottom" = "$last" ]; then return 0; fi
+        last="$bottom"
+        "$adb" shell input swipe 540 $((height * 60 / 100)) 540 $((height * 35 / 100)) 400
+        sleep 1
+        tries=$((tries + 1))
+    done
+    node bottom "$1" > /dev/null || mobile_fail "scrolling did not bring $1 onto the screen"
+}
+
 tap() {
     local centre
+    reveal "$1"
     centre="$(node centre "$1")" || mobile_fail "the screen has no $1 to tap"
     # shellcheck disable=SC2086
     "$adb" shell input tap $centre

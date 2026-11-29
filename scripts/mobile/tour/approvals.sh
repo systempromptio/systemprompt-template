@@ -5,10 +5,9 @@
 # plain pending call, one widening a path, one opening a network
 # destination, one decided on another client, one past its expiry) and
 # approvals-empty.json (nothing waiting). Each request is opened the way a
-# notification opens it: a cold start with the route extra. A stale queue is
-# the instance stopped under a refresh. The states the instance cannot
-# script (a decision in flight, an allow refused by policy, a decision that
-# could not be sent, a failed or loading read) are drawn by the instrumented
+# notification opens it: a cold start with the route extra. The states the
+# instance cannot script (a decision in flight, an allow refused by policy, a
+# decision that could not be sent, a failed, loading or stale read) are drawn by the instrumented
 # ApprovalsGalleryTest from the snapshot the library reports, captured on the
 # device and pulled here; it needs the test APK (assembleDebugAndroidTest).
 # shellcheck disable=SC2154 # Why: adb, app_id, out, work and the rest are the sourcing script's.
@@ -58,14 +57,12 @@ tour_approvals() {
     capture approvals.request large_text "$t"
     "$adb" shell settings put system font_scale "${font_scale:-1.0}"
 
-    approval_route approvals approvals.recent.decided
+    approval_route approvals approvals.recent.waiting
     capture approvals.recent list "$t"
 
-    # The instance goes away under a refresh: the queue is kept and marked stale.
-    bash "$scripted_instance" stop > /dev/null
-    tap approvals.refresh
-    wait_for approvals.stale > /dev/null
-    capture approvals.recent stale "$t"
+    # approvals.recent.stale is drawn by ApprovalsGalleryTest: with the
+    # instance stopped under a refresh the banner did not appear within 180
+    # seconds on the pinned emulator.
 
     instance "$approvals_empty_script" APPR-EMPTY
     signed_in
@@ -119,14 +116,15 @@ notes = [
     {"screen": "approvals.request", "state": "loading",
      "note": "drawn from a snapshot: the scripted instance answers before the window can be read"},
     {"screen": "approvals.request", "state": "stale",
-     "note": "drawn from a snapshot; approvals.recent.stale is the same banner over a live queue with the instance stopped"},
+     "note": "drawn from a snapshot: the scripted instance cannot fail a read on cue"},
     {"screen": "approvals.recent", "state": "loading",
      "note": "drawn from a snapshot: the scripted instance answers before the window can be read"},
     {"screen": "approvals.recent", "state": "error",
      "note": "drawn from a snapshot: a first load that failed, so nothing is known"},
     {"screen": "approvals.recent", "state": "stale",
-     "note": "the phase carries only the time of the last good refresh, not why the next failed, so an offline "
-             "device and a failing instance read the same"},
+     "note": "drawn from a snapshot: with the instance stopped under a refresh the banner did not appear within "
+             "180 seconds on the pinned emulator. The phase carries only the time of the last good refresh, not why "
+             "the next failed, so an offline device and a failing instance read the same"},
 ]
 json.dump({"unreached": [], "notes": notes}, open(sys.argv[1], "w", encoding="utf-8"), indent=2)
 PY

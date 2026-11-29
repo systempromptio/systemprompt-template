@@ -24,7 +24,6 @@
     <string name="approvals_request_requested">Asked at</string>
     <string name="approvals_request_expires">Expires at %1$s</string>
     <string name="approvals_request_status_waiting">Waiting for you</string>
-    <string name="approvals_request_loading">Loading the request</string>
     <string name="approvals_request_error_title">This request could not load</string>
     <string name="approvals_request_try_again">Try again</string>
 

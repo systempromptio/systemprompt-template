@@ -10,6 +10,7 @@ import io.systemprompt.mobile.feature.approvals.ApprovalsTags
 import io.systemprompt.mobile.feature.home.HomeTags
 import org.junit.After
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
@@ -76,6 +77,7 @@ class ApprovalsFlowTest {
     fun aWideningAllowNeedsASecondDeliberateTap() {
         open("APPR-05", "call-approve-path")
         robot.await(ApprovalsTags.WIDENING)
+        answersComeFirstAndClearTheBottomBar()
         robot.tap(ApprovalsTags.ALLOW_ONCE)
         robot.await(ApprovalsTags.CONFIRM)
         assertFalse("one tap does not allow a widening", robot.shows(ApprovalsTags.DECIDED))
@@ -122,6 +124,20 @@ class ApprovalsFlowTest {
         open("APPR-10", "call-missing")
         robot.await(ApprovalsTags.NOT_FOUND)
     }
+
+    /** The answers are on the first screen, above the facts and above the bottom bar, without a scroll. */
+    private fun answersComeFirstAndClearTheBottomBar() {
+        val bar = top(ShellTags.tab(Routes.APPROVALS))
+        val facts = top(ApprovalsTags.FACTS)
+        for (answer in listOf(ApprovalsTags.ALLOW_ONCE, ApprovalsTags.ALLOW_SESSION, ApprovalsTags.DENY)) {
+            val node = robot.await(answer).fetchSemanticsNode()
+            val bottom = node.positionInRoot.y + node.size.height
+            assertTrue("$answer sits above the bottom bar", bottom <= bar)
+            assertTrue("$answer comes before the facts", bottom <= facts)
+        }
+    }
+
+    private fun top(tag: String): Float = robot.await(tag).fetchSemanticsNode().positionInRoot.y
 
     /** Signs in with [code], then opens [callId]'s request from a cold start, as a notification would. */
     private fun open(code: String, callId: String) {

@@ -1,8 +1,8 @@
 package io.systemprompt.mobile
 
 import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.performTextInput
@@ -56,7 +56,10 @@ class SignInFlowTest {
 
     @Test
     fun b1_aRefusedTypedCodeReturnsToTypedEntryWithTheFieldFocused() {
-        robot.launch(LaunchArguments.INSTANCE to TestInstance.address, LaunchArguments.PATH to LaunchArguments.PATH_PAIRING)
+        robot.launch(
+            LaunchArguments.INSTANCE to TestInstance.address,
+            LaunchArguments.PATH to LaunchArguments.PATH_PAIRING
+        )
         robot.tap(SignInTags.PAIRING_TYPE)
         robot.await(SignInTags.PAIRING_CODE).performTextInput("PAIR-WRONG")
         robot.tap(SignInTags.PAIRING_SUBMIT)

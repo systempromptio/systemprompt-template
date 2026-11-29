@@ -41,7 +41,8 @@ internal fun faultText(fault: FeatureFault): String = when (fault) {
 }
 
 /** Whether [fault] means the device could not reach the instance (drawn as offline, not as an error). */
-internal fun FeatureFault.isOffline(): Boolean = this is FeatureFault.Network && failure !is TransportFailure.Certificate
+internal fun FeatureFault.isOffline(): Boolean =
+    this is FeatureFault.Network && failure !is TransportFailure.Certificate
 
 @StringRes
 internal fun ExecutionMode.label(): Int = when (this) {
@@ -60,11 +61,21 @@ internal fun SessionProvenance.text(): String = when (this) {
 @Composable
 internal fun PolicyWidening.text(): String = when (this) {
     is PolicyWidening.Path -> stringResource(
-        if (access == PathAccess.WRITE) R.string.approvals_widening_path_write else R.string.approvals_widening_path_read,
+        if (access ==
+            PathAccess.WRITE
+        ) {
+            R.string.approvals_widening_path_write
+        } else {
+            R.string.approvals_widening_path_read
+        },
         path
     )
 
-    is PolicyWidening.Destination -> stringResource(R.string.approvals_widening_destination, v1.host, v1.port.toString())
+    is PolicyWidening.Destination -> stringResource(
+        R.string.approvals_widening_destination,
+        v1.host,
+        v1.port.toString()
+    )
 }
 
 /** An outcome as a short label (a list row's chip). */
