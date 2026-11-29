@@ -34,6 +34,37 @@ pub fn overlay(t: &Tokens, el: El, origin: Vec2) -> El {
         .transition_motion(spring, spring)
 }
 
+// Why: An overlay whose widest extent is `width` enters and leaves by a
+// fixed distance (the space scale's smallest step at each edge) rather than
+// a ratio of its size, so a wide panel travels no further than a narrow one.
+// Rune's presence exit restarts its curve from rest (rune-motion
+// src/scene/phase.rs, `Event::Exit`, which runs `Act::Run { target: 0.0 }`
+// on the exit anim without the entrance's velocity), so a reversal's change
+// of speed is bounded by how far an edge travels; at four points it stays
+// under the motion audit's point a frame.
+#[must_use]
+pub fn overlay_by(t: &Tokens, el: El, width: f32, origin: Vec2) -> El {
+    let spring = t.motion.overlay;
+    let travel = t.layout.space.xxs * 2.0;
+    let scale = if width > travel {
+        1.0 - travel / width
+    } else {
+        1.0
+    };
+    el.transition(Transition::scale_anchor(scale, origin))
+        .token_motion(spring)
+        .transition_motion(spring, spring)
+}
+
+// Why: the scrim under a modal overlay blurs the page behind it. Under
+// reduced transparency Rune skips the blur and the scrim's own translucent
+// fill stays, so the page still reads as set back. The theme has no blur
+// token; the space scale's small step stands in (listed in the hand-off).
+#[must_use]
+pub fn frost(t: &Tokens, scrim: El) -> El {
+    scrim.backdrop_blur(t.layout.space.sm)
+}
+
 // Why: A full-window layer under an overlay (a scrim): it fades in and out on
 // the overlay token and never travels.
 #[must_use]
