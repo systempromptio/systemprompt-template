@@ -1,0 +1,45 @@
+//! The story registry, one module per family of components.
+
+use std::sync::OnceLock;
+
+use crate::story::Story;
+
+// Why: every story is a literal with tabs at 0 but the few that need real
+// focus; the macro keeps the hundred-odd entries to the fields that differ.
+macro_rules! story {
+    ($id:literal, $title:literal, $subject:literal, $purpose:literal, $view:expr) => {
+        story!($id, $title, $subject, $purpose, 0, $view)
+    };
+    ($id:literal, $title:literal, $subject:literal, $purpose:literal, $tabs:literal, $view:expr) => {
+        $crate::story::Story {
+            id: $id,
+            title: $title,
+            subject: $subject,
+            purpose: $purpose,
+            tabs: $tabs,
+            view: $view,
+        }
+    };
+}
+
+mod choices;
+mod controls;
+mod feedback;
+mod overlays;
+mod rich;
+mod surfaces;
+
+pub fn all() -> &'static [Story] {
+    static ALL: OnceLock<Vec<Story>> = OnceLock::new();
+    ALL.get_or_init(|| {
+        [
+            controls::STORIES,
+            choices::STORIES,
+            feedback::STORIES,
+            surfaces::STORIES,
+            overlays::STORIES,
+            rich::STORIES,
+        ]
+        .concat()
+    })
+}

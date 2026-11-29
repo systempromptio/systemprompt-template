@@ -1,0 +1,78 @@
+//! A story: one component in one state, drawn from the tokens alone.
+
+use systemprompt_ui_components::theme::rune::{El, TextEdit, col};
+use systemprompt_ui_components::theme::rune_kit::root;
+use systemprompt_ui_components::theme::{Embedded, Tokens};
+
+// Why: room for an overlay below or beside its trigger.
+pub const SIZE: (f32, f32) = (720.0, 480.0);
+
+/// Builds a story's element from the tokens of one brand and scheme.
+pub type View = fn(&Tokens, &Gallery) -> El;
+
+/// One component in one state. `id` is `<component>/<state>`; `subject` is
+/// the key of the element the story is about, whose every tracked state its
+/// expectation pins; `purpose` says what the story shows and is copied into
+/// the expectation. `tabs` is how many Tab presses reach the state, for
+/// states that only real keyboard focus shows.
+#[derive(Debug, Clone, Copy)]
+pub struct Story {
+    pub id: &'static str,
+    pub title: &'static str,
+    pub subject: &'static str,
+    pub purpose: &'static str,
+    pub tabs: u8,
+    pub view: View,
+}
+
+impl Story {
+    pub fn component(&self) -> &'static str {
+        self.id.split_once('/').map_or(self.id, |(c, _)| c)
+    }
+
+    pub fn state(&self) -> &'static str {
+        self.id.split_once('/').map_or("", |(_, s)| s)
+    }
+}
+
+/// The gallery's state: which story is shown, in which brand, and the text
+/// the field stories edit.
+pub struct Gallery {
+    pub story: Option<usize>,
+    pub brand: Embedded,
+    pub browsing: bool,
+    pub empty: TextEdit,
+    pub filled: TextEdit,
+    pub typing: TextEdit,
+}
+
+impl Gallery {
+    pub fn new(story: Option<usize>, brand: Embedded, browsing: bool) -> Self {
+        Self {
+            story,
+            brand,
+            browsing,
+            empty: TextEdit::default(),
+            filled: TextEdit::new("Ada Lovelace"),
+            typing: TextEdit::new("ada@exam"),
+        }
+    }
+}
+
+// Why: a story shows a state, it does not change one, so every handler is
+// this one.
+pub const fn ignore(_: &mut Gallery) {}
+
+pub fn page(t: &Tokens, content: El) -> El {
+    col()
+        .w_full()
+        .h_full()
+        .fill(t.kit.c.page)
+        .padding(t.layout.space.xl)
+        .gap(t.layout.space.md)
+        .child(content)
+}
+
+pub fn page_with(t: &Tokens, content: El, layer: Vec<El>) -> El {
+    root(page(t, content), layer)
+}
