@@ -1,0 +1,49 @@
+//! A short hint for a trigger, on rune-kit's tooltip. While it shows, its
+//! text describes the trigger in the tree; whether it shows is the caller's.
+
+use crate::popover::Placement;
+use crate::theme::Tokens;
+use crate::theme::rune::El;
+use crate::theme::rune_kit::Tooltip as KitTooltip;
+
+/// A tooltip: the trigger in place and the tip in the overlay layer.
+pub struct Tooltip {
+    key: String,
+    trigger: El,
+    text: String,
+    open: bool,
+    placement: Placement,
+}
+
+impl Tooltip {
+    pub fn new(key: impl Into<String>, trigger: El, text: impl Into<String>) -> Self {
+        Self {
+            key: key.into(),
+            trigger,
+            text: text.into(),
+            open: false,
+            placement: Placement::Bottom,
+        }
+    }
+
+    #[must_use]
+    pub const fn open(mut self, open: bool) -> Self {
+        self.open = open;
+        self
+    }
+
+    #[must_use]
+    pub const fn placement(mut self, placement: Placement) -> Self {
+        self.placement = placement;
+        self
+    }
+
+    pub fn build(self, t: &Tokens, layer: &mut Vec<El>) -> El {
+        KitTooltip::new(self.key)
+            .trigger(self.trigger)
+            .label(self.text)
+            .open(self.open)
+            .placement(self.placement)
+            .build(&t.kit, layer)
+    }
+}
