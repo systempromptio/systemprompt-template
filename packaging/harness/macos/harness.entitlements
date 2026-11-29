@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  The hardened runtime's exceptions the harness takes: none. It draws with
+  Metal, keeps its sign-in in the login keychain, reaches the network and
+  starts shells, none of which the hardened runtime restricts outside the app
+  sandbox, and it loads no unsigned code and generates none at run time.
+-->
+<plist version="1.0">
+<dict/>
+</plist>
