@@ -81,7 +81,9 @@ pub const fn failure(kind: SyncErrorKind) -> &'static str {
         SyncErrorKind::RateLimited => "The instance asked this app to slow down.",
         SyncErrorKind::Refused => "The instance refused this app's sign-in. Sign in again.",
         SyncErrorKind::KeyChanged => "The instance's signing key changed.",
-        SyncErrorKind::Invalid => "The instance sent an answer this app cannot read.",
+        SyncErrorKind::BadSignature | SyncErrorKind::Stale | SyncErrorKind::Invalid => {
+            "The instance sent an answer this app cannot read."
+        },
         SyncErrorKind::Insecure => "The sign-in could not be opened from secure storage.",
         SyncErrorKind::Service => "The notifications feed failed on the instance.",
     }
