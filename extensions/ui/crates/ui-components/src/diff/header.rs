@@ -39,8 +39,8 @@ const fn status_word(status: FileStatus) -> Option<&'static str> {
     }
 }
 
-/// What every file header of one diff view shares: the tokens, the toggle's
-/// words and the way to the caller's diff state.
+// Why: every file header of one diff view shares the tokens, the toggle's
+// words and the way to the caller's diff state.
 pub(super) struct Header<S> {
     pub(super) tokens: Tokens,
     pub(super) labels: ToggleLabels,
