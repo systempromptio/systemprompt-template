@@ -2,8 +2,8 @@
 # relative to the web root, names in the order that file lists them on
 # 2026-11-29. A name the theme's css table does not carry is skipped; a name
 # it carries that no section lists goes to the [unplaced] file named below.
-# [layout] holds the layout constants: never generated, listed in
-# generated/web/LAYOUT-NAMES.json with the file that defines each today.
+# [layout] holds the layout constants: never generated, hand-written in the
+# file named beside each and listed in generated/LAYOUT-NAMES.json.
 
 [core/tokens.css]
 --sp-font-brand
@@ -33,6 +33,8 @@
 --sp-space-12
 --sp-space-16
 --sp-space-24
+--sp-space-3xl
+--sp-space-4xl
 --sp-radius-xs
 --sp-radius-sm
 --sp-radius-md
@@ -73,6 +75,46 @@
 --sp-client-teal
 --sp-client-grey
 --sp-client-cards-card-bg
+--sp-color-accent-cyan
+--sp-color-accent-green
+--sp-color-accent-pink
+--sp-color-accent-purple
+--sp-color-bg
+--sp-color-border-subtle
+--sp-color-brand-linkedin
+--sp-color-brand-substack
+--sp-color-brand-twitter
+--sp-color-brand-whatsapp
+--sp-color-primary-text
+--sp-color-surface-alt
+--sp-color-terminal-bg
+--sp-color-terminal-border
+--sp-color-terminal-header
+--sp-color-terminal-text
+--sp-color-terminal-text-dim
+--sp-font-sans
+--sp-orange-50
+--sp-orange-100
+--sp-orange-200
+--sp-orange-300
+--sp-orange-400
+--sp-orange-500
+--sp-orange-600
+--sp-orange-700
+--sp-orange-800
+--sp-orange-900
+--sp-orange-950
+--sp-primitive-orange-50
+--sp-primitive-orange-100
+--sp-primitive-orange-200
+--sp-primitive-orange-300
+--sp-primitive-orange-400
+--sp-primitive-orange-500
+--sp-primitive-orange-600
+--sp-primitive-orange-700
+--sp-primitive-orange-800
+--sp-primitive-orange-900
+--sp-primitive-orange-950
 
 [core/variables.css]
 --sp-brand-hue
@@ -585,35 +627,35 @@
 core/tokens.css
 
 [layout]
---sp-card-border-width core/tokens.css
---sp-container-max core/tokens.css
---sp-density-cell-line admin/01-tokens-layout.css
---sp-density-cell-x admin/01-tokens-layout.css
---sp-density-cell-y admin/01-tokens-layout.css
---sp-density-gap admin/01-tokens-layout.css
---sp-density-row admin/01-tokens-layout.css
---sp-density-section admin/01-tokens-layout.css
---sp-density-tile admin/01-tokens-layout.css
---sp-density-tile-h admin/01-tokens-layout.css
---sp-gutter admin/01-tokens-layout.css
---sp-header-height core/tokens.css
---sp-scrollbar-width admin/01-tokens-surface.css
---sp-sidebar-left-width core/tokens.css
---sp-sidebar-right-width core/tokens.css
---sp-table-cell-max admin/01-tokens-layout.css
---sp-z-base core/tokens.css
---sp-z-content core/tokens.css
---sp-z-dropdown core/tokens.css
---sp-z-lightbox admin/01-tokens-layout.css
---sp-z-mobile-menu core/tokens.css
---sp-z-modal core/tokens.css
---sp-z-modal-backdrop admin/01-tokens-layout.css
---sp-z-navigation core/tokens.css
---sp-z-panel admin/01-tokens-layout.css
---sp-z-sidebar core/tokens.css
---sp-z-sidebar-drawer admin/01-tokens-layout.css
---sp-z-sidebar-toggle core/tokens.css
---sp-z-sticky admin/01-tokens-layout.css
---sp-z-sticky-header admin/01-tokens-layout.css
---sp-z-toast core/tokens.css
---sp-z-tooltip core/tokens.css
+--sp-card-border-width core/layout.css
+--sp-container-max core/layout.css
+--sp-density-cell-line admin/01-layout.css
+--sp-density-cell-x admin/01-layout.css
+--sp-density-cell-y admin/01-layout.css
+--sp-density-gap admin/01-layout.css
+--sp-density-row admin/01-layout.css
+--sp-density-section admin/01-layout.css
+--sp-density-tile admin/01-layout.css
+--sp-density-tile-h admin/01-layout.css
+--sp-gutter admin/01-layout.css
+--sp-header-height core/layout.css
+--sp-scrollbar-width admin/01-layout.css
+--sp-sidebar-left-width core/layout.css
+--sp-sidebar-right-width core/layout.css
+--sp-table-cell-max admin/01-layout.css
+--sp-z-base core/layout.css
+--sp-z-content core/layout.css
+--sp-z-dropdown core/layout.css
+--sp-z-lightbox admin/01-layout.css
+--sp-z-mobile-menu core/layout.css
+--sp-z-modal core/layout.css
+--sp-z-modal-backdrop admin/01-layout.css
+--sp-z-navigation core/layout.css
+--sp-z-panel admin/01-layout.css
+--sp-z-sidebar core/layout.css
+--sp-z-sidebar-drawer admin/01-layout.css
+--sp-z-sidebar-toggle core/layout.css
+--sp-z-sticky admin/01-layout.css
+--sp-z-sticky-header admin/01-layout.css
+--sp-z-toast core/layout.css
+--sp-z-tooltip core/layout.css
