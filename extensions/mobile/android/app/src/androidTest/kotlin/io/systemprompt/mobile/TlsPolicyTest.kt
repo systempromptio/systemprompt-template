@@ -38,8 +38,11 @@ class TlsPolicyTest {
         val failure = discoveryFailure(PUBLIC_HOST)
 
         // Why: the host is no instance, so discovery fails, but only after the
-        // handshake: a refused certificate would read as Network.
-        assertTrue("the TLS handshake with $PUBLIC_HOST failed: $failure", failure !is MobileException.Network)
+        // handshake: a refused certificate would read as CertificateRefused (or Network).
+        assertTrue(
+            "the TLS handshake with $PUBLIC_HOST failed: $failure",
+            failure !is MobileException.Network && failure !is MobileException.CertificateRefused
+        )
         TestInstance.log("tls: $PUBLIC_HOST verified; discovery then ended in $failure")
     }
 
@@ -49,7 +52,12 @@ class TlsPolicyTest {
 
         val failure = discoveryFailure(TestInstance.selfSigned)
 
-        assertTrue("a self-signed host was accepted: $failure", failure is MobileException.Network)
+        // Why: the library names a refused certificate (CertificateRefused); a transport that cannot tell reads as
+        // Network. Either is a refusal; only a discovery past the handshake would mean it was accepted.
+        assertTrue(
+            "a self-signed host was accepted: $failure",
+            failure is MobileException.CertificateRefused || failure is MobileException.Network
+        )
         TestInstance.log("tls: ${TestInstance.selfSigned} refused with $failure")
     }
 

@@ -40,7 +40,10 @@ class ScriptedInstanceProofTest {
 
         val discovery = app.instances().discover(TestInstance.address)
         assertEquals(TestInstance.DISPLAY_NAME, discovery.displayName)
-        assertEquals(VersionCheck.Supported, app.checkVersion(discovery))
+        // Why: the script offers a release for io.systemprompt.mobile; a build installed under a suffixed id
+        // (-Pmobile.applicationIdSuffix) is another app, which the instance offers nothing.
+        val offered = TestInstance.application.packageName == SCRIPTED_APP_ID
+        assertEquals(if (offered) VersionCheck.Supported else VersionCheck.NotOffered, app.checkVersion(discovery))
         TestInstance.log("proof: discovered ${discovery.address} (${discovery.displayName})")
 
         val signIn = TestInstance.pairWith(app, "PAIR-PROOF")
@@ -90,5 +93,6 @@ class ScriptedInstanceProofTest {
 
     private companion object {
         const val TIMEOUT_MILLIS = 30_000L
+        const val SCRIPTED_APP_ID = "io.systemprompt.mobile"
     }
 }
