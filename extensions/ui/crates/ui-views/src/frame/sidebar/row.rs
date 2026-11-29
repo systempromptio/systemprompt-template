@@ -8,7 +8,7 @@ use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::indicators::StatusDot;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, Transition, el, row, text};
+use systemprompt_ui_components::theme::rune::{El, Transition, row, text};
 
 use super::super::motion::shared_title;
 use super::super::size::SizeClass;
@@ -95,13 +95,12 @@ fn expander<S: 'static>(
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
-    let side = t.icons.md.max(if size.is_compact() {
-        size.hit_target(t)
-    } else {
-        t.icons.md
-    });
+    // Why: the expander and the space a childless row keeps for it are one
+    // row height wide, so every title starts at the same edge.
+    let side = size.row_height(t);
+    let slot = row().key("expander-slot").w(side).min_w(side).center();
     if !entry.has_children {
-        return el().key("expander").w(side).a11y_hidden();
+        return slot.a11y_hidden();
     }
     let (glyph, label) = if entry.expanded {
         (t.kit.glyph.triangle_down, strings::HIDE_SUBTASKS)
@@ -109,7 +108,7 @@ fn expander<S: 'static>(
         (t.kit.glyph.triangle_right, strings::SHOW_SUBTASKS)
     };
     let id = entry.id.clone();
-    IconButtonProps::new("expander", glyph, label)
+    let button = IconButtonProps::new("expander", glyph, label)
         .kind(IconButtonKind::Muted)
         .size(if size.is_compact() {
             ButtonSize::Medium
@@ -119,6 +118,6 @@ fn expander<S: 'static>(
         .expanded(entry.expanded)
         .view(t, move |state: &mut S| {
             send(state, FrameIntent::ToggleExpanded(id.clone()))
-        })
-        .min_w(side)
+        });
+    slot.child(button)
 }
