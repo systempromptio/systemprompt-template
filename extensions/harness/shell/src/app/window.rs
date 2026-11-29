@@ -165,6 +165,7 @@ pub(crate) fn show_fatal() {
                     size(px(FATAL_WIDTH), px(FATAL_HEIGHT)),
                     cx,
                 )),
+                app_id: Some(systemprompt_harness_brand::identity().app_id().to_owned()),
                 icon: icon::window_icon(),
                 ..WindowOptions::default()
             };
