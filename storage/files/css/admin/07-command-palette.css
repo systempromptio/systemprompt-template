@@ -81,14 +81,6 @@
     font-size: var(--sp-text-md);
 }
 
-.sp-palette__input:focus-visible {
-    outline: none;
-}
-
-.sp-palette__field:has(.sp-palette__input:focus-visible) {
-    box-shadow: var(--sp-shadow-focus-inset);
-}
-
 .sp-palette__list {
     flex: 1;
     overflow-y: auto;

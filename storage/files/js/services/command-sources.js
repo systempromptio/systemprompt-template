@@ -16,7 +16,8 @@ const pathOf = (href) => new URL(href, window.location.origin).pathname;
 
 export const navCommands = () =>
   [...document.querySelectorAll(`${NAV} [data-nav-group]`)].flatMap((section) => {
-    const group = section.querySelector('h2')?.textContent.trim() ?? 'Pages';
+    // Why: the heading also holds the group's item count; the first span is its title.
+    const group = section.querySelector('h2 span')?.textContent.trim() ?? 'Pages';
     return [...section.querySelectorAll('a[href]:not([href=""])')].map((link) => {
       const goTo = goToFor(pathOf(link.href));
       return { group, label: ownText(link), href: link.href, keys: goTo ? goToKeys(goTo.key) : null };
