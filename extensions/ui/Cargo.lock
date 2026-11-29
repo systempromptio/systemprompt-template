@@ -3581,6 +3581,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "systemprompt-ui-motion-audit"
+version = "0.70.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "systemprompt-ui-components",
+ "systemprompt-ui-tour",
+ "systemprompt-ui-views",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "systemprompt-ui-theme"
 version = "0.70.0"
 dependencies = [
