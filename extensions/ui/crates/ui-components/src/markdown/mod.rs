@@ -54,8 +54,9 @@ impl Markdown {
             .diff(d.added_bg, d.removed_bg)
             .diff_text(d.added_fg, d.removed_fg)
             .diff_hunk(d.hunk_bg)
-            .heading_font(1, t.headings.title)
+            .heading_font(1, t.headings.display)
             .heading_font(2, t.headings.heading)
+            .heading_font(3, t.headings.title)
             .body_font(t.headings.prose)
     }
 
