@@ -10,7 +10,6 @@ use systemprompt_ui_theme::rune_kit::{Button, ButtonVariant, ControlSize, Spinne
 
 use crate::contrast;
 use crate::feedback::Tone;
-use crate::layout::hairline;
 
 /// How much a button stands out among its neighbours.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
@@ -159,7 +158,7 @@ pub(crate) fn skin(t: &Tokens, kind: ButtonKind, el: El) -> El {
         ButtonKind::Primary => el,
         ButtonKind::Secondary => el
             .fill(secondary_fill(t))
-            .border(hairline(t), c.border_strong)
+            .border(crate::layout::edge(t), c.border_strong)
             .hover_border(c.text_base),
         ButtonKind::Ghost => el.hover(c.pressed).focus_fill(c.hover),
         ButtonKind::Danger => el.fill(danger_fill(t)),

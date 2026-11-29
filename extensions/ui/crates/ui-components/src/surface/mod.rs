@@ -141,7 +141,7 @@ pub fn shape(t: &Tokens, el: El, elevation: Elevation, notch: Notch) -> El {
     let radii = corners(k, notch);
     let edged = el
         .corners(radii)
-        .border(crate::layout::hairline(t), k.c.border_base);
+        .border(crate::layout::edge(t), k.c.border_base);
     k.elevate(edged, elevation.shadows(k))
 }
 

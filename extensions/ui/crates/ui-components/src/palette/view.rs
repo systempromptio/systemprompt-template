@@ -27,7 +27,7 @@ pub fn keycaps(t: &Tokens, binding: &str) -> El {
         .children(binding.split(JOIN).map(|key| {
             el().px(s.xxs)
                 .radius(k.radius.sm)
-                .border(hairline(t), k.c.border_base)
+                .border(crate::layout::edge(t), k.c.border_base)
                 .fill(k.c.layer_01)
                 .child(text(key.to_owned()).font(font).color(k.c.text_muted))
         }))
