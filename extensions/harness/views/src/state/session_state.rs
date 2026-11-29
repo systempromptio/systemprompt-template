@@ -20,9 +20,10 @@ use systemprompt_engine::workspace::FileDiff;
 
 use crate::app::Services;
 use crate::app::runtime::{self, FRAME};
-use crate::state::input::{CommandCall, Selection, Submission};
+use crate::state::input::Selection;
 use crate::state::loaders::load_session;
 use crate::state::session_model::SessionModel;
+use systemprompt_harness::client::screen::composer::{CommandCall, Submission};
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum SessionStateEvent {

@@ -6,8 +6,8 @@ use serde_json::json;
 use systemprompt_engine::store::{
     Message, MessageWithParts, Part, PartBody, SessionId, ToolState, UserMessage,
 };
+use systemprompt_harness::client::screen::transcript::{ToolKind, summarize};
 use systemprompt_harness_views::transcript::rows::plain_text;
-use systemprompt_harness_views::transcript::tool_info::{ToolKind, summarize};
 
 use crate::TestResult;
 

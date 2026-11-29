@@ -3,7 +3,7 @@
 //! The base folder of the local sync, where it comes from, and choosing or
 //! resetting it.
 
-use crate::drive::model::SyncFolder;
+use systemprompt_harness::client::screen::drive::SyncFolder;
 
 pub const TITLE: &str = "Drive";
 pub const DESCRIPTION: &str =

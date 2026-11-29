@@ -1,0 +1,5 @@
+screen	kind	state	note
+hello	loading	-	2026-11-29 the hello view draws a constant greeting and loads nothing
+hello	empty	-	2026-11-29 the hello view has no data to be empty of
+hello	error	-	2026-11-29 the hello view reads nothing that can fail
+hello	offline	-	2026-11-29 the hello view makes no request

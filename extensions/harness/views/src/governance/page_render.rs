@@ -3,8 +3,10 @@
 use super::page::{GovernancePage, PAGE_WIDTH};
 use crate::governance::feeds::{self};
 use crate::governance::heartbeat::heartbeat_line;
-use crate::governance::model::{Inputs, instances};
+use systemprompt_harness::client::screen::governance::{Inputs, instances};
+
 use crate::governance::{page_sections, page_view};
+use crate::strings::governance as text;
 use chrono::Utc;
 use gpui_kit::{
     Context, InteractiveElement as _, IntoElement, ParentElement as _, Render,
@@ -25,7 +27,7 @@ impl Render for GovernancePage {
         let active = rows
             .iter()
             .find(|row| row.active && row.signed_in)
-            .map(|row| (row.name.clone(), row.sync.failure().is_some()));
+            .map(|row| (text::instance_name(&row.name), row.sync.failure().is_some()));
         let verdict = page_sections::VerdictState {
             enabled: self
                 .services

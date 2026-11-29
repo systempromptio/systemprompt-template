@@ -7,7 +7,17 @@ use std::path::{Path, PathBuf};
 use systemprompt_engine::config::{AgentDef, AgentMode, Layout, Paths, Ruleset, Worktree};
 use systemprompt_engine::run::{Engine, EngineError};
 
-use crate::settings::permissions::rules::{self, FileRules, Group, RulesError, ShownRule, Source};
+use systemprompt_harness::client::screen::settings::{
+    self, FileRules, Group, RulesError, ShownRule,
+};
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) enum Source {
+    Defaults(String),
+    User(PathBuf),
+    Project(PathBuf),
+    Agent(String),
+}
 
 #[derive(Debug)]
 pub(super) struct Request {
@@ -91,7 +101,7 @@ fn assemble(
     shown.extend(user.entries.iter().map(|entry| ShownRule {
         rule: entry.rule.clone(),
         source: user_index,
-        removal: rules::remove_edit(entry),
+        removal: settings::remove_edit(entry),
     }));
     view.user = user;
     for file in project_files(layout, directory) {
@@ -114,7 +124,7 @@ fn assemble(
             &agent.permission,
         );
     }
-    view.groups = rules::group(shown);
+    view.groups = settings::group(shown);
     view
 }
 
@@ -159,7 +169,7 @@ fn read_rules(path: &Path, home: &Path, problems: &mut Vec<RulesProblem>) -> Opt
             return None;
         },
     };
-    match rules::parse_file(&text, home) {
+    match settings::parse_file(&text, home) {
         Ok(rules) => Some(rules),
         Err(error) => {
             tracing::warn!(path = %path.display(), error = %error, "settings rules unreadable");

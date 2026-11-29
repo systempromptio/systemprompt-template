@@ -14,7 +14,8 @@
         "expanded": false,
         "invalid": false,
         "busy": false
-      }
+      },
+      "outside_tree": true
     }
   ],
   "focus": []

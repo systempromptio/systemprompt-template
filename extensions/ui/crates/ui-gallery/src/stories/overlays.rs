@@ -18,6 +18,14 @@ fn trigger(t: &Tokens, label: &str, key: &str) -> El {
         .key(key.to_owned())
 }
 
+// Why: a bare text has no ink of its own; body copy takes the kit's.
+fn body(t: &Tokens, copy: &str, key: &str) -> El {
+    text(copy.to_owned())
+        .key(key.to_owned())
+        .font(t.kit.ty.ui)
+        .color(t.kit.c.text_base)
+}
+
 fn dialog(t: &Tokens, actions: bool, busy: bool) -> El {
     let mut layer = Vec::new();
     let mut dialog = Dialog::new("confirm", "Delete this session?")
@@ -26,7 +34,7 @@ fn dialog(t: &Tokens, actions: bool, busy: bool) -> El {
         .close_label("Close")
         .close_disabled(busy)
         .on_close(ignore)
-        .child(text("The session has 12 turns.").key("detail"));
+        .child(body(t, "The session has 12 turns.", "detail"));
     if actions {
         dialog = dialog
             .action(DialogAction::new("cancel", "Cancel").on_press(ignore))
@@ -44,7 +52,7 @@ fn popover(t: &Tokens, open: bool, placement: Placement) -> El {
     let mut layer = Vec::new();
     let el = Popover::new("info", trigger(t, "Details", "details"))
         .title("Session details")
-        .child(text("Started 2 hours ago").key("started"))
+        .child(body(t, "Started 2 hours ago", "started"))
         .open(open)
         .placement(placement)
         .on_close(ignore)
@@ -183,9 +191,9 @@ pub const STORIES: &[Story] = &[
         "menu/separator",
         "Menu, separator",
         "delete",
-        "A separator between two groups; Rune draws it unkeyed, so the tree pins the items either side.",
+        "A keyed separator between two groups; Rune keeps it out of the accessibility tree.",
         |t, _| menu(t, |m| m
-            .separator()
+            .separator("danger-sep")
             .item(MenuItem::new("delete", "Delete").danger(true)))
     ),
     story!(

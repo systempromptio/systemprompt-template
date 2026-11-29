@@ -4,7 +4,12 @@
 //! fresh generation byte for byte (gate G2).
 
 mod android;
+mod android_fonts;
+mod android_neutrals;
 mod android_pairs;
+mod android_res;
+mod android_shape;
+mod android_type;
 mod args;
 mod error;
 mod mobile;

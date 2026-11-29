@@ -2,7 +2,7 @@ use systemprompt_engine::run::{EngineEvent, RunStatus};
 use systemprompt_engine::store::{
     AssistantMessage, Change, MessageId, PartBody, PartId, SessionId, UserMessage,
 };
-use systemprompt_harness_views::state::session_model::ModelEffect;
+use systemprompt_harness::client::screen::transcript::ModelEffect;
 
 use super::session_model_fixtures::{loaded, text_of, text_part};
 use crate::TestResult;

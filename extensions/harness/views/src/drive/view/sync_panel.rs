@@ -19,8 +19,8 @@ use systemprompt_harness_shared::{IconName, Tone};
 
 use super::DriveView;
 use crate::drive::bridge;
-use crate::drive::model::local_path;
 use crate::drive::strings::sync as text;
+use systemprompt_harness::client::screen::drive::local_path;
 
 impl DriveView {
     fn toggle_pause(&self, cx: &mut Context<Self>) {

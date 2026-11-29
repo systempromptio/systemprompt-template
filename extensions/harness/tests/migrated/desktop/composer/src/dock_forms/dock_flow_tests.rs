@@ -4,11 +4,12 @@
 use serde_json::Value;
 use systemprompt_engine::run::{EngineEvent, Reply};
 use systemprompt_engine::store::SessionId;
+use systemprompt_harness::client::screen::transcript::ModelEffect;
 use systemprompt_harness_views::docks::dock_model::{
     DockAction, DockHead, DockKey, dock_action, head,
 };
 use systemprompt_harness_views::docks::question_draft::QuestionDraft;
-use systemprompt_harness_views::state::session_model::{ModelEffect, SessionModel};
+use systemprompt_harness_views::state::session_model::SessionModel;
 
 use super::fixtures::{permission_ask, question, question_ask, strings};
 use crate::TestResult;

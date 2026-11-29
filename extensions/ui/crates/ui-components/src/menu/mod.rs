@@ -91,10 +91,11 @@ impl MenuItem {
     }
 }
 
-/// One line of a [`Menu`].
+/// One line of a [`Menu`]. A separator carries its own key so a reader
+/// and a test can find it.
 pub enum MenuEntry {
     Item(MenuItem),
-    Separator,
+    Separator(String),
 }
 
 /// A trigger and the commands it opens.
@@ -128,8 +129,8 @@ impl Menu {
     }
 
     #[must_use]
-    pub fn separator(mut self) -> Self {
-        self.entries.push(MenuEntry::Separator);
+    pub fn separator(mut self, key: impl Into<String>) -> Self {
+        self.entries.push(MenuEntry::Separator(key.into()));
         self
     }
 
@@ -161,7 +162,7 @@ impl Menu {
         for entry in self.entries {
             menu = match entry {
                 MenuEntry::Item(item) => menu.item(item.into_kit()),
-                MenuEntry::Separator => menu.separator(),
+                MenuEntry::Separator(key) => menu.separator_keyed(key),
             };
         }
         if let Some(close) = self.close {

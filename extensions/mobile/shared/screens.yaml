@@ -15,6 +15,13 @@
 #   states     id is unique within its screen. tour is the state's number in
 #              the screenshot tour and themes the themes it is captured in;
 #              a state with neither is drawn by both apps but not captured.
+#              variant: presentation marks a presentation variant of the
+#              screen (the largest text size, a display cutout, the keyboard
+#              open) rather than a state the product reports; the tour must
+#              capture it in the themes it lists, which may be light alone.
+#              Every other state is captured in light and dark. The stage
+#              rule (stages/m3-native-apps.md) holds every built feature to
+#              its phases: loading, empty, content, error, stale, waiting.
 version: 1
 
 features:
@@ -45,114 +52,205 @@ screens:
     feature: sign_in
     title: Choose or enter an instance
     states:
-      - { id: empty, title: Enter an instance, tour: 1, themes: [light, dark] }
-      - { id: below_minimum_version, title: Below minimum version, tour: 17, themes: [light] }
+      - { id: empty, title: "Enter an instance", tour: 1, themes: [light, dark] }
+      - { id: managed_lock, title: "The instance preset and locked on a managed device" }
+      - { id: invalid_address, title: "An address that does not parse" }
+      - { id: unreachable, title: "An instance that does not answer" }
+      - { id: cleartext_refused, title: "A plain-HTTP address refused" }
+      - { id: certificate_refused, title: "An origin whose certificate is refused" }
+      - { id: below_minimum_version, title: "Below minimum version", tour: 17, themes: [light] }
+      - { id: cutout, title: "Under a tall display cutout", variant: presentation, themes: [light, dark] }
+  - id: sign_in.restore
+    feature: sign_in
+    title: The restore of a saved session at launch
+    states:
+      - { id: restoring, title: "Restoring the saved session, before home" }
   - id: sign_in.options
     feature: sign_in
     title: Sign in (browser sheet, passkey)
     states:
-      - { id: options, title: Sign-in options, tour: 2, themes: [light] }
-      - { id: refused_credential, title: Signed out by a refused credential, tour: 18, themes: [light] }
+      - { id: options, title: "Sign-in options", tour: 2, themes: [light] }
+      - { id: signed_out, title: "The options after the person signed out" }
+      - { id: refused_credential, title: "Signed out by a refused credential", tour: 18, themes: [light] }
   - id: sign_in.pairing
     feature: sign_in
     title: Scan a pairing code
     states:
-      - { id: scanning, title: Pairing-code scanner, tour: 3, themes: [light] }
+      - { id: camera_rationale, title: "Why the scanner wants the camera, before the prompt" }
+      - { id: camera_denied, title: "The camera permission refused" }
+      - { id: typing, title: "The code typed instead of scanned" }
+      - { id: scanning, title: "Pairing-code scanner", tour: 3, themes: [light] }
+      - { id: wrong_code, title: "A code the instance does not know" }
+      - { id: expired, title: "A code that expired" }
+      - { id: rate_limited, title: "Pairing attempts rate-limited" }
   - id: sign_in.key_trust
     feature: sign_in
     title: Key-trust prompt
     states:
-      - { id: prompt, title: Key trust prompt, tour: 4, themes: [light] }
-      - { id: changed_key, title: Changed-key state, tour: 15, themes: [light] }
+      - { id: prompt, title: "Key trust prompt", tour: 4, themes: [light] }
+      - { id: changed_key, title: "Changed-key state", tour: 15, themes: [light] }
   - id: sign_in.sync
     feature: sign_in
     title: Sync state
     states:
-      - { id: syncing, title: Syncing }
-      - { id: error, title: Sync error, tour: 15, themes: [light] }
+      - { id: syncing, title: "Syncing" }
+      - { id: error, title: "Sync error", tour: 15, themes: [light] }
+      - { id: pin_unwritable, title: "A trusted key that cannot be written" }
+      - { id: build_refused, title: "A build the instance refuses for its features" }
 
   - id: shell.home
     feature: shell
     title: Home, assembled from the features present
     states:
       - { id: populated, title: "Home: agents, active runs, a pending approval", tour: 5, themes: [light, dark] }
-      - { id: empty, title: Nothing active }
-      - { id: large_text, title: Large text size, tour: 19, themes: [light] }
-      - { id: second_brand, title: A second brand and theme, tour: 20, themes: [light, dark] }
+      - { id: empty, title: "Nothing active" }
+      - { id: large_text, title: "Large text size", tour: 19, variant: presentation, themes: [light] }
+      - { id: second_brand, title: "A second brand and theme", tour: 20, themes: [light, dark] }
+      - { id: cutout, title: "Under a tall display cutout", variant: presentation, themes: [light, dark] }
   - id: shell.feature_disabled
     feature: shell
     title: A feature the instance has disabled
     states:
-      - { id: disabled, title: Feature disabled by the instance, tour: 16, themes: [light] }
+      - { id: disabled, title: "Feature disabled by the instance", tour: 16, themes: [light] }
 
   - id: chat.agents
     feature: chat
     title: Agents
     states:
-      - { id: list, title: Agents }
+      - { id: loading, title: "Agents loading" }
+      - { id: empty, title: "No agents" }
+      - { id: list, title: "Agents" }
+      - { id: error, title: "A first load that failed" }
+      - { id: stale, title: "Agents kept after a failed refresh" }
   - id: chat.conversation
     feature: chat
     title: A conversation with streamed text and tool activity
     states:
-      - { id: streaming, title: Chat with streamed reply and tool activity, tour: 6, themes: [light, dark] }
+      - { id: loading, title: "A conversation opening" }
+      - { id: empty, title: "A new conversation before its first message" }
+      - { id: sent, title: "A message sent, before the reply starts" }
+      - { id: streaming, title: "Chat with streamed reply and tool activity", tour: 6, themes: [light, dark] }
+      - { id: finished, title: "A reply that finished" }
       - { id: held, title: "A call held for approval at its tool, linked to the request" }
-      - { id: stopped, title: A reply the person stopped }
+      - { id: held_opened, title: "The approval request a held call opens" }
+      - { id: paused, title: "The stream paused while the app is in the background" }
+      - { id: reconnecting, title: "A dropped stream reconnecting" }
       - { id: stream_failed, title: "A stream that ended failed, with retry" }
+      - { id: retried, title: "The stream followed again after Try again" }
+      - { id: stopping, title: "A stop asked for, not yet taken" }
+      - { id: stopped, title: "A reply the person stopped" }
+      - { id: control_fault, title: "A stop or retry that did nothing, with why" }
+      - { id: open_failed, title: "A conversation that could not be opened" }
+      - { id: open_refused, title: "A conversation the instance refused to open" }
+      - { id: large_text, title: "The conversation at the largest text size", variant: presentation, themes: [light, dark] }
   - id: chat.composer
     feature: chat
     title: The composer, with dictation, camera, photo and file attachments
     states:
-      - { id: attachments, title: Composer with a photo and a file attached, tour: 21, themes: [light] }
-      - { id: dictating, title: Dictation in progress, tour: 22, themes: [light] }
+      - { id: attachments, title: "Composer with a photo and a file attached", tour: 21, themes: [light] }
+      - { id: dictating, title: "Dictation in progress", tour: 22, themes: [light] }
       - { id: uploading, title: "An attachment uploading, sent of total" }
+      - { id: upload_failed, title: "An attachment whose upload failed" }
       - { id: attachment_refused, title: "An attachment refused, removable before sending" }
+      - { id: send_refused, title: "A send the instance refused" }
+      - { id: keyboard, title: "The composer with the keyboard open", variant: presentation, themes: [light, dark] }
+      - { id: keyboard_large_text, title: "The keyboard open at the largest text size", variant: presentation, themes: [light, dark] }
+  - id: chat.history
+    feature: chat
+    title: Past conversations
+    states:
+      - { id: loading, title: "History loading" }
+      - { id: empty, title: "No past conversations" }
+      - { id: list, title: "Past conversations, every page loaded" }
+      - { id: more, title: "Past conversations, with more to load" }
+      - { id: last_page, title: "The second page loaded, nothing more" }
+      - { id: error, title: "A first load that failed" }
+      - { id: stale, title: "History kept after a failed refresh" }
 
   - id: runs.list
     feature: runs
     title: Run list with filters
     states:
+      - { id: content, title: "Run list" }
       - { id: filtered, title: "Run list, filtered", tour: 7, themes: [light] }
+      - { id: empty, title: "No runs" }
+      - { id: empty_filtered, title: "A filter that matches nothing" }
+      - { id: error, title: "A first load that failed" }
+      - { id: stale, title: "Runs kept after a failed refresh" }
+      - { id: large_text, title: "The list at the largest text size", variant: presentation, themes: [light] }
   - id: runs.events
     feature: runs
     title: A run's live events
     states:
-      - { id: live, title: A run's live events, tour: 8, themes: [light, dark] }
-      - { id: reconnecting, title: A dropped stream reconnecting }
+      - { id: live, title: "A run's live events", tour: 8, themes: [light, dark] }
+      - { id: new_run, title: "A run just started from runs.start" }
+      - { id: awaiting_approval, title: "A run waiting on an approval, linked to it" }
+      - { id: finished, title: "A run that finished" }
+      - { id: run_failed, title: "A run that failed" }
+      - { id: paused, title: "The stream paused while the library is in the background" }
+      - { id: reconnecting, title: "A dropped stream reconnecting" }
+      - { id: large_text, title: "The events at the largest text size", variant: presentation, themes: [light] }
   - id: runs.outputs
     feature: runs
     title: A run's outputs
     states:
-      - { id: outputs, title: Run outputs, tour: 9, themes: [light] }
+      - { id: outputs, title: "Run outputs", tour: 9, themes: [light] }
+      - { id: empty, title: "A run with no outputs" }
   - id: runs.start
     feature: runs
     title: Start or cancel a run
     states:
-      - { id: start, title: Start a run }
-      - { id: cancel, title: Cancel a run }
+      - { id: start, title: "Start a run" }
+      - { id: address_fault, title: "A start refused for its workspace address" }
+      - { id: started, title: "A run just started, linked to it" }
+      - { id: cancel, title: "Cancel a run" }
+      - { id: unavailable, title: "Starting a run the instance does not offer" }
   - id: runs.schedules
     feature: runs
     title: Schedules (create, pause, run now)
     states:
-      - { id: list, title: Schedules, tour: 23, themes: [light] }
+      - { id: list, title: "Schedules", tour: 23, themes: [light] }
+      - { id: empty, title: "No schedules" }
+      - { id: create, title: "The form that creates a schedule" }
+      - { id: saved, title: "A schedule just created" }
+      - { id: fired, title: "A schedule just run now" }
+      - { id: refused, title: "A schedule change the instance refused" }
+      - { id: stale, title: "Schedules kept after a failed refresh" }
 
   - id: approvals.request
     feature: approvals
     title: A request with the tool and a redacted summary; allow or deny with feedback
     states:
-      - { id: pending, title: Approval request, tour: 10, themes: [light, dark] }
-      - { id: decided_elsewhere, title: Approval decided elsewhere, tour: 11, themes: [light] }
-      - { id: timed_out, title: Approval timed out, tour: 11, themes: [light] }
+      - { id: loading, title: "A request loading" }
+      - { id: pending, title: "Approval request", tour: 10, themes: [light, dark] }
+      - { id: pending_widening, title: "A pending request that widens the grant" }
+      - { id: confirm_allow, title: "The confirmation before an allow for the session" }
+      - { id: deciding, title: "A decision in flight" }
+      - { id: decided, title: "Decided here" }
+      - { id: decided_elsewhere, title: "Approval decided elsewhere", tour: 11, themes: [light] }
+      - { id: timed_out, title: "Approval timed out", tour: 11, themes: [light] }
+      - { id: not_found, title: "A call the instance does not hold" }
+      - { id: refused_by_policy, title: "An allow the instance refused by policy" }
+      - { id: decision_dropped, title: "A decision whose answer was lost; the call stays pending" }
+      - { id: decision_offline, title: "A decision that could not reach the instance" }
+      - { id: error, title: "A read that failed with nothing known" }
+      - { id: stale, title: "A request kept after a failed refresh" }
+      - { id: large_text, title: "The request at the largest text size", variant: presentation, themes: [light, dark] }
   - id: approvals.recent
     feature: approvals
     title: Recent decisions
     states:
-      - { id: list, title: Recent decisions }
+      - { id: loading, title: "Recent decisions loading" }
+      - { id: empty, title: "Nothing waiting or decided" }
+      - { id: list, title: "Recent decisions" }
+      - { id: error, title: "A first load that failed" }
+      - { id: stale, title: "The queue kept after a failed refresh" }
 
   - id: inbox.feed
     feature: inbox
     title: The notification feed
     states:
-      - { id: list, title: Notification feed, tour: 12, themes: [light] }
+      - { id: list, title: "Notification feed", tour: 12, themes: [light] }
 
   - id: documents.list
     feature: documents

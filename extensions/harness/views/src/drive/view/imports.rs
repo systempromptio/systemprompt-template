@@ -4,12 +4,12 @@
 
 use std::path::PathBuf;
 
-use crate::drive::items::DriveFailure;
 use gpui_kit::{
     AnyElement, AsyncApp, Context, IntoElement, ParentElement as _, PathPromptOptions,
     SharedString, Styled as _, WeakEntity, div,
 };
 use systemprompt_drive::{DriveError, ImportFile, UploadProgress};
+use systemprompt_harness::client::screen::drive::DriveFailure;
 use systemprompt_harness_shared::components::{IconButton, ProgressBar};
 use systemprompt_harness_shared::theme::{space, text as type_scale, tokens};
 use systemprompt_harness_shared::{IconName, Tone};

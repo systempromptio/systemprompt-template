@@ -6,7 +6,8 @@ use systemprompt_engine::store::{
     TodoStatus, UserMessage,
 };
 use systemprompt_harness::client::screen::session_header::{HeaderState, RunPhase};
-use systemprompt_harness_views::state::session_model::{ModelEffect, SessionModel, Snapshot};
+use systemprompt_harness::client::screen::transcript::ModelEffect;
+use systemprompt_harness_views::state::session_model::{SessionModel, Snapshot};
 
 use super::session_model_fixtures::{loaded, permission, session};
 use crate::TestResult;
@@ -179,20 +180,4 @@ fn load_sorts_and_filters_what_it_is_given() -> TestResult {
     assert_eq!(model.permissions.len(), 1);
     assert!(model.loaded && RunPhase::from(&model.status) != RunPhase::Idle);
     Ok(())
-}
-
-#[test]
-fn effects_merge_towards_reload() {
-    assert_eq!(
-        ModelEffect::Unchanged.merge(ModelEffect::Changed),
-        ModelEffect::Changed
-    );
-    assert_eq!(
-        ModelEffect::Changed.merge(ModelEffect::Reload),
-        ModelEffect::Reload
-    );
-    assert_eq!(
-        ModelEffect::Unchanged.merge(ModelEffect::Unchanged),
-        ModelEffect::Unchanged
-    );
 }

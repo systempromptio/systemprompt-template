@@ -5,10 +5,12 @@ use std::path::{Path, PathBuf};
 
 use systemprompt_engine::run::Delivery;
 use systemprompt_engine::store::{DiffSummary, JsonMap, ProjectId, Session, SessionId};
+use systemprompt_harness::client::screen::composer::{
+    Intent, Submission, SubmitRoute, submit_route,
+};
 use systemprompt_harness::client::screen::session_header::HeaderState;
-use systemprompt_harness_views::state::input::{Intent, Submission};
 use systemprompt_harness_views::state::rules::{
-    LinkedSessionProject, SubmitRoute, linked_session_project, load_applies, owns, submit_route,
+    LinkedSessionProject, linked_session_project, load_applies, owns,
 };
 use systemprompt_harness_views::state::session_model::SessionModel;
 

@@ -16,5 +16,3 @@ mod docks_question_draft_tests;
 mod transcript_children_tests;
 #[cfg(test)]
 mod transcript_rows_tests;
-#[cfg(test)]
-mod transcript_tool_info_tests;

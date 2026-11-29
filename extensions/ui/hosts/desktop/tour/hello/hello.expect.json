@@ -1,0 +1,27 @@
+{
+  "story": "hello",
+  "purpose": "The greeting, labelled, centred on the page",
+  "nodes": [
+    {
+      "key": "greeting",
+      "role": "label",
+      "label": "Greeting",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": [],
+  "layout": [
+    {
+      "rule": "in_viewport",
+      "node": "greeting"
+    }
+  ]
+}

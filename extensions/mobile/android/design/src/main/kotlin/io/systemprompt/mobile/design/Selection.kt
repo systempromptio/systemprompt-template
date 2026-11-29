@@ -13,17 +13,23 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.DpSize
 
 /**
  * A chip that is on or off, such as one value of a list filter: a full touch target, a check mark when on,
@@ -61,11 +67,35 @@ fun ToggleChip(label: String, selected: Boolean, onToggle: (Boolean) -> Unit, mo
 /**
  * A compact filter value, on or off: one line of label text in a pill, filled when on (with a check mark) and
  * outlined when off, with the toggle role. It is drawn at the height of its text, not of a button, so a row of
- * filters stays small above the list it filters; its tap area is the pill.
+ * filters stays small above the list it filters. Its touch target is still the full 48dp ([Spacing.touchTarget]):
+ * the toggle's touch bounds reach out from the drawn pill to that minimum, without making the row taller.
  */
 @Composable
 fun FilterPill(label: String, selected: Boolean, onToggle: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
+    val platform = LocalViewConfiguration.current
+    val target = AppTheme.spacing.touchTarget
+    // Why: minimumInteractiveComponentSize would lay the pill out at 48dp, as tall as a button; the touch
+    // bounds of a pointer node smaller than minimumTouchTargetSize are extended to it instead, so the pill is
+    // drawn compact and touched at full size. The minimum is set here rather than left to the platform default.
+    val touch = remember(platform, target) {
+        object : ViewConfiguration by platform {
+            override val minimumTouchTargetSize: DpSize = DpSize(target, target)
+        }
+    }
+    CompositionLocalProvider(LocalViewConfiguration provides touch) {
+        Pill(label, selected, onToggle, modifier, scheme)
+    }
+}
+
+@Composable
+private fun Pill(
+    label: String,
+    selected: Boolean,
+    onToggle: (Boolean) -> Unit,
+    modifier: Modifier,
+    scheme: ColorScheme
+) {
     Surface(
         modifier = modifier.toggleable(value = selected, role = Role.Checkbox, onValueChange = onToggle),
         shape = AppTheme.shapes.small.shape(),

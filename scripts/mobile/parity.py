@@ -25,6 +25,13 @@ the device, which the app cannot produce without drawing the screen. A tour
 line that captures the wrong window is not caught here; a person looks at the
 captures (testing/03-evidence.md).
 
+A state is captured in light and dark, except a presentation variant
+("variant: presentation" in screens.yaml: the largest text size, a display
+cutout, the keyboard open), which is captured in the themes it lists, light
+alone allowed. A capture or declaration named STATE_scripted is STATE reached
+against the scripted instance where a gallery test also draws it from a
+snapshot (both are kept; each counts as STATE).
+
 The navigation table is feature/api's Screens.kt: each route pattern of
 Routes.kt with the screens.yaml screens it draws, and the sign-in screens,
 which the sign-in flow draws before the shell has routes. The source mode
@@ -72,6 +79,20 @@ ANDROID_TEST = ANDROID + "/app/src/androidTest"
 TOUR_DIR = "scripts/mobile/tour"
 EXEMPTIONS = "scripts/mobile/parity-exemptions.txt"
 KINDS = {"unbuilt": 1, "unnamed-screen": 1, "unnamed": 2, "not-drawn": 2, "unreached": 2}
+VARIANTS = ("presentation",)
+SCRIPTED = "_scripted"
+
+
+def base_state(state):
+    """STATE for STATE_scripted (the same state reached against the scripted instance), else the state."""
+    return state[:-len(SCRIPTED)] if state.endswith(SCRIPTED) else state
+
+
+def required_themes(state):
+    """The themes a state must be captured in: its own for a presentation variant, light and dark otherwise."""
+    if state.get("variant") in VARIANTS and state.get("themes"):
+        return tuple(t for t in THEMES if t in state["themes"])
+    return THEMES
 
 
 class Unreadable(Exception):
@@ -180,6 +201,12 @@ def load_screens(root):
                 state = flow_map(text[2:], where)
                 if "id" not in state:
                     raise Unreadable(where + ": a state without an id")
+                if "variant" in state and state["variant"] not in VARIANTS:
+                    raise Unreadable(where + ": variant " + state["variant"] + " is not one of " + ", ".join(VARIANTS))
+                if any(t not in THEMES for t in state.get("themes", [])):
+                    raise Unreadable(where + ": themes may name only " + ", ".join(THEMES))
+                if state.get("variant") in VARIANTS and not state.get("themes"):
+                    raise Unreadable(where + ": a presentation variant names the themes it is captured in")
                 if state["id"] in screens[current]["states"]:
                     raise Unreadable(where + ": state " + state["id"] + " is listed twice in " + current)
                 screens[current]["states"][state["id"]] = state
@@ -235,7 +262,7 @@ def declared_states(root):
     found = {}
 
     def add(screen, state, where):
-        found.setdefault((screen, state), []).append(where)
+        found.setdefault((screen, base_state(state)), []).append(where)
 
     for path in files_under(root, TOUR_DIR, ".sh"):
         text = read(root, path)
@@ -381,26 +408,28 @@ def check_manifest(root, directory, only):
     def in_scope(screen):
         return not only or screen.split(".")[0] in only
 
-    expected = set()
+    expected = {}
     for screen, value in screens.items():
         if screen in unbuilt or not in_scope(screen):
             continue
-        for state in value["states"]:
-            expected.add((screen, state))
-    expected.update(k for k in unnamed if in_scope(k[0]) and k[0] not in unbuilt)
+        for state, fields in value["states"].items():
+            expected[(screen, state)] = required_themes(fields)
+    for key in unnamed:
+        if in_scope(key[0]) and key[0] not in unbuilt:
+            expected.setdefault(key, THEMES)
     captured = {}
     for capture in manifest.get("captures", []):
-        key = (capture.get("screen"), capture.get("state"))
+        key = (capture.get("screen"), base_state(capture.get("state") or ""))
         if not in_scope(key[0] or ""):
             continue
         captured.setdefault(key, set()).add(capture.get("theme"))
         if not os.path.exists(os.path.join(directory, capture.get("file", ""))):
             findings.append("manifest lists %s but the file is not in %s" % (capture.get("file"), directory))
     said = {(u.get("screen"), u.get("state")): u.get("why", "") for u in manifest.get("unreached", [])}
-    for key in sorted(set(captured) - expected):
+    for key in sorted(set(captured) - set(expected)):
         findings.append("captured %s.%s, which neither screens.yaml nor an unnamed exemption names" % key)
     for key in sorted(expected):
-        missing = [t for t in THEMES if t not in captured.get(key, set())]
+        missing = [t for t in expected[key] if t not in captured.get(key, set())]
         if not missing:
             continue
         if exempt(entries, "unreached", *key):
@@ -409,7 +438,7 @@ def check_manifest(root, directory, only):
         findings.append("%s.%s is not captured in %s%s" % (key[0], key[1], " and ".join(missing), why))
     for entry in entries:
         if entry["key"][0] == "unreached" and not entry["used"] and in_scope(entry["key"][1]):
-            findings.append("stale exemption: %s %s is captured in light and dark in this tour; delete it (%s)"
+            findings.append("stale exemption: %s %s is captured in every theme it needs in this tour; delete it (%s)"
                             % (entry["key"][1], entry["key"][2], entry["where"]))
     return findings
 
@@ -445,6 +474,7 @@ screens:
     states:
       - { id: filtered, title: "Run list, filtered", tour: 7, themes: [light] }
       - { id: second_brand, title: A second brand }
+      - { id: large_text, title: Large text, variant: presentation, themes: [light] }
   - id: inbox.feed
     feature: inbox
     title: Feed
@@ -479,6 +509,7 @@ screens:
 """,
     TOUR_DIR + "/runs.sh": """tour_runs() {
     capture runs.list filtered "$t"
+    capture runs.list large_text "$t"
     runs_unreached runs.list second_brand "no second brand yet"
 }
 """,
@@ -523,7 +554,7 @@ def both(*pairs):
 
 
 CLEAN_CAPTURES = both(("sign_in.instance", "empty"), ("shell.home", "populated"),
-                      ("sign_in.instance", "cutout"), ("runs.list", "filtered"))
+                      ("sign_in.instance", "cutout"), ("runs.list", "filtered")) + [("runs.list", "large_text", "light")]
 
 
 def self_test():
@@ -571,8 +602,13 @@ def self_test():
          ["shell.home.populated is not captured in dark"]),
         ("an extra capture", CLEAN_CAPTURES + both(("runs.list", "empty")),
          ["captured runs.list.empty, which neither screens.yaml nor an unnamed exemption names"]),
+        ("a presentation variant missing its one theme", [c for c in CLEAN_CAPTURES if c[1] != "large_text"],
+         ["runs.list.large_text is not captured in light"]),
+        ("a state captured against the scripted instance as STATE_scripted",
+         [c for c in CLEAN_CAPTURES if c != ("shell.home", "populated", "dark")]
+         + [("shell.home", "populated_scripted", "dark")], []),
         ("a stale unreached exemption", CLEAN_CAPTURES + both(("runs.list", "second_brand")),
-         ["stale exemption: runs.list second_brand is captured in light and dark in this tour; delete it "
+         ["stale exemption: runs.list second_brand is captured in every theme it needs in this tour; delete it "
           "(scripts/mobile/parity-exemptions.txt:4)"]),
     ]
     for name, captures, want in manifest_cases:

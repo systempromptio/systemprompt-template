@@ -4,8 +4,12 @@
 //! rune-kit keeps the expansion, selection and scroll in a [`DiffState`] the
 //! caller stores, which is why this component takes accessors to it.
 
+mod header;
 mod input;
 
+use std::rc::Rc;
+
+pub use header::ToggleLabels;
 pub use input::{DiffContents, DiffFile, DiffHunk, DiffLine, DiffLineKind, DiffStatus, kit_files};
 
 use crate::code::syntax_theme;
@@ -49,15 +53,29 @@ pub fn layout(state: &DiffState) -> DiffLayout {
     }
 }
 
-/// How a diff view draws. It fills the height its parent gives it.
+/// How a diff view draws. It fills the height its parent gives it. The
+/// label names the whole diff for a reader; the toggle labels name each
+/// file's collapse button.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DiffView {
     key: String,
+    label: String,
+    toggle: ToggleLabels,
 }
 
 impl DiffView {
-    pub fn new(key: impl Into<String>) -> Self {
-        Self { key: key.into() }
+    pub fn new(key: impl Into<String>, label: impl Into<String>) -> Self {
+        Self {
+            key: key.into(),
+            label: label.into(),
+            toggle: ToggleLabels::default(),
+        }
+    }
+
+    #[must_use]
+    pub fn toggle_labels(mut self, labels: ToggleLabels) -> Self {
+        self.toggle = labels;
+        self
     }
 
     // Why: rune-kit tints its rows, gutters and word changes from the kit's
@@ -80,10 +98,20 @@ impl DiffView {
         get_mut: impl Fn(&mut S) -> &mut DiffState + 'static,
     ) -> El {
         let kit = Self::kit(t);
-        KitDiffView::new(get, get_mut)
+        let get = Rc::new(get);
+        let get_mut: header::GetMut<S> = Rc::new(get_mut);
+        let (read, write) = (get.clone(), get_mut.clone());
+        let header = header::Header {
+            tokens: t.clone(),
+            labels: self.toggle.clone(),
+            get_mut,
+        };
+        KitDiffView::new(move |s: &S| read(s), move |s: &mut S| write(s))
             .key(self.key.clone())
             .syntax_theme(syntax_theme(t))
             .scroll_bar(true)
+            .file_header(move |s: &S, file, collapsed| header.build(get(s), file, collapsed))
             .build(state, &kit)
+            .label(self.label.clone())
     }
 }

@@ -39,7 +39,10 @@ fun AgentAvatar(name: String, modifier: Modifier = Modifier, size: Dp = AppTheme
     }
 }
 
-/** The product's mark: the brand red tile with the chevron and slash, the same in both themes. */
+/**
+ * The product's mark: the chevron and slash in onPrimary on the theme's primary, the filled button's fill step.
+ * The brand colour itself under the white glyph is 3.17:1, under AA for the glyph.
+ */
 @Composable
 fun BrandMark(
     modifier: Modifier = Modifier,
@@ -49,13 +52,13 @@ fun BrandMark(
     Box(
         modifier = modifier
             .size(size)
-            .background(AppTheme.tokens.brand, AppTheme.shapes.card.shape()),
+            .background(MaterialTheme.colorScheme.primary, AppTheme.shapes.card.shape()),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = AppIcons.Mark,
             contentDescription = contentDescription,
-            tint = AppTheme.tokens.onBrand,
+            tint = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier.size(size * MARK_SCALE)
         )
     }

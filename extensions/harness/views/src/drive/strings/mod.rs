@@ -7,11 +7,11 @@
 pub mod settings;
 pub mod sync;
 
-use crate::drive::items::DriveFailure;
 use chrono::{DateTime, Datelike as _, Local};
+use systemprompt_harness::client::screen::drive::DriveFailure;
 use systemprompt_harness::members::drive::DocumentKind;
 
-use crate::drive::model::BrowseScope;
+use systemprompt_harness::client::screen::drive::BrowseScope;
 
 pub const DRIVE_NAME: &str = "Drive";
 pub const DRIVE_TITLE: &str = "Drive";

@@ -109,7 +109,11 @@ class ApprovalsGalleryTest {
                         .fillMaxSize()
                         .semantics { testTagsAsResourceId = true },
                     color = MaterialTheme.colorScheme.surface
-                ) { content.value() }
+                ) {
+                    // Why: the app draws every signed-in screen above its bottom bar (Shell); the gallery draws the
+                    // same chrome, so its captures match the tour's of the same screen.
+                    GalleryShell(GalleryTab.Approvals) { content.value() }
+                }
             }
         }
         // Why: the test's window is shown after setContent returns; the first capture of a run came back blank.

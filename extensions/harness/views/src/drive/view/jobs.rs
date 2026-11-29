@@ -4,22 +4,21 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::drive::items::{
-    CommentThread, DocumentItem, FolderNode, RevisionItem, ShareState, comment_threads,
-    document_items, folder_tree,
-};
+use systemprompt_drive::view::{DocumentItem, document_items};
 use systemprompt_drive::{
     DriveClient, DriveError, ImportFile, ListQuery, ReadView, UploadProgress,
 };
+use systemprompt_harness::client::screen::drive::{
+    CommentThread, FolderNode, PreviewText, comment_threads, folder_tree,
+};
 use systemprompt_identifiers::{DocumentCommentId, DocumentFolderId, DocumentId};
 use systemprompt_models::documents::client::{
-    CommentRequest, CreateDocumentRequest, CreateFolderRequest, DriveComment, DriveCreated,
-    DriveDetail, DriveFolder,
+    CommentRequest, CreateDocumentRequest, CreateFolderRequest, DriveAccess, DriveComment,
+    DriveCreated, DriveDetail, DriveFolder, DriveRevision,
 };
 use systemprompt_traits::CancellationToken;
 use tokio::sync::watch;
 
-use crate::drive::model::PreviewText;
 
 const IMPORT_LIMIT: u64 = 512 * 1024 * 1024;
 
@@ -34,8 +33,8 @@ pub(super) struct DocumentLoad {
     pub(super) detail: Result<DriveDetail, DriveError>,
     pub(super) preview: Result<PreviewText, DriveError>,
     pub(super) comments: Result<Vec<CommentThread>, DriveError>,
-    pub(super) revisions: Result<Vec<RevisionItem>, DriveError>,
-    pub(super) access: Result<ShareState, DriveError>,
+    pub(super) revisions: Result<Vec<DriveRevision>, DriveError>,
+    pub(super) access: Result<DriveAccess, DriveError>,
 }
 
 #[derive(Debug, thiserror::Error)]

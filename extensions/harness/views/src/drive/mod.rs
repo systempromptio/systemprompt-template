@@ -17,8 +17,6 @@
 
 mod bridge;
 mod extension;
-pub mod items;
-pub mod model;
 mod settings_pane;
 pub mod strings;
 mod view;

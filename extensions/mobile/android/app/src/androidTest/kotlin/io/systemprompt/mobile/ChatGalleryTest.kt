@@ -76,7 +76,7 @@ class ChatGalleryTest {
 
     @Test
     fun composerStatesThePlatformPickersAndRecogniserCannotScript() = themes { theme ->
-        conversation(started.copy(composer = attached))
+        conversation(unstarted.copy(composer = attached))
         shows(ChatTags.attachment(1))
         capture("chat.composer", "attachments", theme)
 
@@ -85,18 +85,18 @@ class ChatGalleryTest {
         shows(ChatTags.DICTATED)
         capture("chat.composer", "dictating", theme)
 
-        conversation(started.copy(composer = refusedAttachments, sendFault = ChatSendFault.AttachmentsRefused))
+        conversation(unstarted.copy(composer = refusedAttachments, sendFault = ChatSendFault.AttachmentsRefused))
         shows(ChatTags.attachmentState(0, "refused"))
         shows(ChatTags.detach(0))
         shows(ChatTags.SEND_FAULT)
         capture("chat.composer", "attachment_refused", theme)
 
-        conversation(started.copy(composer = uploading))
+        conversation(unstarted.copy(composer = uploading))
         shows(ChatTags.attachmentState(0, "uploading"))
         shows(ChatTags.attachmentState(1, "uploaded"))
         capture("chat.composer", "uploading", theme)
 
-        conversation(started.copy(composer = failedUpload, sendFault = ChatSendFault.AttachmentsRefused))
+        conversation(unstarted.copy(composer = failedUpload, sendFault = ChatSendFault.AttachmentsRefused))
         shows(ChatTags.attachmentState(0, "failed"))
         capture("chat.composer", "upload_failed", theme)
 
@@ -212,7 +212,11 @@ class ChatGalleryTest {
                         .fillMaxSize()
                         .semantics { testTagsAsResourceId = true },
                     color = MaterialTheme.colorScheme.surface
-                ) { content.value() }
+                ) {
+                    // Why: the app draws every signed-in screen above its bottom bar (Shell), the conversation
+                    // included; the gallery draws the same chrome, so its captures match the tour's of one screen.
+                    GalleryShell(GalleryTab.Chat) { content.value() }
+                }
             }
         }
         // Why: the test's window is shown after setContent returns; the first capture of a run came back blank.
@@ -281,6 +285,9 @@ class ChatGalleryTest {
         const val NOTES_SIZE: ULong = 18_432u
         const val SHA256 = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
         const val HELD_CALL = "call-held-1"
+
+        // Why: the instance redacts a tool's arguments before they reach the phone, as the scripted instance does.
+        const val REDACTED = "[redacted]"
         val offline = FeatureFault.Network(TransportFailure.Connect)
         val photo = AttachmentSpec("Photo.jpg", "image/jpeg", PHOTO_SIZE, SHA256)
         val notes = AttachmentSpec("release-notes.txt", "text/plain", NOTES_SIZE, SHA256)
@@ -337,9 +344,19 @@ class ChatGalleryTest {
             stopped = false,
             controlFault = null
         )
+
+        // Why: the library takes attachments only before a conversation's first send (after it, it answers
+        // AttachmentsAfterStart); the composer's attachment states are drawn in a new conversation, nothing sent
+        // and no stream.
+        val unstarted = started.copy(
+            phase = FeaturePhase.Empty,
+            messages = emptyList(),
+            transcript = emptyList(),
+            stream = StreamPhase.Idle
+        )
         val held = started.copy(
             tools = listOf(
-                ToolActivity("tool-1", "edit_file", "{\"path\":\"README.md\"}", finished = true, hasResult = false)
+                ToolActivity("tool-1", "edit_file", REDACTED, finished = true, hasResult = false)
             ),
             transcript = listOf(TranscriptItem.Message(0u), TranscriptItem.Message(1u), TranscriptItem.Tool(0u)),
             held = listOf(

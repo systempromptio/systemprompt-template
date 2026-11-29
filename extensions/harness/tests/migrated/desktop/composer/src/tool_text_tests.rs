@@ -2,7 +2,7 @@
 
 use serde_json::{Value, json};
 use systemprompt_engine::store::ToolState;
-use systemprompt_harness_views::transcript::tool_info::{
+use systemprompt_harness::client::screen::transcript::{
     Outcome, Phase, ToolKind, exit_code, summarize, truncate,
 };
 

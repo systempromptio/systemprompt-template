@@ -106,12 +106,15 @@ fn state(split: bool) -> State {
 
 fn view(s: &State, cx: &mut Cx<State>) -> El {
     let t = tokens(cx);
-    col().w_full().h_full().child(DiffView::new("diff").view(
-        s,
-        t,
-        |s: &State| &s.diff,
-        |s: &mut State| &mut s.diff,
-    ))
+    col()
+        .w_full()
+        .h_full()
+        .child(DiffView::new("diff", "Changes").view(
+            s,
+            t,
+            |s: &State| &s.diff,
+            |s: &mut State| &mut s.diff,
+        ))
 }
 
 fn top(rt: &Runtime<State>, name: &str) -> f64 {
@@ -151,6 +154,26 @@ fn headers_and_lines_are_named_in_both_schemes() {
             Some("list-item")
         );
         assert!(has(named(&tree, "Collapse file"), "expanded"));
+    }
+}
+
+#[test]
+fn the_diff_is_named_and_each_collapse_toggle_is_a_tab_stop() {
+    let rt = runtime(false, state(false), view);
+    let tree = rt.accessibility_json();
+    assert!(
+        walk(&tree, &|n| field(n, "key") == Some("diff")
+            && field(n, "name") == Some("Changes"))
+        .is_some(),
+        "{tree:#}"
+    );
+    for key in ["file0-toggle", "file1-toggle"] {
+        assert!(
+            rt.elements()
+                .iter()
+                .any(|e| e.key.as_deref() == Some(key) && e.focusable),
+            "{key} takes no focus"
+        );
     }
 }
 

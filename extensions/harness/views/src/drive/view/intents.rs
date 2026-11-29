@@ -4,17 +4,17 @@
 
 use std::time::Duration;
 
-use crate::drive::items::DriveFailure;
 use gpui_kit::{AsyncApp, Context, SharedString, WeakEntity, Window};
 use systemprompt_drive::DriveError;
+use systemprompt_harness::client::screen::drive::DriveFailure;
 use systemprompt_harness_shared::MarkdownDocument;
 use systemprompt_harness_shared::contract::DraftInSession;
 use systemprompt_identifiers::{DocumentFolderId, DocumentId};
 
 use super::jobs::{self, DocumentLoad};
 use super::{DriveView, OpenDocument, PreviewTab};
-use crate::drive::model::{BrowseScope, DriveLoad, SortKey, web_link};
 use crate::drive::{bridge, strings as text};
+use systemprompt_harness::client::screen::drive::{BrowseScope, DriveLoad, SortKey, web_link};
 
 const SEARCH_PAUSE: Duration = Duration::from_millis(250);
 

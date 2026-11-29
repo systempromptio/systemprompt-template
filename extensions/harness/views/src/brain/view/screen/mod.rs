@@ -23,7 +23,9 @@ use systemprompt_harness_shared::contract::ShellContext;
 use tokio::runtime::Handle;
 
 use super::bridge;
-use crate::brain::model::{Availability, FactDetail, FactListing, ProposalInbox};
+use systemprompt_harness::client::screen::brain::{
+    Availability, FactDetail, FactListing, ProposalInbox,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 enum Tab {
@@ -121,7 +123,10 @@ impl BrainScreen {
     }
 
     fn availability(&self) -> Availability {
-        Availability::of(self.enablement.current().as_ref(), self.service.status())
+        crate::brain::reduce::availability(
+            self.enablement.current().as_ref(),
+            self.service.status(),
+        )
     }
 
     fn follow_availability(&mut self, cx: &mut Context<Self>) -> bool {

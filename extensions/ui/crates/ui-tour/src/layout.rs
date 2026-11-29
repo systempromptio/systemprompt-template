@@ -1,0 +1,53 @@
+//! Where a subject's keyed parts are drawn, and how a layout rule names one
+//! of them. The rules themselves are in `rules`.
+
+// Why: layout rounds to device pixels at scale 2, so edges agree to half a
+// point.
+pub const TOLERANCE: f32 = 0.5;
+
+/// What the tour records of one keyed element: the keys of its keyed
+/// ancestors and its own, its box `[x, y, w, h]` in points and, for text,
+/// its font size.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Geometry {
+    pub chain: Vec<String>,
+    pub rect: [f32; 4],
+    pub text_size: Option<f32>,
+}
+
+fn ends_with(chain: &[String], parts: &[&str]) -> bool {
+    chain.len() >= parts.len()
+        && chain[chain.len() - parts.len()..]
+            .iter()
+            .zip(parts)
+            .all(|(a, b)| a == b)
+}
+
+// Why: named as a tree node is: the whole key first, else the run of keyed
+// ancestors the name gives, and it must pick out exactly one element.
+pub fn one<'a>(geometry: &'a [Geometry], name: &str) -> Result<&'a Geometry, String> {
+    let whole: Vec<&Geometry> = geometry
+        .iter()
+        .filter(|g| g.chain.last().is_some_and(|k| k == name))
+        .collect();
+    let hits = if whole.is_empty() {
+        let parts: Vec<&str> = name.split('/').collect();
+        geometry
+            .iter()
+            .filter(|g| ends_with(&g.chain, &parts))
+            .collect()
+    } else {
+        whole
+    };
+    match hits.as_slice() {
+        [g] => Ok(g),
+        [] => Err(format!("layout: no element named {name:?}")),
+        _ => Err(format!("layout: {name:?} names more than one element")),
+    }
+}
+
+pub fn size(geometry: &[Geometry], key: &str) -> Result<f32, String> {
+    one(geometry, key)?
+        .text_size
+        .ok_or_else(|| format!("layout: {key:?} holds no text"))
+}

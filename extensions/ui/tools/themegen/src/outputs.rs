@@ -12,11 +12,12 @@ use crate::mobile::mobile_files;
 use crate::placement::Placement;
 use crate::web::{Stamp, layout_names_json, web_files};
 
-/// A file themegen owns and the exact text it should hold.
+/// A file themegen owns and the exact bytes it should hold: text for the
+/// token files, the copied font and licence files as they are.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Output {
     pub path: PathBuf,
-    pub text: String,
+    pub contents: Vec<u8>,
 }
 
 #[derive(Debug, Clone)]
@@ -90,19 +91,19 @@ pub fn generate(args: &Args) -> Result<OutputSet, Error> {
         .into_iter()
         .map(|(rel, text)| Output {
             path: args.web_root.join(rel),
-            text,
+            contents: text.into_bytes(),
         })
         .collect();
     files.push(Output {
         path: args.out_root.join("LAYOUT-NAMES.json"),
-        text: layout_names_json(&placement),
+        contents: layout_names_json(&placement).into_bytes(),
     });
     files.extend(
-        mobile_files(&theme, &stamp)?
+        mobile_files(&theme, &args.theme_dir.join(&args.theme), &stamp)?
             .into_iter()
-            .map(|(rel, text)| Output {
+            .map(|(rel, contents)| Output {
                 path: args.out_root.join(rel),
-                text,
+                contents,
             }),
     );
     let schema = serde_json::to_string_pretty(&theme_schema()).map_err(|source| Error::Json {
@@ -111,7 +112,7 @@ pub fn generate(args: &Args) -> Result<OutputSet, Error> {
     })?;
     files.push(Output {
         path: args.theme_dir.join("theme.schema.json"),
-        text: schema + "\n",
+        contents: (schema + "\n").into_bytes(),
     });
     Ok(OutputSet { files, unplaced })
 }
@@ -124,7 +125,7 @@ pub fn write_all(files: &[Output]) -> Result<(), Error> {
                 source,
             })?;
         }
-        fs::write(&output.path, &output.text).map_err(|source| Error::Io {
+        fs::write(&output.path, &output.contents).map_err(|source| Error::Io {
             path: output.path.clone(),
             source,
         })?;
@@ -159,11 +160,16 @@ pub fn check_all(files: &[Output]) -> Result<Vec<String>, Error> {
                     source,
                 });
             },
-            Ok(bytes) if bytes == output.text.as_bytes() => {},
-            Ok(bytes) => {
-                let have = String::from_utf8_lossy(&bytes);
-                let line = first_difference(&output.text, &have);
-                found.push(format!("{shown}: differs from regeneration at line {line}"));
+            Ok(bytes) if bytes == output.contents => {},
+            Ok(bytes) => match (
+                std::str::from_utf8(&output.contents),
+                std::str::from_utf8(&bytes),
+            ) {
+                (Ok(want), Ok(have)) => {
+                    let line = first_difference(want, have);
+                    found.push(format!("{shown}: differs from regeneration at line {line}"));
+                },
+                _ => found.push(format!("{shown}: differs from its source bytes")),
             },
         }
     }

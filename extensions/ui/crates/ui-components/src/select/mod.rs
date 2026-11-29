@@ -5,7 +5,7 @@
 
 use systemprompt_ui_theme::Tokens;
 use systemprompt_ui_theme::rune::El;
-use systemprompt_ui_theme::rune_kit::{Select, SelectAppearance, State};
+use systemprompt_ui_theme::rune_kit::{Placement, Select, SelectAppearance, State};
 
 /// What a select shows. The caller owns the current value and whether the
 /// listbox is open.
@@ -96,6 +96,9 @@ impl SelectProps {
             .label(self.label.clone())
             .placeholder(self.placeholder.clone())
             .appearance(SelectAppearance::Field)
+            // Why: rune-kit opens the listbox at the trigger's end; a field
+            // select's options line up under the field's start.
+            .placement(Placement::BottomStart)
             .open(self.open)
             .invalid(self.invalid)
             .state(self.shown)

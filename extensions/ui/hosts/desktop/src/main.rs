@@ -1,4 +1,5 @@
-//! Desktop host: one window showing the hello view in a brand's theme.
+//! Desktop host: a window showing the hello view, or one state of the tour,
+//! in a brand's theme.
 //!
 //! Headless rendering is the main development and test path. The host reads
 //! its own flags and hands the rest to Rune's tooling parser, so Rune's flags
@@ -10,52 +11,33 @@
 //!   --scale <f>           device pixels per point (default 2)
 //!   --theme dark|light    system appearance; the view follows it
 //!   --script <json>       replay a timestamped input script
-//!   --scene <name>        start from a named state (scripts/ui/tour.sh)
+//!   --scene <name>        start from a named state
 //! The host's own:
 //!   --brand systemprompt|graphite   the embedded theme (default systemprompt)
 //!   --version                       the version and the theme digest (gate G9)
-//! There is no reduced-motion flag at this rev. With no flags it opens a
-//! window.
+//!   --state <id>                    open one tour state: its seed, its
+//! intents,                                   and its key presses as an input
+//! script   --list                          every state: id, group, row, size,
+//! screen, title   --tour check|update             walk every state over the
+//! matrix in                                   process (scripts/ui/tour.sh
+//! --states-check)   --out <dir>                     where the tour writes
+//! trees   --expect <dir>                  the expectations (default this
+//! crate's tour/) Rune's window tooling has no reduced-motion flag at this rev,
+//! so a window or snapshot runs with full motion; the in-process tour covers
+//! both.
 
+mod cli;
+mod tour;
+
+use std::sync::OnceLock;
+
+use systemprompt_ui_tour::Script;
 use systemprompt_ui_views::components::theme::rune::{App, AppSpec};
-use systemprompt_ui_views::components::theme::{Embedded, UiTheme, install};
+use systemprompt_ui_views::components::theme::{UiTheme, install};
 use systemprompt_ui_views::hello::{self, SIZE, State, TITLE};
 
-#[derive(Debug, PartialEq, Eq)]
-struct Cli {
-    brand: Embedded,
-    version: bool,
-    rune: Vec<String>,
-}
-
-fn brand(name: &str) -> Result<Embedded, String> {
-    Embedded::from_id(name).ok_or_else(|| {
-        let known: Vec<&str> = Embedded::ALL.iter().map(|b| b.id()).collect();
-        format!("--brand {name:?}: expected one of {}", known.join(", "))
-    })
-}
-
-fn parse(args: impl IntoIterator<Item = String>) -> Result<Cli, String> {
-    let mut cli = Cli {
-        brand: Embedded::Systemprompt,
-        version: false,
-        rune: Vec::new(),
-    };
-    let mut args = args.into_iter();
-    while let Some(arg) = args.next() {
-        if arg == "--version" {
-            cli.version = true;
-        } else if arg == "--brand" {
-            let name = args.next().ok_or("--brand needs a value")?;
-            cli.brand = brand(&name)?;
-        } else if let Some(name) = arg.strip_prefix("--brand=") {
-            cli.brand = brand(name)?;
-        } else {
-            cli.rune.push(arg);
-        }
-    }
-    Ok(cli)
-}
+use crate::cli::{Cli, Run};
+use crate::tour::Screen;
 
 fn version_line(theme: &UiTheme) -> String {
     format!(
@@ -67,50 +49,109 @@ fn version_line(theme: &UiTheme) -> String {
     )
 }
 
-fn main() {
-    let cli = parse(std::env::args().skip(1)).unwrap_or_else(|error| {
-        eprintln!("{error}");
-        std::process::exit(2)
-    });
-    let theme = UiTheme::embedded(cli.brand);
-    if cli.version {
-        println!("{}", version_line(theme));
-        return;
+static HELLO: OnceLock<&'static Script<State>> = OnceLock::new();
+
+fn hello_init() -> State {
+    HELLO.get().map_or_else(State::default, |s| s.start())
+}
+
+// Why: a state's key presses reach a window as a Rune input script, so the
+// PNG shows what the in-process tour checked; its intents ran in init.
+fn presses<S>(id: &str, script: &Script<S>, rune: &mut Vec<String>) -> Result<(), String> {
+    if !script.window_ready() {
+        return Err(format!(
+            "--state {id:?}: an intent follows a key press, so only the in-process tour reaches it"
+        ));
     }
+    if !script.has_presses() || rune.iter().any(|a| a == "--script") {
+        return Ok(());
+    }
+    let path = std::env::temp_dir().join(format!(
+        "systemprompt-ui-desktop-{id}-{}.json",
+        std::process::id()
+    ));
+    script.write_presses(&path).map_err(|e| e.to_string())?;
+    rune.extend(["--script".to_owned(), path.display().to_string()]);
+    Ok(())
+}
+
+fn open(mut cli: Cli) -> Result<(), String> {
+    let theme = UiTheme::embedded(cli.brand);
     install(theme);
+    let mut size = SIZE;
+    if let Some(state) = cli.state.as_deref().and_then(tour::find) {
+        size = state.regular();
+        match state.script {
+            Screen::Hello(script) => {
+                presses(state.id, script, &mut cli.rune)?;
+                HELLO.set(script).map_err(|_| "launched twice".to_owned())?;
+            },
+        }
+    }
     App::new(AppSpec::<State> {
         scenes: hello::SCENES,
         fonts: theme.fonts(),
         families: theme.families(),
-        ..AppSpec::new(TITLE, SIZE, State::default, hello::view)
+        ..AppSpec::new(TITLE, size, hello_init, hello::view)
     })
     .args(cli.rune)
     .run();
+    Ok(())
+}
+
+fn tour_run(cli: &Cli, mode: tour::run::Mode) -> Result<(), String> {
+    let (failures, cells) = tour::run::run(mode, &cli.out, &cli.expect);
+    for failure in &failures {
+        eprintln!("ui-tour: FAIL {failure}");
+    }
+    if !failures.is_empty() {
+        return Err(format!(
+            "ui-tour: {} of {cells} state cells failed",
+            failures.len()
+        ));
+    }
+    println!(
+        "ui-tour: {} states, {cells} cells, every tree assertion holds",
+        tour::STATES.len()
+    );
+    Ok(())
+}
+
+fn main() {
+    let fail = |error: String| -> ! {
+        eprintln!("{error}");
+        std::process::exit(2)
+    };
+    let cli = cli::parse(std::env::args().skip(1)).unwrap_or_else(|e| fail(e));
+    let done = match cli.run {
+        Run::Version => {
+            println!("{}", version_line(UiTheme::embedded(cli.brand)));
+            Ok(())
+        },
+        Run::List => {
+            for s in tour::STATES {
+                let (w, h) = s.regular();
+                let row = s.row.unwrap_or("-");
+                println!(
+                    "{}\t{}\t{row}\t{w}x{h}\t{}\t{}",
+                    s.id, s.group, s.screen, s.title
+                );
+            }
+            Ok(())
+        },
+        Run::Tour(mode) => tour_run(&cli, mode),
+        Run::Window => open(cli),
+    };
+    if let Err(e) = done {
+        fail(e);
+    }
 }
 
 #[cfg(test)]
 mod tests {
+    use systemprompt_ui_views::components::theme::Embedded;
+
     use super::*;
-
-    fn args(list: &[&str]) -> Vec<String> {
-        list.iter().map(|s| (*s).to_owned()).collect()
-    }
-
-    #[test]
-    fn brand_flags_are_the_hosts_and_the_rest_go_to_rune() {
-        let cli = parse(args(&[
-            "--brand", "graphite", "--theme", "light", "--snap", "a.png",
-        ]))
-        .expect("parses");
-        assert_eq!(cli.brand, Embedded::Graphite);
-        assert_eq!(cli.rune, args(&["--theme", "light", "--snap", "a.png"]));
-        assert_eq!(
-            parse(args(&["--brand=systemprompt"])).map(|c| c.brand),
-            Ok(Embedded::Systemprompt)
-        );
-        assert!(parse(args(&["--brand", "nope"])).is_err());
-        assert!(parse(args(&["--brand"])).is_err());
-    }
 
     #[test]
     fn version_names_the_theme_digest() {
@@ -122,5 +163,14 @@ mod tests {
                 "{line}"
             );
         }
+    }
+
+    #[test]
+    fn every_state_is_registered_once_and_runs_somewhere() {
+        let mut ids: Vec<&str> = tour::STATES.iter().map(|s| s.id).collect();
+        ids.sort_unstable();
+        ids.dedup();
+        assert_eq!(ids.len(), tour::STATES.len());
+        assert!(tour::STATES.iter().all(|s| !s.schemes.is_empty()));
     }
 }
