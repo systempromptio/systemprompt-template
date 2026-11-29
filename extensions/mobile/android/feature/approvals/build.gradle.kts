@@ -1,6 +1,6 @@
-// The approvals feature (../README.md): a placeholder until its lane lands. One
-// entry object (ApprovalsFeature), its routes, and a screen that says the
-// feature is part of this build.
+// The approvals feature (../README.md): approvals.recent (the queue, pending
+// first) and approvals.request (one held call and its decision), drawn from
+// the shared library's approval queue. One entry object (ApprovalsFeature).
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -59,8 +59,17 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.lifecycle.viewmodel)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(project(":design"))
     implementation(project(":feature:api"))
+
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+    // Why: the JVM tests stand in for the shared library with fakes of its generated interfaces, whose
+    // records reference JNA types; the library itself never loads on the JVM.
+    testImplementation(project(":bindings"))
 }
 
 // Why: the instrumented tests are the app's (app/src/androidTest); a library
