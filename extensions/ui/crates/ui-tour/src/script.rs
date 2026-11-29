@@ -101,7 +101,7 @@ struct ScriptKey {
 impl<S: 'static> Script<S> {
     // Why: focus is recorded after each step, for the focus_restored rule.
     pub fn capture(&self, cell: Cell) -> Capture {
-        let viewport = cell.size.viewport(self.regular);
+        let viewport = crate::cell::viewport(cell.size, self.regular);
         let mut rt = capture::start((self.seed)(), self.view, cell, viewport);
         let mut history = Vec::with_capacity(self.steps.len());
         for step in self.steps {

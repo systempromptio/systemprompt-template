@@ -5,7 +5,8 @@ name: UI
 # inside extensions/ui so rustup resolves the toolchain it pins
 # (extensions/ui/rust-toolchain.toml) and builds into extensions/ui/target.
 #
-#   Linux, macOS, Windows  the Rune pin gate (Linux), check, the headless tree
+#   Linux, macOS, Windows  the Rune pin gate and the UX gates U4 ratchet, U6
+#                          and U11 (Linux), check, the headless tree
 #                          test, the desktop host built and launched for a few
 #                          seconds, then stopped (Linux under Xvfb)
 #   Linux, snapshot        in the pinned headless image
@@ -19,7 +20,10 @@ name: UI
 #                          PNGs, hashed and printed (advisory, never compared);
 #                          then the same for every desktop state over scheme,
 #                          brand, motion and size class (--states-check,
-#                          --states-pixels)
+#                          --states-pixels); then the motion audit's
+#                          self-test and its run over every flow (U1, U2,
+#                          U4), whose log ends with the measured budgets in
+#                          budgets.json's shape, to paste when freezing them
 #
 # Rune is a git dependency on the one rev extensions/ui/rune.lock-rev names,
 # fetched from its public repository. No job reads a secret or stores an
@@ -76,6 +80,13 @@ jobs:
       - name: Rune pin gate (G10)
         if: runner.os == 'Linux'
         run: bash scripts/check-rune-pin.sh && bash scripts/check-rune-pin.sh --self-test
+      - name: UX gates, U4 budget ratchet, U6 intent coverage, U11 strings
+        if: runner.os == 'Linux'
+        run: |
+          git fetch --no-tags --depth=2 origin "$GITHUB_SHA"
+          bash scripts/check-ui-budgets.sh && bash scripts/check-ui-budgets.sh --self-test
+          bash scripts/check-intent-coverage.sh && bash scripts/check-intent-coverage.sh --self-test
+          bash scripts/check-ui-strings.sh && bash scripts/check-ui-strings.sh --self-test
       - name: Window system libraries (Linux)
         if: runner.os == 'Linux'
         run: |
@@ -170,4 +181,12 @@ jobs:
         timeout-minutes: 60
       - name: Every desktop state's PNGs (advisory, hashed and printed, uploaded nowhere)
         run: bash scripts/ui/snap-container.sh bash scripts/ui/tour.sh --states-pixels
+        timeout-minutes: 60
+      - name: Motion audit, U1 U2 U4 against extensions/ui/budgets.json (release build)
+        run: |
+          bash scripts/ui/snap-container.sh bash -c '
+            cd extensions/ui &&
+            cargo run --release --locked -p systemprompt-ui-motion-audit -- --self-test &&
+            cargo run --release --locked -p systemprompt-ui-motion-audit -- \
+              --budgets budgets.json --out target/motion-audit'
         timeout-minutes: 60

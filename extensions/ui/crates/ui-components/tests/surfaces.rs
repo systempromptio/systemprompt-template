@@ -5,6 +5,7 @@
 
 mod surfaces {
     pub mod badge;
+    pub mod bottom_nav;
     pub mod card;
     pub mod dialog;
     pub mod empty_state;
@@ -13,10 +14,15 @@ mod surfaces {
     pub mod layout;
     pub mod list_row;
     pub mod menu;
+    pub mod palette;
     pub mod popover;
     pub mod scroll;
     pub mod skeleton;
+    pub mod skeleton_rows;
+    pub mod split;
+    pub mod surface;
     pub mod toast;
+    pub mod toast_queue;
     pub mod tooltip;
 }
 
@@ -30,6 +36,10 @@ pub const STEP: f64 = 1.0 / 60.0;
 
 pub fn tokens<S: 'static>(cx: &Cx<S>) -> &'static Tokens {
     UiTheme::embedded(Embedded::Systemprompt).tokens(cx.system_dark())
+}
+
+pub fn tokens_static() -> &'static Tokens {
+    UiTheme::embedded(Embedded::Systemprompt).tokens(false)
 }
 
 pub fn runtime_in<S: 'static>(dark: bool, state: S, view: fn(&S, &mut Cx<S>) -> El) -> Runtime<S> {

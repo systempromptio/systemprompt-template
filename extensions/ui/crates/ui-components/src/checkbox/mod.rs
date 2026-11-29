@@ -61,6 +61,10 @@ impl CheckboxProps {
         if let Some(d) = &self.description {
             checkbox = checkbox.description(d.clone());
         }
-        checkbox.build(&tokens.kit).key(self.key.clone())
+        let el = checkbox.build(&tokens.kit).key(self.key.clone());
+        if self.disabled {
+            return el;
+        }
+        crate::motion::pressable(tokens, el)
     }
 }

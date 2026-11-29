@@ -18,7 +18,7 @@
 #                                    target/tour/sheet/, listed in sheet/index.tsv
 # The desktop state tour, the same gate for screens: every state registered in
 # extensions/ui/hosts/desktop/src/tour/registry.rs over scheme, brand, motion (full,
-# reduced) and size class (regular, compact 390x844). Output under target/tour/states/.
+# reduced) and size class (regular, compact 390x844, wide 1440x900). Output under target/tour/states/.
 #   scripts/ui/tour.sh --states-check   check every state cell against
 #                                    hosts/desktop/tour/<group>/<id>.expect.json
 #   scripts/ui/tour.sh --states-update  rewrite them from the reference cell, keeping the
@@ -37,6 +37,7 @@ schemes="light dark"
 brands="systemprompt graphite"
 size="720x480"
 compact="390x844"
+wide="1440x900"
 
 tree() {
     bash "$cargo_sh" gallery --tour "$1" --out "$out"
@@ -71,7 +72,8 @@ states_pixels() {
             for scheme in $schemes; do
                 render_state "$bin" "$id" "$brand" "$scheme" "$regular" "$brand-$scheme" "$out/states/$id"
                 render_state "$bin" "$id" "$brand" "$scheme" "$compact" "$brand-$scheme-compact" "$out/states/$id"
-                n=$((n + 2))
+                render_state "$bin" "$id" "$brand" "$scheme" "$wide" "$brand-$scheme-wide" "$out/states/$id"
+                n=$((n + 3))
             done
         done
         echo "ui-tour: $id $(cd "$out/states/$id" && sha256sum ./*.png | cut -c1-12 | tr '\n' ' ')"

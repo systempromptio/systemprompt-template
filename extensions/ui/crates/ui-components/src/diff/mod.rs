@@ -106,12 +106,15 @@ impl DiffView {
             labels: self.toggle.clone(),
             get_mut,
         };
-        KitDiffView::new(move |s: &S| read(s), move |s: &mut S| write(s))
+        let view = KitDiffView::new(move |s: &S| read(s), move |s: &mut S| write(s))
             .key(self.key.clone())
             .syntax_theme(syntax_theme(t))
             .scroll_bar(true)
             .file_header(move |s: &S, file, collapsed| header.build(get(s), file, collapsed))
             .build(state, &kit)
-            .label(self.label.clone())
+            .label(self.label.clone());
+        // Why: a fold opening or closing moves the lines below it; on the
+        // disclosure token they travel instead of jumping.
+        crate::motion::disclosure(t, view)
     }
 }
