@@ -92,7 +92,15 @@ the platform's on-device recogniser, and camera, photo and file attachments
 through its pickers, handed to the library as bytes, which it measures and
 uploads) and the history of past conversations, which `shared/screens.yaml`
 does not list yet. 77 JVM tests cover the modules, and 30 instrumented flow
-tests and 7 gallery tests drive them on the emulator. The three
-other opt-in modules (inbox, documents, preferences) are placeholders: one
-entry object, its routes, and a screen that says the feature is part of the
-build. Their lanes replace the placeholder screens and keep the entry object.
+tests and 7 gallery tests drive them on the emulator. `documents` draws
+documents.list (the listing, searched by name) and documents.document (a
+document's facts and its comment thread, with comments and replies; the
+library carries no document text, and the screen says so); `preferences`
+draws preferences.settings (account and instance, appearance, notifications,
+the admitted features, help, diagnostics, licences, sign-out). It keeps the
+library's settings through a `SettingsStore` of its own (a file under the
+app's files) and hands a kept theme to the platform (`UiModeManager`, Android
+12 and later). Each has its JVM tests, a flow test with its own phone script
+(DocumentsFlowTest, PreferencesFlowTest) and a gallery test. Inbox is still a
+placeholder: one entry object, its routes, and a screen that says the feature
+is part of the build.

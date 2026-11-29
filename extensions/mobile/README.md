@@ -46,9 +46,12 @@ generated Kotlin.
   suites that need their own phone script run on their own), 77 JVM tests
   run and pass but for the front end's design digest test, and the tour
   captures 238 states in light and dark.
-- **Placeholders:** inbox, documents and preferences each have a module, an
-  entry object and routes, and draw a screen saying the feature is part of the
-  build.
+- **Built, documents and preferences** (lane M3-C4): documents.list and
+  documents.document, and preferences.settings, each with JVM tests, a flow
+  test against its own phone script (`shared/scripts/documents-flow.json`,
+  `preferences-flow.json`), a gallery test and a tour part.
+- **Placeholders:** inbox has a module, an entry object and routes, and draws
+  a screen saying the feature is part of the build.
 - **Absent:** passkey sign-in (the instance has no ceremony for it); a second
   brand; a signed release build, the update prompt and the managed
   configuration schema.
