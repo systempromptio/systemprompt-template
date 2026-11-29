@@ -34,6 +34,9 @@ pub fn run() -> ExitCode {
     if version::requested(&arguments) {
         return version::print(systemprompt_harness_brand::identity());
     }
+    if app::info_plist::requested(&arguments) {
+        return app::info_plist::print(systemprompt_harness_brand::identity());
+    }
     app::tls::install_crypto_provider();
     match start(arguments) {
         Ok(code) => code,

@@ -47,6 +47,10 @@ fn device_label_names_the_build_and_host() {
 fn current_identity_is_in_the_table() {
     let id = identity();
     assert_eq!(id, Identity::of(Brand::CURRENT, Channel::CURRENT));
-    assert_eq!(id.version(), "0.1.0");
+    let workspace = include_str!("../../../Cargo.toml");
+    assert!(
+        workspace.contains(&format!("\nversion = \"{}\"\n", id.version())),
+        "the identity's version is the shell workspace's version"
+    );
     assert_eq!(id.config_dir_name(), ".harness");
 }

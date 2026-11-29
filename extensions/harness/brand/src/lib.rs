@@ -20,7 +20,7 @@ pub use brand::Brand;
 pub use channel::Channel;
 pub use identity::{Identity, identity};
 
-const VERSION: &str = "0.1.0";
+const VERSION: &str = env!("CARGO_PKG_VERSION");
 const CONFIG_DIR_NAME: &str = ".harness";
 
 // Why: Windows always has %LOCALAPPDATA%, but a stripped service account or a
