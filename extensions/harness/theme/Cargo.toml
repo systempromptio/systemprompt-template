@@ -14,7 +14,12 @@ publish.workspace = true
 gpui-kit.workspace = true
 serde_json.workspace = true
 systemprompt-harness-brand.workspace = true
+systemprompt-theme.workspace = true
 tracing.workspace = true
+
+[build-dependencies]
+serde_json.workspace = true
+systemprompt-theme.workspace = true
 
 [lints]
 workspace = true

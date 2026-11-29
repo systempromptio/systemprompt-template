@@ -1,0 +1,1454 @@
+kit.dark: false
+kit.c: Palette {
+    page: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    bg_base: Color {
+        r: 0.9734455,
+        g: 0.9559735,
+        b: 0.9301109,
+        a: 1.0,
+    },
+    bg_deep: Color {
+        r: 0.9301109,
+        g: 0.9130987,
+        b: 0.8879232,
+        a: 1.0,
+    },
+    layer_01: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    layer_02: Color {
+        r: 0.90466136,
+        g: 0.87962234,
+        b: 0.8549927,
+        a: 1.0,
+    },
+    layer_03: Color {
+        r: 0.80695236,
+        g: 0.77582234,
+        b: 0.73791057,
+        a: 1.0,
+    },
+    layer_04: Color {
+        r: 0.9301109,
+        g: 0.8387991,
+        b: 0.7835379,
+        a: 1.0,
+    },
+    bg_inverse: Color {
+        r: 0.010329823,
+        g: 0.0074990317,
+        b: 0.0060488326,
+        a: 1.0,
+    },
+    bg_contrast: Color {
+        r: 0.010329823,
+        g: 0.0074990317,
+        b: 0.0060488326,
+        a: 1.0,
+    },
+    bg_button_neutral: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    bg_icon_button_contrast: Color {
+        r: 0.010329823,
+        g: 0.0074990317,
+        b: 0.0060488326,
+        a: 1.0,
+    },
+    bg_accent: Color {
+        r: 0.80695236,
+        g: 0.15292616,
+        b: 0.0,
+        a: 1.0,
+    },
+    submit_highlight: Color {
+        r: 0.9130987,
+        g: 0.21586053,
+        b: 0.02121901,
+        a: 1.0,
+    },
+    submit_hover: Color {
+        r: 0.50888145,
+        g: 0.086500466,
+        b: 0.0,
+        a: 1.0,
+    },
+    submit_fg: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    submit_icon: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    text_base: Color {
+        r: 0.010329823,
+        g: 0.0074990317,
+        b: 0.0060488326,
+        a: 1.0,
+    },
+    text_muted: Color {
+        r: 0.07818743,
+        g: 0.06662595,
+        b: 0.05951124,
+        a: 1.0,
+    },
+    text_faint: Color {
+        r: 0.1620294,
+        g: 0.14702728,
+        b: 0.13286833,
+        a: 1.0,
+    },
+    text_inverse: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    text_contrast: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    text_accent: Color {
+        r: 0.2917707,
+        g: 0.048171822,
+        b: 0.0,
+        a: 1.0,
+    },
+    icon_base: Color {
+        r: 0.010329823,
+        g: 0.0074990317,
+        b: 0.0060488326,
+        a: 1.0,
+    },
+    icon_muted: Color {
+        r: 0.07818743,
+        g: 0.06662595,
+        b: 0.05951124,
+        a: 1.0,
+    },
+    icon_faint: Color {
+        r: 0.1620294,
+        g: 0.14702728,
+        b: 0.13286833,
+        a: 1.0,
+    },
+    icon_inverse: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    icon_contrast: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    icon_accent: Color {
+        r: 0.80695236,
+        g: 0.15292616,
+        b: 0.0,
+        a: 1.0,
+    },
+    border_muted: Color {
+        r: 0.90466136,
+        g: 0.87962234,
+        b: 0.8549927,
+        a: 1.0,
+    },
+    border_base: Color {
+        r: 0.80695236,
+        g: 0.77582234,
+        b: 0.73791057,
+        a: 1.0,
+    },
+    border_strong: Color {
+        r: 0.1620294,
+        g: 0.14702728,
+        b: 0.13286833,
+        a: 1.0,
+    },
+    border_focus: Color {
+        r: 0.80695236,
+        g: 0.15292616,
+        b: 0.0,
+        a: 1.0,
+    },
+    hover: Color {
+        r: 0.010329823,
+        g: 0.0074990317,
+        b: 0.0060488326,
+        a: 0.039215688,
+    },
+    pressed: Color {
+        r: 0.010329823,
+        g: 0.0074990317,
+        b: 0.0060488326,
+        a: 0.078431375,
+    },
+    contrast_hover: Color {
+        r: 0.010329823,
+        g: 0.0074990317,
+        b: 0.0060488326,
+        a: 0.039215688,
+    },
+    contrast_pressed: Color {
+        r: 0.010329823,
+        g: 0.0074990317,
+        b: 0.0060488326,
+        a: 0.078431375,
+    },
+    scrim: Color {
+        r: 0.010329823,
+        g: 0.0074990317,
+        b: 0.0060488326,
+        a: 0.5019608,
+    },
+    depth_top: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    depth_bottom: Color {
+        r: 0.9734455,
+        g: 0.9559735,
+        b: 0.9301109,
+        a: 1.0,
+    },
+    white: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    black: Color {
+        r: 0.0,
+        g: 0.0,
+        b: 0.0,
+        a: 1.0,
+    },
+    knob: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    knob_on: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    success: StateColors {
+        bg: Color {
+            r: 0.0,
+            g: 0.5520115,
+            b: 0.16513222,
+            a: 0.14117648,
+        },
+        fg: Color {
+            r: 0.011612245,
+            g: 0.15896086,
+            b: 0.035601314,
+            a: 1.0,
+        },
+        border: Color {
+            r: 0.0,
+            g: 0.5520115,
+            b: 0.16513222,
+            a: 1.0,
+        },
+        icon: Color {
+            r: 0.0,
+            g: 0.5520115,
+            b: 0.16513222,
+            a: 1.0,
+        },
+    },
+    warning: StateColors {
+        bg: Color {
+            r: 0.9301109,
+            g: 0.5149178,
+            b: 0.02415763,
+            a: 0.14117648,
+        },
+        fg: Color {
+            r: 0.21223073,
+            g: 0.10946172,
+            b: 0.002731743,
+            a: 1.0,
+        },
+        border: Color {
+            r: 0.9301109,
+            g: 0.5149178,
+            b: 0.02415763,
+            a: 1.0,
+        },
+        icon: Color {
+            r: 0.9301109,
+            g: 0.5149178,
+            b: 0.02415763,
+            a: 1.0,
+        },
+    },
+    danger: StateColors {
+        bg: Color {
+            r: 0.8468733,
+            g: 0.051269468,
+            b: 0.05448028,
+            a: 0.12156863,
+        },
+        fg: Color {
+            r: 0.3813261,
+            g: 0.045186203,
+            b: 0.0409152,
+            a: 1.0,
+        },
+        border: Color {
+            r: 0.8468733,
+            g: 0.051269468,
+            b: 0.05448028,
+            a: 1.0,
+        },
+        icon: Color {
+            r: 0.8468733,
+            g: 0.051269468,
+            b: 0.05448028,
+            a: 1.0,
+        },
+    },
+    info: StateColors {
+        bg: Color {
+            r: 0.049706563,
+            g: 0.22322798,
+            b: 0.8713672,
+            a: 0.14117648,
+        },
+        fg: Color {
+            r: 0.026241222,
+            g: 0.119538434,
+            b: 0.43965724,
+            a: 1.0,
+        },
+        border: Color {
+            r: 0.049706563,
+            g: 0.22322798,
+            b: 0.8713672,
+            a: 1.0,
+        },
+        icon: Color {
+            r: 0.049706563,
+            g: 0.22322798,
+            b: 0.8713672,
+            a: 1.0,
+        },
+    },
+    surface_base: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    surface_weak: Color {
+        r: 0.9301109,
+        g: 0.9130987,
+        b: 0.8879232,
+        a: 1.0,
+    },
+    surface_hover: Color {
+        r: 0.90466136,
+        g: 0.87962234,
+        b: 0.8549927,
+        a: 1.0,
+    },
+    surface_raised: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    surface_raised_base: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    surface_raised_hover: Color {
+        r: 0.90466136,
+        g: 0.87962234,
+        b: 0.8549927,
+        a: 1.0,
+    },
+    surface_float: Color {
+        r: 0.010329823,
+        g: 0.0074990317,
+        b: 0.0060488326,
+        a: 1.0,
+    },
+    surface_disabled: Color {
+        r: 0.3662527,
+        g: 0.33716366,
+        b: 0.31398875,
+        a: 0.5019608,
+    },
+    border_weak: Color {
+        r: 0.90466136,
+        g: 0.87962234,
+        b: 0.8549927,
+        a: 1.0,
+    },
+    border_hover: Color {
+        r: 0.1620294,
+        g: 0.14702728,
+        b: 0.13286833,
+        a: 1.0,
+    },
+    border_active: Color {
+        r: 0.80695236,
+        g: 0.15292616,
+        b: 0.0,
+        a: 1.0,
+    },
+    border_disabled: Color {
+        r: 0.90466136,
+        g: 0.87962234,
+        b: 0.8549927,
+        a: 1.0,
+    },
+    text_strong: Color {
+        r: 0.010329823,
+        g: 0.0074990317,
+        b: 0.0060488326,
+        a: 1.0,
+    },
+    text_weak: Color {
+        r: 0.1620294,
+        g: 0.14702728,
+        b: 0.13286833,
+        a: 1.0,
+    },
+    text_invert_strong: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    icon_weaker: Color {
+        r: 0.1620294,
+        g: 0.14702728,
+        b: 0.13286833,
+        a: 1.0,
+    },
+    std_border: Color {
+        r: 0.1620294,
+        g: 0.14702728,
+        b: 0.13286833,
+        a: 1.0,
+    },
+    std_icon: Color {
+        r: 0.07818743,
+        g: 0.06662595,
+        b: 0.05951124,
+        a: 1.0,
+    },
+    std_icon_invert: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    std_icon_strong: Color {
+        r: 0.010329823,
+        g: 0.0074990317,
+        b: 0.0060488326,
+        a: 1.0,
+    },
+    std_text: Color {
+        r: 0.010329823,
+        g: 0.0074990317,
+        b: 0.0060488326,
+        a: 1.0,
+    },
+}
+kit.elevation: Elevation {
+    raised: [
+        Shadow {
+            x: 0.0,
+            y: 1.0,
+            blur: 3.0,
+            spread: 0.0,
+            color: Color {
+                r: 0.010329823,
+                g: 0.0074990317,
+                b: 0.0060488326,
+                a: 0.039215688,
+            },
+            inset: false,
+        },
+        Shadow {
+            x: 0.0,
+            y: 1.0,
+            blur: 2.0,
+            spread: 0.0,
+            color: Color {
+                r: 0.010329823,
+                g: 0.0074990317,
+                b: 0.0060488326,
+                a: 0.05882353,
+            },
+            inset: false,
+        },
+    ],
+    floating: [
+        Shadow {
+            x: 0.0,
+            y: 10.0,
+            blur: 25.0,
+            spread: 0.0,
+            color: Color {
+                r: 0.010329823,
+                g: 0.0074990317,
+                b: 0.0060488326,
+                a: 0.05882353,
+            },
+            inset: false,
+        },
+        Shadow {
+            x: 0.0,
+            y: 4.0,
+            blur: 10.0,
+            spread: 0.0,
+            color: Color {
+                r: 0.010329823,
+                g: 0.0074990317,
+                b: 0.0060488326,
+                a: 0.039215688,
+            },
+            inset: false,
+        },
+    ],
+    overlay: [
+        Shadow {
+            x: 0.0,
+            y: 20.0,
+            blur: 40.0,
+            spread: 0.0,
+            color: Color {
+                r: 0.010329823,
+                g: 0.0074990317,
+                b: 0.0060488326,
+                a: 0.078431375,
+            },
+            inset: false,
+        },
+        Shadow {
+            x: 0.0,
+            y: 8.0,
+            blur: 16.0,
+            spread: 0.0,
+            color: Color {
+                r: 0.010329823,
+                g: 0.0074990317,
+                b: 0.0060488326,
+                a: 0.039215688,
+            },
+            inset: false,
+        },
+    ],
+    button_neutral: [
+        Shadow {
+            x: 0.0,
+            y: 1.0,
+            blur: 2.0,
+            spread: 0.0,
+            color: Color {
+                r: 0.036889445,
+                g: 0.02415763,
+                b: 0.018500218,
+                a: 0.05882353,
+            },
+            inset: false,
+        },
+    ],
+    button_contrast: [
+        Shadow {
+            x: 0.0,
+            y: 1.0,
+            blur: 2.0,
+            spread: 0.0,
+            color: Color {
+                r: 0.036889445,
+                g: 0.02415763,
+                b: 0.018500218,
+                a: 0.05882353,
+            },
+            inset: false,
+        },
+    ],
+    elements: [
+        Shadow {
+            x: 0.0,
+            y: 1.0,
+            blur: 2.0,
+            spread: 0.0,
+            color: Color {
+                r: 0.036889445,
+                g: 0.02415763,
+                b: 0.018500218,
+                a: 0.05882353,
+            },
+            inset: false,
+        },
+    ],
+    switch_off: [
+        Shadow {
+            x: 0.0,
+            y: 1.0,
+            blur: 2.0,
+            spread: 0.0,
+            color: Color {
+                r: 0.036889445,
+                g: 0.02415763,
+                b: 0.018500218,
+                a: 0.05882353,
+            },
+            inset: false,
+        },
+    ],
+    switch_on: [
+        Shadow {
+            x: 0.0,
+            y: 1.0,
+            blur: 2.0,
+            spread: 0.0,
+            color: Color {
+                r: 0.036889445,
+                g: 0.02415763,
+                b: 0.018500218,
+                a: 0.05882353,
+            },
+            inset: false,
+        },
+    ],
+    md: [
+        Shadow {
+            x: 0.0,
+            y: 4.0,
+            blur: 6.0,
+            spread: 0.0,
+            color: Color {
+                r: 0.010329823,
+                g: 0.0074990317,
+                b: 0.0060488326,
+                a: 0.039215688,
+            },
+            inset: false,
+        },
+        Shadow {
+            x: 0.0,
+            y: 2.0,
+            blur: 4.0,
+            spread: 0.0,
+            color: Color {
+                r: 0.010329823,
+                g: 0.0074990317,
+                b: 0.0060488326,
+                a: 0.05882353,
+            },
+            inset: false,
+        },
+    ],
+    knob: [
+        Shadow {
+            x: 0.0,
+            y: 1.0,
+            blur: 3.0,
+            spread: 0.0,
+            color: Color {
+                r: 0.010329823,
+                g: 0.0074990317,
+                b: 0.0060488326,
+                a: 0.039215688,
+            },
+            inset: false,
+        },
+        Shadow {
+            x: 0.0,
+            y: 1.0,
+            blur: 2.0,
+            spread: 0.0,
+            color: Color {
+                r: 0.010329823,
+                g: 0.0074990317,
+                b: 0.0060488326,
+                a: 0.05882353,
+            },
+            inset: false,
+        },
+    ],
+    input: [
+        Shadow {
+            x: 0.0,
+            y: 1.0,
+            blur: 2.0,
+            spread: 0.0,
+            color: Color {
+                r: 0.036889445,
+                g: 0.02415763,
+                b: 0.018500218,
+                a: 0.05882353,
+            },
+            inset: false,
+        },
+    ],
+}
+kit.ty: Type {
+    ui: TextStyle {
+        size: 15.0,
+        weight: 400.0,
+        family: Named(
+            "\"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+        ),
+        line_height: 22.5,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+    ui_medium: TextStyle {
+        size: 15.0,
+        weight: 500.0,
+        family: Named(
+            "\"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+        ),
+        line_height: 22.5,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+    ui_compact: TextStyle {
+        size: 15.0,
+        weight: 400.0,
+        family: Named(
+            "\"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+        ),
+        line_height: 18.75,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+    small: TextStyle {
+        size: 12.0,
+        weight: 400.0,
+        family: Named(
+            "\"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+        ),
+        line_height: 15.0,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+    small_medium: TextStyle {
+        size: 12.0,
+        weight: 500.0,
+        family: Named(
+            "\"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+        ),
+        line_height: 15.0,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+    body: TextStyle {
+        size: 18.0,
+        weight: 400.0,
+        family: Named(
+            "\"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+        ),
+        line_height: 27.0,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+    body_medium: TextStyle {
+        size: 18.0,
+        weight: 500.0,
+        family: Named(
+            "\"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+        ),
+        line_height: 27.0,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+    text_small: TextStyle {
+        size: 14.0,
+        weight: 400.0,
+        family: Named(
+            "\"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+        ),
+        line_height: 21.0,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+    text_small_medium: TextStyle {
+        size: 14.0,
+        weight: 500.0,
+        family: Named(
+            "\"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+        ),
+        line_height: 21.0,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+    text_xsmall: TextStyle {
+        size: 12.0,
+        weight: 400.0,
+        family: Named(
+            "\"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+        ),
+        line_height: 18.0,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+    text_xsmall_medium: TextStyle {
+        size: 12.0,
+        weight: 500.0,
+        family: Named(
+            "\"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+        ),
+        line_height: 18.0,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+    mono: TextStyle {
+        size: 14.0,
+        weight: 400.0,
+        family: SystemMono,
+        line_height: 21.0,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+}
+kit.radius: Radius {
+    xs: 2.0,
+    sm: 4.0,
+    md: 8.0,
+    lg: 12.0,
+    xl: 16.0,
+}
+kit.motion: Motion {
+    control: Spring {
+        duration: 0.1237,
+        bounce: 0.0,
+    },
+    overlay: Spring {
+        duration: 0.1953,
+        bounce: 0.0,
+    },
+    disclosure: Spring {
+        duration: 0.1953,
+        bounce: 0.0,
+    },
+    hover: Some(
+        (
+            Anim {
+                curve: Spring(
+                    Spring {
+                        duration: 0.0571,
+                        bounce: 0.0,
+                    },
+                ),
+                delay: 0.0,
+                blend: Auto,
+                velocity: Inherit,
+                token: 0,
+            },
+            Anim {
+                curve: Spring(
+                    Spring {
+                        duration: 0.0571,
+                        bounce: 0.0,
+                    },
+                ),
+                delay: 0.0,
+                blend: Auto,
+                velocity: Inherit,
+                token: 0,
+            },
+        ),
+    ),
+    press: Some(
+        (
+            Anim {
+                curve: Spring(
+                    Spring {
+                        duration: 0.0265,
+                        bounce: 0.0,
+                    },
+                ),
+                delay: 0.0,
+                blend: Auto,
+                velocity: Inherit,
+                token: 0,
+            },
+            Anim {
+                curve: Spring(
+                    Spring {
+                        duration: 0.0265,
+                        bounce: 0.0,
+                    },
+                ),
+                delay: 0.0,
+                blend: Auto,
+                velocity: Inherit,
+                token: 0,
+            },
+        ),
+    ),
+}
+kit.blend_over: Some(
+    Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+)
+kit.ring: false
+kit.invalid_text: false
+kit.forced: None
+kit.metrics: Metrics {
+    button: Some(
+        BySize {
+            mini: ButtonMetrics {
+                height: 24.0,
+                padding_x: 12.0,
+                radius: 4.0,
+                icon: 14.0,
+            },
+            small: ButtonMetrics {
+                height: 32.0,
+                padding_x: 12.0,
+                radius: 4.0,
+                icon: 14.0,
+            },
+            regular: ButtonMetrics {
+                height: 40.0,
+                padding_x: 16.0,
+                radius: 8.0,
+                icon: 16.0,
+            },
+            large: ButtonMetrics {
+                height: 48.0,
+                padding_x: 16.0,
+                radius: 8.0,
+                icon: 16.0,
+            },
+            extra_large: ButtonMetrics {
+                height: 56.0,
+                padding_x: 24.0,
+                radius: 12.0,
+                icon: 20.0,
+            },
+        },
+    ),
+    icon_button: Some(
+        BySize {
+            mini: IconButtonMetrics {
+                size: 24.0,
+                radius: 4.0,
+                icon: 14.0,
+            },
+            small: IconButtonMetrics {
+                size: 32.0,
+                radius: 4.0,
+                icon: 14.0,
+            },
+            regular: IconButtonMetrics {
+                size: 40.0,
+                radius: 8.0,
+                icon: 16.0,
+            },
+            large: IconButtonMetrics {
+                size: 48.0,
+                radius: 8.0,
+                icon: 16.0,
+            },
+            extra_large: IconButtonMetrics {
+                size: 56.0,
+                radius: 12.0,
+                icon: 20.0,
+            },
+        },
+    ),
+    switch: None,
+    switch_look: None,
+    field: Some(
+        FieldMetrics {
+            height: 40.0,
+            large_height: 48.0,
+            padding_x: 8.0,
+            radius: 8.0,
+            focus_width: 1.0,
+            focus_offset: -1.0,
+        },
+    ),
+    text_area: Some(
+        TextAreaMetrics {
+            style: TextStyle {
+                size: 15.0,
+                weight: 400.0,
+                family: Named(
+                    "\"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+                ),
+                line_height: 22.5,
+                tracking: 0.0,
+                variations: "",
+                features: "",
+                optical_size: Auto,
+                italic: false,
+            },
+            padding: 8.0,
+        },
+    ),
+    checkbox: Some(
+        CheckboxColors {
+            fill: Color {
+                r: 0.80695236,
+                g: 0.15292616,
+                b: 0.0,
+                a: 1.0,
+            },
+            border: Color {
+                r: 0.1620294,
+                g: 0.14702728,
+                b: 0.13286833,
+                a: 1.0,
+            },
+            mark: Color {
+                r: 1.0,
+                g: 1.0,
+                b: 1.0,
+                a: 1.0,
+            },
+        },
+    ),
+    segmented: Some(
+        SegmentedMetrics {
+            height: 32.0,
+            padding_x: 12.0,
+            radius: 8.0,
+            inset: 0.0,
+            gap: 0.0,
+        },
+    ),
+    disclosure_header_height: Some(
+        32.0,
+    ),
+    progress: Some(
+        ProgressMetrics {
+            height: 8.0,
+            border_width: 1.0,
+            fill_radius: 9999.0,
+        },
+    ),
+    divider_thickness: None,
+    keybind: Some(
+        KeybindMetrics {
+            height: 16.0,
+            padding_x: 4.0,
+            radius: 2.0,
+            border_width: 0.0,
+            border_color: Color {
+                r: 0.80695236,
+                g: 0.77582234,
+                b: 0.73791057,
+                a: 1.0,
+            },
+            label: TextStyle {
+                size: 12.0,
+                weight: 500.0,
+                family: Named(
+                    "\"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+                ),
+                line_height: 15.0,
+                tracking: 0.0,
+                variations: "",
+                features: "",
+                optical_size: Auto,
+                italic: false,
+            },
+        },
+    ),
+    text_area_min_height: None,
+    standard_switch: None,
+    dialog: Some(
+        DialogMetrics {
+            radius: 12.0,
+            padding: 16.0,
+            title: None,
+        },
+    ),
+    popup_row: Some(
+        PopupRowMetrics {
+            height: 32.0,
+            radius: 4.0,
+        },
+    ),
+    select: Some(
+        SelectMetrics {
+            chevron: 16.0,
+            chevron_box: 20.0,
+        },
+    ),
+    popover: None,
+    menu: Some(
+        MenuMetrics {
+            padding: 4.0,
+            standard_padding: 8.0,
+            separator_above: 4.0,
+            separator_below: 4.0,
+            standard_separator_above: 8.0,
+            standard_separator_below: 8.0,
+            standard_inner_border: 1.0,
+        },
+    ),
+    popup_backdrop: None,
+}
+diff: DiffColors {
+    added_bg: Color {
+        r: 0.8148467,
+        g: 0.9473066,
+        b: 0.8468733,
+        a: 1.0,
+    },
+    removed_bg: Color {
+        r: 1.0,
+        g: 0.83076996,
+        b: 0.8148467,
+        a: 1.0,
+    },
+    added_fg: Color {
+        r: 0.011612245,
+        g: 0.15896086,
+        b: 0.035601314,
+        a: 1.0,
+    },
+    removed_fg: Color {
+        r: 0.3813261,
+        g: 0.045186203,
+        b: 0.0409152,
+        a: 1.0,
+    },
+    hunk_bg: Color {
+        r: 0.8387991,
+        g: 0.8962694,
+        b: 1.0,
+        a: 1.0,
+    },
+}
+syntax: SyntaxColors {
+    keyword: Color {
+        r: 0.6038274,
+        g: 0.017641952,
+        b: 0.046665084,
+        a: 1.0,
+    },
+    string: Color {
+        r: 0.009134057,
+        g: 0.039546236,
+        b: 0.15592647,
+        a: 1.0,
+    },
+    comment: Color {
+        r: 0.1620294,
+        g: 0.14702728,
+        b: 0.13286833,
+        a: 1.0,
+    },
+    function: Color {
+        r: 0.15896086,
+        g: 0.043735027,
+        b: 0.44520125,
+        a: 1.0,
+    },
+    type_name: Color {
+        r: 0.15896086,
+        g: 0.043735027,
+        b: 0.44520125,
+        a: 1.0,
+    },
+    number: Color {
+        r: 0.018500218,
+        g: 0.09989874,
+        b: 0.4341537,
+        a: 1.0,
+    },
+    constant: Color {
+        r: 0.018500218,
+        g: 0.09989874,
+        b: 0.4341537,
+        a: 1.0,
+    },
+    operator: Color {
+        r: 0.018500218,
+        g: 0.09989874,
+        b: 0.4341537,
+        a: 1.0,
+    },
+    punctuation: Color {
+        r: 0.019382361,
+        g: 0.014443844,
+        b: 0.012286487,
+        a: 1.0,
+    },
+    variable: Color {
+        r: 0.5332765,
+        g: 0.12477184,
+        b: 0.0,
+        a: 1.0,
+    },
+    property: Color {
+        r: 0.5332765,
+        g: 0.12477184,
+        b: 0.0,
+        a: 1.0,
+    },
+    tag: Color {
+        r: 0.6038274,
+        g: 0.017641952,
+        b: 0.046665084,
+        a: 1.0,
+    },
+    attribute: Color {
+        r: 0.15896086,
+        g: 0.043735027,
+        b: 0.44520125,
+        a: 1.0,
+    },
+}
+colors: ExtraColors {
+    text_disabled: Color {
+        r: 0.3662527,
+        g: 0.33716366,
+        b: 0.31398875,
+        a: 1.0,
+    },
+    interaction_selected: Color {
+        r: 0.80695236,
+        g: 0.15292616,
+        b: 0.0,
+        a: 0.101960786,
+    },
+    accent_subtle: Color {
+        r: 1.0,
+        g: 0.8549927,
+        b: 0.76052463,
+        a: 1.0,
+    },
+    selection: Color {
+        r: 0.80695236,
+        g: 0.15292616,
+        b: 0.0,
+        a: 0.2,
+    },
+    scrollbar_thumb: Color {
+        r: 0.6724432,
+        g: 0.6307572,
+        b: 0.5972019,
+        a: 1.0,
+    },
+    scrollbar_thumb_hover: Color {
+        r: 0.3662527,
+        g: 0.33716366,
+        b: 0.31398875,
+        a: 1.0,
+    },
+    scrollbar_track: Color {
+        r: 0.0,
+        g: 0.0,
+        b: 0.0,
+        a: 0.0,
+    },
+    success_on_solid: Color {
+        r: 0.0033465356,
+        g: 0.001821162,
+        b: 0.001517635,
+        a: 1.0,
+    },
+    warning_on_solid: Color {
+        r: 0.0033465356,
+        g: 0.001821162,
+        b: 0.001517635,
+        a: 1.0,
+    },
+    danger_on_solid: Color {
+        r: 0.0033465356,
+        g: 0.001821162,
+        b: 0.001517635,
+        a: 1.0,
+    },
+    info_on_solid: Color {
+        r: 0.0033465356,
+        g: 0.001821162,
+        b: 0.001517635,
+        a: 1.0,
+    },
+}
+motion: Motion {
+    control: Spring {
+        duration: 0.1237,
+        bounce: 0.0,
+    },
+    hover: Spring {
+        duration: 0.0571,
+        bounce: 0.0,
+    },
+    press: Spring {
+        duration: 0.0265,
+        bounce: 0.0,
+    },
+    overlay: Spring {
+        duration: 0.1953,
+        bounce: 0.0,
+    },
+    disclosure: Spring {
+        duration: 0.1953,
+        bounce: 0.0,
+    },
+    reflow: Spring {
+        duration: 0.2707,
+        bounce: 0.0,
+    },
+    morph: Spring {
+        duration: 0.4301,
+        bounce: 0.0,
+    },
+    pulse_period: 1.6,
+}
+headings: Headings {
+    title: TextStyle {
+        size: 20.0,
+        weight: 600.0,
+        family: Named(
+            "Inter, \"Inter Fallback\", system-ui, sans-serif",
+        ),
+        line_height: 25.0,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+    heading: TextStyle {
+        size: 28.0,
+        weight: 700.0,
+        family: Named(
+            "Inter, \"Inter Fallback\", system-ui, sans-serif",
+        ),
+        line_height: 30.800001,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+    display: TextStyle {
+        size: 40.0,
+        weight: 700.0,
+        family: Named(
+            "Inter, \"Inter Fallback\", system-ui, sans-serif",
+        ),
+        line_height: 44.0,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+    prose: TextStyle {
+        size: 18.0,
+        weight: 400.0,
+        family: Named(
+            "\"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+        ),
+        line_height: 29.25,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+}
+layout: Layout {
+    space: Space {
+        none: 0.0,
+        xxs: 4.0,
+        xs: 8.0,
+        sm: 12.0,
+        md: 16.0,
+        lg: 24.0,
+        xl: 32.0,
+        xxl: 48.0,
+        xxxl: 64.0,
+    },
+    radius_none: 0.0,
+    radius_full: 9999.0,
+    row_tall: 40.0,
+    min_hit_target: 44.0,
+}
+icons: Icons {
+    set: "systemprompt",
+    sm: 14.0,
+    md: 16.0,
+    lg: 20.0,
+    stroke: 2.0,
+}

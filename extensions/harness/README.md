@@ -54,7 +54,7 @@ In dependency order; each depends only on the ones above it:
 | Member | Package | Holds |
 |---|---|---|
 | `brand/` | `systemprompt-harness-brand` | the brand and channel identity: names, app id, URL scheme, default instance, data roots |
-| `theme/` | `systemprompt-harness-theme` | design tokens, the brand palettes and their projection onto the toolkit theme |
+| `theme/` | `systemprompt-harness-theme` | design tokens, the brand palettes, read from the theme declarations under extensions/ui/themes and their projection onto the toolkit theme |
 | `shared/` | `systemprompt-harness-shared` | components, markdown, diff, code blocks, icons, motion; `contract`, the shell extension contract and its registration entry |
 | `views/` | `systemprompt-harness-views` | every screen and the frame; the UI model (`state`), the services and their startup (`app`), the keyboard commands and the strings bundle; the Drive, Brain and notifications screens as shell extensions, named in `registered::REGISTERED` |
 | `shell/` | `systemprompt-harness-shell` | the launch, the single instance, logging, the main window; the `harness` binary |

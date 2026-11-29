@@ -8,9 +8,11 @@ name: UI
 #   Linux, macOS, Windows  the Rune pin gate (Linux), check, the headless tree
 #                          test, the desktop host built and launched for a few
 #                          seconds, then stopped (Linux under Xvfb)
-#   Linux, snapshot        in a pinned container on Mesa's software Vulkan
-#                          driver: the headless snapshot rendered 20 times,
-#                          pixel variance reported (scripts/ui/snap-variance.sh)
+#   Linux, snapshot        in the pinned headless image
+#                          (extensions/ui/tools/headless) on Mesa's software
+#                          Vulkan driver: the headless snapshot rendered 20
+#                          times per cell, pixel and tree variance reported
+#                          (scripts/ui/snap-container.sh, snap-variance.sh)
 #
 # Rune is a git dependency on the one rev extensions/ui/rune.lock-rev names,
 # fetched from its public repository. No job reads a secret or stores an
@@ -73,7 +75,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends clang mold pkg-config \
             libxkbcommon-dev libwayland-dev libx11-dev libxcursor1 libxrandr2 libxi6 \
-            libfontconfig1-dev libdbus-1-dev libvulkan1 mesa-vulkan-drivers xvfb
+            libxkbcommon-x11-0 libfontconfig1-dev libdbus-1-dev libvulkan1 mesa-vulkan-drivers xvfb
       - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
         if: runner.os == 'Windows'
       - name: Name the MSVC linker by path
@@ -122,31 +124,22 @@ jobs:
     name: Headless snapshot variance (Linux, software Vulkan)
     runs-on: ubuntu-latest
     timeout-minutes: 90
-    container:
-      # ubuntu:24.04, pinned by digest so the Mesa build stays fixed.
-      image: ubuntu@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b
-    env:
-      # Mesa's software Vulkan driver (lavapipe, on llvmpipe) is the only adapter.
-      VK_ICD_FILENAMES: /usr/share/vulkan/icd.d/lvp_icd.x86_64.json
     steps:
-      - name: Packages
-        run: |
-          apt-get update
-          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            ca-certificates curl git build-essential clang mold pkg-config \
-            libxkbcommon-dev libwayland-dev libx11-dev libfontconfig1-dev libdbus-1-dev \
-            libvulkan1 mesa-vulkan-drivers imagemagick
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Rust (the toolchain the UI workspace pins)
+      # The image is extensions/ui/tools/headless/Dockerfile: Ubuntu 24.04 by
+      # digest, packages from one dated archive snapshot, lavapipe as the only
+      # Vulkan driver loaded, the pinned Rust toolchain. Local runs use the
+      # same script and file.
+      - name: The Vulkan driver in the pinned image
+        run: bash scripts/ui/snap-container.sh bash -c 'vulkaninfo --summary'
+        timeout-minutes: 20
+      - name: Snapshot 20 times per cell, report pixel and tree variance
         run: |
-          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain none --profile minimal
-          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
-      - name: Install the toolchain
-        working-directory: extensions/ui
-        run: rustup toolchain install || rustup show
-        timeout-minutes: 10
-      - name: Snapshot 20 times, report pixel variance
-        run: bash scripts/ui/snap-variance.sh 20
+          bash scripts/ui/snap-container.sh bash -c '
+            bash scripts/ui/snap-variance.sh 20 --theme dark &&
+            bash scripts/ui/snap-variance.sh 20 --theme light &&
+            bash scripts/ui/snap-variance.sh 20 --theme dark --size 1024x640 &&
+            bash scripts/ui/snap-variance.sh 20 --theme light --size 1024x640'
         timeout-minutes: 60

@@ -1,0 +1,121 @@
+//! What the kit has no slot for, as types of our own, and [`Tokens`], the
+//! kit with all of them for one scheme.
+
+use rune::{Color, Spring, TextStyle};
+use rune_kit::Kit;
+
+/// The diff view's colours.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DiffColors {
+    pub added_bg: Color,
+    pub removed_bg: Color,
+    pub added_fg: Color,
+    pub removed_fg: Color,
+    pub hunk_bg: Color,
+}
+
+/// Code highlighting colours, one per syntax role.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SyntaxColors {
+    pub keyword: Color,
+    pub string: Color,
+    pub comment: Color,
+    pub function: Color,
+    pub type_name: Color,
+    pub number: Color,
+    pub constant: Color,
+    pub operator: Color,
+    pub punctuation: Color,
+    pub variable: Color,
+    pub property: Color,
+    pub tag: Color,
+    pub attribute: Color,
+}
+
+/// Colour roles that no kit field carries.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ExtraColors {
+    pub text_disabled: Color,
+    pub interaction_selected: Color,
+    pub accent_subtle: Color,
+    pub selection: Color,
+    pub scrollbar_thumb: Color,
+    pub scrollbar_thumb_hover: Color,
+    pub scrollbar_track: Color,
+    pub success_on_solid: Color,
+    pub warning_on_solid: Color,
+    pub danger_on_solid: Color,
+    pub info_on_solid: Color,
+}
+
+/// Every named spring and loop (`03-motion.md`). Views name one of these;
+/// they never build a spring or a duration of their own (gate G5).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Motion {
+    pub control: Spring,
+    pub hover: Spring,
+    pub press: Spring,
+    pub overlay: Spring,
+    pub disclosure: Spring,
+    pub reflow: Spring,
+    pub morph: Spring,
+    pub pulse_period: f32,
+}
+
+/// Text styles beyond the kit's type scale: headings in the display family,
+/// and long-form copy at the relaxed leading.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Headings {
+    pub title: TextStyle,
+    pub heading: TextStyle,
+    pub display: TextStyle,
+    pub prose: TextStyle,
+}
+
+/// The space scale in points.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Space {
+    pub none: f32,
+    pub xxs: f32,
+    pub xs: f32,
+    pub sm: f32,
+    pub md: f32,
+    pub lg: f32,
+    pub xl: f32,
+    pub xxl: f32,
+    pub xxxl: f32,
+}
+
+/// Layout tokens the kit has no field for.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Layout {
+    pub space: Space,
+    pub radius_none: f32,
+    pub radius_full: f32,
+    pub row_tall: f32,
+    pub min_hit_target: f32,
+}
+
+/// The icon set by name, its sizes and stroke width in points.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Icons {
+    pub set: String,
+    pub sm: f32,
+    pub md: f32,
+    pub lg: f32,
+    pub stroke: f32,
+}
+
+/// One scheme of a theme: the kit every rune-kit component reads, and the
+/// groups above.
+#[derive(Debug, Clone)]
+pub struct Tokens {
+    pub kit: Kit,
+    pub diff: DiffColors,
+    pub syntax: SyntaxColors,
+    pub colors: ExtraColors,
+    pub motion: Motion,
+    pub headings: Headings,
+    pub layout: Layout,
+    pub icons: Icons,
+}

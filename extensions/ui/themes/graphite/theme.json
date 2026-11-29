@@ -1,0 +1,422 @@
+{
+  "$schema": "../theme.schema.json",
+  "schema": 1,
+  "id": "graphite",
+  "name": "Graphite",
+  "ramps": {},
+  "schemes": {
+    "light": {
+      "surface": {
+        "app": {"oklch": [0.9789, 0.0029, 264.5421]},
+        "panel": {"oklch": [0.9575, 0.0046, 258.3248]},
+        "raised": {"oklch": [1, 0, 0]},
+        "sunken": {"oklch": [0.967, 0.0029, 264.5419]},
+        "hover": {"oklch": [0.9329, 0.0063, 255.4764]},
+        "active": {"oklch": [0.9054, 0.0092, 258.3372]},
+        "selected": {"oklch": [0.9284, 0.0284, 261.4771]},
+        "overlay": {"oklch": [0, 0, 0], "alpha": 0.32}
+      },
+      "text": {
+        "primary": {"oklch": [0.2373, 0.0113, 254.0556]},
+        "secondary": {"oklch": [0.4279, 0.0195, 254.0466]},
+        "muted": {"oklch": [0.4928, 0.0189, 254.0126]},
+        "disabled": {"oklch": [0.7062, 0.0154, 254.6392]},
+        "on_accent": {"oklch": [1, 0, 0]},
+        "accent": {"oklch": [0.4678, 0.186, 262.638]}
+      },
+      "icon": {
+        "primary": {"role": "text.primary"},
+        "secondary": {"role": "text.secondary"},
+        "muted": {"role": "text.muted"},
+        "accent": {"role": "text.accent"},
+        "on_accent": {"role": "text.on_accent"}
+      },
+      "border": {
+        "subtle": {"oklch": [0.899, 0.0081, 253.8577]},
+        "strong": {"oklch": [0.6224, 0.0142, 244.3715]},
+        "divider": {"oklch": [0.9268, 0.0063, 255.4767]},
+        "focus": {"oklch": [0.5302, 0.2056, 262.2502]}
+      },
+      "interaction": {
+        "hover": {"role": "text.primary", "alpha": 0.06},
+        "press": {"role": "text.primary", "alpha": 0.1},
+        "selected": {"role": "accent.base", "alpha": 0.12},
+        "disabled": {"role": "text.disabled", "alpha": 0.5}
+      },
+      "accent": {
+        "base": {"oklch": [0.5302, 0.2056, 262.2502]},
+        "hover": {"oklch": [0.4775, 0.1874, 262.4143]},
+        "active": {"oklch": [0.4255, 0.1672, 262.5468]},
+        "subtle": {"oklch": [0.9284, 0.0284, 261.4771]}
+      },
+      "control": {
+        "background": {"role": "surface.raised"},
+        "foreground": {"role": "text.primary"},
+        "border": {"role": "border.strong"},
+        "placeholder": {"role": "text.muted"},
+        "checked": {"role": "border.focus"},
+        "on_checked": {"role": "text.on_accent"},
+        "thumb": {"role": "surface.raised"}
+      },
+      "status": {
+        "success": {
+          "fg": {"oklch": [0.4869, 0.1207, 151.2263]},
+          "bg": {"oklch": [0.9522, 0.0223, 155.9213]},
+          "border": {"oklch": [0.8425, 0.0678, 154.6967]},
+          "solid": {"oklch": [0.4869, 0.1207, 151.2263]},
+          "on_solid": {"oklch": [1, 0, 0]}
+        },
+        "warning": {
+          "fg": {"oklch": [0.4937, 0.1136, 60.0478]},
+          "bg": {"oklch": [0.9593, 0.0294, 80.6619]},
+          "border": {"oklch": [0.8583, 0.0807, 79.3386]},
+          "solid": {"oklch": [0.5185, 0.1207, 58.8606]},
+          "on_solid": {"oklch": [1, 0, 0]}
+        },
+        "danger": {
+          "fg": {"oklch": [0.5003, 0.1821, 29.5127]},
+          "bg": {"oklch": [0.9486, 0.021, 24.7861]},
+          "border": {"oklch": [0.8327, 0.067, 25.4739]},
+          "solid": {"oklch": [0.5003, 0.1821, 29.5127]},
+          "on_solid": {"oklch": [1, 0, 0]}
+        },
+        "info": {
+          "fg": {"oklch": [0.4645, 0.1047, 241.3317]},
+          "bg": {"oklch": [0.9501, 0.0184, 232.5097]},
+          "border": {"oklch": [0.8362, 0.0548, 233.9806]},
+          "solid": {"oklch": [0.4645, 0.1047, 241.3317]},
+          "on_solid": {"oklch": [1, 0, 0]}
+        }
+      },
+      "diff": {
+        "added_bg": {"oklch": [0.949, 0.0232, 153.4555]},
+        "removed_bg": {"oklch": [0.9437, 0.0219, 21.012]},
+        "added_fg": {"oklch": [0.4869, 0.1207, 151.2263]},
+        "removed_fg": {"oklch": [0.5003, 0.1821, 29.5127]},
+        "hunk_bg": {"oklch": [0.9598, 0.0091, 258.3357]}
+      },
+      "syntax": {
+        "keyword": {"oklch": [0.5004, 0.2117, 311.7187]},
+        "string": {"oklch": [0.4919, 0.1139, 153.48]},
+        "comment": {"oklch": [0.5185, 0.0208, 245.6391]},
+        "function": {"oklch": [0.4748, 0.167, 261.2693]},
+        "type_name": {"oklch": [0.4939, 0.0817, 208.4904]},
+        "number": {"oklch": [0.5119, 0.1348, 50.2588]},
+        "constant": {"oklch": [0.5119, 0.1348, 50.2588]},
+        "operator": {"oklch": [0.4279, 0.0195, 254.0466]},
+        "punctuation": {"oklch": [0.4279, 0.0195, 254.0466]},
+        "variable": {"oklch": [0.2373, 0.0113, 254.0556]},
+        "property": {"oklch": [0.4528, 0.1193, 44.0883]},
+        "tag": {"oklch": [0.4748, 0.167, 261.2693]},
+        "attribute": {"oklch": [0.4528, 0.1193, 44.0883]}
+      },
+      "selection": {"background": {"oklch": [0.5302, 0.2056, 262.2502], "alpha": 0.22}},
+      "scrollbar": {
+        "thumb": {"oklch": [0.2373, 0.0113, 254.0556], "alpha": 0.28},
+        "thumb_hover": {"oklch": [0.2373, 0.0113, 254.0556], "alpha": 0.43},
+        "track": {"oklch": [0, 0, 0], "alpha": 0}
+      }
+    },
+    "dark": {
+      "surface": {
+        "app": {"oklch": [0.2303, 0.0083, 264.3994]},
+        "panel": {"oklch": [0.2082, 0.0067, 258.367]},
+        "raised": {"oklch": [0.2676, 0.0103, 260.7009]},
+        "sunken": {"oklch": [0.1915, 0.0062, 271.0778]},
+        "hover": {"oklch": [0.3037, 0.0122, 258.3711]},
+        "active": {"oklch": [0.3426, 0.014, 256.7731]},
+        "selected": {"oklch": [0.3128, 0.0617, 258.8713]},
+        "overlay": {"oklch": [0, 0, 0], "alpha": 0.55}
+      },
+      "text": {
+        "primary": {"oklch": [0.9364, 0.0046, 258.3251]},
+        "secondary": {"oklch": [0.7992, 0.0131, 255.5199]},
+        "muted": {"oklch": [0.7062, 0.0154, 254.6392]},
+        "disabled": {"oklch": [0.5038, 0.0167, 254.6903]},
+        "on_accent": {"oklch": [1, 0, 0]},
+        "accent": {"oklch": [0.7418, 0.1326, 262.7317]}
+      },
+      "icon": {
+        "primary": {"role": "text.primary"},
+        "secondary": {"role": "text.secondary"},
+        "muted": {"role": "text.muted"},
+        "accent": {"role": "text.accent"},
+        "on_accent": {"role": "text.on_accent"}
+      },
+      "border": {
+        "subtle": {"oklch": [0.3235, 0.012, 258.3699]},
+        "strong": {"oklch": [0.5495, 0.0177, 257.233]},
+        "divider": {"oklch": [0.28, 0.0102, 260.7048]},
+        "focus": {"oklch": [0.6545, 0.1562, 262.5018]}
+      },
+      "interaction": {
+        "hover": {"role": "text.primary", "alpha": 0.06},
+        "press": {"role": "text.primary", "alpha": 0.1},
+        "selected": {"role": "accent.base", "alpha": 0.12},
+        "disabled": {"role": "text.disabled", "alpha": 0.5}
+      },
+      "accent": {
+        "base": {"oklch": [0.5511, 0.2152, 262.8809]},
+        "hover": {"oklch": [0.4913, 0.1933, 262.9213]},
+        "active": {"oklch": [0.4372, 0.1694, 262.9144]},
+        "subtle": {"oklch": [0.3128, 0.0617, 258.8713]}
+      },
+      "control": {
+        "background": {"role": "surface.raised"},
+        "foreground": {"role": "text.primary"},
+        "border": {"role": "border.strong"},
+        "placeholder": {"role": "text.muted"},
+        "checked": {"role": "border.focus"},
+        "on_checked": {"role": "text.on_accent"},
+        "thumb": {"role": "surface.raised"}
+      },
+      "status": {
+        "success": {
+          "fg": {"oklch": [0.7614, 0.1348, 157.2531]},
+          "bg": {"oklch": [0.2574, 0.0384, 157.458]},
+          "border": {"oklch": [0.4155, 0.0761, 156.0092]},
+          "solid": {"oklch": [0.5124, 0.1215, 152.658]},
+          "on_solid": {"oklch": [1, 0, 0]}
+        },
+        "warning": {
+          "fg": {"oklch": [0.8085, 0.1259, 74.7828]},
+          "bg": {"oklch": [0.2615, 0.0338, 75.0411]},
+          "border": {"oklch": [0.4058, 0.0709, 78.3256]},
+          "solid": {"oklch": [0.5185, 0.1207, 58.8606]},
+          "on_solid": {"oklch": [1, 0, 0]}
+        },
+        "danger": {
+          "fg": {"oklch": [0.7681, 0.137, 26.0934]},
+          "bg": {"oklch": [0.2492, 0.0481, 16.9894]},
+          "border": {"oklch": [0.3788, 0.0932, 20.7928]},
+          "solid": {"oklch": [0.525, 0.191, 29.376]},
+          "on_solid": {"oklch": [1, 0, 0]}
+        },
+        "info": {
+          "fg": {"oklch": [0.7667, 0.0988, 236.3728]},
+          "bg": {"oklch": [0.2583, 0.0399, 240.5016]},
+          "border": {"oklch": [0.4018, 0.0687, 238.5662]},
+          "solid": {"oklch": [0.4645, 0.1047, 241.3317]},
+          "on_solid": {"oklch": [1, 0, 0]}
+        }
+      },
+      "diff": {
+        "added_bg": {"oklch": [0.2815, 0.0467, 155.2296]},
+        "removed_bg": {"oklch": [0.2647, 0.0505, 15.2245]},
+        "added_fg": {"oklch": [0.7614, 0.1348, 157.2531]},
+        "removed_fg": {"oklch": [0.7681, 0.137, 26.0934]},
+        "hunk_bg": {"oklch": [0.2824, 0.0334, 257.6725]}
+      },
+      "syntax": {
+        "keyword": {"oklch": [0.7427, 0.1348, 311.0572]},
+        "string": {"oklch": [0.8033, 0.1103, 138.2749]},
+        "comment": {"oklch": [0.6691, 0.0181, 250.9191]},
+        "function": {"oklch": [0.7441, 0.1311, 264.2789]},
+        "type_name": {"oklch": [0.7968, 0.1066, 186.1251]},
+        "number": {"oklch": [0.7905, 0.1168, 59.4568]},
+        "constant": {"oklch": [0.7905, 0.1168, 59.4568]},
+        "operator": {"oklch": [0.7992, 0.0131, 255.5199]},
+        "punctuation": {"oklch": [0.7992, 0.0131, 255.5199]},
+        "variable": {"oklch": [0.9364, 0.0046, 258.3251]},
+        "property": {"oklch": [0.8051, 0.1013, 74.7588]},
+        "tag": {"oklch": [0.7441, 0.1311, 264.2789]},
+        "attribute": {"oklch": [0.8051, 0.1013, 74.7588]}
+      },
+      "selection": {"background": {"oklch": [0.6545, 0.1562, 262.5018], "alpha": 0.35}},
+      "scrollbar": {
+        "thumb": {"oklch": [0.9364, 0.0046, 258.3251], "alpha": 0.25},
+        "thumb_hover": {"oklch": [0.9364, 0.0046, 258.3251], "alpha": 0.4},
+        "track": {"oklch": [0, 0, 0], "alpha": 0}
+      }
+    }
+  },
+  "type": {
+    "families": {
+      "ui": ["Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", ".SystemUIFont"],
+      "mono": ["Cascadia Code", "Cascadia Mono", "Consolas", "Menlo"],
+      "display": ["Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", ".SystemUIFont"]
+    },
+    "sizes": {"caption": 11, "small": 12, "body": 13, "body_large": 14, "title": 16, "heading": 20, "display": 26, "mono": 12},
+    "weights": {"normal": 400, "medium": 500, "semibold": 600, "bold": 700},
+    "leading": {"tight": 1.25, "snug": 1.35, "normal": 1.45, "relaxed": 1.6}
+  },
+  "space": {"none": 0, "xxs": 2, "xs": 4, "sm": 6, "md": 8, "lg": 12, "xl": 16, "xxl": 24, "xxxl": 32},
+  "radius": {
+    "none": [0, 0, 0, 0],
+    "xs": [2, 2, 2, 2],
+    "sm": [3, 3, 3, 3],
+    "md": [4, 4, 4, 4],
+    "lg": [6, 6, 6, 6],
+    "xl": [8, 8, 8, 8],
+    "full": [9999, 9999, 9999, 9999]
+  },
+  "elevation": {
+    "xs": [{"x": 0, "y": 1, "blur": 2, "spread": 0, "color": {"oklch": [0, 0, 0], "alpha": 0.06}}],
+    "sm": [
+      {"x": 0, "y": 1, "blur": 3, "spread": 0, "color": {"oklch": [0, 0, 0], "alpha": 0.08}},
+      {"x": 0, "y": 1, "blur": 2, "spread": 0, "color": {"oklch": [0, 0, 0], "alpha": 0.06}}
+    ],
+    "md": [
+      {"x": 0, "y": 4, "blur": 8, "spread": 0, "color": {"oklch": [0, 0, 0], "alpha": 0.1}},
+      {"x": 0, "y": 2, "blur": 4, "spread": 0, "color": {"oklch": [0, 0, 0], "alpha": 0.06}}
+    ],
+    "lg": [
+      {"x": 0, "y": 10, "blur": 24, "spread": 0, "color": {"oklch": [0, 0, 0], "alpha": 0.14}},
+      {"x": 0, "y": 4, "blur": 10, "spread": 0, "color": {"oklch": [0, 0, 0], "alpha": 0.08}}
+    ],
+    "xl": [
+      {"x": 0, "y": 20, "blur": 40, "spread": 0, "color": {"oklch": [0, 0, 0], "alpha": 0.18}},
+      {"x": 0, "y": 8, "blur": 16, "spread": 0, "color": {"oklch": [0, 0, 0], "alpha": 0.1}}
+    ]
+  },
+  "motion": {
+    "springs": {
+      "press": {"duration": 0.0699, "bounce": 0},
+      "hover": {"duration": 0.0699, "bounce": 0},
+      "control": {"duration": 0.0699, "bounce": 0},
+      "overlay": {"duration": 0.1099, "bounce": 0},
+      "disclosure": {"duration": 0.1099, "bounce": 0},
+      "reflow": {"duration": 0.1099, "bounce": 0},
+      "morph": {"duration": 0.1099, "bounce": 0}
+    },
+    "loops": {"pulse": {"period": 1.6}}
+  },
+  "glyphs": {"set": "systemprompt", "sizes": {"sm": 14, "md": 16, "lg": 20}, "stroke": 1.5},
+  "metrics": {"control": {"sm": 24, "md": 28, "lg": 32}, "row": 28, "row_tall": 40, "min_hit_target": 24},
+  "css": {
+    "--sp-accent": {"role": "accent.base"},
+    "--sp-accent-dim": {"role": "interaction.selected"},
+    "--sp-accent-fill": {"role": "accent.base"},
+    "--sp-accent-hover": {"role": "accent.hover"},
+    "--sp-accent-strong": {"role": "selection.background"},
+    "--sp-accent-surface": {"role": "accent.subtle"},
+    "--sp-accent-text": {"role": "text.accent"},
+    "--sp-bg-base": {"role": "surface.app"},
+    "--sp-bg-canvas": {"role": "surface.sunken"},
+    "--sp-bg-card-header": {"role": "surface.sunken"},
+    "--sp-bg-input": {"role": "control.background"},
+    "--sp-bg-main": {"role": "surface.app"},
+    "--sp-bg-surface": {"role": "surface.panel"},
+    "--sp-bg-surface-alt": {"role": "surface.sunken"},
+    "--sp-bg-surface-overlay": {"role": "surface.raised"},
+    "--sp-bg-surface-raised": {"role": "surface.raised"},
+    "--sp-bg-tertiary": {"role": "surface.hover"},
+    "--sp-border-default": {"role": "border.divider"},
+    "--sp-border-strong": {"role": "border.strong"},
+    "--sp-border-subtle": {"role": "border.subtle"},
+    "--sp-color-background": {"role": "surface.app"},
+    "--sp-color-border": {"role": "border.divider"},
+    "--sp-color-error": {"role": "status.danger.solid"},
+    "--sp-color-info": {"role": "status.info.solid"},
+    "--sp-color-primary": {"role": "accent.base"},
+    "--sp-color-primary-dark": {"role": "accent.active"},
+    "--sp-color-primary-hover": {"role": "accent.hover"},
+    "--sp-color-success": {"role": "status.success.solid"},
+    "--sp-color-surface": {"role": "surface.panel"},
+    "--sp-color-surface-dark": {"role": "surface.active"},
+    "--sp-color-surface-elevated": {"role": "surface.raised"},
+    "--sp-color-surface-hover": {"role": "interaction.hover"},
+    "--sp-color-text": {"role": "text.primary"},
+    "--sp-color-text-disabled": {"role": "text.disabled"},
+    "--sp-color-text-muted": {"role": "text.muted"},
+    "--sp-color-text-on-primary": {"role": "text.on_accent"},
+    "--sp-color-text-primary": {"role": "text.primary"},
+    "--sp-color-text-secondary": {"role": "text.secondary"},
+    "--sp-color-warning": {"role": "status.warning.solid"},
+    "--sp-danger": {"role": "status.danger.solid"},
+    "--sp-danger-dim": {"role": "status.danger.bg"},
+    "--sp-danger-strong": {"role": "status.danger.fg"},
+    "--sp-duration-fast": {"spring": "hover"},
+    "--sp-duration-instant": {"spring": "press"},
+    "--sp-duration-moderate": {"spring": "disclosure"},
+    "--sp-duration-normal": {"spring": "control"},
+    "--sp-duration-slow": {"spring": "reflow"},
+    "--sp-duration-slower": {"spring": "morph"},
+    "--sp-focus-ring": {"role": "border.focus"},
+    "--sp-font-body": {"font": "ui"},
+    "--sp-font-bold": {"weight": "bold"},
+    "--sp-font-brand": {"font": "display"},
+    "--sp-font-family": {"font": "ui"},
+    "--sp-font-heading": {"font": "display"},
+    "--sp-font-medium": {"weight": "medium"},
+    "--sp-font-mono": {"font": "mono"},
+    "--sp-font-normal": {"weight": "normal"},
+    "--sp-font-semibold": {"weight": "semibold"},
+    "--sp-font-size-lg": {"size": "body_large"},
+    "--sp-font-size-md": {"size": "body"},
+    "--sp-font-size-sm": {"size": "small"},
+    "--sp-font-size-xl": {"size": "title"},
+    "--sp-font-size-xs": {"size": "caption"},
+    "--sp-font-size-xxl": {"size": "heading"},
+    "--sp-font-weight-bold": {"weight": "bold"},
+    "--sp-font-weight-medium": {"weight": "medium"},
+    "--sp-font-weight-regular": {"weight": "normal"},
+    "--sp-font-weight-semibold": {"weight": "semibold"},
+    "--sp-info": {"role": "status.info.solid"},
+    "--sp-info-strong": {"role": "status.info.fg"},
+    "--sp-interactive": {"role": "accent.base"},
+    "--sp-leading-normal": {"leading": "normal"},
+    "--sp-leading-relaxed": {"leading": "relaxed"},
+    "--sp-leading-snug": {"leading": "snug"},
+    "--sp-leading-tight": {"leading": "tight"},
+    "--sp-overlay-medium": {"role": "surface.overlay"},
+    "--sp-radius-full": {"radius": "full"},
+    "--sp-radius-lg": {"radius": "lg"},
+    "--sp-radius-md": {"radius": "md"},
+    "--sp-radius-round": {"radius": "full"},
+    "--sp-radius-sm": {"radius": "sm"},
+    "--sp-radius-xl": {"radius": "xl"},
+    "--sp-radius-xs": {"radius": "xs"},
+    "--sp-scrollbar-thumb": {"role": "scrollbar.thumb"},
+    "--sp-scrollbar-thumb-hover": {"role": "scrollbar.thumb_hover"},
+    "--sp-scrollbar-track": {"role": "scrollbar.track"},
+    "--sp-shadow-lg": {"shadow": "lg"},
+    "--sp-shadow-md": {"shadow": "md"},
+    "--sp-shadow-sm": {"shadow": "sm"},
+    "--sp-shadow-xl": {"shadow": "xl"},
+    "--sp-shadow-xs": {"shadow": "xs"},
+    "--sp-sidebar-active-bg": {"role": "surface.selected"},
+    "--sp-sidebar-border": {"role": "border.divider"},
+    "--sp-sidebar-hover-bg": {"role": "surface.hover"},
+    "--sp-sidebar-scrollbar-thumb": {"role": "scrollbar.thumb"},
+    "--sp-sidebar-text": {"role": "text.secondary"},
+    "--sp-sidebar-text-hover": {"role": "text.primary"},
+    "--sp-sidebar-text-muted": {"role": "text.muted"},
+    "--sp-space-1": {"space": "xxs"},
+    "--sp-space-12": {"space": "xxl"},
+    "--sp-space-16": {"space": "xxxl"},
+    "--sp-space-2": {"space": "xs"},
+    "--sp-space-3": {"space": "sm"},
+    "--sp-space-4": {"space": "md"},
+    "--sp-space-6": {"space": "lg"},
+    "--sp-space-8": {"space": "xl"},
+    "--sp-success": {"role": "status.success.solid"},
+    "--sp-success-dim": {"role": "status.success.bg"},
+    "--sp-success-strong": {"role": "status.success.fg"},
+    "--sp-syntax-class": {"role": "syntax.type_name"},
+    "--sp-syntax-comment": {"role": "syntax.comment"},
+    "--sp-syntax-fg": {"role": "syntax.punctuation"},
+    "--sp-syntax-function": {"role": "syntax.function"},
+    "--sp-syntax-keyword": {"role": "syntax.keyword"},
+    "--sp-syntax-number": {"role": "syntax.number"},
+    "--sp-syntax-operator": {"role": "syntax.operator"},
+    "--sp-syntax-string": {"role": "syntax.string"},
+    "--sp-syntax-variable": {"role": "syntax.variable"},
+    "--sp-text-2xl": {"size": "heading"},
+    "--sp-text-3xl": {"size": "display"},
+    "--sp-text-base": {"size": "body"},
+    "--sp-text-disabled": {"role": "text.disabled"},
+    "--sp-text-lg": {"size": "body_large"},
+    "--sp-text-on-accent": {"role": "text.on_accent"},
+    "--sp-text-primary": {"role": "text.primary"},
+    "--sp-text-secondary": {"role": "text.secondary"},
+    "--sp-text-sm": {"size": "small"},
+    "--sp-text-tertiary": {"role": "text.muted"},
+    "--sp-text-xl": {"size": "title"},
+    "--sp-text-xs": {"size": "caption"},
+    "--sp-toggle-knob": {"role": "control.thumb"},
+    "--sp-warning": {"role": "status.warning.solid"},
+    "--sp-warning-dim": {"role": "status.warning.bg"},
+    "--sp-warning-strong": {"role": "status.warning.fg"}
+  }
+}

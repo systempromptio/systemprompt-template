@@ -9,16 +9,19 @@
 
 mod color;
 mod highlight;
-mod palettes;
 mod scale;
 mod tokens;
 mod toolkit_colors;
 
+use std::sync::LazyLock;
+
 use gpui_kit::component::{Theme, ThemeMode};
 use gpui_kit::{App, Global, SharedString, WindowAppearance};
 use systemprompt_harness_brand::Brand;
+pub use systemprompt_theme;
+use systemprompt_theme::{ResolvedTheme, ThemeDecl, resolve};
 
-pub use color::{AA_LARGE, AA_TEXT, Color, contrast_ratio};
+pub use color::Color;
 pub use highlight::highlight_theme;
 pub use scale::{font, radius, size, space, text};
 pub use tokens::{
@@ -61,27 +64,49 @@ impl Scheme {
     }
 }
 
-/// A brand's palettes for both appearances.
+/// A brand's palettes for both appearances, read from its theme declaration
+/// under `extensions/ui/themes`.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct BrandTheme {
     pub id: &'static str,
     pub light: Palette,
     pub dark: Palette,
+    // Why: both palettes are read from this resolved declaration.
+    pub source: &'static ResolvedTheme,
 }
 
-pub static SYSTEMPROMPT: BrandTheme = BrandTheme {
-    id: "systemprompt",
-    light: palettes::SYSTEMPROMPT_LIGHT,
-    dark: palettes::SYSTEMPROMPT_DARK,
-};
+// Why: the declarations are the one theme source for every surface; build.rs
+// resolves these same files and fails the build when one does not.
+const SYSTEMPROMPT_DECL: &str = include_str!("../../../ui/themes/systemprompt/theme.json");
+const GRAPHITE_DECL: &str = include_str!("../../../ui/themes/graphite/theme.json");
 
-pub static GRAPHITE: BrandTheme = BrandTheme {
-    id: "graphite",
-    light: palettes::GRAPHITE_LIGHT,
-    dark: palettes::GRAPHITE_DARK,
-};
+static SYSTEMPROMPT_SOURCE: LazyLock<ResolvedTheme> =
+    LazyLock::new(|| resolve_embedded(SYSTEMPROMPT_DECL));
+static GRAPHITE_SOURCE: LazyLock<ResolvedTheme> = LazyLock::new(|| resolve_embedded(GRAPHITE_DECL));
+
+static SYSTEMPROMPT: LazyLock<BrandTheme> =
+    LazyLock::new(|| BrandTheme::from_source(&SYSTEMPROMPT_SOURCE));
+static GRAPHITE: LazyLock<BrandTheme> = LazyLock::new(|| BrandTheme::from_source(&GRAPHITE_SOURCE));
+
+#[expect(
+    clippy::expect_used,
+    reason = "build.rs parses and resolves these exact embedded files and fails the build when one does not"
+)]
+fn resolve_embedded(json: &str) -> ResolvedTheme {
+    let decl: ThemeDecl = serde_json::from_str(json).expect("build.rs parsed this declaration");
+    resolve(&decl).expect("build.rs resolved this declaration")
+}
 
 impl BrandTheme {
+    fn from_source(source: &'static ResolvedTheme) -> Self {
+        Self {
+            id: source.id.as_str(),
+            light: toolkit_colors::palette(&source.light, false),
+            dark: toolkit_colors::palette(&source.dark, true),
+            source,
+        }
+    }
+
     #[must_use]
     pub fn for_brand(brand: Brand) -> &'static Self {
         match brand {
@@ -96,7 +121,7 @@ impl BrandTheme {
 
     #[must_use]
     pub fn all() -> [&'static Self; 2] {
-        [&SYSTEMPROMPT, &GRAPHITE]
+        [&*SYSTEMPROMPT, &*GRAPHITE]
     }
 
     #[must_use]

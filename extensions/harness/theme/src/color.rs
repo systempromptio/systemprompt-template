@@ -1,13 +1,11 @@
-//! An sRGB colour that can be declared in a `const`, composited and measured
-//! for contrast.
+//! An sRGB colour that can be composited and painted.
 //!
-//! Tokens are written as hex so palettes stay readable and testable without a
-//! running app; they become the toolkit's `Hsla` only when painted.
+//! Tokens come from the resolved theme declaration as sRGB bytes and become
+//! the toolkit's `Hsla` only when painted. Contrast is measured by core's
+//! `systemprompt_theme::validate`, on the declaration itself.
 
 use gpui_kit::{Fill, Hsla, Rgba};
-
-pub const AA_TEXT: f64 = 4.5;
-pub const AA_LARGE: f64 = 3.0;
+use systemprompt_theme::Rgba as SourceRgba;
 
 /// An sRGB colour with straight (non-premultiplied) alpha.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -56,19 +54,6 @@ impl Color {
             rgb: (u32::from(bytes[0]) << 16) | (u32::from(bytes[1]) << 8) | u32::from(bytes[2]),
             alpha,
         }
-    }
-
-    #[must_use]
-    pub fn relative_luminance(self) -> f64 {
-        let [r, g, b] = self.channel_bytes().map(|byte| {
-            let value = f64::from(byte) / 255.0;
-            if value <= 0.040_45 {
-                value / 12.92
-            } else {
-                ((value + 0.055) / 1.055).powf(2.4)
-            }
-        });
-        0.0722f64.mul_add(b, 0.7152f64.mul_add(g, 0.2126 * r))
     }
 
     #[must_use]
@@ -130,16 +115,8 @@ impl From<Color> for Fill {
     }
 }
 
-#[must_use]
-pub fn contrast_ratio(foreground: Color, background: Color) -> f64 {
-    let backdrop = background.with_alpha(1.0);
-    let painted = if foreground.alpha() < 1.0 {
-        foreground.over(backdrop)
-    } else {
-        foreground
-    };
-    let a = painted.relative_luminance();
-    let b = backdrop.relative_luminance();
-    let (light, dark) = if a >= b { (a, b) } else { (b, a) };
-    (light + 0.05) / (dark + 0.05)
+impl From<SourceRgba> for Color {
+    fn from(color: SourceRgba) -> Self {
+        Self::from_bytes(color.bytes(), color.alpha as f32)
+    }
 }

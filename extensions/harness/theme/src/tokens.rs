@@ -137,6 +137,7 @@ pub struct Palette {
     pub syntax: SyntaxPalette,
     pub selection: Color,
     pub scrollbar: Color,
+    pub scrollbar_hover: Color,
 }
 
 impl Palette {

@@ -1,0 +1,8 @@
+# Exemptions for scripts/check-toolkit-closure.sh (G6, toolkit closure, the
+# hard Rune half), one entry per line:
+#   path        every offender in that file
+#   path:ERE    offenders in that file whose text matches the extended regex
+# A stale entry (one that matches nothing) fails the gate, so this list only
+# shrinks. The gpui half is report-only until F3-Z and takes no exemptions.
+#
+# Written 2026-11-29: 0 offending lines; Rune is named only inside extensions/ui.

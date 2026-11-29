@@ -1,0 +1,11 @@
+[package]
+name = "spike-preview"
+description = "F0 spike: the preview pane opens a URL in the system browser"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+rune = { workspace = true }
