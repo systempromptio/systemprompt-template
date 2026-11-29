@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 use systemprompt_engine::run::{EngineEvent, ErrorKind, RunStatus, SessionFailure};
 use systemprompt_engine::store::{Change, Message, SessionId};
-use systemprompt_harness_views::state::session_list::SessionList;
+use systemprompt_harness::client::screen::sidebar::SessionList;
 use systemprompt_harness_views::state::session_model::{ModelEffect, SessionModel};
 
 use crate::transcript_client::fixtures::{loaded, user};

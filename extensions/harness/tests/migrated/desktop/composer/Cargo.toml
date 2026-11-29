@@ -13,6 +13,7 @@ publish.workspace = true
 [dev-dependencies]
 serde_json.workspace = true
 systemprompt-engine.workspace = true
+systemprompt-harness.workspace = true
 systemprompt-harness-shared.workspace = true
 systemprompt-harness-views.workspace = true
 

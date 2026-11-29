@@ -17,6 +17,7 @@ use systemprompt_device::accounts::AccountsSnapshot;
 use systemprompt_engine::run::{CommandInfo, ModelSpec, RunStatus};
 use systemprompt_engine::store::{Project, ProjectId, Session, SessionId};
 use systemprompt_harness::client::screen::frame::Route;
+use systemprompt_harness::client::screen::sidebar::SessionList;
 use systemprompt_harness::extension::EnabledExtensions;
 use systemprompt_harness_shared::Tone;
 use systemprompt_harness_shared::contract::ScreenKey;
@@ -26,7 +27,6 @@ use crate::app::runtime::{self, FRAME};
 use crate::state::extensions::Contributions;
 use crate::state::linked::LinkedRequests;
 use crate::state::loaders::AgentInfo;
-use crate::state::session_list::SessionList;
 use crate::state::session_state::SessionState;
 
 pub(super) const OPEN_SESSION_LIMIT: usize = 8;

@@ -59,7 +59,7 @@ systemprompt-harness-shell = { path = "../shell" }
 systemprompt-device = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "6e2d2652f79c2d6a4ee0c4bc5544d62e1d9eee2b" }
 systemprompt-drive = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "6e2d2652f79c2d6a4ee0c4bc5544d62e1d9eee2b" }
 systemprompt-engine = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "6e2d2652f79c2d6a4ee0c4bc5544d62e1d9eee2b" }
-systemprompt-harness = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "6e2d2652f79c2d6a4ee0c4bc5544d62e1d9eee2b", features = ["composition"] }
+systemprompt-harness = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "6e2d2652f79c2d6a4ee0c4bc5544d62e1d9eee2b", features = ["composition", "client-screens"] }
 systemprompt-identifiers = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "6e2d2652f79c2d6a4ee0c4bc5544d62e1d9eee2b" }
 systemprompt-models = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "6e2d2652f79c2d6a4ee0c4bc5544d62e1d9eee2b" }
 systemprompt-traits = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "6e2d2652f79c2d6a4ee0c4bc5544d62e1d9eee2b" }

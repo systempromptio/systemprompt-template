@@ -6,7 +6,7 @@ use std::path::PathBuf;
 
 use chrono::{DateTime, NaiveDate, Utc};
 use systemprompt_engine::store::{DiffSummary, JsonMap, ProjectId, Session, SessionId};
-use systemprompt_harness_views::state::session_list::{SessionList, SessionRow};
+use systemprompt_harness::client::screen::sidebar::{SessionList, SessionRow};
 
 fn session(title: &str, updated_at: i64, parent: Option<&SessionId>) -> Session {
     Session {

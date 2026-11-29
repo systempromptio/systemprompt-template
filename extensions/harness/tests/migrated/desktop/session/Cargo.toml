@@ -14,6 +14,7 @@ publish.workspace = true
 chrono.workspace = true
 serde_json.workspace = true
 systemprompt-engine.workspace = true
+systemprompt-harness.workspace = true
 systemprompt-harness-shared.workspace = true
 systemprompt-harness-views.workspace = true
 
