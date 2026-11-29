@@ -10,13 +10,21 @@ use crate::android::{colours_xml, digest_xml, waivers_xml};
 use crate::error::Error;
 use crate::web::{Stamp, quote};
 
-// Why: the colours extensions/mobile/ios draws its launch screen with.
+// Why: the colours extensions/mobile/ios draws its launch screen with. Xcode
+// turns every colour set into a Color symbol, so a bare name such as
+// "primary" collides with SwiftUI's own members; every set therefore carries
+// IOS_PREFIX, which no SwiftUI Color member starts with.
 const IOS: &[(&str, &str)] = &[
-    ("background", "surface.app"),
-    ("onBackground", "text.primary"),
-    ("primary", "accent.base"),
-    ("onPrimary", "text.on_accent"),
+    ("Background", "surface.app"),
+    ("OnBackground", "text.primary"),
+    ("Primary", "accent.fill"),
+    ("OnPrimary", "text.on_accent"),
 ];
+const IOS_PREFIX: &str = "theme";
+
+fn ios_name(key: &str) -> String {
+    format!("{IOS_PREFIX}{key}")
+}
 
 fn pair(theme: &ResolvedTheme, role_name: &str) -> Result<(Rgba, Rgba), Error> {
     let role = Role::from_str(role_name).map_err(Error::Role)?;
@@ -84,7 +92,10 @@ pub fn mobile_files(
     for (name, role_name) in IOS {
         let (light, dark) = pair(theme, role_name)?;
         files.insert(
-            format!("ios/Colours.xcassets/{name}.colorset/Contents.json"),
+            format!(
+                "ios/Colours.xcassets/{}.colorset/Contents.json",
+                ios_name(name)
+            ),
             colorset(light, dark),
         );
     }
@@ -100,6 +111,49 @@ mod tests {
     fn every_ios_name_maps_to_a_role() {
         for (_, name) in IOS {
             assert!(Role::from_str(name).is_ok(), "{name} is not a role");
+        }
+    }
+
+    // Why: SwiftUI Color's static members and the standard colour names, the
+    // symbols a generated colour set must not shadow.
+    const SWIFTUI_COLOR_MEMBERS: &[&str] = &[
+        "primary",
+        "secondary",
+        "accentColor",
+        "clear",
+        "black",
+        "white",
+        "gray",
+        "red",
+        "green",
+        "blue",
+        "orange",
+        "yellow",
+        "pink",
+        "purple",
+        "brown",
+        "cyan",
+        "indigo",
+        "mint",
+        "teal",
+    ];
+
+    #[test]
+    fn no_ios_colour_set_shadows_a_swiftui_color_member() {
+        for (key, _) in IOS {
+            let name = ios_name(key);
+            let symbol = name.to_lowercase();
+            for member in SWIFTUI_COLOR_MEMBERS {
+                assert_ne!(
+                    symbol,
+                    member.to_lowercase(),
+                    "{name} shadows Color.{member}"
+                );
+                assert!(
+                    !symbol.starts_with(&member.to_lowercase()),
+                    "{name} starts with Color.{member}"
+                );
+            }
         }
     }
 }

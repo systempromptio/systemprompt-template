@@ -90,9 +90,12 @@ fn palette(r: &Reader<'_>) -> Palette {
         bg_contrast: ink,
         bg_button_neutral: control(ControlRole::Background),
         bg_icon_button_contrast: ink,
-        bg_accent: accent(AccentRole::Base),
-        submit_highlight: accent(AccentRole::Hover),
-        submit_hover: accent(AccentRole::Active),
+        // Why: white text clears AA only on the fill step. The sheen and the
+        // hover are straight-alpha brand overlays on it, kept at 0.04 so text
+        // under both still measures 4.53:1 in the dark scheme.
+        bg_accent: accent(AccentRole::Fill),
+        submit_highlight: accent(AccentRole::Hover).alpha(0.04),
+        submit_hover: accent(AccentRole::Active).alpha(0.04),
         submit_fg: text(TextRole::OnAccent),
         submit_icon: icon(IconRole::OnAccent),
         text_base: ink,

@@ -67,22 +67,22 @@ kit.c: Palette {
         a: 1.0,
     },
     bg_accent: Color {
-        r: 0.9130987,
-        g: 0.21586053,
-        b: 0.02121901,
+        r: 0.50888145,
+        g: 0.086500466,
+        b: 0.0,
         a: 1.0,
     },
     submit_highlight: Color {
         r: 0.9646863,
         g: 0.26635566,
         b: 0.052860655,
-        a: 1.0,
+        a: 0.04,
     },
     submit_hover: Color {
         r: 0.80695236,
         g: 0.15292616,
         b: 0.0,
-        a: 1.0,
+        a: 0.04,
     },
     submit_fg: Color {
         r: 1.0,
@@ -723,12 +723,12 @@ kit.elevation: Elevation {
 }
 kit.ty: Type {
     ui: TextStyle {
-        size: 15.0,
+        size: 14.0,
         weight: 400.0,
         family: Named(
             "\"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
         ),
-        line_height: 22.5,
+        line_height: 20.300001,
         tracking: 0.0,
         variations: "",
         features: "",
@@ -736,12 +736,12 @@ kit.ty: Type {
         italic: false,
     },
     ui_medium: TextStyle {
-        size: 15.0,
+        size: 14.0,
         weight: 500.0,
         family: Named(
             "\"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
         ),
-        line_height: 22.5,
+        line_height: 20.300001,
         tracking: 0.0,
         variations: "",
         features: "",
@@ -749,12 +749,12 @@ kit.ty: Type {
         italic: false,
     },
     ui_compact: TextStyle {
-        size: 15.0,
+        size: 14.0,
         weight: 400.0,
         family: Named(
             "\"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
         ),
-        line_height: 18.75,
+        line_height: 17.5,
         tracking: 0.0,
         variations: "",
         features: "",
@@ -788,12 +788,12 @@ kit.ty: Type {
         italic: false,
     },
     body: TextStyle {
-        size: 18.0,
+        size: 17.0,
         weight: 400.0,
         family: Named(
             "\"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
         ),
-        line_height: 27.0,
+        line_height: 24.650002,
         tracking: 0.0,
         variations: "",
         features: "",
@@ -801,12 +801,12 @@ kit.ty: Type {
         italic: false,
     },
     body_medium: TextStyle {
-        size: 18.0,
+        size: 17.0,
         weight: 500.0,
         family: Named(
             "\"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
         ),
-        line_height: 27.0,
+        line_height: 24.650002,
         tracking: 0.0,
         variations: "",
         features: "",
@@ -814,12 +814,12 @@ kit.ty: Type {
         italic: false,
     },
     text_small: TextStyle {
-        size: 14.0,
+        size: 13.0,
         weight: 400.0,
         family: Named(
             "\"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
         ),
-        line_height: 21.0,
+        line_height: 18.85,
         tracking: 0.0,
         variations: "",
         features: "",
@@ -827,12 +827,12 @@ kit.ty: Type {
         italic: false,
     },
     text_small_medium: TextStyle {
-        size: 14.0,
+        size: 13.0,
         weight: 500.0,
         family: Named(
             "\"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
         ),
-        line_height: 21.0,
+        line_height: 18.85,
         tracking: 0.0,
         variations: "",
         features: "",
@@ -845,7 +845,7 @@ kit.ty: Type {
         family: Named(
             "\"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
         ),
-        line_height: 18.0,
+        line_height: 17.400002,
         tracking: 0.0,
         variations: "",
         features: "",
@@ -858,7 +858,7 @@ kit.ty: Type {
         family: Named(
             "\"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
         ),
-        line_height: 18.0,
+        line_height: 17.400002,
         tracking: 0.0,
         variations: "",
         features: "",
@@ -869,7 +869,7 @@ kit.ty: Type {
         size: 14.0,
         weight: 400.0,
         family: SystemMono,
-        line_height: 21.0,
+        line_height: 20.300001,
         tracking: 0.0,
         variations: "",
         features: "",
@@ -1044,12 +1044,12 @@ kit.metrics: Metrics {
     text_area: Some(
         TextAreaMetrics {
             style: TextStyle {
-                size: 15.0,
+                size: 14.0,
                 weight: 400.0,
                 family: Named(
                     "\"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
                 ),
-                line_height: 22.5,
+                line_height: 20.300001,
                 tracking: 0.0,
                 variations: "",
                 features: "",
@@ -1074,9 +1074,9 @@ kit.metrics: Metrics {
                 a: 1.0,
             },
             mark: Color {
-                r: 1.0,
-                g: 1.0,
-                b: 1.0,
+                r: 0.010329823,
+                g: 0.0074990317,
+                b: 0.0060488326,
                 a: 1.0,
             },
         },
@@ -1389,12 +1389,12 @@ headings: Headings {
         italic: false,
     },
     heading: TextStyle {
-        size: 28.0,
+        size: 24.0,
         weight: 700.0,
         family: Named(
             "Inter, \"Inter Fallback\", system-ui, sans-serif",
         ),
-        line_height: 30.800001,
+        line_height: 26.400002,
         tracking: 0.0,
         variations: "",
         features: "",
@@ -1402,12 +1402,12 @@ headings: Headings {
         italic: false,
     },
     display: TextStyle {
-        size: 40.0,
+        size: 30.0,
         weight: 700.0,
         family: Named(
             "Inter, \"Inter Fallback\", system-ui, sans-serif",
         ),
-        line_height: 44.0,
+        line_height: 33.0,
         tracking: 0.0,
         variations: "",
         features: "",
@@ -1415,12 +1415,12 @@ headings: Headings {
         italic: false,
     },
     prose: TextStyle {
-        size: 18.0,
+        size: 17.0,
         weight: 400.0,
         family: Named(
             "\"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
         ),
-        line_height: 29.25,
+        line_height: 27.625,
         tracking: 0.0,
         variations: "",
         features: "",
