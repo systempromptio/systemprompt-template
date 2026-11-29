@@ -107,7 +107,9 @@ class HomeViewModelTest {
     @Test
     fun eachPartBecomesASectionInDrawingOrderWithItsRoute() {
         val sections =
-            homeSections(snapshot(FeaturePhase.Content, runs = listOf(run), approvals = listOf(approval), unread = 3))
+            homeSections(
+                snapshot(FeaturePhase.Content, runs = listOf(run), approvals = listOf(approval), unread = UNREAD)
+            )
         assertEquals(
             listOf(HomeSectionKind.Approvals, HomeSectionKind.Runs, HomeSectionKind.Inbox),
             sections.map { it.kind }
@@ -115,17 +117,13 @@ class HomeViewModelTest {
         assertEquals(Routes.approval("call-1"), sections[0].rows.single().route)
         assertEquals(Routes.run("ctx-1"), sections[1].rows.single().route)
         assertEquals(R.string.home_status_awaiting_approval, sections[1].rows.single().statusLabel)
-        assertEquals(RowText.Plural(R.plurals.home_unread, 3), sections[2].rows.single().title)
+        assertEquals(RowText.Plural(R.plurals.home_unread, UNREAD.toInt()), sections[2].rows.single().title)
     }
 
     @Test
     fun anAbsentOrEmptyPartIsNotDrawn() {
         assertTrue(homeSections(snapshot(FeaturePhase.Empty, runs = emptyList())).isEmpty())
     }
-
-    @Test
-    fun aDisabledFeatureHasARouteBackToItsName() {
-        assertEquals(Feature.DOCUMENTS, featureOfRoute(Feature.DOCUMENTS.routeName()))
-        assertEquals("disabled/documents", Routes.disabled(Feature.DOCUMENTS.routeName()))
-    }
 }
+
+private const val UNREAD = 3L

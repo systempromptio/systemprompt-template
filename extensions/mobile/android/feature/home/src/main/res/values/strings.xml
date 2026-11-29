@@ -8,20 +8,6 @@
     <string name="home_section_agents">Agents</string>
     <string name="home_section_inbox">Inbox</string>
     <string name="home_section_disabled">Turned off by your instance</string>
-    <string name="home_approval_supporting">%1$s asks to use %2$s</string>
-    <string name="home_status_needs_you">Needs you</string>
-    <string name="home_status_running">Running</string>
-    <string name="home_status_awaiting_approval">Needs approval</string>
-    <string name="home_status_idle">Idle</string>
-    <string name="home_status_offline">Offline</string>
-    <string name="home_status_completed">Completed</string>
-    <string name="home_status_failed">Failed</string>
-    <string name="home_status_cancelled">Cancelled</string>
-    <string name="home_unread_none">You are up to date: nothing unread</string>
-    <plurals name="home_unread">
-        <item quantity="one">%1$d unread notification</item>
-        <item quantity="other">%1$d unread notifications</item>
-    </plurals>
     <string name="home_empty_title">Nothing needs you</string>
     <string name="home_empty_body">No run is active and no approval is waiting.</string>
     <string name="home_error_title">Home could not load</string>

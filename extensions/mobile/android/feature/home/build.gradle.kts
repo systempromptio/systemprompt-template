@@ -39,7 +39,13 @@ android {
         getByName("main") {
             homeParts.forEach { (feature, present) ->
                 kotlin.directories.add(if (present) "src/part/$feature" else "src/absent/$feature")
+                if (present && file("src/part/$feature/res").isDirectory) res.directories.add("src/part/$feature/res")
             }
+        }
+        // Why: these tests build a HomeSnapshot with every part, which exists only when all four parts
+        // are compiled in.
+        if (homeParts.values.all { it }) {
+            getByName("test") { kotlin.directories.add("src/testAll/kotlin") }
         }
     }
 
@@ -64,6 +70,7 @@ detekt {
     source.setFrom(
         "src/main",
         "src/test",
+        "src/testAll",
         homeParts.map { (feature, present) ->
             if (present) "src/part/$feature" else "src/absent/$feature"
         }
