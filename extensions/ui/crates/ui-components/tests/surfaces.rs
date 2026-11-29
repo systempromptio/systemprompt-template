@@ -20,7 +20,7 @@ mod surfaces {
     pub mod tooltip;
 }
 
-// JSON: the accessibility tree is the toolkit's own JSON dump, walked as a tree.
+// JSON: the accessibility tree is the toolkit's JSON dump, walked as a tree.
 use serde_json::Value;
 use systemprompt_ui_components::theme::rune::{Cx, El, ElementInfo, Env, Key, KeyEvent, Runtime};
 use systemprompt_ui_components::theme::{Embedded, Tokens, UiTheme};
