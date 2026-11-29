@@ -173,6 +173,21 @@
     "PAIR-TOUR-39",
     "PAIR-TOUR-40"
   ],
+  "refused_pairing_codes": [
+    {
+      "code": "PAIR-EXPIRED",
+      "refusal": {
+        "kind": "expired"
+      }
+    },
+    {
+      "code": "PAIR-LIMITED",
+      "refusal": {
+        "kind": "rate_limited",
+        "retry_after_secs": 30
+      }
+    }
+  ],
   "clients": {
     "android": {
       "app_id": "io.systemprompt.mobile",

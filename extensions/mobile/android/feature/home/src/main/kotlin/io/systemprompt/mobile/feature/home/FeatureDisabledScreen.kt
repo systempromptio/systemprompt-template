@@ -36,7 +36,8 @@ fun FeatureDisabledScreen(feature: Feature, onBack: (() -> Unit)?, modifier: Mod
             EmptyState(
                 icon = AppIcons.Lock,
                 title = stringResource(R.string.home_disabled_title, name),
-                body = stringResource(R.string.home_disabled_body, name)
+                body = stringResource(R.string.home_disabled_body, name),
+                modifier = Modifier.testTag(HomeTags.FEATURE_DISABLED_BODY)
             )
         }
     }

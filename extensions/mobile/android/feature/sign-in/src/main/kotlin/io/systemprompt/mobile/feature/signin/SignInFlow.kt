@@ -25,8 +25,6 @@ fun SignInFlow(screen: SignInScreen, versions: LibraryVersions, actions: SignInA
             modifier = modifier
         )
 
-        is SignInScreen.ExchangeFailed -> ExchangeFailedScreen(screen, actions.back, modifier)
-
         SignInScreen.Exchanging, SignInScreen.SignedIn -> ProgressScreen(
             tag = SignInTags.EXCHANGING,
             title = stringResource(R.string.sign_in_exchanging_title),

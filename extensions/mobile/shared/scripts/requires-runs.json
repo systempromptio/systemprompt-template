@@ -180,7 +180,7 @@
   },
   "member_policy": {
     "features": {
-      "chat": "required"
+      "runs": "required"
     }
   }
 }

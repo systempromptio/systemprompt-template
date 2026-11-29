@@ -24,6 +24,10 @@ activityCompose = "1.13.0"
 lifecycle = "2.10.0"
 # The browser sheet the browser sign-in opens (a Custom Tab).
 androidxBrowser = "1.10.0"
+# The pairing-code scanner: the camera preview and frames (CameraX), and the
+# QR decoder that reads them on the device with no Google Play services (ZXing).
+camerax = "1.6.2"
+zxing = "3.5.4"
 
 # What the generated bindings need: JNA to call the shared Rust library, and
 # coroutines for its suspend functions.
@@ -51,6 +55,10 @@ androidx-lifecycle-runtime-compose = { group = "androidx.lifecycle", name = "lif
 # The process lifecycle the app holder drives App.foreground() and background() from.
 androidx-lifecycle-process = { group = "androidx.lifecycle", name = "lifecycle-process", version.ref = "lifecycle" }
 androidx-browser = { group = "androidx.browser", name = "browser", version.ref = "androidxBrowser" }
+androidx-camera-camera2 = { group = "androidx.camera", name = "camera-camera2", version.ref = "camerax" }
+androidx-camera-lifecycle = { group = "androidx.camera", name = "camera-lifecycle", version.ref = "camerax" }
+androidx-camera-view = { group = "androidx.camera", name = "camera-view", version.ref = "camerax" }
+zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxing" }
 
 jna = { group = "net.java.dev.jna", name = "jna", version.ref = "jna" }
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "kotlinxCoroutines" }

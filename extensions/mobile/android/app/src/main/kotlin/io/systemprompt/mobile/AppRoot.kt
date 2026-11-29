@@ -62,7 +62,9 @@ internal fun AppRoot(
         )
         return
     }
-    val session = remember { holder.session() }
+    // Why: the step can read SignedIn a moment before the library hands out the session; it is asked again
+    // on every sign-in snapshot until it does.
+    val session = remember(state.snapshot) { holder.session() }
     if (session == null) {
         Syncing()
     } else {
@@ -86,7 +88,7 @@ private fun SessionHost(holder: AppHolder, session: Session, pendingRoute: Mutab
     )
     when (val screen = sessionScreen(state.snapshot)) {
         SessionScreen.Ready -> {
-            val admission = remember(state.snapshot.sync) { holder.admission() }
+            val admission = state.snapshot.features
             if (admission == null) {
                 Syncing()
             } else {

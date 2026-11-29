@@ -92,8 +92,9 @@ class MainActivity : ComponentActivity() {
             arguments?.instance != null -> lifecycleScope.launch {
                 try {
                     signInWith(machine, arguments)
-                } catch (_: MobileException) {
-                    // Why: every failure of these steps is in the sign-in state the screens draw.
+                } catch (error: MobileException) {
+                    // Why: a refused plain-HTTP address is thrown, not reported in the sign-in state.
+                    signIn.report(error)
                 }
             }
 

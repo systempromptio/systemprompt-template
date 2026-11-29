@@ -1,0 +1,22 @@
+{
+  "pairing_codes": [
+    "SLOW-TOUR-01",
+    "SLOW-TOUR-02",
+    "SLOW-TOUR-03",
+    "SLOW-TOUR-04",
+    "SLOW-TOUR-05",
+    "SLOW-TOUR-06",
+    "SLOW-TOUR-07",
+    "SLOW-TOUR-08",
+    "SLOW-TOUR-09",
+    "SLOW-TOUR-10"
+  ],
+  "clients": {
+    "android": {
+      "app_id": "io.systemprompt.mobile",
+      "min_version": "0.1.0",
+      "download_path": "/v1/bridge/download/android"
+    }
+  },
+  "manifest_delay_ms": 8000
+}

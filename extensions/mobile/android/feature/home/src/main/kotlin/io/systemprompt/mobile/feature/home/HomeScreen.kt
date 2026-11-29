@@ -55,6 +55,7 @@ object HomeTags {
     const val DISABLED = "shell.home.disabled"
     const val SIGN_OUT = "shell.home.sign_out"
     const val FEATURE_DISABLED = "shell.feature_disabled"
+    const val FEATURE_DISABLED_BODY = "shell.feature_disabled.body"
 
     fun row(key: String): String = "shell.home.row.$key"
 }

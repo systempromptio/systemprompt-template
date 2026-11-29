@@ -67,6 +67,16 @@ is the module's. Every string is a resource, every screen is drawn from the
 design module's components and tokens (rules in `../design/README.md`), and
 every state of the machine is drawn.
 
+## Contributor notes
+
+- Several working copies share this machine's `~/.gradle`. Never run
+  `./gradlew --stop`: it stops every working copy's daemons. When a daemon of
+  yours hangs, kill only the process whose working directory is your copy
+  (`ls -l /proc/<pid>/cwd`).
+- The emulator is shared: take `flock /var/www/html/lanes/tools/emu.lock`
+  around an instrumented run, a screenshot tour or a uimode change, and install
+  under your own id (`-Pmobile.applicationIdSuffix=.<lane>`).
+
 ## Today
 
 `sign-in` draws every sign_in.* screen and `home` draws shell.home and

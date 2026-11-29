@@ -48,22 +48,41 @@ private fun SignInFault.message(pairing: Boolean): Message = when (this) {
 
     SignInFault.ForeignRedirect -> Message(R.string.sign_in_error_foreign_redirect)
 
+    SignInFault.CodeExpired, SignInFault.CodeRejected, is SignInFault.RateLimited -> codeMessage()
+
     SignInFault.Refused ->
         Message(if (pairing) R.string.sign_in_error_pairing_refused else R.string.sign_in_error_refused)
 
+    is SignInFault.Passkey, is SignInFault.Vault, SignInFault.NothingKept, is SignInFault.CertificateRefused ->
+        deviceMessage()
+}
+
+/** The message a fault of the device or the platform (passkey, vault, certificate) is drawn as. */
+private fun SignInFault.deviceMessage(): Message = when (this) {
     is SignInFault.Passkey -> Message(R.string.sign_in_error_passkey)
-
     is SignInFault.Vault -> failure.message()
-
     SignInFault.NothingKept -> Message(R.string.sign_in_error_unexpected)
-
     is SignInFault.CertificateRefused -> refusal.message()
+    else -> Message(R.string.sign_in_error_unexpected)
 }
 
 private fun VaultFailure.message(): Message = when (this) {
     VaultFailure.UNAVAILABLE -> Message(R.string.sign_in_error_vault_unavailable)
     VaultFailure.UNREADABLE -> Message(R.string.sign_in_error_vault_unreadable)
     VaultFailure.WRITE -> Message(R.string.sign_in_error_vault_write)
+}
+
+/** The message a refused pairing code is drawn as. */
+private fun SignInFault.codeMessage(): Message = when (this) {
+    SignInFault.CodeExpired -> Message(R.string.sign_in_error_code_expired)
+
+    SignInFault.CodeRejected -> Message(R.string.sign_in_error_code_rejected)
+
+    is SignInFault.RateLimited -> retryAfterSecs?.let {
+        Message(R.string.sign_in_error_rate_limited_after, listOf(it.toString()))
+    } ?: Message(R.string.sign_in_error_rate_limited)
+
+    else -> Message(R.string.sign_in_error_refused)
 }
 
 /** The message a refused certificate is drawn as. */

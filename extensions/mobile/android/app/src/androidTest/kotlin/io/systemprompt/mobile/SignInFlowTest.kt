@@ -47,11 +47,14 @@ class SignInFlowTest {
     @Test
     fun b_aWrongCodeIsRefusedOnThePairingScreen() {
         robot.signInWith("PAIR-WRONG")
-        robot.await(SignInTags.EXCHANGE_ERROR)
-        robot.tap(SignInTags.BACK)
-        compose.waitUntil(ShellRobot.TIMEOUT_MILLIS) {
-            robot.shows(SignInTags.PAIRING_SCREEN) || robot.shows(SignInTags.OPTIONS)
-        }
+        robot.await(SignInTags.PAIRING_ERROR)
+        assertTrue("a refused code returns to the pairing step", robot.shows(SignInTags.PAIRING_SCREEN))
+    }
+
+    @Test
+    fun b2_anExpiredCodeSaysSo() {
+        robot.signInWith("PAIR-EXPIRED")
+        robot.await(SignInTags.PAIRING_ERROR).assertTextContains("expired", substring = true)
     }
 
     @Test
@@ -109,6 +112,18 @@ class SignInFlowTest {
         robot.signedIn("PAIR-SHELL-05")
         robot.tap(HomeTags.SIGN_OUT)
         robot.await(SignInTags.SIGNED_OUT)
+    }
+
+    @Test
+    fun i_theBrowserPathSignsInThroughTheRedirect() {
+        TestInstance.application.holder.browserOverride = { url -> RedirectBrowser.open(url) }
+        robot.launch(LaunchArguments.INSTANCE to TestInstance.address)
+        robot.tap(SignInTags.BROWSER)
+        robot.await(SignInTags.KEY_PROMPT)
+        robot.tap(SignInTags.KEY_TRUST)
+        robot.await(HomeTags.SCREEN)
+        val sync = checkNotNull(TestInstance.application.holder.session()).state().sync
+        assertTrue("the browser sign-in synced: $sync", sync is uniffi.systemprompt_mobile.SyncState.Synced)
     }
 
     @Test

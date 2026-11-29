@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -86,7 +87,7 @@ fun AppTopBar(
 }
 
 /** One destination of the bottom bar. */
-data class BottomBarItem(val label: String, val icon: ImageVector)
+data class BottomBarItem(val label: String, val icon: ImageVector, val tag: String? = null)
 
 /** The app's bottom navigation: one tab per feature, the selected one on the brand-tinted indicator. */
 @Composable
@@ -118,6 +119,7 @@ private fun RowScope.BottomBarTab(item: BottomBarItem, selected: Boolean, onClic
             .weight(1f)
             .heightIn(min = AppTheme.sizes.bottomBar)
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .then(item.tag?.let { Modifier.testTag(it) } ?: Modifier)
             .padding(vertical = AppTheme.spacing.x2),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x1, Alignment.CenterVertically)

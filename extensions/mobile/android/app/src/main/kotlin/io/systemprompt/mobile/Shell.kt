@@ -3,8 +3,13 @@ package io.systemprompt.mobile
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -126,7 +131,10 @@ internal fun Shell(holder: AppHolder, signedIn: SignedIn, pendingRoute: MutableS
             modifier = Modifier
                 .fillMaxSize()
                 .semantics { testTagsAsResourceId = true }
-                .testTag(ShellTags.SHELL),
+                .testTag(ShellTags.SHELL)
+                // Why: a display cutout on a long edge (landscape) sits beside the content, not above it; the
+                // bars handle the top and bottom insets themselves.
+                .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)),
             color = MaterialTheme.colorScheme.surface
         ) {
             Column {
@@ -150,9 +158,9 @@ internal fun Shell(holder: AppHolder, signedIn: SignedIn, pendingRoute: MutableS
 private fun tabItem(route: String, offered: List<FeatureEntry>): BottomBarItem {
     val entry = offered.firstOrNull { it.rootRoute == route }
     return if (entry == null) {
-        BottomBarItem(stringResource(R.string.shell_home), AppIcons.Home)
+        BottomBarItem(stringResource(R.string.shell_home), AppIcons.Home, ShellTags.tab(route))
     } else {
-        BottomBarItem(stringResource(entry.title), entry.icon)
+        BottomBarItem(stringResource(entry.title), entry.icon, ShellTags.tab(route))
     }
 }
 

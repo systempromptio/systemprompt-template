@@ -45,12 +45,6 @@ sealed interface SignInScreen {
     /** The credential is being minted. */
     data object Exchanging : SignInScreen
 
-    /**
-     * The exchange was refused (a wrong, used or expired pairing code; a refused browser sign-in). The library
-     * keeps the step at Exchanging with the fault in its phase; back returns to the choice of path.
-     */
-    data class ExchangeFailed(val path: SignInPath?, val fault: Fault) : SignInScreen
-
     /** Signed in: the session's screens take over. */
     data object SignedIn : SignInScreen
 }
@@ -98,9 +92,7 @@ fun signInScreen(state: SignInUiState): SignInScreen {
 
         is SignInStep.Browser -> SignInScreen.Browser(step.url)
 
-        is SignInStep.Exchanging -> fault?.let { SignInScreen.ExchangeFailed(step.path, it) } ?: SignInScreen.Exchanging
-
-        is SignInStep.Passkey -> SignInScreen.Exchanging
+        is SignInStep.Passkey, is SignInStep.Exchanging -> SignInScreen.Exchanging
 
         SignInStep.SignedIn -> SignInScreen.SignedIn
     }
@@ -139,9 +131,11 @@ fun sessionScreen(snapshot: SessionSnapshot): SessionScreen {
 
         trust is KeyTrust.Changed -> SessionScreen.KeyChanged(trust.pinned, trust.offered)
 
-        trust is KeyTrust.Prompt -> SessionScreen.KeyPrompt(trust.offered)
-
+        // Why: a key that could not be pinned leaves the trust at Prompt with the sync failed; the failure
+        // is what the person needs to see, and its retry asks again.
         sync is SyncState.Failed -> SessionScreen.SyncFailed(sync.fault, sync.lastSynced)
+
+        trust is KeyTrust.Prompt -> SessionScreen.KeyPrompt(trust.offered)
 
         sync is SyncState.Stopped -> when (val stop = sync.stop) {
             is SyncStop.BuildRefused -> SessionScreen.BuildRefused(stop.missing)

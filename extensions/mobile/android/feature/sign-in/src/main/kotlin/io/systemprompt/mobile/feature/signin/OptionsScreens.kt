@@ -171,56 +171,6 @@ private fun PathButton(path: SignInPath, busy: Boolean, onChoose: (SignInPath) -
     }
 }
 
-/** sign_in.pairing.scanning: the one-time code from the web app, typed in. */
-@Composable
-fun PairingScreen(
-    screen: SignInScreen.Pairing,
-    onSubmit: (String) -> Unit,
-    onBack: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    var code by rememberSaveable { mutableStateOf("") }
-    SignInFrame(
-        tag = SignInTags.PAIRING_SCREEN,
-        modifier = modifier,
-        footer = { BackButton(onBack) }
-    ) {
-        SignInHeader(
-            title = stringResource(R.string.sign_in_pairing_title),
-            body = stringResource(R.string.sign_in_pairing_body)
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x4)) {
-            AppTextField(
-                value = code,
-                onValueChange = { code = it },
-                label = stringResource(R.string.sign_in_pairing_label),
-                options = FieldOptions(
-                    placeholder = stringResource(R.string.sign_in_pairing_placeholder),
-                    error = screen.fault?.message(pairing = true)?.text(),
-                    enabled = !screen.busy,
-                    leadingIcon = AppIcons.Code,
-                    keyboardOptions = KeyboardOptions(
-                        capitalization = KeyboardCapitalization.Characters,
-                        autoCorrectEnabled = false,
-                        imeAction = ImeAction.Done
-                    ),
-                    keyboardActions = KeyboardActions(onDone = { onSubmit(code) }),
-                    inputModifier = Modifier.testTag(SignInTags.PAIRING_CODE),
-                    errorModifier = Modifier.testTag(SignInTags.PAIRING_ERROR)
-                )
-            )
-            AppButton(
-                text = stringResource(R.string.sign_in_pairing_submit),
-                onClick = { onSubmit(code) },
-                options = ButtonOptions(enabled = code.isNotBlank(), loading = screen.busy),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag(SignInTags.PAIRING_SUBMIT)
-            )
-        }
-    }
-}
-
 /** sign_in.instance.below_minimum_version: the floor, the running version and the update the instance offers. */
 @Composable
 fun BelowMinimumScreen(
@@ -255,28 +205,6 @@ fun BelowMinimumScreen(
                 body = stringResource(R.string.sign_in_update_none)
             )
         }
-    }
-}
-
-/** The exchange was refused: why, and back to the choice of path to try again. */
-@Composable
-fun ExchangeFailedScreen(screen: SignInScreen.ExchangeFailed, onBack: () -> Unit, modifier: Modifier = Modifier) {
-    val pairing = screen.path == SignInPath.PAIRING_CODE
-    SignInFrame(tag = SignInTags.EXCHANGE_FAILED, modifier = modifier) {
-        SignInHeader(title = stringResource(R.string.sign_in_exchange_failed_title), body = null)
-        Notice(
-            tone = NoticeTone.Critical,
-            title = stringResource(R.string.sign_in_instance_failed_title),
-            body = screen.fault.message(pairing = pairing).text(),
-            modifier = Modifier.testTag(SignInTags.EXCHANGE_ERROR)
-        )
-        AppButton(
-            text = stringResource(R.string.sign_in_instance_try_again),
-            onClick = onBack,
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag(SignInTags.BACK)
-        )
     }
 }
 

@@ -10,7 +10,11 @@ internal val inboxPart: HomePart? = HomePart { snapshot ->
             listOf(
                 HomeRow(
                     key = "unread",
-                    title = RowText.Plural(R.plurals.home_unread, unread.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()),
+                    title = if (unread == 0L) {
+                        RowText.Res(R.string.home_unread_none)
+                    } else {
+                        RowText.Plural(R.plurals.home_unread, unread.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+                    },
                     route = Routes.INBOX
                 )
             )

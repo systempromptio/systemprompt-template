@@ -144,8 +144,17 @@ class AppHolder(private val context: Context) {
     private val main = Handler(Looper.getMainLooper())
 
     // Why: the shared library calls this on a runtime worker thread; the sheet opens on the main thread.
+
+    /**
+     * Replaces the Custom Tab for the instrumented tests, which follow the instance's authorise page in a
+     * WebView and deliver its redirect to the app's intent filter the way a browser would.
+     */
+    @Volatile
+    var browserOverride: ((String) -> Unit)? = null
+
     private val browser = object : BrowserLauncher {
         override fun open(url: String) {
+            browserOverride?.let { return it(url) }
             main.post {
                 val host = activity.get() ?: return@post
                 CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(host, url.toUri())

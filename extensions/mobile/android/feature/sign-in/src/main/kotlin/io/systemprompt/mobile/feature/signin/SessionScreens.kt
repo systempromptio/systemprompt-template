@@ -108,9 +108,10 @@ private fun KeyChangedScreen(
     var confirming by rememberSaveable { mutableStateOf(false) }
     SignInFrame(tag = SignInTags.KEY_CHANGED, modifier = modifier) {
         ActionFaultNotice(fault)
+        SignInHeader(title = stringResource(R.string.sign_in_key_changed_title), body = null)
         Notice(
             tone = NoticeTone.Critical,
-            title = stringResource(R.string.sign_in_key_changed_title),
+            title = stringResource(R.string.sign_in_key_changed_warning),
             body = stringResource(R.string.sign_in_key_changed_body)
         )
         Fingerprint(
@@ -176,9 +177,10 @@ private fun BuildRefusedScreen(
 ) {
     SignInFrame(tag = SignInTags.BUILD_REFUSED, modifier = modifier, footer = { SignOutButton(actions.signOut) }) {
         ActionFaultNotice(fault)
+        SignInHeader(title = stringResource(R.string.sign_in_build_refused_title), body = null)
         Notice(
             tone = NoticeTone.Critical,
-            title = stringResource(R.string.sign_in_build_refused_title),
+            title = stringResource(R.string.sign_in_build_refused_warning),
             body = stringResource(R.string.sign_in_build_refused_body)
         )
         AppCard {

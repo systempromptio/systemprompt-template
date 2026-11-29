@@ -36,8 +36,17 @@
     <string name="sign_in_refused_body">The instance no longer accepts this device\'s credential, so it was removed. Sign in again; if this keeps happening, ask your administrator.</string>
 
     <!-- sign_in.pairing -->
-    <string name="sign_in_pairing_title">Enter a pairing code</string>
-    <string name="sign_in_pairing_body">In the web app, open your devices and create a pairing code. A code works once and expires after a few minutes.</string>
+    <string name="sign_in_pairing_title">Pair this device</string>
+    <string name="sign_in_pairing_body">In the web app, open your devices and create a pairing code. Scan the code it shows, or type it. A code works once and expires after a few minutes.</string>
+    <string name="sign_in_pairing_scanner">Camera view. Point it at the pairing code in the web app.</string>
+    <string name="sign_in_pairing_rationale_title">Scan the code with your camera</string>
+    <string name="sign_in_pairing_rationale_body">The camera is used only to read the pairing code on this screen. Nothing it sees is stored or sent.</string>
+    <string name="sign_in_pairing_allow">Allow the camera</string>
+    <string name="sign_in_pairing_denied_title">The camera is off for this app</string>
+    <string name="sign_in_pairing_denied_body">Type the pairing code instead, or allow the camera in the app\'s settings.</string>
+    <string name="sign_in_pairing_settings">Open the app\'s settings</string>
+    <string name="sign_in_pairing_type">Type the code instead</string>
+    <string name="sign_in_pairing_scan">Scan the code instead</string>
     <string name="sign_in_pairing_label">Pairing code</string>
     <string name="sign_in_pairing_placeholder">PAIR-0000</string>
     <string name="sign_in_pairing_submit">Pair this device</string>
@@ -49,7 +58,6 @@
     <string name="sign_in_browser_cancel">Cancel sign-in</string>
     <string name="sign_in_exchanging_title">Signing in</string>
     <string name="sign_in_exchanging_body">Saving this device\'s credential in its secure storage.</string>
-    <string name="sign_in_exchange_failed_title">Sign-in did not complete</string>
     <string name="sign_in_restoring">Opening your saved sign-in</string>
 
     <!-- sign_in.key_trust -->
@@ -60,6 +68,7 @@
     <string name="sign_in_key_refuse">Do not trust: sign out</string>
     <string name="sign_in_key_changed_title">The instance\'s key has changed</string>
     <string name="sign_in_key_changed_body">The instance is signing with a different key from the one this device trusts. This can mean someone is impersonating your instance. Nothing new has been applied.</string>
+    <string name="sign_in_key_changed_warning">Do not continue unless you expected this</string>
     <string name="sign_in_key_changed_pinned">Key this device trusts</string>
     <string name="sign_in_key_changed_offered">Key the instance now offers</string>
     <string name="sign_in_key_changed_refuse">Sign out (recommended)</string>
@@ -84,6 +93,7 @@
     <string name="sign_in_sync_error_pin_unreadable">The key this device trusts for the instance could not be read from its storage.</string>
     <string name="sign_in_sync_error_pin_unwritable">The instance\'s key could not be saved on this device.</string>
     <string name="sign_in_build_refused_title">This app build cannot sign in here</string>
+    <string name="sign_in_build_refused_warning">Features are missing from this build</string>
     <string name="sign_in_build_refused_body">The instance requires features this build of the app does not include. Install a build that includes:</string>
 
     <!-- Feature names, as an instance\'s policy names them -->
@@ -106,6 +116,10 @@
     <string name="sign_in_error_foreign_redirect">The browser came back from a sign-in this device did not start. Try again.</string>
     <string name="sign_in_error_refused">The instance did not accept the sign-in. Try again.</string>
     <string name="sign_in_error_pairing_refused">That pairing code was not accepted. It may be mistyped, used already or expired: create a new one and try again.</string>
+    <string name="sign_in_error_code_expired">That pairing code has expired or was used already. Create a new one in the web app and try again.</string>
+    <string name="sign_in_error_code_rejected">That is not a pairing code this instance issued. Check it and try again.</string>
+    <string name="sign_in_error_rate_limited">Too many attempts. Wait a moment, then try again.</string>
+    <string name="sign_in_error_rate_limited_after">Too many attempts. Try again in %1$s seconds.</string>
     <string name="sign_in_error_passkey">The passkey sign-in did not complete.</string>
     <string name="sign_in_error_vault_unavailable">This device\'s secure storage is unavailable, so the app cannot keep you signed in.</string>
     <string name="sign_in_error_vault_unreadable">The saved sign-in could not be opened. Sign in again.</string>

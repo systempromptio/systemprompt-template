@@ -90,10 +90,6 @@ class SignInViewModelTest {
         assertEquals(SignInScreen.Pairing(null, busy = false), screen(SignInStep.Pairing))
         assertEquals(SignInScreen.Browser("https://x"), screen(SignInStep.Browser("https://x")))
         assertEquals(SignInScreen.Exchanging, screen(SignInStep.Exchanging(null)))
-        assertEquals(
-            SignInScreen.ExchangeFailed(SignInPath.PAIRING_CODE, Fault.OfSignIn(SignInFault.Refused)),
-            screen(SignInStep.Exchanging(SignInPath.PAIRING_CODE), SignInPhase.Error(SignInFault.Refused))
-        )
         assertEquals(SignInScreen.SignedIn, screen(SignInStep.SignedIn))
     }
 

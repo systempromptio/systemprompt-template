@@ -78,6 +78,9 @@ class SignInViewModel(private val signIn: SignInInterface) : ViewModel() {
 
     fun enterAddress(address: String) = act({ signIn.enterAddress(address) })
 
+    /** Draws an error a sequence of actions run outside this ViewModel threw (the debug launch arguments). */
+    fun report(error: MobileException) = mutable.update { it.copy(actionFault = error.toActionFault()) }
+
     fun choosePath(path: SignInPath) = act({ signIn.choosePath(path) })
 
     fun pairingCode(code: String) = act({ signIn.pairingCode(code) })

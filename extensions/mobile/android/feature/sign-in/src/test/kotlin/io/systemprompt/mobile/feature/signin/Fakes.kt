@@ -47,6 +47,7 @@ fun sessionSnapshot(trust: KeyTrust = KeyTrust.Checking, sync: SyncState = SyncS
     user = null,
     trust = trust,
     sync = sync,
+    features = null,
     signedOut = null,
     appearance = Appearance(AppearanceSource.DISCOVERY, null, null, null, null, null, null, null, null)
 )

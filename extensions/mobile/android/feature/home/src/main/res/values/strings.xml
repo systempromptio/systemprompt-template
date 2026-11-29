@@ -17,6 +17,7 @@
     <string name="home_status_completed">Completed</string>
     <string name="home_status_failed">Failed</string>
     <string name="home_status_cancelled">Cancelled</string>
+    <string name="home_unread_none">You are up to date: nothing unread</string>
     <plurals name="home_unread">
         <item quantity="one">%1$d unread notification</item>
         <item quantity="other">%1$d unread notifications</item>
