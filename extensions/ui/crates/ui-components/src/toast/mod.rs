@@ -1,6 +1,10 @@
 //! A transient notification on rune-kit's toast, and the region toasts stack
 //! in. Which toasts show and for how long is the caller's.
 
+mod queue;
+
+pub use queue::{Queued, ToastQueue, ToastSpec};
+
 use crate::feedback::Tone;
 use crate::theme::Tokens;
 use crate::theme::rune::{El, Tx, el};
