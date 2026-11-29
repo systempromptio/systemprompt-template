@@ -1,0 +1,44 @@
+{
+  "story": "toast-queue/undo",
+  "purpose": "Two queued toasts in a polite live region, the first with an undo action.",
+  "nodes": [
+    {
+      "key": "toast-0",
+      "role": "status",
+      "label": "Session archived",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "toast-region",
+      "role": "region",
+      "label": "Notifications"
+    },
+    {
+      "key": "toast-0/top/close",
+      "role": "button",
+      "label": "Close"
+    },
+    {
+      "key": "toast-1",
+      "role": "status",
+      "label": "Model switched"
+    },
+    {
+      "key": "toast-1/top/close",
+      "role": "button",
+      "label": "Close"
+    }
+  ],
+  "focus": [
+    "close",
+    "actions"
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "story": "palette/open",
+  "purpose": "The palette open on its search field with every intent, its group and its binding.",
+  "nodes": [
+    {
+      "key": "palette-trigger",
+      "role": "group",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "palette-content",
+      "role": "dialog",
+      "label": "Commands"
+    },
+    {
+      "key": "input",
+      "role": "text-input",
+      "label": "Commands"
+    },
+    {
+      "key": "viewport",
+      "role": "list-box",
+      "label": "Commands"
+    },
+    {
+      "key": "palette-option-session.new",
+      "role": "list-box-option",
+      "label": "New session",
+      "states": {
+        "selected": true
+      }
+    },
+    {
+      "key": "palette-option-session.find",
+      "role": "list-box-option",
+      "label": "Find a session"
+    },
+    {
+      "key": "palette-option-model.switch",
+      "role": "list-box-option",
+      "label": "Switch model"
+    },
+    {
+      "key": "palette-option-settings.open",
+      "role": "list-box-option",
+      "label": "Open settings"
+    }
+  ],
+  "focus": [
+    "palette-trigger",
+    "input"
+  ]
+}

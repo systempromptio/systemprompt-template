@@ -1,0 +1,28 @@
+{
+  "story": "code/wrapped",
+  "purpose": "A code block with wrapping on: long lines wrap instead of scrolling sideways.",
+  "nodes": [
+    {
+      "key": "wrapped",
+      "role": "group",
+      "label": "rust code",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "wrapped-copy",
+      "role": "button",
+      "label": "Copy code"
+    }
+  ],
+  "focus": [
+    "wrapped-copy"
+  ]
+}
