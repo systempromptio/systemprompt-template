@@ -32,11 +32,13 @@ impl Elevation {
         }
     }
 
+    // Why: floating and overlay surfaces take the fill rune-kit's own
+    // popovers and dialogs use; the theme's float colour is the inverse
+    // surface (a tooltip's), which would put dark text on dark.
     fn fill(self, k: &Kit) -> Color {
         match self {
-            Self::Flat => k.c.layer_01,
             Self::Raised => k.c.surface_raised,
-            Self::Floating | Self::Overlay => k.c.surface_float,
+            Self::Flat | Self::Floating | Self::Overlay => k.c.layer_01,
         }
     }
 }

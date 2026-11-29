@@ -101,7 +101,7 @@ impl BottomNav {
                 .on_press(move |state: &mut S| pick(state, i));
             crate::motion::pressable(t, k.interactive(el))
         });
-        row()
+        let bar = row()
             .key(self.key)
             .role("tablist")
             .label(self.label)
@@ -112,6 +112,9 @@ impl BottomNav {
             .pb(s.xxs + self.safe_bottom)
             .gap(s.xxs)
             .fill(k.c.layer_01)
-            .children(items)
+            .children(items);
+        // Why: the bar sits over scrolling content, so it takes the raised
+        // shadow; on a light page its fill alone would not separate it.
+        k.elevate(bar, &k.elevation.raised)
     }
 }

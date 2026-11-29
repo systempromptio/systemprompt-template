@@ -31,11 +31,12 @@ pub fn notch_path(w: f32, h: f32, radii: [f32; 4]) -> Path {
         .close()
 }
 
-// Why: The brand mark: a square of side `side` in the notched shape, filled
-// with the accent. Decorative, so hidden from readers.
+// Why: the brand mark is a square of side `side` in the notched shape,
+// filled with the accent and hidden from readers as decoration. It takes the
+// small set: at icon size the larger sets clamp to a near circle.
 #[must_use]
 pub fn brand_mark(t: &Tokens, key: impl Into<String>, side: f32) -> El {
-    let radii = corners(&t.kit, Notch::Medium);
+    let radii = corners(&t.kit, Notch::Small);
     let fill = Tone::Accent.colors(t).solid;
     canvas(Shape::new().fill_path(&notch_path(side, side, radii), fill))
         .key(key.into())
