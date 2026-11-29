@@ -11,9 +11,9 @@ use systemprompt_harness_shared::components::{Avatar, Badge, Button, ButtonKind,
 use systemprompt_harness_shared::theme::{mono_font, radius, space, text as type_scale, tokens};
 use systemprompt_harness_shared::{IconName, Tone};
 
-use crate::governance::model::{InstanceAction, InstanceModel};
 use crate::governance::page::{AccountTarget, GovernancePage};
 use crate::strings::governance as text;
+use systemprompt_harness::client::screen::governance::{InstanceAction, InstanceModel};
 
 pub(super) const LABEL_WIDTH: f32 = 112.;
 
@@ -44,7 +44,7 @@ fn instance_card(row: &InstanceModel, index: usize, cx: &Context<GovernancePage>
     let palette = *tokens(cx);
     let target = AccountTarget {
         id: row.id.clone(),
-        name: row.name.clone(),
+        name: text::instance_name(&row.name),
         url: row.url.clone(),
     };
     div()
@@ -107,7 +107,7 @@ fn header(
         .flex_row()
         .items_center()
         .gap(space::MD)
-        .child(Avatar::new(SharedString::from(row.name.clone())).size(px(28.)))
+        .child(Avatar::new(SharedString::from(text::instance_name(&row.name))).size(px(28.)))
         .child(
             div()
                 .flex()
@@ -121,7 +121,7 @@ fn header(
                         .truncate()
                         .text_size(type_scale::BODY_LARGE)
                         .font_weight(FontWeight::SEMIBOLD)
-                        .child(row.name.clone()),
+                        .child(text::instance_name(&row.name)),
                 )
                 .children(badges),
         )

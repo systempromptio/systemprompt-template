@@ -19,11 +19,11 @@ use systemprompt_harness_shared::theme::{size, space, text as type_scale, tokens
 use systemprompt_harness_shared::{Icon, motion};
 
 use crate::app::{Services, runtime};
-use crate::governance::model::Fix;
 use crate::governance::pill_model::{PillModel, pill};
 use crate::governance::{PAGE_ID, actions, feeds};
 use crate::state::AppState;
 use crate::strings::governance as text;
+use systemprompt_harness::client::screen::governance::Fix;
 
 const LABEL_WIDTH: f32 = 160.;
 pub(super) const MENU_WIDTH: f32 = 260.;

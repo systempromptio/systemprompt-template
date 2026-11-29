@@ -15,9 +15,11 @@ use crate::app::{Services, runtime};
 use crate::governance::actions;
 use crate::governance::connect::{ConnectEvent, ConnectForm};
 use crate::governance::feeds::{self, Held};
-use crate::governance::model::{InstanceAction, LastSynced, remember_synced};
 use crate::state::AppState;
 use crate::strings::governance as text;
+use systemprompt_harness::client::screen::governance::{
+    InstanceAction, LastSynced, remember_synced,
+};
 
 pub(super) const PAGE_WIDTH: f32 = 760.;
 const DIALOG_WIDTH: f32 = 460.;

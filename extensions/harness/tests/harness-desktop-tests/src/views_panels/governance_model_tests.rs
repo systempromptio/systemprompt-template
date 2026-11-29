@@ -4,9 +4,9 @@ use systemprompt_device::protocol::ids::AccountId;
 use systemprompt_device::view::{
     AccountStatus, AccountView, KeyFingerprint, KeyOffer, SyncCounts, SyncErrorKind, SyncStatus,
 };
-use systemprompt_harness_views::governance::model::{
-    Ago, Fix, Inputs, InstanceAction, LastSynced, SyncLine, ago, display_name, fix, instances,
-    remember_synced, short_fingerprint,
+use systemprompt_harness::client::screen::governance::{
+    Ago, Fix, Inputs, InstanceAction, InstanceName, LastSynced, SyncLine, ago, display_name, fix,
+    instances, remember_synced, short_fingerprint,
 };
 
 fn at(seconds: i64) -> DateTime<Utc> {
@@ -209,11 +209,23 @@ fn duplicate_labels_gain_their_host() {
         account("a1", "Acme", true, AccountStatus::SignedIn),
         account("b2", "acme", false, AccountStatus::SignedIn),
     ];
-    assert_eq!(display_name(&all[0], &all), "Acme (a1.example.com)");
+    assert_eq!(
+        display_name(&all[0], &all),
+        InstanceName::LabelAndHost {
+            label: "Acme".to_owned(),
+            host: "a1.example.com".to_owned()
+        }
+    );
     let single = vec![account("a1", "Acme", true, AccountStatus::SignedIn)];
-    assert_eq!(display_name(&single[0], &single), "Acme");
+    assert_eq!(
+        display_name(&single[0], &single),
+        InstanceName::Label("Acme".to_owned())
+    );
     let unnamed = vec![account("a1", "  ", true, AccountStatus::SignedIn)];
-    assert_eq!(display_name(&unnamed[0], &unnamed), "a1.example.com");
+    assert_eq!(
+        display_name(&unnamed[0], &unnamed),
+        InstanceName::Host("a1.example.com".to_owned())
+    );
 }
 
 #[test]

@@ -3,8 +3,10 @@
 use systemprompt_device::view::SyncErrorKind;
 
 use crate::governance::heartbeat::{HeartbeatLine, Unsupported};
-use crate::governance::model::{Ago, Fix, KeyTrust, SyncLine};
 use crate::governance::pill_model::PillStatus;
+use systemprompt_harness::client::screen::governance::{
+    Ago, Fix, InstanceName, KeyTrust, SyncLine,
+};
 
 mod connect;
 
@@ -262,6 +264,14 @@ pub(crate) fn pill_status(status: &PillStatus) -> String {
         PillStatus::Synced(ago) => sync_line(&SyncLine::Synced { ago: *ago }),
         PillStatus::Waiting => sync_line(&SyncLine::Waiting),
         PillStatus::NoSync => sync_line(&SyncLine::NoSync),
+    }
+}
+
+pub(crate) fn instance_name(name: &InstanceName) -> String {
+    match name {
+        InstanceName::Label(label) => label.clone(),
+        InstanceName::Host(host) => host.clone(),
+        InstanceName::LabelAndHost { label, host } => name_with_host(label, host),
     }
 }
 
