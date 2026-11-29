@@ -38,6 +38,7 @@ fun DesignCatalogue(darkTheme: Boolean, modifier: Modifier = Modifier) {
                 CatalogueRows()
                 CatalogueStatus()
                 CatalogueStates()
+                CatalogueMessages()
                 Notice(tone = NoticeTone.Info, title = "Managed", body = "Your organisation set the instance.")
                 Notice(tone = NoticeTone.Critical, title = "Key changed", body = "Do not continue unless expected.")
                 Fingerprint(label = "Offered key", value = "SHA256:3f9a 1c2e 77b0", critical = true)
@@ -132,6 +133,26 @@ private fun CatalogueStatus() {
         }
         Banner(tone = BannerTone.Offline, message = "You are offline. Changes wait until you reconnect.")
         Banner(tone = BannerTone.SyncError, message = "The last sync failed.", action = UiAction("Retry") {})
+    }
+}
+
+@Composable
+private fun CatalogueMessages() {
+    Column(verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x2)) {
+        SectionHeader(title = "Messages")
+        MessageBubble(text = "Tidy the README.", side = BubbleSide.Mine, label = "You")
+        MessageBubble(
+            text = "Reading it now.",
+            side = BubbleSide.Theirs,
+            label = "Developer agent",
+            footer = "Still arriving"
+        )
+        AppTextField(
+            value = "",
+            onValueChange = {},
+            label = "Message",
+            options = FieldOptions(placeholder = "Write to the agent", maxLines = 4, labelVisible = false)
+        )
     }
 }
 

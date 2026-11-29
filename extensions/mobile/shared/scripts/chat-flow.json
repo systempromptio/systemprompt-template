@@ -1,0 +1,392 @@
+{
+  "sessions": [
+    {
+      "summary": {
+        "context_id": "3b0c7d1e-2f4a-4c5b-8d6e-7f8091a2b3c4",
+        "title": "Tidy the README",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "state": "running",
+        "pending_approvals": 0,
+        "created_at": "2026-11-28T11:00:00Z",
+        "updated_at": "2026-11-28T11:00:00Z"
+      },
+      "events": [
+        {
+          "turn": 0,
+          "event": {
+            "type": "TEXT_MESSAGE_START",
+            "timestamp": "2026-11-28T11:00:01Z",
+            "messageId": "live-user-1",
+            "role": "user"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TEXT_MESSAGE_CONTENT",
+            "timestamp": "2026-11-28T11:00:01Z",
+            "messageId": "live-user-1",
+            "delta": "Tidy the README and fix any broken links."
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TEXT_MESSAGE_END",
+            "timestamp": "2026-11-28T11:00:01Z",
+            "messageId": "live-user-1"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TEXT_MESSAGE_START",
+            "timestamp": "2026-11-28T11:00:03Z",
+            "messageId": "live-reply-1",
+            "role": "assistant"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TEXT_MESSAGE_CONTENT",
+            "timestamp": "2026-11-28T11:00:03Z",
+            "messageId": "live-reply-1",
+            "delta": "I will start with the README. "
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TEXT_MESSAGE_CONTENT",
+            "timestamp": "2026-11-28T11:00:04Z",
+            "messageId": "live-reply-1",
+            "delta": "Reading it now, then I will check every link it holds"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TOOL_CALL_START",
+            "timestamp": "2026-11-28T11:00:05Z",
+            "toolCallId": "live-tool-read",
+            "toolCallName": "read_file"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TOOL_CALL_ARGS",
+            "timestamp": "2026-11-28T11:00:05Z",
+            "toolCallId": "live-tool-read",
+            "delta": "{\"path\":\"README.md\"}"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TOOL_CALL_END",
+            "timestamp": "2026-11-28T11:00:06Z",
+            "toolCallId": "live-tool-read"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TOOL_CALL_RESULT",
+            "timestamp": "2026-11-28T11:00:06Z",
+            "messageId": "live-tool-read-result",
+            "toolCallId": "live-tool-read",
+            "content": "read 214 lines",
+            "role": "tool"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TOOL_CALL_START",
+            "timestamp": "2026-11-28T11:00:07Z",
+            "toolCallId": "live-tool-links",
+            "toolCallName": "check_links"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TOOL_CALL_ARGS",
+            "timestamp": "2026-11-28T11:00:07Z",
+            "toolCallId": "live-tool-links",
+            "delta": "{\"path\":\"README.md\",\"external\":true}"
+          }
+        }
+      ],
+      "hold_open": true
+    },
+    {
+      "summary": {
+        "context_id": "9e8d7c6b-5a49-4b3c-8d2e-1f0a9b8c7d6e",
+        "title": "Release notes for 0.70",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "state": "completed",
+        "pending_approvals": 0,
+        "created_at": "2026-11-28T10:30:00Z",
+        "updated_at": "2026-11-28T10:30:00Z"
+      },
+      "events": [
+        {
+          "turn": 0,
+          "event": {
+            "type": "TEXT_MESSAGE_START",
+            "timestamp": "2026-11-28T10:30:01Z",
+            "messageId": "done-user-1",
+            "role": "user"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TEXT_MESSAGE_CONTENT",
+            "timestamp": "2026-11-28T10:30:01Z",
+            "messageId": "done-user-1",
+            "delta": "Write the release notes for 0.70."
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TEXT_MESSAGE_END",
+            "timestamp": "2026-11-28T10:30:01Z",
+            "messageId": "done-user-1"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TEXT_MESSAGE_START",
+            "timestamp": "2026-11-28T10:30:02Z",
+            "messageId": "done-reply-1",
+            "role": "assistant"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TEXT_MESSAGE_CONTENT",
+            "timestamp": "2026-11-28T10:30:02Z",
+            "messageId": "done-reply-1",
+            "delta": "Reading the changelog "
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TEXT_MESSAGE_CONTENT",
+            "timestamp": "2026-11-28T10:30:03Z",
+            "messageId": "done-reply-1",
+            "delta": "since the last tag."
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TEXT_MESSAGE_END",
+            "timestamp": "2026-11-28T10:30:03Z",
+            "messageId": "done-reply-1"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TOOL_CALL_START",
+            "timestamp": "2026-11-28T10:30:04Z",
+            "toolCallId": "done-tool-log",
+            "toolCallName": "git_log"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TOOL_CALL_ARGS",
+            "timestamp": "2026-11-28T10:30:04Z",
+            "toolCallId": "done-tool-log",
+            "delta": "{\"range\":\"v0.62.0..HEAD\"}"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TOOL_CALL_END",
+            "timestamp": "2026-11-28T10:30:05Z",
+            "toolCallId": "done-tool-log"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TOOL_CALL_RESULT",
+            "timestamp": "2026-11-28T10:30:05Z",
+            "messageId": "done-tool-log-result",
+            "toolCallId": "done-tool-log",
+            "content": "41 commits",
+            "role": "tool"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TEXT_MESSAGE_START",
+            "timestamp": "2026-11-28T10:30:06Z",
+            "messageId": "done-reply-2",
+            "role": "assistant"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TEXT_MESSAGE_CONTENT",
+            "timestamp": "2026-11-28T10:30:06Z",
+            "messageId": "done-reply-2",
+            "delta": "The notes are in docs/CHANGELOG.md: "
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TEXT_MESSAGE_CONTENT",
+            "timestamp": "2026-11-28T10:30:07Z",
+            "messageId": "done-reply-2",
+            "delta": "three features, two fixes."
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TEXT_MESSAGE_END",
+            "timestamp": "2026-11-28T10:30:07Z",
+            "messageId": "done-reply-2"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "RUN_FINISHED",
+            "timestamp": "2026-11-28T10:30:08Z",
+            "threadId": "9e8d7c6b-5a49-4b3c-8d2e-1f0a9b8c7d6e",
+            "runId": "4c3b2a19-0817-4f6e-9d5c-4b3a29180716"
+          }
+        }
+      ],
+      "drop_after": 5,
+      "hold_open": false
+    }
+  ],
+  "agents": [
+    {
+      "name": "scripted-agent",
+      "description": "Tidies documentation and opens pull requests",
+      "supportedInterfaces": [
+        {
+          "url": "http://127.0.0.1/agent",
+          "protocolBinding": "JSONRPC",
+          "protocolVersion": "1.0.0"
+        }
+      ],
+      "version": "1.0.0",
+      "capabilities": {
+        "streaming": true
+      },
+      "defaultInputModes": [
+        "text/plain"
+      ],
+      "defaultOutputModes": [
+        "text/plain"
+      ]
+    },
+    {
+      "name": "release-notes",
+      "description": "Writes release notes from the changelog and the commit log",
+      "supportedInterfaces": [
+        {
+          "url": "http://127.0.0.1/agent",
+          "protocolBinding": "JSONRPC",
+          "protocolVersion": "1.0.0"
+        }
+      ],
+      "version": "1.0.0",
+      "capabilities": {
+        "streaming": true
+      },
+      "defaultInputModes": [
+        "text/plain"
+      ],
+      "defaultOutputModes": [
+        "text/plain"
+      ]
+    }
+  ],
+  "pairing_codes": [
+    "CHAT-01",
+    "CHAT-02",
+    "CHAT-03",
+    "CHAT-04",
+    "CHAT-05",
+    "CHAT-06",
+    "CHAT-07",
+    "CHAT-08",
+    "CHAT-09",
+    "CHAT-10",
+    "CHAT-11",
+    "CHAT-12",
+    "CHAT-13",
+    "CHAT-14",
+    "CHAT-15",
+    "CHAT-16",
+    "CHAT-17",
+    "CHAT-18",
+    "CHAT-19",
+    "CHAT-20",
+    "CHAT-21",
+    "CHAT-22",
+    "CHAT-23",
+    "CHAT-24",
+    "CHAT-25",
+    "CHAT-26",
+    "CHAT-27",
+    "CHAT-28",
+    "CHAT-29",
+    "CHAT-30",
+    "CHAT-31",
+    "CHAT-32",
+    "CHAT-33",
+    "CHAT-34",
+    "CHAT-35",
+    "CHAT-36",
+    "CHAT-37",
+    "CHAT-38",
+    "CHAT-39",
+    "CHAT-40"
+  ],
+  "clients": {
+    "android": {
+      "app_id": "io.systemprompt.mobile",
+      "min_version": "0.1.0",
+      "download_path": "/v1/bridge/download/android"
+    },
+    "attachments": {
+      "max_bytes": 1048576,
+      "allowed_types": [
+        "image/*",
+        "text/plain",
+        "application/pdf"
+      ]
+    }
+  }
+}
