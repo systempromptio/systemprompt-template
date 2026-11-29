@@ -5,9 +5,10 @@
 
 mod surfaces {
     pub mod badge;
-    pub mod bottom_nav;
     pub mod card;
+    pub mod craft;
     pub mod dialog;
+    pub mod drawer;
     pub mod empty_state;
     pub mod feedback;
     pub mod indicators;
