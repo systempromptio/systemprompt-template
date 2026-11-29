@@ -1,5 +1,6 @@
 package io.systemprompt.mobile
 
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.performTextInput
@@ -130,7 +131,7 @@ class ApprovalsFlowTest {
         open("APPR-11", "call-policy")
         robot.tap(ApprovalsTags.ALLOW_ONCE)
         robot.await(ApprovalsTags.REFUSED_BY_POLICY)
-        assertFalse("a refused allow is not offered again", robot.shows(ApprovalsTags.ALLOW_ONCE))
+        robot.await(ApprovalsTags.ALLOW_ONCE).assertIsNotEnabled()
         robot.tap(ApprovalsTags.DENY)
         robot.await(ApprovalsTags.DECIDED)
     }
