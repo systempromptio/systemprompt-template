@@ -1,62 +1,127 @@
 package io.systemprompt.mobile.feature.inbox
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import io.systemprompt.mobile.design.AppIcons
-import io.systemprompt.mobile.design.AppTheme
-import io.systemprompt.mobile.design.AppTopBar
-import io.systemprompt.mobile.design.EmptyState
-import io.systemprompt.mobile.design.IconAction
+import io.systemprompt.mobile.design.LoadingSkeleton
 import io.systemprompt.mobile.feature.api.FeatureContext
 import io.systemprompt.mobile.feature.api.FeatureDestination
 import io.systemprompt.mobile.feature.api.FeatureEntry
+import io.systemprompt.mobile.feature.api.FeatureHost
 import io.systemprompt.mobile.feature.api.Placement
 import io.systemprompt.mobile.feature.api.Routes
+import uniffi.systemprompt_mobile.Destination
 import uniffi.systemprompt_mobile.Feature
+import uniffi.systemprompt_mobile.MobileException
 
-/** The inbox feature's entry: what the shell registers. Its screens are a placeholder for now. */
+/**
+ * The inbox feature's entry: what the shell registers. The feed is its root; a notification opens by its id
+ * ([Routes.notification]), from a push or a row, and gives way to the screen the library says it leads to.
+ */
 object InboxFeature : FeatureEntry {
     override val feature = Feature.INBOX
     override val title = R.string.inbox_title
     override val icon = AppIcons.Inbox
     override val placement = Placement.Tab
     override val destinations = listOf(
-        FeatureDestination(Routes.INBOX) { InboxPlaceholder(it, null) }
+        FeatureDestination(Routes.INBOX) { FeedDestination(it) },
+        FeatureDestination(Routes.NOTIFICATION) { NotificationDestination(it) }
     )
-
-    /** The tag of the placeholder screen, for the tests. */
-    const val SCREEN_TAG = "inbox.placeholder"
 }
 
 @Composable
-private fun InboxPlaceholder(context: FeatureContext, opened: String?) {
-    Column(modifier = Modifier.fillMaxSize().testTag(InboxFeature.SCREEN_TAG)) {
-        AppTopBar(
-            title = stringResource(R.string.inbox_title),
-            navigation = if (context.host.canGoBack) {
-                IconAction(AppIcons.Back, stringResource(R.string.inbox_back), context.host::back)
-            } else {
-                null
-            }
+private fun FeedDestination(context: FeatureContext) {
+    val model = inboxModel(context.host)
+    if (model == null) {
+        LoadingSkeleton()
+        return
+    }
+    val state by model.state.collectAsStateWithLifecycle()
+    val refreshing by model.refreshing.collectAsStateWithLifecycle()
+    val refused by model.tokenRefused.collectAsStateWithLifecycle()
+    val permission = rememberNotificationPermission(onGranted = model::permissionGranted)
+    val unseen = state.notifications.filter { it.readAt == null }.map { it.id }
+    LaunchedEffect(unseen) { model.seen(unseen) }
+    val host = context.host
+    InboxFeedScreen(
+        state = state,
+        ui = FeedUi(
+            refreshing = refreshing,
+            push = pushCard(permission.permission, state.push, model.canRegister, refused)
+        ),
+        actions = FeedActions(
+            onOpen = { host.navigate(Routes.notification(it)) },
+            onRefresh = model::refresh,
+            onNextPage = model::nextPage,
+            onMarkAllRead = model::markAllRead,
+            push = PushActions(
+                onAllow = permission.request,
+                onSettings = permission.settings,
+                onRegister = model::register,
+                onRevoke = model::revoke
+            ),
+            onBack = if (host.canGoBack) host::back else null
         )
-        Column(
-            modifier = Modifier
-                .verticalScroll(rememberScrollState())
-                .padding(AppTheme.spacing.x4)
-        ) {
-            EmptyState(
-                icon = AppIcons.Inbox,
-                title = stringResource(R.string.inbox_placeholder_title),
-                body = opened?.let { stringResource(R.string.inbox_placeholder_opened, it) }
-                    ?: stringResource(R.string.inbox_placeholder_body)
-            )
+    )
+}
+
+@Composable
+private fun NotificationDestination(context: FeatureContext) {
+    val id = context.arguments["notificationId"] ?: return
+    val model = inboxModel(context.host)
+    if (model == null) {
+        LoadingSkeleton()
+        return
+    }
+    val host = context.host
+    var attempt by remember(id) { mutableIntStateOf(0) }
+    var destination by remember(id) { mutableStateOf<Destination?>(null) }
+    LaunchedEffect(id, attempt) {
+        destination = null
+        destination = model.resolve(id) ?: Destination.Unknown
+    }
+    val state by model.state.collectAsStateWithLifecycle()
+    val opening = opening(destination, state.phase, host::canOpen)
+    LaunchedEffect(opening) {
+        if (opening is Opening.Go) {
+            // Why: the destination takes this screen's place, so back from it returns to where the person was.
+            if (host.canGoBack) host.back()
+            host.navigate(opening.route)
         }
     }
+    InboxOpenScreen(
+        opening = opening,
+        actions = OpenActions(
+            onInbox = {
+                if (host.canGoBack) host.back()
+                host.navigate(Routes.INBOX)
+            },
+            onRetry = { attempt += 1 },
+            onBack = if (host.canGoBack) host::back else null
+        )
+    )
+}
+
+/**
+ * The session's one inbox ViewModel, shared by the feed and the screen that opens a notification: built from the
+ * app's inbox the first time either is drawn. Null while the library has no inbox to give (the session is not
+ * signed in, or the feature is not admitted yet); the shell draws a destination only once it is admitted.
+ */
+@Composable
+private fun inboxModel(host: FeatureHost): InboxViewModel? {
+    val inbox = remember(host.app) {
+        try {
+            host.app.inbox()
+        } catch (_: MobileException) {
+            null
+        }
+    } ?: return null
+    return viewModel(key = InboxViewModel.KEY, factory = InboxViewModel.factory(inbox, PushTokens.source))
 }
