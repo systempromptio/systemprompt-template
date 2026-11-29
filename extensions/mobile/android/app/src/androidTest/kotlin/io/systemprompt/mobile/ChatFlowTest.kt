@@ -100,7 +100,8 @@ class ChatFlowTest {
         open("CHAT-05", LIVE)
         robot.await(ChatTags.INPUT).performTextInput("Also check the docs folder")
         robot.tap(ChatTags.SEND)
-        item(TranscriptKeys.sent(0), ChatTags.sent(0)).assertTextContains("Also check the docs folder", substring = true)
+        item(TranscriptKeys.sent(0), ChatTags.sent(0))
+            .assertTextContains("Also check the docs folder", substring = true)
         robot.waitFor("the composer to empty") { composerText().isEmpty() }
         assertTrue("nothing was refused", !robot.shows(ChatTags.SEND_FAULT))
     }
