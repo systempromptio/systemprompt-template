@@ -1,3 +1,4 @@
+//! Tests of the Android colour table: every row resolves, and each drawn pair\n//! meets its contrast or is waived by the theme.\n
 use std::path::Path;
 
 use systemprompt_theme::{ResolvedTheme, SchemeName, ThemeDecl, contrast_ratio, resolve};
