@@ -1,6 +1,32 @@
-//! Theme layer for the native UI. Empty until the theme stage: it only fixes
-//! where theme data enters the dependency chain (ui-theme -> ui-components ->
-//! ui-views -> hosts) and re-exports the toolkit crates the layers above use.
+//! Theme layer for the native UI: a brand's declaration, resolved by core's
+//! `systemprompt-theme`, turned into Rune's `Theme` and every `rune_kit::Kit`
+//! field, plus the token groups the kit has no slot for (diff and syntax
+//! colours, the named springs, heading styles, the space scale, icon sizes).
+//!
+//! The two brands under `extensions/ui/themes` are embedded at build time
+//! ([`Embedded`]); a `theme.json` on disk loads at run time through the same
+//! function ([`UiTheme::from_json`]), so a user's or an instance's theme needs
+//! no rebuild. Nothing here names a colour, size or duration: every value is
+//! read from the resolved theme through one reader, which also records what it
+//! read, so a test can prove that no declared token goes unused (gate G8).
+//!
+//! The dependency chain is ui-theme -> ui-components -> ui-views -> hosts;
+//! the toolkit crates are re-exported for the layers above.
 
+mod error;
+mod ext;
+mod fonts;
+mod kit;
+mod reader;
+mod rune_doc;
+mod theme;
+
+pub use error::ThemeError;
+pub use ext::{
+    DiffColors, ExtraColors, Headings, Icons, Layout, Motion, Space, SyntaxColors, Tokens,
+};
+pub use fonts::Embedded;
 pub use rune;
 pub use rune_kit;
+pub use systemprompt_theme as source;
+pub use theme::{Coverage, MONO_SLOT, UiTheme, current, install};

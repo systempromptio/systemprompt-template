@@ -3559,6 +3559,8 @@ version = "0.70.0"
 dependencies = [
  "rune",
  "rune-kit",
+ "serde",
+ "serde_json",
  "systemprompt-theme",
 ]
 
