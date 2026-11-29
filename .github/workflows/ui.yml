@@ -1,0 +1,152 @@
+name: UI
+
+# The native UI workspace (extensions/ui) on the three systems it builds for.
+# Every cargo command goes through scripts/ui/cargo.sh, which runs cargo from
+# inside extensions/ui so rustup resolves the toolchain it pins
+# (extensions/ui/rust-toolchain.toml) and builds into extensions/ui/target.
+#
+#   Linux, macOS, Windows  the Rune pin gate (Linux), check, the headless tree
+#                          test, the desktop host built and launched for a few
+#                          seconds, then stopped (Linux under Xvfb)
+#   Linux, snapshot        in a pinned container on Mesa's software Vulkan
+#                          driver: the headless snapshot rendered 20 times,
+#                          pixel variance reported (scripts/ui/snap-variance.sh)
+#
+# Rune is a git dependency on the one rev extensions/ui/rune.lock-rev names,
+# fetched from its public repository. No job reads a secret or stores an
+# artefact.
+
+on:
+  push:
+    branches: [future, future-harness]
+  pull_request:
+    paths:
+      - "extensions/ui/**"
+      - "scripts/ui/**"
+      - "scripts/check-rune-pin.sh"
+      - "scripts/rune-bump.sh"
+      - "deny.toml"
+      - "rustfmt.toml"
+      - "clippy.toml"
+      - "ui.just"
+      - ".github/workflows/ui.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ui-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  hello:
+    name: Hello window (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    env:
+      # The template's .cargo/config.toml sets CC and CXX to clang; on Windows
+      # the C sources Rune links are built with MSVC, as in the Harness workflow.
+      CC_x86_64_pc_windows_msvc: cl.exe
+      CXX_x86_64_pc_windows_msvc: cl.exe
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Rune pin gate (G10)
+        if: runner.os == 'Linux'
+        run: bash scripts/check-rune-pin.sh && bash scripts/check-rune-pin.sh --self-test
+      - name: Window system libraries (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang mold pkg-config \
+            libxkbcommon-dev libwayland-dev libx11-dev libxcursor1 libxrandr2 libxi6 \
+            libfontconfig1-dev libdbus-1-dev libvulkan1 mesa-vulkan-drivers xvfb
+      - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
+        if: runner.os == 'Windows'
+      - name: Name the MSVC linker by path
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $link = (Get-Command link.exe -CommandType Application | Select-Object -First 1).Source
+          if ($link -notlike "*\VC\Tools\MSVC\*") { throw "link.exe resolved to $link, not the MSVC linker" }
+          "CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER=$link" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Install the toolchain the UI workspace pins
+        run: rustup toolchain install || rustup show
+        working-directory: extensions/ui
+        timeout-minutes: 10
+      - name: Check
+        run: bash scripts/ui/cargo.sh check
+        timeout-minutes: 45
+      - name: Tests (the headless element-tree test among them)
+        run: bash scripts/ui/cargo.sh test
+        timeout-minutes: 30
+      - name: Build the desktop host
+        working-directory: extensions/ui
+        run: cargo build --locked -p systemprompt-ui-desktop
+        timeout-minutes: 30
+      - name: Launch smoke (the window stays up for 10 s)
+        working-directory: extensions/ui
+        run: |
+          bin=target/debug/systemprompt-ui-desktop
+          [ "$RUNNER_OS" = Windows ] && bin="$bin.exe"
+          if [ "$RUNNER_OS" = Linux ]; then
+            xvfb-run -a -s "-screen 0 1280x800x24" "$bin" &
+          else
+            "$bin" &
+          fi
+          pid=$!
+          sleep 10
+          if ! kill -0 "$pid" 2> /dev/null; then
+            wait "$pid" || true
+            echo "the desktop host exited within 10 s" >&2
+            exit 1
+          fi
+          kill "$pid" || true
+          echo "the desktop host stayed up for 10 s"
+        timeout-minutes: 5
+
+  snapshot:
+    name: Headless snapshot variance (Linux, software Vulkan)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    container:
+      # ubuntu:24.04, pinned by digest so the Mesa build stays fixed.
+      image: ubuntu@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b
+    env:
+      # Mesa's software Vulkan driver (lavapipe, on llvmpipe) is the only adapter.
+      VK_ICD_FILENAMES: /usr/share/vulkan/icd.d/lvp_icd.x86_64.json
+    steps:
+      - name: Packages
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            ca-certificates curl git build-essential clang mold pkg-config \
+            libxkbcommon-dev libwayland-dev libx11-dev libfontconfig1-dev libdbus-1-dev \
+            libvulkan1 mesa-vulkan-drivers imagemagick
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Rust (the toolchain the UI workspace pins)
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain none --profile minimal
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      - name: Install the toolchain
+        working-directory: extensions/ui
+        run: rustup toolchain install || rustup show
+        timeout-minutes: 10
+      - name: Snapshot 20 times, report pixel variance
+        run: bash scripts/ui/snap-variance.sh 20
+        timeout-minutes: 60

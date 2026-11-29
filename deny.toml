@@ -88,4 +88,5 @@ highlight = "all"
 unknown-registry = "warn"
 unknown-git = "warn"
 allow-registry = ["https://github.com/rust-lang/crates.io-index"]
-allow-git = []
+# Rune, the native UI toolkit, pinned to one rev in extensions/ui (gate G10).
+allow-git = ["https://github.com/anomalyco/rune"]

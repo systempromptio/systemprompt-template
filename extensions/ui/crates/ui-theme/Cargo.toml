@@ -1,0 +1,12 @@
+[package]
+name = "systemprompt-ui-theme"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+rune = { workspace = true }
+rune-kit = { workspace = true }
