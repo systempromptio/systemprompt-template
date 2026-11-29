@@ -4,6 +4,7 @@
 //! fresh generation byte for byte (gate G2).
 
 mod android;
+mod android_pairs;
 mod args;
 mod error;
 mod mobile;
