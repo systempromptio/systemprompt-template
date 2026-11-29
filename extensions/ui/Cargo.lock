@@ -3347,8 +3347,8 @@ version = "0.4.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0d204abcbdf8e88729306a8d0ca01a79d8a49969fe1f84696909d6dbc4321c1a"
 dependencies = [
- "foldhash 0.2.0",
- "hashbrown 0.17.2",
+ "foldhash 0.1.5",
+ "hashbrown 0.15.5",
 ]
 
 [[package]]
@@ -3536,7 +3536,7 @@ dependencies = [
 [[package]]
 name = "systemprompt-theme"
 version = "0.87.0"
-source = "git+https://github.com/systempromptio/systemprompt-core?rev=85ce9a01f1ae6c54572a8d1f97c25ee21749ed5f#85ce9a01f1ae6c54572a8d1f97c25ee21749ed5f"
+source = "git+https://github.com/systempromptio/systemprompt-core?rev=ddb65cb0bf9c6a422cbc260659a7eb8d2e8985ab#ddb65cb0bf9c6a422cbc260659a7eb8d2e8985ab"
 dependencies = [
  "schemars",
  "serde",
