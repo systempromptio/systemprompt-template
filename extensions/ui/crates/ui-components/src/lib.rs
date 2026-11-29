@@ -20,6 +20,7 @@ pub mod popover;
 pub mod radio;
 pub mod scroll;
 pub mod select;
+pub mod size_class;
 pub mod skeleton;
 pub mod surface;
 pub mod switch;
