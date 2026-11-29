@@ -59,7 +59,7 @@ class SignInFlowTest {
         robot.signInWith("PAIR-SHELL-02")
         robot.await(SignInTags.KEY_PROMPT)
         robot.tap(SignInTags.KEY_REFUSE)
-        robot.await(SignInTags.SIGNED_OUT)
+        robot.await(SignInTags.OPTIONS)
     }
 
     @Test
