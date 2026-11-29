@@ -17,7 +17,11 @@
 #   machine (scripts/mobile/scripted-instance.sh), which this mode restarts so
 #   its one-use pairing codes are fresh, and an HTTPS origin with a
 #   self-signed certificate (openssl s_server on MOBILE_SELF_SIGNED_PORT,
-#   8766), which it starts and stops. MOBILE_TEST_LOGS names a directory for
+#   8766), which it starts and stops. Both listen on MOBILE_INSTANCE_BIND
+#   (127.0.0.1 by default; 0.0.0.0 for an emulator outside this host's
+#   loopback); the origins the tests read are http(s)://10.0.2.2, or the
+#   device's loopback over adb reverse when MOBILE_INSTANCE_ORIGIN is
+#   http://127.0.0.1:<port> (the scripted instance then names itself so). MOBILE_TEST_LOGS names a directory for
 #   the tests' logcat.
 # library: the Rust library step alone.
 # aar: then `gradlew :bindings:assembleRelease`: the library and its Kotlin as
@@ -70,15 +74,28 @@ case "$mode" in
         openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=10.0.2.2" \
             -keyout "$tls_dir/key.pem" -out "$tls_dir/cert.pem" > /dev/null 2>&1 \
             || mobile_fail "openssl could not make a self-signed certificate"
-        openssl s_server -accept "$tls_port" -cert "$tls_dir/cert.pem" -key "$tls_dir/key.pem" -www \
+        openssl s_server -accept "${MOBILE_INSTANCE_BIND:-127.0.0.1}:$tls_port" -cert "$tls_dir/cert.pem" -key "$tls_dir/key.pem" -www \
             > "$tls_dir/s_server.log" 2>&1 < /dev/null &
         tls_pid=$!
         trap 'kill "$tls_pid" 2> /dev/null || true; bash "$instance" stop > /dev/null' EXIT
+        origin="${MOBILE_INSTANCE_ORIGIN:-http://10.0.2.2:$MOBILE_INSTANCE_PORT}"
+        tls_host=10.0.2.2
+        # Why: a device that cannot reach this host at 10.0.2.2 (a device on a
+        # cable, or an emulator in a container with no route back) reads both
+        # servers at its own loopback over adb reverse instead.
+        case "$origin" in
+            http://127.0.0.1:*)
+                tls_host=127.0.0.1
+                "$adb" reverse "tcp:$MOBILE_INSTANCE_PORT" "tcp:$MOBILE_INSTANCE_PORT" > /dev/null \
+                    && "$adb" reverse "tcp:$tls_port" "tcp:$tls_port" > /dev/null \
+                    || mobile_fail "adb could not forward ports $MOBILE_INSTANCE_PORT and $tls_port to the device"
+                ;;
+        esac
         "$adb" logcat -c || true
         status=0
         ./gradlew --console=plain connectedDebugAndroidTest \
-            "-Pandroid.testInstrumentationRunnerArguments.instance=${MOBILE_INSTANCE_ORIGIN:-http://10.0.2.2:$MOBILE_INSTANCE_PORT}" \
-            "-Pandroid.testInstrumentationRunnerArguments.selfSignedInstance=https://10.0.2.2:$tls_port" \
+            "-Pandroid.testInstrumentationRunnerArguments.instance=$origin" \
+            "-Pandroid.testInstrumentationRunnerArguments.selfSignedInstance=https://$tls_host:$tls_port" \
             || status=$?
         if [ -n "${MOBILE_TEST_LOGS:-}" ]; then
             mkdir -p "$MOBILE_TEST_LOGS"

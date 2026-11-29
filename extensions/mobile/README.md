@@ -182,8 +182,15 @@ are fresh. The tests:
   s_server` the recipe starts on port 8766), and plain HTTP to a public host
   is refused while the development instance at 10.0.2.2 is admitted.
 
-The library admits plain HTTP for loopback and private addresses only, and
-the app permits it in the debug build only.
+Plain HTTP is decided by the library alone (Android's network security
+configuration does not reach its sockets): the app passes a `CleartextPolicy`
+in `AppFacts`, listing `10.0.2.2`, `127.0.0.1` and `localhost` in the debug
+build and nothing in the release build (`BuildConfig.CLEARTEXT_HOSTS`), and
+every other `http://` address is refused with `CleartextRefused`. An emulator
+that cannot reach this machine at 10.0.2.2 (one in a container, a device on a
+cable) runs the tests with `MOBILE_INSTANCE_ORIGIN=http://127.0.0.1:8765`,
+which reads both servers over adb reverse; `MOBILE_INSTANCE_BIND` sets the
+address they listen on.
 
 The iOS tests (`xcodebuild test`) need a simulator; no recipe starts one yet.
 

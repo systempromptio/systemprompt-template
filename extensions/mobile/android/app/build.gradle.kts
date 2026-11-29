@@ -32,6 +32,19 @@ android {
         execution = "ANDROIDX_TEST_ORCHESTRATOR"
     }
 
+    // The hosts the shared library may reach over plain HTTP (its
+    // CleartextPolicy): the development instance in the debug build (the
+    // emulator's view of this machine, and the device's own loopback over adb
+    // reverse); none in the release build.
+    buildTypes {
+        getByName("debug") {
+            buildConfigField("String", "CLEARTEXT_HOSTS", "\"10.0.2.2,127.0.0.1,localhost\"")
+        }
+        getByName("release") {
+            buildConfigField("String", "CLEARTEXT_HOSTS", "\"\"")
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

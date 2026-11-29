@@ -5,7 +5,10 @@
 #   scripted-instance.sh start    build it if needed, start it in the background, wait until it serves
 #   scripted-instance.sh stop     stop the one this script started
 #   scripted-instance.sh status   exit 0 and print its origin when one this script started is serving
-# It listens on the host's loopback, port MOBILE_INSTANCE_PORT (8765), and
+# It listens on MOBILE_INSTANCE_BIND (127.0.0.1, the host's loopback, which is
+# what a normal emulator reads as 10.0.2.2; 0.0.0.0 when the emulator runs
+# elsewhere, such as in a container whose loopback forwards to this host),
+# port MOBILE_INSTANCE_PORT (8765), and
 # names itself http://10.0.2.2:<port>, which is the host's loopback as an
 # Android emulator sees it, so every URL it hands out reaches the emulator.
 # MOBILE_INSTANCE_ORIGIN names another origin (a device on adb reverse reads
@@ -24,6 +27,7 @@ pid_file="$state/pid"
 log="$state/instance.log"
 script="${MOBILE_PHONE_SCRIPT:-$MOBILE_ROOT/shared/phone-script.json}"
 port="$MOBILE_INSTANCE_PORT"
+bind="${MOBILE_INSTANCE_BIND:-127.0.0.1}"
 origin="${MOBILE_INSTANCE_ORIGIN:-http://10.0.2.2:$port}"
 core="${MOBILE_CORE_CHECKOUT:-$repo/../systemprompt-core}"
 binary="$state/target/debug/systemprompt-scripted-instance"
@@ -56,12 +60,12 @@ case "$action" in
         fi
         build
         : > "$log"
-        "$binary" --bind 127.0.0.1 --port "$port" --public-origin "$origin" \
+        "$binary" --bind "$bind" --port "$port" --public-origin "$origin" \
             --phone-script "$script" >> "$log" 2>&1 &
         echo "$!" > "$pid_file"
         for _ in $(seq 1 60); do
             if grep -q '"base_url"' "$log" 2> /dev/null; then
-                echo "mobile: the scripted instance serves $origin (listening on 127.0.0.1:$port, pid $(cat "$pid_file"), log $log)"
+                echo "mobile: the scripted instance serves $origin (listening on $bind:$port, pid $(cat "$pid_file"), log $log)"
                 exit 0
             fi
             running_pid > /dev/null || { cat "$log" >&2; mobile_fail "the scripted instance exited"; }

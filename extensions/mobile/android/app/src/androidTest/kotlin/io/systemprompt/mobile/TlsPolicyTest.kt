@@ -16,7 +16,7 @@ import uniffi.systemprompt_mobile.MobileException
  * The shared library's transport policy, through discovery (risk 18): the
  * system certificate verifier is initialised and accepts a publicly trusted
  * host, rejects a self-signed one, and plain HTTP is refused except for the
- * development instance the debug build reaches at 10.0.2.2.
+ * development hosts the debug build lists in its CleartextPolicy.
  */
 @RunWith(AndroidJUnit4::class)
 class TlsPolicyTest {
@@ -57,7 +57,7 @@ class TlsPolicyTest {
     fun plainHttpIsRefusedOutsideTheDevelopmentException() = runBlocking {
         val failure = discoveryFailure(PLAIN_PUBLIC_HOST)
 
-        assertTrue("plain HTTP to a public host was not refused: $failure", failure is MobileException.InvalidAddress)
+        assertTrue("plain HTTP to a public host was not refused: $failure", failure is MobileException.CleartextRefused)
         assertEquals(TestInstance.DISPLAY_NAME, instances.discover(TestInstance.address).displayName)
         TestInstance.log("tls: $PLAIN_PUBLIC_HOST refused with $failure; ${TestInstance.address} admitted")
     }

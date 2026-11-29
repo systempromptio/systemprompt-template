@@ -2,6 +2,7 @@ package io.systemprompt.mobile
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.util.Collections
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -64,8 +65,16 @@ class ScriptedInstanceProofTest {
         val detail = app.runs().open(TestInstance.CONTEXT_ID)
         val seen = Seen()
         val watch = detail.watch(seen)
-        val finished = TestInstance.await(TIMEOUT_MILLIS, { detail.state() }) {
-            it.stream is StreamPhase.Finished || it.stream is StreamPhase.Failed
+        val finished = try {
+            TestInstance.await(TIMEOUT_MILLIS, { detail.state() }) {
+                it.stream is StreamPhase.Finished || it.stream is StreamPhase.Failed
+            }
+        } catch (timeout: TimeoutCancellationException) {
+            val last = detail.state()
+            TestInstance.log(
+                "proof: the stream did not end: ${last.stream}, ${last.events.size} event(s), ${last.phase}"
+            )
+            throw AssertionError("the run's stream did not end: $last", timeout)
         }
         watch.cancel()
 

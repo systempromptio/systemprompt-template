@@ -4,6 +4,10 @@
     <!-- Debug builds only: plain HTTP, for a development instance on the loopback
          or a private network. The shared core admits plain HTTP for those hosts
          alone; the release build permits none. -->
+    <!-- Debug builds only: the instrumented TLS test asks whether the device has
+         a validated network before it expects a public host to answer. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
     <application android:networkSecurityConfig="@xml/network_security_config" />
 
 </manifest>

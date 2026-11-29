@@ -6,6 +6,7 @@ import io.systemprompt.mobile.feature.signin.BoundInstanceDirectory
 import io.systemprompt.mobile.feature.signin.InstanceDirectory
 import uniffi.systemprompt_mobile.App
 import uniffi.systemprompt_mobile.AppFacts
+import uniffi.systemprompt_mobile.CleartextPolicy
 import uniffi.systemprompt_mobile.MobilePlatform
 
 /** Starts the shared Rust library before anything else, and owns what lives as long as the process. */
@@ -17,7 +18,8 @@ class MobileApplication : Application() {
                 appId = packageName,
                 appVersion = BuildConfig.VERSION_NAME,
                 platform = MobilePlatform.ANDROID,
-                osVersion = Build.VERSION.RELEASE
+                osVersion = Build.VERSION.RELEASE,
+                cleartext = CleartextPolicy(BuildConfig.CLEARTEXT_HOSTS.split(',').filter { it.isNotBlank() })
             )
         )
     }
