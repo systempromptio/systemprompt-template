@@ -22,9 +22,11 @@ async fn seed(
     sqlx::query(
         "INSERT INTO approval_requests
              (call_id, tool_name, server_name, arguments, args_digest, requested_by,
-              rule, status, expires_at, created_at)
+              rule, status, expires_at, created_at, approver_id, decided_at)
          VALUES ($1, 'write_file', 'test-server', '{\"path\":\"/tmp/output\"}',
-                 'digest', 'requester', 'require_approval:write_file', $2, $3, $4)",
+                 'digest', 'requester', 'require_approval:write_file', $2, $3, $4,
+                 CASE WHEN $2 IN ('approved', 'denied') THEN 'approver' END,
+                 CASE WHEN $2 <> 'pending' THEN $4 END)",
     )
     .bind(call.as_str())
     .bind(status)
