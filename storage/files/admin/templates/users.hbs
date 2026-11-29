@@ -5,7 +5,7 @@
         {{#*inline "header_actions"}}
         {{> components/export-button export}}
         {{#if can_write}}
-        <button type="button" class="sp-btn sp-btn--sm sp-btn--primary" data-action="create-user">New user</button>
+        <button type="button" class="sp-btn sp-btn--sm sp-btn--primary" data-action="create-user" data-command data-command-primary>New user</button>
         <button type="button" class="sp-btn sp-btn--sm sp-btn--outline" data-action="bulk-roles" disabled>Change roles</button>
         {{/if}}
         {{#if @root.pages.groups}}<a class="sp-btn sp-btn--sm sp-btn--outline" href="{{@root.pages.groups}}">Groups</a>{{/if}}
