@@ -76,5 +76,4 @@ class ChatTextTest {
         assertEquals(false, AttachmentProgress.Uploaded("up-1").blocks())
         assertEquals("uploading", AttachmentProgress.Uploading("up-1", 1uL, 4uL).tagName())
     }
-
 }

@@ -39,21 +39,13 @@ import uniffi.systemprompt_mobile.ChatHistorySnapshot
 import uniffi.systemprompt_mobile.FeaturePhase
 import uniffi.systemprompt_mobile.PastConversation
 
-/** What the history can ask: reopen a conversation by its context id, refresh, the next page, back. */
-data class HistoryActions(
-    val onOpen: (String) -> Unit,
-    val onRefresh: () -> Unit,
-    val onNextPage: () -> Unit,
-    val onBack: (() -> Unit)?
-)
-
 /**
  * The caller's past conversations, newest first as the library pages them, each reopening by its context id:
  * loading, empty, the list with more pages to load, a failed load with a retry, and a stale list with why.
  */
 @Composable
 fun ChatHistoryScreen(state: ChatHistorySnapshot, actions: HistoryActions, modifier: Modifier = Modifier) {
-    Column(modifier = modifier.fillMaxSize().testTag(ChatTags.HISTORY)) {
+    Column(modifier = modifier.fillMaxSize().testTag(HistoryTags.SCREEN)) {
         AppTopBar(
             title = stringResource(R.string.chat_history_title),
             navigation = actions.onBack?.let { IconAction(AppIcons.Back, stringResource(R.string.chat_back), it) }
@@ -62,7 +54,7 @@ fun ChatHistoryScreen(state: ChatHistorySnapshot, actions: HistoryActions, modif
                 icon = AppIcons.Refresh,
                 contentDescription = stringResource(R.string.chat_refresh),
                 onClick = actions.onRefresh,
-                modifier = Modifier.testTag(ChatTags.HISTORY_REFRESH)
+                modifier = Modifier.testTag(HistoryTags.REFRESH)
             )
         }
         Column(
@@ -82,30 +74,34 @@ fun ChatHistoryScreen(state: ChatHistorySnapshot, actions: HistoryActions, modif
 @Composable
 private fun HistoryBody(state: ChatHistorySnapshot, actions: HistoryActions) {
     when (val phase = state.phase) {
-        FeaturePhase.Loading -> LoadingSkeleton(modifier = Modifier.testTag(ChatTags.HISTORY_LOADING))
+        FeaturePhase.Loading -> LoadingSkeleton(modifier = Modifier.testTag(HistoryTags.LOADING))
 
         FeaturePhase.Empty -> EmptyState(
             icon = AppIcons.Chat,
             title = stringResource(R.string.chat_history_empty_title),
             body = stringResource(R.string.chat_history_empty_body),
             action = UiAction(stringResource(R.string.chat_refresh), actions.onRefresh),
-            modifier = Modifier.testTag(ChatTags.HISTORY_EMPTY)
+            modifier = Modifier.testTag(HistoryTags.EMPTY)
         )
 
         is FeaturePhase.Error -> ErrorState(
             title = stringResource(R.string.chat_history_error_title),
             body = faultText(phase.fault),
             retry = UiAction(stringResource(R.string.chat_try_again), actions.onRefresh),
-            modifier = Modifier.testTag(ChatTags.HISTORY_ERROR)
+            modifier = Modifier.testTag(HistoryTags.ERROR)
         )
 
         FeaturePhase.Content, FeaturePhase.Waiting, is FeaturePhase.Stale -> {
             if (phase is FeaturePhase.Stale) {
                 Banner(
                     tone = BannerTone.SyncError,
-                    message = stringResource(R.string.chat_history_stale, formatInstant(phase.since), faultText(phase.fault)),
+                    message = stringResource(
+                        R.string.chat_history_stale,
+                        formatInstant(phase.since),
+                        faultText(phase.fault)
+                    ),
                     action = UiAction(stringResource(R.string.chat_try_again), actions.onRefresh),
-                    modifier = Modifier.testTag(ChatTags.HISTORY_STALE)
+                    modifier = Modifier.testTag(HistoryTags.STALE)
                 )
             }
             Conversations(state.conversations, actions.onOpen)
@@ -116,7 +112,7 @@ private fun HistoryBody(state: ChatHistorySnapshot, actions: HistoryActions) {
                     onClick = actions.onNextPage,
                     variant = ButtonVariant.Secondary,
                     options = ButtonOptions(loading = phase == FeaturePhase.Waiting),
-                    modifier = Modifier.fillMaxWidth().testTag(ChatTags.HISTORY_MORE)
+                    modifier = Modifier.fillMaxWidth().testTag(HistoryTags.MORE)
                 )
             }
         }
@@ -127,7 +123,7 @@ private fun HistoryBody(state: ChatHistorySnapshot, actions: HistoryActions) {
 private fun Conversations(conversations: List<PastConversation>, onOpen: (String) -> Unit) {
     AppCard(
         contentPadding = PaddingValues(vertical = AppTheme.spacing.x1),
-        modifier = Modifier.testTag(ChatTags.HISTORY_LIST)
+        modifier = Modifier.testTag(HistoryTags.LIST)
     ) {
         conversations.forEachIndexed { index, past ->
             if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -135,14 +131,18 @@ private fun Conversations(conversations: List<PastConversation>, onOpen: (String
                 ListRow(
                     title = past.title,
                     details = RowDetails(
-                        supporting = stringResource(R.string.chat_history_row, past.agent, formatInstant(past.updatedAt)),
+                        supporting = stringResource(
+                            R.string.chat_history_row,
+                            past.agent,
+                            formatInstant(past.updatedAt)
+                        ),
                         secondarySupporting = past.pendingApprovals.takeIf { it > 0u }?.let {
                             pluralStringResource(R.plurals.chat_history_pending, it.toInt(), it.toInt())
                         },
                         chevron = true
                     ),
                     onClick = { onOpen(past.contextId) },
-                    modifier = Modifier.testTag(ChatTags.pastConversation(past.contextId))
+                    modifier = Modifier.testTag(HistoryTags.conversation(past.contextId))
                 )
                 StatusChip(
                     status = past.status.status(),

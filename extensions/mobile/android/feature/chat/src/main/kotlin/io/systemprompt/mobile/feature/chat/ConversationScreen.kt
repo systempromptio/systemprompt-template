@@ -182,12 +182,11 @@ private fun StreamLine(status: StreamStatus, snapshot: ConversationSnapshot, rep
 }
 
 @Composable
-private fun streamLabel(status: StreamStatus, phase: StreamPhase): String =
-    if (phase is StreamPhase.Reconnecting) {
-        stringResource(status.label, phase.attempt.toInt())
-    } else {
-        stringResource(status.label)
-    }
+private fun streamLabel(status: StreamStatus, phase: StreamPhase): String = if (phase is StreamPhase.Reconnecting) {
+    stringResource(status.label, phase.attempt.toInt())
+} else {
+    stringResource(status.label)
+}
 
 @Composable
 private fun Transcript(snapshot: ConversationSnapshot, onOpenApproval: ((String) -> Unit)?, modifier: Modifier) {
@@ -197,7 +196,8 @@ private fun Transcript(snapshot: ConversationSnapshot, onOpenApproval: ((String)
     // Why: the newest of the conversation is at the bottom. The latest reply is brought to the top of the list (or
     // the newest item, once something was sent after it), so a reply taller than the screen at a large text size
     // shows its start, with its tool calls below; the list stops at its end, so a short one sits at the bottom.
-    val leading = if (snapshot.phase == FeaturePhase.Loading || snapshot.phase is FeaturePhase.Error || count == 0) 1 else 0
+    val phaseRow = snapshot.phase == FeaturePhase.Loading || snapshot.phase is FeaturePhase.Error || count == 0
+    val leading = if (phaseRow) 1 else 0
     val target = followedKey(snapshot)?.let { key -> transcriptOrder(snapshot).indexOf(key) }?.takeIf { it >= 0 }
     LaunchedEffect(count, growing, target) {
         target?.let { list.animateScrollToItem(it + leading) }

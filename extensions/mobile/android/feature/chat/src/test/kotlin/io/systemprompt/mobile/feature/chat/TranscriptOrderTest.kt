@@ -8,8 +8,13 @@ import uniffi.systemprompt_mobile.ToolActivity
 import uniffi.systemprompt_mobile.TranscriptItem
 
 class TranscriptOrderTest {
-    private fun held(tool: String) =
-        HeldCall(callId = "call-$tool", tool = tool, summary = "", requestedAt = Instant.EPOCH, expiresAt = Instant.EPOCH)
+    private fun held(tool: String) = HeldCall(
+        callId = "call-$tool",
+        tool = tool,
+        summary = "",
+        requestedAt = Instant.EPOCH,
+        expiresAt = Instant.EPOCH
+    )
 
     private fun tool(name: String) = ToolActivity("tc-$name", name, "{}", finished = true, hasResult = false)
 

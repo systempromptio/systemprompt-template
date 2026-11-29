@@ -19,9 +19,8 @@ class RequestScreenTest {
                 FeaturePhase.Waiting,
                 pending = listOf(view()),
                 deciding = listOf("call-1"),
-                fault = "call-1" to refused,
-                opened = "call-1"
-            ),
+                fault = "call-1" to refused
+            ).copy(opened = "call-1"),
             "call-1"
         )
         assertEquals(RequestScreen.Pending(view(), deciding = true, fault = refused, stale = null), screen)
@@ -64,8 +63,8 @@ class RequestScreenTest {
     @Test
     fun anUnknownCallIsLoadingUntilItsOpenIsAnsweredThenNotFound() {
         assertEquals(RequestScreen.Loading, requestScreen(snapshot(), "call-1"))
-        assertEquals(RequestScreen.Loading, requestScreen(snapshot(opened = "call-2"), "call-1"))
-        assertEquals(RequestScreen.NotFound, requestScreen(snapshot(opened = "call-1"), "call-1"))
+        assertEquals(RequestScreen.Loading, requestScreen(snapshot().copy(opened = "call-2"), "call-1"))
+        assertEquals(RequestScreen.NotFound, requestScreen(snapshot().copy(opened = "call-1"), "call-1"))
         assertEquals(
             RequestScreen.NotFound,
             requestScreen(snapshot(fault = "call-1" to FeatureFault.NotFound("unscripted")), "call-1")
@@ -81,7 +80,7 @@ class RequestScreenTest {
         )
         assertEquals(
             RequestScreen.Failed(offline),
-            requestScreen(snapshot(FeaturePhase.Error(offline), opened = "call-1"), "call-1")
+            requestScreen(snapshot(FeaturePhase.Error(offline)).copy(opened = "call-1"), "call-1")
         )
     }
 

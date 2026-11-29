@@ -14,6 +14,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import io.systemprompt.mobile.feature.api.Routes
 import io.systemprompt.mobile.feature.approvals.ApprovalsTags
 import io.systemprompt.mobile.feature.chat.ChatTags
+import io.systemprompt.mobile.feature.chat.HeldTags
+import io.systemprompt.mobile.feature.chat.HistoryTags
 import io.systemprompt.mobile.feature.chat.TranscriptKeys
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -33,7 +35,8 @@ import uniffi.systemprompt_mobile.ChatSendFault
  * shared/scripts/chat-flow.json (the runner argument `script` names it; the suite skips against any other script):
  * a running session whose stream stays open mid reply, a finished one whose first connection drops mid reply, two
  * agents and attachment limits; a session holding a call for approval, one whose stream cannot be resumed, and
- * enough past sessions for a second page of history. The instance accepts every send of a conversation it admits (chat needs Remote
+ * enough past sessions for a second page of history.
+ * The instance accepts every send of a conversation it admits (chat needs Remote
  * sessions, and it starts and steers one on every request), so a send the instance refuses is drawn by
  * ChatGalleryTest; here a send the library refuses (an empty composer) is shown with why, and the next one goes.
  */
@@ -153,8 +156,8 @@ class ChatFlowTest {
     fun aHeldCallIsDrawnAtTheToolItHoldsAndOpensItsApproval() {
         open("CHAT-08", HELD)
         item(TranscriptKeys.tool(0), ChatTags.tool("held-tool-edit"))
-        item(TranscriptKeys.held(HELD_CALL), ChatTags.held(HELD_CALL))
-        robot.tap(ChatTags.heldOpen(HELD_CALL))
+        item(TranscriptKeys.held(HELD_CALL), HeldTags.row(HELD_CALL))
+        robot.tap(HeldTags.open(HELD_CALL))
         robot.await(ApprovalsTags.REQUEST)
         robot.await(ApprovalsTags.ALLOW_ONCE)
     }
@@ -183,12 +186,12 @@ class ChatFlowTest {
         robot.signedIn("CHAT-11")
         robot.tap(ShellTags.tab(Routes.CHAT))
         robot.tap(ChatTags.OPEN_HISTORY)
-        robot.await(ChatTags.HISTORY_LIST)
-        robot.await(ChatTags.pastConversation(LIVE))
-        robot.tap(ChatTags.HISTORY_MORE)
-        robot.waitFor("the last page") { !robot.shows(ChatTags.HISTORY_MORE) }
-        robot.await(ChatTags.pastConversation(OLDEST))
-        robot.tap(ChatTags.pastConversation(DONE))
+        robot.await(HistoryTags.LIST)
+        robot.await(HistoryTags.conversation(LIVE))
+        robot.tap(HistoryTags.MORE)
+        robot.waitFor("the last page") { !robot.shows(HistoryTags.MORE) }
+        robot.await(HistoryTags.conversation(OLDEST))
+        robot.tap(HistoryTags.conversation(DONE))
         robot.await(ChatTags.stream("finished"))
     }
 

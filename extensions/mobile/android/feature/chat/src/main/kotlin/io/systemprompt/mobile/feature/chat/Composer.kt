@@ -137,7 +137,11 @@ private fun AttachmentRow(index: Int, attachment: ComposerAttachment, onDetach: 
                     else -> progressText(progress)
                 },
                 style = MaterialTheme.typography.bodySmall,
-                color = if (progress.blocks()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (progress.blocks()) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
                 modifier = Modifier.testTag(ChatTags.attachmentState(index, progress.tagName()))
             )
             progress.fraction()?.let { sent ->

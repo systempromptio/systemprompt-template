@@ -1,10 +1,10 @@
 package io.systemprompt.mobile.feature.chat
 
+import java.time.Instant
 import uniffi.systemprompt_mobile.AgentDirectoryInterface
 import uniffi.systemprompt_mobile.AgentDirectoryListener
 import uniffi.systemprompt_mobile.AgentDirectorySnapshot
 import uniffi.systemprompt_mobile.AgentProfile
-import java.time.Instant
 import uniffi.systemprompt_mobile.ChatConversationInterface
 import uniffi.systemprompt_mobile.ChatHistoryInterface
 import uniffi.systemprompt_mobile.ChatHistoryListener

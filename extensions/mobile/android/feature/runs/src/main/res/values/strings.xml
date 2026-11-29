@@ -46,6 +46,7 @@
     <string name="runs_fault_certificate_untrusted">The instance\'s certificate is not trusted by this device.</string>
     <string name="runs_fault_credential">The instance no longer accepts this sign-in.</string>
     <string name="runs_fault_forbidden">Your account is not allowed to do this.</string>
+    <string name="runs_fault_policy_denied">The instance\'s policy does not allow this.</string>
     <string name="runs_fault_limit">A limit of the instance refused this.</string>
     <string name="runs_fault_network">The instance could not be reached.</string>
     <string name="runs_fault_not_found">The instance does not know this run.</string>

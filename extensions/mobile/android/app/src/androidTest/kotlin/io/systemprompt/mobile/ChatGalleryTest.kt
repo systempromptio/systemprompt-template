@@ -26,7 +26,9 @@ import io.systemprompt.mobile.feature.chat.ConversationChrome
 import io.systemprompt.mobile.feature.chat.ConversationScreen
 import io.systemprompt.mobile.feature.chat.DictationState
 import io.systemprompt.mobile.feature.chat.DictationUi
+import io.systemprompt.mobile.feature.chat.HeldTags
 import io.systemprompt.mobile.feature.chat.HistoryActions
+import io.systemprompt.mobile.feature.chat.HistoryTags
 import io.systemprompt.mobile.feature.chat.OpenFailure
 import io.systemprompt.mobile.feature.chat.ReplyActions
 import java.io.File
@@ -147,36 +149,36 @@ class ChatGalleryTest {
         capture("chat.conversation", "control_fault", theme)
 
         conversation(held)
-        shows(ChatTags.held(HELD_CALL))
-        shows(ChatTags.heldOpen(HELD_CALL))
+        shows(HeldTags.row(HELD_CALL))
+        shows(HeldTags.open(HELD_CALL))
         capture("chat.conversation", "held", theme)
     }
 
     @Test
     fun historyStates() = themes { theme ->
         history(ChatHistorySnapshot(FeaturePhase.Loading, emptyList(), false, null))
-        shows(ChatTags.HISTORY_LOADING)
+        shows(HistoryTags.LOADING)
         capture("chat.history", "loading", theme)
 
         history(ChatHistorySnapshot(FeaturePhase.Empty, emptyList(), false, since))
-        shows(ChatTags.HISTORY_EMPTY)
+        shows(HistoryTags.EMPTY)
         capture("chat.history", "empty", theme)
 
         history(ChatHistorySnapshot(FeaturePhase.Content, pastConversations, true, since))
-        shows(ChatTags.HISTORY_LIST)
-        shows(ChatTags.HISTORY_MORE)
+        shows(HistoryTags.LIST)
+        shows(HistoryTags.MORE)
         capture("chat.history", "more", theme)
 
         history(ChatHistorySnapshot(FeaturePhase.Content, pastConversations, false, since))
-        shows(ChatTags.HISTORY_LIST)
+        shows(HistoryTags.LIST)
         capture("chat.history", "list", theme)
 
         history(ChatHistorySnapshot(FeaturePhase.Error(offline), emptyList(), false, null))
-        shows(ChatTags.HISTORY_ERROR)
+        shows(HistoryTags.ERROR)
         capture("chat.history", "error", theme)
 
         history(ChatHistorySnapshot(FeaturePhase.Stale(since, offline), pastConversations, false, since))
-        shows(ChatTags.HISTORY_STALE)
+        shows(HistoryTags.STALE)
         capture("chat.history", "stale", theme)
     }
 
@@ -336,7 +338,9 @@ class ChatGalleryTest {
             controlFault = null
         )
         val held = started.copy(
-            tools = listOf(ToolActivity("tool-1", "edit_file", "{\"path\":\"README.md\"}", finished = true, hasResult = false)),
+            tools = listOf(
+                ToolActivity("tool-1", "edit_file", "{\"path\":\"README.md\"}", finished = true, hasResult = false)
+            ),
             transcript = listOf(TranscriptItem.Message(0u), TranscriptItem.Message(1u), TranscriptItem.Tool(0u)),
             held = listOf(
                 HeldCall(

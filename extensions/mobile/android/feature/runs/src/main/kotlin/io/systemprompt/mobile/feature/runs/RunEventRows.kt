@@ -83,8 +83,12 @@ internal fun StreamRow(stream: StreamPhase, modifier: Modifier = Modifier) {
         }
         val explanation = when (stream) {
             StreamPhase.Paused -> stringResource(R.string.runs_stream_paused_body)
-            is StreamPhase.Reconnecting -> stringResource(R.string.runs_stream_reconnecting_body, stream.attempt.toInt())
+
+            is StreamPhase.Reconnecting ->
+                stringResource(R.string.runs_stream_reconnecting_body, stream.attempt.toInt())
+
             is StreamPhase.Failed -> faultText(stream.fault)
+
             else -> null
         }
         explanation?.let {

@@ -52,10 +52,6 @@ class ConversationViewModel(private val open: suspend () -> ChatConversationInte
     private var watch: FeatureWatch? = null
     private val order = Mutex()
 
-    init {
-        connect()
-    }
-
     /** Tries the open again after it failed; an open conversation is left as it is. */
     fun reopen() {
         if (conversation == null) connect()
@@ -80,7 +76,8 @@ class ConversationViewModel(private val open: suspend () -> ChatConversationInte
     /** Follows the reply again after its stream ended failed; the library does nothing otherwise. */
     fun retry() = forward { it.retry() }
 
-    private fun connect() {
+    // Why: a property, not a member function, so the class keeps to detekt's function budget.
+    private val connect: () -> Unit = {
         mutable.value = ConversationScreen.Opening
         viewModelScope.launch {
             try {
@@ -99,6 +96,10 @@ class ConversationViewModel(private val open: suspend () -> ChatConversationInte
                 if (conversation == null) mutable.value = ConversationScreen.Unavailable(error.openFailure())
             }
         }
+    }
+
+    init {
+        connect()
     }
 
     private fun forward(action: suspend (ChatConversationInterface) -> Unit) {

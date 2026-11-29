@@ -146,14 +146,17 @@ private fun SentBubble(index: Int, message: SentMessage) {
 /** A call the agent made that waits for a person's decision: what it is, until when, and a link to decide it. */
 @Composable
 private fun HeldRow(held: HeldCall, onOpenApproval: ((String) -> Unit)?) {
-    AppCard(modifier = Modifier.attachedToReply().testTag(ChatTags.held(held.callId))) {
+    AppCard(modifier = Modifier.attachedToReply().testTag(HeldTags.row(held.callId))) {
         Column(verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x2)) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.x3),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconTile(icon = AppIcons.Approval)
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x1)) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x1)
+                ) {
                     Text(
                         text = stringResource(R.string.chat_held_title, held.tool),
                         style = MaterialTheme.typography.titleSmall
@@ -180,7 +183,7 @@ private fun HeldRow(held: HeldCall, onOpenApproval: ((String) -> Unit)?) {
                     text = stringResource(R.string.chat_held_open),
                     onClick = { open(held.callId) },
                     variant = ButtonVariant.Secondary,
-                    modifier = Modifier.fillMaxWidth().testTag(ChatTags.heldOpen(held.callId))
+                    modifier = Modifier.fillMaxWidth().testTag(HeldTags.open(held.callId))
                 )
             }
         }

@@ -1,14 +1,10 @@
 package io.systemprompt.mobile.feature.chat
 
-import android.text.format.Formatter
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import io.systemprompt.mobile.design.RunStatus
-import uniffi.systemprompt_mobile.AttachmentProgress
 import uniffi.systemprompt_mobile.ChatSendFault
-import uniffi.systemprompt_mobile.ConversationStatus
 import uniffi.systemprompt_mobile.FeatureFault
 import uniffi.systemprompt_mobile.Limit
 import uniffi.systemprompt_mobile.MessageRole
@@ -49,40 +45,6 @@ internal fun limitText(limit: Limit): String = when (limit) {
     is Limit.Attachment -> stringResource(R.string.chat_limit_attachment, limit.mime, sizeText(limit.size))
     is Limit.Instance -> stringResource(R.string.chat_limit_instance, limit.status.toString())
 }
-
-/** Where an attachment is, as the line under its name. */
-@Composable
-internal fun progressText(progress: AttachmentProgress): String = when (progress) {
-    AttachmentProgress.Opening -> stringResource(R.string.chat_attachment_opening)
-    is AttachmentProgress.Uploading -> stringResource(
-        R.string.chat_attachment_uploading,
-        sizeText(progress.sentBytes),
-        sizeText(progress.totalBytes)
-    )
-    is AttachmentProgress.Uploaded -> stringResource(R.string.chat_attachment_uploaded)
-    is AttachmentProgress.Refused -> stringResource(R.string.chat_attachment_refused, limitText(progress.limit))
-    is AttachmentProgress.Failed -> stringResource(R.string.chat_attachment_failed, faultText(progress.fault))
-}
-
-@Composable
-internal fun AttachmentProgress.tagName(): String = when (this) {
-    AttachmentProgress.Opening -> "opening"
-    is AttachmentProgress.Uploading -> "uploading"
-    is AttachmentProgress.Uploaded -> "uploaded"
-    is AttachmentProgress.Refused -> "refused"
-    is AttachmentProgress.Failed -> "failed"
-}
-
-/** A refused or failed attachment blocks the send until it is removed. */
-internal fun AttachmentProgress.blocks(): Boolean = this is AttachmentProgress.Refused || this is AttachmentProgress.Failed
-
-/** The share of an upload sent, from 0 to 1, or null when nothing is uploading. */
-internal fun AttachmentProgress.fraction(): Float? = (this as? AttachmentProgress.Uploading)?.let {
-    if (it.totalBytes == 0uL) 1f else (it.sentBytes.toDouble() / it.totalBytes.toDouble()).toFloat().coerceIn(0f, 1f)
-}
-
-@Composable
-internal fun sizeText(bytes: ULong): String = Formatter.formatShortFileSize(LocalContext.current, bytes.toLong())
 
 /** How the stream's state line is drawn: its colour, its words and the name its tag carries. */
 internal data class StreamStatus(val status: RunStatus, @param:StringRes val label: Int, val name: String)
@@ -141,24 +103,4 @@ internal fun openFailureText(failure: OpenFailure): String = when (failure) {
     OpenFailure.Offline -> stringResource(R.string.chat_open_offline)
     OpenFailure.Refused -> stringResource(R.string.chat_open_refused)
     is OpenFailure.Faulted -> faultText(failure.fault)
-}
-
-/** Where a past conversation's session is, as its chip. */
-internal fun ConversationStatus.status(): RunStatus = when (this) {
-    ConversationStatus.RUNNING -> RunStatus.Running
-    ConversationStatus.AWAITING_APPROVAL, ConversationStatus.IDLE, ConversationStatus.OFFLINE -> RunStatus.Waiting
-    ConversationStatus.COMPLETED -> RunStatus.Succeeded
-    ConversationStatus.FAILED -> RunStatus.Failed
-    ConversationStatus.CANCELLED -> RunStatus.Denied
-}
-
-@StringRes
-internal fun ConversationStatus.label(): Int = when (this) {
-    ConversationStatus.RUNNING -> R.string.chat_status_running
-    ConversationStatus.AWAITING_APPROVAL -> R.string.chat_status_awaiting_approval
-    ConversationStatus.IDLE -> R.string.chat_status_idle
-    ConversationStatus.OFFLINE -> R.string.chat_status_offline
-    ConversationStatus.COMPLETED -> R.string.chat_status_completed
-    ConversationStatus.FAILED -> R.string.chat_status_failed
-    ConversationStatus.CANCELLED -> R.string.chat_status_cancelled
 }

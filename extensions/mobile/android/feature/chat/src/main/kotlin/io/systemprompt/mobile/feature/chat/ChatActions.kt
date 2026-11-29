@@ -38,3 +38,11 @@ data class ComposerActions(
     val dictation: DictationUi,
     val pickers: AttachmentPickers
 )
+
+/** What the history can ask: reopen a conversation by its context id, refresh, the next page, back. */
+data class HistoryActions(
+    val onOpen: (String) -> Unit,
+    val onRefresh: () -> Unit,
+    val onNextPage: () -> Unit,
+    val onBack: (() -> Unit)?
+)

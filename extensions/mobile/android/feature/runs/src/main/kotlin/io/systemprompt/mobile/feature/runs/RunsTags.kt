@@ -61,6 +61,9 @@ object RunsTags {
     const val SCHEDULE_FIRED = "runs.schedules.fired"
     const val SCHEDULE_OPEN_RUN = "runs.schedules.open_run"
     const val SCHEDULE_REFUSED = "runs.schedules.refused"
+
+    /** Before a schedule's id: why the last change to it (pause, resume, run now) was refused, on its card. */
+    const val SCHEDULE_REFUSED_ON = "runs.schedules.refused."
     const val SCHEDULE_NEW = "runs.schedules.new"
     const val SCHEDULE_FORM = "runs.schedules.form"
     const val SCHEDULE_NAME = "runs.schedules.name"
@@ -97,7 +100,4 @@ object RunsTags {
     fun schedulePause(id: String): String = "runs.schedules.pause.$id"
 
     fun scheduleRunNow(id: String): String = "runs.schedules.run_now.$id"
-
-    /** Why the last change to schedule [id] (pause, resume, run now) was refused, on its card. */
-    fun scheduleRefused(id: String): String = "runs.schedules.refused.$id"
 }

@@ -175,19 +175,7 @@ private fun ScheduleCard(schedule: ScheduleSummary, card: ScheduleCardState, act
                 )
             }
             Detail(stringResource(R.string.runs_schedule_agent, schedule.agent))
-            val words = cadenceText(schedule.cadence.cron)
-            if (words != null) {
-                Column {
-                    Detail(stringResource(R.string.runs_schedule_cadence, words))
-                    Text(
-                        text = stringResource(R.string.runs_schedule_cron, schedule.cadence.cron),
-                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            } else {
-                Detail(stringResource(R.string.runs_schedule_cadence, schedule.cadence.cron))
-            }
+            CadenceLines(schedule.cadence.cron)
             Detail(
                 when (val workspace = schedule.workspace) {
                     is WorkspaceSource.RepositoryCheckout -> stringResource(
@@ -223,16 +211,38 @@ private fun ScheduleCard(schedule: ScheduleSummary, card: ScheduleCardState, act
                     modifier = Modifier.testTag(RunsTags.scheduleRunNow(schedule.id))
                 )
             }
-            card.refused?.let {
-                Notice(
-                    tone = NoticeTone.Critical,
-                    title = stringResource(R.string.runs_schedule_refused_title),
-                    body = faultText(it),
-                    modifier = Modifier.testTag(RunsTags.scheduleRefused(schedule.id))
-                )
-            }
+            card.refused?.let { CardRefusal(schedule.id, it) }
         }
     }
+}
+
+/** The cadence in words, with its cron expression as a quiet fixed-width line under it; the cron alone otherwise. */
+@Composable
+private fun CadenceLines(cron: String) {
+    val words = cadenceText(cron)
+    if (words == null) {
+        Detail(stringResource(R.string.runs_schedule_cadence, cron))
+        return
+    }
+    Column {
+        Detail(stringResource(R.string.runs_schedule_cadence, words))
+        Text(
+            text = stringResource(R.string.runs_schedule_cron, cron),
+            style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+/** Why the last change to schedule [id] was refused, on its card. */
+@Composable
+private fun CardRefusal(id: String, fault: FeatureFault) {
+    Notice(
+        tone = NoticeTone.Critical,
+        title = stringResource(R.string.runs_schedule_refused_title),
+        body = faultText(fault),
+        modifier = Modifier.testTag(RunsTags.SCHEDULE_REFUSED_ON + id)
+    )
 }
 
 @Composable
