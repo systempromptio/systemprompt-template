@@ -3,8 +3,8 @@
      theme: systemprompt
      digest: 843044e2f9f58f5ebbd1e155d828bb5fa704ff8f467747c49830e254e93696cb -->
 <resources>
-    <!-- accent.base -->
-    <color name="theme_primary">#F58028</color>
+    <!-- accent.fill -->
+    <color name="theme_primary">#BD5300</color>
     <!-- text.on_accent -->
     <color name="theme_on_primary">#FFFFFF</color>
     <!-- accent.subtle -->
