@@ -113,7 +113,7 @@
       "route": "/admin/sessions/{session_id}",
       "kind": "detail",
       "seed": {
-        "from": "sessions",
+        "from": "tools",
         "link": "a[href^=\"/admin/sessions/\"]"
       }
     },
@@ -145,7 +145,8 @@
     {
       "template": "artifacts",
       "route": "/admin/artifacts",
-      "kind": "list"
+      "kind": "list",
+      "nav": "/admin/tools"
     },
     {
       "template": "artifact-detail",
@@ -154,7 +155,8 @@
       "seed": {
         "from": "artifacts",
         "link": "a[href^=\"/admin/artifacts/\"]:not([href$=\"/preview\"])"
-      }
+      },
+      "nav": "/admin/tools"
     },
     {
       "template": "skills-contexts",
@@ -168,7 +170,8 @@
       "seed": {
         "from": "skills-contexts",
         "link": "a[href^=\"/admin/contexts/\"]"
-      }
+      },
+      "nav": "/admin/conversations"
     },
     {
       "template": "profile",
@@ -186,7 +189,8 @@
       "template": "setup",
       "route": "/admin/setup",
       "kind": "form",
-      "as": "user"
+      "as": "user",
+      "nav": "/admin/settings"
     },
     {
       "template": "history",
@@ -394,6 +398,7 @@
       "kind": "detail",
       "seed": {
         "from": "gateway",
+        "query": "?tab=routes",
         "link": "a[href^=\"/admin/gateway/routes/\"]"
       }
     },

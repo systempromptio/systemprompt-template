@@ -98,7 +98,8 @@ for (const entry of CONSOLE_PAGES) {
       await scheme(page, 'light');
       await open();
       if (chrome) {
-        await check('shell', () => expectShell(page, new URL(url, 'http://console.local').pathname, 'prefix'));
+        const navPath = entry.nav ?? new URL(url, 'http://console.local').pathname;
+        await check('shell', () => expectShell(page, navPath, 'prefix'));
       }
       await check('tokens', () => expectTokens(page));
       await check('focus', () => expectFocusRing(page));

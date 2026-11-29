@@ -27,8 +27,12 @@ export interface ConsolePage {
   as?: 'admin' | 'user' | 'anon';
   /** The density bar to hold, when it is not the one the kind implies. */
   density?: PageShape;
-  /** For an id route: the page whose first matching link leads to one. */
-  seed?: { from: string; link: string; suffix?: string };
+  /** For an id route: the page whose first matching link leads to one, opened
+   *  with `query` when the link lives on one of its tabs. */
+  seed?: { from: string; link: string; suffix?: string; query?: string };
+  /** The sidebar item the page files itself under, when that is not an item
+   *  whose path prefixes the route (setup sits under Settings). */
+  nav?: string;
   /** False for pages drawn without the console shell (sign-in, device link). */
   shell?: boolean;
 }
@@ -79,7 +83,7 @@ export async function resolveRoute(page: Page, entry: ConsolePage): Promise<stri
   const from = seed && BY_TEMPLATE.get(seed.from);
   if (!seed || !from) throw new Error(`${entry.template}: id route ${entry.route} has no usable seed`);
   const parent = await resolveRoute(page, from);
-  await page.goto(parent);
+  await page.goto(`${parent}${seed.query ?? ''}`);
   const href = await page.locator(seed.link).first().getAttribute('href', { timeout: 5_000 }).catch(() => null);
   if (!href) {
     throw new Error(
