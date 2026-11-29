@@ -20,6 +20,7 @@
     <string name="sign_in_instance_error_not_found">There is no instance at that address.</string>
     <string name="sign_in_instance_error_refused">The instance refused the request (status %1$s).</string>
     <string name="sign_in_instance_error_version_too_old">This app is too old for the instance. Update it and try again.</string>
+    <string name="sign_in_instance_error_unexpected">The instance could not be read. Try again.</string>
     <string name="sign_in_instance_error_internal">Something went wrong. Quote this reference to support: %1$s</string>
     <string name="sign_in_instance_library_version_label">Binding library</string>
     <string name="sign_in_instance_core_version_label">Core</string>

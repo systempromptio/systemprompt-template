@@ -1,20 +1,27 @@
 #!/usr/bin/env bash
 # Build the Android app.
-#   build-android.sh [assemble|check|connected|library]
+#   build-android.sh [assemble|check|connected|library|aar]
 # Every mode starts with the Rust library step (shared/env.sh): the binding
-# crate (core/) compiled with cargo-ndk for each Android ABI into the app's
-# jniLibs, and the Kotlin that calls it generated into the app's build
-# directory. Both are build output; the app does not compile without them.
+# crate (core/) compiled with cargo-ndk for each Android ABI, with the
+# MOBILE_FEATURES slices (all by default), into the :bindings Gradle module,
+# and the Kotlin that calls it generated into the same module. Both are build
+# output under android/bindings/build/; the app does not compile without them.
 # assemble (the default): then `gradlew assembleDebug`; prints the debug
 #   APK's path and size. Unsigned beyond the debug key.
 # check: rustfmt and clippy over the binding crate, then `gradlew check`:
 #   Android lint, ktlint, detekt and the JVM unit tests. Every warning is an
 #   error.
 # connected: then `gradlew connectedDebugAndroidTest` on the connected device
-#   or emulator (just mobile-android-emulator starts one). The discovery test
-#   reads a stub instance on this machine (shared/stub-instance.py), which
-#   this mode starts unless one is already listening on MOBILE_STUB_PORT.
+#   or emulator (just mobile-android-emulator starts one), each test in a
+#   process of its own. The tests read core's scripted instance on this
+#   machine (scripts/mobile/scripted-instance.sh), which this mode restarts so
+#   its one-use pairing codes are fresh, and an HTTPS origin with a
+#   self-signed certificate (openssl s_server on MOBILE_SELF_SIGNED_PORT,
+#   8766), which it starts and stops. MOBILE_TEST_LOGS names a directory for
+#   the tests' logcat.
 # library: the Rust library step alone.
+# aar: then `gradlew :bindings:assembleRelease`: the library and its Kotlin as
+#   one AAR; prints its path and size.
 # MOBILE_RUST_PROFILE=release builds the library with the release profile
 # (small and slow to build); the default is the dev profile.
 # Needs JDK $MOBILE_JDK, an Android SDK with the platform, build tools and NDK
@@ -25,9 +32,9 @@ set -euo pipefail
 source "$(dirname "$0")/env.sh"
 mode="${1:-assemble}"
 case "$mode" in
-    assemble | check | connected | library) ;;
+    assemble | check | connected | library | aar) ;;
     *)
-        echo "usage: build-android.sh [assemble|check|connected|library]" >&2
+        echo "usage: build-android.sh [assemble|check|connected|library|aar]" >&2
         exit 2
         ;;
 esac
@@ -45,25 +52,41 @@ case "$mode" in
     check)
         ./gradlew --console=plain check
         ;;
+    aar)
+        ./gradlew --console=plain :bindings:assembleRelease
+        aar="$MOBILE_ROOT/android/bindings/build/outputs/aar/bindings-release.aar"
+        [ -f "$aar" ] || mobile_fail "the build left no AAR at $aar"
+        echo "mobile: $aar ($(wc -c < "$aar" | tr -d ' ') bytes, features $MOBILE_FEATURES)"
+        ;;
     connected)
-        stub="$MOBILE_ROOT/shared/stub-instance.py"
-        if ! python3 "$stub" --probe --port "$MOBILE_STUB_PORT"; then
-            python3 "$stub" --port "$MOBILE_STUB_PORT" &
-            stub_pid=$!
-            trap 'kill "$stub_pid" 2> /dev/null || true' EXIT
-            sleep 1
-            python3 "$stub" --probe --port "$MOBILE_STUB_PORT" \
-                || mobile_fail "the stub instance did not start on port $MOBILE_STUB_PORT"
-        fi
-        # Why: the stub's port is forwarded over adb, so the device reads it
-        # at its own loopback. That reaches an emulator with no guest network
-        # (one running without hardware acceleration has none) and a device on
-        # a cable alike; 10.0.2.2 reaches only an emulator whose network is up.
-        # MOBILE_STUB_ADDRESS names another address when the stub is elsewhere.
-        "$ANDROID_HOME/platform-tools/adb" reverse "tcp:$MOBILE_STUB_PORT" "tcp:$MOBILE_STUB_PORT" > /dev/null \
-            || mobile_fail "adb could not forward port $MOBILE_STUB_PORT to the device"
+        adb="$ANDROID_HOME/platform-tools/adb"
+        instance="$MOBILE_ROOT/../../scripts/mobile/scripted-instance.sh"
+        tls_port="${MOBILE_SELF_SIGNED_PORT:-8766}"
+        tls_dir="$MOBILE_ROOT/android/app/build/self-signed"
+        command -v openssl > /dev/null || mobile_fail "openssl is needed for the self-signed origin"
+        bash "$instance" stop > /dev/null
+        bash "$instance" start
+        mkdir -p "$tls_dir"
+        openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=10.0.2.2" \
+            -keyout "$tls_dir/key.pem" -out "$tls_dir/cert.pem" > /dev/null 2>&1 \
+            || mobile_fail "openssl could not make a self-signed certificate"
+        openssl s_server -accept "$tls_port" -cert "$tls_dir/cert.pem" -key "$tls_dir/key.pem" -www \
+            > "$tls_dir/s_server.log" 2>&1 < /dev/null &
+        tls_pid=$!
+        trap 'kill "$tls_pid" 2> /dev/null || true; bash "$instance" stop > /dev/null' EXIT
+        "$adb" logcat -c || true
+        status=0
         ./gradlew --console=plain connectedDebugAndroidTest \
-            "-Pandroid.testInstrumentationRunnerArguments.stubInstance=${MOBILE_STUB_ADDRESS:-http://127.0.0.1:$MOBILE_STUB_PORT}"
+            "-Pandroid.testInstrumentationRunnerArguments.instance=${MOBILE_INSTANCE_ORIGIN:-http://10.0.2.2:$MOBILE_INSTANCE_PORT}" \
+            "-Pandroid.testInstrumentationRunnerArguments.selfSignedInstance=https://10.0.2.2:$tls_port" \
+            || status=$?
+        if [ -n "${MOBILE_TEST_LOGS:-}" ]; then
+            mkdir -p "$MOBILE_TEST_LOGS"
+            "$adb" logcat -d -s MobileInstrumented:I TestRunner:I > "$MOBILE_TEST_LOGS/instrumented-logcat.txt" || true
+            cp "$tls_dir/s_server.log" "$MOBILE_TEST_LOGS/self-signed-s_server.log" || true
+            cp -R "$MOBILE_ROOT/android/app/build/outputs/androidTest-results" "$MOBILE_TEST_LOGS/" 2> /dev/null || true
+        fi
+        exit "$status"
         ;;
     library) ;;
 esac

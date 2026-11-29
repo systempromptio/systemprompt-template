@@ -40,4 +40,9 @@ fun MobileException.toFailure(): DiscoveryState.Failed = when (this) {
 
     is MobileException.Internal ->
         DiscoveryState.Failed(R.string.sign_in_instance_error_internal, correlationId)
+
+    // Why: discovery shares the library's one error type, so the compiler
+    // offers every failure of every call; the rest (sign-in, session and
+    // feature failures) are not ones discovery returns.
+    else -> DiscoveryState.Failed(R.string.sign_in_instance_error_unexpected)
 }
