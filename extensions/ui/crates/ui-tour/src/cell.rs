@@ -1,10 +1,13 @@
 //! One cell of the tour's matrix: a brand in a scheme, with motion full or
 //! reduced, in a size class.
 
+pub use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Embedded;
 
-// Why: compact is a phone held upright, 390 by 844 points.
+// Why: compact is a phone held upright, 390 by 844 points; wide a large
+// desktop display, 1440 by 900, where the kit lays out its third column.
 pub const COMPACT: (f32, f32) = (390.0, 844.0);
+pub const WIDE: (f32, f32) = (1440.0, 900.0);
 
 /// Whether the system asks for reduced motion in this cell.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -13,27 +16,21 @@ pub enum Motion {
     Reduced,
 }
 
-/// The width class a cell lays out in: the subject's own viewport, or a
-/// compact one.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SizeClass {
-    Regular,
-    Compact,
+// Why: Regular keeps the subject's own viewport, so a story or state sized
+// for its content stays as it was; the other classes take a fixed one.
+pub const fn viewport(size: SizeClass, regular: (f32, f32)) -> (f32, f32) {
+    match size {
+        SizeClass::Regular => regular,
+        SizeClass::Compact => COMPACT,
+        SizeClass::Wide => WIDE,
+    }
 }
 
-impl SizeClass {
-    pub const fn viewport(self, regular: (f32, f32)) -> (f32, f32) {
-        match self {
-            Self::Regular => regular,
-            Self::Compact => COMPACT,
-        }
-    }
-
-    pub const fn id(self) -> &'static str {
-        match self {
-            Self::Regular => "regular",
-            Self::Compact => "compact",
-        }
+pub const fn size_id(size: SizeClass) -> &'static str {
+    match size {
+        SizeClass::Compact => "compact",
+        SizeClass::Regular => "regular",
+        SizeClass::Wide => "wide",
     }
 }
 
@@ -66,8 +63,9 @@ impl Cell {
         if self.motion == Motion::Reduced {
             name.push_str("-reduced");
         }
-        if self.size == SizeClass::Compact {
-            name.push_str("-compact");
+        if self.size != SizeClass::Regular {
+            name.push('-');
+            name.push_str(size_id(self.size));
         }
         name
     }
@@ -81,7 +79,7 @@ impl Cell {
             "scheme {} brand {} motion {motion} size {}",
             self.scheme(),
             self.brand.id(),
-            self.size.id()
+            size_id(self.size)
         )
     }
 }
@@ -99,7 +97,7 @@ pub const BRAND_SCHEME: [Cell; 4] = [
 // the reference cell leads and an update writes from it.
 pub fn matrix(schemes: &[bool]) -> Vec<Cell> {
     let mut cells = Vec::new();
-    for size in [SizeClass::Regular, SizeClass::Compact] {
+    for size in [SizeClass::Regular, SizeClass::Compact, SizeClass::Wide] {
         for motion in [Motion::Full, Motion::Reduced] {
             for &dark in schemes {
                 for brand in Embedded::ALL {
@@ -134,11 +132,12 @@ mod tests {
     #[test]
     fn the_matrix_covers_every_column_once() {
         let cells = matrix(&[false, true]);
-        assert_eq!(cells.len(), 16);
+        assert_eq!(cells.len(), 24);
         assert_eq!(cells[0], BRAND_SCHEME[0]);
         let mut names: Vec<String> = cells.iter().map(|c| c.name()).collect();
         names.sort();
         names.dedup();
-        assert_eq!(names.len(), 16);
+        assert_eq!(names.len(), 24);
+        assert!(names.contains(&"graphite-dark-reduced-wide".to_owned()));
     }
 }
