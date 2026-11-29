@@ -9,6 +9,7 @@ use systemprompt_engine::run::EngineError;
 use systemprompt_engine::store::{Session, SessionId};
 use systemprompt_harness_shared::Tone;
 use systemprompt_harness::client::screen::frame::Route;
+use systemprompt_harness::client::screen::session_header::RunPhase;
 
 use crate::app::paths::display_name;
 use crate::app::runtime;
@@ -250,7 +251,7 @@ impl AppState {
         let Some(session) = self.current_session() else {
             return false;
         };
-        let busy = session.read(cx).model().is_busy();
+        let busy = RunPhase::from(&session.read(cx).model().status) != RunPhase::Idle;
         if busy {
             session.update(cx, SessionState::abort);
         }

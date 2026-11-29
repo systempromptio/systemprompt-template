@@ -7,6 +7,7 @@ use systemprompt_engine::store::{Change, SessionId};
 use systemprompt_harness_views::state::session_model::ModelEffect;
 use systemprompt_harness_views::transcript::rows::{changed_range, row_keys};
 use systemprompt_harness_views::transcript::tool_info::{Phase, summarize};
+use systemprompt_harness::client::screen::session_header::RunPhase;
 
 use crate::TestResult;
 use crate::fixtures::{assistant, entry, loaded, state, text, tool, user};
@@ -45,7 +46,7 @@ fn a_deleted_session_is_marked_gone_and_stops_waiting() -> TestResult {
     });
     assert_eq!(effect, ModelEffect::Changed);
     assert!(model.deleted);
-    assert!(!model.is_busy());
+    assert_eq!(RunPhase::from(&model.status), RunPhase::Idle);
     assert!(model.permissions.is_empty() && model.questions.is_empty());
     Ok(())
 }

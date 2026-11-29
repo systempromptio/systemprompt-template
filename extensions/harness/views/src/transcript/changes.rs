@@ -5,11 +5,12 @@ use gpui_kit::{
     AnyElement, Context, ElementId, FontWeight, InteractiveElement as _, IntoElement,
     ParentElement as _, SharedString, StatefulInteractiveElement as _, Styled as _, div, px,
 };
-use systemprompt_engine::store::TodoStatus;
+use systemprompt_engine::store::{DiffSummary, TodoStatus};
 use systemprompt_engine::workspace::FileDiff;
 use systemprompt_harness_shared::components::{Badge, EmptyState, IconButton, SectionHeader};
 use systemprompt_harness_shared::theme::{radius, size, space, text as type_scale, tokens};
 use systemprompt_harness_shared::{DiffStat, DiffView, Icon, IconName};
+use systemprompt_harness::client::screen::session_header::HeaderState;
 
 use crate::strings::transcript as text;
 use crate::transcript::TranscriptView;
@@ -31,9 +32,18 @@ impl TranscriptView {
                 .iter()
                 .filter(|todo| todo.status == TodoStatus::Completed)
                 .count();
+            let (title, diff) = match model.header() {
+                HeaderState::Ready(header) => (
+                    header.title.unwrap_or_else(|| text::UNTITLED.to_owned()),
+                    header.changes,
+                ),
+                HeaderState::Loading | HeaderState::Missing => {
+                    (text::UNTITLED.to_owned(), DiffSummary::default())
+                },
+            };
             (
-                model.title().unwrap_or(text::UNTITLED).to_owned(),
-                model.diff(),
+                title,
+                diff,
                 done,
                 model.todos.len(),
             )

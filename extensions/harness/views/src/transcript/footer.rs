@@ -11,6 +11,7 @@ use systemprompt_engine::run::RunStatus;
 use systemprompt_harness_shared::components::{Banner, Button, Spinner};
 use systemprompt_harness_shared::theme::{size, space, text as type_scale, tokens};
 use systemprompt_harness_shared::{Icon, IconName};
+use systemprompt_harness::client::screen::session_header::{HeaderState, SessionHeader};
 
 use crate::strings::transcript as text;
 use crate::transcript::TranscriptView;
@@ -51,7 +52,10 @@ impl TranscriptView {
             (
                 model.status.clone(),
                 model.error.clone(),
-                model.is_reverted(),
+                matches!(
+                    model.header(),
+                    HeaderState::Ready(SessionHeader { reverted: true, .. })
+                ),
             )
         };
         let mut column = div()

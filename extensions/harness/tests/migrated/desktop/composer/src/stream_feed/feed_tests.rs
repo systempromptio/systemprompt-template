@@ -4,6 +4,7 @@ use std::path::PathBuf;
 
 use systemprompt_engine::run::{EngineEvent, ErrorKind, RunStatus, SessionFailure};
 use systemprompt_engine::store::{Change, Message, SessionId};
+use systemprompt_harness::client::screen::session_header::{HeaderState, RunPhase};
 use systemprompt_harness::client::screen::sidebar::SessionList;
 use systemprompt_harness_views::state::session_model::{ModelEffect, SessionModel};
 
@@ -30,7 +31,7 @@ fn a_session_update_brings_its_new_title_and_folder() {
     if let Some(change) = change {
         assert_eq!(model.apply_change(&change), ModelEffect::Changed);
     }
-    assert_eq!(model.title(), Some("Ship the parser"));
+    assert!(matches!(model.header(), HeaderState::Ready(header) if header.title.as_deref() == Some("Ship the parser")));
     let folder = model
         .session
         .as_ref()
@@ -72,7 +73,7 @@ fn the_run_status_follows_the_feed_and_a_session_error_is_cleared_by_the_next_ru
         model.apply_event(&status(RunStatus::Busy)),
         ModelEffect::Changed
     );
-    assert!(model.is_busy());
+    assert_ne!(RunPhase::from(&model.status), RunPhase::Idle);
     let failure = SessionFailure {
         kind: ErrorKind::Model,
         message: "model unavailable".to_owned(),
@@ -87,7 +88,7 @@ fn the_run_status_follows_the_feed_and_a_session_error_is_cleared_by_the_next_ru
         ModelEffect::Changed
     );
     assert_eq!(model.error, Some(failure));
-    assert!(!model.is_busy());
+    assert_eq!(RunPhase::from(&model.status), RunPhase::Idle);
     model.apply_event(&status(RunStatus::Busy));
     assert_eq!(model.error, None);
 }

@@ -6,6 +6,7 @@ use systemprompt_engine::store::{
     TodoStatus, UserMessage,
 };
 use systemprompt_harness_views::state::session_model::{ModelEffect, SessionModel, Snapshot};
+use systemprompt_harness::client::screen::session_header::{HeaderState, RunPhase};
 
 use super::session_model_fixtures::{loaded, permission, session};
 use crate::TestResult;
@@ -21,7 +22,7 @@ fn status_permissions_and_questions_follow_the_engine() -> TestResult {
         }),
         ModelEffect::Changed
     );
-    assert!(model.is_busy());
+    assert_ne!(RunPhase::from(&model.status), RunPhase::Idle);
     let ask = permission(&id)?;
     let ask_id = ask.id.clone();
     assert_eq!(
@@ -58,7 +59,7 @@ fn status_permissions_and_questions_follow_the_engine() -> TestResult {
         }),
         ModelEffect::Changed
     );
-    assert!(!model.is_busy());
+    assert_eq!(RunPhase::from(&model.status), RunPhase::Idle);
     Ok(())
 }
 
@@ -106,8 +107,7 @@ fn todos_and_session_updates_replace_their_values() {
         files: 2,
     };
     model.apply_change(&Change::SessionUpdated(Box::new(renamed)));
-    assert_eq!(model.title(), Some("Ship it"));
-    assert_eq!(model.diff().files, 2);
+    assert!(matches!(model.header(), HeaderState::Ready(header) if header.title.as_deref() == Some("Ship it") && header.changes.files == 2));
 }
 
 #[test]
@@ -126,7 +126,7 @@ fn a_revert_hides_messages_from_its_point_on() {
         diff: None,
     });
     model.apply_change(&Change::SessionUpdated(Box::new(reverted)));
-    assert!(model.is_reverted());
+    assert!(matches!(model.header(), HeaderState::Ready(header) if header.reverted));
     assert_eq!(model.visible_messages().len(), 1);
     assert_eq!(model.messages.len(), 2);
 }
@@ -175,7 +175,7 @@ fn load_sorts_and_filters_what_it_is_given() -> TestResult {
     });
     assert_eq!(model.messages[0].message.id(), &first.id);
     assert_eq!(model.permissions.len(), 1);
-    assert!(model.loaded && model.is_busy());
+    assert!(model.loaded && RunPhase::from(&model.status) != RunPhase::Idle);
     Ok(())
 }
 

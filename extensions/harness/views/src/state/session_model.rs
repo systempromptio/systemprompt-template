@@ -11,9 +11,8 @@
 use systemprompt_engine::run::{
     EngineEvent, PermissionAsk, PermissionId, QuestionAsk, QuestionId, RunStatus, SessionFailure,
 };
-use systemprompt_engine::store::{
-    Change, DiffSummary, Message, MessageWithParts, Session, SessionId, Todo,
-};
+use systemprompt_engine::store::{Change, Message, MessageWithParts, Session, SessionId, Todo};
+use systemprompt_harness::client::screen::session_header::HeaderState;
 
 pub use crate::state::transcript::ModelEffect;
 use crate::state::transcript::{self, remove_by};
@@ -66,22 +65,13 @@ impl SessionModel {
         &self.id
     }
 
-    pub const fn is_busy(&self) -> bool {
-        !matches!(self.status, RunStatus::Idle)
-    }
-
-    pub fn title(&self) -> Option<&str> {
-        self.session
-            .as_ref()
-            .map(|session| session.title.as_str())
-            .filter(|title| !title.trim().is_empty())
-    }
-
-    pub fn diff(&self) -> DiffSummary {
-        self.session
-            .as_ref()
-            .map(|session| session.summary)
-            .unwrap_or_default()
+    pub fn header(&self) -> HeaderState {
+        HeaderState::new(
+            self.loaded,
+            self.session.as_ref(),
+            &self.status,
+            self.error.is_some(),
+        )
     }
 
     pub fn visible_messages(&self) -> &[MessageWithParts] {
@@ -96,12 +86,6 @@ impl SessionModel {
             .messages
             .partition_point(|entry| entry.message.id() < &marker.message_id);
         &self.messages[..end]
-    }
-
-    pub fn is_reverted(&self) -> bool {
-        self.session
-            .as_ref()
-            .is_some_and(|session| session.revert.is_some())
     }
 
     pub fn last_user_message(&self) -> Option<&MessageWithParts> {

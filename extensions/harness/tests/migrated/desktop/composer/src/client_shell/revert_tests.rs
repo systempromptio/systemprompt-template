@@ -4,6 +4,7 @@
 use systemprompt_engine::store::{MessageWithParts, PartBody, RevertMarker, SessionId};
 use systemprompt_harness_views::state::session_model::{SessionModel, Snapshot};
 use systemprompt_harness_views::transcript::rows::plain_text;
+use systemprompt_harness::client::screen::session_header::HeaderState;
 
 use crate::transcript_client::fixtures::{assistant, entry, loaded, part, text, user};
 
@@ -51,7 +52,7 @@ fn with_messages(
 fn without_a_revert_every_message_shows_and_nothing_is_reverted() {
     let id = SessionId::mint(&crate::IDS);
     let model = with_messages(&id, exchange(&id), None);
-    assert!(!model.is_reverted());
+    assert!(matches!(model.header(), HeaderState::Ready(header) if !header.reverted));
     assert_eq!(model.visible_messages().len(), 4);
 }
 
@@ -66,7 +67,7 @@ fn a_revert_hides_the_prompt_it_names_and_everything_after_it() {
         diff: None,
     };
     let model = with_messages(&id, messages.clone(), Some(marker));
-    assert!(model.is_reverted());
+    assert!(matches!(model.header(), HeaderState::Ready(header) if header.reverted));
     assert_eq!(model.visible_messages(), &messages[..2]);
     let last = model
         .last_user_message()

@@ -6,6 +6,7 @@ use systemprompt_engine::run::{
 };
 use systemprompt_engine::store::SessionId;
 use systemprompt_harness_views::state::session_model::{ModelEffect, SessionModel, Snapshot};
+use systemprompt_harness::client::screen::session_header::RunPhase;
 
 use crate::TestResult;
 use crate::transcript_client::fixtures::loaded;
@@ -68,7 +69,7 @@ fn a_run_status_of_another_session_changes_nothing_here() {
         status: RunStatus::Busy,
     };
     assert_eq!(model.apply_event(&event), ModelEffect::Unchanged);
-    assert!(!model.is_busy());
+    assert_eq!(RunPhase::from(&model.status), RunPhase::Idle);
 }
 
 #[test]
