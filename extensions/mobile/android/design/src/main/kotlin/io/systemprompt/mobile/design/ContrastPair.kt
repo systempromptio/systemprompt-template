@@ -67,7 +67,7 @@ fun ColourTokens.contrastPairs(): List<ContrastPair> {
     val edges = listOf(
         "outline on surface (field and button edge)" to (outline to surface),
         "outline on surfaceContainerLowest" to (outline to surfaceContainerLowest),
-        "primary on surfaceContainerLowest (focused field edge)" to (primary to surfaceContainerLowest)
+        "brand on surfaceContainerLowest (focused field edge)" to (brand to surfaceContainerLowest)
     ).map { (name, colours) -> ContrastPair(name, colours.first, colours.second, CONTRAST_NON_TEXT) }
     val statuses = RunStatus.entries.flatMap { status ->
         val colours = this.status.of(status)

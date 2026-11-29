@@ -50,7 +50,7 @@ const PAIRS: &[(&str, &str, f64)] = &[
     ("on_brand", "brand", TEXT),
     ("outline", "surface", EDGE),
     ("outline", "surface_container_lowest", EDGE),
-    ("primary", "surface_container_lowest", EDGE),
+    ("brand", "surface_container_lowest", EDGE),
 ];
 
 fn role_of(name: &str) -> Option<&'static str> {

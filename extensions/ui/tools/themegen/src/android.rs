@@ -31,7 +31,7 @@ const APP: Source = Source::Role("surface.app");
 // composite the tone's translucent bg over surface.app, the scrim drops the
 // overlay's alpha, and denied (no status tone) uses the purple extras.
 pub const ANDROID: &[(&str, Source)] = &[
-    ("primary", Source::Role("accent.base")),
+    ("primary", Source::Role("accent.fill")),
     ("on_primary", Source::Role("text.on_accent")),
     ("primary_container", Source::Role("accent.subtle")),
     ("on_primary_container", Source::Role("text.accent")),

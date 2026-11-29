@@ -93,7 +93,7 @@ private fun FieldFrame(empty: Boolean, focused: Boolean, options: FieldOptions, 
     val scheme = MaterialTheme.colorScheme
     val edge = when {
         options.error != null -> BorderStroke(AppTheme.sizes.focusStroke, scheme.error)
-        focused -> BorderStroke(AppTheme.sizes.focusStroke, scheme.primary)
+        focused -> BorderStroke(AppTheme.sizes.focusStroke, AppTheme.tokens.brand)
         else -> BorderStroke(AppTheme.sizes.hairline, scheme.outline)
     }
     val shape = AppTheme.shapes.control.shape()
