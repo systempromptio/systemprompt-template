@@ -29,7 +29,7 @@
     <string name="chat_role_tool">Tool</string>
     <string name="chat_message_starting">Writing</string>
     <string name="chat_message_arriving">Still arriving</string>
-    <string name="chat_tools_section">Tool activity</string>
+    <string name="chat_tools_section">Tools used for this reply</string>
     <string name="chat_tool_running">Running</string>
     <string name="chat_tool_waiting">Waiting for its result</string>
     <string name="chat_tool_done">Done</string>
