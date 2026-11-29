@@ -39,7 +39,7 @@ ui-snap-container *ARGS:
 ui-tour *ARGS:
     bash scripts/ui/tour.sh {{ARGS}}
 
-# Run the theme generator (a stub until F1a wave B)
+# Generate every theme artefact (web tokens, Android colours, iOS catalogue, theme.schema.json); --check compares instead (G2), --version prints each theme's digest
 ui-themegen *ARGS:
     bash scripts/ui/cargo.sh themegen {{ARGS}}
 

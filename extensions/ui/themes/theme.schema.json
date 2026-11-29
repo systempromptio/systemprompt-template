@@ -1,0 +1,2282 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ThemeDecl",
+  "description": "One brand's theme: ramps, two schemes of roles, and every non-colour token.\n\nLengths are px. `elevation_dark`, when absent, is `elevation`. `shadows`\nare named stacks whose layer colours resolve in each scheme; `space_extra`\nand `radius_extra` are steps beyond the fixed scales, and `corners` the\ncorner sets beside the radius scale, such as the brand's notched card.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "schema": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "id": {
+      "$ref": "#/$defs/ThemeId"
+    },
+    "name": {
+      "type": "string"
+    },
+    "ramps": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": {
+        "^[a-z][a-z0-9-]*$": {
+          "$ref": "#/$defs/Ramp"
+        }
+      }
+    },
+    "schemes": {
+      "$ref": "#/$defs/Schemes"
+    },
+    "type": {
+      "$ref": "#/$defs/TypeDecl"
+    },
+    "space": {
+      "$ref": "#/$defs/SpaceScale"
+    },
+    "radius": {
+      "$ref": "#/$defs/RadiusScale"
+    },
+    "elevation": {
+      "$ref": "#/$defs/ElevationScale"
+    },
+    "elevation_dark": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ElevationScale"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "extras": {
+      "$ref": "#/$defs/PerScheme"
+    },
+    "gradients": {
+      "$ref": "#/$defs/PerScheme2"
+    },
+    "shadows": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": {
+        "^[a-z0-9][a-z0-9-]*$": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ShadowLayer"
+          }
+        }
+      }
+    },
+    "space_extra": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": {
+        "^[a-z0-9][a-z0-9-]*$": {
+          "type": "number",
+          "format": "double"
+        }
+      }
+    },
+    "radius_extra": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": {
+        "^[a-z0-9][a-z0-9-]*$": {
+          "$ref": "#/$defs/Corners"
+        }
+      }
+    },
+    "corners": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": {
+        "^[a-z0-9][a-z0-9-]*$": {
+          "$ref": "#/$defs/Corners"
+        }
+      }
+    },
+    "motion": {
+      "$ref": "#/$defs/MotionDecl"
+    },
+    "glyphs": {
+      "$ref": "#/$defs/GlyphsDecl"
+    },
+    "metrics": {
+      "$ref": "#/$defs/MetricsDecl"
+    },
+    "css": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": {
+        "^--sp-[a-z0-9-]+$": {
+          "$ref": "#/$defs/CssTarget"
+        }
+      }
+    },
+    "waivers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Waiver"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "id",
+    "name",
+    "ramps",
+    "schemes",
+    "type",
+    "space",
+    "radius",
+    "elevation",
+    "motion",
+    "glyphs",
+    "metrics",
+    "css"
+  ],
+  "$defs": {
+    "ThemeId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "Ramp": {
+      "description": "A hue and chroma shared by a ramp's steps, each step a lightness that may\noverride the chroma or hue.",
+      "type": "object",
+      "properties": {
+        "hue": {
+          "type": "number",
+          "format": "double"
+        },
+        "chroma": {
+          "type": "number",
+          "format": "double"
+        },
+        "steps": {
+          "type": "object",
+          "additionalProperties": false,
+          "patternProperties": {
+            "^\\d+$": {
+              "$ref": "#/$defs/RampStep"
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "hue",
+        "chroma",
+        "steps"
+      ]
+    },
+    "RampStep": {
+      "description": "One step of a ramp.",
+      "type": "object",
+      "properties": {
+        "l": {
+          "type": "number",
+          "format": "double"
+        },
+        "c": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "h": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "l"
+      ]
+    },
+    "Schemes": {
+      "description": "The light and dark role sets of a theme.",
+      "type": "object",
+      "properties": {
+        "light": {
+          "$ref": "#/$defs/Scheme"
+        },
+        "dark": {
+          "$ref": "#/$defs/Scheme"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "light",
+        "dark"
+      ]
+    },
+    "Scheme": {
+      "description": "Every colour role of one scheme (light or dark), one value each.",
+      "type": "object",
+      "properties": {
+        "surface": {
+          "$ref": "#/$defs/SurfaceRoles"
+        },
+        "text": {
+          "$ref": "#/$defs/TextRoles"
+        },
+        "icon": {
+          "$ref": "#/$defs/IconRoles"
+        },
+        "border": {
+          "$ref": "#/$defs/BorderRoles"
+        },
+        "interaction": {
+          "$ref": "#/$defs/InteractionRoles"
+        },
+        "accent": {
+          "$ref": "#/$defs/AccentRoles"
+        },
+        "control": {
+          "$ref": "#/$defs/ControlRoles"
+        },
+        "status": {
+          "$ref": "#/$defs/StatusSet"
+        },
+        "diff": {
+          "$ref": "#/$defs/DiffRoles"
+        },
+        "syntax": {
+          "$ref": "#/$defs/SyntaxRoles"
+        },
+        "selection": {
+          "$ref": "#/$defs/SelectionRoles"
+        },
+        "scrollbar": {
+          "$ref": "#/$defs/ScrollbarRoles"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "surface",
+        "text",
+        "icon",
+        "border",
+        "interaction",
+        "accent",
+        "control",
+        "status",
+        "diff",
+        "syntax",
+        "selection",
+        "scrollbar"
+      ]
+    },
+    "SurfaceRoles": {
+      "type": "object",
+      "properties": {
+        "app": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "panel": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "raised": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "sunken": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "hover": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "active": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "selected": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "overlay": {
+          "$ref": "#/$defs/ColorValue"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "app",
+        "panel",
+        "raised",
+        "sunken",
+        "hover",
+        "active",
+        "selected",
+        "overlay"
+      ]
+    },
+    "ColorValue": {
+      "description": "The value of one colour role.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Literal"
+        },
+        {
+          "$ref": "#/$defs/RampRef"
+        },
+        {
+          "$ref": "#/$defs/RoleRef"
+        },
+        {
+          "$ref": "#/$defs/ExtraRef"
+        },
+        {
+          "$ref": "#/$defs/Mix"
+        },
+        {
+          "$ref": "#/$defs/ColorKeyword"
+        }
+      ]
+    },
+    "Literal": {
+      "description": "An OKLCH colour written out, with an optional alpha.",
+      "type": "object",
+      "properties": {
+        "oklch": {
+          "$ref": "#/$defs/Oklch"
+        },
+        "alpha": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "oklch"
+      ]
+    },
+    "Oklch": {
+      "description": "An OKLCH colour: `[lightness 0..1, chroma >= 0, hue in degrees]`.",
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "number",
+          "format": "double"
+        },
+        {
+          "type": "number",
+          "format": "double"
+        },
+        {
+          "type": "number",
+          "format": "double"
+        }
+      ],
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "RampRef": {
+      "description": "A step of a named ramp.",
+      "type": "object",
+      "properties": {
+        "ramp": {
+          "$ref": "#/$defs/RampName"
+        },
+        "step": {
+          "type": "integer",
+          "format": "uint16",
+          "minimum": 0,
+          "maximum": 65535
+        },
+        "alpha": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "ramp",
+        "step"
+      ]
+    },
+    "RampName": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "RoleRef": {
+      "description": "Another role of the same scheme; an alpha here replaces the role's own.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "$ref": "#/$defs/Role"
+        },
+        "alpha": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "role"
+      ]
+    },
+    "Role": {
+      "type": "string",
+      "enum": [
+        "surface.app",
+        "surface.panel",
+        "surface.raised",
+        "surface.sunken",
+        "surface.hover",
+        "surface.active",
+        "surface.selected",
+        "surface.overlay",
+        "text.primary",
+        "text.secondary",
+        "text.muted",
+        "text.disabled",
+        "text.on_accent",
+        "text.accent",
+        "icon.primary",
+        "icon.secondary",
+        "icon.muted",
+        "icon.accent",
+        "icon.on_accent",
+        "border.subtle",
+        "border.strong",
+        "border.divider",
+        "border.focus",
+        "interaction.hover",
+        "interaction.press",
+        "interaction.selected",
+        "interaction.disabled",
+        "accent.base",
+        "accent.hover",
+        "accent.active",
+        "accent.subtle",
+        "control.background",
+        "control.foreground",
+        "control.border",
+        "control.placeholder",
+        "control.checked",
+        "control.on_checked",
+        "control.thumb",
+        "status.success.fg",
+        "status.success.bg",
+        "status.success.border",
+        "status.success.solid",
+        "status.success.on_solid",
+        "status.warning.fg",
+        "status.warning.bg",
+        "status.warning.border",
+        "status.warning.solid",
+        "status.warning.on_solid",
+        "status.danger.fg",
+        "status.danger.bg",
+        "status.danger.border",
+        "status.danger.solid",
+        "status.danger.on_solid",
+        "status.info.fg",
+        "status.info.bg",
+        "status.info.border",
+        "status.info.solid",
+        "status.info.on_solid",
+        "diff.added_bg",
+        "diff.removed_bg",
+        "diff.added_fg",
+        "diff.removed_fg",
+        "diff.hunk_bg",
+        "syntax.keyword",
+        "syntax.string",
+        "syntax.comment",
+        "syntax.function",
+        "syntax.type_name",
+        "syntax.number",
+        "syntax.constant",
+        "syntax.operator",
+        "syntax.punctuation",
+        "syntax.variable",
+        "syntax.property",
+        "syntax.tag",
+        "syntax.attribute",
+        "selection.background",
+        "scrollbar.thumb",
+        "scrollbar.thumb_hover",
+        "scrollbar.track"
+      ]
+    },
+    "ExtraRef": {
+      "description": "An extra colour of the same scheme; an alpha here replaces its own.",
+      "type": "object",
+      "properties": {
+        "extra": {
+          "$ref": "#/$defs/TokenName"
+        },
+        "alpha": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "extra"
+      ]
+    },
+    "TokenName": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "Mix": {
+      "description": "`color-mix(in oklch, mix[0] ratio, mix[1])`; an alpha multiplies the\nmixed alpha, which is 1 unless an operand is `transparent`.",
+      "type": "object",
+      "properties": {
+        "mix": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ColorValue"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "ratio": {
+          "type": "number",
+          "format": "double"
+        },
+        "alpha": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "mix",
+        "ratio"
+      ]
+    },
+    "ColorKeyword": {
+      "description": "A colour named by a CSS keyword.",
+      "type": "string",
+      "enum": [
+        "transparent"
+      ]
+    },
+    "TextRoles": {
+      "type": "object",
+      "properties": {
+        "primary": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "secondary": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "muted": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "disabled": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "on_accent": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "accent": {
+          "$ref": "#/$defs/ColorValue"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "primary",
+        "secondary",
+        "muted",
+        "disabled",
+        "on_accent",
+        "accent"
+      ]
+    },
+    "IconRoles": {
+      "type": "object",
+      "properties": {
+        "primary": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "secondary": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "muted": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "accent": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "on_accent": {
+          "$ref": "#/$defs/ColorValue"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "primary",
+        "secondary",
+        "muted",
+        "accent",
+        "on_accent"
+      ]
+    },
+    "BorderRoles": {
+      "type": "object",
+      "properties": {
+        "subtle": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "strong": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "divider": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "focus": {
+          "$ref": "#/$defs/ColorValue"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "subtle",
+        "strong",
+        "divider",
+        "focus"
+      ]
+    },
+    "InteractionRoles": {
+      "type": "object",
+      "properties": {
+        "hover": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "press": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "selected": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "disabled": {
+          "$ref": "#/$defs/ColorValue"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "hover",
+        "press",
+        "selected",
+        "disabled"
+      ]
+    },
+    "AccentRoles": {
+      "type": "object",
+      "properties": {
+        "base": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "hover": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "active": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "subtle": {
+          "$ref": "#/$defs/ColorValue"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "base",
+        "hover",
+        "active",
+        "subtle"
+      ]
+    },
+    "ControlRoles": {
+      "type": "object",
+      "properties": {
+        "background": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "foreground": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "border": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "placeholder": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "checked": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "on_checked": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "thumb": {
+          "$ref": "#/$defs/ColorValue"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "background",
+        "foreground",
+        "border",
+        "placeholder",
+        "checked",
+        "on_checked",
+        "thumb"
+      ]
+    },
+    "StatusSet": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "$ref": "#/$defs/StatusRoles"
+        },
+        "warning": {
+          "$ref": "#/$defs/StatusRoles"
+        },
+        "danger": {
+          "$ref": "#/$defs/StatusRoles"
+        },
+        "info": {
+          "$ref": "#/$defs/StatusRoles"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "success",
+        "warning",
+        "danger",
+        "info"
+      ]
+    },
+    "StatusRoles": {
+      "type": "object",
+      "properties": {
+        "fg": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "bg": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "border": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "solid": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "on_solid": {
+          "$ref": "#/$defs/ColorValue"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "fg",
+        "bg",
+        "border",
+        "solid",
+        "on_solid"
+      ]
+    },
+    "DiffRoles": {
+      "type": "object",
+      "properties": {
+        "added_bg": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "removed_bg": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "added_fg": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "removed_fg": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "hunk_bg": {
+          "$ref": "#/$defs/ColorValue"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "added_bg",
+        "removed_bg",
+        "added_fg",
+        "removed_fg",
+        "hunk_bg"
+      ]
+    },
+    "SyntaxRoles": {
+      "type": "object",
+      "properties": {
+        "keyword": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "string": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "comment": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "function": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "type_name": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "number": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "constant": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "operator": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "punctuation": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "variable": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "property": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "tag": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "attribute": {
+          "$ref": "#/$defs/ColorValue"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "keyword",
+        "string",
+        "comment",
+        "function",
+        "type_name",
+        "number",
+        "constant",
+        "operator",
+        "punctuation",
+        "variable",
+        "property",
+        "tag",
+        "attribute"
+      ]
+    },
+    "SelectionRoles": {
+      "type": "object",
+      "properties": {
+        "background": {
+          "$ref": "#/$defs/ColorValue"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "background"
+      ]
+    },
+    "ScrollbarRoles": {
+      "type": "object",
+      "properties": {
+        "thumb": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "thumb_hover": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "track": {
+          "$ref": "#/$defs/ColorValue"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "thumb",
+        "thumb_hover",
+        "track"
+      ]
+    },
+    "TypeDecl": {
+      "description": "Font stacks, sizes in px, weights, line heights, the sizes the web names\nbeyond the fixed scale, and letter spacing in em.",
+      "type": "object",
+      "properties": {
+        "families": {
+          "$ref": "#/$defs/FontFamilies"
+        },
+        "sizes": {
+          "$ref": "#/$defs/TypeScale"
+        },
+        "weights": {
+          "$ref": "#/$defs/WeightScale"
+        },
+        "leading": {
+          "$ref": "#/$defs/LeadingScale"
+        },
+        "extra_sizes": {
+          "type": "object",
+          "additionalProperties": false,
+          "patternProperties": {
+            "^[a-z0-9][a-z0-9-]*$": {
+              "$ref": "#/$defs/FontSize"
+            }
+          }
+        },
+        "tracking": {
+          "type": "object",
+          "additionalProperties": false,
+          "patternProperties": {
+            "^[a-z0-9][a-z0-9-]*$": {
+              "type": "number",
+              "format": "double"
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "families",
+        "sizes",
+        "weights",
+        "leading"
+      ]
+    },
+    "FontFamilies": {
+      "type": "object",
+      "properties": {
+        "ui": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "mono": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "display": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "ui",
+        "mono",
+        "display"
+      ]
+    },
+    "TypeScale": {
+      "type": "object",
+      "properties": {
+        "caption": {
+          "$ref": "#/$defs/FontSize"
+        },
+        "small": {
+          "$ref": "#/$defs/FontSize"
+        },
+        "body": {
+          "$ref": "#/$defs/FontSize"
+        },
+        "body_large": {
+          "$ref": "#/$defs/FontSize"
+        },
+        "title": {
+          "$ref": "#/$defs/FontSize"
+        },
+        "heading": {
+          "$ref": "#/$defs/FontSize"
+        },
+        "display": {
+          "$ref": "#/$defs/FontSize"
+        },
+        "mono": {
+          "$ref": "#/$defs/FontSize"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "caption",
+        "small",
+        "body",
+        "body_large",
+        "title",
+        "heading",
+        "display",
+        "mono"
+      ]
+    },
+    "FontSize": {
+      "description": "A font size: fixed px, or fluid between two px bounds. A toolkit uses\n`max()`: the fixed value or the fluid upper bound.",
+      "anyOf": [
+        {
+          "type": "number",
+          "format": "double"
+        },
+        {
+          "$ref": "#/$defs/FluidSize"
+        }
+      ]
+    },
+    "FluidSize": {
+      "description": "`clamp(min, rem rem + vw vw, max)` with `min` and `max` in px.",
+      "type": "object",
+      "properties": {
+        "min": {
+          "type": "number",
+          "format": "double"
+        },
+        "rem": {
+          "type": "number",
+          "format": "double"
+        },
+        "vw": {
+          "type": "number",
+          "format": "double"
+        },
+        "max": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "min",
+        "rem",
+        "vw",
+        "max"
+      ]
+    },
+    "WeightScale": {
+      "type": "object",
+      "properties": {
+        "normal": {
+          "type": "integer",
+          "format": "uint16",
+          "minimum": 0,
+          "maximum": 65535
+        },
+        "medium": {
+          "type": "integer",
+          "format": "uint16",
+          "minimum": 0,
+          "maximum": 65535
+        },
+        "semibold": {
+          "type": "integer",
+          "format": "uint16",
+          "minimum": 0,
+          "maximum": 65535
+        },
+        "bold": {
+          "type": "integer",
+          "format": "uint16",
+          "minimum": 0,
+          "maximum": 65535
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "normal",
+        "medium",
+        "semibold",
+        "bold"
+      ]
+    },
+    "LeadingScale": {
+      "type": "object",
+      "properties": {
+        "tight": {
+          "type": "number",
+          "format": "double"
+        },
+        "snug": {
+          "type": "number",
+          "format": "double"
+        },
+        "normal": {
+          "type": "number",
+          "format": "double"
+        },
+        "relaxed": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "tight",
+        "snug",
+        "normal",
+        "relaxed"
+      ]
+    },
+    "SpaceScale": {
+      "type": "object",
+      "properties": {
+        "none": {
+          "type": "number",
+          "format": "double"
+        },
+        "xxs": {
+          "type": "number",
+          "format": "double"
+        },
+        "xs": {
+          "type": "number",
+          "format": "double"
+        },
+        "sm": {
+          "type": "number",
+          "format": "double"
+        },
+        "md": {
+          "type": "number",
+          "format": "double"
+        },
+        "lg": {
+          "type": "number",
+          "format": "double"
+        },
+        "xl": {
+          "type": "number",
+          "format": "double"
+        },
+        "xxl": {
+          "type": "number",
+          "format": "double"
+        },
+        "xxxl": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "none",
+        "xxs",
+        "xs",
+        "sm",
+        "md",
+        "lg",
+        "xl",
+        "xxl",
+        "xxxl"
+      ]
+    },
+    "RadiusScale": {
+      "type": "object",
+      "properties": {
+        "none": {
+          "$ref": "#/$defs/Corners"
+        },
+        "xs": {
+          "$ref": "#/$defs/Corners"
+        },
+        "sm": {
+          "$ref": "#/$defs/Corners"
+        },
+        "md": {
+          "$ref": "#/$defs/Corners"
+        },
+        "lg": {
+          "$ref": "#/$defs/Corners"
+        },
+        "xl": {
+          "$ref": "#/$defs/Corners"
+        },
+        "full": {
+          "$ref": "#/$defs/Corners"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "none",
+        "xs",
+        "sm",
+        "md",
+        "lg",
+        "xl",
+        "full"
+      ]
+    },
+    "Corners": {
+      "description": "Corner radii in px, `[top-left, top-right, bottom-right, bottom-left]`.",
+      "type": "array",
+      "items": {
+        "type": "number",
+        "format": "double"
+      },
+      "minItems": 4,
+      "maxItems": 4
+    },
+    "ElevationScale": {
+      "type": "object",
+      "properties": {
+        "xs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Shadow"
+          }
+        },
+        "sm": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Shadow"
+          }
+        },
+        "md": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Shadow"
+          }
+        },
+        "lg": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Shadow"
+          }
+        },
+        "xl": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Shadow"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "xs",
+        "sm",
+        "md",
+        "lg",
+        "xl"
+      ]
+    },
+    "Shadow": {
+      "description": "One shadow of an elevation level, offsets and radii in px.",
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number",
+          "format": "double"
+        },
+        "y": {
+          "type": "number",
+          "format": "double"
+        },
+        "blur": {
+          "type": "number",
+          "format": "double"
+        },
+        "spread": {
+          "type": "number",
+          "format": "double"
+        },
+        "color": {
+          "$ref": "#/$defs/Literal"
+        },
+        "inset": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y",
+        "blur",
+        "spread",
+        "color"
+      ]
+    },
+    "PerScheme": {
+      "description": "One value per scheme for a group both schemes may extend.",
+      "type": "object",
+      "properties": {
+        "light": {
+          "type": "object",
+          "additionalProperties": false,
+          "patternProperties": {
+            "^[a-z0-9][a-z0-9-]*$": {
+              "$ref": "#/$defs/ColorValue"
+            }
+          }
+        },
+        "dark": {
+          "type": "object",
+          "additionalProperties": false,
+          "patternProperties": {
+            "^[a-z0-9][a-z0-9-]*$": {
+              "$ref": "#/$defs/ColorValue"
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "light",
+        "dark"
+      ]
+    },
+    "PerScheme2": {
+      "description": "One value per scheme for a group both schemes may extend.",
+      "type": "object",
+      "properties": {
+        "light": {
+          "type": "object",
+          "additionalProperties": false,
+          "patternProperties": {
+            "^[a-z0-9][a-z0-9-]*$": {
+              "$ref": "#/$defs/Gradient"
+            }
+          }
+        },
+        "dark": {
+          "type": "object",
+          "additionalProperties": false,
+          "patternProperties": {
+            "^[a-z0-9][a-z0-9-]*$": {
+              "$ref": "#/$defs/Gradient"
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "light",
+        "dark"
+      ]
+    },
+    "Gradient": {
+      "description": "A linear gradient: an angle in degrees and at least two stops.",
+      "type": "object",
+      "properties": {
+        "angle": {
+          "type": "number",
+          "format": "double"
+        },
+        "stops": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GradientStop"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "angle",
+        "stops"
+      ]
+    },
+    "GradientStop": {
+      "description": "A gradient stop with an optional position in percent.",
+      "type": "object",
+      "properties": {
+        "color": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "at": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "color"
+      ]
+    },
+    "ShadowLayer": {
+      "description": "One layer of a named shadow; its colour is any colour expression.",
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number",
+          "format": "double"
+        },
+        "y": {
+          "type": "number",
+          "format": "double"
+        },
+        "blur": {
+          "type": "number",
+          "format": "double"
+        },
+        "spread": {
+          "type": "number",
+          "format": "double",
+          "default": 0.0
+        },
+        "color": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "inset": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y",
+        "blur",
+        "color"
+      ]
+    },
+    "MotionDecl": {
+      "description": "The named springs and loops, and the web's plain timing names: durations\nin milliseconds, easings, and transitions built from the two.",
+      "type": "object",
+      "properties": {
+        "springs": {
+          "$ref": "#/$defs/SpringSet"
+        },
+        "loops": {
+          "$ref": "#/$defs/LoopSet"
+        },
+        "durations": {
+          "type": "object",
+          "additionalProperties": false,
+          "patternProperties": {
+            "^[a-z0-9][a-z0-9-]*$": {
+              "type": "number",
+              "format": "double"
+            }
+          }
+        },
+        "easings": {
+          "type": "object",
+          "additionalProperties": false,
+          "patternProperties": {
+            "^[a-z0-9][a-z0-9-]*$": {
+              "$ref": "#/$defs/Easing"
+            }
+          }
+        },
+        "transitions": {
+          "type": "object",
+          "additionalProperties": false,
+          "patternProperties": {
+            "^[a-z0-9][a-z0-9-]*$": {
+              "$ref": "#/$defs/Transition"
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "springs",
+        "loops"
+      ]
+    },
+    "SpringSet": {
+      "type": "object",
+      "properties": {
+        "control": {
+          "$ref": "#/$defs/SpringDecl"
+        },
+        "hover": {
+          "$ref": "#/$defs/SpringDecl"
+        },
+        "press": {
+          "$ref": "#/$defs/SpringDecl"
+        },
+        "overlay": {
+          "$ref": "#/$defs/SpringDecl"
+        },
+        "disclosure": {
+          "$ref": "#/$defs/SpringDecl"
+        },
+        "reflow": {
+          "$ref": "#/$defs/SpringDecl"
+        },
+        "morph": {
+          "$ref": "#/$defs/SpringDecl"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "control",
+        "hover",
+        "press",
+        "overlay",
+        "disclosure",
+        "reflow",
+        "morph"
+      ]
+    },
+    "SpringDecl": {
+      "description": "A spring by perceptual duration in seconds and bounce in (-1, 1).",
+      "type": "object",
+      "properties": {
+        "duration": {
+          "type": "number",
+          "format": "double"
+        },
+        "bounce": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "duration",
+        "bounce"
+      ]
+    },
+    "LoopSet": {
+      "type": "object",
+      "properties": {
+        "pulse": {
+          "$ref": "#/$defs/LoopDecl"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "pulse"
+      ]
+    },
+    "LoopDecl": {
+      "description": "A repeating motion with its period in seconds.",
+      "type": "object",
+      "properties": {
+        "period": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "period"
+      ]
+    },
+    "Easing": {
+      "description": "A CSS easing that is not a spring.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/EasingKeyword"
+        },
+        {
+          "$ref": "#/$defs/CubicBezier"
+        }
+      ]
+    },
+    "EasingKeyword": {
+      "description": "The CSS easing keywords.",
+      "type": "string",
+      "enum": [
+        "linear",
+        "ease",
+        "ease-in",
+        "ease-out",
+        "ease-in-out"
+      ]
+    },
+    "CubicBezier": {
+      "description": "`cubic-bezier(x1, y1, x2, y2)`; both x values lie in [0, 1].",
+      "type": "object",
+      "properties": {
+        "cubic_bezier": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "minItems": 4,
+          "maxItems": 4
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "cubic_bezier"
+      ]
+    },
+    "Transition": {
+      "description": "A transition as a named duration and a named easing.",
+      "type": "object",
+      "properties": {
+        "duration": {
+          "$ref": "#/$defs/TokenName"
+        },
+        "easing": {
+          "$ref": "#/$defs/TokenName"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "duration",
+        "easing"
+      ]
+    },
+    "GlyphsDecl": {
+      "description": "The icon set by name, its sizes in px and stroke width.",
+      "type": "object",
+      "properties": {
+        "set": {
+          "type": "string"
+        },
+        "sizes": {
+          "$ref": "#/$defs/GlyphScale"
+        },
+        "stroke": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "set",
+        "sizes",
+        "stroke"
+      ]
+    },
+    "GlyphScale": {
+      "type": "object",
+      "properties": {
+        "sm": {
+          "type": "number",
+          "format": "double"
+        },
+        "md": {
+          "type": "number",
+          "format": "double"
+        },
+        "lg": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "sm",
+        "md",
+        "lg"
+      ]
+    },
+    "MetricsDecl": {
+      "description": "Control heights by size, row heights and the minimum hit target, in px.\n\nLayout constants (z-index, widths, density, header height) are not theme\ndata: they do not vary by brand or scheme and stay in hand-written CSS.",
+      "type": "object",
+      "properties": {
+        "control": {
+          "$ref": "#/$defs/ControlScale"
+        },
+        "row": {
+          "type": "number",
+          "format": "double"
+        },
+        "row_tall": {
+          "type": "number",
+          "format": "double"
+        },
+        "min_hit_target": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "control",
+        "row",
+        "row_tall",
+        "min_hit_target"
+      ]
+    },
+    "ControlScale": {
+      "type": "object",
+      "properties": {
+        "sm": {
+          "type": "number",
+          "format": "double"
+        },
+        "md": {
+          "type": "number",
+          "format": "double"
+        },
+        "lg": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "sm",
+        "md",
+        "lg"
+      ]
+    },
+    "CssTarget": {
+      "description": "What a `--sp-*` custom property stands for. `spring` is a spring's settle\nduration and `spring_easing` its `linear()` easing.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "role": {
+              "$ref": "#/$defs/Role"
+            }
+          },
+          "required": [
+            "role"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "ramp": {
+              "$ref": "#/$defs/RampTarget"
+            }
+          },
+          "required": [
+            "ramp"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "extra": {
+              "$ref": "#/$defs/TokenName"
+            }
+          },
+          "required": [
+            "extra"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "gradient": {
+              "$ref": "#/$defs/TokenName"
+            }
+          },
+          "required": [
+            "gradient"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "channels": {
+              "$ref": "#/$defs/ChannelTarget"
+            }
+          },
+          "required": [
+            "channels"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "space": {
+              "$ref": "#/$defs/SpaceStep"
+            }
+          },
+          "required": [
+            "space"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "space_extra": {
+              "$ref": "#/$defs/TokenName"
+            }
+          },
+          "required": [
+            "space_extra"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "radius": {
+              "$ref": "#/$defs/RadiusStep"
+            }
+          },
+          "required": [
+            "radius"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "radius_extra": {
+              "$ref": "#/$defs/TokenName"
+            }
+          },
+          "required": [
+            "radius_extra"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "corners": {
+              "$ref": "#/$defs/TokenName"
+            }
+          },
+          "required": [
+            "corners"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "shadow": {
+              "$ref": "#/$defs/ElevationLevel"
+            }
+          },
+          "required": [
+            "shadow"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "named_shadow": {
+              "$ref": "#/$defs/TokenName"
+            }
+          },
+          "required": [
+            "named_shadow"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "spring": {
+              "$ref": "#/$defs/SpringName"
+            }
+          },
+          "required": [
+            "spring"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "spring_easing": {
+              "$ref": "#/$defs/SpringName"
+            }
+          },
+          "required": [
+            "spring_easing"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "loop": {
+              "$ref": "#/$defs/LoopName"
+            }
+          },
+          "required": [
+            "loop"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "duration": {
+              "$ref": "#/$defs/TokenName"
+            }
+          },
+          "required": [
+            "duration"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "easing": {
+              "$ref": "#/$defs/TokenName"
+            }
+          },
+          "required": [
+            "easing"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "transition": {
+              "$ref": "#/$defs/TokenName"
+            }
+          },
+          "required": [
+            "transition"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "font": {
+              "$ref": "#/$defs/FontRole"
+            }
+          },
+          "required": [
+            "font"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "size": {
+              "$ref": "#/$defs/TypeStep"
+            }
+          },
+          "required": [
+            "size"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "size_extra": {
+              "$ref": "#/$defs/TokenName"
+            }
+          },
+          "required": [
+            "size_extra"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "weight": {
+              "$ref": "#/$defs/WeightStep"
+            }
+          },
+          "required": [
+            "weight"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "leading": {
+              "$ref": "#/$defs/LeadingStep"
+            }
+          },
+          "required": [
+            "leading"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "tracking": {
+              "$ref": "#/$defs/TokenName"
+            }
+          },
+          "required": [
+            "tracking"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "glyph": {
+              "$ref": "#/$defs/GlyphStep"
+            }
+          },
+          "required": [
+            "glyph"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "control": {
+              "$ref": "#/$defs/ControlSize"
+            }
+          },
+          "required": [
+            "control"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "RampTarget": {
+      "description": "A ramp step named by a CSS alias.",
+      "type": "object",
+      "properties": {
+        "ramp": {
+          "$ref": "#/$defs/RampName"
+        },
+        "step": {
+          "type": "integer",
+          "format": "uint16",
+          "minimum": 0,
+          "maximum": 65535
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "ramp",
+        "step"
+      ]
+    },
+    "ChannelTarget": {
+      "description": "A colour written as bare channels, for CSS that builds its own colour.",
+      "type": "object",
+      "properties": {
+        "of": {
+          "$ref": "#/$defs/PaintName"
+        },
+        "form": {
+          "$ref": "#/$defs/ChannelForm"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "of",
+        "form"
+      ]
+    },
+    "PaintName": {
+      "description": "A role or an extra colour, by name.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "role": {
+              "$ref": "#/$defs/Role"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "role"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "extra": {
+              "$ref": "#/$defs/TokenName"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "extra"
+          ]
+        }
+      ]
+    },
+    "ChannelForm": {
+      "description": "How channels are written: `rgb` as `r, g, b` bytes, `hsl` as\n`h, s%, l%`, `hue` as the HSL hue in degrees.",
+      "type": "string",
+      "enum": [
+        "rgb",
+        "hsl",
+        "hue"
+      ]
+    },
+    "SpaceStep": {
+      "type": "string",
+      "enum": [
+        "none",
+        "xxs",
+        "xs",
+        "sm",
+        "md",
+        "lg",
+        "xl",
+        "xxl",
+        "xxxl"
+      ]
+    },
+    "RadiusStep": {
+      "type": "string",
+      "enum": [
+        "none",
+        "xs",
+        "sm",
+        "md",
+        "lg",
+        "xl",
+        "full"
+      ]
+    },
+    "ElevationLevel": {
+      "type": "string",
+      "enum": [
+        "xs",
+        "sm",
+        "md",
+        "lg",
+        "xl"
+      ]
+    },
+    "SpringName": {
+      "type": "string",
+      "enum": [
+        "control",
+        "hover",
+        "press",
+        "overlay",
+        "disclosure",
+        "reflow",
+        "morph"
+      ]
+    },
+    "LoopName": {
+      "type": "string",
+      "enum": [
+        "pulse"
+      ]
+    },
+    "FontRole": {
+      "type": "string",
+      "enum": [
+        "ui",
+        "mono",
+        "display"
+      ]
+    },
+    "TypeStep": {
+      "type": "string",
+      "enum": [
+        "caption",
+        "small",
+        "body",
+        "body_large",
+        "title",
+        "heading",
+        "display",
+        "mono"
+      ]
+    },
+    "WeightStep": {
+      "type": "string",
+      "enum": [
+        "normal",
+        "medium",
+        "semibold",
+        "bold"
+      ]
+    },
+    "LeadingStep": {
+      "type": "string",
+      "enum": [
+        "tight",
+        "snug",
+        "normal",
+        "relaxed"
+      ]
+    },
+    "GlyphStep": {
+      "type": "string",
+      "enum": [
+        "sm",
+        "md",
+        "lg"
+      ]
+    },
+    "ControlSize": {
+      "type": "string",
+      "enum": [
+        "sm",
+        "md",
+        "lg"
+      ]
+    },
+    "Waiver": {
+      "description": "One accepted contrast shortfall; `floor` is the lowest ratio it accepts.",
+      "type": "object",
+      "properties": {
+        "scheme": {
+          "$ref": "#/$defs/SchemeName"
+        },
+        "fg": {
+          "$ref": "#/$defs/Role"
+        },
+        "bg": {
+          "$ref": "#/$defs/Role"
+        },
+        "floor": {
+          "type": "number",
+          "format": "double"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "date": {
+          "$ref": "#/$defs/IsoDate"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "scheme",
+        "fg",
+        "bg",
+        "floor",
+        "reason",
+        "date"
+      ]
+    },
+    "SchemeName": {
+      "description": "Which scheme of a theme.",
+      "type": "string",
+      "enum": [
+        "light",
+        "dark"
+      ]
+    },
+    "IsoDate": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    }
+  }
+}

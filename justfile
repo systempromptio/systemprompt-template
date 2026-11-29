@@ -277,6 +277,8 @@ _lint-gates-uncoordinated:
         check-colour-literals.sh
         check-raw-metrics.sh
         check-motion-tokens.sh
+        check-themegen.sh
+        check-theme-digest.sh
         check-toolkit-closure.sh
         coverage-badge.sh
         check-docs-version.sh
@@ -347,6 +349,8 @@ preflight-static:
     check "colour literals self-test" bash scripts/check-colour-literals.sh --self-test
     check "raw metrics self-test" bash scripts/check-raw-metrics.sh --self-test
     check "motion tokens self-test" bash scripts/check-motion-tokens.sh --self-test
+    check "themegen self-test" bash scripts/check-themegen.sh --self-test
+    check "theme digest self-test" bash scripts/check-theme-digest.sh --self-test
     check "toolkit closure self-test" bash scripts/check-toolkit-closure.sh --self-test
     check "deploy config" python3 scripts/check-deploy-config.py
     check "docker entrypoint" sh -n docker/entrypoint.sh
@@ -934,6 +938,8 @@ publish:
     if [ -z "${SYSTEMPROMPT_PROFILE:-}" ]; then
         export SYSTEMPROMPT_PROFILE="{{justfile_directory()}}/.systemprompt/profiles/{{FLAVOUR}}/profile.yaml"
     fi
+    # Why: the token files must be generated before the pipeline bundles CSS.
+    bash scripts/ui/cargo.sh themegen
     {{CLI}} infra jobs run publish_pipeline
 
 # Build web assets only (templates + CSS + JS + copy to dist)
