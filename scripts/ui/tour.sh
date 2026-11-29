@@ -16,6 +16,18 @@
 #                                    pinned image (scripts/ui/snap-container.sh)
 #   scripts/ui/tour.sh --sheet       the systemprompt light and dark PNG of every story under
 #                                    target/tour/sheet/, listed in sheet/index.tsv
+# The desktop state tour, the same gate for screens: every state registered in
+# extensions/ui/hosts/desktop/src/tour/registry.rs over scheme, brand, motion (full,
+# reduced) and size class (regular, compact 390x844). Output under target/tour/states/.
+#   scripts/ui/tour.sh --states-check   check every state cell against
+#                                    hosts/desktop/tour/<group>/<id>.expect.json
+#   scripts/ui/tour.sh --states-update  rewrite them from the reference cell, keeping the
+#                                    hand-written rules, then check every cell
+#   scripts/ui/tour.sh --states-pixels [ID...]  PNG and element tree per state, brand,
+#                                    scheme and size class (full motion: Rune's window tooling
+#                                    has no reduced-motion flag). Advisory, needs Vulkan
+#   scripts/ui/tour.sh --states-sheet   the systemprompt light and dark regular PNG of every
+#                                    state under target/tour/states/sheet/
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 ui="$root/extensions/ui"
@@ -24,9 +36,64 @@ cargo_sh="$root/scripts/ui/cargo.sh"
 schemes="light dark"
 brands="systemprompt graphite"
 size="720x480"
+compact="390x844"
 
 tree() {
     bash "$cargo_sh" gallery --tour "$1" --out "$out"
+}
+
+states() {
+    bash "$cargo_sh" snap --tour "$1" --out "$out/states"
+}
+
+# Why: cargo.sh has no build verb for the host, so it is built here from inside
+# extensions/ui, where rustup picks the UI toolchain.
+desktop() {
+    (cd "$ui" && cargo build --locked -p systemprompt-ui-desktop >&2)
+    echo "${CARGO_TARGET_DIR:-$ui/target}/debug/systemprompt-ui-desktop"
+}
+
+# render_state BINARY STATE BRAND SCHEME SIZE NAME DIR: one state cell.
+render_state() {
+    mkdir -p "$7"
+    (cd "$ui" && "$1" --state "$2" --brand "$3" --theme "$4" --size "$5" --settle \
+        --snap "$7/$6.png" --tree "$7/$6.json" > "$7/$6.log" 2>&1)
+}
+
+states_pixels() {
+    local bin n=0 ids id regular brand scheme
+    bin="$(desktop)"
+    if [ "$#" -gt 0 ]; then ids="$*"; else ids="$("$bin" --list | cut -f1)"; fi
+    for id in $ids; do
+        regular="$("$bin" --list | awk -F'\t' -v id="$id" '$1 == id { print $4 }')"
+        [ -n "$regular" ] || { echo "ui-tour: no state $id" >&2; exit 1; }
+        for brand in $brands; do
+            for scheme in $schemes; do
+                render_state "$bin" "$id" "$brand" "$scheme" "$regular" "$brand-$scheme" "$out/states/$id"
+                render_state "$bin" "$id" "$brand" "$scheme" "$compact" "$brand-$scheme-compact" "$out/states/$id"
+                n=$((n + 2))
+            done
+        done
+        echo "ui-tour: $id $(cd "$out/states/$id" && sha256sum ./*.png | cut -c1-12 | tr '\n' ' ')"
+    done
+    echo "ui-tour: $n state PNGs (advisory) in ${out#"$root"/}/states"
+}
+
+states_sheet() {
+    local bin dir="$out/states/sheet" n=0
+    bin="$(desktop)"
+    rm -rf "$dir"
+    mkdir -p "$dir"
+    printf 'state\tscheme\tpath\n' > "$dir/index.tsv"
+    while IFS="$(printf '\t')" read -r id _ _ regular _; do
+        for scheme in $schemes; do
+            render_state "$bin" "$id" systemprompt "$scheme" "$regular" "$id-$scheme" "$dir"
+            rm -f "$dir/$id-$scheme.json" "$dir/$id-$scheme.log"
+            printf '%s\t%s\t%s\n' "$id" "$scheme" "$id-$scheme.png" >> "$dir/index.tsv"
+            n=$((n + 1))
+        done
+    done < <("$bin" --list)
+    echo "ui-tour: state contact sheet, $n PNGs, index ${dir#"$root"/}/index.tsv"
 }
 
 gallery() {
@@ -87,12 +154,18 @@ case "$mode" in
     --update) tree update ;;
     --pixels) pixels "$@" ;;
     --sheet) sheet ;;
+    --states-check) states check ;;
+    --states-update) states update ;;
+    --states-pixels) states_pixels "$@" ;;
+    --states-sheet) states_sheet ;;
     all)
         tree check
+        states check
         pixels
+        states_pixels
         ;;
     *)
-        echo "usage: scripts/ui/tour.sh [--check|--update|--pixels [ID...]|--sheet]" >&2
+        echo "usage: scripts/ui/tour.sh [--check|--update|--pixels [ID...]|--sheet|--states-check|--states-update|--states-pixels [ID...]|--states-sheet]" >&2
         exit 2
         ;;
 esac
