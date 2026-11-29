@@ -3,15 +3,18 @@
 # chat.composer), sourced by ../android-screenshots.sh, whose helpers it calls.
 # The scripted instance serves shared/scripts/chat-flow.json: two agents, a
 # running session whose stream stays open mid reply with one tool done and
-# one running, and a finished one whose first connection drops mid reply.
+# one running, a finished one whose first connection drops mid reply, one
+# holding a call for approval, one whose stream cannot be resumed, and 26
+# past sessions for a second page of history.
 # A conversation is opened the way a notification opens it: a cold start with
 # the route extra. The composer is captured with the keyboard open, at the
 # default and the largest text size. The states the instance or the tour
 # cannot reach (attachments, which need the platform's pickers; dictation,
 # which needs a recogniser and a microphone; a send the instance refused,
-# since it accepts every send of a conversation it admits; a paused or failed
-# stream; a
-# failed or slow open; the agents loading, failed, empty or stale) are drawn
+# since it accepts every send of a conversation it admits; a paused stream; a
+# reply held in reconnecting or stopping, a refused stop, an upload part-way; a
+# failed or slow open; the agents and the history loading, failed, empty or
+# stale) are drawn
 # by the instrumented ChatGalleryTest from the snapshot the library reports,
 # captured on the device and pulled here; it needs the test APK
 # (assembleDebugAndroidTest).
@@ -21,6 +24,8 @@ chat_test_apk="$MOBILE_ROOT/android/app/build/outputs/apk/androidTest/debug/app-
 chat_route_extra="io.systemprompt.mobile.extra.ROUTE"
 chat_live="3b0c7d1e-2f4a-4c5b-8d6e-7f8091a2b3c4"
 chat_done="9e8d7c6b-5a49-4b3c-8d2e-1f0a9b8c7d6e"
+chat_held="4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f"
+chat_failing="5d2e3f4a-6b7c-4d8e-9f0a-1b2c3d4e5f60"
 
 chat_unreached_file="$work/chat-unreached.jsonl"
 : > "$chat_unreached_file"
@@ -81,13 +86,46 @@ tour_chat() {
     chat_route "chat/conversation/$chat_done" chat.conversation.stream.finished
     capture chat.conversation finished "$t"
 
+    chat_route "chat/conversation/$chat_held" chat.conversation.held.chat-held-edit
+    capture chat.conversation held "$t"
+    tap chat.conversation.held.chat-held-edit.open
+    wait_for approvals.request.pending > /dev/null
+    sleep 1
+    capture chat.conversation held_opened "$t"
+
+    chat_route "chat/conversation/$chat_live" chat.conversation.stop
+    tap chat.conversation.stop
+    wait_for chat.conversation.stopped > /dev/null
+    sleep 1
+    capture chat.conversation stopped "$t"
+
+    # Its stream closes with nothing new each time; after the library's eight
+    # tries (about 32 s) it ends failed, and Try again follows it again.
+    chat_route "chat/conversation/$chat_failing" chat.conversation.stream.reconnecting
+    capture chat.conversation reconnecting_scripted "$t"
+    wait_seconds=60 wait_for chat.conversation.stream.failed > /dev/null
+    sleep 1
+    capture chat.conversation stream_failed_scripted "$t"
+    tap chat.conversation.retry
+    wait_for chat.conversation.stream.connecting chat.conversation.stream.reconnecting > /dev/null
+    capture chat.conversation retried "$t"
+
+    tap shell.tab.chat
+    tap chat.agents.history
+    wait_for chat.history.list > /dev/null
+    sleep 1
+    capture chat.history list_scripted "$t"
+    tap chat.history.more
+    sleep 3
+    capture chat.history last_page "$t"
+
     chat_route chat/agent/scripted-agent chat.conversation.empty
     capture chat.conversation empty "$t"
     chat_type "Tidy the docs"
     chat_capture_keyboard chat.composer keyboard "$t"
     hide_keyboard
     tap chat.composer.send
-    wait_for chat.conversation.sent > /dev/null
+    wait_for chat.conversation.sent.0 > /dev/null
     sleep 1
     capture chat.conversation sent "$t"
 
@@ -152,7 +190,20 @@ notes = [
     {"screen": "chat.conversation", "state": "paused",
      "note": "drawn from a snapshot: a stream pauses only while the app is in the background, when nothing is drawn"},
     {"screen": "chat.conversation", "state": "stream_failed",
-     "note": "drawn from a snapshot: the scripted instance cannot fail a stream on cue"},
+     "note": "drawn from a snapshot in both themes; stream_failed_scripted is the same state reached against the "
+             "scripted instance (a running session whose stream closes with nothing new until the library's "
+             "reconnect budget is spent), and retried the state after Try again"},
+    {"screen": "chat.conversation", "state": "held",
+     "note": "a call held for approval, drawn at the tool call it holds; held_opened is the approval request its "
+             "link opens through Routes.approval"},
+    {"screen": "chat.history", "state": "list",
+     "note": "chat.history is not in shared/screens.yaml; its states are drawn and captured but the screen has no "
+             "entry there. list_scripted and last_page are the scripted instance's 30 sessions, 25 to a page"},
+    {"screen": "chat.conversation", "state": "stopping",
+     "note": "drawn from a snapshot: the scripted instance accepts a stop before the window can be read"},
+    {"screen": "chat.composer", "state": "uploading",
+     "note": "drawn from a snapshot: the platform's pickers cannot be driven by the tour; ChatFlowTest uploads "
+             "through the library to Uploaded and has a type outside the limits Refused"},
     {"screen": "chat.conversation", "state": "open_failed",
      "note": "drawn from a snapshot: the instance answered every open the tour made"},
     {"screen": "chat.conversation", "state": "loading",
@@ -165,9 +216,6 @@ notes = [
      "note": "drawn from a snapshot: the chat flow script lists two agents"},
     {"screen": "chat.agents", "state": "stale",
      "note": "drawn from a snapshot: the scripted instance cannot fail a refresh on cue"},
-    {"screen": "chat.conversation", "state": "streaming",
-     "note": "no stop control is drawn: the library's conversation has no stop or cancel action, and no approval "
-             "link is drawn: its snapshot names no pending approval"},
 ]
 json.dump({"unreached": unreached, "notes": notes}, open(sys.argv[2], "w", encoding="utf-8"), indent=2)
 PY

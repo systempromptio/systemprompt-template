@@ -11,10 +11,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import uniffi.systemprompt_mobile.AttachmentSpec
 import uniffi.systemprompt_mobile.ChatConversationInterface
 import uniffi.systemprompt_mobile.ConversationListener
 import uniffi.systemprompt_mobile.ConversationSnapshot
+import uniffi.systemprompt_mobile.FeatureFault
 import uniffi.systemprompt_mobile.FeatureWatch
 import uniffi.systemprompt_mobile.MobileException
 
@@ -27,8 +27,16 @@ sealed interface ConversationScreen {
     data class Open(val snapshot: ConversationSnapshot) : ConversationScreen
 }
 
-/** Why a conversation could not be opened, as far as the library's open says. */
-enum class OpenFailure { NotFound, Offline, Refused }
+/** Why a conversation could not be opened: the library's typed fault when the instance refused to read it. */
+sealed interface OpenFailure {
+    data object NotFound : OpenFailure
+
+    data object Offline : OpenFailure
+
+    data object Refused : OpenFailure
+
+    data class Faulted(val fault: FeatureFault) : OpenFailure
+}
 
 /**
  * Holds one of the shared library's conversations for the signed-in session: opens it ([open] starts a new one
@@ -58,12 +66,19 @@ class ConversationViewModel(private val open: suspend () -> ChatConversationInte
     /** Recognised speech, appended to the composer by the library. */
     fun dictated(text: String) = forward { it.dictated(text) }
 
-    fun attach(spec: AttachmentSpec) = forward { it.attach(spec) }
+    /** A picked file's bytes: the library finds its size and digest, checks the limits and uploads it. */
+    fun attach(name: String, mime: String, content: ByteArray) = forward { it.attach(name, mime, content) }
 
     fun detach(index: Int) = forward { it.detach(index.toUInt()) }
 
     /** Sends the composer, or sends it again after a refused send (the composer keeps what was not sent). */
     fun send() = forward { it.send() }
+
+    /** Stops the reply that is streaming; the snapshot says stopping, then stopped or why not. */
+    fun stop() = forward { it.stop() }
+
+    /** Follows the reply again after its stream ended failed; the library does nothing otherwise. */
+    fun retry() = forward { it.retry() }
 
     private fun connect() {
         mutable.value = ConversationScreen.Opening
@@ -123,6 +138,7 @@ class ConversationViewModel(private val open: suspend () -> ChatConversationInte
 }
 
 internal fun MobileException.openFailure(): OpenFailure = when (this) {
+    is MobileException.Faulted -> OpenFailure.Faulted(fault)
     is MobileException.NotFound -> OpenFailure.NotFound
     is MobileException.Network -> OpenFailure.Offline
     else -> OpenFailure.Refused

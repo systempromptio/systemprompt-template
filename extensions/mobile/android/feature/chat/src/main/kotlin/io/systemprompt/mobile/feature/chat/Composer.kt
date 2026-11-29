@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -127,17 +128,26 @@ private fun AttachmentRow(index: Int, attachment: ComposerAttachment, onDetach: 
             val progress = attachment.progress
             Text(
                 text = when (progress) {
-                    AttachmentProgress.Opening, is AttachmentProgress.Opened -> stringResource(
+                    AttachmentProgress.Opening, is AttachmentProgress.Uploaded -> stringResource(
                         R.string.chat_attachment_line,
                         sizeText(spec.size),
                         progressText(progress)
                     )
 
-                    is AttachmentProgress.Refused, is AttachmentProgress.Failed -> progressText(progress)
+                    else -> progressText(progress)
                 },
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = if (progress.blocks()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.testTag(ChatTags.attachmentState(index, progress.tagName()))
             )
+            progress.fraction()?.let { sent ->
+                LinearProgressIndicator(
+                    progress = { sent },
+                    modifier = Modifier.fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                )
+            }
         }
         AppIconButton(
             icon = AppIcons.Close,

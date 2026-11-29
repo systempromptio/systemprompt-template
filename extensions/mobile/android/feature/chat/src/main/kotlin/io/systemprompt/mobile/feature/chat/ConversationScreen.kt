@@ -20,15 +20,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import io.systemprompt.mobile.design.AppButton
 import io.systemprompt.mobile.design.AppIcons
 import io.systemprompt.mobile.design.AppTheme
 import io.systemprompt.mobile.design.AppTopBar
+import io.systemprompt.mobile.design.ButtonOptions
+import io.systemprompt.mobile.design.ButtonVariant
 import io.systemprompt.mobile.design.EmptyState
 import io.systemprompt.mobile.design.ErrorState
 import io.systemprompt.mobile.design.IconAction
 import io.systemprompt.mobile.design.LoadingSkeleton
 import io.systemprompt.mobile.design.Notice
 import io.systemprompt.mobile.design.NoticeTone
+import io.systemprompt.mobile.design.RunStatus
 import io.systemprompt.mobile.design.StatusChip
 import io.systemprompt.mobile.design.UiAction
 import uniffi.systemprompt_mobile.ConversationSnapshot
@@ -36,9 +40,10 @@ import uniffi.systemprompt_mobile.FeaturePhase
 import uniffi.systemprompt_mobile.StreamPhase
 
 /**
- * chat.conversation and chat.composer: one conversation as the library reports it. The stream's state under the
- * top bar; the streamed messages in the library's order with each still arriving marked, the tool activity, and
- * what this phone sent; then the composer, kept clear of the keyboard. Opening, a failed open, loading, empty and a
+ * chat.conversation and chat.composer: one conversation as the library reports it. The reply's state under the top
+ * bar, with stop and retry; the transcript in the order things happened (what this phone sent, the streamed messages
+ * with each still arriving marked, the tool activity, and each held call at the tool it holds, linked to its
+ * approval); then the composer, kept clear of the keyboard. Opening, a failed open, loading, empty and a
  * conversation the library stopped are drawn too.
  */
 @Composable
@@ -46,6 +51,7 @@ fun ChatConversationScreen(
     screen: ConversationScreen,
     chrome: ConversationChrome,
     composer: ComposerActions,
+    reply: ReplyActions,
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier.fillMaxSize().testTag(ChatTags.CONVERSATION)) {
@@ -64,23 +70,28 @@ fun ChatConversationScreen(
 
             is ConversationScreen.Unavailable -> ErrorState(
                 title = stringResource(R.string.chat_open_error_title),
-                body = stringResource(screen.failure.message()),
+                body = openFailureText(screen.failure),
                 retry = UiAction(stringResource(R.string.chat_try_again), chrome.onReopen),
                 modifier = Modifier
                     .padding(AppTheme.spacing.x4)
                     .testTag(ChatTags.CONVERSATION_ERROR)
             )
 
-            is ConversationScreen.Open -> OpenConversation(screen.snapshot, composer)
+            is ConversationScreen.Open -> OpenConversation(screen.snapshot, composer, reply)
         }
     }
 }
 
 @Composable
-private fun ColumnScope.OpenConversation(snapshot: ConversationSnapshot, composer: ComposerActions) {
-    snapshot.stream.status()?.let { StreamLine(it, snapshot.stream) }
+private fun ColumnScope.OpenConversation(
+    snapshot: ConversationSnapshot,
+    composer: ComposerActions,
+    reply: ReplyActions
+) {
+    ReplyLine(snapshot, reply)
     Transcript(
         snapshot = snapshot,
+        onOpenApproval = reply.onOpenApproval.takeIf { reply.canOpenApproval },
         modifier = Modifier
             .weight(1f)
             .widthIn(max = AppTheme.spacing.contentMaxWidth)
@@ -92,37 +103,104 @@ private fun ColumnScope.OpenConversation(snapshot: ConversationSnapshot, compose
     }
 }
 
+/**
+ * The reply's state under the top bar: the stream's line, with Stop while it streams (Stopping once asked,
+ * Stopped once it took), Try again once it ended failed, and why the last stop or retry did nothing.
+ */
 @Composable
-private fun StreamLine(status: StreamStatus, phase: StreamPhase) {
-    Row(
+private fun ReplyLine(snapshot: ConversationSnapshot, reply: ReplyActions) {
+    val status = snapshot.stream.status()
+    val fault = snapshot.controlFault
+    if (status == null && !snapshot.stopped && fault == null) return
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = AppTheme.spacing.x4, vertical = AppTheme.spacing.x2)
-            .testTag(ChatTags.stream(status.name)),
-        horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.x2),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(horizontal = AppTheme.spacing.x4, vertical = AppTheme.spacing.x2),
+        verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x2)
     ) {
-        StatusChip(status = status.status, label = stringResource(status.label))
-        if (phase is StreamPhase.Failed) {
-            Text(
-                text = faultText(phase.fault),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f)
+        if (snapshot.stopped) {
+            Row(
+                modifier = Modifier.fillMaxWidth().testTag(ChatTags.STOPPED),
+                horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.x2),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                StatusChip(status = RunStatus.Denied, label = stringResource(R.string.chat_stopped))
+                Text(
+                    text = stringResource(R.string.chat_stopped_body),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        } else if (status != null) {
+            StreamLine(status, snapshot, reply)
+        }
+        fault?.let {
+            Notice(
+                tone = NoticeTone.Critical,
+                title = stringResource(R.string.chat_control_fault_title),
+                body = faultText(it),
+                modifier = Modifier.testTag(ChatTags.CONTROL_FAULT)
             )
         }
     }
 }
 
 @Composable
-private fun Transcript(snapshot: ConversationSnapshot, modifier: Modifier) {
+private fun StreamLine(status: StreamStatus, snapshot: ConversationSnapshot, reply: ReplyActions) {
+    val phase = snapshot.stream
+    Row(
+        modifier = Modifier.fillMaxWidth().testTag(ChatTags.stream(status.name)),
+        horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.x2),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        StatusChip(status = status.status, label = streamLabel(status, phase))
+        Text(
+            text = if (phase is StreamPhase.Failed) faultText(phase.fault) else "",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f)
+        )
+        when {
+            phase is StreamPhase.Failed -> AppButton(
+                text = stringResource(R.string.chat_try_again),
+                onClick = reply.onRetry,
+                variant = ButtonVariant.Secondary,
+                options = ButtonOptions(leadingIcon = AppIcons.Refresh),
+                modifier = Modifier.testTag(ChatTags.RETRY_STREAM)
+            )
+
+            phase.streaming() -> AppButton(
+                text = stringResource(if (snapshot.stopping) R.string.chat_stopping else R.string.chat_stop),
+                onClick = reply.onStop,
+                variant = ButtonVariant.Secondary,
+                options = ButtonOptions(loading = snapshot.stopping, leadingIcon = AppIcons.Stop),
+                modifier = Modifier.testTag(if (snapshot.stopping) ChatTags.STOPPING else ChatTags.STOP)
+            )
+        }
+    }
+}
+
+@Composable
+private fun streamLabel(status: StreamStatus, phase: StreamPhase): String =
+    if (phase is StreamPhase.Reconnecting) {
+        stringResource(status.label, phase.attempt.toInt())
+    } else {
+        stringResource(status.label)
+    }
+
+@Composable
+private fun Transcript(snapshot: ConversationSnapshot, onOpenApproval: ((String) -> Unit)?, modifier: Modifier) {
     val list = rememberLazyListState()
-    val count = snapshot.messages.size + snapshot.tools.size + snapshot.sent.size
+    val count = snapshot.transcript.size + snapshot.held.size
     val growing = snapshot.messages.lastOrNull()?.text?.length ?: 0
-    // Why: the newest of the conversation is at the bottom; a new message, tool or a longer reply brings it into view.
-    LaunchedEffect(count, growing) {
-        val last = list.layoutInfo.totalItemsCount - 1
-        if (last > 0) list.animateScrollToItem(last)
+    // Why: the newest of the conversation is at the bottom. The latest reply is brought to the top of the list (or
+    // the newest item, once something was sent after it), so a reply taller than the screen at a large text size
+    // shows its start, with its tool calls below; the list stops at its end, so a short one sits at the bottom.
+    val leading = if (snapshot.phase == FeaturePhase.Loading || snapshot.phase is FeaturePhase.Error || count == 0) 1 else 0
+    val target = followedKey(snapshot)?.let { key -> transcriptOrder(snapshot).indexOf(key) }?.takeIf { it >= 0 }
+    LaunchedEffect(count, growing, target) {
+        target?.let { list.animateScrollToItem(it + leading) }
     }
     LazyColumn(
         state = list,
@@ -131,9 +209,7 @@ private fun Transcript(snapshot: ConversationSnapshot, modifier: Modifier) {
         verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x3)
     ) {
         phaseItems(snapshot, empty = count == 0)
-        messageItems(snapshot)
-        toolItems(snapshot.tools)
-        sentItems(snapshot.sent)
+        transcriptItems(snapshot, onOpenApproval)
     }
 }
 

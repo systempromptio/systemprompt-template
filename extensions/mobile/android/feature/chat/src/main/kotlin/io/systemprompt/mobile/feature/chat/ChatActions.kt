@@ -1,13 +1,30 @@
 package io.systemprompt.mobile.feature.chat
 
 /** What chat.agents can ask: open a conversation with an agent, refresh, go back. */
-data class AgentsActions(val onOpen: (String) -> Unit, val onRefresh: () -> Unit, val onBack: (() -> Unit)?)
+data class AgentsActions(
+    val onOpen: (String) -> Unit,
+    val onRefresh: () -> Unit,
+    val onBack: (() -> Unit)?,
+    val onHistory: () -> Unit
+)
 
 /**
  * What a conversation is drawn around: the [title] to show before the library has named the agent (the route's
  * agent, or none for a conversation reopened by its id), a retry of an open that failed, and back.
  */
 data class ConversationChrome(val title: String?, val onReopen: () -> Unit, val onBack: (() -> Unit)?)
+
+/**
+ * What the reply can ask: stop it while it streams, follow it again after its stream failed, and open the
+ * approval a held call waits for (by its call id, through the shell's approval route; [canOpenApproval] is false in
+ * a build or on an instance without approvals, where the held call is drawn with no link).
+ */
+data class ReplyActions(
+    val onStop: () -> Unit,
+    val onRetry: () -> Unit,
+    val onOpenApproval: (String) -> Unit,
+    val canOpenApproval: Boolean
+)
 
 /**
  * What chat.composer can ask: the person's edit of the text, removing the attachment at an index, and send (also

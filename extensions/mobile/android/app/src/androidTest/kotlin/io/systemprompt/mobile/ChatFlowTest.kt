@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.systemprompt.mobile.feature.api.Routes
+import io.systemprompt.mobile.feature.approvals.ApprovalsTags
 import io.systemprompt.mobile.feature.chat.ChatTags
 import io.systemprompt.mobile.feature.chat.TranscriptKeys
 import kotlinx.coroutines.runBlocking
@@ -25,13 +26,14 @@ import org.junit.Test
 import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import uniffi.systemprompt_mobile.AttachmentProgress
-import uniffi.systemprompt_mobile.AttachmentSpec
+import uniffi.systemprompt_mobile.ChatSendFault
 
 /**
  * chat.agents, chat.conversation and chat.composer against core's scripted instance serving
  * shared/scripts/chat-flow.json (the runner argument `script` names it; the suite skips against any other script):
  * a running session whose stream stays open mid reply, a finished one whose first connection drops mid reply, two
- * agents and attachment limits. The instance accepts every send of a conversation it admits (chat needs Remote
+ * agents and attachment limits; a session holding a call for approval, one whose stream cannot be resumed, and
+ * enough past sessions for a second page of history. The instance accepts every send of a conversation it admits (chat needs Remote
  * sessions, and it starts and steers one on every request), so a send the instance refuses is drawn by
  * ChatGalleryTest; here a send the library refuses (an empty composer) is shown with why, and the next one goes.
  */
@@ -118,18 +120,24 @@ class ChatFlowTest {
     }
 
     @Test
-    fun anAttachmentOpensAnUploadAndGoesWithTheFirstMessageAndOneOutsideTheLimitsIsRefused() {
+    fun anAttachmentUploadsAndGoesWithTheFirstMessageAndOneOutsideTheLimitsIsRefused() {
         robot.signedIn("CHAT-07")
         runBlocking {
             val conversation = TestInstance.app.chat().start("scripted-agent")
-            conversation.attach(AttachmentSpec("notes.txt", "text/plain", NOTES_SIZE, NOTES_SHA256))
-            conversation.attach(AttachmentSpec("bundle.zip", "application/zip", NOTES_SIZE, NOTES_SHA256))
+            conversation.attach("notes.txt", "text/plain", NOTES.toByteArray())
+            conversation.attach("bundle.zip", "application/zip", NOTES.toByteArray())
             val state = TestInstance.await(TIMEOUT_MILLIS, conversation::state) { snapshot ->
-                snapshot.composer.attachments.none { it.progress is AttachmentProgress.Opening }
+                snapshot.composer.attachments.none {
+                    it.progress is AttachmentProgress.Opening || it.progress is AttachmentProgress.Uploading
+                }
             }
             val (accepted, refused) = state.composer.attachments
-            assertTrue("an admitted type is opened", accepted.progress is AttachmentProgress.Opened)
+            assertTrue("an admitted type is uploaded", accepted.progress is AttachmentProgress.Uploaded)
+            assertEquals("the library measured it", NOTES.length.toULong(), accepted.spec.size)
             assertTrue("a type outside the limits is refused", refused.progress is AttachmentProgress.Refused)
+            conversation.send()
+            val blocked = TestInstance.await(TIMEOUT_MILLIS, conversation::state) { it.sendFault != null }
+            assertEquals("a refused attachment blocks the send", ChatSendFault.AttachmentsRefused, blocked.sendFault)
             conversation.detach(1u)
             conversation.edit("Use these notes")
             conversation.send()
@@ -139,6 +147,49 @@ class ChatFlowTest {
             assertEquals("its attachment went with it", listOf("notes.txt"), attachments)
             assertEquals(null, sent.sendFault)
         }
+    }
+
+    @Test
+    fun aHeldCallIsDrawnAtTheToolItHoldsAndOpensItsApproval() {
+        open("CHAT-08", HELD)
+        item(TranscriptKeys.tool(0), ChatTags.tool("held-tool-edit"))
+        item(TranscriptKeys.held(HELD_CALL), ChatTags.held(HELD_CALL))
+        robot.tap(ChatTags.heldOpen(HELD_CALL))
+        robot.await(ApprovalsTags.REQUEST)
+        robot.await(ApprovalsTags.ALLOW_ONCE)
+    }
+
+    @Test
+    fun stopEndsAStreamingReply() {
+        open("CHAT-09", LIVE)
+        robot.await(ChatTags.stream("live"))
+        robot.tap(ChatTags.STOP)
+        robot.await(ChatTags.STOPPED)
+        assertTrue("the stop was accepted", !robot.shows(ChatTags.CONTROL_FAULT))
+    }
+
+    @Test
+    fun aStreamThatCannotBeResumedEndsFailedAndRetryFollowsItAgain() {
+        open("CHAT-10", FAILING)
+        robot.await(ChatTags.stream("reconnecting"))
+        robot.await(ChatTags.RETRY_STREAM, timeoutMillis = FAIL_TIMEOUT_MILLIS)
+        robot.await(ChatTags.stream("failed"))
+        robot.tap(ChatTags.RETRY_STREAM)
+        robot.waitFor("the stream to be followed again") { !robot.shows(ChatTags.stream("failed")) }
+    }
+
+    @Test
+    fun theHistoryListsPastConversationsPageByPageAndOneReopens() {
+        robot.signedIn("CHAT-11")
+        robot.tap(ShellTags.tab(Routes.CHAT))
+        robot.tap(ChatTags.OPEN_HISTORY)
+        robot.await(ChatTags.HISTORY_LIST)
+        robot.await(ChatTags.pastConversation(LIVE))
+        robot.tap(ChatTags.HISTORY_MORE)
+        robot.waitFor("the last page") { !robot.shows(ChatTags.HISTORY_MORE) }
+        robot.await(ChatTags.pastConversation(OLDEST))
+        robot.tap(ChatTags.pastConversation(DONE))
+        robot.await(ChatTags.stream("finished"))
     }
 
     private fun composerText(): String = compose.onNodeWithTag(ChatTags.INPUT, useUnmergedTree = true)
@@ -177,9 +228,15 @@ class ChatFlowTest {
         const val SCRIPT = "chat-flow"
         const val LIVE = "3b0c7d1e-2f4a-4c5b-8d6e-7f8091a2b3c4"
         const val DONE = "9e8d7c6b-5a49-4b3c-8d2e-1f0a9b8c7d6e"
+        const val HELD = "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f"
+        const val HELD_CALL = "chat-held-edit"
+        const val FAILING = "5d2e3f4a-6b7c-4d8e-9f0a-1b2c3d4e5f60"
+        const val OLDEST = "6e3f4a5b-7c8d-4e9f-8a0b-000000000026"
         const val TIMEOUT_MILLIS = 20_000L
+
+        // Why: a stream that gets no event is retried eight times with a growing wait (about 32 s in all).
+        const val FAIL_TIMEOUT_MILLIS = 60_000L
         const val POLL_MILLIS = 200L
-        const val NOTES_SIZE: ULong = 3u
-        const val NOTES_SHA256 = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        const val NOTES = "abc"
     }
 }
