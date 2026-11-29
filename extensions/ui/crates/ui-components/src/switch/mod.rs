@@ -65,6 +65,10 @@ impl SwitchProps {
         if let Some(d) = &self.description {
             switch = switch.description(d.clone());
         }
-        switch.build(&tokens.kit).key(self.key.clone())
+        let el = switch.build(&tokens.kit).key(self.key.clone());
+        if self.disabled {
+            return el;
+        }
+        crate::motion::pressable(tokens, el)
     }
 }

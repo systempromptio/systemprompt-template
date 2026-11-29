@@ -88,11 +88,14 @@ impl IconButtonProps {
         if let Some(open) = self.expanded {
             button = button.expanded(open);
         }
-        let el = button.build(&tokens.kit).key(self.key.clone());
-        match self.pressed {
-            Some(on) => el.checked(on),
-            None => el,
+        let mut el = button.build(&tokens.kit).key(self.key.clone());
+        if let Some(on) = self.pressed {
+            el = el.checked(on);
         }
+        if self.disabled {
+            return el;
+        }
+        crate::motion::pressable(tokens, el)
     }
 }
 
