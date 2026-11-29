@@ -38,6 +38,7 @@ impl Args {
         let mut theme = DEFAULT_THEME.to_owned();
         let mut theme_dir = ui_dir().join("themes");
         let mut out_root = ui_dir().join("generated");
+        let mut out_root_named = false;
         let mut web_root: Option<PathBuf> = None;
         let mut args = args.into_iter();
         while let Some(arg) = args.next() {
@@ -52,14 +53,24 @@ impl Args {
                 "--help" | "-h" => mode = Mode::Help,
                 "--theme" => theme = value("--theme")?,
                 "--theme-dir" => theme_dir = PathBuf::from(value("--theme-dir")?),
-                "--out-root" => out_root = PathBuf::from(value("--out-root")?),
+                "--out-root" => {
+                    out_root = PathBuf::from(value("--out-root")?);
+                    out_root_named = true;
+                },
                 "--web-root" => web_root = Some(PathBuf::from(value("--web-root")?)),
                 other => return Err(Error::Usage(format!("unknown argument {other}\n{USAGE}"))),
             }
         }
-        // Why: until the web cut-over the web files are staged beside the
-        // phone outputs; after it, --web-root names storage/files/css.
-        let web_root = web_root.unwrap_or_else(|| out_root.join("web"));
+        // Why: the web token files live where the site serves them from; a
+        // named --out-root (a scratch tree, as the gate's self-test uses) keeps
+        // its web files beside the phone outputs instead.
+        let web_root = web_root.unwrap_or_else(|| {
+            if out_root_named {
+                out_root.join("web")
+            } else {
+                ui_dir().join("../../storage/files/css")
+            }
+        });
         Ok(Self {
             mode,
             theme,
@@ -79,13 +90,15 @@ mod tests {
     }
 
     #[test]
-    fn web_root_follows_out_root_unless_named() -> Result<(), Error> {
+    fn web_root_is_the_site_css_unless_out_root_or_web_root_is_named() -> Result<(), Error> {
         let args = parse(&["--check", "--out-root", "/x"])?;
         assert_eq!(args.mode, Mode::Check);
         assert_eq!(args.web_root, PathBuf::from("/x/web"));
         let args = parse(&["--out-root", "/x", "--web-root", "/w"])?;
         assert_eq!(args.mode, Mode::Generate);
         assert_eq!(args.web_root, PathBuf::from("/w"));
+        let args = parse(&["--check"])?;
+        assert!(args.web_root.ends_with("storage/files/css"));
         Ok(())
     }
 
