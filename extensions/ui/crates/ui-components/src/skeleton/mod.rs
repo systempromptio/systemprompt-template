@@ -1,6 +1,10 @@
 //! A loading placeholder: lines in the shape of the content to come, pulsing
 //! on the theme's pulse loop, busy in the tree.
 
+mod rows;
+
+pub use rows::{RowKind, skeleton_list, skeleton_row};
+
 use crate::indicators::pulse;
 use crate::theme::Tokens;
 use crate::theme::rune::{El, col, el};
