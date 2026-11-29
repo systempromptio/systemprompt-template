@@ -59,7 +59,7 @@ class ShellNavigationTest {
         robot.signedIn("PAIR-SHELL-09")
         robot.close()
         robot.launch(Routes.EXTRA_ROUTE to Routes.approval("call-approve-1"))
-        robot.await("approvals.placeholder")
+        robot.await(io.systemprompt.mobile.feature.approvals.ApprovalsTags.REQUEST)
     }
 
     private fun androidx.compose.ui.test.junit4.ComposeTestRule.onAllNodesWithTextCount(text: String): Int =

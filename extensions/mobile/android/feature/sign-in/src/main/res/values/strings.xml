@@ -11,7 +11,8 @@
     <string name="sign_in_instance_failed_title">Could not use this instance</string>
     <string name="sign_in_instance_try_again">Try again</string>
     <string name="sign_in_instance_locked_title">Set by your organisation</string>
-    <string name="sign_in_instance_locked_body">This device is managed. It signs in to %1$s only.</string>
+    <string name="sign_in_instance_locked_body">This device is managed, so the address cannot be changed here.</string>
+    <string name="sign_in_instance_locked_prompt">Your organisation set the instance this device signs in to.</string>
     <string name="sign_in_instance_library_version_label">Binding library</string>
     <string name="sign_in_instance_core_version_label">Core</string>
 

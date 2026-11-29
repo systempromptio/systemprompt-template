@@ -34,7 +34,8 @@ theme in `app/src/main/res` uses the same surface and brand colours.
 `ErrorState` (with retry), `Notice` (information, or a critical warning such
 as a changed key), `Fingerprint` (a key fingerprint in a fixed-width face),
 `AgentAvatar`, `BrandMark`, `ApprovalSheet` and
-`ApprovalSheetContent`, and the line icons in `AppIcons`. `DesignCatalogue`
+`ApprovalSheetContent`, `LabelledValue` (a fact as its label and value),
+`PullToRefresh`, and the line icons in `AppIcons`. `DesignCatalogue`
 draws every one in every state for a theme.
 
 ## Rules for feature code
