@@ -87,19 +87,13 @@ impl ListRow {
         } else {
             (k.c.text_base, k.c.text_muted)
         };
-        let mut copy = col()
-            .key("copy")
-            .grow(1.0)
-            .shrink()
-            .min_w(s.none)
-            .a11y_hidden()
-            .child(
-                text(self.title.clone())
-                    .key("title")
-                    .font(k.ty.ui)
-                    .color(title_ink)
-                    .truncate(),
-            );
+        let mut copy = copy_column(t).a11y_hidden().child(
+            text(self.title.clone())
+                .key("title")
+                .font(k.ty.ui)
+                .color(title_ink)
+                .truncate(),
+        );
         let mut description = String::new();
         if let Some(subtitle) = self.subtitle {
             description.clone_from(&subtitle);
@@ -111,25 +105,12 @@ impl ListRow {
                     .truncate(),
             );
         }
-        let height = if self.tall {
-            t.layout.row_tall
-        } else {
-            t.layout.min_hit_target
-        };
-        let mut root = row()
-            .key(self.key)
+        let mut root = frame(t, self.key, self.tall)
             .role("option")
             .label(self.title)
             .description(description)
             .focus_selected(self.selected)
-            .disabled(self.disabled)
-            .w_full()
-            .min_h(height)
-            .px(s.md)
-            .py(s.xxs)
-            .gap(s.md)
-            .center_y()
-            .radius(k.radius.md);
+            .disabled(self.disabled);
         if self.selected {
             root = root.fill(t.colors.interaction_selected);
         }
@@ -141,16 +122,47 @@ impl ListRow {
             root = root.child(trailing);
         }
         if self.disabled {
-            return root;
+            return crate::motion::reflow(t, root);
         }
         // Why: the ring is drawn at the space scale's smallest step, flush
         // with the row's edge, so it never overlaps a neighbouring row.
         let root = k
             .interactive(root.focusable(true))
             .focus_ring(s.xxs, s.none, k.c.border_focus);
-        match self.press {
-            Some(press) => press(root),
+        let root = match self.press {
+            Some(press) => crate::motion::pressable(t, press(root)),
             None => root,
-        }
+        };
+        crate::motion::reflow(t, root)
     }
+}
+
+// Why: The box every list row and its skeleton share: the same height, insets,
+// gap and corner, so a skeleton swapped for the real row moves nothing.
+pub(crate) fn frame(t: &Tokens, key: String, tall: bool) -> El {
+    let s = &t.layout.space;
+    let height = if tall {
+        t.layout.row_tall
+    } else {
+        t.layout.min_hit_target
+    };
+    row()
+        .key(key)
+        .w_full()
+        .min_h(height)
+        .px(s.md)
+        .py(s.xxs)
+        .gap(s.md)
+        .center_y()
+        .radius(t.kit.radius.md)
+}
+
+// Why: The column a row's title and subtitle sit in, shared with the skeleton
+// for the same reason as [`frame`].
+pub(crate) fn copy_column(t: &Tokens) -> El {
+    col()
+        .key("copy")
+        .grow(1.0)
+        .shrink()
+        .min_w(t.layout.space.none)
 }

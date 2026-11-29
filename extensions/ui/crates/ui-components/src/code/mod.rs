@@ -39,6 +39,7 @@ pub struct CodeBlock {
     language: Option<String>,
     copied: bool,
     copy_disabled: bool,
+    wrap: bool,
 }
 
 impl CodeBlock {
@@ -49,6 +50,7 @@ impl CodeBlock {
             language: None,
             copied: false,
             copy_disabled: false,
+            wrap: false,
         }
     }
 
@@ -68,6 +70,14 @@ impl CodeBlock {
     #[must_use]
     pub const fn copy_disabled(mut self, disabled: bool) -> Self {
         self.copy_disabled = disabled;
+        self
+    }
+
+    // Why: wrapping is the caller's toggle; switching it reflows the block
+    // on the disclosure token rather than jumping to the new height.
+    #[must_use]
+    pub const fn wrap(mut self, wrap: bool) -> Self {
+        self.wrap = wrap;
         self
     }
 
@@ -116,19 +126,24 @@ impl CodeBlock {
                     .a11y_hidden(),
             )
             .child(copy);
+        let source = rich(self.source.clone(), spans)
+            .key(format!("{}-source", self.key))
+            .font(k.ty.mono)
+            .color(k.c.text_base);
         let body = row()
             .key(format!("{}-scroll", self.key))
             .w_full()
-            .scroll_x()
             .px(s.md)
-            .pb(s.sm)
-            .child(
-                rich(self.source.clone(), spans)
-                    .key(format!("{}-source", self.key))
-                    .font(k.ty.mono)
-                    .color(k.c.text_base),
-            );
-        col()
+            .pb(s.sm);
+        // Why: the lines take their new wrap at once; travelling the text's
+        // width across hundreds of points would read as a lurch, while the
+        // block's height still springs to fit them.
+        let body = if self.wrap {
+            body.child(source.wrap().w_full().instant_changes())
+        } else {
+            body.scroll_x().child(source.instant_changes())
+        };
+        let block = col()
             .key(self.key.clone())
             .role("group")
             .label(self.label())
@@ -136,6 +151,7 @@ impl CodeBlock {
             .fill(k.c.layer_01)
             .radius(k.radius.md)
             .child(header)
-            .child(body)
+            .child(body);
+        crate::motion::disclosure(t, block)
     }
 }
