@@ -38,6 +38,7 @@ pub fn run() -> ExitCode {
     match start(arguments) {
         Ok(code) => code,
         Err(error) => {
+            eprintln!("startup failed: {error:#}");
             tracing::error!(error = ?error, "startup failed");
             ExitCode::FAILURE
         },
@@ -74,9 +75,17 @@ fn start(arguments: Vec<String>) -> anyhow::Result<ExitCode> {
     request.directory = request.directory.as_deref().and_then(paths::absolute);
 
     let runtime = build_runtime()?;
-    let instance = runtime
-        .block_on(single_instance::acquire(&identity.data_root(), handed_on))
-        .context("claiming the single instance")?;
+    let instance =
+        match runtime.block_on(single_instance::acquire(&identity.data_root(), handed_on)) {
+            Ok(instance) => instance,
+            Err(error) => {
+                let refusal = single_instance::refusal(&error);
+                eprintln!("{}", refusal.message);
+                tracing::error!(error = ?error, "{}", refusal.message);
+                window::show_fatal();
+                return Ok(ExitCode::from(refusal.status));
+            },
+        };
     if matches!(instance, Instance::Forwarded) {
         tracing::info!("handed the start to the running app");
         return Ok(ExitCode::SUCCESS);

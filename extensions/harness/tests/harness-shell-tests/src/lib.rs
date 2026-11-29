@@ -11,3 +11,5 @@ mod desktop_entry_tests;
 mod discovery_tests;
 #[cfg(test)]
 mod registration_tests;
+#[cfg(test)]
+mod single_instance_tests;
