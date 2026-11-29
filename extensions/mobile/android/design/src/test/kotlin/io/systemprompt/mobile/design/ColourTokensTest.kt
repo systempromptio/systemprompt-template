@@ -63,13 +63,8 @@ class ColourTokensTest {
     @Test
     fun theDigestStringIsTheOneInTheGeneratedCss() {
         val digest = element("values/theme_digest.xml", "string").textContent.trim()
-        // Why: themegen writes the web token files into storage/files/css, their one home since the staging copy
-        // under extensions/ui/generated/web was removed; a generated file names its digest in its header.
-        val root = generated.resolve("../../../../storage/files/css").normalize()
-        val css = root.walkTopDown().filter { file ->
-            file.extension == "css" && file.useLines { lines -> lines.take(HEADER_LINES).any { "digest: " in it } }
-        }.toList()
-        assertTrue("no generated CSS under $root", css.isNotEmpty())
+        val css = generated.resolve("../web").walkTopDown().filter { it.extension == "css" }.toList()
+        assertTrue("no generated CSS under ${generated.resolve("../web")}", css.isNotEmpty())
         for (file in css) {
             val header = file.useLines { lines -> lines.take(HEADER_LINES).toList() }
             assertTrue("${file.name} carries another digest", header.any { it.trim() == "digest: $digest */" })

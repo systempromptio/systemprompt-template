@@ -174,7 +174,7 @@ private fun HeldRow(held: HeldCall, onOpenApproval: ((String) -> Unit)?) {
                 )
             }
             Text(
-                text = stringResource(R.string.chat_held_expires, formatTime(held.expiresAt)),
+                text = stringResource(R.string.chat_held_expires, formatInstant(held.expiresAt)),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

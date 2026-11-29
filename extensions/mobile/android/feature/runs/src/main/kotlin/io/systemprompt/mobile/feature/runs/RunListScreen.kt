@@ -3,6 +3,7 @@ package io.systemprompt.mobile.feature.runs
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -235,19 +236,18 @@ private fun RunRows(runs: List<SessionSummary>, onOpen: (String) -> Unit) {
                     onClick = { onOpen(run.contextId) },
                     modifier = Modifier.testTag(RunsTags.row(run.contextId))
                 )
-                // Why: the state and the time share one line under the row, and the row has no icon tile, so a
-                // run stays a few lines tall at a large text size and several fit on one screen.
-                Row(
+                // Why: the state and the time share one line under the row while they fit, and the time moves under
+                // the state when they do not, so a run stays a few lines tall at a large text size.
+                FlowRow(
                     modifier = Modifier.padding(bottom = AppTheme.spacing.x3),
                     horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.x2),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x1)
                 ) {
                     StatusChip(status = run.state.status(), label = stringResource(run.state.label()))
                     Text(
                         text = stringResource(R.string.runs_row_updated, formatInstant(run.updatedAt)),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
