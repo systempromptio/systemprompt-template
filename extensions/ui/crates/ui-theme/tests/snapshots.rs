@@ -18,7 +18,7 @@ fn kit_matches_the_snapshot_per_theme_and_scheme() {
     let mut stale = Vec::new();
     for brand in Embedded::ALL {
         for (scheme, dark) in [("light", false), ("dark", true)] {
-            let path = dir.join(format!("{}-{scheme}.txt", brand.id()));
+            let path = dir.join(format!("{}-{scheme}.snap", brand.id()));
             let got = common::render(UiTheme::embedded(brand).tokens(dark));
             if update {
                 std::fs::create_dir_all(&dir).expect("create the snapshot directory");

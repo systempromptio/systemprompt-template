@@ -50,7 +50,7 @@ systemprompt-harness-theme = { path = "theme" }
 systemprompt-harness-shared = { path = "shared" }
 systemprompt-harness-views = { path = "views" }
 systemprompt-harness-shell = { path = "shell" }
-systemprompt-theme = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "04249df38d9dc9d076daabddfb19538cb3f0410f" }
+systemprompt-theme = { path = "/var/www/html/core-future/crates/shared/theme" }
 
 systemprompt-device = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "04249df38d9dc9d076daabddfb19538cb3f0410f" }
 systemprompt-drive = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "04249df38d9dc9d076daabddfb19538cb3f0410f" }
