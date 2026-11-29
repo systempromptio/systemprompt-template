@@ -1,0 +1,1454 @@
+kit.dark: false
+kit.c: Palette {
+    page: Color {
+        r: 0.9301109,
+        g: 0.9386859,
+        b: 0.9559735,
+        a: 1.0,
+    },
+    bg_base: Color {
+        r: 0.8631573,
+        g: 0.87962234,
+        b: 0.90466136,
+        a: 1.0,
+    },
+    bg_deep: Color {
+        r: 0.8962694,
+        g: 0.90466136,
+        b: 0.92158204,
+        a: 1.0,
+    },
+    layer_01: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    layer_02: Color {
+        r: 0.79129803,
+        g: 0.8148467,
+        b: 0.8468733,
+        a: 1.0,
+    },
+    layer_03: Color {
+        r: 0.71569365,
+        g: 0.74540436,
+        b: 0.79129803,
+        a: 1.0,
+    },
+    layer_04: Color {
+        r: 0.72305524,
+        g: 0.80695236,
+        b: 0.9646863,
+        a: 1.0,
+    },
+    bg_inverse: Color {
+        r: 0.010960094,
+        g: 0.013702081,
+        b: 0.017641952,
+        a: 1.0,
+    },
+    bg_contrast: Color {
+        r: 0.010960094,
+        g: 0.013702081,
+        b: 0.017641952,
+        a: 1.0,
+    },
+    bg_button_neutral: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    bg_icon_button_contrast: Color {
+        r: 0.010960094,
+        g: 0.013702081,
+        b: 0.017641952,
+        a: 1.0,
+    },
+    bg_accent: Color {
+        r: 0.015208514,
+        g: 0.11697067,
+        b: 0.74540436,
+        a: 1.0,
+    },
+    submit_highlight: Color {
+        r: 0.010960094,
+        g: 0.084376216,
+        b: 0.5520115,
+        a: 1.0,
+    },
+    submit_hover: Color {
+        r: 0.008023192,
+        g: 0.05951124,
+        b: 0.39157256,
+        a: 1.0,
+    },
+    submit_fg: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    submit_icon: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    text_base: Color {
+        r: 0.010960094,
+        g: 0.013702081,
+        b: 0.017641952,
+        a: 1.0,
+    },
+    text_muted: Color {
+        r: 0.06480328,
+        g: 0.08021983,
+        b: 0.10224175,
+        a: 1.0,
+    },
+    text_faint: Color {
+        r: 0.10224175,
+        g: 0.1221388,
+        b: 0.1499598,
+        a: 1.0,
+    },
+    text_inverse: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    text_contrast: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    text_accent: Color {
+        r: 0.010329823,
+        g: 0.07818743,
+        b: 0.5271152,
+        a: 1.0,
+    },
+    icon_base: Color {
+        r: 0.010960094,
+        g: 0.013702081,
+        b: 0.017641952,
+        a: 1.0,
+    },
+    icon_muted: Color {
+        r: 0.06480328,
+        g: 0.08021983,
+        b: 0.10224175,
+        a: 1.0,
+    },
+    icon_faint: Color {
+        r: 0.10224175,
+        g: 0.1221388,
+        b: 0.1499598,
+        a: 1.0,
+    },
+    icon_inverse: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    icon_contrast: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    icon_accent: Color {
+        r: 0.010329823,
+        g: 0.07818743,
+        b: 0.5271152,
+        a: 1.0,
+    },
+    border_muted: Color {
+        r: 0.701102,
+        g: 0.7304609,
+        b: 0.7681513,
+        a: 1.0,
+    },
+    border_base: Color {
+        r: 0.77582234,
+        g: 0.79910284,
+        b: 0.83076996,
+        a: 1.0,
+    },
+    border_strong: Color {
+        r: 0.21586053,
+        g: 0.2462014,
+        b: 0.27467737,
+        a: 1.0,
+    },
+    border_focus: Color {
+        r: 0.015208514,
+        g: 0.11697067,
+        b: 0.74540436,
+        a: 1.0,
+    },
+    hover: Color {
+        r: 0.010960094,
+        g: 0.013702081,
+        b: 0.017641952,
+        a: 0.05882353,
+    },
+    pressed: Color {
+        r: 0.010960094,
+        g: 0.013702081,
+        b: 0.017641952,
+        a: 0.101960786,
+    },
+    contrast_hover: Color {
+        r: 0.010960094,
+        g: 0.013702081,
+        b: 0.017641952,
+        a: 0.05882353,
+    },
+    contrast_pressed: Color {
+        r: 0.010960094,
+        g: 0.013702081,
+        b: 0.017641952,
+        a: 0.101960786,
+    },
+    scrim: Color {
+        r: 0.0,
+        g: 0.0,
+        b: 0.0,
+        a: 0.32156864,
+    },
+    depth_top: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    depth_bottom: Color {
+        r: 0.8631573,
+        g: 0.87962234,
+        b: 0.90466136,
+        a: 1.0,
+    },
+    white: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    black: Color {
+        r: 0.0,
+        g: 0.0,
+        b: 0.0,
+        a: 1.0,
+    },
+    knob: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    knob_on: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    success: StateColors {
+        bg: Color {
+            r: 0.77582234,
+            g: 0.90466136,
+            b: 0.8148467,
+            a: 1.0,
+        },
+        fg: Color {
+            r: 0.008023192,
+            g: 0.1682694,
+            b: 0.04231141,
+            a: 1.0,
+        },
+        border: Color {
+            r: 0.3967553,
+            g: 0.6938719,
+            b: 0.47932023,
+            a: 1.0,
+        },
+        icon: Color {
+            r: 0.008023192,
+            g: 0.1682694,
+            b: 0.04231141,
+            a: 1.0,
+        },
+    },
+    warning: StateColors {
+        bg: Color {
+            r: 0.9734455,
+            g: 0.8713672,
+            b: 0.71569365,
+            a: 1.0,
+        },
+        fg: Color {
+            r: 0.27467737,
+            g: 0.07818743,
+            b: 0.001517635,
+            a: 1.0,
+        },
+        border: Color {
+            r: 0.8468733,
+            g: 0.5972019,
+            b: 0.29613832,
+            a: 1.0,
+        },
+        icon: Color {
+            r: 0.32314324,
+            g: 0.088655606,
+            b: 0.001821162,
+            a: 1.0,
+        },
+    },
+    danger: StateColors {
+        bg: Color {
+            r: 0.9734455,
+            g: 0.8148467,
+            b: 0.79910284,
+            a: 1.0,
+        },
+        fg: Color {
+            r: 0.45641106,
+            g: 0.016807375,
+            b: 0.009134057,
+            a: 1.0,
+        },
+        border: Color {
+            r: 0.87962234,
+            g: 0.47932023,
+            b: 0.44520125,
+            a: 1.0,
+        },
+        icon: Color {
+            r: 0.45641106,
+            g: 0.016807375,
+            b: 0.009134057,
+            a: 1.0,
+        },
+    },
+    info: StateColors {
+        bg: Color {
+            r: 0.7681513,
+            g: 0.87962234,
+            b: 0.9473066,
+            a: 1.0,
+        },
+        fg: Color {
+            r: 0.0033465356,
+            g: 0.11443538,
+            b: 0.27049786,
+            a: 1.0,
+        },
+        border: Color {
+            r: 0.38642952,
+            g: 0.6307572,
+            b: 0.80695236,
+            a: 1.0,
+        },
+        icon: Color {
+            r: 0.0033465356,
+            g: 0.11443538,
+            b: 0.27049786,
+            a: 1.0,
+        },
+    },
+    surface_base: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    surface_weak: Color {
+        r: 0.8962694,
+        g: 0.90466136,
+        b: 0.92158204,
+        a: 1.0,
+    },
+    surface_hover: Color {
+        r: 0.79129803,
+        g: 0.8148467,
+        b: 0.8468733,
+        a: 1.0,
+    },
+    surface_raised: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    surface_raised_base: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    surface_raised_hover: Color {
+        r: 0.79129803,
+        g: 0.8148467,
+        b: 0.8468733,
+        a: 1.0,
+    },
+    surface_float: Color {
+        r: 0.010960094,
+        g: 0.013702081,
+        b: 0.017641952,
+        a: 1.0,
+    },
+    surface_disabled: Color {
+        r: 0.32314324,
+        g: 0.35640025,
+        b: 0.40197787,
+        a: 0.5019608,
+    },
+    border_weak: Color {
+        r: 0.701102,
+        g: 0.7304609,
+        b: 0.7681513,
+        a: 1.0,
+    },
+    border_hover: Color {
+        r: 0.21586053,
+        g: 0.2462014,
+        b: 0.27467737,
+        a: 1.0,
+    },
+    border_active: Color {
+        r: 0.015208514,
+        g: 0.11697067,
+        b: 0.74540436,
+        a: 1.0,
+    },
+    border_disabled: Color {
+        r: 0.701102,
+        g: 0.7304609,
+        b: 0.7681513,
+        a: 1.0,
+    },
+    text_strong: Color {
+        r: 0.010960094,
+        g: 0.013702081,
+        b: 0.017641952,
+        a: 1.0,
+    },
+    text_weak: Color {
+        r: 0.10224175,
+        g: 0.1221388,
+        b: 0.1499598,
+        a: 1.0,
+    },
+    text_invert_strong: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    icon_weaker: Color {
+        r: 0.10224175,
+        g: 0.1221388,
+        b: 0.1499598,
+        a: 1.0,
+    },
+    std_border: Color {
+        r: 0.21586053,
+        g: 0.2462014,
+        b: 0.27467737,
+        a: 1.0,
+    },
+    std_icon: Color {
+        r: 0.06480328,
+        g: 0.08021983,
+        b: 0.10224175,
+        a: 1.0,
+    },
+    std_icon_invert: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    std_icon_strong: Color {
+        r: 0.010960094,
+        g: 0.013702081,
+        b: 0.017641952,
+        a: 1.0,
+    },
+    std_text: Color {
+        r: 0.010960094,
+        g: 0.013702081,
+        b: 0.017641952,
+        a: 1.0,
+    },
+}
+kit.elevation: Elevation {
+    raised: [
+        Shadow {
+            x: 0.0,
+            y: 1.0,
+            blur: 3.0,
+            spread: 0.0,
+            color: Color {
+                r: 0.0,
+                g: 0.0,
+                b: 0.0,
+                a: 0.078431375,
+            },
+            inset: false,
+        },
+        Shadow {
+            x: 0.0,
+            y: 1.0,
+            blur: 2.0,
+            spread: 0.0,
+            color: Color {
+                r: 0.0,
+                g: 0.0,
+                b: 0.0,
+                a: 0.05882353,
+            },
+            inset: false,
+        },
+    ],
+    floating: [
+        Shadow {
+            x: 0.0,
+            y: 10.0,
+            blur: 24.0,
+            spread: 0.0,
+            color: Color {
+                r: 0.0,
+                g: 0.0,
+                b: 0.0,
+                a: 0.14117648,
+            },
+            inset: false,
+        },
+        Shadow {
+            x: 0.0,
+            y: 4.0,
+            blur: 10.0,
+            spread: 0.0,
+            color: Color {
+                r: 0.0,
+                g: 0.0,
+                b: 0.0,
+                a: 0.078431375,
+            },
+            inset: false,
+        },
+    ],
+    overlay: [
+        Shadow {
+            x: 0.0,
+            y: 20.0,
+            blur: 40.0,
+            spread: 0.0,
+            color: Color {
+                r: 0.0,
+                g: 0.0,
+                b: 0.0,
+                a: 0.18039216,
+            },
+            inset: false,
+        },
+        Shadow {
+            x: 0.0,
+            y: 8.0,
+            blur: 16.0,
+            spread: 0.0,
+            color: Color {
+                r: 0.0,
+                g: 0.0,
+                b: 0.0,
+                a: 0.101960786,
+            },
+            inset: false,
+        },
+    ],
+    button_neutral: [
+        Shadow {
+            x: 0.0,
+            y: 1.0,
+            blur: 2.0,
+            spread: 0.0,
+            color: Color {
+                r: 0.0,
+                g: 0.0,
+                b: 0.0,
+                a: 0.05882353,
+            },
+            inset: false,
+        },
+    ],
+    button_contrast: [
+        Shadow {
+            x: 0.0,
+            y: 1.0,
+            blur: 2.0,
+            spread: 0.0,
+            color: Color {
+                r: 0.0,
+                g: 0.0,
+                b: 0.0,
+                a: 0.05882353,
+            },
+            inset: false,
+        },
+    ],
+    elements: [
+        Shadow {
+            x: 0.0,
+            y: 1.0,
+            blur: 2.0,
+            spread: 0.0,
+            color: Color {
+                r: 0.0,
+                g: 0.0,
+                b: 0.0,
+                a: 0.05882353,
+            },
+            inset: false,
+        },
+    ],
+    switch_off: [
+        Shadow {
+            x: 0.0,
+            y: 1.0,
+            blur: 2.0,
+            spread: 0.0,
+            color: Color {
+                r: 0.0,
+                g: 0.0,
+                b: 0.0,
+                a: 0.05882353,
+            },
+            inset: false,
+        },
+    ],
+    switch_on: [
+        Shadow {
+            x: 0.0,
+            y: 1.0,
+            blur: 2.0,
+            spread: 0.0,
+            color: Color {
+                r: 0.0,
+                g: 0.0,
+                b: 0.0,
+                a: 0.05882353,
+            },
+            inset: false,
+        },
+    ],
+    md: [
+        Shadow {
+            x: 0.0,
+            y: 4.0,
+            blur: 8.0,
+            spread: 0.0,
+            color: Color {
+                r: 0.0,
+                g: 0.0,
+                b: 0.0,
+                a: 0.101960786,
+            },
+            inset: false,
+        },
+        Shadow {
+            x: 0.0,
+            y: 2.0,
+            blur: 4.0,
+            spread: 0.0,
+            color: Color {
+                r: 0.0,
+                g: 0.0,
+                b: 0.0,
+                a: 0.05882353,
+            },
+            inset: false,
+        },
+    ],
+    knob: [
+        Shadow {
+            x: 0.0,
+            y: 1.0,
+            blur: 3.0,
+            spread: 0.0,
+            color: Color {
+                r: 0.0,
+                g: 0.0,
+                b: 0.0,
+                a: 0.078431375,
+            },
+            inset: false,
+        },
+        Shadow {
+            x: 0.0,
+            y: 1.0,
+            blur: 2.0,
+            spread: 0.0,
+            color: Color {
+                r: 0.0,
+                g: 0.0,
+                b: 0.0,
+                a: 0.05882353,
+            },
+            inset: false,
+        },
+    ],
+    input: [
+        Shadow {
+            x: 0.0,
+            y: 1.0,
+            blur: 2.0,
+            spread: 0.0,
+            color: Color {
+                r: 0.0,
+                g: 0.0,
+                b: 0.0,
+                a: 0.05882353,
+            },
+            inset: false,
+        },
+    ],
+}
+kit.ty: Type {
+    ui: TextStyle {
+        size: 13.0,
+        weight: 400.0,
+        family: Named(
+            "\"Segoe UI Variable Text\", \"Segoe UI Variable\", \"Segoe UI\", .SystemUIFont",
+        ),
+        line_height: 18.85,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+    ui_medium: TextStyle {
+        size: 13.0,
+        weight: 500.0,
+        family: Named(
+            "\"Segoe UI Variable Text\", \"Segoe UI Variable\", \"Segoe UI\", .SystemUIFont",
+        ),
+        line_height: 18.85,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+    ui_compact: TextStyle {
+        size: 13.0,
+        weight: 400.0,
+        family: Named(
+            "\"Segoe UI Variable Text\", \"Segoe UI Variable\", \"Segoe UI\", .SystemUIFont",
+        ),
+        line_height: 17.550001,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+    small: TextStyle {
+        size: 11.0,
+        weight: 400.0,
+        family: Named(
+            "\"Segoe UI Variable Text\", \"Segoe UI Variable\", \"Segoe UI\", .SystemUIFont",
+        ),
+        line_height: 14.85,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+    small_medium: TextStyle {
+        size: 11.0,
+        weight: 500.0,
+        family: Named(
+            "\"Segoe UI Variable Text\", \"Segoe UI Variable\", \"Segoe UI\", .SystemUIFont",
+        ),
+        line_height: 14.85,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+    body: TextStyle {
+        size: 14.0,
+        weight: 400.0,
+        family: Named(
+            "\"Segoe UI Variable Text\", \"Segoe UI Variable\", \"Segoe UI\", .SystemUIFont",
+        ),
+        line_height: 20.300001,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+    body_medium: TextStyle {
+        size: 14.0,
+        weight: 500.0,
+        family: Named(
+            "\"Segoe UI Variable Text\", \"Segoe UI Variable\", \"Segoe UI\", .SystemUIFont",
+        ),
+        line_height: 20.300001,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+    text_small: TextStyle {
+        size: 12.0,
+        weight: 400.0,
+        family: Named(
+            "\"Segoe UI Variable Text\", \"Segoe UI Variable\", \"Segoe UI\", .SystemUIFont",
+        ),
+        line_height: 17.400002,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+    text_small_medium: TextStyle {
+        size: 12.0,
+        weight: 500.0,
+        family: Named(
+            "\"Segoe UI Variable Text\", \"Segoe UI Variable\", \"Segoe UI\", .SystemUIFont",
+        ),
+        line_height: 17.400002,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+    text_xsmall: TextStyle {
+        size: 11.0,
+        weight: 400.0,
+        family: Named(
+            "\"Segoe UI Variable Text\", \"Segoe UI Variable\", \"Segoe UI\", .SystemUIFont",
+        ),
+        line_height: 15.950001,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+    text_xsmall_medium: TextStyle {
+        size: 11.0,
+        weight: 500.0,
+        family: Named(
+            "\"Segoe UI Variable Text\", \"Segoe UI Variable\", \"Segoe UI\", .SystemUIFont",
+        ),
+        line_height: 15.950001,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+    mono: TextStyle {
+        size: 12.0,
+        weight: 400.0,
+        family: SystemMono,
+        line_height: 17.400002,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+}
+kit.radius: Radius {
+    xs: 2.0,
+    sm: 3.0,
+    md: 4.0,
+    lg: 6.0,
+    xl: 8.0,
+}
+kit.motion: Motion {
+    control: Spring {
+        duration: 0.0699,
+        bounce: 0.0,
+    },
+    overlay: Spring {
+        duration: 0.1099,
+        bounce: 0.0,
+    },
+    disclosure: Spring {
+        duration: 0.1099,
+        bounce: 0.0,
+    },
+    hover: Some(
+        (
+            Anim {
+                curve: Spring(
+                    Spring {
+                        duration: 0.0699,
+                        bounce: 0.0,
+                    },
+                ),
+                delay: 0.0,
+                blend: Auto,
+                velocity: Inherit,
+                token: 0,
+            },
+            Anim {
+                curve: Spring(
+                    Spring {
+                        duration: 0.0699,
+                        bounce: 0.0,
+                    },
+                ),
+                delay: 0.0,
+                blend: Auto,
+                velocity: Inherit,
+                token: 0,
+            },
+        ),
+    ),
+    press: Some(
+        (
+            Anim {
+                curve: Spring(
+                    Spring {
+                        duration: 0.0699,
+                        bounce: 0.0,
+                    },
+                ),
+                delay: 0.0,
+                blend: Auto,
+                velocity: Inherit,
+                token: 0,
+            },
+            Anim {
+                curve: Spring(
+                    Spring {
+                        duration: 0.0699,
+                        bounce: 0.0,
+                    },
+                ),
+                delay: 0.0,
+                blend: Auto,
+                velocity: Inherit,
+                token: 0,
+            },
+        ),
+    ),
+}
+kit.blend_over: Some(
+    Color {
+        r: 0.9301109,
+        g: 0.9386859,
+        b: 0.9559735,
+        a: 1.0,
+    },
+)
+kit.ring: false
+kit.invalid_text: false
+kit.forced: None
+kit.metrics: Metrics {
+    button: Some(
+        BySize {
+            mini: ButtonMetrics {
+                height: 20.0,
+                padding_x: 6.0,
+                radius: 3.0,
+                icon: 14.0,
+            },
+            small: ButtonMetrics {
+                height: 24.0,
+                padding_x: 6.0,
+                radius: 3.0,
+                icon: 14.0,
+            },
+            regular: ButtonMetrics {
+                height: 28.0,
+                padding_x: 8.0,
+                radius: 4.0,
+                icon: 16.0,
+            },
+            large: ButtonMetrics {
+                height: 32.0,
+                padding_x: 8.0,
+                radius: 4.0,
+                icon: 16.0,
+            },
+            extra_large: ButtonMetrics {
+                height: 36.0,
+                padding_x: 12.0,
+                radius: 6.0,
+                icon: 20.0,
+            },
+        },
+    ),
+    icon_button: Some(
+        BySize {
+            mini: IconButtonMetrics {
+                size: 20.0,
+                radius: 3.0,
+                icon: 14.0,
+            },
+            small: IconButtonMetrics {
+                size: 24.0,
+                radius: 3.0,
+                icon: 14.0,
+            },
+            regular: IconButtonMetrics {
+                size: 28.0,
+                radius: 4.0,
+                icon: 16.0,
+            },
+            large: IconButtonMetrics {
+                size: 32.0,
+                radius: 4.0,
+                icon: 16.0,
+            },
+            extra_large: IconButtonMetrics {
+                size: 36.0,
+                radius: 6.0,
+                icon: 20.0,
+            },
+        },
+    ),
+    switch: None,
+    switch_look: None,
+    field: Some(
+        FieldMetrics {
+            height: 28.0,
+            large_height: 32.0,
+            padding_x: 4.0,
+            radius: 4.0,
+            focus_width: 1.0,
+            focus_offset: -1.0,
+        },
+    ),
+    text_area: Some(
+        TextAreaMetrics {
+            style: TextStyle {
+                size: 13.0,
+                weight: 400.0,
+                family: Named(
+                    "\"Segoe UI Variable Text\", \"Segoe UI Variable\", \"Segoe UI\", .SystemUIFont",
+                ),
+                line_height: 18.85,
+                tracking: 0.0,
+                variations: "",
+                features: "",
+                optical_size: Auto,
+                italic: false,
+            },
+            padding: 4.0,
+        },
+    ),
+    checkbox: Some(
+        CheckboxColors {
+            fill: Color {
+                r: 0.015208514,
+                g: 0.11697067,
+                b: 0.74540436,
+                a: 1.0,
+            },
+            border: Color {
+                r: 0.21586053,
+                g: 0.2462014,
+                b: 0.27467737,
+                a: 1.0,
+            },
+            mark: Color {
+                r: 1.0,
+                g: 1.0,
+                b: 1.0,
+                a: 1.0,
+            },
+        },
+    ),
+    segmented: Some(
+        SegmentedMetrics {
+            height: 24.0,
+            padding_x: 6.0,
+            radius: 4.0,
+            inset: 0.0,
+            gap: 0.0,
+        },
+    ),
+    disclosure_header_height: Some(
+        28.0,
+    ),
+    progress: Some(
+        ProgressMetrics {
+            height: 8.0,
+            border_width: 1.0,
+            fill_radius: 9999.0,
+        },
+    ),
+    divider_thickness: None,
+    keybind: Some(
+        KeybindMetrics {
+            height: 16.0,
+            padding_x: 4.0,
+            radius: 2.0,
+            border_width: 0.0,
+            border_color: Color {
+                r: 0.77582234,
+                g: 0.79910284,
+                b: 0.83076996,
+                a: 1.0,
+            },
+            label: TextStyle {
+                size: 11.0,
+                weight: 500.0,
+                family: Named(
+                    "\"Segoe UI Variable Text\", \"Segoe UI Variable\", \"Segoe UI\", .SystemUIFont",
+                ),
+                line_height: 14.85,
+                tracking: 0.0,
+                variations: "",
+                features: "",
+                optical_size: Auto,
+                italic: false,
+            },
+        },
+    ),
+    text_area_min_height: None,
+    standard_switch: None,
+    dialog: Some(
+        DialogMetrics {
+            radius: 6.0,
+            padding: 8.0,
+            title: None,
+        },
+    ),
+    popup_row: Some(
+        PopupRowMetrics {
+            height: 28.0,
+            radius: 3.0,
+        },
+    ),
+    select: Some(
+        SelectMetrics {
+            chevron: 16.0,
+            chevron_box: 20.0,
+        },
+    ),
+    popover: None,
+    menu: Some(
+        MenuMetrics {
+            padding: 2.0,
+            standard_padding: 4.0,
+            separator_above: 2.0,
+            separator_below: 2.0,
+            standard_separator_above: 4.0,
+            standard_separator_below: 4.0,
+            standard_inner_border: 1.0,
+        },
+    ),
+    popup_backdrop: None,
+}
+diff: DiffColors {
+    added_bg: Color {
+        r: 0.7681513,
+        g: 0.8962694,
+        b: 0.79910284,
+        a: 1.0,
+    },
+    removed_bg: Color {
+        r: 0.9646863,
+        g: 0.79910284,
+        b: 0.79129803,
+        a: 1.0,
+    },
+    added_fg: Color {
+        r: 0.008023192,
+        g: 0.1682694,
+        b: 0.04231141,
+        a: 1.0,
+    },
+    removed_fg: Color {
+        r: 0.45641106,
+        g: 0.016807375,
+        b: 0.009134057,
+        a: 1.0,
+    },
+    hunk_bg: Color {
+        r: 0.8549927,
+        g: 0.8879232,
+        b: 0.9386859,
+        a: 1.0,
+    },
+}
+syntax: SyntaxColors {
+    keyword: Color {
+        r: 0.25415218,
+        g: 0.02415763,
+        b: 0.47932023,
+        a: 1.0,
+    },
+    string: Color {
+        r: 0.010329823,
+        g: 0.1714411,
+        b: 0.052860655,
+        a: 1.0,
+    },
+    comment: Color {
+        r: 0.11443538,
+        g: 0.14412849,
+        b: 0.17464739,
+        a: 1.0,
+    },
+    function: Color {
+        r: 0.013702081,
+        g: 0.09084173,
+        b: 0.47932023,
+        a: 1.0,
+    },
+    type_name: Color {
+        r: 0.004391442,
+        g: 0.15592647,
+        b: 0.19461781,
+        a: 1.0,
+    },
+    number: Color {
+        r: 0.35640025,
+        g: 0.06847818,
+        b: 0.0,
+        a: 1.0,
+    },
+    constant: Color {
+        r: 0.35640025,
+        g: 0.06847818,
+        b: 0.0,
+        a: 1.0,
+    },
+    operator: Color {
+        r: 0.06480328,
+        g: 0.08021983,
+        b: 0.10224175,
+        a: 1.0,
+    },
+    punctuation: Color {
+        r: 0.06480328,
+        g: 0.08021983,
+        b: 0.10224175,
+        a: 1.0,
+    },
+    variable: Color {
+        r: 0.010960094,
+        g: 0.013702081,
+        b: 0.017641952,
+        a: 1.0,
+    },
+    property: Color {
+        r: 0.25415218,
+        g: 0.043735027,
+        b: 0.0060488326,
+        a: 1.0,
+    },
+    tag: Color {
+        r: 0.013702081,
+        g: 0.09084173,
+        b: 0.47932023,
+        a: 1.0,
+    },
+    attribute: Color {
+        r: 0.25415218,
+        g: 0.043735027,
+        b: 0.0060488326,
+        a: 1.0,
+    },
+}
+colors: ExtraColors {
+    text_disabled: Color {
+        r: 0.32314324,
+        g: 0.35640025,
+        b: 0.40197787,
+        a: 1.0,
+    },
+    interaction_selected: Color {
+        r: 0.015208514,
+        g: 0.11697067,
+        b: 0.74540436,
+        a: 0.12156863,
+    },
+    accent_subtle: Color {
+        r: 0.72305524,
+        g: 0.80695236,
+        b: 0.9646863,
+        a: 1.0,
+    },
+    selection: Color {
+        r: 0.015208514,
+        g: 0.11697067,
+        b: 0.74540436,
+        a: 0.21960784,
+    },
+    scrollbar_thumb: Color {
+        r: 0.010960094,
+        g: 0.013702081,
+        b: 0.017641952,
+        a: 0.2784314,
+    },
+    scrollbar_thumb_hover: Color {
+        r: 0.010960094,
+        g: 0.013702081,
+        b: 0.017641952,
+        a: 0.43137255,
+    },
+    scrollbar_track: Color {
+        r: 0.0,
+        g: 0.0,
+        b: 0.0,
+        a: 0.0,
+    },
+    success_on_solid: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    warning_on_solid: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    danger_on_solid: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    info_on_solid: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+}
+motion: Motion {
+    control: Spring {
+        duration: 0.0699,
+        bounce: 0.0,
+    },
+    hover: Spring {
+        duration: 0.0699,
+        bounce: 0.0,
+    },
+    press: Spring {
+        duration: 0.0699,
+        bounce: 0.0,
+    },
+    overlay: Spring {
+        duration: 0.1099,
+        bounce: 0.0,
+    },
+    disclosure: Spring {
+        duration: 0.1099,
+        bounce: 0.0,
+    },
+    reflow: Spring {
+        duration: 0.1099,
+        bounce: 0.0,
+    },
+    morph: Spring {
+        duration: 0.1099,
+        bounce: 0.0,
+    },
+    pulse_period: 1.6,
+}
+headings: Headings {
+    title: TextStyle {
+        size: 16.0,
+        weight: 600.0,
+        family: Named(
+            "\"Segoe UI Variable Text\", \"Segoe UI Variable\", \"Segoe UI\", .SystemUIFont",
+        ),
+        line_height: 21.6,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+    heading: TextStyle {
+        size: 20.0,
+        weight: 700.0,
+        family: Named(
+            "\"Segoe UI Variable Text\", \"Segoe UI Variable\", \"Segoe UI\", .SystemUIFont",
+        ),
+        line_height: 25.0,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+    display: TextStyle {
+        size: 26.0,
+        weight: 700.0,
+        family: Named(
+            "\"Segoe UI Variable Text\", \"Segoe UI Variable\", \"Segoe UI\", .SystemUIFont",
+        ),
+        line_height: 32.5,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+    prose: TextStyle {
+        size: 14.0,
+        weight: 400.0,
+        family: Named(
+            "\"Segoe UI Variable Text\", \"Segoe UI Variable\", \"Segoe UI\", .SystemUIFont",
+        ),
+        line_height: 22.4,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+}
+layout: Layout {
+    space: Space {
+        none: 0.0,
+        xxs: 2.0,
+        xs: 4.0,
+        sm: 6.0,
+        md: 8.0,
+        lg: 12.0,
+        xl: 16.0,
+        xxl: 24.0,
+        xxxl: 32.0,
+    },
+    radius_none: 0.0,
+    radius_full: 9999.0,
+    row_tall: 40.0,
+    min_hit_target: 24.0,
+}
+icons: Icons {
+    set: "systemprompt",
+    sm: 14.0,
+    md: 16.0,
+    lg: 20.0,
+    stroke: 1.5,
+}
