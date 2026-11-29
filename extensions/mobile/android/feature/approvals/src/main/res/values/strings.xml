@@ -44,6 +44,7 @@
     <string name="approvals_deny_reason">Reason for the agent (optional)</string>
     <string name="approvals_allow_once">Allow once</string>
     <string name="approvals_allow_once_consequence">%1$s runs this one time. The agent asks again next time.</string>
+    <string name="approvals_allow_refused">Not available: policy refuses this call.</string>
     <string name="approvals_allow_session">Allow for this session</string>
     <string name="approvals_allow_session_consequence">%1$s runs without asking again until this session ends.</string>
     <string name="approvals_confirm_title_once">Allow once?</string>

@@ -102,7 +102,7 @@ internal fun DecisionPanel(view: ApprovalView, state: DecisionState, onDecide: (
 private fun AllowChoices(view: ApprovalView, state: DecisionState, chosen: Choice?, onChoose: (Choice) -> Unit) {
     val deciding = state.deciding
     val offered = !deciding && !state.allowRefused
-    val refusal = if (state.allowRefused) stringResource(R.string.approvals_fault_policy_body) else null
+    val refusal = if (state.allowRefused) stringResource(R.string.approvals_allow_refused) else null
     ChoiceButton(
         text = ChoiceText(
             label = stringResource(R.string.approvals_allow_once),
