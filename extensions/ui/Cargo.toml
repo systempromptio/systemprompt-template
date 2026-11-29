@@ -45,6 +45,7 @@ members = [
     "hosts/desktop",
     "hosts/android",
     "tools/themegen",
+    "tools/motion-audit",
 ]
 resolver = "2"
 

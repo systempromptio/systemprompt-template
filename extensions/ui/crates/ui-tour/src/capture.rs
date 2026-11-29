@@ -8,8 +8,9 @@ use std::collections::{BTreeMap, BTreeSet};
 // JSON: the accessibility tree is the toolkit's own JSON dump.
 use serde_json::Value;
 use systemprompt_ui_components::theme::rune::{
-    Cx, El, ElementInfo, Env, Key, KeyEvent, Mods, Runtime,
+    Color, Cx, El, ElementInfo, Env, Key, KeyEvent, Mods, Runtime,
 };
+use systemprompt_ui_components::theme::{Embedded, UiTheme, current};
 
 use crate::cell::{Cell, Motion};
 use crate::layout::Geometry;
@@ -102,16 +103,34 @@ pub fn focused<S: 'static>(rt: &Runtime<S>) -> Option<String> {
     holder(&rt.elements()).map(|(key, _)| key)
 }
 
+// Why: the accent fill of every embedded brand and the installed theme in
+// both schemes, so the one_primary rule finds an accent-filled element
+// whichever brand drew it.
+fn accents() -> Vec<Color> {
+    let mut themes: Vec<&'static UiTheme> =
+        Embedded::ALL.into_iter().map(UiTheme::embedded).collect();
+    themes.push(current());
+    themes
+        .into_iter()
+        .flat_map(|t| [false, true].map(|dark| t.tokens(dark).kit.c.bg_accent))
+        .collect()
+}
+
 // Why: an element is named by its keyed ancestors as a tree node is, so a
 // layout rule can pick out a key Rune repeats.
 fn geometry(all: &[ElementInfo]) -> Vec<Geometry> {
+    let accents = accents();
     all.iter()
         .enumerate()
         .filter(|(_, e)| !e.exiting && e.key.is_some())
         .map(|(i, e)| Geometry {
             chain: chain(all, Some(i)),
             rect: e.rect,
+            visible: e.visible,
             text_size: e.text_style.as_ref().map(|s| s.size),
+            text_cut: e.text_cut,
+            scrolls_x: e.scroll_axes[0],
+            accent: e.opacity > 0.0 && accents.contains(&e.fill),
         })
         .collect()
 }

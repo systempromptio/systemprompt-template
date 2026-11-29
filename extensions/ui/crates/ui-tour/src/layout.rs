@@ -6,13 +6,19 @@
 pub const TOLERANCE: f32 = 0.5;
 
 /// What the tour records of one keyed element: the keys of its keyed
-/// ancestors and its own, its box `[x, y, w, h]` in points and, for text,
-/// its font size.
-#[derive(Debug, Clone, PartialEq)]
+/// ancestors and its own, its box `[x, y, w, h]` in points, the part of it
+/// its ancestors' clips leave visible and, for text, its font size and
+/// whether truncation cut it. `scrolls_x` marks a sideways scroll viewport
+/// and `accent` a fill in the theme's accent colour.
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct Geometry {
     pub chain: Vec<String>,
     pub rect: [f32; 4],
+    pub visible: [f32; 4],
     pub text_size: Option<f32>,
+    pub text_cut: bool,
+    pub scrolls_x: bool,
+    pub accent: bool,
 }
 
 fn ends_with(chain: &[String], parts: &[&str]) -> bool {
@@ -44,6 +50,31 @@ pub fn one<'a>(geometry: &'a [Geometry], name: &str) -> Result<&'a Geometry, Str
         [] => Err(format!("layout: no element named {name:?}")),
         _ => Err(format!("layout: {name:?} names more than one element")),
     }
+}
+
+// Why: `within` narrows a rule to one container's keyed descendants; with
+// no container every element counts.
+pub fn inside<'a>(
+    geometry: &'a [Geometry],
+    within: Option<&str>,
+) -> Result<Vec<&'a Geometry>, String> {
+    let Some(name) = within else {
+        return Ok(geometry.iter().collect());
+    };
+    let outer = &one(geometry, name)?.chain;
+    Ok(geometry
+        .iter()
+        .filter(|g| g.chain.len() > outer.len() && g.chain.starts_with(outer))
+        .collect())
+}
+
+// Why: a row is a keyed child of the list itself, not any keyed descendant.
+pub fn children<'a>(geometry: &'a [Geometry], list: &str) -> Result<Vec<&'a Geometry>, String> {
+    let outer = &one(geometry, list)?.chain;
+    Ok(geometry
+        .iter()
+        .filter(|g| g.chain.len() == outer.len() + 1 && g.chain.starts_with(outer))
+        .collect())
 }
 
 pub fn size(geometry: &[Geometry], key: &str) -> Result<f32, String> {
