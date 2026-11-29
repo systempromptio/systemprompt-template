@@ -8,10 +8,11 @@ use gpui_kit::{AppContext as _, Context, Entity};
 use systemprompt_engine::run::EngineError;
 use systemprompt_engine::store::{Session, SessionId};
 use systemprompt_harness_shared::Tone;
+use systemprompt_harness::client::screen::frame::Route;
 
 use crate::app::paths::display_name;
 use crate::app::runtime;
-use crate::state::app_state::{AppEvent, AppState, OPEN_SESSION_LIMIT, ProjectInfo, Route};
+use crate::state::app_state::{AppEvent, AppState, OPEN_SESSION_LIMIT, ProjectInfo};
 use crate::state::input::{Intent, Selection, Submission, classify};
 use crate::state::loaders::{ProjectLoad, load_project};
 use crate::state::rules::{

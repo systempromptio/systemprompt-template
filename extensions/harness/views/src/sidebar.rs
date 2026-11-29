@@ -18,11 +18,12 @@ use systemprompt_harness_shared::components::{
     Avatar, Button, EmptyState, IconButton, ListRow, SectionHeader, Spinner, TextField,
 };
 use systemprompt_harness_shared::theme::{space, tokens};
+use systemprompt_harness::client::screen::frame::Route;
 
 use crate::app::Services;
 use crate::session_menu::session_menu;
 use crate::state::session_list::{EmptyList, empty_list};
-use crate::state::{AppState, Route, SessionRow};
+use crate::state::{AppState, SessionRow};
 use crate::strings::foundation as text;
 use crate::{extension_entries, projects};
 

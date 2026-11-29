@@ -40,11 +40,12 @@ use systemprompt_harness_shared::components::{
     Dismiss, EmptyState, LIST_CONTEXT, ListRow, SelectFirst, SelectLast, SelectNext, SelectPrevious,
 };
 use systemprompt_harness_shared::theme::{space, tokens};
+use systemprompt_harness::client::screen::frame::Route;
 
 use crate::app::Services;
 use crate::settings::pages::Page;
 use crate::state::extensions::Contributions;
-use crate::state::{AppState, Route};
+use crate::state::AppState;
 use crate::strings::foundation as text;
 
 const NAV_WIDTH: f32 = 220.0;

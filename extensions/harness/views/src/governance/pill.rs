@@ -16,12 +16,13 @@ use systemprompt_device::protocol::ids::AccountId;
 use systemprompt_device::view::SyncStatus;
 use systemprompt_harness_shared::theme::{size, space, text as type_scale, tokens};
 use systemprompt_harness_shared::{Icon, motion};
+use systemprompt_harness::client::screen::frame::Route;
 
 use crate::app::{Services, runtime};
 use crate::governance::model::Fix;
 use crate::governance::pill_model::{PillModel, pill};
 use crate::governance::{PAGE_ID, actions, feeds};
-use crate::state::{AppState, Route};
+use crate::state::AppState;
 use crate::strings::governance as text;
 
 const LABEL_WIDTH: f32 = 160.;

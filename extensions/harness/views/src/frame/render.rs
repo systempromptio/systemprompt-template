@@ -6,7 +6,7 @@ use super::Frame;
 use crate::keymap::{
     CommandPalette, FRAME_CONTEXT, FocusComposer, NewSession, OpenSettings, StopRun, ToggleSidebar,
 };
-use crate::state::{AppState, Route};
+use crate::state::AppState;
 use crate::strings::foundation as text;
 use gpui_kit::{
     Context, InteractiveElement as _, IntoElement, ParentElement as _, Render, Styled as _, Window,
@@ -15,14 +15,20 @@ use gpui_kit::{
 use systemprompt_harness_shared::Tone;
 use systemprompt_harness_shared::contract::DraftInSession;
 use systemprompt_harness_shared::theme::tokens;
+use systemprompt_harness::client::screen::frame::{FrameModel, Route};
 
 impl Render for Frame {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let palette = *tokens(cx);
         let state = self.app.read(cx);
-        let gated = state.needs_sign_in() || self.signin.read(cx).holds_window();
-        let sidebar_open = state.sidebar_open;
-        let body = if gated {
+        let model = FrameModel::new(
+            state.needs_sign_in(),
+            self.signin.read(cx).holds_window(),
+            state.sidebar_open,
+            &state.route,
+            state.current.as_ref(),
+        );
+        let body = if model.gated {
             div().flex_1().min_h_0().child(self.signin.clone())
         } else {
             div()
@@ -30,13 +36,13 @@ impl Render for Frame {
                 .flex_row()
                 .flex_1()
                 .min_h_0()
-                .children(sidebar_open.then(|| self.sidebar.clone()))
+                .children(model.sidebar_open.then(|| self.sidebar.clone()))
                 .child(
                     div()
                         .flex_1()
                         .min_w_0()
                         .h_full()
-                        .child(self.render_main(cx)),
+                        .child(self.render_main(&model.main)),
                 )
         };
         div()

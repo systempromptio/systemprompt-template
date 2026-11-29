@@ -16,6 +16,7 @@ use gpui_kit::{Context, Entity, EventEmitter, SharedString, Task};
 use systemprompt_device::accounts::AccountsSnapshot;
 use systemprompt_engine::run::{CommandInfo, ModelSpec, RunStatus};
 use systemprompt_engine::store::{Project, ProjectId, Session, SessionId};
+use systemprompt_harness::client::screen::frame::Route;
 use systemprompt_harness::extension::EnabledExtensions;
 use systemprompt_harness_shared::Tone;
 use systemprompt_harness_shared::contract::ScreenKey;
@@ -29,13 +30,6 @@ use crate::state::session_list::SessionList;
 use crate::state::session_state::SessionState;
 
 pub(super) const OPEN_SESSION_LIMIT: usize = 8;
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum Route {
-    Session,
-    Settings { page: Option<String> },
-    Screen(ScreenKey),
-}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ProjectInfo {
@@ -77,7 +71,7 @@ pub struct AppState {
     pub(crate) agent: Option<String>,
     pub(crate) commands: Vec<CommandInfo>,
     pub(crate) accounts: AccountsSnapshot,
-    pub(crate) route: Route,
+    pub(crate) route: Route<ScreenKey>,
     pub(super) enabled: Option<EnabledExtensions>,
     pub(crate) contributions: Rc<Contributions>,
     pub(crate) sidebar_open: bool,

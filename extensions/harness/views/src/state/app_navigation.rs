@@ -4,7 +4,7 @@
 use crate::app::deeplink::{self, LaunchRequest, Link};
 use crate::app::runtime;
 use crate::composer::input::delivery;
-use crate::state::app_state::{AppEvent, AppState, Route};
+use crate::state::app_state::{AppEvent, AppState};
 use crate::state::input::{Submission, slash_command};
 use crate::state::rules::{LinkedSessionProject, linked_session_project};
 use crate::strings::foundation as text;
@@ -12,9 +12,10 @@ use gpui_kit::Context;
 use systemprompt_engine::store::SessionId;
 use systemprompt_harness_shared::Tone;
 use systemprompt_harness_shared::contract::{ExtensionId, ScreenKey};
+use systemprompt_harness::client::screen::frame::Route;
 
 impl AppState {
-    pub(crate) fn navigate(&mut self, route: Route, cx: &mut Context<Self>) {
+    pub(crate) fn navigate(&mut self, route: Route<ScreenKey>, cx: &mut Context<Self>) {
         if self.route != route {
             self.route = route;
             cx.notify();

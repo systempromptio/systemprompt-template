@@ -18,7 +18,7 @@ pub(crate) mod session_state;
 pub(crate) mod transcript;
 
 pub use app_state::AppState;
-pub(crate) use app_state::{AppEvent, Notice, Route};
+pub(crate) use app_state::{AppEvent, Notice};
 pub(crate) use input::Submission;
 pub(crate) use session_list::{DayBucket, SessionRow};
 pub(crate) use session_state::SessionState;
