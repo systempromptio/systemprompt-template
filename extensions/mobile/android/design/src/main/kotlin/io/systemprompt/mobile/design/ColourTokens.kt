@@ -3,7 +3,7 @@ package io.systemprompt.mobile.design
 /**
  * Every colour the app draws with, as opaque ARGB values, for one theme.
  *
- * The roles are Material 3's colour roles, plus the brand mark's own pair and the run statuses. The values are
+ * The roles are Material 3's colour roles, plus the brand colour (the focused field edge) and the run statuses. The values are
  * the colour resources themegen writes to extensions/ui/generated/android (light in values/, dark in
  * values-night/), which the build adds as a resource directory of this module; the mapping from each resource
  * to the theme is themegen's (tools/themegen/src/android.rs).
