@@ -1,0 +1,58 @@
+# Exemptions for scripts/check-colour-literals.sh (G1, single source), one entry per line:
+#   path        every offender in that file
+#   path:ERE    offenders in that file whose text matches the extended regex
+# A stale entry (one that matches nothing) fails the gate, so this list only
+# shrinks. The theme declaration and the generated token files are allowed by
+# rule in the script, not listed here.
+#
+# Written 2026-11-29: 219 offending lines in 47 files, each
+# listed at path level so unrelated edits do not churn the list. Every entry is a hand-typed colour that the theme source is to own.
+# Later waves move each file onto tokens and delete its line.
+
+extensions/harness/tests/harness-ui-tests/src/color_tests.rs
+extensions/harness/tests/harness-ui-tests/src/theme_tests.rs
+extensions/harness/theme/src/toolkit_colors.rs
+extensions/mobile/android/app/src/main/res/values-night/colors.xml
+extensions/mobile/android/app/src/main/res/values/colors.xml
+extensions/mobile/android/app/src/main/res/values/ic_launcher_background.xml
+extensions/mobile/android/design/src/main/kotlin/io/systemprompt/mobile/design/AppIcons.kt
+extensions/web/admin/src/handlers/ssr/ssr_artifacts/preview.rs
+storage/files/css/admin/10-print.css
+storage/files/css/admin/20-page-projects.css
+storage/files/css/blog-ai-badges.css
+storage/files/css/blog-background.css
+storage/files/css/blog-cards.css
+storage/files/css/blog-chat-cta.css
+storage/files/css/blog-content-cards.css
+storage/files/css/blog-featured-image.css
+storage/files/css/blog-hero.css
+storage/files/css/blog-homepage.css
+storage/files/css/blog-list-controls.css
+storage/files/css/blog-provenance-details.css
+storage/files/css/blog-provenance-header.css
+storage/files/css/blog-provenance-panel-content.css
+storage/files/css/blog-provenance-panel.css
+storage/files/css/blog-provenance-sections.css
+storage/files/css/blog-references.css
+storage/files/css/blog-related.css
+storage/files/css/blog-social-bar.css
+storage/files/css/blog-social-content.css
+storage/files/css/components/cta-buttons.css
+storage/files/css/components/header-core.css
+storage/files/css/components/mobile-menu.css
+storage/files/css/content-cards-base.css
+storage/files/css/content-cards-categories.css
+storage/files/css/content-cards-list.css
+storage/files/css/core/tokens-primitives.css
+storage/files/css/docs-content.css
+storage/files/css/docs-pagination.css
+storage/files/css/docs-responsive.css
+storage/files/css/docs-sidebar-links.css
+storage/files/css/feature-base-details.css
+storage/files/css/feature-base-hero.css
+storage/files/css/homepage-demos-nav.css
+storage/files/css/homepage-demos-story-commands.css
+storage/files/css/homepage-hero.css
+storage/files/css/homepage-showreel.css
+storage/files/css/requirements-review.css
+storage/files/css/syntax-highlight.css
