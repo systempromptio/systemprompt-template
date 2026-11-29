@@ -93,8 +93,11 @@ fun pushCard(
     tokenRefused: Boolean
 ): PushCard = when {
     permission == NotificationPermission.NotAsked -> PushCard.Ask
+
     permission == NotificationPermission.Denied -> PushCard.Denied
+
     tokenRefused && push !is PushState.Registered && push != PushState.Registering -> PushCard.Refused
+
     else -> when (push) {
         PushState.Unregistered -> if (canRegister) PushCard.Ready else PushCard.Unavailable
         PushState.Registering -> PushCard.Registering

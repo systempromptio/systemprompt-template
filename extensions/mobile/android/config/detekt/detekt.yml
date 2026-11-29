@@ -10,6 +10,11 @@ naming:
     ignoreAnnotated:
       - Composable
 
+complexity:
+  # Routes is the navigation contract: one builder per route with an argument.
+  TooManyFunctions:
+    thresholdInObjects: 16
+
 style:
   MagicNumber:
     ignorePropertyDeclaration: true

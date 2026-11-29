@@ -225,7 +225,13 @@ class InboxGalleryTest {
                 null,
                 Attention.HUMAN
             ),
-            notification("n-2", "Tidy the docs finished", "The run finished and wrote one output.", null, Attention.AGENT),
+            notification(
+                "n-2",
+                "Tidy the docs finished",
+                "The run finished and wrote one output.",
+                null,
+                Attention.AGENT
+            ),
             notification(
                 "n-3",
                 "A run needs attention",

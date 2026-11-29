@@ -49,12 +49,7 @@ internal fun PushPart(card: PushCard, actions: PushActions) {
     }
 }
 
-private data class PushText(
-    val tone: NoticeTone,
-    val title: String,
-    val body: String,
-    val icon: ImageVector? = null
-)
+private data class PushText(val tone: NoticeTone, val title: String, val body: String, val icon: ImageVector? = null)
 
 private data class PushButton(val label: Int, val tag: String, val variant: ButtonVariant, val onClick: () -> Unit)
 

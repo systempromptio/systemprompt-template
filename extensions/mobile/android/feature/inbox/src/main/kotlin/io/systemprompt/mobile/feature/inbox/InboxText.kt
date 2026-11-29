@@ -72,8 +72,11 @@ internal fun PushProvider.text(): String = when (this) {
 }
 
 /** An instant to the minute, in the device's zone and language: a date and a time, never seconds. */
-fun formatMinute(instant: Instant, zone: ZoneId = ZoneId.systemDefault(), locale: Locale = Locale.getDefault()): String =
-    DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
-        .withLocale(locale)
-        .withZone(zone)
-        .format(instant)
+fun formatMinute(
+    instant: Instant,
+    zone: ZoneId = ZoneId.systemDefault(),
+    locale: Locale = Locale.getDefault()
+): String = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+    .withLocale(locale)
+    .withZone(zone)
+    .format(instant)
