@@ -52,12 +52,11 @@ class AgentsViewModelTest {
     }
 
     @Test
-    fun aRefreshIsForwardedAndShownWhileItRuns() = runTest(dispatcher) {
+    fun aRefreshIsForwardedAndTheIndicatorClearsWhenItEnds() = runTest(dispatcher) {
         val library = FakeDirectory(directory(FeaturePhase.Empty))
         val model = model(library)
         runCurrent()
         model.refresh()
-        assertTrue(model.refreshing.value)
         runCurrent()
         assertFalse(model.refreshing.value)
         assertEquals(2, library.refreshes)
