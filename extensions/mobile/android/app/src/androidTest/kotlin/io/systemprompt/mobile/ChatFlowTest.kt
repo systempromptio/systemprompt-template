@@ -13,6 +13,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.systemprompt.mobile.feature.api.Routes
 import io.systemprompt.mobile.feature.chat.ChatTags
+import io.systemprompt.mobile.feature.chat.TranscriptKeys
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -66,21 +67,21 @@ class ChatFlowTest {
     fun aLiveStreamShowsTheReplyAsItArrivesAndTheToolActivity() {
         open("CHAT-02", LIVE)
         robot.await(ChatTags.stream("live"))
-        item(ChatTags.messageKey(1), ChatTags.message("live-reply-1"))
+        item(TranscriptKeys.message(1), ChatTags.message("live-reply-1"))
             .assertTextContains("Reading it now", substring = true)
-        item(ChatTags.toolKey(0), ChatTags.toolState("live-tool-read", "done"))
-        item(ChatTags.toolKey(1), ChatTags.toolState("live-tool-links", "running"))
+        item(TranscriptKeys.tool(0), ChatTags.toolState("live-tool-read", "done"))
+        item(TranscriptKeys.tool(1), ChatTags.toolState("live-tool-links", "running"))
     }
 
     @Test
     fun aStreamThatDropsMidReplyResumesAndFinishesWithEveryWordOnce() {
         open("CHAT-03", DONE)
         robot.await(ChatTags.stream("finished"))
-        item(ChatTags.messageKey(1), ChatTags.message("done-reply-1"))
+        item(TranscriptKeys.message(1), ChatTags.message("done-reply-1"))
             .assertTextContains("Reading the changelog since the last tag.")
-        item(ChatTags.messageKey(2), ChatTags.message("done-reply-2"))
+        item(TranscriptKeys.message(2), ChatTags.message("done-reply-2"))
             .assertTextContains("The notes are in docs/CHANGELOG.md: three features, two fixes.")
-        item(ChatTags.toolKey(0), ChatTags.toolState("done-tool-log", "done"))
+        item(TranscriptKeys.tool(0), ChatTags.toolState("done-tool-log", "done"))
     }
 
     @Test
@@ -90,7 +91,7 @@ class ChatFlowTest {
         robot.close()
         robot.launch(Routes.EXTRA_ROUTE to Routes.conversation(DONE))
         robot.await(ChatTags.stream("finished"))
-        item(ChatTags.messageKey(2), ChatTags.message("done-reply-2"))
+        item(TranscriptKeys.message(2), ChatTags.message("done-reply-2"))
             .assertTextContains("two fixes.", substring = true)
     }
 
@@ -99,7 +100,7 @@ class ChatFlowTest {
         open("CHAT-05", LIVE)
         robot.await(ChatTags.INPUT).performTextInput("Also check the docs folder")
         robot.tap(ChatTags.SEND)
-        item(ChatTags.sentKey(0), ChatTags.sent(0)).assertTextContains("Also check the docs folder", substring = true)
+        item(TranscriptKeys.sent(0), ChatTags.sent(0)).assertTextContains("Also check the docs folder", substring = true)
         robot.waitFor("the composer to empty") { composerText().isEmpty() }
         assertTrue("nothing was refused", !robot.shows(ChatTags.SEND_FAULT))
     }
@@ -111,7 +112,7 @@ class ChatFlowTest {
         robot.await(ChatTags.SEND_FAULT)
         robot.await(ChatTags.INPUT).performTextInput("Tidy the docs")
         robot.tap(ChatTags.SEND)
-        item(ChatTags.sentKey(0), ChatTags.sent(0)).assertTextContains("Tidy the docs", substring = true)
+        item(TranscriptKeys.sent(0), ChatTags.sent(0)).assertTextContains("Tidy the docs", substring = true)
         robot.waitFor("the refusal to clear") { !robot.shows(ChatTags.SEND_FAULT) }
     }
 

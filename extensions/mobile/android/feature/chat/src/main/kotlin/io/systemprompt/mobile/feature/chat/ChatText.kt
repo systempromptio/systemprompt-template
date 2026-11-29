@@ -6,10 +6,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import io.systemprompt.mobile.design.RunStatus
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import uniffi.systemprompt_mobile.AttachmentProgress
 import uniffi.systemprompt_mobile.ChatSendFault
 import uniffi.systemprompt_mobile.FeatureFault
@@ -113,11 +109,3 @@ internal fun OpenFailure.message(): Int = when (this) {
     OpenFailure.Offline -> R.string.chat_open_offline
     OpenFailure.Refused -> R.string.chat_open_refused
 }
-
-internal fun formatTime(instant: Instant): String =
-    DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withZone(ZoneId.systemDefault()).format(instant)
-
-internal fun formatInstant(instant: Instant): String =
-    DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
-        .withZone(ZoneId.systemDefault())
-        .format(instant)

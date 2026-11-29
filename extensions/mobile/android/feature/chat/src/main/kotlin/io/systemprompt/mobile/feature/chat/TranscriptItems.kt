@@ -32,7 +32,7 @@ import uniffi.systemprompt_mobile.ToolActivity
 
 /** The streamed messages, in the library's order; one still arriving says so. */
 internal fun LazyListScope.messageItems(snapshot: ConversationSnapshot) {
-    itemsIndexed(snapshot.messages, key = { index, _ -> ChatTags.messageKey(index) }) { _, message ->
+    itemsIndexed(snapshot.messages, key = { index, _ -> TranscriptKeys.message(index) }) { _, message ->
         MessageBubble(
             text = message.text.ifEmpty { stringResource(R.string.chat_message_starting) },
             side = if (message.role == MessageRole.USER) BubbleSide.Mine else BubbleSide.Theirs,
@@ -52,7 +52,7 @@ internal fun LazyListScope.toolItems(tools: List<ToolActivity>) {
             modifier = Modifier.testTag(ChatTags.TOOLS)
         )
     }
-    itemsIndexed(tools, key = { index, _ -> ChatTags.toolKey(index) }) { _, tool -> ToolCard(tool) }
+    itemsIndexed(tools, key = { index, _ -> TranscriptKeys.tool(index) }) { _, tool -> ToolCard(tool) }
 }
 
 /** What this phone sent, as it was sent, with when and what went with it. */
@@ -64,7 +64,7 @@ internal fun LazyListScope.sentItems(sent: List<SentMessage>) {
             modifier = Modifier.testTag(ChatTags.SENT)
         )
     }
-    itemsIndexed(sent, key = { index, _ -> ChatTags.sentKey(index) }) { index, message ->
+    itemsIndexed(sent, key = { index, _ -> TranscriptKeys.sent(index) }) { index, message ->
         val time = formatTime(message.at)
         MessageBubble(
             text = message.text.ifBlank { message.attachments.joinToString { it.name } },

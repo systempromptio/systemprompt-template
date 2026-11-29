@@ -47,13 +47,6 @@ object ChatTags {
     /** A tool's state chip: [state] is running, waiting or done. */
     fun toolState(toolCallId: String, state: String): String = "chat.conversation.tool.$toolCallId.$state"
 
-    /** The transcript's key of the message at [index], to scroll to it (only what is on screen is drawn). */
-    fun messageKey(index: Int): String = "message-$index"
-
-    fun toolKey(index: Int): String = "tool-$index"
-
-    fun sentKey(index: Int): String = "sent-$index"
-
     fun attachment(index: Int): String = "chat.composer.attachment.$index"
 
     fun detach(index: Int): String = "chat.composer.detach.$index"
