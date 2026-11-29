@@ -6,7 +6,7 @@
 #   3. a Rune source in extensions/ui/Cargo.lock resolves to another rev;
 #   4. a manifest or lockfile outside extensions/ui depends on Rune;
 #   5. the [patch.crates-io] crate set in extensions/ui/Cargo.toml differs from
-#      scripts/ui/rune-upstream-patches.txt (Rune's own set at the pin, which
+#      scripts/rune-upstream-patches.txt (Rune's own set at the pin, which
 #      scripts/rune-bump.sh records, so this gate needs no network);
 #   6. a [workspace.metadata.temporary-rune-patch] entry is past its expiry.
 # Every check runs and every failure is reported.
@@ -56,11 +56,11 @@ check() {
         -o \( -name Cargo.toml -o -name Cargo.lock \) -type f -print)
 
     local want have
-    want="$(grep -v '^#' "$root/scripts/ui/rune-upstream-patches.txt" 2>/dev/null | sed '/^[[:space:]]*$/d' | sort || true)"
+    want="$(grep -v '^#' "$root/scripts/rune-upstream-patches.txt" 2>/dev/null | sed '/^[[:space:]]*$/d' | sort || true)"
     have="$(awk '/^\[/{p = ($0 == "[patch.crates-io]"); next} p && /^[A-Za-z0-9_-]+[[:space:]]*=/ {sub(/[[:space:]]*=.*/, ""); print}' "$ui/Cargo.toml" 2>/dev/null | sort || true)"
-    [ -n "$want" ] || err "scripts/ui/rune-upstream-patches.txt is missing or empty"
+    [ -n "$want" ] || err "scripts/rune-upstream-patches.txt is missing or empty"
     if [ "$want" != "$have" ]; then
-        err "[patch.crates-io] in extensions/ui/Cargo.toml differs from scripts/ui/rune-upstream-patches.txt:"
+        err "[patch.crates-io] in extensions/ui/Cargo.toml differs from scripts/rune-upstream-patches.txt:"
         diff <(echo "$want") <(echo "$have") | sed -n 's/^\([<>]\)/  \1/p' >&2 || true
     fi
 
@@ -86,7 +86,7 @@ self_test() {
     base="$tmp/base"
     mkdir -p "$base/extensions/ui/hosts/desktop" "$base/scripts/ui"
     printf '%s\n' "$rev" > "$base/extensions/ui/rune.lock-rev"
-    printf '# list\nnaga\nwinit\n' > "$base/scripts/ui/rune-upstream-patches.txt"
+    printf '# list\nnaga\nwinit\n' > "$base/scripts/rune-upstream-patches.txt"
     cat > "$base/extensions/ui/Cargo.toml" <<EOF
 [workspace.dependencies]
 rune = { git = "https://$url", rev = "$rev" }

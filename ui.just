@@ -31,7 +31,7 @@ ui-hello *ARGS:
 ui-snap *ARGS:
     bash scripts/ui/cargo.sh snap {{ARGS}}
 
-# Render every state in extensions/ui/tour-states.txt over each scheme and size into extensions/ui/target/tour/
+# Render every state in extensions/ui/tour.states over each scheme and size into extensions/ui/target/tour/
 ui-tour *ARGS:
     bash scripts/ui/tour.sh {{ARGS}}
 

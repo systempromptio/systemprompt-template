@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Headless tour of the native UI: every state in extensions/ui/tour-states.txt
+# Headless tour of the native UI: every state in extensions/ui/tour.states
 # (Rune's --scene) over every scheme and size, written as PNG plus element
 # tree JSON under extensions/ui/target/tour/<state>-<scheme>-<size>.{png,json}.
 # A placeholder: one state today. Extra arguments go to every capture.
@@ -23,5 +23,5 @@ while IFS= read -r state || [ -n "$state" ]; do
             n=$((n + 1))
         done
     done
-done < "$ui/tour-states.txt"
+done < "$ui/tour.states"
 echo "ui-tour: $n captures in ${out#"$root"/}"

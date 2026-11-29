@@ -24,7 +24,7 @@
 # checkout for a package of that name and finds vendor/<name>. Checked with
 # `cargo generate-lockfile` and `cargo check`: Cargo.lock lists every one of
 # them with source git+https://github.com/anomalyco/rune?rev=<rev>.
-# The crate set must equal scripts/ui/rune-upstream-patches.txt, which
+# The crate set must equal scripts/rune-upstream-patches.txt, which
 # rune-bump.sh regenerates from Rune's manifest at the new rev.
 #
 # Temporary patches of our own go in [workspace.metadata.temporary-rune-patch]
