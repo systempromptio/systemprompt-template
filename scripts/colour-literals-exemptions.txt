@@ -11,9 +11,6 @@
 
 extensions/harness/tests/harness-ui-tests/src/color_tests.rs
 extensions/harness/theme/src/toolkit_colors.rs
-extensions/mobile/android/app/src/main/res/values-night/colors.xml
-extensions/mobile/android/app/src/main/res/values/colors.xml
-extensions/mobile/android/app/src/main/res/values/ic_launcher_background.xml
 extensions/mobile/android/design/src/main/kotlin/io/systemprompt/mobile/design/AppIcons.kt
 extensions/web/admin/src/handlers/ssr/ssr_artifacts/preview.rs
 storage/files/css/admin/10-print.css

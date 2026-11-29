@@ -1,6 +1,7 @@
 package io.systemprompt.mobile.design
 
 import android.app.Activity
+import android.content.res.Configuration
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
@@ -12,8 +13,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
@@ -70,7 +74,7 @@ object AppTheme {
  */
 @Composable
 fun AppTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    val colours = if (darkTheme) ColourTokens.Dark else ColourTokens.Light
+    val colours = colourTokens(darkTheme)
     val tokens = AppTokens(colours = colours)
     val view = LocalView.current
     if (!view.isInEditMode) {
@@ -91,6 +95,27 @@ fun AppTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable ()
         )
     }
 }
+
+/**
+ * The generated colour resources for [dark], read through a configuration whose night mode is [dark] rather than
+ * the system's, so a caller that asks for the other theme (the catalogue draws both) gets its values-night or
+ * values colours.
+ */
+@Composable
+private fun colourTokens(dark: Boolean): ColourTokens {
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    return remember(context, configuration, dark) {
+        val night = if (dark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+        val themed = Configuration(configuration).apply {
+            uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or night
+        }
+        val resources = context.createConfigurationContext(themed)
+        ColourTokens.read { id -> resources.getColor(id).toLong() and ARGB_MASK }
+    }
+}
+
+private const val ARGB_MASK = 0xFFFFFFFFL
 
 private fun ShapeTokens.material(): Shapes = Shapes(
     extraSmall = small.shape(),
