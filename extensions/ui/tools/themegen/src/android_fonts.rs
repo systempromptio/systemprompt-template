@@ -61,6 +61,7 @@ pub fn font_files(
     stamp: &Stamp,
 ) -> Result<BTreeMap<String, Vec<u8>>, Error> {
     let mut files = BTreeMap::new();
+    let mut licences = Vec::new();
     for face in Face::ALL {
         let Some(family) = face.stack(theme).first() else {
             continue;
@@ -74,10 +75,11 @@ pub fn font_files(
         if !licence.is_file() {
             return Err(Error::Licence(licence));
         }
-        files.insert(
-            format!("android/raw/theme_font_{}_ofl.txt", snake(family)),
-            read(&licence)?,
-        );
+        let raw = format!("theme_font_{}_ofl", snake(family));
+        files.insert(format!("android/raw/{raw}.txt"), read(&licence)?);
+        if !licences.contains(&raw) {
+            licences.push(raw);
+        }
         files.insert(
             format!("android/font/theme_font_{}.xml", face.name()),
             family_xml(stamp, &faces).into_bytes(),
@@ -86,5 +88,40 @@ pub fn font_files(
             files.insert(format!("android/font/{name}.ttf"), bytes);
         }
     }
+    if !licences.is_empty() {
+        files.insert(
+            "android/raw/theme_keep.xml".to_owned(),
+            keep_xml(stamp, &licences).into_bytes(),
+        );
+    }
     Ok(files)
+}
+
+// Why: the licences ship beside the fonts but no code reads them, so lint's
+// UnusedResources would flag each one; tools:keep is the mark it honours.
+fn keep_xml(stamp: &Stamp, raws: &[String]) -> String {
+    let keep: Vec<String> = raws.iter().map(|raw| format!("@raw/{raw}")).collect();
+    format!(
+        "{}<resources xmlns:tools=\"http://schemas.android.com/tools\"\n    tools:keep=\"{}\" />\n",
+        xml_header(stamp),
+        keep.join(",")
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::keep_xml;
+    use crate::web::Stamp;
+
+    #[test]
+    fn the_keep_file_names_every_licence() {
+        let stamp = Stamp {
+            theme: "t".to_owned(),
+            digest: "d".to_owned(),
+        };
+        let raws = ["theme_font_a_ofl".to_owned(), "theme_font_b_ofl".to_owned()];
+        let xml = keep_xml(&stamp, &raws);
+        assert!(xml.contains("digest: d"));
+        assert!(xml.contains("tools:keep=\"@raw/theme_font_a_ofl,@raw/theme_font_b_ofl\""));
+    }
 }

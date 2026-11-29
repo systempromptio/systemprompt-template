@@ -33,6 +33,7 @@ header; the font and licence files are copies and are checked byte for byte.
 | `R.font.theme_font_body`, `theme_font_heading`, `theme_font_brand` | Font families of the bundled faces (body OpenSans, heading and brand Inter for systemprompt); absent where the theme bundles none |
 | `R.font.theme_font_<family>_<weight>` | The bundled .ttf files, e.g. `theme_font_open_sans_semi_bold` |
 | `R.raw.theme_font_<family>_ofl` | The SIL Open Font Licence of each bundled family, shipped with it |
+| `raw/theme_keep.xml` | `tools:keep` for every licence above: no code reads them, so lint's UnusedResources would flag them |
 | `R.string.theme_font_<face>_system` | The Android generic family for body, heading, brand and mono, used where no font is bundled; mono is always the system `monospace` |
 | `R.dimen.theme_radius_<step>` | Uniform corner radius in dp: none, xs, sm, md, lg, xl, full and the site's extra radii (card_radius_main, card_radius_notch, xxl) |
 | `R.dimen.theme_corners_<set>_{top_start,top_end,bottom_end,bottom_start}` | The notched corner sets (sm, md, lg, xl, inner_sm, inner_md, inner_lg) as four radii in dp, start and end following layout direction |
