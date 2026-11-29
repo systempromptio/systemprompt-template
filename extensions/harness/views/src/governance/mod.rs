@@ -20,7 +20,6 @@ mod actions;
 mod connect;
 pub mod feeds;
 pub mod heartbeat;
-pub mod model;
 mod page;
 mod page_render;
 mod page_sections;

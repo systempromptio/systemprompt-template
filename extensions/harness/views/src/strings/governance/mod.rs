@@ -275,7 +275,7 @@ pub(crate) fn instance_name(name: &InstanceName) -> String {
     }
 }
 
-pub(crate) fn name_with_host(label: &str, host: &str) -> String {
+fn name_with_host(label: &str, host: &str) -> String {
     format!("{label} ({host})")
 }
 
