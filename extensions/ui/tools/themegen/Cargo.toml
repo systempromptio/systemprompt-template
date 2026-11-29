@@ -11,5 +11,5 @@ publish.workspace = true
 
 [dev-dependencies]
 serde_json = "1"
-systemprompt-theme = { path = "../../../../../core-c1/crates/shared/theme" }
+systemprompt-theme = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "04249df38d9dc9d076daabddfb19538cb3f0410f" }
 
