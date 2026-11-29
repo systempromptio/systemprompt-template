@@ -34,7 +34,8 @@ otherwise. Three sets are built and checked: all, `runs,approvals`, and
    from `Routes` (`api/.../Routes.kt`) and the composable drawing it; the first
    is the feature's root. Routes are named so a notification can open one
    without knowing the module: `Routes.approval(callId)`, `Routes.run(contextId)`,
-   `Routes.document(id)`, `Routes.agent(name)`; an intent carrying
+   `Routes.document(id)`, `Routes.agent(name)` (a new conversation with an
+   agent), `Routes.conversation(contextId)` (one the instance holds); an intent carrying
    `Routes.EXTRA_ROUTE` opens it over its tab. A new route is added to
    `Routes`, never built by hand.
 3. **Admission.** The shell offers a feature only when the instance admits it
@@ -80,6 +81,12 @@ every state of the machine is drawn.
 ## Today
 
 `sign-in` draws every sign_in.* screen and `home` draws shell.home and
-shell.feature_disabled. The six opt-in modules are placeholders: one entry
-object, its routes, and a screen that says the feature is part of the build.
-Their lanes replace the placeholder screens and keep the entry object.
+shell.feature_disabled. `approvals` draws approvals.request and
+approvals.recent; `runs` draws runs.list, runs.events, runs.outputs,
+runs.start and runs.schedules; `chat` draws chat.agents, chat.conversation and
+chat.composer (dictation through the platform's on-device recogniser, and
+camera, photo and file attachments through its pickers, each described by
+name, type, size and SHA-256 for the library to open the upload). The three
+other opt-in modules (inbox, documents, preferences) are placeholders: one
+entry object, its routes, and a screen that says the feature is part of the
+build. Their lanes replace the placeholder screens and keep the entry object.

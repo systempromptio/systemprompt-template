@@ -40,7 +40,7 @@ class ShellNavigationTest {
             assertEquals("tab ${entry.feature}", offered, shown)
         }
         robot.tap(HomeTags.row("7f1c2a4e-5b6d-4e8f-9a0b-1c2d3e4f5a6b"))
-        robot.await("runs.placeholder")
+        robot.await("runs.events")
         compose.onNodeWithText(context.getString(R.string.shell_home)).performClick()
         robot.await(HomeTags.SCREEN)
     }
@@ -59,7 +59,7 @@ class ShellNavigationTest {
         robot.signedIn("PAIR-SHELL-09")
         robot.close()
         robot.launch(Routes.EXTRA_ROUTE to Routes.approval("call-approve-1"))
-        robot.await("approvals.placeholder")
+        robot.await(io.systemprompt.mobile.feature.approvals.ApprovalsTags.REQUEST)
     }
 
     private fun androidx.compose.ui.test.junit4.ComposeTestRule.onAllNodesWithTextCount(text: String): Int =

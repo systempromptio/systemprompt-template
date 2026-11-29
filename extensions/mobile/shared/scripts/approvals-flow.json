@@ -1,0 +1,322 @@
+{
+  "sessions": [
+    {
+      "summary": {
+        "context_id": "7f1c2a4e-5b6d-4e8f-9a0b-1c2d3e4f5a6b",
+        "title": "Tidy the docs",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "state": "running",
+        "pending_approvals": 5,
+        "created_at": "2026-11-28T10:00:00Z",
+        "updated_at": "2026-11-28T10:05:00Z"
+      },
+      "events": [
+        {
+          "turn": 0,
+          "event": {
+            "type": "STEP_STARTED",
+            "timestamp": "2026-11-28T10:00:01Z",
+            "stepName": "plan"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TOOL_CALL_ARGS",
+            "timestamp": "2026-11-28T10:00:02Z",
+            "toolCallId": "call-1",
+            "delta": "{\"path\":\"README.md\"}"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "MESSAGES_SNAPSHOT",
+            "timestamp": "2026-11-28T10:00:03Z",
+            "messages": [
+              {
+                "id": "m1",
+                "role": "user",
+                "content": "Tidy the docs"
+              },
+              {
+                "id": "m2",
+                "role": "assistant",
+                "content": "The docs are tidy."
+              }
+            ]
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "STEP_FINISHED",
+            "timestamp": "2026-11-28T10:00:04Z",
+            "stepName": "plan"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "RUN_FINISHED",
+            "timestamp": "2026-11-28T10:00:05Z",
+            "threadId": "7f1c2a4e-5b6d-4e8f-9a0b-1c2d3e4f5a6b",
+            "runId": "5b2e8c1d-3f4a-4b6c-9d7e-8f9a0b1c2d3e"
+          }
+        }
+      ],
+      "hold_open": false
+    }
+  ],
+  "approvals": [
+    {
+      "state": "pending",
+      "view": {
+        "call_id": "call-approve-1",
+        "context_id": "7f1c2a4e-5b6d-4e8f-9a0b-1c2d3e4f5a6b",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "tool": "edit",
+        "summary": "Edit README.md",
+        "requested_at": "2026-11-28T10:00:02Z",
+        "expires_at": "2099-01-01T00:00:00Z"
+      }
+    },
+    {
+      "state": "pending",
+      "view": {
+        "call_id": "call-approve-once",
+        "context_id": "7f1c2a4e-5b6d-4e8f-9a0b-1c2d3e4f5a6b",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "tool": "read_file",
+        "summary": "Read docs/style-guide.md",
+        "requested_at": "2026-11-28T10:00:40Z",
+        "expires_at": "2099-01-01T00:00:00Z"
+      }
+    },
+    {
+      "state": "pending",
+      "view": {
+        "call_id": "call-approve-deny",
+        "context_id": "7f1c2a4e-5b6d-4e8f-9a0b-1c2d3e4f5a6b",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "tool": "git_push",
+        "summary": "Push the branch docs-tidy to origin",
+        "requested_at": "2026-11-28T10:00:50Z",
+        "expires_at": "2099-01-01T00:00:00Z"
+      }
+    },
+    {
+      "state": "pending",
+      "view": {
+        "call_id": "call-approve-path",
+        "context_id": "7f1c2a4e-5b6d-4e8f-9a0b-1c2d3e4f5a6b",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "tool": "write_file",
+        "summary": "Write the release notes to docs/CHANGELOG.md",
+        "requested_at": "2026-11-28T10:01:10Z",
+        "expires_at": "2099-01-01T00:00:00Z",
+        "widening": {
+          "kind": "path",
+          "path": "/workspace/docs",
+          "access": "write"
+        }
+      }
+    },
+    {
+      "state": "pending",
+      "view": {
+        "call_id": "call-approve-net",
+        "context_id": "7f1c2a4e-5b6d-4e8f-9a0b-1c2d3e4f5a6b",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "tool": "http_get",
+        "summary": "Fetch the open issues for the docs label",
+        "requested_at": "2026-11-28T10:02:30Z",
+        "expires_at": "2099-01-01T00:00:00Z",
+        "widening": {
+          "kind": "destination",
+          "host": "api.github.com",
+          "port": 443
+        }
+      }
+    },
+    {
+      "state": "decided_elsewhere",
+      "view": {
+        "call_id": "call-elsewhere",
+        "context_id": "7f1c2a4e-5b6d-4e8f-9a0b-1c2d3e4f5a6b",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "tool": "delete_branch",
+        "summary": "Delete the branch docs-tidy",
+        "requested_at": "2026-11-28T09:40:00Z",
+        "expires_at": "2099-01-01T00:00:00Z"
+      },
+      "outcome": {
+        "kind": "denied",
+        "feedback": "Keep it until the review closes"
+      },
+      "decided_by": "reviewer-1",
+      "decided_at": "2026-11-28T09:45:00Z"
+    },
+    {
+      "state": "pending",
+      "view": {
+        "call_id": "call-expired",
+        "context_id": "7f1c2a4e-5b6d-4e8f-9a0b-1c2d3e4f5a6b",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "tool": "run_tests",
+        "summary": "Run the documentation link checker",
+        "requested_at": "2026-11-27T08:00:00Z",
+        "expires_at": "2026-11-27T08:15:00Z"
+      }
+    }
+  ],
+  "agents": [
+    {
+      "name": "scripted-agent",
+      "description": "Tidies documentation and opens pull requests",
+      "supportedInterfaces": [
+        {
+          "url": "http://127.0.0.1/agent",
+          "protocolBinding": "JSONRPC",
+          "protocolVersion": "1.0.0"
+        }
+      ],
+      "version": "1.0.0",
+      "capabilities": {
+        "streaming": true
+      },
+      "defaultInputModes": [
+        "text/plain"
+      ],
+      "defaultOutputModes": [
+        "text/plain"
+      ]
+    }
+  ],
+  "pairing_codes": [
+    "APPR-01",
+    "APPR-02",
+    "APPR-03",
+    "APPR-04",
+    "APPR-05",
+    "APPR-06",
+    "APPR-07",
+    "APPR-08",
+    "APPR-09",
+    "APPR-10",
+    "APPR-11",
+    "APPR-12",
+    "APPR-13",
+    "APPR-14",
+    "APPR-15",
+    "APPR-16",
+    "APPR-17",
+    "APPR-18",
+    "APPR-19",
+    "APPR-20",
+    "APPR-21",
+    "APPR-22",
+    "APPR-23",
+    "APPR-24",
+    "APPR-25",
+    "APPR-26",
+    "APPR-27",
+    "APPR-28",
+    "APPR-29",
+    "APPR-30",
+    "APPR-31",
+    "APPR-32",
+    "APPR-33",
+    "APPR-34",
+    "APPR-35",
+    "APPR-36",
+    "APPR-37",
+    "APPR-38",
+    "APPR-39",
+    "APPR-40",
+    "APPR-41",
+    "APPR-42",
+    "APPR-43",
+    "APPR-44",
+    "APPR-45",
+    "APPR-46",
+    "APPR-47",
+    "APPR-48",
+    "APPR-49",
+    "APPR-50",
+    "APPR-51",
+    "APPR-52",
+    "APPR-53",
+    "APPR-54",
+    "APPR-55",
+    "APPR-56",
+    "APPR-57",
+    "APPR-58",
+    "APPR-59",
+    "APPR-60",
+    "APPR-61",
+    "APPR-62",
+    "APPR-63",
+    "APPR-64",
+    "APPR-65",
+    "APPR-66",
+    "APPR-67",
+    "APPR-68",
+    "APPR-69",
+    "APPR-70",
+    "APPR-71",
+    "APPR-72",
+    "APPR-73",
+    "APPR-74",
+    "APPR-75",
+    "APPR-76",
+    "APPR-77",
+    "APPR-78",
+    "APPR-79",
+    "APPR-80"
+  ],
+  "clients": {
+    "android": {
+      "app_id": "io.systemprompt.mobile",
+      "min_version": "0.1.0",
+      "download_path": "/v1/bridge/download/android"
+    }
+  },
+  "member_policy": {
+    "features": {
+      "documents": "disabled"
+    }
+  }
+}

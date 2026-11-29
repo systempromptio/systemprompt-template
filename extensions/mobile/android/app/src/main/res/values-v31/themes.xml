@@ -2,8 +2,8 @@
 <resources>
     <!-- The system splash screen: the brand mark on its red disc over the theme's surface. -->
     <style name="Theme.Mobile" parent="Base.Theme.Mobile">
-        <item name="android:windowSplashScreenBackground">@color/launch_background</item>
+        <item name="android:windowSplashScreenBackground">@color/theme_background</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/brand</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/theme_brand</item>
     </style>
 </resources>

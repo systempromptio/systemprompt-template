@@ -25,7 +25,7 @@
   left: 0;
   right: 0;
   height: var(--sp-header-height);
-  background: rgba(var(--sp-color-white-rgb), 0.85);
+  background: color-mix(in oklch, var(--sp-color-bg) 85%, transparent);
   backdrop-filter: blur(20px) saturate(180%);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   border-bottom: 1px solid var(--sp-color-border);

@@ -29,6 +29,14 @@
 .sp-admin-logo--light { display: inline; }
 .sp-admin-logo--dark { display: none; }
 
+/* The wordmark follows the scheme: data-theme when set, else the OS preference. */
+[data-theme="dark"] .sp-admin-logo--light { display: none; }
+[data-theme="dark"] .sp-admin-logo--dark { display: inline; }
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .sp-admin-logo--light { display: none; }
+    :root:not([data-theme="light"]) .sp-admin-logo--dark { display: inline; }
+}
+
 .sp-admin-sidebar nav {
     flex: 1;
     padding: var(--sp-space-3) 0;

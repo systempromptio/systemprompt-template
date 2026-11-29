@@ -23,7 +23,7 @@ list_files() {
     shift
     for d in "$@"; do
         [ -d "$root/$d" ] || continue
-        (cd "$root" && find "$d" \( -name .git -o -name target -o -name node_modules -o -name build \
+        (cd "$root" && find "$d" \( -name .git -o -name target -o -name node_modules -o -name build -o -name admin-bundle.css \
             -o -name .gradle -o -name DerivedData \) -prune -o -type f -print)
     done
 }

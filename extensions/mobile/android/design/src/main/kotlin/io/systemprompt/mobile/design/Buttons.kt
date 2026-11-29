@@ -129,7 +129,7 @@ private fun buttonColours(variant: ButtonVariant, enabled: Boolean): ButtonColou
     return when (variant) {
         ButtonVariant.Primary -> ButtonColours(scheme.primary, scheme.onPrimary, null)
         ButtonVariant.Secondary -> ButtonColours(scheme.surfaceContainerLowest, scheme.secondary, scheme.outline)
-        ButtonVariant.Text -> ButtonColours(Color.Transparent, scheme.primary, null)
+        ButtonVariant.Text -> ButtonColours(Color.Transparent, AppTheme.tokens.accentText, null)
     }
 }
 

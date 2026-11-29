@@ -2,7 +2,95 @@
 <resources>
     <string name="approvals_title">Approvals</string>
     <string name="approvals_back">Back</string>
-    <string name="approvals_placeholder_title">Approvals is part of this build</string>
-    <string name="approvals_placeholder_body">Its screens arrive in a later release of the app.</string>
-    <string name="approvals_placeholder_opened">Opened for %1$s. Its screens arrive in a later release of the app.</string>
+    <string name="approvals_refresh">Refresh</string>
+
+    <!-- approvals.recent -->
+    <string name="approvals_recent_waiting">Waiting for you</string>
+    <string name="approvals_recent_decided">Decided</string>
+    <string name="approvals_recent_empty_title">Nothing is waiting for you</string>
+    <string name="approvals_recent_empty_body">When an agent asks before it runs a tool, the request appears here.</string>
+    <string name="approvals_recent_error_title">Approvals could not load</string>
+    <string name="approvals_recent_row_supporting">%1$s wants to run %2$s</string>
+    <string name="approvals_stale">Showing what was current at %1$s. The last refresh failed.</string>
+
+    <!-- approvals.request -->
+    <string name="approvals_request_title">Approval request</string>
+    <string name="approvals_request_asks">%1$s asks to run a tool</string>
+    <string name="approvals_request_tool">Tool</string>
+    <string name="approvals_request_summary_redacted">Your instance redacts the call\'s arguments; this is its summary.</string>
+    <string name="approvals_request_session">Session</string>
+    <string name="approvals_request_mode">Runs</string>
+    <string name="approvals_request_reported_by">Reported by</string>
+    <string name="approvals_request_requested">Asked at</string>
+    <string name="approvals_request_expires">Expires at %1$s</string>
+    <string name="approvals_request_status_waiting">Waiting for you</string>
+    <string name="approvals_request_error_title">This request could not load</string>
+    <string name="approvals_request_try_again">Try again</string>
+
+    <string name="approvals_mode_unrestricted">Unrestricted on its host</string>
+    <string name="approvals_mode_sandboxed">In a sandbox</string>
+    <string name="approvals_mode_remote">On a remote runtime</string>
+    <string name="approvals_provenance_instance">The instance</string>
+    <string name="approvals_provenance_device">A device (%1$s)</string>
+
+    <string name="approvals_widening_title">This widens what the agent may do</string>
+    <string name="approvals_widening_path_read">Read access to %1$s</string>
+    <string name="approvals_widening_path_write">Write access to %1$s</string>
+    <string name="approvals_widening_destination">A network connection to %1$s, port %2$s</string>
+
+    <string name="approvals_choose">Your decision</string>
+    <string name="approvals_deny">Deny</string>
+    <string name="approvals_deny_consequence">The tool does not run. The agent is told you said no, with your reason if you give one.</string>
+    <string name="approvals_deny_reason">Reason for the agent (optional)</string>
+    <string name="approvals_allow_once">Allow once</string>
+    <string name="approvals_allow_once_consequence">%1$s runs this one time. The agent asks again next time.</string>
+    <string name="approvals_allow_refused">Not available: policy refuses this call.</string>
+    <string name="approvals_allow_session">Allow for this session</string>
+    <string name="approvals_allow_session_consequence">%1$s runs without asking again until this session ends.</string>
+    <string name="approvals_confirm_title_once">Allow once?</string>
+    <string name="approvals_confirm_title_session">Allow for the whole session?</string>
+    <string name="approvals_confirm_widening">It also gets: %1$s.</string>
+    <string name="approvals_confirm_once">Yes, allow once</string>
+    <string name="approvals_confirm_session">Yes, allow for this session</string>
+    <string name="approvals_confirm_cancel">Cancel</string>
+    <string name="approvals_deciding">Sending your decision</string>
+
+    <string name="approvals_fault_policy_title">Policy does not allow this</string>
+    <string name="approvals_fault_policy_body">Your organisation\'s policy refuses this call, so it was not allowed. Nothing ran. You can still deny it.</string>
+    <string name="approvals_fault_offline_title">Your decision was not sent</string>
+    <string name="approvals_fault_offline_body">The instance could not be reached. Check your connection and decide again.</string>
+    <string name="approvals_fault_gone_title">This request is no longer on the instance</string>
+    <string name="approvals_fault_other_title">Your decision was not recorded</string>
+
+    <string name="approvals_decided_allowed">You allowed it once</string>
+    <string name="approvals_decided_allowed_session">You allowed it for this session</string>
+    <string name="approvals_decided_denied">You denied it</string>
+    <string name="approvals_decided_timed_out">It expired before a decision</string>
+    <string name="approvals_decided_at">Decided at %1$s</string>
+    <string name="approvals_decided_by">Decided by %1$s</string>
+    <string name="approvals_decided_feedback">Reason given: %1$s</string>
+    <string name="approvals_elsewhere_title">Already decided elsewhere</string>
+    <string name="approvals_elsewhere_body">Someone answered this request on another device or in the web app before your decision arrived. Their answer stands: %1$s.</string>
+    <string name="approvals_timed_out_title">This request expired</string>
+    <string name="approvals_timed_out_body">Nobody answered it before %1$s, so the tool did not run.</string>
+    <string name="approvals_unknown_call">Call %1$s</string>
+    <string name="approvals_not_found_title">This request is not on your instance</string>
+    <string name="approvals_not_found_body">It may have been withdrawn, or it belongs to another account.</string>
+    <string name="approvals_open_all">See all approvals</string>
+
+    <string name="approvals_outcome_allowed">Allowed once</string>
+    <string name="approvals_outcome_allowed_session">Allowed for the session</string>
+    <string name="approvals_outcome_denied">Denied</string>
+    <string name="approvals_outcome_timed_out">Expired</string>
+    <string name="approvals_outcome_elsewhere">%1$s, elsewhere</string>
+
+    <string name="approvals_fault_credential">Your session has ended. Sign in again.</string>
+    <string name="approvals_fault_forbidden">You do not have access to approvals on this instance.</string>
+    <string name="approvals_fault_not_found">The instance no longer has this.</string>
+    <string name="approvals_fault_limit">The instance is limiting requests. Try again shortly.</string>
+    <string name="approvals_fault_below_minimum">This version of the app is too old for the instance. Update it.</string>
+    <string name="approvals_fault_network">The instance could not be reached.</string>
+    <string name="approvals_fault_protocol">The instance answered in a way this app does not understand.</string>
+    <string name="approvals_fault_protocol_status">The instance answered in a way this app does not understand (status %1$s).</string>
+    <string name="approvals_fault_certificate">The instance\'s certificate was refused.</string>
 </resources>

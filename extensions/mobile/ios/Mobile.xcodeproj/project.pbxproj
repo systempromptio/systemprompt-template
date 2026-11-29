@@ -78,6 +78,12 @@
 			path = UITests;
 			sourceTree = "<group>";
 		};
+		A1B2C3D40000002A00000001 /* Generated */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = Generated;
+			path = ../../ui/generated/ios;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -111,6 +117,7 @@
 				A1B2C3D40000000A00000001 /* App */,
 				A1B2C3D40000000B00000001 /* Design */,
 				A1B2C3D40000000C00000001 /* Features */,
+				A1B2C3D40000002A00000001 /* Generated */,
 				A1B2C3D40000000D00000001 /* Tests */,
 				A1B2C3D40000000E00000001 /* UITests */,
 				A1B2C3D40000001300000001 /* Products */,
@@ -146,6 +153,7 @@
 				A1B2C3D40000000A00000001 /* App */,
 				A1B2C3D40000000B00000001 /* Design */,
 				A1B2C3D40000000C00000001 /* Features */,
+				A1B2C3D40000002A00000001 /* Generated */,
 			);
 			name = Mobile;
 			packageProductDependencies = (

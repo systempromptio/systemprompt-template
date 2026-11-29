@@ -97,14 +97,6 @@
     font-family: var(--sp-font-family);
 }
 
-.sp-auth-light .sp-login-logo .sp-logo-light {
-    display: block;
-}
-
-.sp-auth-light .sp-login-logo .sp-logo-dark {
-    display: none;
-}
-
 .sp-login-container--bare {
     min-height: auto;
     padding: 0;

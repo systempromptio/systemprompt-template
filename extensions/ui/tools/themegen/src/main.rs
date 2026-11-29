@@ -3,6 +3,7 @@
 //! theme JSON schema), and with `--check` proves the files on disk match a
 //! fresh generation byte for byte (gate G2).
 
+mod android;
 mod args;
 mod error;
 mod mobile;

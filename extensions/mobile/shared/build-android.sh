@@ -43,8 +43,10 @@ case "$mode" in
         ;;
 esac
 [ -n "${ANDROID_HOME:-}" ] || mobile_fail "no Android SDK found: set ANDROID_HOME"
+mobile_no_stale_jni
 if [ "$mode" = check ]; then mobile_rust_lint; fi
 mobile_rust_library_android
+mobile_gradle_resolve
 cd "$MOBILE_ROOT/android"
 case "$mode" in
     assemble)

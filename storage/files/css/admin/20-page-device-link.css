@@ -40,6 +40,16 @@
     height: 1.5rem;
 }
 
+.sp-device-card__logo--dark { display: none; }
+
+/* The wordmark follows the scheme: data-theme when set, else the OS preference. */
+[data-theme="dark"] .sp-device-card__logo--light { display: none; }
+[data-theme="dark"] .sp-device-card__logo--dark { display: block; }
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .sp-device-card__logo--light { display: none; }
+    :root:not([data-theme="light"]) .sp-device-card__logo--dark { display: block; }
+}
+
 .sp-device-card__eyebrow {
     color: var(--sp-text-tertiary);
     font-size: var(--sp-text-xs);

@@ -155,6 +155,17 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
 
+// Why: a native library left in src/main/jniLibs (an older layout wrote it there) is packaged ahead of the one
+// :bindings builds, so every test then fails with UnsatisfiedLinkError against a stale surface; refuse it here.
+val staleNativeLibraries = file("src/main/jniLibs").walkTopDown().filter { it.isFile && it.extension == "so" }.toList()
+if (staleNativeLibraries.isNotEmpty()) {
+    throw GradleException(
+        "remove extensions/mobile/android/app/src/main/jniLibs: its native libraries " +
+            "(${staleNativeLibraries.joinToString { it.name }}) shadow the one :bindings builds " +
+            "(UnsatisfiedLinkError at run time)"
+    )
+}
+
 val includedFeatures = tasks.register<IncludedFeaturesTask>("includedFeatures") {
     features.set(mobileFeatures)
     outputDirectory.set(layout.buildDirectory.dir("generated/source/includedFeatures"))
