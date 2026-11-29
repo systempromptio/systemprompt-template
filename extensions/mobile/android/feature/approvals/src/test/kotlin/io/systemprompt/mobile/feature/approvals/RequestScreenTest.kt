@@ -99,6 +99,13 @@ class RequestScreenTest {
         assertEquals(ButtonVariant.Primary, allowOnceVariant(widening = false))
     }
 
+    @Test
+    fun onlyAPolicyRefusalTakesTheAllowsAway() {
+        assertEquals(true, allowRefusal(FeatureFault.Forbidden("forbidden")))
+        assertEquals(false, allowRefusal(FeatureFault.CredentialRefused))
+        assertEquals(false, allowRefusal(null))
+    }
+
     private companion object {
         const val SINCE = 1_000L
     }

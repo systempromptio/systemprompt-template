@@ -11,6 +11,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -57,6 +59,10 @@ class ApprovalsGalleryTest {
             RequestScreen.Pending(view, deciding = false, fault = FeatureFault.Forbidden("forbidden"), stale = null)
         )
         shows(ApprovalsTags.REFUSED_BY_POLICY)
+        // Policy refused the allow: neither allow is offered again; deny still is.
+        compose.onNodeWithTag(ApprovalsTags.ALLOW_ONCE).assertIsNotEnabled()
+        compose.onNodeWithTag(ApprovalsTags.ALLOW_SESSION).assertIsNotEnabled()
+        compose.onNodeWithTag(ApprovalsTags.DENY).assertIsEnabled()
         capture("approvals.request", "refused_by_policy", theme)
 
         request(RequestScreen.Pending(view, deciding = false, fault = offline, stale = null))

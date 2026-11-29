@@ -58,7 +58,7 @@ internal fun PendingRequest(screen: RequestScreen.Pending, actions: RequestActio
         screen.fault?.let { DecisionFaultNotice(it) }
         DecisionPanel(
             view = view,
-            state = DecisionState(deciding = screen.deciding),
+            state = DecisionState(deciding = screen.deciding, allowRefused = allowRefusal(screen.fault)),
             onDecide = actions.onDecide
         )
         RequestFacts(view)

@@ -29,9 +29,16 @@ import io.systemprompt.mobile.design.FieldOptions
 import io.systemprompt.mobile.design.SectionHeader
 import uniffi.systemprompt_mobile.ApprovalDecision
 import uniffi.systemprompt_mobile.ApprovalView
+import uniffi.systemprompt_mobile.FeatureFault
 
-/** Where the decision on a pending call is: whether one is in flight. */
-internal data class DecisionState(val deciding: Boolean)
+/**
+ * Where the decision on a pending call is: whether one is in flight, and whether policy refused an allow, in which
+ * case neither allow is offered again and deny is the answer left.
+ */
+internal data class DecisionState(val deciding: Boolean, val allowRefused: Boolean = false)
+
+/** Whether [fault], the last decision's, means policy refused an allow. */
+internal fun allowRefusal(fault: FeatureFault?): Boolean = fault is FeatureFault.Forbidden
 
 /** The three answers. */
 internal enum class Choice { Once, Session, Deny }
@@ -69,7 +76,7 @@ internal fun DecisionPanel(view: ApprovalView, state: DecisionState, onDecide: (
         if (confirming != null && !deciding) {
             ConfirmAllow(view, confirming, onConfirm = { send(confirming) }, onCancel = { armed = null })
         } else {
-            AllowChoices(view, deciding, chosen) { choice ->
+            AllowChoices(view, state, chosen) { choice ->
                 if (choice == Choice.Session || view.widening != null) armed = choice else send(choice)
             }
         }
@@ -92,23 +99,25 @@ internal fun DecisionPanel(view: ApprovalView, state: DecisionState, onDecide: (
 }
 
 @Composable
-private fun AllowChoices(view: ApprovalView, deciding: Boolean, chosen: Choice?, onChoose: (Choice) -> Unit) {
+private fun AllowChoices(view: ApprovalView, state: DecisionState, chosen: Choice?, onChoose: (Choice) -> Unit) {
+    val deciding = state.deciding
+    val refusal = if (state.allowRefused) stringResource(R.string.approvals_fault_policy_body) else null
     ChoiceButton(
         text = ChoiceText(
             label = stringResource(R.string.approvals_allow_once),
-            consequence = stringResource(R.string.approvals_allow_once_consequence, view.tool)
+            consequence = refusal ?: stringResource(R.string.approvals_allow_once_consequence, view.tool)
         ),
-        variant = allowOnceVariant(widening = view.widening != null),
-        options = ButtonOptions(enabled = !deciding, loading = deciding && chosen == Choice.Once),
+        variant = allowOnceVariant(widening = view.widening != null || state.allowRefused),
+        options = ButtonOptions(enabled = !deciding && !state.allowRefused, loading = deciding && chosen == Choice.Once),
         tag = ApprovalsTags.ALLOW_ONCE
     ) { onChoose(Choice.Once) }
     ChoiceButton(
         text = ChoiceText(
             label = stringResource(R.string.approvals_allow_session),
-            consequence = stringResource(R.string.approvals_allow_session_consequence, view.tool)
+            consequence = refusal ?: stringResource(R.string.approvals_allow_session_consequence, view.tool)
         ),
         variant = ButtonVariant.Secondary,
-        options = ButtonOptions(enabled = !deciding, loading = deciding && chosen == Choice.Session),
+        options = ButtonOptions(enabled = !deciding && !state.allowRefused, loading = deciding && chosen == Choice.Session),
         tag = ApprovalsTags.ALLOW_SESSION
     ) { onChoose(Choice.Session) }
 }

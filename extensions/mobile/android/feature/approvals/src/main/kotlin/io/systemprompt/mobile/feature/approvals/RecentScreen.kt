@@ -108,8 +108,8 @@ private fun RecentBody(state: ApprovalsSnapshot, actions: RecentActions) {
 private fun PendingSection(state: ApprovalsSnapshot, onOpen: (String) -> Unit) {
     RowsCard(stringResource(R.string.approvals_recent_waiting), ApprovalsTags.RECENT_WAITING, state.pending.size) { i ->
         val view = state.pending[i]
+        // Why: the section heading already says the call waits; only a decision in flight earns a chip.
         val deciding = view.callId in state.deciding
-        val waiting = if (deciding) R.string.approvals_deciding else R.string.approvals_request_status_waiting
         RecentRow(
             key = view.callId,
             text = RowText(
@@ -117,7 +117,7 @@ private fun PendingSection(state: ApprovalsSnapshot, onOpen: (String) -> Unit) {
                 supporting = stringResource(R.string.approvals_recent_row_supporting, view.agent, view.tool),
                 secondary = stringResource(R.string.approvals_request_expires, formatInstant(view.expiresAt))
             ),
-            status = RunStatus.Waiting to stringResource(waiting),
+            status = if (deciding) RunStatus.Waiting to stringResource(R.string.approvals_deciding) else null,
             onOpen = onOpen
         )
     }
@@ -160,7 +160,7 @@ private fun RowsCard(title: String, tag: String, count: Int, row: @Composable (I
 }
 
 @Composable
-private fun RecentRow(key: String, text: RowText, status: Pair<RunStatus, String>, onOpen: (String) -> Unit) {
+private fun RecentRow(key: String, text: RowText, status: Pair<RunStatus, String>?, onOpen: (String) -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -177,14 +177,16 @@ private fun RecentRow(key: String, text: RowText, status: Pair<RunStatus, String
             onClick = { onOpen(key) },
             modifier = Modifier.testTag(ApprovalsTags.row(key))
         )
-        StatusChip(
-            status = status.first,
-            label = status.second,
-            modifier = Modifier.padding(
-                start = AppTheme.sizes.avatar + AppTheme.spacing.x3,
-                bottom = AppTheme.spacing.x3
+        if (status != null) {
+            StatusChip(
+                status = status.first,
+                label = status.second,
+                modifier = Modifier.padding(
+                    start = AppTheme.sizes.avatar + AppTheme.spacing.x3,
+                    bottom = AppTheme.spacing.x3
+                )
             )
-        )
+        }
     }
 }
 
