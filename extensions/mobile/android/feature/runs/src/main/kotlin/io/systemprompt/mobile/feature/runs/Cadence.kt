@@ -31,34 +31,44 @@ private const val FIELDS = 5
 private const val LAST_MINUTE = 59
 private const val LAST_HOUR = 23
 private const val SUNDAY_AFTER = 7
+private const val MINUTE = 0
+private const val HOUR = 1
+private const val DAY_OF_MONTH = 2
+private const val MONTH = 3
+private const val DAY_OF_WEEK = 4
 
 /** [cron]'s plain shape, or null when it has none of the common ones. */
 internal fun cadenceOf(cron: String): Cadence? {
     val fields = cron.trim().split(Regex("\\s+"))
-    if (fields.size != FIELDS) return null
-    val (minute, hour, dayOfMonth, month, dayOfWeek) = fields
-    if (dayOfMonth != "*" || month != "*") return null
-    val everyMinutes = minute.removePrefix("*/").toIntOrNull()?.takeIf { minute.startsWith("*/") }
+    val dated = fields.size == FIELDS && fields[DAY_OF_MONTH] == "*" && fields[MONTH] == "*"
+    return if (dated) shapeOf(fields[MINUTE], fields[HOUR], fields[DAY_OF_WEEK]) else null
+}
+
+private fun shapeOf(minute: String, hour: String, dayOfWeek: String): Cadence? {
+    val everyMinutes = if (minute.startsWith("*/")) number(minute.removePrefix("*/"), LAST_MINUTE) else null
     return when {
-        everyMinutes != null -> everyMinutes.takeIf { it in 1..LAST_MINUTE && hour == "*" && dayOfWeek == "*" }
+        everyMinutes != null -> everyMinutes.takeIf { it > 0 && hour == "*" && dayOfWeek == "*" }
             ?.let { Cadence.EveryMinutes(it) }
+
+        minute.startsWith("*/") -> null
 
         hour == "*" -> number(minute, LAST_MINUTE)?.takeIf { dayOfWeek == "*" }?.let { Cadence.Hourly(it) }
 
-        else -> timed(minute, hour, dayOfWeek)
+        else -> atTime(minute, hour)?.let { timed(it, dayOfWeek) }
     }
 }
 
-private fun timed(minute: String, hour: String, dayOfWeek: String): Cadence? {
-    val m = number(minute, LAST_MINUTE) ?: return null
-    val h = number(hour, LAST_HOUR) ?: return null
-    val at = LocalTime.of(h, m)
-    return when (dayOfWeek) {
-        "*" -> Cadence.Daily(at)
-        "1-5" -> Cadence.Weekdays(at)
-        else -> number(dayOfWeek, SUNDAY_AFTER)?.let {
-            Cadence.Weekly(if (it == 0) DayOfWeek.SUNDAY else DayOfWeek.of(it), at)
-        }
+private fun atTime(minute: String, hour: String): LocalTime? {
+    val m = number(minute, LAST_MINUTE)
+    val h = number(hour, LAST_HOUR)
+    return if (m != null && h != null) LocalTime.of(h, m) else null
+}
+
+private fun timed(at: LocalTime, dayOfWeek: String): Cadence? = when (dayOfWeek) {
+    "*" -> Cadence.Daily(at)
+    "1-5" -> Cadence.Weekdays(at)
+    else -> number(dayOfWeek, SUNDAY_AFTER)?.let {
+        Cadence.Weekly(if (it == 0) DayOfWeek.SUNDAY else DayOfWeek.of(it), at)
     }
 }
 
