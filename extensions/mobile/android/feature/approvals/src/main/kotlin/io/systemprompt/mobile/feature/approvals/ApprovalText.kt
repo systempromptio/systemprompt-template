@@ -23,6 +23,8 @@ internal fun faultText(fault: FeatureFault): String = when (fault) {
 
     is FeatureFault.Forbidden -> stringResource(R.string.approvals_fault_forbidden)
 
+    FeatureFault.PolicyDenied -> stringResource(R.string.approvals_fault_policy_body)
+
     is FeatureFault.NotFound -> stringResource(R.string.approvals_fault_not_found)
 
     is FeatureFault.Limit -> stringResource(R.string.approvals_fault_limit)
@@ -39,6 +41,11 @@ internal fun faultText(fault: FeatureFault): String = when (fault) {
         stringResource(R.string.approvals_fault_protocol_status, it.toString())
     } ?: stringResource(R.string.approvals_fault_protocol)
 }
+
+/** Why the last refresh failed, as the end of the stale line: offline said plainly, anything else as its fault. */
+@Composable
+internal fun staleCause(fault: FeatureFault): String =
+    if (fault.isOffline()) stringResource(R.string.approvals_stale_offline) else faultText(fault)
 
 /** Whether [fault] means the device could not reach the instance (drawn as offline, not as an error). */
 internal fun FeatureFault.isOffline(): Boolean =

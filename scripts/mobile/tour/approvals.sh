@@ -6,8 +6,9 @@
 # destination, one decided on another client, one past its expiry) and
 # approvals-empty.json (nothing waiting). Each request is opened the way a
 # notification opens it: a cold start with the route extra. The states the
-# instance cannot script (a decision in flight, an allow refused by policy, a
-# decision that could not be sent, a failed, loading or stale read) are drawn by the instrumented
+# instance cannot hold still (a decision in flight, a failed or loading read)
+# and the states also reached here (an allow refused by policy, a decision that
+# could not be sent, a stale read) are drawn by the instrumented
 # ApprovalsGalleryTest from the snapshot the library reports, captured on the
 # device and pulled here; it needs the test APK (assembleDebugAndroidTest).
 # shellcheck disable=SC2154 # Why: adb, app_id, out, work and the rest are the sourcing script's.
@@ -52,6 +53,16 @@ tour_approvals() {
     approval_route approvals/request/call-missing approvals.request.not_found
     capture approvals.request not_found "$t"
 
+    approval_route approvals/request/call-policy approvals.request.pending
+    tap approvals.request.allow_once
+    wait_for approvals.request.refused_by_policy > /dev/null
+    capture approvals.request refused_by_policy_scripted "$t"
+
+    approval_route approvals/request/call-drops approvals.request.pending
+    tap approvals.request.deny
+    wait_for approvals.request.decision_fault > /dev/null
+    capture approvals.request decision_dropped "$t"
+
     "$adb" shell settings put system font_scale 2.0
     approval_route approvals/request/call-approve-net approvals.request.widening
     capture approvals.request large_text "$t"
@@ -60,9 +71,14 @@ tour_approvals() {
     approval_route approvals approvals.recent.waiting
     capture approvals.recent list "$t"
 
-    # approvals.recent.stale is drawn by ApprovalsGalleryTest: with the
-    # instance stopped under a refresh the banner did not appear within 180
-    # seconds on the pinned emulator.
+    # The instance goes away under a refresh: the queue stays Stale, with why,
+    # until a refresh succeeds (the next tick no longer clears it).
+    bash "$scripted_instance" stop > /dev/null 2>&1 || true
+    tap approvals.refresh
+    if (wait_seconds=90 wait_for approvals.stale) > /dev/null 2>&1; then
+        sleep 1
+        capture approvals.recent stale_scripted "$t"
+    fi
 
     instance "$approvals_empty_script" APPR-EMPTY
     signed_in
@@ -104,9 +120,12 @@ import sys
 
 notes = [
     {"screen": "approvals.request", "state": "refused_by_policy",
-     "note": "drawn from a snapshot (drawn_from: snapshot): the scripted instance at the pinned core cannot refuse a "
-             "decision. The instance re-checks policy at decision time from core 4bca69dbc8 and answers 403 with the "
-             "generic forbidden error_key, which the screen reads as refused by policy"},
+     "note": "drawn from a snapshot in both themes, and reached against the scripted instance as "
+             "refused_by_policy_scripted: a call scripted refused_by_policy answers an allow with 403 "
+             "approval_policy_denied, which the library reports as the typed PolicyDenied fault"},
+    {"screen": "approvals.request", "state": "decision_dropped",
+     "note": "a call scripted decision_drops: the decision's connection breaks mid-answer and the call stays "
+             "pending with the fault. It does not make the queue stale: only a failed refresh does"},
     {"screen": "approvals.request", "state": "deciding",
      "note": "drawn from a snapshot: the scripted instance answers a decision before the window can be read"},
     {"screen": "approvals.request", "state": "decision_offline",
@@ -122,9 +141,8 @@ notes = [
     {"screen": "approvals.recent", "state": "error",
      "note": "drawn from a snapshot: a first load that failed, so nothing is known"},
     {"screen": "approvals.recent", "state": "stale",
-     "note": "drawn from a snapshot: with the instance stopped under a refresh the banner did not appear within "
-             "180 seconds on the pinned emulator. The phase carries only the time of the last good refresh, not why "
-             "the next failed, so an offline device and a failing instance read the same"},
+     "note": "drawn from a snapshot in both themes, with why the refresh failed; stale_scripted is the same "
+             "state reached by stopping the instance under a refresh, when the tour reached it"},
 ]
 json.dump({"unreached": [], "notes": notes}, open(sys.argv[1], "w", encoding="utf-8"), indent=2)
 PY

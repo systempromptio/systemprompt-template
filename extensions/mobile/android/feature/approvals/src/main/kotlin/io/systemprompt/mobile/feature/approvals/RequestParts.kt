@@ -26,7 +26,6 @@ import io.systemprompt.mobile.design.NoticeTone
 import io.systemprompt.mobile.design.RunStatus
 import io.systemprompt.mobile.design.StatusChip
 import io.systemprompt.mobile.design.UiAction
-import java.time.Instant
 import uniffi.systemprompt_mobile.ApprovalOutcome
 import uniffi.systemprompt_mobile.ApprovalView
 import uniffi.systemprompt_mobile.FeatureFault
@@ -210,7 +209,7 @@ internal fun RequestFacts(view: ApprovalView) {
 @Composable
 private fun DecisionFaultNotice(fault: FeatureFault) {
     val (tag, title, body) = when {
-        fault is FeatureFault.Forbidden -> Triple(
+        fault == FeatureFault.PolicyDenied -> Triple(
             ApprovalsTags.REFUSED_BY_POLICY,
             stringResource(R.string.approvals_fault_policy_title),
             stringResource(R.string.approvals_fault_policy_body)
@@ -237,12 +236,12 @@ private fun DecisionFaultNotice(fault: FeatureFault) {
     Notice(tone = NoticeTone.Critical, title = title, body = body, modifier = Modifier.testTag(tag))
 }
 
-/** The queue's last refresh failed: what is shown is what was current at [since]. */
+/** The queue's last refresh failed with [stale]'s fault: what is shown is what was current at its time. */
 @Composable
-internal fun StaleBanner(since: Instant, onRefresh: () -> Unit) {
+internal fun StaleBanner(stale: Stale, onRefresh: () -> Unit) {
     Banner(
         tone = BannerTone.SyncError,
-        message = stringResource(R.string.approvals_stale, formatInstant(since)),
+        message = stringResource(R.string.approvals_stale, formatInstant(stale.since), staleCause(stale.fault)),
         action = UiAction(stringResource(R.string.approvals_refresh), onRefresh),
         modifier = Modifier
             .fillMaxWidth()

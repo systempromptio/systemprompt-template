@@ -23,6 +23,7 @@ import io.systemprompt.mobile.feature.approvals.ApprovalsTags
 import io.systemprompt.mobile.feature.approvals.RecentActions
 import io.systemprompt.mobile.feature.approvals.RequestActions
 import io.systemprompt.mobile.feature.approvals.RequestScreen
+import io.systemprompt.mobile.feature.approvals.Stale
 import java.io.File
 import java.time.Instant
 import org.junit.Rule
@@ -56,7 +57,7 @@ class ApprovalsGalleryTest {
         capture("approvals.request", "deciding", theme)
 
         request(
-            RequestScreen.Pending(view, deciding = false, fault = FeatureFault.Forbidden("forbidden"), stale = null)
+            RequestScreen.Pending(view, deciding = false, fault = FeatureFault.PolicyDenied, stale = null)
         )
         shows(ApprovalsTags.REFUSED_BY_POLICY)
         // Policy refused the allow: neither allow is offered again; deny still is.
@@ -69,7 +70,7 @@ class ApprovalsGalleryTest {
         shows(ApprovalsTags.DECISION_FAULT)
         capture("approvals.request", "decision_offline", theme)
 
-        request(RequestScreen.Pending(view, deciding = false, fault = null, stale = since))
+        request(RequestScreen.Pending(view, deciding = false, fault = null, stale = Stale(since, offline)))
         shows(ApprovalsTags.STALE)
         capture("approvals.request", "stale", theme)
 
@@ -92,7 +93,7 @@ class ApprovalsGalleryTest {
         shows(ApprovalsTags.RECENT_ERROR)
         capture("approvals.recent", "error", theme)
 
-        recent(snapshot(FeaturePhase.Stale(since)).copy(pending = listOf(view)))
+        recent(snapshot(FeaturePhase.Stale(since, offline)).copy(pending = listOf(view)))
         shows(ApprovalsTags.STALE)
         capture("approvals.recent", "stale", theme)
     }
@@ -154,6 +155,7 @@ class ApprovalsGalleryTest {
         phase = phase,
         pending = emptyList(),
         decided = emptyList(),
+        opened = null,
         deciding = emptyList(),
         decisionFault = null,
         refreshedAt = null

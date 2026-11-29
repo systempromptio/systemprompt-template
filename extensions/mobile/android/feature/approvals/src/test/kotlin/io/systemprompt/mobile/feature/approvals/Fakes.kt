@@ -44,12 +44,14 @@ internal fun snapshot(
     pending: List<ApprovalView> = emptyList(),
     decided: List<DecidedApproval> = emptyList(),
     deciding: List<String> = emptyList(),
-    fault: Pair<String, FeatureFault>? = null
+    fault: Pair<String, FeatureFault>? = null,
+    opened: String? = null
 ) = ApprovalsSnapshot(
     phase = phase,
     pending = pending,
     decided = decided,
     deciding = deciding,
+    opened = opened,
     decisionFault = fault?.let { DecisionFault(it.first, it.second) },
     refreshedAt = null
 )
@@ -83,6 +85,10 @@ internal class FakeApprovals(var snapshot: ApprovalsSnapshot = snapshot(FeatureP
 
     override suspend fun open(callId: String) {
         actions += "open $callId"
+    }
+
+    override suspend fun close() {
+        actions += "close"
     }
 
     override suspend fun decide(callId: String, decision: ApprovalDecision) {

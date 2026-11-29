@@ -125,6 +125,24 @@ class ApprovalsFlowTest {
         robot.await(ApprovalsTags.NOT_FOUND)
     }
 
+    @Test
+    fun anAllowThePolicyRefusesSaysSoAndADenyIsStillRecorded() {
+        open("APPR-11", "call-policy")
+        robot.tap(ApprovalsTags.ALLOW_ONCE)
+        robot.await(ApprovalsTags.REFUSED_BY_POLICY)
+        assertFalse("a refused allow is not offered again", robot.shows(ApprovalsTags.ALLOW_ONCE))
+        robot.tap(ApprovalsTags.DENY)
+        robot.await(ApprovalsTags.DECIDED)
+    }
+
+    @Test
+    fun aDecisionWhoseConnectionDropsIsShownWithItsFaultAndTheCallStaysPending() {
+        open("APPR-12", "call-drops")
+        robot.tap(ApprovalsTags.DENY)
+        robot.await(ApprovalsTags.DECISION_FAULT)
+        robot.await(ApprovalsTags.PENDING)
+    }
+
     /** The answers are on the first screen, above the facts and above the bottom bar, without a scroll. */
     private fun answersComeFirstAndClearTheBottomBar() {
         val bar = top(ShellTags.tab(Routes.APPROVALS))
