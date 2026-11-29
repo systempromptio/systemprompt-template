@@ -93,8 +93,8 @@
         "disabled": {"role": "text.disabled", "alpha": 0.5}
       },
       "accent": {
-        "base": {"ramp": "orange", "step": 600},
-        "hover": {"ramp": "orange", "step": 500},
+        "base": {"oklch": [0.58, 0.18, 50]},
+        "hover": {"oklch": [0.582, 0.17, 52]},
         "active": {"ramp": "orange", "step": 700},
         "subtle": {"ramp": "orange", "step": 50}
       },
@@ -154,7 +154,7 @@
         "constant": {"role": "syntax.number"},
         "operator": {"role": "syntax.number"},
         "punctuation": {"oklch": [0.25, 0.01, 50]},
-        "variable": {"oklch": [0.6, 0.16, 55]},
+        "variable": {"oklch": [0.546, 0.16, 55]},
         "property": {"role": "syntax.variable"},
         "tag": {"role": "syntax.keyword"},
         "attribute": {"role": "syntax.function"}
@@ -174,7 +174,7 @@
         "sunken": {"oklch": [0.27, 0.01, 50]},
         "hover": {"oklch": [0.3, 0.01, 50]},
         "active": {"ramp": "warm", "step": 600},
-        "selected": {"oklch": [0.34, 0.02, 52]},
+        "selected": {"oklch": [0.313, 0.02, 52]},
         "overlay": {"ramp": "mono", "step": 0, "alpha": 0.6}
       },
       "text": {
@@ -205,9 +205,9 @@
         "disabled": {"role": "text.disabled", "alpha": 0.5}
       },
       "accent": {
-        "base": {"ramp": "orange", "step": 500},
-        "hover": {"ramp": "orange", "step": 400},
-        "active": {"ramp": "orange", "step": 600},
+        "base": {"oklch": [0.582, 0.17, 52]},
+        "hover": {"oklch": [0.582, 0.16, 52]},
+        "active": {"oklch": [0.58, 0.18, 50]},
         "subtle": {"ramp": "orange", "step": 950}
       },
       "control": {

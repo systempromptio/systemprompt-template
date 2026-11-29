@@ -98,6 +98,28 @@ radius `xs` (2 px), elevation, glyph stroke and the minimum hit target are
 not in the desktop scale and are assumed. Graphite's `css` table is the
 systemprompt table without the ramp aliases (graphite has no ramps).
 
+## Contrast changes
+
+The site's own colours fail these pairs of core's contrast table. Each was
+changed by the smallest lightness step (0.001, chroma and hue kept) that
+clears every pair it is in; the site ramp steps are untouched, the role now
+holds a literal. The accent changes touch the reserved accent ruling (F-O1).
+
+| Scheme | Role | Site value | Failing pair (ratio, needs) | Now |
+|---|---|---|---|---|
+| light | `accent.base` | orange 600, `oklch(0.67 0.18 50)` | `text.on_accent` on it 3.17, 4.5; `border.focus`, `control.checked`, `icon.accent` on `surface.sunken` 2.92, 3 | `oklch(0.58 0.18 50)` |
+| light | `accent.hover` | orange 500, `oklch(0.72 0.17 52)` | `text.on_accent` on it 2.62, 4.5 | `oklch(0.582 0.17 52)` |
+| light | `syntax.variable` (and `syntax.property`) | `oklch(0.60 0.16 55)` | on `diff.removed_bg` 3.62, on `surface.sunken` 3.82, on `surface.raised` 4.16, needs 4.5 | `oklch(0.546 0.16 55)` |
+| dark | `accent.base` | orange 500, `oklch(0.72 0.17 52)` | `text.on_accent` on it 2.62, 4.5; `icon.on_accent`, `control.on_checked` 2.62, 3 | `oklch(0.582 0.17 52)` |
+| dark | `accent.hover` | orange 400, `oklch(0.75 0.16 52)` | `text.on_accent` on it 2.34, 4.5 | `oklch(0.582 0.16 52)` |
+| dark | `accent.active` | orange 600, `oklch(0.67 0.18 50)` | `text.on_accent` on it 3.17, 4.5 | `oklch(0.58 0.18 50)` |
+| dark | `surface.selected` | `--sp-sidebar-active-bg`, `oklch(0.34 0.02 52)` | `text.muted` on it 4.41, `status.danger.fg` 4.09, `status.info.fg` 4.44, needs 4.5 | `oklch(0.313 0.02 52)` |
+
+The alternative for the accent fills is dark text on the site's orange
+(`text.on_accent` = warm 950 clears 4.5 on every orange fill) with the accent
+left as it is; that is a larger lightness change to one role and is left to
+the accent ruling.
+
 ## The css alias table
 
 The table must name every `--sp-*` custom property the template's token
