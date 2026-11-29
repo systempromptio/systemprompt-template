@@ -55,6 +55,15 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - name: Gradle caches (wrapper, plugins and dependencies)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('extensions/mobile/android/gradle/libs.versions.toml', 'extensions/mobile/android/gradle/wrapper/gradle-wrapper.properties', 'extensions/mobile/android/**/*.gradle.kts') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
       - name: Install the pinned Android platform, build tools and NDK
         run: bash scripts/mobile/android-sdk.sh --ndk
         timeout-minutes: 15
@@ -92,6 +101,15 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - name: Gradle caches (wrapper, plugins and dependencies)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('extensions/mobile/android/gradle/libs.versions.toml', 'extensions/mobile/android/gradle/wrapper/gradle-wrapper.properties', 'extensions/mobile/android/**/*.gradle.kts') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
       - name: Install the pinned Android platform, build tools and NDK
         run: bash scripts/mobile/android-sdk.sh --ndk
         timeout-minutes: 15
