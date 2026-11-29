@@ -2,6 +2,11 @@
 //! and opened links brought to it, the services stopped when the app quits,
 //! and the window that reports a startup failure.
 //!
+//! The main window is reopened over the same app state when it was closed and
+//! the app is asked for it again: by a link, a later start, the dock icon or
+//! the Window menu. Whether closing the last window quits is the platform's
+//! rule ([`platform::QUITS_WITH_LAST_WINDOW`]).
+//!
 //! A link the platform hands the running app (macOS delivers a URL of the
 //! app's scheme through the toolkit's open-URLs callback rather than the
 //! command line) is forwarded into the same request channel as a start handed
@@ -12,7 +17,8 @@ use std::path::PathBuf;
 
 use gpui_kit::component::TitleBar;
 use gpui_kit::{
-    AnyWindowHandle, App, AppContext as _, AsyncApp, Entity, WindowBounds, WindowOptions, px, size,
+    AnyWindowHandle, App, AppContext as _, AsyncApp, Entity, Global, WindowBounds, WindowOptions,
+    px, size,
 };
 use systemprompt_traits::OwnedTask;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
@@ -24,7 +30,7 @@ use systemprompt_harness_views::frame::Frame;
 use systemprompt_harness_views::state::AppState;
 use systemprompt_harness_views::{keymap, window_state};
 
-use crate::app::icon;
+use crate::app::{icon, menu_bar, platform};
 
 const FATAL_WIDTH: f32 = 520.0;
 const FATAL_HEIGHT: f32 = 300.0;
@@ -48,14 +54,18 @@ pub(crate) fn run(launch: Launch) {
     } = launch;
     let application = gpui_kit::application().with_assets(systemprompt_harness_shared::Assets);
     application.on_open_urls(move |links| forward_links(&forward, links));
+    application.on_reopen(|cx| {
+        MainWindow::show(cx);
+    });
     application.run(move |cx| {
         let identity = services.identity();
         cx.set_app_identity(identity.app_id(), identity.display_name());
         systemprompt_harness_shared::init(cx);
         systemprompt_harness_shared::theme::set_scheme(cx, services.settings().get().scheme());
         keymap::bind(cx);
+        menu_bar::install(identity, cx);
         cx.on_window_closed(|cx, _| {
-            if cx.windows().is_empty() {
+            if platform::QUITS_WITH_LAST_WINDOW && cx.windows().is_empty() {
                 cx.quit();
             }
         })
@@ -76,17 +86,54 @@ pub(crate) fn run(launch: Launch) {
                 );
             }
         });
+        cx.set_global(MainWindow {
+            app: app.clone(),
+            services,
+            handle: None,
+        });
+        if MainWindow::show(cx).is_some() {
+            follow_requests(app, requests, cx);
+        } else {
+            cx.quit();
+        }
+    });
+}
+
+/// The main window of the run, and what it is opened over.
+pub(crate) struct MainWindow {
+    app: Entity<AppState>,
+    services: Services,
+    handle: Option<AnyWindowHandle>,
+}
+
+impl Global for MainWindow {}
+
+impl MainWindow {
+    /// Brings the main window to the front, opening it again when it was
+    /// closed. `None` before the run has set it up or when it does not open.
+    pub(crate) fn show(cx: &mut App) -> Option<AnyWindowHandle> {
+        let main = cx.try_global::<Self>()?;
+        let (handle, app, services) = (main.handle, main.app.clone(), main.services.clone());
+        if let Some(handle) = handle
+            && handle
+                .update(cx, |_, window, _| window.activate_window())
+                .is_ok()
+        {
+            cx.activate(true);
+            return Some(handle);
+        }
         match open_main_window(&app, &services, cx) {
-            Ok(handle) => {
-                follow_requests(app, handle, requests, cx);
+            Ok(opened) => {
+                cx.global_mut::<Self>().handle = Some(opened);
                 cx.activate(true);
+                Some(opened)
             },
             Err(error) => {
                 tracing::error!(error = %error, "main window did not open");
-                cx.quit();
+                None
             },
         }
-    });
+    }
 }
 
 fn open_main_window(
@@ -113,17 +160,13 @@ fn open_main_window(
 
 fn follow_requests(
     app: Entity<AppState>,
-    handle: AnyWindowHandle,
     mut requests: UnboundedReceiver<LaunchRequest>,
     cx: &App,
 ) {
     cx.spawn(async move |cx: &mut AsyncApp| {
         while let Some(request) = requests.recv().await {
             app.update(cx, |app, cx| app.handle_request(&request, cx));
-            if handle
-                .update(cx, |_, window, _| window.activate_window())
-                .is_err()
-            {
+            if cx.update(MainWindow::show).is_none() {
                 break;
             }
         }
@@ -137,7 +180,7 @@ fn forward_links(forward: &UnboundedSender<LaunchRequest>, links: Vec<String>) {
         links,
     };
     if forward.send(request).is_err() {
-        tracing::debug!("a link arrived after the window closed");
+        tracing::debug!("a link arrived after the app stopped following requests");
     }
 }
 
