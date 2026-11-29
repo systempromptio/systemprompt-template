@@ -2,14 +2,14 @@
 //! and counts, added, removed and context lines, folded regions that expand,
 //! collapsing a file, and the split layout.
 
-// JSON: the accessibility tree is the toolkit's own JSON dump, walked as a tree.
+// JSON: the accessibility tree is the toolkit's own JSON dump, walked as a
+// tree.
 use serde_json::Value;
 use systemprompt_ui_components::diff::{
     DiffFile, DiffHunk, DiffLayout, DiffLineKind, DiffStatus, DiffView, State as Diff, diff_state,
     layout, set_layout,
 };
-use systemprompt_ui_components::theme::rune::col;
-use systemprompt_ui_components::theme::rune::{Cx, El, Env, Runtime};
+use systemprompt_ui_components::theme::rune::{Cx, El, Env, Runtime, col};
 use systemprompt_ui_components::theme::{Embedded, Tokens, UiTheme};
 
 const SIZE: (f32, f32) = (720.0, 540.0);

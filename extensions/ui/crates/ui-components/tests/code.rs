@@ -1,11 +1,13 @@
 //! Headless tree tests for the code block: role, name, the copy button's
 //! states, the copy itself and focus, read from the accessibility tree.
 
-// JSON: the accessibility tree is the toolkit's own JSON dump, walked as a tree.
+// JSON: the accessibility tree is the toolkit's own JSON dump, walked as a
+// tree.
 use serde_json::Value;
 use systemprompt_ui_components::code::CodeBlock;
-use systemprompt_ui_components::theme::rune::{Cx, El, Env, Key, KeyEvent, Runtime};
-use systemprompt_ui_components::theme::rune::{clipboard, col};
+use systemprompt_ui_components::theme::rune::{
+    Cx, El, Env, Key, KeyEvent, Runtime, clipboard, col,
+};
 use systemprompt_ui_components::theme::{Embedded, Tokens, UiTheme};
 
 const SIZE: (f32, f32) = (720.0, 540.0);

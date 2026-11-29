@@ -185,8 +185,9 @@ impl DiffHunk {
     }
 }
 
-// Why: rune-kit's file type cannot be built outside it: diffed from the contents when a file has
-// them, read back from its patch text when it does not.
+// Why: rune-kit's file type cannot be built outside it: diffed from the
+// contents when a file has them, read back from its patch text when it does
+// not.
 pub fn kit_files(files: &[DiffFile]) -> Vec<FileDiff> {
     files.iter().flat_map(DiffFile::kit).collect()
 }

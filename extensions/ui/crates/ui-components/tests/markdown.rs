@@ -1,11 +1,11 @@
 //! Headless tree tests for markdown: each block kind's role and name, links
 //! as Tab stops that open through Rune's open-url, and the block's label.
 
-// JSON: the accessibility tree is the toolkit's own JSON dump, walked as a tree.
+// JSON: the accessibility tree is the toolkit's own JSON dump, walked as a
+// tree.
 use serde_json::Value;
 use systemprompt_ui_components::markdown::Markdown;
-use systemprompt_ui_components::theme::rune::col;
-use systemprompt_ui_components::theme::rune::{Cx, El, Env, Key, KeyEvent, Runtime};
+use systemprompt_ui_components::theme::rune::{Cx, El, Env, Key, KeyEvent, Runtime, col};
 use systemprompt_ui_components::theme::{Embedded, Tokens, UiTheme};
 
 const SIZE: (f32, f32) = (720.0, 540.0);
