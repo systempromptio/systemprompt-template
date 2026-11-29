@@ -1,4 +1,5 @@
-# The desktop entry the shell writes for itself at start on Linux, so the
+# The desktop entry the shell writes for itself at start on Linux, unless a
+# system package installs one of the same name, so the
 # launcher shows the app, the window matches its entry by app id (Wayland) or
 # WM_CLASS (X11), and <scheme>:// links open it. Each @KEY@ is filled by
 # extensions/harness/shell/src/app/desktop_entry.rs with an escaped value:

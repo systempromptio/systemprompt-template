@@ -9,3 +9,5 @@ type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
 mod desktop_entry_tests;
 #[cfg(test)]
 mod discovery_tests;
+#[cfg(test)]
+mod registration_tests;

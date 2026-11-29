@@ -115,10 +115,3 @@ fn xdg_mime_is_asked_then_told_the_scheme_handler() {
         .map(str::to_owned),
     );
 }
-
-#[test]
-fn the_handler_query_matches_only_this_entry() {
-    assert!(ENTRY.is_handler("io.systemprompt.harness.canary.desktop\n"));
-    assert!(!ENTRY.is_handler("io.systemprompt.harness.desktop\n"));
-    assert!(!ENTRY.is_handler(""));
-}

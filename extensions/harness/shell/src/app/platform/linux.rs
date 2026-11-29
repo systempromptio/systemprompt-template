@@ -1,24 +1,34 @@
-//! Linux: the app registers itself at each start of the primary instance. It
-//! writes its desktop entry and icon under the XDG data directory and, when
-//! `xdg-mime` names another handler for its scheme, makes itself the handler.
-//! A file is rewritten only when its content differs, and a missing
-//! `xdg-mime` or `update-desktop-database` is logged, not fatal: the entry
-//! alone still gives the launcher and the window match.
+//! Linux: the app registers itself at each start of the primary instance.
 //!
-//! The executable named in the entry is the portable image's own path when
-//! the app runs from one (`APPIMAGE`), otherwise the running executable.
+//! The app id and scheme are validated first; a value that fails aborts the
+//! registration. When a system package already installs an entry with the
+//! same file name under `XDG_DATA_DIRS`, no user entry or icon is written, so
+//! the package's entry is not shadowed. Otherwise the entry and icon are
+//! written under the XDG data directory, each only when its content differs.
+//! The scheme is claimed only when `xdg-mime` names no handler; a handler
+//! the user or another package chose is left in place.
+//!
+//! The external tools run with a time limit, after which they are killed. A
+//! missing or failing tool is logged, not fatal: the entry alone still gives
+//! the launcher and the window match.
 
-use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::io::Read as _;
+use std::path::Path;
+use std::process::{Command, ExitStatus, Stdio};
+use std::time::{Duration, Instant};
 
 use systemprompt_harness_brand::Identity;
 use systemprompt_traits::BackgroundTasks;
 
-use crate::app::desktop_entry::{self, DesktopEntry};
+use crate::app::desktop_entry::{self, DesktopEntry, EntryError, HandlerDecision};
 use crate::app::icon;
 
 const TASK: &str = "link-handler";
 const PORTABLE_IMAGE: &str = "APPIMAGE";
+const PORTABLE_IMAGE_DIR: &str = "APPDIR";
+const SYSTEM_DATA_DIRS: &str = "XDG_DATA_DIRS";
+const TOOL_TIMEOUT: Duration = Duration::from_secs(5);
+const TOOL_POLL: Duration = Duration::from_millis(50);
 
 pub(crate) fn register_link_handler(identity: &'static Identity, tasks: &BackgroundTasks) {
     tasks.spawn_blocking(TASK, move || {
@@ -34,93 +44,126 @@ enum RegisterError {
     NoDataDir,
     #[error("the executable path could not be found: {0}")]
     Executable(std::io::Error),
-    #[error("the executable path {0} is not UTF-8")]
-    NotUtf8(PathBuf),
-    #[error("writing {path}: {source}")]
-    Write {
-        path: PathBuf,
-        source: std::io::Error,
-    },
+    #[error(transparent)]
+    Entry(#[from] EntryError),
 }
 
 fn register(identity: &Identity) -> Result<(), RegisterError> {
     let data_dir = dirs::data_dir().ok_or(RegisterError::NoDataDir)?;
-    let executable = executable()?;
-    let executable = executable
+    let current = std::env::current_exe().map_err(RegisterError::Executable)?;
+    let image = std::env::var_os(PORTABLE_IMAGE);
+    let image_dir = std::env::var_os(PORTABLE_IMAGE_DIR);
+    let executable =
+        desktop_entry::choose_executable(&current, image.as_deref(), image_dir.as_deref())?;
+    let executable_text = executable
         .to_str()
-        .ok_or_else(|| RegisterError::NotUtf8(executable.clone()))?;
+        .ok_or_else(|| EntryError::NotUtf8(executable.clone()))?;
     let entry = DesktopEntry {
         name: identity.display_name(),
         app_id: identity.app_id(),
         scheme: identity.scheme(),
-        executable,
+        executable: executable_text,
     };
-    write_if_changed(&entry.icon_path(&data_dir), icon::PNG)?;
-    let entry_changed = write_if_changed(&entry.entry_path(&data_dir), entry.render().as_bytes())?;
-    if entry_changed {
-        let applications = desktop_entry::applications_dir(&data_dir);
-        run(desktop_entry::UPDATE_DATABASE, [applications.as_os_str()]);
+    entry.validate()?;
+    let system_dirs =
+        desktop_entry::system_data_dirs(std::env::var_os(SYSTEM_DATA_DIRS).as_deref());
+    match entry.system_entry(&data_dir, &system_dirs, Path::exists) {
+        Some(system) => tracing::info!(
+            entry = %system.display(),
+            "a system package provides the desktop entry; no user entry is written"
+        ),
+        None => write_user_entry(&entry, &data_dir)?,
     }
-    let current = output(desktop_entry::XDG_MIME, entry.query_arguments());
-    if !current
-        .as_deref()
-        .is_some_and(|current| entry.is_handler(current))
-    {
-        run(desktop_entry::XDG_MIME, entry.default_arguments());
+    claim_scheme(&entry);
+    Ok(())
+}
+
+fn write_user_entry(entry: &DesktopEntry<'_>, data_dir: &Path) -> Result<(), EntryError> {
+    desktop_entry::write_if_changed(&entry.icon_path(data_dir), icon::PNG)?;
+    let changed =
+        desktop_entry::write_if_changed(&entry.entry_path(data_dir), entry.render().as_bytes())?;
+    if changed {
+        let applications = desktop_entry::applications_dir(data_dir);
+        if let Some((status, _)) =
+            bounded(desktop_entry::UPDATE_DATABASE, [applications.as_os_str()])
+            && !status.success()
+        {
+            tracing::warn!(program = desktop_entry::UPDATE_DATABASE, status = %status, "the registration step failed");
+        }
     }
     Ok(())
 }
 
-fn executable() -> Result<PathBuf, RegisterError> {
-    match std::env::var_os(PORTABLE_IMAGE) {
-        Some(image) if !image.is_empty() => Ok(PathBuf::from(image)),
-        _ => std::env::current_exe().map_err(RegisterError::Executable),
+fn claim_scheme(entry: &DesktopEntry<'_>) {
+    let query =
+        bounded(desktop_entry::XDG_MIME, entry.query_arguments()).and_then(|(status, stdout)| {
+            if status.success() {
+                Some(String::from_utf8_lossy(&stdout).into_owned())
+            } else {
+                tracing::debug!(status = %status, "the handler query failed");
+                None
+            }
+        });
+    match entry.handler_decision(query.as_deref()) {
+        HandlerDecision::Claim => match bounded(desktop_entry::XDG_MIME, entry.default_arguments())
+        {
+            Some((status, _)) if !status.success() => {
+                tracing::warn!(program = desktop_entry::XDG_MIME, status = %status, "the registration step failed");
+            },
+            _ => {},
+        },
+        HandlerDecision::AlreadyHandler | HandlerDecision::Unknown => {},
+        HandlerDecision::OtherHandler => tracing::info!(
+            scheme = entry.scheme,
+            "another application handles the URL scheme; it is left in place"
+        ),
     }
 }
 
-fn write_if_changed(path: &Path, content: &[u8]) -> Result<bool, RegisterError> {
-    if std::fs::read(path).is_ok_and(|existing| existing == content) {
-        return Ok(false);
-    }
-    let failed = |source| RegisterError::Write {
-        path: path.to_path_buf(),
-        source,
-    };
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent).map_err(failed)?;
-    }
-    std::fs::write(path, content).map_err(failed)?;
-    Ok(true)
-}
-
-fn output<I, A>(program: &str, arguments: I) -> Option<String>
+/// Runs `program` with no input, waits at most [`TOOL_TIMEOUT`] and returns
+/// its exit status and standard output. `None` when it did not start or was
+/// killed at the time limit; each case is logged.
+fn bounded<I, A>(program: &str, arguments: I) -> Option<(ExitStatus, Vec<u8>)>
 where
     I: IntoIterator<Item = A>,
     A: AsRef<std::ffi::OsStr>,
 {
-    match Command::new(program).args(arguments).output() {
-        Ok(output) if output.status.success() => {
-            Some(String::from_utf8_lossy(&output.stdout).into_owned())
-        },
-        Ok(output) => {
-            tracing::debug!(program, status = %output.status, "the query named no handler");
-            None
-        },
+    let mut child = match Command::new(program)
+        .args(arguments)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .spawn()
+    {
+        Ok(child) => child,
         Err(error) => {
-            tracing::debug!(program, error = %error, "the query did not run");
-            None
+            tracing::warn!(program, error = %error, "the registration step did not run");
+            return None;
         },
-    }
-}
-
-fn run<I, A>(program: &str, arguments: I)
-where
-    I: IntoIterator<Item = A>,
-    A: AsRef<std::ffi::OsStr>,
-{
-    match Command::new(program).args(arguments).status() {
-        Ok(status) if status.success() => {},
-        Ok(status) => tracing::warn!(program, status = %status, "the registration step failed"),
-        Err(error) => tracing::warn!(program, error = %error, "the registration step did not run"),
+    };
+    let deadline = Instant::now() + TOOL_TIMEOUT;
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) => {
+                let mut stdout = Vec::new();
+                if let Some(mut pipe) = child.stdout.take()
+                    && let Err(error) = pipe.read_to_end(&mut stdout)
+                {
+                    tracing::debug!(program, error = %error, "the output was not read");
+                }
+                return Some((status, stdout));
+            },
+            Ok(None) if Instant::now() < deadline => std::thread::sleep(TOOL_POLL),
+            Ok(None) => {
+                if let Err(error) = child.kill().and_then(|()| child.wait().map(drop)) {
+                    tracing::warn!(program, error = %error, "the timed-out step was not stopped");
+                }
+                tracing::warn!(program, timeout = ?TOOL_TIMEOUT, "the registration step timed out and was killed");
+                return None;
+            },
+            Err(error) => {
+                tracing::warn!(program, error = %error, "the registration step was lost");
+                return None;
+            },
+        }
     }
 }

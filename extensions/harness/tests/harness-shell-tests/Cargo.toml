@@ -17,6 +17,7 @@ systemprompt-harness-shared.workspace = true
 gpui-kit.workspace = true
 systemprompt-harness.workspace = true
 systemprompt-harness-shell.workspace = true
+tempfile.workspace = true
 
 [lints]
 workspace = true
