@@ -61,7 +61,7 @@ fun PairingScreen(
         screen.fault?.let {
             Notice(
                 tone = NoticeTone.Critical,
-                title = stringResource(R.string.sign_in_instance_failed_title),
+                title = stringResource(R.string.sign_in_pairing_failed_title),
                 body = it.message(pairing = true).text(),
                 modifier = Modifier.testTag(SignInTags.PAIRING_ERROR)
             )

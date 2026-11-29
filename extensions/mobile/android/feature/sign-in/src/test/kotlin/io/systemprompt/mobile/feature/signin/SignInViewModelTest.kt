@@ -76,7 +76,9 @@ class SignInViewModelTest {
             SignInScreen.Instance(null, null, busy = false),
             screen(SignInStep.EnterAddress, SignInPhase.Empty)
         )
-        assertEquals(true, (screen(SignInStep.Discovering("x")) as SignInScreen.Instance).busy)
+        val discovering = screen(SignInStep.Discovering("https://x"), SignInPhase.Waiting) as SignInScreen.Instance
+        assertEquals(true, discovering.busy)
+        assertEquals("https://x", discovering.entered)
         assertEquals(
             SignInScreen.BelowMinimum("1.0.0", "0.1.0", null),
             screen(SignInStep.BelowMinimumVersion("1.0.0", "0.1.0", null))

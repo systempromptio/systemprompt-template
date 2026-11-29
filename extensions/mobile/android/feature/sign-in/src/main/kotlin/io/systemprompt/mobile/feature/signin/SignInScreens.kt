@@ -21,7 +21,8 @@ sealed interface SignInScreen {
     data object Restoring : SignInScreen
 
     /** sign_in.instance.empty: [locked] is the address a managed configuration fixes. */
-    data class Instance(val locked: String?, val fault: Fault?, val busy: Boolean) : SignInScreen
+    data class Instance(val locked: String?, val fault: Fault?, val busy: Boolean, val entered: String? = null) :
+        SignInScreen
 
     /** sign_in.instance.below_minimum_version. */
     data class BelowMinimum(val floor: String, val running: String, val update: UpdateOffer?) : SignInScreen
@@ -71,9 +72,9 @@ fun signInScreen(state: SignInUiState): SignInScreen {
     val fault = state.fault()
     if (state.restoring) return SignInScreen.Restoring
     return when (val step = snapshot.step) {
-        SignInStep.EnterAddress -> SignInScreen.Instance(snapshot.lockedInstance, fault, busy)
+        SignInStep.EnterAddress -> SignInScreen.Instance(snapshot.lockedInstance, fault, busy, state.entered)
 
-        is SignInStep.Discovering -> SignInScreen.Instance(snapshot.lockedInstance, fault, busy = true)
+        is SignInStep.Discovering -> SignInScreen.Instance(snapshot.lockedInstance, fault, busy, step.address)
 
         is SignInStep.BelowMinimumVersion -> SignInScreen.BelowMinimum(step.floor, step.running, step.update)
 

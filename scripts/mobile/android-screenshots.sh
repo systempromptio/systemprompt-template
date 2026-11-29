@@ -327,7 +327,8 @@ tour() {
     camera granted
     launch debug.instance "$origin" debug.path pairing
     wait_for sign_in.pairing.scanner > /dev/null
-    sleep 3
+    # Why: the camera takes a few seconds to deliver its first frame.
+    sleep 8
     capture sign_in.pairing scanning "$t"
 
     fresh
@@ -463,6 +464,10 @@ unreached = [
             "brand yet: the design module has one token set"},
 ]
 notes = [
+    {"screen": "sign_in.instance", "state": "certificate_refused",
+     "note": "the self-signed origin's certificate is refused (the TLS server logs 'unknown ca'), but the sign-in "
+             "reports SignInFault.Unreachable rather than CertificateRefused, so the screen shows the unreachable "
+             "message: a core defect, reported"},
     {"screen": "sign_in.instance", "state": "found",
      "note": "the library goes from discovery straight to the options step, so the instance card is drawn "
              "by sign_in.options.options"},

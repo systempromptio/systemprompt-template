@@ -90,6 +90,7 @@ class MainActivity : ComponentActivity() {
         val last = holder.lastInstance
         when {
             arguments?.instance != null -> lifecycleScope.launch {
+                signIn.entered(arguments.instance)
                 try {
                     signInWith(machine, arguments)
                 } catch (error: MobileException) {

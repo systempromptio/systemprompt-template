@@ -25,7 +25,8 @@ import uniffi.systemprompt_mobile.SignInSnapshot
 data class SignInUiState(
     val snapshot: SignInSnapshot,
     val restoring: Boolean = false,
-    val actionFault: ActionFault? = null
+    val actionFault: ActionFault? = null,
+    val entered: String? = null
 )
 
 /** An error an action threw instead of reporting it in the snapshot. */
@@ -76,7 +77,13 @@ class SignInViewModel(private val signIn: SignInInterface) : ViewModel() {
         act({ signIn.restore(address) }) { mutable.update { it.copy(restoring = false) } }
     }
 
-    fun enterAddress(address: String) = act({ signIn.enterAddress(address) })
+    fun enterAddress(address: String) {
+        entered(address)
+        act({ signIn.enterAddress(address) })
+    }
+
+    /** The address last entered, kept in the field while the library works on it or reports why it failed. */
+    fun entered(address: String) = mutable.update { it.copy(entered = address) }
 
     /** Draws an error a sequence of actions run outside this ViewModel threw (the debug launch arguments). */
     fun report(error: MobileException) = mutable.update { it.copy(actionFault = error.toActionFault()) }

@@ -42,7 +42,7 @@ fun InstanceScreen(
     onContinue: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var typed by rememberSaveable { mutableStateOf("") }
+    var typed by rememberSaveable(screen.entered) { mutableStateOf(screen.entered.orEmpty()) }
     val address = screen.locked ?: typed
     val fault = screen.fault
     SignInFrame(

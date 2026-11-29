@@ -38,6 +38,7 @@
     <!-- sign_in.pairing -->
     <string name="sign_in_pairing_title">Pair this device</string>
     <string name="sign_in_pairing_body">In the web app, open your devices and create a pairing code. Scan the code it shows, or type it. A code works once and expires after a few minutes.</string>
+    <string name="sign_in_pairing_failed_title">The pairing code did not work</string>
     <string name="sign_in_pairing_scanner">Camera view. Point it at the pairing code in the web app.</string>
     <string name="sign_in_pairing_rationale_title">Scan the code with your camera</string>
     <string name="sign_in_pairing_rationale_body">The camera is used only to read the pairing code on this screen. Nothing it sees is stored or sent.</string>

@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -185,7 +185,9 @@ private fun Destination(navigator: ShellNavigator, offered: List<FeatureEntry>, 
             LaunchedEffect(route) { navigator.select(Routes.HOME) }
         }
 
-        found.first.feature in signedIn.admission.admitted -> Box(modifier = Modifier.statusBarsPadding()) {
+        found.first.feature in signedIn.admission.admitted -> Box(
+            modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+        ) {
             found.second.content(FeatureContext(navigator, found.third))
         }
 
