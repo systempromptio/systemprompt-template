@@ -1,13 +1,13 @@
 package io.systemprompt.mobile.feature.runs
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import java.time.DayOfWeek
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.format.TextStyle
-import java.util.Locale
 
 /** The plain shape of a five-field cron cadence, when it has one; drawing only, the instance owns the schedule. */
 internal sealed interface Cadence {
@@ -68,13 +68,14 @@ private fun number(field: String, max: Int): Int? =
 /** [cron] in words for the common shapes, or null when it has no plain form. */
 @Composable
 internal fun cadenceText(cron: String): String? {
-    val time = { at: LocalTime -> DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).format(at) }
+    val locale = LocalConfiguration.current.locales[0]
+    val time = { at: LocalTime -> DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).format(at) }
     return when (val cadence = cadenceOf(cron)) {
         is Cadence.Daily -> stringResource(R.string.runs_cadence_daily, time(cadence.at))
         is Cadence.Weekdays -> stringResource(R.string.runs_cadence_weekdays, time(cadence.at))
         is Cadence.Weekly -> stringResource(
             R.string.runs_cadence_weekly,
-            cadence.day.getDisplayName(TextStyle.FULL, Locale.getDefault()),
+            cadence.day.getDisplayName(TextStyle.FULL, locale),
             time(cadence.at)
         )
         is Cadence.Hourly -> if (cadence.minute == 0) {
