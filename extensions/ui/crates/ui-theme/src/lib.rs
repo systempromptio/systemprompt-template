@@ -17,6 +17,8 @@ mod error;
 mod ext;
 mod fonts;
 mod kit;
+mod kit_groups;
+mod kit_metrics;
 mod reader;
 mod rune_doc;
 mod theme;
