@@ -13,9 +13,9 @@ use systemprompt_harness_shared::{IconName, Tone};
 use systemprompt_models::brain::{BrainFact, FactStatus};
 
 use super::BrainScreen;
-use crate::brain::model::Load;
 use crate::brain::strings;
 use crate::brain::view::tone;
+use systemprompt_harness::client::screen::brain::Load;
 
 const LIST_PANE: f32 = 380.0;
 

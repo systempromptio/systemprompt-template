@@ -6,8 +6,8 @@ use systemprompt_identifiers::BrainFactId;
 use systemprompt_models::brain::FactStatus;
 
 use super::{BrainScreen, bridge};
-use crate::brain::model::{BrainFailure, FactDetail, FactFilter, Load};
 use crate::brain::strings;
+use systemprompt_harness::client::screen::brain::{FactDetail, FactFilter, Load};
 
 impl BrainScreen {
     pub(super) fn reload_all(&mut self, cx: &mut Context<Self>) {
@@ -28,7 +28,7 @@ impl BrainScreen {
 
     fn fetch_page(&mut self, after: Option<String>, cx: &mut Context<Self>) {
         let generation = self.listing.begin(after.is_some());
-        let query = self.listing.filter.query(after);
+        let query = crate::brain::reduce::fact_query(&self.listing.filter, after);
         let service = self.service.clone();
         let job = async move { service.facts(&query).await };
         let task = bridge::run(
@@ -41,7 +41,8 @@ impl BrainScreen {
                     Ok(page) => this.listing.apply(generation, page),
                     Err(error) => {
                         tracing::warn!(error = %error, "a brain fact listing failed");
-                        this.listing.fail(generation, BrainFailure::of(&error))
+                        this.listing
+                            .fail(generation, crate::brain::reduce::failure(&error))
                     },
                 };
                 if applied {
@@ -133,9 +134,9 @@ impl BrainScreen {
             job,
             move |this, (fact, timeline, why), cx| {
                 if let Some(detail) = this.detail.as_mut().filter(|detail| detail.id == id) {
-                    detail.fact = Load::settle(fact, "fact");
-                    detail.timeline = Load::settle(timeline, "timeline");
-                    detail.why = Load::settle(why, "why");
+                    detail.fact = crate::brain::reduce::settle(fact, "fact");
+                    detail.timeline = crate::brain::reduce::settle(timeline, "timeline");
+                    detail.why = crate::brain::reduce::settle(why, "why");
                     cx.notify();
                 }
             },
@@ -156,7 +157,7 @@ impl BrainScreen {
             "brain-proposals",
             job,
             |this, result, cx| {
-                this.inbox.proposals = Load::settle(result, "proposals");
+                this.inbox.proposals = crate::brain::reduce::settle(result, "proposals");
                 cx.notify();
             },
         );

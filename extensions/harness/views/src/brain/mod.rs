@@ -16,6 +16,7 @@
 
 mod extension;
 pub mod model;
+pub mod reduce;
 pub mod strings;
 mod view;
 

@@ -1,6 +1,6 @@
 //! The proposals inbox: open and decided proposals and one decision at a time.
 
-use systemprompt_harness_views::brain::model::{
+use systemprompt_harness::client::screen::brain::{
     BrainFailure, Decision, DecisionOutcome, Load, ProposalInbox,
 };
 use systemprompt_identifiers::BrainProposalId;

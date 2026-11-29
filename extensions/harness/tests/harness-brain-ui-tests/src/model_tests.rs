@@ -1,11 +1,11 @@
 //! Fact actions, the open fact, availability, failures and latest replies.
 
-use systemprompt_harness::extension::{EnabledExtensions, extension_id};
-use systemprompt_harness::members::brain::{BRAIN_EXTENSION, BrainError, BrainStatus};
-use systemprompt_harness_views::brain::model::{
+use systemprompt_harness::client::screen::brain::{
     ActionOutcome, Availability, BrainFailure, FactAction, FactDetail, LatestReplies, Load,
 };
-use systemprompt_harness_views::brain::strings;
+use systemprompt_harness::extension::{EnabledExtensions, extension_id};
+use systemprompt_harness::members::brain::{BRAIN_EXTENSION, BrainError, BrainStatus};
+use systemprompt_harness_views::brain::{reduce, strings};
 use systemprompt_identifiers::BrainFactId;
 use systemprompt_identifiers::engine::{MessageId, SessionId};
 use systemprompt_models::brain::FactStatus;
@@ -106,47 +106,47 @@ fn a_loading_fact_offers_no_action() -> TestResult {
 #[test]
 fn availability_is_withheld_unless_the_instance_enables_the_brain() {
     assert_eq!(
-        Availability::of(None, BrainStatus::Enabled),
+        reduce::availability(None, BrainStatus::Enabled),
         Availability::Withheld
     );
     let other: EnabledExtensions = std::iter::once(extension_id!("drive")).collect();
     assert_eq!(
-        Availability::of(Some(&other), BrainStatus::Enabled),
+        reduce::availability(Some(&other), BrainStatus::Enabled),
         Availability::Withheld
     );
     let enabled: EnabledExtensions = std::iter::once(BRAIN_EXTENSION).collect();
     assert_eq!(
-        Availability::of(Some(&enabled), BrainStatus::Detached),
+        reduce::availability(Some(&enabled), BrainStatus::Detached),
         Availability::Detached
     );
     assert_eq!(
-        Availability::of(Some(&enabled), BrainStatus::Checking),
+        reduce::availability(Some(&enabled), BrainStatus::Checking),
         Availability::Checking
     );
     assert_eq!(
-        Availability::of(Some(&enabled), BrainStatus::Disabled),
+        reduce::availability(Some(&enabled), BrainStatus::Disabled),
         Availability::Disabled
     );
-    assert!(Availability::of(Some(&enabled), BrainStatus::Enabled).is_ready());
+    assert!(reduce::availability(Some(&enabled), BrainStatus::Enabled).is_ready());
 }
 
 #[test]
 fn errors_reduce_to_what_the_person_can_act_on() {
     assert_eq!(
-        BrainFailure::of(&BrainError::Disabled),
+        reduce::failure(&BrainError::Disabled),
         BrainFailure::Disabled
     );
     assert_eq!(
-        BrainFailure::of(&BrainError::NoInstance),
+        reduce::failure(&BrainError::NoInstance),
         BrainFailure::NoInstance
     );
     let forbidden = BrainError::Forbidden {
         endpoint: "POST /api/v1/brain/facts/{id}/confirm",
         error_key: None,
     };
-    assert_eq!(BrainFailure::of(&forbidden), BrainFailure::Forbidden);
+    assert_eq!(reduce::failure(&forbidden), BrainFailure::Forbidden);
     let invalid = BrainError::InvalidInput { what: "reason" };
-    assert_eq!(BrainFailure::of(&invalid), BrainFailure::Invalid);
+    assert_eq!(reduce::failure(&invalid), BrainFailure::Invalid);
     assert!(BrainFailure::Unreachable.is_retryable());
     assert!(!BrainFailure::Forbidden.is_retryable());
 }

@@ -1,8 +1,9 @@
 //! The fact list: paging, superseded reads, failures and filters.
 
-use systemprompt_harness_views::brain::model::{
+use systemprompt_harness::client::screen::brain::{
     BrainFailure, FactFilter, FactListing, Load, PAGE_SIZE,
 };
+use systemprompt_harness_views::brain::reduce;
 use systemprompt_identifiers::BrainFactId;
 use systemprompt_models::brain::FactStatus;
 
@@ -119,7 +120,7 @@ fn the_filter_parses_typed_values_and_builds_the_query() -> TestResult {
     filter.toggle_status(FactStatus::Stale);
     assert_eq!(filter.statuses, [FactStatus::Candidate]);
 
-    let query = filter.query(Some("cursor-2".to_owned()));
+    let query = reduce::fact_query(&filter, Some("cursor-2".to_owned()));
     assert_eq!(query.limit, Some(PAGE_SIZE));
     assert_eq!(query.after.as_deref(), Some("cursor-2"));
     assert_eq!(query.statuses, [FactStatus::Candidate]);

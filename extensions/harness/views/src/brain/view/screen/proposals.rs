@@ -13,9 +13,9 @@ use systemprompt_harness_shared::{CodeBlock, IconName, Tone};
 use systemprompt_models::brain::{BrainProposal, ProposalStatus};
 
 use super::BrainScreen;
-use crate::brain::model::{Decision, DecisionOutcome, Load};
 use crate::brain::strings;
 use crate::brain::view::tone;
+use systemprompt_harness::client::screen::brain::{Decision, DecisionOutcome, Load};
 
 impl BrainScreen {
     pub(super) fn render_proposals(&self, cx: &Context<Self>) -> AnyElement {
