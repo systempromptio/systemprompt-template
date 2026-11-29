@@ -3,7 +3,7 @@
      theme: systemprompt
      digest: fe4d434ca5f6adffd670d376d9cf6b9ddb38d054e8b309f2c8d8f25a1fb52848 -->
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string-array name="theme_waivers" translatable="false" tools:ignore="UnusedResources">
+    <string-array name="theme_waivers" translatable="false" tools:ignore="UnusedResources,InconsistentArrays">
         <item>text.muted surface.selected 4.41 #A39D98 #41352F</item>
         <item>status.danger.fg surface.selected 4.09 #F66B71 #41352F</item>
         <item>status.info.fg surface.selected 4.44 #53A3F2 #41352F</item>

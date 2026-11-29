@@ -3,7 +3,7 @@
      theme: systemprompt
      digest: fe4d434ca5f6adffd670d376d9cf6b9ddb38d054e8b309f2c8d8f25a1fb52848 -->
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string-array name="theme_waivers" translatable="false" tools:ignore="UnusedResources">
+    <string-array name="theme_waivers" translatable="false" tools:ignore="UnusedResources,InconsistentArrays">
         <item>text.on_accent accent.base 3.17 #FFFFFF #E86D00</item>
         <item>text.on_accent accent.hover 2.62 #FFFFFF #F58028</item>
         <item>border.focus surface.sunken 2.91 #E86D00 #F7F5F2</item>
