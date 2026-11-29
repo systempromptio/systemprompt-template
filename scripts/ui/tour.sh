@@ -34,11 +34,12 @@ gallery() {
     echo "${CARGO_TARGET_DIR:-$ui/target}/debug/systemprompt-ui-gallery"
 }
 
-# render BINARY STORY BRAND SCHEME DIR: one cell, PNG and element tree.
+# render BINARY STORY BRAND SCHEME DIR: one cell, PNG and element tree; Rune's
+# frame report goes to a .log beside them.
 render() {
     mkdir -p "$5"
     (cd "$ui" && "$1" --scene "$2" --brand "$3" --theme "$4" --size "$size" --settle \
-        --snap "$5/$3-$4.png" --tree "$5/$3-$4.json" > /dev/null)
+        --snap "$5/$3-$4.png" --tree "$5/$3-$4.json" > "$5/$3-$4.log" 2>&1)
 }
 
 pixels() {
