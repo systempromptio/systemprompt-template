@@ -277,6 +277,7 @@ _lint-gates-uncoordinated:
         check-colour-literals.sh
         check-raw-metrics.sh
         check-motion-tokens.sh
+        check-console-routes.sh
         check-themegen.sh
         check-theme-digest.sh
         check-toolkit-closure.sh
@@ -353,6 +354,7 @@ preflight-static:
     check "colour literals self-test" bash scripts/check-colour-literals.sh --self-test
     check "raw metrics self-test" bash scripts/check-raw-metrics.sh --self-test
     check "motion tokens self-test" bash scripts/check-motion-tokens.sh --self-test
+    check "console routes self-test" bash scripts/check-console-routes.sh --self-test
     check "themegen self-test" bash scripts/check-themegen.sh --self-test
     check "theme digest self-test" bash scripts/check-theme-digest.sh --self-test
     check "toolkit closure self-test" bash scripts/check-toolkit-closure.sh --self-test
