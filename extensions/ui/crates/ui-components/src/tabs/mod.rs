@@ -1,0 +1,77 @@
+//! Tabs on rune-kit's segmented control in its tab-list form: one tab per
+//! panel, the selected one pointing at the panel it shows. The same control in
+//! its radio-group form is [`segmented`], for a choice that is not
+//! navigation.
+
+pub mod segmented;
+
+use systemprompt_ui_theme::Tokens;
+use systemprompt_ui_theme::rune::El;
+use systemprompt_ui_theme::rune_kit::{SegmentedControl, State};
+
+/// What a tab list shows. The caller owns the selected index and sets it in
+/// the select handler.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TabsProps {
+    key: String,
+    label: String,
+    tabs: Vec<String>,
+    selected: usize,
+    panel: Option<String>,
+    shown: Vec<(usize, State)>,
+}
+
+impl TabsProps {
+    pub fn new(key: impl Into<String>, label: impl Into<String>, tabs: Vec<String>) -> Self {
+        Self {
+            key: key.into(),
+            label: label.into(),
+            tabs,
+            selected: 0,
+            panel: None,
+            shown: Vec::new(),
+        }
+    }
+
+    pub const fn selected(mut self, selected: usize) -> Self {
+        self.selected = selected;
+        self
+    }
+
+    // Why: the key of the panel element the selected tab shows, so a reader
+    // can move from the tab to its content.
+    pub fn panel(mut self, key: impl Into<String>) -> Self {
+        self.panel = Some(key.into());
+        self
+    }
+
+    pub fn disabled_tab(self, index: usize) -> Self {
+        self.tab_shown(index, State::Disabled)
+    }
+
+    pub fn tab_shown(mut self, index: usize, shown: State) -> Self {
+        self.shown.push((index, shown));
+        self
+    }
+
+    pub fn view<S: 'static>(
+        &self,
+        tokens: &Tokens,
+        on_select: impl Fn(&mut S, usize) + Clone + 'static,
+    ) -> El {
+        let mut control = SegmentedControl::new(&self.tabs, Some(self.selected))
+            .label(self.label.clone())
+            .as_tabs()
+            .fit();
+        if let Some(panel) = &self.panel {
+            control = control.controls(self.selected, panel.clone());
+        }
+        for (index, shown) in &self.shown {
+            control = control.segment_state(*index, *shown);
+        }
+        control
+            .on_pick(move |s: &mut S, index, _| on_select(s, index))
+            .build(&tokens.kit)
+            .key(self.key.clone())
+    }
+}
