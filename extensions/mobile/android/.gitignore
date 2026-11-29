@@ -9,9 +9,8 @@ captures/
 *.aab
 
 # The shared Rust library, built per ABI by ../shared/build-android.sh, and
-# the Kotlin generated from it are both under bindings/build/. An older
-# layout put the libraries here.
-app/src/main/jniLibs/
+# the Kotlin generated from it are both under bindings/build/. Nothing writes
+# app/src/main/jniLibs now; the build refuses native libraries left there.
 
 # Machine-local: the SDK path
 local.properties

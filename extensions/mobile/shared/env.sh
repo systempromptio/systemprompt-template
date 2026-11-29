@@ -56,6 +56,43 @@ mobile_fail() {
     exit 1
 }
 
+# mobile_no_stale_jni: refuses native libraries under app/src/main/jniLibs.
+# Nothing writes there now; one left by an older layout is packaged ahead of
+# the library :bindings builds, and every test fails with UnsatisfiedLinkError.
+mobile_no_stale_jni() {
+    local dir="$MOBILE_ROOT/android/app/src/main/jniLibs" stale
+    [ -d "$dir" ] || return 0
+    stale="$(find "$dir" -name '*.so' | head -n 5)"
+    [ -z "$stale" ] || mobile_fail "remove $dir: its native libraries shadow the one :bindings builds (UnsatisfiedLinkError at run time): $(echo "$stale" | tr '\n' ' ')"
+}
+
+# mobile_gradle_resolve: resolves the Android build's plugins and dependencies
+# before a build, retrying (3 attempts, 10 s then 20 s apart) only when the
+# output names a repository fault; any other failure ends at once with its
+# status, and a fault that persists fails after the third attempt.
+mobile_gradle_resolve() {
+    local attempt=1 status log
+    log="$(mktemp)"
+    while :; do
+        status=0
+        (cd "$MOBILE_ROOT/android" && ./gradlew --console=plain -q :app:dependencies --configuration debugRuntimeClasspath) \
+            > "$log" 2>&1 || status=$?
+        if [ "$status" -eq 0 ]; then
+            rm -f "$log"
+            return 0
+        fi
+        if [ "$attempt" -ge 3 ] || ! grep -qE 'was not found|Could not resolve|Could not GET|Could not HEAD|timed out|Connection reset' "$log"; then
+            cat "$log" >&2
+            rm -f "$log"
+            mobile_fail "Gradle could not resolve the build's plugins and dependencies (attempt $attempt, status $status)"
+        fi
+        echo "mobile: dependency resolution hit a repository fault (attempt $attempt of 3); retrying in $((attempt * 10)) s" >&2
+        grep -E 'was not found|Could not resolve|Could not GET|Could not HEAD|timed out|Connection reset' "$log" | head -n 3 >&2
+        sleep $((attempt * 10))
+        attempt=$((attempt + 1))
+    done
+}
+
 # The Rust library step of the Android build: the binding crate compiled for
 # every ABI in MOBILE_RUST_TARGETS_ANDROID with the MOBILE_FEATURES slices,
 # into the :bindings module's jniLibs, then the Kotlin generated from one of

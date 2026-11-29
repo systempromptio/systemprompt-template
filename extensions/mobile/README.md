@@ -15,16 +15,39 @@ phone build never compiles the server. The server image sees none of this
 
 ## State
 
-The Android app calls real Rust through generated Kotlin. Its one screen,
-"enter an instance", takes an address, asks the shared library to read that
-instance's discovery document and shows what came back: the display name, the
-sign-in hint and where the instance offers each platform's app, or one message
-per error the library can return. Beneath it are the binding library's version
-and the core version the library reports. The app constructs the library's
-one `App` at start-up; sign-in, the session, home and the six feature
-surfaces are linked and exercised by the instrumented tests (a pairing-code
-sign-in that follows one run's stream to its end), but no screen draws them
-yet.
+As of 2026-11-29. The Android app has real sign-in, a home screen,
+approvals, runs and chat, drawn from the shared Rust library through
+generated Kotlin.
+
+- **Built and tested:** one Gradle module per screen group
+  (`android/feature/README.md` is the contract); navigation built from the
+  features the build includes and the instance admits; the whole of sign-in
+  (instance address, browser sign-in, pairing by camera scan or typed code,
+  the key-trust prompt and a changed key, first sync, a managed device, every
+  refusal the library reports); home; the screen a disabled feature draws.
+- **Built and tested, per feature** (core e8df358a0e, emulator, scripted
+  instance):
+  - approvals: the queue and a request with its decision (policy refusal,
+    widening, offline, stale); 15 JVM tests, ApprovalsFlowTest (10) and
+    ApprovalsGalleryTest (2); 38 captures.
+  - runs: the run list with its filters, a run's events and outputs, starting
+    and cancelling a run, schedules with their cadence in words; 12 JVM tests,
+    RunsFlowTest (5); 54 captures.
+  - chat: the agents, a conversation with its stream and tool activity, the
+    composer with attachments and dictation; 17 JVM tests, ChatFlowTest (7)
+    and ChatGalleryTest (3); 40 captures. Chat has no stop control and no
+    link to a pending approval until core's conversation offers them.
+  Across the app 57 instrumented tests pass (the two flow suites that need
+  their own phone script run on their own), 67 JVM tests pass, and the tour
+  captures 188 states in light and dark.
+- **Placeholders:** inbox, documents and preferences each have a module, an
+  entry object and routes, and draw a screen saying the feature is part of the
+  build.
+- **Absent:** passkey sign-in (the instance has no ceremony for it); a second
+  brand; a signed release build, the update prompt and the managed
+  configuration schema; the gate that checks drawn states against
+  `shared/screens.yaml`.
+- **Never run:** the app on a real phone; push delivery.
 
 The iOS app is still the blank, themed screen showing the app name. It does
 not link the library: its Rust library step builds nothing and says so.
@@ -32,6 +55,25 @@ not link the library: its Rust library step builds nothing and says so.
 The Android app builds and passes its checks on Linux. **The iOS project was
 written by hand on a machine with no Xcode: it has never been opened or
 built.** Its first build is the `Mobile` workflow's macOS job.
+
+### Running the emulator, the tests and the tour
+
+`just mobile-android-emulator` starts the pinned 1080 by 2400, 420 dpi AVD
+headless. It needs to open `/dev/kvm`. On a machine whose user cannot (WSL2
+without the `kvm` group, for one), run the same AVD in a container that is
+handed the device, publish its adb port on the loopback and run the tests with
+`MOBILE_INSTANCE_ORIGIN=http://127.0.0.1:8765` so the device reaches the
+scripted instance over `adb reverse`; boot takes about 30 seconds.
+
+```bash
+just mobile-android-check                # lint, ktlint, detekt, JVM tests; rustfmt and clippy over core/
+just mobile-android-test                 # instrumented tests against the scripted instance
+just mobile-android-screenshots OUT      # the tour: one PNG per state, light and dark, with a manifest
+```
+
+The tour fails on a capture that is one flat colour. A person still has to
+look at the captures: the tour proves a state was reached, not that it is
+drawn well.
 
 ## Layout
 
@@ -46,7 +88,7 @@ extensions/mobile/
     app/                       entry point, the application class that starts the library and holds its App; src/test, src/androidTest
     bindings/                  the shared library and its generated Kotlin as one Android library module (and AAR); all build output
     design/                    the theme and palette; components over generated brand resources
-    feature/sign-in/           the "enter an instance" screen, its view model and strings
+    feature/                   one module per screen group: api, sign-in, home, and the six opt-in features (README.md is the contract)
     gradle/libs.versions.toml  the version catalog, which is the dependency allowlist
   core/                        the binding library: a cargo workspace of one crate, with its own Cargo.lock
     src/lib.rs                 core's surface re-exported, this crate's own namespace, and the JNI entry (core's android_initialiser!)
@@ -57,6 +99,7 @@ extensions/mobile/
     build-android.sh           the Rust library step, then gradlew assembleDebug, check, the AAR or the instrumented tests
     build-ios.sh               the Rust library step (a stub), then xcodebuild for the simulator, or the linters
     phone-script.json          what core's scripted instance serves the tests: one run, two pairing codes, the Android client
+    scripts/                   further phone scripts, one per situation a test or the tour needs (empty home, delayed sync, a refused credential, a required feature)
     screens.yaml               the screens and states both apps draw
 ```
 

@@ -30,7 +30,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 
-/** A single-line text field with its label above it and a helper or an error line below it. */
+/**
+ * A text field with its label above it and a helper or an error line below it: one line, or up to
+ * [FieldOptions.maxLines] lines that grow as the text wraps. A field whose label is not shown still announces it.
+ */
 @Composable
 fun AppTextField(
     value: String,
@@ -44,7 +47,9 @@ fun AppTextField(
     val focused by interaction.collectIsFocusedAsState()
     val error = options.error
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x2)) {
-        Text(text = label, style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+        if (options.labelVisible) {
+            Text(text = label, style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+        }
         BasicTextField(
             value = value,
             onValueChange = onValueChange,
@@ -55,7 +60,8 @@ fun AppTextField(
                     if (error != null) error(error)
                 },
             enabled = options.enabled,
-            singleLine = true,
+            singleLine = options.maxLines == 1,
+            maxLines = options.maxLines,
             textStyle = MaterialTheme.typography.bodyLarge.copy(color = scheme.onSurface),
             cursorBrush = SolidColor(scheme.primary),
             keyboardOptions = options.keyboardOptions,
@@ -123,7 +129,9 @@ private fun FieldFrame(empty: Boolean, focused: Boolean, options: FieldOptions, 
 
 /**
  * What a text field shows around its value. [inputModifier] reaches the editable node itself (a test tag goes
- * there); [errorModifier] reaches the error line. An [error] replaces the [helper].
+ * there); [errorModifier] reaches the error line. An [error] replaces the [helper]. [maxLines] above one makes a
+ * field that wraps (a message composer); [labelVisible] false draws no label line where the field's place says
+ * what it is, and the label is still its content description.
  */
 data class FieldOptions(
     val placeholder: String? = null,
@@ -134,5 +142,7 @@ data class FieldOptions(
     val keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     val keyboardActions: KeyboardActions = KeyboardActions.Default,
     val inputModifier: Modifier = Modifier,
-    val errorModifier: Modifier = Modifier
+    val errorModifier: Modifier = Modifier,
+    val maxLines: Int = 1,
+    val labelVisible: Boolean = true
 )

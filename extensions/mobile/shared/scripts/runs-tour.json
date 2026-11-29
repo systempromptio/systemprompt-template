@@ -1,0 +1,408 @@
+{
+  "sessions": [
+    {
+      "summary": {
+        "context_id": "4a1d0c2e-6b7f-4c8d-9e0a-1b2c3d4e5f60",
+        "title": "Tidy the docs",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "state": "running",
+        "pending_approvals": 0,
+        "created_at": "2026-11-28T10:00:00Z",
+        "updated_at": "2026-11-28T10:09:00Z"
+      },
+      "events": [
+        {
+          "turn": 0,
+          "event": {
+            "type": "RUN_STARTED",
+            "timestamp": "2026-11-28T10:00:01Z",
+            "threadId": "4a1d0c2e-6b7f-4c8d-9e0a-1b2c3d4e5f60",
+            "runId": "9f6c5b7d-b0ce-4bd2-8d5f-6a7b8c9daeb5"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "STEP_STARTED",
+            "timestamp": "2026-11-28T10:00:02Z",
+            "stepName": "plan"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TEXT_MESSAGE_START",
+            "timestamp": "2026-11-28T10:00:03Z",
+            "messageId": "m1",
+            "role": "assistant"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TEXT_MESSAGE_CONTENT",
+            "timestamp": "2026-11-28T10:00:04Z",
+            "messageId": "m1",
+            "delta": "I will tidy the README and fix the broken links."
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TEXT_MESSAGE_END",
+            "timestamp": "2026-11-28T10:00:05Z",
+            "messageId": "m1"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TOOL_CALL_START",
+            "timestamp": "2026-11-28T10:00:06Z",
+            "toolCallId": "call-1",
+            "toolCallName": "edit"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TOOL_CALL_ARGS",
+            "timestamp": "2026-11-28T10:00:07Z",
+            "toolCallId": "call-1",
+            "delta": "{\"path\":\"README.md\"}"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TOOL_CALL_END",
+            "timestamp": "2026-11-28T10:00:08Z",
+            "toolCallId": "call-1"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TOOL_CALL_RESULT",
+            "timestamp": "2026-11-28T10:00:09Z",
+            "messageId": "m2",
+            "toolCallId": "call-1",
+            "content": "Edited README.md: 3 links fixed, 1 heading renamed.",
+            "role": "tool"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "STEP_FINISHED",
+            "timestamp": "2026-11-28T10:00:10Z",
+            "stepName": "plan"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "STEP_STARTED",
+            "timestamp": "2026-11-28T10:00:11Z",
+            "stepName": "check links"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TOOL_CALL_START",
+            "timestamp": "2026-11-28T10:00:12Z",
+            "toolCallId": "call-2",
+            "toolCallName": "link_check"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TOOL_CALL_RESULT",
+            "timestamp": "2026-11-28T10:00:13Z",
+            "messageId": "m3",
+            "toolCallId": "call-2",
+            "content": {
+              "checked": 42,
+              "broken": 0
+            },
+            "role": "tool"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "CUSTOM",
+            "timestamp": "2026-11-28T10:00:14Z",
+            "name": "progress",
+            "value": {
+              "percent": 80
+            }
+          }
+        }
+      ],
+      "hold_open": true
+    },
+    {
+      "summary": {
+        "context_id": "5b2e1d3f-7c8a-4d9e-8f1b-2c3d4e5f6a71",
+        "title": "Release notes for 0.70",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "state": "awaiting_approval",
+        "pending_approvals": 1,
+        "created_at": "2026-11-28T10:00:00Z",
+        "updated_at": "2026-11-28T09:40:00Z"
+      },
+      "events": [
+        {
+          "turn": 0,
+          "event": {
+            "type": "RUN_STARTED",
+            "timestamp": "2026-11-28T10:00:01Z",
+            "threadId": "5b2e1d3f-7c8a-4d9e-8f1b-2c3d4e5f6a71",
+            "runId": "9f6c5b7d-b0ce-4bd2-8d5f-6a7b8c9daeb5"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TOOL_CALL_START",
+            "timestamp": "2026-11-28T10:00:02Z",
+            "toolCallId": "call-a",
+            "toolCallName": "publish"
+          }
+        }
+      ],
+      "hold_open": true
+    },
+    {
+      "summary": {
+        "context_id": "6c3f2e4a-8d9b-4eaf-9a2c-3d4e5f6a7b82",
+        "title": "Triage new issues",
+        "agent": "scripted-agent",
+        "mode": "sandboxed",
+        "provenance": {
+          "kind": "instance"
+        },
+        "state": "completed",
+        "pending_approvals": 0,
+        "created_at": "2026-11-28T10:00:00Z",
+        "updated_at": "2026-11-28T08:10:00Z"
+      },
+      "events": [
+        {
+          "turn": 0,
+          "event": {
+            "type": "RUN_STARTED",
+            "timestamp": "2026-11-28T10:00:01Z",
+            "threadId": "6c3f2e4a-8d9b-4eaf-9a2c-3d4e5f6a7b82",
+            "runId": "9f6c5b7d-b0ce-4bd2-8d5f-6a7b8c9daeb5"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TEXT_MESSAGE_CONTENT",
+            "timestamp": "2026-11-28T10:00:02Z",
+            "messageId": "m1",
+            "delta": "Labelled 12 issues."
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "RUN_FINISHED",
+            "timestamp": "2026-11-28T10:00:03Z",
+            "threadId": "6c3f2e4a-8d9b-4eaf-9a2c-3d4e5f6a7b82",
+            "runId": "9f6c5b7d-b0ce-4bd2-8d5f-6a7b8c9daeb5"
+          }
+        }
+      ],
+      "hold_open": false
+    },
+    {
+      "summary": {
+        "context_id": "7d4a3f5b-9eac-4fb0-8b3d-4e5f6a7b8c93",
+        "title": "Upgrade dependencies",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "state": "failed",
+        "pending_approvals": 0,
+        "created_at": "2026-11-28T10:00:00Z",
+        "updated_at": "2026-11-27T17:00:00Z"
+      },
+      "events": [
+        {
+          "turn": 0,
+          "event": {
+            "type": "RUN_STARTED",
+            "timestamp": "2026-11-28T10:00:01Z",
+            "threadId": "7d4a3f5b-9eac-4fb0-8b3d-4e5f6a7b8c93",
+            "runId": "9f6c5b7d-b0ce-4bd2-8d5f-6a7b8c9daeb5"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "RUN_ERROR",
+            "timestamp": "2026-11-28T10:00:02Z",
+            "message": "The test suite failed after the upgrade."
+          }
+        }
+      ],
+      "hold_open": false
+    },
+    {
+      "summary": {
+        "context_id": "8e5b4a6c-afbd-4ac1-9c4e-5f6a7b8c9da4",
+        "title": "Rewrite the onboarding guide",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "state": "cancelled",
+        "pending_approvals": 0,
+        "created_at": "2026-11-28T10:00:00Z",
+        "updated_at": "2026-11-27T12:00:00Z"
+      },
+      "events": [],
+      "hold_open": false
+    }
+  ],
+  "schedules": [
+    {
+      "id": "0b6c8a52-3f0e-4c1d-9e2a-7b5d4c3a2f10",
+      "name": "Nightly triage",
+      "agent": "scripted-agent",
+      "workspace": {
+        "kind": "none"
+      },
+      "cadence": {
+        "cron": "0 2 * * *"
+      },
+      "state": {
+        "state": "active"
+      },
+      "next_fire_at": "2026-11-30T02:00:00Z",
+      "last_fired_at": "2026-11-29T02:00:00Z",
+      "created_at": "2026-11-27T09:00:00Z"
+    },
+    {
+      "id": "1c7d9b63-4a1f-4d2e-8f3b-8c6e5d4b3a21",
+      "name": "Weekly dependency check",
+      "agent": "scripted-agent",
+      "workspace": {
+        "kind": "repository_checkout",
+        "repository": "https://github.com/example/project",
+        "git_ref": "main"
+      },
+      "cadence": {
+        "cron": "0 9 * * 1"
+      },
+      "state": {
+        "state": "paused",
+        "reason": "by_owner"
+      },
+      "created_at": "2026-11-20T09:00:00Z"
+    },
+    {
+      "id": "2d8eac74-5b2a-4e3f-9a4c-9d7f6e5c4b32",
+      "name": "Docs link sweep",
+      "agent": "scripted-agent",
+      "workspace": {
+        "kind": "none"
+      },
+      "cadence": {
+        "cron": "30 6 * * *"
+      },
+      "state": {
+        "state": "paused",
+        "reason": "repeated_failure"
+      },
+      "last_fired_at": "2026-11-26T06:30:00Z",
+      "created_at": "2026-11-10T09:00:00Z"
+    }
+  ],
+  "pairing_codes": [
+    "RUNS-TOUR-01",
+    "RUNS-TOUR-02",
+    "RUNS-TOUR-03",
+    "RUNS-TOUR-04",
+    "RUNS-TOUR-05",
+    "RUNS-TOUR-06",
+    "RUNS-TOUR-07",
+    "RUNS-TOUR-08",
+    "RUNS-TOUR-09",
+    "RUNS-TOUR-10",
+    "RUNS-TOUR-11",
+    "RUNS-TOUR-12",
+    "RUNS-TOUR-13",
+    "RUNS-TOUR-14",
+    "RUNS-TOUR-15",
+    "RUNS-TOUR-16",
+    "RUNS-TOUR-17",
+    "RUNS-TOUR-18",
+    "RUNS-TOUR-19",
+    "RUNS-TOUR-20",
+    "RUNS-TOUR-21",
+    "RUNS-TOUR-22",
+    "RUNS-TOUR-23",
+    "RUNS-TOUR-24",
+    "RUNS-TOUR-25",
+    "RUNS-TOUR-26",
+    "RUNS-TOUR-27",
+    "RUNS-TOUR-28",
+    "RUNS-TOUR-29",
+    "RUNS-TOUR-30",
+    "RUNS-TOUR-31",
+    "RUNS-TOUR-32",
+    "RUNS-TOUR-33",
+    "RUNS-TOUR-34",
+    "RUNS-TOUR-35",
+    "RUNS-TOUR-36",
+    "RUNS-TOUR-37",
+    "RUNS-TOUR-38",
+    "RUNS-TOUR-39",
+    "RUNS-TOUR-40",
+    "RUNS-TOUR-41",
+    "RUNS-TOUR-42",
+    "RUNS-TOUR-43",
+    "RUNS-TOUR-44",
+    "RUNS-TOUR-45",
+    "RUNS-TOUR-46",
+    "RUNS-TOUR-47",
+    "RUNS-TOUR-48",
+    "RUNS-TOUR-49",
+    "RUNS-TOUR-50",
+    "RUNS-TOUR-51",
+    "RUNS-TOUR-52",
+    "RUNS-TOUR-53",
+    "RUNS-TOUR-54",
+    "RUNS-TOUR-55",
+    "RUNS-TOUR-56",
+    "RUNS-TOUR-57",
+    "RUNS-TOUR-58",
+    "RUNS-TOUR-59",
+    "RUNS-TOUR-60"
+  ],
+  "clients": {
+    "android": {
+      "app_id": "io.systemprompt.mobile",
+      "min_version": "0.1.0",
+      "download_path": "/v1/bridge/download/android"
+    }
+  }
+}

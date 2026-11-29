@@ -14,8 +14,11 @@ object Routes {
 
     const val CHAT = "chat"
     const val CHAT_AGENT = "chat/agent/{agent}"
+    const val CHAT_CONVERSATION = "chat/conversation/{contextId}"
     const val RUNS = "runs"
     const val RUN = "runs/run/{contextId}"
+    const val RUNS_START = "runs/start"
+    const val RUNS_SCHEDULES = "runs/schedules"
     const val APPROVALS = "approvals"
     const val APPROVAL = "approvals/request/{callId}"
     const val INBOX = "inbox"
@@ -26,6 +29,9 @@ object Routes {
     fun disabled(feature: String): String = fill(DISABLED, feature)
 
     fun agent(name: String): String = fill(CHAT_AGENT, name)
+
+    /** A conversation the instance already holds, reopened by its context id (its stream resumes). */
+    fun conversation(contextId: String): String = fill(CHAT_CONVERSATION, contextId)
 
     fun run(contextId: String): String = fill(RUN, contextId)
 

@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -52,31 +53,20 @@ fun InstanceScreen(
     ) {
         SignInHeader(
             title = stringResource(R.string.sign_in_brand),
-            body = stringResource(R.string.sign_in_instance_prompt),
+            body = stringResource(
+                if (screen.locked == null) R.string.sign_in_instance_prompt else R.string.sign_in_instance_locked_prompt
+            ),
             titleTag = InstanceScreenTags.TITLE
         )
-        screen.locked?.let { LockedNotice(it) }
+        screen.locked?.let { LockedNotice() }
         Column(verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x4)) {
-            AppTextField(
-                value = address,
-                onValueChange = { typed = it },
-                label = stringResource(R.string.sign_in_instance_address_label),
-                options = FieldOptions(
-                    placeholder = stringResource(R.string.sign_in_instance_address_placeholder),
-                    helper = stringResource(R.string.sign_in_instance_address_helper),
-                    error = fault?.takeIf { it.isAboutTheAddress }?.message()?.text(),
-                    enabled = screen.locked == null && !screen.busy,
-                    keyboardOptions = KeyboardOptions(
-                        capitalization = KeyboardCapitalization.None,
-                        autoCorrectEnabled = false,
-                        keyboardType = KeyboardType.Uri,
-                        imeAction = ImeAction.Go
-                    ),
-                    keyboardActions = KeyboardActions(onGo = { onContinue(address) }),
-                    inputModifier = Modifier.testTag(InstanceScreenTags.ADDRESS),
-                    errorModifier = Modifier.testTag(InstanceScreenTags.ERROR)
-                )
-            )
+            // Why: an address a managed configuration sets is not the person's to edit, so it is drawn as text,
+            // not as a field that only looks disabled.
+            if (screen.locked != null) {
+                LockedAddress(screen.locked)
+            } else {
+                AddressField(address, fault, screen.busy, onTyped = { typed = it }, onGo = { onContinue(address) })
+            }
             AppButton(
                 text = stringResource(R.string.sign_in_instance_discover),
                 onClick = { onContinue(address) },
@@ -98,12 +88,57 @@ fun InstanceScreen(
 }
 
 @Composable
-private fun LockedNotice(locked: String) {
+private fun AddressField(address: String, fault: Fault?, busy: Boolean, onTyped: (String) -> Unit, onGo: () -> Unit) {
+    AppTextField(
+        value = address,
+        onValueChange = onTyped,
+        label = stringResource(R.string.sign_in_instance_address_label),
+        options = FieldOptions(
+            placeholder = stringResource(R.string.sign_in_instance_address_placeholder),
+            helper = stringResource(R.string.sign_in_instance_address_helper),
+            error = fault?.takeIf { it.isAboutTheAddress }?.message()?.text(),
+            enabled = !busy,
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.None,
+                autoCorrectEnabled = false,
+                keyboardType = KeyboardType.Uri,
+                imeAction = ImeAction.Go
+            ),
+            keyboardActions = KeyboardActions(onGo = { onGo() }),
+            inputModifier = Modifier.testTag(InstanceScreenTags.ADDRESS),
+            errorModifier = Modifier.testTag(InstanceScreenTags.ERROR)
+        )
+    )
+}
+
+/** The address a managed configuration set, as text: its label, then the address itself. */
+@Composable
+private fun LockedAddress(locked: String) {
+    Column(
+        modifier = Modifier.semantics(mergeDescendants = true) {},
+        verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x1)
+    ) {
+        Text(
+            text = stringResource(R.string.sign_in_instance_address_label),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = locked,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.testTag(InstanceScreenTags.ADDRESS)
+        )
+    }
+}
+
+@Composable
+private fun LockedNotice() {
     Notice(
         tone = NoticeTone.Info,
         icon = AppIcons.Lock,
         title = stringResource(R.string.sign_in_instance_locked_title),
-        body = stringResource(R.string.sign_in_instance_locked_body, locked),
+        body = stringResource(R.string.sign_in_instance_locked_body),
         modifier = Modifier.testTag(InstanceScreenTags.LOCKED)
     )
 }
