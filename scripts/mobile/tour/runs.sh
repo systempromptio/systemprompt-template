@@ -69,32 +69,38 @@ runs_back() {
 
 # runs_paused THEME: runs.events--paused. The stream pauses only while the
 # shared library is in the background (App.background()), which adb cannot
-# ask for with the run on screen; RunsFlowTest's paused test draws it and
-# saves the window under the app's external files, from where it is copied
-# with its manifest entry. Without that file the state is listed as unreached.
-runs_pull_paused() {
-    local theme name saved
-    for theme in light dark; do
-        name="runs.events--paused--$theme.png"
-        saved="/sdcard/Android/data/$app_id/files/$name"
-        if "$adb" shell ls "$saved" > /dev/null 2>&1 && "$adb" pull "$saved" "$out/$name" > /dev/null 2>&1; then
-            printf '{"screen": "runs.events", "state": "paused", "theme": "%s", "file": "%s", "commit": "%s", "by": "RunsFlowTest"}\n' \
-                "$theme" "$name" "$commit" >> "$work/captured.jsonl"
-            echo "mobile: $out/$name (from RunsFlowTest)"
-        fi
-    done
-}
+# ask for with the run on screen. RunsFlowTest's paused test draws it and saves
+# the window under the app's external files; it is run here, in this theme,
+# against a fresh instance serving the default phone script (its pairing code
+# PAIR-RUNS-05) and the app cleared first, then pulled with its manifest entry.
+# It needs the test APK (assembleDebugAndroidTest); without it, or when the
+# test fails, the state is listed as unreached.
+runs_test_apk="$MOBILE_ROOT/android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
 runs_paused() {
-    [ -f "$out/runs.events--paused--$1.png" ] \
-        || runs_unreached runs.events paused "the stream pauses only with the library in the background; run RunsFlowTest (aStreamClosedInTheBackgroundIsDrawnPausedAndResumes) in this theme first, which saves the window"
+    local t="$1" name saved
+    name="runs.events--paused--$t.png"
+    saved="/sdcard/Android/data/$app_id/files/$name"
+    if [ ! -f "$runs_test_apk" ]; then
+        runs_unreached runs.events paused "no test APK at $runs_test_apk: gradlew assembleDebugAndroidTest builds it"
+        return
+    fi
+    instance "$default_script" PAIR-RUNS
+    fresh
+    "$adb" install -r -t "$runs_test_apk" > /dev/null
+    "$adb" shell am instrument -w \
+        -e class io.systemprompt.mobile.RunsFlowTest#aStreamClosedInTheBackgroundIsDrawnPausedAndResumes \
+        -e instance "$origin" "$app_id.test/androidx.test.runner.AndroidJUnitRunner" > "$work/runs-paused-$t.txt"
+    if grep -q '^OK ' "$work/runs-paused-$t.txt" && "$adb" pull "$saved" "$out/$name" > /dev/null 2>&1; then
+        printf '{"screen": "runs.events", "state": "paused", "theme": "%s", "file": "%s", "commit": "%s", "by": "RunsFlowTest"}\n' \
+            "$t" "$name" "$commit" >> "$work/captured.jsonl"
+        echo "mobile: $out/$name (from RunsFlowTest)"
+    else
+        runs_unreached runs.events paused "RunsFlowTest's paused test did not save the window in $t: $(tail -n 3 "$work/runs-paused-$t.txt" | tr -d '"\r' | tr '\n' ' ')"
+    fi
 }
 
 runs_unreached_file="$work/runs-unreached.jsonl"
 : > "$runs_unreached_file"
-# Why: every other part's fresh sign-in (pm clear) wipes the app's external
-# files, so RunsFlowTest's captures are pulled when this part is sourced,
-# before any part has run.
-runs_pull_paused
 runs_unreached() {
     printf '{"screen": "%s", "state": "%s", "why": "%s"}\n' "$1" "$2" "$3" >> "$runs_unreached_file"
 }
