@@ -2,18 +2,18 @@
 //! facts and muted notes.
 
 use super::{DriveView, OpenDocument};
-use crate::drive::items::{RevisionItem, ShareGrant};
-use crate::drive::model::DriveLoad;
 use crate::drive::strings as text;
 use gpui_kit::{
     AnyElement, Context, IntoElement, ParentElement as _, SharedString, Styled as _, div,
 };
+use systemprompt_harness::client::screen::drive::DriveLoad;
 use systemprompt_harness_shared::components::{Badge, ListRow, Spinner};
 use systemprompt_harness_shared::theme::{space, text as type_scale, tokens};
 use systemprompt_harness_shared::{IconName, Tone};
+use systemprompt_models::documents::client::{DriveGrant, DriveRevision};
 
 pub(super) fn revisions(open: &OpenDocument, cx: &Context<DriveView>) -> AnyElement {
-    let items: &Vec<RevisionItem> = match &open.revisions {
+    let items: &Vec<DriveRevision> = match &open.revisions {
         DriveLoad::Ready(items) => items,
         DriveLoad::Loading | DriveLoad::Idle => return Spinner::new().into_any_element(),
         DriveLoad::Failed(failure) => return muted(text::failure(*failure), cx),
@@ -59,7 +59,7 @@ pub(super) fn revisions(open: &OpenDocument, cx: &Context<DriveView>) -> AnyElem
         .into_any_element()
 }
 
-pub(super) fn grant_row(prefix: &'static str, index: usize, grant: &ShareGrant) -> ListRow {
+pub(super) fn grant_row(prefix: &'static str, index: usize, grant: &DriveGrant) -> ListRow {
     let name = grant
         .display_name
         .clone()

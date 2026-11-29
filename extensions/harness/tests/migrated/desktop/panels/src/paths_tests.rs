@@ -3,8 +3,8 @@
 
 use std::path::Path;
 
+use systemprompt_harness::client::screen::drive::local_path;
 use systemprompt_harness_views::app::paths::display_name;
-use systemprompt_harness_views::drive::model::local_path;
 
 #[test]
 fn a_relative_path_is_joined_under_its_folder() {

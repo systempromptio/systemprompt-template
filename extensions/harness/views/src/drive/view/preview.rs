@@ -2,21 +2,22 @@
 //! in the browser, refresh), the tabs, and the Preview, Revisions and Sharing
 //! tabs. Comments are drawn by `comments`.
 
-use crate::drive::items::{DriveFailure, ShareState};
 use gpui_kit::{
     AnyElement, Context, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _,
     SharedString, StatefulInteractiveElement as _, Styled as _, div,
 };
+use systemprompt_harness::client::screen::drive::DriveFailure;
 use systemprompt_harness_shared::components::{
     Badge, Banner, Button, EmptyState, IconButton, SectionHeader, Spinner,
 };
 use systemprompt_harness_shared::theme::{space, text as type_scale, tokens};
 use systemprompt_harness_shared::{IconName, Markdown, Tone};
+use systemprompt_models::documents::client::DriveAccess;
 
 use super::preview_parts::{fact, grant_row, muted, revisions};
 use super::{DriveView, OpenDocument, PreviewTab};
-use crate::drive::model::{DriveLoad, PreviewText};
 use crate::drive::strings as text;
+use systemprompt_harness::client::screen::drive::{DriveLoad, PreviewText};
 
 impl DriveView {
     pub(super) fn render_preview(&self, cx: &Context<Self>) -> AnyElement {
@@ -190,7 +191,7 @@ impl DriveView {
     }
 
     fn sharing(open: &OpenDocument, cx: &Context<Self>) -> AnyElement {
-        let access: &ShareState = match &open.access {
+        let access: &DriveAccess = match &open.access {
             DriveLoad::Ready(access) => access,
             DriveLoad::Loading | DriveLoad::Idle => return Spinner::new().into_any_element(),
             DriveLoad::Failed(failure) => return muted(text::failure(*failure), cx),

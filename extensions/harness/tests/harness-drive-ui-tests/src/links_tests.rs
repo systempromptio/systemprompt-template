@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use systemprompt_device::protocol::ids::AccountId;
-use systemprompt_harness_views::drive::model::{DriveTarget, local_path, web_link};
+use systemprompt_harness::client::screen::drive::{DriveTarget, local_path, web_link};
 
 use crate::fixtures::id;
 

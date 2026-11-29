@@ -4079,6 +4079,7 @@ name = "migrated-desktop-panels"
 version = "0.0.0"
 dependencies = [
  "systemprompt-engine",
+ "systemprompt-harness",
  "systemprompt-harness-shared",
  "systemprompt-harness-theme",
  "systemprompt-harness-views",

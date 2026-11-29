@@ -1,4 +1,4 @@
-use systemprompt_harness_views::drive::model::{EXCERPT_CHARS, PREVIEW_LIMIT, PreviewText};
+use systemprompt_harness::client::screen::drive::{EXCERPT_CHARS, PREVIEW_LIMIT, PreviewText};
 use systemprompt_identifiers::DocumentRevisionId;
 use systemprompt_models::documents::client::DriveOutline;
 

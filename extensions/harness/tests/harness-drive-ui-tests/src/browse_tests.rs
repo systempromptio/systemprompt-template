@@ -1,8 +1,7 @@
 use std::collections::HashSet;
 
-use systemprompt_harness_views::drive::items::DriveFailure;
-use systemprompt_harness_views::drive::model::{
-    Browse, BrowseScope, DriveLoad, SortKey, folder_rows, sort_documents,
+use systemprompt_harness::client::screen::drive::{
+    Browse, BrowseScope, DriveFailure, DriveLoad, SortKey, folder_rows, sort_documents,
 };
 use systemprompt_models::documents::client::DriveScope;
 

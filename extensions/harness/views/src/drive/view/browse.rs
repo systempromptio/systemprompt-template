@@ -16,8 +16,8 @@ use systemprompt_harness_shared::{Icon, IconName};
 
 use super::DriveView;
 use super::dialogs::NewItem;
-use crate::drive::model::{BrowseScope, DriveLoad, SortKey, folder_rows};
 use crate::drive::strings as text;
+use systemprompt_harness::client::screen::drive::{BrowseScope, DriveLoad, SortKey, folder_rows};
 
 impl DriveView {
     pub(super) fn render_folders(&self, cx: &Context<Self>) -> AnyElement {

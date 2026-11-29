@@ -1,4 +1,5 @@
-use systemprompt_harness_views::drive::items::{DocumentItem, FolderNode};
+use systemprompt_drive::view::DocumentItem;
+use systemprompt_harness::client::screen::drive::FolderNode;
 use systemprompt_identifiers::{DocumentFolderId, DocumentId};
 
 pub(crate) fn id(n: u32) -> DocumentId {
