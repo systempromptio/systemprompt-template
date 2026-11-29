@@ -59,9 +59,11 @@ export async function densityMetrics(page: Page): Promise<DensityMetrics> {
     // of how many tables a page has. The primary table is the one the page is
     // about, and the one the bar is about.
     const primaryTable = document.querySelector(sel.tableEl);
-    const rows = primaryTable
-      ? Array.from(primaryTable.querySelectorAll(':scope > tbody > tr'))
-      : [];
+    // Why skip the empty-state row: it says there is no data, so counting it
+    // as a row asked a "nothing matches" panel to fit twelve times above the
+    // fold.
+    const dataRow = `:scope > tbody > tr:not(${sel.tableEmptyRow})`;
+    const rows = primaryTable ? Array.from(primaryTable.querySelectorAll(dataRow)) : [];
     const cells = Array.from(document.querySelectorAll(`${sel.tableEl} td`));
     // Why grouped by table: a flat querySelectorAll across the page returns the
     // first row of every table concatenated, so the last cell of one table is
@@ -78,14 +80,19 @@ export async function densityMetrics(page: Page): Promise<DensityMetrics> {
     let truncatedHeaders = 0;
     for (const table of tables) {
       const firstRowCells = Array.from(
-        table.querySelectorAll(':scope > tbody > tr:first-child > td'),
+        table.querySelectorAll(`:scope > tbody > tr:first-child:not(${sel.tableEmptyRow}) > td`),
       ).filter((cell) => cell.getClientRects().length > 0);
+      // Why skip a sticky cell: a pinned column (the row actions on the right,
+      // the identity column of a panning table on the left) lies over the cells
+      // scrolled beneath it by design. Two static cells crossing is the defect.
+      const pinned = (cell: Element) => getComputedStyle(cell).position === 'sticky';
       for (let i = 1; i < firstRowCells.length; i += 1) {
+        if (pinned(firstRowCells[i - 1]) || pinned(firstRowCells[i])) continue;
         const a = firstRowCells[i - 1].getBoundingClientRect();
         const b = firstRowCells[i].getBoundingClientRect();
         if (a.right > b.left + 2) overlap += 1;
       }
-      for (const row of Array.from(table.querySelectorAll(':scope > tbody > tr'))) {
+      for (const row of Array.from(table.querySelectorAll(dataRow))) {
         const cells = Array.from(row.querySelectorAll(':scope > td'));
         // A leading checkbox is not the row's subject; the cell after it is.
         const primary = cells.find((c) => !c.querySelector('input[type=checkbox]'));
@@ -95,9 +102,24 @@ export async function densityMetrics(page: Page): Promise<DensityMetrics> {
         if (th.scrollWidth > th.clientWidth + 1) truncatedHeaders += 1;
       }
     }
+    // Why a panning table is allowed under 1024: a wide table on a phone either
+    // pans or stacks, and panning is the sanctioned treatment when it is done
+    // properly: the region is named and keyboard-focusable, and its first column
+    // stays pinned so every row keeps its identity. A table scroll region missing
+    // any of those still counts, and at desktop widths every one counts.
+    const pans = (el: Element) => {
+      if (window.innerWidth >= 1024 || !el.matches(sel.tableScroll)) return false;
+      const first = el.querySelector(':scope > table > tbody > tr > td:first-child');
+      return (
+        (el as HTMLElement).tabIndex === 0 &&
+        !!el.getAttribute('aria-label') &&
+        !!first &&
+        getComputedStyle(first).position === 'sticky'
+      );
+    };
     const overflowing = Array.from(
       document.querySelectorAll(`${sel.tableScroll}, .sp-shell__main`),
-    ).filter((el) => el.scrollWidth > el.clientWidth + 2);
+    ).filter((el) => el.scrollWidth > el.clientWidth + 2 && !pans(el));
     const kpi = document.querySelector(sel.kpiGrid);
     const tabs = Array.from(document.querySelectorAll('[role=tab]')).map((t) =>
       t.textContent?.trim(),
@@ -193,6 +215,7 @@ export async function densityMetrics(page: Page): Promise<DensityMetrics> {
   }, {
     tableRow: SEL.tableRow,
     tableEl: SEL.tableEl,
+    tableEmptyRow: SEL.tableEmptyRow,
     tableScroll: SEL.tableScroll,
     kpiGrid: SEL.kpiGrid,
     breadcrumb: SEL.breadcrumb,
