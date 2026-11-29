@@ -6,7 +6,7 @@ mod app_intents;
 mod app_navigation;
 pub(crate) mod app_state;
 pub(crate) mod extensions;
-pub mod input;
+pub(crate) mod input;
 pub mod linked;
 pub(crate) mod loaders;
 pub mod rules;
