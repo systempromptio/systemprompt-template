@@ -35,7 +35,13 @@ theme in `app/src/main/res` uses the same surface and brand colours.
 as a changed key), `Fingerprint` (a key fingerprint in a fixed-width face),
 `AgentAvatar`, `BrandMark`, `ApprovalSheet` and
 `ApprovalSheetContent`, `LabelledValue` (a fact as its label and value),
-`PullToRefresh`, and the line icons in `AppIcons`. `DesignCatalogue`
+`PullToRefresh`, `MessageBubble` (one chat message on the side of who wrote
+it, with a label above and a footer below; mine on `primaryContainer`,
+theirs on `surfaceContainerHigh`), and the line icons in `AppIcons` (the
+composer's `Send`, `Microphone`, `Camera`, `Photo` and `Attach`, and
+`Tool` for tool activity among them). `AppTextField` wraps up to
+`FieldOptions.maxLines` lines (a message composer) and can leave its label
+unshown (`labelVisible = false`), when it still announces it. `DesignCatalogue`
 draws every one in every state for a theme.
 
 ## Rules for feature code

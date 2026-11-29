@@ -124,6 +124,44 @@ object AppIcons {
         )
     }
 
+    val Send: ImageVector by lazy { lineIcon("Send", "M4 12 L20 4 L14 20 L11 13 Z M11 13 L20 4") }
+
+    val Microphone: ImageVector by lazy {
+        lineIcon(
+            "Microphone",
+            "M12 3 C10.3 3 9 4.3 9 6 L9 11 C9 12.7 10.3 14 12 14 C13.7 14 15 12.7 15 11 L15 6 C15 4.3 13.7 3 12 3 Z",
+            "M5.5 11 C5.5 14.6 8.4 17.5 12 17.5 C15.6 17.5 18.5 14.6 18.5 11 M12 17.5 L12 21 M9 21 L15 21"
+        )
+    }
+
+    val Camera: ImageVector by lazy {
+        lineIcon(
+            "Camera",
+            "M4 8 L8 8 L9.5 5.5 L14.5 5.5 L16 8 L20 8 L20 19 L4 19 Z M12 10 C13.9 10 15.5 11.6 15.5 13.5 C15.5",
+            "15.4 13.9 17 12 17 C10.1 17 8.5 15.4 8.5 13.5 C8.5 11.6 10.1 10 12 10 Z"
+        )
+    }
+
+    val Photo: ImageVector by lazy {
+        lineIcon("Photo", "M4 5 L20 5 L20 19 L4 19 Z M4 16 L9 11 L13 15 L15.5 12.5 L20 17 M15.5 8.5 L15.51 8.5")
+    }
+
+    val Attach: ImageVector by lazy {
+        lineIcon(
+            "Attach",
+            "M16.5 7 L9 14.5 C8.2 15.3 8.2 16.6 9 17.4 C9.8 18.2 11.1 18.2 11.9 17.4 L19 10.3 C20.6 8.7 20.6 6.1",
+            "19 4.5 C17.4 2.9 14.8 2.9 13.2 4.5 L6 11.7 C3.6 14.1 3.6 17.9 6 20.3 C8.4 22.7 12.2 22.7 14.6 20.3 L20 15"
+        )
+    }
+
+    val Tool: ImageVector by lazy {
+        lineIcon(
+            "Tool",
+            "M14.5 3.5 C12.3 3.5 10.5 5.3 10.5 7.5 C10.5 8.1 10.6 8.6 10.8 9.1 L3.5 16.4 L3.5 20.5 L7.6 20.5 L14.9",
+            "13.2 C15.4 13.4 15.9 13.5 16.5 13.5 C18.7 13.5 20.5 11.7 20.5 9.5 L17.5 11 L15 9 L15 6.5 Z"
+        )
+    }
+
     /** The brand mark: the chevron and slash of the product's icon (storage/files/images/icon.svg). */
     val Mark: ImageVector by lazy {
         lineIcon("Mark", "M14 10 L8 16 L14 22 M24 10 L18 22", grid = MARK_GRID, stroke = MARK_STROKE)
