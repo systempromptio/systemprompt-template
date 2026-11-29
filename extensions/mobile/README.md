@@ -15,8 +15,9 @@ phone build never compiles the server. The server image sees none of this
 
 ## State
 
-As of 2026-11-29. The Android app is a shell with real sign-in and a home
-screen, drawn from the shared Rust library through generated Kotlin.
+As of 2026-11-29. The Android app has real sign-in, a home screen,
+approvals, runs and chat, drawn from the shared Rust library through
+generated Kotlin.
 
 - **Built and tested:** one Gradle module per screen group
   (`android/feature/README.md` is the contract); navigation built from the
@@ -24,12 +25,24 @@ screen, drawn from the shared Rust library through generated Kotlin.
   (instance address, browser sign-in, pairing by camera scan or typed code,
   the key-trust prompt and a changed key, first sync, a managed device, every
   refusal the library reports); home; the screen a disabled feature draws.
-  29 instrumented tests and 24 JVM tests pass; 29 states are captured in light
-  and dark.
-- **In progress:** approvals and runs.
-- **Placeholders:** chat, inbox, documents and preferences each have a module,
-  an entry object and routes, and draw a screen saying the feature is part of
-  the build.
+- **Built and tested, per feature** (core e8df358a0e, emulator, scripted
+  instance):
+  - approvals: the queue and a request with its decision (policy refusal,
+    widening, offline, stale); 15 JVM tests, ApprovalsFlowTest (10) and
+    ApprovalsGalleryTest (2); 38 captures.
+  - runs: the run list with its filters, a run's events and outputs, starting
+    and cancelling a run, schedules with their cadence in words; 12 JVM tests,
+    RunsFlowTest (5); 54 captures.
+  - chat: the agents, a conversation with its stream and tool activity, the
+    composer with attachments and dictation; 17 JVM tests, ChatFlowTest (7)
+    and ChatGalleryTest (3); 40 captures. Chat has no stop control and no
+    link to a pending approval until core's conversation offers them.
+  Across the app 57 instrumented tests pass (the two flow suites that need
+  their own phone script run on their own), 67 JVM tests pass, and the tour
+  captures 188 states in light and dark.
+- **Placeholders:** inbox, documents and preferences each have a module, an
+  entry object and routes, and draw a screen saying the feature is part of the
+  build.
 - **Absent:** passkey sign-in (the instance has no ceremony for it); a second
   brand; a signed release build, the update prompt and the managed
   configuration schema; the gate that checks drawn states against

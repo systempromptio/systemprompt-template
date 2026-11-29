@@ -82,10 +82,11 @@ every state of the machine is drawn.
 
 `sign-in` draws every sign_in.* screen and `home` draws shell.home and
 shell.feature_disabled. `approvals` draws approvals.request and
-approvals.recent; `chat` draws chat.agents, chat.conversation and
+approvals.recent; `runs` draws runs.list, runs.events, runs.outputs,
+runs.start and runs.schedules; `chat` draws chat.agents, chat.conversation and
 chat.composer (dictation through the platform's on-device recogniser, and
 camera, photo and file attachments through its pickers, each described by
-name, type, size and SHA-256 for the library to open the upload). The other
-opt-in modules are placeholders: one entry object, its routes, and a screen
-that says the feature is part of the build. Their lanes replace the
-placeholder screens and keep the entry object.
+name, type, size and SHA-256 for the library to open the upload). The three
+other opt-in modules (inbox, documents, preferences) are placeholders: one
+entry object, its routes, and a screen that says the feature is part of the
+build. Their lanes replace the placeholder screens and keep the entry object.
