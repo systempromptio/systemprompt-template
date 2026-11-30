@@ -76,14 +76,22 @@ fn the_compact_sync_tray_folds_to_one_line_that_opens() {
     let toggle = find(&rt, "sync-issues-toggle");
     assert_eq!((toggle.role, toggle.expanded), ("button", Some(false)));
     assert!(!has(&rt, "sync-conflicts") && !has(&rt, "sync-failures"));
-    assert!(has(&rt, "sync-conflict-count") && has(&rt, "sync-failure-count"));
+    assert!(has(&rt, "sync-problem-count"));
+    let line = find(&rt, "sync-figures").rect;
+    let pill = find(&rt, "sync-issues-toggle").rect;
+    assert!(
+        pill[0] + pill[2] <= line[0] + line[2] + 0.5,
+        "the summary fits the line"
+    );
     rt.update(|a, _| a.page.issues_open = true);
     rt.frame(0.0);
     assert_eq!(find(&rt, "sync-issues-toggle").expanded, Some(true));
     let resolve = find(&rt, "sync-conflicts-roadmap-act");
     let again = find(&rt, "sync-failures-retry-act");
     assert!(
-        (resolve.rect[3] - again.rect[3]).abs() < 0.5,
+        (resolve.rect[3] - again.rect[3]).abs() < 0.5
+            && (resolve.rect[2] - again.rect[2]).abs() < 0.5
+            && (resolve.rect[0] + resolve.rect[2] - again.rect[0] - again.rect[2]).abs() < 0.5,
         "Resolve and Sync again are one pair"
     );
     let regular = run(

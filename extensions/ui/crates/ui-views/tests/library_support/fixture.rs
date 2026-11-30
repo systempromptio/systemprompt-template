@@ -462,9 +462,9 @@ pub fn destinations(selected: &str) -> Vec<Destination> {
     vec![
         d("approvals", "Approvals", &kit_glyphs::SHIELD_CHECK, Some(2)),
         d("inbox", "Inbox", &kit_glyphs::INBOX, Some(5)),
-        // No clock glyph in the kit yet; the run arrow stands in (a kit
-        // request in the hand-off).
-        d("schedules", "Schedules", &glyphs::TRIANGLE_RIGHT, None),
+        // No clock glyph in the kit yet; the star stands in (a kit request
+        // in the hand-off).
+        d("schedules", "Schedules", &glyphs::STAR, None),
         d("drive", "Drive", &glyphs::FOLDER, None),
         d("brain", "Brain", &glyphs::SPARKLE, Some(2)),
         d("settings", "Settings", &kit_glyphs::GEAR, None),
