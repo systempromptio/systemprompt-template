@@ -1,16 +1,16 @@
 // The native code of the app and the Kotlin it is called through, as one
-// Android library module: the shared Rust library per ABI with the Kotlin
-// generated from it, and the host library (extensions/ui/hosts/android) per
-// ABI with Rune's Kotlin activity and view at the rev the UI workspace pins.
-// ../../shared/build-android.sh makes all four before Gradle runs, under this
-// module's build/ (never tracked). The app depends on this module;
-// `gradlew :bindings:assembleRelease` packages the same thing as an AAR
-// (build/outputs/aar/bindings-release.aar) for an app built elsewhere.
+// Android library module: the one native library per ABI (the Rune host,
+// extensions/ui/hosts/android, which links the binding crate), the Kotlin
+// generated from it, and Rune's Kotlin activity and view at the rev the UI
+// workspace pins. ../../shared/build-android.sh makes all three before Gradle
+// runs, under this module's build/ (never tracked). The app depends on this
+// module.
 
 import javax.inject.Inject
 
 // The version of the certificate verifier's Kotlin half is the version of its
-// Rust half: read from the binding crate's lockfile, so the two cannot differ.
+// Rust half: read from the lockfile of the UI workspace that builds the one
+// library, so the two cannot differ.
 abstract class RustlsVersion : ValueSource<String, RustlsVersion.Params> {
     interface Params : ValueSourceParameters {
         val lockFile: RegularFileProperty
@@ -25,7 +25,7 @@ abstract class RustlsVersion : ValueSource<String, RustlsVersion.Params> {
             ?.substringAfter('"', "")
             ?.substringBefore('"', "")
             ?.takeIf { it.isNotEmpty() }
-        return version ?: error("$CRATE_NAME not found in the binding crate's Cargo.lock")
+        return version ?: error("$CRATE_NAME not found in extensions/ui/Cargo.lock")
     }
 
     companion object {
@@ -34,7 +34,7 @@ abstract class RustlsVersion : ValueSource<String, RustlsVersion.Params> {
 }
 
 val rustlsPlatformVerifierVersion = providers.of(RustlsVersion::class.java) {
-    parameters.lockFile.set(layout.projectDirectory.file("../../core/Cargo.lock"))
+    parameters.lockFile.set(layout.projectDirectory.file("../../../ui/Cargo.lock"))
 }
 
 /** Rune's Kotlin host, copied from the checkout cargo resolved, as generated source. */
@@ -59,7 +59,6 @@ abstract class RuneKotlinTask : DefaultTask() {
 
 val generatedBindings = layout.buildDirectory.dir("generated/uniffi/kotlin")
 val nativeLibraries = layout.buildDirectory.dir("rust/jniLibs")
-val hostLibraries = layout.buildDirectory.dir("rust/hostJniLibs")
 val runeSource = layout.buildDirectory.dir("rune/kotlin")
 
 plugins {
@@ -70,7 +69,7 @@ android {
     namespace = "io.systemprompt.mobile.bindings"
     compileSdk = libs.versions.compileSdk.get().toInt()
     buildToolsVersion = libs.versions.buildTools.get()
-    // Why: the Android plugin strips debug information from the shared Rust
+    // Why: the Android plugin strips debug information from the native
     // library with this NDK's tools when it packages it.
     ndkVersion = libs.versions.ndk.get()
 
@@ -87,7 +86,6 @@ android {
         getByName("main") {
             kotlin.directories.add(generatedBindings.get().asFile.path)
             jniLibs.directories.add(nativeLibraries.get().asFile.path)
-            jniLibs.directories.add(hostLibraries.get().asFile.path)
         }
     }
 
@@ -115,16 +113,11 @@ kotlin {
 val bindingsPresent = tasks.register("bindingsPresent") {
     val bindings = generatedBindings.map { it.asFile }
     val libraries = nativeLibraries.map { it.asFile }
-    val host = hostLibraries.map { it.asFile }
     val rune = runeSource.map { it.asFile }
     doLast {
-        check(bindings.get().isDirectory && libraries.get().isDirectory) {
-            "the shared Rust library and its Kotlin bindings are not built: " +
+        check(bindings.get().isDirectory && libraries.get().isDirectory && rune.get().isDirectory) {
+            "the native library, its Kotlin bindings and Rune's Kotlin are not built: " +
                 "run extensions/mobile/shared/build-android.sh library (just mobile-android-library)"
-        }
-        check(host.get().isDirectory && rune.get().isDirectory) {
-            "the host library and Rune's Kotlin are not built: " +
-                "run extensions/mobile/shared/build-android.sh host (just mobile-android-host)"
         }
     }
 }
@@ -146,7 +139,7 @@ androidComponents {
 }
 
 dependencies {
-    // What the generated bindings call the shared Rust library with, and the
+    // What the generated bindings call the native library with, and the
     // Kotlin half of the certificate verifier that library uses. `api`: the
     // generated classes expose coroutines in their signatures.
     api(variantOf(libs.jna) { artifactType("aar") })

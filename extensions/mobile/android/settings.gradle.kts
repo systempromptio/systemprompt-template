@@ -1,8 +1,8 @@
 // The Android app of the mobile flavour: the app (:app), the Rune host that
-// draws every screen, and :bindings, which packages the native code and the
-// Kotlin it is called through: the shared Rust library with its generated
-// Kotlin, and the host library with Rune's Kotlin activity, both built by
-// ../shared/build-android.sh before Gradle runs.
+// draws every screen, and :bindings, which packages the one native library
+// (the Rune host linking the binding crate), the Kotlin generated from it and
+// Rune's Kotlin activity, all built by ../shared/build-android.sh before
+// Gradle runs.
 pluginManagement {
     repositories {
         google {

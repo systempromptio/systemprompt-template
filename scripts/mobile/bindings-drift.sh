@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The binding drift gate: the Kotlin generated from the shared Rust library is
+# The binding drift gate: the Kotlin generated from the one native library is
 # build output, so nothing generated may be tracked, and the Android app must
 # still compile against bindings regenerated from the core the binding crate
 # pins (extensions/mobile/core/Cargo.toml).
@@ -7,10 +7,9 @@
 # 1. Fails when git tracks a native library, a file the generator wrote,
 #    anything under a Gradle build directory of the Android project, or a
 #    signing file (the throwaway keystore's .signing/, keystore.properties).
-# 2. Regenerates the library and its Kotlin from scratch (shared/build-android.sh
-#    library, every feature), builds the host library and copies Rune's Kotlin
-#    (shared/build-android.sh host), which the :bindings module also packages,
-#    then compiles that module (as the AAR)
+# 2. Rebuilds the one native library (the Rune host, which links the binding
+#    crate) and regenerates its Kotlin from scratch (shared/build-android.sh
+#    library), then compiles the :bindings module
 #    and every Kotlin source set of the app against them: main, the JVM unit
 #    tests and the instrumented tests. A surface the app no longer compiles
 #    against fails here.
@@ -38,11 +37,10 @@ fi
     cd "$MOBILE_CORE"
     echo "mobile: the binding crate resolves $(cargo tree --locked --quiet -p systemprompt-mobile --depth 0 --prefix none)"
 )
-MOBILE_FEATURES=all bash "$MOBILE_ROOT/shared/build-android.sh" library
-bash "$MOBILE_ROOT/shared/build-android.sh" host
+bash "$MOBILE_ROOT/shared/build-android.sh" library
 (
     cd "$MOBILE_ROOT/android"
-    ./gradlew --console=plain :bindings:assembleRelease \
+    ./gradlew --console=plain :bindings:compileDebugKotlin \
         :app:compileDebugKotlin :app:compileDebugUnitTestKotlin :app:compileDebugAndroidTestKotlin
 ) || {
     echo "mobile: the Android app does not compile against the regenerated bindings" >&2

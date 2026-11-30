@@ -2,7 +2,7 @@ import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 // The app: one activity over Rune's (dev.rune.RuneActivity) that loads the
-// host library, plus the platform services the host reaches through Kotlin.
+// one native library, plus the platform services the host reaches through Kotlin.
 // Every native library and every Kotlin source it does not own comes from
 // :bindings (../shared/build-android.sh builds them first).
 plugins {
@@ -101,6 +101,15 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    // Why: the launcher icon and the window's colours come from the theme
+    // source, read where themegen writes them (extensions/ui/generated/android),
+    // so there is no copy to drift.
+    sourceSets {
+        getByName("main") {
+            res.directories.add(rootProject.file("../../ui/generated/android").path)
+        }
+    }
+
     buildFeatures {
         // The app's version, which it reports to the shared library
         // (AppFacts.app_version), and the cleartext hosts.
@@ -140,7 +149,7 @@ ktlint {
 }
 
 dependencies {
-    // The native libraries, the Kotlin generated from the shared library and
+    // The native library, the Kotlin generated from it and
     // Rune's Kotlin host.
     implementation(project(":bindings"))
     // The process lifecycle the app drives App.foreground() and background() from.
