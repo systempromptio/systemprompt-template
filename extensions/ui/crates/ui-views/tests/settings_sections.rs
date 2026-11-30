@@ -25,6 +25,13 @@ fn every_section_draws_at_every_size_brand_and_scheme() {
                 let rt = run(app, view, window, dark);
                 assert_still(&rt);
                 assert_state(&rt, size);
+                if size.is_compact() && section == SettingsSection::Shortcuts {
+                    assert!(
+                        !has(&rt, "settings-page-header") && !has(&rt, "section-shortcuts"),
+                        "a phone is not offered keyboard shortcuts"
+                    );
+                    continue;
+                }
                 let heading = find(&rt, SECTION_HEADING);
                 assert_eq!(heading.role, "heading");
                 assert!(heading.label.is_some(), "{section:?}");
@@ -34,6 +41,10 @@ fn every_section_draws_at_every_size_brand_and_scheme() {
                         "{section:?} is a pushed page"
                     );
                 } else {
+                    assert!(
+                        !has(&rt, "settings-nav"),
+                        "no second navigation column beside the sidebar"
+                    );
                     assert_eq!(find(&rt, "settings-sections").role, "tablist");
                     let row = find(&rt, &format!("section-{}", section.id()));
                     assert_eq!(row.role, "tab");
@@ -57,8 +68,10 @@ fn at_compact_settings_opens_on_its_list() {
         let rows = keys_with(&rt, "section-");
         assert_eq!(
             rows.iter().filter(|k| !k.ends_with("-title")).count(),
-            SettingsSection::ALL.len()
+            SettingsSection::ALL.len() - 1,
+            "every section but the keyboard shortcuts"
         );
+        assert!(!has(&rt, "section-shortcuts"));
         assert_eq!(find(&rt, "section-account").role, "link");
         assert!(!has(&rt, "settings-page-header"));
     }
@@ -172,6 +185,25 @@ fn the_shortcut_sheet_lists_every_group_and_filters() {
 }
 
 #[test]
+fn every_listed_shortcut_has_a_key_in_the_neutral_notation() {
+    let mut app = SettingsApp::new(BRAND, false, SizeClass::Regular, REGULAR.0);
+    app.section = Some(SettingsSection::Shortcuts);
+    let rt = run(app, view, REGULAR, false);
+    for e in rt.elements() {
+        let label = e.label.unwrap_or_default();
+        assert!(!label.ends_with(": Command palette"), "{label}");
+        assert!(!label.contains("Cmd"), "{label}");
+    }
+    for group in shortcut_groups() {
+        for row in group.rows {
+            if let Some(keys) = row.keys {
+                assert!(!keys.contains("Cmd"), "{}: {keys}", row.action);
+            }
+        }
+    }
+}
+
+#[test]
 fn a_save_shows_in_flight_and_a_refusal_says_why_the_value_went_back() {
     for (key, section) in [
         ("scheme", SettingsSection::Appearance),
@@ -195,6 +227,7 @@ fn a_save_shows_in_flight_and_a_refusal_says_why_the_value_went_back() {
         );
         let rt = run(app, view, REGULAR, false);
         let banner = find(&rt, &format!("{key}-refused"));
+        assert_eq!(banner.role, "alert", "a rollback is a callout: {key}");
         let words = format!("{:?} {:?}", banner.label, banner.description);
         assert!(
             words.contains("fixes this setting") && words.contains("previous value is back"),

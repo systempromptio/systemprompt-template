@@ -7,14 +7,14 @@ use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::empty_state::EmptyState;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, col, el, row, text};
+use systemprompt_ui_components::theme::rune::{El, col, el, row};
+use systemprompt_ui_components::typography;
 
 use super::save::{in_flight, refusal};
 use super::{ModelChoice, SettingsHost, SettingsIntent, SettingsModel, strings};
 use crate::governance::{live_line, touch_height};
 
 pub(super) fn fact(t: &Tokens, key: &str, name: &str, value: &str, size: SizeClass) -> El {
-    let k = &t.kit;
     let s = &t.layout.space;
     row()
         .key(key.to_owned())
@@ -24,17 +24,12 @@ pub(super) fn fact(t: &Tokens, key: &str, name: &str, value: &str, size: SizeCla
         .min_h(touch_height(t, size))
         .gap(s.md)
         .center_y()
-        .child(
-            text(name.to_owned())
-                .font(k.ty.ui)
-                .color(k.c.text_muted)
-                .a11y_hidden(),
-        )
+        .child(typography::meta(t, size, name.to_owned()).a11y_hidden())
         .child(row().grow(1.0))
         .child(
-            text(value.to_owned())
-                .font(k.ty.ui_medium)
-                .color(k.c.text_base)
+            typography::body_strong(t, size, value.to_owned())
+                .shrink()
+                .min_w(s.none)
                 .truncate()
                 .a11y_hidden(),
         )
@@ -136,18 +131,11 @@ fn model_row<S: 'static>(
         .on_press(move |st: &mut S| send(st, SettingsIntent::SetDefaultModel(id.clone())))
         .child(dot)
         .child(
-            text(m.name.clone())
-                .font(k.ty.ui_medium)
-                .color(k.c.text_base)
+            typography::body_strong(t, size, m.name.clone())
                 .grow(1.0)
                 .a11y_hidden(),
         )
-        .child(
-            text(m.provider.clone())
-                .font(k.ty.small)
-                .color(k.c.text_muted)
-                .a11y_hidden(),
-        );
+        .child(typography::meta(t, size, m.provider.clone()).a11y_hidden());
     k.interactive(item)
         .focus_ring(s.xxs, s.none, k.c.border_focus)
 }
@@ -174,6 +162,6 @@ pub(super) fn models<S: 'static>(
             let selected = model.default_model.as_ref() == Some(&m.id);
             model_row(t, m, selected, size, host)
         }))
-        .children(in_flight(t, "default-model", &state))
-        .children(refusal(t, "default-model", &state))
+        .children(in_flight(t, model, "default-model", &state, size))
+        .children(refusal(t, "default-model", &state, size))
 }

@@ -1,15 +1,19 @@
 //! The keyboard shortcuts sheet: every group's binding table as one
-//! searchable list. A chord shows its key; an intent reached only from the
-//! command palette says so. The frame's table names its commands; the other
-//! tables name an intent by its palette title or, failing that, by its
-//! variant in words.
+//! searchable list, only the intents that have a key, each drawn as the
+//! kit's keycaps in the platform's notation. An intent reached only from the
+//! command palette is listed there, not here. The frame's table names its
+//! commands; the other tables name an intent by its palette title or,
+//! failing that, by its variant in words. A phone has no keyboard to learn,
+//! so the section is not offered at Compact.
 
 use systemprompt_ui_components::empty_state::EmptyState;
 use systemprompt_ui_components::layout::SectionHeader;
+use systemprompt_ui_components::shortcut::{Keycaps, Platform, format};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{Chord, El, col, row, text};
+use systemprompt_ui_components::theme::rune::{El, col, row};
+use systemprompt_ui_components::typography;
 
 use super::{SettingsHost, SettingsModel, strings};
 use crate::composer::composer_bindings;
@@ -19,7 +23,8 @@ use crate::notifications::notification_bindings;
 use crate::signin::signin_bindings;
 use crate::transcript::{Binding, Reach, RowRef, transcript_bindings};
 
-/// One action and the key that reaches it, if any.
+/// One action and the binding that reaches it, in the neutral notation
+/// ("Mod+Shift+P"), if any.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ShortcutRow {
     pub action: String,
@@ -33,9 +38,19 @@ pub struct ShortcutGroup {
     pub rows: Vec<ShortcutRow>,
 }
 
-fn key_label(spec: &str) -> String {
-    Chord::parse(&spec.to_lowercase().replace("cmd", "mod"))
-        .map_or_else(|_| spec.to_owned(), |c| c.label())
+// Why: a table written before the neutral notation names the command key
+// "Cmd"; on Linux and Windows that key is Ctrl, which is what "Mod" says.
+fn neutral(spec: &str) -> String {
+    spec.split('+')
+        .map(|k| {
+            if k.eq_ignore_ascii_case("cmd") {
+                "Mod"
+            } else {
+                k
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("+")
 }
 
 // Why: `ToggleRow(RowRef(""))` reads as "Toggle row": the variant's name,
@@ -86,7 +101,7 @@ fn from_table<I: Clone + std::fmt::Debug>(
             continue;
         };
         match binding.reach {
-            Reach::Chord(keys) => entry.keys = Some(key_label(keys)),
+            Reach::Chord(keys) => entry.keys = Some(neutral(keys)),
             Reach::Palette(words) => words.clone_into(&mut entry.action),
         }
     }
@@ -104,7 +119,7 @@ pub fn shortcut_groups() -> Vec<ShortcutGroup> {
             .iter()
             .map(|c| ShortcutRow {
                 action: c.label.to_owned(),
-                keys: c.keybind_label(),
+                keys: c.keybind.map(str::to_owned),
             })
             .collect(),
     };
@@ -122,43 +137,33 @@ pub fn shortcut_groups() -> Vec<ShortcutGroup> {
 fn matches(row: &ShortcutRow, query: &str) -> bool {
     query.is_empty()
         || row.action.to_lowercase().contains(query)
-        || row
-            .keys
-            .as_deref()
-            .is_some_and(|k| k.to_lowercase().contains(query))
+        || row.keys.as_deref().is_some_and(|k| {
+            format(k, Platform::current())
+                .to_lowercase()
+                .contains(query)
+        })
 }
 
-fn shortcut(t: &Tokens, key: String, r: &ShortcutRow, size: SizeClass) -> El {
-    let k = &t.kit;
-    let keys = r
-        .keys
-        .clone()
-        .unwrap_or_else(|| strings::PALETTE_ONLY.to_owned());
+fn shortcut(t: &Tokens, key: String, r: &ShortcutRow, binding: &str, size: SizeClass) -> El {
+    let said = format(binding, Platform::current());
     row()
         .key(key)
         .role("listitem")
-        .label(format!("{}: {keys}", r.action))
+        .label(format!("{}: {said}", r.action))
         .w_full()
         .min_h(touch_height(t, size))
         .px(t.layout.space.sm)
         .gap(t.layout.space.md)
         .center_y()
         .child(
-            text(r.action.clone())
-                .font(k.ty.ui)
-                .color(k.c.text_base)
+            typography::body(t, size, r.action.clone())
                 .grow(1.0)
                 .shrink()
                 .min_w(t.layout.space.none)
                 .truncate()
                 .a11y_hidden(),
         )
-        .child(
-            text(keys)
-                .font(k.ty.small_medium)
-                .color(k.c.text_muted)
-                .a11y_hidden(),
-        )
+        .child(Keycaps::new(binding).build(t).a11y_hidden())
 }
 
 pub(super) fn shortcuts<S: 'static>(
@@ -180,7 +185,10 @@ pub(super) fn shortcuts<S: 'static>(
             .iter()
             .enumerate()
             .filter(|(_, r)| matches(r, &query))
-            .map(|(i, r)| shortcut(t, format!("shortcut-{g}-{i}"), r, size))
+            .filter_map(|(i, r)| {
+                let binding = r.keys.as_deref()?;
+                Some(shortcut(t, format!("shortcut-{g}-{i}"), r, binding, size))
+            })
             .collect();
         if rows.is_empty() {
             continue;

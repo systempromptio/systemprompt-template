@@ -3,14 +3,14 @@
 //! entering from the trailing edge on the page-slide token and going back on
 //! a swipe from the leading edge, which returns focus to the row.
 
-use systemprompt_ui_components::glyphs as kit_glyphs;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::layout::hairline;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{
-    Drag, Edge, El, Phase, SwipeEdge, Transition, Tx, col, row, text,
+    Drag, Edge, El, Phase, SwipeEdge, Transition, Tx, col, row,
 };
+use systemprompt_ui_components::{glyphs as kit_glyphs, typography};
 
 use super::page::{SECTION_HEADING, body, row_key, section_match};
 use super::{SettingsHost, SettingsIntent, SettingsModel, SettingsSection, strings};
@@ -20,15 +20,21 @@ use crate::signin::{flight, long_travel};
 // Why: a swipe back counts once the finger has crossed a third of the page.
 const BACK_SHARE: f32 = 0.33;
 
-pub(super) fn heading(t: &Tokens, section: SettingsSection, matched: bool) -> El {
-    let mut el = text(strings::section(section))
+// Why: pushed at Compact the section's title is the page's title; under the
+// tabs at Regular and Wide it is a section title below the page's.
+pub(super) fn heading(t: &Tokens, section: SettingsSection, size: SizeClass, matched: bool) -> El {
+    let words = strings::section(section);
+    let (styled, level) = if size.is_compact() {
+        (typography::page_title(t, size, words), 1)
+    } else {
+        (typography::section_title(t, size, words), 2)
+    };
+    let mut el = styled
         .key(SECTION_HEADING)
         .role("heading")
-        .label(strings::section(section))
-        .level(1)
+        .label(words)
+        .level(level)
         .focusable(matched)
-        .font(t.headings.heading)
-        .color(t.kit.c.text_base)
         .truncate();
     if matched {
         el = el.matched(section_match(section)).matched_motion(flight(t));
@@ -68,7 +74,7 @@ pub(super) fn pushed<S: 'static>(
         .center_y()
         .border_sides([s.none, s.none, hairline(t), s.none], t.kit.c.border_muted)
         .child(back)
-        .child(heading(t, section, true));
+        .child(heading(t, section, size, true));
     let travel = if model.reduced_motion {
         Transition::opacity()
     } else {

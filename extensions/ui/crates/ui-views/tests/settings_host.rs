@@ -61,6 +61,8 @@ impl SettingsApp {
                         ago: Ago::Minutes(3),
                     },
                     policy: PolicySource::Organisation,
+                    scope: "Engineering role".to_owned(),
+                    last: None,
                 },
                 host: "acme.systemprompt.io".to_owned(),
                 user: Some("dana@acme.example".to_owned()),
