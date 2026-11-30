@@ -40,8 +40,10 @@
 //!                     and log under <dir> and runs beside any other process
 //!                     of the app (no single instance, no tray): a scripted
 //!                     copy that `harness login --stdin --data-root <dir>`
-//!                     signed in. With Rune's --window-script <json> the real
-//!                     window replays timed input (scripts/harness/walk)
+//!                     signed in (scripts/harness/walk)
+//!   --drive <dir>     the live window writes where its named parts are to
+//!                     <dir>/state.json and types what <dir>/commands.jsonl
+//!                     asks for, for a test driver (live/drive.rs)
 //! Rune's window tooling has no reduced-motion flag at this rev, so a window
 //! or snapshot runs with full motion; the in-process tour covers both.
 //!
@@ -139,6 +141,7 @@ fn live(
     theme: &'static UiTheme,
     rune: Vec<String>,
     data_root: Option<std::path::PathBuf>,
+    drive: Option<std::path::PathBuf>,
 ) -> Result<(), String> {
     let identity = systemprompt_harness_brand::identity();
     let session = match platform::before_window(identity, data_root.as_deref()) {
@@ -151,6 +154,9 @@ fn live(
     // it adds no second tray item beside the installed one's.
     let own_root = data_root.is_some();
     let (app, stopper) = live_app::open(theme, rune, &request, data_root)?;
+    if let Some(dir) = &drive {
+        systemprompt_ui_desktop::live::drive::start(dir, app.handle())?;
+    }
     let app = platform::window(app, theme, title_bar(theme));
     let tray = if own_root {
         None
@@ -167,7 +173,7 @@ fn open(mut cli: Cli) -> Result<(), String> {
     let theme = UiTheme::embedded(cli.brand);
     install(theme);
     if cli.live() {
-        return live(theme, cli.rune, cli.data_root);
+        return live(theme, cli.rune, cli.data_root, cli.drive);
     }
     let Some(state) = cli.state.as_deref().and_then(tour::find) else {
         let spec = AppSpec::new(TITLE, SIZE, hello_init, hello::view);

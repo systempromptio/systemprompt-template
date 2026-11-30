@@ -27,7 +27,7 @@ use systemprompt_ui_views::signin::{Insets, SignInModel, sign_in};
 use systemprompt_ui_views::transcript::transcript;
 
 use super::intents::{self, C_HOST, D_HOST, P_HOST, T_HOST};
-use super::{LiveApp, destinations, gate};
+use super::{LiveApp, destinations, drive, gate};
 
 /// The height of the bar the view draws as the window's own, which `main`
 /// hands the platform layer, so the system draws its caption buttons over
@@ -265,6 +265,7 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
         drawer,
         inspector,
     };
+    drive::observe(app, cx);
     let list = app.model_list();
     let pick = PickerParts {
         list: &list,

@@ -2,7 +2,7 @@
 # walk.sh: the scripted walk of the real Windows window, from WSL, with no
 # person in it. Bundles this checkout's HEAD to the Windows checkout, builds
 # the harness there, signs a copy in on its own data root with a token minted
-# on the local instance, replays each steps/*.json in the real window
+# on the local instance, runs each steps/*.json against the real window
 # (walk.ps1) and writes the captures and a contact sheet under
 # <win root>/captures/<commit>/.
 #
