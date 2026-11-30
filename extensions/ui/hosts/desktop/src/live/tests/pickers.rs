@@ -98,6 +98,16 @@ fn a_choice_the_instance_no_longer_offers_is_dropped() {
 }
 
 #[test]
+fn a_saved_choice_outlives_the_empty_list_before_the_first_sync() {
+    let mut app = signed_in();
+    choose(&mut app, "sonnet");
+    app.on(Event::Models(Vec::new()));
+    assert_eq!(app.model.as_deref(), Some("sonnet"));
+    app.on(Event::Models(vec![model("sonnet", "Claude Sonnet")]));
+    assert_eq!(app.model.as_deref(), Some("sonnet"));
+}
+
+#[test]
 fn retry_and_a_changed_catalogue_read_the_models_again() {
     let mut app = signed_in();
     intents::picker(&mut app, PickerIntent::Retry);

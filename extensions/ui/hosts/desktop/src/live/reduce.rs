@@ -63,7 +63,12 @@ impl LiveApp {
             },
             Event::Models(models) => {
                 self.models_loaded = true;
+                // Why: an empty list is one that has not arrived (the
+                // instance's models come with its first sync), so it says
+                // nothing about a saved choice; only a list that lacks the
+                // model drops it.
                 if let Some(id) = &self.model
+                    && !models.is_empty()
                     && !models.iter().any(|m| &m.id == id)
                 {
                     self.model = None;
