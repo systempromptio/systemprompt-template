@@ -51,6 +51,11 @@
 .sp-aconv-cell-link {
     text-decoration: none;
 }
+/* The filters ride the table's own heading line, so the six rows of the
+   seeded window sit above the fold at 1440px. */
+.sp-aconv-block__head .sp-filter-ribbon {
+    margin: 0;
+}
 .sp-aconv-cell-link:hover,
 .sp-aconv-cell-link:focus-visible {
     text-decoration: underline;
