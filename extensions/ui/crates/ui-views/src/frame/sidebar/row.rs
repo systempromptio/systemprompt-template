@@ -1,17 +1,18 @@
 //! One session row: the title at the leaf inset (children one step in), the
-//! running spinner and, for a parent, the disclosure chevron at the trailing
-//! edge. Composed here rather than from the component row because its title
-//! carries the shared-element id that flies to the session header.
+//! pulsing running dot and, for a parent, the disclosure chevron at the
+//! trailing edge. Composed here rather than from the component row because its
+//! title carries the shared-element id that flies to the session header.
 
 use std::f32::consts::FRAC_PI_2;
 
 use systemprompt_harness::client::screen::sidebar::SessionEntry;
+use systemprompt_ui_components::feedback::Tone;
+use systemprompt_ui_components::indicators::StatusDot;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, Transition, el, icon, row, text};
-use systemprompt_ui_components::theme::rune_kit::Spinner;
 
 use super::super::motion::shared_title;
-use super::super::{Dispatch, FrameIntent, SizeClass, strings};
+use super::super::{Dispatch, FrameIntent, SizeClass, hit_target, row_height, strings};
 
 // Why: the one edge every leaf title starts at, from the panel's edge; the
 // space scale's small step (12 pt in the systemprompt brand).
@@ -26,7 +27,7 @@ pub(super) fn frame(t: &Tokens, key: String, depth: u8, size: SizeClass) -> El {
     row()
         .key(key)
         .w_full()
-        .min_h(size.row_height(t))
+        .min_h(row_height(t, size))
         .pl(leaf_inset(t) - s.xs + s.md * f32::from(depth))
         .pr(s.xxs)
         .gap(s.xs)
@@ -102,16 +103,14 @@ pub(super) fn session<S: 'static>(
             .min_w(s.none)
             .child(label),
     );
+    // Why: a running session shows the kit's status dot in the accent,
+    // breathing on the pulse loop token, which Rune holds still under
+    // reduced motion; the dot is a status labelled Running.
     if entry.busy {
         root = root.child(
-            Spinner::new()
-                .size(t.icons.sm)
-                .color(k.c.icon_accent)
-                .build(k)
-                .key("running")
-                .role("status")
-                .label(strings::RUNNING)
-                .busy(true),
+            StatusDot::new("running", Tone::Accent, strings::RUNNING)
+                .pulse(true)
+                .build(t),
         );
     }
     if entry.has_children {
@@ -149,10 +148,10 @@ fn expander<S: 'static>(
 ) -> El {
     let k = &t.kit;
     // Why: a 16 pt chevron in a target of the icon plus the space scale's
-    // extra-small step (24 pt in the systemprompt brand), the touch target
-    // on a compact width.
+    // extra-small step (24 pt in the systemprompt brand), and the touch
+    // target on a compact width.
     let side = if size.is_compact() {
-        t.layout.min_hit_target
+        hit_target(t, size)
     } else {
         t.icons.md + t.layout.space.xs
     };
