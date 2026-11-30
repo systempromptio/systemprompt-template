@@ -13,14 +13,15 @@ use systemprompt_harness::client::screen::session_header::{HeaderState, RunPhase
 use systemprompt_harness::client::screen::sidebar::{
     DayBucket, EmptyList, SessionEntry, SidebarModel, SidebarRow,
 };
+use systemprompt_ui_views::components::drawer::DrawerState;
 use systemprompt_ui_views::components::theme::rune::{
     Cx, El, ElementInfo, Env, Runtime, col, text,
 };
 use systemprompt_ui_views::components::theme::rune_kit::glyphs;
 use systemprompt_ui_views::components::theme::{Embedded, Tokens, UiTheme};
 use systemprompt_ui_views::frame::{
-    Destination, DrawerDrag, FrameEvents, FrameIntent, FrameParts, SidebarParts, SizeClass,
-    TitleBarStatus, frame, session_header, sidebar, titlebar,
+    Destination, FrameEvents, FrameIntent, FrameParts, SidebarParts, SizeClass, TitleBarStatus,
+    frame, session_header, sidebar, titlebar,
 };
 
 pub use systemprompt_ui_views::components::theme::rune::motion_gate::Run;
@@ -54,7 +55,8 @@ pub struct Host {
     pub instance: InstanceName,
     pub intents: Vec<FrameIntent>,
     pub inspector: bool,
-    pub drag: DrawerDrag,
+    pub drawer: Option<DrawerState>,
+    pub inspector_drawer: Option<DrawerState>,
     pub edge_drag: bool,
     pub destinations: Vec<Destination>,
     pub safe_area: [f32; 4],
@@ -95,7 +97,8 @@ impl Host {
             instance: InstanceName::Label("Production".to_owned()),
             intents: Vec::new(),
             inspector: false,
-            drag: DrawerDrag::default(),
+            drawer: None,
+            inspector_drawer: None,
             edge_drag: true,
             destinations: vec![
                 Destination {
@@ -188,7 +191,7 @@ impl Host {
     pub fn frame_model(&self) -> FrameModel<()> {
         FrameModel {
             gated: self.gated,
-            sidebar_open: self.open,
+            sidebar_open: self.drawer.map_or(self.open, |d| d.is_open()),
             main: self
                 .selected
                 .map_or(MainArea::Home, |i| MainArea::Session(self.ids[i].clone())),
@@ -196,12 +199,38 @@ impl Host {
     }
 }
 
+fn state(open: bool) -> DrawerState {
+    let mut s = DrawerState::default();
+    if open {
+        s.open();
+    }
+    s
+}
+
+// The drawers start from the host's flags and, once touched, are their own
+// state: Escape and the scrim close them without an intent.
+pub fn drawer(host: &mut Host) -> &mut DrawerState {
+    let open = host.open;
+    host.drawer.get_or_insert_with(|| state(open))
+}
+
+pub fn inspector_drawer(host: &mut Host) -> &mut DrawerState {
+    let open = host.inspector;
+    host.inspector_drawer.get_or_insert_with(|| state(open))
+}
+
 // The host's side of an intent: what the real host does through the harness.
 pub fn apply(host: &mut Host, intent: FrameIntent) {
     match &intent {
-        FrameIntent::ToggleSidebar => host.open = !host.open,
+        FrameIntent::ToggleSidebar => {
+            drawer(host).toggle();
+            host.open = !host.open;
+        },
         FrameIntent::ToggleExpanded(_) => host.expanded = !host.expanded,
-        FrameIntent::ToggleInspector => host.inspector = !host.inspector,
+        FrameIntent::ToggleInspector => {
+            inspector_drawer(host).toggle();
+            host.inspector = !host.inspector;
+        },
         FrameIntent::SelectSession(id) => {
             host.selected = host.ids.iter().position(|known| known == id);
             host.header = host.selected.map(|i| host.ready(i));
@@ -274,7 +303,10 @@ pub fn frame_view(host: &Host, cx: &mut Cx<Host>) -> El {
         SizeClass::Compact => PHONE.0,
         _ => DESKTOP.0,
     };
-    parts.drawer_drag = host.drag;
+    parts.drawer = host.drawer.unwrap_or_else(|| state(host.open));
+    parts.inspector_drawer = host
+        .inspector_drawer
+        .unwrap_or_else(|| state(host.inspector));
     parts.drawer_edge_drag = host.edge_drag;
     parts.composer = Some(
         col()
@@ -287,7 +319,8 @@ pub fn frame_view(host: &Host, cx: &mut Cx<Host>) -> El {
         .then(|| col().key("inspector-body").child(text(INSPECTOR)));
     let events = FrameEvents {
         send: apply,
-        drawer: |h: &mut Host| &mut h.drag,
+        drawer,
+        inspector: inspector_drawer,
     };
     frame(t, &host.frame_model(), host.size, parts, events)
 }

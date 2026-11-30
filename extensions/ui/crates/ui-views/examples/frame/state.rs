@@ -12,8 +12,9 @@ use systemprompt_harness::client::screen::session_header::{HeaderState, RunPhase
 use systemprompt_harness::client::screen::sidebar::{
     DayBucket, EmptyList, SessionEntry, SidebarModel, SidebarRow,
 };
+use systemprompt_ui_views::components::drawer::DrawerState;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
-use systemprompt_ui_views::frame::{DrawerDrag, FrameIntent, SizeClass};
+use systemprompt_ui_views::frame::{FrameIntent, SizeClass};
 
 pub(crate) const TITLES: &[&str] = &[
     "Fix the login flow",
@@ -52,7 +53,8 @@ pub(crate) struct State {
     pub(crate) sync: SyncLine,
     pub(crate) compact: bool,
     pub(crate) inspector: bool,
-    pub(crate) drag: DrawerDrag,
+    pub(crate) drawer: DrawerState,
+    pub(crate) inspector_drawer: DrawerState,
     pub(crate) search: TextEdit,
 }
 
@@ -84,7 +86,8 @@ impl Default for State {
             },
             compact: false,
             inspector: false,
-            drag: DrawerDrag::default(),
+            drawer: DrawerState::default(),
+            inspector_drawer: DrawerState::default(),
             search: TextEdit::default(),
         }
     }
@@ -139,13 +142,20 @@ impl State {
 
 pub(crate) fn apply(state: &mut State, intent: FrameIntent) {
     match intent {
-        FrameIntent::ToggleSidebar => state.open = !state.open,
-        FrameIntent::ToggleInspector => state.inspector = !state.inspector,
+        FrameIntent::ToggleSidebar => {
+            state.open = !state.open;
+            state.drawer.toggle();
+        },
+        FrameIntent::ToggleInspector => {
+            state.inspector = !state.inspector;
+            state.inspector_drawer.toggle();
+        },
         FrameIntent::SelectSession(id) => {
             if let Some(i) = state.ids.iter().position(|known| *known == id) {
                 state.select(i);
                 if CLASS.get().is_some_and(|c| c.is_compact()) {
                     state.open = false;
+                    state.drawer.close();
                 }
             }
         },
@@ -195,8 +205,12 @@ pub(crate) const SCENES: &[Scene] = &[
         }
         s.select(0);
     }),
-    ("drawer-open", |s| s.open = true),
+    ("drawer-open", |s| {
+        s.open = true;
+        s.drawer.open();
+    }),
     ("inspector-open", |s| {
+        s.inspector_drawer.open();
         s.select(1);
         s.inspector = true;
         s.open = true;

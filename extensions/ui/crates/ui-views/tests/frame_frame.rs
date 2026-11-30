@@ -79,8 +79,12 @@ fn compact_is_a_page_under_a_drawer() {
     let mut host = Host::new(BRAND, false);
     host.size = SizeClass::Compact;
     let rt = run(host, frame_view, PHONE);
-    let (drawer, scrim, main) = (find(&rt, "drawer"), find(&rt, "scrim"), find(&rt, "main"));
-    assert!(!drawer.inert, "an open drawer takes input");
+    let (drawer, scrim, main) = (
+        find(&rt, "nav-drawer"),
+        find(&rt, "nav-scrim"),
+        find(&rt, "main"),
+    );
+    assert_eq!(drawer.role, "dialog");
     assert!(
         (width(&drawer) - PHONE.0 * 0.85).abs() < 0.5,
         "about 85 percent wide"
@@ -94,16 +98,16 @@ fn compact_is_a_page_under_a_drawer() {
     host.size = SizeClass::Compact;
     host.open = false;
     let rt = run(host, frame_view, PHONE);
-    let drawer = find(&rt, "drawer");
+    let drawer = find(&rt, "nav-drawer");
     assert!(
-        drawer.inert && drawer.rect[0] + width(&drawer) < 0.5,
+        drawer.rect[0] + width(&drawer) < 0.5,
         "shut, it is off the page"
     );
-    assert!(find(&rt, "scrim").opacity < 0.01);
+    assert!(find(&rt, "nav-scrim").opacity < 0.01);
     assert!(
         !rt.elements()
             .iter()
-            .any(|e| e.focusable && e.path.contains("drawer/") && !e.inert)
+            .any(|e| e.focusable && e.path.contains("nav-drawer"))
     );
 }
 
@@ -116,7 +120,7 @@ fn the_scrim_and_escape_close_the_drawer() {
     rt.touch(1, TouchPhase::Started, PHONE.0 - 8.0, 400.0, 0.0);
     rt.touch(1, TouchPhase::Ended, PHONE.0 - 8.0, 400.0, 0.05);
     rt.frame(0.0);
-    rt.update(|host, _| assert_eq!(host.intents, [FrameIntent::ToggleSidebar]));
+    rt.update(|host, _| assert!(host.drawer.is_some_and(|d| !d.is_open())));
     let mut host = Host::new(BRAND, false);
     host.size = SizeClass::Compact;
     let mut rt = run(host, frame_view, PHONE);
@@ -125,7 +129,7 @@ fn the_scrim_and_escape_close_the_drawer() {
         mods: Mods::default(),
     });
     rt.frame(0.0);
-    rt.update(|host, _| assert_eq!(host.intents, [FrameIntent::ToggleSidebar]));
+    rt.update(|host, _| assert!(host.drawer.is_some_and(|d| !d.is_open())));
 }
 
 #[test]
@@ -152,7 +156,8 @@ fn wide_adds_the_inspector_after_the_main_area() {
     let mut host = Host::new(BRAND, false);
     host.inspector = true;
     let rt = run(host, frame_view, DESKTOP);
-    let (main, panel) = (find(&rt, "main"), find(&rt, "inspector"));
+    let (main, panel) = (find(&rt, "main"), find(&rt, "inspector-drawer"));
+    assert_eq!(panel.role, "dialog");
     assert!(
         panel.rect[0] < right(&main),
         "a regular window floats it over the main column"

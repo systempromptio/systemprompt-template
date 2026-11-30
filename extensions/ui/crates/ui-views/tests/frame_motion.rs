@@ -80,7 +80,7 @@ fn drawer_opens(brand: Embedded, dark: bool) -> Recording {
     r.step();
     r.act("tap toggle", |rt| Run::tap(rt, "toggle-sidebar"));
     r.play(SETTLE);
-    r.act("tap scrim", |rt| Run::tap(rt, "scrim"));
+    r.act("tap scrim", |rt| Run::tap(rt, "nav-scrim"));
     r.play(SETTLE);
     r.rec
 }
@@ -340,7 +340,7 @@ fn toggle_animated(rt: &mut Runtime<Host>) {
 }
 
 fn drawer_x(rt: &Runtime<Host>) -> Option<f32> {
-    Some(find(rt, "drawer").rect[0])
+    Some(find(rt, "nav-drawer").rect[0])
 }
 
 #[test]
@@ -348,21 +348,21 @@ fn the_drawer_reverses_mid_travel_both_ways() {
     for (brand, dark) in matrix() {
         for start_open in [false, true] {
             let rt = compact_host(brand, dark, start_open);
-            let from = find(&rt, "drawer").rect[0];
-            let travel = width(&find(&rt, "drawer"));
+            let from = find(&rt, "nav-drawer").rect[0];
+            let travel = width(&find(&rt, "nav-drawer"));
             for p in POINTS {
                 let mut rt = compact_host(brand, dark, start_open);
                 toggle_animated(&mut rt);
                 let mut before = vec![from];
                 while before.last().is_some_and(|x| (x - from).abs() < travel * p) {
                     rt.frame(FRAME);
-                    before.push(find(&rt, "drawer").rect[0]);
+                    before.push(find(&rt, "nav-drawer").rect[0]);
                     assert!(
                         before.len() < settle_frames(),
                         "the drawer never reached {p}"
                     );
                 }
-                let scrim = find(&rt, "scrim").opacity;
+                let scrim = find(&rt, "nav-scrim").opacity;
                 assert!(
                     scrim > 0.0 && scrim < 1.0,
                     "the scrim follows the drawer: {scrim}"
@@ -387,7 +387,7 @@ fn the_drawer_reverses_mid_travel_both_ways() {
 fn an_edge_drag_follows_the_finger_and_springs_on_release() {
     for (brand, dark) in matrix() {
         let mut rt = compact_host(brand, dark, false);
-        let travel = width(&find(&rt, "drawer"));
+        let travel = width(&find(&rt, "nav-drawer"));
         let mut t = 0.0;
         rt.touch(1, TouchPhase::Started, 2.0, 400.0, t);
         let mut xs = vec![];
@@ -396,7 +396,7 @@ fn an_edge_drag_follows_the_finger_and_springs_on_release() {
             let x = 2.0 + 20.0 * i as f32;
             rt.touch(1, TouchPhase::Moved, x, 400.0, t);
             rt.frame(FRAME);
-            xs.push(find(&rt, "drawer").rect[0]);
+            xs.push(find(&rt, "nav-drawer").rect[0]);
         }
         let last = *xs.last().unwrap_or(&0.0);
         assert!(
@@ -407,10 +407,17 @@ fn an_edge_drag_follows_the_finger_and_springs_on_release() {
         t += FRAME;
         rt.touch(1, TouchPhase::Ended, 202.0, 400.0, t);
         let after = trace(&mut rt, settle_frames(), &drawer_x);
-        rt.update(|host, _| assert!(host.open, "past half way it opens"));
+        rt.update(|host, _| {
+            assert!(
+                host.drawer.is_some_and(|d| d.is_open()),
+                "past half way it opens"
+            )
+        });
         let joined: Vec<f32> = xs.iter().chain(&after).copied().collect();
+        // The finger moved 20 pt a frame; the release carries that speed on,
+        // so the first free frames step about as far, never a jump.
         assert!(
-            largest_step(&joined) <= 20.0 + 1.0,
+            largest_step(&joined) <= 20.0 * 1.25,
             "no jump at release: {}",
             largest_step(&joined)
         );
@@ -430,5 +437,5 @@ fn a_pushed_page_keeps_the_edge_for_its_own_return() {
     rt.touch(1, TouchPhase::Moved, 250.0, 400.0, 0.05);
     rt.touch(1, TouchPhase::Ended, 250.0, 400.0, 0.1);
     rt.frame(SETTLE);
-    rt.update(|host, _| assert!(!host.open && host.intents.is_empty()));
+    rt.update(|host, _| assert!(host.drawer.is_none_or(|d| !d.is_open())));
 }

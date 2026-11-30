@@ -36,6 +36,13 @@ fn view(state: &State, cx: &mut Cx<State>) -> El {
     } else {
         CLASS.get().copied().unwrap_or_default()
     };
+    // Why: on a phone the drawer's own state says whether it is open: Escape
+    // and the scrim close it without an intent.
+    let open = if size.is_compact() {
+        state.drawer.is_open()
+    } else {
+        state.open
+    };
     let instance = InstanceName::Label("Production".to_owned());
     let status = TitleBarStatus {
         instance: Some(&instance),
@@ -44,7 +51,7 @@ fn view(state: &State, cx: &mut Cx<State>) -> El {
         inspector: state.selected.map(|_| state.inspector),
     };
     let bar = TitleBarModel {
-        sidebar_open: state.open,
+        sidebar_open: open,
         project: state.project.clone(),
         projects: 2,
         signed_in: true,
@@ -64,11 +71,11 @@ fn view(state: &State, cx: &mut Cx<State>) -> El {
         filter: None,
         status,
         signed_in: true,
-        open: state.open,
+        open,
     };
     let model = FrameModel::<()> {
         gated: false,
-        sidebar_open: state.open,
+        sidebar_open: open,
         main: state
             .selected
             .map_or(MainArea::Home, |i| MainArea::Session(state.ids[i].clone())),
@@ -92,6 +99,9 @@ fn view(state: &State, cx: &mut Cx<State>) -> El {
         ));
     }
     parts.composer = Some(composer(t));
+    parts.drawer = state.drawer;
+    parts.inspector_drawer = state.inspector_drawer;
+    parts.reduced_motion = cx.is_reduced_motion();
     parts.safe_area = cx.safe_area();
     parts.width = WIDTH.get().copied().unwrap_or(SIZE.0);
     if state.inspector {
@@ -103,7 +113,8 @@ fn view(state: &State, cx: &mut Cx<State>) -> El {
     }
     let events = FrameEvents {
         send: apply,
-        drawer: |s: &mut State| &mut s.drag,
+        drawer: |s: &mut State| &mut s.drawer,
+        inspector: |s: &mut State| &mut s.inspector_drawer,
     };
     frame(t, &model, size, parts, events)
 }
