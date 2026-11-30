@@ -27,8 +27,9 @@ import dev.rune.RuneActivity
  *   Rune draws one more frame, so the tree is built and live before TalkBack
  *   or uiautomator look.
  * - Reduce motion: Rune does not read the device setting on Android, so this
- *   activity reports it to the Rust view through the process environment before
- *   the library loads and on every resume.
+ *   activity reports it through the process environment before the library
+ *   loads, and on every resume through nativeReducedMotion, which updates the
+ *   app state so the view runs again.
  * - Predictive back probe: on Android 14 and later it registers an
  *   [OnBackAnimationCallback] that logs the system's back progress (tag
  *   SpikeBack) and hands the final back to Rune as Rune's own callback does.
@@ -54,9 +55,10 @@ class SpikeActivity : RuneActivity() {
     }
 
     override fun onResume() {
-        publishReducedMotion()
+        val reduced = publishReducedMotion()
         super.onResume()
         resumed = true
+        nativeReducedMotion(reduced)
     }
 
     override fun onPause() {
@@ -64,11 +66,14 @@ class SpikeActivity : RuneActivity() {
         super.onPause()
     }
 
-    private fun publishReducedMotion() {
+    private fun publishReducedMotion(): Boolean {
         val reduced = !ValueAnimator.areAnimatorsEnabled()
         Os.setenv(REDUCED_MOTION_ENV, if (reduced) "1" else "0", true)
         Log.i(TAG, "reduced motion reported: " + reduced)
+        return reduced
     }
+
+    private external fun nativeReducedMotion(reduced: Boolean)
 
     private fun primeAccessibilityAfterFirstFrames() {
         val choreographer = Choreographer.getInstance()

@@ -27,6 +27,7 @@ pub struct State {
     pub note: TextEdit,
     pub presses: u32,
     pub detail: Detail,
+    pub reduced_motion: Option<bool>,
 }
 
 impl Default for State {
@@ -35,6 +36,7 @@ impl Default for State {
             note: TextEdit::new(""),
             presses: 0,
             detail: Detail::default(),
+            reduced_motion: None,
         }
     }
 }
@@ -48,7 +50,7 @@ const fn detail_of(s: &mut State) -> &mut Detail {
 }
 
 pub fn view(s: &State, cx: &mut Cx<State>) -> El {
-    motion::follow_host(cx);
+    motion::follow_host(cx, s.reduced_motion);
     let tokens = current().tokens(cx.system_dark());
     let [top, right, bottom, left] = cx.safe_area();
     let bottom = bottom.max(cx.keyboard_inset());
