@@ -4,18 +4,23 @@
 //! Compact the destinations are one row of icons, so on a phone's height
 //! the foot takes two lines and the list keeps the rest.
 
+use systemprompt_harness::client::screen::brain::Availability;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Icon, col, el, icon, row, text};
 use systemprompt_ui_components::typography::TextRole;
 
 use super::super::{Dispatch, FrameIntent, SizeClass, hit_target, row_height, strings};
 use super::leaf_inset;
+use crate::governance::Admission;
 
 /// One place the sidebar's foot opens: Approvals, Inbox, Schedules, Drive,
-/// Brain or Settings in the product's order. The caller lists only the
-/// destinations the instance admits and the build has a screen for.
-/// `count` is what waits there (pending approvals, unread messages): a
-/// dot in the row and a figure in its name and tooltip, never in chrome.
+/// Brain or Settings in the product's order. The caller lists every
+/// destination the build has a screen for. `count` is what waits there
+/// (pending approvals, unread messages): a dot in the row and a figure in
+/// its name and tooltip, never in chrome. `unavailable` is why the
+/// instance does not admit it ([`admission_reason`], [`availability_reason`]):
+/// the row stays, muted and not pressable, and says why in its tooltip and
+/// description.
 #[derive(Debug, Clone)]
 pub struct Destination {
     pub id: String,
@@ -23,6 +28,33 @@ pub struct Destination {
     pub icon: &'static Icon,
     pub count: Option<u64>,
     pub selected: bool,
+    pub unavailable: Option<String>,
+}
+
+/// Why a destination behind an extension is not open here, from the
+/// instance's admission; `None` when it is admitted.
+#[must_use]
+pub fn admission_reason(admission: Admission) -> Option<String> {
+    let why = match admission {
+        Admission::Admitted => return None,
+        Admission::Detached => strings::NOT_CONNECTED,
+        Admission::NoExtension => strings::NO_EXTENSION,
+        Admission::NotGranted => strings::NOT_GRANTED,
+    };
+    Some(why.to_owned())
+}
+
+/// Why the Brain is not open here, from its availability; `None` while it
+/// is ready or still being checked.
+#[must_use]
+pub fn availability_reason(availability: Availability) -> Option<String> {
+    let why = match availability {
+        Availability::Ready | Availability::Checking => return None,
+        Availability::Detached => strings::NOT_CONNECTED,
+        Availability::Withheld => strings::NOT_GRANTED,
+        Availability::Disabled => strings::TURNED_OFF,
+    };
+    Some(why.to_owned())
 }
 
 pub(super) fn foot<S: 'static>(
@@ -68,28 +100,30 @@ fn destination<S: 'static>(t: &Tokens, d: &Destination, size: SizeClass, send: D
     let k = &t.kit;
     let s = &t.layout.space;
     let id = d.id.clone();
-    let waiting = d.count.filter(|n| *n > 0);
+    let off = d.unavailable.as_deref();
+    let waiting = d.count.filter(|n| *n > 0 && off.is_none());
     let name = waiting.map_or_else(|| d.label.clone(), |n| strings::count(&d.label, n));
-    let ink = if d.selected {
-        k.c.text_base
-    } else {
-        k.c.text_muted
+    let selected = d.selected && off.is_none();
+    let (ink, glyph) = match (off, selected) {
+        (Some(_), _) => (k.c.text_faint, k.c.text_faint),
+        (None, true) => (k.c.text_base, k.c.icon_muted),
+        (None, false) => (k.c.text_muted, k.c.icon_muted),
     };
+    let tip = off.map_or_else(|| name.clone(), |why| format!("{}: {why}", d.label));
     let item = row()
         .key(format!("destination-{}", d.id))
         .role("link")
-        .label(name.clone())
-        .focus_selected(d.selected)
+        .label(name)
+        .help(tip)
         .min_h(row_height(t, size))
         .gap(s.xs)
         .center_y()
         .radius(k.radius.md)
-        .hover_fill(k.c.hover)
-        .child(icon(d.icon, t.icons.md).color(k.c.icon_muted).a11y_hidden());
+        .child(icon(d.icon, t.icons.md).color(glyph).a11y_hidden());
     // Why: at Compact the tile is a square touch target holding the icon,
     // and the name is the link's and the tooltip's.
     let mut item = if size.is_compact() {
-        item.min_w(hit_target(t, size)).px(s.sm).center().help(name)
+        item.min_w(hit_target(t, size)).px(s.sm).center()
     } else {
         item.w_full().pl(leaf_inset(t) - s.xs).pr(s.xs).child(
             text(d.label.clone())
@@ -101,7 +135,13 @@ fn destination<S: 'static>(t: &Tokens, d: &Destination, size: SizeClass, send: D
                 .a11y_hidden(),
         )
     };
-    if d.selected {
+    // Why: an unadmitted destination is present and says why (native bar
+    // N11), but takes no press, no selection and no hover.
+    if let Some(why) = off {
+        return item.description(why.to_owned()).disabled(true);
+    }
+    item = item.focus_selected(selected).hover_fill(k.c.hover);
+    if selected {
         item = item.fill(t.colors.interaction_selected);
     }
     if waiting.is_some() {

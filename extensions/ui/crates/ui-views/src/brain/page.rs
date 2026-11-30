@@ -9,16 +9,14 @@ use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, ScrollSpec, TextEdit, col, row};
-use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography;
 
 use super::facts::{frame, list, search};
 use super::model::{BrainLink, BrainPage};
 use super::proposals::queue;
 use super::{BrainHost, BrainIntent, Dispatch, strings};
-use crate::drive::states::{
-    StateWords, button, denied, empty, failed, more, offline, placeholder_rows,
-};
+use crate::drive::states::{StateWords, button, denied, failed, more, offline, placeholder_rows};
+use crate::governance::muted_line;
 
 pub const BRAIN_KEY: &str = "brain";
 
@@ -39,13 +37,13 @@ pub fn brain_page<S: 'static>(
 ) -> El {
     let s = &t.layout.space;
     let gutter = if size.is_compact() { s.md } else { s.lg };
-    let heading = typography::page_title(t, size, strings::BRAIN)
+    let heading = typography::section_title(t, size, strings::BRAIN)
         .key("brain-title")
         .level(1);
     let wide = size == SizeClass::Wide && page.availability == Availability::Ready;
     let parts = match page.availability {
         Availability::Ready => ready(t, page, edit, host, size),
-        other => vec![gate(t, other, host.send, size)],
+        other => vec![gate(t, other, size)],
     };
     let column = col()
         .key("brain-column")
@@ -99,32 +97,16 @@ fn act<S: 'static>(
     button(t, props, size, move |s: &mut S| send(s, intent.clone()))
 }
 
-fn gate<S: 'static>(
-    t: &Tokens,
-    availability: Availability,
-    send: Dispatch<S>,
-    size: SizeClass,
-) -> El {
-    let (title, body) = match availability {
+// Why: a Brain this instance does not admit says why in one line; the
+// destination stays where it is, and nothing decorates the page.
+fn gate(t: &Tokens, availability: Availability, size: SizeClass) -> El {
+    let why = match availability {
         Availability::Checking | Availability::Ready => return loading(t, size),
-        Availability::Withheld => (strings::WITHHELD_TITLE, strings::WITHHELD_BODY),
-        Availability::Detached => (strings::DETACHED_TITLE, strings::DETACHED_BODY),
-        Availability::Disabled => (strings::DISABLED_TITLE, strings::DISABLED_BODY),
+        Availability::Withheld => strings::WITHHELD,
+        Availability::Detached => strings::DETACHED,
+        Availability::Disabled => strings::DISABLED,
     };
-    let open = act(
-        t,
-        ("brain-open-instance", strings::OPEN_INSTANCE),
-        ButtonKind::Primary,
-        size,
-        (send, BrainIntent::OpenInstance),
-    );
-    let words = StateWords {
-        key: "brain-off",
-        title,
-        cause: body,
-        next: "",
-    };
-    empty(t, &words, &glyphs::SPARKLE, Some(open))
+    muted_line(t, "brain-off", why, size)
 }
 
 fn facts<S: 'static>(t: &Tokens, page: &BrainPage, size: SizeClass, send: Dispatch<S>) -> El {
@@ -183,27 +165,12 @@ fn facts<S: 'static>(t: &Tokens, page: &BrainPage, size: SizeClass, send: Dispat
             )
         },
         Load::Ready(facts) if facts.is_empty() => {
-            if page.searching || page.filters.iter().any(|f| f.on) {
-                let clear = act(
-                    t,
-                    ("brain-clear", strings::CLEAR_FILTERS),
-                    ButtonKind::Secondary,
-                    size,
-                    (send, BrainIntent::ClearFilters),
-                );
-                let said = words(
-                    "brain-empty",
-                    strings::NO_MATCHES_TITLE,
-                    strings::NO_MATCHES_BODY,
-                    "",
-                );
-                empty(t, &said, &glyphs::SEARCH, Some(clear))
+            let words = if page.searching || page.filters.iter().any(|f| f.on) {
+                strings::NO_MATCHES
             } else {
-                // Why: facts arrive through accepted proposals; the state says
-                // so, and there is nothing to press until one is waiting.
-                let said = words("brain-empty", strings::EMPTY_TITLE, strings::EMPTY_BODY, "");
-                empty(t, &said, &glyphs::SPARKLE, None)
-            }
+                strings::EMPTY
+            };
+            muted_line(t, "brain-empty", words, size)
         },
         Load::Ready(facts) => list(t, facts, page.selected.as_ref(), size, send),
     }

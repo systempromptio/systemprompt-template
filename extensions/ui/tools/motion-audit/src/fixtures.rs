@@ -1,58 +1,97 @@
-//! Deliberately broken flows the self-test runs; each must fail the audit. A
-//! popped overlay mounts and leaves in one frame with no transition.
+//! Deliberately broken flows the self-test runs; each must fail the audit:
+//! a list whose rows fade in one after another (a stagger) and a card that
+//! flies between two places (a shared-element flight).
 
 use systemprompt_ui_components::theme::current;
-use systemprompt_ui_components::theme::rune::{Cx, El, Transition, col};
+use systemprompt_ui_components::theme::rune::{Cx, El, Transition, col, el, row};
 
 use systemprompt_ui_tour::cell::COMPACT;
 
 use crate::flow::{Act, Audit, Flow, Reversible};
 
-/// Whether the broken overlay is shown.
+/// Whether the broken fixture has been toggled.
 #[derive(Debug, Default)]
-pub struct Overlay {
-    pub open: bool,
+pub struct Toggle {
+    pub on: bool,
 }
 
-fn show(s: &mut Overlay) {
-    s.open = true;
+fn on(s: &mut Toggle) {
+    s.on = true;
 }
 
-fn hide(s: &mut Overlay) {
-    s.open = false;
+fn off(s: &mut Toggle) {
+    s.on = false;
 }
 
-// Why: a panel with its presence transition turned off, so it appears
-// and vanishes between two frames: the pop U1 refuses.
-fn popped(s: &Overlay, cx: &mut Cx<Overlay>) -> El {
+// Why: rows sliding up and fading in, each held back further than the one
+// before: the stagger N1 refuses.
+fn staggered(s: &Toggle, cx: &mut Cx<Toggle>) -> El {
     let t = current().tokens(cx.system_dark());
-    let mut page = col().key("page").w_full().h_full().fill(t.kit.c.page);
-    if s.open {
-        let panel = col()
-            .key("panel")
-            .w_full()
-            .h_full()
-            .fill(t.kit.c.text_base)
-            .transition(Transition::none());
-        page = page.child(panel);
+    let mut list = col().key("list").w_full().fill(t.kit.c.page);
+    if s.on {
+        list = list.children((0..4_u8).map(|i| {
+            el().key(format!("row{i}"))
+                .h(32.0)
+                .w_full()
+                .fill(t.kit.c.layer_01)
+                .transition(Transition::offset(0.0, 12.0).combined(Transition::opacity()))
+                .enter_delay(0.06 * f32::from(i))
+        }));
     }
-    page
+    list
 }
 
-pub static POPPED_OVERLAY: Flow<Overlay> = Flow {
-    id: "fixture-popped-overlay",
-    purpose: "An overlay with no transition (must fail U1 and U2)",
-    seed: Overlay::default,
-    view: popped,
+pub static STAGGERED_LIST: Flow<Toggle> = Flow {
+    id: "fixture-staggered-list",
+    purpose: "Rows fade in one after another (must fail: stagger)",
+    seed: Toggle::default,
+    view: staggered,
     viewport: COMPACT,
-    acts: &[Act::Intent(show), Act::Intent(hide)],
+    acts: &[Act::Intent(on), Act::Intent(off)],
+    transitions: &[],
+};
+
+// Why: the same matched card in the top row, then in the bottom one, so
+// Rune flies it across: the flight N1 refuses.
+fn flown(s: &Toggle, cx: &mut Cx<Toggle>) -> El {
+    let t = current().tokens(cx.system_dark());
+    let card = |key: &str| {
+        el().key(key.to_owned())
+            .w(120.0)
+            .h(80.0)
+            .fill(t.kit.c.layer_01)
+            .matched("card")
+    };
+    let mut top = row().key("top").h(200.0).w_full();
+    let mut bottom = row().key("bottom").h(200.0).w_full().justify_end();
+    if s.on {
+        bottom = bottom.child(card("there"));
+    } else {
+        top = top.child(card("here"));
+    }
+    col()
+        .key("page")
+        .w_full()
+        .h_full()
+        .fill(t.kit.c.page)
+        .child(top)
+        .child(bottom)
+}
+
+pub static FLOWN_CARD: Flow<Toggle> = Flow {
+    id: "fixture-flown-card",
+    purpose: "A card flies from one row to another (must fail: flight)",
+    seed: Toggle::default,
+    view: flown,
+    viewport: COMPACT,
+    acts: &[Act::Intent(on), Act::Intent(off)],
     transitions: &[Reversible {
-        name: "popped-overlay",
-        forward: show,
-        back: hide,
+        name: "flown-card",
+        forward: on,
+        back: off,
     }],
 };
 
-pub fn all() -> [&'static dyn Audit; 1] {
-    [&POPPED_OVERLAY]
+pub fn all() -> [&'static dyn Audit; 2] {
+    [&STAGGERED_LIST, &FLOWN_CARD]
 }

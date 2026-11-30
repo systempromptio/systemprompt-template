@@ -6,8 +6,13 @@
 #   scripts/ui/tour.sh --check       the tree gate: one process walks every story in Rune's
 #                                    in-process runtime (no GPU, any machine), writes
 #                                    <brand>-<scheme>.a11y.json and checks each story's
-#                                    expect/<story-id>.expect.json; exits non-zero naming
-#                                    story, scheme, brand and the first failing assertion
+#                                    expect/<story-id>.expect.json and the native rules
+#                                    (crates/ui-tour/src/native: no flight, stagger or
+#                                    rolling figure; no keycap in a control or path in the
+#                                    header; no overlapping rows, no popup outside the
+#                                    window or off its opener; no fallback font); exits
+#                                    non-zero naming story, scheme, brand and the first
+#                                    failing assertion
 #   scripts/ui/tour.sh --update      rewrite the expectations from the systemprompt light
 #                                    cell, then check every cell against them; read the diff
 #   scripts/ui/tour.sh --pixels [ID...]  render <brand>-<scheme>.png and .json (Rune's
@@ -22,6 +27,7 @@
 # target/tour/states/. The host is built with the "tour" profile (optimised, debug
 # assertions on) and walks the cells on every core, one Rune runtime per cell, so the
 # whole check takes about a minute; the output does not depend on the thread count.
+# Every state cell keeps the same native rules, which cannot be listed as known.
 # Known failures listed in hosts/desktop/tour/KNOWN.tsv are checked on their own and
 # fail the run once they hold (scripts/check-tour-ledger.sh checks the list's shape).
 #   scripts/ui/tour.sh --states-check [GROUP...]   check every state cell, or only the

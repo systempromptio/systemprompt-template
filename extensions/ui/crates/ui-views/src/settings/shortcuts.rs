@@ -1,14 +1,13 @@
 //! The keyboard shortcuts sheet: every group's binding table as one
-//! searchable list, only the intents that have a key, each drawn as the
-//! kit's keycaps in the platform's notation. An intent reached only from the
+//! searchable list, only the intents that have a key, each binding written
+//! as plain text in the platform's notation. An intent reached only from the
 //! command palette is listed there, not here. The frame's table names its
 //! commands; the other tables name an intent by its palette title or,
 //! failing that, by its variant in words. A phone has no keyboard to learn,
 //! so the section is not offered at Compact.
 
-use systemprompt_ui_components::empty_state::EmptyState;
 use systemprompt_ui_components::layout::SectionHeader;
-use systemprompt_ui_components::shortcut::{Keycaps, Platform, format};
+use systemprompt_ui_components::shortcut::{Platform, format};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::Tokens;
@@ -18,7 +17,7 @@ use systemprompt_ui_components::typography;
 use super::{SettingsHost, SettingsModel, strings};
 use crate::composer::composer_bindings;
 use crate::frame::frame_commands;
-use crate::governance::{governance_bindings, touch_height};
+use crate::governance::{governance_bindings, muted_line, touch_height};
 use crate::notifications::notification_bindings;
 use crate::signin::signin_bindings;
 use crate::transcript::{Binding, Reach, RowRef, transcript_bindings};
@@ -163,7 +162,7 @@ fn shortcut(t: &Tokens, key: String, r: &ShortcutRow, binding: &str, size: SizeC
                 .truncate()
                 .a11y_hidden(),
         )
-        .child(Keycaps::new(binding).build(t).a11y_hidden())
+        .child(typography::meta(t, size, said).a11y_hidden())
 }
 
 pub(super) fn shortcuts<S: 'static>(
@@ -207,11 +206,7 @@ pub(super) fn shortcuts<S: 'static>(
         );
     }
     if !any {
-        sheet = sheet.child(
-            EmptyState::new("shortcuts-empty", strings::NO_MATCH)
-                .description(strings::NO_MATCH_NEXT)
-                .build(t),
-        );
+        sheet = sheet.child(muted_line(t, "shortcuts-empty", strings::NO_MATCH, size));
     }
     sheet
 }

@@ -7,6 +7,7 @@
 
 use systemprompt_harness::client::screen::states::{ScreenState, ScreenStates};
 
+use crate::governance::Admission;
 use crate::transcript::RowRef;
 
 /// A folder or a document in the tree.
@@ -164,6 +165,7 @@ pub struct DrivePreview {
 /// Everything the Drive page draws.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct DrivePage {
+    pub admission: Admission,
     pub read: DriveRead,
     pub path: Vec<Crumb>,
     pub entries: Vec<DriveEntry>,

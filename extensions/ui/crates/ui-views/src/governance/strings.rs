@@ -4,19 +4,14 @@ use systemprompt_device::view::SyncErrorKind;
 use systemprompt_engine::config::{Action, Rule};
 use systemprompt_harness::client::screen::governance::{Ago, Fix, InstanceName, SyncLine};
 
-use super::{LastDecision, PolicySource};
+use super::{Admission, LastDecision, PolicySource};
 
 pub const LINE: &str = "Governance";
 pub const DETAIL: &str = "Governance for this session";
 pub const RULES: &str = "Rules for this session";
 pub const DECISIONS: &str = "Recent decisions";
-pub const NO_RULES: &str = "No rules of your own";
-pub const NO_RULES_NEXT: &str =
-    "The instance default applies. Add a rule in Settings, Permissions.";
-pub const NO_DECISIONS: &str = "No decisions yet";
-pub const NO_DECISIONS_NEXT: &str =
-    "Tool calls in this session and what policy decided appear here.";
-pub const OPEN_RULES: &str = "Open permission rules";
+pub const NO_RULES: &str = "No rules of your own; the instance default applies.";
+pub const NO_DECISIONS: &str = "No decisions yet.";
 pub const ASK_ACCESS: &str = "Ask for access";
 pub const LOADING: &str = "Loading";
 pub const RETRY: &str = "Try again";
@@ -30,7 +25,6 @@ pub fn covering(scope: &str) -> String {
     format!("It covers {scope}.")
 }
 pub const INSTANCE: &str = "Instance";
-pub const SEPARATOR: &str = "\u{00B7}";
 
 #[must_use]
 pub fn instance(name: &InstanceName) -> String {
@@ -178,6 +172,21 @@ pub const fn fix(fix: Fix) -> &'static str {
         Fix::SignIn => "Sign in again",
         Fix::ReviewKey => "Review the key",
         Fix::AskAdministrator => "Ask an administrator",
+    }
+}
+
+// Why: an unadmitted destination says why in one line, not a page.
+#[must_use]
+pub const fn not_admitted(admission: Admission) -> Option<&'static str> {
+    match admission {
+        Admission::Admitted => None,
+        Admission::Detached => Some("Governance shows once this app is connected to an instance."),
+        Admission::NoExtension => {
+            Some("This instance has no governance extension; an administrator can enable it.")
+        },
+        Admission::NotGranted => {
+            Some("Your account may not see governance on this instance; ask an administrator.")
+        },
     }
 }
 

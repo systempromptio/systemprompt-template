@@ -1,5 +1,4 @@
-//! The open fact as the inspector shows it: its statement as the heading
-//! (flown from its row), where it came from and when (absolute here), its
+//! The open fact as the inspector shows it: its statement as the heading, where it came from and when (absolute here), its
 //! fields and its revision timeline. Focus goes back to the row on close.
 
 use systemprompt_harness::client::screen::brain::Load;
@@ -23,11 +22,6 @@ pub const FACT_HEADING_KEY: &str = "brain-fact-heading";
 
 const BODY_LINES: usize = 3;
 
-#[must_use]
-pub fn fact_match(id: &str) -> String {
-    format!("brain-fact/{id}")
-}
-
 pub fn fact_detail<S: 'static>(
     t: &Tokens,
     open: &FactOpen,
@@ -46,9 +40,7 @@ pub fn fact_detail<S: 'static>(
             systemprompt_ui_components::focus::width(t),
             s.none,
             systemprompt_ui_components::focus::color(t),
-        )
-        .matched(fact_match(open.id.as_str()))
-        .matched_motion(t.motion.morph);
+        );
     let mut bar = row()
         .key("fact-header")
         .w_full()

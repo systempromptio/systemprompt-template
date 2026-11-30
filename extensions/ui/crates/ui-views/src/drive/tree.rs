@@ -23,10 +23,6 @@ pub const SEARCH_KEY: &str = "drive-search";
 // builds only the rows near the view, as a large folder needs.
 const VIRTUAL_FROM: usize = 200;
 
-// Why: the depth of the elder siblings a revealed child counts back over
-// for its stagger; past it the theme's cap holds anyway.
-const STAGGER_REACH: usize = 8;
-
 pub(super) fn toolbar<S: 'static>(
     t: &Tokens,
     page: &DrivePage,
@@ -61,25 +57,6 @@ pub(super) fn toolbar<S: 'static>(
         .child(sort)
 }
 
-// Why: the run of same-depth rows before this one under the same parent,
-// which is the child's place in its reveal.
-fn sibling_index(page: &DrivePage, i: usize) -> Option<usize> {
-    let depth = page.entries.get(i)?.depth;
-    if depth == 0 {
-        return None;
-    }
-    let mut n = 0;
-    for back in page.entries[..i].iter().rev().take(STAGGER_REACH) {
-        if back.depth < depth {
-            break;
-        }
-        if back.depth == depth {
-            n += 1;
-        }
-    }
-    Some(n)
-}
-
 pub(super) fn tree<S: 'static>(
     t: &'static Tokens,
     page: &DrivePage,
@@ -94,9 +71,9 @@ pub(super) fn tree<S: 'static>(
     };
     let rows = col().key("drive-rows").w_full();
     let rows = if page.entries.len() < VIRTUAL_FROM {
-        rows.children(page.entries.iter().enumerate().map(|(i, e)| {
+        rows.children(page.entries.iter().map(|e| {
             let selected = page.selected.as_ref() == Some(&e.id);
-            entry::entry(t, e, (selected, sibling_index(page, i)), size, send)
+            entry::entry(t, e, selected, size, send)
         }))
     } else {
         rows.growth(growth)
@@ -116,7 +93,7 @@ pub(super) fn tree<S: 'static>(
                     let page = read(s);
                     page.entries.get(i).map_or_else(col, |e| {
                         let selected = page.selected.as_ref() == Some(&e.id);
-                        entry::entry(t, e, (selected, sibling_index(page, i)), size, send)
+                        entry::entry(t, e, selected, size, send)
                     })
                 },
             )

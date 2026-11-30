@@ -6,7 +6,7 @@ use systemprompt_engine::store::SessionId;
 use systemprompt_harness::client::screen::governance::{Ago, InstanceName, SyncLine};
 use systemprompt_harness::client::screen::sidebar::DayBucket;
 use systemprompt_ui_views::governance::{
-    AppliedRule, Decision, GovernanceDetail, LastDecision, LiveLine, PageLoad, PolicyRefusal,
+    Admission, AppliedRule, Decision, GovernanceDetail, LastDecision, LiveLine, PageLoad, PolicyRefusal,
     PolicySource,
 };
 use systemprompt_ui_views::notifications::{InboxModel, Notice, Subject};
@@ -155,6 +155,7 @@ pub(crate) fn governance(load: PageLoad) -> GovernanceDetail {
         ago,
     };
     GovernanceDetail {
+        admission: Admission::Admitted,
         load,
         line: line(SyncLine::Synced {
             ago: Ago::Minutes(5),

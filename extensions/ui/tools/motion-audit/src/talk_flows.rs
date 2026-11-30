@@ -1,13 +1,8 @@
 //! The conversation's flows, over the desktop host's own state and view: a
-//! streamed reply's rows arriving, a tool row opened, an approval resolved
-//! and the first send's flight from the empty session to the dock. Each is
-//! reversed part of the way through.
+//! streamed reply's rows appended, a tool row disclosed and an approval
+//! resolved. Each is reversed part of the way through.
 
-use systemprompt_ui_desktop::frame_app::session::apply_c;
-use systemprompt_ui_desktop::frame_app::{FrameApp, apply, seed, seed_talk, talks, view};
-use systemprompt_ui_views::components::theme::rune::TextEdit;
-use systemprompt_ui_views::composer::ComposerIntent;
-use systemprompt_ui_views::frame::FrameIntent;
+use systemprompt_ui_desktop::frame_app::{FrameApp, seed_talk, talks, view};
 use systemprompt_ui_views::transcript::{RowRef, TranscriptIntent};
 
 use crate::flow::{Act, Flow, Reversible};
@@ -23,14 +18,6 @@ fn ready() -> FrameApp {
 
 fn approval() -> FrameApp {
     at(DESKTOP.0, seed_talk::approval)
-}
-
-const DRAFT: &str = "Fix the failing test";
-
-fn drafted() -> FrameApp {
-    let mut app = at(DESKTOP.0, seed::project);
-    app.talk.composer.draft = TextEdit::new(DRAFT);
-    app
 }
 
 fn reveal(s: &mut FrameApp) {
@@ -61,15 +48,6 @@ fn ask_again(s: &mut FrameApp) {
     s.talk.transcript = talks::approval();
 }
 
-fn send(s: &mut FrameApp) {
-    apply_c(s, ComposerIntent::Send);
-}
-
-fn back_home(s: &mut FrameApp) {
-    apply(s, FrameIntent::NewSession);
-    s.talk.composer.draft = TextEdit::new(DRAFT);
-}
-
 const fn flow(
     id: &'static str,
     purpose: &'static str,
@@ -90,7 +68,7 @@ const fn flow(
 
 pub static STREAM_REVEAL: Flow<FrameApp> = flow(
     "talk-stream-reveal",
-    "A streamed reply's rows arrive at the end of the transcript, which follows them",
+    "A streamed reply's rows are appended at the end, the transcript pinned to them",
     streaming,
     &[Act::Intent(reveal)],
     &[Reversible {
@@ -102,7 +80,7 @@ pub static STREAM_REVEAL: Flow<FrameApp> = flow(
 
 pub static TOOL_EXPAND: Flow<FrameApp> = flow(
     "talk-tool-expand",
-    "A tool row opens in place and closes again",
+    "A tool row opens in place and closes again: a height change, no bounce",
     ready,
     &[Act::Intent(toggle_tool), Act::Intent(toggle_tool)],
     &[Reversible {
@@ -114,24 +92,12 @@ pub static TOOL_EXPAND: Flow<FrameApp> = flow(
 
 pub static APPROVAL_RESOLVE: Flow<FrameApp> = flow(
     "talk-approval-resolve",
-    "A confirmed approval leaves the transcript and the call runs on",
+    "A confirmed approval leaves the transcript at once and the call runs on",
     approval,
     &[Act::Intent(resolve)],
     &[Reversible {
         name: "approval-resolve",
         forward: resolve,
         back: ask_again,
-    }],
-);
-
-pub static FIRST_SEND: Flow<FrameApp> = flow(
-    "talk-first-send",
-    "The first send from the empty session carries the composer to the dock in one flight",
-    drafted,
-    &[Act::Intent(send)],
-    &[Reversible {
-        name: "first-send",
-        forward: send,
-        back: back_home,
     }],
 );

@@ -3,18 +3,20 @@
 //! which rule refused, the scope it covers, where it is set and offers Ask
 //! for access in place. The live line is the session header's; the detail
 //! is what opening it shows, in the inspector at Regular and Wide and as a
-//! pushed page at Compact.
+//! pushed page at Compact. An instance that does not admit governance gets
+//! one line saying why in place of the detail.
 
 use systemprompt_engine::config::Rule;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
-use systemprompt_ui_components::empty_state::EmptyState;
 use systemprompt_ui_components::layout::SectionHeader;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col};
 
 use super::rows::{decision_row, rule_row};
-use super::states::{Failure, failed, refused, skeleton_rows, touch_height, two_line_height};
+use super::states::{
+    Failure, failed, muted_line, refused, skeleton_rows, touch_height, two_line_height,
+};
 use super::{Dispatch, GovernanceDetail, GovernanceIntent, PageLoad, strings};
 
 pub const GOVERNANCE_KEY: &str = "governance-detail";
@@ -35,12 +37,6 @@ fn section(t: &Tokens, key: &str, title: &str, body: El) -> El {
         .child(body)
 }
 
-fn empty(t: &Tokens, key: &str, title: &str, next: &str) -> El {
-    EmptyState::new(key.to_owned(), title)
-        .description(next)
-        .build(t)
-}
-
 fn rules<S: 'static>(
     t: &Tokens,
     model: &GovernanceDetail,
@@ -48,13 +44,7 @@ fn rules<S: 'static>(
     send: Dispatch<S>,
 ) -> El {
     let body = if model.applied.is_empty() {
-        let open = ButtonProps::new("open-rules", strings::OPEN_RULES)
-            .kind(ButtonKind::Secondary)
-            .view(t, move |state: &mut S| {
-                send(state, GovernanceIntent::OpenRules)
-            })
-            .min_h(touch_height(t, size));
-        empty(t, "rules-empty", strings::NO_RULES, strings::NO_RULES_NEXT).child(open)
+        muted_line(t, "rules-empty", strings::NO_RULES, size)
     } else {
         col()
             .w_full()
@@ -70,12 +60,7 @@ fn decisions<S: 'static>(
     send: Dispatch<S>,
 ) -> El {
     let body = if model.decisions.is_empty() {
-        empty(
-            t,
-            "decisions-empty",
-            strings::NO_DECISIONS,
-            strings::NO_DECISIONS_NEXT,
-        )
+        muted_line(t, "decisions-empty", strings::NO_DECISIONS, size)
     } else {
         col().w_full().children(
             model
@@ -119,6 +104,9 @@ pub fn detail<S: 'static>(
         .w_full()
         .padding(s.md)
         .gap(s.lg);
+    if let Some(why) = strings::not_admitted(model.admission) {
+        return el.child(muted_line(t, "governance-not-admitted", why, size));
+    }
     el = match &model.load {
         PageLoad::Loading => el
             .child(section(

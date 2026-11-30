@@ -1,7 +1,8 @@
 //! Driving a subject in Rune's in-process runtime and capturing what a
 //! reader finds: the accessibility tree with the busy flags, the keyed
-//! elements and where they are drawn, the Tab order and where focus is. No
-//! GPU is needed.
+//! elements and where they are drawn, the Tab order and where focus is,
+//! with every drawn element and what the frames that reached the state
+//! showed, for the native rules. No GPU is needed.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -13,7 +14,9 @@ use systemprompt_ui_components::theme::rune::{
 use systemprompt_ui_components::theme::{Embedded, UiTheme, current};
 
 use crate::cell::{Cell, Motion};
+use crate::drawn::{Drawn, drawn};
 use crate::layout::Geometry;
+use crate::witness::{self, Witness};
 
 const STEP: f64 = 1.0 / 60.0;
 const SETTLE_FRAMES: usize = 90;
@@ -26,7 +29,8 @@ pub type View<S> = fn(&S, &mut Cx<S>) -> El;
 /// order walked after the capture and `stops` the keyed chain of each stop;
 /// `cycled` is true when the walk came back to a stop it had visited.
 /// `focused` is where focus was before the walk, and `history` where it was
-/// after each step of the subject's script.
+/// after each step of the subject's script. `drawn` is every element, keyed
+/// or not, and `witness` what the frames that reached the state showed.
 pub struct Capture {
     pub tree: Value,
     pub busy: BTreeSet<String>,
@@ -38,11 +42,14 @@ pub struct Capture {
     pub cycled: bool,
     pub focused: Option<String>,
     pub history: Vec<Option<String>>,
+    pub drawn: Vec<Drawn>,
+    pub witness: Witness,
 }
 
 pub fn settle<S: 'static>(rt: &mut Runtime<S>) {
     for _ in 0..SETTLE_FRAMES {
         rt.frame(STEP);
+        witness::observe(rt);
     }
 }
 
@@ -62,6 +69,7 @@ pub fn tab<S: 'static>(rt: &mut Runtime<S>) {
 }
 
 pub fn start<S: 'static>(state: S, view: View<S>, cell: Cell, viewport: (f32, f32)) -> Runtime<S> {
+    witness::reset();
     let mut rt = Runtime::new(state, view, viewport, Env::new(cell.dark, 2.0));
     rt.set_tab_visits_controls(true);
     rt.set_system_reduced_motion(cell.motion == Motion::Reduced);
@@ -165,9 +173,11 @@ pub fn capture<S: 'static>(
         .filter(|(_, n)| n.is_busy())
         .filter_map(|(_, n)| n.author_id().map(str::to_owned))
         .collect();
+    let witness = witness::take();
     let all = rt.elements();
     let focused = holder(&all).map(|(key, _)| key);
     let geometry = geometry(&all);
+    let drawn = drawn(&all);
     let elements = elements(all);
     let (mut focus, mut stops, mut cycled) = (Vec::new(), Vec::new(), false);
     for _ in 0..MAX_STOPS {
@@ -195,5 +205,7 @@ pub fn capture<S: 'static>(
         cycled,
         focused,
         history,
+        drawn,
+        witness,
     }
 }

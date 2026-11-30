@@ -1,5 +1,9 @@
-//! Desktop host: a window showing the hello view, or one state of the tour,
-//! in a brand's theme.
+//! Desktop host. With no tour or capture flag it is the live app: the
+//! sign-in gate, then the signed-in instance's sessions, the conversation
+//! streamed as it arrives, approvals and the model picker, restoring the
+//! signed-in state and the window at the next launch. With --state or
+//! --scene, or a headless capture flag, it draws the hello view or one state
+//! of the tour from fixtures, in a brand's theme.
 //!
 //! Headless rendering is the main development and test path. The host reads
 //! its own flags and hands the rest to Rune's tooling parser, so Rune's flags
@@ -15,6 +19,7 @@
 //! The host's own:
 //!   --brand systemprompt|graphite  the embedded theme (default systemprompt)
 //!   --version         the version and the theme digest (gate G9)
+//!   --info-plist      the macOS bundle's Info.plist for this build
 //!   --state <id>      open one tour state: its seed, its intents, and its
 //!                     key presses as an input script
 //!   --list            every state: id, group, row, size, screen, title
@@ -37,6 +42,8 @@ use systemprompt_ui_views::components::theme::{UiTheme, install};
 use systemprompt_ui_views::hello::{self, SIZE, State, TITLE};
 
 use systemprompt_ui_desktop::frame_app::{self, FrameApp, TourCell};
+use systemprompt_ui_desktop::live::launch as live_app;
+use systemprompt_ui_desktop::platform;
 use systemprompt_ui_desktop::tour::{self, Screen};
 
 use crate::cli::{Cli, Run};
@@ -113,9 +120,30 @@ fn launch<S: 'static>(theme: &'static UiTheme, rune: Vec<String>, spec: AppSpec<
     .run();
 }
 
+// Why: the platform layer wraps the live app: the display server, the log,
+// the TLS provider and the single instance before anything starts, the
+// native window and renderer, the tray, and the run with its X11 retry.
+fn live(theme: &'static UiTheme, rune: Vec<String>) -> Result<(), String> {
+    let session = match platform::before_window(&platform::HARNESS) {
+        platform::Start::Relaunched(code) => std::process::exit(code),
+        platform::Start::AlreadyRunning => return Ok(()),
+        platform::Start::Primary(session) => session,
+    };
+    let (app, stopper) = live_app::open(theme, rune)?;
+    let app = platform::window(app, theme, None);
+    let tray = platform::tray(&platform::HARNESS, app.handle(), live_app::new_session);
+    let ran = platform::run(app, session);
+    drop(tray);
+    stopper.stop();
+    ran
+}
+
 fn open(mut cli: Cli) -> Result<(), String> {
     let theme = UiTheme::embedded(cli.brand);
     install(theme);
+    if cli.live() {
+        return live(theme, cli.rune);
+    }
     let Some(state) = cli.state.as_deref().and_then(tour::find) else {
         let spec = AppSpec::new(TITLE, SIZE, hello_init, hello::view);
         launch(
@@ -206,6 +234,10 @@ fn main() {
                     s.id, s.group, s.screen, s.title
                 );
             }
+            Ok(())
+        },
+        Run::InfoPlist => {
+            print!("{}", platform::info_plist::render(&platform::HARNESS));
             Ok(())
         },
         Run::Tour(mode) => tour_run(&cli, mode),

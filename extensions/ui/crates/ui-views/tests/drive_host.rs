@@ -81,8 +81,8 @@ pub const HOST: DriveHost<DriveApp> = DriveHost {
 };
 
 // Why: the preview stands beside the page in a slot of its own, as the
-// inspector does at Wide, so the row and the preview header are in one tree
-// for the flight. The slot is always there, so the page keeps its width
+// inspector does at Wide, so the row and the preview header are in one
+// tree. The slot is always there, so the page keeps its width
 // (the frame's own pane motion is the frame's tests' to check).
 pub fn view(app: &DriveApp, _: &mut Cx<DriveApp>) -> El {
     let t = app.tokens();

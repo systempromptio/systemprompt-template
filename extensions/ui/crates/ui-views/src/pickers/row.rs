@@ -2,9 +2,7 @@
 //! the strong weight, its hint in the meta role, and a neutral "Current"
 //! chip on what is chosen now. A file's label is its path, cut in the
 //! middle when long so its first folder and its last two segments stay. The
-//! active row takes the selection fill and a rule down its leading edge. A
-//! model's or a mode's label carries the matched id the composer's chip
-//! carries for that choice, so choosing it flies the label to the chip.
+//! active row takes the selection fill and a rule down its leading edge.
 
 use systemprompt_ui_components::chip::{Chip, ChipTone};
 use systemprompt_ui_components::layout::hairline;

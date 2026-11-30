@@ -52,7 +52,7 @@ row	slug	status	detail
 46	history-backfill	ported	history-backfill
 47	animations-off	not-yet	F3 wave Z2 (reduced motion)
 48	input-focus-pointer	not-yet	ui-tour scripts have no pointer step; focus kept through clicks needs one
-49	changes-panel-focus	ported	inspector-return
+49	changes-panel-focus	not-yet	F3-N details panel; the inspector-return flow was a flight, retired 2026-11-30 by 05-native-feel N1
 44a	message-chrome	ported	message-chrome
 44b	message-hover	n/a	hover needs a pointer resting on a message; a script has no pointer step
 45a	markdown-geometry	ported	markdown-geometry

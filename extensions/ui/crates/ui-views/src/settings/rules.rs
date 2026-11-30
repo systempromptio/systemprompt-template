@@ -2,17 +2,17 @@
 //! ask or deny chip, what it covers and where it is set), a Remove on the
 //! rules this app writes, and the editor under the list.
 
-use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
-use systemprompt_ui_components::empty_state::EmptyState;
+use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row};
+use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography;
 
 use super::editor::editor;
 use super::save::{in_flight, refusal};
 use super::{RuleRow, SaveState, SettingsHost, SettingsIntent, SettingsModel, strings};
-use crate::governance::{action_chip, action_word, source_words, touch_height};
+use crate::governance::{action_chip, action_word, muted_line, source_words, touch_height};
 
 fn scope(row: &RuleRow) -> String {
     format!("{} {}", row.rule.permission, row.rule.pattern)
@@ -62,14 +62,12 @@ fn rule_row<S: 'static>(
     if r.editable {
         let id = r.id.clone();
         line = line.child(
-            ButtonProps::new(format!("{key}-remove"), strings::REMOVE)
-                .kind(ButtonKind::Ghost)
-                .size(ButtonSize::Small)
+            IconButtonProps::new(format!("{key}-remove"), &glyphs::CLOSE, strings::REMOVE)
+                .kind(IconButtonKind::Muted)
                 .disabled(*state == SaveState::Saving)
                 .view(t, move |s: &mut S| {
                     send(s, SettingsIntent::RemoveRule(id.clone()))
-                })
-                .min_h(touch_height(t, size)),
+                }),
         );
     } else {
         line = line.child(
@@ -89,7 +87,6 @@ fn rule_row<S: 'static>(
         } else {
             1.0
         })
-        .motion(t.motion.control)
         .child(line)
         .children(refusal(t, &key, state, size))
 }
@@ -102,9 +99,7 @@ pub(super) fn rules<S: 'static>(
 ) -> El {
     let s = &t.layout.space;
     let list = if model.rules.is_empty() {
-        EmptyState::new("rules-empty", strings::NO_RULES)
-            .description(strings::NO_RULES_NEXT)
-            .build(t)
+        muted_line(t, "rules-empty", strings::NO_RULES, size)
     } else {
         col()
             .key("rules-list")

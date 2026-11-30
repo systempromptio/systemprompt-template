@@ -22,7 +22,7 @@ mod window;
 pub use commands::{FrameCommand, destination_entries, frame_commands, frame_key, palette_entries};
 pub use drawer::DrawerAccess;
 pub use header::{HeaderParts, session_header};
-pub use sidebar::{Destination, SidebarParts, sidebar};
+pub use sidebar::{Destination, SidebarParts, admission_reason, availability_reason, sidebar};
 pub use systemprompt_ui_components::size_class::SizeClass;
 pub use titlebar::{TitleBarStatus, titlebar};
 pub use window::{FrameEvents, FrameParts, frame};

@@ -1,29 +1,24 @@
-//! U1, continuous motion: a flow recorded from its first frame under
-//! `rune::motion_gate`, whose findings are sorted into what a person sees
-//! (a pop, a jump, a flicker, motion that never settles, motion on the first
-//! frame), plus two checks of the audit's own: an element that mounts or
-//! leaves in one frame at full opacity pops, and no motion an intent or key
-//! starts outlasts the longest motion token.
+//! N1, still by default: a flow recorded from its first frame, every act's
+//! frames judged against the only motion allowed (`allowed`), in full and
+//! in reduced motion. Beside the table it fails a shared-element flight on
+//! any frame, text revealed word by word, a sibling entrance held back (a
+//! stagger), more than one running indicator at once, and anything still
+//! moving once the flow has gone quiet that is not a loop.
 
 use serde::Serialize;
-use systemprompt_ui_components::theme::current;
-use systemprompt_ui_components::theme::rune::motion_gate::{Finding, Run};
+use systemprompt_ui_components::theme::rune::Runtime;
 
-use crate::drive::{self, HZ, PLAY_FRAMES};
-use crate::flow::{Act, Flow};
-use crate::sample::{Film, OPACITY, Pose, moved};
+use crate::allowed::{self, Kind, Window};
+use crate::drive::{self, PLAY_FRAMES};
+use crate::flow::Flow;
+use crate::sample::{Film, OPACITY, moved};
 
-// Why: a mount or exit smaller than this is a glyph or a caret, not a
-// surface a person sees pop.
-const POP_AREA: f32 = 2000.0;
-const FULL: f32 = 0.99;
-// Why: a motion token settles within this of its target; the store rests a
-// travel of a few hundred points to under half a point at this epsilon.
-const TOKEN_EPSILON: f32 = 0.002;
+// Why: siblings that finish entering two frames apart were held apart.
+const STAGGER_FRAMES: usize = 2;
+const QUIET_FRAMES: usize = 10;
 
 #[derive(Debug, Clone, Serialize)]
 pub struct Issue {
-    pub class: &'static str,
     pub kind: String,
     pub element: String,
     pub frame: usize,
@@ -33,8 +28,6 @@ pub struct Issue {
 #[derive(Debug, Clone, Serialize)]
 pub struct MotionScore {
     pub frames: usize,
-    pub longest_motion_s: f64,
-    pub token_ceiling_s: f64,
     pub issues: Vec<Issue>,
 }
 
@@ -44,158 +37,169 @@ impl MotionScore {
     }
 }
 
-// Why: the classes U1 names; a kind the gate adds later is reported under
-// its own name.
-fn class(kind: &str) -> &'static str {
-    match kind {
-        "fade-snap" | "snap" | "appear-then-jump" | "lands-unseen" | "remount" | "twice"
-        | "text-swap" | "pop" | "pop-in" | "pop-out" => "pop",
-        "jerk" | "reversal" | "overshoot" | "jiggle" | "stop-start" | "loop-jump" => "jump",
-        "flicker" | "flash" | "changes-twice" => "flicker",
-        "never-settles" | "wakes-after-end" | "scroll-commit" | "unpinned" | "over-token" => {
-            "unsettled"
-        },
-        "load-motion" => "first-frame",
-        _ => "other",
-    }
-}
-
-fn issue(f: Finding) -> Issue {
+fn issue(kind: &str, element: &str, frame: usize, detail: String) -> Issue {
     Issue {
-        class: class(f.kind),
-        kind: f.kind.to_owned(),
-        element: f.element,
-        frame: f.frame,
-        detail: f.detail,
+        kind: kind.to_owned(),
+        element: element.to_owned(),
+        frame,
+        detail,
     }
 }
 
-pub fn token_ceiling() -> f64 {
-    let m = &current().tokens(false).motion;
-    let longest = [
-        m.control,
-        m.hover,
-        m.press,
-        m.overlay,
-        m.disclosure,
-        m.reflow,
-        m.morph,
-    ]
-    .into_iter()
-    .map(|s| s.settling_duration(TOKEN_EPSILON))
-    .fold(0.0_f32, f32::max);
-    f64::from(longest) + 2.0 / HZ
+fn play<S: 'static>(rt: &mut Runtime<S>, film: &mut Film, frames: usize) {
+    for _ in 0..frames {
+        drive::step(rt);
+        film.push(rt);
+    }
 }
 
-const fn area(p: &Pose) -> f32 {
-    (p[2] - p[0]) * (p[3] - p[1])
+fn record<S: 'static>(flow: &Flow<S>, reduced: bool) -> Film {
+    let mut rt = drive::start(flow, reduced);
+    let mut film = Film::default();
+    play(&mut rt, &mut film, PLAY_FRAMES);
+    for act in flow.acts {
+        film.mark(act.label());
+        drive::apply(&mut rt, act);
+        play(&mut rt, &mut film, PLAY_FRAMES);
+    }
+    film
 }
 
-// Why: a scroll mounts rows at full opacity by design, and frame 0 is the
-// view loading, so only frames an intent or key landed on are judged.
-fn pops(film: &Film, judged: &[usize]) -> Vec<Issue> {
-    let mut out = Vec::new();
-    for path in film.paths() {
-        let track = film.track(&path);
-        for i in judged.iter().copied().filter(|&i| i > 0 && i < track.len()) {
-            let (before, now) = (track[i - 1], track[i]);
-            let detail = match (before, now) {
-                (None, Some(p)) if p[OPACITY] >= FULL && area(&p) >= POP_AREA => {
-                    "mounts at full opacity in one frame"
-                },
-                (Some(p), None) if p[OPACITY] >= FULL && area(&p) >= POP_AREA => {
-                    "leaves at full opacity in one frame: no exit"
-                },
-                _ => continue,
+// Why: the load is a window of its own from the first frame, which lands at
+// once; every act's window runs from the frame before it to the next act.
+fn windows(film: &Film) -> Vec<(usize, usize)> {
+    let mut starts: Vec<usize> = vec![1];
+    starts.extend(film.acts.iter().map(|a| a.0));
+    let len = film.frames.len();
+    starts
+        .iter()
+        .enumerate()
+        .map(|(n, &s)| (s - 1, starts.get(n + 1).copied().unwrap_or(len)))
+        .collect()
+}
+
+fn parent(path: &str) -> &str {
+    path.rsplit_once('/').map_or("", |(p, _)| p)
+}
+
+fn table(film: &Film, reduced: bool, out: &mut Vec<Issue>) {
+    let paths: Vec<String> = film
+        .paths()
+        .into_iter()
+        .filter(|p| !film.looping(p))
+        .collect();
+    for (from, to) in windows(film) {
+        let window = |path: &str| -> Vec<_> { film.track(path)[from..to].to_vec() };
+        let panel_moving = paths.iter().any(|p| {
+            let track = window(p);
+            let w = Window {
+                track: &track,
+                overlay: film.overlay(p),
+                reduced,
             };
-            out.push(Issue {
-                class: "pop",
-                kind: "pop".to_owned(),
-                element: path.clone(),
-                frame: i,
-                detail: detail.to_owned(),
-            });
-        }
-    }
-    out
-}
-
-// Why: the longest any element keeps moving after an intent or a key, up to
-// the next act; a scroll glides on the toolkit's own spring and is left out.
-fn longest(film: &Film, judged: &[usize]) -> (f64, Option<(String, usize)>) {
-    let mut worst = (0.0, None);
-    for path in film.paths() {
-        let track = film.track(&path);
-        for &start in judged {
-            let end = film
-                .acts
+            allowed::kind(&w) == Kind::Panel
+        });
+        let mut entered: Vec<(&str, usize, usize)> = Vec::new();
+        for path in &paths {
+            let track = window(path);
+            let w = Window {
+                track: &track,
+                overlay: film.overlay(path),
+                reduced,
+            };
+            if let Some((kind, at, detail)) = allowed::judge(&w, panel_moving) {
+                out.push(issue(kind, path, from + at, detail));
+            }
+            let mount = track.iter().position(Option::is_some).filter(|&m| m > 0);
+            let full = track
                 .iter()
-                .map(|a| a.0)
-                .find(|&a| a > start)
-                .unwrap_or(track.len());
-            let last = (start + 1..end)
-                .rev()
-                .find(|&j| match (track[j - 1], track[j]) {
-                    (Some(a), Some(b)) => moved(&a, &b),
-                    (None, None) => false,
-                    _ => true,
-                });
-            if let Some(last) = last {
-                let secs = (last - start) as f64 / HZ;
-                if secs > worst.0 {
-                    worst = (secs, Some((path.clone(), start)));
-                }
+                .position(|p| p.is_some_and(|p| p[OPACITY] >= 0.99));
+            if let (Some(m), Some(f)) = (mount, full) {
+                entered.push((parent(path), m, f));
+            }
+        }
+        entered.sort_unstable();
+        for group in entered.chunk_by(|a, b| a.0 == b.0 && a.1 == b.1) {
+            let first = group.iter().map(|e| e.2).min().unwrap_or_default();
+            let last = group.iter().map(|e| e.2).max().unwrap_or_default();
+            if last - first >= STAGGER_FRAMES {
+                out.push(issue(
+                    "stagger",
+                    group[0].0,
+                    from + last,
+                    format!("its children enter {} frames apart", last - first),
+                ));
             }
         }
     }
-    worst
 }
 
-fn play<S: 'static>(run: &mut Run<S>, film: &mut Film, frames: usize) {
-    for _ in 0..frames {
-        run.step();
-        film.push(&run.rt);
+fn marks(film: &Film, out: &mut Vec<Issue>) {
+    for (i, m) in film.marks.iter().enumerate() {
+        if let Some(flight) = m.matched.first() {
+            out.push(issue(
+                "flight",
+                flight,
+                i,
+                "a shared-element flight".to_owned(),
+            ));
+        }
+        if let Some(path) = m.revealing.first() {
+            out.push(issue(
+                "reveal",
+                path,
+                i,
+                "text revealed word by word".to_owned(),
+            ));
+        }
+        if m.indicators > 1 {
+            let detail = format!(
+                "{} running indicators at once; one is allowed",
+                m.indicators
+            );
+            out.push(issue("indicators", "", i, detail));
+        }
     }
+}
+
+fn quiet(film: &Film, out: &mut Vec<Issue>) {
+    let len = film.frames.len();
+    for path in film.paths().into_iter().filter(|p| !film.looping(p)) {
+        let track = film.track(&path);
+        let tail = &track[len.saturating_sub(QUIET_FRAMES)..];
+        let moving = tail.windows(2).any(|w| match (w[0], w[1]) {
+            (Some(a), Some(b)) => moved(&a, &b),
+            _ => false,
+        });
+        if moving {
+            let detail = "still moves once the flow is quiet".to_owned();
+            out.push(issue("never-settles", &path, len, detail));
+        }
+    }
+}
+
+// Why: one issue per kind and element is enough to read; the rest repeat it.
+fn dedup(mut issues: Vec<Issue>) -> Vec<Issue> {
+    let mut seen = std::collections::BTreeSet::new();
+    issues.retain(|i| seen.insert((i.kind.clone(), i.element.clone())));
+    issues
 }
 
 pub fn score<S: 'static>(flow: &Flow<S>) -> MotionScore {
-    let mut run = Run::new(drive::start(flow), HZ);
-    let mut film = Film::default();
-    play(&mut run, &mut film, PLAY_FRAMES);
-    for act in flow.acts {
-        film.mark(act.label());
-        run.act(act.label(), |rt| drive::apply(rt, act));
-        film.push(&run.rt);
-        play(&mut run, &mut film, PLAY_FRAMES - 1);
-    }
-    run.quiet();
-    play(&mut run, &mut film, PLAY_FRAMES);
-    let judged: Vec<usize> = film
-        .acts
-        .iter()
-        .zip(flow.acts)
-        .filter(|(_, act)| !matches!(act, Act::Scroll(_)))
-        .map(|(a, _)| a.0)
-        .collect();
-    let mut issues: Vec<Issue> = run.finish().into_iter().map(issue).collect();
-    issues.extend(pops(&film, &judged));
-    let ceiling = token_ceiling();
-    let (secs, at) = longest(&film, &judged);
-    if let Some((element, frame)) = at.filter(|_| secs > ceiling) {
-        issues.push(Issue {
-            class: "unsettled",
-            kind: "over-token".to_owned(),
-            element,
-            frame,
-            detail: format!(
-                "moves for {secs:.3} s, past the longest motion token's {ceiling:.3} s"
-            ),
-        });
-    }
+    let mut issues = Vec::new();
+    let full = record(flow, false);
+    table(&full, false, &mut issues);
+    marks(&full, &mut issues);
+    quiet(&full, &mut issues);
+    let reduced = record(flow, true);
+    let mut slow = Vec::new();
+    table(&reduced, true, &mut slow);
+    issues.extend(slow.into_iter().map(|mut i| {
+        i.kind = format!("reduced-{}", i.kind);
+        i
+    }));
     MotionScore {
-        frames: film.frames.len(),
-        longest_motion_s: secs,
-        token_ceiling_s: ceiling,
-        issues,
+        frames: full.frames.len(),
+        issues: dedup(issues),
     }
 }

@@ -1,6 +1,5 @@
-//! Notifications: the inbox destination page (unread markers, a rolling
-//! unread count, rows grouped by day, each opening its subject as a matched
-//! flight) and the in-app toasts for events that land while the app is
+//! Notifications: the inbox destination page (unread markers, rows grouped
+//! by day, each opening its subject at once) and the in-app toasts for events that land while the app is
 //! open, through the kit's `ToastQueue` in a polite live region.
 
 mod bindings;
@@ -12,7 +11,7 @@ mod toasts;
 
 pub use bindings::notification_bindings;
 pub use inbox::{INBOX_HEADING, INBOX_KEY, inbox};
-pub use model::{InboxModel, Notice, Subject, subject_match};
+pub use model::{InboxModel, Notice, Subject};
 pub use toasts::{notice_toast, toasts};
 
 use crate::transcript::RowRef;

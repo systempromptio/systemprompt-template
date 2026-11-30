@@ -1,0 +1,216 @@
+//! The live app's side of every press: the frame's, the composer's, the
+//! transcript's, the dock's and the picker's intents, each answered on the
+//! state at once and carried to the services as an effect where the engine
+//! must act.
+
+use systemprompt_engine::run::{Delivery, Reply};
+use systemprompt_engine::store::SessionId;
+use systemprompt_harness::client::screen::governance::Fix;
+use systemprompt_ui_views::composer::{ComposerHost, ComposerIntent, ComposerState, SendPhase};
+use systemprompt_ui_views::docks::{DockHost, DockIntent, DockState};
+use systemprompt_ui_views::frame::{FrameIntent, SizeClass};
+use systemprompt_ui_views::pickers::{PickerHost, PickerIntent, PickerKind};
+use systemprompt_ui_views::signin::SignInStage;
+use systemprompt_ui_views::transcript::{RowRef, TranscriptHost, TranscriptIntent, TranscriptState};
+
+use super::effect::Outgoing;
+use super::approvals::ANSWER_LAPSED;
+use super::{Effect, Gate, LiveApp, OpenSession};
+
+// Why: the composer's model chip, which opens the model picker and takes
+// focus back when it closes.
+pub const MODEL_CHIP: &str = "model-chip";
+const RECENT_MODELS: usize = 5;
+
+impl LiveApp {
+    pub(super) fn select(&mut self, id: SessionId) {
+        if self.current() == Some(&id) {
+            return;
+        }
+        self.open = Some(OpenSession::new(id.clone()));
+        self.reset_talk();
+        self.push(Effect::Load(id));
+        // Why: on a phone-narrow window the open session replaces the list.
+        if self.drawer.is_open() && SizeClass::from_width(self.window.frame.width).is_compact() {
+            self.drawer.close();
+        }
+    }
+
+    fn reset_talk(&mut self) {
+        self.transcript = TranscriptState::default();
+        self.dock = DockState::default();
+        self.docked.clear();
+        self.answering.clear();
+        let draft = std::mem::take(&mut self.composer.draft);
+        self.composer = ComposerState {
+            draft,
+            ..ComposerState::default()
+        };
+    }
+
+    pub(super) fn set_sidebar(&mut self, open: bool) {
+        self.window.sidebar.open = open;
+        if open {
+            self.drawer.open();
+        } else {
+            self.drawer.close();
+        }
+    }
+}
+
+pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
+    match intent {
+        FrameIntent::ToggleSidebar => app.set_sidebar(!app.sidebar_open()),
+        FrameIntent::NewSession => {
+            app.open = None;
+            app.reset_talk();
+        },
+        FrameIntent::SelectSession(id) => app.select(id),
+        FrameIntent::ToggleExpanded(id) => {
+            if !app.expanded.remove(&id) {
+                app.expanded.insert(id);
+            }
+        },
+        FrameIntent::ClearSearch => app.search.clear(),
+        FrameIntent::FixSync(Fix::SignIn) => {
+            app.gate = Some(Gate::at(SignInStage::Instance {
+                checking: false,
+                problem: None,
+            }));
+        },
+        // Why: the inspector, the destinations, the project switcher, the
+        // palette and the governance page are not part of the live app; the
+        // remaining fixes have no action this window can take.
+        FrameIntent::FixSync(_)
+        | FrameIntent::ToggleInspector
+        | FrameIntent::OpenDestination(_)
+        | FrameIntent::OpenProjectSwitcher
+        | FrameIntent::OpenInstance
+        | FrameIntent::OpenPalette
+        | FrameIntent::ShowStatus => {},
+    }
+}
+
+fn send(app: &mut LiveApp) {
+    if !app.composer.can_send() {
+        return;
+    }
+    let outgoing = Outgoing {
+        submission: app.composer.submission(Delivery::default()),
+        model: app.model.clone(),
+    };
+    app.composer.phase = SendPhase::Sending;
+    let effect = match app.open.as_ref() {
+        Some(open) => Effect::Send {
+            id: open.id.clone(),
+            directory: open
+                .session
+                .as_ref()
+                .map_or_else(|| app.project.clone(), |s| s.directory.clone()),
+            outgoing,
+        },
+        None => Effect::Start {
+            directory: app.project.clone(),
+            outgoing,
+        },
+    };
+    app.push(effect);
+}
+
+pub fn composer(app: &mut LiveApp, intent: ComposerIntent) {
+    match intent {
+        ComposerIntent::Send => send(app),
+        ComposerIntent::Stop => {
+            if let Some(open) = app.open.as_ref().filter(|o| o.is_busy()) {
+                let id = open.id.clone();
+                app.push(Effect::Abort(id));
+            }
+            app.composer.phase = SendPhase::Idle;
+        },
+        ComposerIntent::PickModel => app.picker.open(PickerKind::Model, MODEL_CHIP),
+        // Why: attachments, editing the last message and suggestions are not
+        // wired live; the live app offers no suggestions.
+        ComposerIntent::EditLast
+        | ComposerIntent::Attach
+        | ComposerIntent::RemoveAttachment(_)
+        | ComposerIntent::UseSuggestion(_) => {},
+    }
+}
+
+pub fn transcript(app: &mut LiveApp, intent: TranscriptIntent) {
+    app.transcript.apply(&intent);
+    if intent == TranscriptIntent::RetryLoad
+        && let Some(id) = app.current().cloned()
+    {
+        app.push(Effect::Load(id));
+    }
+}
+
+pub fn dock(app: &mut LiveApp, intent: DockIntent) {
+    app.dock.apply(&intent);
+    let (call, reply) = match intent {
+        DockIntent::Approve(RowRef(call)) => (call, Reply::Once),
+        DockIntent::Deny(RowRef(call)) => (call, Reply::Reject { feedback: None }),
+        DockIntent::ConfirmWiden(RowRef(call)) => (call, Reply::Always),
+        _ => return,
+    };
+    let permission = app
+        .open
+        .as_ref()
+        .and_then(|o| o.permission(&call))
+        .map(|ask| ask.id.clone());
+    let Some(permission) = permission else {
+        app.dock.refuse(&call, ANSWER_LAPSED);
+        return;
+    };
+    app.answering.insert(call.clone());
+    app.push(Effect::Reply {
+        call,
+        permission,
+        reply,
+    });
+}
+
+// Why: the dock draws the transcript's own approval card; its buttons send
+// transcript intents, which become the dock's.
+pub fn card(app: &mut LiveApp, intent: TranscriptIntent) {
+    if let Some(intent) = DockIntent::from_card(intent) {
+        dock(app, intent);
+    }
+}
+
+pub fn picker(app: &mut LiveApp, intent: PickerIntent) {
+    match intent {
+        PickerIntent::Choose(RowRef(id)) => {
+            app.recent_models.retain(|r| r != &id);
+            app.recent_models.insert(0, id.clone());
+            app.recent_models.truncate(RECENT_MODELS);
+            app.model = Some(id);
+        },
+        PickerIntent::Retry => app.push(Effect::LoadModels),
+        PickerIntent::Open(PickerKind::Model) => app.picker.open(PickerKind::Model, MODEL_CHIP),
+        PickerIntent::Open(_) | PickerIntent::Close => {},
+    }
+}
+
+pub const T_HOST: TranscriptHost<LiveApp> = TranscriptHost {
+    read: |s| &s.transcript,
+    write: |s| &mut s.transcript,
+    send: transcript,
+};
+
+pub const C_HOST: ComposerHost<LiveApp> = ComposerHost {
+    state: |s| &mut s.composer,
+    send: composer,
+};
+
+pub const D_HOST: DockHost<LiveApp> = DockHost {
+    state: |s| &mut s.dock,
+    send: dock,
+    card,
+};
+
+pub const P_HOST: PickerHost<LiveApp> = PickerHost {
+    state: |s| &mut s.picker,
+    send: picker,
+};

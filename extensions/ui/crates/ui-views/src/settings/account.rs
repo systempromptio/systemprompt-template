@@ -4,7 +4,6 @@
 //! picked).
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
-use systemprompt_ui_components::empty_state::EmptyState;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, el, row};
@@ -12,7 +11,7 @@ use systemprompt_ui_components::typography;
 
 use super::save::{in_flight, refusal};
 use super::{ModelChoice, SettingsHost, SettingsIntent, SettingsModel, strings};
-use crate::governance::{live_line, touch_height};
+use crate::governance::{live_line, muted_line, touch_height};
 
 pub(super) fn fact(t: &Tokens, key: &str, name: &str, value: &str, size: SizeClass) -> El {
     let s = &t.layout.space;
@@ -113,7 +112,6 @@ fn model_row<S: 'static>(
         } else {
             k.c.layer_01
         })
-        .motion(t.motion.control)
         .a11y_hidden();
     let item = row()
         .key(key.clone())
@@ -147,9 +145,7 @@ pub(super) fn models<S: 'static>(
     host: SettingsHost<S>,
 ) -> El {
     if model.models.is_empty() {
-        return EmptyState::new("models-empty", strings::NO_MODELS)
-            .description(strings::NO_MODELS_NEXT)
-            .build(t);
+        return muted_line(t, "models-empty", strings::NO_MODELS, size);
     }
     let state = model.saves.get("default-model");
     col()

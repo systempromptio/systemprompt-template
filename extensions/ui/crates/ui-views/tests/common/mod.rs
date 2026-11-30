@@ -21,8 +21,9 @@ use systemprompt_ui_views::components::theme::rune::{
 use systemprompt_ui_views::components::theme::{Embedded, Tokens, UiTheme};
 use systemprompt_ui_views::frame::{
     Destination, FrameEvents, FrameIntent, FrameParts, HeaderParts, SidebarParts, SizeClass,
-    TitleBarStatus, frame, session_header, sidebar, titlebar,
+    TitleBarStatus, admission_reason, frame, session_header, sidebar, titlebar,
 };
+use systemprompt_ui_views::governance::Admission;
 
 pub use systemprompt_ui_views::components::theme::rune::motion_gate::Run;
 
@@ -111,6 +112,15 @@ impl Host {
                     icon: &kit_glyphs::SHIELD_CHECK,
                     count: Some(3),
                     selected: false,
+                    unavailable: None,
+                },
+                Destination {
+                    id: "drive".to_owned(),
+                    label: "Drive".to_owned(),
+                    icon: &kit_glyphs::INBOX,
+                    count: Some(4),
+                    selected: false,
+                    unavailable: admission_reason(Admission::NoExtension),
                 },
                 Destination {
                     id: "settings".to_owned(),
@@ -118,6 +128,7 @@ impl Host {
                     icon: &kit_glyphs::GEAR,
                     count: None,
                     selected: false,
+                    unavailable: None,
                 },
             ],
             safe_area: [0.0; 4],
