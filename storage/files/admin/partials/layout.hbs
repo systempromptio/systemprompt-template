@@ -46,7 +46,8 @@
                         </li>
                     </template>
                 </form>
-                <button type="button" class="sp-topbar__command" data-action="palette-open" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" title="Search pages and actions">
+                <button type="button" class="sp-topbar__command" data-action="palette-open" aria-label="Commands" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" title="Search pages and actions">
+                    {{> components/icon name="terminal"}}
                     <span class="sp-topbar__command-label">Commands</span>
                     <kbd class="sp-kbd" data-palette-keycap>Ctrl K</kbd>
                 </button>
