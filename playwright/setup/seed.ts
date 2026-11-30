@@ -38,7 +38,6 @@ export function databaseUrl(): string {
 // through the console gets a generated id and an `@e2e.local` email, so the
 // email is the predicate that also catches those.
 const E2E_USER_IDS = `SELECT id FROM users WHERE email LIKE '%@e2e.local'`;
-const E2E_REQUEST_IDS = `SELECT id FROM ai_requests WHERE user_id IN (${E2E_USER_IDS})`;
 
 // Every predicate is anchored to the e2e prefix; deleteTree clears the rows
 // that reference them first, in the order the foreign keys dictate.
