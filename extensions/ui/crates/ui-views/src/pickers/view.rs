@@ -2,9 +2,11 @@
 //! (no travel, no scale), with focus held inside it while it is open and
 //! handed back to its opener when it closes. At Regular and Wide it is
 //! anchored to the control that opened it, inside the window, on the side
-//! away from that control's context (above the composer's chip, below a
-//! search field), flipping when it does not fit, with no scrim; opened with
-//! no control in view (the palette) it is centred over a plain scrim. At
+//! away from that control's context (below a search field), flipping when
+//! it does not fit, with no scrim; opened with no control in view (the
+//! palette) it is centred over a plain scrim. The model picker is that
+//! centred modal on glass, with a head (its title and a close button), its
+//! models grouped, and the detail column at Regular as at Wide. At
 //! Compact it is a bottom sheet, edge to edge on the keyboard inset, with a
 //! grabber and touch-sized rows: a drag down or Escape (system Back) closes
 //! it. The search field drives it: typing filters at once, Up and Down move
@@ -23,25 +25,20 @@ use systemprompt_ui_components::theme::rune_kit::TextInput;
 use systemprompt_ui_components::typography::TextRole;
 
 use super::body::{self, DETAIL_EMS, PickerCtx, choose};
+use super::glass::glass;
+use super::head::head;
 use super::row::{option_key, row_height};
 use super::{
     PickerHost, PickerIntent, PickerItem, PickerKind, PickerList, PickerState, Ranked, ranked,
     sheet, strings,
 };
-use crate::composer::COMPOSER_SURFACE_KEY;
 
 pub const PICKER_KEY: &str = "picker";
 // Why: the panel's width in body-text ems, the command palette's measure;
-// a menu of models is a compact popup of its own, narrower than the
-// composer, so it never runs past the window and flips its alignment.
+// the model modal's list is narrower, since its detail column sits beside
+// it and the two together stay near the palette's width.
 const MEASURE: f32 = 46.0;
-const MODEL_MEASURE: f32 = 26.0;
-// Why: the model menu fits its widest name and id: an average glyph in
-// body-text ems, the row's insets and gap in ems, and a floor so a short
-// list still reads as a menu.
-const GLYPH_EMS: f32 = 0.55;
-const ROW_EMS: f32 = 4.0;
-const MODEL_MIN: f32 = 16.0;
+const MODEL_MEASURE: f32 = 30.0;
 
 /// What a picker draws from besides its state: the list as the host has
 /// it, the size class, the window's width, and the inset a Compact sheet
@@ -55,7 +52,7 @@ pub struct PickerParts<'a> {
 
 // Why: focus goes back to the opener with a ring only when the keyboard
 // is in use, so a pointer close leaves no ring at rest (N2).
-fn dismiss<S>(host: PickerHost<S>, state: &mut S, tx: &mut Tx) {
+pub(super) fn dismiss<S>(host: PickerHost<S>, state: &mut S, tx: &mut Tx) {
     let opener = (host.state)(state).close();
     (host.send)(state, PickerIntent::Close);
     if let Some(key) = opener {
@@ -134,41 +131,24 @@ const fn side(kind: PickerKind) -> Side {
     }
 }
 
-// Why: the model picker stands on the top edge of the composer that holds
-// its chip, by the view's own key, so the text being written stays in view
-// and a host that records another opener cannot leave it unplaced; the
+// Why: the model picker is a centred modal, not a popup on its chip: its
+// list, tags and detail need more room than the composer's edge gives; the
 // other anchored pickers hang from their recorded opener.
-fn anchor(kind: PickerKind, opener: Option<&str>) -> Option<&str> {
+const fn anchor(kind: PickerKind, opener: Option<&str>) -> Option<&str> {
     match kind {
-        PickerKind::Model => Some(COMPOSER_SURFACE_KEY),
+        PickerKind::Model => None,
         _ => opener,
     }
 }
 
-// Why: the model menu's measure from every item, not the filtered rows, so
-// typing never changes the panel's width.
-fn model_measure(items: &[PickerItem]) -> f32 {
-    let widest = |f: fn(&PickerItem) -> usize| items.iter().map(f).max().unwrap_or(0);
-    let label = widest(|i| i.label.chars().count());
-    let hint = widest(|i| i.hint.as_ref().map_or(0, |h| h.chars().count()));
-    let chars = (label + hint) as f32;
-    (chars * GLYPH_EMS + ROW_EMS).clamp(MODEL_MIN, MODEL_MEASURE)
-}
-
-fn panel_width(
-    t: &Tokens,
-    parts: &PickerParts<'_>,
-    kind: PickerKind,
-    items: &[PickerItem],
-    detail: bool,
-) -> f32 {
+fn panel_width(t: &Tokens, parts: &PickerParts<'_>, kind: PickerKind, detail: bool) -> f32 {
     let s = &t.layout.space;
     if parts.size.is_compact() {
         return parts.width;
     }
     let room = (parts.width - s.md * 2.0).max(s.none);
     let measure = match kind {
-        PickerKind::Model => model_measure(items),
+        PickerKind::Model => MODEL_MEASURE,
         _ => MEASURE,
     };
     let base = TextRole::Body.style(t, parts.size).size
@@ -178,6 +158,33 @@ fn panel_width(
     } else {
         base
     }
+}
+
+// Why: what leads the panel: the modal's glass and head, a Compact sheet's
+// grabber, or the plain overlay fill of an anchored popup.
+fn skin<S: 'static>(ctx: &PickerCtx<S>, panel: El, modal: bool, travel: f32) -> El {
+    let t = &*ctx.t;
+    let host = ctx.host;
+    if modal {
+        return glass(t, panel, Elevation::Overlay).child(head(ctx));
+    }
+    let panel = panel.fill(surface::fill(t, Elevation::Overlay));
+    if !ctx.size.is_compact() {
+        return panel;
+    }
+    let close = move |st: &mut S, open: bool, tx: &mut Tx| {
+        if !open {
+            dismiss(host, st, tx);
+        }
+    };
+    let grab = sheet::grabber(t, &format!("{PICKER_KEY}-grabber"), ctx.size);
+    panel.child(sheet::draggable(
+        grab,
+        host.state,
+        PickerState::sheet_mut,
+        travel,
+        close,
+    ))
 }
 
 // Why: the open picker's layer, a scrim and the panel, for the caller to
@@ -216,8 +223,10 @@ pub fn picker<S: 'static>(
     };
     // Why: the detail column stays while any row has facts, so moving the
     // active row never changes the panel's width and its placement.
-    let detail = current.filter(|_| size.is_wide() && items.iter().any(|i| !i.facts.is_empty()));
-    let width = panel_width(t, &parts, kind, items, detail.is_some());
+    let modal = kind == PickerKind::Model && !compact;
+    let detail =
+        current.filter(|_| (modal || size.is_wide()) && items.iter().any(|i| !i.facts.is_empty()));
+    let width = panel_width(t, &parts, kind, detail.is_some());
     let content = match detail {
         Some(item) => row()
             .w_full()
@@ -232,24 +241,8 @@ pub fn picker<S: 'static>(
         .label(strings::name(kind))
         .w(width)
         .max_w(width)
-        .fill(surface::fill(t, Elevation::Overlay))
         .clip_rounded(t.kit.radius.lg);
-    if compact {
-        let close = move |st: &mut S, open: bool, tx: &mut Tx| {
-            if !open {
-                dismiss(host, st, tx);
-            }
-        };
-        let grab = sheet::grabber(t, &format!("{PICKER_KEY}-grabber"), size);
-        let lens = host.state;
-        panel = panel.child(sheet::draggable(
-            grab,
-            lens,
-            PickerState::sheet_mut,
-            travel,
-            close,
-        ));
-    }
+    panel = skin(&ctx, panel, modal, travel);
     // Why: the panel fades as one; what it holds (the field, the rows as a
     // query filters them) lands at once inside it.
     panel = panel

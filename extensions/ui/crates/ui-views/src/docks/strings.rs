@@ -20,6 +20,40 @@ pub const HIDE: &str = "Lower the waiting request";
 pub const UNHIDE: &str = "Show the waiting request";
 pub const FOCUS: &str = "Go to the waiting request";
 pub const APPROVE_HEAD: &str = "Approve the waiting request";
+pub const PERMISSION_TITLE: &str = "Permission required";
+pub const DENY: &str = "Deny";
+pub const DENYING: &str = "Denying";
+pub const ALLOW_ONCE: &str = "Allow once";
+pub const ALLOW_ALWAYS: &str = "Allow always";
+pub const ALWAYS_NAMED: &str = "Always allow requests like this";
+pub const CANCEL: &str = "Cancel";
+pub const QUEUED: &str = "Queued, not sent: it sends when the connection returns. If the request lapses first, the call does not run.";
+pub const NEXT_APPROVAL: &str = "Allow or deny it again.";
+
+#[must_use]
+pub fn allow_named(title: &str) -> String {
+    format!("{ALLOW_ONCE}: {title}")
+}
+
+#[must_use]
+pub fn deny_named(title: &str) -> String {
+    format!("{DENY}: {title}")
+}
+
+#[must_use]
+pub fn always_named(root: &str) -> String {
+    format!("Always allow under {root}")
+}
+
+#[must_use]
+pub fn widens(permission: &str) -> String {
+    format!("Allow every {permission} request under this root from now on, without asking?")
+}
+
+#[must_use]
+pub fn asked_by(agent: &str) -> String {
+    format!("Asked by {agent}")
+}
 pub const DENY_HEAD: &str = "Deny the waiting request";
 
 // Why: the card's own rule fact, so the dock adds no line of its own.

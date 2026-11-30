@@ -67,7 +67,15 @@ fn every_state_draws_in_every_cell() {
         for (name, make, key) in &states {
             let mut host = SessionHost::sized(brand, dark, size);
             make(&mut host);
+            let compact = host.size.is_compact();
             let rt = check(host, size);
+            // Why: at Regular and Wide a pending request is answered in the
+            // dock, so the transcript holds only its empty place.
+            let key = if *name == "approval" && !compact {
+                "approval-pending-call_4"
+            } else {
+                *key
+            };
             assert!(has(&rt, key), "{name} at {size:?}: no {key}");
         }
     }

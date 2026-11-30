@@ -28,14 +28,16 @@ impl Fact {
 }
 
 /// One choice. `recent` is its place among the recently used (0 the
-/// latest), `current` marks what is chosen now, and `hint` is the
-/// second line its row shows.
+/// latest), `current` marks what is chosen now, `hint` is the
+/// second line its row shows, and `tag` a short mark the model modal sets
+/// beside the name.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PickerItem {
     pub id: String,
     pub label: String,
     pub group: String,
     pub hint: Option<String>,
+    pub tag: Option<String>,
     pub facts: Vec<Fact>,
     pub recent: Option<usize>,
     pub current: bool,
@@ -54,6 +56,12 @@ impl PickerItem {
     #[must_use]
     pub fn hint(mut self, hint: impl Into<String>) -> Self {
         self.hint = Some(hint.into());
+        self
+    }
+
+    #[must_use]
+    pub fn tag(mut self, tag: impl Into<String>) -> Self {
+        self.tag = Some(tag.into());
         self
     }
 
@@ -117,6 +125,11 @@ pub fn model_items(
                 .recent_in(recent);
             if m.id != m.name {
                 item = item.hint(m.id.clone());
+            }
+            // Why: a tag only from a real field: a published price of
+            // nothing for both input and output marks the model free.
+            if m.cost.is_some_and(|c| c.input == 0 && c.output == 0) {
+                item = item.tag(strings::FREE);
             }
             if let Some(size) = tokens(m.context_window) {
                 item = item.fact(strings::CONTEXT, size);

@@ -1,17 +1,12 @@
-//! An approval request, drawn the same in the transcript under its tool call
-//! and in the dock: who asked,
-//! the title, what answering yes will do in one sentence, the exact subject
-//! in mono (wrapped, never cut), the facts the answer rests on (the rule that
-//! held the call, what Approve grants, when the request lapses), then Deny in
-//! the danger tone and Approve as the one filled action, with their keys in
-//! their tooltips. A request that can be widened offers Always allow,
-//! which asks again naming the exact root before it grants it. An answer is
-//! drawn in flight (the chosen button busy, the other disabled, both at their
-//! size) until the server confirms it, returns to asking with the cause
-//! when the server refuses it, and settles as decided, decided elsewhere or
-//! timed out, or as no longer held when the instance does not know the
-//! call. A phone card can carry a reason with Deny ([`DenyFeedback`]). A
-//! fact core does not carry yet is not drawn.
+//! An approval request's card, as a phone and a Compact dock draw it (the
+//! transcript keeps one quiet line once it is answered): who asked, the
+//! title, what yes will do, the exact subject in mono, the facts the answer
+//! rests on, then Deny in the danger tone and Approve filled, keys in their
+//! tooltips. Always allow asks again naming the exact root. An answer is
+//! drawn in flight until the server confirms it, returns to asking with the
+//! cause when refused, and settles as decided, decided elsewhere, timed out
+//! or no longer held. A phone card can carry a reason with Deny
+//! ([`DenyFeedback`]). A fact core does not carry yet is not drawn.
 
 use systemprompt_screens::tools::PermissionRequest;
 use systemprompt_ui_components::surface::Surface;
@@ -19,7 +14,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, row, text};
 use systemprompt_ui_components::typography::TextRole;
 
-use super::approval_facts::{facts, outcome};
+use super::approval_facts::{facts, outcome, record};
 use super::approval_frame::{CardFrame, DenyFeedback, feedback_field};
 use super::approval_parts::{actions, widen_confirm};
 use super::{Dispatch, TranscriptIntent, strings};
@@ -166,13 +161,23 @@ fn status(t: &Tokens, size: SizeClass, phase: &ApprovalPhase) -> Option<El> {
     )
 }
 
+// Why: the transcript's own record of a request at Regular and Wide. While
+// it waits it is answered in the dock floating over the conversation, so
+// the transcript draws no second copy; once settled it is one quiet line.
+// Compact keeps the card as it was.
 pub fn approval_card<S: 'static>(
     t: &Tokens,
     approval: &PendingApproval,
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
-    approval_card_in(t, approval, size, send, CardFrame::default())
+    if size.is_compact() {
+        approval_card_in(t, approval, size, send, CardFrame::default())
+    } else if approval.phase.is_settled() {
+        record(t, approval, size)
+    } else {
+        col().key(format!("approval-pending-{}", approval.call))
+    }
 }
 
 pub fn approval_card_in<S: 'static>(

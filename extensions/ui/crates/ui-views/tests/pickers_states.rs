@@ -2,10 +2,11 @@
 // Regular and Wide: ready with the recent first, filtered with the matched
 // characters kept, loading in the list's own geometry, an empty list, an
 // empty search, failed, offline and refused by policy, and the detail
-// column at Wide only. At Compact the picker is a bottom sheet edge to
-// edge on the keyboard inset; at Regular and Wide it opens beside its
-// opener. A file's path leads its row, "Current" is a neutral chip, and a
-// failed list is one line with a retry.
+// column beside the model list at Regular and Wide. At Compact the picker
+// is a bottom sheet edge to edge on the keyboard inset; at Regular and Wide
+// the model picker is a centred glass modal over a scrim, with a head and a
+// close button. A file's path leads its row, the current model carries a
+// check, a free model a tag, and a failed list is one line with a retry.
 
 use std::path::PathBuf;
 
@@ -47,7 +48,6 @@ fn ready_lists_every_model_in_a_dialog() {
         assert_eq!(find(&rt, "picker-rows").role, "listbox");
         assert_labelled(&rt);
         let row = find(&rt, "picker-option-claude-opus");
-        let chip = find(&rt, MODEL_CHIP);
         if size == PHONE {
             assert!(row.rect[3] >= 43.5, "touch rows at Compact");
             assert_touch(&rt, "picker-panel");
@@ -64,18 +64,15 @@ fn ready_lists_every_model_in_a_dialog() {
             );
         } else {
             assert!(!has(&rt, "picker-footer"), "no key hints in the panel");
-            assert!(!has(&rt, "picker-scrim"), "an anchored picker dims nothing");
-            assert!(
-                panel.rect[1] + panel.rect[3] <= chip.rect[1] + 0.5,
-                "the panel opens above the chip that opened it: {:?} {:?}",
-                panel.rect,
-                chip.rect
-            );
+            assert!(has(&rt, "picker-scrim"), "the modal dims the window");
+            assert!(has(&rt, "picker-head") && has(&rt, "picker-close"));
+            assert_eq!(find(&rt, "picker-close").role, "button");
+            assert!(panel.backdrop_blur > 0.0, "the panel is glass");
         }
         assert_eq!(
             has(&rt, "picker-detail"),
-            size == WIDE,
-            "detail only at Wide"
+            size != PHONE,
+            "detail beside the list at Regular and Wide"
         );
     }
 }
@@ -251,18 +248,6 @@ fn file_results_lead_with_their_path() {
 }
 
 #[test]
-fn current_is_a_neutral_chip() {
-    let mut rt = run_at(opened(DpHost::new(BRAND, false, DESKTOP), ready()), DESKTOP);
-    settle(&mut rt);
-    let chip = find(&rt, "current");
-    assert!(
-        chip.path.contains("picker-option-claude-sonnet"),
-        "{}",
-        chip.path
-    );
-}
-
-#[test]
 fn a_failed_list_is_one_line_with_a_retry() {
     let list = PickerList::Failed {
         cause: "The instance did not answer".to_owned(),
@@ -291,50 +276,37 @@ fn a_drag_down_the_sheet_closes_it_and_gives_focus_back() {
     assert!(!has(&rt, "picker-panel"));
 }
 
-// The model picker hangs from the chip that opened it (NF-30): its bottom
-// edge one small gap above the composer holding the chip, so the text being
-// written stays in view, its leading part over the chip, and inside the
-// window, at every desktop size including a small window.
+// The model picker is a centred modal at every desktop size, whatever
+// opener the host recorded: over a scrim, inside the window, its centre on
+// the window's.
 #[test]
-fn the_model_picker_touches_its_chip_at_every_desktop_size() {
-    for size in [REGULAR, DESKTOP, WIDE, (820.0, 600.0)] {
-        let host = opened(DpHost::new(BRAND, false, size), ready());
-        let gap = host.tokens().layout.space.xs;
+fn the_model_picker_is_a_centred_modal_at_every_desktop_size() {
+    for (size, opener) in [
+        (REGULAR, MODEL_CHIP),
+        (DESKTOP, "no-such-control"),
+        (WIDE, MODEL_CHIP),
+        ((820.0, 600.0), MODEL_CHIP),
+    ] {
+        let mut host = DpHost::new(BRAND, false, size);
+        host.list = ready();
+        host.picker.open(PickerKind::Model, opener);
         let mut rt = run_at(host, size);
         settle(&mut rt);
-        let (panel, chip) = (find(&rt, "picker-panel").rect, find(&rt, MODEL_CHIP).rect);
-        let input = find(&rt, "composer-surface").rect;
-        let below = input[1] - (panel[1] + panel[3]);
+        let panel = find(&rt, "picker-panel").rect;
         assert!(
-            (-0.5..=gap + 0.5).contains(&below),
-            "{size:?}: the panel sits on the composer, {below} apart: {panel:?} {input:?}"
+            has(&rt, "picker-scrim"),
+            "{size:?}: a modal dims the window"
         );
+        let centre = panel[0] + panel[2] / 2.0;
         assert!(
-            panel[0] < chip[0] + chip[2] && chip[0] < panel[0] + panel[2],
-            "{size:?}: the panel is over the chip: {panel:?} {chip:?}"
+            (centre - size.0 / 2.0).abs() < 1.0,
+            "{size:?}: centred: {panel:?}"
         );
         assert!(
             panel[0] >= -0.5 && panel[1] >= -0.5 && panel[0] + panel[2] <= size.0 + 0.5,
             "{size:?}: the panel is inside the window: {panel:?}"
         );
     }
-}
-
-// The model picker anchors to the chip by the view's own key, whatever
-// opener the host recorded, so it is never left unplaced or centred.
-#[test]
-fn the_model_picker_ignores_a_stray_opener() {
-    let mut host = DpHost::new(BRAND, false, DESKTOP);
-    host.list = ready();
-    host.picker.open(PickerKind::Model, "no-such-control");
-    let mut rt = run_at(host, DESKTOP);
-    settle(&mut rt);
-    let (panel, chip) = (find(&rt, "picker-panel").rect, find(&rt, MODEL_CHIP).rect);
-    assert!(!has(&rt, "picker-scrim"), "not a centred modal");
-    assert!(
-        panel[1] + panel[3] <= chip[1] + 0.5 && panel[3] > 0.0,
-        "above the chip: {panel:?} {chip:?}"
-    );
 }
 
 // Moving the active row never changes the panel's box at Wide, so the
@@ -384,18 +356,22 @@ fn the_model_list_is_whole_rows_tall() {
     }
 }
 
-// The model menu fits its names and ids: narrower than the composer it
-// stands on, at Desktop where no detail column is drawn.
+// The current model carries a check and a free model a small tag, each
+// from the model's own data.
 #[test]
-fn the_model_picker_fits_its_content() {
+fn the_current_model_is_checked_and_a_free_one_tagged() {
     let mut rt = run_at(opened(DpHost::new(BRAND, false, DESKTOP), ready()), DESKTOP);
     settle(&mut rt);
-    let (panel, input) = (
-        find(&rt, "picker-panel").rect,
-        find(&rt, "composer-surface").rect,
-    );
+    let check = find(&rt, "current");
     assert!(
-        panel[2] < input[2] * 0.75,
-        "the menu spans the column: {panel:?} {input:?}"
+        check.path.contains("picker-option-claude-sonnet"),
+        "{}",
+        check.path
+    );
+    let tag = find(&rt, "tag");
+    assert!(
+        tag.path.contains("picker-option-local-qwen"),
+        "{}",
+        tag.path
     );
 }
