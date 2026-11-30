@@ -572,13 +572,6 @@
   ],
   "waivers": [
     {
-      "template": "project-report",
-      "check": "shell",
-      "since": "2026-11-30",
-      "reason": "The sidebar marks no item for this page because its page id is not a child of any nav item; the nav data is built in the web extension, outside W1B paths.",
-      "owner": "web extension"
-    },
-    {
       "template": "artifact-detail",
       "check": "open",
       "since": "2026-11-30",
@@ -601,13 +594,6 @@
     },
     {
       "template": "analysis-skill",
-      "check": "open",
-      "since": "2026-11-30",
-      "reason": "The seeded dataset has no row this detail page opens from; playwright/setup/seed needs a fixture for it (W1B could only edit tests, CSS, JS and templates).",
-      "owner": "seed"
-    },
-    {
-      "template": "analysis-conversation",
       "check": "open",
       "since": "2026-11-30",
       "reason": "The seeded dataset has no row this detail page opens from; playwright/setup/seed needs a fixture for it (W1B could only edit tests, CSS, JS and templates).",
