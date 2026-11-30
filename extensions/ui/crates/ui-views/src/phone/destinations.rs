@@ -2,8 +2,9 @@
 //! [`ALL`]. A destination names the feature that admits it, its label and
 //! icon in the drawer, the count it shows there, and the page it draws for a
 //! route; what it reads lives in the shell's [`Slots`] under its id, put
-//! there by the host's feed. The drawer offers a destination only while the
-//! instance admits its feature, in the order of [`ALL`].
+//! there by the host's feed. The drawer lists every destination in the
+//! order of [`ALL`]; one whose feature the instance does not admit is drawn
+//! disabled with its reason and cannot be opened.
 
 use std::any::Any;
 use std::collections::BTreeMap;
@@ -13,8 +14,9 @@ use systemprompt_mobile::Feature;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Icon};
 
-use super::{PhoneShell, Route};
-use crate::frame::SizeClass;
+use super::{PhoneSession, PhoneShell, Route};
+use crate::frame::{SizeClass, admission_reason};
+use crate::governance::Admission;
 
 /// One place the drawer opens.
 pub trait Destination: Sync {
@@ -37,6 +39,21 @@ pub fn admitted(features: &[Feature]) -> Vec<&'static dyn Destination> {
         .copied()
         .filter(|destination| features.contains(&destination.feature()))
         .collect()
+}
+
+/// Why `feature` cannot be opened here, in the frame's own words: nothing
+/// is admitted before a session, and after one a feature the instance does
+/// not admit is one it does not offer. `None` when it is admitted.
+#[must_use]
+pub fn unavailable(session: &PhoneSession, feature: Feature) -> Option<String> {
+    let admission = if !session.signed_in {
+        Admission::Detached
+    } else if session.admitted.contains(&feature) {
+        Admission::Admitted
+    } else {
+        Admission::NoExtension
+    };
+    admission_reason(admission)
 }
 
 #[must_use]
@@ -101,5 +118,18 @@ mod tests {
         ];
         assert_eq!(admitted(&every).len(), ALL.len());
         assert!(admitted(&[]).is_empty());
+    }
+
+    #[test]
+    fn an_unadmitted_feature_says_why() {
+        let signed_out = PhoneSession::default();
+        assert!(unavailable(&signed_out, Feature::Runs).is_some());
+        let signed_in = PhoneSession {
+            signed_in: true,
+            admitted: vec![Feature::Runs],
+            ..PhoneSession::default()
+        };
+        assert_eq!(unavailable(&signed_in, Feature::Runs), None);
+        assert!(unavailable(&signed_in, Feature::Approvals).is_some());
     }
 }
