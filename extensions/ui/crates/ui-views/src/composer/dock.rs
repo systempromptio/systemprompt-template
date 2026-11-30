@@ -1,16 +1,16 @@
 //! The composer's surface and where it sits: docked at the foot of the
 //! frame's reading column (the frame keeps it above the keyboard and the safe
-//! area), or centred in an empty session. Either way it carries one matched
-//! id, so moving between the two is one flight. Its action row is one line at
-//! control height: attach, the model chip, a spacer, the session's rolling
-//! token count when there is one, and Send.
+//! area), or centred in an empty session; moving between the two is instant.
+//! Its action row is one line at control height: attach, the model chip, a
+//! spacer, the session's token use in short form (named in full in its
+//! tooltip) when there is one, and Send.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
-use systemprompt_ui_components::surface::{self, Elevation, Notch};
+use systemprompt_ui_components::surface::{self, Elevation};
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, row};
-use systemprompt_ui_components::theme::rune_kit::{RollingText, glyphs};
+use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, row, text};
+use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography::TextRole;
 
 use super::{ComposerHost, ComposerIntent, ComposerState, SendPhase, chips, input, strings};
@@ -20,7 +20,6 @@ use systemprompt_ui_components::notice::InlineNotice;
 use systemprompt_ui_components::size_class::SizeClass;
 
 pub const COMPOSER_KEY: &str = "composer";
-pub const COMPOSER_MATCH: &str = "composer/surface";
 
 /// Where the composer is drawn.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -80,22 +79,17 @@ fn send_button<S: 'static>(
     })
 }
 
+// Why: the words are short and labelled (`24.6k tokens`); the exact
+// count is in the tooltip and the name.
 fn meter(t: &Tokens, tokens: u64, size: SizeClass) -> El {
-    let k = &t.kit;
-    let words = strings::tokens(tokens, size.is_compact());
-    row()
+    let label = strings::tokens_label(tokens);
+    text(strings::tokens(tokens))
         .key("composer-meter")
         .role("text")
-        .label(strings::tokens_label(tokens))
-        .center_y()
-        .child(
-            RollingText::new("composer-meter-count", words)
-                .font(look::tabular(TextRole::Meta.style(t, size)))
-                .color(k.c.text_muted)
-                .spring(t.motion.control)
-                .build(k)
-                .a11y_hidden(),
-        )
+        .label(label.clone())
+        .help(label)
+        .font(look::tabular(TextRole::Meta.style(t, size)))
+        .color(t.kit.c.text_muted)
 }
 
 fn surface<S: 'static>(
@@ -103,7 +97,6 @@ fn surface<S: 'static>(
     composer: &ComposerState,
     size: SizeClass,
     host: ComposerHost<S>,
-    placement: Placement,
 ) -> El {
     let s = &t.layout.space;
     let send = host.send;
@@ -116,8 +109,7 @@ fn surface<S: 'static>(
         .pt(s.sm)
         .pb(s.xs)
         .gap(s.xs)
-        .fill(surface::fill(t, Elevation::Floating))
-        .token_motion(t.motion.reflow);
+        .fill(surface::fill(t, Elevation::Floating));
     if let SendPhase::Failed { cause } = &composer.phase {
         // Why: a failed send is recoverable (the draft stays), so it is the
         // quiet inline alert on the composer, not a heavy banner.
@@ -143,29 +135,23 @@ fn surface<S: 'static>(
         .kind(IconButtonKind::Ghost)
         .view(t, move |state: &mut S| send(state, ComposerIntent::Attach))
         .w(height)
-        .h(height);
+        .h(height)
+        .help(strings::ATTACH);
     let footer = row()
         .key("composer-footer")
         .w_full()
         .gap(s.xs)
         .center_y()
         .child(attach)
-        .child(chips::model(
-            t,
-            composer.model.as_deref(),
-            size,
-            placement == Placement::Docked,
-            send,
-        ))
+        .child(chips::model(t, composer.model.as_deref(), size, send))
         .child(row().grow(1.0))
         .children(composer.tokens.map(|n| meter(t, n, size)))
         .child(send_button(t, composer, size, host));
     let el = el
         .child(input::input(t, composer, size, host))
         .child(footer);
-    surface::shape(t, el, Elevation::Floating, Notch::Medium)
-        .matched(COMPOSER_MATCH)
-        .matched_motion(t.motion.dock_resolve)
+    el.radius(t.kit.radius.md)
+        .border(t.layout.hairline, t.kit.c.border_base)
 }
 
 pub fn composer<S: 'static>(
@@ -175,7 +161,7 @@ pub fn composer<S: 'static>(
     size: SizeClass,
     placement: Placement,
 ) -> El {
-    let body = surface(t, composer, size, host, placement);
+    let body = surface(t, composer, size, host);
     let el = col().key(COMPOSER_KEY).w_full().child(body);
     match placement {
         Placement::Docked => el.pt(t.layout.space.xs),

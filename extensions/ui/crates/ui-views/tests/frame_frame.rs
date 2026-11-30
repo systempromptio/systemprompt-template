@@ -301,9 +301,10 @@ fn the_pushed_details_page_goes_back_on_escape_back_and_its_button() {
     rt.update(|host, _| assert!(!host.inspector));
 }
 
-// At Compact the details toggle rides on the session header.
+// At Compact the details toggle is in the one toolbar row, beside the
+// session's title.
 #[test]
-fn compact_details_toggle_is_on_the_header() {
+fn compact_details_toggle_is_in_the_toolbar_row() {
     let mut host = Host::new(BRAND, false);
     host.size = SizeClass::Compact;
     host.open = false;
@@ -311,7 +312,8 @@ fn compact_details_toggle_is_on_the_header() {
     host.header = Some(host.ready(0));
     let rt = run(host, frame_view, PHONE);
     let toggle = find(&rt, "toggle-inspector");
-    assert!(toggle.path.contains("header-row"), "{}", toggle.path);
+    assert!(toggle.path.contains("titlebar"), "{}", toggle.path);
+    assert!(find(&rt, "session-header").path.contains("titlebar"));
 }
 
 fn chord(c: char) -> KeyEvent {

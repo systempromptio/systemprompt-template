@@ -25,9 +25,9 @@ fn set(rt: &mut systemprompt_ui_components::theme::rune::Runtime<State>, f: fn(&
     rt.update(|s, _| f(&mut s.drawer));
 }
 
-// Why: the disclosure spring's run at 60 Hz is about twelve frames; a
+// Why: the panel motion's 150 ms is nine frames at 60 Hz; about a
 // quarter, a half and three quarters of it.
-const REVERSE_AT: [f64; 3] = [0.05, 0.1, 0.15];
+const REVERSE_AT: [f64; 3] = [0.04, 0.08, 0.12];
 
 fn cells() -> Vec<(String, Job)> {
     let mut cells: Vec<(String, Job)> = vec![(
@@ -96,7 +96,7 @@ fn speeds(frames: usize, after: usize) -> Vec<f32> {
 #[test]
 fn a_reversal_carries_the_panels_speed() {
     let first = speeds(30, 0).iter().fold(0.0_f32, |m, v| m.max(v.abs()));
-    for frames in [3, 6, 9] {
+    for frames in [3, 5, 7] {
         let v = speeds(frames, 6);
         let (before, after) = (v[frames - 2], v[frames - 1]);
         assert!(
@@ -104,6 +104,23 @@ fn a_reversal_carries_the_panels_speed() {
             "reversed at frame {frames}: {before} then {after}, a restart's step is {first} ({v:?})"
         );
     }
+}
+
+// Why: under reduced motion the drawer opens and closes at once (native
+// bar, section 4).
+#[test]
+fn under_reduced_motion_the_drawer_lands_at_once() {
+    let mut rt = runtime(State::default(), view);
+    rt.set_system_reduced_motion(true);
+    rt.frame(crate::STEP);
+    set(&mut rt, DrawerState::open);
+    let open = track(&mut rt, "sidebar-drawer", 2);
+    let first = open.first().copied().flatten().expect("the panel is mounted");
+    assert!(first.0[0].abs() < 0.5, "the panel travelled: {:?}", first.0);
+    set(&mut rt, DrawerState::close);
+    let closed = track(&mut rt, "sidebar-drawer", 2);
+    let first = closed.first().copied().flatten().expect("the panel stays mounted");
+    assert!(first.1 < 1e-3, "the closed panel stayed drawn: {}", first.1);
 }
 
 #[test]

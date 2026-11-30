@@ -1,8 +1,11 @@
-//! The brand's notched surface: a box with three large corners and one small
-//! one (top right), the corner the site draws on its cards. Cards, toasts,
-//! the dialog, the palette and the brand mark use it. A surface sits on the
-//! theme's elevation scale, and its shadow is the toolkit's analytic one, which
-//! follows each corner's radius.
+//! The one surface language: a neutral page, one raised fill with a hairline
+//! edge and no shadow, and the floating and overlay layers popups sit on.
+//! Every surface takes its corners from the theme's shapes, which give one
+//! small radius on every corner; the notched corner (three large corners, a
+//! small top right) is the brand mark's, and a theme turns it back on for
+//! every surface by pointing its `surface` corner set at a notched one.
+//! Cards, toasts, the dialog and the palette use it. A popup's shadow is the
+//! toolkit's analytic one, which follows each corner's radius.
 
 mod path;
 
@@ -23,10 +26,11 @@ pub enum Elevation {
 }
 
 impl Elevation {
+    // Why: a raised surface on the page is set apart by its fill and its
+    // hairline alone; only what floats over content casts a shadow.
     fn shadows(self, k: &Kit) -> &[Shadow] {
         match self {
-            Self::Flat => &[],
-            Self::Raised => &k.elevation.raised,
+            Self::Flat | Self::Raised => &[],
             Self::Floating => &k.elevation.floating,
             Self::Overlay => &k.elevation.overlay,
         }
@@ -43,8 +47,8 @@ impl Elevation {
     }
 }
 
-/// Which of the theme's shapes a notched box takes: a control's, a card's
-/// or a dialog's.
+/// Which of the theme's shapes a box takes: a control's, a card's or a
+/// dialog's.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum Notch {
     Small,
@@ -53,9 +57,10 @@ pub enum Notch {
     Large,
 }
 
-// Why: The four radii of a notched box: top left, top right (the notch),
-// bottom right, bottom left, from the theme's shapes: a small notch is a
-// control's, a medium one a card's and a large one a dialog's.
+// Why: The four radii of a box: top left, top right, bottom right, bottom
+// left, from the theme's shapes: small is a control's, medium a card's and
+// large a dialog's. All three are the theme's one surface radius unless the
+// theme turns the notch on.
 #[must_use]
 pub const fn corners(t: &Tokens, notch: Notch) -> [f32; 4] {
     let s = &t.shapes;
@@ -66,7 +71,7 @@ pub const fn corners(t: &Tokens, notch: Notch) -> [f32; 4] {
     }
 }
 
-/// A notched box on the elevation scale, holding any children.
+/// A box on the elevation scale, holding any children.
 pub struct Surface {
     key: String,
     elevation: Elevation,
@@ -127,8 +132,8 @@ impl Surface {
     }
 }
 
-// Why: Gives any element the notched corners, the hairline edge the site's
-// cards draw and the elevation's shadow, for a surface built elsewhere (a
+// Why: Gives any element the theme's surface corners, the hairline edge and
+// the elevation's shadow, for a surface built elsewhere (a
 // dialog panel, a toast, the palette).
 #[must_use]
 pub fn shape(t: &Tokens, el: El, elevation: Elevation, notch: Notch) -> El {

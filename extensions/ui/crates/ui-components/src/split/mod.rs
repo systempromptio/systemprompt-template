@@ -4,8 +4,8 @@
 //! on hover and keyboard focus. The divider is a separator with the pane's
 //! width as its value: a drag, the arrow keys (Shift for a larger step) and a
 //! reader's increment resize the pane; Home resets it. Each pane's width and
-//! openness live in a `PaneState` the caller stores, and the width springs on
-//! the disclosure token.
+//! openness live in a `PaneState` the caller stores; opening and closing
+//! moves the width on the panel motion, at once under reduced motion.
 
 pub use crate::theme::rune_kit::PaneState;
 
@@ -121,7 +121,7 @@ fn pane<S: 'static>(state: PaneState, access: Access<S>, content: El, side: Side
         .w(state.shown_width())
         .clip_soft(t.layout.space.none)
         .fill(t.kit.c.layer_02)
-        .token_motion(t.motion.disclosure);
+        .token_motion(t.motion.panel);
         if !state.is_open() {
             slot = slot.a11y_hidden();
         }

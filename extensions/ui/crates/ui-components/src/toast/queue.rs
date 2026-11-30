@@ -174,10 +174,9 @@ impl ToastQueue {
     ) -> El {
         let on_undo = Rc::new(on_undo);
         let mut region = ToastRegion::new(label);
-        for (order, q) in self.shown().iter().enumerate() {
+        for q in self.shown() {
             let id = q.id;
             let mut toast = Toast::new(format!("toast-{id}"), q.spec.tone, q.spec.title.clone())
-                .order(order)
                 .on_close(move |s: &mut S| {
                     access(s).dismiss(id);
                 });

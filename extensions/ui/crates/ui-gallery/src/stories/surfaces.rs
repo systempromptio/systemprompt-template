@@ -107,22 +107,8 @@ pub const STORIES: &[Story] = &[
         "empty-state/default",
         "Empty state",
         "empty",
-        "An empty state with an icon, description and its one action.",
-        |t, _| page(
-            t,
-            EmptyState::new("empty", "No sessions yet")
-                .icon(t.kit.glyph.search)
-                .description("Start one from the composer.")
-                .action(Button::new("New session").build(&t.kit).key("new"))
-                .build(t)
-        )
-    ),
-    story!(
-        "empty-state/plain",
-        "Empty state, plain",
-        "empty",
-        "An empty state with a title alone and no Tab stop.",
-        |t, _| page(t, EmptyState::new("empty", "Nothing here").build(t))
+        "An empty list: one muted line where the rows would start, no icon and no heading.",
+        |t, _| page(t, EmptyState::new("empty", "No sessions yet").build(t))
     ),
     story!(
         "list-row/default",

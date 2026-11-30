@@ -1,7 +1,6 @@
 //! An on and off switch on rune-kit's `Switch`, for a setting that takes
-//! effect at once. The thumb slides on the kit's control spring, which
-//! ui-theme sets from the `control` motion token; under reduced motion Rune
-//! lands it without the slide.
+//! effect at once. The thumb moves to its new side in the frame it is
+//! toggled: the kit's control motion is instant (native bar, N1).
 
 use systemprompt_ui_theme::Tokens;
 use systemprompt_ui_theme::rune::El;

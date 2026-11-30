@@ -43,6 +43,7 @@ fn slot<S: 'static>(
     let again = pressed.clone();
     let on_press = move |state: &mut S| send(state, pressed.clone());
     let live = !answer.busy && !answer.disabled;
+    let tip_name = answer.label;
     let button = if danger {
         look::danger_action(
             t,
@@ -83,12 +84,11 @@ fn slot<S: 'static>(
     if size.is_compact() {
         slot.grow(1.0).child(button.w_full())
     } else {
-        slot.child(look::keycaps(
-            t,
-            format!("{}-keys", answer.key),
-            answer.keys,
+        slot.child(look::tip(
+            button.w(t.layout.row_tall * BUTTON_IN_ROWS),
+            tip_name,
+            Some(answer.keys),
         ))
-        .child(button.w(t.layout.row_tall * BUTTON_IN_ROWS))
     }
 }
 

@@ -1,5 +1,6 @@
-//! The window frame drawn from core's screen models: the title bar, the
-//! sidebar of sessions, the session header and the frame that lays them out.
+//! The window frame drawn from core's screen models: the one toolbar row
+//! (which carries the session header), the sidebar of sessions and the frame
+//! that lays them out.
 //!
 //! Each part is a pure function from tokens, a core model and a size class to
 //! an element. A press or a key never changes state here: it hands the host a
@@ -11,7 +12,6 @@ mod commands;
 mod drawer;
 mod header;
 mod inspector;
-mod motion;
 mod reading;
 mod sidebar;
 mod status;
@@ -22,8 +22,6 @@ mod window;
 pub use commands::{FrameCommand, destination_entries, frame_commands, frame_key, palette_entries};
 pub use drawer::DrawerAccess;
 pub use header::{HeaderParts, session_header};
-pub(crate) use motion::over_travel;
-pub use motion::{SHARED_MATCH_PREFIX, shared_title};
 pub use sidebar::{Destination, SidebarParts, sidebar};
 pub use systemprompt_ui_components::size_class::SizeClass;
 pub use titlebar::{TitleBarStatus, titlebar};
@@ -32,6 +30,7 @@ pub use window::{FrameEvents, FrameParts, frame};
 use systemprompt_engine::store::SessionId;
 use systemprompt_harness::client::screen::governance::Fix;
 use systemprompt_ui_components::theme::Tokens;
+use systemprompt_ui_components::theme::rune::El;
 
 /// What a press or a key in the frame asks the host to do.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -91,6 +90,13 @@ pub(crate) fn row_height(t: &Tokens, size: SizeClass) -> f32 {
     } else {
         size.row_height(t)
     }
+}
+
+// Why: a frame control's tooltip: its name and, where the command table
+// binds one, its keys.
+pub(crate) fn tip(el: El, name: &str, intent: &FrameIntent) -> El {
+    let keys = commands::command(intent.command_id()).and_then(|c| c.keybind);
+    crate::look::tip(el, name, keys)
 }
 
 /// How a view hands an intent to the host's state. A plain function so a

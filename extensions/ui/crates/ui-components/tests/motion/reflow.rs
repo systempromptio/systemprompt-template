@@ -60,25 +60,30 @@ fn view(s: &State, cx: &mut Cx<State>) -> El {
         .child(code)
 }
 
+// Why: a list's rows are not in section 4 of the native bar: an inserted
+// row and the rows it moves land in the frame after the change (N1).
 #[test]
-fn an_inserted_row_fades_in_and_the_rows_below_move_down_instead_of_jumping() {
+fn an_inserted_row_and_the_rows_below_it_land_at_once() {
     let mut rt = runtime(State::seeded(), view);
     let before = info(&rt, "item-0").expect("first row").rect[1];
     tap(&mut rt, "add");
     rt.frame(STEP);
     let fresh = info(&rt, "item-3").expect("the new row mounts");
     assert!(
-        fresh.opacity < 0.9,
-        "the new row popped in at {}",
+        fresh.opacity > 0.999,
+        "the new row faded in from {}",
         fresh.opacity
     );
-    let moving = info(&rt, "item-0").expect("first row").rect[1];
+    let landed = info(&rt, "item-0").expect("first row").rect[1];
     for _ in 0..60 {
         rt.frame(STEP);
     }
     let after = info(&rt, "item-0").expect("first row").rect[1];
     assert!(after > before, "the old first row did not move down");
-    assert!(moving < after, "the old first row jumped to its new place");
+    assert!(
+        (landed - after).abs() < 1e-3,
+        "the old first row travelled to its new place"
+    );
 }
 
 fn cell(script: fn(&mut Run<State>)) -> Job {
@@ -86,7 +91,8 @@ fn cell(script: fn(&mut Run<State>)) -> Job {
 }
 
 // Why: wrapped lines take their new shape at once (the code component marks
-// the text instant_changes); the block around them springs to the new height.
+// the text instant_changes); the block around them moves to its new height
+// on the disclosure motion.
 const ALLOW: &[AllowRow] = &[AllowRow::new(
     "jump",
     "code-source",

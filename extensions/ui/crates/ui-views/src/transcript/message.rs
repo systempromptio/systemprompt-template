@@ -1,15 +1,14 @@
 //! The two voices of the conversation and the reasoning between them: the
-//! person's message on a quiet raised fill with the brand's notched corner at
-//! the trailing edge, its time shown on hover or focus on a desktop and
-//! always on a phone, the assistant's reply as markdown across the column,
-//! and reasoning folded under a disclosure. A streaming reply grows on the
-//! reflow token.
+//! person's message on a quiet raised fill with the theme's small radius,
+//! its time shown on hover or focus on a desktop and always on a phone, the
+//! assistant's reply as markdown across the column, and reasoning folded
+//! under a disclosure. A streaming reply takes its words as they arrive,
+//! with no motion of its own; the viewport keeps the end in view.
 
 use systemprompt_ui_components::chip::Chip;
 use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::indicators::StatusDot;
 use systemprompt_ui_components::markdown::Markdown;
-use systemprompt_ui_components::surface::{Notch, corners};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, icon, row, text};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
@@ -41,7 +40,7 @@ pub fn user(
         .py(s.sm)
         .gap(s.xs)
         .fill(look::quiet_fill(t))
-        .corners(corners(t, Notch::Small));
+        .radius(k.radius.md);
     if !text_body.is_empty() {
         bubble = bubble.child(
             text(text_body.to_owned())
@@ -85,8 +84,7 @@ pub fn user(
                 .label(strings::sent_at(ago, at))
                 .font(look::tabular(TextRole::Meta.style(t, size)))
                 .color(k.c.text_muted)
-                .group_opacity(reveal, 1.0)
-                .group_motion(t.motion.hover, t.motion.hover),
+                .group_opacity(reveal, 1.0),
         )
 }
 
@@ -132,7 +130,6 @@ pub fn assistant<S: 'static>(t: &Tokens, size: SizeClass, reply: AssistantReply<
         .w_full()
         .busy(streaming)
         .hover_group_shared(message.to_owned())
-        .token_motion(t.motion.reflow)
         .child(reply);
     if streaming {
         el.live_region(LiveRegion::Polite)
@@ -188,7 +185,7 @@ pub fn reasoning<S: 'static>(ctx: &Ctx<'_, S>, source: &str, streaming: bool) ->
     }
     let mut el = col()
         .w_full()
-        .child(systemprompt_ui_components::motion::pressable(t, header));
+        .child(header);
     if open {
         el = el.child(
             text(source.to_owned())
@@ -201,5 +198,5 @@ pub fn reasoning<S: 'static>(ctx: &Ctx<'_, S>, source: &str, streaming: bool) ->
                 .pb(s.xs),
         );
     }
-    systemprompt_ui_components::motion::disclosure(t, el.clip_soft(s.none))
+    crate::look::fold(t, el.clip_soft(s.none))
 }

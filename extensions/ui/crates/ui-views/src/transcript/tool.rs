@@ -10,7 +10,6 @@
 use systemprompt_harness::client::screen::transcript::{Outcome, Phase};
 use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::indicators::StatusDot;
-use systemprompt_ui_components::motion;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, icon, row, text};
@@ -199,7 +198,7 @@ pub fn tool<S: 'static>(ctx: &Ctx<'_, S>, call: &ToolRow, run: Run, rule: Option
         .gap(s.xxs)
         .fill(look::quiet_fill(t))
         .corners(corners)
-        .child(motion::pressable(t, header.corners(corners)));
+        .child(header.corners(corners));
     if !run.first {
         el = el.border_sides(
             [t.layout.hairline, s.none, s.none, s.none],
@@ -259,5 +258,5 @@ pub fn tool<S: 'static>(ctx: &Ctx<'_, S>, call: &ToolRow, run: Run, rule: Option
     if open {
         el = el.child(body::body::<S>(t, ctx.size, key, call));
     }
-    motion::disclosure(t, el.clip_soft(s.none))
+    look::fold(t, el.clip_soft(s.none))
 }

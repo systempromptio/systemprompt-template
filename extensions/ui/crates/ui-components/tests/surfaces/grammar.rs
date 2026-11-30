@@ -1,5 +1,5 @@
 //! The kit's single components: the type scale, chips, the notice grammar,
-//! the spinner, the focus ring, keycaps, the brand mark and the notch.
+//! the spinner, the focus ring, the brand mark and the one surface radius.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::chip::{Chip, ChipSize, ChipTone};
@@ -95,12 +95,16 @@ fn the_focus_ring_reaches_non_text_contrast_on_every_surface() {
 }
 
 #[test]
-fn the_notch_is_unmistakable_at_every_size() {
+fn every_surface_takes_one_small_radius_in_every_theme() {
     for (name, t) in every() {
         for notch in [Notch::Small, Notch::Medium, Notch::Large] {
-            let [tl, tr, br, bl] = corners(t, notch);
-            assert!(tl == br && br == bl, "{name} {notch:?}");
-            assert!(tl >= tr * 2.0, "{name} {notch:?}: {tl} against {tr}");
+            let radii = corners(t, notch);
+            assert!(radii.iter().all(|r| *r == radii[0]), "{name} {notch:?}");
+            assert!(
+                radii[0] <= t.kit.radius.md,
+                "{name} {notch:?}: {} is not small",
+                radii[0]
+            );
         }
     }
 }

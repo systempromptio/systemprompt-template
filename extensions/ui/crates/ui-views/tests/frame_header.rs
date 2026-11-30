@@ -1,11 +1,11 @@
-// The session header's tree in each state, and that the loading placeholder
-// takes the size the header keeps once ready.
+// The session header's tree in each state: the header rides in the toolbar
+// row, so every state is one line of the same height.
 
 use systemprompt_harness::client::screen::session_header::{HeaderState, RunPhase};
 use systemprompt_ui_views::frame::{FrameIntent, SizeClass};
 
 use crate::common::{
-    BRAND, DESKTOP, Host, LONG, PHONE, Run, assert_labelled, assert_still, at, find, has,
+    BRAND, DESKTOP, Host, LONG, PHONE, Run, assert_labelled, assert_still, find, has,
     header_view, height, matrix, run,
 };
 
@@ -34,7 +34,7 @@ fn ready_shows_title_run_and_changes() {
 }
 
 #[test]
-fn flags_and_retry_are_badges() {
+fn retry_and_failure_are_marked_and_nothing_else() {
     let mut host = Host::new(BRAND, true);
     host.selected = Some(0);
     let mut state = host.ready(0);
@@ -50,24 +50,23 @@ fn flags_and_retry_are_badges() {
     host.header = Some(state);
     let rt = run(host, header_view, DESKTOP);
     let labels: Vec<String> = rt.elements().into_iter().filter_map(|e| e.label).collect();
-    for want in [
-        "Retrying, attempt 2",
-        "Last run failed",
-        "Reverted",
-        "Subagent",
-    ] {
+    for want in ["Retrying, attempt 2", "Last run failed"] {
         assert!(labels.iter().any(|l| l == want), "no {want} in {labels:?}");
+    }
+    for gone in ["Reverted", "Subagent"] {
+        assert!(!labels.iter().any(|l| l == gone), "{gone} in the toolbar");
     }
 }
 
 #[test]
-fn loading_keeps_the_ready_layout() {
+fn loading_keeps_the_ready_height() {
     for (brand, dark) in matrix() {
         for size in [SizeClass::Regular, SizeClass::Compact] {
             let mut host = Host::new(brand, dark);
             host.size = size;
             let loading = run(host, header_view, DESKTOP);
-            assert_eq!(find(&loading, "header-loading").role, "status");
+            assert_eq!(find(&loading, "session-header").role, "status");
+            assert!(has(&loading, "header-note"));
             let mut host = Host::new(brand, dark);
             host.size = size;
             host.selected = Some(0);
@@ -83,39 +82,20 @@ fn loading_keeps_the_ready_layout() {
                 height(&a),
                 height(&b)
             );
-            // The title's box: the reveal moves its origin and height by nothing.
-            let (a, b) = (
-                at(&loading, "header-loading/title-slot"),
-                at(&ready, "header-ready/title-slot"),
-            );
-            for i in [0, 1, 3] {
-                assert!(
-                    (a.rect[i] - b.rect[i]).abs() < 0.01,
-                    "title box {i}: {:?} {:?}",
-                    a.rect,
-                    b.rect
-                );
-            }
         }
     }
 }
 
 #[test]
-fn missing_offers_a_new_session() {
+fn missing_is_one_line_and_a_new_session() {
     let mut host = Host::new(BRAND, false);
     host.header = Some(HeaderState::Missing);
     let mut rt = run(host, header_view, DESKTOP);
-    assert!(has(&rt, "header-missing"));
     assert_eq!(
-        find(&rt, "missing-title").text.as_deref(),
+        find(&rt, "header-note").text.as_deref(),
         Some("Session not found")
     );
-    assert!(
-        find(&rt, "missing-body")
-            .text
-            .as_deref()
-            .is_some_and(|b| b.contains("Start a new session"))
-    );
+    assert!(!has(&rt, "missing-body"));
     Run::tap(&mut rt, "missing-new-session");
     rt.frame(0.0);
     rt.update(|host, _| assert_eq!(host.intents, [FrameIntent::NewSession]));
@@ -137,13 +117,13 @@ fn long_title_truncates_and_compact_keeps_one_line() {
         title.rect,
         find(&rt, "session-header").rect
     );
-    let marks = find(&rt, "marks").rect;
+    let changes = find(&rt, "changes").rect;
     let (a, b) = (
         title.rect[1] + title.rect[3] / 2.0,
-        marks[1] + marks[3] / 2.0,
+        changes[1] + changes[3] / 2.0,
     );
     assert!(
         (a - b).abs() < 1.0,
-        "compact keeps the marks beside the title"
+        "compact keeps the changes beside the title"
     );
 }

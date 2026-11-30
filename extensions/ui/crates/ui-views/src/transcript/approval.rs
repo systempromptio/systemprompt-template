@@ -1,10 +1,10 @@
 //! An approval request, drawn the same in the transcript under its tool call
-//! and in the dock (one matched id, so it flies between them): who asked,
+//! and in the dock: who asked,
 //! the title, what answering yes will do in one sentence, the exact subject
 //! in mono (wrapped, never cut), the facts the answer rests on (the rule that
 //! held the call, what Approve grants, when the request lapses), then Deny in
-//! the danger tone and Approve as the one filled action, with their keys as
-//! keycaps on a desktop. A request that can be widened offers Always allow,
+//! the danger tone and Approve as the one filled action, with their keys in
+//! their tooltips. A request that can be widened offers Always allow,
 //! which asks again naming the exact root before it grants it. An answer is
 //! drawn in flight (the chosen button busy, the other disabled, both at their
 //! size) until the server confirms it, rolls back to asking with the cause
@@ -99,15 +99,6 @@ impl PendingApproval {
     pub fn root(&self) -> Option<String> {
         (!self.request.always.is_empty()).then(|| self.request.always.join("\n"))
     }
-}
-
-pub const MATCH_PREFIX: &str = "approval/";
-
-// Why: the id a request's card carries, in the transcript or as a dock, so
-// it flies between them.
-#[must_use]
-pub fn approval_match(call: &str) -> String {
-    format!("{MATCH_PREFIX}{call}")
 }
 
 fn head(t: &Tokens, size: SizeClass, approval: &PendingApproval) -> El {
@@ -206,7 +197,7 @@ pub fn approval_card<S: 'static>(
 }
 
 // Why: one card in the transcript and as a dock, so the dock IS the card's
-// surface and a flight between them carries one surface of one structure.
+// surface and a request reads the same wherever it is answered.
 pub fn approval_card_in<S: 'static>(
     t: &Tokens,
     approval: &PendingApproval,
@@ -227,12 +218,11 @@ pub fn approval_card_in<S: 'static>(
     for el in frame.foot {
         surface = surface.child(el);
     }
-    let card = surface
+    surface
         .build(t)
         .w_full()
         .busy(phase.in_flight())
-        .live_region(LiveRegion::Polite);
-    systemprompt_ui_components::motion::reflow(t, card)
+        .live_region(LiveRegion::Polite)
 }
 
 fn approval_body<S: 'static>(
@@ -292,13 +282,8 @@ fn approval_body<S: 'static>(
         _ if phase.is_settled() => outcome(t, phase, size),
         _ => actions(t, approval, size, widen, send),
     };
-    // Why: the request itself carries the matched id, one structure in the
-    // transcript and in the dock, so it flies between surfaces of different
-    // sizes without being scaled with them.
     col()
         .key("approval-content")
-        .matched(approval_match(&approval.call))
-        .matched_motion(t.motion.dock_resolve)
         .w_full()
         .gap(s.sm)
         .child(body)

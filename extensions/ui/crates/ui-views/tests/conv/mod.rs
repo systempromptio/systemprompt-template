@@ -231,19 +231,20 @@ pub fn session_view(host: &SessionHost, _: &mut Cx<SessionHost>) -> El {
     } else {
         transcript(t, &host.transcript, T_HOST, host.size)
     };
+    let state = header(&host.title);
+    let head = (!host.empty).then(|| {
+        let head = HeaderParts {
+            state: &state,
+            session: &host.session,
+        };
+        session_header(t, &head, host.size, apply_f)
+    });
     let mut frame_parts = FrameParts::new(
-        titlebar(t, &bar, &status, host.size, apply_f),
+        titlebar(t, &bar, &status, head, host.size, apply_f),
         sidebar(t, &side(host), parts, host.size, apply_f),
         main,
     );
     if !host.empty {
-        let state = header(&host.title);
-        let head = HeaderParts {
-            state: &state,
-            session: &host.session,
-            model: Some(MODEL),
-        };
-        frame_parts.header = Some(session_header(t, &head, host.size, apply_f));
         frame_parts.composer = Some(composer(
             t,
             &host.composer,

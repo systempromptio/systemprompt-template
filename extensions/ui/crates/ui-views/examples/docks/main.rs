@@ -153,20 +153,18 @@ fn view(state: &DocksDemo, cx: &mut Cx<DocksDemo>) -> El {
         main: MainArea::Session(f.ids[0].clone()),
     };
     let safe = cx.safe_area();
-    let mut parts = FrameParts::new(
-        titlebar(t, &bar, &status, size, frame_apply),
-        sidebar(t, &f.sidebar(), side, size, frame_apply),
-        transcript(t, &state.transcript, T_HOST, size),
-    );
     let head = HeaderParts {
         state: f.header.as_ref().unwrap_or(&HeaderState::Loading),
         session: &f.ids[0],
-        model: None,
     };
-    parts.header = Some(session_header(t, &head, size, frame_apply));
+    let head = session_header(t, &head, size, frame_apply);
+    let mut parts = FrameParts::new(
+        titlebar(t, &bar, &status, Some(head), size, frame_apply),
+        sidebar(t, &f.sidebar(), side, size, frame_apply),
+        transcript(t, &state.transcript, T_HOST, size),
+    );
     let docked = composer(t, &state.composer, C_HOST, size, Placement::Docked);
     parts.composer = Some(with_composer(
-        t,
         dock(t, &state.dock, size, D_HOST, state.offline),
         docked,
     ));

@@ -23,13 +23,9 @@ pub const DETAILS: &str = "Details";
 pub const RETRY: &str = "Try again";
 pub const OFFLINE: &str = "You are offline. The list loads when the connection returns.";
 pub const POLICY_TITLE: &str = "Blocked by policy";
-pub const NO_MATCH_NEXT: &str = "Try fewer letters, or press Escape to close.";
 pub const NEXT_LOAD: &str = "Check the connection, then try again.";
 pub const NEXT_POLICY: &str = "Ask an administrator for access.";
 pub const LIST_FAILED: &str = "List unavailable";
-pub const RUN: &str = "to choose";
-pub const MOVE: &str = "to move";
-pub const CLOSE: &str = "to close";
 
 #[must_use]
 pub fn thousand(n: u32) -> String {

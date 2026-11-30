@@ -1,21 +1,21 @@
 //! The sidebar's foot: the destinations the caller admits, in its order,
-//! each with a rolling count, and the account line with the instance and its
-//! live sync state. The session list scrolls under it, fading at the
-//! hairline. At Compact the destinations are one row of icons with their
-//! counts, so on a phone's height the foot takes two lines and the list
-//! keeps the rest.
+//! each an icon and its name in the muted ink (a dot marks one with
+//! something waiting), and under them the account row of icon buttons. At
+//! Compact the destinations are one row of icons, so on a phone's height
+//! the foot takes two lines and the list keeps the rest.
 
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, Icon, col, icon, row, text};
-use systemprompt_ui_components::theme::rune_kit::RollingText;
+use systemprompt_ui_components::theme::rune::{El, Icon, col, el, icon, row, text};
 use systemprompt_ui_components::typography::TextRole;
 
 use super::super::{Dispatch, FrameIntent, SizeClass, hit_target, row_height, strings};
 use super::leaf_inset;
 
 /// One place the sidebar's foot opens: Approvals, Inbox, Schedules, Drive,
-/// Brain or Settings in the product's order. A destination the session is
-/// not admitted to is left out by the caller. `count` rolls when it changes.
+/// Brain or Settings in the product's order. The caller lists only the
+/// destinations the instance admits and the build has a screen for.
+/// `count` is what waits there (pending approvals, unread messages): a
+/// dot in the row and a figure in its name and tooltip, never in chrome.
 #[derive(Debug, Clone)]
 pub struct Destination {
     pub id: String,
@@ -52,14 +52,14 @@ pub(super) fn foot<S: 'static>(
         .w_full()
         .pt(s.xs)
         .pb(s.xs)
-        .gap(s.xs)
+        .gap(s.xxs)
         .border_sides(
             [t.layout.hairline, s.none, s.none, s.none],
             k.c.border_muted,
         )
         .child(list);
     if let Some(account) = account {
-        foot = foot.child(account.pl(leaf_inset(t)).pr(s.xs));
+        foot = foot.child(account.px(s.xs));
     }
     foot
 }
@@ -68,26 +68,34 @@ fn destination<S: 'static>(t: &Tokens, d: &Destination, size: SizeClass, send: D
     let k = &t.kit;
     let s = &t.layout.space;
     let id = d.id.clone();
+    let waiting = d.count.filter(|n| *n > 0);
+    let name = waiting.map_or_else(|| d.label.clone(), |n| strings::count(&d.label, n));
+    let ink = if d.selected {
+        k.c.text_base
+    } else {
+        k.c.text_muted
+    };
     let item = row()
         .key(format!("destination-{}", d.id))
         .role("link")
-        .label(d.label.clone())
+        .label(name.clone())
         .focus_selected(d.selected)
         .min_h(row_height(t, size))
         .gap(s.xs)
         .center_y()
         .radius(k.radius.md)
+        .hover_fill(k.c.hover)
         .child(icon(d.icon, t.icons.md).color(k.c.icon_muted).a11y_hidden());
-    // Why: at Compact the label is the link's name only, and the tile is a
-    // square touch target holding the icon and its count.
+    // Why: at Compact the tile is a square touch target holding the icon,
+    // and the name is the link's and the tooltip's.
     let mut item = if size.is_compact() {
-        item.min_w(hit_target(t, size)).px(s.sm).center()
+        item.min_w(hit_target(t, size)).px(s.sm).center().help(name)
     } else {
         item.w_full().pl(leaf_inset(t) - s.xs).pr(s.xs).child(
             text(d.label.clone())
                 .key("label")
                 .font(TextRole::Body.style(t, size))
-                .color(k.c.text_base)
+                .color(ink)
                 .grow(1.0)
                 .truncate()
                 .a11y_hidden(),
@@ -96,13 +104,12 @@ fn destination<S: 'static>(t: &Tokens, d: &Destination, size: SizeClass, send: D
     if d.selected {
         item = item.fill(t.colors.interaction_selected);
     }
-    if let Some(n) = d.count.filter(|n| *n > 0) {
-        item = item.description(n.to_string()).child(
-            RollingText::new("count", n.to_string())
-                .font(TextRole::Meta.style(t, size))
-                .color(k.c.text_muted)
-                .spring(t.motion.control)
-                .build(k)
+    if waiting.is_some() {
+        item = item.child(
+            el().key("waiting")
+                .size(s.xs, s.xs)
+                .radius(t.layout.radius_full)
+                .fill(k.c.icon_accent)
                 .a11y_hidden(),
         );
     }

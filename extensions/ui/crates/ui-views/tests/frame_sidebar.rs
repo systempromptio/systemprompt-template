@@ -184,40 +184,30 @@ fn pressing_a_row_selects_it() {
     rt.update(|host, _| assert_eq!(host.intents, [FrameIntent::SelectSession(id)]));
 }
 
+// An empty list is one muted line: no icon, no heading, no second button
+// beside New session.
 #[test]
-fn loading_draws_rows_in_the_final_shape() {
-    for (brand, dark) in matrix() {
-        let mut host = Host::new(brand, dark);
-        host.empty = Some(EmptyList::Loading);
-        let row = SizeClass::Regular.row_height(host.tokens());
-        let rt = run(host, sidebar_view, DESKTOP);
-        let loading = find(&rt, "sessions-loading");
-        assert_eq!(loading.role, "status");
-        assert!((height(&find(&rt, "skeleton-row-0")) - row).abs() < 0.5);
+fn an_empty_list_is_one_muted_line() {
+    for (why, key, words) in [
+        (EmptyList::Loading, "sessions-loading", "Loading sessions"),
+        (EmptyList::NoSessions, "sessions-empty", "No sessions yet"),
+        (EmptyList::NoMatches, "sessions-no-matches", "No sessions match"),
+    ] {
+        for (brand, dark) in matrix() {
+            let mut host = Host::new(brand, dark);
+            host.empty = Some(why);
+            let t = host.tokens();
+            let muted = t.kit.c.text_muted;
+            let rt = run(host, sidebar_view, DESKTOP);
+            let line = find(&rt, key);
+            assert_eq!(line.role, "status");
+            assert_eq!(line.text.as_deref(), Some(words));
+            assert_eq!(line.text_color, Some(muted));
+            for gone in ["empty-new-session", "clear-search", "skeleton-row-0"] {
+                assert!(!has(&rt, gone), "{gone} beside the empty line");
+            }
+        }
     }
-}
-
-#[test]
-fn no_sessions_offers_a_new_one() {
-    let mut host = Host::new(BRAND, false);
-    host.empty = Some(EmptyList::NoSessions);
-    let mut rt = run(host, sidebar_view, DESKTOP);
-    assert_eq!(
-        find(&rt, "sessions-empty").label.as_deref(),
-        Some("No sessions yet")
-    );
-    Run::tap(&mut rt, "empty-new-session");
-    rt.frame(0.0);
-    rt.update(|host, _| assert_eq!(host.intents, [FrameIntent::NewSession]));
-}
-
-#[test]
-fn no_matches_offers_to_clear_the_search() {
-    let mut host = Host::new(BRAND, true);
-    host.empty = Some(EmptyList::NoMatches);
-    let rt = run(host, sidebar_view, DESKTOP);
-    assert!(has(&rt, "sessions-no-matches"));
-    assert!(has(&rt, "clear-search"));
 }
 
 #[test]
@@ -331,10 +321,10 @@ fn the_head_is_the_mark_the_name_and_the_toggle() {
     }
 }
 
-// New session is the one filled primary at the theme's control height, its
-// keys in a keycap at Regular and Wide only.
+// New session is the primary at the theme's control height; its keys are
+// in its tooltip, never drawn inside it.
 #[test]
-fn new_session_is_control_height_with_its_keycap() {
+fn new_session_is_control_height_with_its_keys_in_the_tooltip() {
     use systemprompt_ui_views::components::theme::rune_kit::{ButtonMetrics, ControlSize};
     for (brand, dark) in matrix() {
         let host = Host::new(brand, dark);
@@ -348,7 +338,13 @@ fn new_session_is_control_height_with_its_keycap() {
         let rt = run(host, sidebar_view, DESKTOP);
         let button = find(&rt, "new-session");
         assert!((height(&button) - control).abs() < 0.5, "{:?}", button.rect);
-        assert!(has(&rt, "new-session-keys"));
+        assert!(!has(&rt, "new-session-keys"));
+        assert!(
+            button
+                .help
+                .as_deref()
+                .is_some_and(|h| h.contains("New session"))
+        );
         let mut host = Host::new(brand, dark);
         host.size = SizeClass::Compact;
         let rt = run(host, sidebar_view, PHONE);
@@ -380,7 +376,8 @@ fn running_is_a_pulsing_dot_that_stops_under_reduced_motion() {
     assert!(!find(&rt, "running").moving, "the pulse holds still");
 }
 
-// At Compact the destinations are one row of icons with their counts, and
+// At Compact the destinations are one row of icons, what waits named in
+// the link rather than drawn as a figure, and
 // the list scrolls under the foot rather than being cut by it.
 #[test]
 fn the_compact_foot_is_one_row_of_icons() {
@@ -391,8 +388,8 @@ fn the_compact_foot_is_one_row_of_icons() {
     let last = find(&rt, "destination-settings");
     assert!((first.rect[1] - last.rect[1]).abs() < 0.5, "one row");
     assert!(last.rect[0] > first.rect[0]);
-    assert_eq!(first.label.as_deref(), Some("Approvals"));
-    assert_eq!(first.description.as_deref(), Some("3"));
+    assert_eq!(first.label.as_deref(), Some("Approvals, 3"));
+    assert!(has(&rt, "destination-approvals/waiting"));
     let list = find(&rt, "session-list");
     let foot = find(&rt, "sidebar-foot");
     assert!(list.rect[1] + height(&list) <= foot.rect[1] + 0.5);

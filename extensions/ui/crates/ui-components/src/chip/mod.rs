@@ -211,7 +211,6 @@ impl Chip {
             .focusable(true)
             .focus_ring_radius(t.layout.radius_full)
             .child(pill);
-        let root = crate::focus::ring(t, k.interactive(root));
-        crate::motion::pressable(t, press(root))
+        press(crate::focus::ring(t, k.interactive(root)))
     }
 }

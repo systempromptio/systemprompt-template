@@ -51,7 +51,6 @@ pub(crate) struct FrameDemo {
     pub(crate) project: Option<ProjectEntry>,
     pub(crate) sync: SyncLine,
     pub(crate) compact: bool,
-    pub(crate) inspector: bool,
     pub(crate) drawer: DrawerState,
     pub(crate) inspector_drawer: DrawerState,
     pub(crate) search: TextEdit,
@@ -84,7 +83,6 @@ impl Default for FrameDemo {
                 ago: Ago::Minutes(5),
             },
             compact: false,
-            inspector: false,
             drawer: DrawerState::default(),
             inspector_drawer: DrawerState::default(),
             search: TextEdit::default(),
@@ -144,10 +142,6 @@ pub(crate) fn apply(state: &mut FrameDemo, intent: FrameIntent) {
         FrameIntent::ToggleSidebar => {
             state.open = !state.open;
             state.drawer.toggle();
-        },
-        FrameIntent::ToggleInspector => {
-            state.inspector = !state.inspector;
-            state.inspector_drawer.toggle();
         },
         FrameIntent::SelectSession(id) => {
             if let Some(i) = state.ids.iter().position(|known| *known == id) {

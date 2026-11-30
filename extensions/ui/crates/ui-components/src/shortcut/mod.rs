@@ -1,12 +1,10 @@
-//! Shortcut notation: one function that writes a key binding for the
-//! platform, and the keycaps that draw it. A binding is written once in a
+//! Shortcut notation: the functions that write a key binding for the
+//! platform. A binding is shown only by a tooltip, a menu and the palette,
+//! never inside a button, a row or another control. It is written once in a
 //! neutral form, keys joined by `+` ("Mod+Shift+P", "Up", "Enter"), where
 //! `Mod` is the platform's command key. On macOS the modifiers are the
 //! command, option, shift and control glyphs; elsewhere they are spelled
 //! (Ctrl, Alt, Shift). Arrows are glyphs everywhere.
-
-use crate::theme::Tokens;
-use crate::theme::rune::{El, TextStyle, el, row, text};
 
 /// Which notation a binding is written in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -88,52 +86,6 @@ pub fn format(binding: &str, platform: Platform) -> String {
     match platform {
         Platform::Mac => parts.concat(),
         Platform::Other => parts.join("+"),
-    }
-}
-
-/// A binding drawn as keycaps: one small bordered cap per key, hidden from
-/// readers, who hear the binding from the control it belongs to.
-pub struct Keycaps {
-    binding: String,
-    platform: Platform,
-}
-
-impl Keycaps {
-    pub fn new(binding: impl Into<String>) -> Self {
-        Self {
-            binding: binding.into(),
-            platform: Platform::current(),
-        }
-    }
-
-    // Why: a story or a test pins the notation; the app takes the machine's.
-    #[must_use]
-    pub const fn platform(mut self, platform: Platform) -> Self {
-        self.platform = platform;
-        self
-    }
-
-    pub fn build(self, t: &Tokens) -> El {
-        let k = &t.kit;
-        let s = &t.layout.space;
-        let font = TextStyle {
-            size: k.ty.text_xsmall.size,
-            line_height: k.ty.text_xsmall.line_height,
-            ..k.ty.ui
-        };
-        let cap = font.line_px() + s.xxs;
-        row().gap(s.xxs).center_y().a11y_hidden().children(
-            keys(&self.binding, self.platform).into_iter().map(|key| {
-                el().min_w(cap)
-                    .h(cap)
-                    .px(s.xxs)
-                    .center()
-                    .radius(k.radius.sm)
-                    .border(crate::layout::edge(t), k.c.border_base)
-                    .fill(k.c.layer_01)
-                    .child(text(key).font(font).color(k.c.text_muted))
-            }),
-        )
     }
 }
 

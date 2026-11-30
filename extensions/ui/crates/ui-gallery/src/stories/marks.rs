@@ -1,12 +1,10 @@
-//! The kit's single marks: the spinner and a busy button, keycaps in each
-//! platform's notation, and the brand mark.
+//! The kit's single marks: the spinner, a busy button and the brand mark.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::indicators::{Spinner, SpinnerSize};
-use systemprompt_ui_components::shortcut::{Keycaps, Platform};
 use systemprompt_ui_components::surface::{MARK_SIZES, brand_mark};
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, col, row, text};
+use systemprompt_ui_components::theme::rune::{El, col, row};
 
 use crate::story::{Story, ignore, page};
 
@@ -58,35 +56,6 @@ fn busy(t: &Tokens) -> El {
     )
 }
 
-fn keycaps(t: &Tokens, platform: Platform) -> El {
-    let s = &t.layout.space;
-    let mut list = col().key("bindings").gap(s.xs);
-    for (i, (binding, what)) in [
-        ("Mod+N", "New session"),
-        ("Mod+Shift+P", "Command palette"),
-        ("Mod+Enter", "Approve"),
-        ("Mod+Backspace", "Deny"),
-        ("Up+Down", "Move"),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        list = list.child(
-            row()
-                .key(format!("binding-{i}"))
-                .gap(s.sm)
-                .center_y()
-                .child(Keycaps::new(binding).platform(platform).build(t))
-                .child(
-                    text(what.to_owned())
-                        .font(t.kit.ty.ui)
-                        .color(t.kit.c.text_base),
-                ),
-        );
-    }
-    page(t, list)
-}
-
 fn marks(t: &Tokens) -> El {
     let mut line = row().key("marks").gap(t.layout.space.lg).center_y();
     for side in MARK_SIZES {
@@ -116,20 +85,6 @@ pub const STORIES: &[Story] = &[
         "busy",
         "A busy button beside its idle twin: the spinner takes the glyph's slot, or lies over the label, and the width does not move.",
         |t, _| busy(t)
-    ),
-    story!(
-        "keycaps/mac",
-        "Keycaps, macOS",
-        "bindings",
-        "Bindings in the macOS notation: modifier and arrow glyphs.",
-        |t, _| keycaps(t, Platform::Mac)
-    ),
-    story!(
-        "keycaps/other",
-        "Keycaps, Linux and Windows",
-        "bindings",
-        "The same bindings spelled: Ctrl, Shift, arrows as glyphs.",
-        |t, _| keycaps(t, Platform::Other)
     ),
     story!(
         "brand-mark/sizes",

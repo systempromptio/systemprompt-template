@@ -7,13 +7,12 @@
 use std::borrow::Cow;
 use std::rc::Rc;
 
-use systemprompt_ui_components::empty_state::EmptyState;
 use systemprompt_ui_components::layout::hairline;
 use systemprompt_ui_components::notice::{Callout, CalloutTone, InlineNotice};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::skeleton::Skeleton;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, GrowthSpec, ScrollSpec, Tx, col, row};
+use systemprompt_ui_components::theme::rune::{El, ScrollSpec, Tx, col, row, text};
 use systemprompt_ui_components::typography::{self, TextRole};
 
 use super::row::{activate, header, item_row, option_key, row_height};
@@ -127,16 +126,23 @@ pub fn problem<S: 'static>(ctx: &PickerCtx<S>, list: &PickerList) -> El {
 
 pub fn empty<S>(ctx: &PickerCtx<S>, query: &str) -> El {
     let t = &*ctx.t;
-    let (title, next) = if query.trim().is_empty() {
+    // Why: one muted line; an empty list names where to fill it, an empty
+    // search only that nothing matched.
+    let title = if query.trim().is_empty() {
         let (title, next) = strings::empty(ctx.kind);
-        (title.to_owned(), next)
+        format!("{title}. {next}")
     } else {
-        (strings::no_match(query), strings::NO_MATCH_NEXT)
+        strings::no_match(query)
     };
-    let el = EmptyState::new(format!("{}-empty", ctx.key), title)
-        .description(next)
-        .build(t);
-    el.role("status")
+    text(title.clone())
+        .key(format!("{}-empty", ctx.key))
+        .role("status")
+        .label(title)
+        .font(TextRole::Meta.style(t, ctx.size))
+        .color(t.kit.c.text_muted)
+        .w_full()
+        .padding(t.layout.space.sm)
+        .wrap()
 }
 
 pub fn detail(t: &Tokens, item: &PickerItem, size: SizeClass) -> El {
@@ -196,14 +202,13 @@ pub fn list<S: 'static>(
     );
     let lines = Rc::new(lines);
     let (keys_of, key_items, key_name) = (lines.clone(), items.clone(), ctx.key.clone());
-    let (host, kind, size, name) = (ctx.host, ctx.kind, ctx.size, ctx.key.clone());
+    let (host, size, name) = (ctx.host, ctx.size, ctx.key.clone());
     let row_t = t.clone();
     let rows = col()
         .key(format!("{}-rows", ctx.key))
         .role("listbox")
         .label(strings::name(ctx.kind))
         .w_full()
-        .growth(GrowthSpec::default())
         .virtual_rows(
             lines.len(),
             h,
@@ -222,7 +227,7 @@ pub fn list<S: 'static>(
                     let at = positions[i].unwrap_or_default();
                     let id = entry.id.clone();
                     {
-                        let r = item_row(&row_t, kind, entry, matched, size);
+                        let r = item_row(&row_t, entry, matched, size);
                         if at == active { activate(&row_t, r) } else { r }
                     }
                     .key(option_key(&name, &entry.id))

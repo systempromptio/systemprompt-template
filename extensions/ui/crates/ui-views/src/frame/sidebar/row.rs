@@ -1,7 +1,7 @@
-//! One session row: the title at the leaf inset (children one step in), the
-//! pulsing running dot and, for a parent, the disclosure chevron at the
-//! trailing edge. Composed here rather than from the component row because its
-//! title carries the shared-element id that flies to the session header.
+//! One session row: the title at the leaf inset (children one step in) in
+//! the body weight, the running dot and, for a parent, the disclosure
+//! chevron at the trailing edge. Selection is a fill and a rule; nothing in
+//! the row moves.
 
 use std::f32::consts::FRAC_PI_2;
 
@@ -9,10 +9,9 @@ use systemprompt_harness::client::screen::sidebar::SessionEntry;
 use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::indicators::StatusDot;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, Transition, el, icon, row, text};
+use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, el, icon, row, text};
 use systemprompt_ui_components::typography::TextRole;
 
-use super::super::motion::shared_title;
 use super::super::{Dispatch, FrameIntent, SizeClass, hit_target, row_height, strings};
 use crate::composer::INPUT_KEY;
 
@@ -22,9 +21,7 @@ pub(in super::super) fn leaf_inset(t: &Tokens) -> f32 {
     t.layout.space.sm
 }
 
-// Why: The box a session row and its skeleton share, so a skeleton swapped
-// for the loaded row moves nothing.
-pub(super) fn frame(t: &Tokens, key: String, depth: u8, size: SizeClass) -> El {
+fn frame(t: &Tokens, key: String, depth: u8, size: SizeClass) -> El {
     let s = &t.layout.space;
     row()
         .key(key)
@@ -55,8 +52,7 @@ pub(super) fn session<S: 'static>(
     .role("option")
     .label(title)
     .description(if entry.busy { strings::RUNNING } else { "" })
-    .focus_selected(entry.selected)
-    .motion(t.motion.control);
+    .focus_selected(entry.selected);
     if entry.selected {
         // Why: the selected row is the accent's selection tint (the accent at
         // low alpha over the panel, so it reads as a selection in both schemes
@@ -71,34 +67,20 @@ pub(super) fn session<S: 'static>(
                 .a11y_hidden(),
         );
     }
-    // Why: the title node changes key with the selection, so the one that
-    // held the shared id leaves the tree as the header's title mounts with it,
-    // which is what Rune needs to fly it. It hugs its text so a flight moves
-    // the words, not a stretched box; the open row's own title fades back in
-    // on the reflow token as its copy flies away.
-    let font = if entry.selected {
-        TextRole::ItemTitle.style(t, size)
+    let ink = if entry.selected {
+        k.c.text_base
     } else {
-        TextRole::Body.style(t, size)
+        k.c.text_muted
     };
-    let mut label = text(title.to_owned())
-        .font(font)
-        .color(k.c.text_base)
+    let label = text(title.to_owned())
+        .key("title")
+        .font(TextRole::Body.style(t, size))
+        .color(ink)
         .shrink()
         .min_w(s.none)
         .truncate()
+        .help_when_truncated(title)
         .a11y_hidden();
-    label = if entry.selected {
-        label
-            .key("title-open")
-            .transition(Transition::opacity())
-            .transition_motion(t.motion.reflow, t.motion.reflow)
-    } else {
-        label
-            .key("title")
-            .matched(shared_title(&entry.id))
-            .matched_motion(crate::signin::flight(t))
-    };
     root = root.child(
         row()
             .key("title-slot")
@@ -107,9 +89,8 @@ pub(super) fn session<S: 'static>(
             .min_w(s.none)
             .child(label),
     );
-    // Why: a running session shows the kit's status dot in the accent,
-    // breathing on the pulse loop token, which Rune holds still under
-    // reduced motion; the dot is a status labelled Running.
+    // Why: a running session shows the kit's status dot, the view's one
+    // running indicator, which Rune holds still under reduced motion.
     if entry.busy {
         root = root.child(
             StatusDot::new("running", Tone::Info, strings::RUNNING)
@@ -178,7 +159,6 @@ fn expander<S: 'static>(
     let chevron = icon(k.glyph.chevron_down, t.icons.md)
         .color(k.c.icon_muted)
         .rotate(turn)
-        .rotate_motion(t.motion.control)
         .a11y_hidden();
     // Why: not a tab stop of its own: in the roving list Left and Right on
     // the row do what it does.

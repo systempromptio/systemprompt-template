@@ -1,9 +1,9 @@
-//! Where the docks sit and how they move: the head request on the overlay
-//! surface in the reading column, right above the composer, rising from the
-//! composer's top edge on the overlay token; the requests behind it listed
-//! under a count. At Compact the dock is a bottom sheet, edge to edge above
-//! the composer and so above the keyboard, with a grabber: a drag down or
-//! Escape lowers it to one line that raises it again.
+//! Where the docks sit: the head request on the overlay surface in the
+//! reading column, right above the composer, fading in when it arrives;
+//! the requests behind it listed under a count. At Compact the dock is a
+//! bottom sheet, edge to edge above the composer and so above the keyboard,
+//! with a grabber: a drag down or Escape lowers it to one line that raises
+//! it again. Nothing else in the dock moves.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::notice::InlineNotice;
@@ -11,15 +11,14 @@ use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::surface::{self, Elevation, Notch};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{
-    El, KeyEvent, LiveRegion, Spring, Transition, Tx, col, row,
+    El, KeyEvent, LiveRegion, Tx, col, row,
 };
-use systemprompt_ui_components::{motion, typography};
+use systemprompt_ui_components::typography;
 
 use super::keys::on_key;
 use super::question::question_dock;
 use super::queue::{queue, title};
 use super::{DockHost, DockIntent, DockRequest, DockState, strings};
-use crate::frame::over_travel;
 use crate::pickers::sheet;
 use crate::transcript::{CardFrame, approval_card_in};
 
@@ -36,24 +35,6 @@ const PHONE_GUTTER: f32 = 16.0;
 
 fn travel(t: &Tokens) -> f32 {
     t.layout.row_tall * TRAVEL_ROWS
-}
-
-// Why: the head enters from below by the space scale's small step and fades,
-// both on the overlay token, so it reads as rising out of the composer's
-// top edge; Rune drops the travel under reduced motion and keeps the fade.
-fn rise(t: &Tokens, el: El) -> El {
-    let spring = t.motion.overlay;
-    el.transition(
-        Transition::offset(t.layout.space.none, t.layout.space.sm).combined(Transition::opacity()),
-    )
-    .token_motion(spring)
-    .transition_motion(spring, spring)
-}
-
-// Why: the dock moves the composer by about its own height, so its spring
-// stretches over that travel as the frame's panes do.
-fn dock_spring(t: &Tokens, spring: Spring) -> Spring {
-    over_travel(t, spring, travel(t))
 }
 
 fn announce(request: &DockRequest) -> String {
@@ -141,9 +122,8 @@ fn head_card<S: 'static>(
     }
     let top = vec![lead];
     let queued = (state.waiting() > 0).then(|| queue(t, state, size, host));
-    // Why: an approval's dock IS its card, whole (one frame, one structure,
-    // one surface flying into the transcript row); a question keeps the
-    // dock's own surface.
+    // Why: an approval's dock IS its card, whole (one frame, one
+    // structure); a question keeps the dock's own surface.
     match head {
         DockRequest::Approval(a) => {
             let frame = CardFrame {
@@ -193,9 +173,9 @@ pub fn dock<S: 'static>(
             card
         };
         if state.is_arrival(head.call()) && !state.is_returning(head.call()) {
-            rise(t, card)
+            crate::look::fade(t, card)
         } else {
-            motion::reflow(t, card)
+            card
         }
     };
     let root = col()
@@ -204,7 +184,6 @@ pub fn dock<S: 'static>(
         .label(strings::DOCK)
         .focusable(true)
         .w_full()
-        .token_motion(dock_spring(t, t.motion.reflow))
         .on_key(move |state: &mut S, ev: &KeyEvent, tx: &mut Tx| on_key(host, size, state, ev, tx))
         .child(body);
     // Why: the frame owns the reading measure and the dock sits in its
@@ -219,14 +198,12 @@ pub fn dock<S: 'static>(
 }
 
 // Why: the composer slot holds the dock and the composer together, so the
-// dock shares the reading column's edges and the composer moves down on
-// the reflow token as the dock rises and leaves.
+// dock shares the reading column's edges.
 #[must_use]
-pub fn with_composer(t: &Tokens, dock: Option<El>, composer: El) -> El {
+pub fn with_composer(dock: Option<El>, composer: El) -> El {
     col()
         .key("dock-stack")
         .w_full()
-        .token_motion(dock_spring(t, t.motion.reflow))
         .children(dock)
         .child(composer)
 }

@@ -1,5 +1,6 @@
 //! A menu of commands on rune-kit's menu: a trigger that reads as expanded
-//! and has a menu popup, and a keyboard-navigable list in the overlay layer.
+//! and has a menu popup, and a keyboard-navigable list in the overlay layer,
+//! anchored to the trigger, kept inside the window and faded in and out.
 
 use crate::popover::Placement;
 use crate::theme::Tokens;
@@ -168,6 +169,9 @@ impl Menu {
         if let Some(close) = self.close {
             menu = close(menu);
         }
-        menu.build(&t.kit, layer)
+        let from = layer.len();
+        let trigger = menu.build(&t.kit, layer);
+        crate::popover::fade_from(t, layer, from);
+        trigger
     }
 }

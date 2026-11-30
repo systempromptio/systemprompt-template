@@ -176,7 +176,6 @@ pub fn dp_view(host: &DpHost, _: &mut Cx<DpHost>) -> El {
         .fill(t.kit.c.page)
         .child(transcript(t, &host.transcript, T_HOST, host.size))
         .child(with_composer(
-            t,
             dock(t, &host.dock, host.size, D_HOST, host.offline),
             docked,
         ))

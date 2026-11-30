@@ -52,7 +52,6 @@ const C_HOST: ComposerHost<Demo> = ComposerHost {
 };
 
 // Why: the one model name the header and the composer show.
-const MODEL: &str = "Claude Sonnet";
 
 // Why: an offline scene says so where the frame says it, through the sync
 // state, and nowhere in the page.
@@ -188,8 +187,16 @@ fn view(state: &Demo, cx: &mut Cx<Demo>) -> El {
         Page::Governance => transcript(t, &state.transcript, T_HOST, size),
         Page::SignIn => col().key("home"),
     };
+    let header = session::header();
+    let head = (state.page == Page::Governance).then(|| {
+        let head = HeaderParts {
+            state: &header,
+            session: state.sessions.open(),
+        };
+        session_header(t, &head, size, frame_send)
+    });
     let mut parts = FrameParts::new(
-        titlebar(t, &bar, &status, size, frame_send),
+        titlebar(t, &bar, &status, head, size, frame_send),
         sidebar(t, &rows, side, size, frame_send),
         main,
     );
@@ -210,13 +217,6 @@ fn view(state: &Demo, cx: &mut Cx<Demo>) -> El {
         ));
     }
     if state.page == Page::Governance {
-        let header = session::header();
-        let head = HeaderParts {
-            state: &header,
-            session: state.sessions.open(),
-            model: Some(MODEL),
-        };
-        parts.header = Some(session_header(t, &head, size, frame_send));
         parts.composer = Some(composer(
             t,
             &state.composer,

@@ -1,7 +1,7 @@
-//! A raised container on the notched surface: a title with an optional icon,
-//! a label, an optional figure, actions and any body. The figure is the
-//! card's headline, set largest in tabular digits; the title names the card
-//! and the label says what the figure counts.
+//! A raised container on the one surface: a title with an optional icon, a
+//! label, an optional figure, actions and any body. The figure is the card's
+//! headline, set largest in tabular digits, never above the theme's title
+//! step; the title names the card and the label says what the figure counts.
 
 use crate::feedback::Tone;
 use crate::layout::hairline;
@@ -112,7 +112,7 @@ impl Card {
         if let Some(figure) = self.figure {
             let font = TextStyle {
                 features: TABULAR,
-                ..t.headings.display
+                ..t.headings.title
             };
             card = card.child(text(figure).key("figure").font(font).color(k.c.text_base));
         }

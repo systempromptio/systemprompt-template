@@ -1,7 +1,8 @@
 //! A select on rune-kit's `Select`: a combobox trigger that opens a listbox of
 //! options with a check on the current one. Whether it is open is the
 //! caller's; the listbox mounts in the overlay layer the caller passes, and the
-//! view places that layer at its root with `rune_kit::root`.
+//! view places that layer at its root with `rune_kit::root`. The listbox is
+//! anchored to the trigger, kept inside the window and faded in and out.
 
 use systemprompt_ui_theme::Tokens;
 use systemprompt_ui_theme::rune::El;
@@ -113,6 +114,9 @@ impl SelectProps {
         if let Some(current) = &self.current {
             select = select.current(Some(current.as_str()));
         }
-        select.build(&tokens.kit, layer).invalid(self.invalid)
+        let from = layer.len();
+        let trigger = select.build(&tokens.kit, layer).invalid(self.invalid);
+        crate::popover::fade_from(tokens, layer, from);
+        trigger
     }
 }

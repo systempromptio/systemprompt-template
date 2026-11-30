@@ -1,5 +1,5 @@
 //! The command palette: a centred overlay on the overlay elevation over a
-//! frosted scrim, listing every intent the app offers under its group, ranked
+//! scrim, listing every intent the app offers under its group, ranked
 //! by subsequence over the label and the group, drawn with virtual rows so a
 //! long list mounts only what shows. The active row carries the accent, the
 //! characters the query matched are emphasised, each binding shows as
@@ -18,7 +18,7 @@ use std::rc::Rc;
 
 use crate::button::{self, ButtonKind};
 use crate::motion;
-use crate::surface::{self, Elevation, Notch};
+use crate::surface::{self, Elevation};
 use crate::theme::Tokens;
 use crate::theme::rune::{El, TextEdit, col, el};
 
@@ -215,7 +215,7 @@ impl<'a> CommandPalette<'a> {
             .max_w(width)
             .shrink()
             .fill(surface::fill(t, Elevation::Overlay))
-            .clip_rounded(t.kit.radius.lg)
+            .clip_rounded(t.kit.radius.md)
             .child(field)
             .child(
                 el().w_full()
@@ -225,8 +225,8 @@ impl<'a> CommandPalette<'a> {
             )
             .child(results)
             .child(view::footer(t, &self.hints));
-        let panel = surface::shape(t, panel, Elevation::Overlay, Notch::Large)
-            .modal(true, move |s: &mut S| access(s).close());
+        let panel =
+            crate::dialog::shape(t, panel).modal(true, move |s: &mut S| access(s).close());
         let scrim = el()
             .key(format!("{}-scrim", self.key))
             .absolute(s.none, s.none)
@@ -234,7 +234,7 @@ impl<'a> CommandPalette<'a> {
             .h_full()
             .fill(t.kit.c.scrim)
             .a11y_hidden();
-        layer.push(motion::backdrop(t, motion::frost(t, scrim)));
+        layer.push(motion::overlay(t, scrim));
         let centre = col()
             .key(format!("{}-layer", self.key))
             .absolute(s.none, s.none)
@@ -242,7 +242,7 @@ impl<'a> CommandPalette<'a> {
             .h_full()
             .padding(s.md)
             .center()
-            .child(motion::overlay_by(t, panel, width, motion::centre()));
-        layer.push(motion::backdrop(t, centre));
+            .child(panel);
+        layer.push(motion::overlay(t, centre));
     }
 }

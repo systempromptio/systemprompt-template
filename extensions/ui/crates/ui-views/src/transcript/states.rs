@@ -7,13 +7,11 @@
 //! is out of reach, and what waits to send.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
-use systemprompt_ui_components::empty_state::EmptyState;
 use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::skeleton::Skeleton;
 use systemprompt_ui_components::surface::{self, Elevation, Notch, corners};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, row, text};
-use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography::TextRole;
 
 use systemprompt_harness::client::optimistic::ActionKind;
@@ -158,24 +156,34 @@ pub fn loading(t: &Tokens, state: &TranscriptState, size: SizeClass) -> El {
 
 pub fn failed<S: 'static>(t: &Tokens, cause: &str, size: SizeClass, send: Dispatch<S>) -> El {
     let retry = ButtonProps::new("retry-load", strings::RETRY_LOAD)
-        .kind(ButtonKind::Primary)
+        .kind(ButtonKind::Secondary)
         .view(t, move |state: &mut S| {
             send(state, TranscriptIntent::RetryLoad)
         })
         .min_h(look::hit(t, size));
+    let words = format!(
+        "{}. {}",
+        strings::UNAVAILABLE,
+        strings::explain(cause, strings::NEXT_LOAD)
+    );
     col()
         .key("transcript-failed")
         .w_full()
         .grow(1.0)
         .justify_center()
+        .items_center()
+        .gap(t.layout.space.sm)
         .live_region(LiveRegion::Assertive)
         .child(
-            EmptyState::new("load-failed", strings::UNAVAILABLE)
-                .icon(&glyphs::CIRCLE_X)
-                .description(strings::explain(cause, strings::NEXT_LOAD))
-                .action(retry)
-                .build(t),
+            text(words.clone())
+                .key("load-failed")
+                .role("status")
+                .label(words)
+                .font(TextRole::Body.style(t, size))
+                .color(t.kit.c.text_muted)
+                .wrap(),
         )
+        .child(retry)
 }
 
 fn line(t: &Tokens, size: SizeClass, key: &str, words: String, label: Option<String>) -> El {

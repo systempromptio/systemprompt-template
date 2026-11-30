@@ -1,11 +1,10 @@
 //! An off-canvas drawer from the leading edge (the sidebar at Compact) or the
 //! trailing edge (the inspector overlay). Its open fraction is one value in
-//! the caller's [`DrawerState`]: the panel's offset and the scrim's opacity
-//! follow it on the disclosure spring, retargeted rather than restarted, so
-//! a reversal or a released drag keeps its speed. While open the panel is a
-//! modal: focus is trapped in it and returns to the opener on close, and
-//! Escape or a tap on the scrim closes it. Under reduced motion the panel
-//! does not travel; it fades in place.
+//! the caller's [`DrawerState`]: the panel's edge and the scrim's opacity
+//! follow it on the panel motion, retargeted rather than restarted, and a
+//! drag moves it with the pointer. While open the panel is a modal: focus is
+//! trapped in it and returns to the opener on close, and Escape or a tap on
+//! the scrim closes it. Under reduced motion it opens and closes at once.
 
 mod state;
 
@@ -13,6 +12,7 @@ pub use state::DrawerState;
 
 use crate::layout::hairline;
 use crate::surface::{self, Elevation};
+use crate::motion;
 use crate::theme::Tokens;
 use crate::theme::rune::{Anim, AnimExt, Drag, El, Phase, col, el};
 
@@ -92,7 +92,8 @@ impl<S: 'static> Drawer<S> {
         self
     }
 
-    // Why: pass `Cx::is_reduced_motion`: the panel then fades in place.
+    // Why: pass `Cx::is_reduced_motion`: the drawer then opens and closes
+    // at once.
     #[must_use]
     pub const fn reduced_motion(mut self, reduced: bool) -> Self {
         self.reduced = reduced;
@@ -118,12 +119,12 @@ impl<S: 'static> Drawer<S> {
         let width = self.panel_width(t);
         let f = state.fraction();
         let access = self.access;
-        // Why: a drag follows the pointer on the press spring, the fastest the
-        // theme declares; a toggle or a release travels on the disclosure one.
-        let spring = if state.is_dragging() {
-            t.motion.press
+        // Why: a drag follows the pointer exactly; a toggle or a release
+        // moves on the panel motion.
+        let curve = if state.is_dragging() {
+            Anim::INSTANT
         } else {
-            t.motion.disclosure
+            motion::panel(t, self.reduced)
         };
         let scrim = el()
             .key(format!("{}-scrim", self.key))
@@ -132,7 +133,7 @@ impl<S: 'static> Drawer<S> {
             .h_full()
             .fill(k.c.scrim)
             .opacity(f)
-            .opacity_motion(spring)
+            .opacity_motion(curve)
             .a11y_hidden();
         let edge = match self.side {
             DrawerSide::Leading => [s.none, hairline(t), s.none, s.none],
@@ -149,25 +150,20 @@ impl<S: 'static> Drawer<S> {
             DrawerSide::Leading => panel.pin(Some(s.none), Some(s.none), None, Some(s.none)),
             DrawerSide::Trailing => panel.pin(None, Some(s.none), Some(s.none), Some(s.none)),
         };
-        // Why: a closing panel keeps its ink while it travels and fades only
-        // as it reaches the edge (held for the spring's response), so it never
-        // rests drawn out of view; an opening one shows at once.
-        let settle = t.motion.disclosure;
-        let fade = if state.is_open() || state.is_dragging() {
-            Anim::from(settle)
+        // Why: a closing panel keeps its ink until it reaches the edge (held
+        // for the panel motion's duration), so it never rests drawn out of
+        // view; an opening one shows at once.
+        let hide = if state.is_open() || state.is_dragging() || self.reduced {
+            Anim::INSTANT
         } else {
-            Anim::from(settle).delay(settle.duration)
+            Anim::INSTANT.delay(t.motion.panel.duration)
         };
-        panel = if self.reduced {
-            panel.opacity(f).opacity_motion(spring)
-        } else {
-            let shown = if f > 0.0 { 1.0 } else { 0.0 };
-            panel
-                .offset((1.0 - f) * width * self.side.sign(), s.none)
-                .offset_motion(spring)
-                .opacity(shown)
-                .opacity_motion(fade)
-        };
+        let shown = if f > 0.0 { 1.0 } else { 0.0 };
+        panel = panel
+            .offset((1.0 - f) * width * self.side.sign(), s.none)
+            .offset_motion(curve)
+            .opacity(shown)
+            .opacity_motion(hide);
         let side = self.side;
         if let Some(access) = access {
             panel = panel.on_drag(move |st: &mut S, d: &mut Drag, _| {

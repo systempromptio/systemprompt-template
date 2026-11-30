@@ -20,21 +20,22 @@ pub fn model(name: &str) -> String {
     format!("Model: {name}, change model")
 }
 
-// Why: the meter's words: the full count on a desktop, thousands with one
-// decimal on a phone, where the action row is short of room.
+// Why: the meter's words, labelled and short at every size (thousands
+// with one decimal), so the action row never shows a bare figure; the exact
+// count is the tooltip's.
 #[must_use]
-pub fn tokens(n: u64, short: bool) -> String {
-    if short && n >= 1_000 {
+pub fn tokens(n: u64) -> String {
+    if n >= 1_000 {
         let tenths = n / 100;
-        format!("{}.{}k", tenths / 10, tenths % 10)
+        format!("{}.{}k tokens", tenths / 10, tenths % 10)
     } else {
-        crate::transcript::tokens_words(n)
+        format!("{n} tokens")
     }
 }
 
 #[must_use]
 pub fn tokens_label(n: u64) -> String {
-    format!("Session total: {}", crate::transcript::tokens_words(n))
+    format!("Tokens used this session: {}", crate::transcript::tokens_words(n))
 }
 
 #[must_use]

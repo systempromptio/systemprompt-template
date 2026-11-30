@@ -109,7 +109,10 @@ fn the_empty_session_is_the_frames_home() {
         let rt = run_at(host, size);
         let greeting = find(&rt, "greeting");
         assert_eq!(greeting.role, "heading");
-        assert!((greeting.text_style.unwrap().size - t.headings.heading.size).abs() < 0.01);
+        assert!(
+            greeting.text_style.unwrap().size <= t.headings.heading.size + 0.01,
+            "no oversized heading in the app"
+        );
         let surface = find(&rt, "composer-surface");
         assert!(surface.path.contains("/reading/"), "{}", surface.path);
         assert!(!has(&rt, "composer-dock"), "one composer, centred");
@@ -128,9 +131,9 @@ fn the_empty_session_is_the_frames_home() {
 fn the_session_header_is_one_line_at_every_size() {
     for (brand, dark, size) in matrix() {
         let host = SessionHost::sized(brand, dark, size);
-        let compact = host.size.is_compact();
+        let key = format!("header-title-{}", host.session.as_ref());
         let rt = run_at(host, size);
-        let title = at(&rt, "header-ready/title-slot");
+        let title = find(&rt, &key);
         let changes = find(&rt, "changes");
         assert_eq!(changes.role, "button");
         assert!(changes.focusable);
@@ -138,10 +141,11 @@ fn the_session_header_is_one_line_at_every_size() {
             (centre_y(&title) - centre_y(&changes)).abs() < 1.0,
             "{size:?}: the title and the changes are on two lines"
         );
-        assert_eq!(has(&rt, "header-model"), !compact, "{size:?}");
-        if !compact {
-            assert!((centre_y(&find(&rt, "header-model")) - centre_y(&title)).abs() < 1.0);
-        }
+        assert!(!has(&rt, "header-model"), "{size:?}: the composer names the model");
+        assert!(
+            (centre_y(&find(&rt, "titlebar")) - centre_y(&title)).abs() < 1.0,
+            "{size:?}: the header rides in the one toolbar row"
+        );
     }
 }
 

@@ -63,7 +63,8 @@ fn ready_lists_every_model_in_a_dialog() {
                 panel.rect
             );
         } else {
-            assert!(has(&rt, "picker-footer"));
+            assert!(!has(&rt, "picker-footer"), "no key hints in the panel");
+            assert!(!has(&rt, "picker-scrim"), "an anchored picker dims nothing");
             assert!(
                 panel.rect[1] + panel.rect[3] <= chip.rect[1] + 0.5,
                 "the panel opens above the chip that opened it: {:?} {:?}",
