@@ -91,7 +91,7 @@ fn destination<S: 'static>(t: &Tokens, d: &Destination, size: SizeClass, send: D
         )
     };
     if d.selected {
-        item = item.fill(t.colors.accent_subtle);
+        item = item.fill(t.colors.interaction_selected);
     }
     if let Some(n) = d.count.filter(|n| *n > 0) {
         item = item.description(n.to_string()).child(

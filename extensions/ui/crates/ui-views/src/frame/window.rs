@@ -24,7 +24,8 @@ use super::titlebar::with_details;
 use super::{Dispatch, SizeClass, inspector, strings};
 
 // Why: the reading column's widest line, about 720 pt: 18 of the theme's
-// tall rows, a comfortable measure for the conversation's prose.
+// tall rows, a comfortable measure for the conversation's prose. The frame
+// owns the measure; the transcript and the composer fill it edge to edge.
 const READING_IN_ROWS: f32 = 18.0;
 
 /// The frame's parts, each already drawn by its own view. `header` runs
@@ -244,9 +245,9 @@ fn compact<K, S: 'static>(
 }
 
 // Why: the conversation is a centred column of a reading measure, with the
-// composer docked at its foot; on the home state the greeting and the
-// composer sit together in the middle of the page instead. `gutter` keeps
-// the column off the surface's edges.
+// composer docked at its foot; on the home state `main` is the empty
+// session (the greeting, the composer and its suggestions), centred in the
+// page. `gutter` keeps the column off the surface's edges.
 fn reading(t: &Tokens, home: bool, main: El, composer: Option<El>, gutter: f32) -> El {
     let s = &t.layout.space;
     let mut column = col()
@@ -276,7 +277,7 @@ fn reading(t: &Tokens, home: bool, main: El, composer: Option<El>, gutter: f32) 
         column
             .child(
                 col()
-                    .key("transcript")
+                    .key("conversation")
                     .w_full()
                     .grow(1.0)
                     .min_h(s.none)

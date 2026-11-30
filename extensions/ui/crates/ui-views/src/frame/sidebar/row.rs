@@ -56,9 +56,11 @@ pub(super) fn session<S: 'static>(
     .focus_selected(entry.selected)
     .motion(t.motion.control);
     if entry.selected {
-        // Why: the selected row is the accent's subtle fill with a rule at
-        // its leading edge, so it reads in both schemes without colour alone.
-        root = root.fill(t.colors.accent_subtle).child(
+        // Why: the selected row is the accent's selection tint (the accent at
+        // low alpha over the panel, so it reads as a selection in both schemes
+        // rather than as a solid warning block) with the accent rule at its
+        // leading edge, so it reads without colour alone.
+        root = root.fill(t.colors.interaction_selected).child(
             el().key("selected-rule")
                 .w(t.icons.stroke)
                 .pin(Some(s.none), Some(s.xs), None, Some(s.xs))
