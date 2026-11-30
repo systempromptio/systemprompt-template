@@ -15,6 +15,7 @@
 
 mod error;
 mod ext;
+mod fixed;
 mod fonts;
 mod kit;
 mod kit_groups;
@@ -25,7 +26,8 @@ mod theme;
 
 pub use error::ThemeError;
 pub use ext::{
-    DiffColors, ExtraColors, Headings, Icons, Layout, Motion, Space, SyntaxColors, Tokens,
+    DiffColors, ExtraColors, Headings, Icons, Layout, Motion, Shapes, Space, Stagger, SyntaxColors,
+    Tokens,
 };
 pub use fonts::Embedded;
 pub use rune;

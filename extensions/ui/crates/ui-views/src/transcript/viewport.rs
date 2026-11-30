@@ -1,0 +1,143 @@
+//! The transcript's scroll viewport: a virtual list of rows that builds only
+//! the rows near the view, opens at the end, follows the end while the reader
+//! is there and holds the reading position when they scroll up, with a way
+//! back down that says how much is waiting.
+
+use std::borrow::Cow;
+
+use systemprompt_ui_components::motion;
+use systemprompt_ui_components::theme::Tokens;
+use systemprompt_ui_components::theme::rune::{
+    El, GrowthSpec, LiveRegion, ScrollSpec, col, row, text,
+};
+
+use super::state::Load;
+use super::{TranscriptHost, TranscriptIntent, TranscriptState, row as entry, states, strings};
+use systemprompt_ui_components::size_class::SizeClass;
+
+pub const TRANSCRIPT_KEY: &str = "transcript";
+
+// Why: a first guess at an unvisited row's height, in tall rows; Rune
+// corrects it on measure and keeps the visible row in place while it does.
+const ESTIMATE_IN_ROWS: f32 = 2.0;
+
+pub fn transcript<S: 'static>(
+    t: &'static Tokens,
+    state: &TranscriptState,
+    host: TranscriptHost<S>,
+    size: SizeClass,
+) -> El {
+    let pane = col()
+        .key("transcript-pane")
+        .w_full()
+        .grow(1.0)
+        .min_h(t.layout.space.none);
+    let body = match &state.load {
+        Load::Loading => states::loading(t, size),
+        Load::Failed { cause } if state.rows.is_empty() => {
+            states::failed(t, cause, size, host.send)
+        },
+        Load::Offline if state.rows.is_empty() => states::offline_empty(t),
+        _ => list(t, state, host, size),
+    };
+    let pane = if state.load == Load::Offline && !state.rows.is_empty() {
+        pane.child(states::offline_banner(t))
+    } else {
+        pane
+    };
+    pane.child(body)
+}
+
+fn list<S: 'static>(
+    t: &'static Tokens,
+    state: &TranscriptState,
+    host: TranscriptHost<S>,
+    size: SizeClass,
+) -> El {
+    let TranscriptHost { read, write, send } = host;
+    let s = &t.layout.space;
+    let growth = GrowthSpec {
+        spring: t.motion.reflow,
+        ..GrowthSpec::default()
+    };
+    // Why: one space step clear of the header above the first row and of
+    // the docked composer below the last, so text never runs into either;
+    // the viewport's edge fade carries rows out of sight at both ends.
+    let rows = col()
+        .key("transcript-rows")
+        .w_full()
+        .pt(s.md)
+        .pb(s.md)
+        .growth(growth)
+        .virtual_rows(
+            state.rows.len(),
+            t.layout.row_tall * ESTIMATE_IN_ROWS,
+            move |s: &S, i| {
+                Cow::Borrowed(read(s).rows.rows.get(i).map_or("", |row| row.key.as_str()))
+            },
+            move |s: &S, i| entry::row(t, read(s), i, size, send),
+        )
+        .virtual_rows_version(state.rows.version);
+    let viewport = col()
+        .key(TRANSCRIPT_KEY)
+        .role("log")
+        .label(strings::TRANSCRIPT)
+        .w_full()
+        .grow(1.0)
+        .min_h(s.none)
+        .scroll(ScrollSpec::stick_bottom())
+        .scroll_edge_fade(s.lg)
+        .scroll_margin(s.lg)
+        .on_at_bottom(move |s: &mut S, at| write(s).set_following(at))
+        .child(rows);
+    let mut stack = col()
+        .key("transcript-stack")
+        .w_full()
+        .grow(1.0)
+        .min_h(s.none)
+        .child(viewport);
+    if !state.following && (state.unseen > 0 || state.rows.is_streaming()) {
+        stack = stack.child(new_below(t, state.unseen, size, send));
+    }
+    stack
+}
+
+fn new_below<S: 'static>(
+    t: &Tokens,
+    unseen: usize,
+    size: SizeClass,
+    send: super::Dispatch<S>,
+) -> El {
+    let k = &t.kit;
+    let s = &t.layout.space;
+    let words = strings::unseen(unseen);
+    let pill = row()
+        .key("new-below")
+        .role("button")
+        .label(strings::JUMP_TO_END)
+        .description(words.clone())
+        .focusable(true)
+        .min_h(size.hit_target(t))
+        .px(s.md)
+        .center_y()
+        .radius(t.layout.radius_full)
+        .fill(k.c.surface_raised)
+        .border(t.layout.hairline, k.c.border_base)
+        .live_region(LiveRegion::Polite)
+        .on_press_tx(move |state: &mut S, tx| {
+            send(state, TranscriptIntent::JumpToEnd);
+            tx.scroll_to_bottom(TRANSCRIPT_KEY);
+        })
+        .child(
+            text(words)
+                .font(k.ty.small_medium)
+                .color(k.c.text_base)
+                .a11y_hidden(),
+        );
+    let pill = k.elevate(motion::pressable(t, pill), &k.elevation.raised);
+    row()
+        .key("new-below-slot")
+        .pin(Some(s.none), None, Some(s.none), Some(s.md))
+        .justify_center()
+        .child(motion::reflow(t, pill))
+}

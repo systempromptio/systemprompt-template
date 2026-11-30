@@ -29,10 +29,11 @@
     color: var(--sp-text-secondary);
 }
 
-.sp-gwp__form { display: grid; gap: var(--sp-space-4); }
+.sp-gwp__form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-space-4); }
 
 .sp-gwp__fieldset {
     margin: 0;
+    min-inline-size: 0;
     padding: var(--sp-space-3) var(--sp-space-4);
     border: 1px solid var(--sp-border-subtle);
     border-radius: var(--sp-corners-sm);

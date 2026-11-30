@@ -5,7 +5,6 @@ use crate::feedback::Tone;
 use crate::theme::Tokens;
 use crate::theme::rune::{El, Path, Shape, canvas};
 
-use super::{Notch, corners};
 
 // Why: the mark's side over its large corner radius.
 const MARK_CORNER: f32 = 5.0;
@@ -41,7 +40,7 @@ pub fn notch_path(w: f32, h: f32, radii: [f32; 4]) -> Path {
 // large mark.
 #[must_use]
 pub fn brand_mark(t: &Tokens, key: impl Into<String>, side: f32) -> El {
-    let [_, notch, _, _] = corners(&t.kit, Notch::Small);
+    let [_, notch, _, _] = t.shapes.brand_mark;
     let main = side / MARK_CORNER;
     let radii = [main, notch.min(main), main, main];
     let fill = Tone::Accent.colors(t).solid;

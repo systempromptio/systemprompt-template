@@ -8,12 +8,13 @@ use rune::{Anim, Color, Family, TextStyle};
 use rune_kit::{Elevation, Kit, Metrics, Palette, Radius, StateColors, Type, glyphs};
 use systemprompt_theme::{
     AccentRole, BorderRole, ControlRole, ElevationLevel, FontRole, GlyphStep, IconRole,
-    InteractionRole, LeadingStep, LoopName, RadiusStep, Role, SpringName, StatusRole, SurfaceRole,
-    TextRole, Tone, TypeStep, WeightStep,
+    InteractionRole, LeadingStep, LoopName, RadiusStep, Role, SceneName, SpaceStep, SpringName,
+    StatusRole, SurfaceRole, TextRole, Tone, TypeStep, WeightStep,
 };
 
-use crate::ext::{Headings, Icons, Motion, Tokens};
-use crate::kit_groups::{diff, extra_colors, layout, syntax};
+use crate::ext::{Headings, Icons, Motion, Stagger, Tokens};
+use crate::fixed::{OVERLAY_SCALE, OVERLAY_TRAVEL_IN_XXS, PRESS_SCALE, TOAST_TIMEOUT};
+use crate::kit_groups::{diff, extra_colors, layout, shapes, syntax};
 use crate::kit_metrics::metrics;
 use crate::reader::{PAGE, Reader};
 
@@ -55,6 +56,8 @@ pub(crate) fn build(r: &Reader<'_>, families: Families, dark: bool) -> Tokens {
             lg: r.glyph(GlyphStep::Lg),
             stroke: r.stroke(),
         },
+        corners: r.corners(),
+        shapes: shapes(r),
     }
 }
 
@@ -252,5 +255,22 @@ fn motion(r: &Reader<'_>) -> Motion {
         reflow: r.spring(SpringName::Reflow),
         morph: r.spring(SpringName::Morph),
         pulse_period: r.period(LoopName::Pulse),
+        // Why: a theme without the scene group moves a page and the dock on
+        // the reflow spring, and one without a stagger starts a list's items
+        // together.
+        page_slide: r
+            .scene(SceneName::PageSlide)
+            .unwrap_or_else(|| r.spring(SpringName::Reflow)),
+        dock_resolve: r
+            .scene(SceneName::DockResolve)
+            .unwrap_or_else(|| r.spring(SpringName::Reflow)),
+        stagger: r.stagger().unwrap_or(Stagger {
+            step: 0.0,
+            cap: 0.0,
+        }),
+        press_scale: PRESS_SCALE,
+        overlay_scale: OVERLAY_SCALE,
+        overlay_travel: r.space(SpaceStep::Xxs) * OVERLAY_TRAVEL_IN_XXS,
+        toast_timeout: TOAST_TIMEOUT,
     }
 }

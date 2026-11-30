@@ -4,12 +4,9 @@
 
 use crate::theme::Tokens;
 
-// Why: the theme declares no breakpoints yet (listed in the hand-off).
-// Compact sits under the smallest desktop window the density criterion names
-// (720 wide) and above a phone held upright; Wide starts where a sidebar, the
-// main area and an inspector each keep a readable width.
-const COMPACT_BELOW: f32 = 600.0;
-const WIDE_FROM: f32 = 1280.0;
+// Why: one definition of the breakpoints: core's screen size classes, which
+// the harness screens and these views both lay out by.
+use systemprompt_harness::client::screen::size_class::{COMPACT_BELOW, WIDE_FROM};
 
 /// Compact rows and controls meet the theme's minimum hit target; Regular
 /// and Wide use the dense desktop row.
@@ -76,7 +73,7 @@ mod tests {
         assert_eq!(SizeClass::from_width(390.0), SizeClass::Compact);
         assert_eq!(SizeClass::from_width(599.9), SizeClass::Compact);
         assert_eq!(SizeClass::from_width(600.0), SizeClass::Regular);
-        assert_eq!(SizeClass::from_width(1279.9), SizeClass::Regular);
-        assert_eq!(SizeClass::from_width(1280.0), SizeClass::Wide);
+        assert_eq!(SizeClass::from_width(1199.9), SizeClass::Regular);
+        assert_eq!(SizeClass::from_width(1200.0), SizeClass::Wide);
     }
 }

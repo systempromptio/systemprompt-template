@@ -154,7 +154,6 @@ storage/files/css/admin/20-page-mcp.css
 storage/files/css/admin/20-page-models.css
 storage/files/css/admin/20-page-observability.css
 storage/files/css/admin/20-page-overview.css
-storage/files/css/admin/20-page-perf-trace-detail.css
 storage/files/css/admin/20-page-projects.css
 storage/files/css/admin/20-page-request-schemas.css
 storage/files/css/admin/20-page-requests-breakdown.css

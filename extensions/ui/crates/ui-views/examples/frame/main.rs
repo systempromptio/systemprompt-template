@@ -1,26 +1,32 @@
-//! The frame views in each of their states, for headless pictures:
+//! The frame with the conversation inside it, in each of their states, for
+//! headless pictures:
 //!   cargo run -p systemprompt-ui-views --example frame -- [--brand graphite]
 //!       --scene <state> --theme light|dark --snap <png> [--size WxH]
 //! The size class follows the width `--size` gives (Compact under 600,
 //! Wide from 1280). Every other flag goes to Rune's tooling parser, as the
 //! desktop host does.
 
+#[path = "../../tests/conv/fixture.rs"]
+mod fixture;
+mod scenes;
 mod state;
 
-use state::{CLASS, FrameDemo, SCENES, WIDTH, apply};
+use scenes::{Demo, MODEL, SCENES, c_apply, frame_apply, t_apply};
+use state::{CLASS, WIDTH};
 use systemprompt_harness::client::screen::frame::{FrameModel, MainArea, TitleBarModel};
 use systemprompt_harness::client::screen::governance::InstanceName;
 use systemprompt_harness::client::screen::session_header::HeaderState;
 use systemprompt_ui_views::components::empty_state::EmptyState;
 use systemprompt_ui_views::components::glyphs as kit_glyphs;
-use systemprompt_ui_views::components::surface::{Elevation, Surface};
-use systemprompt_ui_views::components::theme::rune::{App, AppSpec, Cx, El, col, text};
+use systemprompt_ui_views::components::theme::rune::{App, AppSpec, Cx, El};
 use systemprompt_ui_views::components::theme::rune_kit::{TextInput, glyphs};
-use systemprompt_ui_views::components::theme::{Embedded, Tokens, UiTheme, current, install};
+use systemprompt_ui_views::components::theme::{Embedded, UiTheme, current, install};
+use systemprompt_ui_views::composer::{ComposerHost, Placement, composer, empty_session};
 use systemprompt_ui_views::frame::{
-    Destination, FrameEvents, FrameParts, SidebarParts, SizeClass, TitleBarStatus, frame, home,
-    session_header, sidebar, titlebar,
+    Destination, FrameEvents, FrameParts, HeaderParts, SidebarParts, SizeClass, TitleBarStatus,
+    frame, session_header, sidebar, titlebar,
 };
+use systemprompt_ui_views::transcript::{TranscriptHost, transcript};
 
 const TITLE: &str = "Frame views";
 const SIZE: (f32, f32) = (1280.0, 800.0);
@@ -28,10 +34,27 @@ const INSPECTOR: &str = "Session details";
 const INSPECTOR_BODY: &str = "Files, tools and costs for the open session appear here.";
 const SEARCH: &str = "Search sessions";
 const SEARCH_HINT: &str = "Search";
-const COMPOSER_HINT: &str = "Ask, or type / for commands";
 
-fn view(state: &FrameDemo, cx: &mut Cx<FrameDemo>) -> El {
+const T_HOST: TranscriptHost<Demo> = TranscriptHost {
+    read: |s| &s.transcript,
+    write: |s| &mut s.transcript,
+    send: t_apply,
+};
+
+const C_HOST: ComposerHost<Demo> = ComposerHost {
+    state: |s| &mut s.composer,
+    send: c_apply,
+};
+
+const IDEAS: [&str; 3] = [
+    "Review the open pull request",
+    "Explain this project",
+    "Fix the failing test",
+];
+
+fn view(demo: &Demo, cx: &mut Cx<Demo>) -> El {
     let t = current().tokens(cx.system_dark());
+    let state = &demo.frame;
     let size = if state.compact {
         SizeClass::Compact
     } else {
@@ -71,7 +94,7 @@ fn view(state: &FrameDemo, cx: &mut Cx<FrameDemo>) -> El {
                 .label(SEARCH)
                 .placeholder(SEARCH_HINT)
                 .width(None)
-                .on_edit(|s: &mut FrameDemo| &mut s.search)
+                .on_edit(|s: &mut Demo| &mut s.frame.search)
                 .build(&t.kit)
                 .key("search-field"),
         ),
@@ -88,24 +111,27 @@ fn view(state: &FrameDemo, cx: &mut Cx<FrameDemo>) -> El {
             .map_or(MainArea::Home, |i| MainArea::Session(state.ids[i].clone())),
     };
     let main = match state.selected {
-        Some(_) => col().key("transcript-placeholder"),
-        None => home(t, size),
+        Some(_) => transcript(t, &demo.transcript, T_HOST, size),
+        None => {
+            let centred = composer(t, &demo.composer, C_HOST, size, Placement::Centred);
+            let ideas = IDEAS.map(str::to_owned);
+            empty_session(t, &ideas, centred, size, c_apply)
+        },
     };
     let mut parts = FrameParts::new(
-        titlebar(t, &bar, &status, size, apply),
-        sidebar(t, &state.sidebar(), side, size, apply),
+        titlebar(t, &bar, &status, size, frame_apply),
+        sidebar(t, &state.sidebar(), side, size, frame_apply),
         main,
     );
     if let Some(i) = state.selected {
-        parts.header = Some(session_header(
-            t,
-            state.header.as_ref().unwrap_or(&HeaderState::Loading),
-            &state.ids[i],
-            size,
-            apply,
-        ));
+        let head = HeaderParts {
+            state: state.header.as_ref().unwrap_or(&HeaderState::Loading),
+            session: &state.ids[i],
+            model: Some(MODEL),
+        };
+        parts.header = Some(session_header(t, &head, size, frame_apply));
+        parts.composer = Some(composer(t, &demo.composer, C_HOST, size, Placement::Docked));
     }
-    parts.composer = Some(composer(t));
     parts.drawer = state.drawer;
     parts.inspector_drawer = state.inspector_drawer;
     parts.reduced_motion = cx.is_reduced_motion();
@@ -119,26 +145,11 @@ fn view(state: &FrameDemo, cx: &mut Cx<FrameDemo>) -> El {
         );
     }
     let events = FrameEvents {
-        send: apply,
-        drawer: |s: &mut FrameDemo| &mut s.drawer,
-        inspector: |s: &mut FrameDemo| &mut s.inspector_drawer,
+        send: frame_apply,
+        drawer: |s: &mut Demo| &mut s.frame.drawer,
+        inspector: |s: &mut Demo| &mut s.frame.inspector_drawer,
     };
     frame(t, &model, size, parts, events)
-}
-
-// Why: the composer is wave 8's view; this stands in for its dock so the
-// pictures show where it sits and how much room it takes.
-fn composer(t: &Tokens) -> El {
-    Surface::new("composer-placeholder")
-        .elevation(Elevation::Floating)
-        .child(
-            text(COMPOSER_HINT)
-                .font(t.kit.ty.ui)
-                .color(t.kit.c.text_muted),
-        )
-        .build(t)
-        .w_full()
-        .min_h(t.layout.row_tall * 2.0)
 }
 
 fn destinations() -> Vec<Destination> {
@@ -182,11 +193,11 @@ fn main() {
     }
     let theme = UiTheme::embedded(brand);
     install(theme);
-    App::new(AppSpec::<FrameDemo> {
+    App::new(AppSpec::<Demo> {
         scenes: SCENES,
         fonts: theme.fonts(),
         families: theme.families(),
-        ..AppSpec::new(TITLE, SIZE, FrameDemo::default, view)
+        ..AppSpec::new(TITLE, SIZE, Demo::default, view)
     })
     .args(rest)
     .run();

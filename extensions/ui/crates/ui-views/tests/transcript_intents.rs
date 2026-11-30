@@ -1,0 +1,106 @@
+// The transcript's intents: every variant is in the table on a key or in
+// the palette, and an approval answer is drawn in flight, confirmed, or
+// rolled back with its cause.
+
+use std::mem::discriminant;
+
+use systemprompt_ui_views::transcript::{
+    ApprovalPhase, RowRef, TranscriptIntent, transcript_bindings,
+};
+
+use crate::conv::{BRAND, DESKTOP, Run, SessionHost, fixture, has, run_at};
+
+#[test]
+fn every_intent_has_a_key_or_a_palette_entry() {
+    let row = || RowRef("row".to_owned());
+    let all = [
+        TranscriptIntent::ToggleRow(row()),
+        TranscriptIntent::Approve(row()),
+        TranscriptIntent::Deny(row()),
+        TranscriptIntent::Retry(row()),
+        TranscriptIntent::JumpToEnd,
+        TranscriptIntent::LoadEarlier,
+        TranscriptIntent::RetryLoad,
+    ];
+    let bound: Vec<_> = transcript_bindings()
+        .iter()
+        .filter_map(|b| b.intent(Some(row())))
+        .map(|i| discriminant(&i))
+        .collect();
+    for intent in &all {
+        assert!(
+            bound.contains(&discriminant(intent)),
+            "{intent:?} is unbound"
+        );
+    }
+}
+
+#[test]
+fn an_answer_is_drawn_in_flight_and_rolls_back_on_refusal() {
+    let (_, state) = fixture::approval();
+    let call = state.approvals[0].call.clone();
+    let mut host = SessionHost::new(BRAND, false);
+    host.transcript = state;
+    let mut rt = run_at(host, DESKTOP);
+    Run::tap(&mut rt, &format!("approve-{call}"));
+    rt.frame(1.0 / 60.0);
+    let c = call.clone();
+    rt.update(move |h, _| {
+        assert_eq!(h.t_intents, [TranscriptIntent::Approve(RowRef(c.clone()))]);
+        assert_eq!(
+            h.transcript.approval(&c).map(|a| a.phase.clone()),
+            Some(ApprovalPhase::Approving)
+        );
+    });
+    rt.frame(1.0 / 60.0);
+    assert!(
+        rt.elements()
+            .iter()
+            .any(|e| e.text.as_deref() == Some("Approving")),
+        "the answer is drawn in flight"
+    );
+    Run::tap(&mut rt, &format!("deny-{call}"));
+    rt.frame(1.0 / 60.0);
+    rt.update(|h, _| assert_eq!(h.t_intents.len(), 1, "a second answer waits for the first"));
+    let c = call.clone();
+    rt.update(move |h, tx| {
+        tx.animated();
+        h.transcript
+            .refuse(&c, "The instance could not record the answer");
+    });
+    rt.frame(1.0 / 60.0);
+    assert!(
+        has(&rt, "approval-refused"),
+        "the refusal is shown on the card"
+    );
+    for _ in 0..60 {
+        rt.frame(1.0 / 60.0);
+    }
+    Run::tap(&mut rt, &format!("approve-{call}"));
+    rt.frame(1.0 / 60.0);
+    rt.update(|h, _| {
+        assert_eq!(
+            h.t_intents.len(),
+            2,
+            "after a refusal the person can answer again"
+        )
+    });
+}
+
+#[test]
+fn a_tool_row_opens_in_place() {
+    let host = SessionHost::new(BRAND, true);
+    let key = host
+        .transcript
+        .rows
+        .rows
+        .iter()
+        .find(|r| matches!(r.kind, systemprompt_ui_views::transcript::RowKind::Tool(_)))
+        .map(|r| r.key.clone())
+        .expect("a tool row");
+    let mut rt = run_at(host, DESKTOP);
+    assert!(!has(&rt, &format!("{key}-body")));
+    Run::tap(&mut rt, &format!("toggle-{key}"));
+    rt.frame(1.0 / 60.0);
+    assert!(has(&rt, &format!("{key}-body")));
+}

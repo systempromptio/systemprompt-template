@@ -3,12 +3,18 @@
 .sp-tabs {
     display: flex;
     align-items: center;
-    flex-shrink: 0;
+    flex-shrink: 1;
     gap: var(--sp-space-1);
     border-bottom: 1px solid var(--sp-border-subtle);
     margin-bottom: var(--sp-space-5);
     overflow-x: auto;
+    min-inline-size: 0;
+    max-inline-size: 100%;
     scrollbar-width: thin;
+    scroll-snap-type: x proximity;
+    animation-name: sp-edge-fade;
+    animation-fill-mode: both;
+    animation-timeline: scroll(self inline);
 }
 
 .sp-tab {
@@ -25,6 +31,8 @@
     font-family: inherit;
     cursor: pointer;
     white-space: nowrap;
+    flex-shrink: 0;
+    scroll-snap-align: start;
     position: relative;
     top: 1px;
     transition: color var(--sp-duration-fast), border-color var(--sp-duration-fast), background var(--sp-duration-fast);

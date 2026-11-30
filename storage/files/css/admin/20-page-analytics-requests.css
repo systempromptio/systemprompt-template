@@ -15,7 +15,7 @@
    the table below the fold. */
 .sp-p-requests__filters {
     display: flex;
-    flex: 1 1 auto;
+    flex: 1 1 0;
     flex-wrap: nowrap;
     align-items: center;
     gap: var(--sp-space-2);
@@ -43,6 +43,14 @@
 .sp-p-requests-table .sp-col-model {
     width: 10rem;
     min-width: 7rem;
+}
+
+/* Time and day, model and provider, each read as one line: the second line
+   doubled the row and halved the log above the fold. */
+.sp-p-requests-table .sp-table__cell--stacked {
+    flex-direction: row;
+    align-items: baseline;
+    gap: var(--sp-space-2);
 }
 
 .sp-table__row[data-href] {

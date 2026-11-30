@@ -1,0 +1,354 @@
+// Shared by the transcript and composer tests, which run as one binary: a
+// host holding the session state both views read, drawn inside the real
+// frame (title bar, sidebar, header and reading column) so every check sees
+// the views where they live; a fixture conversation built from core's
+// models; and the checks every state runs.
+
+pub mod fixture;
+
+use systemprompt_engine::store::{DiffSummary, IdClock, SessionId};
+use systemprompt_harness::client::screen::frame::{FrameModel, MainArea, TitleBarModel};
+use systemprompt_harness::client::screen::governance::{Ago, SyncLine};
+use systemprompt_harness::client::screen::session_header::{HeaderState, RunPhase, SessionHeader};
+use systemprompt_harness::client::screen::sidebar::{
+    DayBucket, SessionEntry, SidebarModel, SidebarRow,
+};
+use systemprompt_ui_views::components::drawer::DrawerState;
+use systemprompt_ui_views::components::size_class::SizeClass;
+use systemprompt_ui_views::components::theme::rune::{Cx, El, ElementInfo, Env, Runtime};
+use systemprompt_ui_views::components::theme::{Embedded, Tokens, UiTheme};
+use systemprompt_ui_views::composer::{
+    ComposerHost, ComposerIntent, ComposerState, Placement, composer, empty_session,
+};
+use systemprompt_ui_views::frame::{
+    FrameEvents, FrameIntent, FrameParts, HeaderParts, SidebarParts, TitleBarStatus, frame,
+    session_header, sidebar, titlebar,
+};
+use systemprompt_ui_views::transcript::{
+    TranscriptHost, TranscriptIntent, TranscriptState, transcript,
+};
+
+use fixture::{Convo, Reply, text};
+
+pub use systemprompt_ui_views::components::theme::rune::motion_gate::Run;
+
+pub const BRAND: Embedded = Embedded::Systemprompt;
+pub const PHONE: (f32, f32) = (390.0, 844.0);
+pub const DESKTOP: (f32, f32) = (1024.0, 768.0);
+pub const WIDE: (f32, f32) = (1600.0, 960.0);
+pub const TITLE: &str = "Fix the login flow";
+pub const MODEL: &str = "claude-sonnet";
+
+pub struct SessionHost {
+    pub brand: Embedded,
+    pub dark: bool,
+    pub size: SizeClass,
+    pub width: f32,
+    pub session: SessionId,
+    pub transcript: TranscriptState,
+    pub composer: ComposerState,
+    pub empty: bool,
+    pub safe_area: [f32; 4],
+    pub drawer: DrawerState,
+    pub inspector: DrawerState,
+    pub suggestions: Vec<String>,
+    pub t_intents: Vec<TranscriptIntent>,
+    pub c_intents: Vec<ComposerIntent>,
+    pub f_intents: Vec<FrameIntent>,
+}
+
+impl SessionHost {
+    pub fn new(brand: Embedded, dark: bool) -> Self {
+        Self {
+            brand,
+            dark,
+            size: SizeClass::Regular,
+            width: DESKTOP.0,
+            session: SessionId::mint(&IdClock::new()),
+            transcript: fixture::ready(),
+            composer: ComposerState {
+                model: Some(MODEL.to_owned()),
+                tokens: Some(24_630),
+                ..ComposerState::default()
+            },
+            empty: false,
+            safe_area: [0.0; 4],
+            drawer: DrawerState::default(),
+            inspector: DrawerState::default(),
+            suggestions: vec![
+                "Review the open pull request".to_owned(),
+                "Explain this project".to_owned(),
+                "Fix the failing test".to_owned(),
+            ],
+            t_intents: Vec::new(),
+            c_intents: Vec::new(),
+            f_intents: Vec::new(),
+        }
+    }
+
+    pub fn sized(brand: Embedded, dark: bool, size: (f32, f32)) -> Self {
+        let mut host = Self::new(brand, dark);
+        host.size = SizeClass::from_width(size.0);
+        host.width = size.0;
+        host
+    }
+
+    pub fn tokens(&self) -> &'static Tokens {
+        UiTheme::embedded(self.brand).tokens(self.dark)
+    }
+}
+
+pub fn apply_t(host: &mut SessionHost, intent: TranscriptIntent) {
+    host.transcript.apply(&intent);
+    host.t_intents.push(intent);
+}
+
+// The host's side of a send: the session takes it and the composer moves to
+// the dock.
+pub fn apply_c(host: &mut SessionHost, intent: ComposerIntent) {
+    if intent == ComposerIntent::Send && host.composer.can_send() {
+        host.empty = false;
+        host.composer.accepted();
+    }
+    host.c_intents.push(intent);
+}
+
+// The host's side of a pick in the compact drawer: it closes.
+pub fn apply_f(host: &mut SessionHost, intent: FrameIntent) {
+    if matches!(intent, FrameIntent::SelectSession(_)) {
+        host.drawer.close();
+    }
+    host.f_intents.push(intent);
+}
+
+pub fn read(host: &SessionHost) -> &TranscriptState {
+    &host.transcript
+}
+
+pub fn write(host: &mut SessionHost) -> &mut TranscriptState {
+    &mut host.transcript
+}
+
+pub fn draft(host: &mut SessionHost) -> &mut ComposerState {
+    &mut host.composer
+}
+
+pub const T_HOST: TranscriptHost<SessionHost> = TranscriptHost {
+    read,
+    write,
+    send: apply_t,
+};
+
+pub const C_HOST: ComposerHost<SessionHost> = ComposerHost {
+    state: draft,
+    send: apply_c,
+};
+
+fn header() -> HeaderState {
+    HeaderState::Ready(SessionHeader {
+        title: Some(TITLE.to_owned()),
+        run: RunPhase::Idle,
+        changes: DiffSummary {
+            additions: 42,
+            deletions: 7,
+            files: 3,
+        },
+        reverted: false,
+        child: false,
+        failed: false,
+    })
+}
+
+// Why: an empty session is new, so the list holds it only once it is sent.
+fn side(host: &SessionHost) -> SidebarModel {
+    if host.empty {
+        return SidebarModel::Rows(vec![SidebarRow::Header(DayBucket::Today)]);
+    }
+    SidebarModel::Rows(vec![
+        SidebarRow::Header(DayBucket::Today),
+        SidebarRow::Session(SessionEntry {
+            id: host.session.clone(),
+            title: Some(TITLE.to_owned()),
+            depth: 0,
+            has_children: false,
+            expanded: false,
+            selected: true,
+            busy: false,
+        }),
+    ])
+}
+
+pub fn session_view(host: &SessionHost, _: &mut Cx<SessionHost>) -> El {
+    let t = host.tokens();
+    let open = !host.size.is_compact();
+    let sync = SyncLine::Synced {
+        ago: Ago::Minutes(5),
+    };
+    let status = TitleBarStatus {
+        instance: None,
+        sync,
+        window_controls: 0.0,
+        inspector: None,
+    };
+    let bar = TitleBarModel {
+        sidebar_open: open,
+        project: None,
+        projects: 1,
+        signed_in: true,
+    };
+    let parts = SidebarParts {
+        destinations: &[],
+        search: None,
+        filter: None,
+        status,
+        signed_in: true,
+        open,
+    };
+    let model = FrameModel::<()> {
+        gated: false,
+        sidebar_open: open,
+        main: if host.empty {
+            MainArea::Home
+        } else {
+            MainArea::Session(host.session.clone())
+        },
+    };
+    let main = if host.empty {
+        let centred = composer(t, &host.composer, C_HOST, host.size, Placement::Centred);
+        empty_session(t, &host.suggestions, centred, host.size, apply_c)
+    } else {
+        transcript(t, &host.transcript, T_HOST, host.size)
+    };
+    let mut frame_parts = FrameParts::new(
+        titlebar(t, &bar, &status, host.size, apply_f),
+        sidebar(t, &side(host), parts, host.size, apply_f),
+        main,
+    );
+    if !host.empty {
+        let state = header();
+        let head = HeaderParts {
+            state: &state,
+            session: &host.session,
+            model: Some(MODEL),
+        };
+        frame_parts.header = Some(session_header(t, &head, host.size, apply_f));
+        frame_parts.composer = Some(composer(
+            t,
+            &host.composer,
+            C_HOST,
+            host.size,
+            Placement::Docked,
+        ));
+    }
+    frame_parts.safe_area = host.safe_area;
+    frame_parts.width = host.width;
+    frame_parts.drawer = host.drawer;
+    frame_parts.inspector_drawer = host.inspector;
+    let events = FrameEvents {
+        send: apply_f,
+        drawer: |h: &mut SessionHost| &mut h.drawer,
+        inspector: |h: &mut SessionHost| &mut h.inspector,
+    };
+    frame(t, &model, host.size, frame_parts, events)
+}
+
+pub type View = fn(&SessionHost, &mut Cx<SessionHost>) -> El;
+
+pub fn run_at(host: SessionHost, size: (f32, f32)) -> Runtime<SessionHost> {
+    let dark = host.dark;
+    let mut rt = Runtime::new(host, session_view as View, size, Env::new(dark, 1.0));
+    rt.frame(0.0);
+    rt
+}
+
+// Every brand in light and dark, at each size class.
+pub fn matrix() -> impl Iterator<Item = (Embedded, bool, (f32, f32))> {
+    Embedded::ALL.into_iter().flat_map(|brand| {
+        [false, true]
+            .into_iter()
+            .flat_map(move |dark| [PHONE, DESKTOP, WIDE].map(|size| (brand, dark, size)))
+    })
+}
+
+// A long session: rows prompts and replies, alternating.
+pub fn long(rows: usize) -> Convo {
+    let mut c = Convo::new(fixture::NOW - 86_400_000);
+    for i in 0..rows / 2 {
+        c.user(&format!("Question {i}: what does module {i} do?"), &[]);
+        c.reply(Reply::done(
+            vec![text(&format!(
+                "Module {i} parses the config section {i} and checks its keys."
+            ))],
+            0,
+        ));
+    }
+    c
+}
+
+pub fn find(rt: &Runtime<SessionHost>, key: &str) -> ElementInfo {
+    rt.elements()
+        .into_iter()
+        .find(|e| e.key.as_deref() == Some(key) && !e.exiting)
+        .unwrap_or_else(|| panic!("no element keyed {key}"))
+}
+
+pub fn at(rt: &Runtime<SessionHost>, suffix: &str) -> ElementInfo {
+    rt.elements()
+        .into_iter()
+        .find(|e| e.path.ends_with(suffix) && !e.exiting)
+        .unwrap_or_else(|| panic!("no element at {suffix}"))
+}
+
+pub fn has(rt: &Runtime<SessionHost>, key: &str) -> bool {
+    rt.elements()
+        .iter()
+        .any(|e| e.key.as_deref() == Some(key) && !e.exiting)
+}
+
+pub fn assert_labelled(rt: &Runtime<SessionHost>) {
+    for e in rt
+        .elements()
+        .into_iter()
+        .filter(|e| e.focusable && !e.exiting)
+    {
+        assert!(!e.role.is_empty(), "{:?} has no role", e.key);
+        assert!(
+            e.label.as_deref().is_some_and(|l| !l.is_empty()),
+            "{:?} at {} has no label",
+            e.key,
+            e.path
+        );
+    }
+}
+
+// On a phone every pressable meets the minimum hit target.
+pub fn assert_targets(rt: &Runtime<SessionHost>, t: &Tokens) {
+    let min = t.layout.min_hit_target - 0.5;
+    for e in rt
+        .elements()
+        .into_iter()
+        .filter(|e| e.focusable && !e.exiting && e.role != "textbox")
+    {
+        if e.rect[2] < 0.5 {
+            continue;
+        }
+        assert!(
+            e.rect[3] >= min,
+            "{:?} at {} is {} tall, under the hit target",
+            e.key,
+            e.path,
+            e.rect[3]
+        );
+    }
+}
+
+pub fn assert_still(rt: &Runtime<SessionHost>) {
+    let moving: Vec<_> = rt
+        .elements()
+        .into_iter()
+        // Why: a skeleton's sheen is its loop, meant to move from the start.
+        .filter(|e| e.moving && e.loop_phase.is_none() && !e.path.contains("/sheen"))
+        .map(|e| e.path)
+        .collect();
+    assert!(moving.is_empty(), "moving on the first frame: {moving:?}");
+}

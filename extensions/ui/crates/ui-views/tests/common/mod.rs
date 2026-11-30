@@ -20,8 +20,8 @@ use systemprompt_ui_views::components::theme::rune::{
 };
 use systemprompt_ui_views::components::theme::{Embedded, Tokens, UiTheme};
 use systemprompt_ui_views::frame::{
-    Destination, FrameEvents, FrameIntent, FrameParts, SidebarParts, SizeClass, TitleBarStatus,
-    frame, session_header, sidebar, titlebar,
+    Destination, FrameEvents, FrameIntent, FrameParts, HeaderParts, SidebarParts, SizeClass,
+    TitleBarStatus, frame, session_header, sidebar, titlebar,
 };
 
 pub use systemprompt_ui_views::components::theme::rune::motion_gate::Run;
@@ -281,13 +281,12 @@ pub fn sidebar_view(host: &Host, _: &mut Cx<Host>) -> El {
 
 pub fn header_view(host: &Host, _: &mut Cx<Host>) -> El {
     let state = host.header.clone().unwrap_or(HeaderState::Loading);
-    session_header(
-        host.tokens(),
-        &state,
-        &host.ids[host.selected.unwrap_or(0)],
-        host.size,
-        apply,
-    )
+    let parts = HeaderParts {
+        state: &state,
+        session: &host.ids[host.selected.unwrap_or(0)],
+        model: None,
+    };
+    session_header(host.tokens(), &parts, host.size, apply)
 }
 
 pub fn frame_view(host: &Host, cx: &mut Cx<Host>) -> El {
@@ -295,7 +294,12 @@ pub fn frame_view(host: &Host, cx: &mut Cx<Host>) -> El {
     let main = col().key("home").child(text(HOME));
     let mut parts = FrameParts::new(titlebar_view(host, cx), sidebar_view(host, cx), main);
     if let (Some(i), Some(state)) = (host.selected, &host.header) {
-        parts.header = Some(session_header(t, state, &host.ids[i], host.size, apply));
+        let head = HeaderParts {
+            state,
+            session: &host.ids[i],
+            model: None,
+        };
+        parts.header = Some(session_header(t, &head, host.size, apply));
     }
     parts.gate = host
         .gated

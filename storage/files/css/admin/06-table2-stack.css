@@ -1,0 +1,100 @@
+@layer components {
+
+/* A narrow table is a list of cards: the row's subject, its key facts under it,
+   and its action on the right. Nothing pans and nothing truncates. The rows
+   stay table rows in the markup; each fact that needs naming carries its
+   column name in data-label, drawn before the value so a reader hears it too. */
+
+@container sp-table (width < 36em) {
+    .sp-table__el,
+    .sp-table__el > tbody {
+        display: block;
+    }
+
+    .sp-table__el > thead {
+        display: none;
+    }
+
+    .sp-table__el > tbody > tr {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--sp-space-1) var(--sp-space-3);
+        padding: var(--sp-space-2) var(--sp-density-cell-x);
+        border-block-end: thin solid var(--sp-border-subtle);
+    }
+
+    .sp-table__el > tbody > tr:last-child { border-block-end: none; }
+
+    /* The line break between the subject line and the facts. */
+    .sp-table__el > tbody > tr::after {
+        content: "";
+        flex-basis: 100%;
+        order: 2;
+    }
+
+    .sp-table .sp-table__el > tbody > tr > td {
+        display: block;
+        flex: 0 0 auto;
+        inline-size: auto;
+        order: 3;
+        padding: 0;
+        border: none;
+        background: none;
+        min-width: 0;
+        max-width: none;
+        overflow: visible;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        font-size: var(--sp-text-xs);
+    }
+
+    .sp-table .sp-table__el > tbody > tr > td:has(> input[type="checkbox"]) {
+        order: 0;
+        flex: none;
+    }
+
+    .sp-table .sp-table__el > tbody > tr:not(:has(> .sp-table__cell--primary)) > td:first-child:not(:has(> input[type="checkbox"])),
+    .sp-table .sp-table__el > tbody > tr:not(:has(> .sp-table__cell--primary)) > td:has(> input[type="checkbox"]) + td,
+    .sp-table .sp-table__el > tbody > tr > td.sp-table__cell--primary {
+        order: 0;
+        flex: 1 1 0;
+        font-size: var(--sp-text-sm);
+        color: var(--sp-text-primary);
+        font-weight: var(--sp-font-medium);
+    }
+
+    .sp-table .sp-table__el > tbody > tr > td.sp-table__cell--primary *,
+    .sp-table .sp-table__el > tbody > tr > td:first-child * {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .sp-table .sp-table__el > tbody > tr > td.sp-table__cell--actions {
+        order: 1;
+        flex: none;
+        inline-size: auto;
+        margin-inline-start: auto;
+    }
+
+    /* The priority drop still applies inside a card; this rule outranks the
+       card's own cell display above. */
+    .sp-table .sp-table__el > tbody > tr > td[data-priority="2"],
+    .sp-table .sp-table__el > tbody > tr > td[data-priority="3"],
+    .sp-table .sp-table__el > tbody > tr > td[data-priority="4"] {
+        display: none;
+    }
+
+    .sp-table__el > tbody > tr > td[data-label]::before {
+        content: attr(data-label) " ";
+        color: var(--sp-text-tertiary);
+    }
+
+    .sp-table__el > tbody > tr.sp-table__empty {
+        display: block;
+    }
+
+    .sp-table__el > tbody > tr.sp-table__empty::after { content: none; }
+}
+
+}

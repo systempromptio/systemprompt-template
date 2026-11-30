@@ -21,11 +21,12 @@ use super::drawer::{self, Compact, DrawerAccess};
 use super::motion::over_travel;
 use super::sidebar::open_width;
 use super::titlebar::with_details;
-use super::{Dispatch, SizeClass, inspector, strings};
+use super::{Dispatch, SizeClass, header, inspector, strings};
 
-// Why: the reading column's widest line, about 720 pt: 18 of the theme's
-// tall rows, a comfortable measure for the conversation's prose.
-const READING_IN_ROWS: f32 = 18.0;
+// Why: the reading column's widest line, 720 pt in rows of the theme's
+// 32 pt row, a comfortable measure for the conversation's prose. The frame
+// owns the measure; the transcript and the composer fill it edge to edge.
+const READING_IN_ROWS: f32 = 22.5;
 
 /// The frame's parts, each already drawn by its own view. `header` runs
 /// across the top of the main surface and `main` fills the reading column
@@ -162,7 +163,7 @@ fn regular<K>(
                 .padding(s.none)
                 .gap(s.none)
                 .clip_soft(s.none)
-                .children(header)
+                .child(header.unwrap_or_else(|| header::slot(t, size)))
                 .child(reading(t, home, main, composer, s.lg));
             column.child(
                 col()
@@ -225,10 +226,14 @@ fn compact<K, S: 'static>(
     let page = match (model.gated, gate) {
         (true, Some(gate)) => page.child(col().key("gate").w_full().grow(1.0).child(gate)),
         _ => page
-            .children(header.map(|h| match model.main {
-                MainArea::Session(_) => with_details(t, h, inspector.is_some(), send),
-                _ => h,
-            }))
+            .child(match (header, &model.main) {
+                (Some(h), MainArea::Session(_)) => with_details(t, h, inspector.is_some(), send),
+                (Some(h), _) => h,
+                (None, _) => row()
+                    .key("header-row")
+                    .w_full()
+                    .child(header::slot(t, SizeClass::Compact)),
+            })
             .child(reading(t, home, main, composer, s.md)),
     };
     let d = Compact {
@@ -244,16 +249,16 @@ fn compact<K, S: 'static>(
 }
 
 // Why: the conversation is a centred column of a reading measure, with the
-// composer docked at its foot; on the home state the greeting and the
-// composer sit together in the middle of the page instead. `gutter` keeps
-// the column off the surface's edges.
+// composer docked at its foot; on the home state `main` is the empty
+// session (the greeting, the composer and its suggestions), centred in the
+// page. `gutter` keeps the column off the surface's edges.
 fn reading(t: &Tokens, home: bool, main: El, composer: Option<El>, gutter: f32) -> El {
     let s = &t.layout.space;
     let mut column = col()
         .key("reading")
         .role("group")
         .label(strings::READING)
-        .w(t.layout.row_tall * READING_IN_ROWS)
+        .w(t.layout.row * READING_IN_ROWS)
         .shrink()
         .min_w(s.none)
         .h_full()
@@ -276,7 +281,7 @@ fn reading(t: &Tokens, home: bool, main: El, composer: Option<El>, gutter: f32) 
         column
             .child(
                 col()
-                    .key("transcript")
+                    .key("conversation")
                     .w_full()
                     .grow(1.0)
                     .min_h(s.none)

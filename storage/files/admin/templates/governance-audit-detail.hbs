@@ -111,7 +111,7 @@
             <th>Policy</th>
             <th>Tool</th>
             <th class="sp-col-status">Decision</th>
-            <th>Reason</th>
+            <th data-priority="3">Reason</th>
             <th class="sp-col-date">When</th>
           </tr></thead>
           <tbody>
@@ -124,7 +124,7 @@
                 {{#if (eq this.decision "allow")}}<span class="sp-badge sp-badge--ok">ALLOW</span>{{/if}}
                 {{#if (eq this.decision "warn")}}<span class="sp-badge sp-badge--warn">WARN</span>{{/if}}
               </td>
-              <td>{{this.reason}}</td>
+              <td data-priority="3">{{this.reason}}</td>
               <td class="sp-col-date">{{this.created_at}}</td>
             </tr>
           {{/each}}
@@ -143,12 +143,12 @@
         {{#> components/table}}
           <thead><tr>
             <th>Request</th>
-            <th>Provider</th>
+            <th data-priority="3">Provider</th>
             <th>Model</th>
             <th class="sp-col-status">Status</th>
-            <th class="sp-table__cell--num">Tokens</th>
+            <th data-priority="3" class="sp-table__cell--num">Tokens</th>
             <th class="sp-table__cell--num">Cost</th>
-            <th class="sp-table__cell--num">Latency</th>
+            <th data-priority="3" class="sp-table__cell--num">Latency</th>
             <th class="sp-table__cell--actions"><span class="sp-u-sr-only">Open</span></th>
           </tr></thead>
           <tbody>
@@ -156,14 +156,14 @@
             <tr{{#if this.is_primary}} aria-current="true"{{/if}}>
               <td>{{#if this.url}}<a href="{{this.url}}" title="{{this.id}}"><code class="sp-code-inline">{{shortId this.request_id}}</code></a>{{else}}<code class="sp-code-inline" title="{{this.id}}">{{shortId this.request_id}}</code>{{/if}}
                 {{#if this.is_primary}}<span class="sp-table__cell--muted"> · this request</span>{{/if}}</td>
-              <td>{{this.provider}}</td>
+              <td data-priority="3">{{this.provider}}</td>
               <td class="sp-table__cell--mono">{{this.model}}</td>
               <td class="sp-col-status">
                 {{#if this.is_ok}}<span class="sp-badge sp-badge--ok">OK</span>{{else}}<span class="sp-badge sp-badge--err">{{this.status}}</span>{{/if}}
               </td>
-              <td class="sp-table__cell--num">{{this.tokens_display}}</td>
+              <td data-priority="3" class="sp-table__cell--num">{{this.tokens_display}}</td>
               <td class="sp-table__cell--num sp-u-mono">{{this.cost_display}}</td>
-              <td class="sp-table__cell--num">{{this.latency_display}}</td>
+              <td data-priority="3" class="sp-table__cell--num">{{this.latency_display}}</td>
               <td class="sp-table__cell--actions">
                 {{#unless this.is_primary}}{{#if this.url}}<a class="sp-btn sp-btn--sm sp-btn--outline" href="{{this.url}}">Open</a>{{/if}}{{/unless}}
               </td>
@@ -185,8 +185,8 @@
         <thead><tr>
           <th>Type</th>
           <th>Tool</th>
-          <th>Plugin</th>
-          <th>Description</th>
+          <th data-priority="3">Plugin</th>
+          <th data-priority="2">Description</th>
           <th class="sp-col-date">When</th>
         </tr></thead>
         <tbody>
@@ -194,8 +194,8 @@
           <tr>
             <td>{{this.event_type}}</td>
             <td>{{this.tool_name}}</td>
-            <td>{{this.plugin_id}}</td>
-            <td>{{this.description}}</td>
+            <td data-priority="3">{{this.plugin_id}}</td>
+            <td data-priority="2">{{this.description}}</td>
             <td class="sp-col-date">{{this.created_at}}</td>
           </tr>
         {{/each}}
@@ -212,10 +212,10 @@
           <thead><tr>
             <th class="sp-col-status">Outcome</th>
             <th>Category</th>
-            <th>Scanner</th>
-            <th>Phase</th>
+            <th data-priority="3">Scanner</th>
+            <th data-priority="3">Phase</th>
             <th>Severity</th>
-            <th>Excerpt</th>
+            <th data-priority="3">Excerpt</th>
             <th class="sp-col-date">When</th>
           </tr></thead>
           <tbody>
@@ -223,10 +223,10 @@
             <tr>
               <td class="sp-col-status">{{> components/badge tone=this.tone text=this.outcome}}</td>
               <td>{{this.category}}</td>
-              <td><code class="sp-code-inline">{{this.scanner}}</code></td>
-              <td>{{this.phase}}</td>
+              <td data-priority="3"><code class="sp-code-inline">{{this.scanner}}</code></td>
+              <td data-priority="3">{{this.phase}}</td>
               <td>{{this.severity}}</td>
-              <td class="sp-table__cell--muted">{{this.excerpt}}</td>
+              <td data-priority="3" class="sp-table__cell--muted">{{this.excerpt}}</td>
               <td class="sp-col-date">{{this.created_at}}</td>
             </tr>
           {{/each}}
@@ -243,21 +243,21 @@
       {{#if evidence.has_tool_calls}}
         {{#> components/table caption="Tool calls issued by this request"}}
           <thead><tr>
-            <th class="sp-table__cell--num">#</th>
+            <th data-priority="3" class="sp-table__cell--num">#</th>
             <th>Tool</th>
-            <th>MCP execution</th>
+            <th data-priority="3">MCP execution</th>
             <th title="Intended: the model asked and nothing reported it running. Executed: a hook, the proxy or an in-process server recorded the run.">State</th>
-            <th title="The stored result of the call">Artifact</th>
+            <th data-priority="2" title="The stored result of the call">Artifact</th>
             <th class="sp-col-date">When</th>
           </tr></thead>
           <tbody>
           {{#each evidence.tool_calls}}
             <tr>
-              <td class="sp-table__cell--num">{{this.sequence_number}}</td>
+              <td data-priority="3" class="sp-table__cell--num">{{this.sequence_number}}</td>
               <td><code class="sp-code-inline">{{this.tool_name}}</code></td>
-              <td class="sp-u-mono">{{#if this.mcp_execution_id}}{{this.mcp_execution_id}}{{else}}&mdash;{{/if}}</td>
+              <td data-priority="3" class="sp-u-mono">{{#if this.mcp_execution_id}}{{this.mcp_execution_id}}{{else}}&mdash;{{/if}}</td>
               <td><span class="sp-badge sp-badge--{{this.state_tone}}">{{this.state_label}}</span></td>
-              <td>{{#if this.artifact_url}}<a href="{{this.artifact_url}}">{{#if this.is_structured}}structured{{else}}result{{/if}} &rarr;</a>{{else}}&mdash;{{/if}}</td>
+              <td data-priority="2">{{#if this.artifact_url}}<a href="{{this.artifact_url}}">{{#if this.is_structured}}structured{{else}}result{{/if}} &rarr;</a>{{else}}&mdash;{{/if}}</td>
               <td class="sp-col-date">{{this.created_at}}</td>
             </tr>
           {{/each}}
@@ -361,10 +361,10 @@
           <thead><tr>
             <th>Artifact</th>
             <th>Tool</th>
-            <th>Type</th>
-            <th>Title</th>
-            <th class="sp-table__cell--num">Bytes</th>
-            <th>Request</th>
+            <th data-priority="3">Type</th>
+            <th data-priority="2">Title</th>
+            <th data-priority="3" class="sp-table__cell--num">Bytes</th>
+            <th data-priority="3">Request</th>
             <th class="sp-col-date">When</th>
           </tr></thead>
           <tbody>
@@ -372,10 +372,10 @@
             <tr{{#if this.is_this_request}} aria-current="true"{{/if}}>
               <td>{{#if this.url}}<a href="{{this.url}}"><code class="sp-code-inline">{{shortId this.artifact_key}}</code></a>{{else}}<code class="sp-code-inline">{{shortId this.artifact_key}}</code>{{/if}}{{#if this.is_error}} <span class="sp-badge sp-badge--err">error</span>{{/if}}</td>
               <td><code class="sp-code-inline">{{this.tool_name}}</code> <span class="sp-table__cell--muted">{{this.server_name}}</span></td>
-              <td>{{this.artifact_type}}{{#if this.is_structured}} <span class="sp-badge sp-badge--muted">structured</span>{{/if}}</td>
-              <td class="sp-table__cell--muted">{{this.title}}</td>
-              <td class="sp-table__cell--num sp-u-mono">{{this.bytes}}</td>
-              <td>{{#if this.request_id}}<code class="sp-code-inline">{{shortId this.request_id}}</code>{{#if this.is_this_request}}<span class="sp-table__cell--muted"> · this request</span>{{/if}}{{else}}<span class="sp-table__cell--muted">no intent</span>{{/if}}</td>
+              <td data-priority="3">{{this.artifact_type}}{{#if this.is_structured}} <span class="sp-badge sp-badge--muted">structured</span>{{/if}}</td>
+              <td data-priority="2" class="sp-table__cell--muted">{{this.title}}</td>
+              <td data-priority="3" class="sp-table__cell--num sp-u-mono">{{this.bytes}}</td>
+              <td data-priority="3">{{#if this.request_id}}<code class="sp-code-inline">{{shortId this.request_id}}</code>{{#if this.is_this_request}}<span class="sp-table__cell--muted"> · this request</span>{{/if}}{{else}}<span class="sp-table__cell--muted">no intent</span>{{/if}}</td>
               <td class="sp-col-date">{{this.created_at}}</td>
             </tr>
           {{/each}}

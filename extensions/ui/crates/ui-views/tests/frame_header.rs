@@ -122,7 +122,7 @@ fn missing_offers_a_new_session() {
 }
 
 #[test]
-fn long_title_truncates_and_compact_stacks() {
+fn long_title_truncates_and_compact_keeps_one_line() {
     let mut host = Host::new(BRAND, false);
     host.titles[0] = Some(LONG.to_owned());
     host.size = SizeClass::Compact;
@@ -137,8 +137,13 @@ fn long_title_truncates_and_compact_stacks() {
         title.rect,
         find(&rt, "session-header").rect
     );
+    let marks = find(&rt, "marks").rect;
+    let (a, b) = (
+        title.rect[1] + title.rect[3] / 2.0,
+        marks[1] + marks[3] / 2.0,
+    );
     assert!(
-        find(&rt, "marks").rect[1] > title.rect[1],
-        "compact stacks the marks under the title"
+        (a - b).abs() < 1.0,
+        "compact keeps the marks beside the title"
     );
 }

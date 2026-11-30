@@ -1,5 +1,9 @@
 @layer components {
 
+.sp-setup-step > * {
+    min-inline-size: 0;
+}
+
 .sp-setup-step {
     display: grid;
     grid-template-columns: 3rem 1fr;

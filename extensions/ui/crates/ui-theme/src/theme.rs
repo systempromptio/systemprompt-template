@@ -165,7 +165,7 @@ impl UiTheme {
             used.extend(reader.into_used());
         }
         Coverage {
-            declared: declared(),
+            declared: declared(&self.resolved),
             used,
         }
     }

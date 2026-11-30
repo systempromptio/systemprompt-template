@@ -1,0 +1,81 @@
+@layer components {
+
+/* The KPI strip at the widths it does not fit as one full row. In a mid-width
+   column each tile is compacted to two lines, the label over the value with its
+   note beside it, and the strip stays one row: tiles share the width down to a
+   floor, and past it the row scrolls sideways, snapping tile by tile, with its
+   edges faded so the cut says there is more. A second row of tiles cost the
+   table four rows of the fold, which is the trade this page cannot make. In a
+   phone column the tiles keep a fixed width and the strip always scrolls. */
+
+@media (width < 70em) {
+    .sp-kpi-grid {
+        grid-template-columns: none;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(var(--sp-kpi-tile-compact), 1fr);
+        gap: var(--sp-space-2);
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scroll-snap-type: x proximity;
+        scrollbar-width: none;
+        padding-block: var(--sp-space-1);
+        margin-block: calc(-1 * var(--sp-space-1)) var(--sp-space-2);
+        animation-name: sp-edge-fade;
+        animation-fill-mode: both;
+        animation-timeline: scroll(self inline);
+    }
+
+    .sp-kpi {
+        scroll-snap-align: start;
+    }
+
+    .sp-kpi {
+        min-height: 0;
+        padding: var(--sp-space-15) var(--sp-space-3);
+    }
+
+    .sp-kpi__body {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: baseline;
+        column-gap: var(--sp-space-2);
+        row-gap: 0;
+    }
+
+    .sp-kpi__label {
+        grid-column: 1 / -1;
+        line-height: var(--sp-leading-tight);
+    }
+
+    .sp-kpi__value {
+        grid-column: 1;
+        grid-row: 2;
+        font-size: var(--sp-text-lg);
+        line-height: var(--sp-leading-tight);
+        white-space: nowrap;
+    }
+
+    .sp-kpi__sub {
+        grid-column: 2;
+        grid-row: 2;
+        margin: 0;
+    }
+
+    .sp-kpi__body > .sp-delta {
+        grid-column: 3;
+        grid-row: 2;
+    }
+
+    .sp-kpi__trend {
+        display: none;
+    }
+}
+
+@media (width < 34em) {
+    .sp-kpi-grid {
+        grid-auto-columns: var(--sp-kpi-tile-min);
+        scroll-snap-type: x mandatory;
+    }
+}
+
+}

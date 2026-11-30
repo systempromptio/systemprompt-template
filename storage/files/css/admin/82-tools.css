@@ -3,10 +3,6 @@
 /* Tools & artifacts: one dense ledger of calls, the artifact subset beside
    it. Kind is carried by a glyph and a tint together so a colour-blind
    reader still tells a file from a card. */
-.sp-tools-kpis {
-    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-}
-
 .sp-tools-block__head {
     display: flex;
     flex-wrap: wrap;

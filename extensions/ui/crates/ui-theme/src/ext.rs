@@ -1,6 +1,8 @@
 //! What the kit has no slot for, as types of our own, and [`Tokens`], the
 //! kit with all of them for one scheme.
 
+use std::collections::BTreeMap;
+
 use rune::{Color, Spring, TextStyle};
 use rune_kit::Kit;
 
@@ -48,8 +50,9 @@ pub struct ExtraColors {
     pub info_on_solid: Color,
 }
 
-/// Every named spring and loop (`03-motion.md`). Views name one of these;
-/// they never build a spring or a duration of their own (gate G5).
+/// Every named spring and loop (`03-motion.md`), the scene springs, the
+/// list stagger and the motion constants that go with them. Views name one
+/// of these; they never build a spring or a duration of their own (gate G5).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Motion {
     pub control: Spring,
@@ -60,6 +63,39 @@ pub struct Motion {
     pub reflow: Spring,
     pub morph: Spring,
     pub pulse_period: f32,
+    pub page_slide: Spring,
+    pub dock_resolve: Spring,
+    pub stagger: Stagger,
+    pub press_scale: f32,
+    pub overlay_scale: f32,
+    pub overlay_travel: f32,
+    pub toast_timeout: f64,
+}
+
+/// A list entrance stagger in seconds: each item starts `step` after the
+/// one before, and none later than `cap` after the first.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Stagger {
+    pub step: f32,
+    pub cap: f32,
+}
+
+impl Stagger {
+    #[must_use]
+    pub fn delay(self, index: usize) -> f32 {
+        let index = u16::try_from(index).unwrap_or(u16::MAX);
+        (self.step * f32::from(index)).min(self.cap)
+    }
+}
+
+/// The four radii (top left, top right, bottom right, bottom left) each
+/// surface that has a corner set of its own draws with.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Shapes {
+    pub card: [f32; 4],
+    pub dialog: [f32; 4],
+    pub control: [f32; 4],
+    pub brand_mark: [f32; 4],
 }
 
 /// Text styles beyond the kit's type scale: headings in the display family,
@@ -86,14 +122,21 @@ pub struct Space {
     pub xxxl: f32,
 }
 
-/// Layout tokens the kit has no field for.
+/// Layout tokens the kit has no field for. `hairline` is a rule's width and
+/// `edge` a box's outline, half of it; `backdrop_blur` is the radius the
+/// scrim under a modal overlay blurs the page by.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Layout {
     pub space: Space,
     pub radius_none: f32,
     pub radius_full: f32,
+    pub row: f32,
     pub row_tall: f32,
     pub min_hit_target: f32,
+    pub sidebar_width: f32,
+    pub hairline: f32,
+    pub edge: f32,
+    pub backdrop_blur: f32,
 }
 
 /// The icon set by name, its sizes and stroke width in points.
@@ -118,4 +161,6 @@ pub struct Tokens {
     pub headings: Headings,
     pub layout: Layout,
     pub icons: Icons,
+    pub corners: BTreeMap<String, [f32; 4]>,
+    pub shapes: Shapes,
 }

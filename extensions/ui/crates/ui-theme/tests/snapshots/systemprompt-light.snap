@@ -13,9 +13,9 @@ kit.c: Palette {
         a: 1.0,
     },
     bg_deep: Color {
-        r: 0.9301109,
-        g: 0.9130987,
-        b: 0.8879232,
+        r: 0.9646863,
+        g: 0.9473066,
+        b: 0.92158204,
         a: 1.0,
     },
     layer_01: Color {
@@ -369,9 +369,9 @@ kit.c: Palette {
         a: 1.0,
     },
     surface_weak: Color {
-        r: 0.9301109,
-        g: 0.9130987,
-        b: 0.8879232,
+        r: 0.9646863,
+        g: 0.9473066,
+        b: 0.92158204,
         a: 1.0,
     },
     surface_hover: Color {
@@ -1373,6 +1373,22 @@ motion: Motion {
         bounce: 0.0,
     },
     pulse_period: 1.6,
+    page_slide: Spring {
+        duration: 0.35,
+        bounce: 0.0,
+    },
+    dock_resolve: Spring {
+        duration: 0.27,
+        bounce: 0.0,
+    },
+    stagger: Stagger {
+        step: 0.03,
+        cap: 0.2,
+    },
+    press_scale: 0.97,
+    overlay_scale: 0.96,
+    overlay_travel: 8.0,
+    toast_timeout: 6.0,
 }
 headings: Headings {
     title: TextStyle {
@@ -1442,8 +1458,13 @@ layout: Layout {
     },
     radius_none: 0.0,
     radius_full: 9999.0,
+    row: 32.0,
     row_tall: 40.0,
     min_hit_target: 44.0,
+    sidebar_width: 280.0,
+    hairline: 2.0,
+    edge: 1.0,
+    backdrop_blur: 12.0,
 }
 icons: Icons {
     set: "systemprompt",
@@ -1451,4 +1472,80 @@ icons: Icons {
     md: 16.0,
     lg: 20.0,
     stroke: 2.0,
+}
+corners: {
+    "brand-mark": [
+        8.0,
+        2.0,
+        8.0,
+        8.0,
+    ],
+    "inner-lg": [
+        18.0,
+        6.0,
+        18.0,
+        18.0,
+    ],
+    "inner-md": [
+        10.0,
+        4.0,
+        10.0,
+        10.0,
+    ],
+    "inner-sm": [
+        4.0,
+        1.0,
+        4.0,
+        4.0,
+    ],
+    "lg": [
+        24.0,
+        8.0,
+        24.0,
+        24.0,
+    ],
+    "md": [
+        18.0,
+        6.0,
+        18.0,
+        18.0,
+    ],
+    "sm": [
+        6.0,
+        2.0,
+        6.0,
+        6.0,
+    ],
+    "xl": [
+        16.0,
+        4.0,
+        16.0,
+        16.0,
+    ],
+}
+shapes: Shapes {
+    card: [
+        24.0,
+        8.0,
+        24.0,
+        24.0,
+    ],
+    dialog: [
+        24.0,
+        8.0,
+        24.0,
+        24.0,
+    ],
+    control: [
+        6.0,
+        2.0,
+        6.0,
+        6.0,
+    ],
+    brand_mark: [
+        8.0,
+        2.0,
+        8.0,
+        8.0,
+    ],
 }

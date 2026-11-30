@@ -27,22 +27,24 @@
     {{#> components/table caption="Retention — how long the high-volume tables keep their rows" modifier="sp-config-retention"}}
         <thead><tr>
             <th>Table</th>
+            <th data-priority="3">Purpose</th>
             <th>Keeps</th>
-            <th>Window from</th>
-            <th>Deleted at last run</th>
+            <th data-priority="2">Window from</th>
+            <th data-priority="2">Deleted at last run</th>
         </tr></thead>
         <tbody>
         {{#each retention.rows}}
         <tr data-table="{{table}}">
-            <td><strong>{{table}}</strong><br><span class="sp-u-text-tertiary">{{purpose}}</span></td>
-            <td><strong>{{days}}</strong> days</td>
-            <td><span class="sp-u-mono sp-u-text-tertiary">{{days_source}}</span></td>
-            <td>{{#if deleted_last_run}}{{deleted_last_run}}{{else}}<span class="sp-u-text-tertiary">—</span>{{/if}}</td>
+            <td title="{{purpose}}"><strong>{{table}}</strong></td>
+            <td class="sp-u-text-tertiary" data-priority="3">{{purpose}}</td>
+            <td data-label="Keeps"><strong>{{days}}</strong> days</td>
+            <td data-priority="2"><span class="sp-u-mono sp-u-text-tertiary">{{days_source}}</span></td>
+            <td data-priority="2">{{#if deleted_last_run}}{{deleted_last_run}}{{else}}<span class="sp-u-text-tertiary">—</span>{{/if}}</td>
         </tr>
         {{/each}}
         </tbody>
         <tfoot><tr>
-            <td colspan="4">
+            <td colspan="5">
                 <span class="sp-u-mono">{{retention.job_name}}</span>
                 {{#if retention.never_ran}}
                 {{> components/badge tone="warn" text="never ran"}}
@@ -63,25 +65,25 @@
     {{#> components/table caption="Every kind of configuration the instance loads" modifier="sp-config"}}
         <thead><tr>
             <th>Kind</th>
-            <th>Path</th>
-            <th>Source</th>
-            <th>Content hash</th>
-            <th>Mode</th>
+            <th data-priority="2">Path</th>
+            <th data-priority="3">Source</th>
+            <th data-priority="3">Content hash</th>
+            <th data-priority="2">Mode</th>
             <th>State</th>
-            <th>Last applied</th>
-            <th></th>
+            <th data-priority="3">Last applied</th>
+            <th class="sp-table__cell--actions"><span class="sp-u-sr-only">Open</span></th>
         </tr></thead>
         <tbody>
         {{#each rows}}
         <tr data-kind="{{id}}" data-projected="{{is_projected}}">
             <td><strong>{{label}}</strong><br><span class="sp-u-text-tertiary">{{purpose}}</span></td>
-            <td><span class="sp-u-mono">{{path}}</span>{{#if is_dir}}<span class="sp-u-text-tertiary">/ · {{files}} file(s)</span>{{/if}}</td>
-            <td>{{> components/badge tone=source_tone text=source}}</td>
-            <td>{{#if hash}}<span class="sp-sync-hash" title="{{hash.full}}">{{hash.short}}</span>{{else}}<span class="sp-u-text-tertiary">—</span>{{/if}}</td>
-            <td>{{#if is_projected}}{{> components/badge tone="info" text="projected"}}<br><span class="sp-u-mono sp-u-text-tertiary">{{projection}}</span>{{else}}{{> components/badge tone="muted" text="served from code"}}{{/if}}</td>
+            <td data-priority="2"><span class="sp-u-mono">{{path}}</span>{{#if is_dir}}<span class="sp-u-text-tertiary">/ · {{files}} file(s)</span>{{/if}}</td>
+            <td data-priority="3">{{> components/badge tone=source_tone text=source}}</td>
+            <td data-priority="3">{{#if hash}}<span class="sp-sync-hash" title="{{hash.full}}">{{hash.short}}</span>{{else}}<span class="sp-u-text-tertiary">—</span>{{/if}}</td>
+            <td data-priority="2">{{#if is_projected}}{{> components/badge tone="info" text="projected"}}<br><span class="sp-u-mono sp-u-text-tertiary">{{projection}}</span>{{else}}{{> components/badge tone="muted" text="served from code"}}{{/if}}</td>
             <td>{{> components/badge tone=state_tone text=state}}<br><span class="sp-u-text-tertiary">{{state_note}}</span></td>
-            <td>{{#if applied}}<span class="sp-sync-hash" title="{{applied.hash.full}}">{{applied.hash.short}}</span> by <strong>{{applied.by}}</strong> {{relativeTime applied.at}} <span class="sp-u-text-tertiary">({{applied.mode}})</span>{{#if applied.declared_changed}}<br>{{> components/badge tone="warn" text="declaration changed since"}}{{/if}}{{else}}<span class="sp-u-text-tertiary">—</span>{{/if}}</td>
-            <td>{{#if link}}<a class="sp-btn sp-btn--sm sp-btn--outline" href="{{link}}">{{link_label}} →</a>{{/if}}</td>
+            <td data-priority="3">{{#if applied}}<span class="sp-sync-hash" title="{{applied.hash.full}}">{{applied.hash.short}}</span> by <strong>{{applied.by}}</strong> {{relativeTime applied.at}} <span class="sp-u-text-tertiary">({{applied.mode}})</span>{{#if applied.declared_changed}}<br>{{> components/badge tone="warn" text="declaration changed since"}}{{/if}}{{else}}<span class="sp-u-text-tertiary">—</span>{{/if}}</td>
+            <td class="sp-table__cell--actions">{{#if link}}<a class="sp-btn sp-btn--sm sp-btn--outline" href="{{link}}">{{link_label}} →</a>{{/if}}</td>
         </tr>
         {{/each}}
         </tbody>

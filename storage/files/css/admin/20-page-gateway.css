@@ -31,12 +31,21 @@
     white-space: nowrap;
 }
 
-/* Why: the id (or a route's description) sits under the display name as a
-   second line, so a row is one name wide instead of name-plus-id wide. */
+/* Why: the id (or a route's description) follows the display name on the
+   same line, muted, so a row stays one line at the bar's row height. */
 .sp-p-gateway__sub {
-    display: block;
+    display: inline;
+    margin-inline-start: var(--sp-space-2);
     font-size: var(--sp-text-xs);
     color: var(--sp-text-tertiary);
+}
+
+/* Where the card cannot hold the id beside the name, the id goes: it is
+   the route's key, shown again on the route's own page, not its name. */
+@container sp-table (width < 70em) {
+    .sp-p-gateway__dispatch .sp-p-gateway__sub {
+        display: none;
+    }
 }
 
 .sp-p-gateway__endpoint {

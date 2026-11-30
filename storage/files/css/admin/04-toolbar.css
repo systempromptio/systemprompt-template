@@ -79,6 +79,49 @@
     align-items: flex-end;
 }
 
+/* In a narrow column the field labels leave the visual row: each select reads
+   its own value ("All roles"), and the label still names it for a reader. */
+@media (width < 70em) {
+    .sp-toolbar--fields .sp-toolbar__field-label {
+        position: absolute;
+        clip-path: inset(50%);
+        overflow: hidden;
+        white-space: nowrap;
+        inline-size: var(--sp-space-05);
+        block-size: var(--sp-space-05);
+    }
+
+    .sp-toolbar--fields {
+        align-items: center;
+    }
+
+    /* Controls share the row rather than each claiming its widest option:
+       a select or a search box that sizes to its content is what wrapped the
+       toolbar onto a second line and pushed the table down. */
+    .sp-toolbar select,
+    .sp-toolbar .sp-select {
+        flex: 0 1 auto;
+        min-inline-size: 0;
+        max-inline-size: 8em;
+    }
+
+    .sp-toolbar__search {
+        flex: 1 1 8em;
+        min-inline-size: 0;
+    }
+
+    .sp-toolbar__field {
+        min-inline-size: 0;
+        max-inline-size: 9em;
+        flex: 0 1 auto;
+    }
+
+    .sp-toolbar__field > select {
+        inline-size: 100%;
+        min-inline-size: 0;
+    }
+}
+
 .sp-toolbar--compact {
     gap: var(--sp-space-2);
     margin-bottom: var(--sp-space-2);

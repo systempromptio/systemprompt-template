@@ -66,11 +66,11 @@
               {{> components/sort-header sort_headers.started}}
               <th class="sp-col-trace">Trace</th>
               <th class="sp-col-identity">Identity</th>
-              <th class="sp-col-model">Model</th>
-              {{> components/sort-header sort_headers.activity}}
-              {{> components/sort-header sort_headers.tokens}}
-              {{> components/sort-header sort_headers.cost}}
-              {{> components/sort-header sort_headers.duration}}
+              <th class="sp-col-model" data-priority="3">Model</th>
+              {{> components/sort-header sort_headers.activity priority="3"}}
+              {{> components/sort-header sort_headers.tokens priority="3"}}
+              {{> components/sort-header sort_headers.cost priority="2"}}
+              {{> components/sort-header sort_headers.duration priority="2"}}
               <th class="sp-col-status">Status</th>
             </tr></thead>
             <tbody>
@@ -86,17 +86,17 @@
               <td class="sp-col-identity" title="{{this.user_id}}">
                 {{this.user_label}}{{#if this.agent_id}}<span class="sp-table__cell--muted"> · {{this.agent_id}}</span>{{/if}}
               </td>
-              <td class="sp-col-model" title="{{this.model}}">
+              <td class="sp-col-model" data-priority="3" title="{{this.model}}">
                 {{#if this.model_short}}<span title="{{this.model}}">{{this.model_short}}</span>{{else}}<span class="sp-table__cell--muted">&mdash;</span>{{/if}}
               </td>
               {{!-- One cell for the trace's size. The split — requests,
                     governance decisions, tool calls — is on the title, because
                     four numeric columns for one fact is four columns of chrome
                     for a reader who wants "how big was this". --}}
-              <td class="sp-col-spans sp-table__cell--num" title="{{this.spans_breakdown}}">{{this.span_count}}</td>
-              <td class="sp-col-tokens sp-table__cell--num" title="{{this.tokens_split_display}}">{{this.tokens_display}}</td>
-              <td class="sp-col-cost sp-table__cell--num sp-u-mono">{{this.cost_display}}</td>
-              <td class="sp-col-duration sp-table__cell--num" title="{{this.window_display}} window">{{this.active_display}}</td>
+              <td class="sp-col-spans sp-table__cell--num" data-priority="3" title="{{this.spans_breakdown}}">{{this.span_count}}</td>
+              <td class="sp-col-tokens sp-table__cell--num" data-priority="3" title="{{this.tokens_split_display}}">{{this.tokens_display}}</td>
+              <td class="sp-col-cost sp-table__cell--num sp-u-mono" data-priority="2">{{this.cost_display}}</td>
+              <td class="sp-col-duration sp-table__cell--num" data-priority="2" title="{{this.window_display}} window">{{this.active_display}}</td>
               <td class="sp-col-status">
                 <div class="sp-trace-row__badges">
                   {{#if this.has_deny}}<span class="sp-badge sp-badge--err" title="{{this.deny_count}} denied decision(s)">DENY {{this.deny_count}}</span>{{/if}}

@@ -37,18 +37,18 @@
         {{#> components/table caption="Members of this group ranked by spend"}}
             <thead><tr>
                 <th>Member</th>
-                <th>Share of the top spender</th>
+                <th data-priority="3">Share of the top spender</th>
                 <th class="sp-table__cell--num">Requests</th>
-                <th class="sp-table__cell--num">Tokens</th>
+                <th data-priority="3" class="sp-table__cell--num">Tokens</th>
                 <th class="sp-table__cell--num">Cost</th>
             </tr></thead>
             <tbody>
             {{#each overview.leaderboard}}
             <tr data-user-id="{{user_id}}">
                 <td><a href="{{href}}" class="sp-u-mono">{{user_id}}</a></td>
-                <td>{{> components/share-bar share_pct=share_pct label=(concat share_pct "% of the top spender")}}</td>
+                <td data-priority="3">{{> components/share-bar share_pct=share_pct label=(concat share_pct "% of the top spender")}}</td>
                 <td class="sp-table__cell--num sp-u-num">{{formatNumber requests}}</td>
-                <td class="sp-table__cell--num sp-u-num">{{formatNumber tokens}}</td>
+                <td data-priority="3" class="sp-table__cell--num sp-u-num">{{formatNumber tokens}}</td>
                 <td class="sp-table__cell--num sp-u-num sp-u-mono">{{formatUsd cost_microdollars}}</td>
             </tr>
             {{/each}}
@@ -70,22 +70,22 @@
         {{#> components/table}}
             <thead><tr>
                 <th>Model</th>
-                <th>Provider</th>
-                <th>Share</th>
+                <th data-priority="3">Provider</th>
+                <th data-priority="3">Share</th>
                 <th class="sp-u-numeric sp-table__cell--num">Requests</th>
-                <th class="sp-u-numeric sp-table__cell--num">Tokens in</th>
-                <th class="sp-u-numeric sp-table__cell--num">Tokens out</th>
+                <th data-priority="3" class="sp-u-numeric sp-table__cell--num">Tokens in</th>
+                <th data-priority="3" class="sp-u-numeric sp-table__cell--num">Tokens out</th>
                 <th class="sp-u-numeric sp-table__cell--num">Cost</th>
             </tr></thead>
             <tbody>
             {{#each overview.models}}
             <tr>
                 <td><code class="sp-code-inline">{{model}}</code></td>
-                <td><span class="sp-badge sp-badge--muted">{{provider}}</span></td>
-                <td>{{> components/share-bar share_pct=share_pct label=(concat share_pct "% of requests")}}</td>
+                <td data-priority="3"><span class="sp-badge sp-badge--muted">{{provider}}</span></td>
+                <td data-priority="3">{{> components/share-bar share_pct=share_pct label=(concat share_pct "% of requests")}}</td>
                 <td class="sp-u-numeric">{{formatNumber requests}}</td>
-                <td class="sp-u-numeric">{{formatNumber tokens_in}}</td>
-                <td class="sp-u-numeric">{{formatNumber tokens_out}}</td>
+                <td data-priority="3" class="sp-u-numeric">{{formatNumber tokens_in}}</td>
+                <td data-priority="3" class="sp-u-numeric">{{formatNumber tokens_out}}</td>
                 <td class="sp-u-numeric">{{formatUsd cost_microdollars}}</td>
             </tr>
             {{/each}}

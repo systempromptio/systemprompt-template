@@ -3,7 +3,9 @@
     {{> components/sort-header sort_headers.started}}
   Inputs: label, class (column class), url, active, aria_sort, indicator, hint.
   `hint` explains the column on the header, where no row overlay can cover it.
+  `priority` (2 or 3) is the column's drop order as the table narrows; pass it
+  as a hash argument and give the column's cells the same data-priority.
 --}}
-<th class="{{class}}{{#if active}} is-sorted{{/if}}" aria-sort="{{aria_sort}}"{{#if hint}} title="{{hint}}"{{/if}}>
+<th class="{{class}}{{#if active}} is-sorted{{/if}}" aria-sort="{{aria_sort}}"{{#if hint}} title="{{hint}}"{{/if}}{{#if priority}} data-priority="{{priority}}"{{/if}}>
   <a class="sp-table__sort" href="{{url}}">{{label}}<span class="sp-table__sort-icon" aria-hidden="true">{{indicator}}</span></a>
 </th>

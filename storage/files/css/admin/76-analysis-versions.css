@@ -17,7 +17,6 @@
 }
 .sp-versions-table {
     font-size: var(--sp-text-sm);
-    min-width: 58rem;
 }
 .sp-versions-table th[scope="col"] {
     white-space: nowrap;

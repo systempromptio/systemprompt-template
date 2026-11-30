@@ -1,12 +1,8 @@
 @layer components {
 
-/* The rows. Fixed layout keeps eleven columns from fighting; the input and
-   title columns take what the fixed ones leave. The header sticks so a page
-   of fifty calls keeps its column names in view. */
-.sp-tools-table {
-    table-layout: fixed;
-}
-
+/* The rows lay out by content and drop columns by data-priority as the
+   card narrows; a fixed share per column clipped the headers at 1024. The
+   header sticks so a page of fifty calls keeps its column names in view. */
 .sp-tools-table thead th,
 .sp-tools-breakdown thead th {
     position: sticky;
@@ -15,22 +11,8 @@
     background: var(--sp-bg-surface);
 }
 
-.sp-tools-table th.sp-tools-col-select { width: 2rem; }
-.sp-tools-table th.sp-col-date { width: 7rem; }
-.sp-tools-table th.sp-tools-col-tool { width: 16%; }
-.sp-tools-table th.sp-tools-col-server { width: 9%; }
-.sp-tools-table th.sp-tools-col-input { width: 22%; }
-.sp-tools-table th.sp-tools-col-person { width: 9%; }
-.sp-tools-table th.sp-tools-col-links { width: 6rem; }
-.sp-tools-table th.sp-tools-col-artifact { width: 9%; }
-.sp-tools-table th.sp-tools-col-kind { width: 6rem; }
-.sp-tools-table th.sp-tools-col-title { width: 26%; }
-.sp-tools-table th.sp-tools-col-open { width: 9rem; }
-.sp-tools-table th.sp-table__cell--num { width: 5.5rem; }
-
 .sp-tools-table td {
     vertical-align: top;
-    max-width: 0;
     font-size: var(--sp-text-sm);
     font-variant-numeric: tabular-nums;
 }

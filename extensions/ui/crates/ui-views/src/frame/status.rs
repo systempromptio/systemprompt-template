@@ -7,7 +7,6 @@ use systemprompt_harness::client::screen::governance::{Fix, SyncLine, fix};
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::indicators::StatusDot;
-use systemprompt_ui_components::layout::hairline;
 use systemprompt_ui_components::motion::pressable;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, row, text};
@@ -147,7 +146,7 @@ fn chip<S: 'static>(t: &Tokens, name: &str, send: Dispatch<S>) -> El {
         .center_y()
         .radius(t.layout.radius_full)
         .fill(k.c.layer_02)
-        .border(hairline(t), k.c.border_muted)
+        .border(t.layout.hairline, k.c.border_muted)
         .child(
             text(name.to_owned())
                 .key("instance-label")
@@ -185,7 +184,10 @@ pub(super) fn banner<S: 'static>(
         .gap(s.sm)
         .center_y()
         .fill(tone.bg)
-        .border_sides([s.none, s.none, hairline(t), s.none], k.c.border_muted)
+        .border_sides(
+            [s.none, s.none, t.layout.hairline, s.none],
+            k.c.border_muted,
+        )
         .child(
             text(cause)
                 .key("sync-banner-cause")
