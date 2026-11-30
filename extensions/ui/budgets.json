@@ -1,11 +1,21 @@
 {
   "provisional": true,
-  "note": "Seeded with the plan's provisional numbers (U4). The hosted Linux runner's motion audit prints measured values in this file's shape; paste them, set provisional to false, and from then on scripts/check-ui-budgets.sh refuses any change that loosens a number.",
+  "note": "Seeded with the plan's provisional numbers (U4); the frame and conversation flows carry what the tour-profile audit measured on the lane machine on 2026-11-30. The hosted Linux runner's motion audit prints measured values in this file's shape; paste them, set provisional to false, and from then on scripts/check-ui-budgets.sh refuses any change that loosens a number.",
   "cold_start_ms": 400,
   "flows": {
     "hello": { "commit_p95_ms": 4, "commit_max_ms": 8, "mounts_max": 8 },
     "dialog": { "commit_p95_ms": 4, "commit_max_ms": 8, "mounts_max": 64 },
     "transcript-10000": { "commit_p95_ms": 4, "commit_max_ms": 8, "mounts_max": 160 },
-    "sidebar-5000": { "commit_p95_ms": 4, "commit_max_ms": 8, "mounts_max": 160 }
+    "sidebar-5000": { "commit_p95_ms": 4, "commit_max_ms": 8, "mounts_max": 160 },
+    "frame-drawer-compact": { "commit_p95_ms": 3.5, "commit_max_ms": 3.5, "mounts_max": 134 },
+    "frame-inspector-compact": { "commit_p95_ms": 1.75, "commit_max_ms": 1.75, "mounts_max": 173 },
+    "frame-inspector-regular": { "commit_p95_ms": 2.75, "commit_max_ms": 2.75, "mounts_max": 291 },
+    "frame-inspector-wide": { "commit_p95_ms": 2, "commit_max_ms": 2, "mounts_max": 290 },
+    "frame-session-select": { "commit_p95_ms": 4.75, "commit_max_ms": 4.75, "mounts_max": 287 },
+    "frame-sidebar-collapse": { "commit_p95_ms": 1.25, "commit_max_ms": 1.25, "mounts_max": 147 },
+    "talk-approval-resolve": { "commit_p95_ms": 2.5, "commit_max_ms": 2.5, "mounts_max": 326 },
+    "talk-first-send": { "commit_p95_ms": 2.5, "commit_max_ms": 2.5, "mounts_max": 174 },
+    "talk-stream-reveal": { "commit_p95_ms": 2.25, "commit_max_ms": 2.25, "mounts_max": 332 },
+    "talk-tool-expand": { "commit_p95_ms": 6.5, "commit_max_ms": 6.5, "mounts_max": 310 }
   }
 }
