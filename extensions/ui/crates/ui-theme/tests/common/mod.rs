@@ -27,5 +27,7 @@ pub fn render(tokens: &Tokens) -> String {
     put("headings", format!("{:#?}", tokens.headings));
     put("layout", format!("{:#?}", tokens.layout));
     put("icons", format!("{:#?}", tokens.icons));
+    put("corners", format!("{:#?}", tokens.corners));
+    put("shapes", format!("{:#?}", tokens.shapes));
     out
 }

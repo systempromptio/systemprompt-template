@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "ThemeDecl",
-  "description": "One brand's theme: ramps, two schemes of roles, and every non-colour token.\n\nLengths are px. `elevation_dark`, when absent, is `elevation`. `shadows`\nare named stacks whose layer colours resolve in each scheme; `space_extra`\nand `radius_extra` are steps beyond the fixed scales, and `corners` the\ncorner sets beside the radius scale, such as the brand's notched card.",
+  "description": "One brand's theme: ramps, two schemes of roles, and every non-colour token.\n\nLengths are px. `elevation_dark`, when absent, is `elevation`. `shadows`\nare named stacks whose layer colours resolve in each scheme; `space_extra`\nand `radius_extra` are steps beyond the fixed scales, and `corners` the\ncorner sets beside the radius scale, such as the brand's notched card.\n`shapes` names, for each surface that carries a corner set of its own\n(cards, dialogs, controls, the brand mark), an entry of `corners`.",
   "type": "object",
   "properties": {
     "$schema": {
@@ -100,6 +100,16 @@
           "$ref": "#/$defs/Corners"
         }
       }
+    },
+    "shapes": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ShapeSet"
+        },
+        {
+          "type": "null"
+        }
+      ]
     },
     "motion": {
       "$ref": "#/$defs/MotionDecl"
@@ -1456,6 +1466,30 @@
         "color"
       ]
     },
+    "ShapeSet": {
+      "type": "object",
+      "properties": {
+        "card": {
+          "$ref": "#/$defs/TokenName"
+        },
+        "dialog": {
+          "$ref": "#/$defs/TokenName"
+        },
+        "control": {
+          "$ref": "#/$defs/TokenName"
+        },
+        "brand_mark": {
+          "$ref": "#/$defs/TokenName"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "card",
+        "dialog",
+        "control",
+        "brand_mark"
+      ]
+    },
     "MotionDecl": {
       "description": "The named springs and loops, and the web's plain timing names: durations\nin milliseconds, easings, and transitions built from the two.",
       "type": "object",
@@ -1493,6 +1527,26 @@
               "$ref": "#/$defs/Transition"
             }
           }
+        },
+        "scenes": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SceneSet"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stagger": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Stagger"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "additionalProperties": false,
@@ -1605,7 +1659,7 @@
       ]
     },
     "CubicBezier": {
-      "description": "`cubic-bezier(x1, y1, x2, y2)`; both x values lie in [0, 1].",
+      "description": "`cubic-bezier(x1, y1, x2, y2)`; both x values lie in [0, 1]. A y value\noutside [0, 1] overshoots, which the curve must declare with `bounce`.",
       "type": "object",
       "properties": {
         "cubic_bezier": {
@@ -1616,6 +1670,9 @@
           },
           "minItems": 4,
           "maxItems": 4
+        },
+        "bounce": {
+          "type": "boolean"
         }
       },
       "additionalProperties": false,
@@ -1638,6 +1695,41 @@
       "required": [
         "duration",
         "easing"
+      ]
+    },
+    "SceneSet": {
+      "type": "object",
+      "properties": {
+        "page_slide": {
+          "$ref": "#/$defs/SpringDecl"
+        },
+        "dock_resolve": {
+          "$ref": "#/$defs/SpringDecl"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "page_slide",
+        "dock_resolve"
+      ]
+    },
+    "Stagger": {
+      "description": "A list entrance stagger in milliseconds: each item starts `step_ms` after\nthe one before, and no item starts later than `cap_ms` after the first.",
+      "type": "object",
+      "properties": {
+        "step_ms": {
+          "type": "number",
+          "format": "double"
+        },
+        "cap_ms": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "step_ms",
+        "cap_ms"
       ]
     },
     "GlyphsDecl": {

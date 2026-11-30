@@ -1,12 +1,13 @@
 //! The token groups the Kit has no slot for: diff and syntax colours, the
-//! extra colour roles and the layout scale.
+//! extra colour roles, the layout scale and the surface shapes.
 
 use systemprompt_theme::{
     AccentRole, DiffRole, InteractionRole, RadiusStep, Role, ScrollbarRole, SelectionRole,
-    SpaceStep, StatusRole, SyntaxRole, TextRole, Tone,
+    ShapeName, SpaceStep, StatusRole, SyntaxRole, TextRole, Tone,
 };
 
-use crate::ext::{DiffColors, ExtraColors, Layout, Space, SyntaxColors};
+use crate::ext::{DiffColors, ExtraColors, Layout, Shapes, Space, SyntaxColors};
+use crate::fixed::{EDGE_OF_HAIRLINE, SIDEBAR_WIDTH_IN_ROWS};
 use crate::reader::Reader;
 
 pub(crate) fn diff(r: &Reader<'_>) -> DiffColors {
@@ -73,7 +74,40 @@ pub(crate) fn layout(r: &Reader<'_>) -> Layout {
         },
         radius_none: r.radius(RadiusStep::None),
         radius_full: r.radius(RadiusStep::Full),
+        row: r.row(),
         row_tall: r.row_tall(),
         min_hit_target: r.min_hit_target(),
+        sidebar_width: r.row_tall() * SIDEBAR_WIDTH_IN_ROWS,
+        // Why: the declaration has no rule width; the icon stroke is the
+        // thinnest line it names.
+        hairline: r.stroke(),
+        edge: r.stroke() * EDGE_OF_HAIRLINE,
+        // Why: the declaration has no blur radius; the space scale's small
+        // step sets the page back without smearing it.
+        backdrop_blur: s(SpaceStep::Sm),
+    }
+}
+
+// Why: a theme without the shapes group draws each surface as the site's
+// card is drawn: its radius step on three corners and the smallest step on
+// the notch.
+pub(crate) fn shapes(r: &Reader<'_>) -> Shapes {
+    let notched = |step| {
+        let (main, notch) = (r.radius(step), r.radius(RadiusStep::Xs));
+        [main, notch, main, main]
+    };
+    Shapes {
+        card: r
+            .shape(ShapeName::Card)
+            .unwrap_or_else(|| notched(RadiusStep::Lg)),
+        dialog: r
+            .shape(ShapeName::Dialog)
+            .unwrap_or_else(|| notched(RadiusStep::Lg)),
+        control: r
+            .shape(ShapeName::Control)
+            .unwrap_or_else(|| notched(RadiusStep::Sm)),
+        brand_mark: r
+            .shape(ShapeName::BrandMark)
+            .unwrap_or_else(|| notched(RadiusStep::Md)),
     }
 }

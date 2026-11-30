@@ -59,9 +59,9 @@ fn label(t: &Tokens, entry: &str, matched: &[usize]) -> El {
         }))
 }
 
-// Why: One entry's row, 32 points (the dense row of U7) on the space scale's
-// extra-large step. The active row takes the accent's subtle fill and a rule
-// of the brand orange down its leading edge.
+// Why: One entry's row, the theme's dense row height (U7). The active row
+// takes the accent's subtle fill and a rule of the brand orange down its
+// leading edge.
 pub fn option(t: &Tokens, entry: &PaletteEntry, matched: &[usize], active: bool) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
@@ -71,7 +71,7 @@ pub fn option(t: &Tokens, entry: &PaletteEntry, matched: &[usize], active: bool)
         .description(description(entry))
         .focus_selected(active)
         .w_full()
-        .h(s.xl)
+        .h(t.layout.row)
         .px(s.sm)
         .gap(s.sm)
         .center_y()
@@ -109,7 +109,7 @@ pub fn header(t: &Tokens, group: &str) -> El {
     let s = &t.layout.space;
     col()
         .w_full()
-        .h(s.xl)
+        .h(t.layout.row)
         .px(s.sm)
         .pb(s.xxs)
         .justify_end()

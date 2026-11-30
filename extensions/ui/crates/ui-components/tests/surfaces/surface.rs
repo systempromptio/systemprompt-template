@@ -34,9 +34,9 @@ fn a_labelled_surface_is_a_named_group_and_the_mark_is_decoration() {
 
 #[test]
 fn the_notch_is_the_small_top_right_corner_at_every_size() {
-    let k = &crate::tokens_static().kit;
+    let t = crate::tokens_static();
     for notch in [Notch::Small, Notch::Medium, Notch::Large] {
-        let [tl, tr, br, bl] = corners(k, notch);
+        let [tl, tr, br, bl] = corners(t, notch);
         assert!(
             tr < tl && tl == br && br == bl,
             "{notch:?}: {tl} {tr} {br} {bl}"
@@ -46,8 +46,8 @@ fn the_notch_is_the_small_top_right_corner_at_every_size() {
 
 #[test]
 fn the_notch_path_closes_and_stays_inside_its_box() {
-    let k = &crate::tokens_static().kit;
-    let path = notch_path(40.0, 24.0, corners(k, Notch::Large));
+    let t = crate::tokens_static();
+    let path = notch_path(40.0, 24.0, corners(t, Notch::Large));
     let shape = systemprompt_ui_components::theme::rune::Shape::new()
         .fill_path(&path, systemprompt_ui_components::theme::rune::Color::WHITE);
     assert!(!shape.is_empty());

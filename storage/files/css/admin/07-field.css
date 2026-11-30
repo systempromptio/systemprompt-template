@@ -72,7 +72,7 @@
     border: 2px solid currentColor;
     border-right-color: transparent;
     border-radius: var(--sp-radius-full);
-    animation: spin var(--sp-duration-slower) linear infinite;
+    animation: spin var(--sp-duration-slower) var(--sp-ease-linear) infinite;
     color: var(--sp-text-on-accent);
 }
 
