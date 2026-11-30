@@ -1,25 +1,32 @@
-//! The picker overlay: the command palette's centred panel over a frosted
-//! scrim, entering and leaving on the overlay token, with focus held inside
-//! it while it is open and handed back to its opener when it closes. The
-//! search field drives it: typing filters at once, Up and Down move the
-//! active row, Enter chooses, Escape closes. At Compact the panel spans the
-//! window under its top edge, with touch-sized rows and no key hints.
+//! The picker overlay: a panel on the overlay elevation, fading in and out
+//! (no travel, no scale), with focus held inside it while it is open and
+//! handed back to its opener when it closes. At Regular and Wide it is
+//! anchored to the control that opened it, inside the window, on the side
+//! away from that control's context (above the composer's chip, below a
+//! search field), flipping when it does not fit, with no scrim; opened with
+//! no control in view (the palette) it is centred over a plain scrim. At
+//! Compact it is a bottom sheet, edge to edge on the keyboard inset, with a
+//! grabber and touch-sized rows: a drag down or Escape (system Back) closes
+//! it. The search field drives it: typing filters at once, Up and Down move
+//! the active row, Enter chooses. Its keys are the palette's and the
+//! field's; none is drawn in the panel.
 
 use std::rc::Rc;
 
 use systemprompt_ui_components::layout::hairline;
 use systemprompt_ui_components::motion;
-use systemprompt_ui_components::palette::footer;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::surface::{self, Elevation, Notch};
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{Align, El, Key, KeyEvent, Tx, col, el, row};
+use systemprompt_ui_components::theme::rune::{Align, El, Key, KeyEvent, Side, Tx, col, el, row};
 use systemprompt_ui_components::theme::rune_kit::TextInput;
+use systemprompt_ui_components::typography::TextRole;
 
 use super::body::{self, DETAIL_EMS, PickerCtx, choose};
-use super::row::option_key;
+use super::row::{option_key, row_height};
 use super::{
-    PickerHost, PickerIntent, PickerItem, PickerList, PickerState, Ranked, ranked, strings,
+    PickerHost, PickerIntent, PickerItem, PickerKind, PickerList, PickerState, Ranked, ranked,
+    sheet, strings,
 };
 
 pub const PICKER_KEY: &str = "picker";
@@ -27,11 +34,13 @@ pub const PICKER_KEY: &str = "picker";
 const MEASURE: f32 = 46.0;
 
 /// What a picker draws from besides its state: the list as the host has
-/// it, the size class, and the window's width.
+/// it, the size class, the window's width, and the inset a Compact sheet
+/// stands on (the keyboard, or the safe area when the keyboard is down).
 pub struct PickerParts<'a> {
     pub list: &'a PickerList,
     pub size: SizeClass,
     pub width: f32,
+    pub inset: f32,
 }
 
 fn dismiss<S>(host: PickerHost<S>, state: &mut S, tx: &mut Tx) {
@@ -103,6 +112,30 @@ fn active_item<'a>(
         .nth(active)
 }
 
+// Why: the side of its opener a picker opens on: below a search field at
+// the top of the window, above the composer's chips at the bottom.
+const fn side(kind: PickerKind) -> Side {
+    match kind {
+        PickerKind::Session | PickerKind::Project => Side::Bottom,
+        _ => Side::Top,
+    }
+}
+
+fn panel_width(t: &Tokens, parts: &PickerParts<'_>, detail: bool) -> f32 {
+    let s = &t.layout.space;
+    if parts.size.is_compact() {
+        return parts.width;
+    }
+    let room = (parts.width - s.md * 2.0).max(s.none);
+    let base = TextRole::Body.style(t, parts.size).size
+        * (MEASURE + if detail { DETAIL_EMS } else { s.none });
+    if room > s.none && room < base {
+        room
+    } else {
+        base
+    }
+}
+
 // Why: the open picker's layer, a scrim and the panel, for the caller to
 // put over the window; nothing when no picker is open.
 pub fn picker<S: 'static>(
@@ -116,6 +149,7 @@ pub fn picker<S: 'static>(
     };
     let s = &t.layout.space;
     let size = parts.size;
+    let compact = size.is_compact();
     let ctx = PickerCtx {
         t: Rc::new(t.clone()),
         key: PICKER_KEY.to_owned(),
@@ -128,7 +162,6 @@ pub fn picker<S: 'static>(
         _ => (&[], Vec::new()),
     };
     let ids = Rc::new(row_ids(items, &lines));
-    let listed = !ids.is_empty();
     let active = state.active().min(ids.len().saturating_sub(1));
     let current = active_item(items, &lines, active);
     let content = match parts.list {
@@ -138,20 +171,15 @@ pub fn picker<S: 'static>(
         _ => body::problem(&ctx, parts.list),
     };
     let detail = current.filter(|i| size.is_wide() && !i.facts.is_empty());
-    let room = (parts.width - s.md * 2.0).max(s.none);
-    let base = t.kit.ty.ui.size * (MEASURE + if detail.is_some() { DETAIL_EMS } else { s.none });
-    let width = if size.is_compact() || (room > s.none && room < base) {
-        room
-    } else {
-        base
-    };
+    let width = panel_width(t, &parts, detail.is_some());
     let content = match detail {
         Some(item) => row()
             .w_full()
             .child(col().grow(1.0).shrink().min_w(s.none).child(content))
-            .child(body::detail(t, item)),
+            .child(body::detail(t, item, size)),
         None => content,
     };
+    let travel = row_height(t, size) * body::VISIBLE as f32;
     let mut panel = col()
         .key(format!("{PICKER_KEY}-panel"))
         .role("dialog")
@@ -160,23 +188,34 @@ pub fn picker<S: 'static>(
         .max_w(width)
         .shrink()
         .fill(surface::fill(t, Elevation::Overlay))
-        .clip_rounded(t.kit.radius.lg)
-        .child(field(&ctx, state, ids))
+        .clip_rounded(t.kit.radius.lg);
+    if compact {
+        let close = move |st: &mut S, open: bool, tx: &mut Tx| {
+            if !open {
+                dismiss(host, st, tx);
+            }
+        };
+        let grab = sheet::grabber(t, &format!("{PICKER_KEY}-grabber"), size);
+        let lens = host.state;
+        panel = panel.child(sheet::draggable(
+            grab,
+            lens,
+            PickerState::sheet_mut,
+            travel,
+            close,
+        ));
+    }
+    // Why: the panel fades as one; what it holds (the field, the rows as a
+    // query filters them) lands at once inside it.
+    panel = panel
+        .child(motion::still(field(&ctx, state, ids)))
         .child(
             el().w_full()
                 .h(hairline(t))
                 .fill(t.kit.c.border_base)
                 .a11y_hidden(),
         )
-        .child(content);
-    if !size.is_compact() && listed {
-        let hints: &[(&str, &str)] = &[
-            ("Enter", strings::RUN),
-            ("Up+Down", strings::MOVE),
-            ("Esc", strings::CLOSE),
-        ];
-        panel = panel.child(footer(t, hints).key(format!("{PICKER_KEY}-footer")));
-    }
+        .child(motion::still(content));
     let panel = surface::shape(t, panel, Elevation::Overlay, Notch::Large)
         .modal_tx(true, move |st: &mut S, tx: &mut Tx| dismiss(host, st, tx));
     let scrim = el()
@@ -186,20 +225,26 @@ pub fn picker<S: 'static>(
         .h_full()
         .fill(t.kit.c.scrim)
         .a11y_hidden();
-    let mut layer = col()
+    let layer = col()
         .key(format!("{PICKER_KEY}-layer"))
         .absolute(s.none, s.none)
         .w_full()
-        .h_full()
-        .padding(s.md);
-    layer = if size.is_compact() {
-        layer.pt(s.xxl).align(Align::Center)
-    } else {
-        layer.center()
+        .h_full();
+    if compact {
+        let panel = sheet::follow(t, panel, state.sheet(), travel);
+        let layer = layer.justify_end().pb(parts.inset).child(panel);
+        return vec![motion::overlay(t, scrim), motion::overlay(t, layer)];
+    }
+    let Some(opener) = state.opener() else {
+        let layer = layer
+            .padding(s.md)
+            .align(Align::Center)
+            .center()
+            .child(panel);
+        return vec![motion::overlay(t, scrim), motion::overlay(t, layer)];
     };
-    let origin = motion::centre();
-    vec![
-        motion::backdrop(t, motion::frost(t, scrim)),
-        motion::backdrop(t, layer.child(motion::overlay_by(t, panel, width, origin))),
-    ]
+    // Why: a picker anchored to its opener is a popup, not a modal page:
+    // no scrim dims the context it was opened from.
+    let panel = panel.anchored_fit(opener.to_owned(), side(kind), Align::Start, s.xs);
+    vec![motion::overlay(t, panel)]
 }

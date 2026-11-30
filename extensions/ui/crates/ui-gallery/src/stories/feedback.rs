@@ -1,177 +1,18 @@
-//! Banners, badges, spinners, progress bars, status dots and skeletons.
+//! Spinners, progress bars, status dots and skeletons.
 
-use systemprompt_ui_components::badge::Badge;
-use systemprompt_ui_components::feedback::{Banner, Tone};
+use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::indicators::{ProgressBar, Spinner, StatusDot};
 use systemprompt_ui_components::skeleton::Skeleton;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, row};
+use systemprompt_ui_components::theme::rune::El;
 
-use crate::story::{Story, ignore, page};
-
-fn banner(t: &Tokens, tone: Tone) -> El {
-    page(
-        t,
-        Banner::new("banner", tone, "Sync resumes when you are online.").build(t),
-    )
-}
-
-fn failed() -> Banner {
-    Banner::new("banner", Tone::Danger, "The instance refused the token.")
-}
-
-fn badge(t: &Tokens, badge: Badge) -> El {
-    page(t, row().child(badge.build(t).key("badge")))
-}
+use crate::story::{Story, page};
 
 fn dot(t: &Tokens, tone: Tone) -> El {
     page(t, StatusDot::new("status", tone, "Connected").build(t))
 }
 
 pub const STORIES: &[Story] = &[
-    story!(
-        "banner/neutral",
-        "Banner, neutral",
-        "banner",
-        "A neutral banner: a message readers reach as a status.",
-        |t, _| banner(t, Tone::Neutral)
-    ),
-    story!(
-        "banner/accent",
-        "Banner, accent",
-        "banner",
-        "An accent banner.",
-        |t, _| banner(t, Tone::Accent)
-    ),
-    story!(
-        "banner/info",
-        "Banner, info",
-        "banner",
-        "An info banner.",
-        |t, _| banner(t, Tone::Info)
-    ),
-    story!(
-        "banner/success",
-        "Banner, success",
-        "banner",
-        "A success banner.",
-        |t, _| banner(t, Tone::Success)
-    ),
-    story!(
-        "banner/warning",
-        "Banner, warning",
-        "banner",
-        "A warning banner.",
-        |t, _| banner(t, Tone::Warning)
-    ),
-    story!(
-        "banner/danger",
-        "Banner, danger",
-        "banner",
-        "A danger banner.",
-        |t, _| banner(t, Tone::Danger)
-    ),
-    story!(
-        "banner/title",
-        "Banner, title",
-        "banner",
-        "A banner with a title above its message.",
-        |t, _| page(t, failed().title("Sign-in failed").build(t))
-    ),
-    story!(
-        "banner/action",
-        "Banner, action",
-        "banner",
-        "A banner with one action button, the only Tab stop.",
-        |t, _| page(
-            t,
-            failed()
-                .title("Sign-in failed")
-                .action("Retry", ignore)
-                .build(t)
-        )
-    ),
-    story!(
-        "banner/dismissible",
-        "Banner, dismissible",
-        "banner",
-        "A banner with an action and a dismiss button, in that Tab order.",
-        |t, _| page(
-            t,
-            failed()
-                .action("Retry", ignore)
-                .dismiss("Dismiss", ignore)
-                .build(t)
-        )
-    ),
-    story!(
-        "badge/neutral",
-        "Badge, neutral",
-        "badge",
-        "A neutral badge: a short label.",
-        |t, _| badge(t, Badge::new("Draft").tone(Tone::Neutral))
-    ),
-    story!(
-        "badge/accent",
-        "Badge, accent",
-        "badge",
-        "An accent badge.",
-        |t, _| badge(t, Badge::new("New").tone(Tone::Accent))
-    ),
-    story!(
-        "badge/info",
-        "Badge, info",
-        "badge",
-        "An info badge.",
-        |t, _| badge(t, Badge::new("Beta").tone(Tone::Info))
-    ),
-    story!(
-        "badge/success",
-        "Badge, success",
-        "badge",
-        "A success badge.",
-        |t, _| badge(t, Badge::new("Passed").tone(Tone::Success))
-    ),
-    story!(
-        "badge/warning",
-        "Badge, warning",
-        "badge",
-        "A warning badge.",
-        |t, _| badge(t, Badge::new("Expiring").tone(Tone::Warning))
-    ),
-    story!(
-        "badge/danger",
-        "Badge, danger",
-        "badge",
-        "A danger badge.",
-        |t, _| badge(t, Badge::new("Failed").tone(Tone::Danger))
-    ),
-    story!(
-        "badge/pill",
-        "Badge, pill",
-        "badge",
-        "The pill shape.",
-        |t, _| badge(t, Badge::new("12").tone(Tone::Accent).pill())
-    ),
-    story!(
-        "badge/solid",
-        "Badge, solid",
-        "badge",
-        "The solid fill.",
-        |t, _| badge(t, Badge::new("Live").tone(Tone::Danger).solid())
-    ),
-    story!(
-        "badge/icon",
-        "Badge, icon",
-        "badge",
-        "A badge with a leading glyph; the label still names it.",
-        |t, _| badge(
-            t,
-            Badge::new("Verified")
-                .tone(Tone::Success)
-                .icon(t.kit.glyph.check)
-        )
-    ),
     story!(
         "spinner/default",
         "Spinner",

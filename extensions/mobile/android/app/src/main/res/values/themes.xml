@@ -1,13 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The window before Compose draws: the theme's surface edge to edge, so the launch does not flash a
-         different colour. Everything visible after that is themed in design/. -->
-    <style name="Base.Theme.Mobile" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@color/theme_background</item>
+    <!-- The system's own theme, light by day and dark at night (values-night), with no action bar: the window
+         before Rune draws is the system's, and the bars are transparent with icons that suit the theme. -->
+    <style name="Theme.Mobile" parent="android:Theme.DeviceDefault.Light.NoActionBar">
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">@bool/light_system_bars</item>
     </style>
-
-    <style name="Theme.Mobile" parent="Base.Theme.Mobile" />
 </resources>

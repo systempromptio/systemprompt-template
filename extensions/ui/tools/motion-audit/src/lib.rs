@@ -1,9 +1,11 @@
-//! The motion audit (gates U1, U2 and U4): scripted flows driven headlessly
-//! on Rune's virtual clock, each scored for continuous motion (U1), for
-//! interruption at a quarter, half and three quarters of every reversible
-//! transition (U2), and for commit time, mounts and cold start against
-//! `extensions/ui/budgets.json` (U4).
+//! The motion audit (gates N1, U2 and U4): scripted flows driven headlessly
+//! on Rune's virtual clock, in full and reduced motion, each failed on any
+//! motion outside the only motion allowed (05-native-feel section 4, N1),
+//! on interruption at a quarter, half and three quarters of every
+//! transition that runs longer than a cut (U2), and on commit time, mounts
+//! and cold start against `extensions/ui/budgets.json` (U4).
 
+pub mod allowed;
 pub mod budgets;
 pub mod drive;
 pub mod error;

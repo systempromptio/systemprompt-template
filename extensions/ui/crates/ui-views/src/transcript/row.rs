@@ -4,7 +4,6 @@
 //! consecutive tool calls joins into one group, so its rows take no padding
 //! between them.
 
-use systemprompt_ui_components::motion;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col};
 
@@ -60,7 +59,16 @@ pub fn row<S: 'static>(
             text,
             streaming,
         } => (
-            message::assistant::<S>(t, key, id, text, *streaming),
+            message::assistant::<S>(
+                t,
+                size,
+                message::AssistantReply {
+                    key,
+                    message: id,
+                    source: text,
+                    streaming: *streaming,
+                },
+            ),
             s.sm,
             s.sm,
         ),
@@ -81,7 +89,7 @@ pub fn row<S: 'static>(
             Some(pending) => (approval::approval_card(t, pending, size, send), s.sm, s.sm),
             None => (col(), s.none, s.none),
         },
-        RowKind::Compacted => (meta::compacted(t), s.sm, s.sm),
+        RowKind::Compacted => (meta::compacted(t, size), s.sm, s.sm),
         RowKind::Error { message, error } => {
             (meta::error(t, message, error, size, send), s.sm, s.sm)
         },
@@ -92,11 +100,10 @@ pub fn row<S: 'static>(
             None => (col(), s.none, s.none),
         },
     };
-    let el = col()
+    col()
         .key(key.to_owned())
         .w_full()
         .pt(top)
         .pb(bottom)
-        .child(body);
-    motion::reflow(t, el)
+        .child(body)
 }

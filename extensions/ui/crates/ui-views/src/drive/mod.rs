@@ -1,6 +1,6 @@
 //! The Drive as a page in the main area: the path as breadcrumbs, the folder
 //! tree with documents under each open folder, search and sort, the sync's
-//! progress as rolling figures, and the open document's preview, which the
+//! progress as plain figures, and the open document's preview, which the
 //! frame shows in the inspector (Wide), an overlay (Regular) or a pushed
 //! page (Compact).
 //!
@@ -26,7 +26,8 @@ pub use model::{
     PreviewBody, RevisionLine, SyncIssue, SyncProgress, When,
 };
 pub use page::{DRIVE_KEY, drive_page};
-pub use preview::{PREVIEW_HEADING_KEY, drive_preview, preview_match};
+pub use preview::{MEASURE as PREVIEW_MEASURE, PREVIEW_HEADING_KEY, drive_preview};
+pub(crate) use preview::{dated, pair};
 pub use row::{entry_key, height as row_height, target as touch_target};
 pub use strings::{ago as ago_words, bytes as bytes_words, count as count_words};
 pub use sync::SYNC_KEY;
@@ -49,6 +50,7 @@ pub enum DriveIntent {
     LoadMore,
     RetryLoad,
     RetrySync,
+    ToggleSyncIssues,
     Resolve(RowRef),
     OpenInBrowser(RowRef),
     AskForAccess,

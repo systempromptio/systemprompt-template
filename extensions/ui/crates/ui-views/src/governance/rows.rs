@@ -2,31 +2,33 @@
 //! what it covers and its source; a decision with its outcome and age, and
 //! on a denial the rule that refused and Ask for access in place.
 
-use systemprompt_engine::config::Action;
-use systemprompt_ui_components::badge::Badge;
+use systemprompt_screens::config::Action;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
-use systemprompt_ui_components::feedback::Tone;
+use systemprompt_ui_components::chip::{Chip, ChipTone};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, col, row, text};
+use systemprompt_ui_components::theme::rune::{El, col, row};
+use systemprompt_ui_components::typography;
 
 use super::states::{touch_height, two_line_height};
 use super::{AppliedRule, Decision, Dispatch, GovernanceIntent, strings};
 
-const fn tone(action: Action) -> Tone {
+#[must_use]
+pub const fn action_tone(action: Action) -> ChipTone {
     match action {
-        Action::Allow => Tone::Success,
-        Action::Ask => Tone::Warning,
-        Action::Deny => Tone::Danger,
+        Action::Allow => ChipTone::Success,
+        Action::Ask => ChipTone::Warning,
+        Action::Deny => ChipTone::Danger,
     }
 }
 
-fn chip(t: &Tokens, key: String, action: Action, words: &str) -> El {
-    Badge::new(words.to_owned())
-        .tone(tone(action))
-        .pill()
+// Why: the chip keeps its own width in a row, so its label never clips
+// against the border however narrow the inspector is.
+pub fn action_chip(t: &Tokens, key: String, action: Action, words: &str, size: SizeClass) -> El {
+    Chip::new(key, words.to_owned())
+        .tone(action_tone(action))
+        .size_class(size)
         .build(t)
-        .key(key)
 }
 
 pub(super) fn rule_row<S: 'static>(
@@ -53,16 +55,18 @@ pub(super) fn rule_row<S: 'static>(
         .hover_fill(k.c.hover)
         .on_press(move |state: &mut S| send(state, GovernanceIntent::OpenRule(id.clone())))
         .child(
-            chip(
+            action_chip(
                 t,
                 format!("{key}-action"),
                 applied.rule.action,
                 strings::action_word(applied.rule.action),
+                size,
             )
             .a11y_hidden(),
         )
         .child(two_lines(
             t,
+            size,
             &key,
             strings::scope(&applied.rule),
             strings::source(applied.source).to_owned(),
@@ -72,8 +76,7 @@ pub(super) fn rule_row<S: 'static>(
 // Why: the inspector is narrow, so what a row is about takes the first line
 // whole and its source or age the quieter second line, rather than both
 // squeezing one line until the subject truncates to a letter.
-fn two_lines(t: &Tokens, key: &str, first: String, second: String) -> El {
-    let k = &t.kit;
+fn two_lines(t: &Tokens, size: SizeClass, key: &str, first: String, second: String) -> El {
     let s = &t.layout.space;
     col()
         .key(format!("{key}-words"))
@@ -83,17 +86,13 @@ fn two_lines(t: &Tokens, key: &str, first: String, second: String) -> El {
         .py(s.xxs)
         .a11y_hidden()
         .child(
-            text(first)
+            typography::body(t, size, first)
                 .key(format!("{key}-scope"))
-                .font(k.ty.ui)
-                .color(k.c.text_base)
                 .truncate(),
         )
         .child(
-            text(second)
+            typography::meta(t, size, second)
                 .key(format!("{key}-source"))
-                .font(k.ty.small)
-                .color(k.c.text_muted)
                 .truncate(),
         )
 }
@@ -121,7 +120,6 @@ pub(super) fn decision_row<S: 'static>(
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
-    let k = &t.kit;
     let s = &t.layout.space;
     let key = format!("decision-{}", d.id.as_str());
     let when = strings::ago_words(d.ago);
@@ -131,14 +129,16 @@ pub(super) fn decision_row<S: 'static>(
         .min_h(touch_height(t, size))
         .gap(s.sm)
         .center_y()
-        .child(chip(
+        .child(action_chip(
             t,
             format!("{key}-action"),
             d.rule.action,
             strings::decided(d.rule.action),
+            size,
         ))
         .child(two_lines(
             t,
+            size,
             &key,
             format!("{} {}", d.tool, d.subject),
             when.clone(),
@@ -160,10 +160,8 @@ pub(super) fn decision_row<S: 'static>(
         el = el
             .description(strings::denial(&d.rule, d.source))
             .child(
-                text(strings::denial(&d.rule, d.source))
+                typography::meta(t, size, strings::denial(&d.rule, d.source))
                     .key(format!("{key}-why"))
-                    .font(k.ty.small)
-                    .color(k.c.text_muted)
                     .wrap()
                     .w_full()
                     .a11y_hidden(),

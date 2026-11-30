@@ -2,7 +2,7 @@
 //! validation that says what is wrong and how to fix it, tied to the field
 //! it is about. Add is the one submit: a rule is written whole.
 
-use systemprompt_engine::config::Action;
+use systemprompt_screens::config::Action;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::layout::SectionHeader;
 use systemprompt_ui_components::size_class::SizeClass;
@@ -109,6 +109,6 @@ pub(super) fn editor<S: 'static>(
         .child(pattern)
         .child(action)
         .child(add);
-    el = el.children(in_flight(t, "rule-add", &saving));
-    el.children(refusal(t, "rule-add", &saving))
+    el = el.children(in_flight(t, model, "rule-add", &saving, size));
+    el.children(refusal(t, "rule-add", &saving, size))
 }

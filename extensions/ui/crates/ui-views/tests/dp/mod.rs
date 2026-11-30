@@ -10,7 +10,7 @@
 )]
 pub mod fixture;
 
-use systemprompt_engine::run::{ModelSpec, Protocol};
+use systemprompt_screens::run::{ModelSpec, Protocol};
 use systemprompt_ui_views::components::size_class::SizeClass;
 use systemprompt_ui_views::components::theme::rune::{
     Cx, El, ElementInfo, Env, Key, KeyEvent, Mods, Runtime, col,
@@ -27,7 +27,6 @@ use systemprompt_ui_views::transcript::{
     TranscriptHost, TranscriptIntent, TranscriptState, transcript,
 };
 
-pub use systemprompt_ui_views::components::theme::rune::motion_gate::Run;
 
 pub const BRAND: Embedded = Embedded::Systemprompt;
 pub const PHONE: (f32, f32) = (390.0, 844.0);
@@ -60,6 +59,7 @@ pub fn models() -> Vec<ModelSpec> {
         context_window: context,
         max_output: output,
         supports: Default::default(),
+        cost: None,
     };
     vec![
         spec("claude-sonnet", "Claude Sonnet", 200_000, 64_000),
@@ -158,6 +158,7 @@ const T_HOST: TranscriptHost<DpHost> = TranscriptHost {
 const C_HOST: ComposerHost<DpHost> = ComposerHost {
     state: |h| &mut h.composer,
     send: apply_c,
+    offers: systemprompt_ui_views::composer::ComposerOffers::ALL,
 };
 
 pub fn dp_view(host: &DpHost, _: &mut Cx<DpHost>) -> El {
@@ -167,6 +168,7 @@ pub fn dp_view(host: &DpHost, _: &mut Cx<DpHost>) -> El {
         list: &host.list,
         size: host.size,
         width: host.width,
+        inset: 0.0,
     };
     col()
         .key("root")
@@ -175,7 +177,6 @@ pub fn dp_view(host: &DpHost, _: &mut Cx<DpHost>) -> El {
         .fill(t.kit.c.page)
         .child(transcript(t, &host.transcript, T_HOST, host.size))
         .child(with_composer(
-            t,
             dock(t, &host.dock, host.size, D_HOST, host.offline),
             docked,
         ))
@@ -211,6 +212,21 @@ pub fn press(rt: &mut Runtime<DpHost>, key: Key) {
         key,
         mods: Mods::default(),
     });
+    rt.frame(1.0 / 60.0);
+}
+
+// A finger on the element keyed `key`, dragged down by `dy` in eight steps
+// and let go.
+pub fn drag_down(rt: &mut Runtime<DpHost>, key: &str, dy: f32) {
+    let e = find(rt, key);
+    let (x, y) = (e.rect[0] + e.rect[2] / 2.0, e.rect[1] + e.rect[3] / 2.0);
+    rt.pointer_down(x, y);
+    rt.frame(1.0 / 60.0);
+    for i in 1..=8 {
+        rt.pointer_move(x, y + dy * i as f32 / 8.0);
+        rt.frame(1.0 / 60.0);
+    }
+    rt.pointer_up(x, y + dy);
     rt.frame(1.0 / 60.0);
 }
 

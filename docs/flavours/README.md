@@ -43,7 +43,8 @@ matrix from the kind it can build: the `Flavours` workflow asks for
 `flavours/harness/` holds `flavour.yaml` and `README.md`, nothing else.
 Its `flavour.yaml` sets `name`, `description`, `artefact: desktop` and
 `workspace`, the directory of the cargo workspace it is built from
-(`extensions/harness`, separate from the root workspace, with its own
+(`extensions/ui`, the UI workspace whose desktop host builds the
+`harness` binary, separate from the root workspace, with its own
 `Cargo.lock`). `check` requires that workspace to exist and refuses, on a
 desktop flavour, every key and file an image reads: `cargo_feature`,
 `extra_features`, `binaries`, `services`, `requires_ai_key`, `site`,
@@ -52,9 +53,9 @@ For image flavours `check` is as strict as before.
 
 `scripts/flavour-build.sh`, `flavour-smoke.sh`, `flavour-metrics.sh` and
 `flavour-setup.sh` exit early for any flavour that is not an image
-(`flavour_not_image` in `scripts/lib/flavour.sh`). The workspace has no
-members yet, so for a desktop flavour each prints that the desktop build
-arrives in stage S1 of the harness programme and exits 0; `metrics all`
+(`flavour_not_image` in `scripts/lib/flavour.sh`). For a desktop
+flavour each prints that the flavour is not an image and exits 0 (the app
+is built by `just harness-build-release`); `metrics all`
 measures the image flavours. The `Harness` workflow runs the desktop
 flavour's jobs on the three systems.
 

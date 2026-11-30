@@ -1,14 +1,15 @@
 // The governance test host: the detail model, the size it is drawn at, and
 // the intents a press sent.
 
-use systemprompt_engine::config::{Action, Rule};
-use systemprompt_harness::client::screen::governance::{Ago, InstanceName, SyncLine};
+use systemprompt_screens::config::{Action, Rule};
+use systemprompt_screens::destinations::DestinationAdmission;
+use systemprompt_screens::governance::{Ago, InstanceName, SyncLine};
 use systemprompt_ui_views::components::theme::rune::{Cx, El, col};
 use systemprompt_ui_views::components::theme::{Embedded, Tokens};
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::governance::{
-    AppliedRule, Decision, GovernanceDetail, GovernanceIntent, LiveLine, PageLoad, PolicySource,
-    governance_detail, live_line,
+    AppliedRule, Decision, GovernanceDetail, GovernanceIntent, LastDecision, LiveLine, PageLoad,
+    PolicySource, detail as detail_view, live_line,
 };
 use systemprompt_ui_views::transcript::RowRef;
 
@@ -28,11 +29,18 @@ pub fn line(sync: SyncLine) -> LiveLine {
         instance: InstanceName::Label("Production".to_owned()),
         sync,
         policy: PolicySource::Organisation,
+        scope: "Engineering role".to_owned(),
+        last: Some(LastDecision {
+            action: Action::Deny,
+            tool: "bash".to_owned(),
+            ago: Ago::Minutes(4),
+        }),
     }
 }
 
 pub fn detail(load: PageLoad) -> GovernanceDetail {
     GovernanceDetail {
+        admission: DestinationAdmission::Admitted,
         load,
         line: line(SyncLine::Synced {
             ago: Ago::Minutes(2),
@@ -105,5 +113,11 @@ pub fn view(app: &GovernanceApp, _: &mut Cx<GovernanceApp>) -> El {
             .padding(t.layout.space.md)
             .child(live_line(t, &app.detail.line, app.size, apply));
     }
-    governance_detail(t, &app.detail, app.size, apply)
+    // Why: the line is the session header's and the detail the
+    // inspector's; the host draws both as the frame would.
+    col()
+        .key("governance-host")
+        .w_full()
+        .child(live_line(t, &app.detail.line, app.size, apply))
+        .child(detail_view(t, &app.detail, app.size, apply))
 }

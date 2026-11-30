@@ -11,12 +11,12 @@ mod fixture;
 mod scenes;
 mod state;
 
-use scenes::{FrameExample, MODEL, SCENES, c_apply, frame_apply, t_apply};
+use scenes::{FrameExample, SCENES, c_apply, frame_apply, t_apply};
 use state::{CLASS, WIDTH};
-use systemprompt_harness::client::screen::frame::{FrameModel, MainArea, TitleBarModel};
-use systemprompt_harness::client::screen::governance::InstanceName;
-use systemprompt_harness::client::screen::session_header::HeaderState;
-use systemprompt_ui_views::components::empty_state::EmptyState;
+use systemprompt_screens::destinations::{DestinationAdmission, NotAdmittedReason};
+use systemprompt_screens::frame::{FrameModel, MainArea, TitleBarModel};
+use systemprompt_screens::governance::InstanceName;
+use systemprompt_screens::session_header::HeaderState;
 use systemprompt_ui_views::components::glyphs as kit_glyphs;
 use systemprompt_ui_views::components::theme::rune::{App, AppSpec, Cx, El};
 use systemprompt_ui_views::components::theme::rune_kit::{TextInput, glyphs};
@@ -24,14 +24,12 @@ use systemprompt_ui_views::components::theme::{Embedded, UiTheme, current, insta
 use systemprompt_ui_views::composer::{ComposerHost, Placement, composer, empty_session};
 use systemprompt_ui_views::frame::{
     Destination, FrameEvents, FrameParts, HeaderParts, SidebarParts, SizeClass, TitleBarStatus,
-    frame, session_header, sidebar, titlebar,
+    admission_reason, frame, session_header, sidebar, titlebar,
 };
 use systemprompt_ui_views::transcript::{TranscriptHost, transcript};
 
 const TITLE: &str = "Frame views";
 const SIZE: (f32, f32) = (1280.0, 800.0);
-const INSPECTOR: &str = "Session details";
-const INSPECTOR_BODY: &str = "Files, tools and costs for the open session appear here.";
 const SEARCH: &str = "Search sessions";
 const SEARCH_HINT: &str = "Search";
 
@@ -44,6 +42,7 @@ const T_HOST: TranscriptHost<FrameExample> = TranscriptHost {
 const C_HOST: ComposerHost<FrameExample> = ComposerHost {
     state: |s| &mut s.composer,
     send: c_apply,
+    offers: systemprompt_ui_views::composer::ComposerOffers::ALL,
 };
 
 const IDEAS: [&str; 3] = [
@@ -70,7 +69,10 @@ fn view(demo: &FrameExample, cx: &mut Cx<FrameExample>) -> El {
     let instance = InstanceName::Label("Production".to_owned());
     let status = TitleBarStatus {
         instance: Some(&instance),
-        sync: state.sync,
+        sync: Some(state.sync),
+        status_open: false,
+        switcher: Some(false),
+        palette: Some(false),
         // Why: a compact picture stands for a phone, which has no window
         // buttons; a headless run reports the macOS ones at every width.
         window_controls: if size.is_compact() {
@@ -78,7 +80,8 @@ fn view(demo: &FrameExample, cx: &mut Cx<FrameExample>) -> El {
         } else {
             cx.titlebar_inset()
         },
-        inspector: state.selected.map(|_| state.inspector),
+        inspector: None,
+        key_review: true,
     };
     let bar = TitleBarModel {
         sidebar_open: open,
@@ -102,6 +105,7 @@ fn view(demo: &FrameExample, cx: &mut Cx<FrameExample>) -> El {
         status,
         signed_in: true,
         open,
+        failed: None,
     };
     let model = FrameModel::<()> {
         gated: false,
@@ -118,18 +122,19 @@ fn view(demo: &FrameExample, cx: &mut Cx<FrameExample>) -> El {
             empty_session(t, &ideas, centred, size, c_apply)
         },
     };
-    let mut parts = FrameParts::new(
-        titlebar(t, &bar, &status, size, frame_apply),
-        sidebar(t, &state.sidebar(), side, size, frame_apply),
-        main,
-    );
-    if let Some(i) = state.selected {
+    let head = state.selected.map(|i| {
         let head = HeaderParts {
             state: state.header.as_ref().unwrap_or(&HeaderState::Loading),
             session: &state.ids[i],
-            model: Some(MODEL),
         };
-        parts.header = Some(session_header(t, &head, size, frame_apply));
+        session_header(t, &head, size, frame_apply)
+    });
+    let mut parts = FrameParts::new(
+        titlebar(t, &bar, &status, head, size, frame_apply),
+        sidebar(t, &state.sidebar(), side, size, frame_apply),
+        main,
+    );
+    if state.selected.is_some() {
         parts.composer = Some(composer(t, &demo.composer, C_HOST, size, Placement::Docked));
     }
     parts.drawer = state.drawer;
@@ -137,13 +142,6 @@ fn view(demo: &FrameExample, cx: &mut Cx<FrameExample>) -> El {
     parts.reduced_motion = cx.is_reduced_motion() || demo.reduced;
     parts.safe_area = cx.safe_area();
     parts.width = WIDTH.get().copied().unwrap_or(SIZE.0);
-    if state.inspector {
-        parts.inspector = Some(
-            EmptyState::new("inspector-empty", INSPECTOR)
-                .description(INSPECTOR_BODY)
-                .build(t),
-        );
-    }
     let events = FrameEvents {
         send: frame_apply,
         drawer: |s: &mut FrameExample| &mut s.frame.drawer,
@@ -159,11 +157,20 @@ fn destinations() -> Vec<Destination> {
         icon,
         count,
         selected: false,
+        unavailable: None,
+    };
+    // Why: the demo instance has no Drive extension, so Drive is shown
+    // muted with its reason rather than hidden (native bar N11).
+    let drive = Destination {
+        unavailable: admission_reason(DestinationAdmission::NotAdmitted(
+            NotAdmittedReason::ExtensionNotAdmitted,
+        )),
+        ..d("drive", "Drive", &glyphs::FOLDER, None)
     };
     vec![
         d("approvals", "Approvals", &kit_glyphs::SHIELD_CHECK, Some(2)),
         d("inbox", "Inbox", &kit_glyphs::INBOX, Some(5)),
-        d("drive", "Drive", &glyphs::FOLDER, None),
+        drive,
         d("settings", "Settings", &kit_glyphs::GEAR, None),
     ]
 }

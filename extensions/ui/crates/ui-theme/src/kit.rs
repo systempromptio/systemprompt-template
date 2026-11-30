@@ -4,16 +4,16 @@
 //! built-in value through `..X::kit(&kit)`; the fields that have a token are
 //! set from it.
 
-use rune::{Anim, Color, Family, TextStyle};
+use rune::{Anim, Color, Family, Spring, TextStyle};
 use rune_kit::{Elevation, Kit, Metrics, Palette, Radius, StateColors, Type, glyphs};
 use systemprompt_theme::{
     AccentRole, BorderRole, ControlRole, ElevationLevel, FontRole, GlyphStep, IconRole,
-    InteractionRole, LeadingStep, LoopName, RadiusStep, Role, SceneName, SpaceStep, SpringName,
-    StatusRole, SurfaceRole, TextRole, Tone, TypeStep, WeightStep,
+    InteractionRole, LeadingStep, LoopName, RadiusStep, Role, SpringName, StatusRole, SurfaceRole,
+    TextRole, Tone, TypeStep, WeightStep,
 };
 
-use crate::ext::{Headings, Icons, Motion, Stagger, Tokens};
-use crate::fixed::{OVERLAY_SCALE, OVERLAY_TRAVEL_IN_XXS, PRESS_SCALE, TOAST_TIMEOUT};
+use crate::ext::{Headings, Icons, Motion, Tokens};
+use crate::fixed::{DISCLOSURE, OVERLAY_IN, OVERLAY_OUT, PANEL_DURATION, REFLOW, TOAST_TIMEOUT};
 use crate::kit_groups::{diff, extra_colors, layout, shapes, syntax};
 use crate::kit_metrics::metrics;
 use crate::reader::{PAGE, Reader};
@@ -33,7 +33,7 @@ pub(crate) fn build(r: &Reader<'_>, families: Families, dark: bool) -> Tokens {
         glyph: glyphs::DEFAULT,
         ty: type_scale(r, families),
         radius: radius(r),
-        motion: kit_motion(r),
+        motion: kit_motion(),
         blend_over: Some(page),
         ring: None,
         invalid_text: false,
@@ -233,15 +233,16 @@ fn radius(r: &Reader<'_>) -> Radius {
     }
 }
 
-fn kit_motion(r: &Reader<'_>) -> rune_kit::Motion {
-    let hover = Anim::from(r.spring(SpringName::Hover));
-    let press = Anim::from(r.spring(SpringName::Press));
+// Why: hover and press are a colour change in one frame and a control's
+// state lands at once (native bar N1, N2); popups fade and rows open on the
+// native bar's own durations.
+fn kit_motion() -> rune_kit::Motion {
     rune_kit::Motion {
-        control: r.spring(SpringName::Control),
-        overlay: r.spring(SpringName::Overlay),
-        disclosure: r.spring(SpringName::Disclosure),
-        hover: Some((hover, hover)),
-        press: Some((press, press)),
+        control: Spring::NONE,
+        overlay: Spring::new(OVERLAY_IN, 0.0),
+        disclosure: Spring::new(DISCLOSURE, 0.0),
+        hover: Some((Anim::INSTANT, Anim::INSTANT)),
+        press: Some((Anim::INSTANT, Anim::INSTANT)),
     }
 }
 
@@ -250,27 +251,13 @@ fn motion(r: &Reader<'_>) -> Motion {
         control: r.spring(SpringName::Control),
         hover: r.spring(SpringName::Hover),
         press: r.spring(SpringName::Press),
-        overlay: r.spring(SpringName::Overlay),
-        disclosure: r.spring(SpringName::Disclosure),
-        reflow: r.spring(SpringName::Reflow),
-        morph: r.spring(SpringName::Morph),
+        overlay: Spring::new(OVERLAY_IN, 0.0),
+        overlay_in: OVERLAY_IN,
+        overlay_out: OVERLAY_OUT,
+        panel: Spring::new(PANEL_DURATION, 0.0),
+        disclosure: Spring::new(DISCLOSURE, 0.0),
+        reflow: Spring::new(REFLOW, 0.0),
         pulse_period: r.period(LoopName::Pulse),
-        // Why: a theme without the scene group moves a page and the dock on
-        // the reflow spring, and one without a stagger starts a list's items
-        // together.
-        page_slide: r
-            .scene(SceneName::PageSlide)
-            .unwrap_or_else(|| r.spring(SpringName::Reflow)),
-        dock_resolve: r
-            .scene(SceneName::DockResolve)
-            .unwrap_or_else(|| r.spring(SpringName::Reflow)),
-        stagger: r.stagger().unwrap_or(Stagger {
-            step: 0.0,
-            cap: 0.0,
-        }),
-        press_scale: PRESS_SCALE,
-        overlay_scale: OVERLAY_SCALE,
-        overlay_travel: r.space(SpaceStep::Xxs) * OVERLAY_TRAVEL_IN_XXS,
         toast_timeout: TOAST_TIMEOUT,
     }
 }

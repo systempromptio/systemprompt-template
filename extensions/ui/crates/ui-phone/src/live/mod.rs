@@ -45,7 +45,7 @@ pub enum Update {
     Conversation(ConversationSnapshot),
     Inbox(InboxSnapshot),
     Documents(DocumentListSnapshot),
-    Document(DocumentSnapshot),
+    Document(Box<DocumentSnapshot>),
     Preferences(PreferencesSnapshot),
     /// No sign-in can start on this device (no secure storage), and why.
     SignInUnavailable(String),

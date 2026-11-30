@@ -10,8 +10,8 @@ impl IntoMake<Self> for BrainIntent {
     }
 }
 
-// Why: the card draws these as keycaps beside its buttons, so the table
-// and the card name one binding.
+// Why: the row's Accept and Reject tooltips name these keys, so the table
+// and the row name one binding.
 pub const ACCEPT_KEY: &str = "A";
 pub const REJECT_KEY: &str = "R";
 
@@ -24,9 +24,9 @@ pub fn brain_bindings() -> Vec<Binding<BrainIntent>> {
         chord(BrainIntent::Reject, REJECT_KEY),
         palette(BrainIntent::ToggleFilter, "Toggle this filter"),
         palette(BrainIntent::ClearFilters, "Clear the Brain filters"),
-        chord(BrainIntent::Search, "Cmd+F"),
+        chord(BrainIntent::Search, "Mod+F"),
         palette(BrainIntent::LoadMore, "Load more facts"),
-        chord(BrainIntent::RetryLoad, "Cmd+R"),
+        chord(BrainIntent::RetryLoad, "Mod+R"),
         palette(BrainIntent::RetryLoad, "Reload the Brain"),
         palette(BrainIntent::OpenInstance, "Open the instance's settings"),
         palette(BrainIntent::AskForAccess, "Ask for access to the Brain"),

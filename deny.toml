@@ -4,32 +4,13 @@ targets = []
 [advisories]
 # Transitive unmaintained crates (GTK3 bindings, ttf-parser under the bridge
 # GUI stack) are upstream's to replace; only direct dependencies error.
-#
-# The desktop shell (extensions/harness and extensions/harness/tests) is
-# scanned with this file too. Its window toolkit, `gpui-kit` =0.9.1, brings
-# nine unmaintained crates and none of them is a direct dependency of a shell
-# crate, so this setting is what admits them; no `ignore` entry is needed and
-# none is written (an entry cargo-deny never meets is a warning of its own).
-# They are listed here so the next toolkit bump re-reads them. No
-# vulnerability is reported against any of the nine:
-#   RUSTSEC-2024-0384  instant 0.1.13         <- gpui-base
-#   RUSTSEC-2024-0436  paste 1.0.15           <- gpui-component
-#   RUSTSEC-2025-0134  rustls-pemfile 2.2.0   <- gpui-pre-reqwest <- gpui-kit-assets
-#   RUSTSEC-2025-0141  bincode 1.3.3          <- syntect <- gpui-component
-#   RUSTSEC-2026-0192  ttf-parser 0.25.1      <- fontdb <- cosmic-text <- gpui-pre-wgpu (Linux)
-#   RUSTSEC-2026-0206  rustybuzz 0.20.1       <- usvg <- resvg <- gpui-component
-#   RUSTSEC-2026-0370  zvariant 5.15.1        <- accesskit_unix <- gpui-pre-linux (Linux)
-#   RUSTSEC-2026-0371  zbus_names 4.3.5       <- atspi-common <- accesskit_unix (Linux)
-#   RUSTSEC-2026-0372  zvariant_derive 5.15.1 <- zvariant (Linux)
-# Exit: re-run `cargo deny check advisories` with `unmaintained = "all"` when
-# the `gpui-kit` pin in extensions/harness/Cargo.toml moves, and correct the list.
 unmaintained = "workspace"
 ignore = [
     # rsa crate Marvin Attack - no patch available yet, used transitively by oauth2/webauthn-rs
     # Tracked at: https://rustsec.org/advisories/RUSTSEC-2023-0071
     "RUSTSEC-2023-0071",
     { id = "RUSTSEC-2026-0543", reason = "`chrono` 0.4.45 is unmaintained; every version is affected and there is no upgrade to take. It is a direct dependency of both workspaces: timestamp columns decode through sqlx's `chrono` feature and core's public model types carry `DateTime<Utc>`, so the template follows core's time types. Maintenance status only; no vulnerability is reported against 0.4.45. Mirrors core's deny.toml at the pinned rev. Exit: drop the ignore when core moves its time types to `jiff` or `time`." },
-    { id = "RUSTSEC-2026-0459", reason = "Bundled C SQLite defect in `libsqlite3-sys` 0.37.0 (CVE-2026-119375): SQLite before 3.54.0 can return uninitialised page-cache memory when a process opens a database file together with a crafted sibling `-wal` file; local vector. The desktop shell links it: core's `systemprompt-engine` keeps its session store in SQLite through `rusqlite` 0.39 (`bundled`). The store opens only its own database under the signed-in user's private data directory; an attacker able to plant a `-wal` file there already runs as the user. The fix is libsqlite3-sys >=0.39.0 (rusqlite >=0.41), which core cannot take while `sqlx-sqlite` 0.9.0 caps the one `links = \"sqlite3\"` package below 0.38. Mirrors core's deny.toml. Exit: drop the ignore when core moves rusqlite to >=0.41." },
+    { id = "RUSTSEC-2026-0459", reason = "Bundled C SQLite defect in `libsqlite3-sys` 0.37.0 (CVE-2026-119375): SQLite before 3.54.0 can return uninitialised page-cache memory when a process opens a database file together with a crafted sibling `-wal` file; local vector. The desktop app (the Rune host in `extensions/ui`) links it: core's `systemprompt-engine` keeps its session store in SQLite through `rusqlite` 0.39 (`bundled`). The store opens only its own database under the signed-in user's private data directory; an attacker able to plant a `-wal` file there already runs as the user. The fix is libsqlite3-sys >=0.39.0 (rusqlite >=0.41), which core cannot take while `sqlx-sqlite` 0.9.0 caps the one `links = \"sqlite3\"` package below 0.38. Mirrors core's deny.toml. Exit: drop the ignore when core moves rusqlite to >=0.41." },
     { id = "RUSTSEC-2026-0387", reason = "Timing variation in constant-time operations of `crypto-bigint` 0.5.5. Pulled only by `jsonwebtoken` 11.1.0's `rust_crypto` backend through `p256`/`p384` 0.13 -> `ecdsa`/`elliptic-curve` 0.13 (via core's oauth/mcp crates and the test workspace); the fix is crypto-bigint >=0.7.6, which needs elliptic-curve 0.14, and jsonwebtoken 11.1.0 is the latest release and pins the 0.13 line, so there is no upgrade to take. The vulnerable arithmetic runs only for ES256/ES384 keys; neither core nor this repo constructs one (RSA or HMAC keys, RS256/HS256 validation only), and jsonwebtoken refuses a key whose family does not match the algorithm. Not reachable. Mirrors core's deny.toml at the pinned rev. Exit: drop the ignore when jsonwebtoken moves to elliptic-curve 0.14." },
     { id = "RUSTSEC-2026-0620", reason = "Waived 2026-11-29 (owner decision). AVX-512 scalar multiplication defect in `curve25519-dalek` 1.1.0 to 5.0.0. The 5.x copy every lockfile used is already on the fixed 5.1.0; what remains is 4.1.3 only, pulled solely by `jsonwebtoken` 11.1.0's `rust_crypto` backend through `ed25519-dalek` 2. That code runs only for EdDSA JWT keys and neither core nor this repo constructs one (RSA or HMAC keys, RS256/HS256 validation only; jsonwebtoken refuses a key whose family does not match the algorithm). On the 4.x line the affected backend also needs a nightly compiler and `--cfg curve25519_dalek_backend=\"unstable_avx512\"`; every build here is stable with no such cfg. Not reachable. There is no 4.x release with the fix. Exit: drop the ignore when jsonwebtoken drops ed25519-dalek 2." },
 ]
@@ -56,29 +37,6 @@ allow = [
     "Unicode-DFS-2016",
 ]
 confidence-threshold = 0.8
-# Scoped per-crate allowances, each for one crate that only the desktop
-# shell's window toolkit (`gpui-kit` =0.9.1, extensions/harness) brings in.
-# They are exceptions and not entries of `allow` above so that neither licence
-# is admitted for the server workspaces, which meet neither today.
-exceptions = [
-    # 0BSD is a public-domain-equivalent permissive licence (OSI approved, no
-    # attribution clause). `enum-iterator` is a direct dependency of
-    # `gpui-component` 0.9.1; 2.3.0 is what the toolkit's requirement resolves.
-    # Exit: drop when the toolkit pin moves off it.
-    { crate = "enum-iterator", allow = ["0BSD"] },
-    # The derive macro of `enum-iterator`, same licence, same path; build-time only.
-    { crate = "enum-iterator-derive", allow = ["0BSD"] },
-    # CC0-1.0 is a public-domain dedication (FSF free; core's deny.toml allows
-    # it outright). `notify` 8.2.2, the file watcher `gpui-component` 0.9.1
-    # depends on, is licensed CC0-1.0 alone. Exit: drop when the toolkit pin
-    # moves off it.
-    { crate = "notify", allow = ["CC0-1.0"] },
-    # `tiny-keccak` 2.0.2 is CC0-1.0 alone. Reached through `const-random-macro`
-    # <- `const-random` <- `ahash` 0.8 <- `zed-xim` <- `gpui-pre-linux`, the
-    # toolkit's X11 input-method path: build-time only (it hashes a compile-time
-    # random seed) and resolved for Linux only. Exit: as `notify`.
-    { crate = "tiny-keccak", allow = ["CC0-1.0"] },
-]
 
 [bans]
 multiple-versions = "warn"

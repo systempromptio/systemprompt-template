@@ -1,18 +1,19 @@
-//! Small looks the conversation views share: the quiet fill a message or a
-//! run of tool rows sits on, figures set in tabular digits, the hit target and
-//! the height of a control in a one-line action row, a key binding drawn as
-//! keycaps, the quiet inline alert a recoverable error takes, and the
-//! refusing action of a pair drawn in the danger tone without a filled block.
+//! Small looks the views share: the quiet fill a message or a run of tool
+//! rows sits on, figures set in tabular digits, the hit target and the height
+//! of a control in a one-line action row, the tooltip that names a control
+//! and its keys, the two motions a view may use (an overlay's fade and a
+//! disclosure's height), and the refusing action of a pair drawn in the
+//! danger tone without a filled block.
 
 use systemprompt_ui_components::button::secondary_fill;
 use systemprompt_ui_components::contrast;
-use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::layout::edge;
+use systemprompt_ui_components::shortcut::{self, Platform};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::surface::{self, Elevation};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{
-    Color, El, Icon, LiveRegion, TextStyle, col, icon, row, text,
+    Color, El, GrowthSpec, Spring, TextStyle, col, edge, row, text,
 };
 use systemprompt_ui_components::theme::rune_kit::{
     Button, ButtonMetrics, ButtonVariant, ControlSize, Spinner,
@@ -70,34 +71,44 @@ pub fn control_height(t: &Tokens, size: SizeClass) -> f32 {
     }
 }
 
-// Why: a binding drawn as the kit's keycaps, under a key of its own.
+// Why: a control's name and its keys live in its tooltip, never inside the
+// control (native bar N3); `binding` is in the kit's neutral notation.
 #[must_use]
-pub fn keycaps(t: &Tokens, key: impl Into<String>, binding: &str) -> El {
-    systemprompt_ui_components::palette::keycaps(t, binding).key(key)
+pub fn tip(el: El, name: impl Into<String>, binding: Option<&str>) -> El {
+    let el = el.help(name);
+    match binding {
+        Some(spec) => el.help_keys(shortcut::keys(spec, Platform::current())),
+        None => el,
+    }
 }
 
-// Why: the keys that act here, each the kit's keycaps and a word; hidden
-// from the accessibility tree, since each control already names its key.
+// Why: the one entrance and exit an overlay (a picker, a popover) has: the
+// kit's opacity fade, with no travel and no scale.
 #[must_use]
-pub fn key_hints(t: &Tokens, hints: &[(&str, &str)]) -> El {
-    let k = &t.kit;
-    let s = &t.layout.space;
-    row()
-        .key("key-hints")
-        .gap(s.md)
-        .center_y()
-        .a11y_hidden()
-        .children(hints.iter().map(|(key, what)| {
-            row()
-                .gap(s.xxs)
-                .center_y()
-                .child(systemprompt_ui_components::palette::keycaps(t, key))
-                .child(
-                    text((*what).to_owned())
-                        .font(k.ty.small)
-                        .color(k.c.text_muted),
-                )
-        }))
+pub fn fade(t: &Tokens, el: El) -> El {
+    systemprompt_ui_components::motion::overlay(t, el)
+}
+
+// Why: Rune measures a virtual list only on a growth stack, but the
+// native bar (section 4) wants rows to land at once and streaming text to
+// append with no per-token motion: no feather, no word fade, and a spring
+// shorter than one frame, so a height change has landed by the next frame.
+const LANDS_AT_ONCE: f32 = 0.001;
+
+#[must_use]
+pub fn still_growth() -> GrowthSpec {
+    GrowthSpec {
+        spring: Spring::new(LANDS_AT_ONCE, 0.0),
+        edge: edge::NO_MASK,
+    }
+}
+
+// Why: content that folds and unfolds in place (a tool row, a reasoning
+// block) changes height on the disclosure token; nothing else in a view
+// moves.
+#[must_use]
+pub fn fold(t: &Tokens, el: El) -> El {
+    systemprompt_ui_components::motion::disclosure(t, el)
 }
 
 // Why: a page's column: the frame owns the reading measure, so a page in
@@ -107,38 +118,7 @@ pub fn column(key: &str, body: El) -> El {
     col().key(key.to_owned()).w_full().child(body)
 }
 
-// Why: a recoverable error sits in the flow as a line of the tone's ink
-// beside its glyph, with no filled block, so it reads as a note on the thing
-// it belongs to; the heavy banner stays for what blocks the view.
-#[must_use]
-pub fn inline_alert(t: &Tokens, key: impl Into<String>, tone: Tone, message: String) -> El {
-    let k = &t.kit;
-    let s = &t.layout.space;
-    let ink = tone.colors(t).fg;
-    let glyph: &'static Icon = &systemprompt_ui_components::theme::rune_kit::glyphs::CIRCLE_X;
-    let copy = col().grow(1.0).shrink().min_w(s.none).child(
-        text(message.clone())
-            .font(k.ty.small)
-            .color(ink)
-            .wrap()
-            .w_full()
-            .a11y_hidden(),
-    );
-    let name = message.clone();
-    row()
-        .key(key)
-        .role(tone.role())
-        .label(name)
-        .description(message)
-        .w_full()
-        .gap(s.xs)
-        .live_region(LiveRegion::Polite)
-        .child(icon(glyph, t.icons.sm).color(ink).a11y_hidden())
-        .child(copy)
-}
-
-// Why: the dim a disabled action takes, drawn on the control token so it
-// cross-fades with the fill (the kit's own dim lands at once).
+// Why: the dim a disabled action takes, the kit's own disabled weight.
 const DISABLED_OPACITY: f32 = 0.5;
 
 /// The refusing action of a pair: the secondary box with danger ink and a
@@ -178,7 +158,7 @@ pub fn danger_action<S: 'static>(
     if !busy && !action.disabled {
         button = button.on_press(on_press);
     }
-    let el = button
+    button
         .build(k)
         .fill(secondary_fill(t))
         .border(edge(t), ink)
@@ -192,10 +172,5 @@ pub fn danger_action<S: 'static>(
         } else {
             1.0
         })
-        .opacity_motion(t.motion.control)
-        .min_h(action.height);
-    if busy || action.disabled {
-        return el;
-    }
-    systemprompt_ui_components::motion::pressable(t, el)
+        .min_h(action.height)
 }

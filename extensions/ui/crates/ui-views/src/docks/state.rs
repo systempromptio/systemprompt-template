@@ -1,13 +1,14 @@
 //! What the host holds for the docks: the requests waiting on the person,
 //! oldest first, the approval being widened, the request that rose or flew
-//! back, and the haptic intents the answers raised since the host last took
-//! them.
+//! back, how far the Compact sheet is raised, and the haptic intents the
+//! answers raised since the host last took them.
 
-use systemprompt_engine::tools::PermissionRequest;
+use systemprompt_screens::tools::PermissionRequest;
+use systemprompt_ui_components::drawer::DrawerState;
 use systemprompt_ui_components::theme::rune::TextEdit;
 
-use super::DockIntent;
 use super::request::{AnswerPhase, DockFeel, DockRequest, PendingQuestion, parse_option};
+use super::{DockIntent, strings};
 use crate::transcript::{ApprovalDecision, ApprovalFacts, ApprovalPhase, PendingApproval, RowRef};
 
 /// The docks' state.
@@ -15,18 +16,23 @@ use crate::transcript::{ApprovalDecision, ApprovalFacts, ApprovalPhase, PendingA
 pub struct DockState {
     pub requests: Vec<DockRequest>,
     pub widening: Option<String>,
-    returning: Option<String>,
-    arrived: Option<String>,
+    pub sheet: DrawerState,
+    pub(super) returning: Option<String>,
+    pub(super) arrived: Option<String>,
     feels: Vec<DockFeel>,
     spare: TextEdit,
 }
 
 impl DockState {
     pub fn push_approval(&mut self, call: impl Into<String>, request: PermissionRequest) {
+        let facts = ApprovalFacts {
+            rule: Some(strings::rule(request.permission.trim())),
+            ..ApprovalFacts::default()
+        };
         self.push(DockRequest::Approval(Box::new(PendingApproval {
             call: call.into(),
             request,
-            facts: ApprovalFacts::default(),
+            facts,
             phase: ApprovalPhase::Asking,
         })));
     }
@@ -41,6 +47,7 @@ impl DockState {
     fn push(&mut self, request: DockRequest) {
         if self.requests.is_empty() {
             self.arrived = Some(request.call().to_owned());
+            self.sheet.open();
         }
         self.requests.push(request);
     }
@@ -52,7 +59,7 @@ impl DockState {
 
     // Why: a confirmation the server withdrew after the card had moved into
     // the transcript (the run could not resume): the host takes the card out
-    // of the transcript's list in the same change and it flies back to the
+    // of the transcript's list in the same change and it returns to the
     // head of the docks, asking again with the cause.
     pub fn restore(&mut self, mut approval: PendingApproval, cause: impl Into<String>) {
         approval.phase = ApprovalPhase::Refused {
@@ -64,8 +71,8 @@ impl DockState {
         self.feels.push(DockFeel::Refusal);
     }
 
-    // Why: a request flying back from the transcript does not rise; its
-    // card's matched flight carries it.
+    // Why: a request returning from the transcript does not fade in again:
+    // the person has already seen it.
     #[must_use]
     pub fn is_returning(&self, call: &str) -> bool {
         self.returning.as_deref() == Some(call)
@@ -86,7 +93,7 @@ impl DockState {
         self.widening.as_deref() == Some(call)
     }
 
-    fn approval_mut(&mut self, call: &str) -> Option<&mut PendingApproval> {
+    pub(super) fn approval_mut(&mut self, call: &str) -> Option<&mut PendingApproval> {
         self.requests.iter_mut().find_map(|r| match r {
             DockRequest::Approval(a) if a.call == call => Some(a.as_mut()),
             _ => None,
@@ -122,19 +129,14 @@ impl DockState {
         match intent {
             DockIntent::Approve(RowRef(call)) => self.decide(call, ApprovalPhase::Approving),
             DockIntent::Deny(RowRef(call)) => self.decide(call, ApprovalPhase::Denying),
-            DockIntent::Widen(RowRef(call)) => {
-                let open = self
-                    .approval_mut(call)
-                    .is_some_and(|a| !a.phase.in_flight() && !a.request.always.is_empty());
-                if open {
-                    self.widening = Some(call.clone());
-                }
-                open
-            },
+            DockIntent::Widen(RowRef(call)) => self.widen(call),
             DockIntent::ConfirmWiden(RowRef(call)) => {
-                self.is_widening(call) && self.decide(call, ApprovalPhase::Approving)
+                self.is_widening(call) && self.decide(call, ApprovalPhase::ApprovingAlways)
             },
-            DockIntent::CancelWiden(_) => self.widening.take().is_some(),
+            DockIntent::CancelWiden(_) => self.unwiden(),
+            DockIntent::BringForward(RowRef(call)) => self.bring_forward(call),
+            DockIntent::Collapse => self.set_sheet(false),
+            DockIntent::Expand => self.set_sheet(true),
             DockIntent::ToggleOption(row) => self.toggle(row),
             DockIntent::Answer(RowRef(call)) => self.answer(call),
             DockIntent::Dismiss(RowRef(call)) => self.skip(call),
@@ -200,12 +202,11 @@ impl DockState {
 
     // Why: the server took the answer; the request leaves the docks. An
     // approval comes back for the host to put in the transcript's list in
-    // the same change, so its card travels into its row as one flight.
+    // the same change, so the request shows in one place at a time.
     pub fn confirm(&mut self, call: &str) -> Option<PendingApproval> {
         let at = self.requests.iter().position(|r| r.call() == call)?;
         self.feels.push(DockFeel::Success);
-        let widened = self.is_widening(call);
-        if widened {
+        if self.is_widening(call) {
             self.widening = None;
         }
         if self.is_returning(call) {
@@ -216,7 +217,7 @@ impl DockState {
             DockRequest::Approval(mut a) => {
                 let decision = match a.phase {
                     ApprovalPhase::Denying => ApprovalDecision::Denied,
-                    _ if widened => ApprovalDecision::AllowedAlways,
+                    ApprovalPhase::ApprovingAlways => ApprovalDecision::AllowedAlways,
                     _ => ApprovalDecision::Allowed,
                 };
                 a.phase = ApprovalPhase::Decided(decision);

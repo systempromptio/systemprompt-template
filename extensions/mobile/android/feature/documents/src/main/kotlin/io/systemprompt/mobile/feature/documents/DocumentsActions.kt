@@ -2,12 +2,13 @@ package io.systemprompt.mobile.feature.documents
 
 import uniffi.systemprompt_mobile.DriveComment
 
-/** What documents.list can ask: open a document, search by name (null clears it), refresh, go back. */
+/** What documents.list can ask: open a document, search by name (null clears it), refresh, go back, read on. */
 data class ListActions(
     val onOpen: (String) -> Unit,
     val onSearch: (String?) -> Unit,
     val onRefresh: () -> Unit,
-    val onBack: (() -> Unit)?
+    val onBack: (() -> Unit)?,
+    val onNextPage: () -> Unit
 )
 
 /** What documents.document can ask: refresh, go to the list, go back. */

@@ -23,42 +23,50 @@ fn view(_: &State, cx: &mut Cx<State>) -> El {
         )
 }
 
-fn scale_while_held(reduced: bool, key: &str) -> (f32, f32) {
-    let mut rt = runtime(State::default(), view);
-    rt.set_system_reduced_motion(reduced);
-    let (x, y) = rt.find(key).expect("laid out");
-    rt.pointer_move(x, y);
-    rt.pointer_down(x, y);
-    for _ in 0..20 {
-        rt.frame(STEP);
-    }
-    let held = info(&rt, key).expect("shown").scale;
-    rt.pointer_up(x, y);
-    for _ in 0..60 {
-        rt.frame(STEP);
-    }
-    (held, info(&rt, key).expect("shown").scale)
-}
-
+// Why: a press is a darker tone, never a scale or an offset (native bar,
+// N2): the pressable keeps its size and place on every frame it is held.
 #[test]
-fn a_held_press_shrinks_the_pressable_and_release_springs_it_back() {
+fn a_held_press_neither_shrinks_nor_moves_the_pressable() {
     for key in ["save", "row"] {
-        let (held, after) = scale_while_held(false, key);
-        assert!(held < 0.99, "{key} did not answer the press: {held}");
-        assert!(
-            (after - 1.0).abs() < 1e-3,
-            "{key} did not come back: {after}"
-        );
+        let mut rt = runtime(State::default(), view);
+        let rest = info(&rt, key).expect("shown");
+        let (x, y) = rt.find(key).expect("laid out");
+        rt.pointer_move(x, y);
+        rt.pointer_down(x, y);
+        for _ in 0..20 {
+            rt.frame(STEP);
+            let held = info(&rt, key).expect("shown");
+            assert!(
+                (held.scale - 1.0).abs() < 1e-3,
+                "{key} scaled: {}",
+                held.scale
+            );
+            assert_eq!(held.rect, rest.rect, "{key} moved while held");
+        }
+        rt.pointer_up(x, y);
     }
 }
 
+// Why: hover is a colour change within one frame (N2): the frame after
+// the pointer arrives the highlight is whole.
 #[test]
-fn under_reduced_motion_a_press_does_not_scale() {
+fn hover_lands_in_one_frame() {
     for key in ["save", "row"] {
-        let (held, _) = scale_while_held(true, key);
+        let mut rt = runtime(State::default(), view);
+        let (x, y) = rt.find(key).expect("laid out");
+        rt.pointer_move(x, y);
+        rt.frame(STEP);
+        let root = info(&rt, key).expect("shown").path;
+        let lit: Vec<f32> = rt
+            .elements()
+            .iter()
+            .filter(|e| e.path.starts_with(&root) && e.hover > 0.0)
+            .map(|e| e.hover)
+            .collect();
+        assert!(!lit.is_empty(), "{key} shows no hover");
         assert!(
-            (held - 1.0).abs() < 1e-3,
-            "{key} scaled under reduced motion"
+            lit.iter().all(|h| *h > 0.999),
+            "{key} eased its hover: {lit:?}"
         );
     }
 }

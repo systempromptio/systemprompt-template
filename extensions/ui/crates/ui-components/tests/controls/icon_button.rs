@@ -1,4 +1,5 @@
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
+use systemprompt_ui_components::shortcut::{Platform, format};
 use systemprompt_ui_components::theme::rune::{Cx, El, row};
 
 use super::harness::{Harness, can_click, has_state, name, role, tokens};
@@ -23,6 +24,7 @@ fn view(s: &Pane, cx: &mut Cx<Pane>) -> El {
         )
         .child(
             IconButtonProps::new("more", glyph.chevron_down, "More actions")
+                .shortcut("Mod+K")
                 .expanded(s.menu)
                 .view(t, |s: &mut Pane| s.menu = !s.menu),
         )
@@ -86,4 +88,29 @@ fn hover_and_focus_follow_input_in_visual_order() {
     assert!(h.hovered("more"));
     assert_eq!(h.focus_order(&["pin", "more", "close"], 2), ["pin", "more"]);
     assert!(h.focus_visible("more"));
+}
+
+#[test]
+fn the_name_and_the_shortcut_are_the_tooltip_not_part_of_the_button() {
+    let h = Harness::new(Pane::default(), view, false);
+    let more =
+        h.rt.elements()
+            .into_iter()
+            .find(|e| e.key.as_deref() == Some("more"))
+            .expect("the more button");
+    // Why: the tooltip is the name, then the binding in the platform's
+    // notation (native bar N3).
+    let binding = format("Mod+K", Platform::current());
+    assert_eq!(
+        more.help.as_deref(),
+        Some(format!("More actions  {binding}").as_str())
+    );
+    let node = h.node("more");
+    let shortcut = node.get("shortcut").and_then(|v| v.as_str());
+    assert!(shortcut.is_some_and(|s| !s.is_empty()), "{node:#}");
+    assert_eq!(
+        name(&node),
+        "More actions",
+        "the binding is not in the name"
+    );
 }

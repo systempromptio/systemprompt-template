@@ -1,0 +1,115 @@
+//! The shell drawn on the shared frame: the bar with the drawer toggle and
+//! the sync dot, the drawer with every destination (the unadmitted ones
+//! disabled with their reason) and the account
+//! line, and the main area showing the top route's page, or home. The safe
+//! area pads the frame on every side and the keyboard's inset replaces the
+//! bottom one while it is taller, so the focused field stays above it.
+
+use systemprompt_screens::frame::{FrameModel, MainArea, TitleBarModel};
+use systemprompt_screens::sidebar::{EmptyList, SidebarModel};
+use systemprompt_ui_components::theme::current;
+use systemprompt_ui_components::theme::rune::{Cx, El, col};
+
+use super::{PhoneShell, Route, apply, destinations};
+use crate::frame::{
+    Destination, FrameEvents, FrameParts, SidebarParts, SizeClass, TitleBarStatus, frame, sidebar,
+    titlebar,
+};
+
+pub const HOME_KEY: &str = "phone-home";
+
+// Why: the frame lays its root out under the key "frame"; its width is the
+// window's, which picks the size class, so a rotation re-lays the shell out
+// from the same state.
+const FRAME_KEY: &str = "frame";
+
+#[must_use]
+pub fn insets(safe_area: [f32; 4], keyboard: f32) -> [f32; 4] {
+    let [top, right, bottom, left] = safe_area;
+    [top, right, bottom.max(keyboard), left]
+}
+
+pub fn view(shell: &PhoneShell, cx: &mut Cx<PhoneShell>) -> El {
+    let t = current().tokens(cx.system_dark());
+    let width = cx.layout_with(FRAME_KEY, |r| r[2]).unwrap_or_default();
+    let size = SizeClass::from_width(width);
+    let open = shell.drawer.is_open();
+    let session = &shell.session;
+    // Why: the shell draws only what it wires. The phone has no project,
+    // palette or details panel, and no instance page yet, so those controls
+    // are left out; the sync dot opens the drawer, whose account row holds
+    // the sync line and its Retry, so no status popup is ever open.
+    let status = TitleBarStatus {
+        instance: None,
+        sync: Some(session.sync),
+        status_open: false,
+        switcher: None,
+        palette: None,
+        window_controls: 0.0,
+        inspector: None,
+        key_review: false,
+    };
+    let bar = TitleBarModel {
+        sidebar_open: open,
+        project: None,
+        projects: 0,
+        signed_in: session.signed_in,
+    };
+    let admitted = destinations::admitted(&session.admitted);
+    let entries: Vec<Destination> = destinations::ALL
+        .iter()
+        .map(|d| Destination {
+            id: d.id().to_owned(),
+            label: d.label().to_owned(),
+            icon: d.icon(),
+            count: d.count(shell),
+            selected: shell.stack.destination() == Some(d.id()),
+            unavailable: destinations::unavailable(session, d.feature()),
+        })
+        .collect();
+    let side = SidebarParts {
+        destinations: &entries,
+        search: None,
+        filter: None,
+        status,
+        signed_in: session.signed_in,
+        open,
+        failed: None,
+    };
+    let page = shell.stack.top().and_then(|route| {
+        admitted
+            .iter()
+            .find(|d| d.id() == route.destination)
+            .map(|d| (route.clone(), d.page(t, shell, route, size)))
+    });
+    let (main_area, main): (MainArea<Route>, El) = match page {
+        Some((route, page)) => (MainArea::Screen(route), page),
+        None => (MainArea::Home, col().key(HOME_KEY).w_full().grow(1.0)),
+    };
+    let model = FrameModel {
+        gated: false,
+        sidebar_open: open,
+        main: main_area,
+    };
+    let sessions = SidebarModel::Empty(EmptyList::NoSessions);
+    let mut parts = FrameParts::new(
+        titlebar(t, &bar, &status, None, size, apply),
+        sidebar(t, &sessions, side, size, apply),
+        main,
+    );
+    parts.drawer = shell.drawer;
+    parts.inspector_drawer = shell.inspector_drawer;
+    parts.safe_area = insets(cx.safe_area(), cx.keyboard_inset());
+    parts.width = width;
+    parts.reduced_motion = cx.is_reduced_motion();
+    // Why: Android's system back gesture owns the left edge; the drawer opens
+    // from the bar's toggle.
+    parts.drawer_edge_drag = false;
+    parts.offers = status.offers();
+    let events = FrameEvents {
+        send: apply,
+        drawer: |s: &mut PhoneShell| &mut s.drawer,
+        inspector: |s: &mut PhoneShell| &mut s.inspector_drawer,
+    };
+    frame(t, &model, size, parts, events)
+}

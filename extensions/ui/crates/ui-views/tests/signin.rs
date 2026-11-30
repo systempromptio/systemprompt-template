@@ -1,9 +1,9 @@
 // One test binary for the sign-in flow: its host, its states at every size
-// and brand, its keyboard path and its motion.
+// and brand, its keyboard path.
 
 mod signin_host;
 mod signin_keys;
-mod signin_motion;
+mod signin_stages;
 mod signin_states;
 #[allow(
     dead_code,

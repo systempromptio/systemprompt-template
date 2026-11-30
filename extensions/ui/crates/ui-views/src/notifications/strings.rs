@@ -1,14 +1,12 @@
 //! Every word the inbox and its toasts show, so the view bodies hold none.
 
-use systemprompt_harness::client::screen::sidebar::DayBucket;
+use systemprompt_screens::sidebar::DayBucket;
 
 pub const INBOX: &str = "Inbox";
 pub const LIST: &str = "Notifications";
 pub const MARK_ALL: &str = "Mark all read";
 pub const MORE: &str = "Show older";
-pub const EMPTY: &str = "Nothing new";
-pub const EMPTY_NEXT: &str = "Approvals, finished runs and mentions land here as they happen.";
-pub const CHECK: &str = "Check again";
+pub const EMPTY: &str = "Nothing new.";
 pub const UNAVAILABLE: &str = "Inbox unavailable";
 pub const RETRY: &str = "Try again";
 pub const TOASTS: &str = "Notifications while you work";

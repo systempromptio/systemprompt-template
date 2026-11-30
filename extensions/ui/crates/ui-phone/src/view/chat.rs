@@ -4,8 +4,8 @@
 //! navigation) and the composer docked above the keyboard; Stop replaces
 //! Send while a reply streams, and a failed send keeps the draft.
 
-use systemprompt_ui_components::badge::Badge;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
+use systemprompt_ui_components::chip::Chip;
 use systemprompt_ui_components::list_row::ListRow;
 use systemprompt_ui_components::notice::{Callout, CalloutTone};
 use systemprompt_ui_components::scroll::ScrollArea;
@@ -94,7 +94,7 @@ fn line(c: &Ctx<'_>, index: usize, item: &ChatLine) -> El {
             row()
                 .key(format!("line-{index}"))
                 .label(words.clone())
-                .child(Badge::new(words).build(c.t))
+                .child(Chip::new("status", words).build(c.t))
         },
     }
 }

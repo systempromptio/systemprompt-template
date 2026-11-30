@@ -7,21 +7,27 @@
 
 #[path = "../../tests/library_support/fixture.rs"]
 mod fixture;
+// Why: the frame example's state is the one sidebar fixture every group's
+// example draws; this one reads only its sessions and size statics.
+#[expect(
+    dead_code,
+    reason = "the frame example's state is shared whole; this example reads only its sessions"
+)]
+#[path = "../frame/state.rs"]
+mod frame_state;
 mod scenes;
 
-use scenes::{CLASS, LibraryDemo, LibraryPage, SCENES, WIDTH};
-use systemprompt_harness::client::screen::frame::{FrameModel, MainArea, TitleBarModel};
-use systemprompt_harness::client::screen::governance::{Ago, InstanceName, SyncLine};
-use systemprompt_harness::client::screen::sidebar::SidebarModel;
+use frame_state::{CLASS, WIDTH};
+use scenes::{LibraryDemo, LibraryPage, SCENES};
+use systemprompt_screens::frame::{FrameModel, MainArea, ProjectEntry, TitleBarModel};
+use systemprompt_screens::governance::{Ago, InstanceName, SyncLine};
 use systemprompt_ui_views::brain::{BrainHost, BrainIntent, brain_page, fact_detail};
-use systemprompt_ui_views::components::glyphs as kit_glyphs;
 use systemprompt_ui_views::components::theme::rune::{App, AppSpec, Cx, El};
-use systemprompt_ui_views::components::theme::rune_kit::glyphs;
 use systemprompt_ui_views::components::theme::{Embedded, UiTheme, current, install};
 use systemprompt_ui_views::drive::{DriveHost, DriveIntent, drive_page, drive_preview};
 use systemprompt_ui_views::frame::{
-    Destination, FrameEvents, FrameIntent, FrameParts, SidebarParts, SizeClass, TitleBarStatus,
-    frame, sidebar, titlebar,
+    FrameEvents, FrameIntent, FrameParts, SidebarParts, SizeClass, TitleBarStatus, frame, sidebar,
+    titlebar,
 };
 
 const TITLE: &str = "Drive and Brain views";
@@ -42,40 +48,6 @@ const BRAIN: BrainHost<LibraryDemo> = BrainHost {
     send: brain_send,
 };
 
-fn destinations(page: LibraryPage) -> Vec<Destination> {
-    let d = |id: &str, label: &str, icon, count, selected| Destination {
-        id: id.to_owned(),
-        label: label.to_owned(),
-        icon,
-        count,
-        selected,
-    };
-    vec![
-        d(
-            "approvals",
-            "Approvals",
-            &kit_glyphs::SHIELD_CHECK,
-            Some(1),
-            false,
-        ),
-        d(
-            "drive",
-            "Drive",
-            &glyphs::FOLDER,
-            None,
-            page == LibraryPage::Drive,
-        ),
-        d(
-            "brain",
-            "Brain",
-            &glyphs::SPARKLE,
-            Some(2),
-            page == LibraryPage::Brain,
-        ),
-        d("settings", "Settings", &kit_glyphs::GEAR, None, false),
-    ]
-}
-
 fn view(state: &LibraryDemo, cx: &mut Cx<LibraryDemo>) -> El {
     let t = current().tokens(cx.system_dark());
     let size = CLASS.get().copied().unwrap_or_default();
@@ -83,24 +55,36 @@ fn view(state: &LibraryDemo, cx: &mut Cx<LibraryDemo>) -> El {
     let instance = InstanceName::Label("Production".to_owned());
     let status = TitleBarStatus {
         instance: Some(&instance),
-        sync: SyncLine::Synced {
+        sync: Some(SyncLine::Synced {
             ago: Ago::Minutes(2),
-        },
+        }),
+        status_open: false,
+        switcher: None,
+        palette: None,
         window_controls: if size.is_compact() {
             0.0
         } else {
             cx.titlebar_inset()
         },
         inspector: None,
+        key_review: true,
     };
     let open = !size.is_compact();
+    // Why: the project by name with a path relative to the workspace, so no
+    // picture shows a home directory.
     let bar = TitleBarModel {
         sidebar_open: open,
-        project: None,
+        project: Some(ProjectEntry {
+            name: "enterprise-demo".to_owned(),
+            directory: "work/enterprise-demo".into(),
+        }),
         projects: 1,
         signed_in: true,
     };
-    let dest = destinations(state.page);
+    let dest = fixture::destinations(match state.page {
+        LibraryPage::Drive => "drive",
+        LibraryPage::Brain => "brain",
+    });
     let side = SidebarParts {
         destinations: &dest,
         search: None,
@@ -108,6 +92,7 @@ fn view(state: &LibraryDemo, cx: &mut Cx<LibraryDemo>) -> El {
         status,
         signed_in: true,
         open,
+        failed: None,
     };
     let (main, inspector) = match state.page {
         LibraryPage::Drive => (
@@ -128,11 +113,12 @@ fn view(state: &LibraryDemo, cx: &mut Cx<LibraryDemo>) -> El {
         ),
     };
     let mut parts = FrameParts::new(
-        titlebar(t, &bar, &status, size, frame_send),
-        sidebar(t, &SidebarModel::Rows(Vec::new()), side, size, frame_send),
+        titlebar(t, &bar, &status, None, size, frame_send),
+        sidebar(t, &state.frame.sidebar(), side, size, frame_send),
         main,
     );
     parts.inspector = inspector;
+    parts.offers = status.offers();
     parts.drawer = state.drawer;
     parts.inspector_drawer = state.inspector_drawer;
     parts.reduced_motion = cx.is_reduced_motion();

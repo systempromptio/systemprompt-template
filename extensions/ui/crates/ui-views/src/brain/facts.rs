@@ -1,13 +1,16 @@
-//! The facts: a search field, the filters as toggles, and the list, each
-//! fact a two-line row with what it says over its kind, subject, source
-//! and time. Opening one flies its statement to the detail's heading.
+//! The facts: a search field, the filters as the kit's pressable chips, and
+//! the list, each fact the kit list row's two-line
+//! anatomy: what it says over its kind, subject, source and time in the
+//! meta role. Opening one shows it in the detail.
 
+use systemprompt_ui_components::chip::{Chip, ChipSize};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, TextEdit, Transition, col, icon, row, text};
+use systemprompt_ui_components::theme::rune::{El, TextEdit, col, icon, row, text};
 use systemprompt_ui_components::theme::rune_kit::{TextInput, glyphs};
+use systemprompt_ui_components::typography::TextRole;
 
-use super::detail::{FACT_HEADING_KEY, fact_match};
+use super::detail::FACT_HEADING_KEY;
 use super::model::{FactRow, FilterChip};
 use super::{BrainHost, BrainIntent, Dispatch, strings};
 use crate::drive::{ago_words, touch_target};
@@ -21,12 +24,10 @@ pub fn fact_key(id: &str) -> String {
     format!("fact-{id}")
 }
 
-// Why: a fact reads as two lines (what it says over where it is from), and
-// never under a touch target.
+// Why: a fact reads as two lines (what it says over where it is from): the
+// kit list row's tall height, never under a touch target.
 pub(super) fn two_line(t: &Tokens, size: SizeClass) -> f32 {
-    let k = &t.kit;
-    let lines = k.ty.ui.line_height + k.ty.small.line_height + t.layout.space.xs * 2.0;
-    lines.max(touch_target(t, size))
+    t.layout.row_tall.max(touch_target(t, size))
 }
 
 pub(super) fn frame(t: &Tokens, key: String, size: SizeClass) -> El {
@@ -35,9 +36,9 @@ pub(super) fn frame(t: &Tokens, key: String, size: SizeClass) -> El {
         .key(key)
         .w_full()
         .min_h(two_line(t, size))
-        .px(s.sm)
+        .px(s.md)
         .py(s.xs)
-        .gap(s.sm)
+        .gap(s.md)
         .center_y()
         .radius(t.kit.radius.md)
 }
@@ -79,38 +80,19 @@ pub(super) fn search<S: 'static>(
         .child(chips)
 }
 
+// Why: a filter is the kit's pressable chip: quiet until chosen, then in
+// its subtle fill.
 fn filter<S: 'static>(t: &Tokens, chip: &FilterChip, size: SizeClass, send: Dispatch<S>) -> El {
-    let k = &t.kit;
-    let s = &t.layout.space;
     let id = chip.id.clone();
-    let mut el = row()
-        .key(format!("filter-{}", chip.id.as_str()))
-        .role("checkbox")
-        .label(chip.label.clone())
-        .checked(chip.on)
-        .min_h(touch_target(t, size))
-        .px(s.sm)
-        .gap(s.xxs)
-        .center_y()
-        .radius(t.layout.radius_full)
-        .border(t.layout.hairline, k.c.border_base)
-        .motion(t.motion.control);
-    if chip.on {
-        el = el.fill(t.colors.interaction_selected).child(
-            icon(&glyphs::CHECK_SMALL, t.icons.sm)
-                .color(k.c.icon_base)
-                .a11y_hidden(),
-        );
-    }
-    el = el.child(
-        text(chip.label.clone())
-            .font(k.ty.small_medium)
-            .color(k.c.text_base)
-            .a11y_hidden(),
-    );
-    k.interactive(el.focusable(true))
-        .focus_ring(s.xxs, s.none, k.c.border_focus)
+    Chip::new(format!("filter-{}", chip.id.as_str()), chip.label.clone())
+        .size(ChipSize::Md)
+        .selected(chip.on)
+        .size_class(size)
         .on_press(move |state: &mut S| send(state, BrainIntent::ToggleFilter(id.clone())))
+        .build(t)
+        // Why: the kit chip's phone target is the theme's minimum, which a
+        // dense brand sets under a finger's 44 pt; the row's target holds.
+        .min_h(touch_target(t, size))
 }
 
 pub(super) fn list<S: 'static>(
@@ -145,25 +127,13 @@ fn one<S: 'static>(
     let ago = ago_words(fact.when.ago_ms);
     // Why: a fact is its words, so they wrap to a second line before they
     // are cut.
-    let mut statement = text(fact.statement.clone())
-        .font(k.ty.ui)
+    let statement = text(fact.statement.clone())
+        .font(TextRole::Body.style(t, size))
         .color(k.c.text_base)
         .wrap()
         .max_lines(2)
-        .a11y_hidden();
-    // Why: the statement carries the shared id only while its fact is not
-    // open, so opening one is a single flight to the detail's heading.
-    statement = if selected {
-        statement
-            .key("statement-open")
-            .transition(Transition::opacity())
-            .transition_motion(t.motion.reflow, t.motion.reflow)
-    } else {
-        statement
-            .key("statement")
-            .matched(fact_match(fact.id.as_str()))
-            .matched_motion(t.motion.morph)
-    };
+        .a11y_hidden()
+        .key("statement");
     let meta = format!(
         "{}, {}",
         strings::fact_line(&fact.kind, &fact.subject),
@@ -176,8 +146,8 @@ fn one<S: 'static>(
         .child(statement)
         .child(
             text(meta)
-                .font(look::tabular(k.ty.small))
-                .color(k.c.text_muted)
+                .font(look::tabular(TextRole::Meta.style(t, size)))
+                .color(TextRole::Meta.ink(t))
                 .wrap()
                 .max_lines(2)
                 .a11y_hidden(),
@@ -193,7 +163,6 @@ fn one<S: 'static>(
             strings::from(&fact.source, &fact.when.absolute)
         ))
         .focus_selected(selected)
-        .motion(t.motion.control)
         .child(copy);
     if selected {
         root = root.fill(t.colors.interaction_selected);
@@ -207,7 +176,11 @@ fn one<S: 'static>(
     }
     let id = fact.id.clone();
     k.interactive(root.focusable(true))
-        .focus_ring(s.xxs, s.none, k.c.border_focus)
+        .focus_ring(
+            systemprompt_ui_components::focus::width(t),
+            s.none,
+            systemprompt_ui_components::focus::color(t),
+        )
         .on_press_tx(move |state: &mut S, tx| {
             send(state, BrainIntent::OpenFact(id.clone()));
             let ring = tx.focus_visible();

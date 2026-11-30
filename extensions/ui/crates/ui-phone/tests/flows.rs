@@ -109,7 +109,7 @@ fn phone(instance: &ScriptedInstance) -> (Runtime<PhoneState>, Arc<MemoryPlatfor
         SignInOptions {
             redirect: "http://127.0.0.1:47123/callback".to_owned(),
             device_name: Some("phone-1".to_owned()),
-            locked_instance: None,
+            managed: None,
         },
     );
     let state = PhoneState::new(COMPACT, client);

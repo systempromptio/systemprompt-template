@@ -1,11 +1,13 @@
-// The title bar's tree: regions, labels and states, in every brand and scheme.
+// The toolbar row's tree: regions, labels and states, in every brand and
+// scheme. Chrome carries no path, no sync words and no key hints; names and
+// keys are in tooltips.
 
-use systemprompt_harness::client::screen::governance::{Fix, SyncLine};
+use systemprompt_screens::governance::{Fix, SyncLine};
 use systemprompt_ui_views::frame::{FrameIntent, SizeClass};
 
 use crate::common::{
     DESKTOP, FAILED, Host, LONG, PHONE, Run, TOUCH, assert_focus_in_visual_order, assert_labelled,
-    assert_still, at, find, has, height, matrix, run, titlebar_view, width,
+    assert_still, find, has, height, matrix, run, titlebar_view, width,
 };
 
 #[test]
@@ -49,12 +51,12 @@ fn no_project_offers_to_open_one() {
 }
 
 #[test]
-fn signed_out_shows_no_instance() {
+fn signed_out_shows_no_sync_state() {
     let mut host = Host::new(crate::common::BRAND, true);
     host.signed_in = false;
+    host.open = false;
     let rt = run(host, titlebar_view, DESKTOP);
-    assert!(has(&rt, "signed-out"));
-    assert!(!has(&rt, "sync"));
+    assert!(!has(&rt, "sync") && !has(&rt, "signed-out"));
 }
 
 #[test]
@@ -74,10 +76,12 @@ fn sync_failure_names_its_cause_and_a_retry() {
         );
         assert_eq!(find(&rt, "sync-fix").label.as_deref(), Some("Retry"));
         assert!(
-            has(&rt, "sync-cause"),
-            "a regular bar shows the cause in line"
+            sync.help
+                .as_deref()
+                .is_some_and(|h| h.contains("unreachable")),
+            "the cause is the dot's tooltip, not words in the bar"
         );
-        assert!(!has(&rt, "sync-banner"));
+        assert!(!has(&rt, "sync-cause") && !has(&rt, "sync-line"));
         Run::tap(&mut rt, "sync-fix");
         rt.frame(0.0);
         rt.update(|host, _| assert_eq!(host.intents, [FrameIntent::FixSync(Fix::SyncNow)]));
@@ -94,7 +98,7 @@ fn syncing_pulses_and_is_busy() {
 }
 
 #[test]
-fn long_directory_truncates_in_the_middle() {
+fn the_bar_names_the_project_without_its_path() {
     let mut host = Host::new(crate::common::BRAND, false);
     if let Some(project) = host.project.as_mut() {
         project.directory = std::path::PathBuf::from(format!(
@@ -104,12 +108,33 @@ fn long_directory_truncates_in_the_middle() {
         ));
     }
     let rt = run(host, titlebar_view, DESKTOP);
-    let dir = find(&rt, "project-directory");
+    assert!(!has(&rt, "project-directory"));
     assert!(
-        dir.truncate && dir.text_cut,
-        "the directory should be cut: {dir:?}"
+        rt.elements()
+            .iter()
+            .filter_map(|e| e.text.as_deref())
+            .all(|t| !t.contains("/home/someone")),
+        "no absolute path in chrome"
     );
     assert!(width(&find(&rt, "titlebar")) <= DESKTOP.0);
+}
+
+#[test]
+fn controls_carry_their_name_and_keys_in_a_tooltip() {
+    let mut host = Host::new(crate::common::BRAND, false);
+    host.open = false;
+    let rt = run(host, titlebar_view, DESKTOP);
+    for (key, name) in [
+        ("toggle-sidebar", "Show sidebar"),
+        ("toggle-inspector", "Show details"),
+    ] {
+        let e = find(&rt, key);
+        assert!(
+            e.help.as_deref().is_some_and(|h| h.contains(name)),
+            "{key}: {:?}",
+            e.help
+        );
+    }
 }
 
 #[test]
@@ -121,17 +146,11 @@ fn compact_meets_the_hit_target() {
         let target = host.tokens().layout.min_hit_target.max(TOUCH);
         let rt = run(host, titlebar_view, PHONE);
         assert!(
-            has(&rt, "sync-banner"),
-            "a compact bar puts the cause under it"
+            !has(&rt, "sync-banner"),
+            "one toolbar row, no banner under it"
         );
-        assert!(
-            at(&rt, "sync-banner/sync-banner-cause")
-                .text
-                .as_deref()
-                .is_some_and(|c| c.contains("unreachable"))
-        );
-        assert!(!has(&rt, "sync-line") && !has(&rt, "instance-name"));
-        for key in ["toggle-sidebar", "project-switcher", "sync-fix"] {
+        assert!(!has(&rt, "sync-line") && !has(&rt, "instance"));
+        for key in ["toggle-sidebar", "project-switcher", "sync"] {
             let e = find(&rt, key);
             assert!(
                 width(&e) >= target && height(&e) >= target,
@@ -154,15 +173,16 @@ fn toggle_sends_its_intent() {
     rt.update(|host, _| assert_eq!(host.intents, [FrameIntent::ToggleSidebar]));
 }
 
-// At Compact the bar is the drawer toggle, the project and the sync dot:
-// no way back at the root, no details toggle, no sync words.
+// At Compact the home bar is the drawer toggle, the project, the sync dot
+// and the palette opener: no way back at the root, no details to open, no
+// sync words.
 #[test]
 fn compact_bar_is_the_toggle_the_project_and_the_dot() {
-    for selected in [None, Some(0)] {
+    {
         let mut host = Host::new(crate::common::BRAND, false);
         host.size = SizeClass::Compact;
         host.open = false;
-        host.selected = selected;
+        host.inspector_none = true;
         let rt = run(host, titlebar_view, PHONE);
         assert_eq!(
             find(&rt, "toggle-sidebar").label.as_deref(),
@@ -178,7 +198,10 @@ fn compact_bar_is_the_toggle_the_project_and_the_dot() {
             .filter(|e| e.focusable && !e.exiting)
             .filter_map(|e| e.key)
             .collect();
-        assert_eq!(stops, ["toggle-sidebar", "project-switcher", "sync"]);
+        assert_eq!(
+            stops,
+            ["toggle-sidebar", "project-switcher", "sync", "open-palette"]
+        );
         let dot = find(&rt, "sync");
         assert_eq!(dot.role, "button");
         assert!(
@@ -193,7 +216,7 @@ fn compact_bar_is_the_toggle_the_project_and_the_dot() {
 }
 
 #[test]
-fn the_project_name_is_medium_and_the_instance_a_chip() {
+fn the_project_name_is_body_weight_and_the_instance_an_icon() {
     for (brand, dark) in matrix() {
         let host = Host::new(brand, dark);
         let t = host.tokens();
@@ -202,10 +225,18 @@ fn the_project_name_is_medium_and_the_instance_a_chip() {
         let rt = run(Host::new(brand, dark), crate::common::sidebar_view, DESKTOP);
         assert_eq!(
             name.text_style.map(|s| s.weight),
-            Some(t.kit.ty.ui_medium.weight)
+            Some(
+                systemprompt_ui_components::typography::TextRole::Body
+                    .style(
+                        t,
+                        systemprompt_ui_components::size_class::SizeClass::Regular
+                    )
+                    .weight
+            )
         );
-        let chip = find(&rt, "instance-name");
-        assert_eq!(chip.role, "button");
-        assert!(chip.radius >= height(&chip) / 2.0 - 0.5, "a pill");
+        let instance = find(&rt, "instance");
+        assert_eq!(instance.role, "button");
+        assert!(instance.text.is_none(), "an icon, named in its tooltip");
+        assert!(instance.help.is_some());
     }
 }

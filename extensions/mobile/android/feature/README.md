@@ -98,15 +98,18 @@ the platform's on-device recogniser, and camera, photo and file attachments
 through its pickers, handed to the library as bytes, which it measures and
 uploads) and chat.history. `inbox` draws inbox.feed (the notifications
 newest first, read and unread, the permission to post notifications with its
-refusal, and this device's push token as the library reports it) and
+refusal, and this device's push token as the library reports it, a token
+the library refused included) and
 inbox.notification (one notification opened by its id, as a push opens it
 through `Routes.notification`, handed on to the screen the library resolves
-it to). The reference build links no push provider, so `PushTokens.source`
+it to, the answer cleared once it is read). The reference build links no push provider, so `PushTokens.source`
 is null and the feed says this build cannot receive push; a fork that adds
 one sets it. `documents` draws documents.list (the listing, searched by
-name) and documents.document (a document's facts and its comment thread, with
-comments and replies; the library carries no document text, and the screen
-says so). `preferences` draws preferences.settings (account and instance,
+name, its next page read on request) and documents.document (a document's
+facts and its comment thread, with comments and replies, owners and authors
+named as the instance names them; the app draws no document text, folder
+navigation or comment resolving, which Rune builds, and the screen says the
+text is not shown). `preferences` draws preferences.settings (account and instance,
 appearance, notifications, the admitted features, help, diagnostics,
 licences, sign-out); it keeps the library's settings through a
 `SettingsStore` of its own (a file under the app's files) and hands a kept

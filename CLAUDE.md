@@ -195,7 +195,7 @@ fields live in `scripts/template-fields-exemptions.txt` and unreferenced
 assets in `scripts/asset-reachability-exemptions.txt`; both fail on stale
 entries, so the lists only shrink.
 
-**Theme source gates.** Four gates keep design values in the theme declaration: `check-colour-literals.sh` (G1, colour literals), `check-raw-metrics.sh` (G4, raw px/rem/dp sizes, radii, shadows), `check-motion-tokens.sh` (G5, durations, easings and springs not naming a `--sp-motion-*` or `ui_theme::Motion` token) and `check-toolkit-closure.sh` (G6, Rune only inside `extensions/ui`; gpui is report-only until F3-Z). Each runs in `lint-gates`, has a `--self-test` that `preflight-static` runs, and reads `scripts/<name>-exemptions.txt` (`path` or `path:ERE` entries; the lists only shrink, a stale entry fails). The generated token files and `extensions/ui/{themes,generated}/` are allowed by rule. Prose under `extensions/ui` is `README.md` only; reports go in `docs/ui/`.
+**Theme source gates.** Four gates keep design values in the theme declaration: `check-colour-literals.sh` (G1, colour literals), `check-raw-metrics.sh` (G4, raw px/rem/dp sizes, radii, shadows), `check-motion-tokens.sh` (G5, durations, easings and springs not naming a `--sp-motion-*` or `ui_theme::Motion` token) and `check-toolkit-closure.sh` (G6, Rune only inside `extensions/ui`; its gpui half is report-only and has nothing left to report since the GPUI shell was deleted). Each runs in `lint-gates`, has a `--self-test` that `preflight-static` runs, and reads `scripts/<name>-exemptions.txt` (`path` or `path:ERE` entries; the lists only shrink, a stale entry fails). The generated token files and `extensions/ui/{themes,generated}/` are allowed by rule. Prose under `extensions/ui` is `README.md` only; reports go in `docs/ui/`.
 
 **Coverage floor + ratchet.** `just coverage` runs an instrumented llvm-cov
 pass over both workspaces (root, `tests/`) into `coverage-report/`
@@ -313,8 +313,8 @@ scripts/mobile/              toolchain.sh, android-sdk.sh, rust-targets.sh, andr
 
 ```bash
 just mobile-toolchain         # pins, what this machine has, pin drift
-just mobile-android-library   # cargo ndk for three ABIs into :bindings, then the generated Kotlin (FEATURES=all|runs,approvals|chat)
-just mobile-android-aar       # the same, packaged as bindings-release.aar
+just mobile-android-library   # the one native library (the Rune host linking the binding crate) for three ABIs, its Kotlin and Rune's into :bindings
+just mobile-android-release   # the signed release APK (mobile-android-release-keystore, mobile-android-release-install)
 just mobile-bindings-drift    # nothing generated tracked; the app compiles against bindings regenerated from the pinned core
 just mobile-android-check     # rustfmt + clippy on core/; Android lint, ktlint, detekt, JVM unit tests (warnings are errors)
 just mobile-android           # debug APK

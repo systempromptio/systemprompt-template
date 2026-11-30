@@ -10,6 +10,8 @@ pub mod governance;
 pub mod hello;
 mod look;
 pub mod notifications;
+#[cfg(feature = "phone")]
+pub mod phone;
 pub mod pickers;
 pub mod settings;
 pub mod signin;

@@ -1,5 +1,13 @@
 # Android spike: a Rune surface in a Gradle app
 
+> **Superseded.** The spike's view and its activity are gone. The Android
+> host is now the real app: the Rust side is `extensions/ui/hosts/android`
+> (the phone shell of `extensions/ui/crates/ui-views/src/phone` behind
+> Rune's Android entry) and the Kotlin side is the `:app` module of
+> `extensions/mobile/android` (`io.systemprompt.mobile.MainActivity` over
+> `dev.rune.RuneActivity`). See `extensions/ui/hosts/android/README.md`.
+> What follows is the spike's record as it was run.
+
 Stage F5 asks whether Android screens can be drawn by Rune. This spike answers
 the entry question only: can a Rune-drawn surface live in a Gradle Android app
 with a working soft keyboard and an accessibility tree TalkBack can read?

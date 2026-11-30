@@ -1,16 +1,18 @@
 //! The host's own flags, read before the rest go to Rune's tooling parser.
+//! The version, the plist and the headless subcommands are read before this,
+//! from the first argument (`headless::invocation`).
 
 use std::path::PathBuf;
 
 use systemprompt_ui_views::components::theme::Embedded;
 
+use systemprompt_ui_desktop::platform;
+use systemprompt_ui_desktop::tour;
 use systemprompt_ui_desktop::tour::run::Mode;
-use systemprompt_ui_desktop::tour::{self};
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Run {
     Window,
-    Version,
     List,
     Tour(Mode),
 }
@@ -49,6 +51,17 @@ fn jobs(n: &str) -> Result<usize, String> {
         .ok_or_else(|| format!("--jobs {n:?}: expected a whole number above 0"))
 }
 
+impl Cli {
+    // Why: the live app is the default window. A tour state, a named scene
+    // or a headless capture keeps the fixture host, which needs no instance.
+    #[must_use]
+    pub fn live(&self) -> bool {
+        self.state.is_none()
+            && !self.rune.iter().any(|a| a == "--scene" || a.starts_with("--scene="))
+            && platform::is_window_run(&self.rune)
+    }
+}
+
 pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Cli, String> {
     let mut cli = Cli {
         run: Run::Window,
@@ -68,7 +81,6 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Cli, String> {
         }
         let mut value = || args.next().ok_or_else(|| format!("{arg} needs a value"));
         match arg.as_str() {
-            "--version" => cli.run = Run::Version,
             "--brand" => cli.brand = brand(&value()?)?,
             "--state" => cli.state = Some(value()?),
             "--list" => cli.run = Run::List,
@@ -132,5 +144,13 @@ mod tests {
         assert_eq!(state.state.as_deref(), Some("hello"));
         assert_eq!(state.rune, args(&["--snap", "a.png"]));
         assert!(parse(args(&["--state", "no-such-state"])).is_err());
+    }
+
+    #[test]
+    fn the_bare_window_is_the_live_app_and_the_tour_paths_are_not() {
+        assert!(parse(args(&[])).expect("parses").live());
+        assert!(!parse(args(&["--state", "hello"])).expect("parses").live());
+        assert!(!parse(args(&["--scene", "dark"])).expect("parses").live());
+        assert!(!parse(args(&["--snap", "a.png"])).expect("parses").live());
     }
 }

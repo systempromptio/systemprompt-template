@@ -7,7 +7,7 @@
 use systemprompt_ui_views::components::theme::rune::{ElementInfo, Key, KeyEvent, Mods, Runtime};
 use systemprompt_ui_views::composer::INPUT_KEY;
 
-use crate::conv::{BRAND, PHONE, SessionHost, WIDE, at, find, has, matrix, run_at};
+use crate::conv::{BRAND, PHONE, SessionHost, WIDE, find, has, matrix, run_at};
 
 const EPS: f32 = 0.5;
 
@@ -109,7 +109,10 @@ fn the_empty_session_is_the_frames_home() {
         let rt = run_at(host, size);
         let greeting = find(&rt, "greeting");
         assert_eq!(greeting.role, "heading");
-        assert!((greeting.text_style.unwrap().size - t.headings.heading.size).abs() < 0.01);
+        assert!(
+            greeting.text_style.unwrap().size <= t.headings.heading.size + 0.01,
+            "no oversized heading in the app"
+        );
         let surface = find(&rt, "composer-surface");
         assert!(surface.path.contains("/reading/"), "{}", surface.path);
         assert!(!has(&rt, "composer-dock"), "one composer, centred");
@@ -128,9 +131,9 @@ fn the_empty_session_is_the_frames_home() {
 fn the_session_header_is_one_line_at_every_size() {
     for (brand, dark, size) in matrix() {
         let host = SessionHost::sized(brand, dark, size);
-        let compact = host.size.is_compact();
+        let key = format!("header-title-{}", host.session.as_ref());
         let rt = run_at(host, size);
-        let title = at(&rt, "header-ready/title-slot");
+        let title = find(&rt, &key);
         let changes = find(&rt, "changes");
         assert_eq!(changes.role, "button");
         assert!(changes.focusable);
@@ -138,10 +141,14 @@ fn the_session_header_is_one_line_at_every_size() {
             (centre_y(&title) - centre_y(&changes)).abs() < 1.0,
             "{size:?}: the title and the changes are on two lines"
         );
-        assert_eq!(has(&rt, "header-model"), !compact, "{size:?}");
-        if !compact {
-            assert!((centre_y(&find(&rt, "header-model")) - centre_y(&title)).abs() < 1.0);
-        }
+        assert!(
+            !has(&rt, "header-model"),
+            "{size:?}: the composer names the model"
+        );
+        assert!(
+            (centre_y(&find(&rt, "titlebar")) - centre_y(&title)).abs() < 1.0,
+            "{size:?}: the header rides in the one toolbar row"
+        );
     }
 }
 
@@ -219,4 +226,28 @@ fn picking_a_session_in_the_compact_drawer_moves_focus_to_its_composer() {
         focused.as_deref().is_some_and(|p| p.contains(INPUT_KEY)),
         "focus at {focused:?}"
     );
+}
+
+// When the action row is tight the token figure and the model name give
+// way, so Send stays whole inside the composer (N8).
+#[test]
+fn send_stays_inside_the_composer_when_the_row_is_tight() {
+    for size in [PHONE, (640.0, 768.0)] {
+        let rt = run_at(SessionHost::sized(BRAND, false, size), size);
+        let surface = find(&rt, "composer-surface");
+        let send = find(&rt, "send");
+        let right = surface.rect[0] + surface.rect[2];
+        let send_end = send.rect[0] + send.rect[2];
+        assert!(
+            send_end <= right + EPS,
+            "{size:?}: Send ends at {send_end}, past {right}"
+        );
+        if has(&rt, "composer-meter") {
+            let meter = find(&rt, "composer-meter");
+            assert!(
+                meter.rect[0] + meter.rect[2] <= send.rect[0] + EPS,
+                "{size:?}: the token figure runs into Send"
+            );
+        }
+    }
 }

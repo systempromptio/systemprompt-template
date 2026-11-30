@@ -4,15 +4,12 @@
 
 use std::path::PathBuf;
 
-use systemprompt_device::view::SyncErrorKind;
-use systemprompt_engine::run::AttachmentInput;
-use systemprompt_engine::store::MessageErrorKind;
-use systemprompt_harness::client::optimistic::{
-    ActionId, ActionKind, QueueView, QueuedItem, Target,
-};
-use systemprompt_harness::client::screen::governance::{Ago, SyncLine};
-use systemprompt_harness::client::screen::session_header::HeaderState;
-use systemprompt_harness::client::screen::sidebar::EmptyList;
+use systemprompt_screens::governance::{Ago, SyncFailure, SyncLine};
+use systemprompt_screens::optimistic::{ActionId, ActionKind, QueueView, QueuedItem, Target};
+use systemprompt_screens::run::AttachmentInput;
+use systemprompt_screens::session_header::HeaderState;
+use systemprompt_screens::sidebar::EmptyList;
+use systemprompt_screens::store::MessageErrorKind;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::composer::{ComposerIntent, ComposerState, SendPhase};
 use systemprompt_ui_views::frame::FrameIntent;
@@ -115,7 +112,7 @@ fn offline() -> TranscriptState {
     state
 }
 
-fn sync_failed(kind: SyncErrorKind, ago: Ago) -> SyncLine {
+fn sync_failed(kind: SyncFailure, ago: Ago) -> SyncLine {
     SyncLine::Failed { kind, ago }
 }
 
@@ -144,7 +141,7 @@ pub(crate) const SCENES: &[Scene] = &[
         s.frame.select(0);
     }),
     ("sync-failed", |s| {
-        s.frame.sync = sync_failed(SyncErrorKind::Unreachable, Ago::Minutes(2));
+        s.frame.sync = sync_failed(SyncFailure::Unreachable, Ago::Minutes(2));
     }),
     ("empty-project", |s| {
         s.frame.project = None;
@@ -165,15 +162,9 @@ pub(crate) const SCENES: &[Scene] = &[
         s.frame.open = true;
         s.frame.drawer.open();
     }),
-    ("inspector-open", |s| {
-        s.frame.inspector_drawer.open();
-        s.frame.select(1);
-        s.frame.inspector = true;
-        s.frame.open = true;
-    }),
     ("compact", |s| {
         s.frame.compact = true;
-        s.frame.sync = sync_failed(SyncErrorKind::Refused, Ago::JustNow);
+        s.frame.sync = sync_failed(SyncFailure::Refused, Ago::JustNow);
     }),
     ("ready", |s| session(s, fixture::ready())),
     ("loading", |s| session(s, TranscriptState::default())),
@@ -238,7 +229,7 @@ pub(crate) const SCENES: &[Scene] = &[
         session(s, failed);
     }),
     ("offline", |s| {
-        s.frame.sync = sync_failed(SyncErrorKind::Unreachable, Ago::Minutes(12));
+        s.frame.sync = sync_failed(SyncFailure::Unreachable, Ago::Minutes(12));
         session(s, offline());
     }),
     ("tool-open", |s| {

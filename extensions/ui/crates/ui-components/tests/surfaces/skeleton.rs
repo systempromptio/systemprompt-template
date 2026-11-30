@@ -32,32 +32,33 @@ fn a_skeleton_is_a_busy_named_status_with_hidden_lines() {
     );
 }
 
-fn sheen_x(rt: &systemprompt_ui_components::theme::rune::Runtime<()>) -> f32 {
-    crate::element(rt, "sheen").rect[0]
+fn rects(rt: &systemprompt_ui_components::theme::rune::Runtime<()>) -> Vec<[f32; 4]> {
+    rt.elements().iter().map(|e| e.rect).collect()
 }
 
 #[test]
-fn reduced_motion_holds_the_sweep_still() {
+fn nothing_in_a_skeleton_travels() {
     let mut rt = runtime((), view);
-    rt.set_system_reduced_motion(true);
     settle(&mut rt);
-    let first = sheen_x(&rt);
+    let first = rects(&rt);
     for _ in 0..60 {
         rt.frame(crate::STEP);
-        assert!(
-            (sheen_x(&rt) - first).abs() < 1e-3,
-            "the sweep moved under reduced motion"
-        );
+        assert_eq!(rects(&rt), first, "a part of the skeleton moved");
     }
 }
 
+// Why: a skeleton is still from its first frame: it is not a running
+// indicator, and a pulse on every loading row would be many of them.
 #[test]
-fn without_reduced_motion_a_highlight_sweeps_the_bars() {
+fn the_placeholder_never_animates() {
+    let rt = runtime((), view);
+    assert!(
+        rt.elements().iter().all(|e| !e.moving),
+        "the skeleton moves on its first frame"
+    );
     let mut rt = runtime((), view);
-    let first = sheen_x(&rt);
-    let moved = (0..60).any(|_| {
-        rt.frame(crate::STEP);
-        (sheen_x(&rt) - first).abs() > 1.0
-    });
-    assert!(moved, "the sweep stood still");
+    assert!(
+        crate::still(&mut rt, "loading"),
+        "the placeholder's opacity changed"
+    );
 }

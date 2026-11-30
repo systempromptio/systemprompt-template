@@ -2,9 +2,11 @@
 // once: each part's tests live in their own frame_*.rs file.
 
 mod common;
+mod frame_destinations;
 mod frame_frame;
 mod frame_header;
-mod frame_motion;
+mod frame_offers;
 mod frame_sidebar;
+mod frame_still;
 mod frame_titlebar;
 mod frame_tour;

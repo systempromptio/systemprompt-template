@@ -3,45 +3,49 @@ package io.systemprompt.mobile
 import android.app.Activity
 import android.content.Context
 import android.content.RestrictionsManager
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import androidx.browser.customtabs.CustomTabsIntent
-import androidx.core.content.edit
-import androidx.core.net.toUri
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
-import androidx.lifecycle.ViewModelStore
-import androidx.lifecycle.ViewModelStoreOwner
 import java.lang.ref.WeakReference
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import uniffi.systemprompt_mobile.App
 import uniffi.systemprompt_mobile.AppFacts
 import uniffi.systemprompt_mobile.BrowserLauncher
 import uniffi.systemprompt_mobile.CleartextPolicy
-import uniffi.systemprompt_mobile.FeatureAdmission
+import uniffi.systemprompt_mobile.FeatureWatch
+import uniffi.systemprompt_mobile.ManagedConfig
 import uniffi.systemprompt_mobile.MobileException
 import uniffi.systemprompt_mobile.MobilePlatform
-import uniffi.systemprompt_mobile.Session
 import uniffi.systemprompt_mobile.SignIn
+import uniffi.systemprompt_mobile.SignInListener
 import uniffi.systemprompt_mobile.SignInOptions
+import uniffi.systemprompt_mobile.SignInSnapshot
+import uniffi.systemprompt_mobile.SignInStep
+import uniffi.systemprompt_mobile_app.openApp
+import uniffi.systemprompt_mobile_app.openSignIn
 
 /**
- * The one place the shared library is held: it builds the process's one [App], drives its foreground and
- * background from the process lifecycle, gives out the sign-in, the session and the feature admission, and owns
- * the store every signed-in ViewModel lives in, which [endSession] clears so signing out tears them all down.
+ * The one place the shared library is held on the Kotlin side: the process's one [App] and [SignIn], opened
+ * through the binding library so the Rune shell reads the same two, the process lifecycle driving the app's
+ * foreground and background, the browser sheet the sign-in opens, and the last instance a relaunch restores.
  */
 class AppHolder(private val context: Context) {
     private var appVersion: String = BuildConfig.VERSION_NAME
     private var built = false
 
-    /** The phone composition in the shared library: built on first use, after [NativeLibrary.start]. */
+    /** The phone composition: built on first use, after [NativeLibrary.start]. */
     val app: App by lazy {
         built = true
-        App(
+        openApp(
             AppFacts(
                 appId = context.packageName,
                 appVersion = appVersion,
@@ -71,74 +75,88 @@ class AppHolder(private val context: Context) {
         )
     }
 
-    private var signIn: SignIn? = null
+    /** Work that outlives an activity: the sign-in's first step, the browser's redirect. */
+    val processScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
     private var started = false
 
     /** True the first time it is asked in this process: the sign-in is started (restored) once. */
     fun claimStart(): Boolean = !started.also { started = true }
 
-    /** The one sign-in of the process, locked to [lockedInstance] when a managed configuration names one. */
-    fun signIn(lockedInstance: String?): SignIn = signIn ?: app.signIn(
-        SignInOptions(redirect = redirect, deviceName = Build.MODEL, lockedInstance = lockedInstance),
-        browser
-    ).also { signIn = it }
+    private var watching = false
+
+    // Why: the watch lives as long as the process; dropping it would end it.
+    private var watch: FeatureWatch? = null
+
+    /**
+     * The one sign-in of the process, under [managed] when a console manages the app (core enforces it), or
+     * null when that configuration cannot be applied: the app then signs in to nothing rather than ignore it.
+     */
+    fun signIn(managed: ManagedConfig?): SignIn? {
+        val signIn = try {
+            // Why: the library opens the sign-in on the process's app, which is built here on first use.
+            app.run {
+                openSignIn(SignInOptions(redirect = redirect, deviceName = Build.MODEL, managed = managed), browser)
+            }
+        } catch (error: MobileException.ManagedConfigurationInvalid) {
+            Log.e(TAG, "the managed configuration cannot be applied: ${error.fault}")
+            return null
+        }
+        if (!watching) {
+            watching = true
+            processScope.launch {
+                watch = try {
+                    signIn.watch(remember)
+                } catch (error: MobileException) {
+                    Log.w(TAG, "the sign-in could not be watched: $error")
+                    null
+                }
+            }
+        }
+        return signIn
+    }
 
     /** The browser sign-in's redirect: the app id as a scheme, caught by MainActivity's intent filter. */
     // Why: the host is what the manifest's intent filter names; MainActivity checks the same one.
-    val redirect: String get() = redirectOverride ?: (context.packageName + "://" + REDIRECT_HOST)
-
-    /**
-     * A loopback redirect for the instrumented tests: core's scripted instance redirects only to loopback
-     * addresses, so the browser test signs in with one and hands the redirect to the activity itself.
-     */
-    @Volatile
-    var redirectOverride: String? = null
-
-    /** The signed-in session, or null when nobody is signed in. */
-    fun session(): Session? = try {
-        app.session()
-    } catch (_: MobileException.NotSignedIn) {
-        null
-    }
-
-    /** What the applied policy admits, or null before the first sync (NotSynced) or after sign-out. */
-    fun admission(): FeatureAdmission? = try {
-        app.featureAdmission()
-    } catch (_: MobileException.NotSynced) {
-        null
-    } catch (_: MobileException.NotSignedIn) {
-        null
-    }
-
-    /** Work that must outlive the session's ViewModels, such as signing out. */
-    val processScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-
-    private var store = ViewModelStore()
-
-    /** Where every ViewModel of the signed-in session lives: home's, the session's and every feature's. */
-    val sessionScope: ViewModelStoreOwner = object : ViewModelStoreOwner {
-        override val viewModelStore: ViewModelStore get() = store
-    }
-
-    /** Clears every signed-in ViewModel (each cancels its watch) and starts an empty store for the next session. */
-    fun endSession() {
-        store.clear()
-        store = ViewModelStore()
-    }
+    val redirect: String get() = context.packageName + "://" + REDIRECT_HOST
 
     private val preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
 
     /** The address of the instance the last session was signed in to: what a relaunch restores. Not a secret. */
     var lastInstance: String?
         get() = preferences.getString(LAST_INSTANCE, null)
-        set(value) = preferences.edit {
-            if (value == null) remove(LAST_INSTANCE) else putString(LAST_INSTANCE, value)
+        set(value) {
+            val editor = preferences.edit()
+            if (value == null) editor.remove(LAST_INSTANCE) else editor.putString(LAST_INSTANCE, value)
+            editor.apply()
         }
 
-    /** The instance a managed configuration (an EMM's app restrictions) fixes the app to, if any. */
-    fun managedInstance(): String? {
+    private val main = Handler(Looper.getMainLooper())
+
+    // Why: a session the person or the instance ended is not restored on the next launch.
+    private val remember = object : SignInListener {
+        override fun changed(state: SignInSnapshot) {
+            main.post {
+                when {
+                    state.step == SignInStep.SignedIn -> state.instance?.address?.let { lastInstance = it }
+                    state.signedOut != null -> lastInstance = null
+                }
+            }
+        }
+    }
+
+    /**
+     * The managed configuration an EMM's app restrictions (res/xml/app_restrictions.xml) set, passed to core as
+     * it is; null when no console manages the app.
+     */
+    fun managedConfiguration(): ManagedConfig? {
         val restrictions = context.getSystemService(RestrictionsManager::class.java)?.applicationRestrictions
-        return restrictions?.getString(MANAGED_INSTANCE)?.takeIf { it.isNotBlank() }
+        if (restrictions == null || restrictions.isEmpty) return null
+        return ManagedConfig(
+            defaultInstance = restrictions.getString(MANAGED_INSTANCE)?.takeIf { it.isNotBlank() },
+            pinnedManifestKey = restrictions.getString(MANIFEST_KEY)?.takeIf { it.isNotBlank() },
+            otherInstancesAllowed = restrictions.getBoolean(OTHER_INSTANCES_ALLOWED, true)
+        )
     }
 
     private var activity = WeakReference<Activity>(null)
@@ -148,32 +166,24 @@ class AppHolder(private val context: Context) {
         this.activity = WeakReference(activity)
     }
 
-    private val main = Handler(Looper.getMainLooper())
-
     // Why: the shared library calls this on a runtime worker thread; the sheet opens on the main thread.
-
-    /**
-     * Replaces the Custom Tab for the instrumented tests, which follow the instance's authorise page in a
-     * WebView and deliver its redirect to the app's intent filter the way a browser would.
-     */
-    @Volatile
-    var browserOverride: ((String) -> Unit)? = null
-
     private val browser = object : BrowserLauncher {
         override fun open(url: String) {
-            browserOverride?.let { return it(url) }
             main.post {
                 val host = activity.get() ?: return@post
-                CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(host, url.toUri())
+                CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(host, Uri.parse(url))
             }
         }
     }
 
     private companion object {
+        const val TAG = "MobileHost"
         const val PREFERENCES = "shell"
         const val REDIRECT_HOST = "sign-in"
         const val LAST_INSTANCE = "last_instance"
         const val MANAGED_INSTANCE = "instance_address"
+        const val MANIFEST_KEY = "manifest_key"
+        const val OTHER_INSTANCES_ALLOWED = "other_instances_allowed"
 
         fun cleartextHosts(): List<String> = BuildConfig.CLEARTEXT_HOSTS.split(',').filter { it.isNotBlank() }
     }

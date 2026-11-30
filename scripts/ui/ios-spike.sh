@@ -58,6 +58,10 @@ rust() {
 }
 
 xcode() {
+    # Why: Xcode does not track the Rust static library as an input, so a
+    # rebuilt library alone would not relink the app; dropping the linked
+    # executable forces the link step.
+    rm -f "$derived/Build/Products/$config-iphonesimulator/RuneSpike.app/RuneSpike"
     xcodebuild -project "$spike/RuneSpike.xcodeproj" -scheme RuneSpike -configuration "$config" \
         -destination "id=$sim" -derivedDataPath "$derived" \
         ARCHS="$archs" ONLY_ACTIVE_ARCH=YES "$@"

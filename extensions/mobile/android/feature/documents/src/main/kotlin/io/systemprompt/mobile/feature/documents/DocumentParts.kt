@@ -35,11 +35,12 @@ import io.systemprompt.mobile.design.StatusChip
 import io.systemprompt.mobile.design.UiAction
 import uniffi.systemprompt_mobile.DriveComment
 import uniffi.systemprompt_mobile.DriveDetail
+import uniffi.systemprompt_mobile.DrivePerson
 import uniffi.systemprompt_mobile.FeatureFault
 
 /** The document's facts as the Drive serves them: name, format, where it is, the access held, its last change. */
 @Composable
-internal fun DocumentFacts(detail: DriveDetail) {
+internal fun DocumentFacts(detail: DriveDetail, people: List<DrivePerson>) {
     val document = detail.document
     AppCard(modifier = Modifier.testTag(DocumentsTags.FACTS)) {
         Column(verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x3)) {
@@ -58,8 +59,8 @@ internal fun DocumentFacts(detail: DriveDetail) {
             LabelledValue(label = stringResource(R.string.documents_fact_access), value = detail.myAccess)
             LabelledValue(
                 label = stringResource(R.string.documents_fact_owner),
-                value = document.ownerUserId,
-                monospace = true
+                value = nameOf(people, document.ownerUserId),
+                monospace = nameOf(people, document.ownerUserId) == document.ownerUserId
             )
             LabelledValue(
                 label = stringResource(R.string.documents_fact_updated),
@@ -72,7 +73,7 @@ internal fun DocumentFacts(detail: DriveDetail) {
                 label = stringResource(R.string.documents_fact_changed_by),
                 value = stringResource(
                     R.string.documents_fact_changed_by_value,
-                    detail.head.authorUserId,
+                    nameOf(people, detail.head.authorUserId),
                     detail.head.actorKind
                 )
             )
@@ -96,7 +97,12 @@ internal fun TextNotShown() {
 
 /** One comment of the thread, in the library's order: who, when, what it answers or points at, and reply. */
 @Composable
-internal fun CommentRow(comment: DriveComment, parent: DriveComment?, onReply: (DriveComment) -> Unit) {
+internal fun CommentRow(
+    comment: DriveComment,
+    parent: DriveComment?,
+    people: List<DrivePerson>,
+    onReply: (DriveComment) -> Unit
+) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -108,9 +114,10 @@ internal fun CommentRow(comment: DriveComment, parent: DriveComment?, onReply: (
             horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.x3),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            AgentAvatar(name = comment.authorUserId)
+            val author = nameOf(people, comment.authorUserId)
+            AgentAvatar(name = author)
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = comment.authorUserId, style = MaterialTheme.typography.titleSmall)
+                Text(text = author, style = MaterialTheme.typography.titleSmall)
                 Text(
                     text = servedTime(comment.createdAt),
                     style = MaterialTheme.typography.bodySmall,
@@ -118,7 +125,7 @@ internal fun CommentRow(comment: DriveComment, parent: DriveComment?, onReply: (
                 )
             }
         }
-        CommentContext(comment, parent)
+        CommentContext(comment, parent, people)
         Text(text = comment.body, style = MaterialTheme.typography.bodyLarge)
         if (comment.resolvedAt != null) {
             StatusChip(status = RunStatus.Succeeded, label = stringResource(R.string.documents_comment_resolved))
@@ -133,12 +140,12 @@ internal fun CommentRow(comment: DriveComment, parent: DriveComment?, onReply: (
 }
 
 @Composable
-private fun CommentContext(comment: DriveComment, parent: DriveComment?) {
+private fun CommentContext(comment: DriveComment, parent: DriveComment?, people: List<DrivePerson>) {
     val style = MaterialTheme.typography.bodySmall
     val colour = MaterialTheme.colorScheme.onSurfaceVariant
     if (comment.parentId != null) {
         Text(
-            text = parent?.let { stringResource(R.string.documents_comment_reply_to, it.authorUserId) }
+            text = parent?.let { stringResource(R.string.documents_comment_reply_to, nameOf(people, it.authorUserId)) }
                 ?: stringResource(R.string.documents_comment_reply_to_unknown),
             style = style,
             color = colour
@@ -158,7 +165,9 @@ private fun CommentContext(comment: DriveComment, parent: DriveComment?) {
  * other, so the field and send wait; a refused comment is said with its fault, and the draft is kept.
  */
 @Composable
-internal fun Composer(draft: CommentDraft, commenting: Boolean, fault: FeatureFault?, actions: ComposerActions) {
+internal fun Composer(draft: CommentDraft, screen: DocumentScreen.Shown, actions: ComposerActions) {
+    val commenting = screen.commenting
+    val fault = screen.commentFault
     AppCard(modifier = Modifier.testTag(DocumentsTags.COMPOSER)) {
         Column(verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x3)) {
             Text(
@@ -166,7 +175,7 @@ internal fun Composer(draft: CommentDraft, commenting: Boolean, fault: FeatureFa
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.semantics { heading() }
             )
-            draft.replyTo?.let { ReplyingTo(it, actions.onCancelReply) }
+            draft.replyTo?.let { ReplyingTo(it, nameOf(screen.people, it.authorUserId), actions.onCancelReply) }
             fault?.let {
                 Notice(
                     tone = NoticeTone.Critical,
@@ -213,13 +222,13 @@ internal fun Composer(draft: CommentDraft, commenting: Boolean, fault: FeatureFa
 }
 
 @Composable
-private fun ReplyingTo(comment: DriveComment, onCancel: () -> Unit) {
+private fun ReplyingTo(comment: DriveComment, author: String, onCancel: () -> Unit) {
     Column(
         modifier = Modifier.testTag(DocumentsTags.REPLYING),
         verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x1)
     ) {
         Text(
-            text = stringResource(R.string.documents_replying_to, comment.authorUserId, comment.body),
+            text = stringResource(R.string.documents_replying_to, author, comment.body),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

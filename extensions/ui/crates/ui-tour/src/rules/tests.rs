@@ -29,6 +29,8 @@ fn capture(focused: Option<&str>, history: &[Option<&str>]) -> Capture {
         ],
         cycled: true,
         focused: focused.map(str::to_owned),
+        drawn: Vec::new(),
+        witness: crate::witness::Witness::default(),
         history: history.iter().map(|h| h.map(str::to_owned)).collect(),
     }
 }

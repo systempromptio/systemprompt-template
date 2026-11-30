@@ -1,7 +1,7 @@
 //! Every settings intent on a key or in the command palette, in the table
 //! shape the transcript's uses.
 
-use systemprompt_engine::config::Action;
+use systemprompt_screens::config::Action;
 use systemprompt_ui_components::theme::Embedded;
 
 use super::{SettingsIntent, SettingsSection, ThemeChoice, strings};
@@ -24,7 +24,7 @@ const ACTION: Action = Action::Ask;
 #[must_use]
 pub fn settings_bindings() -> Vec<Binding<SettingsIntent>> {
     vec![
-        chord(SettingsIntent::OpenSection(FIRST), "Cmd+,"),
+        chord(SettingsIntent::OpenSection(FIRST), "Mod+,"),
         palette(SettingsIntent::OpenSection(FIRST), strings::CMD_OPEN),
         chord(SettingsIntent::Back, "Escape"),
         palette(SettingsIntent::Back, strings::CMD_BACK),
@@ -33,14 +33,14 @@ pub fn settings_bindings() -> Vec<Binding<SettingsIntent>> {
         chord(SettingsIntent::SetDefaultModel, "Enter"),
         palette(SettingsIntent::SetDefaultModel, strings::CMD_MODEL),
         palette(SettingsIntent::SetDraftAction(ACTION), strings::CMD_ACTION),
-        chord(SettingsIntent::AddRule, "Cmd+Enter"),
+        chord(SettingsIntent::AddRule, "Mod+Enter"),
         palette(SettingsIntent::AddRule, strings::CMD_ADD),
-        chord(SettingsIntent::RemoveRule, "Cmd+Backspace"),
+        chord(SettingsIntent::RemoveRule, "Mod+Backspace"),
         palette(SettingsIntent::RemoveRule, strings::CMD_REMOVE),
         palette(SettingsIntent::SetTheme(SCHEME), strings::CMD_THEME),
         palette(SettingsIntent::SetBrand(BRAND), strings::CMD_BRAND),
         palette(SettingsIntent::CopyDiagnostics, strings::CMD_COPY),
-        chord(SettingsIntent::RetryLoad, "Cmd+R"),
+        chord(SettingsIntent::RetryLoad, "Mod+R"),
         palette(SettingsIntent::RetryLoad, strings::CMD_RETRY),
     ]
 }

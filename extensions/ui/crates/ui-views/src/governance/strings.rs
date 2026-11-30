@@ -1,32 +1,29 @@
 //! Every word the governance views show, so the view bodies hold none.
 
-use systemprompt_device::view::SyncErrorKind;
-use systemprompt_engine::config::{Action, Rule};
-use systemprompt_harness::client::screen::governance::{Ago, Fix, InstanceName, SyncLine};
+use systemprompt_screens::config::{Action, Rule};
+use systemprompt_screens::destinations::{DestinationAdmission, NotAdmittedReason};
+use systemprompt_screens::governance::{Ago, Fix, InstanceName, SyncFailure, SyncLine};
 
-use super::PolicySource;
+use super::{LastDecision, PolicySource};
 
 pub const LINE: &str = "Governance";
 pub const DETAIL: &str = "Governance for this session";
 pub const RULES: &str = "Rules for this session";
 pub const DECISIONS: &str = "Recent decisions";
-pub const NO_RULES: &str = "No rules of your own";
-pub const NO_RULES_NEXT: &str =
-    "The instance default applies. Add a rule in Settings, Permissions.";
-pub const NO_DECISIONS: &str = "No decisions yet";
-pub const NO_DECISIONS_NEXT: &str =
-    "Tool calls in this session and what policy decided appear here.";
-pub const OPEN_RULES: &str = "Open permission rules";
+pub const NO_RULES: &str = "No rules of your own; the instance default applies.";
+pub const NO_DECISIONS: &str = "No decisions yet.";
 pub const ASK_ACCESS: &str = "Ask for access";
 pub const LOADING: &str = "Loading";
 pub const RETRY: &str = "Try again";
 pub const UNAVAILABLE: &str = "Governance unavailable";
 pub const NEXT_LOAD: &str = "Check the connection, then try again.";
-pub const OFFLINE_TITLE: &str = "Offline";
-pub const OFFLINE: &str =
-    "Showing what was last synced. Changes wait until the connection is back.";
 pub const REFUSED_TITLE: &str = "Blocked by policy";
 pub const NEXT_ASK: &str = "Ask for access and an administrator sees the rule and the scope.";
+
+#[must_use]
+pub fn covering(scope: &str) -> String {
+    format!("It covers {scope}.")
+}
 pub const INSTANCE: &str = "Instance";
 
 #[must_use]
@@ -50,17 +47,19 @@ pub fn ago_words(ago: Ago) -> String {
 }
 
 #[must_use]
-pub const fn failure(kind: SyncErrorKind) -> &'static str {
+pub const fn failure(kind: SyncFailure) -> &'static str {
     match kind {
-        SyncErrorKind::Unreachable => "the instance is unreachable",
-        SyncErrorKind::RateLimited => "the instance asked to slow down",
-        SyncErrorKind::Refused => "the instance refused the sign-in",
-        SyncErrorKind::KeyChanged => "the instance's signing key changed",
-        SyncErrorKind::BadSignature => "the policy's signature did not verify",
-        SyncErrorKind::Stale => "the policy is older than the one applied",
-        SyncErrorKind::Invalid => "the policy could not be read",
-        SyncErrorKind::Insecure => "the connection is not secure",
-        SyncErrorKind::Service => "the instance had a problem",
+        SyncFailure::Unreachable => "the instance is unreachable",
+        SyncFailure::RateLimited => "the instance asked to slow down",
+        SyncFailure::Refused => "the instance refused the sign-in",
+        SyncFailure::KeyChanged => "the instance's signing key changed",
+        SyncFailure::BadSignature => "the policy's signature did not verify",
+        SyncFailure::Stale => "the policy is older than the one applied",
+        SyncFailure::Invalid => "the policy could not be read",
+        SyncFailure::Insecure => "the connection is not secure",
+        SyncFailure::Service => "the instance had a problem",
+        SyncFailure::HarnessHostWithheld => "the instance does not serve the desktop app",
+        SyncFailure::HarnessNotEnabledForUser => "the desktop app is not enabled for this account",
     }
 }
 
@@ -112,7 +111,7 @@ pub fn scope(rule: &Rule) -> String {
     if rule.pattern == "*" {
         format!("every {} call", rule.permission)
     } else {
-        format!("{} on {}", rule.permission, rule.pattern)
+        format!("{} calls matching {}", rule.permission, rule.pattern)
     }
 }
 
@@ -130,19 +129,42 @@ pub fn rule_label(rule: &Rule, source: PolicySource) -> String {
 pub fn decided(action: Action) -> &'static str {
     match action {
         Action::Allow => "Allowed",
-        Action::Ask => "Asked you",
+        Action::Ask => "Asked",
         Action::Deny => "Denied",
     }
 }
 
+// Why: where a rule is set, as the middle of a sentence.
+#[must_use]
+pub const fn source_phrase(source: PolicySource) -> &'static str {
+    match source {
+        PolicySource::Instance => "the instance policy",
+        PolicySource::Organisation => "the organisation policy",
+        PolicySource::User => "your settings",
+        PolicySource::Project => "the project settings",
+        PolicySource::Default => "the default policy",
+    }
+}
+
+// Why: a denial in plain words: what is blocked and where the rule lives,
+// never the rule's raw permission and pattern.
 #[must_use]
 pub fn denial(rule: &Rule, source: PolicySource) -> String {
     format!(
-        "Denied by the rule {} {}, set in {}",
-        rule.permission,
-        rule.pattern,
-        self::source(source).to_lowercase()
+        "A rule in {} blocks {}.",
+        source_phrase(source),
+        scope(rule)
     )
+}
+
+#[must_use]
+pub fn last_decision(last: &LastDecision) -> String {
+    let verb = match last.action {
+        Action::Allow => "allowed",
+        Action::Ask => "asked first",
+        Action::Deny => "denied",
+    };
+    format!("{} {verb}, {}", last.tool, ago_words(last.ago))
 }
 
 #[must_use]
@@ -152,6 +174,20 @@ pub const fn fix(fix: Fix) -> &'static str {
         Fix::SignIn => "Sign in again",
         Fix::ReviewKey => "Review the key",
         Fix::AskAdministrator => "Ask an administrator",
+    }
+}
+
+// Why: an unadmitted destination says why in one line, not a page.
+#[must_use]
+pub const fn not_admitted(admission: DestinationAdmission) -> Option<&'static str> {
+    match admission {
+        DestinationAdmission::Admitted | DestinationAdmission::Unstated => None,
+        DestinationAdmission::NotAdmitted(NotAdmittedReason::HarnessWithheld) => {
+            Some("This instance does not serve this app; an administrator can enable it.")
+        },
+        DestinationAdmission::NotAdmitted(NotAdmittedReason::ExtensionNotAdmitted) => {
+            Some("This instance has no governance extension; an administrator can enable it.")
+        },
     }
 }
 

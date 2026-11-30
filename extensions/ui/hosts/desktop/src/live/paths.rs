@@ -1,0 +1,70 @@
+//! Every file the live app keeps, under the brand's data root: the session
+//! store and the accounts the old shell kept (same names, so a sign-in made
+//! there carries over), and the window this host saves when it quits.
+
+use std::io;
+use std::path::PathBuf;
+
+const STORE_FILE: &str = "sessions.db";
+const ACCOUNTS_FILE: &str = "accounts.json";
+const WINDOW_FILE: &str = "desktop-window.json";
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LivePaths {
+    pub root: PathBuf,
+    pub home: PathBuf,
+    pub data: PathBuf,
+    pub config: PathBuf,
+    pub cache: PathBuf,
+    pub state: PathBuf,
+    pub tmp: PathBuf,
+}
+
+impl LivePaths {
+    #[must_use]
+    pub fn under(root: PathBuf, home: PathBuf) -> Self {
+        Self {
+            data: root.join("data"),
+            config: root.join("config"),
+            cache: root.join("cache"),
+            state: root.join("state"),
+            tmp: root.join("tmp"),
+            root,
+            home,
+        }
+    }
+
+    pub fn ensure(&self) -> io::Result<()> {
+        for dir in [&self.data, &self.config, &self.cache, &self.state, &self.tmp] {
+            std::fs::create_dir_all(dir)?;
+        }
+        Ok(())
+    }
+
+    #[must_use]
+    pub fn engine(&self) -> systemprompt_engine::config::Paths {
+        systemprompt_engine::config::Paths {
+            home: self.home.clone(),
+            data: self.data.clone(),
+            config: self.config.clone(),
+            cache: self.cache.clone(),
+            state: self.state.clone(),
+            tmp: self.tmp.clone(),
+        }
+    }
+
+    #[must_use]
+    pub fn store_file(&self) -> PathBuf {
+        self.data.join(STORE_FILE)
+    }
+
+    #[must_use]
+    pub fn accounts_file(&self) -> PathBuf {
+        self.state.join(ACCOUNTS_FILE)
+    }
+
+    #[must_use]
+    pub fn window_file(&self) -> PathBuf {
+        self.state.join(WINDOW_FILE)
+    }
+}

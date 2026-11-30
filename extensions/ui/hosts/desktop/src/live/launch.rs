@@ -1,0 +1,168 @@
+//! Opening the live window: the runtime and the services first, then the
+//! window at the size and state it was left in and the feeds that keep it
+//! current. The caller runs the app (through the platform layer) and then
+//! stops the services with [`Stopper::stop`]; the window saves itself as it
+//! closes.
+
+use std::sync::OnceLock;
+use std::time::Duration;
+
+use systemprompt_ui_views::components::theme::UiTheme;
+use systemprompt_ui_views::components::theme::rune::{App, AppSpec, Tx, WindowGeometry};
+use systemprompt_ui_views::frame::FrameIntent;
+use tokio::runtime::Runtime;
+
+use crate::headless::deeplink::{self, LaunchRequest, is_link};
+
+use super::paths::LivePaths;
+use super::runner::{self, Link, settle};
+use super::services::Services;
+use super::{LiveApp, Prefs, Start, intents, links, view};
+
+const RUNTIME_THREAD: &str = "harness-runtime";
+const RUNTIME_DRAIN: Duration = Duration::from_secs(2);
+
+static START: OnceLock<Start> = OnceLock::new();
+
+fn init() -> LiveApp {
+    LiveApp::new(START.get().cloned().unwrap_or_default())
+}
+
+// Why: Rune runs poll after every handler in the frame that ran it, so an
+// effect a press queued goes out in the same frame.
+fn poll(app: &mut LiveApp, _: f64, _: &mut Tx) -> bool {
+    settle(app);
+    false
+}
+
+// Why: the size kept is the restored one; a maximised or full-screen window
+// keeps the size it returns to.
+fn geometry(app: &mut LiveApp, g: WindowGeometry, _: &mut Tx) -> bool {
+    app.window.maximised = g.maximized;
+    let (w, h) = g.physical_size;
+    if g.scale_factor > 0.0 && w > 0 && h > 0 && !g.maximized && !g.full_screen {
+        let scale = g.scale_factor;
+        app.window.frame.width = (f64::from(w) / scale) as f32;
+        app.window.frame.height = (f64::from(h) / scale) as f32;
+    }
+    false
+}
+
+fn save(app: &mut LiveApp, _: &mut Tx) {
+    if let Some(link) = runner::link() {
+        // Why: discard-ok: a window that cannot be saved opens at its first
+        // size next time; nothing else is lost.
+        drop(app.prefs().save(&link.services.paths.window_file()));
+    }
+}
+
+// Why: a link comes from outside the app, so one that does not parse for
+// this build's scheme is logged and goes no further.
+fn url_opened(app: &mut LiveApp, url: &str, tx: &mut Tx) {
+    let scheme = systemprompt_harness_brand::identity().scheme();
+    match deeplink::parse(scheme, url) {
+        Ok(link) => links::open_link(app, link, tx),
+        Err(error) => tracing::info!(%error, "a link to the app was not understood"),
+    }
+    settle(app);
+}
+
+// Why: the tray's New session, as the sidebar's.
+pub fn new_session(app: &mut LiveApp, _: &mut Tx) {
+    intents::frame(app, FrameIntent::NewSession);
+}
+
+// Why: Rune's flags reach the window as they are; what a launch adds is
+// the directory to open (an existing one, not the value of a flag) and its
+// links, which are the app's and not Rune's.
+pub fn launch_request(scheme: &str, rune: Vec<String>) -> (LaunchRequest, Vec<String>) {
+    let mut request = LaunchRequest::default();
+    let mut flags = Vec::with_capacity(rune.len());
+    for argument in rune {
+        let after_flag = flags
+            .last()
+            .is_some_and(|f: &String| f.starts_with('-') && !f.contains('='));
+        if is_link(scheme, &argument) {
+            request.links.push(argument);
+        } else if request.directory.is_none()
+            && !after_flag
+            && !argument.starts_with('-')
+            && std::path::Path::new(&argument).is_dir()
+        {
+            request.directory = Some(argument.into());
+        } else {
+            flags.push(argument);
+        }
+    }
+    (request, flags)
+}
+
+/// What stops the services once the window has gone.
+pub struct Stopper {
+    runtime: Runtime,
+    link: &'static Link,
+}
+
+impl Stopper {
+    pub fn stop(self) {
+        self.runtime.block_on(self.link.services.shutdown());
+        self.runtime.shutdown_timeout(RUNTIME_DRAIN);
+    }
+}
+
+/// Builds the live app, ready to run: the services started, the window
+/// spec at its saved size, the feeds following. The TLS provider must be
+/// installed first (the platform layer's `before_window` does). The
+/// launch's directory (or the one its links name) is the project it opens
+/// on; the links themselves reach the window through Rune's open-URL hook,
+/// which takes them from the launch arguments, from a later launch the
+/// single instance hands over, and from the system on macOS, so they are
+/// not acted on twice here.
+pub fn open(
+    theme: &'static UiTheme,
+    rune: Vec<String>,
+    request: &LaunchRequest,
+) -> Result<(App<LiveApp>, Stopper), String> {
+    let identity = systemprompt_harness_brand::identity();
+    let runtime = tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .thread_name(RUNTIME_THREAD)
+        .build()
+        .map_err(|e| format!("the async runtime did not start: {e}"))?;
+    let home = dirs::home_dir().unwrap_or_else(|| identity.data_root());
+    let paths = LivePaths::under(identity.data_root(), home.clone());
+    let services = {
+        let _entered = runtime.enter();
+        Services::start(identity, paths).map_err(|e| e.to_string())?
+    };
+    let prefs = Prefs::load(&services.paths.window_file());
+    let start = Start {
+        accounts: services.accounts.snapshot(),
+        project: request
+            .project_directory(identity.scheme())
+            .filter(|p| p.is_dir())
+            .or_else(|| prefs.project.clone().filter(|p| p.is_dir()))
+            .unwrap_or(home),
+        default_instance: identity.default_instance().map(str::to_owned),
+        prefs: prefs.clone(),
+    };
+    START
+        .set(start)
+        .map_err(|_| "the live app was opened twice".to_owned())?;
+    let spec = AppSpec::new(identity.display_name(), prefs.size(), init, view::view);
+    let app = App::new(AppSpec {
+        fonts: theme.fonts(),
+        families: theme.families(),
+        poll: Some(poll),
+        ..spec
+    })
+    .args(rune)
+    .maximized(prefs.maximised())
+    .on_window_geometry(geometry)
+    .on_open_url(url_opened)
+    .on_close(save)
+    .on_quit(save);
+    let link = runner::connect(services, runtime.handle().clone(), app.handle())?;
+    link.follow();
+    Ok((app, Stopper { runtime, link }))
+}

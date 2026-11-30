@@ -88,6 +88,7 @@ fn phases_map_to_what_a_screen_draws_and_a_network_fault_is_offline() {
 
 fn snapshot(step: SignInStep, phase: SignInPhase) -> SignInSnapshot {
     SignInSnapshot {
+        default_instance: None,
         passkey_offered: false,
         step,
         phase,

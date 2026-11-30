@@ -23,7 +23,7 @@ fn icon(t: &Tokens, props: &IconButtonProps) -> El {
 }
 
 fn more(t: &Tokens) -> IconButtonProps {
-    IconButtonProps::new("more", t.kit.glyph.chevron_down, "More actions")
+    IconButtonProps::new("more", t.kit.glyph.chevron_down, "More actions").shortcut("Mod+K")
 }
 
 #[derive(Clone, Copy)]

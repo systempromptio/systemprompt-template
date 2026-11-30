@@ -109,7 +109,7 @@ impl DocumentListListener for Sink {
 
 impl DocumentListener for Sink {
     fn changed(&self, state: DocumentSnapshot) {
-        self.push(Update::Document(state));
+        self.push(Update::Document(Box::new(state)));
     }
 }
 

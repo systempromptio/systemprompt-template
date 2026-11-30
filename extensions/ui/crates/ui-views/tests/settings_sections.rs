@@ -3,7 +3,7 @@
 // editor's validation, the shortcut sheet and its search, and each
 // control's save in flight and its rollback.
 
-use systemprompt_engine::config::Action;
+use systemprompt_screens::config::Action;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::settings::{
@@ -20,11 +20,18 @@ fn every_section_draws_at_every_size_brand_and_scheme() {
     for (brand, dark) in matrix() {
         for (size, window) in sizes() {
             for section in SettingsSection::ALL {
-                let mut app = SettingsApp::new(brand, dark, size, window.0);
+                let mut app = SettingsApp::new(brand, dark, size);
                 app.section = Some(section);
                 let rt = run(app, view, window, dark);
                 assert_still(&rt);
                 assert_state(&rt, size);
+                if size.is_compact() && section == SettingsSection::Shortcuts {
+                    assert!(
+                        !has(&rt, "settings-page-header") && !has(&rt, "section-shortcuts"),
+                        "a phone is not offered keyboard shortcuts"
+                    );
+                    continue;
+                }
                 let heading = find(&rt, SECTION_HEADING);
                 assert_eq!(heading.role, "heading");
                 assert!(heading.label.is_some(), "{section:?}");
@@ -34,6 +41,10 @@ fn every_section_draws_at_every_size_brand_and_scheme() {
                         "{section:?} is a pushed page"
                     );
                 } else {
+                    assert!(
+                        !has(&rt, "settings-nav"),
+                        "no second navigation column beside the sidebar"
+                    );
                     assert_eq!(find(&rt, "settings-sections").role, "tablist");
                     let row = find(&rt, &format!("section-{}", section.id()));
                     assert_eq!(row.role, "tab");
@@ -48,7 +59,7 @@ fn every_section_draws_at_every_size_brand_and_scheme() {
 fn at_compact_settings_opens_on_its_list() {
     for (brand, dark) in matrix() {
         let rt = run(
-            SettingsApp::new(brand, dark, SizeClass::Compact, COMPACT.0),
+            SettingsApp::new(brand, dark, SizeClass::Compact),
             view,
             COMPACT,
             dark,
@@ -57,8 +68,10 @@ fn at_compact_settings_opens_on_its_list() {
         let rows = keys_with(&rt, "section-");
         assert_eq!(
             rows.iter().filter(|k| !k.ends_with("-title")).count(),
-            SettingsSection::ALL.len()
+            SettingsSection::ALL.len() - 1,
+            "every section but the keyboard shortcuts"
         );
+        assert!(!has(&rt, "section-shortcuts"));
         assert_eq!(find(&rt, "section-account").role, "link");
         assert!(!has(&rt, "settings-page-header"));
     }
@@ -66,7 +79,7 @@ fn at_compact_settings_opens_on_its_list() {
 
 #[test]
 fn rules_read_as_chips_with_scope_and_source() {
-    let mut app = SettingsApp::new(BRAND, false, SizeClass::Regular, REGULAR.0);
+    let mut app = SettingsApp::new(BRAND, false, SizeClass::Regular);
     app.section = Some(SettingsSection::Permissions);
     let rt = run(app, view, REGULAR, false);
     let deny = find(&rt, "rule-r2");
@@ -97,7 +110,7 @@ fn draft(permission: &str, pattern: &str) -> RuleDraft {
 
 #[test]
 fn the_editor_says_what_is_wrong_and_how_to_fix_it_on_the_field() {
-    let rules = SettingsApp::new(BRAND, false, SizeClass::Regular, REGULAR.0).rules;
+    let rules = SettingsApp::new(BRAND, false, SizeClass::Regular).rules;
     let empty = validate(&draft("", ""), &rules);
     assert!(
         empty
@@ -122,7 +135,7 @@ fn the_editor_says_what_is_wrong_and_how_to_fix_it_on_the_field() {
     );
     assert!(validate(&draft("edit", "src/*"), &rules).is_empty());
 
-    let mut app = SettingsApp::new(BRAND, false, SizeClass::Regular, REGULAR.0);
+    let mut app = SettingsApp::new(BRAND, false, SizeClass::Regular);
     app.section = Some(SettingsSection::Permissions);
     app.draft = draft("", "");
     let rt = run(app, view, REGULAR, false);
@@ -156,19 +169,38 @@ fn the_shortcut_sheet_lists_every_group_and_filters() {
             "{title}"
         );
     }
-    let mut app = SettingsApp::new(BRAND, false, SizeClass::Regular, REGULAR.0);
+    let mut app = SettingsApp::new(BRAND, false, SizeClass::Regular);
     app.section = Some(SettingsSection::Shortcuts);
     let all = run(app, view, REGULAR, false);
     let every = keys_with(&all, "shortcut-group-").len();
-    let mut app = SettingsApp::new(BRAND, false, SizeClass::Regular, REGULAR.0);
+    let mut app = SettingsApp::new(BRAND, false, SizeClass::Regular);
     app.section = Some(SettingsSection::Shortcuts);
     app.search = TextEdit::new("sidebar");
     let some = run(app, view, REGULAR, false);
     assert!(keys_with(&some, "shortcut-group-").len() < every);
-    let mut app = SettingsApp::new(BRAND, false, SizeClass::Regular, REGULAR.0);
+    let mut app = SettingsApp::new(BRAND, false, SizeClass::Regular);
     app.section = Some(SettingsSection::Shortcuts);
     app.search = TextEdit::new("zzzz no such thing");
     assert!(has(&run(app, view, REGULAR, false), "shortcuts-empty"));
+}
+
+#[test]
+fn every_listed_shortcut_has_a_key_in_the_neutral_notation() {
+    let mut app = SettingsApp::new(BRAND, false, SizeClass::Regular);
+    app.section = Some(SettingsSection::Shortcuts);
+    let rt = run(app, view, REGULAR, false);
+    for e in rt.elements() {
+        let label = e.label.unwrap_or_default();
+        assert!(!label.ends_with(": Command palette"), "{label}");
+        assert!(!label.contains("Cmd"), "{label}");
+    }
+    for group in shortcut_groups() {
+        for row in group.rows {
+            if let Some(keys) = row.keys {
+                assert!(!keys.contains("Cmd"), "{}: {keys}", row.action);
+            }
+        }
+    }
 }
 
 #[test]
@@ -178,14 +210,14 @@ fn a_save_shows_in_flight_and_a_refusal_says_why_the_value_went_back() {
         ("default-model", SettingsSection::Models),
         ("rule-r1", SettingsSection::Permissions),
     ] {
-        let mut app = SettingsApp::new(BRAND, false, SizeClass::Regular, REGULAR.0);
+        let mut app = SettingsApp::new(BRAND, false, SizeClass::Regular);
         app.section = Some(section);
         app.saves.set(key, SaveState::Saving);
         let rt = run(app, view, REGULAR, false);
         let saving = find(&rt, &format!("{key}-saving"));
         assert_eq!(saving.role, "status", "{key}");
 
-        let mut app = SettingsApp::new(BRAND, false, SizeClass::Regular, REGULAR.0);
+        let mut app = SettingsApp::new(BRAND, false, SizeClass::Regular);
         app.section = Some(section);
         app.saves.set(
             key,
@@ -195,6 +227,7 @@ fn a_save_shows_in_flight_and_a_refusal_says_why_the_value_went_back() {
         );
         let rt = run(app, view, REGULAR, false);
         let banner = find(&rt, &format!("{key}-refused"));
+        assert_eq!(banner.role, "alert", "a rollback is a callout: {key}");
         let words = format!("{:?} {:?}", banner.label, banner.description);
         assert!(
             words.contains("fixes this setting") && words.contains("previous value is back"),

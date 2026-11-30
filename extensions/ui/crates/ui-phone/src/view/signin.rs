@@ -7,7 +7,7 @@
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::indicators::Spinner;
-use systemprompt_ui_components::notice::{Callout, CalloutTone};
+use systemprompt_ui_components::notice::{Callout, CalloutTone, InlineNotice};
 use systemprompt_ui_components::surface::{Elevation, Notch, brand_mark, fill, shape};
 use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::rune::{El, col};
@@ -172,9 +172,20 @@ pub fn sign_in(c: &Ctx<'_>, s: &PhoneState) -> El {
     let sp = &c.t.layout.space;
     let Step {
         heading,
-        body,
+        mut body,
         actions,
     } = step(c, s);
+    // Why: a call the client made for this card that failed (no reply from
+    // the instance, a refused request) lands in `notice`; the frame that
+    // draws it elsewhere is not on screen before sign-in.
+    if let Some(words) = &s.notice {
+        body.push(
+            InlineNotice::new("notice", words.clone())
+                .size_class(c.size)
+                .action("Dismiss", |s: &mut PhoneState| s.notice = None)
+                .build(c.t),
+        );
+    }
     let id = s.signin.id();
     let top = col()
         .key("signin-top")

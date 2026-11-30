@@ -1,20 +1,18 @@
 //! One entry of the Drive tree: the disclosure chevron for a folder, the
-//! kind glyph and the name (the pair that flies to the preview header when a
-//! document opens), the access chip where the model has one, the modified
-//! time relative, and the sync state as a small mark. The row and its
+//! kind glyph and the name, the access chip where the model has one, the
+//! modified time relative, and the sync state as a small mark. The row and its
 //! skeleton share [`frame`], so a skeleton swapped for the row moves nothing.
 
-use systemprompt_ui_components::badge::Badge;
+use systemprompt_ui_components::chip::Chip;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{
-    El, Icon, Key, KeyEvent, Transition, col, icon, row, text,
-};
+use systemprompt_ui_components::theme::rune::{El, Icon, Key, KeyEvent, col, icon, row, text};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
+use systemprompt_ui_components::typography::TextRole;
 
 use super::marks::{disclosure, mark};
 use super::model::{DriveEntry, EntryKind, EntrySync};
-use super::preview::{PREVIEW_HEADING_KEY, preview_match};
+use super::preview::PREVIEW_HEADING_KEY;
 use super::{Dispatch, DriveIntent, strings};
 use crate::look;
 
@@ -28,13 +26,11 @@ fn indent(t: &Tokens) -> f32 {
 const TOUCH: f32 = 44.0;
 
 // Why: at Compact a row reads as two lines (the name over its time and
-// access), so the name has the width; elsewhere it is the theme's dense row.
+// access), so it is the tall row; elsewhere it is a tool's one-line row.
 #[must_use]
 pub fn height(t: &Tokens, size: SizeClass) -> f32 {
     if size.is_compact() {
-        let k = &t.kit;
-        let lines = k.ty.ui.line_height + k.ty.small.line_height + t.layout.space.xxs * 2.0;
-        size.row_height(t).max(TOUCH).max(lines)
+        t.layout.row_tall.max(TOUCH)
     } else {
         size.row_height(t)
     }
@@ -80,18 +76,20 @@ pub(super) const fn glyph(kind: EntryKind, open: bool) -> &'static Icon {
     }
 }
 
-// Why: the glyph and the name as one element, so a document's open is one
-// flight. It carries the shared id only while its document is not open:
-// Rune flies an element when the one holding the id leaves in the same
-// commit as its twin mounts in the preview header.
 // Why: a file name keeps both ends when it is cut, so its extension still
 // reads.
 // Why: the preview's header wraps the name to a second line in a narrow
 // panel; a row cuts it in the middle.
-pub(super) fn ident(t: &Tokens, name: &str, kind: EntryKind, (open, wrap): (bool, bool)) -> El {
+pub(super) fn ident(
+    t: &Tokens,
+    name: &str,
+    kind: EntryKind,
+    (open, wrap): (bool, bool),
+    size: SizeClass,
+) -> El {
     let k = &t.kit;
     let words = text(name.to_owned())
-        .font(k.ty.ui)
+        .font(TextRole::Body.style(t, size))
         .color(k.c.text_base)
         .shrink()
         .min_w(t.layout.space.none)
@@ -117,7 +115,7 @@ pub(super) fn ident(t: &Tokens, name: &str, kind: EntryKind, (open, wrap): (bool
 pub(super) fn entry<S: 'static>(
     t: &Tokens,
     entry: &DriveEntry,
-    (selected, stagger): (bool, Option<usize>),
+    selected: bool,
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
@@ -140,18 +138,7 @@ pub(super) fn entry<S: 'static>(
     }
     root = root.child(disclosure(t, entry, size, send));
     let open = folder && entry.expanded;
-    let mut name = ident(t, &entry.name, entry.kind, (open, false));
-    name = if selected && !folder {
-        name.key("ident-open")
-            .transition(Transition::opacity())
-            .transition_motion(t.motion.reflow, t.motion.reflow)
-    } else if folder {
-        name.key("ident")
-    } else {
-        name.key("ident")
-            .matched(preview_match(id))
-            .matched_motion(t.motion.morph)
-    };
+    let name = ident(t, &entry.name, entry.kind, (open, false), size).key("ident");
     let ago = strings::ago(entry.modified.ago_ms);
     if size.is_compact() {
         let meta = entry
@@ -168,7 +155,7 @@ pub(super) fn entry<S: 'static>(
                 .child(
                     text(meta)
                         .key("modified")
-                        .font(look::tabular(k.ty.small))
+                        .font(look::tabular(TextRole::Meta.style(t, size)))
                         .color(k.c.text_muted)
                         .pl(t.icons.md + s.xs)
                         .truncate()
@@ -185,30 +172,31 @@ pub(super) fn entry<S: 'static>(
                 .child(name),
         );
         if let Some(access) = &entry.access {
-            root = root.child(Badge::new(access.clone()).pill().build(t).a11y_hidden());
+            root = root.child(
+                Chip::new("access", access.clone())
+                    .size_class(size)
+                    .build(t)
+                    .a11y_hidden(),
+            );
         }
         root = root.child(
             text(ago)
                 .key("modified")
-                .font(look::tabular(k.ty.small))
+                .font(look::tabular(TextRole::Meta.style(t, size)))
                 .color(k.c.text_muted)
                 .a11y_hidden(),
         );
     }
-    root = root.child(mark(t, &entry.sync));
-    if let Some(i) = stagger {
-        // Why: a child revealed by an open fades in after its elder
-        // siblings, a step apart and never past the theme's cap.
-        root = root
-            .transition(Transition::opacity())
-            .transition_motion(t.motion.disclosure, t.motion.reflow)
-            .enter_delay(t.motion.stagger.delay(i));
-    }
+    root = root.child(mark(t, &entry.sync, size));
     let keys = entry.clone();
     let target = entry.id.clone();
     let root = k
         .interactive(root.focusable(true))
-        .focus_ring(s.xxs, s.none, k.c.border_focus)
+        .focus_ring(
+            systemprompt_ui_components::focus::width(t),
+            s.none,
+            systemprompt_ui_components::focus::color(t),
+        )
         .on_key(move |state: &mut S, ev: &KeyEvent, _| disclose(state, ev, &keys, send));
     root.on_press_tx(move |state: &mut S, tx| {
         send(state, DriveIntent::Open(target.clone()));

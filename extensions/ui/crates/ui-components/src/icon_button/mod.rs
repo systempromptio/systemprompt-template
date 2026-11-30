@@ -1,12 +1,16 @@
 //! A square icon-only button on rune-kit's `IconButton`. An icon says nothing
-//! to a screen reader, so the label is required; a toggle (a pinned sidebar,
-//! a bold mark) exposes its pressed state, a menu trigger its expanded one.
+//! to a screen reader, so the label is required, and it is also the tooltip
+//! that shows on hover and keyboard focus, with the button's shortcut beside
+//! it when it has one. The shortcut is never drawn on the button itself. A
+//! toggle (a pinned sidebar, a bold mark) exposes its pressed state, a menu
+//! trigger its expanded one.
 
 use systemprompt_ui_theme::Tokens;
 use systemprompt_ui_theme::rune::{El, Icon};
 use systemprompt_ui_theme::rune_kit::{IconButton, IconButtonVariant, State};
 
 use crate::button::ButtonSize;
+use crate::shortcut::{Platform, format};
 
 /// How much an icon button stands out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
@@ -24,6 +28,7 @@ pub struct IconButtonProps {
     key: String,
     icon: &'static Icon,
     label: String,
+    shortcut: Option<String>,
     kind: IconButtonKind,
     size: ButtonSize,
     disabled: bool,
@@ -38,6 +43,7 @@ impl IconButtonProps {
             key: key.into(),
             icon,
             label: label.into(),
+            shortcut: None,
             kind: IconButtonKind::default(),
             size: ButtonSize::default(),
             disabled: false,
@@ -45,6 +51,13 @@ impl IconButtonProps {
             expanded: None,
             shown: State::Rest,
         }
+    }
+
+    // Why: a binding in the neutral form ("Mod+N"), written in the
+    // platform's notation after the name in the tooltip.
+    pub fn shortcut(mut self, binding: impl Into<String>) -> Self {
+        self.shortcut = Some(binding.into());
+        self
     }
 
     pub const fn kind(mut self, kind: IconButtonKind) -> Self {
@@ -80,6 +93,7 @@ impl IconButtonProps {
     pub fn view<S: 'static>(&self, tokens: &Tokens, on_press: impl Fn(&mut S) + 'static) -> El {
         let mut button = IconButton::new(self.icon)
             .label(self.label.clone())
+            .help(self.label.clone())
             .variant(variant(self.kind))
             .control_size(self.size.control())
             .state(self.shown)
@@ -88,6 +102,9 @@ impl IconButtonProps {
         if let Some(open) = self.expanded {
             button = button.expanded(open);
         }
+        if let Some(binding) = &self.shortcut {
+            button = button.shortcut(format(binding, Platform::current()));
+        }
         let mut el = button.build(&tokens.kit).key(self.key.clone());
         if let Some(on) = self.pressed {
             el = el.checked(on);
@@ -95,7 +112,7 @@ impl IconButtonProps {
         if self.disabled {
             return el;
         }
-        crate::motion::pressable(tokens, crate::focus::ring(tokens, el))
+        crate::focus::ring(tokens, el)
     }
 }
 

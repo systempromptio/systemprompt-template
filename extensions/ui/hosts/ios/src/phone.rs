@@ -36,8 +36,15 @@ pub unsafe extern "C" fn sp_ui_phone_open_url(url: *const c_char) {
     }
 }
 
-fn poll(state: &mut PhoneState, seconds: f64, tx: &mut systemprompt_ui_components::theme::rune::Tx) -> bool {
-    let returned = RETURNS.lock().map(|mut r| std::mem::take(&mut *r)).unwrap_or_default();
+fn poll(
+    state: &mut PhoneState,
+    seconds: f64,
+    tx: &mut systemprompt_ui_components::theme::rune::Tx,
+) -> bool {
+    let returned = RETURNS
+        .lock()
+        .map(|mut r| std::mem::take(&mut *r))
+        .unwrap_or_default();
     let any = !returned.is_empty();
     for url in returned {
         state.browser_returned(url);
@@ -48,13 +55,42 @@ fn poll(state: &mut PhoneState, seconds: f64, tx: &mut systemprompt_ui_component
 
 /// The addresses the shell asked to open since the last call.
 pub fn take_urls() -> Vec<String> {
-    URLS.lock().map(|mut urls| std::mem::take(&mut *urls)).unwrap_or_default()
+    URLS.lock()
+        .map(|mut urls| std::mem::take(&mut *urls))
+        .unwrap_or_default()
 }
 
-/// The iPhone as the phone shell sees it.
+/// The iPhone as the phone shell sees it. What the shell keeps through it
+/// is the instance address to restore and the preferences, not a credential
+/// (the mobile core keeps that in the Keychain), so it is a JSON file in the
+/// app's container that survives a restart.
 #[derive(Debug, Default)]
 pub struct IosDevice {
+    file: Option<std::path::PathBuf>,
     secrets: Mutex<BTreeMap<String, String>>,
+}
+
+impl IosDevice {
+    /// The device keeping its values in `dir/device.json`.
+    #[must_use]
+    pub fn in_dir(dir: &std::path::Path) -> Self {
+        let file = dir.join("device.json");
+        let secrets = std::fs::read(&file)
+            .ok()
+            .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+            .unwrap_or_default();
+        Self {
+            file: Some(file),
+            secrets: Mutex::new(secrets),
+        }
+    }
+
+    fn save(&self, secrets: &BTreeMap<String, String>) -> bool {
+        let Some(file) = &self.file else {
+            return true;
+        };
+        serde_json::to_vec(secrets).is_ok_and(|bytes| std::fs::write(file, bytes).is_ok())
+    }
 }
 
 impl DevicePlatform for IosDevice {
@@ -63,15 +99,17 @@ impl DevicePlatform for IosDevice {
     }
 
     fn write_secret(&self, key: &str, value: &str) -> bool {
-        self.secrets
-            .lock()
-            .map(|mut secrets| secrets.insert(key.to_owned(), value.to_owned()))
-            .is_ok()
+        let Ok(mut secrets) = self.secrets.lock() else {
+            return false;
+        };
+        secrets.insert(key.to_owned(), value.to_owned());
+        self.save(&secrets)
     }
 
     fn delete_secret(&self, key: &str) {
         if let Ok(mut secrets) = self.secrets.lock() {
             secrets.remove(key);
+            self.save(&secrets);
         }
     }
 
@@ -111,6 +149,12 @@ pub unsafe extern "C" fn sp_ui_phone_create(
     config: *const SpHostConfig,
     data_dir: *const c_char,
 ) -> *mut SpHost {
+    // The mobile core reports why a call failed through tracing; the
+    // simulator and Xcode show stderr.
+    let _ = tracing_subscriber::fmt()
+        .with_writer(std::io::stderr)
+        .with_ansi(false)
+        .try_init();
     let mut spec = systemprompt_ui_phone::spec();
     spec.poll = Some(poll);
     let dir = std::path::PathBuf::from(text_in(data_dir));
@@ -123,14 +167,14 @@ pub unsafe extern "C" fn sp_ui_phone_create(
     };
     let state = match App::with_data_dir(facts(), &dir) {
         Ok(app) => {
-            let device: Arc<dyn DevicePlatform> = Arc::new(IosDevice::default());
+            let device: Arc<dyn DevicePlatform> = Arc::new(IosDevice::in_dir(&dir));
             let client = Client::new(
                 app,
                 device,
                 SignInOptions {
                     redirect: REDIRECT.to_owned(),
                     device_name: Some("iPhone".to_owned()),
-                    locked_instance: None,
+                    managed: None,
                 },
             );
             PhoneState::new(viewport, client)

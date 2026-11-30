@@ -88,7 +88,11 @@ async fn run(inner: &Arc<Inner>, intent: Intent) -> Result<(), MobileError> {
             let call = id(CallId::try_new(call))?;
             surface(inner, |s| s.approvals.as_ref())?.open(call).await
         },
-        Intent::CloseApproval => surface(inner, |s| s.approvals.as_ref())?.close().await,
+        Intent::CloseApproval => {
+            surface(inner, |s| s.approvals.as_ref())?
+                .release_opened()
+                .await
+        },
         Intent::Decide { id: call, allow } => {
             let decision = if allow {
                 ApprovalDecision::Allow

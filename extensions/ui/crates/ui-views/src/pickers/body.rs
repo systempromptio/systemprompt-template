@@ -7,13 +7,13 @@
 use std::borrow::Cow;
 use std::rc::Rc;
 
-use systemprompt_ui_components::empty_state::EmptyState;
-use systemprompt_ui_components::feedback::{Banner, Tone};
 use systemprompt_ui_components::layout::hairline;
+use systemprompt_ui_components::notice::{Callout, CalloutTone, InlineNotice};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::skeleton::Skeleton;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, GrowthSpec, ScrollSpec, Tx, col, row, text};
+use systemprompt_ui_components::theme::rune::{El, ScrollSpec, Tx, col, row, text};
+use systemprompt_ui_components::typography::{self, TextRole};
 
 use super::row::{activate, header, item_row, option_key, row_height};
 use super::{PickerHost, PickerIntent, PickerItem, PickerKind, PickerList, Ranked, strings};
@@ -85,72 +85,80 @@ pub fn loading<S>(ctx: &PickerCtx<S>) -> El {
 const LONG: f32 = 2.0;
 const SHORT: f32 = 0.67;
 
+// Why: a list that failed or cannot load offline is one muted line with a
+// retry inside the panel (the frame's strip speaks for the connection); a
+// refusal blocks the choice, so it is a callout with its cause and next
+// step and nothing to retry.
 pub fn problem<S: 'static>(ctx: &PickerCtx<S>, list: &PickerList) -> El {
     let t = &*ctx.t;
     let send = ctx.host.send;
-    let (tone, title, words) = match list {
-        PickerList::Offline => (
-            Tone::Warning,
-            strings::OFFLINE_TITLE,
-            strings::OFFLINE.to_owned(),
-        ),
-        PickerList::Refused { cause } => (
-            Tone::Danger,
+    let key = format!("{}-problem", ctx.key);
+    let el = match list {
+        PickerList::Refused { cause } => Callout::new(
+            key,
+            CalloutTone::Warning,
             strings::POLICY_TITLE,
-            explain(cause, strings::NEXT_POLICY),
-        ),
-        PickerList::Failed { cause } => (
-            Tone::Danger,
-            strings::LIST_FAILED,
-            explain(cause, strings::NEXT_LOAD),
-        ),
-        PickerList::Loading | PickerList::Ready(_) => {
-            (Tone::Info, strings::LIST_FAILED, String::new())
+            cause.clone(),
+        )
+        .next_step(strings::NEXT_POLICY)
+        .size_class(ctx.size)
+        .build(t),
+        _ => {
+            let words = match list {
+                PickerList::Offline => strings::OFFLINE.to_owned(),
+                PickerList::Failed { cause } => explain(cause, strings::NEXT_LOAD),
+                _ => strings::LIST_FAILED.to_owned(),
+            };
+            InlineNotice::new(key, words)
+                .size_class(ctx.size)
+                .action(strings::RETRY, move |s: &mut S| {
+                    send(s, PickerIntent::Retry)
+                })
+                .build(t)
         },
     };
-    let mut banner = Banner::new(format!("{}-problem", ctx.key), tone, words).title(title);
-    if !matches!(list, PickerList::Refused { .. }) {
-        banner = banner.action(strings::RETRY, move |s: &mut S| {
-            send(s, PickerIntent::Retry)
-        });
-    }
     col()
         .key(format!("{}-state", ctx.key))
         .w_full()
         .padding(t.layout.space.sm)
-        .child(banner.build(t))
+        .child(el)
 }
 
 pub fn empty<S>(ctx: &PickerCtx<S>, query: &str) -> El {
     let t = &*ctx.t;
-    let (title, next) = if query.trim().is_empty() {
+    // Why: one muted line; an empty list names where to fill it, an empty
+    // search only that nothing matched.
+    let title = if query.trim().is_empty() {
         let (title, next) = strings::empty(ctx.kind);
-        (title.to_owned(), next)
+        format!("{title}. {next}")
     } else {
-        (strings::no_match(query), strings::NO_MATCH_NEXT)
+        strings::no_match(query)
     };
-    let el = EmptyState::new(format!("{}-empty", ctx.key), title)
-        .description(next)
-        .build(t);
-    el.role("status")
+    text(title.clone())
+        .key(format!("{}-empty", ctx.key))
+        .role("status")
+        .label(title)
+        .font(TextRole::Meta.style(t, ctx.size))
+        .color(t.kit.c.text_muted)
+        .w_full()
+        .padding(t.layout.space.sm)
+        .wrap()
 }
 
-pub fn detail(t: &Tokens, item: &PickerItem) -> El {
+pub fn detail(t: &Tokens, item: &PickerItem, size: SizeClass) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
     col()
         .key("picker-detail")
         .role("group")
         .label(strings::DETAILS)
-        .w(k.ty.ui.size * DETAIL_EMS)
+        .w(TextRole::Body.style(t, size).size * DETAIL_EMS)
         .h_full()
         .padding(s.md)
         .gap(s.sm)
         .border_sides([s.none, s.none, s.none, hairline(t)], k.c.border_base)
         .child(
-            text(item.label.clone())
-                .font(k.ty.ui_medium)
-                .color(k.c.text_base)
+            typography::item_title(t, size, item.label.clone())
                 .wrap()
                 .w_full(),
         )
@@ -158,14 +166,8 @@ pub fn detail(t: &Tokens, item: &PickerItem) -> El {
             col()
                 .w_full()
                 .gap(s.none)
-                .child(text(f.name.clone()).font(k.ty.small).color(k.c.text_muted))
-                .child(
-                    text(f.value.clone())
-                        .font(k.ty.ui)
-                        .color(k.c.text_base)
-                        .wrap()
-                        .w_full(),
-                )
+                .child(typography::meta(t, size, f.name.clone()))
+                .child(typography::body(t, size, f.value.clone()).wrap().w_full())
         }))
 }
 
@@ -200,14 +202,14 @@ pub fn list<S: 'static>(
     );
     let lines = Rc::new(lines);
     let (keys_of, key_items, key_name) = (lines.clone(), items.clone(), ctx.key.clone());
-    let (host, kind, size, name) = (ctx.host, ctx.kind, ctx.size, ctx.key.clone());
+    let (host, size, name) = (ctx.host, ctx.size, ctx.key.clone());
     let row_t = t.clone();
     let rows = col()
         .key(format!("{}-rows", ctx.key))
         .role("listbox")
         .label(strings::name(ctx.kind))
         .w_full()
-        .growth(GrowthSpec::default())
+        .growth(crate::look::still_growth())
         .virtual_rows(
             lines.len(),
             h,
@@ -226,7 +228,7 @@ pub fn list<S: 'static>(
                     let at = positions[i].unwrap_or_default();
                     let id = entry.id.clone();
                     {
-                        let r = item_row(&row_t, kind, entry, matched, size);
+                        let r = item_row(&row_t, entry, matched, size);
                         if at == active { activate(&row_t, r) } else { r }
                     }
                     .key(option_key(&name, &entry.id))

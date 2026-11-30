@@ -11,11 +11,9 @@ use std::fmt::Display;
 use rune::{Color, Shadow, Spring};
 use systemprompt_theme::{
     ControlSize, Corners, ElevationLevel, FontRole, GlyphStep, LeadingStep, LoopName, RadiusStep,
-    ResolvedTheme, Rgba, Role, SceneName, SchemeName, ShapeName, SpaceStep, SpringName,
-    SurfaceRole, TypeStep, WeightStep,
+    ResolvedTheme, Rgba, Role, SchemeName, ShapeName, SpaceStep, SpringName, SurfaceRole, TypeStep,
+    WeightStep,
 };
-
-use crate::ext::Stagger;
 
 pub(crate) const PAGE: Role = Role::Surface(SurfaceRole::App);
 
@@ -37,19 +35,23 @@ fn named<K: Display>(group: &str, keys: impl IntoIterator<Item = K>) -> Vec<Stri
         .collect()
 }
 
-// Why: the corner sets are the theme's own names, and the shapes, scenes and
-// stagger are optional groups, so what is declared depends on the theme.
+// Why: the corner sets are the theme's own names and the shapes an optional
+// group, so what is declared depends on the theme. The springs in WEB_ONLY
+// and the scene and stagger groups set the web console's timings; the native
+// timings are the native bar's own (fixed.rs), so the mapping reads none of
+// them.
+const WEB_ONLY: [SpringName; 4] = [
+    SpringName::Overlay,
+    SpringName::Disclosure,
+    SpringName::Reflow,
+    SpringName::Morph,
+];
+
 pub(crate) fn declared(theme: &ResolvedTheme) -> BTreeSet<String> {
     let mut all = BTreeSet::new();
     all.extend(named("corners", theme.corners.keys()));
     if theme.shapes.is_some() {
         all.extend(named("shape", ShapeName::ALL));
-    }
-    if theme.motion.scenes.is_some() {
-        all.extend(named("scene", SceneName::ALL));
-    }
-    if theme.stagger.is_some() {
-        all.extend(named("stagger", ["step_ms", "cap_ms"]));
     }
     all.extend(named("color", Role::all()));
     all.extend(named("space", SpaceStep::ALL));
@@ -59,7 +61,12 @@ pub(crate) fn declared(theme: &ResolvedTheme) -> BTreeSet<String> {
     all.extend(named("leading", LeadingStep::ALL));
     all.extend(named("family", FontRole::ALL));
     all.extend(named("elevation", ElevationLevel::ALL));
-    all.extend(named("spring", SpringName::ALL));
+    all.extend(named(
+        "spring",
+        SpringName::ALL
+            .iter()
+            .filter(|name| !WEB_ONLY.contains(*name)),
+    ));
     all.extend(named("loop", LoopName::ALL));
     all.extend(named("glyph", GlyphStep::ALL));
     all.extend(named("glyphs", ["set", "stroke"]));
@@ -213,27 +220,6 @@ impl<'a> Reader<'a> {
         let set = self.theme.shapes.as_ref()?;
         self.mark("shape", shape);
         Some(quad(*set.get(shape)))
-    }
-
-    pub(crate) fn scene(&self, name: SceneName) -> Option<Spring> {
-        let scene = self.theme.motion.scenes.as_ref()?.get(name);
-        self.mark("scene", name);
-        Some(Spring {
-            duration: scene.duration as f32,
-            bounce: scene.bounce as f32,
-        })
-    }
-
-    // Why: the declaration counts the stagger in milliseconds; a view's
-    // delays are in seconds, as its springs are.
-    pub(crate) fn stagger(&self) -> Option<Stagger> {
-        let stagger = self.theme.stagger?;
-        self.mark("stagger", "step_ms");
-        self.mark("stagger", "cap_ms");
-        Some(Stagger {
-            step: (stagger.step_ms / 1000.0) as f32,
-            cap: (stagger.cap_ms / 1000.0) as f32,
-        })
     }
 }
 

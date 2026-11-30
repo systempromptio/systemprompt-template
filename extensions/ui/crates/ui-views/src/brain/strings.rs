@@ -1,6 +1,6 @@
 //! Every word the Brain page shows, so the view bodies hold none.
 
-use systemprompt_harness::client::screen::brain::{BrainFailure, Decision};
+use systemprompt_screens::brain::{BrainFailure, Decision};
 
 pub const BRAIN: &str = "Brain";
 pub const FACTS: &str = "Facts";
@@ -8,33 +8,27 @@ pub const LOADING: &str = "Loading the Brain";
 pub const SEARCH: &str = "Search facts";
 pub const SEARCH_HINT: &str = "Search";
 pub const FILTERS: &str = "Filters";
-pub const CLEAR_FILTERS: &str = "Clear the filters";
 pub const LOAD_MORE: &str = "Load more facts";
 pub const MORE_TO_LOAD: &str = "More facts to load";
 pub const PINNED: &str = "Pinned, ";
 pub const RETRY: &str = "Try again";
 pub const NEXT_LOAD: &str = "Check the connection, then try again.";
 
-pub const EMPTY_TITLE: &str = "No facts yet";
-pub const EMPTY_BODY: &str = "Facts appear here as your team's work is recorded and confirmed.";
-pub const NO_MATCHES_TITLE: &str = "No matching facts";
-pub const NO_MATCHES_BODY: &str = "Clear the filters or try other words.";
+pub const EMPTY: &str = "No facts yet; accepted memory proposals land here.";
+pub const NO_MATCHES: &str = "No matching facts.";
 pub const UNAVAILABLE: &str = "Brain unavailable";
 pub const OFFLINE_TITLE: &str = "Offline";
-pub const OFFLINE: &str = "You are offline. Facts show when the connection returns.";
+pub const OFFLINE: &str = "Facts show when the connection returns";
 pub const DENIED_TITLE: &str = "Brain blocked by policy";
 pub const DENIED: &str = "Your account may not read the Brain on this instance";
 pub const NEXT_DENIED: &str = "Ask an administrator for access.";
 pub const ASK_ACCESS: &str = "Ask for access";
 
-pub const WITHHELD_TITLE: &str = "Brain off for this instance";
-pub const WITHHELD_BODY: &str = "An administrator turns it on for this app in the instance's extension settings. It shows here once they have.";
-pub const DETACHED_TITLE: &str = "Brain off";
-pub const DETACHED_BODY: &str = "Connect to an instance to see your team's memory.";
-pub const DISABLED_TITLE: &str = "Brain off on this instance";
-pub const DISABLED_BODY: &str =
-    "The instance has its Brain turned off. An administrator can turn it on.";
-pub const OPEN_INSTANCE: &str = "Open the instance";
+pub const WITHHELD: &str =
+    "This instance does not admit the Brain for this app; an administrator can enable it.";
+pub const DETACHED: &str = "The Brain shows once this app is connected to an instance.";
+pub const DISABLED: &str =
+    "This instance has its Brain turned off; an administrator can turn it on.";
 
 pub const FACT: &str = "Fact";
 pub const FACT_LOADING: &str = "Loading the fact";
@@ -46,7 +40,6 @@ pub const TIMELINE: &str = "Timeline";
 pub const NO_TIMELINE: &str = "No revisions recorded.";
 
 pub const PROPOSALS: &str = "Memory proposals";
-pub const WILL_REMEMBER: &str = "Will remember";
 pub const ACCEPT: &str = "Accept";
 pub const REJECT: &str = "Reject";
 pub const ACCEPTING: &str = "Remembering";
@@ -124,7 +117,7 @@ pub fn from(source: &str, ago: &str) -> String {
 
 #[must_use]
 pub fn saved(when: &str) -> String {
-    format!("You are offline. These are the facts as saved {when}.")
+    format!("Showing the facts as saved {when}")
 }
 
 #[must_use]

@@ -28,7 +28,10 @@ pub fn inbox(snapshot: &InboxSnapshot) -> InboxModel {
             })
             .collect(),
         unread: u32::try_from(snapshot.unread.max(0)).unwrap_or(u32::MAX),
-        fault: snapshot.action_fault.as_ref().map(fault_words),
+        fault: snapshot
+            .action_fault
+            .as_ref()
+            .map(|mark| fault_words(&mark.fault)),
     }
 }
 

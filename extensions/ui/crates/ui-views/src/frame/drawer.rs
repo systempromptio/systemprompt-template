@@ -3,8 +3,8 @@
 //! panel and the scrim on one retargeted spring, traps focus and returns it
 //! to the toggle, and closes on Escape or a scrim tap. The frame adds what
 //! the kit leaves to its caller: a drag in from the window's leading edge
-//! that the drawer follows and releases with the finger's speed, and the
-//! page under it shifting a step with the drawer's fraction.
+//! that the drawer follows and releases with the finger's speed. The page
+//! under it stays still.
 
 use systemprompt_ui_components::drawer::{Drawer, DrawerState};
 use systemprompt_ui_components::theme::Tokens;
@@ -30,13 +30,6 @@ pub(super) struct Compact<S> {
 pub(super) fn compact<S: 'static>(t: &Tokens, d: &Compact<S>, page: El, sidebar: El) -> El {
     let s = &t.layout.space;
     let w = (d.window * DRAWER_SHARE).max(1.0);
-    let f = d.state.fraction();
-    let spring = if d.state.is_dragging() {
-        t.motion.press
-    } else {
-        t.motion.disclosure
-    };
-    let page = page.offset(f * s.lg, s.none).offset_motion(spring);
     let mut layer = Vec::new();
     Drawer::new("nav", strings::SIDEBAR)
         .bind(d.access)

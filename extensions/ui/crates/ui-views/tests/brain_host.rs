@@ -2,7 +2,7 @@
 // and the intents a press sent. A decision is drawn in flight as the host's
 // state would hold it; the test settles it.
 
-use systemprompt_harness::client::screen::brain::{Decision, DecisionOutcome, Load};
+use systemprompt_screens::brain::{Decision, DecisionOutcome, Load};
 use systemprompt_ui_views::brain::{BrainHost, BrainIntent, BrainPage, brain_page, fact_detail};
 use systemprompt_ui_views::components::theme::rune::{Cx, El, TextEdit, Tx, row};
 use systemprompt_ui_views::components::theme::{Embedded, Tokens};
@@ -63,7 +63,7 @@ pub fn apply(app: &mut BrainApp, intent: BrainIntent) {
 pub fn settle_decision(
     app: &mut BrainApp,
     tx: &mut Tx,
-    result: Result<(), systemprompt_harness::client::screen::brain::BrainFailure>,
+    result: Result<(), systemprompt_screens::brain::BrainFailure>,
 ) {
     let Some((id, decision)) = app.page.queue.pending.take() else {
         return;

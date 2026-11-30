@@ -3,50 +3,51 @@
 extensions/mobile/shared/screens.yaml, the list of every screen and state both
 apps draw.
 
-  parity.py [source]                 the navigation table and the declared states
+  parity.py [source] [--all-features]    the navigation table and the declared states
   parity.py manifest DIR [--only F,...]  a tour's DIR/manifest.json
-  parity.py --self-test              the gate over fixture trees
+  parity.py --self-test                  the gate over fixture trees
 
 Every finding is reported, never only the first; the exit status is 1 on any.
 
-Where "drawn" is read from, and why
------------------------------------
-The screens' test tags cannot be the source: they mix state tags with control
-tags (refresh, send, retry), they do not use the state names screens.yaml uses
-(sign_in.instance has no tag per state, chat.conversation's streaming is
-chat.conversation.stream.streaming), and a tag constant proves nothing is
-drawn. What names states in screens.yaml's own vocabulary is the screenshot
-tour: every "capture SCREEN STATE" in scripts/mobile/tour/*.sh, every
-capture("SCREEN", "STATE", ...) of the instrumented tests the tour pulls
-(app/src/androidTest), and every state a tour part declares unreached with a
-reason. The source mode reads those declarations; the manifest mode then
-checks what a tour run actually wrote, a non-blank PNG per state and theme on
-the device, which the app cannot produce without drawing the screen. A tour
-line that captures the wrong window is not caught here; a person looks at the
-captures (testing/03-evidence.md).
+The navigation table
+--------------------
+The Android app is a thin host over the Rune phone shell, so its navigation
+table is the shell's destination registry,
+extensions/ui/crates/ui-views/src/phone/destinations.tsv, which the shell
+reads with include_str! (a registry no phone source includes is a finding:
+nothing proves the shell draws from it). One destination per line, three
+tab-separated fields:
 
-A state is captured in light and dark, except a presentation variant
-("variant: presentation" in screens.yaml: the largest text size, a display
-cutout, the keyboard open), which is captured in the themes it lists, light
-alone allowed. A capture or declaration named STATE_scripted is STATE reached
-against the scripted instance where a gallery test also draws it from a
-snapshot (both are kept; each counts as STATE).
+  ROUTE<TAB>LABEL<TAB>SCREEN[,SCREEN...]
 
-The navigation table is feature/api's Screens.kt: each route pattern of
-Routes.kt with the screens.yaml screens it draws, and the sign-in screens,
-which the sign-in flow draws before the shell has routes. The source mode
-also checks that every route of Routes.kt is in that table and that every
-route in the table is registered (a FeatureDestination, or home and the
-disabled screen in the shell); ScreensTest (JVM) proves the first half again
-from the compiled constants.
+ROUTE is the destination's id ([a-z_]+), LABEL the accessible label of its
+entry in the navigation surface (what the tour taps), SCREEN a screens.yaml
+screen it draws. Two routes are reserved: "drawer", whose LABEL is the
+control that opens the navigation surface and which draws no screen, and
+"sign_in", the screens the sign-in draws before the shell has destinations.
+Blank lines and lines starting with # are comments.
+
+A feature none of whose screens has a destination is absent from the app: an
+unfinished feature is absent, never present and broken. The source mode names
+absent features and does not ask for their states; with --all-features an
+absent feature is a finding (the gate once every feature is ported). A feature
+with one destination must have them all.
+
+Where "drawn" is read from
+--------------------------
+The tour (scripts/mobile/android-screenshots.sh) runs the parts under
+scripts/mobile/tour/*.json, each naming the states it captures and the states
+it cannot reach, with why. The source mode reads those declarations; the
+manifest mode then checks what a tour run actually wrote, a non-blank PNG per
+state and theme on the device. A state is captured in light and dark, except
+a presentation variant ("variant: presentation" in screens.yaml), which is
+captured in the themes it lists. A capture named STATE_scripted counts as
+STATE.
 
 Exemptions (scripts/mobile/parity-exemptions.txt), one per line,
 "KIND SCREEN [STATE]: reason":
-  unbuilt SCREEN            its feature module is still a placeholder (its
-                            "<feature>.placeholder" tag); stale once it is not
-  unnamed-screen SCREEN     in the navigation table, not in screens.yaml
-  unnamed SCREEN STATE      declared by the tour, not in screens.yaml (also
-                            for each state of an unnamed screen); the
+  unnamed-screen SCREEN     in the registry, not in screens.yaml
+  unnamed SCREEN STATE      declared by the tour, not in screens.yaml; the
                             manifest mode then expects it captured
   not-drawn SCREEN STATE    in screens.yaml, declared by no tour part
   unreached SCREEN STATE    manifest mode: no capture in some theme
@@ -68,17 +69,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.normpath(os.path.join(HERE, "..", ".."))
 THEMES = ("light", "dark")
 MOBILE = "extensions/mobile"
-ANDROID = MOBILE + "/android"
 SCREENS_YAML = MOBILE + "/shared/screens.yaml"
-API = ANDROID + "/feature/api/src/main/kotlin/io/systemprompt/mobile/feature/api"
-ROUTES_KT = API + "/Routes.kt"
-SCREENS_KT = API + "/Screens.kt"
-SHELL_KT = ANDROID + "/app/src/main/kotlin/io/systemprompt/mobile/Shell.kt"
-FEATURES_DIR = ANDROID + "/feature"
-ANDROID_TEST = ANDROID + "/app/src/androidTest"
+PHONE_DIR = "extensions/ui/crates/ui-views/src/phone"
+REGISTRY = PHONE_DIR + "/destinations.tsv"
+INCLUDE = 'include_str!("destinations.tsv")'
+RESERVED = ("drawer", "sign_in")
 TOUR_DIR = "scripts/mobile/tour"
 EXEMPTIONS = "scripts/mobile/parity-exemptions.txt"
-KINDS = {"unbuilt": 1, "unnamed-screen": 1, "unnamed": 2, "not-drawn": 2, "unreached": 2}
+KINDS = {"unnamed-screen": 1, "unnamed": 2, "not-drawn": 2, "unreached": 2}
 VARIANTS = ("presentation",)
 SCRIPTED = "_scripted"
 
@@ -219,71 +217,74 @@ def load_screens(root):
 
 # the app ------------------------------------------------------------------
 
-def route_constants(root):
-    text = read(root, ROUTES_KT)
-    return {m.group(1): m.group(2) for m in re.finditer(r'const val ([A-Z_]+) = "([^"]*)"', text)
-            if m.group(1) != "EXTRA_ROUTE"}
+def load_registry(root, findings):
+    """{route: {"label": l, "screens": [...], "where": w}} from the phone shell's registry, or None."""
+    if not os.path.exists(os.path.join(root, REGISTRY)):
+        findings.append("no phone destination registry at %s: the Rune phone shell names its destinations there" % REGISTRY)
+        return None
+    routes = {}
+    for number, line in enumerate(read(root, REGISTRY).splitlines(), 1):
+        where = "%s:%d" % (REGISTRY, number)
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        fields = line.split("\t")
+        if len(fields) != 3:
+            findings.append(where + ": not ROUTE<TAB>LABEL<TAB>SCREENS: " + line)
+            continue
+        route, label, drawn = (f.strip() for f in fields)
+        screens = [s.strip() for s in drawn.split(",") if s.strip()]
+        if not re.match(r"^[a-z_]+$", route):
+            findings.append(where + ": route " + route + " is not [a-z_]+")
+        elif route in routes:
+            findings.append(where + ": route " + route + " is listed twice")
+        elif not label:
+            findings.append(where + ": route " + route + " has no label")
+        elif route == "drawer" and screens:
+            findings.append(where + ": the drawer row draws no screen")
+        elif route != "drawer" and not screens:
+            findings.append(where + ": route " + route + " draws no screen")
+        else:
+            routes[route] = {"label": label, "screens": screens, "where": where}
+    if "drawer" not in routes:
+        findings.append(REGISTRY + ": no drawer row names the control that opens the navigation surface")
+    return routes
 
 
-def screen_table(root):
-    """({route constant: [screen ids]}, [sign-in screen ids]) from Screens.kt."""
-    text = read(root, SCREENS_KT)
-    by_route = {}
-    for match in re.finditer(r"Routes\.([A-Z_]+) to listOf\(([^)]*)\)", text):
-        by_route.setdefault(match.group(1), []).extend(re.findall(r'"([^"]+)"', match.group(2)))
-    sign_in = re.search(r"val signIn[^=]*= listOf\(([^)]*)\)", text)
-    return by_route, re.findall(r'"([^"]+)"', sign_in.group(1)) if sign_in else []
+def registry_included(root):
+    """True when a phone shell source reads the registry with include_str!."""
+    return any(INCLUDE in read(root, path) for path in files_under(root, PHONE_DIR, ".rs"))
 
 
-def registered_routes(root):
-    found = set()
-    for path in files_under(root, FEATURES_DIR, ".kt"):
-        if "/src/main/" in path:
-            found.update(re.findall(r"FeatureDestination\(Routes\.([A-Z_]+)\)", read(root, path)))
-    if os.path.exists(os.path.join(root, SHELL_KT)):
-        shell = read(root, SHELL_KT)
-        for name in ("HOME", "DISABLED"):
-            if "Routes." + name in shell:
-                found.add(name)
-    return found
-
-
-def placeholders(root):
-    """Feature ids whose module still draws a placeholder ("<feature>.placeholder")."""
-    found = set()
-    for path in files_under(root, FEATURES_DIR, ".kt"):
-        if "/src/main/" in path:
-            found.update(re.findall(r'"([a-z_]+)\.placeholder"', read(root, path)))
-    return found
+def tour_parts(root):
+    """[(path, part)] for every tour part, each a parsed scripts/mobile/tour/*.json."""
+    parts = []
+    for path in files_under(root, TOUR_DIR, ".json"):
+        try:
+            parts.append((path, json.loads(read(root, path))))
+        except ValueError as error:
+            raise Unreadable("%s: %s" % (path, error))
+    return parts
 
 
 def declared_states(root):
-    """{(screen, state): [where]} for every state the tour captures or declares unreached."""
+    """{(screen, state): [(where, drawn)]}: every state a tour part captures (drawn) or declares unreached."""
     found = {}
-
-    def add(screen, state, where):
-        found.setdefault((screen, base_state(state)), []).append(where)
-
-    for path in files_under(root, TOUR_DIR, ".sh"):
-        text = read(root, path)
-        for number, line in enumerate(text.splitlines(), 1):
-            where = "%s:%d" % (path, number)
-            match = re.match(r"^\s*(?:capture|chat_capture_keyboard|[a-z]+_unreached)\s+([a-z_]+\.[a-z_]+)\s+([a-z_]+)\b",
-                             line)
-            if match and not line.rstrip().endswith("() {"):
-                add(match.group(1), match.group(2), where)
-            elif "printf" in line:
-                for m in re.finditer(r'"screen": "([a-z_]+\.[a-z_]+)", "state": "([a-z_]+)"', line):
-                    add(m.group(1), m.group(2), where)
-        for m in re.finditer(r'\{"screen": "([a-z_]+\.[a-z_]+)", "state": "([a-z_]+)",\s*"why"', text):
-            add(m.group(1), m.group(2), "%s:%d" % (path, text[:m.start()].count("\n") + 1))
-    for path in files_under(root, ANDROID_TEST, ".kt"):
-        text = read(root, path)
-        for m in re.finditer(r'capture\("([a-z_]+\.[a-z_]+)", "([a-z_]+)"', text):
-            add(m.group(1), m.group(2), "%s:%d" % (path, text[:m.start()].count("\n") + 1))
-        for m in re.finditer(r'capture\("([a-z_]+\.[a-z_]+)--([a-z_]+)"\)', text):
-            add(m.group(1), m.group(2), "%s:%d" % (path, text[:m.start()].count("\n") + 1))
+    for path, part in tour_parts(root):
+        for index, state in enumerate(part.get("states", [])):
+            key = (state.get("screen"), base_state(state.get("state") or ""))
+            found.setdefault(key, []).append(("%s states[%d]" % (path, index), True))
+        for index, state in enumerate(part.get("unreached", [])):
+            if not str(state.get("why", "")).strip():
+                raise Unreadable("%s unreached[%d]: an unreached state says why" % (path, index))
+            key = (state.get("screen"), base_state(state.get("state") or ""))
+            found.setdefault(key, []).append(("%s unreached[%d]" % (path, index), False))
     return found
+
+
+def present_features(screens, routes):
+    """The features (shell included) with at least one screen that has a destination."""
+    drawn = {s for value in routes.values() for s in value["screens"]}
+    return {screens[s]["feature"] for s in drawn if s in screens}
 
 
 # exemptions ---------------------------------------------------------------
@@ -327,12 +328,8 @@ def stale(entries, kinds, findings):
 
 # the two modes ------------------------------------------------------------
 
-def built_screens(screens, unbuilt_features):
-    return {s for s, v in screens.items() if v["feature"] not in unbuilt_features}
-
-
-def check_source(root):
-    findings = []
+def check_source(root, all_features=False):
+    findings, notes = [], []
     screens, features = load_screens(root)
     entries = load_exemptions(root, findings)
     for screen, value in sorted(screens.items()):
@@ -341,46 +338,48 @@ def check_source(root):
         if not screen.startswith(str(value["feature"]) + "."):
             findings.append("screens.yaml: %s is not named <feature>.<screen> for its feature %s" % (screen, value["feature"]))
 
-    # (a) the navigation table.
-    constants = route_constants(root)
-    by_route, sign_in = screen_table(root)
-    registered = registered_routes(root)
-    for name in sorted(set(constants) - set(by_route)):
-        findings.append("route Routes.%s (%s) draws no screen in Screens.kt" % (name, constants[name]))
-    for name in sorted(set(by_route) - set(constants)):
-        findings.append("Screens.kt names Routes.%s, which Routes.kt does not define" % name)
-    for name in sorted(set(by_route) & set(constants) - registered):
-        findings.append("route Routes.%s (%s) is in Screens.kt but no destination registers it" % (name, constants[name]))
-    table = set(sign_in)
-    for drawn in by_route.values():
-        table.update(drawn)
-    for screen in sorted(set(screens) - table):
-        findings.append("screen %s has no route in the Android navigation table (Screens.kt)" % screen)
-    for screen in sorted(table - set(screens)):
-        if not exempt(entries, "unnamed-screen", screen):
-            findings.append("the navigation table draws %s, which screens.yaml does not name" % screen)
-    for screen in sign_in:
+    # (a) the navigation table: the phone shell's destination registry.
+    routes = load_registry(root, findings)
+    if routes is None:
+        return findings, notes
+    if not registry_included(root):
+        findings.append("no source under %s reads the registry with %s" % (PHONE_DIR, INCLUDE))
+    table = {}
+    for route, value in routes.items():
+        for screen in value["screens"]:
+            table.setdefault(screen, []).append(route)
+    for screen, owners in sorted(table.items()):
+        if len(owners) > 1:
+            findings.append("screen %s has more than one destination: %s" % (screen, ", ".join(sorted(owners))))
+        if screen not in screens and not exempt(entries, "unnamed-screen", screen):
+            findings.append("the phone shell draws %s (%s), which screens.yaml does not name" % (screen, routes[owners[0]]["where"]))
+    for screen in routes.get("sign_in", {"screens": []})["screens"]:
         if screen in screens and screens[screen]["feature"] != "sign_in":
-            findings.append("Screens.kt lists %s as a sign-in screen; screens.yaml gives it to %s" % (screen, screens[screen]["feature"]))
+            findings.append("the registry lists %s as a sign-in screen; screens.yaml gives it to %s" % (screen, screens[screen]["feature"]))
+    present = present_features(screens, routes)
+    for feature in ["sign_in"] + [f for f in features if f != "sign_in"] + ["shell"]:
+        if feature in present:
+            continue
+        if all_features:
+            findings.append("feature %s has no destination in the phone shell" % feature)
+        else:
+            notes.append("feature %s is absent: no destination draws its screens" % feature)
+    built = {s for s, v in screens.items() if v["feature"] in present}
+    for screen in sorted(built - set(table)):
+        findings.append("screen %s has no destination in the phone shell (%s) though its feature has" % (screen, REGISTRY))
 
     # (b) the states.
-    unbuilt_features = placeholders(root)
-    for screen, value in sorted(screens.items()):
-        if value["feature"] in unbuilt_features:
-            if not exempt(entries, "unbuilt", screen):
-                findings.append("screen %s is a placeholder (feature %s) and has no unbuilt exemption" % (screen, value["feature"]))
-    built = built_screens(screens, unbuilt_features)
     declared = declared_states(root)
     for screen in sorted(built):
         for state in sorted(screens[screen]["states"]):
             if (screen, state) not in declared and not exempt(entries, "not-drawn", screen, state):
                 findings.append("state %s.%s is in screens.yaml but no tour part draws or declares it" % (screen, state))
+    # Why: a part may already hold the steps of a screen whose feature is
+    # absent; the tour skips it until the shell draws the screen.
     for (screen, state), where in sorted(declared.items()):
-        if screen in screens and screen not in built:
-            findings.append("state %s.%s is drawn (%s) but %s is exempted as unbuilt" % (screen, state, where[0], screen))
-        elif screen not in screens or state not in screens[screen]["states"]:
+        if screen not in screens or state not in screens[screen]["states"]:
             if not exempt(entries, "unnamed", screen, state):
-                findings.append("state %s.%s is drawn (%s) but screens.yaml does not name it" % (screen, state, where[0]))
+                findings.append("state %s.%s is declared (%s) but screens.yaml does not name it" % (screen, state, where[0][0]))
     for entry in entries:
         kind, screen = entry["key"][0], entry["key"][1]
         if kind == "unreached":
@@ -388,8 +387,8 @@ def check_source(root):
             named = screen in screens and state in screens[screen]["states"]
             if not named and not any(e["key"] == ("unnamed", screen, state) for e in entries):
                 findings.append("%s: unreached %s %s is neither in screens.yaml nor an unnamed exemption" % (entry["where"], screen, state))
-    stale(entries, ("unbuilt", "unnamed-screen", "unnamed", "not-drawn"), findings)
-    return findings
+    stale(entries, ("unnamed-screen", "unnamed", "not-drawn"), findings)
+    return findings, notes
 
 
 def check_manifest(root, directory, only):
@@ -402,7 +401,9 @@ def check_manifest(root, directory, only):
             manifest = json.load(handle)
     except (OSError, ValueError) as error:
         return ["%s: %s" % (path, error)]
-    unbuilt = {e["key"][1] for e in entries if e["key"][0] == "unbuilt"}
+    routes = load_registry(root, findings) or {}
+    present = present_features(screens, routes)
+    unbuilt = {s for s, v in screens.items() if v["feature"] not in present}
     unnamed = {(e["key"][1], e["key"][2]) for e in entries if e["key"][0] == "unnamed"}
 
     def in_scope(screen):
@@ -481,40 +482,24 @@ screens:
     states:
       - { id: list, title: Feed, tour: 12, themes: [light] }
 """,
-    ROUTES_KT: """object Routes {
-    const val EXTRA_ROUTE = "x"
-    const val HOME = "home"
-    const val RUNS = "runs"
-    const val INBOX = "inbox"
-}
+    REGISTRY: """# route\tlabel\tscreens
+drawer\tNavigation\t
+sign_in\tSign in\tsign_in.instance
+home\tHome\tshell.home
+runs\tRuns\truns.list
 """,
-    SCREENS_KT: """object Screens {
-    val byRoute: Map<String, List<String>> = mapOf(
-        Routes.HOME to listOf("shell.home"),
-        Routes.RUNS to listOf("runs.list"),
-        Routes.INBOX to listOf("inbox.feed")
-    )
-    val signIn: List<String> = listOf("sign_in.instance")
-}
-""",
-    SHELL_KT: "val start = Routes.HOME\n",
-    FEATURES_DIR + "/runs/src/main/kotlin/RunsFeature.kt": "FeatureDestination(Routes.RUNS) { }\n",
-    FEATURES_DIR + "/inbox/src/main/kotlin/InboxFeature.kt":
-        'FeatureDestination(Routes.INBOX) { }\nconst val SCREEN_TAG = "inbox.placeholder"\n',
-    TOUR_DIR + "/shell.sh": """tour_shell() {
-    capture sign_in.instance empty "$t"
-    capture shell.home populated "$t"
-    capture sign_in.instance cutout "$t"
-}
-""",
-    TOUR_DIR + "/runs.sh": """tour_runs() {
-    capture runs.list filtered "$t"
-    capture runs.list large_text "$t"
-    runs_unreached runs.list second_brand "no second brand yet"
-}
-""",
+    PHONE_DIR + "/mod.rs": 'const DESTINATIONS: &str = include_str!("destinations.tsv");\n',
+    TOUR_DIR + "/shell.json": json.dumps({"part": "shell", "states": [
+        {"screen": "sign_in.instance", "state": "empty"},
+        {"screen": "shell.home", "state": "populated"},
+        {"screen": "sign_in.instance", "state": "cutout"}]}),
+    TOUR_DIR + "/runs.json": json.dumps({"part": "runs", "states": [
+        {"screen": "runs.list", "state": "filtered"},
+        {"screen": "runs.list", "state": "large_text"}],
+        "unreached": [{"screen": "runs.list", "state": "second_brand", "why": "no second brand yet"}]}),
+    TOUR_DIR + "/inbox.json": json.dumps({"part": "inbox", "states": [],
+        "unreached": [{"screen": "inbox.feed", "state": "list", "why": "the feed is not on the phone shell yet"}]}),
     EXEMPTIONS: """# fixture
-unbuilt inbox.feed: a placeholder
 unnamed sign_in.instance cutout: drawn, not yet in the contract
 unreached runs.list second_brand: no second brand yet
 """,
@@ -556,41 +541,54 @@ def both(*pairs):
 CLEAN_CAPTURES = both(("sign_in.instance", "empty"), ("shell.home", "populated"),
                       ("sign_in.instance", "cutout"), ("runs.list", "filtered")) + [("runs.list", "large_text", "light")]
 
+RUNS_PART = json.loads(FIXTURE[TOUR_DIR + "/runs.json"])
+
+
+def with_runs_states(*extra):
+    part = dict(RUNS_PART)
+    part["states"] = RUNS_PART["states"] + [{"screen": s, "state": t} for s, t in extra]
+    return json.dumps(part)
+
 
 def self_test():
+    inbox_line = "inbox\tInbox\tinbox.feed\n"
     cases = [
-        ("a clean tree", {}, []),
-        ("a missing state", {TOUR_DIR + "/shell.sh": FIXTURE[TOUR_DIR + "/shell.sh"].replace(
-            '    capture shell.home populated "$t"\n', "")},
-         ["state shell.home.populated is in screens.yaml but no tour part draws or declares it"]),
-        ("an extra state", {TOUR_DIR + "/runs.sh": FIXTURE[TOUR_DIR + "/runs.sh"].replace(
-            "tour_runs() {\n", 'tour_runs() {\n    capture runs.list empty "$t"\n')},
-         ["state runs.list.empty is drawn (scripts/mobile/tour/runs.sh:2) but screens.yaml does not name it"]),
-        ("a missing route", {SCREENS_KT: FIXTURE[SCREENS_KT].replace(
-            ',\n        Routes.INBOX to listOf("inbox.feed")', "")},
-         ["route Routes.INBOX (inbox) draws no screen in Screens.kt",
-          "screen inbox.feed has no route in the Android navigation table (Screens.kt)"]),
-        ("an extra route", {ROUTES_KT: FIXTURE[ROUTES_KT].replace(
-            '    const val INBOX = "inbox"\n', '    const val INBOX = "inbox"\n    const val FEED = "feed"\n'),
-            SCREENS_KT: FIXTURE[SCREENS_KT].replace(
-                '        Routes.INBOX to listOf("inbox.feed")',
-                '        Routes.INBOX to listOf("inbox.feed"),\n        Routes.FEED to listOf("inbox.other")')},
-         ["route Routes.FEED (feed) is in Screens.kt but no destination registers it",
-          "the navigation table draws inbox.other, which screens.yaml does not name"]),
-        ("a stale exemption (the screen got built)", {
-            FEATURES_DIR + "/inbox/src/main/kotlin/InboxFeature.kt": "FeatureDestination(Routes.INBOX) { }\n"},
-         ["state inbox.feed.list is in screens.yaml but no tour part draws or declares it",
-          "stale exemption, matching nothing; delete it: unbuilt inbox.feed (scripts/mobile/parity-exemptions.txt:2)"]),
+        ("a clean tree", {}, False, []),
+        ("a missing state", {TOUR_DIR + "/shell.json": json.dumps({"part": "shell", "states": [
+            {"screen": "sign_in.instance", "state": "empty"}, {"screen": "sign_in.instance", "state": "cutout"}]})},
+         False, ["state shell.home.populated is in screens.yaml but no tour part draws or declares it"]),
+        ("an extra state", {TOUR_DIR + "/runs.json": with_runs_states(("runs.list", "empty"))}, False,
+         ["state runs.list.empty is declared (scripts/mobile/tour/runs.json states[2]) but screens.yaml does not name it"]),
+        ("a screen with no destination though its feature has one",
+         {SCREENS_YAML: FIXTURE[SCREENS_YAML] + """  - id: shell.feature_disabled
+    feature: shell
+    title: A feature the instance has disabled
+    states:
+      - { id: disabled, title: Disabled }
+"""}, False,
+         ["screen shell.feature_disabled has no destination in the phone shell (%s) though its feature has" % REGISTRY,
+          "state shell.feature_disabled.disabled is in screens.yaml but no tour part draws or declares it"]),
+        ("an extra destination", {REGISTRY: FIXTURE[REGISTRY] + "feed\tFeed\tinbox.other\n"}, False,
+         ["the phone shell draws inbox.other (%s:6), which screens.yaml does not name" % REGISTRY]),
+        ("a registry the shell does not read", {PHONE_DIR + "/mod.rs": "const DESTINATIONS: &str = \"\";\n"}, False,
+         ["no source under %s reads the registry with %s" % (PHONE_DIR, INCLUDE)]),
+        ("steps kept for a feature the shell does not draw yet",
+         {TOUR_DIR + "/inbox.json": json.dumps({"part": "inbox", "states": [{"screen": "inbox.feed", "state": "list"}]})},
+         False, []),
+        ("an absent feature under --all-features", {}, True, ["feature inbox has no destination in the phone shell"]),
+        ("a feature ported with no tour", {REGISTRY: FIXTURE[REGISTRY] + inbox_line,
+                                            TOUR_DIR + "/inbox.json": json.dumps({"part": "inbox"})}, True,
+         ["state inbox.feed.list is in screens.yaml but no tour part draws or declares it"]),
         ("a stale unnamed exemption", {EXEMPTIONS: FIXTURE[EXEMPTIONS] + "unnamed runs.list gone: no longer drawn\n"},
-         ["stale exemption, matching nothing; delete it: unnamed runs.list gone (scripts/mobile/parity-exemptions.txt:5)"]),
+         False, ["stale exemption, matching nothing; delete it: unnamed runs.list gone (scripts/mobile/parity-exemptions.txt:4)"]),
         ("an exemption without a reason", {EXEMPTIONS: FIXTURE[EXEMPTIONS] + "not-drawn runs.list filtered:\n"},
-         ["scripts/mobile/parity-exemptions.txt:5: an exemption needs a reason: not-drawn runs.list filtered:"]),
+         False, ["scripts/mobile/parity-exemptions.txt:4: an exemption needs a reason: not-drawn runs.list filtered:"]),
     ]
     failures = 0
-    for name, changes, want in cases:
+    for name, changes, all_features, want in cases:
         root = fixture(changes)
         try:
-            got = check_source(root)
+            got, _notes = check_source(root, all_features)
         finally:
             shutil.rmtree(root)
         if got != want:
@@ -609,7 +607,7 @@ def self_test():
          + [("shell.home", "populated_scripted", "dark")], []),
         ("a stale unreached exemption", CLEAN_CAPTURES + both(("runs.list", "second_brand")),
          ["stale exemption: runs.list second_brand is captured in every theme it needs in this tour; delete it "
-          "(scripts/mobile/parity-exemptions.txt:4)"]),
+          "(scripts/mobile/parity-exemptions.txt:3)"]),
     ]
     for name, captures, want in manifest_cases:
         root = fixture({})
@@ -625,7 +623,9 @@ def self_test():
     return 1 if failures else 0
 
 
-def report(findings, what):
+def report(findings, what, notes=()):
+    for note in notes:
+        print("mobile parity (%s): note: %s" % (what, note))
     if findings:
         print("mobile parity (%s): %d finding(s):" % (what, len(findings)))
         for finding in findings:
@@ -639,8 +639,12 @@ def main(argv):
     if argv == ["--self-test"]:
         return self_test()
     try:
-        if not argv or argv == ["source"]:
-            return report(check_source(REPO), "source")
+        if not argv or argv[0] == "source" or argv == ["--all-features"]:
+            flags = [a for a in argv if a != "source"]
+            if flags not in ([], ["--all-features"]):
+                raise SystemExit(2)
+            findings, notes = check_source(REPO, flags == ["--all-features"])
+            return report(findings, "source", notes)
         if argv[0] == "manifest" and len(argv) in (2, 4):
             only = set()
             if len(argv) == 4:
@@ -651,7 +655,7 @@ def main(argv):
     except Unreadable as error:
         print("mobile parity: " + str(error))
         return 1
-    print("usage: parity.py [source] | manifest DIR [--only FEATURE,...] | --self-test", file=sys.stderr)
+    print("usage: parity.py [source] [--all-features] | manifest DIR [--only FEATURE,...] | --self-test", file=sys.stderr)
     return 2
 
 

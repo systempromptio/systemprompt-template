@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Build the Android app.
-#   build-android.sh [assemble|check|connected|library|aar]
-# Every mode starts with the Rust library step (shared/env.sh): the binding
-# crate (core/) compiled with cargo-ndk for each Android ABI, with the
-# MOBILE_FEATURES slices (all by default), into the :bindings Gradle module,
-# and the Kotlin that calls it generated into the same module. Both are build
-# output under android/bindings/build/; the app does not compile without them.
+#   build-android.sh [assemble|check|connected|library|release]
+# Every mode starts with the native step (shared/env.sh): the Rune host
+# (extensions/ui/hosts/android), which links the binding crate (core/),
+# compiled with cargo-ndk for each Android ABI into the one native library;
+# the Kotlin generated from it; and Rune's Kotlin activity copied from the
+# checkout the UI workspace pins. All of it is build output under
+# android/bindings/build/ that the app does not compile without.
 # assemble (the default): then `gradlew assembleDebug`; prints the debug
 #   APK's path and size. Unsigned beyond the debug key.
 # check: rustfmt and clippy over the binding crate, then `gradlew check`:
@@ -13,7 +14,11 @@
 #   error.
 # connected: then `gradlew connectedDebugAndroidTest` on the connected device
 #   or emulator (just mobile-android-emulator starts one), each test in a
-#   process of its own. The tests read core's scripted instance on this
+#   process of its own. The instrumented tests are the platform proofs Kotlin
+#   owns, not screens: the Keystore sealer (KeystoreSealerTest), the TLS policy
+#   (TlsPolicyTest) and a paired phone following a run through the shared
+#   library (ScriptedInstanceProofTest). The screens are proved by the device
+#   tour (scripts/mobile/android-screenshots.sh). The tests read core's scripted instance on this
 #   machine (scripts/mobile/scripted-instance.sh), which this mode restarts so
 #   its one-use pairing codes are fresh, and an HTTPS origin with a
 #   self-signed certificate (openssl s_server on MOBILE_SELF_SIGNED_PORT,
@@ -21,31 +26,46 @@
 #   (127.0.0.1 by default; 0.0.0.0 for an emulator outside this host's
 #   loopback); the origins the tests read are http(s)://10.0.2.2, or the
 #   device's loopback over adb reverse when MOBILE_INSTANCE_ORIGIN is
-#   http://127.0.0.1:<port> (the scripted instance then names itself so). MOBILE_TEST_LOGS names a directory for
-#   the tests' logcat.
-# library: the Rust library step alone.
-# aar: then `gradlew :bindings:assembleRelease`: the library and its Kotlin as
-#   one AAR; prints its path and size.
-# MOBILE_RUST_PROFILE=release builds the library with the release profile
-# (small and slow to build); the default is the dev profile.
+#   http://127.0.0.1:<port> (the scripted instance then names itself so).
+#   MOBILE_TEST_LOGS names a directory for the tests' logcat (tag
+#   MobileInstrumented), the self-signed origin's log and the runner's
+#   result files.
+# library: the native step alone.
+# release: the native step with the phone profile, then
+#   `gradlew assembleRelease`: the release APK signed with the key the
+#   signing input names (MOBILE_ANDROID_KEYSTORE, MOBILE_ANDROID_KEYSTORE_PASSWORD,
+#   MOBILE_ANDROID_KEY_ALIAS and MOBILE_ANDROID_KEY_PASSWORD, or the untracked
+#   android/keystore.properties; scripts/mobile/release-keystore.sh writes a
+#   throwaway one). Without signing input it fails before building anything.
+#   Verifies the signature with apksigner and prints the APK's path, size,
+#   SHA-256 and version.
+# MOBILE_RUST_PROFILE=phone builds the native code of the other modes with
+# the phone profile (small and slow to build); the default is the dev
+# profile, with wgpu's debug object names off so the emulator's Vulkan driver
+# survives it.
 # Needs JDK $MOBILE_JDK, an Android SDK with the platform, build tools and NDK
 # toolchain.env names (scripts/mobile/android-sdk.sh --ndk installs them), the
-# Rust targets it names (scripts/mobile/rust-targets.sh android) and
-# cargo-ndk $MOBILE_CARGO_NDK.
+# Rust targets it names for both toolchains (scripts/mobile/rust-targets.sh
+# android) and cargo-ndk $MOBILE_CARGO_NDK.
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
 mode="${1:-assemble}"
 case "$mode" in
-    assemble | check | connected | library | aar) ;;
+    assemble | check | connected | library | release) ;;
     *)
-        echo "usage: build-android.sh [assemble|check|connected|library|aar]" >&2
+        echo "usage: build-android.sh [assemble|check|connected|library|release]" >&2
         exit 2
         ;;
 esac
 [ -n "${ANDROID_HOME:-}" ] || mobile_fail "no Android SDK found: set ANDROID_HOME"
 mobile_no_stale_jni
+if [ "$mode" = release ]; then
+    mobile_release_signing
+    export MOBILE_RUST_PROFILE=phone
+fi
 if [ "$mode" = check ]; then mobile_rust_lint; fi
-mobile_rust_library_android
+mobile_native_android
+if [ "$mode" = library ]; then exit 0; fi
 mobile_gradle_resolve
 cd "$MOBILE_ROOT/android"
 case "$mode" in
@@ -58,11 +78,15 @@ case "$mode" in
     check)
         ./gradlew --console=plain check
         ;;
-    aar)
-        ./gradlew --console=plain :bindings:assembleRelease
-        aar="$MOBILE_ROOT/android/bindings/build/outputs/aar/bindings-release.aar"
-        [ -f "$aar" ] || mobile_fail "the build left no AAR at $aar"
-        echo "mobile: $aar ($(wc -c < "$aar" | tr -d ' ') bytes, features $MOBILE_FEATURES)"
+    release)
+        ./gradlew --console=plain assembleRelease
+        apk="$MOBILE_ROOT/android/app/build/outputs/apk/release/app-release.apk"
+        [ -f "$apk" ] || mobile_fail "the build left no signed APK at $apk"
+        apksigner="$ANDROID_HOME/build-tools/$MOBILE_ANDROID_BUILD_TOOLS/apksigner"
+        [ -x "$apksigner" ] || mobile_fail "apksigner is not in build tools $MOBILE_ANDROID_BUILD_TOOLS (just mobile-android-sdk)"
+        "$apksigner" verify --min-sdk-version "$MOBILE_ANDROID_MIN_SDK" "$apk" \
+            || mobile_fail "the release APK at $apk does not verify"
+        echo "mobile: $apk ($(wc -c < "$apk" | tr -d ' ') bytes, version $MOBILE_APP_VERSION, sha256 $(mobile_sha256 "$apk"))"
         ;;
     connected)
         adb="$ANDROID_HOME/platform-tools/adb"
@@ -103,9 +127,9 @@ case "$mode" in
             mkdir -p "$MOBILE_TEST_LOGS"
             "$adb" logcat -d -s MobileInstrumented:I TestRunner:I > "$MOBILE_TEST_LOGS/instrumented-logcat.txt" || true
             cp "$tls_dir/s_server.log" "$MOBILE_TEST_LOGS/self-signed-s_server.log" || true
-            cp -R "$MOBILE_ROOT/android/app/build/outputs/androidTest-results" "$MOBILE_TEST_LOGS/" 2> /dev/null || true
+            cp -R "$MOBILE_ROOT/android/app/build/outputs/androidTest-results/connected" \
+                "$MOBILE_TEST_LOGS/instrumented-results" 2> /dev/null || true
         fi
         exit "$status"
         ;;
-    library) ;;
 esac

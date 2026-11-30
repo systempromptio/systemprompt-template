@@ -54,12 +54,23 @@ path = "tests/drive.rs"
 name = "brain"
 path = "tests/brain.rs"
 
-[[test]]
-name = "size_class_parity"
-path = "tests/size_class_parity.rs"
+# The phone shell (src/phone): binds the phone's shared state to the screen
+# models. Off for the desktop, which links no phone state.
+[features]
+default = []
+phone = [
+    "dep:systemprompt-mobile",
+    "systemprompt-mobile/chat",
+    "systemprompt-mobile/runs",
+    "systemprompt-mobile/approvals",
+    "systemprompt-mobile/inbox",
+    "systemprompt-mobile/documents",
+    "systemprompt-mobile/preferences",
+    "dep:chrono",
+]
 
 [dependencies]
 systemprompt-ui-components = { workspace = true }
-systemprompt-harness = { workspace = true, features = ["client-screens"] }
-systemprompt-engine = { workspace = true }
-systemprompt-device = { workspace = true }
+systemprompt-screens = { workspace = true }
+systemprompt-mobile = { workspace = true, optional = true }
+chrono = { workspace = true, optional = true }

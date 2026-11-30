@@ -5,9 +5,9 @@
 
 use std::path::PathBuf;
 
-use systemprompt_engine::run::{CommandInfo, ModelSpec, Protocol};
-use systemprompt_harness::client::screen::frame::ProjectEntry;
-use systemprompt_harness::client::screen::sidebar::{DayBucket, SidebarModel, SidebarRow};
+use systemprompt_screens::frame::ProjectEntry;
+use systemprompt_screens::run::{CommandInfo, ModelSpec, Protocol};
+use systemprompt_screens::sidebar::{DayBucket, SidebarModel, SidebarRow};
 
 use super::strings;
 
@@ -133,17 +133,19 @@ pub fn model_items(
         .collect()
 }
 
+// Why: an agent is listed by its display name; its id stays the choice, so
+// a raw id such as a config key is never shown as a name.
 #[must_use]
 pub fn agent_items(
-    agents: &[(&str, Option<&str>)],
+    agents: &[(&str, &str, Option<&str>)],
     current: Option<&str>,
     recent: &[String],
 ) -> Vec<PickerItem> {
     agents
         .iter()
-        .map(|(name, about)| {
-            let item = PickerItem::new(*name, *name, strings::AGENTS)
-                .current(current == Some(*name))
+        .map(|(id, name, about)| {
+            let item = PickerItem::new(*id, *name, strings::AGENTS)
+                .current(current == Some(*id))
                 .recent_in(recent);
             match about {
                 Some(about) => item.hint(*about),
@@ -203,15 +205,10 @@ pub fn file_items(paths: &[PathBuf], recent: &[String]) -> Vec<PickerItem> {
     paths
         .iter()
         .map(|path| {
+            // Why: the path leads the row, so two files of one name read
+            // apart at a glance; the row cuts a long one in the middle.
             let id = path.display().to_string();
-            let name = path
-                .file_name()
-                .map_or_else(|| id.clone(), |n| n.to_string_lossy().into_owned());
-            let mut item = PickerItem::new(id.clone(), name, strings::FILES).recent_in(recent);
-            if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
-                item = item.hint(dir.display().to_string());
-            }
-            item
+            PickerItem::new(id.clone(), id, strings::FILES).recent_in(recent)
         })
         .collect()
 }

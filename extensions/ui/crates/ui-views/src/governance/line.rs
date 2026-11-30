@@ -1,18 +1,19 @@
-//! The live governance line: one calm row the sidebar foot and the session
-//! header both draw. A status dot for the sync state, the instance, the sync
-//! words with their age rolling as it grows, and where the policy comes
-//! from. The whole line is one polite live region with one label, so a sync
-//! that starts, lands or fails is read once. A failure adds the fix it asks
-//! for; at Compact the line keeps the dot, the instance and the age.
+//! The live governance line: one quiet row for the session header, the
+//! sidebar foot and the settings account section: a status dot for the sync
+//! state, the instance and the sync words, at every size. Where the policy
+//! comes from, its scope and the last decision are in the line's label and
+//! in the inspector's detail, not drawn in the chrome. The whole line is one
+//! polite live region with one label, so a sync that starts, lands or fails
+//! is read once. A failure adds the fix it asks for.
 
-use systemprompt_harness::client::screen::governance::{Fix, SyncLine, fix};
+use systemprompt_screens::governance::{Fix, SyncLine, fix};
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
 use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::indicators::StatusDot;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, row, text};
-use systemprompt_ui_components::theme::rune_kit::RollingText;
+use systemprompt_ui_components::theme::rune::{El, LiveRegion, row};
+use systemprompt_ui_components::typography;
 
 use super::{Dispatch, GovernanceIntent, LiveLine, strings, touch_height};
 
@@ -35,15 +36,19 @@ fn remedy(line: SyncLine) -> Option<Fix> {
     })
 }
 
-fn quiet(t: &Tokens, key: &str, words: String) -> El {
-    text(words)
-        .key(key.to_owned())
-        .font(t.kit.ty.small)
-        .color(t.kit.c.text_muted)
-        .shrink()
-        .min_w(t.layout.space.none)
-        .truncate()
-        .a11y_hidden()
+#[must_use]
+pub fn line_label(line: &LiveLine) -> String {
+    let mut label = format!(
+        "{}: {}, {}, {}",
+        strings::LINE,
+        strings::instance(&line.instance),
+        strings::source(line.policy),
+        line.scope
+    );
+    if let Some(last) = &line.last {
+        label = format!("{label}, {}", strings::last_decision(last));
+    }
+    format!("{label}, {}", strings::sync_label(line.sync))
 }
 
 pub fn live_line<S: 'static>(
@@ -56,12 +61,6 @@ pub fn live_line<S: 'static>(
     let s = &t.layout.space;
     let name = strings::instance(&line.instance);
     let words = strings::sync(line.sync);
-    let label = format!(
-        "{}: {name}, {}, {}",
-        strings::LINE,
-        strings::sync_label(line.sync),
-        strings::source(line.policy)
-    );
     let ink = if line.sync.failure().is_some() {
         Tone::Danger.colors(t).fg
     } else {
@@ -73,19 +72,23 @@ pub fn live_line<S: 'static>(
         .label(format!("{}: {name}", strings::INSTANCE))
         .focusable(true)
         .min_h(touch_height(t, size))
+        .shrink()
+        .min_w(s.none)
         .center_y()
         .on_press(move |state: &mut S| send(state, GovernanceIntent::OpenInstance))
         .child(
-            text(name)
+            typography::body_strong(t, size, name)
                 .key("governance-instance-name")
-                .font(k.ty.small_medium)
-                .color(k.c.text_base)
                 .truncate()
                 .a11y_hidden(),
         );
-    let mut top = row()
-        .key("governance-line-top")
+    let mut el = row()
+        .key(LIVE_LINE_KEY)
+        .role("status")
+        .label(line_label(line))
+        .live_region(LiveRegion::Polite)
         .w_full()
+        .min_h(touch_height(t, size))
         .gap(s.xs)
         .center_y()
         .child(
@@ -94,17 +97,18 @@ pub fn live_line<S: 'static>(
                 .build(t)
                 .a11y_hidden(),
         )
-        .child(instance)
-        .child(
-            RollingText::new("governance-sync", words)
-                .font(k.ty.small)
-                .color(ink)
-                .spring(t.motion.control)
-                .build(k)
-                .a11y_hidden(),
-        );
+        .child(instance);
+    el = el.child(
+        typography::meta(t, size, words)
+            .key("governance-sync")
+            .color(ink)
+            .shrink()
+            .min_w(s.none)
+            .truncate()
+            .a11y_hidden(),
+    );
     if let Some(remedy) = remedy(line.sync) {
-        top = top.child(row().grow(1.0)).child(
+        el = el.child(row().grow(1.0)).child(
             ButtonProps::new("governance-fix", strings::fix(remedy))
                 .kind(ButtonKind::Secondary)
                 .size(ButtonSize::Small)
@@ -114,19 +118,5 @@ pub fn live_line<S: 'static>(
                 .min_h(touch_height(t, size)),
         );
     }
-    // Why: where the policy comes from is the quiet second line, so a
-    // narrow sidebar or inspector never truncates the instance to fit it.
-    col()
-        .key(LIVE_LINE_KEY)
-        .role("status")
-        .label(label)
-        .live_region(LiveRegion::Polite)
-        .w_full()
-        .motion(t.motion.control)
-        .child(top)
-        .child(quiet(
-            t,
-            "governance-policy",
-            strings::source(line.policy).to_owned(),
-        ))
+    el
 }

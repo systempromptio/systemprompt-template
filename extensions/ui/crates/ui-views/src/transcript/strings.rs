@@ -1,6 +1,6 @@
 //! Every word the transcript shows, so the view bodies hold none.
 
-use systemprompt_engine::store::MessageErrorKind;
+use systemprompt_screens::store::MessageErrorKind;
 
 pub const TRANSCRIPT: &str = "Conversation";
 pub const LOADING: &str = "Loading the conversation";
@@ -141,8 +141,8 @@ pub fn queued(n: usize) -> String {
 }
 
 #[must_use]
-pub const fn action(kind: systemprompt_harness::client::optimistic::ActionKind) -> &'static str {
-    use systemprompt_harness::client::optimistic::ActionKind as A;
+pub const fn action(kind: systemprompt_screens::optimistic::ActionKind) -> &'static str {
+    use systemprompt_screens::optimistic::ActionKind as A;
     match kind {
         A::Approve => "Approve",
         A::Deny => "Deny",

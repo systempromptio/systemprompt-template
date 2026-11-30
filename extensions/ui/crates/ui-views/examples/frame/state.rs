@@ -4,13 +4,11 @@
 use std::path::PathBuf;
 use std::sync::OnceLock;
 
-use systemprompt_engine::store::{DiffSummary, IdClock, SessionId};
-use systemprompt_harness::client::screen::frame::ProjectEntry;
-use systemprompt_harness::client::screen::governance::{Ago, SyncLine};
-use systemprompt_harness::client::screen::session_header::{HeaderState, RunPhase, SessionHeader};
-use systemprompt_harness::client::screen::sidebar::{
-    DayBucket, EmptyList, SessionEntry, SidebarModel, SidebarRow,
-};
+use systemprompt_screens::frame::ProjectEntry;
+use systemprompt_screens::governance::{Ago, SyncLine};
+use systemprompt_screens::session_header::{ChangeSummary, HeaderState, RunPhase, SessionHeader};
+use systemprompt_screens::sidebar::{DayBucket, EmptyList, SessionEntry, SidebarModel, SidebarRow};
+use systemprompt_screens::store::{IdClock, SessionId};
 use systemprompt_ui_views::components::drawer::DrawerState;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::frame::{FrameIntent, SizeClass};
@@ -51,7 +49,6 @@ pub(crate) struct FrameDemo {
     pub(crate) project: Option<ProjectEntry>,
     pub(crate) sync: SyncLine,
     pub(crate) compact: bool,
-    pub(crate) inspector: bool,
     pub(crate) drawer: DrawerState,
     pub(crate) inspector_drawer: DrawerState,
     pub(crate) search: TextEdit,
@@ -84,7 +81,6 @@ impl Default for FrameDemo {
                 ago: Ago::Minutes(5),
             },
             compact: false,
-            inspector: false,
             drawer: DrawerState::default(),
             inspector_drawer: DrawerState::default(),
             search: TextEdit::default(),
@@ -102,7 +98,7 @@ impl FrameDemo {
             } else {
                 RunPhase::Idle
             },
-            changes: DiffSummary {
+            changes: ChangeSummary {
                 additions: 42,
                 deletions: 7,
                 files: 3,
@@ -133,6 +129,9 @@ impl FrameDemo {
                 expanded: i == 1,
                 selected: self.selected == Some(i),
                 busy: i == 1,
+                last_activity: None,
+                notice: None,
+                mode: None,
             }));
         }
         SidebarModel::Rows(rows)
@@ -144,10 +143,6 @@ pub(crate) fn apply(state: &mut FrameDemo, intent: FrameIntent) {
         FrameIntent::ToggleSidebar => {
             state.open = !state.open;
             state.drawer.toggle();
-        },
-        FrameIntent::ToggleInspector => {
-            state.inspector = !state.inspector;
-            state.inspector_drawer.toggle();
         },
         FrameIntent::SelectSession(id) => {
             if let Some(i) = state.ids.iter().position(|known| *known == id) {

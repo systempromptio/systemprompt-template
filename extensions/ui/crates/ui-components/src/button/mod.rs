@@ -154,7 +154,7 @@ impl ButtonProps {
         if self.disabled || self.busy {
             return el;
         }
-        crate::motion::pressable(tokens, crate::focus::ring(tokens, el))
+        crate::focus::ring(tokens, el)
     }
 }
 

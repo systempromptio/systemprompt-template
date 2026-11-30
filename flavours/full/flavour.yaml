@@ -38,6 +38,7 @@ smoke:
     - "/robots.txt"
     - "/llms.txt"
     - "/.well-known/jwks.json"
+    - "/.well-known/systemprompt-bridge"
     - "/admin"
     - "/admin/login"
     - "/css/admin-bundle.css"

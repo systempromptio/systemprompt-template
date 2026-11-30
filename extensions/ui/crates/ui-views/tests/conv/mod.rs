@@ -6,19 +6,17 @@
 
 pub mod fixture;
 
-use systemprompt_engine::store::{DiffSummary, IdClock, SessionId};
-use systemprompt_harness::client::screen::frame::{FrameModel, MainArea, TitleBarModel};
-use systemprompt_harness::client::screen::governance::{Ago, SyncLine};
-use systemprompt_harness::client::screen::session_header::{HeaderState, RunPhase, SessionHeader};
-use systemprompt_harness::client::screen::sidebar::{
-    DayBucket, SessionEntry, SidebarModel, SidebarRow,
-};
+use systemprompt_screens::frame::{FrameModel, MainArea, TitleBarModel};
+use systemprompt_screens::governance::{Ago, SyncLine};
+use systemprompt_screens::session_header::{ChangeSummary, HeaderState, RunPhase, SessionHeader};
+use systemprompt_screens::sidebar::{DayBucket, SessionEntry, SidebarModel, SidebarRow};
+use systemprompt_screens::store::{IdClock, SessionId};
 use systemprompt_ui_views::components::drawer::DrawerState;
 use systemprompt_ui_views::components::size_class::SizeClass;
 use systemprompt_ui_views::components::theme::rune::{Cx, El, ElementInfo, Env, Runtime};
 use systemprompt_ui_views::components::theme::{Embedded, Tokens, UiTheme};
 use systemprompt_ui_views::composer::{
-    ComposerHost, ComposerIntent, ComposerState, Placement, composer, empty_session,
+    ComposerHost, ComposerIntent, ComposerOffers, ComposerState, Placement, composer, empty_session,
 };
 use systemprompt_ui_views::frame::{
     FrameEvents, FrameIntent, FrameParts, HeaderParts, SidebarParts, TitleBarStatus, frame,
@@ -60,6 +58,7 @@ pub struct SessionHost {
     pub t_intents: Vec<TranscriptIntent>,
     pub c_intents: Vec<ComposerIntent>,
     pub f_intents: Vec<FrameIntent>,
+    pub offers: ComposerOffers,
 }
 
 impl SessionHost {
@@ -92,6 +91,7 @@ impl SessionHost {
             t_intents: Vec::new(),
             c_intents: Vec::new(),
             f_intents: Vec::new(),
+            offers: ComposerOffers::ALL,
         }
     }
 
@@ -122,10 +122,15 @@ pub fn apply_c(host: &mut SessionHost, intent: ComposerIntent) {
     host.c_intents.push(intent);
 }
 
-// The host's side of a pick in the compact drawer: it closes.
+// The host's side of a frame intent: a pick in the compact drawer closes
+// it, a new session is the empty home, and the details toggle flips the
+// panel.
 pub fn apply_f(host: &mut SessionHost, intent: FrameIntent) {
-    if matches!(intent, FrameIntent::SelectSession(_)) {
-        host.drawer.close();
+    match intent {
+        FrameIntent::SelectSession(_) => host.drawer.close(),
+        FrameIntent::NewSession => host.empty = true,
+        FrameIntent::ToggleInspector => host.inspector.toggle(),
+        _ => {},
     }
     host.f_intents.push(intent);
 }
@@ -151,13 +156,14 @@ pub const T_HOST: TranscriptHost<SessionHost> = TranscriptHost {
 pub const C_HOST: ComposerHost<SessionHost> = ComposerHost {
     state: draft,
     send: apply_c,
+    offers: ComposerOffers::ALL,
 };
 
 fn header(title: &str) -> HeaderState {
     HeaderState::Ready(SessionHeader {
         title: Some(title.to_owned()),
         run: RunPhase::Idle,
-        changes: DiffSummary {
+        changes: ChangeSummary {
             additions: 42,
             deletions: 7,
             files: 3,
@@ -183,8 +189,20 @@ fn side(host: &SessionHost) -> SidebarModel {
             expanded: false,
             selected: true,
             busy: false,
+            last_activity: None,
+            notice: None,
+            mode: None,
         }),
     ])
+}
+
+// Why: the composer's optional controls are the host's to leave out, as
+// a live host does for what it does not wire.
+const fn c_host(host: &SessionHost) -> ComposerHost<SessionHost> {
+    ComposerHost {
+        offers: host.offers,
+        ..C_HOST
+    }
 }
 
 pub fn session_view(host: &SessionHost, _: &mut Cx<SessionHost>) -> El {
@@ -193,9 +211,13 @@ pub fn session_view(host: &SessionHost, _: &mut Cx<SessionHost>) -> El {
     let sync = host.sync;
     let status = TitleBarStatus {
         instance: None,
-        sync,
+        sync: Some(sync),
+        status_open: false,
+        switcher: Some(false),
+        palette: Some(false),
         window_controls: 0.0,
-        inspector: None,
+        inspector: (!host.empty).then_some(host.inspector.is_open()),
+        key_review: true,
     };
     let bar = TitleBarModel {
         sidebar_open: open,
@@ -210,6 +232,7 @@ pub fn session_view(host: &SessionHost, _: &mut Cx<SessionHost>) -> El {
         status,
         signed_in: true,
         open,
+        failed: None,
     };
     let model = FrameModel::<()> {
         gated: false,
@@ -221,28 +244,35 @@ pub fn session_view(host: &SessionHost, _: &mut Cx<SessionHost>) -> El {
         },
     };
     let main = if host.empty {
-        let centred = composer(t, &host.composer, C_HOST, host.size, Placement::Centred);
+        let centred = composer(
+            t,
+            &host.composer,
+            c_host(host),
+            host.size,
+            Placement::Centred,
+        );
         empty_session(t, &host.suggestions, centred, host.size, apply_c)
     } else {
         transcript(t, &host.transcript, T_HOST, host.size)
     };
+    let state = header(&host.title);
+    let head = (!host.empty).then(|| {
+        let head = HeaderParts {
+            state: &state,
+            session: &host.session,
+        };
+        session_header(t, &head, host.size, apply_f)
+    });
     let mut frame_parts = FrameParts::new(
-        titlebar(t, &bar, &status, host.size, apply_f),
+        titlebar(t, &bar, &status, head, host.size, apply_f),
         sidebar(t, &side(host), parts, host.size, apply_f),
         main,
     );
     if !host.empty {
-        let state = header(&host.title);
-        let head = HeaderParts {
-            state: &state,
-            session: &host.session,
-            model: Some(MODEL),
-        };
-        frame_parts.header = Some(session_header(t, &head, host.size, apply_f));
         frame_parts.composer = Some(composer(
             t,
             &host.composer,
-            C_HOST,
+            c_host(host),
             host.size,
             Placement::Docked,
         ));
@@ -251,6 +281,8 @@ pub fn session_view(host: &SessionHost, _: &mut Cx<SessionHost>) -> El {
     frame_parts.width = host.width;
     frame_parts.drawer = host.drawer;
     frame_parts.inspector_drawer = host.inspector;
+    frame_parts.inspector = (!host.empty && host.inspector.is_open())
+        .then(|| systemprompt_ui_views::components::theme::rune::col().key("inspector-body"));
     let events = FrameEvents {
         send: apply_f,
         drawer: |h: &mut SessionHost| &mut h.drawer,
@@ -297,13 +329,6 @@ pub fn find(rt: &Runtime<SessionHost>, key: &str) -> ElementInfo {
         .into_iter()
         .find(|e| e.key.as_deref() == Some(key) && !e.exiting)
         .unwrap_or_else(|| panic!("no element keyed {key}"))
-}
-
-pub fn at(rt: &Runtime<SessionHost>, suffix: &str) -> ElementInfo {
-    rt.elements()
-        .into_iter()
-        .find(|e| e.path.ends_with(suffix) && !e.exiting)
-        .unwrap_or_else(|| panic!("no element at {suffix}"))
 }
 
 pub fn has(rt: &Runtime<SessionHost>, key: &str) -> bool {

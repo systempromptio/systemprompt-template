@@ -1,40 +1,28 @@
 name: Harness
 
-# The desktop shell (extensions/harness, and its tests workspace under
-# extensions/harness/tests) on the three systems it ships for. Every cargo
-# command goes through scripts/harness/cargo.sh, which runs cargo from inside
-# the workspaces so rustup resolves the toolchain the shell pins
-# (extensions/harness/rust-toolchain.toml), covers both workspaces and builds
-# them into extensions/harness/target.
+# The harness desktop app as it ships: the Rune desktop host (crate
+# systemprompt-ui-desktop in extensions/ui, binary `harness`), built in
+# release on each system and packed the way a user installs it.
 #
-#   Windows  check, tests, release build, the installer packed
-#            (packaging/harness/windows/package.ps1), a silent test install and
-#            uninstall, and the installer's version read back
-#   macOS    check, tests, release build
-#   Linux    formatting under the template's nightly, the template's source
-#            gates, the core pin, and supply chain (cargo-deny, both
-#            workspaces); and, as a second job, check and tests with the
-#            window toolkit's system libraries installed from Ubuntu's archive
+#   Windows  release build, the per-user installer (packaging/harness/windows),
+#            a silent test install and uninstall, and the version Explorer
+#            reads back from both the installer and harness.exe (proof the
+#            icon and version resources were embedded)
+#   macOS    release build and the ad-hoc signed app bundle
+#            (packaging/harness/macos/bundle.sh), its Info.plist linted
+#   Linux    release build; the Info.plist the binary prints is checked
 #
-# Core is a git dependency on the rev the shell's manifests name, fetched from
-# the public core repository. No job reads a secret, names an instance or a
-# model, or stores an artefact; the installer is built, exercised and dropped
-# with the runner.
+# Check, tests, clippy and the UI gates run in the UI workflow (ui.yml) over
+# the same workspace. No job reads a secret, names an instance or a model, or
+# stores an artefact; what is built is exercised and dropped with the runner.
 
 on:
   push:
     branches: [future, future-harness]
   pull_request:
     paths:
-      - "extensions/harness/**"
-      - "flavours/harness/**"
-      - "scripts/harness/**"
+      - "extensions/ui/**"
       - "packaging/harness/**"
-      - "scripts/core-pin.sh"
-      - "deny.toml"
-      - "rustfmt.toml"
-      - "clippy.toml"
-      - "harness.just"
       - ".github/workflows/harness.yml"
   workflow_dispatch:
 
@@ -47,198 +35,99 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
-  # Tool pins, the same numbers as gates.yml: one place to bump, by hand.
-  JUST_VERSION: "1.42.4"
-  DENY_VERSION: "0.20.2"
 
 defaults:
   run:
     shell: bash
 
 jobs:
-  toolchain:
-    name: Toolchain (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - run: rustup show
-        working-directory: extensions/harness
-        timeout-minutes: 10
-      - run: bash scripts/harness/toolchain.sh
-        timeout-minutes: 10
-
   windows:
-    name: Windows (check, tests, release build, installer, test install)
+    name: Windows (release build, installer, test install)
     runs-on: windows-latest
     timeout-minutes: 120
     env:
-      # The template's .cargo/config.toml sets CC and CXX to clang for every
-      # cargo run under the repository, this workspace's included. The C
-      # sources the shell links are built with MSVC here, as the shell always
-      # was on Windows; the cc crate reads a target-specific variable before CC.
+      # The template's .cargo/config.toml sets CC and CXX to clang; the C
+      # sources Rune links are built with MSVC here, as in the UI workflow.
       CC_x86_64_pc_windows_msvc: cl.exe
       CXX_x86_64_pc_windows_msvc: cl.exe
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Why: CC_x86_64_pc_windows_msvc names cl.exe outright, so the cc crate
-      # looks for it on PATH instead of locating Visual Studio itself; this
-      # puts the MSVC tools of the runner's Visual Studio on PATH.
       - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
-      # Why: the cargo steps run under Git Bash, whose /usr/bin/link (GNU
-      # coreutils) comes before the MSVC linker on PATH; rustc is given the
-      # MSVC one by its full path.
+      # Why: Git Bash's /usr/bin/link (GNU coreutils) comes before the MSVC
+      # linker on PATH; rustc is given the MSVC one by its full path.
       - name: Name the MSVC linker by path
         shell: pwsh
         run: |
           $link = (Get-Command link.exe -CommandType Application | Select-Object -First 1).Source
           if ($link -notlike "*\VC\Tools\MSVC\*") { throw "link.exe resolved to $link, not the MSVC linker" }
           "CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER=$link" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-      - name: Install the toolchain the shell pins
+      - name: Install the toolchain the UI workspace pins
         run: rustup toolchain install || rustup show
-        working-directory: extensions/harness
+        working-directory: extensions/ui
         timeout-minutes: 10
-      - run: bash scripts/harness/toolchain.sh
-      - name: Check (both workspaces, all targets)
-        run: bash scripts/harness/cargo.sh check
-        timeout-minutes: 45
-      - name: Tests
-        run: bash scripts/harness/cargo.sh test
-        timeout-minutes: 30
-      - name: Release build
-        run: bash scripts/harness/cargo.sh build-release
-        timeout-minutes: 45
-      - name: Pack the installer, install it silently, uninstall it
+      - name: Release build, pack the installer, install it silently, uninstall it
         shell: pwsh
-        run: ./packaging/harness/windows/package.ps1 -SkipBuild -TestInstall
-        timeout-minutes: 10
-      # Why: the harness binary has no version resource and no version
-      # argument, so the version that can be read back from what was packed is
-      # the installer's own; it must be the shell workspace's version, which the
-      # brand crate reports.
-      - name: The installer reports the brand's version
+        run: ./packaging/harness/windows/package.ps1 -TestInstall
+        timeout-minutes: 75
+      - name: The installer and harness.exe report the workspace version
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $source = Get-Content extensions/harness/Cargo.toml -Raw
-          if ($source -notmatch '(?ms)^\[workspace\.package\].*?^version = "([^"]+)"') { throw "no workspace version in extensions/harness/Cargo.toml" }
+          $source = Get-Content extensions/ui/Cargo.toml -Raw
+          if ($source -notmatch '(?ms)^\[workspace\.package\].*?^version = "([^"]+)"') { throw "no workspace version in extensions/ui/Cargo.toml" }
           $expected = $Matches[1]
           $installer = @(Get-ChildItem dist -Filter "*-windows-x64-setup.exe")
           if ($installer.Count -ne 1) { throw "expected one installer in dist, found $($installer.Count)" }
           $reported = $installer[0].VersionInfo.ProductVersion
-          Write-Host "$($installer[0].Name) reports version $reported; the shell workspace declares $expected"
           if ($reported -ne $expected) { throw "the installer reports $reported, not $expected" }
-          if ($installer[0].Name -notlike "*-$expected-windows-x64-setup.exe") { throw "the installer's name does not carry $expected" }
+          $exe = Get-Item extensions/ui/target/release/harness.exe
+          if ($exe.VersionInfo.ProductVersion -ne $expected) { throw "harness.exe reports $($exe.VersionInfo.ProductVersion), not ${expected}, so its resources were not embedded" }
+          Add-Type -AssemblyName System.Drawing
+          if (-not [System.Drawing.Icon]::ExtractAssociatedIcon($exe.FullName)) { throw "harness.exe carries no icon" }
+          Write-Host "$($installer[0].Name) and harness.exe report $expected"
 
   macos:
-    name: macOS (check, tests, release build)
+    name: macOS (release build, app bundle)
     runs-on: macos-latest
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Install the toolchain the shell pins
+      - name: Install the toolchain the UI workspace pins
         run: rustup toolchain install || rustup show
-        working-directory: extensions/harness
+        working-directory: extensions/ui
         timeout-minutes: 10
-      - run: bash scripts/harness/toolchain.sh
-      - name: Check (both workspaces, all targets)
-        run: bash scripts/harness/cargo.sh check
-        timeout-minutes: 30
-      - name: Tests
-        run: bash scripts/harness/cargo.sh test
-        timeout-minutes: 20
-      - name: Release build
-        run: bash scripts/harness/cargo.sh build-release
-        timeout-minutes: 30
+      - name: Release build and the ad-hoc signed bundle
+        run: bash packaging/harness/macos/bundle.sh
+        timeout-minutes: 60
 
-  # Every step after the checkout runs even when an earlier one failed, so a
-  # formatting slip does not hide a gate or an advisory.
   linux:
-    name: Linux (formatting, gates, supply chain)
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      # The sibling core is what two of the source gates scan with
-      # (check-fail-open, check-discarded-results), as in gates.yml.
-      - uses: ./.github/actions/core-checkout
-      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
-        with:
-          just-version: ${{ env.JUST_VERSION }}
-      - uses: taiki-e/install-action@8cca0918f8471c33515202b73f56ab27f2bed283 # v2.87.29
-        with:
-          tool: cargo-deny@${{ env.DENY_VERSION }}
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ripgrep jq python3 python3-yaml
-        timeout-minutes: 5
-      - name: Install the template's nightly (rustfmt) and the toolchain the shell pins
-        run: |
-          rustup toolchain install || rustup show
-          cd extensions/harness
-          rustup toolchain install || rustup show
-        timeout-minutes: 10
-      - run: bash scripts/harness/toolchain.sh
-      - name: Formatting (both workspaces, the template's rustfmt.toml and nightly)
-        if: ${{ !cancelled() }}
-        run: bash scripts/harness/cargo.sh fmt-check
-        timeout-minutes: 5
-      - name: Both manifests resolve against their lockfiles
-        if: ${{ !cancelled() }}
-        run: bash scripts/harness/cargo.sh resolve
-        timeout-minutes: 5
-      - name: Core pin (one rev per side, one copy of each core crate per lockfile)
-        if: ${{ !cancelled() }}
-        run: bash scripts/core-pin.sh --check
-      - name: The template's source gates
-        if: ${{ !cancelled() }}
-        run: just _lint-gates-uncoordinated
-        timeout-minutes: 10
-      - name: Supply chain (cargo-deny, both workspaces)
-        if: ${{ !cancelled() }}
-        run: bash scripts/harness/cargo.sh deny
-        timeout-minutes: 10
-
-  linux-build:
-    name: Linux (check, tests)
+    name: Linux (release build)
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # clang is the linker and C compiler the template's .cargo/config.toml
-      # names; the rest is what the window toolkit's Linux back end links or
-      # probes with pkg-config: fontconfig and freetype (text), xcb, X11 and
-      # xkbcommon (X11 windows and keyboard), wayland (Wayland windows).
-      - name: Install the window toolkit's system libraries
+      - name: Window system libraries
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            clang cmake pkg-config \
-            libfontconfig1-dev libfreetype-dev \
-            libxcb1-dev libx11-dev libx11-xcb-dev \
-            libxkbcommon-dev libxkbcommon-x11-dev \
-            libwayland-dev
+          sudo apt-get install -y --no-install-recommends clang mold pkg-config \
+            libxkbcommon-dev libwayland-dev libx11-dev libfontconfig1-dev libdbus-1-dev
         timeout-minutes: 10
-      - name: Install the toolchain the shell pins
+      - name: Install the toolchain the UI workspace pins
         run: rustup toolchain install || rustup show
-        working-directory: extensions/harness
+        working-directory: extensions/ui
         timeout-minutes: 10
-      - run: bash scripts/harness/toolchain.sh
-      - name: Check (both workspaces, all targets)
-        run: bash scripts/harness/cargo.sh check
-        timeout-minutes: 45
-      - name: Tests
-        run: bash scripts/harness/cargo.sh test
-        timeout-minutes: 30
+      - name: Release build of the harness binary
+        working-directory: extensions/ui
+        run: cargo build --release --locked -p systemprompt-ui-desktop --bin harness
+        timeout-minutes: 60
+      - name: The binary prints the bundle's Info.plist
+        working-directory: extensions/ui
+        run: |
+          target/release/harness --info-plist > target/Info.plist
+          grep -q "<string>harness</string>" target/Info.plist

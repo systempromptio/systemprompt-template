@@ -3,16 +3,12 @@
 
 use std::path::PathBuf;
 
-use systemprompt_device::view::SyncErrorKind;
-use systemprompt_engine::store::{DiffSummary, IdClock, SessionId};
-use systemprompt_harness::client::screen::frame::{
-    FrameModel, MainArea, ProjectEntry, TitleBarModel,
-};
-use systemprompt_harness::client::screen::governance::{Ago, InstanceName, SyncLine};
-use systemprompt_harness::client::screen::session_header::{HeaderState, RunPhase, SessionHeader};
-use systemprompt_harness::client::screen::sidebar::{
-    DayBucket, EmptyList, SessionEntry, SidebarModel, SidebarRow,
-};
+use systemprompt_screens::destinations::{DestinationAdmission, NotAdmittedReason};
+use systemprompt_screens::frame::{FrameModel, MainArea, ProjectEntry, TitleBarModel};
+use systemprompt_screens::governance::{Ago, InstanceName, SyncFailure, SyncLine};
+use systemprompt_screens::session_header::{ChangeSummary, HeaderState, RunPhase, SessionHeader};
+use systemprompt_screens::sidebar::{DayBucket, EmptyList, SessionEntry, SidebarModel, SidebarRow};
+use systemprompt_screens::store::{IdClock, SessionId};
 use systemprompt_ui_views::components::drawer::DrawerState;
 use systemprompt_ui_views::components::glyphs as kit_glyphs;
 use systemprompt_ui_views::components::theme::rune::{
@@ -20,8 +16,8 @@ use systemprompt_ui_views::components::theme::rune::{
 };
 use systemprompt_ui_views::components::theme::{Embedded, Tokens, UiTheme};
 use systemprompt_ui_views::frame::{
-    Destination, FrameEvents, FrameIntent, FrameParts, HeaderParts, SidebarParts, SizeClass,
-    TitleBarStatus, frame, session_header, sidebar, titlebar,
+    Destination, FrameEvents, FrameIntent, FrameOffers, FrameParts, HeaderParts, SidebarParts,
+    SizeClass, TitleBarStatus, admission_reason, frame, session_header, sidebar, titlebar,
 };
 
 pub use systemprompt_ui_views::components::theme::rune::motion_gate::Run;
@@ -44,6 +40,7 @@ pub struct Host {
     pub dark: bool,
     pub size: SizeClass,
     pub ids: Vec<SessionId>,
+    pub child: SessionId,
     pub titles: Vec<Option<String>>,
     pub busy: Vec<bool>,
     pub selected: Option<usize>,
@@ -57,6 +54,7 @@ pub struct Host {
     pub instance: InstanceName,
     pub intents: Vec<FrameIntent>,
     pub inspector: bool,
+    pub inspector_none: bool,
     pub drawer: Option<DrawerState>,
     pub inspector_drawer: Option<DrawerState>,
     pub edge_drag: bool,
@@ -64,6 +62,9 @@ pub struct Host {
     pub safe_area: [f32; 4],
     pub children_of_first: bool,
     pub expanded: bool,
+    pub offers: FrameOffers,
+    pub failed: Option<String>,
+    pub arrives_on_open: Option<Destination>,
 }
 
 impl Host {
@@ -74,6 +75,7 @@ impl Host {
             brand,
             dark,
             size: SizeClass::Regular,
+            child: SessionId::mint(&clock),
             ids,
             titles: vec![
                 Some("Fix the login flow".to_owned()),
@@ -99,9 +101,13 @@ impl Host {
             instance: InstanceName::Label("Production".to_owned()),
             intents: Vec::new(),
             inspector: false,
+            inspector_none: false,
             drawer: None,
             inspector_drawer: None,
             edge_drag: true,
+            offers: FrameOffers::ALL,
+            failed: None,
+            arrives_on_open: None,
             destinations: vec![
                 Destination {
                     id: "approvals".to_owned(),
@@ -109,6 +115,17 @@ impl Host {
                     icon: &kit_glyphs::SHIELD_CHECK,
                     count: Some(3),
                     selected: false,
+                    unavailable: None,
+                },
+                Destination {
+                    id: "drive".to_owned(),
+                    label: "Drive".to_owned(),
+                    icon: &kit_glyphs::INBOX,
+                    count: Some(4),
+                    selected: false,
+                    unavailable: admission_reason(DestinationAdmission::NotAdmitted(
+                        NotAdmittedReason::ExtensionNotAdmitted,
+                    )),
                 },
                 Destination {
                     id: "settings".to_owned(),
@@ -116,6 +133,7 @@ impl Host {
                     icon: &kit_glyphs::GEAR,
                     count: None,
                     selected: false,
+                    unavailable: None,
                 },
             ],
             safe_area: [0.0; 4],
@@ -148,7 +166,7 @@ impl Host {
             } else {
                 RunPhase::Idle
             },
-            changes: DiffSummary {
+            changes: ChangeSummary {
                 additions: 12,
                 deletions: 3,
                 files: 2,
@@ -176,7 +194,24 @@ impl Host {
                 expanded: i == 0 && self.expanded,
                 selected: self.selected == Some(i),
                 busy: self.busy[i],
+                last_activity: None,
+                notice: None,
+                mode: None,
             }));
+            if i == 0 && self.children_of_first && self.expanded {
+                rows.push(SidebarRow::Session(SessionEntry {
+                    id: self.child.clone(),
+                    title: Some("A subtask of the first session".to_owned()),
+                    depth: 1,
+                    has_children: false,
+                    expanded: false,
+                    selected: false,
+                    busy: false,
+                    last_activity: None,
+                    notice: None,
+                    mode: None,
+                }));
+            }
         }
         SidebarModel::Rows(rows)
     }
@@ -237,18 +272,37 @@ pub fn apply(host: &mut Host, intent: FrameIntent) {
             host.selected = host.ids.iter().position(|known| known == id);
             host.header = host.selected.map(|i| host.ready(i));
         },
+        FrameIntent::OpenDestination(_) => {
+            if let Some(d) = host.arrives_on_open.take() {
+                host.destinations.push(d);
+            }
+        },
         _ => {},
     }
     host.intents.push(intent);
 }
 
 fn status(host: &Host) -> TitleBarStatus<'_> {
+    let o = host.offers;
     TitleBarStatus {
-        instance: Some(&host.instance),
-        sync: host.sync,
+        instance: o.instance.then_some(&host.instance),
+        sync: o.status.then_some(host.sync),
+        status_open: false,
+        switcher: o.project_switcher.then_some(false),
+        palette: o.palette.then_some(false),
         window_controls: host.tokens().layout.row_tall,
-        inspector: Some(host.inspector),
+        inspector: (!host.inspector_none && o.inspector).then_some(host.inspector),
+        key_review: o.key_review,
     }
+}
+
+fn open_header(host: &Host) -> Option<El> {
+    let (i, state) = (host.selected?, host.header.as_ref()?);
+    let head = HeaderParts {
+        state,
+        session: &host.ids[i],
+    };
+    Some(session_header(host.tokens(), &head, host.size, apply))
 }
 
 pub fn titlebar_view(host: &Host, _: &mut Cx<Host>) -> El {
@@ -256,6 +310,7 @@ pub fn titlebar_view(host: &Host, _: &mut Cx<Host>) -> El {
         host.tokens(),
         &host.titlebar_model(),
         &status(host),
+        open_header(host),
         host.size,
         apply,
     )
@@ -269,6 +324,7 @@ pub fn sidebar_view(host: &Host, _: &mut Cx<Host>) -> El {
         status: status(host),
         signed_in: host.signed_in,
         open: host.open,
+        failed: host.failed.as_deref(),
     };
     sidebar(
         host.tokens(),
@@ -284,7 +340,6 @@ pub fn header_view(host: &Host, _: &mut Cx<Host>) -> El {
     let parts = HeaderParts {
         state: &state,
         session: &host.ids[host.selected.unwrap_or(0)],
-        model: None,
     };
     session_header(host.tokens(), &parts, host.size, apply)
 }
@@ -293,14 +348,6 @@ pub fn frame_view(host: &Host, cx: &mut Cx<Host>) -> El {
     let t = host.tokens();
     let main = col().key("home").child(text(HOME));
     let mut parts = FrameParts::new(titlebar_view(host, cx), sidebar_view(host, cx), main);
-    if let (Some(i), Some(state)) = (host.selected, &host.header) {
-        let head = HeaderParts {
-            state,
-            session: &host.ids[i],
-            model: None,
-        };
-        parts.header = Some(session_header(t, &head, host.size, apply));
-    }
     parts.gate = host
         .gated
         .then(|| col().key("sign-in").child(text(SIGN_IN)));
@@ -314,6 +361,7 @@ pub fn frame_view(host: &Host, cx: &mut Cx<Host>) -> El {
         .inspector_drawer
         .unwrap_or_else(|| state(host.inspector));
     parts.drawer_edge_drag = host.edge_drag;
+    parts.offers = host.offers;
     parts.composer = Some(
         col()
             .key("composer")
@@ -426,6 +474,6 @@ pub fn assert_still(rt: &Runtime<Host>) {
 }
 
 pub const FAILED: SyncLine = SyncLine::Failed {
-    kind: SyncErrorKind::Unreachable,
+    kind: SyncFailure::Unreachable,
     ago: Ago::JustNow,
 };

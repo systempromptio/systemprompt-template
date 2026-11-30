@@ -22,13 +22,21 @@ mobile-android-sdk *FLAGS:
 mobile-rust-targets PLATFORM="android":
     bash scripts/mobile/rust-targets.sh {{PLATFORM}}
 
-# Build the shared Rust library for every Android ABI with FEATURES (all, or a list such as runs,approvals) and generate its Kotlin into the :bindings module
-mobile-android-library FEATURES="all":
-    MOBILE_FEATURES={{FEATURES}} bash {{MOBILE_SHARED}}/build-android.sh library
+# Build the one native library (the Rune host linking the binding crate) for every Android ABI, generate its Kotlin and copy Rune's Kotlin into the :bindings module
+mobile-android-library:
+    bash {{MOBILE_SHARED}}/build-android.sh library
 
-# The shared Rust library and its Kotlin as one AAR (android/bindings/build/outputs/aar) with FEATURES
-mobile-android-aar FEATURES="all":
-    MOBILE_FEATURES={{FEATURES}} bash {{MOBILE_SHARED}}/build-android.sh aar
+# Build the signed release APK of the Rune host app
+mobile-android-release:
+    bash {{MOBILE_SHARED}}/build-android.sh release
+
+# Create or check the release keystore the release build signs with
+mobile-android-release-keystore *FLAGS:
+    bash scripts/mobile/release-keystore.sh {{FLAGS}}
+
+# Install a release APK on the connected device (default: the one mobile-android-release built)
+mobile-android-release-install APK="":
+    bash scripts/mobile/release-install.sh {{APK}}
 
 # Regenerate the bindings from the pinned core; fail if generated sources are tracked or the app no longer compiles against them
 mobile-bindings-drift:

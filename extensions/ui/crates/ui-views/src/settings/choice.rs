@@ -4,7 +4,8 @@
 
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, col, el, row, text};
+use systemprompt_ui_components::theme::rune::{El, col, el, row};
+use systemprompt_ui_components::typography;
 
 use super::{Dispatch, SettingsIntent};
 use crate::governance::touch_height;
@@ -28,7 +29,6 @@ fn dot(t: &Tokens, key: String, selected: bool) -> El {
         } else {
             k.c.layer_01
         })
-        .motion(t.motion.control)
         .a11y_hidden()
 }
 
@@ -72,13 +72,7 @@ pub(super) fn choices<S: 'static>(
             .hover_fill(k.c.hover)
             .on_press(move |st: &mut S| send(st, intent.clone()))
             .child(dot(t, format!("{key}-{i}-dot"), on))
-            .child(
-                text(words)
-                    .font(k.ty.ui)
-                    .color(k.c.text_base)
-                    .grow(1.0)
-                    .a11y_hidden(),
-            );
+            .child(typography::body(t, size, words).grow(1.0).a11y_hidden());
         k.interactive(item)
             .focus_ring(s.xxs, s.none, k.c.border_focus)
     });
@@ -90,10 +84,8 @@ pub(super) fn choices<S: 'static>(
         .gap(s.xxs)
         .focus_group()
         .child(
-            text(label.to_owned())
+            typography::body_strong(t, size, label.to_owned())
                 .key(format!("{key}-label"))
-                .font(k.ty.ui_medium)
-                .color(k.c.text_base)
                 .a11y_hidden(),
         )
         .children(rows)

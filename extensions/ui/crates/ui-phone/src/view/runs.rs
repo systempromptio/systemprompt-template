@@ -2,8 +2,8 @@
 //! its outputs, steering and a cancel that asks once and shows in flight
 //! until the instance confirms.
 
-use systemprompt_ui_components::badge::Badge;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
+use systemprompt_ui_components::chip::Chip;
 use systemprompt_ui_components::list_row::ListRow;
 use systemprompt_ui_components::notice::{Callout, CalloutTone, InlineNotice};
 use systemprompt_ui_components::text_field::TextFieldProps;
@@ -35,7 +35,7 @@ fn run_row(c: &Ctx<'_>, run: &RunRow) -> El {
         .subtitle(format!("{} · {}", run.agent, run.mode))
         .meta(relative(c.now, run.updated_at))
         .trailing(
-            Badge::new(run.state.clone())
+            Chip::new("state", run.state.clone())
                 .tone(badge_tone(run.tone))
                 .build(c.t),
         )
@@ -86,7 +86,7 @@ fn event_row(c: &Ctx<'_>, event: &EventLine, prefix: &str) -> El {
         .w_full()
         .gap(c.t.layout.space.sm)
         .label(words)
-        .child(Badge::new(event.kind.clone()).build(c.t))
+        .child(Chip::new("kind", event.kind.clone()).build(c.t))
         .child(
             body(c.t, c.size, event.text.clone())
                 .wrap()

@@ -5,11 +5,9 @@
 
 use std::borrow::Cow;
 
-use systemprompt_ui_components::motion;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{
-    El, GrowthSpec, LiveRegion, ScrollSpec, col, row, text,
-};
+use systemprompt_ui_components::theme::rune::{El, LiveRegion, ScrollSpec, col, row, text};
+use systemprompt_ui_components::typography::TextRole;
 
 use super::state::Load;
 use super::{TranscriptHost, TranscriptIntent, TranscriptState, row as entry, states, strings};
@@ -38,11 +36,11 @@ pub fn transcript<S: 'static>(
         Load::Failed { cause } if state.rows.is_empty() => {
             states::failed(t, cause, size, host.send)
         },
-        Load::Offline if state.rows.is_empty() => states::offline_empty(t, state),
+        Load::Offline if state.rows.is_empty() => states::offline_empty(t, size, state),
         _ => list(t, state, host, size),
     };
     let pane = if state.load == Load::Offline && !state.rows.is_empty() {
-        pane.child(states::offline_banner(t, state))
+        pane.child(states::offline_banner(t, size, state))
     } else {
         pane
     };
@@ -57,10 +55,6 @@ fn list<S: 'static>(
 ) -> El {
     let TranscriptHost { read, write, send } = host;
     let s = &t.layout.space;
-    let growth = GrowthSpec {
-        spring: t.motion.reflow,
-        ..GrowthSpec::default()
-    };
     // Why: one space step clear of the header above the first row and of
     // the docked composer below the last, so text never runs into either;
     // the viewport's edge fade carries rows out of sight at both ends.
@@ -69,7 +63,7 @@ fn list<S: 'static>(
         .w_full()
         .pt(s.md)
         .pb(s.md)
-        .growth(growth)
+        .growth(look::still_growth())
         .virtual_rows(
             state.rows.len(),
             t.layout.row_tall * ESTIMATE_IN_ROWS,
@@ -133,15 +127,14 @@ fn new_below<S: 'static>(
         })
         .child(
             text(words)
-                .font(k.ty.small_medium)
+                .font(TextRole::Meta.style(t, size))
                 .color(k.c.text_base)
                 .a11y_hidden(),
         );
-    let pill = k.elevate(motion::pressable(t, pill), &k.elevation.raised);
     row()
         .key("new-below-slot")
         .w_full()
         .pt(s.xs)
         .justify_center()
-        .child(motion::reflow(t, pill))
+        .child(pill)
 }

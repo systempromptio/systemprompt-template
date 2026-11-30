@@ -99,10 +99,10 @@ private fun DocumentBody(
 
         is DocumentScreen.Shown -> {
             screen.stale?.let { StaleBanner(it, actions.onRefresh) }
-            DocumentFacts(screen.detail)
+            DocumentFacts(screen.detail, screen.people)
             TextNotShown()
             CommentThread(screen, composer.onReply)
-            Composer(draft, screen.commenting, screen.commentFault, composer)
+            Composer(draft, screen, composer)
         }
     }
 }
@@ -123,7 +123,7 @@ private fun CommentThread(screen: DocumentScreen.Shown, onReply: (DriveComment) 
             AppCard(contentPadding = PaddingValues(horizontal = AppTheme.spacing.x4, vertical = AppTheme.spacing.x1)) {
                 comments.forEachIndexed { index, comment ->
                     if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    CommentRow(comment, parentOf(comments, comment), onReply)
+                    CommentRow(comment, parentOf(comments, comment), screen.people, onReply)
                 }
             }
         }

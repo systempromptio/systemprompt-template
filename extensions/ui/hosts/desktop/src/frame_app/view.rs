@@ -16,12 +16,10 @@ use systemprompt_ui_views::frame::{
 };
 use systemprompt_ui_views::transcript::transcript;
 
-use super::history::MODEL;
 use super::session::{C_HOST, T_HOST, apply_c};
 use super::{FrameApp, apply};
 
 const INSPECTOR: &str = "Session details";
-const INSPECTOR_BODY: &str = "Files, tools and costs for the open session appear here.";
 const SEARCH: &str = "Search sessions";
 const SEARCH_HINT: &str = "Search";
 
@@ -32,6 +30,7 @@ fn destinations(app: &FrameApp) -> Vec<Destination> {
         icon,
         count,
         selected: app.destination.as_deref() == Some(id),
+        unavailable: None,
     };
     vec![
         d(
@@ -89,11 +88,18 @@ pub fn view(app: &FrameApp, cx: &mut Cx<FrameApp>) -> El {
     } else {
         app.inspector_drawer.is_open()
     };
+    // Why: the tour shows every control the frame has, so each is wired;
+    // the switcher, the palette and the full status are other groups' screens
+    // and never open here.
     let status = TitleBarStatus {
         instance: app.instance.as_ref(),
-        sync: app.sync,
+        sync: Some(app.sync),
+        status_open: false,
+        switcher: Some(false),
+        palette: Some(false),
         window_controls,
         inspector: app.current().map(|_| inspecting),
+        key_review: true,
     };
     let mut bar = app.titlebar.clone();
     bar.sidebar_open = open;
@@ -112,23 +118,24 @@ pub fn view(app: &FrameApp, cx: &mut Cx<FrameApp>) -> El {
         status,
         signed_in: app.titlebar.signed_in,
         open,
+        failed: app.list_failed.as_deref(),
     };
     let mut model = app.frame.clone();
     model.sidebar_open = open;
     let (main, docked) = reading(app, t, size);
-    let mut parts = FrameParts::new(
-        titlebar(t, &bar, &status, size, apply),
-        sidebar(t, &app.sidebar, side, size, apply),
-        main,
-    );
-    if let Some(id) = app.current() {
+    let header = app.current().map(|id| {
         let head = HeaderParts {
             state: &app.header,
             session: id,
-            model: Some(MODEL),
         };
-        parts.header = Some(session_header(t, &head, size, apply));
-    }
+        session_header(t, &head, size, apply)
+    });
+    let mut parts = FrameParts::new(
+        titlebar(t, &bar, &status, header, size, apply),
+        sidebar(t, &app.sidebar, side, size, apply),
+        main,
+    );
+    parts.offers = status.offers();
     parts.composer = docked;
     parts.drawer = app.drawer;
     parts.inspector_drawer = app.inspector_drawer;
@@ -137,9 +144,7 @@ pub fn view(app: &FrameApp, cx: &mut Cx<FrameApp>) -> El {
     parts.width = width;
     if inspecting {
         parts.inspector = Some(
-            EmptyState::new("inspector-empty", INSPECTOR)
-                .description(INSPECTOR_BODY)
-                .build(t),
+            EmptyState::new("inspector-empty", INSPECTOR).build(t),
         );
     }
     let events = FrameEvents {

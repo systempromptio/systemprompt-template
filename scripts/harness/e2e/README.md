@@ -1,18 +1,23 @@
 # Harness end-to-end run
 
-`run.sh` runs the desktop harness binary headless (`harness login --stdin`,
-then `harness run`) against a real template server, the agents flavour,
-whose model upstream is core's scripted instance. No call leaves loopback and
+`run.sh` runs the desktop harness binary, the Rune host
+(`extensions/ui/hosts/desktop`, binary `harness`), headless (`harness login
+--stdin`, then `harness run`; no window opens) against a real template
+server, the agents flavour, whose model upstream is core's scripted instance. No call leaves loopback and
 no inference is spent.
 
 ```
-just harness-e2e [--core DIR] [--http-port 18080] [--pg-port 15432] [--root DIR] [--no-build]
+just harness-e2e [--core DIR] [--http-port 18080] [--pg-port 15432] [--mcp-port 5910] [--root DIR] [--no-build]
 ```
 
-`--core` is a core checkout at the rev `extensions/harness/Cargo.toml` pins
+`--core` is a core checkout at the rev `extensions/ui/Cargo.toml` pins
 (default `$CORE`, else `../systemprompt-core`). The scripted instance builds
-into `$CORE_TARGET_DIR` (default `target-core/`). The run refuses to start
-while a real provider key variable is set.
+into `$CORE_TARGET_DIR` (default `target-core/`). The harness is built with
+`cargo build --locked -p systemprompt-ui-desktop --bin harness` from inside
+`extensions/ui` (as `scripts/ui/cargo.sh` runs cargo) into
+`$HARNESS_TARGET_DIR`, else `$CARGO_TARGET_DIR`, else `extensions/ui/target`;
+`--no-build` picks `debug/harness`, then `release/harness`, from there. The
+run refuses to start while a real provider key variable is set.
 
 ## What it does
 
@@ -23,7 +28,9 @@ while a real provider key variable is set.
 2. Stages the agents flavour with `scripts/flavour-setup.sh`, then edits the
    staged services copy under `.systemprompt/flavours/agents/services`: the
    anthropic endpoint points at the proxy, every other provider is disabled,
-   and `secret_scan` is set to `mode: enforce`. Tracked `services/` is not
+   the staged MCP servers listen from `--mcp-port` up (the shipped 5010 belongs
+   to whatever development server is running), and `secret_scan` is set to
+   `mode: enforce`. Tracked `services/` is not
    touched. The shipped governance config runs every stage in warn mode, so
    without that one mode change nothing in the default config denies.
    The staged anthropic secret is the scripted instance's PAT.

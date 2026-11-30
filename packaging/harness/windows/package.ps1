@@ -1,15 +1,18 @@
-# package.ps1: builds and packs the per-user Windows installer of one (brand, channel) build of the harness.
+# package.ps1: builds and packs the per-user Windows installer of one (brand, channel) build of the harness, the Rune
+# desktop host (crate systemprompt-ui-desktop in the extensions/ui workspace, binary harness.exe).
 #
 #   dist/<scheme>-<version>-windows-x64-setup.exe   the installer (packaging/harness/windows/harness.nsi)
 #   dist/SHA256SUMS                                 its SHA-256, in sha256sum format
 #
-# The identity table below is the packaging side of extensions/harness/brand/src/identity.rs (systemprompt-harness-brand): display name,
-# vendor, app id and URL scheme per brand and channel. The two change together; the version is read from systemprompt-harness-brand
-# itself. The cargo build turns on the matching systemprompt-harness-brand features, so the binary and its installer always carry the
-# same identity.
+# The identity table below is the packaging side of HARNESS in extensions/ui/hosts/desktop/src/platform/mod.rs: display name,
+# vendor, app id and URL scheme per brand and channel. The two change together; the version is the UI workspace's. The cargo build
+# turns on the matching systemprompt-ui-desktop channel feature, so the binary and its installer always carry the same identity.
+#
+# The icon is extensions/ui/hosts/desktop/assets/icons/icon.ico (icon-<brand>-<channel>.ico when present), the same file build.rs
+# embeds as icon resource 1; a build without one is refused, so no installer ships with the NSIS icon.
 #
 # NSIS: -Nsis <dir>, else makensis on PATH, else NSIS's default install folder, else a pinned portable NSIS that is
-# downloaded, checked against its SHA-256 and kept in extensions\harness\target\tools (never installed system-wide).
+# downloaded, checked against its SHA-256 and kept in extensions\ui\target\tools (never installed system-wide).
 # Nothing is signed.
 #
 # -TestInstall installs the result silently with /FILESONLY into a fresh temporary directory, compares the payload
@@ -33,11 +36,13 @@ $ErrorActionPreference = "Stop"
 Set-StrictMode -Version 3
 
 $root = (Resolve-Path (Join-Path $PSScriptRoot "..\..\..")).Path
-$workspace = Join-Path $root "extensions\harness"
+$workspace = Join-Path $root "extensions\ui"
 $dist = Join-Path $root "dist"
-$release = Join-Path $workspace "target\release"
+# Why: scripts/ui/cargo.sh and the workflows may point cargo at another target directory.
+$target = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { Join-Path $workspace "target" }
+$release = Join-Path $target "release"
 $nsiScript = Join-Path $PSScriptRoot "harness.nsi"
-$iconDir = Join-Path $workspace "shell\assets\icons"
+$iconDir = Join-Path $workspace "hosts\desktop\assets\icons"
 $manifest = Join-Path $workspace "Cargo.toml"
 $exe = "harness.exe"
 
@@ -87,7 +92,7 @@ function Get-Makensis {
         if (Test-Path $candidate) { return $candidate }
     }
 
-    $tools = Join-Path $workspace "target\tools"
+    $tools = Join-Path $target "tools"
     $portable = Join-Path $tools "nsis-$nsisVersion"
     $candidate = Join-Path $portable "makensis.exe"
     if (Test-Path $candidate) { return $candidate }
@@ -116,12 +121,14 @@ function Write-Utf8NoBom([string]$Path, [string]$Text) {
 }
 
 if (-not $SkipBuild) {
-    $features = @($b.Feature, $c.Feature) | Where-Object { $_ } | ForEach-Object { "systemprompt-harness-brand/$_" }
-    $cargoArgs = @("build", "--release", "-p", "systemprompt-harness-shell")
+    $features = @($b.Feature, $c.Feature) | Where-Object { $_ } | ForEach-Object { "systemprompt-ui-desktop/$_" }
+    $cargoArgs = @("build", "--release", "--locked", "-p", "systemprompt-ui-desktop", "--bin", "harness")
     if ($features) { $cargoArgs += @("--features", ($features -join ",")) }
     Write-Host "cargo $($cargoArgs -join ' ')"
+    # Why: rustup reads the toolchain from the working directory, so cargo runs inside extensions\ui.
     Push-Location $workspace
     try {
+        $env:CARGO_TARGET_DIR = $target
         & cargo @cargoArgs
         if ($LASTEXITCODE -ne 0) { throw "cargo build failed with exit code $LASTEXITCODE" }
     } finally {
@@ -134,10 +141,10 @@ if (-not (Test-Path $built)) { throw "missing $built; build first or drop -SkipB
 
 $icon = Join-Path $iconDir "icon-$Brand-$Channel.ico"
 if (-not (Test-Path $icon)) { $icon = Join-Path $iconDir "icon.ico" }
-$hasIcon = Test-Path $icon
-if (-not $hasIcon) { Write-Warning "no icon in $iconDir; the installer keeps the NSIS icon and installs no app.ico" }
+if (-not (Test-Path $icon)) { throw "no icon.ico in $iconDir" }
+$hasIcon = $true
 
-$stage = Join-Path $workspace "target\installer-stage\$Brand-$Channel"
+$stage = Join-Path $target "installer-stage\$Brand-$Channel"
 if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
 New-Item -ItemType Directory -Force $stage | Out-Null
 Copy-Item $built (Join-Path $stage $exe)
@@ -164,25 +171,25 @@ if ($hasIcon) { $defines += "/DAPP_ICON=app.ico" }
 if ($LASTEXITCODE -ne 0) { throw "makensis failed with exit code $LASTEXITCODE" }
 
 if ($TestInstall) {
-    $target = Join-Path ([System.IO.Path]::GetTempPath()) ("harness-install-test-" + [System.Guid]::NewGuid().ToString("N"))
+    $testDir = Join-Path ([System.IO.Path]::GetTempPath()) ("harness-install-test-" + [System.Guid]::NewGuid().ToString("N"))
     try {
         # /D= must be the last argument and is taken verbatim, spaces included.
-        $run = Start-Process -FilePath $installer -ArgumentList @("/S", "/FILESONLY", "/D=$target") -Wait -PassThru
+        $run = Start-Process -FilePath $installer -ArgumentList @("/S", "/FILESONLY", "/D=$testDir") -Wait -PassThru
         if ($run.ExitCode -ne 0) { throw "silent install exited with $($run.ExitCode)" }
-        $present = @(Get-ChildItem $target | ForEach-Object Name | Sort-Object) -join ","
+        $present = @(Get-ChildItem $testDir | ForEach-Object Name | Sort-Object) -join ","
         $expected = @($exe, "uninstall.exe")
         if ($hasIcon) { $expected += "app.ico" }
         $expected = $expected | Sort-Object
         if ($present -ne ($expected -join ",")) { throw "installed files: $present" }
-        if ((Get-FileHash (Join-Path $target $exe)).Hash -ne (Get-FileHash $built).Hash) { throw "$exe differs from the build" }
+        if ((Get-FileHash (Join-Path $testDir $exe)).Hash -ne (Get-FileHash $built).Hash) { throw "$exe differs from the build" }
         # Why: without _?= the NSIS uninstaller copies itself to %TEMP% and returns before it has finished.
-        $run = Start-Process -FilePath (Join-Path $target "uninstall.exe") -ArgumentList @("/S", "/FILESONLY", "_?=$target") -Wait -PassThru
+        $run = Start-Process -FilePath (Join-Path $testDir "uninstall.exe") -ArgumentList @("/S", "/FILESONLY", "_?=$testDir") -Wait -PassThru
         if ($run.ExitCode -ne 0) { throw "silent uninstall exited with $($run.ExitCode)" }
-        $left = @(Get-ChildItem $target | ForEach-Object Name) -join ","
+        $left = @(Get-ChildItem $testDir | ForEach-Object Name) -join ","
         if ($left -ne "uninstall.exe") { throw "left after uninstall: $left" }
         Write-Host "test install: ok"
     } finally {
-        if (Test-Path $target) { Remove-Item -Recurse -Force $target }
+        if (Test-Path $testDir) { Remove-Item -Recurse -Force $testDir }
     }
 }
 

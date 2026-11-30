@@ -3,10 +3,8 @@
 // loading, empty, failed, offline, stale, denied and partial states, and a
 // decision in flight and refused.
 
-use systemprompt_harness::client::screen::brain::{
-    Availability, BrainFailure, Decision, DecisionOutcome, Load,
-};
-use systemprompt_harness::client::screen::states::{ScreenState, ScreenStates};
+use systemprompt_screens::brain::{Availability, BrainFailure, Decision, DecisionOutcome, Load};
+use systemprompt_screens::states::{ScreenState, ScreenStates};
 use systemprompt_ui_views::brain::{
     BRAIN_KEY, BrainLink, BrainPage, QUEUE_KEY, fact_key, proposal_key,
 };
@@ -110,11 +108,11 @@ fn every_state_draws_at_every_size_brand_and_scheme() {
 }
 
 #[test]
-fn not_enabled_says_how_to_enable_it() {
+fn not_admitted_says_why_in_one_line() {
     let mut app = BrainApp::new(BRAND, false, SizeClass::Regular);
     app.page.availability = Availability::Withheld;
     let rt = run(app, view, REGULAR, false);
-    assert!(has(&rt, "brain-open-instance"));
+    assert!(has(&rt, "brain-off") && !has(&rt, "brain-open-instance"));
     let words: String = rt
         .elements()
         .into_iter()
@@ -122,7 +120,7 @@ fn not_enabled_says_how_to_enable_it() {
         .collect::<Vec<_>>()
         .join(" ");
     assert!(
-        words.contains("off for this instance") && words.contains("administrator"),
+        words.contains("does not admit the Brain") && words.contains("administrator"),
         "{words}"
     );
 }
@@ -156,8 +154,8 @@ fn a_card_in_flight_holds_its_decision_and_a_refusal_says_why() {
     let held = find(&rt, &proposal_key("p1"));
     assert!(held.description.is_some());
     assert!(
-        !has(&rt, &format!("{}-r", proposal_key("p1"))),
-        "the other choice steps aside"
+        has(&rt, &format!("{}-r", proposal_key("p1"))),
+        "both choices stay in place, held"
     );
     let mut app = BrainApp::new(BRAND, false, SizeClass::Regular);
     app.page.queue.outcome = Some((

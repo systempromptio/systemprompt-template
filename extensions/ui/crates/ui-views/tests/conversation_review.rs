@@ -4,11 +4,8 @@
 // clear of the text, the loading shape that the content fills, and the
 // labels a phone reads out.
 
-use systemprompt_device::view::SyncErrorKind;
-use systemprompt_harness::client::optimistic::{
-    ActionId, ActionKind, QueueView, QueuedItem, Target,
-};
-use systemprompt_harness::client::screen::governance::{Ago, SyncLine};
+use systemprompt_screens::governance::{Ago, SyncFailure, SyncLine};
+use systemprompt_screens::optimistic::{ActionId, ActionKind, QueueView, QueuedItem, Target};
 use systemprompt_ui_views::components::theme::Embedded;
 use systemprompt_ui_views::components::theme::rune::{ElementInfo, Runtime};
 use systemprompt_ui_views::composer::SendPhase;
@@ -247,7 +244,7 @@ fn offline_is_one_truth_with_when_why_and_what_waits() {
     let rt = cell(BRAND, false, |h| {
         h.transcript = offline();
         h.sync = SyncLine::Failed {
-            kind: SyncErrorKind::Unreachable,
+            kind: SyncFailure::Unreachable,
             ago: Ago::Minutes(12),
         };
     });

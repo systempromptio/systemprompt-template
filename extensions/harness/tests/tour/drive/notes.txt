@@ -1,1 +1,0 @@
-Notes kept in the tour's Drive folder. The store records each document as created when the instance starts.

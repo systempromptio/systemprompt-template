@@ -3,6 +3,6 @@
 # describes every key. A desktop flavour produces installers, not an image,
 # so it sets none of the keys an image flavour needs.
 name: harness
-description: "The desktop app for Windows, macOS and Linux: installers built from extensions/harness, not an image"
+description: "The desktop app for Windows, macOS and Linux: installers built from the Rune desktop host in extensions/ui, not an image"
 artefact: desktop
-workspace: extensions/harness
+workspace: extensions/ui

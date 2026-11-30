@@ -104,7 +104,7 @@ private fun FeedBody(state: InboxSnapshot, ui: FeedUi, actions: FeedActions) {
                 Notice(
                     tone = NoticeTone.Critical,
                     title = stringResource(R.string.inbox_action_failed_title),
-                    body = faultText(it),
+                    body = faultText(it.fault),
                     modifier = Modifier.testTag(InboxTags.ACTION_FAULT)
                 )
             }

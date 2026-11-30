@@ -1,6 +1,21 @@
 //! Every word the Drive page shows, so the view bodies hold none.
 
 use super::model::{DriveSort, EntryKind, EntrySync};
+use systemprompt_screens::destinations::{DestinationAdmission, NotAdmittedReason};
+
+// Why: an unadmitted Drive says why in one line, not a page.
+#[must_use]
+pub const fn not_admitted(admission: DestinationAdmission) -> Option<&'static str> {
+    match admission {
+        DestinationAdmission::Admitted | DestinationAdmission::Unstated => None,
+        DestinationAdmission::NotAdmitted(NotAdmittedReason::HarnessWithheld) => {
+            Some("This instance does not serve this app; an administrator can enable it.")
+        },
+        DestinationAdmission::NotAdmitted(NotAdmittedReason::ExtensionNotAdmitted) => {
+            Some("This instance has no Drive extension; an administrator can enable it.")
+        },
+    }
+}
 
 pub const DRIVE: &str = "Drive";
 pub const PATH: &str = "Folder path";
@@ -9,22 +24,20 @@ pub const TREE: &str = "Documents and folders";
 pub const LOADING: &str = "Loading the Drive";
 pub const SEARCH: &str = "Search documents";
 pub const SEARCH_HINT: &str = "Search";
-pub const CLEAR_SEARCH: &str = "Clear the search";
 pub const SORT: &str = "Sort";
 pub const EXPAND: &str = "Show what is inside";
 pub const COLLAPSE: &str = "Hide what is inside";
 pub const LOAD_MORE: &str = "Load more documents";
 pub const LOADING_MORE: &str = "More documents to load";
-pub const EMPTY_TITLE: &str = "No documents here";
-pub const EMPTY_BODY: &str = "Create a document in the browser, or put a file in the sync folder.";
-pub const NO_MATCHES_TITLE: &str = "No matching documents";
-pub const NO_MATCHES_BODY: &str = "Try fewer words, or clear the search to see everything.";
+pub const EMPTY: &str = "No documents here.";
+pub const OFFLINE_EMPTY: &str = "Nothing saved on this device yet.";
+pub const NO_MATCHES: &str = "No matching documents.";
 pub const OPEN_IN_BROWSER: &str = "Open in the browser";
 pub const UNAVAILABLE: &str = "Drive unavailable";
 pub const RETRY: &str = "Try again";
 pub const NEXT_LOAD: &str = "Check the connection, then try again.";
 pub const OFFLINE_TITLE: &str = "Offline";
-pub const OFFLINE: &str = "You are offline. New documents show when the connection returns.";
+pub const OFFLINE: &str = "New documents show when the connection returns";
 pub const DENIED_TITLE: &str = "Drive blocked by policy";
 pub const NEXT_DENIED: &str = "Ask an administrator for access to the Drive.";
 pub const ASK_ACCESS: &str = "Ask for access";
@@ -48,6 +61,9 @@ pub const SYNC_PAUSED: &str = "The sync waits for the connection";
 pub const SYNCING: &str = "Syncing";
 pub const RETRY_SYNC: &str = "Sync again";
 pub const RESOLVE: &str = "Resolve";
+pub const SHOW_ISSUES: &str = "Show";
+pub const HIDE_ISSUES: &str = "Hide";
+pub const FOLDED: &str = "\u{2026}";
 pub const NEXT_CONFLICT: &str = "Choose which copy to keep.";
 pub const NEXT_SYNC: &str = "The sync tries again on its own, or sync now.";
 
@@ -101,7 +117,36 @@ pub fn denied(rule: Option<&str>) -> String {
 
 #[must_use]
 pub fn saved(when: &str) -> String {
-    format!("You are offline. This is the Drive as saved {when}.")
+    format!("Showing the Drive as saved {when}")
+}
+
+#[must_use]
+pub fn folded(names: &[&str]) -> String {
+    format!("Folders between: {}", names.join(", "))
+}
+
+// Why: the collapsed tray's one line: how many documents need a look, and
+// whether pressing it shows or hides them.
+#[must_use]
+pub fn issues_summary(conflicts: usize, failures: usize, open: bool) -> String {
+    let mut parts = Vec::new();
+    if conflicts > 0 {
+        parts.push(self::conflicts(conflicts));
+    }
+    if failures > 0 {
+        parts.push(self::failures(failures));
+    }
+    let verb = if open { HIDE_ISSUES } else { SHOW_ISSUES };
+    format!("{}. {verb}", parts.join(", "))
+}
+
+#[must_use]
+pub fn problems(n: usize) -> String {
+    if n == 1 {
+        "1 problem".to_owned()
+    } else {
+        format!("{n} problems")
+    }
 }
 
 #[must_use]

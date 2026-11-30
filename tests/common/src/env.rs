@@ -321,6 +321,10 @@ impl RequestAuthenticator for RefusingAuthenticator {
         Err(refused())
     }
 
+    fn signed_purpose(&self, _token: &JwtToken) -> Option<String> {
+        None
+    }
+
     async fn load_user(
         &self,
         _user_id: &UserId,

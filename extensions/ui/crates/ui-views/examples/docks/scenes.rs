@@ -3,8 +3,8 @@
 
 use std::path::PathBuf;
 
-use systemprompt_engine::run::{CommandInfo, Question, QuestionOption};
-use systemprompt_harness::client::screen::frame::ProjectEntry;
+use systemprompt_screens::frame::ProjectEntry;
+use systemprompt_screens::run::{CommandInfo, Question, QuestionOption};
 use systemprompt_ui_views::docks::{DockIntent, PendingQuestion, option_ref};
 use systemprompt_ui_views::pickers::{
     PickerKind, PickerList, agent_items, command_items, file_items, project_items, session_items,
@@ -51,6 +51,7 @@ fn question(s: &mut DocksDemo, multiple: bool) {
                 opt("MySQL", ""),
             ],
             multiple,
+            free_text: false,
         }],
         true,
     ));
@@ -98,6 +99,10 @@ pub(crate) const SCENES: &[Scene] = &[
         );
         s.dock
             .push_approval("call_3", request("Run cargo test", "cargo test", &[]));
+    }),
+    ("approval-lowered", |s| {
+        approval(s);
+        decide(s, DockIntent::Collapse);
     }),
     ("question", |s| question(s, false)),
     ("question-multiple", |s| {
@@ -159,10 +164,15 @@ pub(crate) const SCENES: &[Scene] = &[
         let agents = [
             (
                 "developer_agent",
+                "Developer",
                 Some("Writes and reviews code in this project"),
             ),
-            ("support_agent", Some("Answers questions from the docs")),
-            ("release_agent", None),
+            (
+                "support_agent",
+                "Support",
+                Some("Answers questions from the docs"),
+            ),
+            ("release_agent", "Release", None),
         ];
         open(
             s,
@@ -174,11 +184,11 @@ pub(crate) const SCENES: &[Scene] = &[
         let projects = vec![
             ProjectEntry {
                 name: "enterprise-demo".to_owned(),
-                directory: PathBuf::from("/home/someone/work/enterprise-demo"),
+                directory: PathBuf::from("work/enterprise-demo"),
             },
             ProjectEntry {
                 name: "billing-service".to_owned(),
-                directory: PathBuf::from("/home/someone/work/billing-service"),
+                directory: PathBuf::from("work/billing-service"),
             },
         ];
         open(
@@ -187,7 +197,7 @@ pub(crate) const SCENES: &[Scene] = &[
             PickerList::Ready(project_items(
                 &projects,
                 Some("enterprise-demo"),
-                &["/home/someone/work/billing-service".to_owned()],
+                &["work/billing-service".to_owned()],
             )),
         );
     }),
@@ -202,7 +212,8 @@ pub(crate) const SCENES: &[Scene] = &[
         let files: Vec<PathBuf> = [
             "src/auth/login.rs",
             "src/auth/token.rs",
-            "tests/login.rs",
+            "tests/integration/auth/login.rs",
+            "web/src/pages/login.tsx",
             ".env.example",
         ]
         .iter()

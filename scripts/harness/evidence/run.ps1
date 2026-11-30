@@ -21,7 +21,7 @@ $root = (Resolve-Path (Join-Path $here "..\..\..")).Path
 if (-not $OutRoot) { $OutRoot = Join-Path $root "evidence" }
 if (-not $Fixture) { $Fixture = Join-Path $here "fixture\pass" }
 $pwshPath = (Get-Process -Id $PID).Path
-$cargoToml = Get-Content (Join-Path $root "extensions\harness\Cargo.toml")
+$cargoToml = Get-Content (Join-Path $root "extensions\ui\Cargo.toml")
 $pinnedRev = ($cargoToml | Select-String '^systemprompt-harness = .*rev = "([0-9a-f]+)"').Matches[0].Groups[1].Value
 
 function Test-AtRev($dir) {
@@ -48,7 +48,7 @@ $commit = (& git -C $root rev-parse HEAD)
 if ($LASTEXITCODE -ne 0) { $commit += " (working tree differs)" }
 $coreLine = "core: none at the pinned rev (core steps skipped)"
 if ($coreOk) { $coreLine = "core: $Core at $pinnedRev" }
-Push-Location (Join-Path $root "extensions\harness")
+Push-Location (Join-Path $root "extensions\ui")
 try { $toolchain = (& rustc --version 2>$null) } catch { $toolchain = "unavailable" }
 Pop-Location
 $mode = "real"
@@ -69,10 +69,7 @@ Set-Content -Path (Join-Path $out "meta.txt") -Value $meta -Encoding utf8
 function Expand-Command($command) {
     $dry = ""
     if ($DryRun) { $dry = "-DryRun" }
-    $devInstaller = ""
-    $devBuild = Get-ChildItem (Join-Path $root "dist") -Filter "*-dev-*-windows-*-setup.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
-    if ($devBuild) { $devInstaller = "-DevInstaller '" + $devBuild.FullName + "'" }
-    return $command.Replace("{devinstaller}", $devInstaller).Replace("{root}", $root).Replace("{core}", $Core).Replace("{out}", $out).Replace("{dry}", $dry).Replace("{pwsh}", '"' + $pwshPath + '"')
+    return $command.Replace("{root}", $root).Replace("{core}", $Core).Replace("{out}", $out).Replace("{dry}", $dry).Replace("{pwsh}", '"' + $pwshPath + '"')
 }
 
 foreach ($line in (Get-Content (Join-Path $here "steps.txt"))) {

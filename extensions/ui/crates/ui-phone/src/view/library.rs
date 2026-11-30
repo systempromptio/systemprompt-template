@@ -1,9 +1,7 @@
 //! The inbox, the documents and one document, and the preferences.
 
-use systemprompt_ui_components::badge::Badge;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
-use systemprompt_ui_components::chip::Chip;
-use systemprompt_ui_components::feedback::Tone;
+use systemprompt_ui_components::chip::{Chip, ChipTone};
 use systemprompt_ui_components::list_row::ListRow;
 use systemprompt_ui_components::notice::{Callout, CalloutTone, InlineNotice};
 use systemprompt_ui_components::text_field::TextFieldProps;
@@ -38,7 +36,7 @@ pub fn inbox(c: &Ctx<'_>, s: &PhoneState) -> El {
                 .tall()
                 .on_press(move |s: &mut PhoneState| s.open_notification(id.clone()));
             if item.unread {
-                entry = entry.trailing(Badge::new("New").tone(Tone::Info).build(c.t));
+                entry = entry.trailing(Chip::new("new", "New").tone(ChipTone::Info).build(c.t));
             }
             entry
                 .build(c.t)

@@ -3,7 +3,8 @@
 // frame; the tree's semantics; the skeleton standing where the rows land;
 // and every state core's ScreenState names drawn.
 
-use systemprompt_harness::client::screen::states::{ScreenState, ScreenStates};
+use systemprompt_screens::destinations::{DestinationAdmission, NotAdmittedReason};
+use systemprompt_screens::states::{ScreenState, ScreenStates};
 use systemprompt_ui_views::drive::{
     DRIVE_KEY, DrivePage, DriveRead, PreviewBody, SYNC_KEY, TREE_KEY, entry_key,
 };
@@ -129,7 +130,7 @@ fn the_skeleton_stands_where_the_rows_land() {
 }
 
 #[test]
-fn the_sync_rolls_figures_and_fills_only_on_a_known_total() {
+fn the_sync_says_plain_figures_and_fills_only_on_a_known_total() {
     let app = DriveApp::new(BRAND, false, SizeClass::Regular);
     let rt = run(app, view, REGULAR, false);
     let line = find(&rt, SYNC_KEY);
@@ -159,5 +160,22 @@ fn a_preview_says_plainly_when_there_is_no_body() {
         assert!(has(&rt, "preview-none"));
         assert_state(&rt, size);
         assert_eq!(find(&rt, "drive-preview-heading").role, "heading");
+    }
+}
+
+#[test]
+fn an_unadmitted_drive_says_why_in_one_line() {
+    for (size, window) in sizes() {
+        let mut app = DriveApp::new(BRAND, false, size);
+        app.page.admission =
+            DestinationAdmission::NotAdmitted(NotAdmittedReason::ExtensionNotAdmitted);
+        let rt = run(app, view, window, false);
+        let line = find(&rt, "drive-not-admitted");
+        assert!(
+            line.label
+                .unwrap_or_default()
+                .contains("no Drive extension")
+        );
+        assert!(!has(&rt, TREE_KEY) && !has(&rt, SYNC_KEY), "{size:?}");
     }
 }

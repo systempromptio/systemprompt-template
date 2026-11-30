@@ -1,27 +1,20 @@
-//! The details panel in its three presentations: a third pane that slides
-//! in and narrows the main column at Wide, a floating panel over the right
-//! edge at Regular, and a page pushed from the right at Compact, which a
-//! back button, Escape, the system Back key or a drag from the leading edge
-//! sends back.
+//! The details panel in its three presentations: a third pane that opens by
+//! its width and narrows the main column at Wide, the kit's trailing drawer
+//! at Regular, and a pushed page at Compact, which a back button, Escape
+//! or the system Back key sends back. It is drawn only around content the
+//! caller has; there is no empty panel.
 
 use systemprompt_ui_components::drawer::{Drawer, DrawerSide, DrawerState};
 use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
-use systemprompt_ui_components::surface::{Elevation, Notch, Surface};
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{
-    Drag, El, Key, KeyEvent, Phase, SwipeEdge, Transition, Tx, col, row, text,
-};
+use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, Tx, col, row, text};
+use systemprompt_ui_components::typography::TextRole;
 
 use super::drawer::DrawerAccess;
-use super::motion::over_travel;
 use super::sidebar::open_width;
 use super::titlebar::{control_size, sized};
 use super::{Dispatch, FrameIntent, SizeClass, hit_target, strings};
-
-// Why: the share of the page a back drag must cross before it commits, as
-// the platform's own back gesture does.
-const BACK_SHARE: f32 = 0.33;
 
 // Why: the details panel shows subjects (paths, commands, rules) whole, so
 // it is about nine tall rows wide (360 pt on both brands) rather than the
@@ -43,19 +36,24 @@ pub(super) fn pane(t: &Tokens, content: Option<El>) -> El {
         .expanded(open)
         .h_full()
         .w(if open { w } else { s.none })
-        .motion(over_travel(t, t.motion.disclosure, w))
+        .motion(t.motion.panel)
         .clip_soft(s.none);
     let Some(content) = content else {
         return slot.a11y_hidden();
     };
-    let surface = Surface::new("inspector-surface")
-        .elevation(Elevation::Raised)
-        .notch(Notch::Small)
+    let k = &t.kit;
+    let surface = col()
+        .key("inspector-surface")
+        .fill(k.c.surface_raised)
+        .radius(k.radius.md)
+        .border(t.layout.hairline, k.c.border_muted)
+        .clip_soft(s.none)
         .child(content)
-        .build(t)
         .w(w - s.xs)
         .grow(1.0);
-    slot.pr(s.xs).pb(s.xs).child(surface)
+    slot.pr(s.xs)
+        .pb(s.xs)
+        .child(systemprompt_ui_components::motion::still(surface))
 }
 
 // Why: at Regular the panel is the kit's trailing drawer over the main
@@ -75,27 +73,58 @@ pub(super) fn floating<S: 'static>(
         .width(inspector_width(t))
         .reduced_motion(reduced);
     if let Some(content) = content {
-        drawer = drawer.child(content);
+        drawer = drawer.child(overlay_bar(t, access)).child(content);
     }
     drawer.build(t, state, &mut layer);
     layer
 }
 
-// Why: a pushed page is the one place a compact frame leads with a way
-// back. It holds focus while it shows (the page under it is inert), its
-// back button takes focus on open, and Escape, the system Back key and a
-// drag from the leading edge all return to the conversation.
-pub(super) fn pushed<S: 'static>(t: &Tokens, content: El, width: f32, send: Dispatch<S>) -> El {
+// Why: the overlay is modal, so it opens with focus on its own close
+// button; Escape or a press there closes it, and the kit's drawer hands
+// focus back to the details toggle that opened it.
+fn overlay_bar<S: 'static>(t: &Tokens, access: DrawerAccess<S>) -> El {
+    let k = &t.kit;
     let s = &t.layout.space;
-    let spring = over_travel(t, t.motion.page_slide, width);
-    col()
+    let size = SizeClass::Regular;
+    let close = IconButtonProps::new(
+        "inspector-close",
+        &systemprompt_ui_components::theme::rune_kit::glyphs::CLOSE,
+        strings::HIDE_DETAILS,
+    )
+    .kind(IconButtonKind::Ghost)
+    .size(control_size(size))
+    .view(t, move |state: &mut S| access(state).close());
+    row()
+        .key("inspector-bar")
+        .w_full()
+        .gap(s.xs)
+        .center_y()
+        .child(
+            text(strings::DETAILS)
+                .key("inspector-title")
+                .role("heading")
+                .level(2)
+                .font(TextRole::SectionTitle.style(t, size))
+                .color(k.c.text_base)
+                .grow(1.0)
+                .truncate(),
+        )
+        .child(sized(close, t, size).autofocus())
+}
+
+// Why: a pushed page is the one place a compact frame leads with a way
+// back. The phone host supplies no navigation motion, so the page changes
+// at once. It holds focus while it shows (the page under it is inert), its
+// back button takes focus on open, and Escape and the system Back key
+// return to the conversation.
+pub(super) fn pushed<S: 'static>(t: &Tokens, content: El, send: Dispatch<S>) -> El {
+    let s = &t.layout.space;
+    systemprompt_ui_components::motion::still(col())
         .key("inspector")
         .role("complementary")
         .label(strings::DETAILS)
         .pin(Some(s.none), Some(s.none), Some(s.none), Some(s.none))
         .fill(t.kit.c.surface_raised)
-        .transition(Transition::offset(width, s.none))
-        .transition_motion(spring, spring)
         .modal(false, move |state: &mut S| {
             send(state, FrameIntent::ToggleInspector)
         })
@@ -108,16 +137,6 @@ pub(super) fn pushed<S: 'static>(t: &Tokens, content: El, width: f32, send: Disp
         })
         .child(back_bar(t, send))
         .child(content)
-        .on_edge_drag(
-            SwipeEdge::Left,
-            s.lg,
-            move |state: &mut S, drag: &mut Drag, tx: &mut Tx| {
-                if drag.phase == Phase::Up && !drag.cancelled() && drag.dx > width * BACK_SHARE {
-                    tx.animated();
-                    send(state, FrameIntent::ToggleInspector);
-                }
-            },
-        )
 }
 
 fn back_bar<S: 'static>(t: &Tokens, send: Dispatch<S>) -> El {
@@ -151,7 +170,7 @@ fn back_bar<S: 'static>(t: &Tokens, send: Dispatch<S>) -> El {
                 .key("inspector-title")
                 .role("heading")
                 .level(1)
-                .font(k.ty.ui_medium)
+                .font(TextRole::BodyStrong.style(t, size))
                 .color(k.c.text_base)
                 .truncate(),
         )

@@ -1,0 +1,165 @@
+{
+  "part": "approvals",
+  "script": "approvals-flow.json",
+  "states": [
+    {
+      "screen": "approvals.recent",
+      "state": "list",
+      "scenario": 11,
+      "replaces": [
+        "ApprovalsFlowTest",
+        "ApprovalsGalleryTest"
+      ],
+      "steps": [
+        {
+          "open": "approvals.recent"
+        }
+      ],
+      "expect": [
+        {
+          "label": "Edit README.md"
+        },
+        {
+          "label": "Push the branch docs-tidy to origin"
+        }
+      ],
+      "absent": [
+        {
+          "label": "Delete the branch docs-tidy"
+        }
+      ]
+    },
+    {
+      "screen": "approvals.request",
+      "state": "pending",
+      "scenario": 11,
+      "replaces": [
+        "ApprovalsFlowTest"
+      ],
+      "steps": [
+        {
+          "open": "approvals.recent"
+        },
+        {
+          "tap": "Edit README.md"
+        }
+      ],
+      "expect": [
+        {
+          "label": "Edit README.md"
+        },
+        {
+          "label": "edit"
+        }
+      ]
+    },
+    {
+      "screen": "approvals.request",
+      "state": "pending_widening",
+      "scenario": 11,
+      "replaces": [
+        "ApprovalsFlowTest"
+      ],
+      "steps": [
+        {
+          "open": "approvals.recent"
+        },
+        {
+          "tap": "Write the release notes to docs/CHANGELOG.md"
+        }
+      ],
+      "expect": [
+        {
+          "label": "/workspace/docs"
+        }
+      ]
+    }
+  ],
+  "unreached": [
+    {
+      "screen": "approvals.request",
+      "state": "loading",
+      "why": "a transient state the device cannot hold still for a dump; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
+    },
+    {
+      "screen": "approvals.request",
+      "state": "confirm_allow",
+      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of approvals.request"
+    },
+    {
+      "screen": "approvals.request",
+      "state": "deciding",
+      "why": "a transient state the device cannot hold still for a dump; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
+    },
+    {
+      "screen": "approvals.request",
+      "state": "decided",
+      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of approvals.request"
+    },
+    {
+      "screen": "approvals.request",
+      "state": "decided_elsewhere",
+      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of approvals.request"
+    },
+    {
+      "screen": "approvals.request",
+      "state": "timed_out",
+      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of approvals.request"
+    },
+    {
+      "screen": "approvals.request",
+      "state": "not_found",
+      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of approvals.request"
+    },
+    {
+      "screen": "approvals.request",
+      "state": "refused_by_policy",
+      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of approvals.request"
+    },
+    {
+      "screen": "approvals.request",
+      "state": "decision_dropped",
+      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of approvals.request"
+    },
+    {
+      "screen": "approvals.request",
+      "state": "decision_offline",
+      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of approvals.request"
+    },
+    {
+      "screen": "approvals.request",
+      "state": "error",
+      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of approvals.request"
+    },
+    {
+      "screen": "approvals.request",
+      "state": "stale",
+      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of approvals.request"
+    },
+    {
+      "screen": "approvals.request",
+      "state": "large_text",
+      "why": "a presentation the driver sets (font_scale, the keyboard, a cutout overlay, a second brand); its expected labels are written with the screen's port, when the shell draws approvals.request"
+    },
+    {
+      "screen": "approvals.recent",
+      "state": "loading",
+      "why": "a transient state the device cannot hold still for a dump; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
+    },
+    {
+      "screen": "approvals.recent",
+      "state": "empty",
+      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of approvals.recent"
+    },
+    {
+      "screen": "approvals.recent",
+      "state": "error",
+      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of approvals.recent"
+    },
+    {
+      "screen": "approvals.recent",
+      "state": "stale",
+      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of approvals.recent"
+    }
+  ]
+}

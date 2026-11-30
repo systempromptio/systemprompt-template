@@ -1,16 +1,17 @@
 //! The rows between the voices: day separators, the token count under a
-//! reply (one muted line in tabular figures that rolls as it climbs, shown
-//! on hover or focus of its reply on a desktop and left to the inspector on
-//! a phone), the way to earlier history, the
+//! reply (one muted line in tabular figures, shown on hover or focus of its
+//! reply on a desktop and left to the inspector on a phone), the way to
+//! earlier history, the
 //! compaction notice, and a reply that ended in an error with its way on.
 
-use systemprompt_engine::store::{MessageError, MessageErrorKind};
+use systemprompt_screens::store::{MessageError, MessageErrorKind};
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
-use systemprompt_ui_components::feedback::{Banner, Tone};
 use systemprompt_ui_components::layout::Divider;
+use systemprompt_ui_components::notice::{Callout, CalloutTone};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, icon, row, text};
-use systemprompt_ui_components::theme::rune_kit::{RollingText, glyphs};
+use systemprompt_ui_components::theme::rune_kit::glyphs;
+use systemprompt_ui_components::typography::TextRole;
 
 use super::{Dispatch, RowRef, TranscriptIntent, strings};
 use crate::look;
@@ -38,13 +39,11 @@ pub fn usage(t: &Tokens, message: &str, total: u64, size: SizeClass) -> Option<E
         .w_full()
         .hover_group_shared(message.to_owned())
         .child(
-            RollingText::new("usage-count", words)
-                .font(look::tabular(k.ty.small))
+            text(words)
+                .key("usage-count")
+                .font(look::tabular(TextRole::Meta.style(t, size)))
                 .color(k.c.text_muted)
-                .spring(t.motion.control)
-                .build(k)
                 .group_opacity(0.0, 1.0)
-                .group_motion(t.motion.hover, t.motion.hover)
                 .a11y_hidden(),
         );
     Some(line)
@@ -61,7 +60,7 @@ pub fn earlier<S: 'static>(t: &Tokens, more: usize, size: SizeClass, send: Dispa
     )
 }
 
-pub fn compacted(t: &Tokens) -> El {
+pub fn compacted(t: &Tokens, size: SizeClass) -> El {
     let k = &t.kit;
     row()
         .role("note")
@@ -76,7 +75,7 @@ pub fn compacted(t: &Tokens) -> El {
         )
         .child(
             text(strings::COMPACTED)
-                .font(k.ty.small)
+                .font(TextRole::Meta.style(t, size))
                 .color(k.c.text_muted)
                 .wrap()
                 .a11y_hidden(),
@@ -92,14 +91,19 @@ pub fn error<S: 'static>(
 ) -> El {
     let (title, next) = strings::message_error(error.kind);
     let tone = if error.kind == MessageErrorKind::Governance {
-        Tone::Warning
+        CalloutTone::Warning
     } else {
-        Tone::Danger
+        CalloutTone::Danger
     };
-    let banner = Banner::new("reply-error", tone, strings::explain(&error.message, next))
-        .title(title)
-        .build(t)
-        .live_region(LiveRegion::Assertive);
+    let banner = Callout::new(
+        "reply-error",
+        tone,
+        title,
+        strings::explain(&error.message, next),
+    )
+    .size_class(size)
+    .build(t)
+    .live_region(LiveRegion::Assertive);
     let mut el = col().w_full().gap(t.layout.space.xs).child(banner);
     // Why: the retry is the view's own button, so it meets the hit target on
     // a phone; the banner's built-in action is a small control.

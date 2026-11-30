@@ -133,23 +133,42 @@ fn an_overlay_open_on_the_first_frame_does_not_animate() {
     }
 }
 
+// Why: the built-in tooltip is Rune's own El::help surface, which scales
+// from 0.96 and fades out on Rune's long exit; that is upstream request R2
+// (tools/UPSTREAM-REQUESTS.md), so the timing checks below cover the kit's
+// own overlays only.
+fn kit_own() -> impl Iterator<Item = (Which, &'static str, &'static str)> {
+    ALL.into_iter()
+        .filter(|(which, ..)| *which != Which::Tooltip)
+}
+
+// Why: section 4 of the native bar: an overlay leaves within its 80 ms
+// fade (five frames at 60 Hz) and a frame either side.
+const EXIT_FRAMES: usize = 7;
+// Why: and arrives within its 100 ms fade (six frames) and a frame either
+// side.
+const ENTER_FRAMES: usize = 8;
+// Why: the most an overlay may travel while it fades.
+const TRAVEL: f32 = 4.0;
+
 #[test]
-fn an_exit_runs_to_completion_before_the_surface_goes() {
-    for (which, name, surface) in ALL {
+fn an_exit_fades_to_the_end_within_80_ms() {
+    for (which, name, surface) in kit_own() {
         let mut rt = runtime(State { which, open: false }, view);
         tap(&mut rt, opener(which));
         track(&mut rt, surface, 60);
         close(&mut rt, which);
-        let frames = track(&mut rt, surface, 60);
+        let frames = track(&mut rt, surface, 30);
         let shown: Vec<f32> = frames.iter().map_while(|f| f.map(|(_, o)| o)).collect();
-        assert!(shown.len() > 2, "{name} vanished at once: {shown:?}");
+        assert!(!shown.is_empty(), "{name} vanished at once");
         assert!(
             shown.windows(2).all(|w| w[1] <= w[0] + 1e-3),
             "{name}'s exit fade went back up: {shown:?}"
         );
         assert!(
-            shown.last().is_some_and(|o| *o < 0.05),
-            "{name} was cut before it faded: {shown:?}"
+            shown.len() <= EXIT_FRAMES,
+            "{name}'s exit took {} frames: {shown:?}",
+            shown.len()
         );
         assert!(
             frames.last().is_some_and(Option::is_none),
@@ -159,25 +178,43 @@ fn an_exit_runs_to_completion_before_the_surface_goes() {
 }
 
 #[test]
-fn an_overlay_closed_halfway_turns_back_from_where_it_is() {
-    for (which, name, surface) in ALL {
+fn an_overlay_fades_in_within_100_ms_without_scale_or_travel() {
+    for (which, name, surface) in kit_own() {
         let mut rt = runtime(State { which, open: false }, view);
         tap(&mut rt, opener(which));
-        let opening = track(&mut rt, surface, 6);
-        close(&mut rt, which);
-        let closing = track(&mut rt, surface, 30);
-        let path: Vec<[f32; 4]> = opening
-            .iter()
-            .chain(closing.iter())
-            .map_while(|f| f.map(|(r, _)| r))
-            .collect();
-        let steps: Vec<f32> = path.windows(2).map(|w| edge_step(w[0], w[1])).collect();
-        let before = steps.get(4).copied().unwrap_or_default();
-        let at = steps.get(5).copied().unwrap_or_default();
+        let mut frames = Vec::new();
+        for _ in 0..30 {
+            rt.frame(crate::STEP);
+            if let Some(e) = info(&rt, surface) {
+                assert!((e.scale - 1.0).abs() < 1e-3, "{name} scaled: {}", e.scale);
+                frames.push((e.rect, e.opacity));
+            }
+        }
+        let (rest, _) = *frames
+            .last()
+            .unwrap_or_else(|| panic!("{name} never showed"));
         assert!(
-            at <= before + 1.0,
-            "{name} jumped when reversed: {before} pt then {at} pt ({steps:?})"
+            frames.iter().all(|(r, _)| edge_step(*r, rest) <= TRAVEL),
+            "{name} travelled more than {TRAVEL} pt"
         );
-        assert!(steps.iter().all(|s| *s < 4.0), "{name} jumped: {steps:?}");
+        let full = frames.iter().position(|(_, o)| *o > 0.999);
+        assert!(
+            full.is_some_and(|f| f <= ENTER_FRAMES),
+            "{name}'s fade in took {full:?} frames"
+        );
     }
+}
+
+// Why: a modal's scrim dims the page; it does not frost it.
+#[test]
+fn the_dialog_scrim_does_not_blur_the_page() {
+    let rt = runtime(
+        State {
+            which: Which::Dialog,
+            open: true,
+        },
+        view,
+    );
+    let scrim = info(&rt, "confirm-scrim").expect("the scrim is mounted");
+    assert!(scrim.backdrop_blur.abs() < 1e-3, "{}", scrim.backdrop_blur);
 }

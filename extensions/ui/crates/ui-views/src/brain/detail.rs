@@ -1,32 +1,27 @@
-//! The open fact as the inspector shows it: its statement as the heading
-//! (flown from its row), where it came from and when (absolute here), its
-//! fields and its revision timeline. Focus goes back to the row on close.
+//! The open fact as the inspector shows it: its statement as the heading, where
+//! it came from and when (absolute here), its fields and its revision timeline.
+//! Focus goes back to the row on close.
 
-use systemprompt_harness::client::screen::brain::Load;
+use systemprompt_screens::brain::Load;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::skeleton::Skeleton;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, ScrollSpec, col, el, row, text};
+use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, ScrollSpec, col, row};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
+use systemprompt_ui_components::typography;
 
 use super::facts::fact_key;
 use super::model::{FactBody, FactOpen};
 use super::{BrainIntent, Dispatch, strings};
 use crate::drive::states::{StateWords, button, failed};
-use crate::drive::{ago_words, touch_target};
-use crate::look;
+use crate::drive::{ago_words, dated, pair, touch_target};
 
 pub const FACT_DETAIL_KEY: &str = "brain-fact";
 pub const FACT_HEADING_KEY: &str = "brain-fact-heading";
 
 const BODY_LINES: usize = 3;
-
-#[must_use]
-pub fn fact_match(id: &str) -> String {
-    format!("brain-fact/{id}")
-}
 
 pub fn fact_detail<S: 'static>(
     t: &Tokens,
@@ -34,19 +29,19 @@ pub fn fact_detail<S: 'static>(
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
-    let k = &t.kit;
     let s = &t.layout.space;
-    let heading = text(open.title.clone())
+    // Why: a detail pane's title is a section title, not the page's: the
+    // page behind it keeps the one page title.
+    let heading = typography::section_title(t, size, open.title.clone())
         .key(FACT_HEADING_KEY)
-        .role("heading")
         .level(1)
-        .font(t.headings.title)
-        .color(k.c.text_base)
         .wrap()
         .focusable(true)
-        .focus_ring(s.xxs, s.none, k.c.border_focus)
-        .matched(fact_match(open.id.as_str()))
-        .matched_motion(t.motion.morph);
+        .focus_ring(
+            systemprompt_ui_components::focus::width(t),
+            s.none,
+            systemprompt_ui_components::focus::color(t),
+        );
     let mut bar = row()
         .key("fact-header")
         .w_full()
@@ -89,9 +84,9 @@ pub fn fact_detail<S: 'static>(
                 cause: strings::failure(*failure),
                 next: strings::next(*failure),
             };
-            failed(t, &words, retry)
+            failed(t, &words, size, retry)
         },
-        Load::Ready(body) => ready(t, body),
+        Load::Ready(body) => ready(t, body, size),
     };
     col()
         .key(FACT_DETAIL_KEY)
@@ -123,67 +118,39 @@ pub fn fact_detail<S: 'static>(
         )
 }
 
-fn pair(t: &Tokens, key: String, name: &str, value: &str) -> El {
-    let k = &t.kit;
-    row()
-        .key(key)
-        .w_full()
-        .gap(t.layout.space.sm)
-        .child(
-            text(name.to_owned())
-                .font(k.ty.small)
-                .color(k.c.text_muted)
-                .w_frac(0.35),
-        )
-        .child(
-            text(value.to_owned())
-                .font(k.ty.small)
-                .color(k.c.text_base)
-                .grow(1.0)
-                .wrap(),
-        )
-}
-
-fn heading(t: &Tokens, words: &str) -> El {
-    text(words.to_owned())
+fn heading(t: &Tokens, words: &str, size: SizeClass) -> El {
+    typography::item_title(t, size, words)
         .role("heading")
         .level(2)
-        .font(t.kit.ty.small_medium)
-        .color(t.kit.c.text_muted)
 }
 
-fn ready(t: &Tokens, body: &FactBody) -> El {
-    let k = &t.kit;
+fn ready(t: &Tokens, body: &FactBody, size: SizeClass) -> El {
     let s = &t.layout.space;
     let about = col()
         .key("fact-about")
         .w_full()
         .gap(s.xxs)
-        .child(
-            text(body.statement.clone())
-                .font(t.headings.prose)
-                .color(k.c.text_base)
-                .wrap(),
-        )
+        .child(typography::body(t, size, body.statement.clone()).wrap())
         .child(pair(
             t,
             "fact-source".to_owned(),
-            strings::SOURCE,
-            &body.source,
+            (strings::SOURCE, &body.source),
+            size,
         ))
         .child(pair(
             t,
             "fact-recorded".to_owned(),
-            strings::RECORDED,
-            &body.when.absolute,
+            (strings::RECORDED, &body.when.absolute),
+            size,
         ));
-    let mut fields = col()
-        .key("fact-fields")
-        .w_full()
-        .gap(s.xxs)
-        .child(heading(t, strings::FIELDS));
+    let mut fields =
+        col()
+            .key("fact-fields")
+            .w_full()
+            .gap(s.xxs)
+            .child(heading(t, strings::FIELDS, size));
     for (i, (name, value)) in body.fields.iter().enumerate() {
-        fields = fields.child(pair(t, format!("field-{i}"), name, value));
+        fields = fields.child(pair(t, format!("field-{i}"), (name, value), size));
     }
     let mut timeline = col()
         .key("fact-timeline")
@@ -192,48 +159,16 @@ fn ready(t: &Tokens, body: &FactBody) -> El {
         .w_full()
         .gap(s.xxs);
     if body.timeline.is_empty() {
-        timeline = timeline.child(
-            text(strings::NO_TIMELINE)
-                .font(k.ty.small)
-                .color(k.c.text_muted),
-        );
+        timeline = timeline.child(typography::meta(t, size, strings::NO_TIMELINE));
     }
     for line in &body.timeline {
-        timeline = timeline.child(
-            row()
-                .key(format!("revision-{}", line.id.as_str()))
-                .role("listitem")
-                .label(format!(
-                    "{}, {}, {}",
-                    line.change, line.by, line.when.absolute
-                ))
-                .w_full()
-                .gap(s.sm)
-                .child(
-                    text(line.change.clone())
-                        .font(k.ty.ui)
-                        .color(k.c.text_base)
-                        .a11y_hidden(),
-                )
-                .child(el().grow(1.0))
-                .child(
-                    // Why: in a narrow panel the name gives way, not the
-                    // change it made.
-                    text(line.by.clone())
-                        .font(k.ty.small)
-                        .color(k.c.text_muted)
-                        .shrink()
-                        .min_w(s.none)
-                        .truncate()
-                        .a11y_hidden(),
-                )
-                .child(
-                    text(ago_words(line.when.ago_ms))
-                        .font(look::tabular(k.ty.small))
-                        .color(k.c.text_muted)
-                        .a11y_hidden(),
-                ),
-        );
+        timeline = timeline.child(dated(
+            t,
+            format!("revision-{}", line.id.as_str()),
+            format!("{}, {}, {}", line.change, line.by, line.when.absolute),
+            (&line.change, &line.by, ago_words(line.when.ago_ms)),
+            size,
+        ));
     }
     let mut all = col().w_full().gap(s.lg).child(about);
     if !body.fields.is_empty() {
@@ -243,7 +178,7 @@ fn ready(t: &Tokens, body: &FactBody) -> El {
         col()
             .w_full()
             .gap(s.xxs)
-            .child(heading(t, strings::TIMELINE))
+            .child(heading(t, strings::TIMELINE, size))
             .child(timeline),
     )
 }

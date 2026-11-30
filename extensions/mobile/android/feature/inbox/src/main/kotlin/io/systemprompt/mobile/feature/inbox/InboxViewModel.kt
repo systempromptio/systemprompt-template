@@ -16,13 +16,13 @@ import uniffi.systemprompt_mobile.InboxListener
 import uniffi.systemprompt_mobile.InboxSnapshot
 import uniffi.systemprompt_mobile.MobileException
 import uniffi.systemprompt_mobile.PushState
+import uniffi.systemprompt_mobile.ResolutionOutcome
 
 /**
  * Holds the shared library's inbox for the signed-in session (the feed and the screen that opens one
  * notification share it), follows its snapshot and forwards the person's actions. The feed, its order, what is
- * read, the push token's state and where a notification leads are the library's; this keeps only whether a pull
- * to refresh is running and whether the library refused the last token it was handed (a thrown refusal the
- * snapshot does not carry).
+ * read, the push token's state (a refused token included) and where a notification leads are the library's; this
+ * keeps only whether a pull to refresh is running.
  */
 class InboxViewModel(private val inbox: InboxInterface, private val tokens: PushTokenSource?) : ViewModel() {
     private val mutable = MutableStateFlow(inbox.state())
@@ -32,11 +32,6 @@ class InboxViewModel(private val inbox: InboxInterface, private val tokens: Push
 
     /** Whether a refresh the person asked for is running (the pull-to-refresh indicator). */
     val refreshing: StateFlow<Boolean> = refreshingNow.asStateFlow()
-
-    private val refusedNow = MutableStateFlow(false)
-
-    /** Whether the library refused the last token the system gave as not a push token. */
-    val tokenRefused: StateFlow<Boolean> = refusedNow.asStateFlow()
 
     /** Whether this build can obtain a push token at all (it links a provider). */
     val canRegister: Boolean get() = tokens != null
@@ -82,15 +77,21 @@ class InboxViewModel(private val inbox: InboxInterface, private val tokens: Push
 
     /**
      * Asks the library where notification [id] leads (it reads the feed first when it does not hold it) and
-     * returns that, or null when it gave no answer for this id. A notification the library placed is marked read.
+     * returns what that came to, then clears the answer from the snapshot. A notification the library placed is
+     * marked read. Null when the call itself failed; the snapshot's phase then says why.
      */
-    suspend fun resolve(id: String): Destination? {
-        act { inbox.resolve(id) }
-        val destination = inbox.state().resolved?.takeIf { it.notification == id }?.destination
-        if (destination != null && destination != Destination.Unknown) {
+    suspend fun resolve(id: String): ResolutionOutcome? {
+        val outcome = try {
+            inbox.resolve(id).outcome
+        } catch (_: MobileException) {
+            mutable.value = inbox.state()
+            return null
+        }
+        viewModelScope.launch { act { inbox.clearResolution(id) } }
+        if (outcome is ResolutionOutcome.Leads && outcome.destination != Destination.Unknown) {
             viewModelScope.launch { act { inbox.markRead(listOf(id)) } }
         }
-        return destination
+        return outcome
     }
 
     /** Notifications are allowed on this phone: its token is registered once, when the library holds none. */
@@ -106,15 +107,8 @@ class InboxViewModel(private val inbox: InboxInterface, private val tokens: Push
         val source = tokens ?: return
         viewModelScope.launch {
             val token = source.token() ?: return@launch
-            try {
-                inbox.registerPushToken(token.provider, token.value)
-                refusedNow.value = false
-            } catch (_: MobileException.InvalidPushToken) {
-                refusedNow.value = true
-            } catch (_: MobileException) {
-                // Why: a failed registration is reported in the snapshot's push state.
-                mutable.value = inbox.state()
-            }
+            // Why: a refused token and a failed registration are both reported in the snapshot's push state.
+            act { inbox.registerPushToken(token.provider, token.value) }
         }
     }
 

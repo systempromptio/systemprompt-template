@@ -7,13 +7,15 @@
 //! consecutive calls reads as one group: one quiet fill, rounded at the run's
 //! ends, with a hairline between rows.
 
-use systemprompt_harness::client::screen::transcript::{Outcome, Phase};
+use systemprompt_screens::transcript::{Outcome, Phase};
 use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::indicators::StatusDot;
-use systemprompt_ui_components::motion;
+use systemprompt_ui_components::motion::still;
+use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, icon, row, text};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
+use systemprompt_ui_components::typography::TextRole;
 
 use super::row::Ctx;
 use super::rows::ToolRow;
@@ -87,7 +89,7 @@ fn mark(t: &Tokens, phase: &Phase) -> El {
 
 // Why: a status label in the tone's own tint with no outline, so the
 // warning of a refusal never reads as a focus ring.
-fn tag(t: &Tokens, tone: Tone, words: &'static str) -> El {
+fn tag(t: &Tokens, size: SizeClass, tone: Tone, words: &'static str) -> El {
     let c = tone.colors(t);
     let s = &t.layout.space;
     row()
@@ -101,7 +103,7 @@ fn tag(t: &Tokens, tone: Tone, words: &'static str) -> El {
         .min_w(s.none)
         .child(
             text(words)
-                .font(t.kit.ty.small_medium)
+                .font(TextRole::Meta.style(t, size))
                 .color(c.fg)
                 .truncate()
                 .a11y_hidden(),
@@ -135,7 +137,7 @@ pub fn tool<S: 'static>(ctx: &Ctx<'_, S>, call: &ToolRow, run: Run, rule: Option
         .child(
             text(name.clone())
                 .key("tool-name")
-                .font(k.ty.small_medium)
+                .font(TextRole::Meta.style(t, size))
                 .color(k.c.text_base)
                 .a11y_hidden(),
         );
@@ -146,7 +148,7 @@ pub fn tool<S: 'static>(ctx: &Ctx<'_, S>, call: &ToolRow, run: Run, rule: Option
     if let Some(subject) = &summary.subject {
         let el = text(subject.clone())
             .key("tool-subject")
-            .font(k.ty.mono)
+            .font(TextRole::Mono.style(t, size))
             .color(k.c.text_muted)
             .shrink()
             .min_w(s.none)
@@ -157,12 +159,12 @@ pub fn tool<S: 'static>(ctx: &Ctx<'_, S>, call: &ToolRow, run: Run, rule: Option
     }
     line = line.child(row().grow(1.0).min_w(s.none));
     if let Some((tone, title, _)) = &failure {
-        line = line.child(tag(t, *tone, title));
+        line = line.child(tag(t, size, *tone, title));
     } else if let Some(ms) = summary.duration_ms {
         line = line.child(
             text(strings::duration(ms))
                 .key("tool-duration")
-                .font(look::tabular(k.ty.small))
+                .font(look::tabular(TextRole::Meta.style(t, size)))
                 .color(k.c.text_muted),
         );
     }
@@ -183,6 +185,7 @@ pub fn tool<S: 'static>(ctx: &Ctx<'_, S>, call: &ToolRow, run: Run, rule: Option
         .min_h(look::hit(t, size))
         .px(s.sm)
         .hover_fill(k.c.hover)
+        .focus_ring(s.xxs, -s.xxs, k.c.border_focus)
         .on_press(move |state: &mut S| send(state, TranscriptIntent::ToggleRow(target.clone())));
     let r = k.radius.md;
     let corners = [
@@ -197,7 +200,7 @@ pub fn tool<S: 'static>(ctx: &Ctx<'_, S>, call: &ToolRow, run: Run, rule: Option
         .gap(s.xxs)
         .fill(look::quiet_fill(t))
         .corners(corners)
-        .child(motion::pressable(t, header.corners(corners)));
+        .child(still(header.corners(corners)));
     if !run.first {
         el = el.border_sides(
             [t.layout.hairline, s.none, s.none, s.none],
@@ -227,7 +230,7 @@ pub fn tool<S: 'static>(ctx: &Ctx<'_, S>, call: &ToolRow, run: Run, rule: Option
             cause = cause.child(
                 text(subject.clone())
                     .key("tool-subject")
-                    .font(k.ty.mono)
+                    .font(TextRole::Mono.style(t, size))
                     .color(k.c.text_base)
                     .wrap()
                     .w_full(),
@@ -237,25 +240,26 @@ pub fn tool<S: 'static>(ctx: &Ctx<'_, S>, call: &ToolRow, run: Run, rule: Option
             cause = cause.child(
                 text(strings::held_by(rule))
                     .key("tool-rule")
-                    .font(k.ty.small_medium)
+                    .font(TextRole::Meta.style(t, size))
                     .color(k.c.text_base)
                     .wrap()
                     .w_full(),
             );
         }
-        el = el.child(
+        el = el.child(still(
             cause.child(
                 text(words)
                     .key("tool-cause-words")
-                    .font(k.ty.small)
+                    .font(TextRole::Meta.style(t, size))
                     .color(ink)
                     .wrap()
                     .w_full(),
             ),
-        );
+        ));
     }
     if open {
-        el = el.child(body::body::<S>(t, key, call));
+        el = el.child(still(body::body::<S>(t, ctx.size, key, call)));
     }
-    motion::disclosure(t, el.clip_soft(s.none))
+    // Why: the fold moves the group's height; what it holds lands at once.
+    look::fold(t, el.clip_soft(s.none))
 }

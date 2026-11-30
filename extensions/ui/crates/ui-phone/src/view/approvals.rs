@@ -6,9 +6,8 @@
 //! returns it to pending with the reason. An allow that widens the sandbox
 //! asks once more, naming what it grants.
 
-use systemprompt_ui_components::badge::Badge;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
-use systemprompt_ui_components::feedback::Tone as BadgeTone;
+use systemprompt_ui_components::chip::{Chip, ChipTone};
 use systemprompt_ui_components::list_row::ListRow;
 use systemprompt_ui_components::notice::{Callout, CalloutTone};
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, row};
@@ -27,13 +26,13 @@ pub fn matched(id: &str) -> String {
     format!("approval/{id}")
 }
 
-pub(super) const fn badge_tone(tone: Tone) -> BadgeTone {
+pub(super) const fn badge_tone(tone: Tone) -> ChipTone {
     match tone {
-        Tone::Neutral => BadgeTone::Neutral,
-        Tone::Active => BadgeTone::Info,
-        Tone::Waiting => BadgeTone::Warning,
-        Tone::Good => BadgeTone::Success,
-        Tone::Bad => BadgeTone::Danger,
+        Tone::Neutral => ChipTone::Neutral,
+        Tone::Active => ChipTone::Info,
+        Tone::Waiting => ChipTone::Warning,
+        Tone::Good => ChipTone::Success,
+        Tone::Bad => ChipTone::Danger,
     }
 }
 
@@ -84,7 +83,7 @@ fn decided_line(c: &Ctx<'_>, item: &DecidedRow) -> El {
                 .a11y_hidden(),
         )
         .child(
-            Badge::new(item.outcome.clone())
+            Chip::new("outcome", item.outcome.clone())
                 .tone(badge_tone(item.tone))
                 .build(c.t),
         )

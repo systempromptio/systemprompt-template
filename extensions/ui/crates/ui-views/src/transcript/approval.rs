@@ -1,25 +1,27 @@
 //! An approval request, drawn the same in the transcript under its tool call
-//! and in the dock (one matched id, so it flies between them): who asked,
+//! and in the dock: who asked,
 //! the title, what answering yes will do in one sentence, the exact subject
 //! in mono (wrapped, never cut), the facts the answer rests on (the rule that
 //! held the call, what Approve grants, when the request lapses), then Deny in
-//! the danger tone and Approve as the one filled action, with their keys as
-//! keycaps on a desktop. A request that can be widened offers Always allow,
+//! the danger tone and Approve as the one filled action, with their keys in
+//! their tooltips. A request that can be widened offers Always allow,
 //! which asks again naming the exact root before it grants it. An answer is
 //! drawn in flight (the chosen button busy, the other disabled, both at their
-//! size) until the server confirms it, rolls back to asking with the cause
+//! size) until the server confirms it, returns to asking with the cause
 //! when the server refuses it, and settles as decided, decided elsewhere or
 //! timed out. A fact core does not carry yet is not drawn.
 
-use systemprompt_engine::tools::PermissionRequest;
+use systemprompt_screens::tools::PermissionRequest;
 use systemprompt_ui_components::surface::{Elevation, Notch, Surface};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, row, text};
+use systemprompt_ui_components::typography::TextRole;
 
 use super::approval_facts::{facts, outcome};
 use super::approval_parts::{actions, widen_confirm};
 use super::{Dispatch, TranscriptIntent, strings};
 use crate::look;
+use systemprompt_ui_components::notice::InlineNotice;
 use systemprompt_ui_components::size_class::SizeClass;
 
 /// How an answer was recorded.
@@ -99,16 +101,7 @@ impl PendingApproval {
     }
 }
 
-pub const MATCH_PREFIX: &str = "approval/";
-
-// Why: the id a request's card carries, in the transcript or as a dock, so
-// it flies between them.
-#[must_use]
-pub fn approval_match(call: &str) -> String {
-    format!("{MATCH_PREFIX}{call}")
-}
-
-fn head(t: &Tokens, approval: &PendingApproval) -> El {
+fn head(t: &Tokens, size: SizeClass, approval: &PendingApproval) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
     let mut el = row()
@@ -121,26 +114,26 @@ fn head(t: &Tokens, approval: &PendingApproval) -> El {
                 .key("approval-heading")
                 .role("heading")
                 .level(3)
-                .font(k.ty.small_medium)
+                .font(TextRole::Meta.style(t, size))
                 .color(k.c.text_muted),
         );
     if let Some(agent) = &approval.facts.agent {
         el = el.child(
             text(strings::asked_by(agent))
                 .key("approval-agent")
-                .font(k.ty.small)
+                .font(TextRole::Meta.style(t, size))
                 .color(k.c.text_muted),
         );
     }
     el
 }
 
-fn subject(t: &Tokens, patterns: &[String]) -> El {
+fn subject(t: &Tokens, size: SizeClass, patterns: &[String]) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
     text(patterns.join("\n"))
         .key("approval-patterns")
-        .font(k.ty.mono)
+        .font(TextRole::Mono.style(t, size))
         .color(k.c.text_base)
         .wrap()
         .w_full()
@@ -152,7 +145,7 @@ fn subject(t: &Tokens, patterns: &[String]) -> El {
 
 // Why: the in-flight line keeps its line while the request is open, empty
 // when nothing is in flight, so an answer sent or settled moves nothing.
-fn status(t: &Tokens, phase: &ApprovalPhase) -> Option<El> {
+fn status(t: &Tokens, size: SizeClass, phase: &ApprovalPhase) -> Option<El> {
     let words = match phase {
         ApprovalPhase::Denying => strings::DENYING,
         ApprovalPhase::Approving | ApprovalPhase::ApprovingAlways => strings::APPROVING,
@@ -164,9 +157,9 @@ fn status(t: &Tokens, phase: &ApprovalPhase) -> Option<El> {
         text(words)
             .key("approval-sending")
             .role("status")
-            .font(t.kit.ty.small)
+            .font(TextRole::Meta.style(t, size))
             .color(t.kit.c.text_muted)
-            .min_h(t.kit.ty.small.line_height)
+            .min_h(TextRole::Meta.style(t, size).line_height)
             .live_region(LiveRegion::Polite),
     )
 }
@@ -204,7 +197,7 @@ pub fn approval_card<S: 'static>(
 }
 
 // Why: one card in the transcript and as a dock, so the dock IS the card's
-// surface and a flight between them carries one surface of one structure.
+// surface and a request reads the same wherever it is answered.
 pub fn approval_card_in<S: 'static>(
     t: &Tokens,
     approval: &PendingApproval,
@@ -225,12 +218,11 @@ pub fn approval_card_in<S: 'static>(
     for el in frame.foot {
         surface = surface.child(el);
     }
-    let card = surface
+    surface
         .build(t)
         .w_full()
         .busy(phase.in_flight())
-        .live_region(LiveRegion::Polite);
-    systemprompt_ui_components::motion::reflow(t, card)
+        .live_region(LiveRegion::Polite)
 }
 
 fn approval_body<S: 'static>(
@@ -248,11 +240,11 @@ fn approval_body<S: 'static>(
         .key("approval-body")
         .w_full()
         .gap(s.xs)
-        .child(head(t, approval))
+        .child(head(t, size, approval))
         .child(
             text(request.title.trim().to_owned())
                 .key("approval-title")
-                .font(k.ty.body_medium)
+                .font(TextRole::ItemTitle.style(t, size))
                 .color(k.c.text_base)
                 .wrap()
                 .w_full(),
@@ -263,23 +255,25 @@ fn approval_body<S: 'static>(
                 request.patterns.len() > 1,
             ))
             .key("approval-effect")
-            .font(k.ty.ui)
+            .font(TextRole::Body.style(t, size))
             .color(k.c.text_base)
             .wrap()
             .w_full(),
         );
     if !request.patterns.is_empty() {
-        body = body.child(subject(t, &request.patterns));
+        body = body.child(subject(t, size, &request.patterns));
     }
-    body = body.child(facts(t, approval));
-    body = body.children(status(t, phase));
+    body = body.child(facts(t, size, approval));
+    body = body.children(status(t, size, phase));
     if let ApprovalPhase::Refused { cause } = phase {
-        body = body.child(look::inline_alert(
-            t,
-            "approval-refused",
-            systemprompt_ui_components::feedback::Tone::Danger,
-            strings::explain(cause, strings::NEXT_APPROVAL),
-        ));
+        body = body.child(
+            InlineNotice::new(
+                "approval-refused",
+                strings::explain(cause, strings::NEXT_APPROVAL),
+            )
+            .size_class(size)
+            .build(t),
+        );
     }
     let foot = match phase {
         ApprovalPhase::ConfirmingAlways | ApprovalPhase::ApprovingAlways => {
@@ -288,13 +282,8 @@ fn approval_body<S: 'static>(
         _ if phase.is_settled() => outcome(t, phase, size),
         _ => actions(t, approval, size, widen, send),
     };
-    // Why: the request itself carries the matched id, one structure in the
-    // transcript and in the dock, so it flies between surfaces of different
-    // sizes without being scaled with them.
     col()
         .key("approval-content")
-        .matched(approval_match(&approval.call))
-        .matched_motion(t.motion.dock_resolve)
         .w_full()
         .gap(s.sm)
         .child(body)

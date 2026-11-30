@@ -39,23 +39,20 @@ fn a_switch_is_named_and_off_by_default() {
     }
 }
 
+// Why: a toggle is a change of state, and state changes land at once
+// (native bar, N1), with or without reduced motion.
 #[test]
-fn a_click_turns_it_on_and_the_thumb_slides_on_the_control_spring() {
-    let mut h = Harness::new(Settings::default(), view, false);
-    h.click("sync");
-    assert!(h.rt.state.sync);
-    assert!(has_state(&h.node("sync"), "checked"));
-    h.step();
-    assert!(h.moving("thumb"), "the thumb animates to its new place");
-}
-
-#[test]
-fn reduced_motion_lands_the_thumb_without_the_slide() {
-    let mut h = Harness::reduced_motion(Settings::default(), view);
-    h.click("sync");
-    h.step();
-    assert!(h.rt.state.sync);
-    assert!(!h.moving("thumb"));
+fn a_click_turns_it_on_and_the_thumb_lands_at_once() {
+    for mut h in [
+        Harness::new(Settings::default(), view, false),
+        Harness::reduced_motion(Settings::default(), view),
+    ] {
+        h.click("sync");
+        assert!(h.rt.state.sync);
+        assert!(has_state(&h.node("sync"), "checked"));
+        h.step();
+        assert!(!h.moving("thumb"), "the thumb travelled to its new place");
+    }
 }
 
 #[test]

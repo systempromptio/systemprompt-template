@@ -1,9 +1,11 @@
-//! A non-modal surface anchored to a trigger, on rune-kit's popover. The
-//! trigger reads as expanded while it is open; Escape or a click outside
-//! asks the caller to close it.
+//! A non-modal surface anchored to a trigger, on rune-kit's popover. It
+//! sizes to its content, flips and clamps to stay inside the window, and
+//! fades in and out on the overlay motion. The trigger reads as expanded
+//! while it is open; Escape or a click outside asks the caller to close it.
 
 pub use crate::theme::rune_kit::Placement;
 
+use crate::motion;
 use crate::theme::Tokens;
 use crate::theme::rune::El;
 use crate::theme::rune_kit::Popover as KitPopover;
@@ -92,6 +94,18 @@ impl Popover {
         if let Some(close) = self.close {
             popover = close(popover);
         }
-        popover.build(&t.kit, layer)
+        let from = layer.len();
+        let trigger = popover.build(&t.kit, layer);
+        fade_from(t, layer, from);
+        trigger
     }
+}
+
+// Why: rune-kit mounts its anchored surfaces at once and fades them out on
+// its own curve; every surface it pushed from `from` on takes the kit's
+// overlay fade instead, so a popover, a menu and a select open and close
+// like every other overlay.
+pub(crate) fn fade_from(t: &Tokens, layer: &mut Vec<El>, from: usize) {
+    let pushed = layer.split_off(from);
+    layer.extend(pushed.into_iter().map(|el| motion::overlay(t, el)));
 }

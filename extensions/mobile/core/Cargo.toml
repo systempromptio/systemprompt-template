@@ -58,7 +58,10 @@ documentation.workspace = true
 publish = false
 
 [lib]
-crate-type = ["cdylib", "staticlib", "lib"]
+# Why: no cdylib. On Android the Rune host (extensions/ui/hosts/android) links
+# this crate as a Rust library and is the one native library of the app; iOS
+# takes the static library.
+crate-type = ["staticlib", "lib"]
 
 # One feature per feature slice of core's surface, each enabling core's
 # feature of the same name; a build that names a subset links no other
@@ -81,7 +84,7 @@ required-features = ["cli"]
 # One package, so its dependencies are declared here and not in a
 # [workspace.dependencies] table. scripts/core-pin.sh rewrites the rev.
 [dependencies]
-systemprompt-mobile = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "ddb65cb0bf9c6a422cbc260659a7eb8d2e8985ab" }
+systemprompt-mobile = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "c4cdd18b3feb7b22a4443cf50f48045a6bea7787" }
 uniffi = "0.33"
 
 # Why: the Kotlin half of the certificate verifier is packaged by the app at

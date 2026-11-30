@@ -2,7 +2,7 @@
 // and plays the decision haptic, Enter on a fact opens it with focus on its
 // heading, Escape closes it back to the row; every intent is reachable.
 
-use systemprompt_harness::client::screen::brain::{BrainFailure, Decision, DecisionOutcome};
+use systemprompt_screens::brain::{BrainFailure, Decision, DecisionOutcome};
 use systemprompt_ui_views::brain::{
     BrainIntent, DECIDE_HAPTIC, FACT_HEADING_KEY, brain_bindings, fact_key, proposal_key,
     settled_haptic,

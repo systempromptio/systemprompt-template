@@ -1,0 +1,132 @@
+//! The phone shell: the shared frame at the phone's size, with its drawer as
+//! the one navigation surface, a route stack over home, system Back, and the
+//! window's insets (status bar, navigation bar, keyboard) kept clear of the
+//! content. Destinations are the modules in [`destinations::ALL`] whose
+//! feature the instance admits; with none, the shell is the frame alone.
+//!
+//! Nothing here moves on its own. The drawer is the frame's; a pushed page
+//! replaces the one under it in place, with no flight, no drag and no
+//! transition of the shell's own. Android hands Back to Rune as Escape: an
+//! open drawer takes it first (the kit's modal), then [`on_key`] pops the
+//! stack, and at home the key goes unhandled so the system leaves the app.
+
+mod bind;
+pub mod destinations;
+pub mod inbox;
+#[cfg(test)]
+mod inbox_tests;
+mod platform;
+pub mod registry;
+mod stack;
+#[cfg(test)]
+mod tests;
+mod view;
+
+pub use bind::{PhoneSession, instance_name, session, sync_line};
+pub use destinations::{Destination, Slots};
+pub use platform::{Dictation, DictationStop, HostAction, Platform};
+pub use stack::{Route, RouteStack};
+pub use view::view;
+
+use systemprompt_screens::governance::Fix;
+use systemprompt_ui_components::drawer::DrawerState;
+use systemprompt_ui_components::theme::rune::{Key, KeyEvent, Tx};
+
+use crate::frame::FrameIntent;
+
+/// The shell's state: where it is, what the session admits, what the
+/// destinations read, and what it has asked the host to do.
+/// `reduced_motion` is the device's setting as the host reports it.
+#[derive(Debug, Default)]
+pub struct PhoneShell {
+    pub stack: RouteStack,
+    pub drawer: DrawerState,
+    pub inspector_drawer: DrawerState,
+    pub session: PhoneSession,
+    pub slots: Slots,
+    pub platform: Platform,
+    pub pending: Option<Route>,
+    pub reduced_motion: Option<bool>,
+    outbox: Vec<HostAction>,
+}
+
+impl PhoneShell {
+    pub fn ask(&mut self, action: HostAction) {
+        self.outbox.push(action);
+    }
+
+    /// What the shell has asked since the last call, oldest first.
+    pub fn take_actions(&mut self) -> Vec<HostAction> {
+        std::mem::take(&mut self.outbox)
+    }
+
+    /// Opens `route` (a notification's) once its destination is admitted;
+    /// until then it waits in `pending`, and signing out drops it.
+    pub fn open(&mut self, route: Route) {
+        if destinations::find(&self.session.admitted, &route.destination).is_some() {
+            self.stack.open(route);
+            self.drawer.close();
+            self.pending = None;
+        } else {
+            self.pending = Some(route);
+        }
+    }
+
+    pub fn set_session(&mut self, session: PhoneSession) {
+        self.session = session;
+        if !self.session.signed_in {
+            self.stack.home();
+            self.slots.clear();
+            self.pending = None;
+            return;
+        }
+        // Why: a destination the instance stopped admitting is closed, and
+        // the person is back home rather than on a page nothing feeds.
+        let open = self.stack.destination().map(str::to_owned);
+        if open.is_some_and(|id| destinations::find(&self.session.admitted, &id).is_none()) {
+            self.stack.home();
+        }
+        if let Some(route) = self.pending.take() {
+            self.open(route);
+        }
+    }
+}
+
+pub fn apply(shell: &mut PhoneShell, intent: FrameIntent) {
+    match intent {
+        FrameIntent::ToggleSidebar => shell.drawer.toggle(),
+        // Why: the status dot is all the compact bar shows of the sync; the
+        // drawer's account line carries its words and its fix.
+        FrameIntent::ShowStatus => shell.drawer.open(),
+        FrameIntent::NewSession => {
+            shell.stack.home();
+            shell.drawer.close();
+        },
+        FrameIntent::OpenDestination(id) => {
+            if destinations::find(&shell.session.admitted, &id).is_some() {
+                shell.stack.open(Route::root(id));
+                shell.drawer.close();
+            }
+        },
+        FrameIntent::FixSync(fix) => shell.ask(HostAction::Fix(match fix {
+            Fix::Wait => Fix::SyncNow,
+            other => other,
+        })),
+        // Why: the phone has no project, palette or details panel, and no
+        // session list or instance page among its destinations, so these
+        // name nothing to open here.
+        FrameIntent::OpenProjectSwitcher
+        | FrameIntent::OpenInstance
+        | FrameIntent::OpenPalette
+        | FrameIntent::ToggleInspector
+        | FrameIntent::ClearSearch
+        | FrameIntent::SelectSession(_)
+        | FrameIntent::ToggleExpanded(_)
+        | FrameIntent::RetrySessions => {},
+    }
+}
+
+/// System Back, as Escape: pops one route; at home it is left unhandled.
+pub fn on_key(shell: &mut PhoneShell, ev: &KeyEvent, _tx: &mut Tx) -> bool {
+    ev.key == Key::Escape && shell.stack.pop()
+}

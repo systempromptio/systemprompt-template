@@ -50,42 +50,25 @@ pub struct ExtraColors {
     pub info_on_solid: Color,
 }
 
-/// Every named spring and loop (`03-motion.md`), the scene springs, the
-/// list stagger and the motion constants that go with them. Views name one
-/// of these; they never build a spring or a duration of their own (gate G5).
+/// The only motion the native bar allows (`05-native-feel.md` section 4) and
+/// the springs the kit's controls settle on. `overlay_in` and `overlay_out`
+/// are a popup's fade in and out, in seconds; `panel` a sidebar or details
+/// panel's width; `disclosure` and `reflow` a row or folder opening. Views
+/// name one of these; they never build a spring or a duration of their own
+/// (gate G5).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Motion {
     pub control: Spring,
     pub hover: Spring,
     pub press: Spring,
     pub overlay: Spring,
+    pub overlay_in: f32,
+    pub overlay_out: f32,
+    pub panel: Spring,
     pub disclosure: Spring,
     pub reflow: Spring,
-    pub morph: Spring,
     pub pulse_period: f32,
-    pub page_slide: Spring,
-    pub dock_resolve: Spring,
-    pub stagger: Stagger,
-    pub press_scale: f32,
-    pub overlay_scale: f32,
-    pub overlay_travel: f32,
     pub toast_timeout: f64,
-}
-
-/// A list entrance stagger in seconds: each item starts `step` after the
-/// one before, and none later than `cap` after the first.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Stagger {
-    pub step: f32,
-    pub cap: f32,
-}
-
-impl Stagger {
-    #[must_use]
-    pub fn delay(self, index: usize) -> f32 {
-        let index = u16::try_from(index).unwrap_or(u16::MAX);
-        (self.step * f32::from(index)).min(self.cap)
-    }
 }
 
 /// The four radii (top left, top right, bottom right, bottom left) each
@@ -123,8 +106,7 @@ pub struct Space {
 }
 
 /// Layout tokens the kit has no field for. `hairline` is a rule's width and
-/// `edge` a box's outline, half of it; `backdrop_blur` is the radius the
-/// scrim under a modal overlay blurs the page by.
+/// `edge` a box's outline, half of it.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Layout {
     pub space: Space,
@@ -136,7 +118,6 @@ pub struct Layout {
     pub sidebar_width: f32,
     pub hairline: f32,
     pub edge: f32,
-    pub backdrop_blur: f32,
 }
 
 /// The icon set by name, its sizes and stroke width in points.

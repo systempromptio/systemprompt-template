@@ -20,7 +20,9 @@ name = "systemprompt_ui_phone"
 #
 [dependencies]
 systemprompt-ui-components = { workspace = true }
-systemprompt-harness = { workspace = true, features = ["client"] }
+# Why: not the workspace entry, which turns on client-screens; that slice
+# links the engine, which does not build for the phone targets.
+systemprompt-harness = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "c4cdd18b3feb7b22a4443cf50f48045a6bea7787", default-features = false, features = ["client"] }
 systemprompt-mobile = { workspace = true, features = ["chat", "runs", "approvals", "inbox", "documents", "preferences"] }
 systemprompt-models = { workspace = true }
 systemprompt-identifiers = { workspace = true }

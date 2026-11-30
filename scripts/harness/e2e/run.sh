@@ -3,7 +3,8 @@
 # model upstream is the scripted instance. Spends no inference.
 #
 # Builds (unless --no-build) the scripted instance from a core checkout at the
-# rev extensions/harness/Cargo.toml pins, the harness binary and the agents
+# rev extensions/ui/Cargo.toml pins, the desktop host's harness binary (the
+# Rune host, built in extensions/ui as scripts/ui/cargo.sh does) and the agents
 # flavour server; starts the scripted instance behind a loopback recording
 # proxy (upstream-proxy.py); stages the agents flavour with
 # scripts/flavour-setup.sh and points the STAGED copy of services/ai at the
@@ -21,9 +22,13 @@
 # failed assertion. Tears down what it started; logs stay under the root.
 #
 # Usage:
-#   scripts/harness/e2e/run.sh [--core DIR] [--http-port N] [--pg-port N] [--root DIR] [--no-build] [--hold FILE]
+#   scripts/harness/e2e/run.sh [--core DIR] [--http-port N] [--pg-port N] [--mcp-port N] [--root DIR] [--no-build] [--hold FILE]
 #
+# --mcp-port is the first port the staged MCP servers listen on (default 5910; core allows 5000 to 5999 only),
+# so the run never contends with a development server on the shipped 5010.
 # --core defaults to $CORE, else ../systemprompt-core beside the repository.
+# The harness builds into $HARNESS_TARGET_DIR, else $CARGO_TARGET_DIR, else
+# extensions/ui/target.
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -31,6 +36,7 @@ repo="$(cd "$here/../../.." && pwd)"
 core="${CORE:-$repo/../systemprompt-core}"
 http_port=18080
 pg_port=15432
+mcp_port=5910
 root=""
 build=1
 hold=""
@@ -47,6 +53,7 @@ while [ "$#" -gt 0 ]; do
         --core) [ "$#" -ge 2 ] || usage; core="$2"; shift 2 ;;
         --http-port) [ "$#" -ge 2 ] || usage; http_port="$2"; shift 2 ;;
         --pg-port) [ "$#" -ge 2 ] || usage; pg_port="$2"; shift 2 ;;
+        --mcp-port) [ "$#" -ge 2 ] || usage; mcp_port="$2"; shift 2 ;;
         --root) [ "$#" -ge 2 ] || usage; root="$2"; shift 2 ;;
         --no-build) build=0; shift ;;
         --hold) [ "$#" -ge 2 ] || usage; hold="$2"; shift 2 ;;
@@ -69,7 +76,7 @@ logs="$root/logs"
 mkdir -p "$logs"
 echo "harness e2e: root $root"
 
-pinned_rev="$(sed -nE 's/^systemprompt-harness = .*rev = "([0-9a-f]+)".*/\1/p' "$repo/extensions/harness/Cargo.toml" | head -n 1)"
+pinned_rev="$(sed -nE 's/^systemprompt-harness = .*rev = "([0-9a-f]+)".*/\1/p' "$repo/extensions/ui/Cargo.toml" | head -n 1)"
 core_rev="$(git -C "$core" rev-parse HEAD 2>/dev/null || true)"
 if [ -z "$pinned_rev" ] || [ "$core_rev" != "$pinned_rev" ]; then
     echo "run.sh: core checkout $core is at '${core_rev:-nothing}', the harness pins '$pinned_rev' (--core)" >&2
@@ -77,7 +84,7 @@ if [ -z "$pinned_rev" ] || [ "$core_rev" != "$pinned_rev" ]; then
 fi
 
 core_target="${CORE_TARGET_DIR:-$repo/target-core}"
-harness_target="$repo/extensions/harness/target"
+harness_target="${HARNESS_TARGET_DIR:-${CARGO_TARGET_DIR:-$repo/extensions/ui/target}}"
 server_target="$repo/target/flavour-$flavour"
 profile_dir="$repo/.systemprompt/profiles/$flavour"
 profile_file="$profile_dir/profile.yaml"
@@ -87,13 +94,15 @@ compose_file="$repo/.systemprompt/docker/$flavour.yaml"
 # ---- builds ----------------------------------------------------------------------------------------------------
 if [ "$build" -eq 1 ]; then
     echo "==> building the scripted instance (core $pinned_rev)"
-    (cd "$core/crates/tests" && CARGO_TARGET_DIR="$core_target" nice cargo build -j 8 \
+    (cd "$core/crates/tests" && CARGO_TARGET_DIR="$core_target" nice cargo build -j "${CARGO_BUILD_JOBS:-8}" \
         --manifest-path "$core/crates/tests/Cargo.toml" -p systemprompt-scripted-instance) >"$logs/build-instance.log" 2>&1
-    echo "==> building the harness"
-    (cd "$repo/extensions/harness" && CARGO_TARGET_DIR="$harness_target" nice cargo build -j 8 --locked \
-        -p systemprompt-harness-shell) >"$logs/build-harness.log" 2>&1
+    echo "==> building the harness (the Rune desktop host)"
+    # Why: from inside extensions/ui, as scripts/ui/cargo.sh runs cargo, so
+    # rustup picks that workspace's toolchain.
+    (cd "$repo/extensions/ui" && CARGO_TARGET_DIR="$harness_target" nice cargo build -j "${CARGO_BUILD_JOBS:-8}" --locked \
+        -p systemprompt-ui-desktop --bin harness) >"$logs/build-harness.log" 2>&1
     echo "==> building the $flavour server"
-    (cd "$repo" && FLAVOUR="$flavour" CARGO_BUILD_JOBS=8 nice just build) >"$logs/build-server.log" 2>&1
+    (cd "$repo" && FLAVOUR="$flavour" CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-8}" nice just build) >"$logs/build-server.log" 2>&1
 fi
 
 pick() {
@@ -176,9 +185,10 @@ bash "$repo/scripts/flavour-setup.sh" "$flavour" --anthropic-key "$instance_pat"
 
 # Why: the provider URL and the policy mode live in services/ YAML; only the
 # staged copy the profile points at is edited.
-python3 - "$services_dir" "$upstream_url" "$profile_dir/secrets.json" "$instance_pat" >"$logs/stage-edit.log" 2>&1 <<'PY'
-import json, os, sys, yaml
+python3 - "$services_dir" "$upstream_url" "$profile_dir/secrets.json" "$instance_pat" "$mcp_port" >"$logs/stage-edit.log" 2>&1 <<'PY'
+import glob, json, os, sys, yaml
 services, url, secrets_path, pat = sys.argv[1:5]
+mcp_port = int(sys.argv[5])
 providers_path = os.path.join(services, "ai", "providers.yaml")
 doc = yaml.safe_load(open(providers_path))
 for name, provider in doc["providers"].items():
@@ -195,13 +205,35 @@ for policy in gov["governance"]["policies"]:
     if policy["id"] == "secret_scan":
         policy["mode"] = "enforce"
 yaml.safe_dump(gov, open(gov_path, "w"), sort_keys=False)
+# Why: an agent's port is fixed in its YAML too (9101 and up), and a
+# development server holds those as it holds 5010; the staged agents sit 50
+# above their shipped ports.
+agent_ports = {}
+for path in sorted(glob.glob(os.path.join(services, "agents", "*.yaml"))):
+    agents = yaml.safe_load(open(path)) or {}
+    for name, agent in sorted((agents.get("agents") or {}).items()):
+        if isinstance(agent, dict) and isinstance(agent.get("port"), int):
+            old, new = agent["port"], agent["port"] + 50
+            agent["port"] = new
+            if isinstance(agent.get("endpoint"), str):
+                agent["endpoint"] = agent["endpoint"].replace(f":{old}/", f":{new}/")
+            agent_ports[name] = new
+    yaml.safe_dump(agents, open(path, "w"), sort_keys=False)
+mcp_ports = {}
+for path in sorted(glob.glob(os.path.join(services, "mcp", "*.yaml"))):
+    mcp = yaml.safe_load(open(path)) or {}
+    for name, server in sorted((mcp.get("mcp_servers") or {}).items()):
+        if isinstance(server, dict) and "port" in server:
+            server["port"] = mcp_port + len(mcp_ports)
+            mcp_ports[name] = server["port"]
+    yaml.safe_dump(mcp, open(path, "w"), sort_keys=False)
 secrets = json.load(open(secrets_path))
 changed = [k for k in secrets if k.startswith("anthropic")]
 for key in changed:
     secrets[key] = pat
 json.dump(secrets, open(secrets_path, "w"), indent=2)
 os.chmod(secrets_path, 0o600)
-print("providers ->", url, "; secret_scan -> enforce; secret keys set:", changed)
+print("providers ->", url, "; secret_scan -> enforce; secret keys set:", changed, "; mcp ports:", mcp_ports, "; agent ports:", agent_ports)
 PY
 export SYSTEMPROMPT_PROFILE="$profile_file"
 "$server_bin" admin config apply --reason "harness e2e" >"$logs/config-apply.log" 2>&1 \
@@ -236,10 +268,10 @@ echo "==> server ready"
 user_id="$(sql "select id from users where email = '$admin_email' limit 1")"
 [ -n "$user_id" ] || { echo "run.sh: no user $admin_email" >&2; exit 1; }
 # Why: a host that configures itself reaches a user only through that user's
-# own enabled row; no CLI writes it, so the row the console toggle writes is
-# written here.
-sql "insert into bridge_user_host_prefs (user_id, host_id, enabled) values ('$user_id', 'harness', true)
-     on conflict (user_id, host_id) do update set enabled = true, updated_at = current_timestamp" >/dev/null
+# own enabled row, which this command writes; without it the manifest refuses
+# the harness by name (harness_not_enabled_for_user).
+"$server_bin" --json admin bridge enable-harness --user-id "$user_id" >"$logs/enable-harness.json" 2>&1 \
+    || { echo "run.sh: enabling the harness host failed ($logs/enable-harness.json)" >&2; exit 1; }
 pat_file="$root/pat.txt"
 rm -f "$pat_file"
 "$server_bin" --json admin users api-key issue --user "$user_id" --name "harness-e2e-$(date +%s)" \

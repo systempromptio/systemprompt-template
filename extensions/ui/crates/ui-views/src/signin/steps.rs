@@ -2,18 +2,16 @@
 //! its actions, primary first. The view places them; the step decides them.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
-use systemprompt_ui_components::feedback::Tone;
-use systemprompt_ui_components::layout::hairline;
 use systemprompt_ui_components::list_row::ListRow;
+use systemprompt_ui_components::notice::{Callout, CalloutTone, ConnectionStrip};
 use systemprompt_ui_components::size_class::SizeClass;
-use systemprompt_ui_components::surface::{Notch, corners};
 use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, LiveRegion, TextEdit, col, text};
+use systemprompt_ui_components::theme::rune::{El, LiveRegion, TextEdit, col};
+use systemprompt_ui_components::typography;
 
 use super::{Dispatch, SignInIntent, SignInModel, SignInProblem, SignInStage, strings};
 use crate::governance::touch_height;
-use crate::transcript::explain;
 
 pub(super) struct Step {
     pub heading: String,
@@ -21,11 +19,9 @@ pub(super) struct Step {
     pub actions: Vec<El>,
 }
 
-pub(super) fn words(t: &Tokens, key: &str, words: impl Into<String>) -> El {
-    text(words.into())
+pub(super) fn words(t: &Tokens, size: SizeClass, key: &str, words: impl Into<String>) -> El {
+    typography::body(t, size, words.into())
         .key(key.to_owned())
-        .font(t.headings.prose)
-        .color(t.kit.c.text_muted)
         .wrap()
         .w_full()
 }
@@ -81,7 +77,7 @@ fn known<S: 'static>(c: StepCx<'_, S>, model: &SignInModel<'_>) -> Option<El> {
             .label(strings::KNOWN)
             .w_full()
             .gap(t.layout.space.xxs)
-            .child(words(t, "known-title", strings::KNOWN))
+            .child(typography::meta(t, size, strings::KNOWN).key("known-title"))
             .children(rows),
     )
 }
@@ -95,11 +91,16 @@ fn instance<S: 'static>(
 ) -> Step {
     let (t, size, send) = (c.t, c.size, c.send);
     let field = TextFieldProps::new("address", strings::ADDRESS)
-        .placeholder(strings::ADDRESS_HINT)
+        .placeholder(
+            model
+                .default_instance
+                .map_or_else(|| strings::ADDRESS_HINT.to_owned(), strings::default_hint),
+        )
+        .hint(strings::ADDRESS_HELP)
         .error(problem.map(|p| strings::address_problem(p).to_owned()))
         .disabled(checking)
         .view(t, model.address, address);
-    let mut body = vec![words(t, "step-body", strings::INSTANCE_BODY), field];
+    let mut body = vec![words(t, size, "step-body", strings::INSTANCE_BODY), field];
     body.extend(known(c, model));
     let primary = ButtonProps::new(
         "submit-address",
@@ -133,25 +134,26 @@ fn instance<S: 'static>(
     }
 }
 
+// Why: a failure keeps the step's heading and says itself in the kit's
+// callout (its title, the cause, the next step), with the step's own
+// actions below; no connection is the one connection strip, since the gate
+// has no frame to draw it.
 fn problem<S: 'static>(c: StepCx<'_, S>, problem: &SignInProblem) -> Step {
-    let t = c.t;
+    let (t, size) = (c.t, c.size);
     let (title, cause, next) = strings::problem(problem);
-    // Why: a failure sits on the warning tone's tint, so it reads as a stop
-    // at a glance before a word is read.
-    let tone = Tone::Warning.colors(t);
-    let body = col()
-        .key("problem")
-        .role("alert")
-        .label(title)
-        .live_region(LiveRegion::Assertive)
-        .w_full()
-        .padding(t.layout.space.md)
-        .fill(tone.bg)
-        .border(hairline(t), tone.border)
-        .corners(corners(t, Notch::Small))
-        .child(words(t, "step-body", explain(cause, next)).color(t.kit.c.text_base));
+    let body = if *problem == SignInProblem::Offline {
+        ConnectionStrip::new(format!("{cause}. {next}"))
+            .size_class(size)
+            .build(t)
+    } else {
+        Callout::new("problem", CalloutTone::Warning, title, format!("{cause}."))
+            .next_step(next)
+            .size_class(size)
+            .build(t)
+            .live_region(LiveRegion::Assertive)
+    };
     Step {
-        heading: title.to_owned(),
+        heading: strings::FLOW.to_owned(),
         body: vec![body],
         actions: vec![
             button(
@@ -183,7 +185,7 @@ pub(super) fn step<S: 'static>(
     match &model.stage {
         SignInStage::Welcome => Step {
             heading: strings::WELCOME.to_owned(),
-            body: vec![words(t, "step-body", strings::WELCOME_BODY)],
+            body: vec![words(t, size, "step-body", strings::WELCOME_BODY)],
             actions: vec![button(
                 c,
                 "begin",
@@ -203,7 +205,7 @@ pub(super) fn step<S: 'static>(
         SignInStage::Success { instance } => Step {
             heading: strings::SUCCESS.to_owned(),
             body: vec![
-                words(t, "step-body", strings::success_body(instance))
+                words(t, size, "step-body", strings::success_body(instance))
                     .live_region(LiveRegion::Polite),
             ],
             actions: vec![button(

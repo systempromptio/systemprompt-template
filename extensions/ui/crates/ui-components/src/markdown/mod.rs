@@ -1,11 +1,12 @@
-//! Markdown on rune-kit's markdown widget, styled from ui-theme: headings in
-//! the display family, body copy at the relaxed leading, code fences in the
-//! syntax colours, diff fences in the diff colours. Links are Tab stops and
+//! Markdown on rune-kit's markdown widget, styled from ui-theme: headings one
+//! or two steps over the body in the display family's weight, never a page
+//! headline inside a reply, body copy at the relaxed leading, code fences in
+//! the syntax colours, diff fences in the diff colours. Links are Tab stops and
 //! open through Rune's open-url.
 
 use crate::code::syntax_theme;
 use crate::theme::Tokens;
-use crate::theme::rune::El;
+use crate::theme::rune::{El, TextStyle};
 use crate::theme::rune_kit::{Markdown as KitMarkdown, MarkdownStyle};
 
 /// What a markdown block shows.
@@ -54,9 +55,9 @@ impl Markdown {
             .diff(d.added_bg, d.removed_bg)
             .diff_text(d.added_fg, d.removed_fg)
             .diff_hunk(d.hunk_bg)
-            .heading_font(1, t.headings.display)
-            .heading_font(2, t.headings.heading)
-            .heading_font(3, t.headings.title)
+            .heading_font(1, t.headings.title)
+            .heading_font(2, heading(t.kit.ty.body, t))
+            .heading_font(3, heading(t.kit.ty.ui, t))
             .body_font(t.headings.prose)
     }
 
@@ -82,5 +83,15 @@ impl Markdown {
             Some(label) => el.label(label.clone()),
             None => el,
         }
+    }
+}
+
+// Why: a lower heading is a UI step at the title's weight and family, so a
+// reply's sections read as structure rather than as page headlines.
+const fn heading(step: TextStyle, t: &Tokens) -> TextStyle {
+    TextStyle {
+        weight: t.headings.title.weight,
+        family: t.headings.title.family,
+        ..step
     }
 }

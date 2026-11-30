@@ -1924,7 +1924,7 @@ dependencies = [
 [[package]]
 name = "systemprompt-client"
 version = "0.87.0"
-source = "git+https://github.com/systempromptio/systemprompt-core?rev=ddb65cb0bf9c6a422cbc260659a7eb8d2e8985ab#ddb65cb0bf9c6a422cbc260659a7eb8d2e8985ab"
+source = "git+https://github.com/systempromptio/systemprompt-core?rev=c4cdd18b3feb7b22a4443cf50f48045a6bea7787#c4cdd18b3feb7b22a4443cf50f48045a6bea7787"
 dependencies = [
  "chrono",
  "futures",
@@ -1944,7 +1944,7 @@ dependencies = [
 [[package]]
 name = "systemprompt-device"
 version = "0.87.0"
-source = "git+https://github.com/systempromptio/systemprompt-core?rev=ddb65cb0bf9c6a422cbc260659a7eb8d2e8985ab#ddb65cb0bf9c6a422cbc260659a7eb8d2e8985ab"
+source = "git+https://github.com/systempromptio/systemprompt-core?rev=c4cdd18b3feb7b22a4443cf50f48045a6bea7787#c4cdd18b3feb7b22a4443cf50f48045a6bea7787"
 dependencies = [
  "async-trait",
  "aws-lc-rs",
@@ -1983,7 +1983,7 @@ dependencies = [
 [[package]]
 name = "systemprompt-harness"
 version = "0.87.0"
-source = "git+https://github.com/systempromptio/systemprompt-core?rev=ddb65cb0bf9c6a422cbc260659a7eb8d2e8985ab#ddb65cb0bf9c6a422cbc260659a7eb8d2e8985ab"
+source = "git+https://github.com/systempromptio/systemprompt-core?rev=c4cdd18b3feb7b22a4443cf50f48045a6bea7787#c4cdd18b3feb7b22a4443cf50f48045a6bea7787"
 dependencies = [
  "async-trait",
  "base64",
@@ -1998,6 +1998,7 @@ dependencies = [
  "systemprompt-device",
  "systemprompt-identifiers",
  "systemprompt-models",
+ "systemprompt-screens",
  "systemprompt-traits",
  "thiserror",
  "tokio",
@@ -2009,7 +2010,7 @@ dependencies = [
 [[package]]
 name = "systemprompt-identifiers"
 version = "0.87.0"
-source = "git+https://github.com/systempromptio/systemprompt-core?rev=ddb65cb0bf9c6a422cbc260659a7eb8d2e8985ab#ddb65cb0bf9c6a422cbc260659a7eb8d2e8985ab"
+source = "git+https://github.com/systempromptio/systemprompt-core?rev=c4cdd18b3feb7b22a4443cf50f48045a6bea7787#c4cdd18b3feb7b22a4443cf50f48045a6bea7787"
 dependencies = [
  "chrono",
  "schemars",
@@ -2022,12 +2023,13 @@ dependencies = [
 [[package]]
 name = "systemprompt-mobile"
 version = "0.87.0"
-source = "git+https://github.com/systempromptio/systemprompt-core?rev=ddb65cb0bf9c6a422cbc260659a7eb8d2e8985ab#ddb65cb0bf9c6a422cbc260659a7eb8d2e8985ab"
+source = "git+https://github.com/systempromptio/systemprompt-core?rev=c4cdd18b3feb7b22a4443cf50f48045a6bea7787#c4cdd18b3feb7b22a4443cf50f48045a6bea7787"
 dependencies = [
  "chrono",
  "jni",
  "paranoid-android",
  "rustls",
+ "security-framework",
  "semver",
  "serde_json",
  "systemprompt-client",
@@ -2056,7 +2058,7 @@ dependencies = [
 [[package]]
 name = "systemprompt-models"
 version = "0.87.0"
-source = "git+https://github.com/systempromptio/systemprompt-core?rev=ddb65cb0bf9c6a422cbc260659a7eb8d2e8985ab#ddb65cb0bf9c6a422cbc260659a7eb8d2e8985ab"
+source = "git+https://github.com/systempromptio/systemprompt-core?rev=c4cdd18b3feb7b22a4443cf50f48045a6bea7787#c4cdd18b3feb7b22a4443cf50f48045a6bea7787"
 dependencies = [
  "async-trait",
  "base64",
@@ -2086,7 +2088,7 @@ dependencies = [
 [[package]]
 name = "systemprompt-provider-contracts"
 version = "0.87.0"
-source = "git+https://github.com/systempromptio/systemprompt-core?rev=ddb65cb0bf9c6a422cbc260659a7eb8d2e8985ab#ddb65cb0bf9c6a422cbc260659a7eb8d2e8985ab"
+source = "git+https://github.com/systempromptio/systemprompt-core?rev=c4cdd18b3feb7b22a4443cf50f48045a6bea7787#c4cdd18b3feb7b22a4443cf50f48045a6bea7787"
 dependencies = [
  "async-trait",
  "chrono",
@@ -2101,9 +2103,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "systemprompt-screens"
+version = "0.87.0"
+source = "git+https://github.com/systempromptio/systemprompt-core?rev=c4cdd18b3feb7b22a4443cf50f48045a6bea7787#c4cdd18b3feb7b22a4443cf50f48045a6bea7787"
+dependencies = [
+ "chrono",
+ "serde",
+ "serde_json",
+ "systemprompt-identifiers",
+ "systemprompt-models",
+ "thiserror",
+]
+
+[[package]]
 name = "systemprompt-traits"
 version = "0.87.0"
-source = "git+https://github.com/systempromptio/systemprompt-core?rev=ddb65cb0bf9c6a422cbc260659a7eb8d2e8985ab#ddb65cb0bf9c6a422cbc260659a7eb8d2e8985ab"
+source = "git+https://github.com/systempromptio/systemprompt-core?rev=c4cdd18b3feb7b22a4443cf50f48045a6bea7787#c4cdd18b3feb7b22a4443cf50f48045a6bea7787"
 dependencies = [
  "arc-swap",
  "async-trait",

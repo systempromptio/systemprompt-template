@@ -1,4 +1,5 @@
-//! U2, interruptible: each transition played forward, then taken back at a
+//! U2, interruptible where motion exists: each transition played forward,
+//! and when it runs longer than a cut, taken back at a
 //! quarter, half and three quarters of its run. Every keyed element must
 //! keep its place (no step between frames larger than the largest the
 //! uninterrupted run took, plus a point), keep its speed through the
@@ -17,8 +18,8 @@ const REST: f32 = 0.5;
 // Why: opacity is held to a tenth per frame beyond the run's own fades,
 // the opacity counterpart of a point of travel.
 const OPACITY_STEP: f32 = 0.1;
-// Why: under this many frames a transition is a cut; U1 judges it, and
-// there is no midpoint to reverse at.
+// Why: under this many frames a transition is a cut, the default the
+// native bar asks for, and there is no midpoint to reverse at.
 const MIN_FRAMES: usize = 4;
 
 #[derive(Debug, Clone, Serialize)]
@@ -49,7 +50,7 @@ fn settle<S: 'static>(
 
 // Why: frames from the forward act to the last frame anything moved.
 fn forward_frames<S: 'static>(flow: &Flow<S>, t: &Reversible<S>) -> (usize, Vec<f32>) {
-    let mut rt = drive::start(flow);
+    let mut rt = drive::start(flow, false);
     let mut film = Film::default();
     settle(&mut rt, &mut film, PLAY_FRAMES);
     let start = film.frames.len();
@@ -132,7 +133,7 @@ fn check_track(
 }
 
 fn reverse_at<S: 'static>(flow: &Flow<S>, t: &Reversible<S>, at: usize) -> Vec<String> {
-    let mut rt = drive::start(flow);
+    let mut rt = drive::start(flow, false);
     let mut film = Film::default();
     settle(&mut rt, &mut film, PLAY_FRAMES);
     let begin = film.frames.len() - 1;
@@ -165,10 +166,7 @@ pub fn score<S: 'static>(flow: &Flow<S>) -> Vec<Reversal> {
         for fraction in FRACTIONS {
             let at = ((frames as f64) * fraction).round() as usize;
             let problems = if frames < MIN_FRAMES {
-                vec![format!(
-                    "{} runs {frames} frames: a cut, not a transition",
-                    t.name
-                )]
+                Vec::new()
             } else {
                 reverse_at(flow, t, at.max(1))
             };

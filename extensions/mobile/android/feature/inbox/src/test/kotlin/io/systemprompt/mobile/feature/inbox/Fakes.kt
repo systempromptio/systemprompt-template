@@ -6,18 +6,20 @@ import uniffi.systemprompt_mobile.Attention
 import uniffi.systemprompt_mobile.AttentionReason
 import uniffi.systemprompt_mobile.DeliveryState
 import uniffi.systemprompt_mobile.Destination
-import uniffi.systemprompt_mobile.FeatureFault
 import uniffi.systemprompt_mobile.FeaturePhase
 import uniffi.systemprompt_mobile.FeatureWatch
 import uniffi.systemprompt_mobile.InboxInterface
 import uniffi.systemprompt_mobile.InboxListener
 import uniffi.systemprompt_mobile.InboxSnapshot
+import uniffi.systemprompt_mobile.MarkFault
 import uniffi.systemprompt_mobile.MobileException
 import uniffi.systemprompt_mobile.NoHandle
 import uniffi.systemprompt_mobile.Notification
 import uniffi.systemprompt_mobile.PushProvider
 import uniffi.systemprompt_mobile.PushState
+import uniffi.systemprompt_mobile.PushTokenRefusal
 import uniffi.systemprompt_mobile.Resolution
+import uniffi.systemprompt_mobile.ResolutionOutcome
 
 internal val AT: Instant = Instant.parse("2026-11-28T10:01:00Z")
 
@@ -51,7 +53,7 @@ internal fun snapshot(
     notifications: List<Notification> = emptyList(),
     push: PushState = PushState.Unregistered,
     resolved: Resolution? = null,
-    fault: FeatureFault? = null
+    fault: MarkFault? = null
 ) = InboxSnapshot(
     phase = phase,
     notifications = notifications,
@@ -60,6 +62,7 @@ internal fun snapshot(
     hasNextPage = false,
     push = push,
     resolved = resolved,
+    marking = emptyList(),
     actionFault = fault,
     refreshedAt = null
 )
@@ -79,10 +82,10 @@ internal class FakeInbox(var snapshot: InboxSnapshot = snapshot(FeaturePhase.Loa
     var watch: FakeWatch? = null
     val actions = mutableListOf<String>()
 
-    /** Where [resolve] places a notification, as the library would after reading the feed. */
-    var places: Destination? = Destination.Approval("call-1")
+    /** What [resolve] comes to, as the library would after reading the feed. */
+    var places: ResolutionOutcome = ResolutionOutcome.Leads(Destination.Approval("call-1"))
 
-    /** Whether [registerPushToken] refuses the token, as the library does a blank one. */
+    /** Whether [registerPushToken] refuses the token, as the library does a blank one (in the push state). */
     var refusesToken = false
 
     override fun state(): InboxSnapshot = snapshot
@@ -113,14 +116,21 @@ internal class FakeInbox(var snapshot: InboxSnapshot = snapshot(FeaturePhase.Loa
         actions += "seen $ids"
     }
 
-    override suspend fun resolve(notification: String) {
+    override suspend fun resolve(notification: String): Resolution {
         actions += "resolve $notification"
-        snapshot = snapshot.copy(resolved = places?.let { Resolution(notification, it) })
+        return Resolution(notification, places).also { snapshot = snapshot.copy(resolved = it) }
+    }
+
+    override suspend fun clearResolution(notification: String) {
+        actions += "clear $notification"
+        snapshot = snapshot.copy(resolved = null)
     }
 
     override suspend fun registerPushToken(provider: PushProvider, token: String) {
         actions += "register $provider $token"
-        if (refusesToken) throw MobileException.InvalidPushToken()
+        val push = if (refusesToken) PushState.Refused(PushTokenRefusal.Empty) else PushState.Registering
+        snapshot = snapshot.copy(push = push)
+        listener?.changed(snapshot)
     }
 
     override suspend fun revokePushToken() {

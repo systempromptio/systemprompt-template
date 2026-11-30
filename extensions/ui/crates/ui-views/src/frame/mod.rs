@@ -1,5 +1,6 @@
-//! The window frame drawn from core's screen models: the title bar, the
-//! sidebar of sessions, the session header and the frame that lays them out.
+//! The window frame drawn from core's screen models: the one toolbar row
+//! (which carries the session header), the sidebar of sessions and the frame
+//! that lays them out.
 //!
 //! Each part is a pure function from tokens, a core model and a size class to
 //! an element. A press or a key never changes state here: it hands the host a
@@ -11,7 +12,7 @@ mod commands;
 mod drawer;
 mod header;
 mod inspector;
-mod motion;
+mod reading;
 mod sidebar;
 mod status;
 mod strings;
@@ -21,16 +22,15 @@ mod window;
 pub use commands::{FrameCommand, destination_entries, frame_commands, frame_key, palette_entries};
 pub use drawer::DrawerAccess;
 pub use header::{HeaderParts, session_header};
-pub(crate) use motion::over_travel;
-pub use motion::{SHARED_MATCH_PREFIX, shared_title};
-pub use sidebar::{Destination, SidebarParts, sidebar};
+pub use sidebar::{Destination, SidebarParts, admission_reason, availability_reason, sidebar};
 pub use systemprompt_ui_components::size_class::SizeClass;
 pub use titlebar::{TitleBarStatus, titlebar};
 pub use window::{FrameEvents, FrameParts, frame};
 
-use systemprompt_engine::store::SessionId;
-use systemprompt_harness::client::screen::governance::Fix;
+use systemprompt_screens::governance::Fix;
+use systemprompt_screens::store::SessionId;
 use systemprompt_ui_components::theme::Tokens;
+use systemprompt_ui_components::theme::rune::El;
 
 /// What a press or a key in the frame asks the host to do.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -47,6 +47,7 @@ pub enum FrameIntent {
     ToggleInspector,
     OpenDestination(String),
     ShowStatus,
+    RetrySessions,
 }
 
 impl FrameIntent {
@@ -66,6 +67,7 @@ impl FrameIntent {
             Self::ToggleInspector => "ToggleInspector",
             Self::OpenDestination(_) => "OpenDestination",
             Self::ShowStatus => "ShowStatus",
+            Self::RetrySessions => "RetrySessions",
         }
     }
 }
@@ -89,6 +91,63 @@ pub(crate) fn row_height(t: &Tokens, size: SizeClass) -> f32 {
         size.row_height(t).max(TOUCH_TARGET)
     } else {
         size.row_height(t)
+    }
+}
+
+// Why: a frame control's tooltip: its name and, where the command table
+// binds one, its keys.
+pub(crate) fn tip(el: El, name: &str, intent: &FrameIntent) -> El {
+    let keys = commands::command(intent.command_id()).and_then(|c| c.keybind);
+    crate::look::tip(el, name, keys)
+}
+
+/// Which of the frame's optional controls the host wires. A control left
+/// out is not drawn, takes no space, is not a tab stop, and neither its
+/// chord nor its palette entry reaches the host. Read from a
+/// [`TitleBarStatus`] with [`TitleBarStatus::offers`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "one flag per optional control, each independent"
+)]
+pub struct FrameOffers {
+    pub project_switcher: bool,
+    pub palette: bool,
+    pub instance: bool,
+    pub status: bool,
+    pub inspector: bool,
+    pub key_review: bool,
+}
+
+impl FrameOffers {
+    pub const ALL: Self = Self {
+        project_switcher: true,
+        palette: true,
+        instance: true,
+        status: true,
+        inspector: true,
+        key_review: true,
+    };
+
+    // Why: whether an intent's control is wired, so a left-out control's
+    // chord and palette entry go with it.
+    #[must_use]
+    pub const fn admits(&self, intent: &FrameIntent) -> bool {
+        match intent {
+            FrameIntent::OpenProjectSwitcher => self.project_switcher,
+            FrameIntent::OpenPalette => self.palette,
+            FrameIntent::OpenInstance => self.instance,
+            FrameIntent::ToggleInspector => self.inspector,
+            FrameIntent::FixSync(Fix::ReviewKey) => self.status && self.key_review,
+            FrameIntent::ShowStatus | FrameIntent::FixSync(_) => self.status,
+            _ => true,
+        }
+    }
+}
+
+impl Default for FrameOffers {
+    fn default() -> Self {
+        Self::ALL
     }
 }
 

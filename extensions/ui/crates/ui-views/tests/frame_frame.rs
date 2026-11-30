@@ -6,7 +6,7 @@ use systemprompt_ui_views::components::theme::rune::{
     ElementInfo, Key, KeyEvent, Mods, Runtime, TouchPhase,
 };
 use systemprompt_ui_views::frame::{
-    FrameIntent, SizeClass, frame_commands, frame_key, palette_entries,
+    FrameIntent, FrameOffers, SizeClass, frame_commands, frame_key, palette_entries,
 };
 
 use crate::common::{
@@ -92,8 +92,8 @@ fn compact_is_a_page_under_a_drawer() {
     );
     assert!(drawer.rect[0].abs() < 0.5 && scrim.opacity > 0.99);
     assert!(
-        (width(&main) - PHONE.0).abs() < 0.5,
-        "the page is full bleed"
+        (width(&main) - PHONE.0).abs() < 0.5 && (main.scale - 1.0).abs() < 0.001,
+        "the page is full bleed and holds still under the open drawer"
     );
     let mut host = Host::new(BRAND, false);
     host.size = SizeClass::Compact;
@@ -190,7 +190,7 @@ fn size_class_is_the_kits() {
 // agree on every width: Wide from 1200 pt.
 #[test]
 fn wide_starts_at_cores_1200() {
-    use systemprompt_harness::client::screen::size_class as core;
+    use systemprompt_screens::size_class as core;
     for width in [599.0, 600.0, 1199.0, 1200.0, 1600.0] {
         let ours = SizeClass::from_width(width);
         let theirs = core::SizeClass::from_width(width);
@@ -244,7 +244,7 @@ fn screen_reader_order_is_sidebar_main_inspector_at_every_size() {
     );
     assert!(main < details);
     assert!(
-        find(&rt, "project-switcher").inert,
+        find(&rt, "toggle-sidebar").inert,
         "the page under the details is inert"
     );
     assert!(!find(&rt, "inspector-back").inert);
@@ -301,9 +301,10 @@ fn the_pushed_details_page_goes_back_on_escape_back_and_its_button() {
     rt.update(|host, _| assert!(!host.inspector));
 }
 
-// At Compact the details toggle rides on the session header.
+// At Compact the details toggle is in the one toolbar row, beside the
+// session's title.
 #[test]
-fn compact_details_toggle_is_on_the_header() {
+fn compact_details_toggle_is_in_the_toolbar_row() {
     let mut host = Host::new(BRAND, false);
     host.size = SizeClass::Compact;
     host.open = false;
@@ -311,7 +312,8 @@ fn compact_details_toggle_is_on_the_header() {
     host.header = Some(host.ready(0));
     let rt = run(host, frame_view, PHONE);
     let toggle = find(&rt, "toggle-inspector");
-    assert!(toggle.path.contains("header-row"), "{}", toggle.path);
+    assert!(toggle.path.contains("titlebar"), "{}", toggle.path);
+    assert!(find(&rt, "session-header").path.contains("titlebar"));
 }
 
 fn chord(c: char) -> KeyEvent {
@@ -336,13 +338,13 @@ fn window_chords_send_their_intents() {
     for (c, want) in cases {
         let mut host = Host::new(BRAND, false);
         assert!(
-            frame_key(&mut host, &chord(c), apply),
+            frame_key(&mut host, &chord(c), FrameOffers::ALL, apply),
             "mod+{c} is consumed"
         );
         assert_eq!(host.intents, [want]);
     }
     let mut host = Host::new(BRAND, false);
-    assert!(!frame_key(&mut host, &chord('z'), apply));
+    assert!(!frame_key(&mut host, &chord('z'), FrameOffers::ALL, apply));
     assert!(host.intents.is_empty());
 }
 
@@ -366,7 +368,7 @@ fn every_intent_has_a_binding_or_a_palette_entry() {
         FrameIntent::ToggleSidebar,
         FrameIntent::OpenProjectSwitcher,
         FrameIntent::OpenInstance,
-        FrameIntent::FixSync(systemprompt_harness::client::screen::governance::Fix::SyncNow),
+        FrameIntent::FixSync(systemprompt_screens::governance::Fix::SyncNow),
         FrameIntent::NewSession,
         FrameIntent::ClearSearch,
         FrameIntent::SelectSession(id.clone()),
@@ -375,6 +377,7 @@ fn every_intent_has_a_binding_or_a_palette_entry() {
         FrameIntent::ToggleInspector,
         FrameIntent::OpenDestination("settings".to_owned()),
         FrameIntent::ShowStatus,
+        FrameIntent::RetrySessions,
     ];
     let table = frame_commands();
     for intent in &all {
@@ -394,7 +397,7 @@ fn every_intent_has_a_binding_or_a_palette_entry() {
             assert!(entry.keybind_label().is_some(), "{spec} does not parse");
         }
     }
-    let palette = palette_entries();
+    let palette = palette_entries(FrameOffers::ALL);
     assert!(
         palette
             .iter()

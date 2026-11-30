@@ -72,11 +72,9 @@ pub fn listed(
                         .min_h(c.size.hit_target(c.t))
                 })),
         ],
-        ListPhase::Empty => vec![
-            EmptyState::new("empty", empty.title)
-                .description(empty.next)
-                .build(c.t),
-        ],
+        ListPhase::Empty => {
+            vec![EmptyState::new("empty", format!("{} {}", empty.title, empty.next)).build(c.t)]
+        },
         ListPhase::Error { cause, offline } => {
             let (tone, title) = if *offline {
                 (CalloutTone::Warning, "You are offline")

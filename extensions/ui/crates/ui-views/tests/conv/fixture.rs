@@ -1,12 +1,12 @@
 // A conversation built from core's own message and part types, the way the
 // engine stores one, at a fixed clock so every run draws the same rows.
 
-use systemprompt_engine::run::denied;
-use systemprompt_engine::store::{
+use systemprompt_screens::run::denied;
+use systemprompt_screens::store::{
     AssistantMessage, CallId, IdClock, JsonMap, Message, MessageError, MessageErrorKind,
     MessageWithParts, Part, PartBody, SessionId, ToolState, Usage, UserMessage,
 };
-use systemprompt_engine::tools::PermissionRequest;
+use systemprompt_screens::tools::PermissionRequest;
 use systemprompt_ui_views::transcript::{
     ApprovalFacts, ApprovalPhase, Load, PendingApproval, Source, TranscriptRows, TranscriptState,
 };
@@ -31,6 +31,7 @@ pub struct Convo {
     calls: usize,
     pub messages: Vec<MessageWithParts>,
     pub approvals: Vec<PendingApproval>,
+    pub earlier: usize,
 }
 
 pub struct Reply {
@@ -71,10 +72,11 @@ impl Convo {
             calls: 0,
             messages: Vec::new(),
             approvals: Vec::new(),
+            earlier: 0,
         }
     }
 
-    fn part(&self, message: &systemprompt_engine::store::MessageId, body: PartBody) -> Part {
+    fn part(&self, message: &systemprompt_screens::store::MessageId, body: PartBody) -> Part {
         Part::new(&self.clock, self.session.clone(), message.clone(), body)
     }
 
@@ -172,7 +174,7 @@ impl Convo {
             messages: &self.messages,
             approvals: &self.approvals,
             now_ms: NOW,
-            earlier: 0,
+            earlier: self.earlier,
         })
     }
 

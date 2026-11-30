@@ -5,10 +5,12 @@
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row, text};
+use systemprompt_ui_components::typography::TextRole;
 
 use super::approval::{ApprovalPhase, PendingApproval, intent};
 use super::bindings::{APPROVE_KEYS, DENY_KEYS};
 use super::{Dispatch, TranscriptIntent, strings};
+use crate::composer::INPUT_KEY;
 use crate::look::{self, DangerAction};
 use systemprompt_ui_components::size_class::SizeClass;
 
@@ -38,7 +40,10 @@ fn slot<S: 'static>(
     let s = &t.layout.space;
     let height = look::control_height(t, size);
     let pressed = intent(answer.make, answer.call);
+    let again = pressed.clone();
     let on_press = move |state: &mut S| send(state, pressed.clone());
+    let live = !answer.busy && !answer.disabled;
+    let tip_name = answer.label;
     let button = if danger {
         look::danger_action(
             t,
@@ -61,6 +66,17 @@ fn slot<S: 'static>(
             .min_h(height)
             .label(answer.name)
     };
+    // Why: an answered card leaves the conversation where it was, so focus
+    // goes on to the composer rather than to whatever row is nearest.
+    let button = if live {
+        button.on_press_tx(move |state: &mut S, tx| {
+            send(state, again.clone());
+            let ring = tx.focus_visible();
+            tx.focus_when_shown(INPUT_KEY, ring);
+        })
+    } else {
+        button
+    };
     let slot = row()
         .key(format!("{}-slot", answer.key))
         .gap(s.xs)
@@ -68,12 +84,11 @@ fn slot<S: 'static>(
     if size.is_compact() {
         slot.grow(1.0).child(button.w_full())
     } else {
-        slot.child(look::keycaps(
-            t,
-            format!("{}-keys", answer.key),
-            answer.keys,
+        slot.child(look::tip(
+            button.w(t.layout.row_tall * BUTTON_IN_ROWS),
+            tip_name,
+            Some(answer.keys),
         ))
-        .child(button.w(t.layout.row_tall * BUTTON_IN_ROWS))
     }
 }
 
@@ -181,7 +196,7 @@ pub fn widen_confirm<S: 'static>(
         .child(
             text(strings::widens(&approval.request.permission))
                 .key("always-question")
-                .font(k.ty.ui)
+                .font(TextRole::Body.style(t, size))
                 .color(k.c.text_base)
                 .wrap()
                 .w_full(),
@@ -189,7 +204,7 @@ pub fn widen_confirm<S: 'static>(
         .child(
             text(root)
                 .key("always-root")
-                .font(k.ty.mono)
+                .font(TextRole::Mono.style(t, size))
                 .color(k.c.text_base)
                 .wrap()
                 .w_full()

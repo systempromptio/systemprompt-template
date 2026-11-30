@@ -1,19 +1,23 @@
-//! The inspector's governance detail: the live line on top, the rules in
-//! force for this session with their source, and the recent decisions with
-//! their age. A denial says which rule refused, the scope it covers, where
-//! it is set and offers Ask for access in place.
+//! The inspector's governance detail: the rules in force for this session
+//! with their source, and the recent decisions with their age. A denial says
+//! which rule refused, the scope it covers, where it is set and offers Ask
+//! for access in place. The live line is the session header's; the detail
+//! is what opening it shows, in the inspector at Regular and Wide and as a
+//! pushed page at Compact. An instance that does not admit governance gets
+//! one line saying why in place of the detail.
 
-use systemprompt_engine::config::Rule;
+use systemprompt_screens::config::Rule;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
-use systemprompt_ui_components::empty_state::EmptyState;
 use systemprompt_ui_components::layout::SectionHeader;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col};
 
 use super::rows::{decision_row, rule_row};
-use super::states::{failed, offline, refused, skeleton_rows, touch_height, two_line_height};
-use super::{Dispatch, GovernanceDetail, GovernanceIntent, PageLoad, live_line, strings};
+use super::states::{
+    Failure, failed, muted_line, refused, skeleton_rows, touch_height, two_line_height,
+};
+use super::{Dispatch, GovernanceDetail, GovernanceIntent, PageLoad, strings};
 
 pub const GOVERNANCE_KEY: &str = "governance-detail";
 
@@ -33,12 +37,6 @@ fn section(t: &Tokens, key: &str, title: &str, body: El) -> El {
         .child(body)
 }
 
-fn empty(t: &Tokens, key: &str, title: &str, next: &str) -> El {
-    EmptyState::new(key.to_owned(), title)
-        .description(next)
-        .build(t)
-}
-
 fn rules<S: 'static>(
     t: &Tokens,
     model: &GovernanceDetail,
@@ -46,13 +44,7 @@ fn rules<S: 'static>(
     send: Dispatch<S>,
 ) -> El {
     let body = if model.applied.is_empty() {
-        let open = ButtonProps::new("open-rules", strings::OPEN_RULES)
-            .kind(ButtonKind::Secondary)
-            .view(t, move |state: &mut S| {
-                send(state, GovernanceIntent::OpenRules)
-            })
-            .min_h(touch_height(t, size));
-        empty(t, "rules-empty", strings::NO_RULES, strings::NO_RULES_NEXT).child(open)
+        muted_line(t, "rules-empty", strings::NO_RULES, size)
     } else {
         col()
             .w_full()
@@ -68,12 +60,7 @@ fn decisions<S: 'static>(
     send: Dispatch<S>,
 ) -> El {
     let body = if model.decisions.is_empty() {
-        empty(
-            t,
-            "decisions-empty",
-            strings::NO_DECISIONS,
-            strings::NO_DECISIONS_NEXT,
-        )
+        muted_line(t, "decisions-empty", strings::NO_DECISIONS, size)
     } else {
         col().w_full().children(
             model
@@ -90,14 +77,20 @@ fn decisions<S: 'static>(
 fn ask_refused<S: 'static>(t: &Tokens, rule: &Rule, size: SizeClass, send: Dispatch<S>) -> El {
     let id = crate::transcript::RowRef(format!("{}:{}", rule.permission, rule.pattern));
     ButtonProps::new("governance-ask", strings::ASK_ACCESS)
-        .kind(ButtonKind::Primary)
+        .kind(ButtonKind::Secondary)
         .view(t, move |state: &mut S| {
             send(state, GovernanceIntent::AskForAccess(id.clone()));
         })
         .min_h(touch_height(t, size))
 }
 
-pub fn governance_detail<S: 'static>(
+// Why: the inspector draws on the raised surface, so its placeholders
+// stand off that colour.
+fn surface(t: &Tokens) -> systemprompt_ui_components::theme::rune::Color {
+    t.kit.c.surface_raised
+}
+
+pub fn detail<S: 'static>(
     t: &Tokens,
     model: &GovernanceDetail,
     size: SizeClass,
@@ -110,15 +103,23 @@ pub fn governance_detail<S: 'static>(
         .label(strings::DETAIL)
         .w_full()
         .padding(s.md)
-        .gap(s.lg)
-        .child(live_line(t, &model.line, size, send));
+        .gap(s.lg);
+    if let Some(why) = strings::not_admitted(model.admission) {
+        return el.child(muted_line(t, "governance-not-admitted", why, size));
+    }
     el = match &model.load {
         PageLoad::Loading => el
             .child(section(
                 t,
                 "governance-rules",
                 strings::RULES,
-                skeleton_rows(t, "rules-loading", SKELETON_RULES, two_line_height(t, size)),
+                skeleton_rows(
+                    t,
+                    "rules-loading",
+                    SKELETON_RULES,
+                    two_line_height(t, size),
+                    surface(t),
+                ),
             ))
             .child(section(
                 t,
@@ -129,32 +130,32 @@ pub fn governance_detail<S: 'static>(
                     "decisions-loading",
                     SKELETON_DECISIONS,
                     two_line_height(t, size),
+                    surface(t),
                 ),
             )),
         PageLoad::Failed { cause } => {
             let retry = ButtonProps::new("governance-retry", strings::RETRY)
-                .kind(ButtonKind::Primary)
+                .kind(ButtonKind::Secondary)
                 .view(t, move |state: &mut S| {
                     send(state, GovernanceIntent::RetryLoad)
                 })
                 .min_h(touch_height(t, size));
             el.child(failed(
                 t,
-                "governance-failed",
-                strings::UNAVAILABLE,
-                cause,
+                &Failure {
+                    key: "governance-failed",
+                    title: strings::UNAVAILABLE,
+                    cause,
+                },
+                size,
                 retry,
             ))
         },
         PageLoad::Refused(refusal) => {
             let ask = ask_refused(t, &refusal.rule, size, send);
-            el.child(refused(t, "governance-refused", refusal, ask))
+            el.child(refused(t, "governance-refused", refusal, size, ask))
         },
-        PageLoad::Offline => el
-            .child(offline(t, "governance-offline"))
-            .child(rules(t, model, size, send))
-            .child(decisions(t, model, size, send)),
-        PageLoad::Ready => el
+        PageLoad::Offline | PageLoad::Ready => el
             .child(rules(t, model, size, send))
             .child(decisions(t, model, size, send)),
     };
