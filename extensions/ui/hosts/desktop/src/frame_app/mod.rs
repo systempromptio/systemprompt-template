@@ -165,8 +165,10 @@ pub fn apply(app: &mut FrameApp, intent: FrameIntent) {
         FrameIntent::OpenDestination(id) => app.destination = Some(id),
         // Why: the switcher, the instance page and the palette are other
         // groups' screens; the frame has nothing of its own to change.
-        FrameIntent::OpenProjectSwitcher | FrameIntent::OpenInstance | FrameIntent::OpenPalette => {
-        },
+        FrameIntent::OpenProjectSwitcher
+        | FrameIntent::OpenInstance
+        | FrameIntent::OpenPalette
+        | FrameIntent::ShowStatus => {},
         FrameIntent::FixSync(_) => app.sync = SyncLine::Syncing,
         FrameIntent::NewSession => {
             app.frame.main = MainArea::Home;

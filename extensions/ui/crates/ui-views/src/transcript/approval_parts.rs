@@ -208,4 +208,3 @@ pub fn widen_confirm<S: 'static>(
                 .child(confirm),
         )
 }
-

@@ -24,7 +24,7 @@ mod tool;
 mod viewport;
 
 pub use approval::{
-    ApprovalFacts, ApprovalPhase, CardFrame, ApprovalDecision, PendingApproval, approval_card,
+    ApprovalDecision, ApprovalFacts, ApprovalPhase, CardFrame, PendingApproval, approval_card,
     approval_card_in, approval_match,
 };
 pub use bindings::{Binding, IntoMake, Make, Reach, chord, palette, transcript_bindings};

@@ -17,7 +17,7 @@ use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::composer::{ComposerIntent, ComposerState, SendPhase};
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::transcript::{
-    ApprovalPhase, ApprovalDecision, Load, RowKind, Saved, ShapeKind, ShapeRow, TranscriptIntent,
+    ApprovalDecision, ApprovalPhase, Load, RowKind, Saved, ShapeKind, ShapeRow, TranscriptIntent,
     TranscriptState,
 };
 

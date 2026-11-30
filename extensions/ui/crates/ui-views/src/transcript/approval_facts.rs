@@ -131,7 +131,9 @@ const fn tone(decision: ApprovalDecision) -> Tone {
     }
 }
 
-const fn glyph(decision: ApprovalDecision) -> &'static systemprompt_ui_components::theme::rune::Icon {
+const fn glyph(
+    decision: ApprovalDecision,
+) -> &'static systemprompt_ui_components::theme::rune::Icon {
     match decision {
         ApprovalDecision::Denied => &glyphs::CIRCLE_X,
         _ => &glyphs::CHECK_SMALL,

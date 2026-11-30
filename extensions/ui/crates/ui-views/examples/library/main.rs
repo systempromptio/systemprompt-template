@@ -58,7 +58,13 @@ fn destinations(page: LibraryPage) -> Vec<Destination> {
             Some(1),
             false,
         ),
-        d("drive", "Drive", &glyphs::FOLDER, None, page == LibraryPage::Drive),
+        d(
+            "drive",
+            "Drive",
+            &glyphs::FOLDER,
+            None,
+            page == LibraryPage::Drive,
+        ),
         d(
             "brain",
             "Brain",

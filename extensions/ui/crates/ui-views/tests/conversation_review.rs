@@ -14,7 +14,7 @@ use systemprompt_ui_views::components::theme::rune::{ElementInfo, Runtime};
 use systemprompt_ui_views::composer::SendPhase;
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::transcript::{
-    ApprovalFacts, ApprovalPhase, ApprovalDecision, Load, RowKind, Saved, ShapeKind, ShapeRow,
+    ApprovalDecision, ApprovalFacts, ApprovalPhase, Load, RowKind, Saved, ShapeKind, ShapeRow,
     TranscriptState,
 };
 

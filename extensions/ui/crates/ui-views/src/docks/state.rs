@@ -8,7 +8,7 @@ use systemprompt_ui_components::theme::rune::TextEdit;
 
 use super::DockIntent;
 use super::request::{AnswerPhase, DockFeel, DockRequest, PendingQuestion, parse_option};
-use crate::transcript::{ApprovalFacts, ApprovalPhase, ApprovalDecision, PendingApproval, RowRef};
+use crate::transcript::{ApprovalDecision, ApprovalFacts, ApprovalPhase, PendingApproval, RowRef};
 
 /// The docks' state.
 #[derive(Debug, Clone, Default, PartialEq)]
