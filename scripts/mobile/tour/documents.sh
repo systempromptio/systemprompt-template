@@ -59,7 +59,8 @@ tour_documents() {
     documents_route "documents/document/$documents_plan" "documents.document.comment.$documents_question"
     capture documents.document with_comments "$t"
     tap "documents.document.reply.$documents_question"
-    wait_for documents.document.replying > /dev/null
+    # Why: the composer is the last item of the lazy thread, so its reply line is
+    # composed only once scrolled to; reveal swipes until it is on the screen.
     reveal documents.document.replying
     capture documents.document replying "$t"
 

@@ -47,8 +47,8 @@ class DocumentsFlowTest {
     fun theListShowsTheDocumentsTheInstanceHoldsAndOpensOne() {
         open("DOCS-01", Routes.DOCUMENTS)
         robot.await(DocumentsTags.LIST_CONTENT)
-        robot.waitFor("the seeded documents") { shows("release-plan.md") && shows("roadmap.md") }
-        compose.onNodeWithText("roadmap.md").performClick()
+        robot.waitFor("the seeded documents") { shows("release-plan.json") && shows("roadmap.json") }
+        compose.onNodeWithText("roadmap.json").performClick()
         robot.await(DocumentsTags.DOCUMENT)
     }
 
@@ -59,12 +59,12 @@ class DocumentsFlowTest {
         robot.await(DocumentsTags.SEARCH).performTextInput("plan")
         robot.tap(DocumentsTags.SEARCH_SUBMIT)
         robot.await(DocumentsTags.MATCHING)
-        robot.waitFor("only the matching document") { shows("release-plan.md") && !shows("roadmap.md") }
+        robot.waitFor("only the matching document") { shows("release-plan.json") && !shows("roadmap.json") }
         robot.await(DocumentsTags.SEARCH).performTextReplacement("nothing-is-called-this")
         robot.tap(DocumentsTags.SEARCH_SUBMIT)
         robot.await(DocumentsTags.LIST_SEARCH_EMPTY)
         robot.tap(DocumentsTags.SEARCH_CLEAR)
-        robot.waitFor("the whole list again") { shows("roadmap.md") }
+        robot.waitFor("the whole list again") { shows("roadmap.json") }
     }
 
     @Test

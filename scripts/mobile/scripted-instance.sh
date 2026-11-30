@@ -19,7 +19,8 @@
 # The script file and the log live under target/mobile-scripted-instance/.
 # A directory beside the phone script named after it (documents-flow.json's
 # documents-flow.documents/) seeds the Drive listing: each file in it is a
-# document of that name (the binary's --document NAME=FILE).
+# document of that name (the binary's --document NAME=FILE). The seeds are
+# JSON, so the repository's prose gate does not read them as documentation.
 # Run by `just mobile-scripted-instance`.
 set -euo pipefail
 source "$(dirname "$0")/../../extensions/mobile/shared/env.sh"
