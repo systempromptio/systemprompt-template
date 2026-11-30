@@ -1,0 +1,96 @@
+//! What a session list shows beyond core's rows: the approvals each
+//! session waits on (drawn on its row), a list kept after a failed refresh
+//! (one quiet line over it, saying when and why), and a last row that loads
+//! the next page, busy while it loads. The default shows none of them, so a
+//! host that passes it draws the list it always did.
+
+use std::collections::BTreeMap;
+
+use systemprompt_screens::governance::Ago;
+use systemprompt_screens::store::SessionId;
+use systemprompt_ui_components::theme::Tokens;
+use systemprompt_ui_components::theme::rune::{El, row, text};
+use systemprompt_ui_components::typography::TextRole;
+
+use super::super::{SizeClass, row_height, strings};
+use super::leaf_inset;
+use crate::governance::stale_line;
+
+/// Whether more of the list can be read, and whether it is being read.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MoreRows {
+    Ready,
+    Loading,
+}
+
+/// What the list shows beyond core's rows; see the module. `load_more` is
+/// what the last row's press asks of the host.
+pub struct ListExtras<S> {
+    pub pending: BTreeMap<SessionId, u32>,
+    pub stale: Option<(Ago, String)>,
+    pub more: Option<MoreRows>,
+    pub load_more: Option<fn(&mut S)>,
+}
+
+impl<S> Default for ListExtras<S> {
+    fn default() -> Self {
+        Self {
+            pending: BTreeMap::new(),
+            stale: None,
+            more: None,
+            load_more: None,
+        }
+    }
+}
+
+impl<S> ListExtras<S> {
+    #[must_use]
+    pub fn pending_for(&self, id: &SessionId) -> u32 {
+        self.pending.get(id).copied().unwrap_or(0)
+    }
+}
+
+pub(super) fn stale(t: &Tokens, at: Ago, cause: &str, size: SizeClass) -> El {
+    stale_line(t, "sessions-stale", at, cause, size).px(leaf_inset(t) + t.layout.space.xs)
+}
+
+// Why: the last row of the list, a plain row in the list's own anatomy,
+// so the page after it lands under it with nothing moving.
+pub(super) fn more<S: 'static>(
+    t: &Tokens,
+    more: MoreRows,
+    load: Option<fn(&mut S)>,
+    size: SizeClass,
+) -> El {
+    let k = &t.kit;
+    let s = &t.layout.space;
+    let loading = more == MoreRows::Loading;
+    let words = if loading {
+        strings::LOADING_MORE
+    } else {
+        strings::LOAD_MORE
+    };
+    let el = row()
+        .key("sessions-more")
+        .role("button")
+        .label(words)
+        .busy(loading)
+        .w_full()
+        .min_h(row_height(t, size))
+        .pl(leaf_inset(t))
+        .center_y()
+        .radius(k.radius.md)
+        .child(
+            text(words)
+                .font(TextRole::Meta.style(t, size))
+                .color(k.c.text_muted)
+                .a11y_hidden(),
+        );
+    match load.filter(|_| !loading) {
+        Some(load) => k
+            .interactive(el.focusable(true).hover_fill(k.c.hover))
+            .focus_ring(s.xxs, -s.xxs, k.c.border_focus)
+            .on_press(move |state: &mut S| load(state)),
+        None => el.disabled(loading),
+    }
+}

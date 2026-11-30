@@ -14,6 +14,27 @@ pub const GREETING: &str = "What should we work on?";
 pub const SUGGESTIONS: &str = "Suggestions";
 pub const NOT_SENT: &str = "Message not sent";
 pub const NEXT_SEND: &str = "Your message is kept here. Send it again when ready.";
+pub const STOPPING: &str = "Stopping";
+pub const STOPPED: &str = "You stopped this reply. Send a message to continue.";
+pub const NOT_DONE: &str = "That did nothing";
+pub const DICTATE: &str = "Dictate";
+pub const STOP_DICTATION: &str = "Stop dictating";
+pub const LISTENING: &str = "Listening";
+pub const UPLOAD_OPENING: &str = "Reading";
+pub const UPLOADED: &str = "Ready";
+
+#[must_use]
+pub fn heard(words: &str) -> String {
+    format!("Heard: {}", words.trim())
+}
+
+// Why: sent of total in whole kilobytes, so the figure moves as it uploads
+// without a figure per byte.
+#[must_use]
+pub fn uploading(sent: u64, total: u64) -> String {
+    let kb = |n: u64| n.div_ceil(1024);
+    format!("{} of {} KB", kb(sent), kb(total))
+}
 
 #[must_use]
 pub fn model(name: &str) -> String {

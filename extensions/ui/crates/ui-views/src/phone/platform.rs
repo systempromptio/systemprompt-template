@@ -8,8 +8,10 @@
 use systemprompt_screens::governance::Fix;
 
 use super::approvals::ApprovalsAsk;
+use super::chat::ChatAsk;
 use super::gate_intents::SignInAsk;
 use super::inbox::InboxAsk;
+use super::runs::RunsAsk;
 
 /// Why dictation stopped without words.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -66,4 +68,10 @@ pub enum HostAction {
     /// Call the library's approvals for the Approvals destination.
     Approvals(ApprovalsAsk),
     SignIn(SignInAsk),
+    /// Call the library's chat for the Chat destination.
+    Chat(ChatAsk),
+    /// Call the library's runs for the Runs and Schedules destinations.
+    Runs(RunsAsk),
+    /// Open the system's picker for a file to attach to the conversation.
+    PickAttachment,
 }

@@ -18,6 +18,26 @@ pub const SIDEBAR: &str = "Sidebar";
 pub const SESSION_LIST: &str = "Session list";
 pub const NEW_SESSION: &str = "New session";
 pub const UNTITLED: &str = "Untitled session";
+pub const LOAD_MORE: &str = "Load more sessions";
+pub const LOADING_MORE: &str = "Loading more sessions";
+
+#[must_use]
+pub fn waiting_approvals(n: u32) -> String {
+    if n == 1 {
+        "1 approval waiting".to_owned()
+    } else {
+        format!("{n} approvals waiting")
+    }
+}
+
+// Why: the mode's own name, capitalised, as the chip on a session row.
+#[must_use]
+pub fn mode(name: &str) -> String {
+    let mut chars = name.chars();
+    chars.next().map_or_else(String::new, |first| {
+        first.to_uppercase().chain(chars).collect()
+    })
+}
 pub const RUNNING: &str = "Running";
 pub const SHOW_SUBTASKS: &str = "Show subtasks";
 pub const HIDE_SUBTASKS: &str = "Hide subtasks";

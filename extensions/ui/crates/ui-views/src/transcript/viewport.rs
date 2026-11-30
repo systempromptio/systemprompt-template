@@ -10,7 +10,9 @@ use systemprompt_ui_components::theme::rune::{El, LiveRegion, ScrollSpec, col, r
 use systemprompt_ui_components::typography::TextRole;
 
 use super::state::Load;
-use super::{TranscriptHost, TranscriptIntent, TranscriptState, row as entry, states, strings};
+use super::{
+    TranscriptHost, TranscriptIntent, TranscriptState, row as entry, states, stream_line, strings,
+};
 use crate::governance::stale_line;
 use crate::look;
 use systemprompt_ui_components::size_class::SizeClass;
@@ -38,6 +40,7 @@ pub fn transcript<S: 'static>(
             states::failed(t, cause, size, host.send)
         },
         Load::Offline if state.rows.is_empty() => states::offline_empty(t, size, state),
+        Load::Refused { cause } if state.rows.is_empty() => stream_line::refused(t, cause, size),
         _ => list(t, state, host, size),
     };
     let pane = match &state.load {
@@ -51,7 +54,7 @@ pub fn transcript<S: 'static>(
                 .px(t.layout.space.sm)
                 .child(stale_line(t, "transcript-stale", *since, cause, size)),
         ),
-        _ => pane,
+        other => pane.children(stream_line::strip(t, other, size, host.send)),
     };
     pane.child(body)
 }

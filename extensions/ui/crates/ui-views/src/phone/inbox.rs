@@ -255,7 +255,7 @@ impl Destination for Inbox {
         u64::try_from(slot.snapshot.unread).ok().filter(|n| *n > 0)
     }
 
-    fn page(&self, t: &Tokens, shell: &PhoneShell, route: &Route, size: SizeClass) -> El {
+    fn page(&self, t: &'static Tokens, shell: &PhoneShell, route: &Route, size: SizeClass) -> El {
         let model = page_model(shell);
         match (opened_by(route), &model.opening) {
             (Some(_), Some(state)) => opening(t, state, size, dispatch),

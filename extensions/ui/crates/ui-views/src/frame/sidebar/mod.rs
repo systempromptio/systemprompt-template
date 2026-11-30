@@ -8,17 +8,20 @@
 //! tree. At Compact it is the drawer's content, and the frame places it.
 
 mod empty;
+mod extras;
 mod foot;
 mod new;
 mod row;
+mod section;
 
+pub use extras::{ListExtras, MoreRows};
 pub use foot::{Destination, admission_reason, availability_reason};
 
 use systemprompt_screens::sidebar::{DayBucket, SidebarModel, SidebarRow};
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::surface::brand_mark;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, ScrollSpec, Shadow, col, row, text};
+use systemprompt_ui_components::theme::rune::{El, ScrollSpec, col, row, text};
 use systemprompt_ui_components::theme::rune_kit::{ScrollBar, ScrollBarStyle, shell};
 use systemprompt_ui_components::typography::TextRole;
 
@@ -55,6 +58,18 @@ pub fn sidebar<S: 'static>(
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
+    sidebar_with(t, model, parts, &ListExtras::default(), size, send)
+}
+
+/// The sidebar with [`ListExtras`]; `sidebar` is this with the default.
+pub fn sidebar_with<S: 'static>(
+    t: &Tokens,
+    model: &SidebarModel,
+    parts: SidebarParts<'_>,
+    more: &ListExtras<S>,
+    size: SizeClass,
+    send: Dispatch<S>,
+) -> El {
     let open = parts.open;
     let none = t.layout.space.none;
     let width = open_width(t);
@@ -68,7 +83,9 @@ pub fn sidebar<S: 'static>(
         .motion(t.motion.panel)
         .clip_soft(none);
     if size.is_compact() {
-        return slot.w_full().children(content(t, model, parts, size, send));
+        return slot
+            .w_full()
+            .children(content(t, model, parts, more, size, send));
     }
     // Why: the hairline at the trailing edge separates the panel from the
     // main surface where the panel and the ground are close in tone.
@@ -86,7 +103,7 @@ pub fn sidebar<S: 'static>(
             .pin(Some(none), Some(none), None, Some(none));
     slot.w(width)
         .child(systemprompt_ui_components::motion::still(
-            body.children(content(t, model, parts, size, send)),
+            body.children(content(t, model, parts, more, size, send)),
         ))
 }
 
@@ -94,6 +111,7 @@ fn content<S: 'static>(
     t: &Tokens,
     model: &SidebarModel,
     parts: SidebarParts<'_>,
+    more: &ListExtras<S>,
     size: SizeClass,
     send: Dispatch<S>,
 ) -> [El; 5] {
@@ -115,7 +133,7 @@ fn content<S: 'static>(
             .min_h(t.layout.space.none)
             .child(match parts.failed {
                 Some(cause) => empty::failed(t, cause, size, send),
-                None => list(t, model, size, send),
+                None => list(t, model, more, size, send),
             }),
         foot::foot(t, parts.destinations, account, size, send),
     ]
@@ -218,7 +236,13 @@ fn search(t: &Tokens, field: Option<El>, filter: Option<El>) -> El {
     slot
 }
 
-fn list<S: 'static>(t: &Tokens, model: &SidebarModel, size: SizeClass, send: Dispatch<S>) -> El {
+fn list<S: 'static>(
+    t: &Tokens,
+    model: &SidebarModel,
+    more: &ListExtras<S>,
+    size: SizeClass,
+    send: Dispatch<S>,
+) -> El {
     let rows = match model {
         SidebarModel::Empty(why) => return empty::empty(t, *why, size),
         SidebarModel::Rows(rows) => rows,
@@ -231,7 +255,8 @@ fn list<S: 'static>(t: &Tokens, model: &SidebarModel, size: SizeClass, send: Dis
         match entry {
             SidebarRow::Header(day) => sections.push((*day, Vec::new())),
             SidebarRow::Session(session) => {
-                let el = row::session(t, session, size, send);
+                let pending = more.pending_for(&session.id);
+                let el = row::session(t, session, pending, size, send);
                 match sections.last_mut() {
                     Some((_, list)) => list.push(el),
                     None => sections.push((DayBucket::Today, vec![el])),
@@ -244,6 +269,13 @@ fn list<S: 'static>(t: &Tokens, model: &SidebarModel, size: SizeClass, send: Dis
     // hairline rather than being cut there. ScrollArea has no fade option yet.
     let s = &t.layout.space;
     let style = ScrollBarStyle::native(t.colors.scrollbar_thumb, t.colors.scrollbar_thumb_hover);
+    let stale = more
+        .stale
+        .as_ref()
+        .map(|(at, cause)| extras::stale(t, *at, cause, size));
+    let last = more
+        .more
+        .map(|state| extras::more(t, state, more.load_more, size));
     col()
         .key("session-list")
         .label(strings::SESSION_LIST)
@@ -253,51 +285,15 @@ fn list<S: 'static>(t: &Tokens, model: &SidebarModel, size: SizeClass, send: Dis
         .min_h(s.none)
         .scroll(ScrollSpec::default())
         .scroll_edge_fade(s.lg)
+        .children(stale)
         .children(
             sections
                 .into_iter()
-                .map(|(day, rows)| section(t, size, day, rows)),
+                .map(|(day, rows)| section::section(t, size, day, rows)),
         )
+        .children(last)
         .scroll_bar_styled(style)
         .role("listbox")
         .focus_group()
         .pb(s.sm)
-}
-
-fn section(t: &Tokens, size: SizeClass, day: DayBucket, rows: Vec<El>) -> El {
-    let k = &t.kit;
-    let s = &t.layout.space;
-    let label = strings::day(day);
-    let header = row()
-        .key(format!("day-{day:?}"))
-        .role("heading")
-        .level(3)
-        .label(label)
-        .w_full()
-        .pl(leaf_inset(t))
-        .pt(s.sm)
-        .pb(s.xxs)
-        .fill(k.c.layer_01)
-        .sticky_top(s.none)
-        .stuck_shadow(Shadow {
-            y: t.layout.hairline,
-            color: k.c.border_muted,
-            ..Shadow::default()
-        })
-        .child(
-            text(label)
-                .key("label")
-                .font(TextRole::Caption.style(t, size))
-                .color(k.c.text_muted)
-                .truncate()
-                .a11y_hidden(),
-        );
-    // Why: the label spans the panel so its fill covers rows scrolling under
-    // it; the rows sit in from the panel's edges so their fills read as
-    // pills on the panel.
-    col()
-        .key(format!("section-{day:?}"))
-        .w_full()
-        .child(header)
-        .child(col().key("rows").w_full().px(s.xs).children(rows))
 }

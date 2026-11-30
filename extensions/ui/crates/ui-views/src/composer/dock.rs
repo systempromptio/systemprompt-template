@@ -13,6 +13,7 @@ use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, row, text};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography::TextRole;
 
+use super::extras::{self, ComposerExtras};
 use super::{ComposerHost, ComposerIntent, ComposerState, SendPhase, chips, input, strings};
 use crate::look;
 use crate::transcript::explain;
@@ -39,6 +40,7 @@ fn send_button<S: 'static>(
     let (label, intent, busy, disabled) = match composer.phase {
         SendPhase::Streaming => (strings::STOP, ComposerIntent::Stop, false, false),
         SendPhase::Sending => (strings::SENDING, ComposerIntent::Send, true, true),
+        SendPhase::Stopping => (strings::STOPPING, ComposerIntent::Stop, true, true),
         _ => (
             strings::SEND,
             ComposerIntent::Send,
@@ -98,6 +100,7 @@ fn surface<S: 'static>(
     composer: &ComposerState,
     size: SizeClass,
     host: ComposerHost<S>,
+    more: &ComposerExtras,
 ) -> El {
     let s = &t.layout.space;
     let send = host.send;
@@ -128,8 +131,29 @@ fn surface<S: 'static>(
             .live_region(LiveRegion::Assertive),
         );
     }
+    // Why: a stop or retry that did nothing, and a reply the person
+    // stopped, are quiet lines on the composer like a failed send.
+    let note = match (&more.control_fault, &composer.phase) {
+        (Some(cause), _) => Some(format!("{}: {cause}", strings::NOT_DONE)),
+        (None, SendPhase::Stopped) => Some(strings::STOPPED.to_owned()),
+        _ => None,
+    };
+    if let Some(words) = note {
+        el = el.child(
+            InlineNotice::new("composer-note", words)
+                .size_class(size)
+                .build(t)
+                .live_region(LiveRegion::Polite),
+        );
+    }
     if !composer.attachments.is_empty() {
         el = el.child(chips::attachments(t, &composer.attachments, size, send));
+    }
+    if !more.uploads.is_empty() {
+        el = el.child(extras::uploads(t, &more.uploads, size, send));
+    }
+    if let Some(dictating) = &more.dictation {
+        el = el.child(extras::dictation(t, dictating, size));
     }
     let height = look::control_height(t, size);
     let attach = host.offers.attach.then(|| {
@@ -140,13 +164,20 @@ fn surface<S: 'static>(
             .h(height)
             .help(strings::ATTACH)
     });
+    let mic = more
+        .mic
+        .then(|| extras::mic(t, more.listening(), height, send));
+    let model = more
+        .model_chip
+        .then(|| chips::model(t, composer, size, send));
     let footer = row()
         .key("composer-footer")
         .w_full()
         .gap(s.xs)
         .center_y()
         .children(attach)
-        .child(chips::model(t, composer, size, send))
+        .children(mic)
+        .children(model)
         .child(row().grow(1.0))
         // Why: the figure is whole or absent; a phone's row cannot hold it
         // beside the model and Send, and its tooltip is secondary.
@@ -171,7 +202,27 @@ pub fn composer<S: 'static>(
     size: SizeClass,
     placement: Placement,
 ) -> El {
-    let body = surface(t, composer, size, host);
+    composer_with(
+        t,
+        composer,
+        host,
+        size,
+        placement,
+        &ComposerExtras::default(),
+    )
+}
+
+/// The composer with what a phone shows beside the draft
+/// ([`ComposerExtras`]); `composer` is this with the default.
+pub fn composer_with<S: 'static>(
+    t: &Tokens,
+    composer: &ComposerState,
+    host: ComposerHost<S>,
+    size: SizeClass,
+    placement: Placement,
+    more: &ComposerExtras,
+) -> El {
+    let body = surface(t, composer, size, host, more);
     let el = col().key(COMPOSER_KEY).w_full().child(body);
     match placement {
         Placement::Docked => el.pt(t.layout.space.xs),

@@ -13,10 +13,12 @@ use systemprompt_ui_views::docks::{DockHost, DockIntent, DockState};
 use systemprompt_ui_views::frame::{FrameIntent, SizeClass};
 use systemprompt_ui_views::pickers::{PickerHost, PickerIntent, PickerKind};
 use systemprompt_ui_views::signin::SignInStage;
-use systemprompt_ui_views::transcript::{RowRef, TranscriptHost, TranscriptIntent, TranscriptState};
+use systemprompt_ui_views::transcript::{
+    RowRef, TranscriptHost, TranscriptIntent, TranscriptState,
+};
 
-use super::effect::Outgoing;
 use super::approvals::ANSWER_LAPSED;
+use super::effect::Outgoing;
 use super::{Effect, Gate, LiveApp, OpenSession};
 
 // Why: the composer's model chip, which opens the model picker and takes
@@ -166,7 +168,8 @@ pub fn composer(app: &mut LiveApp, intent: ComposerIntent) {
         ComposerIntent::EditLast
         | ComposerIntent::Attach
         | ComposerIntent::RemoveAttachment(_)
-        | ComposerIntent::UseSuggestion(_) => {},
+        | ComposerIntent::UseSuggestion(_)
+        | ComposerIntent::Dictate => {},
     }
 }
 

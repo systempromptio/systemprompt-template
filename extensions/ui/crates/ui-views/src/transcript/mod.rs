@@ -21,6 +21,7 @@ mod row;
 mod rows;
 mod state;
 mod states;
+mod stream_line;
 mod strings;
 mod tool;
 mod viewport;

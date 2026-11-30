@@ -70,6 +70,20 @@ pub const NEXT_REJECTED: &str = "Say what to do instead in your next message.";
 pub const NEXT_TOOL: &str = "The assistant sees this and can try again.";
 pub const NEXT_LOAD: &str = "Check the connection, then try again.";
 pub const NEXT_APPROVAL: &str = "Approve or deny it again.";
+pub const NEXT_STREAM: &str = "What arrived is kept. Try again to follow it.";
+pub const NEXT_REFUSED: &str = "Ask an administrator for access, or open another conversation.";
+pub const PAUSED: &str =
+    "Paused while the app is in the background. It catches up when you return.";
+pub const REFUSED_OPEN: &str = "The instance refused to open this conversation";
+
+#[must_use]
+pub fn reconnecting(attempt: u32) -> String {
+    if attempt <= 1 {
+        "Connection dropped. Reconnecting".to_owned()
+    } else {
+        format!("Connection dropped. Reconnecting, attempt {attempt}")
+    }
+}
 
 #[must_use]
 pub fn sent_at(ago: &str, at: &str) -> String {

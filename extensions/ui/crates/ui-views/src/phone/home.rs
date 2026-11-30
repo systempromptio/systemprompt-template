@@ -96,7 +96,8 @@ fn send(shell: &mut PhoneShell, intent: ComposerIntent) {
         | ComposerIntent::EditLast
         | ComposerIntent::Attach
         | ComposerIntent::RemoveAttachment(_)
-        | ComposerIntent::PickModel => {},
+        | ComposerIntent::PickModel
+        | ComposerIntent::Dictate => {},
     }
 }
 
