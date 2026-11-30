@@ -40,7 +40,7 @@ pub(super) const ITEMS: &[NavItemDef] = &[
         text: "Projects",
         leaf: "projects",
         child: "project-detail",
-        child2: "",
+        child2: "project-report",
         scope_nav: false,
         console: true,
         external: false,
