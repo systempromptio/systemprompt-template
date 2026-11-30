@@ -1,22 +1,16 @@
 // The sign-in test host: the stage, the address field, the instances this
 // device knows and the intents a press sent. Once signed in it draws the
-// sidebar head, whose mark carries the same matched id as the flow's, so
-// the success flight has somewhere to land.
+// app in place of the flow, at once.
 
-use systemprompt_ui_views::components::surface::brand_mark;
-use systemprompt_ui_views::components::theme::rune::{Cx, El, TextEdit, col, row};
+use systemprompt_ui_views::components::theme::rune::{Cx, El, TextEdit, col};
 use systemprompt_ui_views::components::theme::{Embedded, Tokens};
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::signin::{
-    BRAND_MATCH, Insets, KnownInstance, SignInIntent, SignInModel, SignInStage, sign_in,
+    Insets, KnownInstance, SignInIntent, SignInModel, SignInStage, sign_in,
 };
 use systemprompt_ui_views::transcript::RowRef;
 
 use crate::views_support::tokens;
-
-// The frame's mark is to take the same long-travel spring the flow's mark
-// does (reported for the frame lane); this stand-in mirrors it.
-const FLIGHT_SCALE: f32 = 2.0;
 
 pub struct SignInHost {
     pub brand: Embedded,
@@ -27,7 +21,6 @@ pub struct SignInHost {
     pub known: Vec<KnownInstance>,
     pub insets: Insets,
     pub signed_in: bool,
-    pub reduced: bool,
     pub intents: Vec<SignInIntent>,
 }
 
@@ -46,7 +39,6 @@ impl SignInHost {
             }],
             insets: Insets::default(),
             signed_in: false,
-            reduced: false,
             intents: Vec::new(),
         }
     }
@@ -74,32 +66,17 @@ fn address(host: &mut SignInHost) -> &mut TextEdit {
     &mut host.address
 }
 
-pub fn view(host: &SignInHost, cx: &mut Cx<SignInHost>) -> El {
+pub fn view(host: &SignInHost, _: &mut Cx<SignInHost>) -> El {
     let t = host.tokens();
-    cx.reduced_motion(host.reduced);
     if host.signed_in {
-        return col().key("app").w_full().h_full().child(
-            row()
-                .key("sidebar-top")
-                .pl(t.layout.space.md)
-                .pt(t.layout.space.md)
-                .child(
-                    brand_mark(t, "brand-mark", t.icons.lg)
-                        .matched(BRAND_MATCH)
-                        .matched_motion(
-                            t.motion
-                                .morph
-                                .with_duration(t.motion.morph.duration * FLIGHT_SCALE),
-                        ),
-                ),
-        );
+        return col().key("app").w_full().h_full();
     }
     let model = SignInModel {
         stage: host.stage.clone(),
         address: &host.address,
+        default_instance: None,
         known: &host.known,
         insets: host.insets,
-        reduced_motion: host.reduced,
     };
     sign_in(t, &model, address, host.size, apply)
 }

@@ -20,7 +20,6 @@ pub struct SettingsApp {
     pub brand: Embedded,
     pub dark: bool,
     pub size: SizeClass,
-    pub width: f32,
     pub section: Option<SettingsSection>,
     pub load: PageLoad,
     pub account: AccountFacts,
@@ -46,12 +45,11 @@ fn rule(id: &str, rule: Rule, source: PolicySource, editable: bool) -> RuleRow {
 }
 
 impl SettingsApp {
-    pub fn new(brand: Embedded, dark: bool, size: SizeClass, width: f32) -> Self {
+    pub fn new(brand: Embedded, dark: bool, size: SizeClass) -> Self {
         Self {
             brand,
             dark,
             size,
-            width,
             section: (!size.is_compact()).then_some(SettingsSection::Account),
             load: PageLoad::Ready,
             account: AccountFacts {
@@ -159,7 +157,6 @@ pub fn view(app: &SettingsApp, cx: &mut Cx<SettingsApp>) -> El {
         search: &app.search,
         saves: &app.saves,
         reduced_motion: app.reduced,
-        width: app.width,
     };
     settings(app.tokens(), &model, app.size, host())
 }

@@ -7,7 +7,7 @@ use systemprompt_ui_views::components::theme::rune::{Cx, El, col};
 use systemprompt_ui_views::components::theme::{Embedded, Tokens};
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::governance::{
-    AppliedRule, Decision, GovernanceDetail, GovernanceIntent, LastDecision, LiveLine, PageLoad,
+    Admission, AppliedRule, Decision, GovernanceDetail, GovernanceIntent, LastDecision, LiveLine, PageLoad,
     PolicySource, detail as detail_view, live_line,
 };
 use systemprompt_ui_views::transcript::RowRef;
@@ -39,6 +39,7 @@ pub fn line(sync: SyncLine) -> LiveLine {
 
 pub fn detail(load: PageLoad) -> GovernanceDetail {
     GovernanceDetail {
+        admission: Admission::Admitted,
         load,
         line: line(SyncLine::Synced {
             ago: Ago::Minutes(2),

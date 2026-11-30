@@ -7,17 +7,16 @@ use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, TextEdit, col};
-use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography;
 
-use super::crumbs::{ROOT_ID, crumbs};
+use super::crumbs::crumbs;
 use super::model::{DrivePage, DriveRead};
 use super::row::{frame, height};
-use super::states::{StateWords, button, denied, empty, failed, more, offline, placeholder_rows};
+use super::states::{StateWords, button, denied, failed, more, offline, placeholder_rows};
 use super::sync::{Tray, sync_line};
 use super::tree::{toolbar, tree};
 use super::{DriveHost, DriveIntent, strings};
-use crate::transcript::RowRef;
+use crate::governance::muted_line;
 
 pub const DRIVE_KEY: &str = "drive";
 
@@ -49,11 +48,15 @@ pub fn drive_page<S: 'static>(
         .pt(s.md)
         .gap(s.sm)
         .child(
-            typography::page_title(t, size, strings::DRIVE)
+            typography::section_title(t, size, strings::DRIVE)
                 .key("drive-title")
                 .level(1),
         )
         .child(crumbs(t, &page.path, size, send));
+    if let Some(why) = strings::not_admitted(page.admission) {
+        return region(t)
+            .child(column.child(muted_line(t, "drive-not-admitted", why, size)));
+    }
     let content = matches!(page.read, DriveRead::Ready | DriveRead::Offline { .. });
     // Why: the search and sort stand while the list loads, so the first row
     // lands where the first placeholder stood.
@@ -80,15 +83,7 @@ pub fn drive_page<S: 'static>(
         };
         column = column.child(sync_line(t, &page.sync, tray, size, send));
     }
-    let mut region = col()
-        .key(DRIVE_KEY)
-        .role("region")
-        .label(strings::DRIVE)
-        .w_full()
-        .h_full()
-        .min_h(s.none)
-        .items_center()
-        .pb(s.sm);
+    let mut region = region(t);
     if let DriveRead::Offline { saved } = &page.read {
         let words = saved
             .as_deref()
@@ -102,6 +97,18 @@ pub fn drive_page<S: 'static>(
         ));
     }
     region.child(column)
+}
+
+fn region(t: &Tokens) -> El {
+    col()
+        .key(DRIVE_KEY)
+        .role("region")
+        .label(strings::DRIVE)
+        .w_full()
+        .h_full()
+        .min_h(t.layout.space.none)
+        .items_center()
+        .pb(t.layout.space.sm)
 }
 
 fn act<S: 'static>(
@@ -184,47 +191,14 @@ fn body<S: 'static>(
             )
         },
         DriveRead::Ready | DriveRead::Offline { .. } if page.entries.is_empty() => {
-            if page.searching {
-                let clear = act(
-                    t,
-                    ("drive-clear", strings::CLEAR_SEARCH),
-                    ButtonKind::Secondary,
-                    size,
-                    move |s: &mut S| {
-                        send(s, DriveIntent::ClearSearch);
-                    },
-                );
-                let said = words(
-                    "drive-empty",
-                    strings::NO_MATCHES_TITLE,
-                    strings::NO_MATCHES_BODY,
-                    "",
-                );
-                empty(t, &said, &glyphs::SEARCH, Some(clear))
+            let words = if page.searching {
+                strings::NO_MATCHES
             } else if matches!(page.read, DriveRead::Offline { .. }) {
-                // Why: offline there is nothing to create a document in, so
-                // the state says what returns and offers nothing.
-                let said = words(
-                    "drive-empty",
-                    strings::OFFLINE_EMPTY_TITLE,
-                    strings::OFFLINE_EMPTY_BODY,
-                    "",
-                );
-                empty(t, &said, &glyphs::FOLDER, None)
+                strings::OFFLINE_EMPTY
             } else {
-                let root = RowRef(ROOT_ID.to_owned());
-                let open = act(
-                    t,
-                    ("drive-open-browser", strings::OPEN_IN_BROWSER),
-                    ButtonKind::Primary,
-                    size,
-                    move |s: &mut S| {
-                        send(s, DriveIntent::OpenInBrowser(root.clone()));
-                    },
-                );
-                let said = words("drive-empty", strings::EMPTY_TITLE, strings::EMPTY_BODY, "");
-                empty(t, &said, &glyphs::FOLDER_OPEN, Some(open))
-            }
+                strings::EMPTY
+            };
+            muted_line(t, "drive-empty", words, size)
         },
         DriveRead::Ready | DriveRead::Offline { .. } => tree(t, page, host, size),
     }

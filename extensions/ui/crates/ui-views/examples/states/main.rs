@@ -162,7 +162,6 @@ fn view(state: &Demo, cx: &mut Cx<Demo>) -> El {
                 search: &state.search,
                 saves: &saves,
                 reduced_motion: cx.is_reduced_motion(),
-                width,
             };
             let host = SettingsHost {
                 send: settings_send,
@@ -205,8 +204,8 @@ fn view(state: &Demo, cx: &mut Cx<Demo>) -> El {
             stage: state.stage.clone(),
             address: &state.address,
             known: &data::known(),
+            default_instance: None,
             insets: Insets::default(),
-            reduced_motion: cx.is_reduced_motion(),
         };
         parts.gate = Some(sign_in(
             t,

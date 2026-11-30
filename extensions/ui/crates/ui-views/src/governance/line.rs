@@ -1,11 +1,10 @@
-//! The live governance line: one calm row for the session header, the
-//! sidebar foot and the settings account section. A status dot for the sync
-//! state, the instance, where the policy comes from, the scope it governs,
-//! the last decision it took and the sync words with their age rolling as it
-//! grows. The whole line is one polite live region with one label, so a sync
-//! that starts, lands or fails is read once. A failure adds the fix it asks
-//! for. At Compact the line keeps the dot, the instance and the sync words:
-//! the rest is the inspector's detail, opened as a sheet.
+//! The live governance line: one quiet row for the session header, the
+//! sidebar foot and the settings account section: a status dot for the sync
+//! state, the instance and the sync words, at every size. Where the policy
+//! comes from, its scope and the last decision are in the line's label and
+//! in the inspector's detail, not drawn in the chrome. The whole line is one
+//! polite live region with one label, so a sync that starts, lands or fails
+//! is read once. A failure adds the fix it asks for.
 
 use systemprompt_harness::client::screen::governance::{Fix, SyncLine, fix};
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
@@ -14,8 +13,7 @@ use systemprompt_ui_components::indicators::StatusDot;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, row};
-use systemprompt_ui_components::theme::rune_kit::RollingText;
-use systemprompt_ui_components::typography::{self, TextRole};
+use systemprompt_ui_components::typography;
 
 use super::{Dispatch, GovernanceIntent, LiveLine, strings, touch_height};
 
@@ -36,23 +34,6 @@ fn remedy(line: SyncLine) -> Option<Fix> {
         Fix::Wait => Fix::SyncNow,
         other => other,
     })
-}
-
-// Why: each part of the line gives up width before the sync words do, so a
-// narrow header truncates the detail and never the state.
-fn part(t: &Tokens, size: SizeClass, key: &str, words: String) -> El {
-    typography::meta(t, size, words)
-        .key(key.to_owned())
-        .shrink()
-        .min_w(t.layout.space.none)
-        .truncate()
-        .a11y_hidden()
-}
-
-fn dot_sep(t: &Tokens, size: SizeClass, key: &str) -> El {
-    typography::meta(t, size, strings::SEPARATOR)
-        .key(key.to_owned())
-        .a11y_hidden()
 }
 
 #[must_use]
@@ -110,7 +91,6 @@ pub fn live_line<S: 'static>(
         .min_h(touch_height(t, size))
         .gap(s.xs)
         .center_y()
-        .motion(t.motion.control)
         .child(
             StatusDot::new("governance-dot", tone(line.sync), words.clone())
                 .pulse(line.sync.live())
@@ -118,34 +98,13 @@ pub fn live_line<S: 'static>(
                 .a11y_hidden(),
         )
         .child(instance);
-    if !size.is_compact() {
-        el = el
-            .child(dot_sep(t, size, "governance-sep-policy"))
-            .child(part(
-                t,
-                size,
-                "governance-policy",
-                strings::source(line.policy).to_owned(),
-            ))
-            .child(dot_sep(t, size, "governance-sep-scope"))
-            .child(part(t, size, "governance-scope", line.scope.clone()));
-        if let Some(last) = &line.last {
-            el = el
-                .child(dot_sep(t, size, "governance-sep-last"))
-                .child(part(
-                    t,
-                    size,
-                    "governance-last",
-                    strings::last_decision(last),
-                ));
-        }
-    }
-    el = el.child(dot_sep(t, size, "governance-sep-sync")).child(
-        RollingText::new("governance-sync", words)
-            .font(TextRole::Meta.style(t, size))
+    el = el.child(
+        typography::meta(t, size, words)
+            .key("governance-sync")
             .color(ink)
-            .spring(t.motion.control)
-            .build(k)
+            .shrink()
+            .min_w(s.none)
+            .truncate()
             .a11y_hidden(),
     );
     if let Some(remedy) = remedy(line.sync) {

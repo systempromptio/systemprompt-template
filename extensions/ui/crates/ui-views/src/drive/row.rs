@@ -1,6 +1,5 @@
 //! One entry of the Drive tree: the disclosure chevron for a folder, the
-//! kind glyph and the name (the pair that flies to the preview header when a
-//! document opens), the access chip where the model has one, the modified
+//! kind glyph and the name, the access chip where the model has one, the modified
 //! time relative, and the sync state as a small mark. The row and its
 //! skeleton share [`frame`], so a skeleton swapped for the row moves nothing.
 
@@ -8,14 +7,14 @@ use systemprompt_ui_components::chip::Chip;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{
-    El, Icon, Key, KeyEvent, Transition, col, el, icon, row, text,
+    El, Icon, Key, KeyEvent, col, el, icon, row, text,
 };
 use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography::TextRole;
 
 use super::marks::{disclosure, mark};
 use super::model::{DriveEntry, EntryKind, EntrySync};
-use super::preview::{PREVIEW_HEADING_KEY, preview_match};
+use super::preview::PREVIEW_HEADING_KEY;
 use super::{Dispatch, DriveIntent, strings};
 use crate::look;
 
@@ -28,15 +27,14 @@ fn indent(t: &Tokens) -> f32 {
 // Why: touch size classes take max(theme value, 44 pt), as the frame's rows do.
 const TOUCH: f32 = 44.0;
 
-// Why: the kit list row's two heights: at Compact a row reads as two lines
-// (the name over its time and access), so it is the tall row; elsewhere it
-// is the one-line row.
+// Why: at Compact a row reads as two lines (the name over its time and
+// access), so it is the tall row; elsewhere it is a tool's one-line row.
 #[must_use]
 pub fn height(t: &Tokens, size: SizeClass) -> f32 {
     if size.is_compact() {
         t.layout.row_tall.max(TOUCH)
     } else {
-        t.layout.min_hit_target
+        size.row_height(t)
     }
 }
 
@@ -80,10 +78,6 @@ pub(super) const fn glyph(kind: EntryKind, open: bool) -> &'static Icon {
     }
 }
 
-// Why: the glyph and the name as one element, so a document's open is one
-// flight. It carries the shared id only while its document is not open:
-// Rune flies an element when the one holding the id leaves in the same
-// commit as its twin mounts in the preview header.
 // Why: a file name keeps both ends when it is cut, so its extension still
 // reads.
 // Why: the preview's header wraps the name to a second line in a narrow
@@ -123,7 +117,7 @@ pub(super) fn ident(
 pub(super) fn entry<S: 'static>(
     t: &Tokens,
     entry: &DriveEntry,
-    (selected, stagger): (bool, Option<usize>),
+    selected: bool,
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
@@ -142,24 +136,11 @@ pub(super) fn entry<S: 'static>(
         root = root.expanded(entry.expanded);
     }
     if selected {
-        root = root
-            .fill(t.colors.interaction_selected)
-            .child(selection_rule(t));
+        root = root.fill(t.colors.interaction_selected);
     }
     root = root.child(disclosure(t, entry, size, send));
     let open = folder && entry.expanded;
-    let mut name = ident(t, &entry.name, entry.kind, (open, false), size);
-    name = if selected && !folder {
-        name.key("ident-open")
-            .transition(Transition::opacity())
-            .transition_motion(t.motion.reflow, t.motion.reflow)
-    } else if folder {
-        name.key("ident")
-    } else {
-        name.key("ident")
-            .matched(preview_match(id))
-            .matched_motion(t.motion.morph)
-    };
+    let name = ident(t, &entry.name, entry.kind, (open, false), size).key("ident");
     let ago = strings::ago(entry.modified.ago_ms);
     if size.is_compact() {
         let meta = entry
@@ -209,14 +190,6 @@ pub(super) fn entry<S: 'static>(
         );
     }
     root = root.child(mark(t, &entry.sync, size));
-    if let Some(i) = stagger {
-        // Why: a child revealed by an open fades in after its elder
-        // siblings, a step apart and never past the theme's cap.
-        root = root
-            .transition(Transition::opacity())
-            .transition_motion(t.motion.disclosure, t.motion.reflow)
-            .enter_delay(t.motion.stagger.delay(i));
-    }
     let keys = entry.clone();
     let target = entry.id.clone();
     let root = k
@@ -268,15 +241,3 @@ fn disclose<S>(state: &mut S, ev: &KeyEvent, entry: &DriveEntry, send: Dispatch<
     false
 }
 
-// Why: The kit list row's selected rule on the leading edge, inset from the
-// top and bottom; the kit keeps its own private, so it is drawn here to the
-// same measure (a kit request in the hand-off).
-pub(crate) fn selection_rule(t: &Tokens) -> El {
-    let s = &t.layout.space;
-    el().key("selection-rule")
-        .pin(Some(s.none), Some(s.xs), None, Some(s.xs))
-        .w(systemprompt_ui_components::focus::width(t))
-        .radius(t.layout.radius_full)
-        .fill(t.kit.c.bg_accent)
-        .a11y_hidden()
-}

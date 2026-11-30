@@ -91,7 +91,12 @@ fn instance<S: 'static>(
 ) -> Step {
     let (t, size, send) = (c.t, c.size, c.send);
     let field = TextFieldProps::new("address", strings::ADDRESS)
-        .placeholder(strings::ADDRESS_HINT)
+        .placeholder(
+            model
+                .default_instance
+                .map_or_else(|| strings::ADDRESS_HINT.to_owned(), strings::default_hint),
+        )
+        .hint(strings::ADDRESS_HELP)
         .error(problem.map(|p| strings::address_problem(p).to_owned()))
         .disabled(checking)
         .view(t, model.address, address);

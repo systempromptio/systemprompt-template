@@ -57,8 +57,8 @@ pub enum SignInStage {
 }
 
 impl SignInStage {
-    // Why: the key of the step's body; a new key is a new step, which is
-    // what makes the body slide rather than change in place.
+    // Why: the key of the step's body, so each step is its own subtree and
+    // focus and reading order start fresh on a new one.
     #[must_use]
     pub const fn id(&self) -> &'static str {
         match self {
@@ -80,13 +80,14 @@ pub struct KnownInstance {
 }
 
 /// Everything the flow draws from: the stage, the address field the host
-/// owns, the instances it knows and the insets the primary action clears.
+/// owns, the brand's default instance if it has one, the instances it
+/// knows and the insets the primary action clears.
 pub struct SignInModel<'a> {
     pub stage: SignInStage,
     pub address: &'a TextEdit,
+    pub default_instance: Option<&'a str>,
     pub known: &'a [KnownInstance],
     pub insets: Insets,
-    pub reduced_motion: bool,
 }
 
 fn instance_name(state: &SignInState) -> String {

@@ -20,7 +20,7 @@ fn every_section_draws_at_every_size_brand_and_scheme() {
     for (brand, dark) in matrix() {
         for (size, window) in sizes() {
             for section in SettingsSection::ALL {
-                let mut app = SettingsApp::new(brand, dark, size, window.0);
+                let mut app = SettingsApp::new(brand, dark, size);
                 app.section = Some(section);
                 let rt = run(app, view, window, dark);
                 assert_still(&rt);
@@ -59,7 +59,7 @@ fn every_section_draws_at_every_size_brand_and_scheme() {
 fn at_compact_settings_opens_on_its_list() {
     for (brand, dark) in matrix() {
         let rt = run(
-            SettingsApp::new(brand, dark, SizeClass::Compact, COMPACT.0),
+            SettingsApp::new(brand, dark, SizeClass::Compact),
             view,
             COMPACT,
             dark,
@@ -79,7 +79,7 @@ fn at_compact_settings_opens_on_its_list() {
 
 #[test]
 fn rules_read_as_chips_with_scope_and_source() {
-    let mut app = SettingsApp::new(BRAND, false, SizeClass::Regular, REGULAR.0);
+    let mut app = SettingsApp::new(BRAND, false, SizeClass::Regular);
     app.section = Some(SettingsSection::Permissions);
     let rt = run(app, view, REGULAR, false);
     let deny = find(&rt, "rule-r2");
@@ -110,7 +110,7 @@ fn draft(permission: &str, pattern: &str) -> RuleDraft {
 
 #[test]
 fn the_editor_says_what_is_wrong_and_how_to_fix_it_on_the_field() {
-    let rules = SettingsApp::new(BRAND, false, SizeClass::Regular, REGULAR.0).rules;
+    let rules = SettingsApp::new(BRAND, false, SizeClass::Regular).rules;
     let empty = validate(&draft("", ""), &rules);
     assert!(
         empty
@@ -135,7 +135,7 @@ fn the_editor_says_what_is_wrong_and_how_to_fix_it_on_the_field() {
     );
     assert!(validate(&draft("edit", "src/*"), &rules).is_empty());
 
-    let mut app = SettingsApp::new(BRAND, false, SizeClass::Regular, REGULAR.0);
+    let mut app = SettingsApp::new(BRAND, false, SizeClass::Regular);
     app.section = Some(SettingsSection::Permissions);
     app.draft = draft("", "");
     let rt = run(app, view, REGULAR, false);
@@ -169,16 +169,16 @@ fn the_shortcut_sheet_lists_every_group_and_filters() {
             "{title}"
         );
     }
-    let mut app = SettingsApp::new(BRAND, false, SizeClass::Regular, REGULAR.0);
+    let mut app = SettingsApp::new(BRAND, false, SizeClass::Regular);
     app.section = Some(SettingsSection::Shortcuts);
     let all = run(app, view, REGULAR, false);
     let every = keys_with(&all, "shortcut-group-").len();
-    let mut app = SettingsApp::new(BRAND, false, SizeClass::Regular, REGULAR.0);
+    let mut app = SettingsApp::new(BRAND, false, SizeClass::Regular);
     app.section = Some(SettingsSection::Shortcuts);
     app.search = TextEdit::new("sidebar");
     let some = run(app, view, REGULAR, false);
     assert!(keys_with(&some, "shortcut-group-").len() < every);
-    let mut app = SettingsApp::new(BRAND, false, SizeClass::Regular, REGULAR.0);
+    let mut app = SettingsApp::new(BRAND, false, SizeClass::Regular);
     app.section = Some(SettingsSection::Shortcuts);
     app.search = TextEdit::new("zzzz no such thing");
     assert!(has(&run(app, view, REGULAR, false), "shortcuts-empty"));
@@ -186,7 +186,7 @@ fn the_shortcut_sheet_lists_every_group_and_filters() {
 
 #[test]
 fn every_listed_shortcut_has_a_key_in_the_neutral_notation() {
-    let mut app = SettingsApp::new(BRAND, false, SizeClass::Regular, REGULAR.0);
+    let mut app = SettingsApp::new(BRAND, false, SizeClass::Regular);
     app.section = Some(SettingsSection::Shortcuts);
     let rt = run(app, view, REGULAR, false);
     for e in rt.elements() {
@@ -210,14 +210,14 @@ fn a_save_shows_in_flight_and_a_refusal_says_why_the_value_went_back() {
         ("default-model", SettingsSection::Models),
         ("rule-r1", SettingsSection::Permissions),
     ] {
-        let mut app = SettingsApp::new(BRAND, false, SizeClass::Regular, REGULAR.0);
+        let mut app = SettingsApp::new(BRAND, false, SizeClass::Regular);
         app.section = Some(section);
         app.saves.set(key, SaveState::Saving);
         let rt = run(app, view, REGULAR, false);
         let saving = find(&rt, &format!("{key}-saving"));
         assert_eq!(saving.role, "status", "{key}");
 
-        let mut app = SettingsApp::new(BRAND, false, SizeClass::Regular, REGULAR.0);
+        let mut app = SettingsApp::new(BRAND, false, SizeClass::Regular);
         app.section = Some(section);
         app.saves.set(
             key,

@@ -1,17 +1,17 @@
 //! The states every page of these views shares besides its content:
 //! loading drawn as skeleton rows at the content's own row height (so
-//! nothing moves when it arrives), a read that failed and a refusal by
+//! nothing moves when it arrives), an empty list or an unadmitted
+//! destination as one muted line, a read that failed and a refusal by
 //! policy. Both failures are the kit's callout: a title, the cause, the next
 //! step and one action. Offline is not drawn here: the frame's one
 //! connection strip says it, and the page shows what was last synced.
 
-use systemprompt_ui_components::motion;
 use systemprompt_ui_components::notice::{Callout, CalloutTone};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::skeleton::Skeleton;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{Color, El, LiveRegion, col, row};
-use systemprompt_ui_components::typography::TextRole;
+use systemprompt_ui_components::typography::{self, TextRole};
 
 use super::{PolicyRefusal, strings};
 
@@ -57,9 +57,7 @@ pub fn touch_height(t: &Tokens, size: SizeClass) -> f32 {
 // is the surface they sit on, so the bars stand off it in light and dark.
 pub fn skeleton_rows(t: &Tokens, key: &str, n: usize, height: f32, over: Color) -> El {
     let s = &t.layout.space;
-    // Why: the placeholders fade out under what replaces them rather than
-    // leaving in one frame.
-    let rows = col()
+    col()
         .key(key.to_owned())
         .role("status")
         .label(strings::LOADING)
@@ -78,8 +76,21 @@ pub fn skeleton_rows(t: &Tokens, key: &str, n: usize, height: f32, over: Color) 
                         .over(over)
                         .build(t),
                 )
-        }));
-    motion::reflow(t, rows)
+        }))
+}
+
+// Why: an empty list, and a destination the instance does not admit, is
+// one muted line where the content would start: no icon, no heading, no
+// action.
+#[must_use]
+pub fn muted_line(t: &Tokens, key: &str, words: &str, size: SizeClass) -> El {
+    typography::meta(t, size, words)
+        .key(key.to_owned())
+        .role("status")
+        .label(words.to_owned())
+        .wrap()
+        .w_full()
+        .py(t.layout.space.xs)
 }
 
 // Why: the callout's own action is a press with no key of its own; the

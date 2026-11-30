@@ -29,7 +29,6 @@ fn dot(t: &Tokens, key: String, selected: bool) -> El {
         } else {
             k.c.layer_01
         })
-        .motion(t.motion.control)
         .a11y_hidden()
 }
 
