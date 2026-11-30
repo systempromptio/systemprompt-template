@@ -4,14 +4,12 @@
 
 use std::path::PathBuf;
 
-use systemprompt_screens::run::AttachmentInput;
-use systemprompt_screens::store::MessageErrorKind;
-use systemprompt_screens::optimistic::{
-    ActionId, ActionKind, QueueView, QueuedItem, Target,
-};
 use systemprompt_screens::governance::{Ago, SyncFailure, SyncLine};
+use systemprompt_screens::optimistic::{ActionId, ActionKind, QueueView, QueuedItem, Target};
+use systemprompt_screens::run::AttachmentInput;
 use systemprompt_screens::session_header::HeaderState;
 use systemprompt_screens::sidebar::EmptyList;
+use systemprompt_screens::store::MessageErrorKind;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::composer::{ComposerIntent, ComposerState, SendPhase};
 use systemprompt_ui_views::frame::FrameIntent;

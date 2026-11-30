@@ -5,8 +5,8 @@ use systemprompt_screens::session_header::{HeaderState, RunPhase};
 use systemprompt_ui_views::frame::{FrameIntent, SizeClass};
 
 use crate::common::{
-    BRAND, DESKTOP, Host, LONG, PHONE, Run, assert_labelled, assert_still, find, has,
-    header_view, height, matrix, run,
+    BRAND, DESKTOP, Host, LONG, PHONE, Run, assert_labelled, assert_still, find, has, header_view,
+    height, matrix, run,
 };
 
 fn title_key(host: &Host) -> String {

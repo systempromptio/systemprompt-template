@@ -3,11 +3,9 @@
 //! composer docked, so governance shows as the inspector of a real session
 //! rather than a page of its own.
 
-use systemprompt_screens::store::{IdClock, SessionId};
 use systemprompt_screens::session_header::{ChangeSummary, HeaderState, RunPhase, SessionHeader};
-use systemprompt_screens::sidebar::{
-    DayBucket, SessionEntry, SidebarModel, SidebarRow,
-};
+use systemprompt_screens::sidebar::{DayBucket, SessionEntry, SidebarModel, SidebarRow};
+use systemprompt_screens::store::{IdClock, SessionId};
 
 const TITLES: [&str; 6] = [
     "Fix the login flow",

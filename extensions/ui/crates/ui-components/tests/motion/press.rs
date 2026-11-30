@@ -36,7 +36,11 @@ fn a_held_press_neither_shrinks_nor_moves_the_pressable() {
         for _ in 0..20 {
             rt.frame(STEP);
             let held = info(&rt, key).expect("shown");
-            assert!((held.scale - 1.0).abs() < 1e-3, "{key} scaled: {}", held.scale);
+            assert!(
+                (held.scale - 1.0).abs() < 1e-3,
+                "{key} scaled: {}",
+                held.scale
+            );
             assert_eq!(held.rect, rest.rect, "{key} moved while held");
         }
         rt.pointer_up(x, y);
@@ -60,7 +64,10 @@ fn hover_lands_in_one_frame() {
             .map(|e| e.hover)
             .collect();
         assert!(!lit.is_empty(), "{key} shows no hover");
-        assert!(lit.iter().all(|h| *h > 0.999), "{key} eased its hover: {lit:?}");
+        assert!(
+            lit.iter().all(|h| *h > 0.999),
+            "{key} eased its hover: {lit:?}"
+        );
     }
 }
 

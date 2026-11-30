@@ -3,9 +3,10 @@
 // reaches the host. A session list that failed says so with its cause and
 // a Retry.
 
+use systemprompt_screens::governance::{Ago, Fix, SyncFailure, SyncLine};
 use systemprompt_ui_views::components::theme::rune::{Key, KeyEvent, Mods};
 use systemprompt_ui_views::frame::{
-    FrameIntent, FrameOffers, SizeClass, frame_key, palette_entries,
+    FrameIntent, FrameOffers, SizeClass, TitleBarStatus, frame_key, palette_entries,
 };
 
 use crate::common::{
@@ -91,18 +92,103 @@ fn a_left_out_control_has_no_chord_and_no_palette_entry() {
         palette: false,
         instance: false,
         status: false,
+        inspector: true,
+        key_review: true,
     };
     let ids: Vec<String> = palette_entries(offers).into_iter().map(|e| e.id).collect();
-    for gone in ["OpenProjectSwitcher", "OpenInstance", "ShowStatus", "FixSync"] {
+    for gone in [
+        "OpenProjectSwitcher",
+        "OpenInstance",
+        "ShowStatus",
+        "FixSync",
+    ] {
         assert!(!ids.iter().any(|i| i == gone), "{gone} in {ids:?}");
     }
     assert!(ids.iter().any(|i| i == "NewSession"));
     let mut host = Host::new(BRAND, false);
     for c in ['k', 'o'] {
-        assert!(!frame_key(&mut host, &chord(c), offers, crate::common::apply));
+        assert!(!frame_key(
+            &mut host,
+            &chord(c),
+            offers,
+            crate::common::apply
+        ));
     }
     assert!(host.intents.is_empty(), "{:?}", host.intents);
-    assert!(frame_key(&mut host, &chord('n'), offers, crate::common::apply));
+    assert!(frame_key(
+        &mut host,
+        &chord('n'),
+        offers,
+        crate::common::apply
+    ));
+}
+
+// The details toggle left out (`inspector: None`) takes its chord and its
+// palette entry with it.
+#[test]
+fn a_left_out_details_toggle_has_no_chord_and_no_palette_entry() {
+    let status = TitleBarStatus {
+        instance: None,
+        sync: None,
+        status_open: false,
+        switcher: None,
+        palette: None,
+        window_controls: 0.0,
+        inspector: None,
+        key_review: true,
+    };
+    let offers = status.offers();
+    assert!(!offers.inspector, "inspector: None leaves the toggle out");
+    let has_entry = |o: FrameOffers| palette_entries(o).iter().any(|e| e.id == "ToggleInspector");
+    assert!(has_entry(FrameOffers::ALL));
+    assert!(!has_entry(offers));
+    let mut host = Host::new(BRAND, false);
+    host.inspector_none = true;
+    assert!(!frame_key(
+        &mut host,
+        &chord('i'),
+        offers,
+        crate::common::apply
+    ));
+    assert!(host.intents.is_empty(), "{:?}", host.intents);
+    assert!(frame_key(
+        &mut host,
+        &chord('i'),
+        FrameOffers::ALL,
+        crate::common::apply
+    ));
+    assert_eq!(host.intents, [FrameIntent::ToggleInspector]);
+}
+
+// A host without key review shows a changed key's failure (the dot) but
+// not the Review key control, and the intent is not admitted.
+#[test]
+fn a_left_out_key_review_keeps_the_failure_without_its_control() {
+    let key_changed = |key_review: bool| {
+        let mut host = Host::new(BRAND, false);
+        host.open = false;
+        host.offers.key_review = key_review;
+        host.sync = SyncLine::Failed {
+            kind: SyncFailure::KeyChanged,
+            ago: Ago::Minutes(1),
+        };
+        host
+    };
+    let rt = run(key_changed(true), titlebar_view, DESKTOP);
+    assert!(has(&rt, "sync") && has(&rt, "sync-fix"));
+    let rt = run(key_changed(false), titlebar_view, DESKTOP);
+    assert!(has(&rt, "sync"), "the failure still shows");
+    assert!(!has(&rt, "sync-fix"), "Review key is drawn though left out");
+    let mut host = key_changed(false);
+    host.open = true;
+    let rt = run(host, sidebar_view, DESKTOP);
+    assert!(has(&rt, "sync") && !has(&rt, "sync-fix"));
+    let offers = FrameOffers {
+        key_review: false,
+        ..FrameOffers::ALL
+    };
+    assert!(!offers.admits(&FrameIntent::FixSync(Fix::ReviewKey)));
+    assert!(offers.admits(&FrameIntent::FixSync(Fix::SyncNow)));
 }
 
 #[test]
@@ -114,12 +200,24 @@ fn a_failed_session_list_says_why_and_offers_retry() {
         let mut rt = run(host, sidebar_view, DESKTOP);
         let line = find(&rt, "sessions-failed-cause");
         assert_eq!(line.role, "status");
-        assert!(line.text.as_deref().is_some_and(|t| t.contains("unreachable")));
+        assert!(
+            line.text
+                .as_deref()
+                .is_some_and(|t| t.contains("unreachable"))
+        );
         assert_eq!(line.text_color, Some(muted));
-        assert!(!has(&rt, "session-list"), "no stale list beside the failure");
+        assert!(
+            !has(&rt, "session-list"),
+            "no stale list beside the failure"
+        );
         let retry = find(&rt, "retry-sessions");
         assert!(retry.text.is_none(), "an icon, named in its tooltip");
-        assert!(retry.help.as_deref().is_some_and(|h| h.contains("Reload sessions")));
+        assert!(
+            retry
+                .help
+                .as_deref()
+                .is_some_and(|h| h.contains("Reload sessions"))
+        );
         Run::tap(&mut rt, "retry-sessions");
         rt.frame(0.0);
         rt.update(|host, _| assert_eq!(host.intents, [FrameIntent::RetrySessions]));

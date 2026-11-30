@@ -61,4 +61,3 @@ pub(crate) fn draggable<S: 'static, T: 'static>(
         }
     })
 }
-

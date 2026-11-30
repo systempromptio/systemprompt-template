@@ -1,14 +1,12 @@
 //! One entry of the Drive tree: the disclosure chevron for a folder, the
-//! kind glyph and the name, the access chip where the model has one, the modified
-//! time relative, and the sync state as a small mark. The row and its
+//! kind glyph and the name, the access chip where the model has one, the
+//! modified time relative, and the sync state as a small mark. The row and its
 //! skeleton share [`frame`], so a skeleton swapped for the row moves nothing.
 
 use systemprompt_ui_components::chip::Chip;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{
-    El, Icon, Key, KeyEvent, col, icon, row, text,
-};
+use systemprompt_ui_components::theme::rune::{El, Icon, Key, KeyEvent, col, icon, row, text};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography::TextRole;
 
@@ -240,4 +238,3 @@ fn disclose<S>(state: &mut S, ev: &KeyEvent, entry: &DriveEntry, send: Dispatch<
     }
     false
 }
-

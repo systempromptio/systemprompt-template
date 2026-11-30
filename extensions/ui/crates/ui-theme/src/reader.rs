@@ -11,8 +11,8 @@ use std::fmt::Display;
 use rune::{Color, Shadow, Spring};
 use systemprompt_theme::{
     ControlSize, Corners, ElevationLevel, FontRole, GlyphStep, LeadingStep, LoopName, RadiusStep,
-    ResolvedTheme, Rgba, Role, SchemeName, ShapeName, SpaceStep, SpringName,
-    SurfaceRole, TypeStep, WeightStep,
+    ResolvedTheme, Rgba, Role, SchemeName, ShapeName, SpaceStep, SpringName, SurfaceRole, TypeStep,
+    WeightStep,
 };
 
 pub(crate) const PAGE: Role = Role::Surface(SurfaceRole::App);

@@ -147,7 +147,10 @@ fn rows_take_the_kit_rows_heights_and_a_selection_fill() {
     let rt = run(app, view, REGULAR, false);
     let row = find(&rt, &entry_key("contracts"));
     assert!((row.rect[3] - SizeClass::Regular.row_height(t)).abs() < 0.5);
-    assert_eq!(find(&rt, &entry_key("msa")).fill, t.colors.interaction_selected);
+    assert_eq!(
+        find(&rt, &entry_key("msa")).fill,
+        t.colors.interaction_selected
+    );
     assert!(
         !rt.elements()
             .iter()

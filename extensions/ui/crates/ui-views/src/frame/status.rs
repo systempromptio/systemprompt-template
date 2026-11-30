@@ -36,10 +36,14 @@ fn remedy(line: SyncLine) -> Option<Fix> {
 pub(super) fn retry<S: 'static>(
     t: &Tokens,
     line: SyncLine,
+    key_review: bool,
     size: SizeClass,
     send: Dispatch<S>,
 ) -> Option<El> {
     let remedy = remedy(line)?;
+    if matches!(remedy, Fix::ReviewKey) && !key_review {
+        return None;
+    }
     let button = ButtonProps::new("sync-fix", strings::fix(remedy))
         .kind(ButtonKind::Secondary)
         .size(control_size(size))
@@ -111,12 +115,18 @@ pub(super) fn account<S: 'static>(
         let button = IconButtonProps::new("instance", &glyphs::SHIELD_CHECK, name.clone())
             .kind(IconButtonKind::Ghost)
             .size(control_size(size))
-            .view(t, move |state: &mut S| send(state, FrameIntent::OpenInstance));
-        line = line.child(tip(sized(button, t, size), &name, &FrameIntent::OpenInstance));
+            .view(t, move |state: &mut S| {
+                send(state, FrameIntent::OpenInstance)
+            });
+        line = line.child(tip(
+            sized(button, t, size),
+            &name,
+            &FrameIntent::OpenInstance,
+        ));
     }
     let Some(sync) = status.sync else {
         return line;
     };
     line = line.child(status_button(t, sync, status.status_open, size, send));
-    line.children(retry(t, sync, size, send))
+    line.children(retry(t, sync, status.key_review, size, send))
 }

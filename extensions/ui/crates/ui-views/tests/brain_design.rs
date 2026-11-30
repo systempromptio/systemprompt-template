@@ -38,7 +38,11 @@ fn filters_are_pressable_chips_without_counts() {
     );
     let on = find(&rt, "filter-confirmed");
     assert_eq!(on.role, "button");
-    assert_eq!(on.label.as_deref(), Some("Confirmed"), "no count in the chip");
+    assert_eq!(
+        on.label.as_deref(),
+        Some("Confirmed"),
+        "no count in the chip"
+    );
     let pill = |key: &str| {
         let root = find(&rt, key).path;
         rt.elements()
@@ -149,7 +153,10 @@ fn a_facts_meta_line_is_legible_and_its_row_is_the_kits() {
             .filter_map(|e| e.text_style.map(|s| s.size))
             .collect();
         assert!(sizes.iter().all(|s| *s >= floor), "{size:?}: {sizes:?}");
-        assert_eq!(find(&rt, &fact_key("f1")).fill, t.colors.interaction_selected);
+        assert_eq!(
+            find(&rt, &fact_key("f1")).fill,
+            t.colors.interaction_selected
+        );
         let rule = rt
             .elements()
             .into_iter()

@@ -18,9 +18,7 @@ use systemprompt_ui_components::motion;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::surface::{self, Elevation, Notch};
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{
-    Align, El, Key, KeyEvent, Side, Tx, col, el, row,
-};
+use systemprompt_ui_components::theme::rune::{Align, El, Key, KeyEvent, Side, Tx, col, el, row};
 use systemprompt_ui_components::theme::rune_kit::TextInput;
 use systemprompt_ui_components::typography::TextRole;
 
@@ -238,7 +236,11 @@ pub fn picker<S: 'static>(
         return vec![motion::overlay(t, scrim), motion::overlay(t, layer)];
     }
     let Some(opener) = state.opener() else {
-        let layer = layer.padding(s.md).align(Align::Center).center().child(panel);
+        let layer = layer
+            .padding(s.md)
+            .align(Align::Center)
+            .center()
+            .child(panel);
         return vec![motion::overlay(t, scrim), motion::overlay(t, layer)];
     };
     // Why: a picker anchored to its opener is a popup, not a modal page:

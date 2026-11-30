@@ -2,11 +2,11 @@
 // the intents a press sent.
 
 use systemprompt_screens::config::{Action, Rule};
+use systemprompt_screens::destinations::DestinationAdmission;
 use systemprompt_screens::governance::{Ago, InstanceName, SyncLine};
 use systemprompt_ui_views::components::theme::rune::{Cx, El, col};
 use systemprompt_ui_views::components::theme::{Embedded, Tokens};
 use systemprompt_ui_views::frame::SizeClass;
-use systemprompt_screens::destinations::DestinationAdmission;
 use systemprompt_ui_views::governance::{
     AppliedRule, Decision, GovernanceDetail, GovernanceIntent, LastDecision, LiveLine, PageLoad,
     PolicySource, detail as detail_view, live_line,

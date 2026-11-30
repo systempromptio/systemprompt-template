@@ -3,12 +3,12 @@
 // frame; the tree's semantics; the skeleton standing where the rows land;
 // and every state core's ScreenState names drawn.
 
+use systemprompt_screens::destinations::{DestinationAdmission, NotAdmittedReason};
 use systemprompt_screens::states::{ScreenState, ScreenStates};
 use systemprompt_ui_views::drive::{
     DRIVE_KEY, DrivePage, DriveRead, PreviewBody, SYNC_KEY, TREE_KEY, entry_key,
 };
 use systemprompt_ui_views::frame::SizeClass;
-use systemprompt_screens::destinations::{DestinationAdmission, NotAdmittedReason};
 
 use crate::drive_host::{DriveApp, view};
 use crate::library_support::{
@@ -167,10 +167,15 @@ fn a_preview_says_plainly_when_there_is_no_body() {
 fn an_unadmitted_drive_says_why_in_one_line() {
     for (size, window) in sizes() {
         let mut app = DriveApp::new(BRAND, false, size);
-        app.page.admission = DestinationAdmission::NotAdmitted(NotAdmittedReason::ExtensionNotAdmitted);
+        app.page.admission =
+            DestinationAdmission::NotAdmitted(NotAdmittedReason::ExtensionNotAdmitted);
         let rt = run(app, view, window, false);
         let line = find(&rt, "drive-not-admitted");
-        assert!(line.label.unwrap_or_default().contains("no Drive extension"));
+        assert!(
+            line.label
+                .unwrap_or_default()
+                .contains("no Drive extension")
+        );
         assert!(!has(&rt, TREE_KEY) && !has(&rt, SYNC_KEY), "{size:?}");
     }
 }

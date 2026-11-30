@@ -1,26 +1,20 @@
 //! The details panel in its three presentations: a third pane that opens by
 //! its width and narrows the main column at Wide, the kit's trailing drawer
-//! at Regular, and a pushed page at Compact, which a back button, Escape,
-//! the system Back key or a drag from the leading edge sends back. It is
-//! drawn only around content the caller has; there is no empty panel.
+//! at Regular, and a pushed page at Compact, which a back button, Escape
+//! or the system Back key sends back. It is drawn only around content the
+//! caller has; there is no empty panel.
 
 use systemprompt_ui_components::drawer::{Drawer, DrawerSide, DrawerState};
 use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{
-    Drag, El, Key, KeyEvent, Phase, SwipeEdge, Transition, Tx, col, row, text,
-};
+use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, Tx, col, row, text};
 use systemprompt_ui_components::typography::TextRole;
 
 use super::drawer::DrawerAccess;
 use super::sidebar::open_width;
 use super::titlebar::{control_size, sized};
 use super::{Dispatch, FrameIntent, SizeClass, hit_target, strings};
-
-// Why: the share of the page a back drag must cross before it commits, as
-// the platform's own back gesture does.
-const BACK_SHARE: f32 = 0.33;
 
 // Why: the details panel shows subjects (paths, commands, rules) whole, so
 // it is about nine tall rows wide (360 pt on both brands) rather than the
@@ -119,21 +113,18 @@ fn overlay_bar<S: 'static>(t: &Tokens, access: DrawerAccess<S>) -> El {
 }
 
 // Why: a pushed page is the one place a compact frame leads with a way
-// back, and it arrives as the platform's own push does (section 4 of the
-// native bar leaves the phone's navigation motion to the panel token). It holds focus while it shows (the page under it is inert), its
-// back button takes focus on open, and Escape, the system Back key and a
-// drag from the leading edge all return to the conversation.
-pub(super) fn pushed<S: 'static>(t: &Tokens, content: El, width: f32, send: Dispatch<S>) -> El {
+// back. The phone host supplies no navigation motion, so the page changes
+// at once. It holds focus while it shows (the page under it is inert), its
+// back button takes focus on open, and Escape and the system Back key
+// return to the conversation.
+pub(super) fn pushed<S: 'static>(t: &Tokens, content: El, send: Dispatch<S>) -> El {
     let s = &t.layout.space;
-    let spring = t.motion.panel;
-    systemprompt_ui_components::motion::moving(col())
+    systemprompt_ui_components::motion::still(col())
         .key("inspector")
         .role("complementary")
         .label(strings::DETAILS)
         .pin(Some(s.none), Some(s.none), Some(s.none), Some(s.none))
         .fill(t.kit.c.surface_raised)
-        .transition(Transition::offset(width, s.none))
-        .transition_motion(spring, spring)
         .modal(false, move |state: &mut S| {
             send(state, FrameIntent::ToggleInspector)
         })
@@ -144,18 +135,8 @@ pub(super) fn pushed<S: 'static>(t: &Tokens, content: El, width: f32, send: Disp
             }
             false
         })
-        .child(systemprompt_ui_components::motion::still(back_bar(t, send)))
-        .child(systemprompt_ui_components::motion::still(content))
-        .on_edge_drag(
-            SwipeEdge::Left,
-            s.lg,
-            move |state: &mut S, drag: &mut Drag, tx: &mut Tx| {
-                if drag.phase == Phase::Up && !drag.cancelled() && drag.dx > width * BACK_SHARE {
-                    tx.animated();
-                    send(state, FrameIntent::ToggleInspector);
-                }
-            },
-        )
+        .child(back_bar(t, send))
+        .child(content)
 }
 
 fn back_bar<S: 'static>(t: &Tokens, send: Dispatch<S>) -> El {

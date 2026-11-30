@@ -8,14 +8,12 @@ use rune::{Anim, Color, Family, Spring, TextStyle};
 use rune_kit::{Elevation, Kit, Metrics, Palette, Radius, StateColors, Type, glyphs};
 use systemprompt_theme::{
     AccentRole, BorderRole, ControlRole, ElevationLevel, FontRole, GlyphStep, IconRole,
-    InteractionRole, LeadingStep, LoopName, RadiusStep, Role, SpringName,
-    StatusRole, SurfaceRole, TextRole, Tone, TypeStep, WeightStep,
+    InteractionRole, LeadingStep, LoopName, RadiusStep, Role, SpringName, StatusRole, SurfaceRole,
+    TextRole, Tone, TypeStep, WeightStep,
 };
 
 use crate::ext::{Headings, Icons, Motion, Tokens};
-use crate::fixed::{
-    DISCLOSURE, OVERLAY_IN, OVERLAY_OUT, PANEL_DURATION, REFLOW, TOAST_TIMEOUT,
-};
+use crate::fixed::{DISCLOSURE, OVERLAY_IN, OVERLAY_OUT, PANEL_DURATION, REFLOW, TOAST_TIMEOUT};
 use crate::kit_groups::{diff, extra_colors, layout, shapes, syntax};
 use crate::kit_metrics::metrics;
 use crate::reader::{PAGE, Reader};
@@ -35,7 +33,7 @@ pub(crate) fn build(r: &Reader<'_>, families: Families, dark: bool) -> Tokens {
         glyph: glyphs::DEFAULT,
         ty: type_scale(r, families),
         radius: radius(r),
-        motion: kit_motion(r),
+        motion: kit_motion(),
         blend_over: Some(page),
         ring: None,
         invalid_text: false,
@@ -238,7 +236,7 @@ fn radius(r: &Reader<'_>) -> Radius {
 // Why: hover and press are a colour change in one frame and a control's
 // state lands at once (native bar N1, N2); popups fade and rows open on the
 // native bar's own durations.
-fn kit_motion(r: &Reader<'_>) -> rune_kit::Motion {
+fn kit_motion() -> rune_kit::Motion {
     rune_kit::Motion {
         control: Spring::NONE,
         overlay: Spring::new(OVERLAY_IN, 0.0),

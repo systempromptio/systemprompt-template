@@ -14,7 +14,7 @@ use systemprompt_ui_components::notice::{Callout, CalloutTone};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{
-    El, Haptic, Icon, HapticOutcome, Key, KeyEvent, LiveRegion, col, row,
+    El, Haptic, HapticOutcome, Icon, Key, KeyEvent, LiveRegion, col, row,
 };
 use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography;
@@ -140,10 +140,7 @@ fn one<S: 'static>(
         .w_full()
         .py(s.xs)
         .gap(s.sm)
-        .border_sides(
-            [s.none, s.none, hairline(t), s.none],
-            t.kit.c.border_muted,
-        )
+        .border_sides([s.none, s.none, hairline(t), s.none], t.kit.c.border_muted)
         .child(body)
         .child(actions(t, &card.id, pending, size, send))
         .role("listitem")

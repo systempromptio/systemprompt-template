@@ -129,9 +129,9 @@ fn fault(view: &SignInView, fault: &SignInFaultKind) -> SignInStage {
         SignInFaultKind::Unreachable | SignInFaultKind::Certificate => SignInProblem::Unreachable {
             address: address(view),
         },
-        SignInFaultKind::Refused | SignInFaultKind::CodeRejected | SignInFaultKind::Locked { .. } => {
-            SignInProblem::Refused
-        },
+        SignInFaultKind::Refused
+        | SignInFaultKind::CodeRejected
+        | SignInFaultKind::Locked { .. } => SignInProblem::Refused,
         SignInFaultKind::CodeExpired | SignInFaultKind::OutOfStep => SignInProblem::CodeExpired,
         SignInFaultKind::Incompatible => SignInProblem::Incompatible,
         SignInFaultKind::RateLimited { .. } => SignInProblem::RateLimited,

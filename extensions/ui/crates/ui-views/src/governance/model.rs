@@ -6,8 +6,8 @@
 //! reduces its audit rows to these.
 
 use systemprompt_screens::config::{Action, Rule};
-use systemprompt_screens::governance::{Ago, InstanceName, SyncLine};
 use systemprompt_screens::destinations::DestinationAdmission;
+use systemprompt_screens::governance::{Ago, InstanceName, SyncLine};
 
 use super::PageLoad;
 use crate::transcript::RowRef;

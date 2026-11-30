@@ -76,7 +76,9 @@ fn sync_failure_names_its_cause_and_a_retry() {
         );
         assert_eq!(find(&rt, "sync-fix").label.as_deref(), Some("Retry"));
         assert!(
-            sync.help.as_deref().is_some_and(|h| h.contains("unreachable")),
+            sync.help
+                .as_deref()
+                .is_some_and(|h| h.contains("unreachable")),
             "the cause is the dot's tooltip, not words in the bar"
         );
         assert!(!has(&rt, "sync-cause") && !has(&rt, "sync-line"));
@@ -143,7 +145,10 @@ fn compact_meets_the_hit_target() {
         host.sync = FAILED;
         let target = host.tokens().layout.min_hit_target.max(TOUCH);
         let rt = run(host, titlebar_view, PHONE);
-        assert!(!has(&rt, "sync-banner"), "one toolbar row, no banner under it");
+        assert!(
+            !has(&rt, "sync-banner"),
+            "one toolbar row, no banner under it"
+        );
         assert!(!has(&rt, "sync-line") && !has(&rt, "instance"));
         for key in ["toggle-sidebar", "project-switcher", "sync"] {
             let e = find(&rt, key);

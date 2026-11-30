@@ -138,7 +138,8 @@ fn an_overlay_open_on_the_first_frame_does_not_animate() {
 // (tools/UPSTREAM-REQUESTS.md), so the timing checks below cover the kit's
 // own overlays only.
 fn kit_own() -> impl Iterator<Item = (Which, &'static str, &'static str)> {
-    ALL.into_iter().filter(|(which, ..)| *which != Which::Tooltip)
+    ALL.into_iter()
+        .filter(|(which, ..)| *which != Which::Tooltip)
 }
 
 // Why: section 4 of the native bar: an overlay leaves within its 80 ms
@@ -189,7 +190,9 @@ fn an_overlay_fades_in_within_100_ms_without_scale_or_travel() {
                 frames.push((e.rect, e.opacity));
             }
         }
-        let (rest, _) = *frames.last().unwrap_or_else(|| panic!("{name} never showed"));
+        let (rest, _) = *frames
+            .last()
+            .unwrap_or_else(|| panic!("{name} never showed"));
         assert!(
             frames.iter().all(|(r, _)| edge_step(*r, rest) <= TRAVEL),
             "{name} travelled more than {TRAVEL} pt"

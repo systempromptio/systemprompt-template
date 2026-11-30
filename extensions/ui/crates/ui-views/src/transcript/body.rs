@@ -38,12 +38,7 @@ fn code<S: 'static>(t: &Tokens, key: String, source: &str, language: &str) -> El
         .view(t, |_: &mut S| {})
 }
 
-fn todo(
-    t: &Tokens,
-    size: SizeClass,
-    i: usize,
-    line: &TodoLine,
-) -> El {
+fn todo(t: &Tokens, size: SizeClass, i: usize, line: &TodoLine) -> El {
     let k = &t.kit;
     let (glyph, ink) = match line.status {
         TodoProgress::Completed => (&glyphs::CHECK_SMALL, k.c.text_muted),

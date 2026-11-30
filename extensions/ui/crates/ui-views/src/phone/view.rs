@@ -47,6 +47,7 @@ pub fn view(shell: &PhoneShell, cx: &mut Cx<PhoneShell>) -> El {
         palette: None,
         window_controls: 0.0,
         inspector: None,
+        key_review: false,
     };
     let bar = TitleBarModel {
         sidebar_open: open,

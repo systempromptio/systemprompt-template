@@ -24,15 +24,18 @@ use super::{Dispatch, FrameIntent, FrameOffers, SizeClass, hit_target, strings, 
 /// space, no tab stop, no chord, no palette entry).
 /// - `instance`: the active instance, for the instance control.
 /// - `sync`: the sync line, for the status dot and its Retry.
-/// - `status_open`: whether the host shows the full status (the popup the
-///   dot opens), which marks the dot expanded.
-/// - `switcher`: the project switcher; `Some(open)` while its picker is
-///   open, which marks it expanded.
+/// - `status_open`: whether the host shows the full status (the popup the dot
+///   opens), which marks the dot expanded.
+/// - `switcher`: the project switcher; `Some(open)` while its picker is open,
+///   which marks it expanded.
 /// - `palette`: the palette opener; `Some(open)` while the palette shows.
-/// - `inspector`: the details toggle; `Some(open)` only when the main area
-///   has real details to show.
-/// - `window_controls`: the width the window's own buttons take at the
-///   leading edge (`Cx::titlebar_inset`).
+/// - `inspector`: the details toggle; `Some(open)` only when the main area has
+///   real details to show.
+/// - `key_review`: whether the host can review a changed signing key; when
+///   false a failure that needs one shows its line without the Review key
+///   control.
+/// - `window_controls`: the width the window's own buttons take at the leading
+///   edge (`Cx::titlebar_inset`).
 #[derive(Debug, Clone, Copy)]
 pub struct TitleBarStatus<'a> {
     pub instance: Option<&'a InstanceName>,
@@ -42,6 +45,7 @@ pub struct TitleBarStatus<'a> {
     pub palette: Option<bool>,
     pub window_controls: f32,
     pub inspector: Option<bool>,
+    pub key_review: bool,
 }
 
 impl TitleBarStatus<'_> {
@@ -54,6 +58,8 @@ impl TitleBarStatus<'_> {
             palette: self.palette.is_some(),
             instance: self.instance.is_some(),
             status: self.sync.is_some(),
+            inspector: self.inspector.is_some(),
+            key_review: self.key_review,
         }
     }
 }
@@ -118,7 +124,7 @@ pub fn titlebar<S: 'static>(
     {
         bar = bar.child(status_button(t, sync, status.status_open, size, send));
         if !size.is_compact() {
-            bar = bar.children(retry(t, sync, size, send));
+            bar = bar.children(retry(t, sync, status.key_review, size, send));
         }
     }
     if let Some(open) = status.palette {
@@ -135,16 +141,17 @@ fn palette<S: 'static>(t: &Tokens, open: bool, size: SizeClass, send: Dispatch<S
         .kind(IconButtonKind::Ghost)
         .size(control_size(size))
         .expanded(open)
-        .view(t, move |state: &mut S| send(state, FrameIntent::OpenPalette));
-    tip(sized(button, t, size), strings::OPEN_PALETTE, &FrameIntent::OpenPalette)
+        .view(t, move |state: &mut S| {
+            send(state, FrameIntent::OpenPalette)
+        });
+    tip(
+        sized(button, t, size),
+        strings::OPEN_PALETTE,
+        &FrameIntent::OpenPalette,
+    )
 }
 
-fn details<S: 'static>(
-    t: &Tokens,
-    open: bool,
-    size: SizeClass,
-    send: Dispatch<S>,
-) -> El {
+fn details<S: 'static>(t: &Tokens, open: bool, size: SizeClass, send: Dispatch<S>) -> El {
     let label = if open {
         strings::HIDE_DETAILS
     } else {
@@ -156,7 +163,11 @@ fn details<S: 'static>(
         .view(t, move |state: &mut S| {
             send(state, FrameIntent::ToggleInspector)
         });
-    tip(sized(button, t, size).expanded(open), label, &FrameIntent::ToggleInspector)
+    tip(
+        sized(button, t, size).expanded(open),
+        label,
+        &FrameIntent::ToggleInspector,
+    )
 }
 
 pub(super) const fn control_size(size: SizeClass) -> ButtonSize {
@@ -198,7 +209,11 @@ fn toggle<S: 'static>(t: &Tokens, open: bool, size: SizeClass, send: Dispatch<S>
             let ring = tx.focus_visible();
             tx.focus_when_shown(TOGGLE_KEY, ring);
         });
-    tip(sized(button, t, size).expanded(open), label, &FrameIntent::ToggleSidebar)
+    tip(
+        sized(button, t, size).expanded(open),
+        label,
+        &FrameIntent::ToggleSidebar,
+    )
 }
 
 fn project<S: 'static>(

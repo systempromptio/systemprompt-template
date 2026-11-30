@@ -886,38 +886,28 @@ kit.radius: Radius {
 }
 kit.motion: Motion {
     control: Spring {
-        duration: 0.0699,
+        duration: 1e-6,
         bounce: 0.0,
     },
     overlay: Spring {
-        duration: 0.1099,
+        duration: 0.1,
         bounce: 0.0,
     },
     disclosure: Spring {
-        duration: 0.1099,
+        duration: 0.12,
         bounce: 0.0,
     },
     hover: Some(
         (
             Anim {
-                curve: Spring(
-                    Spring {
-                        duration: 0.0699,
-                        bounce: 0.0,
-                    },
-                ),
+                curve: Instant,
                 delay: 0.0,
                 blend: Auto,
                 velocity: Inherit,
                 token: 0,
             },
             Anim {
-                curve: Spring(
-                    Spring {
-                        duration: 0.0699,
-                        bounce: 0.0,
-                    },
-                ),
+                curve: Instant,
                 delay: 0.0,
                 blend: Auto,
                 velocity: Inherit,
@@ -928,24 +918,14 @@ kit.motion: Motion {
     press: Some(
         (
             Anim {
-                curve: Spring(
-                    Spring {
-                        duration: 0.0699,
-                        bounce: 0.0,
-                    },
-                ),
+                curve: Instant,
                 delay: 0.0,
                 blend: Auto,
                 velocity: Inherit,
                 token: 0,
             },
             Anim {
-                curve: Spring(
-                    Spring {
-                        duration: 0.0699,
-                        bounce: 0.0,
-                    },
-                ),
+                curve: Instant,
                 delay: 0.0,
                 blend: Auto,
                 velocity: Inherit,
@@ -1357,37 +1337,24 @@ motion: Motion {
         bounce: 0.0,
     },
     overlay: Spring {
-        duration: 0.1099,
+        duration: 0.1,
+        bounce: 0.0,
+    },
+    overlay_in: 0.1,
+    overlay_out: 0.08,
+    panel: Spring {
+        duration: 0.15,
         bounce: 0.0,
     },
     disclosure: Spring {
-        duration: 0.1099,
+        duration: 0.12,
         bounce: 0.0,
     },
     reflow: Spring {
-        duration: 0.1099,
-        bounce: 0.0,
-    },
-    morph: Spring {
-        duration: 0.45,
+        duration: 0.12,
         bounce: 0.0,
     },
     pulse_period: 1.6,
-    page_slide: Spring {
-        duration: 0.35,
-        bounce: 0.0,
-    },
-    dock_resolve: Spring {
-        duration: 0.27,
-        bounce: 0.0,
-    },
-    stagger: Stagger {
-        step: 0.03,
-        cap: 0.2,
-    },
-    press_scale: 0.97,
-    overlay_scale: 0.96,
-    overlay_travel: 4.0,
     toast_timeout: 6.0,
 }
 headings: Headings {
@@ -1464,7 +1431,6 @@ layout: Layout {
     sidebar_width: 280.0,
     hairline: 1.5,
     edge: 0.75,
-    backdrop_blur: 6.0,
 }
 icons: Icons {
     set: "systemprompt",
@@ -1495,22 +1461,22 @@ corners: {
 }
 shapes: Shapes {
     card: [
-        8.0,
-        2.0,
-        8.0,
-        8.0,
+        3.0,
+        3.0,
+        3.0,
+        3.0,
     ],
     dialog: [
-        8.0,
-        2.0,
-        8.0,
-        8.0,
+        3.0,
+        3.0,
+        3.0,
+        3.0,
     ],
     control: [
-        4.0,
-        2.0,
-        4.0,
-        4.0,
+        3.0,
+        3.0,
+        3.0,
+        3.0,
     ],
     brand_mark: [
         4.0,

@@ -6,9 +6,7 @@
 use std::borrow::Cow;
 
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{
-    El, LiveRegion, ScrollSpec, col, row, text,
-};
+use systemprompt_ui_components::theme::rune::{El, LiveRegion, ScrollSpec, col, row, text};
 use systemprompt_ui_components::typography::TextRole;
 
 use super::state::Load;

@@ -13,6 +13,7 @@ mod state;
 
 use scenes::{FrameExample, SCENES, c_apply, frame_apply, t_apply};
 use state::{CLASS, WIDTH};
+use systemprompt_screens::destinations::{DestinationAdmission, NotAdmittedReason};
 use systemprompt_screens::frame::{FrameModel, MainArea, TitleBarModel};
 use systemprompt_screens::governance::InstanceName;
 use systemprompt_screens::session_header::HeaderState;
@@ -26,7 +27,6 @@ use systemprompt_ui_views::frame::{
     admission_reason, frame, session_header, sidebar, titlebar,
 };
 use systemprompt_ui_views::transcript::{TranscriptHost, transcript};
-use systemprompt_screens::destinations::{DestinationAdmission, NotAdmittedReason};
 
 const TITLE: &str = "Frame views";
 const SIZE: (f32, f32) = (1280.0, 800.0);
@@ -81,6 +81,7 @@ fn view(demo: &FrameExample, cx: &mut Cx<FrameExample>) -> El {
             cx.titlebar_inset()
         },
         inspector: None,
+        key_review: true,
     };
     let bar = TitleBarModel {
         sidebar_open: open,
@@ -161,7 +162,9 @@ fn destinations() -> Vec<Destination> {
     // Why: the demo instance has no Drive extension, so Drive is shown
     // muted with its reason rather than hidden (native bar N11).
     let drive = Destination {
-        unavailable: admission_reason(DestinationAdmission::NotAdmitted(NotAdmittedReason::ExtensionNotAdmitted)),
+        unavailable: admission_reason(DestinationAdmission::NotAdmitted(
+            NotAdmittedReason::ExtensionNotAdmitted,
+        )),
         ..d("drive", "Drive", &glyphs::FOLDER, None)
     };
     vec![

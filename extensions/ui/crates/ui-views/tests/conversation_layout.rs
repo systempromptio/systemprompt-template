@@ -141,7 +141,10 @@ fn the_session_header_is_one_line_at_every_size() {
             (centre_y(&title) - centre_y(&changes)).abs() < 1.0,
             "{size:?}: the title and the changes are on two lines"
         );
-        assert!(!has(&rt, "header-model"), "{size:?}: the composer names the model");
+        assert!(
+            !has(&rt, "header-model"),
+            "{size:?}: the composer names the model"
+        );
         assert!(
             (centre_y(&find(&rt, "titlebar")) - centre_y(&title)).abs() < 1.0,
             "{size:?}: the header rides in the one toolbar row"

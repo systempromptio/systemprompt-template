@@ -1,6 +1,6 @@
 //! The open document as the inspector shows it: a header with the row's
-//! glyph and name; the body the model gives (Markdown, plain text, or a plain word
-//! that there is none); the document's details; and its revisions, each
+//! glyph and name; the body the model gives (Markdown, plain text, or a plain
+//! word that there is none); the document's details; and its revisions, each
 //! with who made it and when.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};

@@ -27,8 +27,8 @@ pub use systemprompt_ui_components::size_class::SizeClass;
 pub use titlebar::{TitleBarStatus, titlebar};
 pub use window::{FrameEvents, FrameParts, frame};
 
-use systemprompt_screens::store::SessionId;
 use systemprompt_screens::governance::Fix;
+use systemprompt_screens::store::SessionId;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::El;
 
@@ -115,6 +115,8 @@ pub struct FrameOffers {
     pub palette: bool,
     pub instance: bool,
     pub status: bool,
+    pub inspector: bool,
+    pub key_review: bool,
 }
 
 impl FrameOffers {
@@ -123,6 +125,8 @@ impl FrameOffers {
         palette: true,
         instance: true,
         status: true,
+        inspector: true,
+        key_review: true,
     };
 
     // Why: whether an intent's control is wired, so a left-out control's
@@ -133,6 +137,8 @@ impl FrameOffers {
             FrameIntent::OpenProjectSwitcher => self.project_switcher,
             FrameIntent::OpenPalette => self.palette,
             FrameIntent::OpenInstance => self.instance,
+            FrameIntent::ToggleInspector => self.inspector,
+            FrameIntent::FixSync(Fix::ReviewKey) => self.status && self.key_review,
             FrameIntent::ShowStatus | FrameIntent::FixSync(_) => self.status,
             _ => true,
         }

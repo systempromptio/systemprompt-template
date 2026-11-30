@@ -34,7 +34,10 @@ fn a_new_sidebar_row_lands_at_once() {
     let before = shown(&rt, |e| e.role == "option").len();
     Run::tap(&mut rt, "expander");
     rt.frame(1.0 / 60.0);
-    assert!(shown(&rt, |e| e.role == "option").len() > before, "no child row");
+    assert!(
+        shown(&rt, |e| e.role == "option").len() > before,
+        "no child row"
+    );
     assert_landed(&rt, "session rows", |e| e.role == "option");
 }
 

@@ -1,8 +1,8 @@
 //! Settings, opened from the sidebar foot. At Regular and Wide one page in
 //! the main area (the sections as tabs, the open section); at Compact a
-//! list page whose rows open each section at once, with an edge swipe back. Every control saves as it changes,
-//! shows the save in flight and, on a refusal, shows the value it went back
-//! to with the cause.
+//! list page whose rows open each section at once, with an edge swipe back.
+//! Every control saves as it changes, shows the save in flight and, on a
+//! refusal, shows the value it went back to with the cause.
 
 mod about;
 mod account;
