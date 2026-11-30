@@ -118,7 +118,8 @@ pub fn apply(shell: &mut PhoneShell, intent: FrameIntent) {
         | FrameIntent::ToggleInspector
         | FrameIntent::ClearSearch
         | FrameIntent::SelectSession(_)
-        | FrameIntent::ToggleExpanded(_) => {},
+        | FrameIntent::ToggleExpanded(_)
+        | FrameIntent::RetrySessions => {},
     }
 }
 

@@ -35,9 +35,16 @@ pub fn view(shell: &PhoneShell, cx: &mut Cx<PhoneShell>) -> El {
     let size = SizeClass::from_width(width);
     let open = shell.drawer.is_open();
     let session = &shell.session;
+    // Why: the shell draws only what it wires. The phone has no project,
+    // palette or details panel, and no instance page yet, so those controls
+    // are left out; the sync dot opens the drawer, whose account row holds
+    // the sync line and its Retry, so no status popup is ever open.
     let status = TitleBarStatus {
-        instance: session.instance.as_ref(),
-        sync: session.sync,
+        instance: None,
+        sync: Some(session.sync),
+        status_open: false,
+        switcher: None,
+        palette: None,
         window_controls: 0.0,
         inspector: None,
     };
@@ -66,6 +73,7 @@ pub fn view(shell: &PhoneShell, cx: &mut Cx<PhoneShell>) -> El {
         status,
         signed_in: session.signed_in,
         open,
+        failed: None,
     };
     let page = shell.stack.top().and_then(|route| {
         admitted
@@ -96,6 +104,7 @@ pub fn view(shell: &PhoneShell, cx: &mut Cx<PhoneShell>) -> El {
     // Why: Android's system back gesture owns the left edge; the drawer opens
     // from the bar's toggle.
     parts.drawer_edge_drag = false;
+    parts.offers = status.offers();
     let events = FrameEvents {
         send: apply,
         drawer: |s: &mut PhoneShell| &mut s.drawer,

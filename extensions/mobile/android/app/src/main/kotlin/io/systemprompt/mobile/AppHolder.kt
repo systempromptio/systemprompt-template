@@ -22,6 +22,7 @@ import uniffi.systemprompt_mobile.AppFacts
 import uniffi.systemprompt_mobile.BrowserLauncher
 import uniffi.systemprompt_mobile.CleartextPolicy
 import uniffi.systemprompt_mobile.FeatureWatch
+import uniffi.systemprompt_mobile.ManagedConfig
 import uniffi.systemprompt_mobile.MobileException
 import uniffi.systemprompt_mobile.MobilePlatform
 import uniffi.systemprompt_mobile.SignIn
@@ -31,12 +32,6 @@ import uniffi.systemprompt_mobile.SignInSnapshot
 import uniffi.systemprompt_mobile.SignInStep
 import uniffi.systemprompt_mobile_app.openApp
 import uniffi.systemprompt_mobile_app.openSignIn
-
-/** What an EMM's managed configuration (res/xml/app_restrictions.xml) sets. */
-data class ManagedConfiguration(val instance: String?, val otherInstancesAllowed: Boolean) {
-    /** The instance the app is locked to: the managed one, when no other may be added. */
-    val lockedInstance: String? get() = instance.takeIf { !otherInstancesAllowed }
-}
 
 /**
  * The one place the shared library is held on the Kotlin side: the process's one [App] and [SignIn], opened
@@ -93,12 +88,17 @@ class AppHolder(private val context: Context) {
     // Why: the watch lives as long as the process; dropping it would end it.
     private var watch: FeatureWatch? = null
 
-    /** The one sign-in of the process, locked to [lockedInstance] when a managed configuration names one. */
-    fun signIn(lockedInstance: String?): SignIn {
-        val signIn = openSignIn(
-            SignInOptions(redirect = redirect, deviceName = Build.MODEL, lockedInstance = lockedInstance),
-            browser
-        )
+    /**
+     * The one sign-in of the process, under [managed] when a console manages the app (core enforces it), or
+     * null when that configuration cannot be applied: the app then signs in to nothing rather than ignore it.
+     */
+    fun signIn(managed: ManagedConfig?): SignIn? {
+        val signIn = try {
+            openSignIn(SignInOptions(redirect = redirect, deviceName = Build.MODEL, managed = managed), browser)
+        } catch (error: MobileException.ManagedConfigurationInvalid) {
+            Log.e(TAG, "the managed configuration cannot be applied: ${error.fault}")
+            return null
+        }
         if (!watching) {
             watching = true
             processScope.launch {
@@ -142,12 +142,17 @@ class AppHolder(private val context: Context) {
         }
     }
 
-    /** What a managed configuration (an EMM's app restrictions) sets, if anything. */
-    fun managedConfiguration(): ManagedConfiguration {
+    /**
+     * The managed configuration an EMM's app restrictions (res/xml/app_restrictions.xml) set, passed to core as
+     * it is; null when no console manages the app.
+     */
+    fun managedConfiguration(): ManagedConfig? {
         val restrictions = context.getSystemService(RestrictionsManager::class.java)?.applicationRestrictions
-        return ManagedConfiguration(
-            instance = restrictions?.getString(MANAGED_INSTANCE)?.takeIf { it.isNotBlank() },
-            otherInstancesAllowed = restrictions?.getBoolean(OTHER_INSTANCES_ALLOWED, true) ?: true
+        if (restrictions == null || restrictions.isEmpty) return null
+        return ManagedConfig(
+            defaultInstance = restrictions.getString(MANAGED_INSTANCE)?.takeIf { it.isNotBlank() },
+            pinnedManifestKey = restrictions.getString(MANIFEST_KEY)?.takeIf { it.isNotBlank() },
+            otherInstancesAllowed = restrictions.getBoolean(OTHER_INSTANCES_ALLOWED, true)
         )
     }
 
@@ -174,6 +179,7 @@ class AppHolder(private val context: Context) {
         const val REDIRECT_HOST = "sign-in"
         const val LAST_INSTANCE = "last_instance"
         const val MANAGED_INSTANCE = "instance_address"
+        const val MANIFEST_KEY = "manifest_key"
         const val OTHER_INSTANCES_ALLOWED = "other_instances_allowed"
 
         fun cleartextHosts(): List<String> = BuildConfig.CLEARTEXT_HOSTS.split(',').filter { it.isNotBlank() }
