@@ -173,6 +173,7 @@ pub struct DrivePage {
     pub searching: bool,
     pub more: bool,
     pub sync: SyncProgress,
+    pub issues_open: bool,
     pub preview: Option<DrivePreview>,
 }
 

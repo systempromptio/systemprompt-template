@@ -4,13 +4,14 @@
 //! time relative, and the sync state as a small mark. The row and its
 //! skeleton share [`frame`], so a skeleton swapped for the row moves nothing.
 
-use systemprompt_ui_components::badge::Badge;
+use systemprompt_ui_components::chip::Chip;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{
-    El, Icon, Key, KeyEvent, Transition, col, icon, row, text,
+    El, Icon, Key, KeyEvent, Transition, col, el, icon, row, text,
 };
 use systemprompt_ui_components::theme::rune_kit::glyphs;
+use systemprompt_ui_components::typography::TextRole;
 
 use super::marks::{disclosure, mark};
 use super::model::{DriveEntry, EntryKind, EntrySync};
@@ -27,16 +28,15 @@ fn indent(t: &Tokens) -> f32 {
 // Why: touch size classes take max(theme value, 44 pt), as the frame's rows do.
 const TOUCH: f32 = 44.0;
 
-// Why: at Compact a row reads as two lines (the name over its time and
-// access), so the name has the width; elsewhere it is the theme's dense row.
+// Why: the kit list row's two heights: at Compact a row reads as two lines
+// (the name over its time and access), so it is the tall row; elsewhere it
+// is the one-line row.
 #[must_use]
 pub fn height(t: &Tokens, size: SizeClass) -> f32 {
     if size.is_compact() {
-        let k = &t.kit;
-        let lines = k.ty.ui.line_height + k.ty.small.line_height + t.layout.space.xxs * 2.0;
-        size.row_height(t).max(TOUCH).max(lines)
+        t.layout.row_tall.max(TOUCH)
     } else {
-        size.row_height(t)
+        t.layout.min_hit_target
     }
 }
 
@@ -88,10 +88,16 @@ pub(super) const fn glyph(kind: EntryKind, open: bool) -> &'static Icon {
 // reads.
 // Why: the preview's header wraps the name to a second line in a narrow
 // panel; a row cuts it in the middle.
-pub(super) fn ident(t: &Tokens, name: &str, kind: EntryKind, (open, wrap): (bool, bool)) -> El {
+pub(super) fn ident(
+    t: &Tokens,
+    name: &str,
+    kind: EntryKind,
+    (open, wrap): (bool, bool),
+    size: SizeClass,
+) -> El {
     let k = &t.kit;
     let words = text(name.to_owned())
-        .font(k.ty.ui)
+        .font(TextRole::Body.style(t, size))
         .color(k.c.text_base)
         .shrink()
         .min_w(t.layout.space.none)
@@ -136,11 +142,13 @@ pub(super) fn entry<S: 'static>(
         root = root.expanded(entry.expanded);
     }
     if selected {
-        root = root.fill(t.colors.interaction_selected);
+        root = root
+            .fill(t.colors.interaction_selected)
+            .child(selection_rule(t));
     }
     root = root.child(disclosure(t, entry, size, send));
     let open = folder && entry.expanded;
-    let mut name = ident(t, &entry.name, entry.kind, (open, false));
+    let mut name = ident(t, &entry.name, entry.kind, (open, false), size);
     name = if selected && !folder {
         name.key("ident-open")
             .transition(Transition::opacity())
@@ -168,7 +176,7 @@ pub(super) fn entry<S: 'static>(
                 .child(
                     text(meta)
                         .key("modified")
-                        .font(look::tabular(k.ty.small))
+                        .font(look::tabular(TextRole::Meta.style(t, size)))
                         .color(k.c.text_muted)
                         .pl(t.icons.md + s.xs)
                         .truncate()
@@ -185,17 +193,22 @@ pub(super) fn entry<S: 'static>(
                 .child(name),
         );
         if let Some(access) = &entry.access {
-            root = root.child(Badge::new(access.clone()).pill().build(t).a11y_hidden());
+            root = root.child(
+                Chip::new("access", access.clone())
+                    .size_class(size)
+                    .build(t)
+                    .a11y_hidden(),
+            );
         }
         root = root.child(
             text(ago)
                 .key("modified")
-                .font(look::tabular(k.ty.small))
+                .font(look::tabular(TextRole::Meta.style(t, size)))
                 .color(k.c.text_muted)
                 .a11y_hidden(),
         );
     }
-    root = root.child(mark(t, &entry.sync));
+    root = root.child(mark(t, &entry.sync, size));
     if let Some(i) = stagger {
         // Why: a child revealed by an open fades in after its elder
         // siblings, a step apart and never past the theme's cap.
@@ -208,7 +221,11 @@ pub(super) fn entry<S: 'static>(
     let target = entry.id.clone();
     let root = k
         .interactive(root.focusable(true))
-        .focus_ring(s.xxs, s.none, k.c.border_focus)
+        .focus_ring(
+            systemprompt_ui_components::focus::width(t),
+            s.none,
+            systemprompt_ui_components::focus::color(t),
+        )
         .on_key(move |state: &mut S, ev: &KeyEvent, _| disclose(state, ev, &keys, send));
     root.on_press_tx(move |state: &mut S, tx| {
         send(state, DriveIntent::Open(target.clone()));
@@ -249,4 +266,17 @@ fn disclose<S>(state: &mut S, ev: &KeyEvent, entry: &DriveEntry, send: Dispatch<
         return true;
     }
     false
+}
+
+// Why: The kit list row's selected rule on the leading edge, inset from the
+// top and bottom; the kit keeps its own private, so it is drawn here to the
+// same measure (a kit request in the hand-off).
+pub(crate) fn selection_rule(t: &Tokens) -> El {
+    let s = &t.layout.space;
+    el().key("selection-rule")
+        .pin(Some(s.none), Some(s.xs), None, Some(s.xs))
+        .w(systemprompt_ui_components::focus::width(t))
+        .radius(t.layout.radius_full)
+        .fill(t.kit.c.bg_accent)
+        .a11y_hidden()
 }

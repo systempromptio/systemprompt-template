@@ -1,18 +1,21 @@
 //! The sync as one calm line under the tree: while it runs, its figures
 //! (items, bytes) roll in tabular digits and a bar fills only once the total
 //! is known; at rest, a quiet line. A conflict or a failure gets a row of
-//! its own with the cause and the way forward. Changes are announced
-//! politely, so a reader hears a sync start and land without losing place.
+//! its own with the cause and the way forward. At Compact those rows fold
+//! into one summary line that opens them, so a phone keeps its tree in view.
+//! Changes are announced politely, so a reader hears a sync start and land
+//! without losing place.
 
-use systemprompt_ui_components::badge::Badge;
-use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
-use systemprompt_ui_components::feedback::Tone;
+use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
+use systemprompt_ui_components::chip::ChipTone;
 use systemprompt_ui_components::indicators::ProgressBar;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, icon, row, text};
+use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, el, icon, row, text};
 use systemprompt_ui_components::theme::rune_kit::{RollingText, glyphs};
+use systemprompt_ui_components::typography::TextRole;
 
+use super::marks::chip;
 use super::model::{SyncIssue, SyncProgress};
 use super::row::{height, target};
 use super::{Dispatch, DriveIntent, strings};
@@ -20,6 +23,7 @@ use crate::look;
 use crate::transcript::explain;
 
 pub const SYNC_KEY: &str = "drive-sync";
+pub const ISSUES_TOGGLE_KEY: &str = "sync-issues-toggle";
 
 // Why: a fraction only from a known, non-zero total; an unknown total is
 // not a bar at zero, it is no bar.
@@ -29,10 +33,18 @@ fn fraction(done: u64, total: Option<u64>) -> Option<f32> {
     Some(ratio as f32)
 }
 
+// Why: what the tray is drawn from besides the figures: whether the
+// connection is down and whether its problem rows are open.
+#[derive(Clone, Copy)]
+pub(super) struct Tray {
+    pub paused: bool,
+    pub open: bool,
+}
+
 pub(super) fn sync_line<S: 'static>(
     t: &Tokens,
     sync: &SyncProgress,
-    paused: bool,
+    tray: Tray,
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
@@ -42,8 +54,8 @@ pub(super) fn sync_line<S: 'static>(
     let moved = strings::moved(sync.bytes, sync.bytes_total);
     // Why: offline, the sync is waiting rather than done, whatever it last
     // reported.
-    let running = sync.running && !paused;
-    let rest = if paused {
+    let running = sync.running && !tray.paused;
+    let rest = if tray.paused {
         strings::SYNC_PAUSED
     } else {
         strings::SYNCED
@@ -53,9 +65,10 @@ pub(super) fn sync_line<S: 'static>(
     } else {
         rest.to_owned()
     };
+    let meta = look::tabular(TextRole::Meta.style(t, size));
     let roll = |key: &str, words: String| {
         RollingText::new(key, words)
-            .font(look::tabular(k.ty.small))
+            .font(meta)
             .color(k.c.text_muted)
             .spring(t.motion.control)
             .build(k)
@@ -73,23 +86,40 @@ pub(super) fn sync_line<S: 'static>(
                 .a11y_hidden(),
         );
     line = if running {
-        line.child(
-            text(strings::SYNCING)
-                .font(k.ty.small_medium)
-                .color(k.c.text_base)
-                .a11y_hidden(),
-        )
-        .child(roll("sync-items", items))
-        .child(roll("sync-bytes", moved))
+        let line = line
+            .child(
+                text(strings::SYNCING)
+                    .font(TextRole::BodyStrong.style(t, size))
+                    .color(k.c.text_base)
+                    .a11y_hidden(),
+            )
+            .child(roll("sync-items", items));
+        // Why: a phone's one line keeps the count; the bytes are in the
+        // label and the bar.
+        if size.is_compact() {
+            line
+        } else {
+            line.child(roll("sync-bytes", moved))
+        }
     } else {
         line.child(
             text(rest)
                 .key("sync-rest")
-                .font(k.ty.small)
+                .font(TextRole::Meta.style(t, size))
                 .color(k.c.text_muted)
+                .shrink()
+                .min_w(s.none)
+                .truncate()
                 .a11y_hidden(),
         )
     };
+    let problems = !sync.conflicts.is_empty() || !sync.failures.is_empty();
+    let folds = size.is_compact() && problems;
+    if folds {
+        line = line
+            .child(el().grow(1.0))
+            .child(summary(t, sync, tray.open, size, send));
+    }
     let mut root = col()
         .key(SYNC_KEY)
         .role("status")
@@ -107,12 +137,15 @@ pub(super) fn sync_line<S: 'static>(
                 .w_full(),
         );
     }
+    if folds && !tray.open {
+        return root;
+    }
     if !sync.conflicts.is_empty() {
         let heading = strings::conflicts(sync.conflicts.len());
         root = root.child(issues(
             t,
             ("sync-conflicts", &heading, &sync.conflicts),
-            Tone::Warning,
+            true,
             size,
             send,
         ));
@@ -122,7 +155,7 @@ pub(super) fn sync_line<S: 'static>(
         root = root.child(issues(
             t,
             ("sync-failures", &heading, &sync.failures),
-            Tone::Danger,
+            false,
             size,
             send,
         ));
@@ -130,20 +163,71 @@ pub(super) fn sync_line<S: 'static>(
     root
 }
 
-fn issues<S: 'static>(
+// Why: the folded tray at Compact: a chip per kind of problem with its
+// count, and a chevron that turns as the rows open; one target.
+fn summary<S: 'static>(
     t: &Tokens,
-    (key, heading, list): (&str, &str, &[SyncIssue]),
-    tone: Tone,
+    sync: &SyncProgress,
+    open: bool,
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
-    let conflict = tone == Tone::Warning;
-    let badge = if conflict {
-        strings::CONFLICT
+    let (conflicts, failures) = (sync.conflicts.len(), sync.failures.len());
+    let mut pill = row()
+        .key(ISSUES_TOGGLE_KEY)
+        .role("button")
+        .label(strings::issues_summary(conflicts, failures, open))
+        .expanded(open)
+        .min_h(target(t, size))
+        .px(s.xs)
+        .gap(s.xxs)
+        .center_y()
+        .radius(k.radius.sm);
+    if conflicts > 0 {
+        pill = pill.child(
+            chip(
+                t,
+                &strings::conflict_count(conflicts),
+                ChipTone::Warning,
+                size,
+            )
+            .key("sync-conflict-count"),
+        );
+    }
+    if failures > 0 {
+        pill = pill.child(
+            chip(t, &strings::failure_count(failures), ChipTone::Danger, size)
+                .key("sync-failure-count"),
+        );
+    }
+    let turn = if open { std::f32::consts::PI } else { 0.0 };
+    pill = pill.child(
+        icon(k.glyph.chevron_down, t.icons.md)
+            .color(k.c.icon_muted)
+            .rotate(turn)
+            .rotate_motion(t.motion.disclosure)
+            .a11y_hidden(),
+    );
+    let pill = systemprompt_ui_components::focus::ring(t, pill.focusable(true));
+    k.interactive(pill)
+        .on_press(move |state: &mut S| send(state, DriveIntent::ToggleSyncIssues))
+}
+
+fn issues<S: 'static>(
+    t: &Tokens,
+    (key, heading, list): (&str, &str, &[SyncIssue]),
+    conflict: bool,
+    size: SizeClass,
+    send: Dispatch<S>,
+) -> El {
+    let k = &t.kit;
+    let s = &t.layout.space;
+    let (word, tone, next) = if conflict {
+        (strings::CONFLICT, ChipTone::Warning, strings::NEXT_CONFLICT)
     } else {
-        strings::NOT_SYNCED
+        (strings::NOT_SYNCED, ChipTone::Danger, strings::NEXT_SYNC)
     };
     // Why: the group's heading is its label; on screen each row carries the
     // tone's word beside its name, as the tree's row does.
@@ -154,19 +238,17 @@ fn issues<S: 'static>(
         .w_full()
         .gap(s.xxs);
     for issue in list {
-        let next = if conflict {
-            strings::NEXT_CONFLICT
-        } else {
-            strings::NEXT_SYNC
-        };
         let id = issue.id.clone();
-        let (label, intent): (String, DriveIntent) = if conflict {
-            (strings::RESOLVE.to_owned(), DriveIntent::Resolve(id))
+        let (label, intent): (&str, DriveIntent) = if conflict {
+            (strings::RESOLVE, DriveIntent::Resolve(id))
         } else {
-            (strings::RETRY_SYNC.to_owned(), DriveIntent::RetrySync)
+            (strings::RETRY_SYNC, DriveIntent::RetrySync)
         };
+        // Why: Resolve and Sync again are one pair: the same kind, size and
+        // height, so the two rows' actions read as one column.
         let action = ButtonProps::new(format!("{key}-{}-act", issue.id.as_str()), label)
             .kind(ButtonKind::Secondary)
+            .size(ButtonSize::Small)
             .view(t, move |state: &mut S| send(state, intent.clone()))
             .min_h(look::control_height(t, size).max(target(t, size)));
         group = group.child(
@@ -187,17 +269,17 @@ fn issues<S: 'static>(
                                 .min_w(s.none)
                                 .child(
                                     text(issue.name.clone())
-                                        .font(k.ty.ui)
+                                        .font(TextRole::Body.style(t, size))
                                         .color(k.c.text_base)
                                         .shrink()
                                         .min_w(s.none)
                                         .truncate_middle(),
                                 )
-                                .child(Badge::new(badge).tone(tone).build(t).a11y_hidden()),
+                                .child(chip(t, word, tone, size)),
                         )
                         .child(
                             text(explain(&issue.cause, next))
-                                .font(k.ty.small)
+                                .font(TextRole::Meta.style(t, size))
                                 .color(k.c.text_muted)
                                 .wrap(),
                         ),
