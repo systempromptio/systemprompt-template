@@ -17,6 +17,7 @@
  {"sleep":0.8},
  {"shot":"04-second-approval"},
  {"tap":"deny-*"},
+ {"burst":"05-after-deny","count":6,"ms":200},
  {"until":"busy","is":false,"timeout":120},
  {"sleep":1},
  {"shot":"05-denied"}
