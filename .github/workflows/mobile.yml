@@ -14,7 +14,7 @@ name: Mobile
 # sources, native libraries or signing files are tracked, or the app no longer
 # compiles against bindings regenerated from the pinned core. The release job
 # runs only when started by hand and is a dry run of the release path: it
-# builds the release APK with release native code, signed with a throwaway
+# builds the release APK with the phone profile's native code, signed with a throwaway
 # keystore made in the job, and verifies the signature; it reads no secret and
 # uploads nothing, so the path is proven up to the real signing step. The
 # instrumented tests and the release install need an emulator and run locally
@@ -190,7 +190,7 @@ jobs:
       - name: Throwaway keystore, made here and never stored
         run: bash scripts/mobile/release-keystore.sh
         timeout-minutes: 5
-      - name: Signed release APK, release native code, signature verified
+      - name: Signed release APK, phone-profile native code, signature verified
         run: bash extensions/mobile/shared/build-android.sh release
         timeout-minutes: 60
 

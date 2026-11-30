@@ -31,7 +31,7 @@
 #   MobileInstrumented), the self-signed origin's log and the runner's
 #   result files.
 # library: the native step alone.
-# release: the native step with the release profile, then
+# release: the native step with the phone profile, then
 #   `gradlew assembleRelease`: the release APK signed with the key the
 #   signing input names (MOBILE_ANDROID_KEYSTORE, MOBILE_ANDROID_KEYSTORE_PASSWORD,
 #   MOBILE_ANDROID_KEY_ALIAS and MOBILE_ANDROID_KEY_PASSWORD, or the untracked
@@ -39,8 +39,8 @@
 #   throwaway one). Without signing input it fails before building anything.
 #   Verifies the signature with apksigner and prints the APK's path, size,
 #   SHA-256 and version.
-# MOBILE_RUST_PROFILE=release builds the native code of the other modes with
-# the release profile (small and slow to build); the default is the dev
+# MOBILE_RUST_PROFILE=phone builds the native code of the other modes with
+# the phone profile (small and slow to build); the default is the dev
 # profile, with wgpu's debug object names off so the emulator's Vulkan driver
 # survives it.
 # Needs JDK $MOBILE_JDK, an Android SDK with the platform, build tools and NDK
@@ -61,7 +61,7 @@ esac
 mobile_no_stale_jni
 if [ "$mode" = release ]; then
     mobile_release_signing
-    export MOBILE_RUST_PROFILE=release
+    export MOBILE_RUST_PROFILE=phone
 fi
 if [ "$mode" = check ]; then mobile_rust_lint; fi
 mobile_native_android
