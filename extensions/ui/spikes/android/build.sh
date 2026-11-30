@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # Builds the Android spike's debug APK: the Rust host for arm64-v8a and x86_64
-# with the NDK's clang, then the Gradle module with Rune's Kotlin host.
+# with the NDK's clang, then the Gradle module with Rune's Kotlin host and the
+# spike's own activity.
 #   extensions/ui/spikes/android/build.sh
+# SPIKE_PROFILE=debug builds debug native code (default release); SPIKE_ABIS
+# narrows the ABIs when disk is short.
 # Needs ANDROID_HOME with platform 36, build tools 36.0.0 and NDK
 # 29.0.14206865 (the mobile app's pins), a JDK 17, and the Rust targets
 # aarch64-linux-android and x86_64-linux-android for extensions/ui's toolchain.
@@ -16,9 +19,15 @@ ndk="$sdk/ndk/29.0.14206865"
 [ -d "$ndk" ] || { echo "NDK 29.0.14206865 is not installed under $sdk" >&2; exit 1; }
 bin="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin"
 api=26
-# Why: a debug build turns on wgpu's debug labels, and the emulator's Vulkan
-# driver crashes naming an image (vkSetDebugUtilsObjectNameEXT), so the spike
-# ships release native code. SPIKE_ABIS narrows the build when disk is short.
+# Why: release is the default because it is what ships. A debug native build
+# also runs on the emulator: the host picks the GLES adapter there (src/gpu.rs),
+# since wgpu's debug object names crash the emulator's Vulkan driver.
+profile="${SPIKE_PROFILE:-release}"
+case "$profile" in
+    release) profile_flag=(--release) ;;
+    debug) profile_flag=() ;;
+    *) echo "SPIKE_PROFILE is release or debug, not $profile" >&2; exit 1 ;;
+esac
 abis="${SPIKE_ABIS:-arm64-v8a:aarch64-linux-android x86_64:x86_64-linux-android}"
 
 for pair in $abis; do
@@ -27,10 +36,10 @@ for pair in $abis; do
     upper="$(printf '%s' "$env_target" | tr '[:lower:]' '[:upper:]')"
     export "CC_${env_target}=$bin/${target}${api}-clang" "AR_${env_target}=$bin/llvm-ar"
     export "CARGO_TARGET_${upper}_LINKER=$bin/${target}${api}-clang"
-    (cd "$ui" && cargo build --locked --release --target "$target" -p systemprompt-ui-android)
+    (cd "$ui" && cargo build --locked "${profile_flag[@]}" --target "$target" -p systemprompt-ui-android)
     out="$here/build/jniLibs/$abi"
     mkdir -p "$out"
-    cp "${CARGO_TARGET_DIR:-$ui/target}/$target/release/libsystemprompt_ui_android.so" "$out/"
+    cp "${CARGO_TARGET_DIR:-$ui/target}/$target/$profile/libsystemprompt_ui_android.so" "$out/"
 done
 
 manifest="$(cd "$ui" && cargo metadata --format-version 1 --locked \
