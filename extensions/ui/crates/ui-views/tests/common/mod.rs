@@ -57,6 +57,7 @@ pub struct Host {
     pub instance: InstanceName,
     pub intents: Vec<FrameIntent>,
     pub inspector: bool,
+    pub inspector_none: bool,
     pub drawer: Option<DrawerState>,
     pub inspector_drawer: Option<DrawerState>,
     pub edge_drag: bool,
@@ -99,6 +100,7 @@ impl Host {
             instance: InstanceName::Label("Production".to_owned()),
             intents: Vec::new(),
             inspector: false,
+            inspector_none: false,
             drawer: None,
             inspector_drawer: None,
             edge_drag: true,
@@ -247,8 +249,17 @@ fn status(host: &Host) -> TitleBarStatus<'_> {
         instance: Some(&host.instance),
         sync: host.sync,
         window_controls: host.tokens().layout.row_tall,
-        inspector: Some(host.inspector),
+        inspector: (!host.inspector_none).then_some(host.inspector),
     }
+}
+
+fn open_header(host: &Host) -> Option<El> {
+    let (i, state) = (host.selected?, host.header.as_ref()?);
+    let head = HeaderParts {
+        state,
+        session: &host.ids[i],
+    };
+    Some(session_header(host.tokens(), &head, host.size, apply))
 }
 
 pub fn titlebar_view(host: &Host, _: &mut Cx<Host>) -> El {
@@ -256,6 +267,7 @@ pub fn titlebar_view(host: &Host, _: &mut Cx<Host>) -> El {
         host.tokens(),
         &host.titlebar_model(),
         &status(host),
+        open_header(host),
         host.size,
         apply,
     )
@@ -284,7 +296,6 @@ pub fn header_view(host: &Host, _: &mut Cx<Host>) -> El {
     let parts = HeaderParts {
         state: &state,
         session: &host.ids[host.selected.unwrap_or(0)],
-        model: None,
     };
     session_header(host.tokens(), &parts, host.size, apply)
 }
@@ -293,14 +304,6 @@ pub fn frame_view(host: &Host, cx: &mut Cx<Host>) -> El {
     let t = host.tokens();
     let main = col().key("home").child(text(HOME));
     let mut parts = FrameParts::new(titlebar_view(host, cx), sidebar_view(host, cx), main);
-    if let (Some(i), Some(state)) = (host.selected, &host.header) {
-        let head = HeaderParts {
-            state,
-            session: &host.ids[i],
-            model: None,
-        };
-        parts.header = Some(session_header(t, &head, host.size, apply));
-    }
     parts.gate = host
         .gated
         .then(|| col().key("sign-in").child(text(SIGN_IN)));

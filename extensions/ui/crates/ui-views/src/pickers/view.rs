@@ -1,12 +1,15 @@
-//! The picker overlay: the command palette's panel over a frosted scrim,
-//! entering and leaving on the overlay token, with focus held inside it
-//! while it is open and handed back to its opener when it closes. At Regular
-//! and Wide it opens beside the control that opened it (above the composer's
-//! chip, below a search field), flipping when it does not fit; opened with
-//! no control in view it is centred. At Compact it is a bottom sheet, edge to
-//! edge on the keyboard inset, with a grabber and touch-sized rows: a drag
-//! down or Escape (system Back) closes it. The search field drives it:
-//! typing filters at once, Up and Down move the active row, Enter chooses.
+//! The picker overlay: a panel on the overlay elevation, fading in and out
+//! (no travel, no scale), with focus held inside it while it is open and
+//! handed back to its opener when it closes. At Regular and Wide it is
+//! anchored to the control that opened it, inside the window, on the side
+//! away from that control's context (above the composer's chip, below a
+//! search field), flipping when it does not fit, with no scrim; opened with
+//! no control in view (the palette) it is centred over a plain scrim. At
+//! Compact it is a bottom sheet, edge to edge on the keyboard inset, with a
+//! grabber and touch-sized rows: a drag down or Escape (system Back) closes
+//! it. The search field drives it: typing filters at once, Up and Down move
+//! the active row, Enter chooses. Its keys are the palette's and the
+//! field's; none is drawn in the panel.
 
 use std::rc::Rc;
 
@@ -16,7 +19,7 @@ use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::surface::{self, Elevation, Notch};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{
-    Align, El, Key, KeyEvent, Side, Transition, Tx, Vec2, col, el, row,
+    Align, El, Key, KeyEvent, Side, Tx, col, el, row,
 };
 use systemprompt_ui_components::theme::rune_kit::TextInput;
 use systemprompt_ui_components::typography::TextRole;
@@ -120,22 +123,6 @@ const fn side(kind: PickerKind) -> Side {
     }
 }
 
-fn footer(t: &Tokens, size: SizeClass) -> El {
-    let s = &t.layout.space;
-    let keys: &[(&str, &str)] = &[
-        ("Enter", strings::RUN),
-        ("Up+Down", strings::MOVE),
-        ("Escape", strings::CLOSE),
-    ];
-    row()
-        .key(format!("{PICKER_KEY}-footer"))
-        .w_full()
-        .px(s.md)
-        .py(s.xs)
-        .border_sides([hairline(t), s.none, s.none, s.none], t.kit.c.border_base)
-        .child(sheet::hints(t, size, "picker-hints", keys))
-}
-
 fn panel_width(t: &Tokens, parts: &PickerParts<'_>, detail: bool) -> f32 {
     let s = &t.layout.space;
     if parts.size.is_compact() {
@@ -177,7 +164,6 @@ pub fn picker<S: 'static>(
         _ => (&[], Vec::new()),
     };
     let ids = Rc::new(row_ids(items, &lines));
-    let listed = !ids.is_empty();
     let active = state.active().min(ids.len().saturating_sub(1));
     let current = active_item(items, &lines, active);
     let content = match parts.list {
@@ -230,9 +216,6 @@ pub fn picker<S: 'static>(
                 .a11y_hidden(),
         )
         .child(content);
-    if !compact && listed {
-        panel = panel.child(footer(t, size));
-    }
     let panel = surface::shape(t, panel, Elevation::Overlay, Notch::Large)
         .modal_tx(true, move |st: &mut S, tx: &mut Tx| dismiss(host, st, tx));
     let scrim = el()
@@ -247,25 +230,17 @@ pub fn picker<S: 'static>(
         .absolute(s.none, s.none)
         .w_full()
         .h_full();
-    let scrim = motion::backdrop(t, motion::frost(t, scrim));
     if compact {
-        // Why: the sheet rises from the bottom edge on the overlay token and
-        // follows a drag; Rune drops the travel under reduced motion.
-        let spring = t.motion.overlay;
-        let panel = sheet::follow(t, panel, state.sheet(), travel)
-            .transition(Transition::offset(s.none, s.xl).combined(Transition::opacity()))
-            .token_motion(spring)
-            .transition_motion(spring, spring);
+        let panel = sheet::follow(t, panel, state.sheet(), travel);
         let layer = layer.justify_end().pb(parts.inset).child(panel);
-        return vec![scrim, motion::backdrop(t, layer)];
+        return vec![motion::overlay(t, scrim), motion::overlay(t, layer)];
     }
     let Some(opener) = state.opener() else {
-        let layer = layer.padding(s.md).align(Align::Center).center();
-        let panel = motion::overlay_by(t, panel, width, motion::centre());
-        return vec![scrim, motion::backdrop(t, layer.child(panel))];
+        let layer = layer.padding(s.md).align(Align::Center).center().child(panel);
+        return vec![motion::overlay(t, scrim), motion::overlay(t, layer)];
     };
-    let side = side(kind);
-    let origin = Vec2::new(0.0, if side == Side::Top { 1.0 } else { 0.0 });
-    let panel = panel.anchored_fit(opener.to_owned(), side, Align::Start, s.xs);
-    vec![scrim, motion::overlay_by(t, panel, width, origin)]
+    // Why: a picker anchored to its opener is a popup, not a modal page:
+    // no scrim dims the context it was opened from.
+    let panel = panel.anchored_fit(opener.to_owned(), side(kind), Align::Start, s.xs);
+    vec![motion::overlay(t, panel)]
 }

@@ -10,7 +10,6 @@ pub const SKIPPING: &str = "Skipping the question";
 pub const OWN_ANSWER: &str = "Your own answer";
 pub const OWN_PLACEHOLDER: &str = "Or type your own answer";
 pub const OPTIONS: &str = "Options";
-pub const PICK: &str = "to pick";
 pub const WAITING: &str = "Waiting requests";
 pub const OFFLINE: &str = "Your answer is kept and sent when the connection returns.";
 pub const REFUSED_TITLE: &str = "Unrecorded answer";

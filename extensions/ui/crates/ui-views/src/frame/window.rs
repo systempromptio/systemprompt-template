@@ -1,16 +1,15 @@
 //! The window frame: one layout on every size. The sidebar on the panel
-//! surface; the main column, with its bar on the app's ground over a raised
-//! surface with the brand's notched corner, inset on the space scale; in the
-//! surface a minimal session header across the top and a centred reading
-//! column with the composer docked at its foot (centred in the page on the
-//! home state). The details panel is a pane at Wide, a floating panel at
+//! surface; the main column, its one toolbar row on the app's ground over a
+//! raised surface with the theme's small radius, inset a step; in the
+//! surface a centred reading column with the composer docked at its foot
+//! (centred in the page on the home state). The details panel, only when the
+//! caller has details to show, is a pane at Wide, a floating panel at
 //! Regular and a pushed page at Compact, where the sidebar is a drawer.
-//! Collapsing the sidebar springs its width away and the main column, and
-//! the reading column centred in it, move with it as one motion. Core models
-//! no window geometry: restoring size and position is the host's.
+//! Opening and closing the sidebar or the pane changes their width on the
+//! disclosure token; nothing else in the frame moves. Core models no window
+//! geometry: restoring size and position is the host's.
 
 use systemprompt_harness::client::screen::frame::{FrameModel, MainArea};
-use systemprompt_ui_components::surface::{Elevation, Notch, Surface};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, KeyEvent, Tx, col, row};
 
@@ -19,16 +18,15 @@ use crate::composer::INPUT_KEY;
 use systemprompt_ui_components::drawer::DrawerState;
 
 use super::drawer::{self, Compact, DrawerAccess};
-use super::motion::over_travel;
 use super::reading::{phone_gutter, reading};
 use super::sidebar::open_width;
-use super::titlebar::with_details;
-use super::{Dispatch, FrameIntent, SizeClass, header, inspector};
+use super::{Dispatch, FrameIntent, SizeClass, inspector};
 
-/// The frame's parts, each already drawn by its own view. `header` runs
-/// across the top of the main surface and `main` fills the reading column
-/// over the `composer` dock. `inspector` is the details panel's content
-/// while it is open. `safe_area` is the host's `Cx::safe_area()` (top,
+/// The frame's parts, each already drawn by its own view. `titlebar` is
+/// the one toolbar row (the session header rides in it), and `main` fills
+/// the reading column over the `composer` dock. `gate` replaces the whole
+/// window while the model is gated (sign-in). `inspector` is the details
+/// panel's real content while it is open; `None` draws no panel. `safe_area` is the host's `Cx::safe_area()` (top,
 /// right, bottom, left) with the keyboard inset added to the bottom, and
 /// `width` the window's width, which sizes the compact drawer and the
 /// pushed page. `drawer` and `inspector_drawer` are the compact sidebar's
@@ -41,7 +39,6 @@ use super::{Dispatch, FrameIntent, SizeClass, header, inspector};
 pub struct FrameParts {
     pub titlebar: El,
     pub sidebar: El,
-    pub header: Option<El>,
     pub main: El,
     pub composer: Option<El>,
     pub gate: Option<El>,
@@ -60,7 +57,6 @@ impl FrameParts {
         Self {
             titlebar,
             sidebar,
-            header: None,
             main,
             composer: None,
             gate: None,
@@ -148,12 +144,11 @@ fn regular<K>(
     root: El,
 ) -> El {
     let s = &t.layout.space;
+    let k = &t.kit;
     let home = matches!(model.main, MainArea::Home);
-    let spring = over_travel(t, t.motion.disclosure, open_width(t));
     let FrameParts {
         titlebar,
         sidebar,
-        header,
         main,
         composer,
         inspector,
@@ -166,18 +161,15 @@ fn regular<K>(
         .shrink()
         .min_w(s.none)
         .h_full()
-        .motion(spring)
         .child(titlebar);
-    let surface = Surface::new("main-surface")
-        .elevation(Elevation::Raised)
-        .notch(Notch::Medium)
-        .build(t)
+    let surface = col()
+        .key("main-surface")
         .grow(1.0)
         .w_full()
-        .padding(s.none)
-        .gap(s.none)
+        .fill(k.c.surface_raised)
+        .radius(k.radius.md)
+        .border(t.layout.hairline, k.c.border_muted)
         .clip_soft(s.none)
-        .child(header.unwrap_or_else(|| header::slot(t, size)))
         .child(reading(t, home, main, composer, s.lg));
     let column = column.child(
         col()
@@ -217,7 +209,6 @@ fn compact<K, S: 'static>(
     let FrameParts {
         titlebar,
         sidebar,
-        header,
         main,
         composer,
         inspector,
@@ -232,16 +223,7 @@ fn compact<K, S: 'static>(
         .w_full()
         .h_full()
         .fill(t.kit.c.surface_raised)
-        .child(titlebar);
-    let page = page
-        .child(match (header, &model.main) {
-            (Some(h), MainArea::Session(_)) => with_details(t, h, inspector.is_some(), send),
-            (Some(h), _) => h,
-            (None, _) => row()
-                .key("header-row")
-                .w_full()
-                .child(header::slot(t, SizeClass::Compact)),
-        })
+        .child(titlebar)
         .child(reading(t, home, main, composer, phone_gutter(t)));
     let d = Compact {
         state,

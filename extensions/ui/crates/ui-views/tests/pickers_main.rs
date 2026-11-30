@@ -3,5 +3,4 @@
 
 mod dp;
 mod pickers_keys;
-mod pickers_motion;
 mod pickers_states;

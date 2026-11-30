@@ -5,9 +5,7 @@
 //! is disabled and a status line says so to screen readers.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
-use systemprompt_ui_components::motion;
 use systemprompt_ui_components::notice::{Callout, CalloutTone};
-use systemprompt_ui_components::shortcut::Keycaps;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, LiveRegion, Tx, col, el, row};
@@ -15,7 +13,6 @@ use systemprompt_ui_components::theme::rune_kit::TextInput;
 use systemprompt_ui_components::typography::{self, TextRole};
 
 use super::{AnswerPhase, DockHost, DockIntent, PendingQuestion, option_ref, strings};
-use crate::pickers::sheet::hints;
 use crate::transcript::RowRef;
 
 fn option_row<S: 'static>(
@@ -73,13 +70,13 @@ fn option_row<S: 'static>(
             }
         });
     if i < 9 && !size.is_compact() {
-        r = r.child(Keycaps::new((i + 1).to_string()).build(t));
+        r = r.shortcut_hint((i + 1).to_string());
     }
     r = r.child(copy);
     if picked {
         r = r.fill(t.colors.interaction_selected);
     }
-    motion::pressable(t, r)
+    r
 }
 
 fn own_answer<S: 'static>(t: &Tokens, q: &PendingQuestion, host: DockHost<S>) -> El {
@@ -130,10 +127,7 @@ fn actions<S: 'static>(t: &Tokens, q: &PendingQuestion, size: SizeClass, host: D
         .gap(s.sm)
         .center_y();
     if !size.is_compact() {
-        let keys: &[(&str, &str)] = &[("1", strings::PICK), ("Escape", strings::SKIP)];
-        r = r
-            .child(hints(t, size, "key-hints", keys))
-            .child(row().grow(1.0));
+        r = r.child(row().grow(1.0));
     }
     r.child(grow(
         ButtonProps::new(format!("skip-{}", q.call), strings::SKIP)
@@ -187,7 +181,7 @@ fn refused(t: &Tokens, q: &PendingQuestion, size: SizeClass) -> Option<El> {
     .size_class(size)
     .build(t)
     .live_region(LiveRegion::Assertive);
-    Some(motion::reflow(t, el))
+    Some(el)
 }
 
 pub fn question_dock<S: 'static>(

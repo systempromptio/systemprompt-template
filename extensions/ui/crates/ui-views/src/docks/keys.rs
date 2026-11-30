@@ -13,7 +13,7 @@ use crate::composer::INPUT_KEY;
 use crate::transcript::RowRef;
 
 // Why: Mod is the platform's command key, Ctrl off macOS; either is taken
-// so the binding the card's keycaps name works on every desktop.
+// so the binding the card's tooltips name works on every desktop.
 const fn modded(ev: &KeyEvent) -> bool {
     ev.mods.cmd || ev.mods.ctrl
 }

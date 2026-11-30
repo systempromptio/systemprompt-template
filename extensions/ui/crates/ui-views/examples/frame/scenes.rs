@@ -165,12 +165,6 @@ pub(crate) const SCENES: &[Scene] = &[
         s.frame.open = true;
         s.frame.drawer.open();
     }),
-    ("inspector-open", |s| {
-        s.frame.inspector_drawer.open();
-        s.frame.select(1);
-        s.frame.inspector = true;
-        s.frame.open = true;
-    }),
     ("compact", |s| {
         s.frame.compact = true;
         s.frame.sync = sync_failed(SyncErrorKind::Refused, Ago::JustNow);

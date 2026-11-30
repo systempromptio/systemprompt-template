@@ -5,11 +5,9 @@
 //! the bottom edge; the kit's drawer has side edges only.
 
 use systemprompt_ui_components::drawer::DrawerState;
-use systemprompt_ui_components::shortcut::Keycaps;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{Drag, El, Phase, Tx, col, el, row};
-use systemprompt_ui_components::typography;
+use systemprompt_ui_components::theme::rune::{Drag, El, Phase, Tx, col, el};
 
 // Why: the grabber's row is a touch target even though the pill is thin,
 // so a thumb finds the edge to drag.
@@ -31,17 +29,14 @@ pub(crate) fn grabber(t: &Tokens, key: &str, size: SizeClass) -> El {
 }
 
 // Why: the sheet sits lower by the share of its travel the drag has taken
-// it; a finger moves it on the press spring, a release on the disclosure
-// one, as the drawer does.
+// it; under a finger it follows at once, and a release settles on the
+// panel token, as the platform's sheet does.
 pub(crate) fn follow(t: &Tokens, sheet: El, state: &DrawerState, travel: f32) -> El {
-    let spring = if state.is_dragging() {
-        t.motion.press
-    } else {
-        t.motion.disclosure
-    };
-    sheet
-        .offset(t.layout.space.none, (1.0 - state.fraction()) * travel)
-        .offset_motion(spring)
+    let sheet = sheet.offset(t.layout.space.none, (1.0 - state.fraction()) * travel);
+    if state.is_dragging() {
+        return sheet;
+    }
+    sheet.offset_motion(t.motion.panel)
 }
 
 // Why: a drag down the grabber moves the sheet; on release it settles open
@@ -67,21 +62,3 @@ pub(crate) fn draggable<S: 'static, T: 'static>(
     })
 }
 
-// Why: the keys that act here as the kit's keycaps in platform notation,
-// each beside a word in the meta role; hidden from readers, since every
-// control names its own key.
-pub(crate) fn hints(t: &Tokens, size: SizeClass, key: &str, hints: &[(&str, &str)]) -> El {
-    let s = &t.layout.space;
-    row()
-        .key(key.to_owned())
-        .gap(s.md)
-        .center_y()
-        .a11y_hidden()
-        .children(hints.iter().map(|(binding, what)| {
-            row()
-                .gap(s.xxs)
-                .center_y()
-                .child(Keycaps::new(*binding).build(t))
-                .child(typography::meta(t, size, *what))
-        }))
-}

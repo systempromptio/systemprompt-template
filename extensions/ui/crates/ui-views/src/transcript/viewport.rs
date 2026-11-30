@@ -5,10 +5,9 @@
 
 use std::borrow::Cow;
 
-use systemprompt_ui_components::motion;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{
-    El, GrowthSpec, LiveRegion, ScrollSpec, col, row, text,
+    El, LiveRegion, ScrollSpec, col, row, text,
 };
 use systemprompt_ui_components::typography::TextRole;
 
@@ -58,10 +57,6 @@ fn list<S: 'static>(
 ) -> El {
     let TranscriptHost { read, write, send } = host;
     let s = &t.layout.space;
-    let growth = GrowthSpec {
-        spring: t.motion.reflow,
-        ..GrowthSpec::default()
-    };
     // Why: one space step clear of the header above the first row and of
     // the docked composer below the last, so text never runs into either;
     // the viewport's edge fade carries rows out of sight at both ends.
@@ -70,7 +65,6 @@ fn list<S: 'static>(
         .w_full()
         .pt(s.md)
         .pb(s.md)
-        .growth(growth)
         .virtual_rows(
             state.rows.len(),
             t.layout.row_tall * ESTIMATE_IN_ROWS,
@@ -138,11 +132,10 @@ fn new_below<S: 'static>(
                 .color(k.c.text_base)
                 .a11y_hidden(),
         );
-    let pill = k.elevate(motion::pressable(t, pill), &k.elevation.raised);
     row()
         .key("new-below-slot")
         .w_full()
         .pt(s.xs)
         .justify_center()
-        .child(motion::reflow(t, pill))
+        .child(pill)
 }

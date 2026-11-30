@@ -1,13 +1,12 @@
-//! The details panel in its three presentations: a third pane that slides
-//! in and narrows the main column at Wide, a floating panel over the right
-//! edge at Regular, and a page pushed from the right at Compact, which a
-//! back button, Escape, the system Back key or a drag from the leading edge
-//! sends back.
+//! The details panel in its three presentations: a third pane that opens by
+//! its width and narrows the main column at Wide, the kit's trailing drawer
+//! at Regular, and a pushed page at Compact, which a back button, Escape,
+//! the system Back key or a drag from the leading edge sends back. It is
+//! drawn only around content the caller has; there is no empty panel.
 
 use systemprompt_ui_components::drawer::{Drawer, DrawerSide, DrawerState};
 use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
-use systemprompt_ui_components::surface::{Elevation, Notch, Surface};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{
     Drag, El, Key, KeyEvent, Phase, SwipeEdge, Transition, Tx, col, row, text,
@@ -15,7 +14,6 @@ use systemprompt_ui_components::theme::rune::{
 use systemprompt_ui_components::typography::TextRole;
 
 use super::drawer::DrawerAccess;
-use super::motion::over_travel;
 use super::sidebar::open_width;
 use super::titlebar::{control_size, sized};
 use super::{Dispatch, FrameIntent, SizeClass, hit_target, strings};
@@ -44,16 +42,19 @@ pub(super) fn pane(t: &Tokens, content: Option<El>) -> El {
         .expanded(open)
         .h_full()
         .w(if open { w } else { s.none })
-        .motion(over_travel(t, t.motion.disclosure, w))
+        .motion(t.motion.panel)
         .clip_soft(s.none);
     let Some(content) = content else {
         return slot.a11y_hidden();
     };
-    let surface = Surface::new("inspector-surface")
-        .elevation(Elevation::Raised)
-        .notch(Notch::Small)
+    let k = &t.kit;
+    let surface = col()
+        .key("inspector-surface")
+        .fill(k.c.surface_raised)
+        .radius(k.radius.md)
+        .border(t.layout.hairline, k.c.border_muted)
+        .clip_soft(s.none)
         .child(content)
-        .build(t)
         .w(w - s.xs)
         .grow(1.0);
     slot.pr(s.xs).pb(s.xs).child(surface)
@@ -116,12 +117,13 @@ fn overlay_bar<S: 'static>(t: &Tokens, access: DrawerAccess<S>) -> El {
 }
 
 // Why: a pushed page is the one place a compact frame leads with a way
-// back. It holds focus while it shows (the page under it is inert), its
+// back, and it arrives as the platform's own push does (section 4 of the
+// native bar leaves the phone's navigation motion to the panel token). It holds focus while it shows (the page under it is inert), its
 // back button takes focus on open, and Escape, the system Back key and a
 // drag from the leading edge all return to the conversation.
 pub(super) fn pushed<S: 'static>(t: &Tokens, content: El, width: f32, send: Dispatch<S>) -> El {
     let s = &t.layout.space;
-    let spring = over_travel(t, t.motion.page_slide, width);
+    let spring = t.motion.panel;
     col()
         .key("inspector")
         .role("complementary")

@@ -1,7 +1,7 @@
 //! The rows between the voices: day separators, the token count under a
-//! reply (one muted line in tabular figures that rolls as it climbs, shown
-//! on hover or focus of its reply on a desktop and left to the inspector on
-//! a phone), the way to earlier history, the
+//! reply (one muted line in tabular figures, shown on hover or focus of its
+//! reply on a desktop and left to the inspector on a phone), the way to
+//! earlier history, the
 //! compaction notice, and a reply that ended in an error with its way on.
 
 use systemprompt_engine::store::{MessageError, MessageErrorKind};
@@ -10,7 +10,7 @@ use systemprompt_ui_components::layout::Divider;
 use systemprompt_ui_components::notice::{Callout, CalloutTone};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, icon, row, text};
-use systemprompt_ui_components::theme::rune_kit::{RollingText, glyphs};
+use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography::TextRole;
 
 use super::{Dispatch, RowRef, TranscriptIntent, strings};
@@ -37,18 +37,13 @@ pub fn usage(t: &Tokens, message: &str, total: u64, size: SizeClass) -> Option<E
         .role("text")
         .label(words.clone())
         .w_full()
-        // Why: the rolling digits draw a step past their box's leading
-        // edge; the inset keeps them inside the transcript's clip.
-        .pl(t.layout.space.xxs)
         .hover_group_shared(message.to_owned())
         .child(
-            RollingText::new("usage-count", words)
+            text(words)
+                .key("usage-count")
                 .font(look::tabular(TextRole::Meta.style(t, size)))
                 .color(k.c.text_muted)
-                .spring(t.motion.control)
-                .build(k)
                 .group_opacity(0.0, 1.0)
-                .group_motion(t.motion.hover, t.motion.hover)
                 .a11y_hidden(),
         );
     Some(line)

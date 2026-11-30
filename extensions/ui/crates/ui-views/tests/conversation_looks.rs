@@ -2,7 +2,7 @@
 // message on a quiet notched fill with its time revealed on a desktop and
 // always shown on a phone; the token count under a reply revealed on hover
 // and left out on a phone; a run of tool rows as one group with varied
-// durations; and the approval card's sentence, subject, keycaps, in-flight
+// durations; and the approval card's sentence, subject, keys in tooltips only, in-flight
 // sizes and refusal.
 
 use systemprompt_ui_views::components::theme::rune::{ElementInfo, Runtime};
@@ -65,7 +65,13 @@ fn the_token_count_is_revealed_on_a_desktop_and_left_out_on_a_phone() {
         for count in keyed(&rt, "usage-count") {
             assert!(count.opacity < 0.01, "shown at rest: {}", count.opacity);
         }
-        assert!(has(&rt, "composer-meter"), "the rolling total stays");
+        let meter = find(&rt, "composer-meter");
+        assert!(
+            meter.text.as_deref().is_some_and(|w| w.ends_with("tokens")),
+            "the total is labelled: {:?}",
+            meter.text
+        );
+        assert!(meter.help.is_some(), "the exact count is in its tooltip");
     }
 }
 
@@ -113,8 +119,10 @@ fn the_approval_card_says_what_will_happen_and_to_what() {
             Some("The assistant will read this file.")
         );
         assert_eq!(find(&rt, "approval-patterns").text.as_deref(), Some(".env"));
-        let keycaps = ending(&rt, "-call_4-keys");
-        assert_eq!(keycaps.len(), if size == PHONE { 0 } else { 2 }, "{size:?}");
+        assert!(
+            ending(&rt, "-call_4-keys").is_empty(),
+            "{size:?}: keys belong in tooltips, not in the card"
+        );
     }
 }
 

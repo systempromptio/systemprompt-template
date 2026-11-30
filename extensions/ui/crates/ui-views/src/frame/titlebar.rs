@@ -1,31 +1,29 @@
-//! The bar across the top of the main column, on the app's ground: the
-//! sidebar toggle while the sidebar is out of view, the project switcher
-//! with its path, the details toggle, and the live sync line while the
-//! sidebar (which carries it at its foot) is out of view. At Compact the bar
-//! is the drawer toggle, the project and the sync dot, nothing else: the
-//! details toggle rides on the session header there. A failed sync
-//! shows its cause: in the bar with a Retry on a regular width, in a
-//! one-line banner under the bar on a compact one. [`account`] is the
-//! sidebar foot's line: the instance chip and the same live sync state.
+//! The one toolbar row across the top of the main column, on the app's
+//! ground: the sidebar toggle while the sidebar is out of view, the project
+//! switcher (its name only), the session header filling the middle, the sync
+//! dot while the sidebar (which carries it at its foot) is out of view, and
+//! the details toggle when the main area has details to show. Every control
+//! is an icon whose tooltip carries its name and keys. At Compact the row
+//! is the drawer toggle, the session's title (or the project's name on the
+//! home page), the sync dot and the details toggle.
 
 use systemprompt_harness::client::screen::frame::TitleBarModel;
 use systemprompt_harness::client::screen::governance::{InstanceName, SyncLine};
 use systemprompt_ui_components::button::ButtonSize;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
-use systemprompt_ui_components::motion::pressable;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, el, icon, row, text};
 use systemprompt_ui_components::theme::rune_kit::shell;
 use systemprompt_ui_components::typography::TextRole;
 
-use super::status::{banner, retry, status_button, sync};
-use super::{Dispatch, FrameIntent, SizeClass, hit_target, strings};
+use super::status::{retry, status_button};
+use super::{Dispatch, FrameIntent, SizeClass, hit_target, strings, tip};
 
-/// What the title bar and the sidebar's account line show beside their
-/// models: the active instance and its sync line (from the governance
-/// model), the width the window's own controls take at the leading edge
-/// (`Cx::titlebar_inset`), and whether the details panel is open (`None`
-/// when the main area has none to show).
+/// What the toolbar and the sidebar's foot show beside their models: the
+/// active instance and its sync line (from the governance model), the width
+/// the window's own controls take at the leading edge
+/// (`Cx::titlebar_inset`), and whether the details panel is open: `None`
+/// when the main area has no details to show, which removes the toggle.
 #[derive(Debug, Clone, Copy)]
 pub struct TitleBarStatus<'a> {
     pub instance: Option<&'a InstanceName>,
@@ -34,10 +32,14 @@ pub struct TitleBarStatus<'a> {
     pub inspector: Option<bool>,
 }
 
+/// The toolbar row. `header` is the open session's
+/// [`session_header`](super::session_header), drawn in the row's middle;
+/// `None` on the home page and on every destination that is not a session.
 pub fn titlebar<S: 'static>(
     t: &Tokens,
     model: &TitleBarModel,
     status: &TitleBarStatus<'_>,
+    header: Option<El>,
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
@@ -66,41 +68,35 @@ pub fn titlebar<S: 'static>(
             )
             .child(toggle(t, model.sidebar_open, size, send));
     }
-    bar = bar
-        .child(project(t, model, size, send))
-        .child(col().key("spacer").grow(1.0));
-    if !model.signed_in {
-        bar = bar.child(
-            text(strings::SIGNED_OUT)
-                .key("signed-out")
-                .font(TextRole::Meta.style(t, size))
-                .color(t.kit.c.text_muted),
-        );
-    } else if hidden {
-        bar = bar.child(if size.is_compact() {
-            status_button(t, status.sync, size, send)
-        } else {
-            sync(t, status.sync, size)
-        });
-        let button = (!size.is_compact())
-            .then(|| retry(t, status.sync, size, send))
-            .flatten();
-        bar = bar.children(button);
+    // Why: a phone's row has room for one name: the session's when one is
+    // open, else the project's.
+    if !(size.is_compact() && header.is_some()) {
+        bar = bar.child(project(t, model, size, send));
     }
-    if let (Some(open), false) = (status.inspector, size.is_compact()) {
+    bar = match header {
+        Some(header) => bar.child(
+            row()
+                .key("header-slot")
+                .grow(1.0)
+                .shrink()
+                .min_w(s.none)
+                .child(header),
+        ),
+        None => bar.child(col().key("spacer").grow(1.0)),
+    };
+    if model.signed_in && hidden {
+        bar = bar.child(status_button(t, status.sync, size, send));
+        if !size.is_compact() {
+            bar = bar.children(retry(t, status.sync, size, send));
+        }
+    }
+    if let Some(open) = status.inspector {
         bar = bar.child(details(t, open, size, send));
     }
-    match (size.is_compact(), banner(t, size, status, send)) {
-        (true, Some(banner)) => col()
-            .key("titlebar-stack")
-            .w_full()
-            .child(bar)
-            .child(banner),
-        _ => bar,
-    }
+    bar
 }
 
-pub(super) fn details<S: 'static>(
+fn details<S: 'static>(
     t: &Tokens,
     open: bool,
     size: SizeClass,
@@ -117,7 +113,7 @@ pub(super) fn details<S: 'static>(
         .view(t, move |state: &mut S| {
             send(state, FrameIntent::ToggleInspector)
         });
-    sized(button, t, size).expanded(open)
+    tip(sized(button, t, size).expanded(open), label, &FrameIntent::ToggleInspector)
 }
 
 pub(super) const fn control_size(size: SizeClass) -> ButtonSize {
@@ -159,38 +155,7 @@ fn toggle<S: 'static>(t: &Tokens, open: bool, size: SizeClass, send: Dispatch<S>
             let ring = tx.focus_visible();
             tx.focus_when_shown(TOGGLE_KEY, ring);
         });
-    sized(button, t, size).expanded(open)
-}
-
-// Why: at Compact the session header carries the details toggle at its
-// trailing edge, since the bar there holds only the toggle, the project and
-// the sync dot.
-pub(super) fn with_details<S: 'static>(
-    t: &Tokens,
-    header: El,
-    open: bool,
-    send: Dispatch<S>,
-) -> El {
-    let s = &t.layout.space;
-    let rule = t.kit.c.border_muted;
-    // Why: the header's hairline moves to the row, so it runs under the
-    // toggle too rather than stopping short of it.
-    let header = header.border_sides([s.none; 4], rule);
-    row()
-        .key("header-row")
-        .w_full()
-        .center_y()
-        .pr(s.xs)
-        .border_sides([s.none, s.none, t.layout.hairline, s.none], rule)
-        .child(
-            col()
-                .key("header-slot")
-                .grow(1.0)
-                .shrink()
-                .min_w(s.none)
-                .child(header),
-        )
-        .child(details(t, open, SizeClass::Compact, send))
+    tip(sized(button, t, size).expanded(open), label, &FrameIntent::ToggleSidebar)
 }
 
 fn project<S: 'static>(
@@ -220,7 +185,7 @@ fn project<S: 'static>(
         .child(
             text(name.to_owned())
                 .key("project-name")
-                .font(TextRole::BodyStrong.style(t, size))
+                .font(TextRole::Body.style(t, size))
                 .color(ink)
                 .shrink()
                 .min_w(s.none)
@@ -236,23 +201,11 @@ fn project<S: 'static>(
         .interactive(switcher.focusable(true))
         .focus_ring(s.xxs, s.none, k.c.border_focus)
         .on_press(move |state: &mut S| send(state, FrameIntent::OpenProjectSwitcher));
-    let mut group = row()
+    row()
         .key("project")
         .gap(s.xs)
         .center_y()
         .shrink()
         .min_w(s.none)
-        .child(pressable(t, switcher));
-    if let (Some(entry), false) = (&model.project, size.is_compact()) {
-        group = group.child(
-            text(entry.directory.display().to_string())
-                .key("project-directory")
-                .font(TextRole::Meta.style(t, size))
-                .color(k.c.text_muted)
-                .shrink()
-                .min_w(s.none)
-                .truncate_middle(),
-        );
-    }
-    group
+        .child(tip(switcher, label, &FrameIntent::OpenProjectSwitcher))
 }

@@ -26,7 +26,7 @@ mod viewport;
 
 pub use approval::{
     ApprovalDecision, ApprovalFacts, ApprovalPhase, CardFrame, PendingApproval, approval_card,
-    approval_card_in, approval_match,
+    approval_card_in,
 };
 pub use bindings::{Binding, IntoMake, Make, Reach, chord, palette, transcript_bindings};
 pub use rows::{Row, RowKind, Source, ToolRow, TranscriptRows, rows_from};

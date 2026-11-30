@@ -4,7 +4,6 @@
 mod common;
 mod frame_frame;
 mod frame_header;
-mod frame_motion;
 mod frame_sidebar;
 mod frame_titlebar;
 mod frame_tour;

@@ -1,11 +1,11 @@
 //! The requests behind the head (counted in the dock's heading): each
-//! waiting request as a row that brings it forward, moving up on the reflow
-//! token as the head resolves.
+//! waiting request as a row that brings it forward. Rows land at once as
+//! the head resolves.
 
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row};
-use systemprompt_ui_components::{motion, typography};
+use systemprompt_ui_components::typography;
 
 use super::{DockHost, DockIntent, DockRequest, DockState, strings};
 use crate::transcript::RowRef;
@@ -68,7 +68,7 @@ fn waiting_row<S: 'static>(
     if size.is_compact() {
         el = el.min_h(crate::frame::hit_target(t, size));
     }
-    motion::reflow(t, motion::pressable(t, el))
+    el
 }
 
 pub(super) fn queue<S: 'static>(
@@ -85,7 +85,6 @@ pub(super) fn queue<S: 'static>(
         .label(strings::WAITING)
         .w_full()
         .gap(s.xxs)
-        .token_motion(t.motion.reflow)
         .children(
             state
                 .requests
@@ -95,10 +94,9 @@ pub(super) fn queue<S: 'static>(
                 .map(|r| waiting_row(t, r, size, host)),
         );
     if behind > NAMED {
-        el = el.child(motion::reflow(
-            t,
+        el = el.child(
             typography::meta(t, size, strings::and_more(behind - NAMED)).key("dock-queue-more"),
-        ));
+        );
     }
     el
 }

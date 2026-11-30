@@ -1,8 +1,8 @@
-//! The composer: a floating notched surface docked at the bottom of the
-//! reading column, above the keyboard and the safe area, holding the draft,
-//! its attachments, the model and the one filled send action. In an empty
-//! session it sits centred under a greeting and flies to the dock on the
-//! first send as a single matched flight.
+//! The composer: a floating surface docked at the bottom of the reading
+//! column, above the keyboard and the safe area, holding the draft, its
+//! attachments, the model and the one filled send action. In an empty
+//! session it sits centred under a greeting and is docked from the first
+//! send.
 
 mod bindings;
 mod chips;
@@ -13,7 +13,7 @@ mod state;
 mod strings;
 
 pub use bindings::composer_bindings;
-pub use dock::{COMPOSER_KEY, COMPOSER_MATCH, Placement, composer};
+pub use dock::{COMPOSER_KEY, Placement, composer};
 pub use empty::empty_session;
 pub use input::INPUT_KEY;
 pub use state::{ComposerState, SendPhase, attachment_name};

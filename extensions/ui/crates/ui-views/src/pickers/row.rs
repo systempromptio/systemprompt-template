@@ -13,18 +13,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, el, row, text};
 use systemprompt_ui_components::typography::{self, TextRole};
 
-use super::{PickerItem, PickerKind, strings};
-
-// Why: the matched id shared by a chosen model's or mode's row label and
-// the composer chip that shows it; no other picker flies to a chip.
-#[must_use]
-pub fn chip_match(kind: PickerKind, id: &str) -> Option<String> {
-    match kind {
-        PickerKind::Model => Some(format!("picker-chip/model/{id}")),
-        PickerKind::Mode => Some(format!("picker-chip/mode/{id}")),
-        _ => None,
-    }
-}
+use super::{PickerItem, strings};
 
 #[must_use]
 pub fn option_key(picker: &str, id: &str) -> String {
@@ -32,13 +21,18 @@ pub fn option_key(picker: &str, id: &str) -> String {
 }
 
 // Why: the row's height: the palette's dense 32 pt row (the space scale's
-// extra-large step) on a pointer, the touch target at Compact.
+// extra-large step) on a pointer, the touch target at Compact, and never
+// less than the label's line with a step above and below, so a larger font
+// grows every row (the list is virtual and needs one height) rather than
+// drawing one row's text over the next.
 pub fn row_height(t: &Tokens, size: SizeClass) -> f32 {
-    if size.is_compact() {
+    let base = if size.is_compact() {
         crate::frame::hit_target(t, size)
     } else {
         t.layout.space.xl
-    }
+    };
+    let line = TextRole::Body.style(t, size).line_height + t.layout.space.xxs * 2.0;
+    base.max(line)
 }
 
 // Why: the marker a cut path shows for the folders it leaves out.
@@ -87,7 +81,7 @@ pub fn truncate_middle(path: &str) -> Cut {
     }
 }
 
-fn label(t: &Tokens, size: SizeClass, words: &str, matched: &[usize], chip: Option<String>) -> El {
+fn label(t: &Tokens, size: SizeClass, words: &str, matched: &[usize]) -> El {
     let cut = truncate_middle(words);
     let hits: Vec<usize> = matched.iter().filter_map(|&i| cut.place(i)).collect();
     let mut runs: Vec<(String, bool)> = Vec::new();
@@ -98,7 +92,7 @@ fn label(t: &Tokens, size: SizeClass, words: &str, matched: &[usize], chip: Opti
             _ => runs.push((c.to_string(), hit)),
         }
     }
-    let r = row()
+    row()
         .a11y_hidden()
         .shrink()
         .min_w(t.layout.space.none)
@@ -109,27 +103,17 @@ fn label(t: &Tokens, size: SizeClass, words: &str, matched: &[usize], chip: Opti
                 TextRole::Body
             };
             text(run).font(role.style(t, size)).color(t.kit.c.text_base)
-        }));
-    match chip {
-        Some(id) => r.matched(id).matched_motion(t.motion.morph),
-        None => r,
-    }
+        }))
 }
 
 pub fn item_row(
     t: &Tokens,
-    kind: PickerKind,
     item: &PickerItem,
     matched: &[usize],
     size: SizeClass,
 ) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
-    let chip = if item.current {
-        None
-    } else {
-        chip_match(kind, &item.id)
-    };
     let mut r = row()
         .role("option")
         .label(item.label.clone())
@@ -141,7 +125,7 @@ pub fn item_row(
         .center_y()
         .radius(k.radius.md)
         .hover(k.c.hover)
-        .child(label(t, size, &item.label, matched, chip));
+        .child(label(t, size, &item.label, matched));
     r = r.child(row().grow(1.0));
     if let Some(hint) = &item.hint {
         r = r.child(

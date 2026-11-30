@@ -4,7 +4,6 @@
 //! consecutive tool calls joins into one group, so its rows take no padding
 //! between them.
 
-use systemprompt_ui_components::motion;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col};
 
@@ -101,11 +100,10 @@ pub fn row<S: 'static>(
             None => (col(), s.none, s.none),
         },
     };
-    let el = col()
+    col()
         .key(key.to_owned())
         .w_full()
         .pt(top)
         .pb(bottom)
-        .child(body);
-    motion::reflow(t, el)
+        .child(body)
 }

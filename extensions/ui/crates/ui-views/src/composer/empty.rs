@@ -1,9 +1,7 @@
-//! The empty session, the frame's home: a greeting, the real composer under
-//! it and a few suggestions to start from, which the frame centres in the
-//! page. The composer keeps its matched id here, so the first send carries it
-//! to the dock in one flight.
+//! The empty session, the frame's home: one quiet line of greeting, the real
+//! composer under it and the suggestions the host has to start from, which
+//! the frame centres in the page. With no suggestions there is no row.
 
-use systemprompt_ui_components::motion;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row, text};
 use systemprompt_ui_components::typography::TextRole;
@@ -23,7 +21,7 @@ fn suggestion<S: 'static>(
     let k = &t.kit;
     let s = &t.layout.space;
     let target = RowRef(i.to_string());
-    let el = row()
+    row()
         .key(format!("suggestion-{i}"))
         .role("button")
         .label(words.to_owned())
@@ -40,10 +38,7 @@ fn suggestion<S: 'static>(
                 .font(TextRole::Meta.style(t, size))
                 .color(k.c.text_muted)
                 .a11y_hidden(),
-        );
-    // Why: the suggestions arrive one after another on the list stagger,
-    // under the greeting and the composer, rather than as one block.
-    motion::pressable(t, el).enter_delay(t.motion.stagger.delay(i))
+        )
 }
 
 pub fn empty_session<S: 'static>(
@@ -59,8 +54,8 @@ pub fn empty_session<S: 'static>(
         .key("greeting")
         .role("heading")
         .level(1)
-        .font(TextRole::PageTitle.style(t, size))
-        .color(k.c.text_base)
+        .font(TextRole::SectionTitle.style(t, size))
+        .color(k.c.text_muted)
         .wrap();
     let chips = row()
         .key("suggestions")
@@ -76,12 +71,15 @@ pub fn empty_session<S: 'static>(
                 .enumerate()
                 .map(|(i, words)| suggestion(t, i, words, size, send)),
         );
-    col()
+    let page = col()
         .key("empty-session")
         .w_full()
-        .gap(s.lg)
+        .gap(s.md)
         .items_center()
         .child(greeting)
-        .child(composer)
-        .child(chips)
+        .child(composer);
+    if suggestions.is_empty() {
+        return page;
+    }
+    page.child(chips)
 }

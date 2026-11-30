@@ -15,7 +15,6 @@ pub const SIGNED_OUT: &str = "Not signed in";
 pub const INSTANCE: &str = "Instance";
 pub const BACK_TO_SESSION: &str = "Back to the session";
 pub const PRODUCT: &str = "systemprompt";
-pub const SYNC_ISSUE: &str = "Sync issue";
 
 pub const SIDEBAR: &str = "Sidebar";
 pub const SESSION_LIST: &str = "Session list";
@@ -26,19 +25,14 @@ pub const SHOW_SUBTASKS: &str = "Show subtasks";
 pub const HIDE_SUBTASKS: &str = "Hide subtasks";
 pub const LOADING_SESSIONS: &str = "Loading sessions";
 pub const NO_SESSIONS: &str = "No sessions yet";
-pub const NO_MATCHES: &str = "No sessions match your search";
-pub const NO_MATCHES_BODY: &str = "Try other words, or clear the search.";
+pub const NO_MATCHES: &str = "No sessions match";
 pub const CLEAR_SEARCH: &str = "Clear search";
 
 pub const SESSION_HEADER: &str = "Session header";
 pub const LOADING_SESSION: &str = "Loading session";
 pub const MISSING: &str = "Session not found";
-pub const MISSING_BODY: &str = "It was deleted, or it belongs to another project. Start a new session or pick one from the list.";
 pub const RETRYING: &str = "Retrying";
 pub const FAILED: &str = "Last run failed";
-pub const REVERTED: &str = "Reverted";
-pub const SUBAGENT: &str = "Subagent";
-pub const CHANGES: &str = "Changes";
 pub const OPEN_CHANGES: &str = "Opens the session details";
 
 pub const GROUP_GENERAL: &str = "General";
@@ -65,21 +59,6 @@ pub const SEARCH: &str = "Search";
 pub const READING: &str = "Conversation";
 pub const COMPOSER: &str = "Composer";
 
-// Why: the empty states name the key that does what their button does, so
-// a person learns it where they need it.
-#[must_use]
-pub fn no_sessions_body(shortcut: Option<&str>) -> String {
-    match shortcut {
-        Some(keys) => format!("Start one with {keys}, or with the button below."),
-        None => "Start one with the button below.".to_owned(),
-    }
-}
-
-#[must_use]
-pub fn model(name: &str) -> String {
-    format!("Model: {name}")
-}
-
 #[must_use]
 pub const fn day(bucket: DayBucket) -> &'static str {
     match bucket {
@@ -92,11 +71,11 @@ pub const fn day(bucket: DayBucket) -> &'static str {
 }
 
 #[must_use]
-pub const fn empty(list: EmptyList) -> (&'static str, &'static str) {
+pub const fn empty(list: EmptyList) -> &'static str {
     match list {
-        EmptyList::Loading => (LOADING_SESSIONS, ""),
-        EmptyList::NoSessions => (NO_SESSIONS, ""),
-        EmptyList::NoMatches => (NO_MATCHES, NO_MATCHES_BODY),
+        EmptyList::Loading => LOADING_SESSIONS,
+        EmptyList::NoSessions => NO_SESSIONS,
+        EmptyList::NoMatches => NO_MATCHES,
     }
 }
 
@@ -206,6 +185,21 @@ pub fn added(n: u64) -> String {
 #[must_use]
 pub fn removed(n: u64) -> String {
     format!("-{n}")
+}
+
+#[must_use]
+pub fn changes(files_changed: u64, added_lines: u64, removed_lines: u64) -> String {
+    format!(
+        "Changes: {}, {} {}",
+        files(files_changed),
+        added(added_lines),
+        removed(removed_lines)
+    )
+}
+
+#[must_use]
+pub fn count(label: &str, n: u64) -> String {
+    format!("{label}, {n}")
 }
 
 #[must_use]

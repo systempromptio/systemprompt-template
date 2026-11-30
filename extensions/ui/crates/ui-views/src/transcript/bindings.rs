@@ -66,8 +66,8 @@ pub fn palette<I>(make: impl IntoMake<I>, title: &'static str) -> Binding<I> {
     }
 }
 
-// Why: the card draws these as keycaps beside its buttons, so the table
-// and the card name one binding.
+// Why: the card names these in its buttons' tooltips, so the table and
+// the card name one binding.
 pub const APPROVE_KEYS: &str = "Mod+Enter";
 pub const DENY_KEYS: &str = "Mod+Backspace";
 pub const ALWAYS_KEYS: &str = "A";
