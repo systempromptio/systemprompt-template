@@ -35,6 +35,7 @@ import uniffi.systemprompt_mobile.MessageRole
 import uniffi.systemprompt_mobile.SentMessage
 import uniffi.systemprompt_mobile.ToolActivity
 import uniffi.systemprompt_mobile.TranscriptItem
+import java.time.Instant
 
 // Why: the keys name an entry of the library's lists by its position; the library only appends to each list, so a
 // position names the same entry for as long as the conversation is drawn, and two entries can never share a key.
@@ -174,7 +175,7 @@ private fun HeldRow(held: HeldCall, onOpenApproval: ((String) -> Unit)?) {
                 )
             }
             Text(
-                text = stringResource(R.string.chat_held_expires, formatInstant(held.expiresAt)),
+                text = stringResource(heldExpiryLine(held.expiresAt, Instant.now()), formatInstant(held.expiresAt)),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

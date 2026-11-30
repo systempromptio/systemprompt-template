@@ -11,6 +11,7 @@ import uniffi.systemprompt_mobile.MessageRole
 import uniffi.systemprompt_mobile.StreamPhase
 import uniffi.systemprompt_mobile.ToolActivity
 import uniffi.systemprompt_mobile.TransportFailure
+import java.time.Instant
 
 /** The message a fault is drawn as. */
 @Composable
@@ -104,3 +105,8 @@ internal fun openFailureText(failure: OpenFailure): String = when (failure) {
     OpenFailure.Refused -> stringResource(R.string.chat_open_refused)
     is OpenFailure.Faulted -> faultText(failure.fault)
 }
+
+/** The line under a held call: it will be denied at its expiry while that is ahead, and was denied once it has passed. */
+@StringRes
+internal fun heldExpiryLine(expiresAt: Instant, now: Instant): Int =
+    if (now.isBefore(expiresAt)) R.string.chat_held_expires else R.string.chat_held_expired

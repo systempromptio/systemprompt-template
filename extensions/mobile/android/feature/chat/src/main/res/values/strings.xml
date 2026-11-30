@@ -32,7 +32,8 @@
     <string name="chat_control_fault_title">Could not do that</string>
     <string name="chat_held_title">%1$s is waiting for your approval</string>
     <string name="chat_held_waiting">Waiting for a decision</string>
-    <string name="chat_held_expires">Denied automatically at %1$s</string>
+    <string name="chat_held_expires">Will be denied automatically at %1$s</string>
+    <string name="chat_held_expired">Denied automatically at %1$s</string>
     <string name="chat_held_open">Review the request</string>
     <string name="chat_history_open">Past conversations</string>
     <string name="chat_history_title">Past conversations</string>

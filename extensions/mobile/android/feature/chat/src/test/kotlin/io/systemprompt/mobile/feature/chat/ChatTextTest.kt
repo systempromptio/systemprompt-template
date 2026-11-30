@@ -13,8 +13,17 @@ import uniffi.systemprompt_mobile.MobileException
 import uniffi.systemprompt_mobile.StreamPhase
 import uniffi.systemprompt_mobile.ToolActivity
 import uniffi.systemprompt_mobile.TransportFailure
+import java.time.Instant
 
 class ChatTextTest {
+    @Test
+    fun aHeldCallWillBeDeniedBeforeItsExpiryAndWasDeniedAfterIt() {
+        val expiresAt = Instant.parse("2026-11-28T10:20:00Z")
+        assertEquals(R.string.chat_held_expires, heldExpiryLine(expiresAt, expiresAt.minusSeconds(60)))
+        assertEquals(R.string.chat_held_expired, heldExpiryLine(expiresAt, expiresAt))
+        assertEquals(R.string.chat_held_expired, heldExpiryLine(expiresAt, expiresAt.plusSeconds(60)))
+    }
+
     @Test
     fun everyStreamPhaseHasItsLineAndNothingIsFollowedWhileIdle() {
         assertNull(StreamPhase.Idle.status())
