@@ -11,7 +11,8 @@ use systemprompt_ui_components::typography::TextRole;
 
 use super::state::Load;
 use super::{
-    TranscriptHost, TranscriptIntent, TranscriptState, message, row as entry, states, strings,
+    TranscriptHost, TranscriptIntent, TranscriptState, message, row as entry, states, stream_line,
+    strings,
 };
 use crate::governance::stale_line;
 use crate::look;
@@ -40,6 +41,7 @@ pub fn transcript<S: 'static>(
             states::failed(t, cause, size, host.send)
         },
         Load::Offline if state.rows.is_empty() => states::offline_empty(t, size, state),
+        Load::Refused { cause } if state.rows.is_empty() => stream_line::refused(t, cause, size),
         _ => list(t, state, host, size),
     };
     let pane = match &state.load {
@@ -53,7 +55,7 @@ pub fn transcript<S: 'static>(
                 .px(t.layout.space.sm)
                 .child(stale_line(t, "transcript-stale", *since, cause, size)),
         ),
-        _ => pane,
+        other => pane.children(stream_line::strip(t, other, size, host.send)),
     };
     pane.child(body)
 }

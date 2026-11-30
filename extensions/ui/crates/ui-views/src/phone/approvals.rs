@@ -244,7 +244,7 @@ impl Destination for Approvals {
             .filter(|n| *n > 0)
     }
 
-    fn page(&self, t: &Tokens, shell: &PhoneShell, route: &Route, size: SizeClass) -> El {
+    fn page(&self, t: &'static Tokens, shell: &PhoneShell, route: &Route, size: SizeClass) -> El {
         if let Some(call) = request_of(route) {
             return card_page(t, shell, call, size);
         }

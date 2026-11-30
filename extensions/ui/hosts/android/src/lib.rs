@@ -6,11 +6,14 @@
 //! calls and the shell share one copy of the shared state.
 
 pub mod approvals_feed;
+pub mod chat_feed;
 pub mod feed;
 pub mod gate_feed;
 pub mod gpu;
 pub mod inbox_feed;
 pub mod motion;
+pub mod runs_feed;
+pub mod schedules_feed;
 
 use systemprompt_ui_views::components::theme::rune::{self, App, AppSpec, Cx, El};
 use systemprompt_ui_views::components::theme::{Embedded, UiTheme, install};

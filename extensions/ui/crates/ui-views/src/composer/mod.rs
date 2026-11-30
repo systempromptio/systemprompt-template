@@ -8,14 +8,16 @@ mod bindings;
 mod chips;
 mod dock;
 mod empty;
+mod extras;
 mod input;
 mod state;
 mod strings;
 
 pub use bindings::composer_bindings;
 pub use chips::MODEL_CHIP_KEY;
-pub use dock::{COMPOSER_KEY, Placement, composer};
+pub use dock::{COMPOSER_KEY, Placement, composer, composer_with};
 pub use empty::empty_session;
+pub use extras::{ComposerExtras, Dictating, Upload, UploadPhase};
 pub use input::INPUT_KEY;
 pub use state::{ComposerState, SendPhase, attachment_name};
 
@@ -31,6 +33,8 @@ pub enum ComposerIntent {
     RemoveAttachment(RowRef),
     PickModel,
     UseSuggestion(RowRef),
+    /// Start dictation, or stop it while it listens.
+    Dictate,
 }
 
 /// How the composer hands an intent to the host's state.
