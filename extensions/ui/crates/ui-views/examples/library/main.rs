@@ -57,9 +57,12 @@ fn view(state: &LibraryDemo, cx: &mut Cx<LibraryDemo>) -> El {
     let instance = InstanceName::Label("Production".to_owned());
     let status = TitleBarStatus {
         instance: Some(&instance),
-        sync: SyncLine::Synced {
+        sync: Some(SyncLine::Synced {
             ago: Ago::Minutes(2),
-        },
+        }),
+        status_open: false,
+        switcher: None,
+        palette: None,
         window_controls: if size.is_compact() {
             0.0
         } else {
@@ -90,6 +93,7 @@ fn view(state: &LibraryDemo, cx: &mut Cx<LibraryDemo>) -> El {
         status,
         signed_in: true,
         open,
+        failed: None,
     };
     let (main, inspector) = match state.page {
         LibraryPage::Drive => (
@@ -110,11 +114,12 @@ fn view(state: &LibraryDemo, cx: &mut Cx<LibraryDemo>) -> El {
         ),
     };
     let mut parts = FrameParts::new(
-        titlebar(t, &bar, &status, size, frame_send),
+        titlebar(t, &bar, &status, None, size, frame_send),
         sidebar(t, &state.frame.sidebar(), side, size, frame_send),
         main,
     );
     parts.inspector = inspector;
+    parts.offers = status.offers();
     parts.drawer = state.drawer;
     parts.inspector_drawer = state.inspector_drawer;
     parts.reduced_motion = cx.is_reduced_motion();

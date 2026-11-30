@@ -231,6 +231,7 @@ fn view(state: &Demo, cx: &mut Cx<Demo>) -> El {
         ));
         parts.inspector = Some(detail(t, &state.governance, size, governance_send));
     }
+    parts.offers = status.offers();
     parts.drawer = state.drawer;
     parts.inspector_drawer = state.inspector_drawer;
     parts.reduced_motion = cx.is_reduced_motion();
