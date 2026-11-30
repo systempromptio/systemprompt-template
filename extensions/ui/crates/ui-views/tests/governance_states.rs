@@ -1,0 +1,151 @@
+// The governance detail in each state at every size, brand and scheme, and
+// the live line in every sync state: labelled, in reading order, with the
+// skeleton at the content's row height and a refusal that says the rule,
+// its scope and how to ask.
+
+use systemprompt_device::view::SyncErrorKind;
+use systemprompt_engine::config::{Action, Rule};
+use systemprompt_harness::client::screen::governance::{Ago, Fix, SyncLine};
+use systemprompt_ui_views::frame::SizeClass;
+use systemprompt_ui_views::governance::{
+    GOVERNANCE_KEY, GovernanceIntent, LIVE_LINE_KEY, PageLoad, PolicyRefusal, PolicySource,
+    touch_height,
+};
+use systemprompt_ui_views::transcript::RowRef;
+
+use crate::governance_host::{GovernanceApp, detail, line, view};
+use crate::views_support::{
+    BRAND, REGULAR, Run, assert_state, assert_still, find, has, matrix, read, run, sizes, tokens,
+};
+
+fn loads() -> Vec<PageLoad> {
+    vec![
+        PageLoad::Loading,
+        PageLoad::Ready,
+        PageLoad::Offline,
+        PageLoad::Failed {
+            cause: "The audit log did not answer".to_owned(),
+        },
+        PageLoad::Refused(PolicyRefusal {
+            rule: Rule::new("audit", "*", Action::Deny),
+            source: PolicySource::Organisation,
+            scope: "the audit log of every session".to_owned(),
+        }),
+    ]
+}
+
+#[test]
+fn every_state_draws_at_every_size_brand_and_scheme() {
+    for (brand, dark) in matrix() {
+        for (size, window) in sizes() {
+            for load in loads() {
+                let mut app = GovernanceApp::new(brand, dark, size);
+                app.detail = detail(load.clone());
+                let rt = run(app, view, window, dark);
+                assert_still(&rt);
+                assert_state(&rt, size);
+                assert_eq!(find(&rt, GOVERNANCE_KEY).role, "region");
+                assert_eq!(find(&rt, LIVE_LINE_KEY).role, "status");
+                match load {
+                    PageLoad::Loading => assert_eq!(find(&rt, "rules-loading").role, "status"),
+                    PageLoad::Ready | PageLoad::Offline => assert!(has(&rt, "decision-d2-ask")),
+                    PageLoad::Failed { .. } => assert!(has(&rt, "governance-retry")),
+                    PageLoad::Refused(_) => assert!(has(&rt, "governance-ask")),
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn loading_rows_stand_where_the_rules_land() {
+    for (brand, dark) in matrix() {
+        for (size, window) in sizes() {
+            let t = tokens(brand, dark);
+            let mut app = GovernanceApp::new(brand, dark, size);
+            app.detail = detail(PageLoad::Loading);
+            let loading = run(app, view, window, dark);
+            let ready = run(GovernanceApp::new(brand, dark, size), view, window, dark);
+            let skeleton = find(&loading, "rules-loading-row-0").rect;
+            let rule = find(&ready, "rule-a1").rect;
+            assert!(
+                (skeleton[1] - rule[1]).abs() < 0.5,
+                "the first rule lands on its placeholder"
+            );
+            assert!((skeleton[3] - touch_height(t, size)).abs() < 0.5);
+            assert!((rule[3] - touch_height(t, size)).abs() < 0.5);
+        }
+    }
+}
+
+#[test]
+fn a_denial_names_its_rule_and_scope_and_asks_for_access() {
+    let mut rt = run(
+        GovernanceApp::new(BRAND, false, SizeClass::Regular),
+        view,
+        REGULAR,
+        false,
+    );
+    let row = find(&rt, "decision-d2");
+    let why = row.description.unwrap_or_default();
+    assert!(
+        why.contains("rm -rf *") && why.contains("organisation policy"),
+        "{why}"
+    );
+    Run::tap(&mut rt, "decision-d2-ask");
+    rt.frame(0.0);
+    assert!(read(&mut rt, |a| a.intents.contains(
+        &GovernanceIntent::AskForAccess(RowRef("d2".to_owned()))
+    )));
+}
+
+#[test]
+fn the_live_line_says_every_sync_state_and_offers_the_fix() {
+    let states = [
+        SyncLine::SignedOut,
+        SyncLine::Inactive,
+        SyncLine::NoSync,
+        SyncLine::Waiting,
+        SyncLine::Syncing,
+        SyncLine::Synced { ago: Ago::Hours(2) },
+        SyncLine::Failed {
+            kind: SyncErrorKind::Refused,
+            ago: Ago::JustNow,
+        },
+    ];
+    for (brand, dark) in matrix() {
+        for (size, window) in sizes() {
+            for sync in states {
+                let mut app = GovernanceApp::new(brand, dark, size);
+                app.line_only = true;
+                app.detail.line = line(sync);
+                let rt = run(app, view, window, dark);
+                assert_state(&rt, size);
+                let label = find(&rt, LIVE_LINE_KEY).label.unwrap_or_default();
+                assert!(label.contains("Production"), "{label}");
+                assert_eq!(
+                    has(&rt, "governance-fix"),
+                    sync.failure().is_some(),
+                    "{sync:?}"
+                );
+            }
+        }
+    }
+    let mut app = GovernanceApp::new(BRAND, false, SizeClass::Regular);
+    app.line_only = true;
+    app.detail.line = line(SyncLine::Failed {
+        kind: SyncErrorKind::Refused,
+        ago: Ago::JustNow,
+    });
+    let mut rt = run(app, view, REGULAR, false);
+    let label = find(&rt, LIVE_LINE_KEY).label.unwrap_or_default();
+    assert!(
+        label.contains("refused the sign-in"),
+        "the cause is in the label: {label}"
+    );
+    Run::tap(&mut rt, "governance-fix");
+    rt.frame(0.0);
+    assert!(read(&mut rt, |a| a
+        .intents
+        .contains(&GovernanceIntent::FixSync(Fix::SignIn))));
+}

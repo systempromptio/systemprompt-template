@@ -1,0 +1,12 @@
+// One test binary for the sign-in flow: its host, its states at every size
+// and brand, its keyboard path and its motion.
+
+mod signin_host;
+mod signin_keys;
+mod signin_motion;
+mod signin_states;
+#[allow(
+    dead_code,
+    reason = "shared with the other view test binaries, which use the rest"
+)]
+mod views_support;
