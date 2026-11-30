@@ -69,14 +69,15 @@ pub(super) fn composer(c: &Ctx<'_>, s: &PhoneState, home: bool) -> El {
             stop: |s: &mut PhoneState| s.send(Intent::ChatStop),
         },
     );
-    col()
+    let dock = col()
         .key("composer-dock")
         .w_full()
         .px(if c.size.is_compact() { sp.md } else { sp.xl })
         .pt(sp.xs)
-        .pb(c.insets.lift() + sp.xs)
+        .pb(sp.xs)
         .fill(c.t.phone.canvas)
-        .child(capsule)
+        .child(capsule);
+    super::keyboard_lift(dock, c)
 }
 
 fn held(c: &Ctx<'_>, s: &PhoneState, card: &HeldCard) -> El {
@@ -186,6 +187,7 @@ fn agents(c: &Ctx<'_>, s: &PhoneState) -> El {
     };
     page(
         c,
+        s,
         "agents",
         "Agents",
         carded(c, &phase, rows, &empty, &Screen::Chat),
@@ -233,13 +235,14 @@ pub fn chat(c: &Ctx<'_>, s: &PhoneState) -> El {
                 .w_full()
                 .grow(1.0)
                 .min_h(sp.none)
-                .child(
+                .child(super::scrolled_under(
                     ScrollArea::new("transcript")
                         .label("Conversation")
                         .follow_end()
                         .child(transcript)
                         .build(c.t),
-                ),
+                    s,
+                )),
         )
         .child(composer(c, s, false))
 }

@@ -26,7 +26,13 @@ pub struct Empty {
     pub leading: Option<f32>,
 }
 
-fn scroll(c: &Ctx<'_>, key: &str, label: &str, children: Vec<El>, ground: Color) -> El {
+fn scroll(
+    c: &Ctx<'_>,
+    s: &PhoneState,
+    (key, label): (&str, &str),
+    children: Vec<El>,
+    ground: Color,
+) -> El {
     let sp = &c.t.layout.space;
     let inset = if c.size.is_compact() { sp.md } else { sp.xl };
     let body = col()
@@ -37,19 +43,22 @@ fn scroll(c: &Ctx<'_>, key: &str, label: &str, children: Vec<El>, ground: Color)
         .pb(c.insets.lift() + sp.lg)
         .gap(sp.md)
         .children(children);
-    ScrollArea::new(key)
-        .label(label)
-        .child(body)
-        .build(c.t)
-        .fill(ground)
+    super::scrolled_under(
+        ScrollArea::new(key)
+            .label(label)
+            .child(body)
+            .build(c.t)
+            .fill(ground),
+        s,
+    )
 }
 
-pub fn page(c: &Ctx<'_>, key: &str, label: &str, children: Vec<El>) -> El {
-    scroll(c, key, label, children, c.t.phone.canvas)
+pub fn page(c: &Ctx<'_>, s: &PhoneState, key: &str, label: &str, children: Vec<El>) -> El {
+    scroll(c, s, (key, label), children, c.t.phone.canvas)
 }
 
-pub fn grouped_page(c: &Ctx<'_>, key: &str, label: &str, children: Vec<El>) -> El {
-    scroll(c, key, label, children, c.t.phone.grouped_canvas)
+pub fn grouped_page(c: &Ctx<'_>, s: &PhoneState, key: &str, label: &str, children: Vec<El>) -> El {
+    scroll(c, s, (key, label), children, c.t.phone.grouped_canvas)
 }
 
 fn retry(screen: &Screen) -> impl Fn(&mut PhoneState) + 'static {

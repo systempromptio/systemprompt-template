@@ -215,5 +215,5 @@ pub fn card(c: &Ctx<'_>, s: &PhoneState, id: &str) -> El {
             &Screen::Approvals,
         ));
     }
-    grouped_page(c, "approval-card", "Request", children)
+    grouped_page(c, s, "approval-card", "Request", children)
 }

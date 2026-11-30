@@ -112,5 +112,5 @@ pub fn queue(c: &Ctx<'_>, s: &PhoneState) -> El {
                 .build(c.t),
         );
     }
-    grouped_page(c, "approvals-list", "Approvals", children)
+    grouped_page(c, s, "approvals-list", "Approvals", children)
 }

@@ -74,7 +74,7 @@ pub fn list(c: &Ctx<'_>, s: &PhoneState) -> El {
             c,
         ));
     }
-    grouped_page(c, "runs-list", "Runs", children)
+    grouped_page(c, s, "runs-list", "Runs", children)
 }
 
 fn event_row(c: &Ctx<'_>, event: &EventLine, prefix: &str) -> El {
@@ -232,5 +232,5 @@ pub fn detail(c: &Ctx<'_>, s: &PhoneState) -> El {
         );
     }
     children.extend(controls(c, s));
-    grouped_page(c, "run-detail", "Run", children)
+    grouped_page(c, s, "run-detail", "Run", children)
 }

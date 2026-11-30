@@ -137,5 +137,5 @@ pub fn preferences(c: &Ctx<'_>, s: &PhoneState) -> El {
             .rows([sign_out.build(t).busy(model.signing_out)])
             .build(t),
     );
-    grouped_page(c, "preferences", "Settings", children)
+    grouped_page(c, s, "preferences", "Settings", children)
 }

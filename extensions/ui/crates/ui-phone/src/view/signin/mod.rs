@@ -233,11 +233,11 @@ pub fn sign_in(c: &Ctx<'_>, s: &PhoneState) -> El {
             .h_full()
             .px(sp.md)
             .pt(c.insets.top + sp.xl)
-            .pb(c.insets.lift() + sp.md)
+            .pb(sp.md)
             .justify_between()
             .fill(c.t.phone.canvas)
             .child(top)
-            .child(buttons);
+            .child(super::keyboard_lift(buttons, c));
     }
     let card = col()
         .key("signin-card")

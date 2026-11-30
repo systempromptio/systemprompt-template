@@ -103,12 +103,13 @@ pub fn home(c: &Ctx<'_>, s: &PhoneState) -> El {
                 .w_full()
                 .grow(1.0)
                 .min_h(sp.none)
-                .child(
+                .child(super::scrolled_under(
                     ScrollArea::new("home-scroll")
                         .label("Home")
                         .child(body)
                         .build(t),
-                ),
+                    s,
+                )),
         );
     if s.admitted.chat && !s.chat.agents.is_empty() {
         column = column.child(composer(c, s, true));

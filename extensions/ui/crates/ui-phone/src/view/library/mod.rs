@@ -69,7 +69,7 @@ pub fn inbox(c: &Ctx<'_>, s: &PhoneState) -> El {
         );
     }
     children.extend(carded(c, &model.phase, rows, &empty, &Screen::Inbox));
-    grouped_page(c, "inbox-list", "Inbox", children)
+    grouped_page(c, s, "inbox-list", "Inbox", children)
 }
 
 pub fn documents(c: &Ctx<'_>, s: &PhoneState) -> El {
@@ -111,6 +111,7 @@ pub fn documents(c: &Ctx<'_>, s: &PhoneState) -> El {
     };
     grouped_page(
         c,
+        s,
         "documents-list",
         "Documents",
         carded(c, &model.phase, rows, &empty, &Screen::Documents),
@@ -199,5 +200,5 @@ pub fn document(c: &Ctx<'_>, s: &PhoneState) -> El {
             .view(t, PhoneState::post_comment),
         c,
     ));
-    grouped_page(c, "document", "Document", children)
+    grouped_page(c, s, "document", "Document", children)
 }
