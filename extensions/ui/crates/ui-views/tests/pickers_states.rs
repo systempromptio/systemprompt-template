@@ -242,7 +242,10 @@ fn file_results_lead_with_their_path() {
         .filter_map(|e| e.text)
         .collect();
     for path in ["src/auth/login.rs", "tests/login.rs"] {
-        assert!(texts.iter().any(|t| t == path), "{path} not drawn whole: {texts:?}");
+        assert!(
+            texts.iter().any(|t| t == path),
+            "{path} not drawn whole: {texts:?}"
+        );
     }
 }
 
