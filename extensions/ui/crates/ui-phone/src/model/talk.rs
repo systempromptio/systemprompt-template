@@ -37,6 +37,8 @@ pub struct ChatModel {
     pub sent: usize,
     pub connection: Connection,
     pub fault: Option<String>,
+    pub tools_open: Vec<usize>,
+    pub session: Option<String>,
 }
 
 /// A session in the drawer's list: a run or a past conversation.
@@ -109,7 +111,6 @@ impl Default for SignInStage {
 }
 
 impl SignInStage {
-    /// A stable id per step, for keys.
     #[must_use]
     pub const fn id(&self) -> &'static str {
         match self {

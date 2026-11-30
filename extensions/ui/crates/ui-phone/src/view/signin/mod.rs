@@ -1,6 +1,7 @@
-//! Sign-in as one card whose content changes by step: the instance
-//! address, the ways to sign in, the browser, the pairing code (typed or
-//! scanned), an update the instance requires, the instance's key to trust,
+//! Sign-in as one card whose content changes by step, the brand mark its
+//! one hero surface and each field on the raised surface with a hairline: the
+//! instance address, the ways to sign in, the browser, the pairing code (typed
+//! or scanned), an update the instance requires, the instance's key to trust,
 //! and the first sync. Every refusal is drawn on the step that caused it. At
 //! Compact the card is the page and its actions sit at the foot above the
 //! keyboard; at Regular it is a centred card.
@@ -8,14 +9,16 @@
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::indicators::Spinner;
 use systemprompt_ui_components::notice::{Callout, CalloutTone, InlineNotice};
-use systemprompt_ui_components::surface::{Elevation, Notch, brand_mark, fill, shape};
-use systemprompt_ui_components::text_field::TextFieldProps;
+use systemprompt_ui_components::surface::{Elevation, Notch, brand_mark, shape};
 use systemprompt_ui_components::theme::rune::{El, col};
 use systemprompt_ui_components::typography::{body, mono, page_title};
 
 use super::Ctx;
 use crate::model::SignInStage;
 use crate::state::{Intent, PhoneState};
+use field::Field;
+
+mod field;
 
 pub const SIGNIN_KEY: &str = "signin";
 pub const HEADING_KEY: &str = "signin-heading";
@@ -41,16 +44,21 @@ fn back(c: &Ctx<'_>, words: &str) -> El {
 
 fn step(c: &Ctx<'_>, s: &PhoneState) -> Step {
     let t = c.t;
-    let words = |copy: String| body(t, c.size, copy).key("step-body").wrap();
+    let words = |copy: String| {
+        body(t, c.size, copy)
+            .key("step-body")
+            .color(t.phone.text_secondary)
+            .wrap()
+    };
     match &s.signin {
         SignInStage::Address { checking, problem } => Step {
             heading: "Sign in".to_owned(),
             body: vec![
                 words("Type the address of your organisation's instance.".to_owned()),
-                TextFieldProps::new("address", "Instance address")
+                Field::new("address", "Instance address")
                     .placeholder("acme.systemprompt.io")
-                    .error(problem.clone())
-                    .view(t, &s.address, |s: &mut PhoneState| &mut s.address),
+                    .problem(problem.clone())
+                    .view(c, &s.address, |s: &mut PhoneState| &mut s.address),
             ],
             actions: vec![
                 super::touch(ButtonProps::new("continue", "Continue")
@@ -104,10 +112,10 @@ fn step(c: &Ctx<'_>, s: &PhoneState) -> Step {
             heading: "Enter the pairing code".to_owned(),
             body: vec![
                 words("On your computer, open Devices on the instance, then type or scan the code it shows.".to_owned()),
-                TextFieldProps::new("pairing-code", "Pairing code")
+                Field::new("pairing-code", "Pairing code")
                     .placeholder("KQ7-4MZ")
-                    .error(problem.clone())
-                    .view(t, &s.pairing, |s: &mut PhoneState| &mut s.pairing),
+                    .problem(problem.clone())
+                    .view(c, &s.pairing, |s: &mut PhoneState| &mut s.pairing),
             ],
             actions: vec![
                 super::touch(ButtonProps::new("pair", "Sign in")
@@ -170,7 +178,6 @@ fn step(c: &Ctx<'_>, s: &PhoneState) -> Step {
     }
 }
 
-/// The sign-in card.
 pub fn sign_in(c: &Ctx<'_>, s: &PhoneState) -> El {
     let sp = &c.t.layout.space;
     let Step {
@@ -202,6 +209,8 @@ pub fn sign_in(c: &Ctx<'_>, s: &PhoneState) -> El {
                 .gap(sp.md)
                 .child(
                     page_title(c.t, c.size, heading.clone())
+                        .font(c.t.headings.heading)
+                        .color(c.t.phone.text_strong)
                         .key(HEADING_KEY)
                         .role("heading")
                         .level(1)
@@ -226,14 +235,14 @@ pub fn sign_in(c: &Ctx<'_>, s: &PhoneState) -> El {
             .pt(c.insets.top + sp.xl)
             .pb(c.insets.lift() + sp.md)
             .justify_between()
-            .fill(c.t.kit.c.layer_01)
+            .fill(c.t.phone.canvas)
             .child(top)
             .child(buttons);
     }
     let card = col()
         .key("signin-card")
         .w(c.t.layout.row_tall * CARD_IN_ROWS)
-        .fill(fill(c.t, Elevation::Floating))
+        .fill(c.t.phone.sheet)
         .padding(sp.xl)
         .gap(sp.xl)
         .child(top)
@@ -246,6 +255,6 @@ pub fn sign_in(c: &Ctx<'_>, s: &PhoneState) -> El {
         .h_full()
         .items_center()
         .justify_center()
-        .fill(c.t.kit.c.page)
+        .fill(c.t.phone.grouped_canvas)
         .child(shape(c.t, card, Elevation::Floating, Notch::Large))
 }
