@@ -205,6 +205,20 @@ for policy in gov["governance"]["policies"]:
     if policy["id"] == "secret_scan":
         policy["mode"] = "enforce"
 yaml.safe_dump(gov, open(gov_path, "w"), sort_keys=False)
+# Why: an agent's port is fixed in its YAML too (9101 and up), and a
+# development server holds those as it holds 5010; the staged agents sit 50
+# above their shipped ports.
+agent_ports = {}
+for path in sorted(glob.glob(os.path.join(services, "agents", "*.yaml"))):
+    agents = yaml.safe_load(open(path)) or {}
+    for name, agent in sorted((agents.get("agents") or {}).items()):
+        if isinstance(agent, dict) and isinstance(agent.get("port"), int):
+            old, new = agent["port"], agent["port"] + 50
+            agent["port"] = new
+            if isinstance(agent.get("endpoint"), str):
+                agent["endpoint"] = agent["endpoint"].replace(f":{old}/", f":{new}/")
+            agent_ports[name] = new
+    yaml.safe_dump(agents, open(path, "w"), sort_keys=False)
 mcp_ports = {}
 for path in sorted(glob.glob(os.path.join(services, "mcp", "*.yaml"))):
     mcp = yaml.safe_load(open(path)) or {}
@@ -219,7 +233,7 @@ for key in changed:
     secrets[key] = pat
 json.dump(secrets, open(secrets_path, "w"), indent=2)
 os.chmod(secrets_path, 0o600)
-print("providers ->", url, "; secret_scan -> enforce; secret keys set:", changed, "; mcp ports:", mcp_ports)
+print("providers ->", url, "; secret_scan -> enforce; secret keys set:", changed, "; mcp ports:", mcp_ports, "; agent ports:", agent_ports)
 PY
 export SYSTEMPROMPT_PROFILE="$profile_file"
 "$server_bin" admin config apply --reason "harness e2e" >"$logs/config-apply.log" 2>&1 \
