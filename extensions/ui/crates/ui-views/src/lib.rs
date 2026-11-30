@@ -3,7 +3,11 @@
 
 pub mod composer;
 pub mod frame;
+pub mod governance;
 pub mod hello;
+pub mod notifications;
+pub mod settings;
+pub mod signin;
 pub mod transcript;
 
 pub use systemprompt_ui_components as components;
