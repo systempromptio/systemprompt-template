@@ -5,7 +5,7 @@
 //! model yet for a session's applied rules or its decision log, so the host
 //! reduces its audit rows to these.
 
-use systemprompt_engine::config::Rule;
+use systemprompt_engine::config::{Action, Rule};
 use systemprompt_harness::client::screen::governance::{Ago, InstanceName, SyncLine};
 
 use super::PageLoad;
@@ -21,12 +21,24 @@ pub enum PolicySource {
     Default,
 }
 
-/// The live line's facts.
+/// The last decision the governor took, as the live line says it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LastDecision {
+    pub action: Action,
+    pub tool: String,
+    pub ago: Ago,
+}
+
+/// The live line's facts: the instance, its sync, where the policy comes
+/// from, the scope it governs (a role or a project, in words) and the last
+/// decision it took, if any.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LiveLine {
     pub instance: InstanceName,
     pub sync: SyncLine,
     pub policy: PolicySource,
+    pub scope: String,
+    pub last: Option<LastDecision>,
 }
 
 /// A rule in force for the session and the file or policy that sets it.

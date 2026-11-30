@@ -109,6 +109,6 @@ pub(super) fn editor<S: 'static>(
         .child(pattern)
         .child(action)
         .child(add);
-    el = el.children(in_flight(t, "rule-add", &saving));
-    el.children(refusal(t, "rule-add", &saving))
+    el = el.children(in_flight(t, model, "rule-add", &saving, size));
+    el.children(refusal(t, "rule-add", &saving, size))
 }
