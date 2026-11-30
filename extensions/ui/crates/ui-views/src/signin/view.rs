@@ -1,5 +1,6 @@
 //! The sign-in surface: the brand mark over a plain card sized to its
-//! content. The mark and the card's top hold one line across every step;
+//! content, its centre line slightly above the window's middle. The mark
+//! and the card's top hold one line across every step;
 //! a step's body and its actions change in place, at once, and the card
 //! grows or shrinks below them. At Regular the actions are label-wide and
 //! sit at the trailing edge, primary first, as a native dialog's do. At
@@ -26,8 +27,13 @@ const CARD_WIDTH_IN_ROWS: f32 = 9.5;
 // Why: the mark at twice the icon scale's large step, so it reads as the
 // brand rather than as a control.
 const MARK_SCALE: f32 = 2.0;
-// Why: the surface hangs from a fixed line rather than centring: a taller
-// step grows the card downward and the mark above it never moves.
+// Why: the card's centre line sits slightly above the window's middle, as
+// a native dialog's does. It is anchored at half a typical card's height
+// above that line rather than centred on each step's own height, so a
+// taller step grows the card downward and the mark never moves.
+const OPTICAL_CENTRE: f32 = 0.45;
+const HALF_CARD_IN_ROWS: f32 = 3.0;
+// Why: on a short window the card's top never rises above this margin.
 const TOP_IN_ROWS: f32 = 2.0;
 
 fn heading(t: &Tokens, size: SizeClass, words: String) -> El {
@@ -101,6 +107,7 @@ pub fn sign_in<S: 'static>(
         .flex_wrap()
         .gap(s.sm)
         .children(actions);
+    let half = t.layout.row_tall * HALF_CARD_IN_ROWS;
     let card = col()
         .key("signin-card")
         .w(t.layout.row_tall * CARD_WIDTH_IN_ROWS)
@@ -117,6 +124,12 @@ pub fn sign_in<S: 'static>(
         .w_full()
         .h_full()
         .items_center()
-        .pt(t.layout.row_tall * TOP_IN_ROWS)
-        .child(card)
+        .child(
+            col()
+                .key("signin-above")
+                .w_full()
+                .h_frac(OPTICAL_CENTRE)
+                .min_h(half + t.layout.row_tall * TOP_IN_ROWS),
+        )
+        .child(card.mt(-half))
 }

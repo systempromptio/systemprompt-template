@@ -493,3 +493,42 @@ fn the_foot_stays_at_the_bottom_in_every_list_state() {
         "a failed list moved the foot"
     );
 }
+
+// The sticky day label shares the rows' inset: its fill ends where the
+// rows' fills do, inside the sidebar and clear of its trailing hairline.
+#[test]
+fn the_day_label_ends_at_the_rows_edge_inside_the_sidebar() {
+    for (brand, dark) in matrix() {
+        let host = Host::new(brand, dark);
+        let first = row_key(&host, 0);
+        let t = host.tokens();
+        let rt = run(host, sidebar_view, DESKTOP);
+        let side = find(&rt, "sidebar").rect;
+        let label = find(&rt, "day-Today").rect;
+        let row = find(&rt, &first).rect;
+        let end = |r: [f32; 4]| r[0] + r[2];
+        assert!(
+            (end(label) - end(row)).abs() < 0.5 && (label[0] - row[0]).abs() < 0.5,
+            "the label {label:?} and the row {row:?} share an inset"
+        );
+        assert!(
+            end(label) <= end(side) - t.layout.hairline - t.layout.space.xs + 0.5,
+            "the label's fill reaches the hairline: {label:?} in {side:?}"
+        );
+    }
+}
+
+// A session with no run in flight has no dot, selected or not.
+#[test]
+fn an_idle_session_draws_no_dot() {
+    for (brand, dark) in matrix() {
+        let mut host = Host::new(brand, dark);
+        host.busy = vec![false; host.busy.len()];
+        host.selected = Some(1);
+        let rt = run(host, sidebar_view, DESKTOP);
+        assert!(
+            !rt.elements().iter().any(|e| e.path.ends_with("running")),
+            "a dot on a session that is not running"
+        );
+    }
+}

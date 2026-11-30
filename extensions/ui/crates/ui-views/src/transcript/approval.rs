@@ -147,15 +147,14 @@ fn subject(t: &Tokens, size: SizeClass, patterns: &[String]) -> El {
         .fill(look::quiet_fill(t))
 }
 
-// Why: the in-flight line keeps its line while the request is open, empty
-// when nothing is in flight, so an answer sent or settled moves nothing.
+// Why: the in-flight line is drawn only while an answer is in flight; an
+// idle card reserves no room for it, so the card is its content.
 fn status(t: &Tokens, size: SizeClass, phase: &ApprovalPhase) -> Option<El> {
     let words = match phase {
         ApprovalPhase::Denying => strings::DENYING,
         ApprovalPhase::Approving | ApprovalPhase::ApprovingAlways => strings::APPROVING,
         ApprovalPhase::Queued(_) => strings::QUEUED_DECISION,
-        _ if phase.is_settled() => return None,
-        _ => "",
+        _ => return None,
     };
     Some(
         text(words)
@@ -163,7 +162,6 @@ fn status(t: &Tokens, size: SizeClass, phase: &ApprovalPhase) -> Option<El> {
             .role("status")
             .font(TextRole::Meta.style(t, size))
             .color(t.kit.c.text_muted)
-            .min_h(TextRole::Meta.style(t, size).line_height)
             .live_region(LiveRegion::Polite),
     )
 }

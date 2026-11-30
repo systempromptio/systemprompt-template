@@ -19,7 +19,7 @@ pub(super) fn section(t: &Tokens, size: SizeClass, day: DayBucket, rows: Vec<El>
         .level(3)
         .label(label)
         .w_full()
-        .pl(leaf_inset(t))
+        .pl(leaf_inset(t) - s.xs)
         .pt(s.sm)
         .pb(s.xxs)
         .fill(k.c.layer_01)
@@ -37,12 +37,13 @@ pub(super) fn section(t: &Tokens, size: SizeClass, day: DayBucket, rows: Vec<El>
                 .truncate()
                 .a11y_hidden(),
         );
-    // Why: the label spans the panel so its fill covers rows scrolling under
-    // it; the rows sit in from the panel's edges so their fills read as
-    // pills on the panel.
+    // Why: the label and the rows share one inset from the panel's edges,
+    // so the label's fill covers the rows scrolling under it and ends where
+    // they do, inside the sidebar and clear of its trailing hairline.
     col()
         .key(format!("section-{day:?}"))
         .w_full()
+        .px(s.xs)
         .child(header)
-        .child(col().key("rows").w_full().px(s.xs).children(rows))
+        .child(col().key("rows").w_full().children(rows))
 }

@@ -292,8 +292,9 @@ fn a_drag_down_the_sheet_closes_it_and_gives_focus_back() {
 }
 
 // The model picker hangs from the chip that opened it (NF-30): its bottom
-// edge one small gap above the chip, its leading part over the chip, and
-// inside the window, at every desktop size including a small window.
+// edge one small gap above the composer holding the chip, so the text being
+// written stays in view, its leading part over the chip, and inside the
+// window, at every desktop size including a small window.
 #[test]
 fn the_model_picker_touches_its_chip_at_every_desktop_size() {
     for size in [REGULAR, DESKTOP, WIDE, (820.0, 600.0)] {
@@ -302,10 +303,11 @@ fn the_model_picker_touches_its_chip_at_every_desktop_size() {
         let mut rt = run_at(host, size);
         settle(&mut rt);
         let (panel, chip) = (find(&rt, "picker-panel").rect, find(&rt, MODEL_CHIP).rect);
-        let below = chip[1] - (panel[1] + panel[3]);
+        let input = find(&rt, "composer-surface").rect;
+        let below = input[1] - (panel[1] + panel[3]);
         assert!(
             (-0.5..=gap + 0.5).contains(&below),
-            "{size:?}: the panel sits on the chip, {below} apart: {panel:?} {chip:?}"
+            "{size:?}: the panel sits on the composer, {below} apart: {panel:?} {input:?}"
         );
         assert!(
             panel[0] < chip[0] + chip[2] && chip[0] < panel[0] + panel[2],
@@ -354,4 +356,46 @@ fn walking_the_rows_keeps_the_panel_still() {
             "the panel moved from {before:?} to {now:?}"
         );
     }
+}
+
+// The active model row carries one mark, the quiet selection fill, as the
+// sidebar's selected row does: no accent rule down its edge.
+#[test]
+fn the_active_row_has_one_selection_style() {
+    let mut rt = run_at(opened(DpHost::new(BRAND, false, DESKTOP), ready()), DESKTOP);
+    settle(&mut rt);
+    assert!(!has(&rt, "active-rule"), "no edge rule on the active row");
+}
+
+// The list is whole rows tall, so its cut falls between two rows and no
+// row is drawn half under the panel's edge.
+#[test]
+fn the_model_list_is_whole_rows_tall() {
+    for size in [REGULAR, DESKTOP, WIDE] {
+        let mut rt = run_at(opened(DpHost::new(BRAND, false, size), ready()), size);
+        settle(&mut rt);
+        let list = find(&rt, "picker-results").rect[3];
+        let row = find(&rt, "picker-option-claude-sonnet").rect[3];
+        let rows = list / row;
+        assert!(
+            (rows - rows.round()).abs() < 0.01 && rows >= 1.0,
+            "{size:?}: {list} is not whole rows of {row}"
+        );
+    }
+}
+
+// The model menu fits its names and ids: narrower than the composer it
+// stands on, at Desktop where no detail column is drawn.
+#[test]
+fn the_model_picker_fits_its_content() {
+    let mut rt = run_at(opened(DpHost::new(BRAND, false, DESKTOP), ready()), DESKTOP);
+    settle(&mut rt);
+    let (panel, input) = (
+        find(&rt, "picker-panel").rect,
+        find(&rt, "composer-surface").rect,
+    );
+    assert!(
+        panel[2] < input[2] * 0.75,
+        "the menu spans the column: {panel:?} {input:?}"
+    );
 }

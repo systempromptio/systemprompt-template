@@ -21,6 +21,9 @@ use systemprompt_ui_components::notice::InlineNotice;
 use systemprompt_ui_components::size_class::SizeClass;
 
 pub const COMPOSER_KEY: &str = "composer";
+// Why: the composer's surface key: the model picker stands on its top edge
+// so the text being written stays in view.
+pub const COMPOSER_SURFACE_KEY: &str = "composer-surface";
 
 /// Where the composer is drawn.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -101,7 +104,7 @@ fn surface<S: 'static>(
     let s = &t.layout.space;
     let send = host.send;
     let mut el = col()
-        .key("composer-surface")
+        .key(COMPOSER_SURFACE_KEY)
         .role("group")
         .label(strings::COMPOSER)
         .w_full()

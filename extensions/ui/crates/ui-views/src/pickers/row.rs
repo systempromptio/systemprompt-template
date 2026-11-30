@@ -2,13 +2,12 @@
 //! the strong weight, its hint in the meta role, and a neutral "Current"
 //! chip on what is chosen now. A file's label is its path, cut in the
 //! middle when long so its first folder and its last two segments stay. The
-//! active row takes the selection fill and a rule down its leading edge.
+//! active row takes the selection fill and nothing else.
 
 use systemprompt_ui_components::chip::{Chip, ChipTone};
-use systemprompt_ui_components::layout::hairline;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, el, row, text};
+use systemprompt_ui_components::theme::rune::{El, row, text};
 use systemprompt_ui_components::typography::{self, TextRole};
 
 use super::{PickerItem, strings};
@@ -140,22 +139,10 @@ pub fn item_row(t: &Tokens, item: &PickerItem, matched: &[usize], size: SizeClas
     r
 }
 
-// Why: the active row takes the selection fill and a rule of the accent
-// down its leading edge, set off the text by the row's inset, and is the
-// listbox's selected option.
+// Why: the one selection style (N5), as the sidebar's selected row: the
+// quiet selection fill, no edge rule, and the listbox's selected option.
 pub fn activate(t: &Tokens, r: El) -> El {
-    let k = &t.kit;
-    let s = &t.layout.space;
-    r.focus_selected(true)
-        .fill(t.colors.interaction_selected)
-        .child(
-            el().key("active-rule")
-                .pin(Some(s.none), Some(s.xs), None, Some(s.xs))
-                .w(hairline(t))
-                .radius(t.layout.radius_full)
-                .fill(k.c.icon_accent)
-                .a11y_hidden(),
-        )
+    r.focus_selected(true).fill(t.colors.interaction_selected)
 }
 
 pub fn header(t: &Tokens, group: &str, size: SizeClass) -> El {

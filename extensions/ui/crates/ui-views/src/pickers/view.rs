@@ -28,7 +28,7 @@ use super::{
     PickerHost, PickerIntent, PickerItem, PickerKind, PickerList, PickerState, Ranked, ranked,
     sheet, strings,
 };
-use crate::composer::MODEL_CHIP_KEY;
+use crate::composer::COMPOSER_SURFACE_KEY;
 
 pub const PICKER_KEY: &str = "picker";
 // Why: the panel's width in body-text ems, the command palette's measure;
@@ -36,6 +36,12 @@ pub const PICKER_KEY: &str = "picker";
 // composer, so it never runs past the window and flips its alignment.
 const MEASURE: f32 = 46.0;
 const MODEL_MEASURE: f32 = 26.0;
+// Why: the model menu fits its widest name and id: an average glyph in
+// body-text ems, the row's insets and gap in ems, and a floor so a short
+// list still reads as a menu.
+const GLYPH_EMS: f32 = 0.55;
+const ROW_EMS: f32 = 4.0;
+const MODEL_MIN: f32 = 16.0;
 
 /// What a picker draws from besides its state: the list as the host has
 /// it, the size class, the window's width, and the inset a Compact sheet
@@ -128,24 +134,41 @@ const fn side(kind: PickerKind) -> Side {
     }
 }
 
-// Why: the model picker hangs from the composer's model chip by the
-// view's own key, so a host that records another opener cannot leave it
-// unplaced; the other anchored pickers hang from their recorded opener.
+// Why: the model picker stands on the top edge of the composer that holds
+// its chip, by the view's own key, so the text being written stays in view
+// and a host that records another opener cannot leave it unplaced; the
+// other anchored pickers hang from their recorded opener.
 fn anchor(kind: PickerKind, opener: Option<&str>) -> Option<&str> {
     match kind {
-        PickerKind::Model => Some(MODEL_CHIP_KEY),
+        PickerKind::Model => Some(COMPOSER_SURFACE_KEY),
         _ => opener,
     }
 }
 
-fn panel_width(t: &Tokens, parts: &PickerParts<'_>, kind: PickerKind, detail: bool) -> f32 {
+// Why: the model menu's measure from every item, not the filtered rows, so
+// typing never changes the panel's width.
+fn model_measure(items: &[PickerItem]) -> f32 {
+    let widest = |f: fn(&PickerItem) -> usize| items.iter().map(f).max().unwrap_or(0);
+    let label = widest(|i| i.label.chars().count());
+    let hint = widest(|i| i.hint.as_ref().map_or(0, |h| h.chars().count()));
+    let chars = (label + hint) as f32;
+    (chars * GLYPH_EMS + ROW_EMS).clamp(MODEL_MIN, MODEL_MEASURE)
+}
+
+fn panel_width(
+    t: &Tokens,
+    parts: &PickerParts<'_>,
+    kind: PickerKind,
+    items: &[PickerItem],
+    detail: bool,
+) -> f32 {
     let s = &t.layout.space;
     if parts.size.is_compact() {
         return parts.width;
     }
     let room = (parts.width - s.md * 2.0).max(s.none);
     let measure = match kind {
-        PickerKind::Model => MODEL_MEASURE,
+        PickerKind::Model => model_measure(items),
         _ => MEASURE,
     };
     let base = TextRole::Body.style(t, parts.size).size
@@ -194,7 +217,7 @@ pub fn picker<S: 'static>(
     // Why: the detail column stays while any row has facts, so moving the
     // active row never changes the panel's width and its placement.
     let detail = current.filter(|_| size.is_wide() && items.iter().any(|i| !i.facts.is_empty()));
-    let width = panel_width(t, &parts, kind, detail.is_some());
+    let width = panel_width(t, &parts, kind, items, detail.is_some());
     let content = match detail {
         Some(item) => row()
             .w_full()
@@ -209,7 +232,6 @@ pub fn picker<S: 'static>(
         .label(strings::name(kind))
         .w(width)
         .max_w(width)
-        .shrink()
         .fill(surface::fill(t, Elevation::Overlay))
         .clip_rounded(t.kit.radius.lg);
     if compact {

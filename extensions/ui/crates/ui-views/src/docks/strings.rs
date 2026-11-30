@@ -28,13 +28,14 @@ pub fn rule(permission: &str) -> String {
     format!("Your {permission} rule")
 }
 
-// Why: the dock's heading counts what waits behind the head.
+// Why: the dock's one line counts what waits behind the head; the card's
+// own heading names the request, so the dock adds no second label.
 #[must_use]
-pub fn heading(behind: usize) -> String {
+pub fn heading(behind: usize) -> Option<String> {
     match behind {
-        0 => DOCK.to_owned(),
-        1 => format!("{DOCK}, 1 more waiting"),
-        n => format!("{DOCK}, {n} more waiting"),
+        0 => None,
+        1 => Some("1 more waiting".to_owned()),
+        n => Some(format!("{n} more waiting")),
     }
 }
 

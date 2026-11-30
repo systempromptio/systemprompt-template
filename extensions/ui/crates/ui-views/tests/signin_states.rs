@@ -292,3 +292,24 @@ fn at_compact_the_actions_follow_the_copy() {
         "the actions sit with the copy, not at the foot: {actions:?}"
     );
 }
+
+// At Regular the card's centre line sits a little above the window's
+// middle, never under it, and its top holds clear of the window's top.
+#[test]
+fn at_regular_the_card_sits_slightly_above_the_middle() {
+    for (brand, dark) in matrix() {
+        let host = SignInHost::new(brand, dark, SizeClass::Regular);
+        let t = host.tokens();
+        let mut rt = run(host, view, REGULAR, dark);
+        settle(&mut rt);
+        let card = find(&rt, "signin-card").rect;
+        let middle = REGULAR.1 / 2.0;
+        let centre = card[1] + card[3] / 2.0;
+        assert!(
+            centre < middle && centre > middle - t.layout.row_tall * 3.0,
+            "the card's centre {centre} against the middle {middle}"
+        );
+        assert!(card[1] >= t.layout.row_tall * 2.0 - 0.5, "{card:?}");
+        assert!(card[1] + card[3] <= REGULAR.1, "{card:?}");
+    }
+}

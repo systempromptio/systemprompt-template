@@ -15,7 +15,7 @@ mod strings;
 
 pub use bindings::composer_bindings;
 pub use chips::MODEL_CHIP_KEY;
-pub use dock::{COMPOSER_KEY, Placement, composer, composer_with};
+pub use dock::{COMPOSER_KEY, COMPOSER_SURFACE_KEY, Placement, composer, composer_with};
 pub use empty::empty_session;
 pub use extras::{ComposerExtras, Dictating, Upload, UploadPhase};
 pub use input::INPUT_KEY;

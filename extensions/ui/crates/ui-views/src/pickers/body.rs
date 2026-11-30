@@ -244,5 +244,8 @@ pub fn list<S: 'static>(
         .h(h * shown as f32)
         .px(s.xs)
         .scroll(ScrollSpec::default())
+        // Why: the list is whole rows tall, so the cut falls between rows;
+        // the fade at that edge says more rows lie beyond it.
+        .scroll_edge_fade(s.md)
         .child(rows)
 }

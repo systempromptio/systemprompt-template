@@ -108,30 +108,43 @@ fn head_card<S: 'static>(
     if size.is_compact() {
         lead = lead.child(grabber(t, size, host));
     }
-    lead = lead.child(
-        typography::meta(t, size, strings::heading(state.waiting())).key("dock-queue-count"),
-    );
+    let mut held = size.is_compact();
+    if let Some(words) = strings::heading(state.waiting()) {
+        held = true;
+        lead = lead.child(typography::meta(t, size, words).key("dock-queue-count"));
+    }
     if offline {
+        held = true;
         lead = lead.child(
             InlineNotice::new("dock-offline", strings::OFFLINE)
                 .size_class(size)
                 .build(t),
         );
     }
-    let top = vec![lead];
+    // Why: a lead with nothing in it is no line at all, so it takes no gap.
+    let top: Vec<El> = held.then_some(lead).into_iter().collect();
+    let announced = !top.is_empty();
     let queued = (state.waiting() > 0).then(|| queue(t, state, size, host));
     // Why: an approval's dock IS its card, whole (one frame, one
     // structure); a question keeps the dock's own surface.
     match head {
         DockRequest::Approval(a) => {
+            // Why: the card is the one raised surface on the ground, with no
+            // shadow and the control radius, wherever it is answered.
             let frame = CardFrame {
-                elevation: Elevation::Overlay,
-                notch: Notch::Large,
+                elevation: Elevation::Raised,
+                notch: Notch::Small,
                 top,
                 foot: queued.into_iter().collect(),
                 widen: true,
             };
-            Some(approval_card_in(t, a, size, host.card, frame))
+            let card = approval_card_in(t, a, size, host.card, frame);
+            // Why: with no lead line the card itself announces the arrival.
+            Some(if announced {
+                card
+            } else {
+                card.live_region(LiveRegion::Assertive)
+            })
         },
         DockRequest::Question(q) => {
             let inner = col()

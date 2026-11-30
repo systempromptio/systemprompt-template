@@ -27,7 +27,7 @@ impl Default for CardFrame {
     fn default() -> Self {
         Self {
             elevation: Elevation::Raised,
-            notch: Notch::Medium,
+            notch: Notch::Small,
             top: Vec::new(),
             foot: Vec::new(),
             widen: true,

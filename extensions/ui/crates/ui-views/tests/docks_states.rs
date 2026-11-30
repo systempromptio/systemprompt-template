@@ -326,3 +326,77 @@ fn a_question_in_flight_holds_skip_and_keeps_its_status_line() {
     assert_eq!(after.role, "status");
     assert!(after.text.unwrap_or_default().contains("Sending"));
 }
+
+// An idle approval card is its content: the actions follow the facts by
+// the card's own gap, with no line held for an answer not yet sent.
+#[test]
+fn an_idle_card_reserves_no_room_for_a_status() {
+    let (host, _) = DpHost::approval(BRAND, false, DESKTOP);
+    let gap = host.tokens().layout.space.sm;
+    let mut rt = run_at(host, DESKTOP);
+    settle(&mut rt);
+    assert!(!has(&rt, "approval-sending"), "no empty status line");
+    let (facts, foot) = (
+        find(&rt, "approval-facts").rect,
+        find(&rt, "approval-foot").rect,
+    );
+    let band = foot[1] - (facts[1] + facts[3]);
+    assert!(
+        band <= gap + 0.5,
+        "{band} between the facts and the actions"
+    );
+}
+
+// One quiet line names the request: the card's heading, with no
+// "Waiting for you" from the dock above it when nothing waits behind.
+#[test]
+fn a_lone_approval_has_one_label() {
+    let (host, _) = DpHost::approval(BRAND, false, DESKTOP);
+    let mut rt = run_at(host, DESKTOP);
+    settle(&mut rt);
+    assert!(has(&rt, "approval-heading"));
+    assert!(!has(&rt, "dock-queue-count"));
+    let doubled = rt
+        .elements()
+        .into_iter()
+        .filter_map(|e| e.text)
+        .any(|w| w.contains("Waiting for you"));
+    assert!(!doubled, "a second label over the card");
+}
+
+// On a desktop Always allow, Deny and Approve share one row, Always allow
+// leading; at Compact each is a full-width row of its own.
+#[test]
+fn the_actions_share_one_row_on_a_desktop_and_stack_on_a_phone() {
+    let (host, call) = DpHost::approval(BRAND, false, DESKTOP);
+    let mut rt = run_at(host, DESKTOP);
+    settle(&mut rt);
+    let always = find(&rt, &format!("approval-always-{call}")).rect;
+    let deny = find(&rt, &format!("deny-{call}")).rect;
+    let approve = find(&rt, &format!("approve-{call}")).rect;
+    let mid = |r: [f32; 4]| r[1] + r[3] / 2.0;
+    assert!(
+        (mid(always) - mid(approve)).abs() < 1.0,
+        "{always:?} {approve:?}"
+    );
+    assert!(
+        (mid(deny) - mid(approve)).abs() < 1.0,
+        "{deny:?} {approve:?}"
+    );
+    assert!(
+        always[0] < deny[0] && deny[0] < approve[0],
+        "leading, then trailing"
+    );
+
+    let (host, call) = DpHost::approval(BRAND, false, PHONE);
+    let mut rt = run_at(host, PHONE);
+    settle(&mut rt);
+    let foot = find(&rt, "approval-foot").rect;
+    let always = find(&rt, &format!("approval-always-{call}")).rect;
+    let deny = find(&rt, &format!("deny-{call}")).rect;
+    let approve = find(&rt, &format!("approve-{call}")).rect;
+    assert!(always[1] < deny[1] && deny[1] < approve[1], "stacked");
+    for r in [always, deny, approve] {
+        assert!((r[2] - foot[2]).abs() < 1.0, "full width: {r:?} {foot:?}");
+    }
+}

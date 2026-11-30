@@ -1,5 +1,6 @@
-//! The actions of an approval card: the action row (Always allow when the
-//! request can widen, Deny in the danger tone, Approve filled) and the
+//! The actions of an approval card: one row on a desktop (Always allow
+//! leading when the request can widen, Deny in the danger tone and Approve
+//! filled trailing), stacked full width at Compact, and the
 //! confirm step that names the exact root before an Always answer.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
@@ -15,8 +16,8 @@ use crate::look::{self, DangerAction};
 use systemprompt_ui_components::size_class::SizeClass;
 
 // Why: each button has a fixed width, so a spinner or a disabled answer
-// changes nothing beside it: three tall rows on a desktop, half the card
-// each on a phone.
+// changes nothing beside it: three tall rows on a desktop, the card's
+// width each on a phone.
 const BUTTON_IN_ROWS: f32 = 3.0;
 
 struct Answer<'a> {
@@ -107,7 +108,7 @@ fn slot<S: 'static>(
         .gap(s.xs)
         .center_y();
     if size.is_compact() {
-        slot.grow(1.0).child(button.w_full())
+        slot.w_full().child(button.w_full())
     } else {
         slot.child(look::tip(
             button.w(t.layout.row_tall * BUTTON_IN_ROWS),
@@ -178,18 +179,41 @@ pub fn actions<S: 'static>(
         make: TranscriptIntent::Approve,
         call,
     };
+    let always =
+        (widen && approval.root().is_some()).then(|| always_link(t, call, size, busy, send));
+    let deny = slot(t, size, deny, true, reason, send);
+    let approve = slot(t, size, approve, false, None, send);
+    // Why: at Compact every action is a full-width row of its own, the
+    // widest answer first; on a desktop the three share one row, Always
+    // allow leading and the answers trailing.
+    if size.is_compact() {
+        let pair = col()
+            .key("approval-actions")
+            .w_full()
+            .gap(s.xs)
+            .child(deny)
+            .child(approve);
+        return col()
+            .key("approval-foot")
+            .w_full()
+            .gap(s.xs)
+            .children(always.map(El::w_full))
+            .child(pair);
+    }
     let pair = row()
         .key("approval-actions")
+        .gap(s.sm)
+        .center_y()
+        .child(deny)
+        .child(approve);
+    row()
+        .key("approval-foot")
         .w_full()
         .gap(s.sm)
-        .justify_end()
-        .child(slot(t, size, deny, true, reason, send))
-        .child(slot(t, size, approve, false, None, send));
-    let mut el = col().key("approval-foot").w_full().gap(s.xs);
-    if widen && approval.root().is_some() {
-        el = el.child(row().w_full().child(always_link(t, call, size, busy, send)));
-    }
-    el.child(pair)
+        .center_y()
+        .children(always)
+        .child(row().grow(1.0))
+        .child(pair)
 }
 
 pub fn widen_confirm<S: 'static>(
