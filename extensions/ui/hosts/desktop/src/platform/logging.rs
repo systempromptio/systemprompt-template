@@ -21,6 +21,13 @@ pub(super) fn init(identity: &Identity) -> Option<Guard> {
     };
     let stderr = std::io::stderr.with_max_level(tracing::Level::WARN);
     let appender = super::os::log_dir(identity).and_then(|directory| {
+        // Why: the appender prunes old files as it is built and reports a
+        // missing directory on standard error, which a first launch always
+        // has; the directory is made first.
+        if let Err(error) = std::fs::create_dir_all(&directory) {
+            eprintln!("harness: no log directory {}: {error}", directory.display());
+            return None;
+        }
         RollingFileAppender::builder()
             .rotation(Rotation::DAILY)
             .filename_prefix(identity.scheme())
