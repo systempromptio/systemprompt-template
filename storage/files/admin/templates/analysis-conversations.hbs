@@ -4,13 +4,10 @@
 {{#*inline "header_actions"}}<a class="sp-btn sp-btn--sm sp-btn--outline" href="/admin/analysis/skills">{{> components/icon name="skill"}} Skills</a> <a class="sp-btn sp-btn--sm sp-btn--outline" href="/admin/conversations">{{> components/icon name="chat"}} Read conversations</a> {{> components/export-button export}}{{/inline}}
 {{/components/page-header}}
 {{> analysis-subnav}}
-{{> analysis/report-banner report_banner}}
 <div class="sp-aconv-range">{{> components/tabs tabs=range_links nav_label="Window"}}{{> components/scope-filter scope_filter}}</div>
-<div class="sp-kpi-grid sp-kpi-grid--compact sp-aconv-kpis">
-{{#each kpis.tiles}}{{> components/kpi label=label icon=icon value=value note=note tone=tone hint=hint spark=spark}}{{/each}}
-</div>
+{{> components/filter-ribbon ribbon}}
 <section class="sp-section sp-aconv-block" aria-label="Conversations">
-<header class="sp-aconv-block__head">{{> components/icon name="chat"}}<h2 class="sp-aconv-block__title">{{count_label}}</h2>{{> components/filter-ribbon ribbon}}{{#if turns_toggle.show_all}}<a class="sp-aconv-turns-toggle" href="{{turns_toggle.href}}" title="Hide conversations that never had a turn — title and side calls the client made on its own">Hide {{formatNumber turns_toggle.without_turns}} without turns</a>{{else}}{{#if turns_toggle.without_turns}}<a class="sp-aconv-turns-toggle" href="{{turns_toggle.href}}" title="Conversations with no turn — title and side calls the client made on its own — are hidden">{{formatNumber turns_toggle.without_turns}} without turns hidden · View all</a>{{/if}}{{/if}}</header>
+<header class="sp-aconv-block__head">{{> components/icon name="chat"}}<h2 class="sp-aconv-block__title">{{count_label}}</h2>{{#if turns_toggle.show_all}}<a class="sp-aconv-turns-toggle" href="{{turns_toggle.href}}" title="Hide conversations that never had a turn — title and side calls the client made on its own">Hide {{formatNumber turns_toggle.without_turns}} without turns</a>{{else}}{{#if turns_toggle.without_turns}}<a class="sp-aconv-turns-toggle" href="{{turns_toggle.href}}" title="Conversations with no turn — title and side calls the client made on its own — are hidden">{{formatNumber turns_toggle.without_turns}} without turns hidden · View all</a>{{/if}}{{/if}}</header>
 {{#> components/table caption="Conversations" pagination=pagination modifier="sp-aconv-table"}}
 <thead><tr><th scope="col" class="sp-aconv-col-select">{{> components/table-select header=true label="conversations"}}</th><th scope="col">Conversation</th><th data-priority="2" scope="col">Person</th><th data-priority="3" scope="col">Client · model</th>{{> components/sort-header sort_headers.turns priority="2"}}{{> components/sort-header sort_headers.tools priority="3"}}<th data-priority="3" scope="col" class="sp-table__cell--num" title="Tool calls that produced something viewable — files, cards, UI, retained bodies">{{> components/icon name="file"}}</th>{{> components/sort-header sort_headers.errors priority="3"}}{{> components/sort-header sort_headers.tokens priority="3"}}{{> components/sort-header sort_headers.cost}}{{> components/sort-header sort_headers.active priority="4"}}{{> components/sort-header sort_headers.duration priority="4"}}<th data-priority="4" scope="col" title="Tokens per turn, last 24 turns">{{> components/icon name="spark"}}</th><th data-priority="3" scope="col">Skills</th>{{> components/sort-header sort_headers.activity}}</tr></thead>
 <tbody>
@@ -36,6 +33,10 @@
 {{/components/table}}
 {{> components/bulk-bar noun="conversations" export_dataset="analysis-conversations" transcripts=true}}
 </section>
+{{> analysis/report-banner report_banner}}
+<div class="sp-kpi-grid sp-kpi-grid--compact sp-aconv-kpis">
+{{#each kpis.tiles}}{{> components/kpi label=label icon=icon value=value note=note tone=tone hint=hint spark=spark}}{{/each}}
+</div>
 <section class="sp-section sp-aconv-block" aria-label="Breakdown">
 <header class="sp-aconv-block__head">{{> components/icon name="layers"}}<h2 class="sp-aconv-block__title">Breakdown</h2>{{> components/tabs tabs=breakdown_tabs nav_label="Breakdown"}}</header>
 {{#> components/table caption=(concat "Conversations " breakdown_label) modifier="sp-aconv-breakdown"}}
