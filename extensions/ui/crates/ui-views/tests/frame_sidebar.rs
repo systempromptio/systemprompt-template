@@ -389,7 +389,12 @@ fn the_compact_foot_is_one_row_of_icons() {
     assert!((first.rect[1] - last.rect[1]).abs() < 0.5, "one row");
     assert!(last.rect[0] > first.rect[0]);
     assert_eq!(first.label.as_deref(), Some("Approvals, 3"));
-    assert!(has(&rt, "destination-approvals/waiting"));
+    assert!(
+        rt.elements()
+            .iter()
+            .any(|e| e.path.ends_with("destination-approvals/waiting") && !e.exiting),
+        "what waits is a dot on the tile"
+    );
     let list = find(&rt, "session-list");
     let foot = find(&rt, "sidebar-foot");
     assert!(list.rect[1] + height(&list) <= foot.rect[1] + 0.5);

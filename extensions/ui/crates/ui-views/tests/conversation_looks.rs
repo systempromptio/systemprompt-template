@@ -1,9 +1,9 @@
 // The conversation's looks, held where a test can hold them: the person's
-// message on a quiet notched fill with its time revealed on a desktop and
-// always shown on a phone; the token count under a reply revealed on hover
-// and left out on a phone; a run of tool rows as one group with varied
-// durations; and the approval card's sentence, subject, keys in tooltips only, in-flight
-// sizes and refusal.
+// message on a quiet fill with the theme's small radius, its time revealed
+// on a desktop and always shown on a phone; the token count under a reply
+// revealed on hover and left out on a phone; a run of tool rows as one
+// group with varied durations; and the approval card's sentence, subject,
+// keys in tooltips only, in-flight sizes and refusal.
 
 use systemprompt_ui_views::components::theme::rune::{ElementInfo, Runtime};
 use systemprompt_ui_views::transcript::{ApprovalPhase, TranscriptState};
@@ -27,7 +27,7 @@ fn ending(rt: &Runtime<SessionHost>, suffix: &str) -> Vec<ElementInfo> {
 }
 
 #[test]
-fn the_persons_message_is_a_quiet_notched_fill_at_the_trailing_edge() {
+fn the_persons_message_is_a_quiet_fill_at_the_trailing_edge() {
     for (brand, dark, size) in matrix() {
         let host = SessionHost::sized(brand, dark, size);
         let compact = host.size.is_compact();

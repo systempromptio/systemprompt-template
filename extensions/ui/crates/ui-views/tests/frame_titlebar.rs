@@ -168,8 +168,9 @@ fn toggle_sends_its_intent() {
     rt.update(|host, _| assert_eq!(host.intents, [FrameIntent::ToggleSidebar]));
 }
 
-// At Compact the home bar is the drawer toggle, the project and the sync
-// dot: no way back at the root, no details to open, no sync words.
+// At Compact the home bar is the drawer toggle, the project, the sync dot
+// and the palette opener: no way back at the root, no details to open, no
+// sync words.
 #[test]
 fn compact_bar_is_the_toggle_the_project_and_the_dot() {
     {
@@ -192,7 +193,10 @@ fn compact_bar_is_the_toggle_the_project_and_the_dot() {
             .filter(|e| e.focusable && !e.exiting)
             .filter_map(|e| e.key)
             .collect();
-        assert_eq!(stops, ["toggle-sidebar", "project-switcher", "sync"]);
+        assert_eq!(
+            stops,
+            ["toggle-sidebar", "project-switcher", "sync", "open-palette"]
+        );
         let dot = find(&rt, "sync");
         assert_eq!(dot.role, "button");
         assert!(

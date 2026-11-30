@@ -209,6 +209,7 @@ pub fn list<S: 'static>(
         .role("listbox")
         .label(strings::name(ctx.kind))
         .w_full()
+        .growth(crate::look::still_growth())
         .virtual_rows(
             lines.len(),
             h,

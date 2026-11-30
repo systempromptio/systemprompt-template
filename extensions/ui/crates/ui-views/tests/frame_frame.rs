@@ -92,8 +92,8 @@ fn compact_is_a_page_under_a_drawer() {
     );
     assert!(drawer.rect[0].abs() < 0.5 && scrim.opacity > 0.99);
     assert!(
-        (width(&main) / main.scale.max(0.01) - PHONE.0).abs() < 0.5 && main.scale < 1.0,
-        "the page is full bleed and recedes under the open drawer"
+        (width(&main) - PHONE.0).abs() < 0.5 && (main.scale - 1.0).abs() < 0.001,
+        "the page is full bleed and holds still under the open drawer"
     );
     let mut host = Host::new(BRAND, false);
     host.size = SizeClass::Compact;
@@ -244,7 +244,7 @@ fn screen_reader_order_is_sidebar_main_inspector_at_every_size() {
     );
     assert!(main < details);
     assert!(
-        find(&rt, "project-switcher").inert,
+        find(&rt, "toggle-sidebar").inert,
         "the page under the details is inert"
     );
     assert!(!find(&rt, "inspector-back").inert);
