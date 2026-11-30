@@ -6,10 +6,14 @@
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 
-use systemprompt_screens::store::{MessageError, MessageWithParts, PartBody};
-use systemprompt_screens::transcript::{
-    TodoLine, ToolSummary, exit_code, metadata_text, output, summarize, todos,
+// Why: these five read a plain ToolState and return plain rows, but core
+// still keeps them in the harness client; they are the crate's last import
+// from it and move to systemprompt-screens with the rest.
+use systemprompt_harness::client::screen::transcript::{
+    exit_code, metadata_text, output, summarize, todos,
 };
+use systemprompt_screens::store::{MessageError, MessageWithParts, PartBody};
+use systemprompt_screens::transcript::{TodoLine, ToolSummary};
 
 use super::approval::PendingApproval;
 use super::{clock, strings};
