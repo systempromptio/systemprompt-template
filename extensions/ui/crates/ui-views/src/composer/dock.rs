@@ -187,7 +187,7 @@ fn surface<S: 'static>(
     let el = el
         .child(input::input(t, composer, size, host))
         .child(footer);
-    el.radius(t.kit.radius.md)
+    el.radius(t.layout.control_radius)
         .border(t.layout.hairline, t.kit.c.border_base)
 }
 

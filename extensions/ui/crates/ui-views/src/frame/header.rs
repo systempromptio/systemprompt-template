@@ -194,7 +194,7 @@ fn changes<S: 'static>(
         .px(s.xs)
         .gap(s.xs)
         .center_y()
-        .radius(k.radius.sm)
+        .radius(t.layout.control_radius)
         .hover_fill(k.c.hover)
         .on_press(move |state: &mut S| send(state, FrameIntent::ToggleInspector))
         .child(figure(

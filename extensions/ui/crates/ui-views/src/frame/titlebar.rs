@@ -348,7 +348,7 @@ fn project<S: 'static>(
         .px(s.xs)
         .gap(s.xxs)
         .center_y()
-        .radius(k.radius.sm)
+        .radius(t.layout.control_radius)
         .child(
             text(name.to_owned())
                 .key("project-name")

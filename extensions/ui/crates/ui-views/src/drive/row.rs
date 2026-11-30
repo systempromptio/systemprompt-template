@@ -62,7 +62,7 @@ pub(super) fn frame(t: &Tokens, key: String, depth: u32, size: SizeClass) -> El 
         .pr(s.sm)
         .gap(s.xs)
         .center_y()
-        .radius(t.kit.radius.md)
+        .radius(t.layout.control_radius)
 }
 
 pub(super) const fn glyph(kind: EntryKind, open: bool) -> &'static Icon {

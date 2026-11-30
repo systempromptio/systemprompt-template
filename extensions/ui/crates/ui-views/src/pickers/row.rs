@@ -116,7 +116,7 @@ pub fn item_row(t: &Tokens, item: &PickerItem, matched: &[usize], size: SizeClas
         .px(s.sm)
         .gap(s.sm)
         .center_y()
-        .radius(k.radius.md)
+        .radius(t.layout.control_radius)
         .hover(k.c.hover)
         .child(label(t, size, &item.label, matched));
     r = r.child(row().grow(1.0));

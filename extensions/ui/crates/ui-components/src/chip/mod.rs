@@ -186,15 +186,14 @@ impl Chip {
             .px(self.size.inset(t))
             .gap(s.xxs)
             .center_y()
-            // Why: a pressable chip is a control and takes the control radius;
-            // a static status mark is a label of state and stays a pill.
-            .radius(if pressable {
-                t.layout.control_radius
-            } else {
-                t.layout.radius_full
-            })
+            .radius(t.layout.control_radius)
             .fill(fill)
             .a11y_hidden();
+        // Why: a pressable chip is a control and keeps the control radius; a
+        // static status mark is a label of state and stays a pill.
+        if !pressable {
+            pill = pill.radius(t.layout.radius_full);
+        }
         if let Some(glyph) = self.glyph {
             pill = pill.child(icon(glyph, t.icons.sm).color(ink));
         }

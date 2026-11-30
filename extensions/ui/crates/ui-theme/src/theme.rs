@@ -80,11 +80,19 @@ impl UiTheme {
         let faces = brand
             .or_else(|| Embedded::from_id(resolved.id.as_str()))
             .map_or_else(Faces::none, Embedded::faces);
-        let brand = faces.css_list(resolved.ty.families.get(FontRole::Ui));
+        let declared = faces.css_list(resolved.ty.families.get(FontRole::Ui));
+        let ui_family = interface_list(&declared);
+        // Why: a brand that embeds no face (graphite declares the system
+        // stack) has the platform's interface face as its brand face.
+        let brand_family = if faces.files.is_empty() {
+            ui_family.clone()
+        } else {
+            declared
+        };
         Ok(Self {
             fonts: faces.files,
-            ui_family: interface_list(&brand),
-            brand_family: brand,
+            ui_family,
+            brand_family,
             schemes: [rune_theme(&resolved, false)?, rune_theme(&resolved, true)?],
             resolved,
             tokens: Default::default(),

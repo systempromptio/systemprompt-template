@@ -148,23 +148,33 @@ pub fn actions<S: 'static>(
     let busy = phase.in_flight();
     let denying = matches!(phase, ApprovalPhase::Denying);
     let approving = matches!(phase, ApprovalPhase::Approving);
+    // Why: an answer in flight is a disabled button that names it, with no
+    // spinner: the session header's run dot is the view's one loop (N1).
     let deny = Answer {
         key: format!("deny-{call}"),
-        label: strings::DENY,
+        label: if denying {
+            strings::DENYING
+        } else {
+            strings::DENY
+        },
         name: strings::deny_named(title),
         keys: DENY_KEYS,
-        busy: denying,
-        disabled: busy && !denying,
+        busy: false,
+        disabled: busy,
         make: TranscriptIntent::Deny,
         call,
     };
     let approve = Answer {
         key: format!("approve-{call}"),
-        label: strings::APPROVE,
+        label: if approving {
+            strings::APPROVING
+        } else {
+            strings::APPROVE
+        },
         name: strings::approve_named(title),
         keys: APPROVE_KEYS,
-        busy: approving,
-        disabled: busy && !approving,
+        busy: false,
+        disabled: busy,
         make: TranscriptIntent::Approve,
         call,
     };
@@ -203,7 +213,7 @@ pub fn widen_confirm<S: 'static>(
     let confirm_intent = intent(TranscriptIntent::ApproveAlways, call);
     let confirm = ButtonProps::new(format!("approve-always-{call}"), strings::ALWAYS_CONFIRM)
         .kind(ButtonKind::Primary)
-        .busy(busy)
+        .disabled(busy)
         .view(t, move |state: &mut S| send(state, confirm_intent.clone()))
         .min_h(height)
         .label(strings::always_named(&root));

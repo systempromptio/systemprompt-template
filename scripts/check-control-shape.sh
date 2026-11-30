@@ -35,13 +35,36 @@ check() {
     out="$(cd "$root" && printf '%s\n' "$files" | while IFS= read -r f; do
         awk -v f="$f" -v call="$RADIUS_CALL" -v token="$CONTROL_RADIUS" -v round="$ROUND" \
             -v control="$(printf '%s' "$f" | grep -Eq "$CONTROL_FILES" && echo 1 || echo 0)" '
-            function arg(s,   i) { i = match(s, call); if (!i) return ""; s = substr(s, i + RLENGTH); sub(/\).*/, "", s); return s }
+            # scan s: append to buf up to the closing paren of the call; depth 0 ends it.
+            function scan(s,   k, c) {
+                for (k = 1; k <= length(s); k++) {
+                    c = substr(s, k, 1)
+                    if (c == "(") depth++
+                    else if (c == ")" && --depth == 0) return 1
+                    buf = buf c
+                }
+                buf = buf " "
+                return 0
+            }
+            # judge a, at: every radius the argument names must be the token
+            # or the full round, so a conditional between the two passes.
+            function judge(a, at,   rest, w, n) {
+                if (a ~ /^[[:space:]]*-?[0-9]/) { print f ":" at ": a raw radius " a; return }
+                if (control != 1) return
+                rest = a; n = 0
+                while (match(rest, /[A-Za-z_.]*radius[A-Za-z_.]*/)) {
+                    w = substr(rest, RSTART, RLENGTH); rest = substr(rest, RSTART + RLENGTH); n++
+                    if (w !~ token && w !~ round) { print f ":" at ": a control reads " w " instead of the control radius"; return }
+                }
+                if (n == 0) print f ":" at ": a control reads " a " instead of the control radius"
+            }
             {
                 line = $0; sub(/\/\/.*/, "", line)
-                a = arg(line)
-                if (a != "") {
-                    if (a ~ /^[[:space:]]*-?[0-9]/) print f ":" NR ": a raw radius " a
-                    else if (control == 1 && a !~ token && a !~ round) print f ":" NR ": a control reads " a " instead of the control radius"
+                if (open) {
+                    if (scan(line)) { judge(buf, at); open = 0 }
+                } else if (i = match(line, call)) {
+                    buf = ""; depth = 1; at = NR
+                    if (scan(substr(line, i + RLENGTH))) judge(buf, at); else open = 1
                 }
                 if (line ~ /Secondary[[:space:]]*=>/) { arm = 1 }
                 else if (arm && line ~ /=>/) { arm = 0 }
@@ -82,6 +105,9 @@ self_test() {
     case_ control-clip fail "printf 'el.clip_rounded(t.kit.radius.sm)\n' >> $b/mod.rs"
     case_ surface-step pass "printf 'el.radius(k.radius.md)\n' >> extensions/ui/crates/ui-components/src/dialog/mod.rs"
     case_ comment-ignored pass "printf '// .radius(4.0) was the old shape\n' >> $b/mod.rs"
+    case_ control-conditional pass "printf '.radius(if pressable {\n    t.layout.control_radius\n} else {\n    t.layout.radius_full\n})\n' >> $v/frame/sidebar/row.rs"
+    case_ control-conditional-other fail "printf '.radius(if pressable {\n    t.layout.control_radius\n} else {\n    k.radius.md\n})\n' >> $v/frame/sidebar/row.rs"
+    case_ control-variable fail "printf 'el.radius(r)\n' >> $v/frame/sidebar/row.rs"
     case_ secondary-border fail "printf 'match kind {\n    ButtonKind::Secondary => el\n        .fill(f)\n        .border(e, c.border_strong),\n    ButtonKind::Ghost => el,\n}\n' >> $b/mod.rs"
     case_ secondary-hover-border fail "printf 'match kind {\n    Secondary => el.fill(f).hover_border(c.text_base),\n}\n' >> $b/mod.rs"
     case_ secondary-fill pass "printf 'match kind {\n    ButtonKind::Secondary => el.fill(f),\n    ButtonKind::Primary => el.border(e, c.bg_accent),\n}\n' >> $b/mod.rs"

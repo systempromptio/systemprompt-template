@@ -143,9 +143,8 @@ fn new_below<S: 'static>(
         .min_h(look::hit(t, size))
         .px(s.md)
         .center_y()
-        .radius(t.layout.radius_full)
-        .fill(k.c.surface_raised)
-        .border(t.layout.hairline, k.c.border_base)
+        .radius(t.layout.control_radius)
+        .fill(look::quiet_fill(t))
         .live_region(LiveRegion::Polite)
         .on_press_tx(move |state: &mut S, tx| {
             send(state, TranscriptIntent::JumpToEnd);

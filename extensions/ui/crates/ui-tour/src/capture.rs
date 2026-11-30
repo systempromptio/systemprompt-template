@@ -71,6 +71,15 @@ pub fn tab<S: 'static>(rt: &mut Runtime<S>) {
 pub fn start<S: 'static>(state: S, view: View<S>, cell: Cell, viewport: (f32, f32)) -> Runtime<S> {
     witness::reset();
     let mut rt = Runtime::new(state, view, viewport, Env::new(cell.dark, 2.0));
+    // Why: a bare runtime knows only Rune's built-in face, so the brand's
+    // embedded files and the theme's family slots are registered as the
+    // installed host registers them, or every face falls back.
+    let theme = current();
+    for face in theme.fonts() {
+        rt.add_font(*face);
+    }
+    let (sans, mono) = theme.families();
+    rt.set_font_families(sans, mono);
     rt.set_tab_visits_controls(true);
     rt.set_system_reduced_motion(cell.motion == Motion::Reduced);
     rt.frame(0.0);

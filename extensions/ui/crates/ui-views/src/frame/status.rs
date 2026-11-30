@@ -84,7 +84,7 @@ pub(super) fn status_button<S: 'static>(
         .min_w(target)
         .min_h(target)
         .center()
-        .radius(k.radius.sm)
+        .radius(t.layout.control_radius)
         .on_press(move |state: &mut S| send(state, FrameIntent::ShowStatus))
         .child(
             StatusDot::new("sync-dot", tone(line), words.clone())

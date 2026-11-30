@@ -31,9 +31,10 @@ fn section(t: &Tokens, size: SizeClass, key: &str, title: &'static str, child: E
         .child(child)
 }
 
-fn code<S: 'static>(t: &Tokens, key: String, source: &str, language: &str) -> El {
+fn code<S: 'static>(t: &Tokens, size: SizeClass, key: String, source: &str, language: &str) -> El {
     CodeBlock::new(key, source.to_owned())
         .language(language)
+        .size_class(size)
         .wrap(true)
         .view(t, |_: &mut S| {})
 }
@@ -82,7 +83,7 @@ pub fn body<S: 'static>(t: &Tokens, size: SizeClass, key: &str, call: &ToolRow) 
             size,
             "input",
             strings::INPUT,
-            code::<S>(t, format!("{key}-input"), &call.input, "json"),
+            code::<S>(t, size, format!("{key}-input"), &call.input, "json"),
         ));
     }
     if let Some(diff) = &call.diff {
@@ -91,15 +92,17 @@ pub fn body<S: 'static>(t: &Tokens, size: SizeClass, key: &str, call: &ToolRow) 
             size,
             "diff",
             strings::CHANGES,
-            code::<S>(t, format!("{key}-diff"), diff, "diff"),
+            code::<S>(t, size, format!("{key}-diff"), diff, "diff"),
         ));
     }
     if let Some(out) = call.output.as_deref().filter(|out| !out.trim().is_empty()) {
-        let mut output =
-            col()
-                .w_full()
-                .gap(s.xxs)
-                .child(code::<S>(t, format!("{key}-output"), out, "text"));
+        let mut output = col().w_full().gap(s.xxs).child(code::<S>(
+            t,
+            size,
+            format!("{key}-output"),
+            out,
+            "text",
+        ));
         if let Some(exit) = call.exit {
             let tone = if exit == 0 {
                 ChipTone::Neutral

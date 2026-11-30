@@ -1,13 +1,14 @@
 //! `min_size`: on a touch size class every focus stop, or every one inside
 //! `within`, is at least `min` points wide and tall (44 for a finger). A
-//! pointer cell is skipped: the bar is for touch. The native metrics rule
-//! (`native::metrics`) holds every capture to the same check at 44.
+//! pointer cell is skipped: the bar is for touch. A link set in running prose
+//! is exempt.
 
 use serde::{Deserialize, Serialize};
 
 use super::Check;
 use crate::capture::Capture;
 use crate::cell::COMPACT;
+use crate::drawn::ancestors;
 use crate::layout::{TOLERANCE, inside};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -18,11 +19,34 @@ pub struct MinSize {
     pub min: u16,
 }
 
-/// Every focus stop inside `within` is at least `min` points each way,
-/// whatever the size class.
-pub(crate) fn touch_targets(got: &Capture, within: Option<&str>, min: f32) -> Result<(), String> {
+// Why: a link set in running prose is as tall as its line; the touch minimum
+// is for controls, not words. Rendered markdown is keyed `…-md`.
+const PROSE: &[&str] = &["paragraph", "text", "article", "blockquote"];
+const MARKDOWN_SUFFIX: &str = "-md";
+
+fn inline_link(got: &Capture, stop: &[String]) -> bool {
+    let Some(last) = stop.last() else {
+        return false;
+    };
+    let in_markdown = stop.iter().any(|k| k.ends_with(MARKDOWN_SUFFIX));
+    let all = &got.drawn;
+    all.iter().enumerate().any(|(i, d)| {
+        d.role == "link"
+            && d.key.as_deref() == Some(last.as_str())
+            && (in_markdown || ancestors(all, i).any(|(_, a)| PROSE.contains(&a.role.as_str())))
+    })
+}
+
+/// Every focus stop inside `within` that `skip` does not exempt is at
+/// least `min` points each way, whatever the size class.
+fn touch_targets(
+    got: &Capture,
+    within: Option<&str>,
+    min: f32,
+    skip: impl Fn(&[String]) -> bool,
+) -> Result<(), String> {
     let scope = inside(&got.geometry, within)?;
-    for stop in &got.stops {
+    for stop in got.stops.iter().filter(|s| !skip(s.as_slice())) {
         let Some(g) = scope.iter().find(|g| &g.chain == stop) else {
             continue;
         };
@@ -42,6 +66,8 @@ impl Check for MinSize {
         if got.viewport != COMPACT {
             return Ok(());
         }
-        touch_targets(got, self.within.as_deref(), f32::from(self.min))
+        touch_targets(got, self.within.as_deref(), f32::from(self.min), |stop| {
+            inline_link(got, stop)
+        })
     }
 }

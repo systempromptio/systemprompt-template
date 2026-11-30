@@ -7,6 +7,7 @@
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
 use systemprompt_ui_components::chip::Chip;
+use systemprompt_ui_components::code::CodeBlock;
 use systemprompt_ui_components::list_row::ListRow;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::text_field::TextFieldProps;
@@ -14,7 +15,7 @@ use systemprompt_ui_components::theme::rune::{Cx, El, Key, TextEdit, col, row};
 use systemprompt_ui_components::theme::rune_kit::{ButtonMetrics, ControlSize, glyphs};
 use systemprompt_ui_components::theme::{Embedded, Tokens, UiTheme};
 
-use crate::{click, element, key, runtime, tokens};
+use crate::{click, element, key, runtime, settle, tokens, tokens_static};
 
 const DESKTOP: std::ops::RangeInclusive<f32> = 28.0..=32.0;
 const TOUCH: f32 = 44.0;
@@ -233,4 +234,30 @@ fn no_ring_at_rest_or_after_a_click_and_one_after_tab() {
         rt.elements().iter().any(|e| e.focused && e.focus_visible),
         "Tab shows the ring"
     );
+}
+
+fn code_compact(_: &(), cx: &mut Cx<()>) -> El {
+    CodeBlock::new("code", "{}")
+        .size_class(SizeClass::Compact)
+        .view(tokens(cx), |_: &mut ()| {})
+}
+
+fn code_regular(_: &(), cx: &mut Cx<()>) -> El {
+    CodeBlock::new("code", "{}").view(tokens(cx), |_: &mut ()| {})
+}
+
+#[test]
+fn the_code_copy_button_is_the_touch_target_on_compact_only() {
+    let hit = SizeClass::Compact.hit_target(tokens_static());
+    let mut rt = runtime((), code_compact);
+    settle(&mut rt);
+    let r = element(&rt, "code-copy").rect;
+    assert!(
+        r[2] >= hit - 0.5 && r[3] >= hit - 0.5,
+        "compact copy: {r:?}"
+    );
+    let mut rt = runtime((), code_regular);
+    settle(&mut rt);
+    let h = element(&rt, "code-copy").rect[3];
+    assert!(h < TOUCH, "regular copy: {h}");
 }

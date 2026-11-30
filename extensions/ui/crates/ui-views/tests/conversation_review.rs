@@ -286,6 +286,10 @@ fn the_way_down_clears_the_text_and_a_stream_shows_stop() {
     );
     assert!(pill.rect[1] + pill.rect[3] <= dock.rect[1] + 0.5);
     assert_eq!(find(&rt, "send").label.as_deref(), Some("Stop"));
+    assert!(
+        pill.border_color.is_none(),
+        "the way down draws no outline (N5)"
+    );
 }
 
 fn bottom(e: &ElementInfo) -> f32 {

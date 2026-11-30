@@ -43,7 +43,7 @@ fn list_row<S: 'static>(t: &Tokens, section: SettingsSection, host: SettingsHost
         .px(s.sm)
         .gap(s.xs)
         .center_y()
-        .radius(k.radius.md)
+        .radius(t.layout.control_radius)
         .hover_fill(k.c.hover)
         .on_press_tx(move |st: &mut S, tx: &mut Tx| {
             send(st, SettingsIntent::OpenSection(section));

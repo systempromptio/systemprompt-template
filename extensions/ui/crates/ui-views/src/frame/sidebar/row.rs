@@ -30,7 +30,7 @@ fn frame(t: &Tokens, key: String, depth: u8, size: SizeClass) -> El {
         .pr(s.xxs)
         .gap(s.xs)
         .center_y()
-        .radius(t.kit.radius.sm)
+        .radius(t.layout.control_radius)
 }
 
 pub(super) fn session<S: 'static>(
@@ -212,7 +212,7 @@ fn expander<S: 'static>(
         .expanded(entry.expanded)
         .size(side, side)
         .center()
-        .radius(k.radius.sm)
+        .radius(t.layout.control_radius)
         .child(chevron);
     k.interactive(button)
         .focusable(false)
