@@ -1,25 +1,28 @@
 @layer components {
 
-/* Column priority. A table drops its least important columns as its own box
-   narrows, before anything truncates: data-priority="4" goes first (only a
-   very wide card shows it), then "3", then "2".
-   An unmarked column always stays. The query is on the table card, not the
-   viewport, so a table in a side column drops columns there too. Breakpoints
-   are in em of the card's own text so they follow zoom. */
+/* Column priority. A table drops its least important columns as the room for
+   it narrows, before anything truncates: data-priority="4" goes first (only a
+   very wide screen shows it), then "3", then "2". An unmarked column always
+   stays.
 
-.sp-table {
-    container: sp-table / inline-size;
-}
+   These query the viewport, not the table card. A size container on the card
+   was the first design, and it measured right once a page settled, but Chrome
+   laid a contained card out at another width for the first frames of a
+   streamed page, so the columns flipped while the reader watched: a 0.02 to
+   0.05 layout shift on the request and conversation logs. The thresholds
+   below are the card widths that design used (90em, 70em, 45em of 14px text),
+   converted to the viewport that gives the main column that width beside the
+   220px sidebar. */
 
-@container sp-table (width < 90em) {
+@media (width < 95em) {
     .sp-table__el [data-priority="4"] { display: none; }
 }
 
-@container sp-table (width < 70em) {
+@media (width < 78em) {
     .sp-table__el [data-priority="3"] { display: none; }
 }
 
-@container sp-table (width < 45em) {
+@media (width < 41em) {
     .sp-table__el [data-priority="2"] { display: none; }
 }
 

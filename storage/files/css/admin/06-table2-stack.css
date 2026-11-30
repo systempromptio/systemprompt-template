@@ -3,9 +3,10 @@
 /* A narrow table is a list of cards: the row's subject, its key facts under it,
    and its action on the right. Nothing pans and nothing truncates. The rows
    stay table rows in the markup; each fact that needs naming carries its
-   column name in data-label, drawn before the value so a reader hears it too. */
+   column name in data-label, drawn before the value so a reader hears it too.
+   Like the column drop, this queries the viewport (06-table2-priority.css). */
 
-@container sp-table (width < 36em) {
+@media (width < 33em) {
     .sp-table__el,
     .sp-table__el > tbody {
         display: block;
