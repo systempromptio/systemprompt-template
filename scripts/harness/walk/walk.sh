@@ -98,6 +98,10 @@ root="$win/walk/$name"
 rm -rf "$root" "$captures"
 mkdir -p "$root/data" "$captures"
 cp -R "$repo/scripts/harness/e2e/workspace" "$root/workspace"
+# Why: the engine asks before it reads an env file, so the approvals segment
+# has something to allow and something to deny; neither holds a secret.
+printf 'MODE=walk\n' >"$root/workspace/settings.env"
+printf 'REGION=local\n' >"$root/workspace/local.env"
 
 echo "==> signing the copy in at $instance"
 server="$repo/target/flavour-$profile/debug/systemprompt"
