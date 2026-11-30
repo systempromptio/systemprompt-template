@@ -94,7 +94,10 @@ class AppHolder(private val context: Context) {
      */
     fun signIn(managed: ManagedConfig?): SignIn? {
         val signIn = try {
-            openSignIn(SignInOptions(redirect = redirect, deviceName = Build.MODEL, managed = managed), browser)
+            // Why: the library opens the sign-in on the process's app, which is built here on first use.
+            app.run {
+                openSignIn(SignInOptions(redirect = redirect, deviceName = Build.MODEL, managed = managed), browser)
+            }
         } catch (error: MobileException.ManagedConfigurationInvalid) {
             Log.e(TAG, "the managed configuration cannot be applied: ${error.fault}")
             return null
