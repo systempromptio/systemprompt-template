@@ -1,17 +1,24 @@
 //! The details panel in its three presentations: a third pane that slides
 //! in and narrows the main column at Wide, a floating panel over the right
 //! edge at Regular, and a page pushed from the right at Compact, which a
-//! drag from the leading edge sends back.
+//! back button, Escape, the system Back key or a drag from the leading edge
+//! sends back.
 
 use systemprompt_ui_components::drawer::{Drawer, DrawerSide, DrawerState};
+use systemprompt_ui_components::glyphs;
+use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
+use systemprompt_ui_components::layout::hairline;
 use systemprompt_ui_components::surface::{Elevation, Notch, Surface};
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{Drag, El, Phase, SwipeEdge, Transition, Tx, col};
+use systemprompt_ui_components::theme::rune::{
+    Drag, El, Key, KeyEvent, Phase, SwipeEdge, Transition, Tx, col, row, text,
+};
 
 use super::drawer::DrawerAccess;
 use super::motion::over_travel;
 use super::sidebar::open_width;
-use super::{Dispatch, FrameIntent, strings};
+use super::titlebar::{control_size, sized};
+use super::{Dispatch, FrameIntent, SizeClass, hit_target, strings};
 
 // Why: the share of the page a back drag must cross before it commits, as
 // the platform's own back gesture does.
@@ -66,6 +73,10 @@ pub(super) fn floating<S: 'static>(
     layer
 }
 
+// Why: a pushed page is the one place a compact frame leads with a way
+// back. It holds focus while it shows (the page under it is inert), its
+// back button takes focus on open, and Escape, the system Back key and a
+// drag from the leading edge all return to the conversation.
 pub(super) fn pushed<S: 'static>(t: &Tokens, content: El, width: f32, send: Dispatch<S>) -> El {
     let s = &t.layout.space;
     let spring = over_travel(t, t.motion.disclosure, width);
@@ -77,6 +88,17 @@ pub(super) fn pushed<S: 'static>(t: &Tokens, content: El, width: f32, send: Disp
         .fill(t.kit.c.surface_raised)
         .transition(Transition::offset(width, s.none))
         .transition_motion(spring, spring)
+        .modal(false, move |state: &mut S| {
+            send(state, FrameIntent::ToggleInspector)
+        })
+        .on_key(move |state: &mut S, ev: &KeyEvent, _: &mut Tx| {
+            if ev.key == Key::BrowserBack {
+                send(state, FrameIntent::ToggleInspector);
+                return true;
+            }
+            false
+        })
+        .child(back_bar(t, send))
         .child(content)
         .on_edge_drag(
             SwipeEdge::Left,
@@ -87,5 +109,39 @@ pub(super) fn pushed<S: 'static>(t: &Tokens, content: El, width: f32, send: Disp
                     send(state, FrameIntent::ToggleInspector);
                 }
             },
+        )
+}
+
+fn back_bar<S: 'static>(t: &Tokens, send: Dispatch<S>) -> El {
+    let k = &t.kit;
+    let s = &t.layout.space;
+    let size = SizeClass::Compact;
+    let back = IconButtonProps::new(
+        "inspector-back",
+        &glyphs::CHEVRON_LEFT,
+        strings::BACK_TO_SESSION,
+    )
+    .kind(IconButtonKind::Ghost)
+    .size(control_size(size))
+    .view(t, move |state: &mut S| {
+        send(state, FrameIntent::ToggleInspector)
+    });
+    row()
+        .key("inspector-bar")
+        .w_full()
+        .min_h(t.layout.row_tall.max(hit_target(t, size)))
+        .px(s.xs)
+        .gap(s.xs)
+        .center_y()
+        .border_sides([s.none, s.none, hairline(t), s.none], k.c.border_muted)
+        .child(sized(back, t, size).autofocus())
+        .child(
+            text(strings::DETAILS)
+                .key("inspector-title")
+                .role("heading")
+                .level(1)
+                .font(k.ty.ui_medium)
+                .color(k.c.text_base)
+                .truncate(),
         )
 }

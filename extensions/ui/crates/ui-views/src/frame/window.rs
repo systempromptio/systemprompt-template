@@ -20,6 +20,7 @@ use systemprompt_ui_components::drawer::DrawerState;
 use super::drawer::{self, Compact, DrawerAccess};
 use super::motion::over_travel;
 use super::sidebar::open_width;
+use super::titlebar::with_details;
 use super::{Dispatch, SizeClass, inspector, strings};
 
 // Why: the reading column's widest line, about 720 pt: 18 of the theme's
@@ -224,7 +225,10 @@ fn compact<K, S: 'static>(
     let page = match (model.gated, gate) {
         (true, Some(gate)) => page.child(col().key("gate").w_full().grow(1.0).child(gate)),
         _ => page
-            .children(header)
+            .children(header.map(|h| match model.main {
+                MainArea::Session(_) => with_details(t, h, inspector.is_some(), send),
+                _ => h,
+            }))
             .child(reading(t, home, main, composer, s.md)),
     };
     let d = Compact {

@@ -31,6 +31,7 @@ pub use window::{FrameEvents, FrameParts, frame};
 
 use systemprompt_engine::store::SessionId;
 use systemprompt_harness::client::screen::governance::Fix;
+use systemprompt_ui_components::theme::Tokens;
 
 /// What a press or a key in the frame asks the host to do.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -65,6 +66,28 @@ impl FrameIntent {
             Self::ToggleInspector => "ToggleInspector",
             Self::OpenDestination(_) => "OpenDestination",
         }
+    }
+}
+
+// Why: touch size classes take max(theme value, 44 pt) in the view. A
+// theme's minimum hit target is a density choice for a pointer (Graphite
+// declares 24), and a finger on a compact width needs 44 pt whatever the
+// brand says. Regular and Wide keep the theme's dense row.
+const TOUCH_TARGET: f32 = 44.0;
+
+pub(crate) fn hit_target(t: &Tokens, size: SizeClass) -> f32 {
+    if size.is_compact() {
+        size.hit_target(t).max(TOUCH_TARGET)
+    } else {
+        size.hit_target(t)
+    }
+}
+
+pub(crate) fn row_height(t: &Tokens, size: SizeClass) -> f32 {
+    if size.is_compact() {
+        size.row_height(t).max(TOUCH_TARGET)
+    } else {
+        size.row_height(t)
     }
 }
 

@@ -11,6 +11,7 @@ pub mod diff;
 pub mod drawer;
 pub mod empty_state;
 pub mod feedback;
+pub mod glyphs;
 pub mod icon_button;
 pub mod indicators;
 pub mod layout;

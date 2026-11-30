@@ -4,7 +4,7 @@ use systemprompt_harness::client::screen::governance::{Fix, SyncLine};
 use systemprompt_ui_views::frame::{FrameIntent, SizeClass};
 
 use crate::common::{
-    DESKTOP, FAILED, Host, LONG, PHONE, Run, assert_focus_in_visual_order, assert_labelled,
+    DESKTOP, FAILED, Host, LONG, PHONE, Run, TOUCH, assert_focus_in_visual_order, assert_labelled,
     assert_still, at, find, has, height, matrix, run, titlebar_view, width,
 };
 
@@ -118,7 +118,7 @@ fn compact_meets_the_hit_target() {
         let mut host = Host::new(brand, dark);
         host.size = SizeClass::Compact;
         host.sync = FAILED;
-        let target = host.tokens().layout.min_hit_target;
+        let target = host.tokens().layout.min_hit_target.max(TOUCH);
         let rt = run(host, titlebar_view, PHONE);
         assert!(
             has(&rt, "sync-banner"),
@@ -154,16 +154,32 @@ fn toggle_sends_its_intent() {
     rt.update(|host, _| assert_eq!(host.intents, [FrameIntent::ToggleSidebar]));
 }
 
+// At Compact the bar is the drawer toggle, the project and the sync dot:
+// no way back at the root, no details toggle, no sync words.
 #[test]
-fn compact_with_a_session_open_goes_back() {
-    let mut host = Host::new(crate::common::BRAND, false);
-    host.size = SizeClass::Compact;
-    host.open = false;
-    let rt = run(host, titlebar_view, PHONE);
-    assert_eq!(
-        find(&rt, "toggle-sidebar").label.as_deref(),
-        Some("Back to sessions")
-    );
+fn compact_bar_is_the_toggle_the_project_and_the_dot() {
+    for selected in [None, Some(0)] {
+        let mut host = Host::new(crate::common::BRAND, false);
+        host.size = SizeClass::Compact;
+        host.open = false;
+        host.selected = selected;
+        let rt = run(host, titlebar_view, PHONE);
+        assert_eq!(
+            find(&rt, "toggle-sidebar").label.as_deref(),
+            Some("Show sidebar")
+        );
+        assert!(has(&rt, "project-switcher") && has(&rt, "sync-dot"));
+        for gone in ["toggle-inspector", "sync-line", "project-directory"] {
+            assert!(!has(&rt, gone), "{gone} is in the compact bar");
+        }
+        let stops: Vec<_> = rt
+            .elements()
+            .into_iter()
+            .filter(|e| e.focusable && !e.exiting)
+            .filter_map(|e| e.key)
+            .collect();
+        assert_eq!(stops, ["toggle-sidebar", "project-switcher"]);
+    }
 }
 
 #[test]

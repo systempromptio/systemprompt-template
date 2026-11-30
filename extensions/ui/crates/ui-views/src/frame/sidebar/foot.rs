@@ -1,13 +1,16 @@
 //! The sidebar's foot: the destinations the caller admits, in its order,
 //! each with a rolling count, and the account line with the instance and its
-//! live sync state.
+//! live sync state. The session list scrolls under it, fading at the
+//! hairline. At Compact the destinations are one row of icons with their
+//! counts, so on a phone's height the foot takes two lines and the list
+//! keeps the rest.
 
 use systemprompt_ui_components::layout::hairline;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Icon, col, icon, row, text};
 use systemprompt_ui_components::theme::rune_kit::RollingText;
 
-use super::super::{Dispatch, FrameIntent, SizeClass, strings};
+use super::super::{Dispatch, FrameIntent, SizeClass, hit_target, row_height, strings};
 use super::leaf_inset;
 
 /// One place the sidebar's foot opens: Approvals, Inbox, Schedules, Drive,
@@ -31,7 +34,12 @@ pub(super) fn foot<S: 'static>(
 ) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
-    let list = col()
+    let list = if size.is_compact() {
+        row().justify_between()
+    } else {
+        col()
+    };
+    let list = list
         .key("destinations")
         .role("list")
         .label(strings::DESTINATIONS)
@@ -57,20 +65,22 @@ fn destination<S: 'static>(t: &Tokens, d: &Destination, size: SizeClass, send: D
     let k = &t.kit;
     let s = &t.layout.space;
     let id = d.id.clone();
-    let mut item = row()
+    let item = row()
         .key(format!("destination-{}", d.id))
         .role("link")
         .label(d.label.clone())
         .focus_selected(d.selected)
-        .w_full()
-        .min_h(size.row_height(t))
-        .pl(leaf_inset(t) - s.xs)
-        .pr(s.xs)
+        .min_h(row_height(t, size))
         .gap(s.xs)
         .center_y()
         .radius(k.radius.md)
-        .child(icon(d.icon, t.icons.md).color(k.c.icon_muted).a11y_hidden())
-        .child(
+        .child(icon(d.icon, t.icons.md).color(k.c.icon_muted).a11y_hidden());
+    // Why: at Compact the label is the link's name only, and the tile is a
+    // square touch target holding the icon and its count.
+    let mut item = if size.is_compact() {
+        item.min_w(hit_target(t, size)).px(s.sm).center()
+    } else {
+        item.w_full().pl(leaf_inset(t) - s.xs).pr(s.xs).child(
             text(d.label.clone())
                 .key("label")
                 .font(k.ty.ui)
@@ -78,7 +88,8 @@ fn destination<S: 'static>(t: &Tokens, d: &Destination, size: SizeClass, send: D
                 .grow(1.0)
                 .truncate()
                 .a11y_hidden(),
-        );
+        )
+    };
     if d.selected {
         item = item.fill(t.colors.accent_subtle);
     }

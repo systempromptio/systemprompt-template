@@ -13,11 +13,11 @@ pub const SWITCH_PROJECT: &str = "Switch project";
 pub const OPEN_PROJECT: &str = "Open a folder";
 pub const SIGNED_OUT: &str = "Not signed in";
 pub const INSTANCE: &str = "Instance";
-pub const BACK_TO_SESSIONS: &str = "Back to sessions";
+pub const BACK_TO_SESSION: &str = "Back to the session";
+pub const PRODUCT: &str = "systemprompt";
 pub const SYNC_ISSUE: &str = "Sync issue";
 
 pub const SIDEBAR: &str = "Sidebar";
-pub const SESSIONS: &str = "Sessions";
 pub const SESSION_LIST: &str = "Session list";
 pub const NEW_SESSION: &str = "New session";
 pub const UNTITLED: &str = "Untitled session";

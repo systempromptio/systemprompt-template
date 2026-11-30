@@ -3,15 +3,15 @@
 // bottom navigation, the wide frame's inspector, and the window's chords.
 
 use systemprompt_ui_views::components::theme::rune::{
-    ElementInfo, Key, KeyEvent, Mods, TouchPhase,
+    Cx, El, ElementInfo, Key, KeyEvent, Mods, Runtime, TouchPhase,
 };
 use systemprompt_ui_views::frame::{
-    FrameIntent, SizeClass, frame_commands, frame_key, palette_entries,
+    FrameIntent, SizeClass, frame_commands, frame_key, home, palette_entries,
 };
 
 use crate::common::{
-    BRAND, DESKTOP, Host, PHONE, WIDE, apply, assert_still, find, frame_view, has, height, matrix,
-    run, width,
+    BRAND, DESKTOP, Host, PHONE, Run, WIDE, apply, assert_still, at, find, frame_view, has, height,
+    matrix, run, width,
 };
 
 fn right(e: &ElementInfo) -> f32 {
@@ -183,6 +183,166 @@ fn size_class_is_the_kits() {
     assert_eq!(SizeClass::from_width(WIDE.0), SizeClass::Wide);
     assert_eq!(SizeClass::from_width(1024.0), SizeClass::Regular);
     assert_eq!(SizeClass::from_width(PHONE.0), SizeClass::Compact);
+}
+
+// The kit's Wide starts at 1280 pt; core's SizeClass starts it at 1200. The
+// frame reads the kit's, so a window between the two is Regular here (an
+// overlay inspector) and Wide to core. This holds the kit's edge until the
+// two agree.
+#[test]
+fn wide_starts_at_the_kits_1280_not_cores_1200() {
+    assert_eq!(SizeClass::from_width(1200.0), SizeClass::Regular);
+    assert_eq!(SizeClass::from_width(1279.0), SizeClass::Regular);
+    assert_eq!(SizeClass::from_width(1280.0), SizeClass::Wide);
+}
+
+fn home_view(host: &Host, _: &mut Cx<Host>) -> El {
+    home(host.tokens(), host.size)
+}
+
+// The greeting is the page's one large moment: the heading step over a
+// muted line, which names the New session key only where there is a
+// keyboard.
+#[test]
+fn the_home_greeting_is_a_heading_and_names_keys_only_on_a_desktop() {
+    for (brand, dark) in matrix() {
+        for (size, window) in [
+            (SizeClass::Compact, PHONE),
+            (SizeClass::Regular, DESKTOP),
+            (SizeClass::Wide, WIDE),
+        ] {
+            let mut host = Host::new(brand, dark);
+            host.size = size;
+            let t = host.tokens();
+            let rt = run(host, home_view, window);
+            let title = at(&rt, "home/title");
+            let line = at(&rt, "home/description");
+            let (big, small) = (title.text_style.unwrap(), line.text_style.unwrap());
+            assert!((big.size - t.headings.heading.size).abs() < 0.01);
+            assert!(big.size > small.size, "the heading leads");
+            assert_eq!(line.text_color, Some(t.kit.c.text_muted));
+            let named = line
+                .text
+                .as_deref()
+                .is_some_and(|l| l.contains('+') || l.contains('\u{2318}'));
+            assert_eq!(named, !size.is_compact(), "{size:?}: {:?}", line.text);
+        }
+    }
+}
+
+fn index(rt: &Runtime<Host>, key: &str) -> Option<usize> {
+    rt.elements()
+        .iter()
+        .position(|e| e.key.as_deref() == Some(key) && !e.exiting)
+}
+
+// A screen reader meets the sidebar, then the main column, then the details,
+// at every size; at Compact the pushed details page leaves the page under it
+// inert, and the open drawer does the same.
+#[test]
+fn screen_reader_order_is_sidebar_main_inspector_at_every_size() {
+    // The details are the kit's trailing drawer at Regular and a pane at Wide.
+    for (size, window, panel) in [
+        (SizeClass::Regular, DESKTOP, "inspector-drawer"),
+        (SizeClass::Wide, WIDE, "inspector"),
+    ] {
+        let mut host = Host::new(BRAND, false);
+        host.size = size;
+        host.selected = Some(0);
+        host.header = Some(host.ready(0));
+        host.inspector = true;
+        let rt = run(host, frame_view, window);
+        let (side, main, details) = (
+            index(&rt, "sidebar").unwrap(),
+            index(&rt, "main").unwrap(),
+            index(&rt, panel).unwrap(),
+        );
+        assert!(
+            side < main && main < details,
+            "{size:?}: {side} {main} {details}"
+        );
+    }
+    let mut host = Host::new(BRAND, false);
+    host.size = SizeClass::Compact;
+    host.open = false;
+    host.selected = Some(0);
+    host.header = Some(host.ready(0));
+    host.inspector = true;
+    let rt = run(host, frame_view, PHONE);
+    let (main, details) = (
+        index(&rt, "main").unwrap(),
+        index(&rt, "inspector").unwrap(),
+    );
+    assert!(main < details);
+    assert!(
+        find(&rt, "project-switcher").inert,
+        "the page under the details is inert"
+    );
+    assert!(!find(&rt, "inspector-back").inert);
+    let mut host = Host::new(BRAND, false);
+    host.size = SizeClass::Compact;
+    let rt = run(host, frame_view, PHONE);
+    let (main, side) = (index(&rt, "main").unwrap(), index(&rt, "sidebar").unwrap());
+    assert!(main < side, "the drawer layers over the page");
+    assert!(
+        find(&rt, "project-switcher").inert,
+        "the page under the drawer is inert"
+    );
+}
+
+fn pushed(rt_key: Option<Key>) -> Runtime<Host> {
+    let mut host = Host::new(BRAND, false);
+    host.size = SizeClass::Compact;
+    host.open = false;
+    host.selected = Some(0);
+    host.header = Some(host.ready(0));
+    host.inspector = true;
+    let mut rt = run(host, frame_view, PHONE);
+    rt.frame(0.0);
+    if let Some(key) = rt_key {
+        rt.key(KeyEvent {
+            key,
+            mods: Mods::default(),
+        });
+        rt.frame(0.0);
+    }
+    rt
+}
+
+// The pushed details page leads with a way back that takes focus, and
+// Escape, the system Back key and that button each return to the session.
+#[test]
+fn the_pushed_details_page_goes_back_on_escape_back_and_its_button() {
+    let rt = pushed(None);
+    let back = find(&rt, "inspector-back");
+    assert_eq!(back.label.as_deref(), Some("Back to the session"));
+    assert!(back.focused, "the way back takes focus on open");
+    assert!(!has(&rt, "toggle-inspector") || find(&rt, "toggle-inspector").inert);
+    for key in [Key::Escape, Key::BrowserBack] {
+        let name = format!("{key:?}");
+        let mut rt = pushed(Some(key));
+        rt.update(|host, _| {
+            assert!(!host.inspector, "{name} closes the details");
+            assert_eq!(host.intents, [FrameIntent::ToggleInspector]);
+        });
+    }
+    let mut rt = pushed(None);
+    Run::tap(&mut rt, "inspector-back");
+    rt.frame(0.0);
+    rt.update(|host, _| assert!(!host.inspector));
+}
+
+// At Compact the details toggle rides on the session header.
+#[test]
+fn compact_details_toggle_is_on_the_header() {
+    let mut host = Host::new(BRAND, false);
+    host.size = SizeClass::Compact;
+    host.open = false;
+    host.selected = Some(0);
+    host.header = Some(host.ready(0));
+    let rt = run(host, frame_view, PHONE);
+    let toggle = find(&rt, "toggle-inspector");
+    assert!(toggle.path.contains("header-row"), "{}", toggle.path);
 }
 
 fn chord(c: char) -> KeyEvent {
