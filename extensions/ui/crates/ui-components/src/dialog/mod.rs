@@ -1,4 +1,4 @@
-//! A modal dialog drawn on the notched surface: title, description, body and
+//! A modal dialog on the overlay surface: title, description, body and
 //! footer actions. Rune's modal stack traps focus while it is open, closes it
 //! on Escape and returns focus to where it was; whether it is open is the
 //! caller's. The panel hugs its content on the space scale. A destructive
@@ -6,7 +6,7 @@
 //! dialog opens on its primary action.
 
 use crate::motion;
-use crate::surface::{self, Elevation, Notch};
+use crate::surface::{self, Elevation};
 use crate::theme::Tokens;
 use crate::theme::rune::{El, col, el, row, text};
 use crate::theme::rune_kit::{ControlSize, IconButton, IconButtonVariant};
@@ -138,7 +138,7 @@ impl Dialog {
         if !self.actions.is_empty() {
             panel = panel.child(footer(t, std::mem::take(&mut self.actions)));
         }
-        let panel = surface::shape(t, panel, Elevation::Overlay, Notch::Large);
+        let panel = shape(t, panel);
         let panel = match (modal, self.close_disabled) {
             (Some(modal), false) => modal(panel, self.click_outside),
             _ => panel.modal_trap(),
@@ -150,7 +150,7 @@ impl Dialog {
             .h_full()
             .fill(k.c.scrim)
             .a11y_hidden();
-        layer.push(motion::backdrop(t, motion::frost(t, scrim)));
+        layer.push(motion::overlay(t, scrim));
         let centre = col()
             .key(format!("{}-layer", self.key))
             .absolute(s.none, s.none)
@@ -158,9 +158,20 @@ impl Dialog {
             .h_full()
             .padding(s.md)
             .center()
-            .child(motion::overlay_by(t, panel, width, motion::centre()));
-        layer.push(motion::backdrop(t, centre));
+            .child(panel);
+        layer.push(motion::overlay(t, centre));
     }
+}
+
+// Why: an overlay panel (a dialog, the palette, a toast) is the one quiet
+// surface: the small radius, a hairline edge and the overlay shadow. The
+// notched corner is the brand mark's alone (N5).
+pub(crate) fn shape(t: &Tokens, el: El) -> El {
+    let k = &t.kit;
+    let edged = el
+        .radius(k.radius.md)
+        .border(crate::layout::edge(t), k.c.border_base);
+    k.elevate(edged, &k.elevation.overlay)
 }
 
 fn header(t: &Tokens, d: &Dialog, press: Option<Attach<El>>) -> El {
