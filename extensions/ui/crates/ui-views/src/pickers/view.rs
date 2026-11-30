@@ -33,6 +33,9 @@ use super::{
     sheet, strings,
 };
 
+// Why: the picker's scrim at half the overlay scrim's strength.
+const SCRIM_SHARE: f32 = 0.5;
+
 pub const PICKER_KEY: &str = "picker";
 // Why: the panel's width in body-text ems, the command palette's measure;
 // the model modal's list is narrower, since its detail column sits beside
@@ -261,7 +264,9 @@ pub fn picker<S: 'static>(
         .absolute(s.none, s.none)
         .w_full()
         .h_full()
-        .fill(t.kit.c.scrim)
+        // Why: half the overlay scrim: the window behind stays legible, so the
+        // panel's glass has something to blur and reads as depth.
+        .fill(t.kit.alpha(t.kit.c.scrim, t.kit.c.scrim.a * SCRIM_SHARE))
         .a11y_hidden();
     let layer = col()
         .key(format!("{PICKER_KEY}-layer"))
