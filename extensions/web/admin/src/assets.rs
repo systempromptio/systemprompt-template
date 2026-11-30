@@ -162,6 +162,7 @@ fn service_core_js(p: &Path) -> Vec<AssetDefinition> {
         svc_js!(p, "header-search-list.js"),
         svc_js!(p, "header-search.js"),
         svc_js!(p, "nav-groups.js"),
+        svc_js!(p, "optimistic.js"),
         svc_js!(p, "scope.js"),
         svc_js!(p, "shortcut-registry.js"),
         svc_js!(p, "shortcuts.js"),
@@ -169,6 +170,7 @@ fn service_core_js(p: &Path) -> Vec<AssetDefinition> {
         svc_js!(p, "table-expand.js"),
         svc_js!(p, "toast.js"),
         svc_js!(p, "validity.js"),
+        svc_js!(p, "view-transitions.js"),
     ]
 }
 
