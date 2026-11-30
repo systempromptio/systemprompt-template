@@ -12,11 +12,8 @@ use std::sync::atomic::{AtomicU8, Ordering};
 
 use systemprompt_ui_components::theme::rune::Cx;
 
-/// The variable the activity sets: `1` when the device removes animations.
 pub const ENV: &str = "SYSTEMPROMPT_UI_REDUCED_MOTION";
 
-/// Reads a reported value: `Some(true)` for `1`, `Some(false)` for `0`,
-/// `None` when the activity reported nothing.
 pub fn parse(value: Option<&str>) -> Option<bool> {
     match value.map(str::trim) {
         Some("1") => Some(true),
@@ -29,8 +26,6 @@ pub fn reported() -> Option<bool> {
     parse(std::env::var(ENV).ok().as_deref())
 }
 
-/// Applies the reported setting to this commit and logs each change, with
-/// what Rune itself said, so logcat shows whether Rune followed the device.
 pub fn follow_host<S: 'static>(cx: &mut Cx<S>) {
     static LAST: AtomicU8 = AtomicU8::new(u8::MAX);
     let rune_said = cx.is_reduced_motion();

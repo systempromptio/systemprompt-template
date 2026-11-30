@@ -14,21 +14,16 @@
 //! the emulator at the pin: its GLES adapter has no compute, and Rune asks for
 //! `Limits::downlevel_defaults()` at least, so no device is made.
 
-/// The system property that overrides the choice (`adb shell setprop`).
 pub const PROPERTY: &str = "debug.systemprompt.ui.gpu";
-/// The part of the emulator's GLES adapter name that no Vulkan adapter has.
 pub const EMULATOR_GLES: &str = "OpenGL ES";
 
 /// Which adapter to ask for.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Choice {
-    /// Rune's own pick.
     Auto,
-    /// Pin the first usable adapter whose name holds this text.
     Adapter(String),
 }
 
-/// The choice for the override property's value, if it is set.
 pub fn choose(requested: Option<&str>) -> Choice {
     match requested.map(str::trim).filter(|value| !value.is_empty()) {
         None | Some("auto") => Choice::Auto,
@@ -37,8 +32,6 @@ pub fn choose(requested: Option<&str>) -> Choice {
     }
 }
 
-/// Reads the property, sets Rune's inputs and logs the choice. Runs from
-/// `start`, inside `nativeInit`, before Rune makes its GPU instance.
 pub fn apply() {
     #[cfg(target_os = "android")]
     android::apply();
@@ -50,7 +43,6 @@ mod android {
 
     use super::{Choice, PROPERTY, choose};
 
-    /// `PROP_VALUE_MAX` in bionic's `sys/system_properties.h`.
     const VALUE_MAX: usize = 92;
 
     unsafe extern "C" {

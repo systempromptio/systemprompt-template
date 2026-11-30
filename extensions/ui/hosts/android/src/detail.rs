@@ -23,24 +23,16 @@ pub const PAGE_KEY: &str = "detail";
 pub const CARD_KEY: &str = "detail-card";
 pub const BACK_KEY: &str = "detail-back";
 pub const BACK_LABEL: &str = "Back";
-/// The matched id the row and the detail card share.
 pub const CARD_ID: &str = "inbox-card";
-/// The width of the left-edge zone that starts the back drag, in points.
 pub const EDGE_WIDTH: f32 = 24.0;
-/// A release past this fraction of the page width closes the detail.
 pub const CLOSE_FRACTION: f32 = 0.33;
-/// A release faster than this, in points per second, closes it at any distance.
 pub const FLING_SPEED: f32 = 800.0;
-const RETURN_SLOWEST: f32 = 0.42;
-const RETURN_FASTEST: f32 = 0.22;
 const CARD_RADIUS: f32 = 12.0;
 
 /// What a release did.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Release {
-    /// The detail closed; the flight home starts with this speed (points per second).
     Close { velocity: f32 },
-    /// The page springs back to rest.
     Stay,
 }
 
@@ -48,22 +40,17 @@ pub enum Release {
 #[derive(Debug, Default)]
 pub struct Detail {
     pub open: bool,
-    /// The page's horizontal shift under the finger, in points.
     pub drag: f32,
-    /// The drag's speed from its last two samples, in points per second.
     pub velocity: f32,
     pub closes: u32,
     sample: Option<(Instant, f32)>,
 }
 
 impl Detail {
-    /// Whether a finger holds the page.
     pub const fn dragging(&self) -> bool {
         self.sample.is_some()
     }
 
-    /// Follows the finger. Rune's `Drag` carries travel but no time or speed,
-    /// so the speed is measured here from the wall clock between samples.
     pub fn track(&mut self, dx: f32, now: Instant) {
         let dx = dx.max(0.0);
         if let Some((then, last)) = self.sample {
@@ -76,7 +63,6 @@ impl Detail {
         self.drag = dx;
     }
 
-    /// Ends the drag on a page `width` points wide.
     pub fn release(&mut self, width: f32, cancelled: bool) -> Release {
         let velocity = self.velocity;
         let close = !cancelled && (self.drag > width * CLOSE_FRACTION || velocity > FLING_SPEED);
@@ -93,16 +79,30 @@ impl Detail {
     }
 }
 
-/// The spring the matched card flies home on: a faster release, a shorter
-/// flight. Rune takes no initial velocity for a matched flight, so speed
-/// shortens the spring instead.
-pub fn return_spring(velocity: f32) -> Spring {
-    let duration =
-        (RETURN_SLOWEST - velocity.max(0.0) / 4000.0).clamp(RETURN_FASTEST, RETURN_SLOWEST);
-    Spring::new(duration, 0.0)
+/// How fast the card flies home.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Return {
+    Settle,
+    Fling,
 }
 
-/// The list row that opens the detail. It shares `CARD_ID` with the card.
+pub const fn return_for(velocity: f32) -> Return {
+    if velocity > FLING_SPEED {
+        Return::Fling
+    } else {
+        Return::Settle
+    }
+}
+
+// Why: Rune takes no initial velocity for a matched flight, so a fling flies
+// home on the theme's quicker control spring instead of its reflow spring.
+pub const fn return_spring(t: &Tokens, kind: Return) -> Spring {
+    match kind {
+        Return::Settle => t.motion.reflow,
+        Return::Fling => t.motion.control,
+    }
+}
+
 pub fn row<S: 'static>(t: &Tokens, lens: fn(&mut S) -> &mut Detail) -> El {
     ListRow::new(ROW_KEY, ROW_TITLE)
         .subtitle("Open the detail")
@@ -114,8 +114,6 @@ pub fn row<S: 'static>(t: &Tokens, lens: fn(&mut S) -> &mut Detail) -> El {
         })
 }
 
-/// The detail page, shifted by the drag. The swipe that closes it is
-/// [`back_swipe`], on an ancestor that reaches the window's edge.
 pub fn page<S: 'static>(t: &Tokens, d: &Detail, lens: fn(&mut S) -> &mut Detail) -> El {
     let space = &t.layout.space;
     let back = ButtonProps::new(BACK_KEY, BACK_LABEL)
@@ -137,7 +135,7 @@ pub fn page<S: 'static>(t: &Tokens, d: &Detail, lens: fn(&mut S) -> &mut Detail)
     let motion = if d.dragging() {
         Anim::INSTANT
     } else {
-        Anim::from(Spring::new(RETURN_SLOWEST, 0.0))
+        Anim::from(t.motion.reflow)
     };
     col()
         .key(PAGE_KEY)
@@ -150,9 +148,9 @@ pub fn page<S: 'static>(t: &Tokens, d: &Detail, lens: fn(&mut S) -> &mut Detail)
         .child(card)
 }
 
-/// Attaches the left-edge back swipe to `root`, which must span the window
-/// so the edge zone is on its hit path.
-pub fn back_swipe<S: 'static>(root: El, lens: fn(&mut S) -> &mut Detail) -> El {
+pub fn back_swipe<S: 'static>(t: &Tokens, root: El, lens: fn(&mut S) -> &mut Detail) -> El {
+    let settle = return_spring(t, Return::Settle);
+    let fling = return_spring(t, Return::Fling);
     root.on_edge_drag(
         SwipeEdge::Left,
         EDGE_WIDTH,
@@ -163,7 +161,10 @@ pub fn back_swipe<S: 'static>(root: El, lens: fn(&mut S) -> &mut Detail) -> El {
                 Phase::Move => detail.track(g.dx, Instant::now()),
                 Phase::Up => {
                     if let Release::Close { velocity } = detail.release(g.w, g.cancelled()) {
-                        tx.motion(return_spring(velocity));
+                        tx.motion(match return_for(velocity) {
+                            Return::Settle => settle,
+                            Return::Fling => fling,
+                        });
                         tx.haptic(Haptic::Impact(ImpactStrength::Light));
                     }
                 },
@@ -218,8 +219,8 @@ mod tests {
     }
 
     #[test]
-    fn a_faster_release_flies_home_sooner() {
-        assert!(return_spring(3000.0).duration < return_spring(0.0).duration);
-        assert!((return_spring(1e6).duration - RETURN_FASTEST).abs() < f32::EPSILON);
+    fn only_a_fling_takes_the_quick_spring() {
+        assert_eq!(return_for(0.0), Return::Settle);
+        assert_eq!(return_for(FLING_SPEED + 1.0), Return::Fling);
     }
 }

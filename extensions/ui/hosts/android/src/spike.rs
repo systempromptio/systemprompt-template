@@ -64,7 +64,7 @@ pub fn view(s: &State, cx: &mut Cx<State>) -> El {
         .fill(tokens.kit.c.page);
     if s.detail.open {
         let page = detail::page(tokens, &s.detail, detail_of);
-        return detail::back_swipe(root, detail_of).child(page);
+        return detail::back_swipe(tokens, root, detail_of).child(page);
     }
     let field = TextFieldProps::new(FIELD_KEY, FIELD_LABEL)
         .placeholder("Type a note")

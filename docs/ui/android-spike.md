@@ -293,8 +293,12 @@ Fallback built (`hosts/android/src/detail.rs`): a left-edge `on_edge_drag`
 on the root moves the detail page under the finger (`El::offset`, instant
 while held); a release past a third of the width, or faster than 800 pt/s
 (measured from the wall clock between samples), closes the page, and the card
-flies home to the row on the matched spring, shortened by the release speed
-(0.42 s down to 0.22 s); a short release springs the page back. Host tests
+flies home to the row on the theme's reflow spring, or on its quicker control
+spring after a fling (the motion-token gate keeps springs in the theme, and
+Rune takes no release velocity); a short release springs the page back. The
+device runs below used an earlier version that shortened a literal spring by
+the release speed; only the spring choice changed since, which the host tests
+cover. Host tests
 cover the release rules and, through Rune's headless runtime, the whole path:
 open from the row, drag 250 pt from the edge, release, `matched_handovers()`
 non-empty. On the device the `input swipe` from the left edge closed the
