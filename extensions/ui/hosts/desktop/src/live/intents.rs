@@ -26,6 +26,13 @@ use super::{Effect, Gate, LiveApp, OpenSession};
 pub const MODEL_CHIP: &str = "model-chip";
 const RECENT_MODELS: usize = 5;
 
+// Why: every press that reaches the host is in the log by its kind (never
+// its contents, which may be what a person typed), so a press that changed
+// nothing on screen can be told from one that never arrived (NF-36).
+fn pressed<T>(surface: &'static str, intent: &T) {
+    tracing::debug!(surface, intent = ?std::mem::discriminant(intent), "a press reaches the host");
+}
+
 impl LiveApp {
     pub(super) fn select(&mut self, id: SessionId) {
         if self.current() == Some(&id) {
@@ -65,6 +72,7 @@ impl LiveApp {
 }
 
 pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
+    pressed("frame", &intent);
     match intent {
         FrameIntent::ToggleSidebar => app.set_sidebar(!app.sidebar_open()),
         FrameIntent::NewSession => {
@@ -156,6 +164,7 @@ fn send(app: &mut LiveApp) {
 }
 
 pub fn composer(app: &mut LiveApp, intent: ComposerIntent) {
+    pressed("composer", &intent);
     match intent {
         ComposerIntent::Send => {
             send(app);
@@ -181,6 +190,7 @@ pub fn composer(app: &mut LiveApp, intent: ComposerIntent) {
 }
 
 pub fn transcript(app: &mut LiveApp, intent: TranscriptIntent) {
+    pressed("transcript", &intent);
     app.transcript.apply(&intent);
     if intent == TranscriptIntent::RetryLoad
         && let Some(id) = app.current().cloned()
@@ -190,6 +200,7 @@ pub fn transcript(app: &mut LiveApp, intent: TranscriptIntent) {
 }
 
 pub fn dock(app: &mut LiveApp, intent: DockIntent) {
+    pressed("dock", &intent);
     let changed = app.dock.apply(&intent);
     let (call, reply) = match intent {
         DockIntent::Answer(RowRef(call)) | DockIntent::Dismiss(RowRef(call)) => {
@@ -233,6 +244,7 @@ pub fn card(app: &mut LiveApp, intent: TranscriptIntent) {
 }
 
 pub fn picker(app: &mut LiveApp, intent: PickerIntent) {
+    pressed("picker", &intent);
     match intent {
         PickerIntent::Choose(RowRef(id)) => {
             app.recent_models.retain(|r| r != &id);

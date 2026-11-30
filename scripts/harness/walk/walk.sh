@@ -124,8 +124,13 @@ failed=0
 for step in $steps; do
     echo "==> $step"
     cp "$here/steps/$step.json" "$root/$step.json"
-    args=(-File "$(w "$here/walk.ps1")" -Exe "$(w "$exe")" -DataRoot "$(w "$root/data")" -Out "$(w "$captures/$step")"
-        -Script "$(w "$root/$step.json")" -Workspace "$(w "$root/workspace")")
+    # Why: a segment named *.fresh starts from a data root nobody signed in
+    # to and no folder: the first run.
+    data="$root/data"
+    case "$step" in *.fresh) data="$root/fresh-data"; rm -rf "$data"; mkdir -p "$data" ;; esac
+    args=(-File "$(w "$here/walk.ps1")" -Exe "$(w "$exe")" -DataRoot "$(w "$data")" -Out "$(w "$captures/$step")"
+        -Script "$(w "$root/$step.json")")
+    case "$step" in *.fresh) ;; *) args+=(-Workspace "$(w "$root/workspace")") ;; esac
     [ -z "$theme" ] || args+=(-Theme "$theme")
     [ -z "$renderer" ] || args+=(-Renderer "$renderer")
     [ -z "$onscreen" ] || args+=("$onscreen")

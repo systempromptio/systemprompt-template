@@ -1,0 +1,8 @@
+[
+ {"wait":"signin","timeout":30},
+ {"sleep":2},
+ {"shot":"01-signin"},
+ {"size":"800x700"},
+ {"sleep":1.2},
+ {"shot":"02-signin-narrow"}
+]

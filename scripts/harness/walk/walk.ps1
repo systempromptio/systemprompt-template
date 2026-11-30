@@ -15,7 +15,8 @@
 # A segment is a JSON array of steps, run in order; each has one verb:
 #   {"shot": "NAME"}                         one frame, NAME.png
 #   {"burst": "NAME", "count": 20, "ms": 300} frames NAME-00.png ...
-#   {"tap": "KEY"}                           press the part with that key; the
+#   {"tap": "KEY"}                           press the part with that key (KEY* is
+#                                            the first part whose key starts so); the
 #                                            frame before and after are compared
 #                                            and a press that changed nothing is
 #                                            recorded as "effect=NONE" (NF-36)
@@ -82,10 +83,11 @@ public class WalkWin {
   [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
   public struct RECT { public int L, T, R, B; }
   static System.Threading.Timer beat;
+  public static volatile bool Hold;
   // A pointer move at the window's corner every 120 ms: Rune counts a window the pointer
   // reaches as seen, so the parked copy keeps drawing live as a window in view does.
   public static void Beat(IntPtr h) {
-    beat = new System.Threading.Timer(delegate { PostMessage(h, 0x0200, IntPtr.Zero, (IntPtr)((2 << 16) | 2)); }, null, 0, 120);
+    beat = new System.Threading.Timer(delegate { if (!Hold) { PostMessage(h, 0x0200, IntPtr.Zero, (IntPtr)((2 << 16) | 2)); } }, null, 0, 120);
   }
   public static void Rest() { if (beat != null) { beat.Dispose(); beat = null; } }
 }
@@ -176,7 +178,14 @@ function State() {
 function Part([string]$key) {
     $s = State
     if ($null -eq $s) { return $null }
-    $found = $s.rects.PSObject.Properties | Where-Object { $_.Name -eq $key } | Select-Object -First 1
+    # Why: a key ending in * names the first part whose key starts so (an
+    # approval's buttons carry the call's id).
+    if ($key.EndsWith("*")) {
+        $stem = $key.TrimEnd("*")
+        $found = $s.rects.PSObject.Properties | Where-Object { $_.Name.StartsWith($stem) } | Select-Object -First 1
+    } else {
+        $found = $s.rects.PSObject.Properties | Where-Object { $_.Name -eq $key } | Select-Object -First 1
+    }
     if ($found) { return $found.Value } else { return $null }
 }
 function Await([scriptblock]$test, [double]$timeout) {
@@ -198,11 +207,17 @@ function Tap([string]$key) {
     $rect = Part $key
     $x = [int](($rect[0] + $rect[2] / 2) * $scale); $y = [int](($rect[1] + $rect[3] / 2) * $scale)
     $before = Frame; $was = Digest $before; $before.Dispose()
+    # Why: the corner move rests while a press is down, so the pointer does
+    # not leave the part between its down and its up.
+    [WalkWin]::Hold = $true
+    Start-Sleep -Milliseconds 130
     Post 0x0200 0 $x $y
     Start-Sleep -Milliseconds 60
     Post 0x0201 1 $x $y
     Start-Sleep -Milliseconds 80
     Post 0x0202 0 $x $y
+    Start-Sleep -Milliseconds 60
+    [WalkWin]::Hold = $false
     # Why: a press that works changes the window within a second; one that
     # leaves it as it was is the stall the walk looks for (NF-36).
     $effect = "NONE"
