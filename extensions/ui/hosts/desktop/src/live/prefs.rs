@@ -1,0 +1,76 @@
+//! What the live window saves when it quits and reads when it opens: core's
+//! window restore (size, maximised, the sidebar, the open session as its
+//! route), the project the sessions belong to and the model last chosen.
+//! A file that is missing or unreadable opens as a first launch.
+
+use std::io;
+use std::path::{Path, PathBuf};
+
+use serde::{Deserialize, Serialize};
+use systemprompt_harness::client::screen::window_restore::{
+    MIN_HEIGHT, MIN_WIDTH, Rect, SidebarRestore, WindowRestore,
+};
+
+pub const FIRST_SIZE: (f32, f32) = (1280.0, 800.0);
+const SIDEBAR_WIDTH: f32 = 280.0;
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct Prefs {
+    pub window: Option<WindowRestore>,
+    pub project: Option<PathBuf>,
+    pub model: Option<String>,
+    #[serde(default)]
+    pub recent_models: Vec<String>,
+}
+
+#[must_use]
+pub fn first_window() -> WindowRestore {
+    WindowRestore {
+        frame: Rect {
+            x: 0.0,
+            y: 0.0,
+            width: FIRST_SIZE.0,
+            height: FIRST_SIZE.1,
+        },
+        maximised: false,
+        sidebar: SidebarRestore {
+            width: SIDEBAR_WIDTH,
+            open: true,
+        },
+        route: None,
+    }
+}
+
+impl Prefs {
+    #[must_use]
+    pub fn load(path: &Path) -> Self {
+        std::fs::read(path)
+            .ok()
+            .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+            .unwrap_or_default()
+    }
+
+    // Why: the size the window opens at. Rune reads no display list before
+    // its window exists, so only the minimum applies to a saved frame.
+    #[must_use]
+    pub fn size(&self) -> (f32, f32) {
+        self.window.as_ref().map_or(FIRST_SIZE, |w| {
+            let r = w.clamp_to_screen(&[]);
+            (r.width.max(MIN_WIDTH), r.height.max(MIN_HEIGHT))
+        })
+    }
+
+    #[must_use]
+    pub fn maximised(&self) -> bool {
+        self.window.as_ref().is_some_and(|w| w.maximised)
+    }
+
+    // Why: a reader never sees a half-written file: it goes to a temporary
+    // file beside it that is moved over it.
+    pub fn save(&self, path: &Path) -> io::Result<()> {
+        let bytes = serde_json::to_vec_pretty(self).map_err(io::Error::other)?;
+        let temporary = path.with_extension(format!("{}.tmp", std::process::id()));
+        std::fs::write(&temporary, bytes)?;
+        std::fs::rename(&temporary, path)
+    }
+}
