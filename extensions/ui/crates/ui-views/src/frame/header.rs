@@ -230,7 +230,7 @@ fn ready<S: 'static>(
                     .min_w(t.layout.space.none)
                     .truncate()
                     .matched(shared_title(session))
-                    .matched_motion(t.motion.morph),
+                    .matched_motion(crate::signin::flight(t)),
             ),
         )
         .child(marks)

@@ -155,7 +155,13 @@ fn top<S: 'static>(
         .pr(s.xs)
         .gap(s.xs)
         .center_y()
-        .child(brand_mark(t, "brand-mark", t.icons.lg))
+        // Why: the sign-in surface's mark carries the same id, so on success
+        // it flies here on the same long-travel spring.
+        .child(
+            brand_mark(t, "brand-mark", t.icons.lg)
+                .matched(crate::signin::BRAND_MATCH)
+                .matched_motion(crate::signin::flight(t)),
+        )
         .child(
             text(strings::PRODUCT)
                 .key("product-name")

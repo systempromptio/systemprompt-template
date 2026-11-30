@@ -1,6 +1,6 @@
 //! The pushed section page at Compact: a header with Back and the section's
 //! title (holding the matched id the list row gave up), the section below,
-//! entering from the trailing edge on the overlay token and going back on
+//! entering from the trailing edge on the page-slide token and going back on
 //! a swipe from the leading edge, which returns focus to the row.
 
 use systemprompt_ui_components::glyphs as kit_glyphs;
@@ -74,9 +74,9 @@ pub(super) fn pushed<S: 'static>(
     } else {
         Transition::push(Edge::Trailing)
     };
-    // Why: the page travels the window's width, far past the overlay
+    // Why: the page travels the window's width, far past the page-slide
     // token's reference travel, so its duration is stretched to match.
-    let spring = long_travel(t, t.motion.overlay, model.width);
+    let spring = long_travel(t, t.motion.page_slide, model.width);
     col()
         .key(format!("settings-page-{}", section.id()))
         .w_full()

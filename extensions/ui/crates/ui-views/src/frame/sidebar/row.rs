@@ -96,7 +96,7 @@ pub(super) fn session<S: 'static>(
         label
             .key("title")
             .matched(shared_title(&entry.id))
-            .matched_motion(t.motion.morph)
+            .matched_motion(crate::signin::flight(t))
     };
     root = root.child(
         row()
