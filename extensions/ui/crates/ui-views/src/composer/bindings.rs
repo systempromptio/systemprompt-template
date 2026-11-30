@@ -16,9 +16,9 @@ pub fn composer_bindings() -> Vec<Binding<ComposerIntent>> {
         chord(ComposerIntent::Send, "Enter"),
         chord(ComposerIntent::Stop, "Escape"),
         chord(ComposerIntent::EditLast, "Up"),
-        chord(ComposerIntent::Attach, "Cmd+U"),
+        chord(ComposerIntent::Attach, "Mod+U"),
         chord(ComposerIntent::RemoveAttachment, "Backspace"),
-        chord(ComposerIntent::PickModel, "Cmd+Shift+M"),
+        chord(ComposerIntent::PickModel, "Mod+Shift+M"),
         palette(ComposerIntent::PickModel, "Change model"),
         palette(ComposerIntent::UseSuggestion, "Use the focused suggestion"),
     ]

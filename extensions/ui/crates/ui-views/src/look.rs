@@ -5,18 +5,16 @@
 //! refusing action of a pair drawn in the danger tone without a filled block.
 
 use systemprompt_ui_components::button::secondary_fill;
-use systemprompt_ui_components::contrast;
-use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::layout::edge;
+use systemprompt_ui_components::shortcut::Keycaps;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::surface::{self, Elevation};
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{
-    Color, El, Icon, LiveRegion, TextStyle, col, icon, row, text,
-};
+use systemprompt_ui_components::theme::rune::{Color, El, TextStyle, col, row, text};
 use systemprompt_ui_components::theme::rune_kit::{
     Button, ButtonMetrics, ButtonVariant, ControlSize, Spinner,
 };
+use systemprompt_ui_components::{contrast, typography};
 
 // Why: OpenType tabular figures, so a count that changes keeps its width
 // and a column of durations lines up.
@@ -73,7 +71,7 @@ pub fn control_height(t: &Tokens, size: SizeClass) -> f32 {
 // Why: a binding drawn as the kit's keycaps, under a key of its own.
 #[must_use]
 pub fn keycaps(t: &Tokens, key: impl Into<String>, binding: &str) -> El {
-    systemprompt_ui_components::palette::keycaps(t, binding).key(key)
+    Keycaps::new(binding).build(t).key(key)
 }
 
 // Why: a page's column: the frame owns the reading measure, so a page in
@@ -81,36 +79,6 @@ pub fn keycaps(t: &Tokens, key: impl Into<String>, binding: &str) -> El {
 #[must_use]
 pub fn column(key: &str, body: El) -> El {
     col().key(key.to_owned()).w_full().child(body)
-}
-
-// Why: a recoverable error sits in the flow as a line of the tone's ink
-// beside its glyph, with no filled block, so it reads as a note on the thing
-// it belongs to; the heavy banner stays for what blocks the view.
-#[must_use]
-pub fn inline_alert(t: &Tokens, key: impl Into<String>, tone: Tone, message: String) -> El {
-    let k = &t.kit;
-    let s = &t.layout.space;
-    let ink = tone.colors(t).fg;
-    let glyph: &'static Icon = &systemprompt_ui_components::theme::rune_kit::glyphs::CIRCLE_X;
-    let copy = col().grow(1.0).shrink().min_w(s.none).child(
-        text(message.clone())
-            .font(k.ty.small)
-            .color(ink)
-            .wrap()
-            .w_full()
-            .a11y_hidden(),
-    );
-    let name = message.clone();
-    row()
-        .key(key)
-        .role(tone.role())
-        .label(name)
-        .description(message)
-        .w_full()
-        .gap(s.xs)
-        .live_region(LiveRegion::Polite)
-        .child(icon(glyph, t.icons.sm).color(ink).a11y_hidden())
-        .child(copy)
 }
 
 // Why: the dim a disabled action takes, drawn on the control token so it

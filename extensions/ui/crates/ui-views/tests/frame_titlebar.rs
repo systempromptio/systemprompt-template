@@ -193,7 +193,7 @@ fn compact_bar_is_the_toggle_the_project_and_the_dot() {
 }
 
 #[test]
-fn the_project_name_is_medium_and_the_instance_a_chip() {
+fn the_project_name_is_body_strong_and_the_instance_a_chip() {
     for (brand, dark) in matrix() {
         let host = Host::new(brand, dark);
         let t = host.tokens();
@@ -202,7 +202,14 @@ fn the_project_name_is_medium_and_the_instance_a_chip() {
         let rt = run(Host::new(brand, dark), crate::common::sidebar_view, DESKTOP);
         assert_eq!(
             name.text_style.map(|s| s.weight),
-            Some(t.kit.ty.ui_medium.weight)
+            Some(
+                systemprompt_ui_components::typography::TextRole::BodyStrong
+                    .style(
+                        t,
+                        systemprompt_ui_components::size_class::SizeClass::Regular
+                    )
+                    .weight
+            )
         );
         let chip = find(&rt, "instance-name");
         assert_eq!(chip.role, "button");

@@ -16,6 +16,10 @@ use super::strings;
 // enough that the page it covers stays in view as the way back.
 const DRAWER_SHARE: f32 = 0.85;
 
+// Why: how far the page under an open drawer shrinks, as a share of its
+// size: enough to read as set back, too little to change its layout.
+const RECEDE: f32 = 0.04;
+
 /// How the frame reaches a drawer's state in the host's.
 pub type DrawerAccess<S> = fn(&mut S) -> &mut DrawerState;
 
@@ -36,7 +40,9 @@ pub(super) fn compact<S: 'static>(t: &Tokens, d: &Compact<S>, page: El, sidebar:
     } else {
         t.motion.disclosure
     };
-    let page = page.offset(f * s.lg, s.none).offset_motion(spring);
+    // Why: the page under the drawer recedes a step in place rather than
+    // sliding, so it never runs past the window's edge.
+    let page = page.scale(1.0 - f * RECEDE).scale_motion(spring);
     let mut layer = Vec::new();
     Drawer::new("nav", strings::SIDEBAR)
         .bind(d.access)

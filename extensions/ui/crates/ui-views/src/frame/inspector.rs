@@ -12,6 +12,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{
     Drag, El, Key, KeyEvent, Phase, SwipeEdge, Transition, Tx, col, row, text,
 };
+use systemprompt_ui_components::typography::TextRole;
 
 use super::drawer::DrawerAccess;
 use super::motion::over_travel;
@@ -75,10 +76,43 @@ pub(super) fn floating<S: 'static>(
         .width(inspector_width(t))
         .reduced_motion(reduced);
     if let Some(content) = content {
-        drawer = drawer.child(content);
+        drawer = drawer.child(overlay_bar(t, access)).child(content);
     }
     drawer.build(t, state, &mut layer);
     layer
+}
+
+// Why: the overlay is modal, so it opens with focus on its own close
+// button; Escape or a press there closes it, and the kit's drawer hands
+// focus back to the details toggle that opened it.
+fn overlay_bar<S: 'static>(t: &Tokens, access: DrawerAccess<S>) -> El {
+    let k = &t.kit;
+    let s = &t.layout.space;
+    let size = SizeClass::Regular;
+    let close = IconButtonProps::new(
+        "inspector-close",
+        &systemprompt_ui_components::theme::rune_kit::glyphs::CLOSE,
+        strings::HIDE_DETAILS,
+    )
+    .kind(IconButtonKind::Ghost)
+    .size(control_size(size))
+    .view(t, move |state: &mut S| access(state).close());
+    row()
+        .key("inspector-bar")
+        .w_full()
+        .gap(s.xs)
+        .center_y()
+        .child(
+            text(strings::DETAILS)
+                .key("inspector-title")
+                .role("heading")
+                .level(2)
+                .font(TextRole::SectionTitle.style(t, size))
+                .color(k.c.text_base)
+                .grow(1.0)
+                .truncate(),
+        )
+        .child(sized(close, t, size).autofocus())
 }
 
 // Why: a pushed page is the one place a compact frame leads with a way
@@ -151,7 +185,7 @@ fn back_bar<S: 'static>(t: &Tokens, send: Dispatch<S>) -> El {
                 .key("inspector-title")
                 .role("heading")
                 .level(1)
-                .font(k.ty.ui_medium)
+                .font(TextRole::BodyStrong.style(t, size))
                 .color(k.c.text_base)
                 .truncate(),
         )

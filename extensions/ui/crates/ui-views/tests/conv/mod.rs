@@ -122,10 +122,15 @@ pub fn apply_c(host: &mut SessionHost, intent: ComposerIntent) {
     host.c_intents.push(intent);
 }
 
-// The host's side of a pick in the compact drawer: it closes.
+// The host's side of a frame intent: a pick in the compact drawer closes
+// it, a new session is the empty home, and the details toggle flips the
+// panel.
 pub fn apply_f(host: &mut SessionHost, intent: FrameIntent) {
-    if matches!(intent, FrameIntent::SelectSession(_)) {
-        host.drawer.close();
+    match intent {
+        FrameIntent::SelectSession(_) => host.drawer.close(),
+        FrameIntent::NewSession => host.empty = true,
+        FrameIntent::ToggleInspector => host.inspector.toggle(),
+        _ => {},
     }
     host.f_intents.push(intent);
 }
@@ -195,7 +200,7 @@ pub fn session_view(host: &SessionHost, _: &mut Cx<SessionHost>) -> El {
         instance: None,
         sync,
         window_controls: 0.0,
-        inspector: None,
+        inspector: (!host.empty).then_some(host.inspector.is_open()),
     };
     let bar = TitleBarModel {
         sidebar_open: open,
@@ -251,6 +256,8 @@ pub fn session_view(host: &SessionHost, _: &mut Cx<SessionHost>) -> El {
     frame_parts.width = host.width;
     frame_parts.drawer = host.drawer;
     frame_parts.inspector_drawer = host.inspector;
+    frame_parts.inspector = (!host.empty && host.inspector.is_open())
+        .then(|| systemprompt_ui_views::components::theme::rune::col().key("inspector-body"));
     let events = FrameEvents {
         send: apply_f,
         drawer: |h: &mut SessionHost| &mut h.drawer,

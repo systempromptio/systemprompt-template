@@ -14,14 +14,15 @@ use systemprompt_ui_components::surface::{Elevation, Notch, Surface};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, KeyEvent, Tx, col, el, row};
 
-use super::commands::frame_key;
+use super::commands::chord_intent;
+use crate::composer::INPUT_KEY;
 use systemprompt_ui_components::drawer::DrawerState;
 
 use super::drawer::{self, Compact, DrawerAccess};
 use super::motion::over_travel;
 use super::sidebar::open_width;
 use super::titlebar::with_details;
-use super::{Dispatch, SizeClass, header, inspector, strings};
+use super::{Dispatch, FrameIntent, SizeClass, header, inspector, strings};
 
 // Why: the reading column's widest line, 720 pt in rows of the theme's
 // 32 pt row, a comfortable measure for the conversation's prose. The frame
@@ -127,7 +128,20 @@ pub fn frame<K, S: 'static>(
             reduced,
         ))
     };
-    root.on_key(move |state: &mut S, ev: &KeyEvent, _: &mut Tx| frame_key(state, ev, send))
+    root.on_key_preview(move |state: &mut S, ev: &KeyEvent, tx: &mut Tx| {
+        let Some(intent) = chord_intent(ev) else {
+            return false;
+        };
+        // Why: a new session is for typing in, so its composer takes focus
+        // wherever the chord was pressed.
+        let new = intent == FrameIntent::NewSession;
+        send(state, intent);
+        if new {
+            let ring = tx.focus_visible();
+            tx.focus_when_shown(INPUT_KEY, ring);
+        }
+        true
+    })
 }
 
 fn regular<K>(

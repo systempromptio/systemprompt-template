@@ -7,6 +7,7 @@ mod composer_keys;
 mod composer_motion;
 mod composer_states;
 mod conv;
+mod conversation_focus;
 mod conversation_layout;
 mod conversation_looks;
 mod conversation_review;

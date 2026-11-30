@@ -7,6 +7,7 @@ use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, icon, row, text};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
+use systemprompt_ui_components::typography::TextRole;
 
 use super::approval::{ApprovalDecision, ApprovalPhase, PendingApproval};
 use super::{clock, strings};
@@ -16,10 +17,23 @@ use crate::look;
 // every fact start on one edge.
 const LABEL_SHARE: f32 = 0.34;
 
-fn fact(t: &Tokens, key: &str, label: &str, value: String, mono: bool) -> El {
+// Why: a fact's value and whether it is an exact string (a path, a
+// command) set in mono.
+struct Value {
+    text: String,
+    mono: bool,
+}
+
+fn fact(t: &Tokens, size: SizeClass, key: &str, label: &str, value: Value) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
-    let font = if mono { k.ty.mono } else { k.ty.small };
+    let font = if value.mono {
+        TextRole::Mono
+    } else {
+        TextRole::Meta
+    }
+    .style(t, size);
+    let value = value.text;
     row()
         .key(key.to_owned())
         .role("text")
@@ -28,7 +42,7 @@ fn fact(t: &Tokens, key: &str, label: &str, value: String, mono: bool) -> El {
         .gap(s.sm)
         .child(
             text(label.to_owned())
-                .font(k.ty.small)
+                .font(TextRole::Meta.style(t, size))
                 .color(k.c.text_muted)
                 .w_frac(LABEL_SHARE)
                 .wrap()
@@ -46,7 +60,7 @@ fn fact(t: &Tokens, key: &str, label: &str, value: String, mono: bool) -> El {
         )
 }
 
-pub fn facts(t: &Tokens, approval: &PendingApproval) -> El {
+pub fn facts(t: &Tokens, size: SizeClass, approval: &PendingApproval) -> El {
     let mut el = col()
         .key("approval-facts")
         .w_full()
@@ -55,10 +69,13 @@ pub fn facts(t: &Tokens, approval: &PendingApproval) -> El {
     if let Some(rule) = &approval.facts.rule {
         el = el.child(fact(
             t,
+            size,
             "fact-rule",
             strings::FACT_RULE,
-            rule.clone(),
-            false,
+            Value {
+                text: rule.clone(),
+                mono: false,
+            },
         ));
     }
     // Why: a settled request shows when it was decided, not what Approve
@@ -67,28 +84,37 @@ pub fn facts(t: &Tokens, approval: &PendingApproval) -> El {
         if let Some(at) = approval.facts.decided_at_ms {
             el = el.child(fact(
                 t,
+                size,
                 "fact-decided",
                 strings::FACT_DECIDED,
-                clock::absolute(at),
-                false,
+                Value {
+                    text: clock::absolute(at),
+                    mono: false,
+                },
             ));
         }
         return el;
     }
     el = el.child(fact(
         t,
+        size,
         "fact-grant",
         strings::FACT_GRANT,
-        strings::GRANT_ONCE.to_owned(),
-        false,
+        Value {
+            text: strings::GRANT_ONCE.to_owned(),
+            mono: false,
+        },
     ));
     if let Some(ms) = approval.facts.lapses_in_ms {
         el = el.child(fact(
             t,
+            size,
             "fact-lapses",
             strings::FACT_LAPSES,
-            strings::lapses(ms),
-            false,
+            Value {
+                text: strings::lapses(ms),
+                mono: false,
+            },
         ));
     }
     el
@@ -128,7 +154,7 @@ pub fn outcome(t: &Tokens, phase: &ApprovalPhase, size: SizeClass) -> El {
         .child(icon(glyph, t.icons.sm).color(ink).a11y_hidden())
         .child(
             text(words)
-                .font(k.ty.ui_medium)
+                .font(TextRole::BodyStrong.style(t, size))
                 .color(k.c.text_base)
                 .wrap()
                 .grow(1.0)

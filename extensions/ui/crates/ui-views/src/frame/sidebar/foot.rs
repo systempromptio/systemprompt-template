@@ -8,6 +8,7 @@
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Icon, col, icon, row, text};
 use systemprompt_ui_components::theme::rune_kit::RollingText;
+use systemprompt_ui_components::typography::TextRole;
 
 use super::super::{Dispatch, FrameIntent, SizeClass, hit_target, row_height, strings};
 use super::leaf_inset;
@@ -85,7 +86,7 @@ fn destination<S: 'static>(t: &Tokens, d: &Destination, size: SizeClass, send: D
         item.w_full().pl(leaf_inset(t) - s.xs).pr(s.xs).child(
             text(d.label.clone())
                 .key("label")
-                .font(k.ty.ui)
+                .font(TextRole::Body.style(t, size))
                 .color(k.c.text_base)
                 .grow(1.0)
                 .truncate()
@@ -98,7 +99,7 @@ fn destination<S: 'static>(t: &Tokens, d: &Destination, size: SizeClass, send: D
     if let Some(n) = d.count.filter(|n| *n > 0) {
         item = item.description(n.to_string()).child(
             RollingText::new("count", n.to_string())
-                .font(k.ty.small_medium)
+                .font(TextRole::Meta.style(t, size))
                 .color(k.c.text_muted)
                 .spring(t.motion.control)
                 .build(k)

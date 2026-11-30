@@ -10,6 +10,7 @@ use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::indicators::StatusDot;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, Transition, el, icon, row, text};
+use systemprompt_ui_components::typography::TextRole;
 
 use super::super::motion::shared_title;
 use super::super::{Dispatch, FrameIntent, SizeClass, hit_target, row_height, strings};
@@ -76,9 +77,9 @@ pub(super) fn session<S: 'static>(
     // the words, not a stretched box; the open row's own title fades back in
     // on the reflow token as its copy flies away.
     let font = if entry.selected {
-        k.ty.ui_medium
+        TextRole::ItemTitle.style(t, size)
     } else {
-        k.ty.ui
+        TextRole::Body.style(t, size)
     };
     let mut label = text(title.to_owned())
         .font(font)

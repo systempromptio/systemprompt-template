@@ -16,6 +16,7 @@ use systemprompt_ui_components::motion::pressable;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, el, icon, row, text};
 use systemprompt_ui_components::theme::rune_kit::shell;
+use systemprompt_ui_components::typography::TextRole;
 
 use super::status::{banner, retry, status_button, sync};
 use super::{Dispatch, FrameIntent, SizeClass, hit_target, strings};
@@ -72,7 +73,7 @@ pub fn titlebar<S: 'static>(
         bar = bar.child(
             text(strings::SIGNED_OUT)
                 .key("signed-out")
-                .font(t.kit.ty.small)
+                .font(TextRole::Meta.style(t, size))
                 .color(t.kit.c.text_muted),
         );
     } else if hidden {
@@ -89,7 +90,7 @@ pub fn titlebar<S: 'static>(
     if let (Some(open), false) = (status.inspector, size.is_compact()) {
         bar = bar.child(details(t, open, size, send));
     }
-    match (size.is_compact(), banner(t, status, send)) {
+    match (size.is_compact(), banner(t, size, status, send)) {
         (true, Some(banner)) => col()
             .key("titlebar-stack")
             .w_full()
@@ -219,7 +220,7 @@ fn project<S: 'static>(
         .child(
             text(name.to_owned())
                 .key("project-name")
-                .font(k.ty.ui_medium)
+                .font(TextRole::BodyStrong.style(t, size))
                 .color(ink)
                 .shrink()
                 .min_w(s.none)
@@ -246,7 +247,7 @@ fn project<S: 'static>(
         group = group.child(
             text(entry.directory.display().to_string())
                 .key("project-directory")
-                .font(k.ty.small)
+                .font(TextRole::Meta.style(t, size))
                 .color(k.c.text_muted)
                 .shrink()
                 .min_w(s.none)

@@ -8,6 +8,7 @@ use systemprompt_ui_components::motion;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, icon, row, text};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
+use systemprompt_ui_components::typography::TextRole;
 
 use super::state::attachment_name;
 use super::{ComposerIntent, Dispatch, strings};
@@ -42,7 +43,7 @@ fn chip<S: 'static>(t: &Tokens, i: usize, name: String, size: SizeClass, send: D
         )
         .child(
             text(name)
-                .font(k.ty.small)
+                .font(TextRole::Meta.style(t, size))
                 .color(k.c.text_base)
                 .truncate()
                 .shrink()
@@ -77,11 +78,11 @@ pub fn attachments<S: 'static>(
 // Why: the chosen model's name carries the id its picker row carries, so
 // choosing a model flies the row's label into the chip; only the docked
 // composer carries it, so the first send is one flight of the surface.
-fn name_text(t: &Tokens, name: Option<&str>, shown: &str, docked: bool) -> El {
+fn name_text(t: &Tokens, size: SizeClass, name: Option<&str>, shown: &str, docked: bool) -> El {
     let k = &t.kit;
     let el = text(shown.to_owned())
         .key(format!("model-name-{shown}"))
-        .font(k.ty.small_medium)
+        .font(TextRole::Meta.style(t, size))
         .color(k.c.text_muted)
         .truncate()
         .shrink()
@@ -118,7 +119,7 @@ pub fn model<S: 'static>(
         .radius(k.radius.sm)
         .hover_fill(k.c.hover)
         .on_press(move |state: &mut S| send(state, ComposerIntent::PickModel))
-        .child(name_text(t, name, shown, docked))
+        .child(name_text(t, size, name, shown, docked))
         .child(
             icon(&glyphs::CHEVRON_DOWN, t.icons.sm)
                 .color(k.c.icon_muted)

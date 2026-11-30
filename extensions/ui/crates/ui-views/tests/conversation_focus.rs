@@ -1,0 +1,236 @@
+// Where focus lands after the moves the keyboard tour measured: an answered
+// approval, the new-session chord and the first send all leave it in the
+// composer; Escape on the Regular details panel hands it back to its
+// toggle; the details chord works from inside the composer; a streaming
+// reply opens at its end at Wide in every brand; and the phone's small
+// controls and the composer's field are touch targets.
+
+use systemprompt_ui_views::components::theme::Embedded;
+use systemprompt_ui_views::components::theme::rune::{Key, KeyEvent, Mods, Runtime, TextEdit};
+use systemprompt_ui_views::composer::INPUT_KEY;
+use systemprompt_ui_views::frame::FrameIntent;
+use systemprompt_ui_views::transcript::{Load, TRANSCRIPT_KEY};
+
+use crate::conv::{
+    BRAND, DESKTOP, PHONE, Run, SessionHost, TOUCH, WIDE, find, fixture, long, run_at,
+};
+
+fn settle(rt: &mut Runtime<SessionHost>) {
+    for _ in 0..90 {
+        rt.frame(1.0 / 60.0);
+    }
+}
+
+fn focused(rt: &Runtime<SessionHost>) -> Option<String> {
+    rt.elements()
+        .into_iter()
+        .find(|e| e.focused && !e.exiting)
+        .map(|e| e.path)
+}
+
+fn in_composer(rt: &Runtime<SessionHost>) -> bool {
+    focused(rt).is_some_and(|p| p.contains(INPUT_KEY))
+}
+
+fn chord(rt: &mut Runtime<SessionHost>, key: Key) {
+    rt.key(KeyEvent {
+        key,
+        mods: Mods {
+            cmd: true,
+            ctrl: !cfg!(target_os = "macos"),
+            ..Mods::default()
+        },
+    });
+    rt.frame(1.0 / 60.0);
+}
+
+fn approval_host() -> (SessionHost, String) {
+    let (_, state) = fixture::approval();
+    let call = state.approvals[0].call.clone();
+    let mut host = SessionHost::new(BRAND, false);
+    host.transcript = state;
+    (host, call)
+}
+
+#[test]
+fn an_answered_approval_hands_focus_to_the_composer() {
+    for answer in ["approve", "deny"] {
+        let (host, call) = approval_host();
+        let mut rt = run_at(host, DESKTOP);
+        settle(&mut rt);
+        Run::tap(&mut rt, &format!("{answer}-{call}"));
+        settle(&mut rt);
+        assert!(in_composer(&rt), "{answer}: focus at {:?}", focused(&rt));
+    }
+}
+
+#[test]
+fn the_new_session_chord_lands_in_the_composer() {
+    let mut rt = run_at(SessionHost::new(BRAND, false), DESKTOP);
+    settle(&mut rt);
+    rt.update(|_, tx| tx.focus("toggle-sidebar", true));
+    rt.frame(0.0);
+    chord(&mut rt, Key::Text("n".to_owned()));
+    settle(&mut rt);
+    rt.update(|h, _| assert!(h.empty, "the chord opened a new session"));
+    assert!(in_composer(&rt), "focus at {:?}", focused(&rt));
+}
+
+#[test]
+fn the_first_send_keeps_focus_in_the_composer() {
+    let mut host = SessionHost::new(BRAND, false);
+    host.empty = true;
+    host.composer.draft = TextEdit::new("Explain this project");
+    let mut rt = run_at(host, DESKTOP);
+    settle(&mut rt);
+    Run::tap(&mut rt, INPUT_KEY);
+    rt.frame(1.0 / 60.0);
+    rt.key(KeyEvent {
+        key: Key::Enter,
+        mods: Mods::default(),
+    });
+    settle(&mut rt);
+    rt.update(|h, _| assert!(!h.empty, "the send docked the composer"));
+    assert!(in_composer(&rt), "focus at {:?}", focused(&rt));
+}
+
+#[test]
+fn escape_on_the_regular_details_panel_returns_focus_to_its_toggle() {
+    let mut rt = run_at(SessionHost::new(BRAND, false), DESKTOP);
+    settle(&mut rt);
+    Run::tap(&mut rt, "toggle-inspector");
+    settle(&mut rt);
+    rt.update(|h, _| assert!(h.inspector.is_open()));
+    rt.key(KeyEvent {
+        key: Key::Escape,
+        mods: Mods::default(),
+    });
+    settle(&mut rt);
+    rt.update(|h, _| assert!(!h.inspector.is_open(), "Escape closed the panel"));
+    assert!(
+        focused(&rt).is_some_and(|p| p.ends_with("toggle-inspector")),
+        "focus at {:?}",
+        focused(&rt)
+    );
+}
+
+#[test]
+fn the_details_chord_works_from_the_composer() {
+    let mut rt = run_at(SessionHost::new(BRAND, false), DESKTOP);
+    settle(&mut rt);
+    Run::tap(&mut rt, INPUT_KEY);
+    rt.frame(1.0 / 60.0);
+    chord(&mut rt, Key::Text("i".to_owned()));
+    settle(&mut rt);
+    rt.update(|h, _| {
+        assert!(
+            h.f_intents.contains(&FrameIntent::ToggleInspector),
+            "intents {:?}",
+            h.f_intents
+        );
+    });
+}
+
+#[test]
+fn a_streaming_reply_opens_at_its_end_at_wide_in_every_brand() {
+    for brand in Embedded::ALL {
+        let mut convo = long(40);
+        let (live, _) = fixture::streaming();
+        convo.messages.extend(live.messages);
+        let mut host = SessionHost::sized(brand, false, WIDE);
+        host.transcript = convo.state();
+        let mut rt = run_at(host, WIDE);
+        settle(&mut rt);
+        assert_eq!(
+            rt.scroll_at_bottom(TRANSCRIPT_KEY),
+            Some(true),
+            "{brand:?} opened away from the end"
+        );
+    }
+}
+
+fn assert_touch(rt: &Runtime<SessionHost>, key: &str) {
+    let e = find(rt, key);
+    assert!(
+        e.rect[2] >= TOUCH - 0.5 && e.rect[3] >= TOUCH - 0.5,
+        "{key} is {}x{}",
+        e.rect[2],
+        e.rect[3]
+    );
+}
+
+#[test]
+fn the_phone_controls_and_the_field_are_touch_targets() {
+    let mut host = SessionHost::sized(BRAND, false, PHONE);
+    let mut convo = fixture::convo();
+    convo.earlier = 12;
+    host.transcript = convo.state();
+    let mut rt = run_at(host, PHONE);
+    settle(&mut rt);
+    // The field focuses on a press anywhere in its box, so the box is the
+    // target; Rune draws the caret's line inside it at the text's height.
+    let input = find(&rt, INPUT_KEY);
+    assert!(
+        input.rect[3] >= TOUCH - 0.5,
+        "the field is {} tall",
+        input.rect[3]
+    );
+    assert_touch(&rt, "load-earlier");
+    let mut host = SessionHost::sized(BRAND, false, PHONE);
+    host.transcript = fixture::ready();
+    host.transcript.rows = Default::default();
+    host.transcript.load = Load::Failed {
+        cause: "The instance did not answer".to_owned(),
+    };
+    let mut rt = run_at(host, PHONE);
+    settle(&mut rt);
+    assert_touch(&rt, "retry-load");
+}
+
+#[test]
+fn the_compact_bar_fits_the_phone_with_the_drawer_open() {
+    let mut host = SessionHost::sized(BRAND, false, PHONE);
+    host.drawer.open();
+    let mut rt = run_at(host, PHONE);
+    settle(&mut rt);
+    let bar = find(&rt, "titlebar");
+    assert!(
+        bar.rect[0] >= -0.5 && bar.rect[0] + bar.rect[2] <= PHONE.0 + 0.5,
+        "the bar spans {} to {}",
+        bar.rect[0],
+        bar.rect[0] + bar.rect[2]
+    );
+}
+
+#[test]
+fn the_usage_count_is_never_cut() {
+    for size in [DESKTOP, WIDE] {
+        let mut rt = run_at(SessionHost::sized(BRAND, false, size), size);
+        settle(&mut rt);
+        let counts: Vec<_> = rt
+            .elements()
+            .into_iter()
+            .filter(|e| e.path.ends_with("usage-count") && !e.exiting)
+            .collect();
+        assert!(!counts.is_empty(), "no usage line at {size:?}");
+        for e in counts {
+            let view = rt
+                .elements()
+                .into_iter()
+                .find(|a| {
+                    a.clips && a.path.ends_with(TRANSCRIPT_KEY) && e.path.starts_with(&a.path)
+                })
+                .expect("the transcript viewport");
+            assert!(
+                e.rect[0] >= view.rect[0] - 0.5
+                    && e.rect[0] + e.rect[2] <= view.rect[0] + view.rect[2] + 0.5,
+                "{} spans {} to {} in a view from {} to {}",
+                e.path,
+                e.rect[0],
+                e.rect[0] + e.rect[2],
+                view.rect[0],
+                view.rect[0] + view.rect[2]
+            );
+        }
+    }
+}
