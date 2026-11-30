@@ -92,8 +92,8 @@ pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
             app.set_sidebar(true);
         },
         FrameIntent::RetrySessions => app.list_sessions(),
-        // Why: the window has no key review; the button is drawn by
-        // ui-views whenever the sync line names a changed key.
+        // Why: the window has no key review and says so (`key_review: false`),
+        // so the views neither draw the control nor admit this intent.
         FrameIntent::FixSync(Fix::ReviewKey) => {
             tracing::info!("the sync asks for a key review, which this window does not offer");
         },

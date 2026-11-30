@@ -12,6 +12,9 @@
 
 mod bind;
 pub mod destinations;
+pub mod inbox;
+#[cfg(test)]
+mod inbox_tests;
 mod platform;
 pub mod registry;
 mod stack;

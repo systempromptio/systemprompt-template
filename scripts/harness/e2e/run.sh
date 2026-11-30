@@ -22,8 +22,10 @@
 # failed assertion. Tears down what it started; logs stay under the root.
 #
 # Usage:
-#   scripts/harness/e2e/run.sh [--core DIR] [--http-port N] [--pg-port N] [--root DIR] [--no-build] [--hold FILE]
+#   scripts/harness/e2e/run.sh [--core DIR] [--http-port N] [--pg-port N] [--mcp-port N] [--root DIR] [--no-build] [--hold FILE]
 #
+# --mcp-port is the first port the staged MCP servers listen on (default 15010),
+# so the run never contends with a development server on the shipped 5010.
 # --core defaults to $CORE, else ../systemprompt-core beside the repository.
 # The harness builds into $HARNESS_TARGET_DIR, else $CARGO_TARGET_DIR, else
 # extensions/ui/target.
@@ -34,6 +36,7 @@ repo="$(cd "$here/../../.." && pwd)"
 core="${CORE:-$repo/../systemprompt-core}"
 http_port=18080
 pg_port=15432
+mcp_port=15010
 root=""
 build=1
 hold=""
@@ -50,6 +53,7 @@ while [ "$#" -gt 0 ]; do
         --core) [ "$#" -ge 2 ] || usage; core="$2"; shift 2 ;;
         --http-port) [ "$#" -ge 2 ] || usage; http_port="$2"; shift 2 ;;
         --pg-port) [ "$#" -ge 2 ] || usage; pg_port="$2"; shift 2 ;;
+        --mcp-port) [ "$#" -ge 2 ] || usage; mcp_port="$2"; shift 2 ;;
         --root) [ "$#" -ge 2 ] || usage; root="$2"; shift 2 ;;
         --no-build) build=0; shift ;;
         --hold) [ "$#" -ge 2 ] || usage; hold="$2"; shift 2 ;;
@@ -181,9 +185,10 @@ bash "$repo/scripts/flavour-setup.sh" "$flavour" --anthropic-key "$instance_pat"
 
 # Why: the provider URL and the policy mode live in services/ YAML; only the
 # staged copy the profile points at is edited.
-python3 - "$services_dir" "$upstream_url" "$profile_dir/secrets.json" "$instance_pat" >"$logs/stage-edit.log" 2>&1 <<'PY'
-import json, os, sys, yaml
+python3 - "$services_dir" "$upstream_url" "$profile_dir/secrets.json" "$instance_pat" "$mcp_port" >"$logs/stage-edit.log" 2>&1 <<'PY'
+import glob, json, os, sys, yaml
 services, url, secrets_path, pat = sys.argv[1:5]
+mcp_port = int(sys.argv[5])
 providers_path = os.path.join(services, "ai", "providers.yaml")
 doc = yaml.safe_load(open(providers_path))
 for name, provider in doc["providers"].items():
@@ -200,13 +205,21 @@ for policy in gov["governance"]["policies"]:
     if policy["id"] == "secret_scan":
         policy["mode"] = "enforce"
 yaml.safe_dump(gov, open(gov_path, "w"), sort_keys=False)
+mcp_ports = {}
+for path in sorted(glob.glob(os.path.join(services, "mcp", "*.yaml"))):
+    mcp = yaml.safe_load(open(path)) or {}
+    for name, server in sorted((mcp.get("mcp_servers") or {}).items()):
+        if isinstance(server, dict) and "port" in server:
+            server["port"] = mcp_port + len(mcp_ports)
+            mcp_ports[name] = server["port"]
+    yaml.safe_dump(mcp, open(path, "w"), sort_keys=False)
 secrets = json.load(open(secrets_path))
 changed = [k for k in secrets if k.startswith("anthropic")]
 for key in changed:
     secrets[key] = pat
 json.dump(secrets, open(secrets_path, "w"), indent=2)
 os.chmod(secrets_path, 0o600)
-print("providers ->", url, "; secret_scan -> enforce; secret keys set:", changed)
+print("providers ->", url, "; secret_scan -> enforce; secret keys set:", changed, "; mcp ports:", mcp_ports)
 PY
 export SYSTEMPROMPT_PROFILE="$profile_file"
 "$server_bin" admin config apply --reason "harness e2e" >"$logs/config-apply.log" 2>&1 \
