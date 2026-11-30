@@ -53,7 +53,7 @@ pub fn session_header<S: 'static>(
         .role("group")
         .label(strings::SESSION_HEADER)
         .px(if size.is_compact() {
-            super::window::phone_gutter(t)
+            super::reading::phone_gutter(t)
         } else {
             s.md
         })

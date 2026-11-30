@@ -12,7 +12,7 @@
 use systemprompt_harness::client::screen::frame::{FrameModel, MainArea};
 use systemprompt_ui_components::surface::{Elevation, Notch, Surface};
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, KeyEvent, Tx, col, el, row};
+use systemprompt_ui_components::theme::rune::{El, KeyEvent, Tx, col, row};
 
 use super::commands::chord_intent;
 use crate::composer::INPUT_KEY;
@@ -20,14 +20,10 @@ use systemprompt_ui_components::drawer::DrawerState;
 
 use super::drawer::{self, Compact, DrawerAccess};
 use super::motion::over_travel;
+use super::reading::{phone_gutter, reading};
 use super::sidebar::open_width;
 use super::titlebar::with_details;
-use super::{Dispatch, FrameIntent, SizeClass, header, inspector, strings};
-
-// Why: the reading column's widest line, 720 pt in rows of the theme's
-// 32 pt row, a comfortable measure for the conversation's prose. The frame
-// owns the measure; the transcript and the composer fill it edge to edge.
-const READING_IN_ROWS: f32 = 22.5;
+use super::{Dispatch, FrameIntent, SizeClass, header, inspector};
 
 /// The frame's parts, each already drawn by its own view. `header` runs
 /// across the top of the main surface and `main` fills the reading column
@@ -257,65 +253,4 @@ fn compact<K, S: 'static>(
     let stack = drawer::compact(t, &d, page, sidebar);
     root.child(stack)
         .children(inspector.map(|content| inspector::pushed(t, content, width, send)))
-}
-
-// Why: the conversation is a centred column of a reading measure, with the
-// composer docked at its foot; on the home state `main` is the empty
-// session (the greeting, the composer and its suggestions), centred in the
-// page. `gutter` keeps the column off the surface's edges.
-// Why: a phone's reading column keeps at least 16 pt from the screen's
-// edges whatever spacing step the brand declares (Graphite's md is 8 pt),
-// so text never runs to the glass.
-const PHONE_GUTTER: f32 = 16.0;
-
-pub(super) fn phone_gutter(t: &Tokens) -> f32 {
-    t.layout.space.md.max(PHONE_GUTTER)
-}
-
-fn reading(t: &Tokens, home: bool, main: El, composer: Option<El>, gutter: f32) -> El {
-    let s = &t.layout.space;
-    let mut column = col()
-        .key("reading")
-        .role("group")
-        .label(strings::READING)
-        .w(t.layout.row * READING_IN_ROWS)
-        .shrink()
-        .min_w(s.none)
-        .h_full()
-        .gap(s.md)
-        .pb(s.md);
-    let dock = composer.map(|c| {
-        col()
-            .key("composer-dock")
-            .label(strings::COMPOSER)
-            .w_full()
-            .child(c)
-    });
-    column = if home {
-        column
-            .child(el().grow(1.0))
-            .child(main)
-            .children(dock)
-            .child(el().grow(1.0))
-    } else {
-        column
-            .child(
-                col()
-                    .key("conversation")
-                    .w_full()
-                    .grow(1.0)
-                    .min_h(s.none)
-                    .child(main),
-            )
-            .children(dock)
-    };
-    row()
-        .key("reading-row")
-        .w_full()
-        .grow(1.0)
-        .min_h(s.none)
-        .px(gutter)
-        .child(el().grow(1.0))
-        .child(column)
-        .child(el().grow(1.0))
 }

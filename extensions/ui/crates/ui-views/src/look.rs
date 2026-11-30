@@ -14,7 +14,7 @@ use systemprompt_ui_components::theme::rune::{Color, El, TextStyle, col, row, te
 use systemprompt_ui_components::theme::rune_kit::{
     Button, ButtonMetrics, ButtonVariant, ControlSize, Spinner,
 };
-use systemprompt_ui_components::{contrast, typography};
+use systemprompt_ui_components::contrast;
 
 // Why: OpenType tabular figures, so a count that changes keeps its width
 // and a column of durations lines up.

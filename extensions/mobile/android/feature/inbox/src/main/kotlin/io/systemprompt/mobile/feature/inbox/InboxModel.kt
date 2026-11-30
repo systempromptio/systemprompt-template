@@ -86,11 +86,7 @@ sealed interface PushCard {
     data object Refused : PushCard
 }
 
-fun pushCard(
-    permission: NotificationPermission,
-    push: PushState,
-    canRegister: Boolean
-): PushCard = when {
+fun pushCard(permission: NotificationPermission, push: PushState, canRegister: Boolean): PushCard = when {
     permission == NotificationPermission.NotAsked -> PushCard.Ask
 
     permission == NotificationPermission.Denied -> PushCard.Denied

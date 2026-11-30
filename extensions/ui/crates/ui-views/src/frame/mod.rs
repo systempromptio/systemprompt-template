@@ -12,6 +12,7 @@ mod drawer;
 mod header;
 mod inspector;
 mod motion;
+mod reading;
 mod sidebar;
 mod status;
 mod strings;
