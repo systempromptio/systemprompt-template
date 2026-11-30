@@ -32,10 +32,14 @@ impl Brand {
         }
     }
 
+    // Why: a release build may name an instance only if that instance serves
+    // a harness host. systemprompt.io serves none, so a first launch would
+    // fail to sign in without saying why; with no default the sign-in gate
+    // asks for the address instead.
     #[must_use]
-    pub const fn default_instance(self) -> &'static str {
+    pub const fn default_instance(self) -> Option<&'static str> {
         match self {
-            Self::Systemprompt => "https://systemprompt.io",
+            Self::Systemprompt => None,
         }
     }
 
