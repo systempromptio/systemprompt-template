@@ -90,15 +90,15 @@ compose_file="$repo/.systemprompt/docker/$flavour.yaml"
 # ---- builds ----------------------------------------------------------------------------------------------------
 if [ "$build" -eq 1 ]; then
     echo "==> building the scripted instance (core $pinned_rev)"
-    (cd "$core/crates/tests" && CARGO_TARGET_DIR="$core_target" nice cargo build -j 8 \
+    (cd "$core/crates/tests" && CARGO_TARGET_DIR="$core_target" nice cargo build -j "${CARGO_BUILD_JOBS:-8}" \
         --manifest-path "$core/crates/tests/Cargo.toml" -p systemprompt-scripted-instance) >"$logs/build-instance.log" 2>&1
     echo "==> building the harness (the Rune desktop host)"
     # Why: from inside extensions/ui, as scripts/ui/cargo.sh runs cargo, so
     # rustup picks that workspace's toolchain.
-    (cd "$repo/extensions/ui" && CARGO_TARGET_DIR="$harness_target" nice cargo build -j 8 --locked \
+    (cd "$repo/extensions/ui" && CARGO_TARGET_DIR="$harness_target" nice cargo build -j "${CARGO_BUILD_JOBS:-8}" --locked \
         -p systemprompt-ui-desktop --bin harness) >"$logs/build-harness.log" 2>&1
     echo "==> building the $flavour server"
-    (cd "$repo" && FLAVOUR="$flavour" CARGO_BUILD_JOBS=8 nice just build) >"$logs/build-server.log" 2>&1
+    (cd "$repo" && FLAVOUR="$flavour" CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-8}" nice just build) >"$logs/build-server.log" 2>&1
 fi
 
 pick() {
@@ -241,10 +241,10 @@ echo "==> server ready"
 user_id="$(sql "select id from users where email = '$admin_email' limit 1")"
 [ -n "$user_id" ] || { echo "run.sh: no user $admin_email" >&2; exit 1; }
 # Why: a host that configures itself reaches a user only through that user's
-# own enabled row; no CLI writes it, so the row the console toggle writes is
-# written here.
-sql "insert into bridge_user_host_prefs (user_id, host_id, enabled) values ('$user_id', 'harness', true)
-     on conflict (user_id, host_id) do update set enabled = true, updated_at = current_timestamp" >/dev/null
+# own enabled row, which this command writes; without it the manifest refuses
+# the harness by name (harness_not_enabled_for_user).
+"$server_bin" --json admin bridge enable-harness --user-id "$user_id" >"$logs/enable-harness.json" 2>&1 \
+    || { echo "run.sh: enabling the harness host failed ($logs/enable-harness.json)" >&2; exit 1; }
 pat_file="$root/pat.txt"
 rm -f "$pat_file"
 "$server_bin" --json admin users api-key issue --user "$user_id" --name "harness-e2e-$(date +%s)" \
