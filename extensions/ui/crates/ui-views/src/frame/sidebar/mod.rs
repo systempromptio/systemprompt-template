@@ -24,6 +24,7 @@ use systemprompt_ui_components::theme::rune_kit::{ScrollBar, ScrollBarStyle, she
 
 use super::motion::over_travel;
 use super::status::account;
+use super::titlebar::TOGGLE_KEY;
 use super::{Dispatch, FrameIntent, SizeClass, TitleBarStatus, hit_target, strings};
 
 /// What the sidebar shows beside the session list: the destinations at its
@@ -118,7 +119,7 @@ fn top<S: 'static>(
     let (label, key) = if size.is_compact() {
         (strings::CLOSE_SIDEBAR, "close-drawer")
     } else {
-        (strings::HIDE_SIDEBAR, "toggle-sidebar")
+        (strings::HIDE_SIDEBAR, TOGGLE_KEY)
     };
     // Why: one toggle-sidebar is in the tree at a time: here while the
     // sidebar shows, in the bar while it does not. The drawer's own close
@@ -127,6 +128,14 @@ fn top<S: 'static>(
         .kind(IconButtonKind::Ghost)
         .view(t, move |state: &mut S| {
             send(state, FrameIntent::ToggleSidebar)
+        })
+        .on_press_tx(move |state: &mut S, tx| {
+            send(state, FrameIntent::ToggleSidebar);
+            // Why: the toggle is drawn in the sidebar while it shows and in
+            // the bar while it does not, so a press remounts it; focus
+            // follows it to wherever it is drawn next.
+            let ring = tx.focus_visible();
+            tx.focus_when_shown(key, ring);
         })
         .min_w(hit)
         .min_h(hit)

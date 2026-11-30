@@ -15,6 +15,7 @@ mod strings;
 pub use bindings::composer_bindings;
 pub use dock::{COMPOSER_KEY, COMPOSER_MATCH, Placement, composer};
 pub use empty::empty_session;
+pub use input::INPUT_KEY;
 pub use state::{ComposerState, SendPhase, attachment_name};
 
 use crate::transcript::RowRef;

@@ -130,6 +130,8 @@ pub(super) fn sized(e: El, t: &Tokens, size: SizeClass) -> El {
 // Why: the bar's leading control is always the sidebar toggle, at Compact
 // too, where it opens the drawer: the main column is the root page there,
 // and only a pushed page (the details) leads with a way back.
+pub(super) const TOGGLE_KEY: &str = "toggle-sidebar";
+
 fn toggle<S: 'static>(t: &Tokens, open: bool, size: SizeClass, send: Dispatch<S>) -> El {
     let label = if open {
         strings::HIDE_SIDEBAR
@@ -138,11 +140,19 @@ fn toggle<S: 'static>(t: &Tokens, open: bool, size: SizeClass, send: Dispatch<S>
     };
     // Why: the open state is the element's, not the button's look: a ghost
     // button drawn expanded is a filled tile, which reads as pressed.
-    let button = IconButtonProps::new("toggle-sidebar", &shell::SIDEBAR, label)
+    let button = IconButtonProps::new(TOGGLE_KEY, &shell::SIDEBAR, label)
         .kind(IconButtonKind::Ghost)
         .size(control_size(size))
         .view(t, move |state: &mut S| {
             send(state, FrameIntent::ToggleSidebar)
+        })
+        .on_press_tx(move |state: &mut S, tx| {
+            send(state, FrameIntent::ToggleSidebar);
+            // Why: the toggle is drawn in the sidebar while it shows and in
+            // the bar while it does not, so a press remounts it; focus
+            // follows it to wherever it is drawn next.
+            let ring = tx.focus_visible();
+            tx.focus_when_shown(TOGGLE_KEY, ring);
         });
     sized(button, t, size).expanded(open)
 }

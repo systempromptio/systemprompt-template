@@ -13,6 +13,7 @@ use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, Transition, el,
 
 use super::super::motion::shared_title;
 use super::super::{Dispatch, FrameIntent, SizeClass, hit_target, row_height, strings};
+use crate::composer::INPUT_KEY;
 
 // Why: the one edge every leaf title starts at, from the panel's edge; the
 // space scale's small step (12 pt in the systemprompt brand).
@@ -124,7 +125,16 @@ pub(super) fn session<S: 'static>(
         .interactive(root.focusable(true))
         .focus_ring(s.xxs, s.none, k.c.border_focus)
         .on_key(move |state: &mut S, ev: &KeyEvent, _| disclose(state, ev, &keys, send));
-    root.on_press(move |state: &mut S| send(state, FrameIntent::SelectSession(id.clone())))
+    let compact = size.is_compact();
+    root.on_press_tx(move |state: &mut S, tx| {
+        send(state, FrameIntent::SelectSession(id.clone()));
+        // Why: at Compact the drawer closes on a pick, and focus goes on to
+        // the session's composer rather than back to the drawer's toggle.
+        if compact {
+            let ring = tx.focus_visible();
+            tx.focus_when_shown(INPUT_KEY, ring);
+        }
+    })
 }
 
 // Why: Right opens a closed parent and Left closes an open one, as a tree
