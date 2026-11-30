@@ -98,28 +98,7 @@ fn cell(
     )
 }
 
-// Why: graphite's morph spring (0.11 s) moves the flying title about 24 pt
-// on its first frame over this flight; the hand-off rule allows 2. A spring
-// slow enough for the flight needs a longer graphite `motion.springs.morph`
-// token (about 0.45 s), which is the theme's to set (named in the hand-off).
-// Scaling it here as the collapse is scaled would slow the systemprompt
-// brand's flight past a second.
-const ALLOW: &[AllowRow] = &[
-    AllowRow::new(
-        "bad-handover",
-        "title-slot/title",
-        "row-select/graphite",
-        "graphite's morph token is too short for the flight",
-    )
-    .max(2),
-    AllowRow::new(
-        "pop-out",
-        "title-slot/title",
-        "row-select/graphite",
-        "follows the hand-off above",
-    )
-    .max(2),
-];
+const ALLOW: &[AllowRow] = &[];
 
 #[test]
 fn frame_motion_gate() {

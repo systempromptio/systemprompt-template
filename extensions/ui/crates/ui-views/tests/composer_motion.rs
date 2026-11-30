@@ -60,7 +60,7 @@ fn flight(brand: Embedded, dark: bool) -> Recording {
 
 fn flight_reversed(brand: Embedded, dark: bool) -> Recording {
     let host = empty_host(brand, dark);
-    let half = f64::from(host.tokens().motion.morph.response()) / 2.0;
+    let half = f64::from(host.tokens().motion.dock_resolve.response()) / 2.0;
     let mut r = start(host);
     r.act("send", |rt| Run::tap(rt, "send"));
     r.play(half);
@@ -87,29 +87,12 @@ fn cell(
     )
 }
 
-// Why: graphite's morph spring is timed for short travel and outruns the
-// first recorded frame of a flight across the page, as the frame's title
-// flight records; the spring is a theme token (reported in the hand-off).
-// Inside the frame the reversed flight retargets in graphite's dark cell as
-// well, so the flight rows hold eight rather than six. Rune-kit lands a
-// disabled button's dim at once while the fill's colour springs, so Send's
-// quiet disabled fill turning into the accent reads to the gate as a step
-// out and back; both are reported in the hand-off.
+// Why: rune-kit lands a disabled button's dim at once while the fill's
+// colour springs, so Send's quiet disabled skin turning into the accent
+// reads to the gate as a step out and back. Reversed half way, the
+// systemprompt flight leaves a dock that is still settling about 7 pt as the
+// new session's list mounts above it. Both are reported in the hand-off.
 const ALLOW: &[AllowRow] = &[
-    AllowRow::new(
-        "bad-handover",
-        "composer-surface",
-        "flight",
-        "graphite's morph spring outruns the first frame",
-    )
-    .max(8),
-    AllowRow::new(
-        "pop-out",
-        "composer-surface",
-        "flight",
-        "follows the hand-off above",
-    )
-    .max(8),
     AllowRow::new(
         "flash",
         "composer-footer/send",
@@ -118,12 +101,19 @@ const ALLOW: &[AllowRow] = &[
     )
     .max(4),
     AllowRow::new(
-        "jerk",
+        "bad-handover",
         "composer-surface",
-        "flight",
-        "graphite's morph spring from rest over the page",
+        "composer-flight-reversed/systemprompt",
+        "the dock is still settling when the flight reverses",
     )
-    .max(4),
+    .max(2),
+    AllowRow::new(
+        "pop-out",
+        "composer-surface",
+        "composer-flight-reversed/systemprompt",
+        "follows the hand-off above",
+    )
+    .max(2),
 ];
 
 #[test]

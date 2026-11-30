@@ -69,7 +69,7 @@ fn the_frame_owns_the_one_measure() {
         list.rect[2],
         reading.rect[2]
     );
-    assert!((reading.rect[2] - t.layout.row_tall * 18.0).abs() < EPS);
+    assert!((reading.rect[2] - t.layout.row * 18.0).abs() < EPS);
     let host = SessionHost::sized(BRAND, false, PHONE);
     let gutter = host.tokens().layout.space.md;
     let rt = run_at(host, PHONE);
