@@ -141,12 +141,12 @@ pub fn project() -> FrameApp {
     app
 }
 
-// Why: no instance named, so the title bar's Tab stops are the same in
-// every size class and a keyboard script reaches the same control.
+// Why: the keyboard states start from the window every other state does,
+// its instance named in the sidebar's foot, so a Tab walk meets the stops a
+// person's does. The instance left the title bar for the foot, so it no
+// longer changes the bar's stops between size classes.
 pub fn keyboard() -> FrameApp {
-    let mut app = project();
-    app.instance = None;
-    app
+    project()
 }
 
 pub fn opened() -> FrameApp {

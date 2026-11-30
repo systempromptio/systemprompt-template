@@ -29,7 +29,7 @@ fn scratch(name: &str) -> PathBuf {
 fn relaunch(prefs: Prefs) -> LiveApp {
     LiveApp::new(Start {
         accounts: account(AccountStatus::SignedIn),
-        project: "/work/acme".into(),
+        project: Some("/work/acme".into()),
         prefs,
         default_instance: None,
     })

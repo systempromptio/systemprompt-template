@@ -117,7 +117,7 @@ fn the_choice_and_the_recent_list_survive_a_relaunch() {
     std::fs::remove_file(&path).unwrap_or_else(|e| panic!("{e}"));
     let again = LiveApp::new(Start {
         accounts: account(AccountStatus::SignedIn),
-        project: "/work/acme".into(),
+        project: Some("/work/acme".into()),
         prefs,
         default_instance: None,
     });

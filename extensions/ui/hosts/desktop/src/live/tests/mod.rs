@@ -2,14 +2,19 @@
 //! send from the home page, a status change, an approval answered from the
 //! dock, the model picker and what the window saves. `asks` covers the
 //! first run, the question dock, the destinations and the subagent list;
-//! `links` the links into the window and a failed session list.
+//! `links` the links into the window and a failed session list; `stream`
+//! a reply as it streams in; `project` the window with no folder chosen;
+//! `window` the live view held to the native bar's tree rules.
 
 mod asks;
 mod docks;
 mod links;
 mod pickers;
 mod prefs;
+mod project;
 mod sessions;
+mod stream;
+mod window;
 
 use systemprompt_device::accounts::{AccountsSnapshot, ProbeResult, ProbedInstance};
 use systemprompt_device::protocol::ids::AccountId;
@@ -50,7 +55,7 @@ pub(super) fn account(status: AccountStatus) -> AccountsSnapshot {
 pub(super) fn app(accounts: AccountsSnapshot) -> LiveApp {
     LiveApp::new(Start {
         accounts,
-        project: "/work/acme".into(),
+        project: Some("/work/acme".into()),
         default_instance: Some("https://systemprompt.io".to_owned()),
         ..Start::default()
     })
@@ -225,7 +230,7 @@ fn the_window_saves_the_open_session_and_reopens_it() {
     assert_eq!(prefs.window.as_ref().and_then(|w| w.route.clone()), Some(session(3).as_str().to_owned()));
     let again = LiveApp::new(Start {
         accounts: account(AccountStatus::SignedIn),
-        project: "/work/acme".into(),
+        project: Some("/work/acme".into()),
         prefs,
         default_instance: None,
     });
