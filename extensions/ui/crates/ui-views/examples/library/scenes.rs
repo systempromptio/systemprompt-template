@@ -1,8 +1,6 @@
 //! The example's state and one named scene per state of the Drive and
 //! Brain pages.
 
-use std::sync::OnceLock;
-
 use systemprompt_harness::client::screen::brain::{
     Availability, BrainFailure, Decision, DecisionOutcome, Load,
 };
@@ -14,9 +12,7 @@ use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::transcript::RowRef;
 
 use crate::fixture;
-
-pub(crate) static CLASS: OnceLock<SizeClass> = OnceLock::new();
-pub(crate) static WIDTH: OnceLock<f32> = OnceLock::new();
+use crate::frame_state::{CLASS, FrameDemo};
 
 // Why: the example draws one page at a time in the main area.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -33,6 +29,7 @@ pub(crate) struct LibraryDemo {
     pub(crate) brain_search: TextEdit,
     pub(crate) drawer: DrawerState,
     pub(crate) inspector_drawer: DrawerState,
+    pub(crate) frame: FrameDemo,
 }
 
 impl Default for LibraryDemo {
@@ -45,13 +42,30 @@ impl Default for LibraryDemo {
             brain_search: TextEdit::default(),
             drawer: DrawerState::default(),
             inspector_drawer: DrawerState::default(),
+            frame: FrameDemo::default(),
         }
     }
+}
+
+// Why: at Wide the open document stands beside the tree in the frame's
+// inspector pane, so a ready Drive opens its first document there.
+fn wide() -> bool {
+    CLASS.get().is_some_and(|c| *c == SizeClass::Wide)
 }
 
 fn drive(s: &mut LibraryDemo, read: DriveRead) {
     s.page = LibraryPage::Drive;
     s.drive = fixture::drive(read);
+}
+
+// Why: a Drive with its tree in view; at Wide its first document stands open.
+fn tree(s: &mut LibraryDemo, read: DriveRead) {
+    drive(s, read);
+    if wide() {
+        s.drive.selected = Some(RowRef("msa".to_owned()));
+        s.drive.preview = Some(fixture::preview("msa", fixture::markdown()));
+        s.inspector_drawer.open();
+    }
 }
 
 fn preview(s: &mut LibraryDemo, id: &str, body: PreviewBody) {
@@ -74,7 +88,7 @@ fn gate(s: &mut LibraryDemo, availability: Availability) {
 type Scene = (&'static str, fn(&mut LibraryDemo));
 
 pub(crate) const SCENES: &[Scene] = &[
-    ("drive-ready", |s| drive(s, DriveRead::Ready)),
+    ("drive-ready", |s| tree(s, DriveRead::Ready)),
     ("drive-loading", |s| drive(s, DriveRead::Loading)),
     ("drive-empty", |s| {
         drive(s, DriveRead::Ready);
@@ -99,7 +113,7 @@ pub(crate) const SCENES: &[Scene] = &[
         s.drive.entries.clear();
     }),
     ("drive-stale", |s| {
-        drive(
+        tree(
             s,
             DriveRead::Offline {
                 saved: Some("today at 08:40".to_owned()),
@@ -116,12 +130,12 @@ pub(crate) const SCENES: &[Scene] = &[
         );
     }),
     ("drive-partial", |s| {
-        drive(s, DriveRead::Ready);
+        tree(s, DriveRead::Ready);
         s.drive.more = true;
         s.drive.sync = SyncProgress::default();
     }),
     ("drive-sync-counting", |s| {
-        drive(s, DriveRead::Ready);
+        tree(s, DriveRead::Ready);
         s.drive.sync.items_total = None;
         s.drive.sync.bytes_total = None;
         s.drive.sync.conflicts.clear();
