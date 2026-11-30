@@ -148,7 +148,14 @@ fn surface<S: 'static>(
         .children(attach)
         .child(chips::model(t, composer, size, send))
         .child(row().grow(1.0))
-        .children(composer.tokens.map(|n| meter(t, n, size)))
+        // Why: the figure is whole or absent; a phone's row cannot hold it
+        // beside the model and Send, and its tooltip is secondary.
+        .children(
+            composer
+                .tokens
+                .filter(|_| !size.is_compact())
+                .map(|n| meter(t, n, size)),
+        )
         .child(send_button(t, composer, size, host));
     let el = el
         .child(input::input(t, composer, size, host))

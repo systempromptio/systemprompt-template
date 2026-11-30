@@ -80,6 +80,11 @@ pub fn titlebar<S: 'static>(
     // the bar takes them over when it does not, so neither is ever out of
     // reach.
     let hidden = size.is_compact() || !model.sidebar_open;
+    // Why: a phone's bar with a session open holds the toggle, the title
+    // and two trailing icons (the sync dot and the details toggle), as a
+    // native top bar does; the palette, which a phone reaches without a
+    // keyboard through the drawer, leaves it so the title keeps its words.
+    let paged = size.is_compact() && header.is_some();
     let mut bar = row()
         .key("titlebar")
         .role("banner")
@@ -127,7 +132,9 @@ pub fn titlebar<S: 'static>(
             bar = bar.children(retry(t, sync, status.key_review, size, send));
         }
     }
-    if let Some(open) = status.palette {
+    if let Some(open) = status.palette
+        && !paged
+    {
         bar = bar.child(palette(t, open, size, send));
     }
     if let Some(open) = status.inspector {

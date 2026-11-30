@@ -65,6 +65,10 @@ fn the_token_count_is_revealed_on_a_desktop_and_left_out_on_a_phone() {
         for count in keyed(&rt, "usage-count") {
             assert!(count.opacity < 0.01, "shown at rest: {}", count.opacity);
         }
+        if compact {
+            assert!(!has(&rt, "composer-meter"), "a phone leaves the figure out");
+            continue;
+        }
         let meter = find(&rt, "composer-meter");
         assert!(
             meter.text.as_deref().is_some_and(|w| w.ends_with("tokens")),

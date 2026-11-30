@@ -119,7 +119,9 @@ fn ready<S: 'static>(
             size,
         ));
     }
-    if header.changes.files > 0 {
+    // Why: at Compact the details toggle in the same bar opens the same
+    // page, so the summary leaves the row and the title keeps its room.
+    if header.changes.files > 0 && !size.is_compact() {
         line = line.child(changes(t, header, size, send));
     }
     line

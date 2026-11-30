@@ -131,7 +131,7 @@ pub fn tool<S: 'static>(ctx: &Ctx<'_, S>, call: &ToolRow, run: Run, rule: Option
     let mut line = row()
         .key("tool-line")
         .w_full()
-        .gap(s.sm)
+        .gap(if size.is_compact() { s.xs } else { s.sm })
         .center_y()
         .child(mark(t, &summary.phase))
         .child(
