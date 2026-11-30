@@ -70,6 +70,7 @@ pub fn palette<I>(make: impl IntoMake<I>, title: &'static str) -> Binding<I> {
 // and the card name one binding.
 pub const APPROVE_KEYS: &str = "Cmd+Enter";
 pub const DENY_KEYS: &str = "Cmd+Backspace";
+pub const ALWAYS_KEYS: &str = "A";
 
 #[must_use]
 pub fn transcript_bindings() -> Vec<Binding<TranscriptIntent>> {
@@ -77,14 +78,8 @@ pub fn transcript_bindings() -> Vec<Binding<TranscriptIntent>> {
         chord(TranscriptIntent::ToggleRow, "Space"),
         chord(TranscriptIntent::Approve, APPROVE_KEYS),
         chord(TranscriptIntent::Deny, DENY_KEYS),
-        palette(
-            TranscriptIntent::AlwaysAllow,
-            "Always allow requests like this",
-        ),
-        palette(
-            TranscriptIntent::CancelAlways,
-            "Keep asking for requests like this",
-        ),
+        chord(TranscriptIntent::AlwaysAllow, ALWAYS_KEYS),
+        chord(TranscriptIntent::CancelAlways, "Escape"),
         palette(TranscriptIntent::ApproveAlways, "Confirm always allow"),
         chord(TranscriptIntent::Retry, "Cmd+R"),
         chord(TranscriptIntent::JumpToEnd, "Cmd+Down"),

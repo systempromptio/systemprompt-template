@@ -11,7 +11,7 @@ mod fixture;
 mod scenes;
 mod state;
 
-use scenes::{Demo, MODEL, SCENES, c_apply, frame_apply, t_apply};
+use scenes::{FrameExample, MODEL, SCENES, c_apply, frame_apply, t_apply};
 use state::{CLASS, WIDTH};
 use systemprompt_harness::client::screen::frame::{FrameModel, MainArea, TitleBarModel};
 use systemprompt_harness::client::screen::governance::InstanceName;
@@ -35,13 +35,13 @@ const INSPECTOR_BODY: &str = "Files, tools and costs for the open session appear
 const SEARCH: &str = "Search sessions";
 const SEARCH_HINT: &str = "Search";
 
-const T_HOST: TranscriptHost<Demo> = TranscriptHost {
+const T_HOST: TranscriptHost<FrameExample> = TranscriptHost {
     read: |s| &s.transcript,
     write: |s| &mut s.transcript,
     send: t_apply,
 };
 
-const C_HOST: ComposerHost<Demo> = ComposerHost {
+const C_HOST: ComposerHost<FrameExample> = ComposerHost {
     state: |s| &mut s.composer,
     send: c_apply,
 };
@@ -52,7 +52,7 @@ const IDEAS: [&str; 3] = [
     "Fix the failing test",
 ];
 
-fn view(demo: &Demo, cx: &mut Cx<Demo>) -> El {
+fn view(demo: &FrameExample, cx: &mut Cx<FrameExample>) -> El {
     let t = current().tokens(cx.system_dark());
     let state = &demo.frame;
     let size = if state.compact {
@@ -94,7 +94,7 @@ fn view(demo: &Demo, cx: &mut Cx<Demo>) -> El {
                 .label(SEARCH)
                 .placeholder(SEARCH_HINT)
                 .width(None)
-                .on_edit(|s: &mut Demo| &mut s.frame.search)
+                .on_edit(|s: &mut FrameExample| &mut s.frame.search)
                 .build(&t.kit)
                 .key("search-field"),
         ),
@@ -146,8 +146,8 @@ fn view(demo: &Demo, cx: &mut Cx<Demo>) -> El {
     }
     let events = FrameEvents {
         send: frame_apply,
-        drawer: |s: &mut Demo| &mut s.frame.drawer,
-        inspector: |s: &mut Demo| &mut s.frame.inspector_drawer,
+        drawer: |s: &mut FrameExample| &mut s.frame.drawer,
+        inspector: |s: &mut FrameExample| &mut s.frame.inspector_drawer,
     };
     frame(t, &model, size, parts, events)
 }
@@ -193,11 +193,11 @@ fn main() {
     }
     let theme = UiTheme::embedded(brand);
     install(theme);
-    App::new(AppSpec::<Demo> {
+    App::new(AppSpec::<FrameExample> {
         scenes: SCENES,
         fonts: theme.fonts(),
         families: theme.families(),
-        ..AppSpec::new(TITLE, SIZE, Demo::default, view)
+        ..AppSpec::new(TITLE, SIZE, FrameExample::default, view)
     })
     .args(rest)
     .run();

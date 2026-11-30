@@ -20,13 +20,13 @@ pub(crate) static WIDTH: OnceLock<f32> = OnceLock::new();
 
 // Why: the example draws one page at a time in the main area.
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Page {
+pub(crate) enum LibraryPage {
     Drive,
     Brain,
 }
 
 pub(crate) struct LibraryDemo {
-    pub(crate) page: Page,
+    pub(crate) page: LibraryPage,
     pub(crate) drive: DrivePage,
     pub(crate) drive_search: TextEdit,
     pub(crate) brain: BrainPage,
@@ -38,7 +38,7 @@ pub(crate) struct LibraryDemo {
 impl Default for LibraryDemo {
     fn default() -> Self {
         Self {
-            page: Page::Drive,
+            page: LibraryPage::Drive,
             drive: fixture::drive(DriveRead::Ready),
             drive_search: TextEdit::default(),
             brain: fixture::brain(Load::Ready(fixture::facts())),
@@ -50,7 +50,7 @@ impl Default for LibraryDemo {
 }
 
 fn drive(s: &mut LibraryDemo, read: DriveRead) {
-    s.page = Page::Drive;
+    s.page = LibraryPage::Drive;
     s.drive = fixture::drive(read);
 }
 
@@ -62,7 +62,7 @@ fn preview(s: &mut LibraryDemo, id: &str, body: PreviewBody) {
 }
 
 fn brain(s: &mut LibraryDemo, facts: Load<Vec<systemprompt_ui_views::brain::FactRow>>) {
-    s.page = Page::Brain;
+    s.page = LibraryPage::Brain;
     s.brain = fixture::brain(facts);
 }
 

@@ -14,7 +14,7 @@ use systemprompt_ui_views::components::theme::rune::{ElementInfo, Runtime};
 use systemprompt_ui_views::composer::SendPhase;
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::transcript::{
-    ApprovalFacts, ApprovalPhase, Decision, Load, RowKind, Saved, ShapeKind, ShapeRow,
+    ApprovalFacts, ApprovalPhase, ApprovalDecision, Load, RowKind, Saved, ShapeKind, ShapeRow,
     TranscriptState,
 };
 
@@ -82,11 +82,11 @@ const CELLS: &[Cell] = &[
         h.transcript = phase(ApprovalPhase::ConfirmingAlways)
     }),
     ("decided", |h| {
-        h.transcript = phase(ApprovalPhase::Decided(Decision::Allowed))
+        h.transcript = phase(ApprovalPhase::Decided(ApprovalDecision::Allowed))
     }),
     ("elsewhere", |h| {
         h.transcript = phase(ApprovalPhase::DecidedElsewhere {
-            decision: Decision::Denied,
+            decision: ApprovalDecision::Denied,
             by: Some("Sam".to_owned()),
         });
     }),

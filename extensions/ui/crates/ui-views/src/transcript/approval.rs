@@ -16,14 +16,15 @@ use systemprompt_ui_components::surface::{Elevation, Notch, Surface};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, row, text};
 
-use super::approval_parts::{actions, facts, outcome, widen_confirm};
+use super::approval_facts::{facts, outcome};
+use super::approval_parts::{actions, widen_confirm};
 use super::{Dispatch, TranscriptIntent, strings};
 use crate::look;
 use systemprompt_ui_components::size_class::SizeClass;
 
 /// How an answer was recorded.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Decision {
+pub enum ApprovalDecision {
     Allowed,
     AllowedForSession,
     AllowedAlways,
@@ -42,9 +43,9 @@ pub enum ApprovalPhase {
     Refused {
         cause: String,
     },
-    Decided(Decision),
+    Decided(ApprovalDecision),
     DecidedElsewhere {
-        decision: Decision,
+        decision: ApprovalDecision,
         by: Option<String>,
     },
     TimedOut,

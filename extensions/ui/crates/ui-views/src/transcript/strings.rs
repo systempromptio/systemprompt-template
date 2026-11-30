@@ -101,22 +101,22 @@ pub fn always_named(root: &str) -> String {
 }
 
 #[must_use]
-pub const fn decision(decision: super::Decision) -> &'static str {
+pub const fn decision(decision: super::ApprovalDecision) -> &'static str {
     match decision {
-        super::Decision::Allowed => "Approved once",
-        super::Decision::AllowedForSession => "Approved for this session",
-        super::Decision::AllowedAlways => "Always allowed",
-        super::Decision::Denied => "Denied",
+        super::ApprovalDecision::Allowed => "Approved once",
+        super::ApprovalDecision::AllowedForSession => "Approved for this session",
+        super::ApprovalDecision::AllowedAlways => "Always allowed",
+        super::ApprovalDecision::Denied => "Denied",
     }
 }
 
 #[must_use]
-pub fn decided(d: super::Decision) -> String {
+pub fn decided(d: super::ApprovalDecision) -> String {
     format!("{} by you", decision(d))
 }
 
 #[must_use]
-pub fn decided_elsewhere(d: super::Decision, by: Option<&str>) -> String {
+pub fn decided_elsewhere(d: super::ApprovalDecision, by: Option<&str>) -> String {
     match by {
         Some(who) => format!("{} by {who} on another device", decision(d)),
         None => format!("{} on another device", decision(d)),

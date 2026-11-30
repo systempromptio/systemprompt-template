@@ -17,7 +17,7 @@ use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::composer::{ComposerIntent, ComposerState, SendPhase};
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::transcript::{
-    ApprovalPhase, Decision, Load, RowKind, Saved, ShapeKind, ShapeRow, TranscriptIntent,
+    ApprovalPhase, ApprovalDecision, Load, RowKind, Saved, ShapeKind, ShapeRow, TranscriptIntent,
     TranscriptState,
 };
 
@@ -26,14 +26,14 @@ use super::state::{FrameDemo, LONG, apply};
 
 pub(crate) const MODEL: &str = "claude-sonnet";
 
-pub(crate) struct Demo {
+pub(crate) struct FrameExample {
     pub(crate) reduced: bool,
     pub(crate) frame: FrameDemo,
     pub(crate) transcript: TranscriptState,
     pub(crate) composer: ComposerState,
 }
 
-impl Default for Demo {
+impl Default for FrameExample {
     fn default() -> Self {
         Self {
             reduced: false,
@@ -48,17 +48,17 @@ impl Default for Demo {
     }
 }
 
-pub(crate) fn frame_apply(s: &mut Demo, intent: FrameIntent) {
+pub(crate) fn frame_apply(s: &mut FrameExample, intent: FrameIntent) {
     apply(&mut s.frame, intent);
 }
 
-pub(crate) fn t_apply(s: &mut Demo, intent: TranscriptIntent) {
+pub(crate) fn t_apply(s: &mut FrameExample, intent: TranscriptIntent) {
     s.transcript.apply(&intent);
 }
 
 // Why: a send from the empty session opens the untitled session, which
 // carries the composer to the dock.
-pub(crate) fn c_apply(s: &mut Demo, intent: ComposerIntent) {
+pub(crate) fn c_apply(s: &mut FrameExample, intent: ComposerIntent) {
     if intent == ComposerIntent::Send && s.composer.can_send() {
         if s.frame.selected.is_none() {
             s.frame.select(s.frame.ids.len() - 1);
@@ -67,12 +67,12 @@ pub(crate) fn c_apply(s: &mut Demo, intent: ComposerIntent) {
     }
 }
 
-fn session(s: &mut Demo, transcript: TranscriptState) {
+fn session(s: &mut FrameExample, transcript: TranscriptState) {
     s.frame.select(0);
     s.transcript = transcript;
 }
 
-fn asking(s: &mut Demo, phase: ApprovalPhase) {
+fn asking(s: &mut FrameExample, phase: ApprovalPhase) {
     let mut state = fixture::approval().1;
     state.approvals[0].phase = phase;
     session(s, state);
@@ -119,7 +119,7 @@ fn sync_failed(kind: SyncErrorKind, ago: Ago) -> SyncLine {
     SyncLine::Failed { kind, ago }
 }
 
-type Scene = (&'static str, fn(&mut Demo));
+type Scene = (&'static str, fn(&mut FrameExample));
 
 pub(crate) const SCENES: &[Scene] = &[
     ("empty", |_| {}),
@@ -203,13 +203,13 @@ pub(crate) const SCENES: &[Scene] = &[
     }),
     ("approval-deciding", |s| asking(s, ApprovalPhase::Approving)),
     ("approval-decided", |s| {
-        asking(s, ApprovalPhase::Decided(Decision::Allowed));
+        asking(s, ApprovalPhase::Decided(ApprovalDecision::Allowed));
     }),
     ("approval-elsewhere", |s| {
         asking(
             s,
             ApprovalPhase::DecidedElsewhere {
-                decision: Decision::Denied,
+                decision: ApprovalDecision::Denied,
                 by: Some("Sam".to_owned()),
             },
         );
