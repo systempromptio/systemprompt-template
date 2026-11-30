@@ -21,7 +21,6 @@ pub const RUNNING: &str = "Running now";
 pub const CURRENT: &str = "Current";
 pub const DETAILS: &str = "Details";
 pub const RETRY: &str = "Try again";
-pub const OFFLINE_TITLE: &str = "Offline";
 pub const OFFLINE: &str = "You are offline. The list loads when the connection returns.";
 pub const POLICY_TITLE: &str = "Blocked by policy";
 pub const NO_MATCH_NEXT: &str = "Try fewer letters, or press Escape to close.";
