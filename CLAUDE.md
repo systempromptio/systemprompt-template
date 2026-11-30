@@ -313,8 +313,8 @@ scripts/mobile/              toolchain.sh, android-sdk.sh, rust-targets.sh, andr
 
 ```bash
 just mobile-toolchain         # pins, what this machine has, pin drift
-just mobile-android-library   # cargo ndk for three ABIs into :bindings, then the generated Kotlin (FEATURES=all|runs,approvals|chat)
-just mobile-android-aar       # the same, packaged as bindings-release.aar
+just mobile-android-library   # the one native library (the Rune host linking the binding crate) for three ABIs, its Kotlin and Rune's into :bindings
+just mobile-android-release   # the signed release APK (mobile-android-release-keystore, mobile-android-release-install)
 just mobile-bindings-drift    # nothing generated tracked; the app compiles against bindings regenerated from the pinned core
 just mobile-android-check     # rustfmt + clippy on core/; Android lint, ktlint, detekt, JVM unit tests (warnings are errors)
 just mobile-android           # debug APK

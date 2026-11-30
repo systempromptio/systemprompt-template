@@ -74,6 +74,12 @@ systemprompt-harness = { version = "0.87.0", git = "https://github.com/systempro
 systemprompt-engine = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "2769c63d00d0843708aed175e57026019ce13bb0", default-features = false }
 systemprompt-device = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "2769c63d00d0843708aed175e57026019ce13bb0", default-features = false }
 systemprompt-traits = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "2769c63d00d0843708aed175e57026019ce13bb0" }
+# The plain screen models every view reads: the one core crate the views are
+# moving onto (blocker B1), so they build for a phone.
+systemprompt-screens = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "2769c63d00d0843708aed175e57026019ce13bb0" }
+# The phone's shared state, behind ui-views' `phone` feature and the Android
+# host. The same rev as extensions/mobile/core, or two copies of it link.
+systemprompt-mobile = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "2769c63d00d0843708aed175e57026019ce13bb0" }
 
 # The brand and channel identity the desktop host is built as. The crate
 # lives in the extensions/harness workspace and inherits its package fields
@@ -110,6 +116,24 @@ parley_engine = { git = "https://github.com/anomalyco/rune", rev = "7b4354bbbab5
 sctk-adwaita = { git = "https://github.com/anomalyco/rune", rev = "7b4354bbbab514357c23e9eee29f9aa67cadac09" }
 wgpu-hal = { git = "https://github.com/anomalyco/rune", rev = "7b4354bbbab514357c23e9eee29f9aa67cadac09" }
 winit = { git = "https://github.com/anomalyco/rune", rev = "7b4354bbbab514357c23e9eee29f9aa67cadac09" }
+
+# What ships. The desktop app (`harness`, hosts/desktop) is built with this
+# profile as it is. Only debug information is stripped: the phone's binding
+# generator reads the Android host library's UniFFI metadata through its
+# symbol table, which `strip = true` removes.
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+strip = "debuginfo"
+panic = "unwind"
+
+# What a phone ships: the release profile, small. The Android host library
+# (hosts/android) is built with `--profile phone`.
+[profile.phone]
+inherits = "release"
+opt-level = "z"
+codegen-units = 1
 
 # The tour runner's profile (scripts/ui/tour.sh --states-*): optimised, so
 # the whole state matrix runs in minutes, with debug assertions and overflow

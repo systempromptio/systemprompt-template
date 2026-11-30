@@ -54,8 +54,19 @@ path = "tests/drive.rs"
 name = "brain"
 path = "tests/brain.rs"
 
+# The phone shell (src/phone): binds the phone's shared state to the screen
+# models. Off for the desktop, which links no phone state.
+[features]
+default = []
+phone = ["dep:systemprompt-mobile", "dep:chrono"]
+
 [dependencies]
 systemprompt-ui-components = { workspace = true }
+systemprompt-screens = { workspace = true }
+# Why: the three below go once every import in this crate names
+# systemprompt-screens (theming lane T6); then the crate builds for Android.
 systemprompt-harness = { workspace = true }
 systemprompt-engine = { workspace = true }
 systemprompt-device = { workspace = true }
+systemprompt-mobile = { workspace = true, optional = true }
+chrono = { workspace = true, optional = true }

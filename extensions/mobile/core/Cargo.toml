@@ -58,7 +58,10 @@ documentation.workspace = true
 publish = false
 
 [lib]
-crate-type = ["cdylib", "staticlib", "lib"]
+# Why: no cdylib. On Android the Rune host (extensions/ui/hosts/android) links
+# this crate as a Rust library and is the one native library of the app; iOS
+# takes the static library.
+crate-type = ["staticlib", "lib"]
 
 # One feature per feature slice of core's surface, each enabling core's
 # feature of the same name; a build that names a subset links no other
