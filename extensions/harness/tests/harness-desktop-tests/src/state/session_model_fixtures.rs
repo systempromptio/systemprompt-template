@@ -63,6 +63,7 @@ pub(crate) fn permission(session: &SessionId) -> TestResult<PermissionAsk> {
         always: Vec::new(),
         title: "cargo test".to_owned(),
         metadata: serde_json::Value::Null,
+        input: serde_json::Value::Null,
     })
 }
 
