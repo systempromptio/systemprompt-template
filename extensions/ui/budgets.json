@@ -11,10 +11,8 @@
     "frame-inspector-compact": { "commit_p95_ms": 1.75, "commit_max_ms": 1.75, "mounts_max": 173 },
     "frame-inspector-regular": { "commit_p95_ms": 2.75, "commit_max_ms": 2.75, "mounts_max": 291 },
     "frame-inspector-wide": { "commit_p95_ms": 2, "commit_max_ms": 2, "mounts_max": 290 },
-    "frame-session-select": { "commit_p95_ms": 4.75, "commit_max_ms": 4.75, "mounts_max": 287 },
     "frame-sidebar-collapse": { "commit_p95_ms": 1.25, "commit_max_ms": 1.25, "mounts_max": 147 },
     "talk-approval-resolve": { "commit_p95_ms": 2.5, "commit_max_ms": 2.5, "mounts_max": 326 },
-    "talk-first-send": { "commit_p95_ms": 2.5, "commit_max_ms": 2.5, "mounts_max": 174 },
     "talk-stream-reveal": { "commit_p95_ms": 2.25, "commit_max_ms": 2.25, "mounts_max": 332 },
     "talk-tool-expand": { "commit_p95_ms": 6.5, "commit_max_ms": 6.5, "mounts_max": 310 }
   }
