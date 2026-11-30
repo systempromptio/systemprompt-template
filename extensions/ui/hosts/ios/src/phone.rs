@@ -3,9 +3,9 @@
 //! in place of the gate spike's view.
 //!
 //! The device side is [`IosDevice`]: addresses the shell asks to open go out
-//! through `sp_ui_take_urls` with Rune's own URL requests, and secrets are
-//! held in memory until the Keychain-backed vault of the mobile core
-//! replaces them.
+//! through `sp_ui_take_urls` with Rune's own URL requests, and the instance
+//! address and preferences are kept in a JSON file in the app's container;
+//! the credential itself is in the mobile core's Keychain vault.
 
 use std::collections::BTreeMap;
 use std::ffi::c_char;
