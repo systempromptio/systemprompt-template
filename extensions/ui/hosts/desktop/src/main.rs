@@ -36,7 +36,7 @@ use systemprompt_ui_views::components::theme::rune::{App, AppSpec};
 use systemprompt_ui_views::components::theme::{UiTheme, install};
 use systemprompt_ui_views::hello::{self, SIZE, State, TITLE};
 
-use systemprompt_ui_desktop::frame_app::{self, FrameApp};
+use systemprompt_ui_desktop::frame_app::{self, FrameApp, TourCell};
 use systemprompt_ui_desktop::tour::{self, Screen};
 
 use crate::cli::{Cli, Run};
@@ -58,10 +58,29 @@ fn hello_init() -> State {
     HELLO.get().map_or_else(State::default, |s| s.start())
 }
 
+// Why: a seed reads the cell it is drawn in (the drawer starts shut on a
+// compact window), so a window names its brand and width as a tour cell does.
+static CELL: OnceLock<TourCell> = OnceLock::new();
+
 fn frame_init() -> FrameApp {
-    FRAME
-        .get()
-        .map_or_else(frame_app::seed::project, |s| s.start())
+    let start = || {
+        FRAME
+            .get()
+            .map_or_else(frame_app::seed::project, |s| s.start())
+    };
+    CELL.get()
+        .map_or_else(start, |cell| frame_app::with_cell(*cell, start))
+}
+
+// Why: Rune's --size names the window in points; without it the state's
+// own regular size is the window.
+fn window_width(rune: &[String], regular: f32) -> f32 {
+    rune.iter()
+        .position(|a| a == "--size")
+        .and_then(|i| rune.get(i + 1))
+        .and_then(|size| size.split('x').next())
+        .and_then(|w| w.parse().ok())
+        .unwrap_or(regular)
 }
 
 // Why: a state's key presses reach a window as a Rune input script, so the
@@ -127,6 +146,11 @@ fn open(mut cli: Cli) -> Result<(), String> {
         Screen::Frame(script) => {
             presses(state.id, script, &mut cli.rune)?;
             FRAME.set(script).map_err(|_| "launched twice".to_owned())?;
+            let cell = TourCell {
+                brand: cli.brand,
+                width: window_width(&cli.rune, size.0),
+            };
+            CELL.set(cell).map_err(|_| "launched twice".to_owned())?;
             launch(
                 theme,
                 cli.rune,
@@ -208,6 +232,13 @@ mod tests {
                 "{line}"
             );
         }
+    }
+
+    #[test]
+    fn a_window_takes_its_width_from_rune_size() {
+        let rune = |a: &[&str]| a.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+        assert!((window_width(&rune(&["--size", "390x844"]), 1120.0) - 390.0).abs() < f32::EPSILON);
+        assert!((window_width(&rune(&["--theme", "dark"]), 1120.0) - 1120.0).abs() < f32::EPSILON);
     }
 
     #[test]
