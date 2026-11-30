@@ -3,11 +3,12 @@
 //! Rune at the pin never reads it on Android: its platform preference
 //! (`platform/preferences.rs`) answers `false` for every target but macOS,
 //! Windows and Linux, so `Cx::is_reduced_motion` stays off whatever the
-//! device says. The spike's activity reads `ValueAnimator.areAnimatorsEnabled()`
-//! (off when the animator duration scale is 0, which "Remove animations" sets)
-//! and puts it in the process environment before the library loads, then
-//! sends it on every resume through `nativeReducedMotion`, which stores it in
-//! the app state so the view runs again and a live change is followed.
+//! device says. The spike's activity reads
+//! `ValueAnimator.areAnimatorsEnabled()` (off when the animator duration scale
+//! is 0, which "Remove animations" sets) and puts it in the process environment
+//! before the library loads, then sends it on every resume through
+//! `nativeReducedMotion`, which stores it in the app state so the view runs
+//! again and a live change is followed.
 
 use std::sync::atomic::{AtomicU8, Ordering};
 
