@@ -90,7 +90,11 @@ export async function densityMetrics(page: Page): Promise<DensityMetrics> {
         if (pinned(firstRowCells[i - 1]) || pinned(firstRowCells[i])) continue;
         const a = firstRowCells[i - 1].getBoundingClientRect();
         const b = firstRowCells[i].getBoundingClientRect();
-        if (a.right > b.left + 2) overlap += 1;
+        // Why both axes: rectangles intersect only when they share a band
+        // vertically too. A row drawn as a stacked card puts its facts on a
+        // line under its subject, which is a layout, not a collision.
+        const shareLine = a.top < b.bottom - 2 && b.top < a.bottom - 2;
+        if (shareLine && a.right > b.left + 2) overlap += 1;
       }
       for (const row of Array.from(table.querySelectorAll(dataRow))) {
         const cells = Array.from(row.querySelectorAll(':scope > td'));
