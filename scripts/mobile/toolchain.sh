@@ -3,8 +3,9 @@
 # drifted: extensions/mobile/shared/toolchain.env is repeated in the Gradle
 # wrapper, the version catalog, the binding crate's manifest, the Xcode
 # project and the Mobile workflow, and this is the check that they all say
-# the same. It also holds the binding crate to the core pin: its lockfile
-# must resolve core from the rev in bridge/CORE_REF. It also prints what this
+# the same. It also holds every workspace the phone links core through (the
+# binding crate's and the UI workspace's lockfiles among them) to the one rev
+# in bridge/CORE_REF (scripts/core-pin.sh --check-one). It also prints what this
 # machine has (JDK, Android SDK packages, Rust targets, cargo-ndk, Xcode),
 # without failing on what is absent: a Linux machine has no Xcode and still
 # passes.
@@ -54,9 +55,12 @@ expect "$project" "the Swift version" "$MOBILE_SWIFT" 's|^[[:space:]]*SWIFT_VERS
 expect "$project" "the marketing version" "$MOBILE_APP_VERSION" 's|^[[:space:]]*MARKETING_VERSION = \(.*\);$|\1|p'
 expect "$workflow" "the JDK" "$MOBILE_JDK" 's|^ *java-version: "\(.*\)"$|\1|p'
 
-core_ref="$(tr -d '[:space:]' < bridge/CORE_REF)"
-if ! grep -qF "systemprompt-core?rev=$core_ref#" extensions/mobile/core/Cargo.lock; then
-    echo "toolchain: extensions/mobile/core/Cargo.lock does not resolve core at bridge/CORE_REF ($core_ref); run scripts/core-pin.sh $core_ref" >&2
+# Why: the phone links core twice over, through the binding crate
+# (extensions/mobile/core/Cargo.lock) and through the host's UI workspace
+# (extensions/ui/Cargo.lock); both must resolve the one rev in bridge/CORE_REF,
+# which core-pin.sh --check-one already asserts for every workspace.
+if ! bash scripts/core-pin.sh --check-one; then
+    echo "toolchain: the workspaces do not all resolve core at bridge/CORE_REF ($(tr -d '[:space:]' < bridge/CORE_REF)); see scripts/core-pin.sh above" >&2
     drift=1
 fi
 

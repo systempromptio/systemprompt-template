@@ -1,6 +1,6 @@
 // Icon resource 1 is the one the window class and the taskbar use.
-// The icon file is assets/icons/icon.ico (assets/icons/generate.py writes it); build.rs skips this file while it is
-// absent.
+// The icon file is assets/icons/icon.ico (assets/icons/generate.py writes it); build.rs fails the build when it
+// cannot be embedded.
 1 ICON "../../assets/icons/icon.ico"
 
 // The version block Explorer shows under Properties, Details. build.rs defines HARNESS_VERSION (the cargo package

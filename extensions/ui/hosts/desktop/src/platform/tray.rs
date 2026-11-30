@@ -68,7 +68,7 @@ fn on_event<S: 'static>(handle: &AppHandle<S>, new_session: fn(&mut S, &mut Tx),
             SHOW => handle.open(),
             NEW_SESSION => {
                 handle.open();
-                handle.update(move |state, tx| new_session(state, tx));
+                handle.update(new_session);
             },
             QUIT => handle.quit(),
             other => tracing::debug!(item = other, "a tray item the host does not know"),
