@@ -225,8 +225,7 @@ impl<'a> CommandPalette<'a> {
             )
             .child(results)
             .child(view::footer(t, &self.hints));
-        let panel =
-            crate::dialog::shape(t, panel).modal(true, move |s: &mut S| access(s).close());
+        let panel = crate::dialog::shape(t, panel).modal(true, move |s: &mut S| access(s).close());
         let scrim = el()
             .key(format!("{}-scrim", self.key))
             .absolute(s.none, s.none)

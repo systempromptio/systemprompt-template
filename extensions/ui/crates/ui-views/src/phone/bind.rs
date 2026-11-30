@@ -57,7 +57,10 @@ pub fn instance_name(instance: &InstanceFacts) -> InstanceName {
 
 fn host(address: &str) -> String {
     let rest = address.split_once("://").map_or(address, |(_, rest)| rest);
-    rest.split(['/', '?', '#']).next().unwrap_or(rest).to_owned()
+    rest.split(['/', '?', '#'])
+        .next()
+        .unwrap_or(rest)
+        .to_owned()
 }
 
 fn since(at: SystemTime, now: SystemTime) -> Ago {

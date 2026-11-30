@@ -6,9 +6,7 @@ use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::layout::hairline;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{
-    Drag, El, Phase, SwipeEdge, Tx, col, row,
-};
+use systemprompt_ui_components::theme::rune::{Drag, El, Phase, SwipeEdge, Tx, col, row};
 use systemprompt_ui_components::{glyphs as kit_glyphs, typography};
 
 use super::page::{SECTION_HEADING, body, row_key};
@@ -20,7 +18,12 @@ const BACK_SHARE: f32 = 0.33;
 
 // Why: pushed at Compact the section's title is the page's title; under the
 // tabs at Regular and Wide it is a section title below the page's.
-pub(super) fn heading(t: &Tokens, section: SettingsSection, size: SizeClass, focusable: bool) -> El {
+pub(super) fn heading(
+    t: &Tokens,
+    section: SettingsSection,
+    size: SizeClass,
+    focusable: bool,
+) -> El {
     let words = strings::section(section);
     let (styled, level) = if size.is_compact() {
         (typography::page_title(t, size, words), 1)

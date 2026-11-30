@@ -54,8 +54,7 @@ pub fn drive_page<S: 'static>(
         )
         .child(crumbs(t, &page.path, size, send));
     if let Some(why) = strings::not_admitted(page.admission) {
-        return region(t)
-            .child(column.child(muted_line(t, "drive-not-admitted", why, size)));
+        return region(t).child(column.child(muted_line(t, "drive-not-admitted", why, size)));
     }
     let content = matches!(page.read, DriveRead::Ready | DriveRead::Offline { .. });
     // Why: the search and sort stand while the list loads, so the first row

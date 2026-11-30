@@ -4,9 +4,9 @@
 //! buckets rows by day or ages them, so the host reduces each notification
 //! to a [`Notice`] with the sidebar's `DayBucket` and governance's `Ago`.
 
-use systemprompt_screens::store::SessionId;
 use systemprompt_screens::governance::Ago;
 use systemprompt_screens::sidebar::DayBucket;
+use systemprompt_screens::store::SessionId;
 
 use crate::governance::PageLoad;
 use crate::transcript::RowRef;
@@ -43,4 +43,3 @@ pub struct InboxModel {
     pub capped: bool,
     pub more: bool,
 }
-

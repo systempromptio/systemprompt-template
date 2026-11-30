@@ -104,12 +104,7 @@ fn label(t: &Tokens, size: SizeClass, words: &str, matched: &[usize]) -> El {
         }))
 }
 
-pub fn item_row(
-    t: &Tokens,
-    item: &PickerItem,
-    matched: &[usize],
-    size: SizeClass,
-) -> El {
+pub fn item_row(t: &Tokens, item: &PickerItem, matched: &[usize], size: SizeClass) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
     let mut r = row()

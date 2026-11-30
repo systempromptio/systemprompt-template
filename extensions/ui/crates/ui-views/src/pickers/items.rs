@@ -5,8 +5,8 @@
 
 use std::path::PathBuf;
 
-use systemprompt_screens::run::{CommandInfo, ModelSpec, Protocol};
 use systemprompt_screens::frame::ProjectEntry;
+use systemprompt_screens::run::{CommandInfo, ModelSpec, Protocol};
 use systemprompt_screens::sidebar::{DayBucket, SidebarModel, SidebarRow};
 
 use super::strings;

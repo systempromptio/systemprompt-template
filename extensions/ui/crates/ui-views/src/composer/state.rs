@@ -3,8 +3,8 @@
 //! is open (the model chip is then marked expanded) and the session's
 //! token total when the model reports one.
 
-use systemprompt_screens::run::AttachmentInput;
 use systemprompt_screens::composer::Submission;
+use systemprompt_screens::run::AttachmentInput;
 use systemprompt_ui_components::theme::rune::TextEdit;
 
 /// Where the last send stands.

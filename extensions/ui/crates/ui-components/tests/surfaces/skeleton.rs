@@ -57,5 +57,8 @@ fn the_placeholder_never_animates() {
         "the skeleton moves on its first frame"
     );
     let mut rt = runtime((), view);
-    assert!(crate::still(&mut rt, "loading"), "the placeholder's opacity changed");
+    assert!(
+        crate::still(&mut rt, "loading"),
+        "the placeholder's opacity changed"
+    );
 }

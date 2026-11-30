@@ -4,11 +4,11 @@
 // its scope and how to ask.
 
 use systemprompt_screens::config::{Action, Rule};
+use systemprompt_screens::destinations::{DestinationAdmission, NotAdmittedReason};
 use systemprompt_screens::governance::{Ago, Fix, SyncFailure, SyncLine};
 use systemprompt_ui_views::components::theme::rune::motion_gate::Run;
 use systemprompt_ui_views::components::{contrast, skeleton};
 use systemprompt_ui_views::frame::SizeClass;
-use systemprompt_screens::destinations::{DestinationAdmission, NotAdmittedReason};
 use systemprompt_ui_views::governance::{
     GOVERNANCE_KEY, GovernanceIntent, LIVE_LINE_KEY, PageLoad, PolicyRefusal, PolicySource,
     two_line_height,
@@ -237,11 +237,14 @@ fn placeholders_stand_off_the_surfaces_they_sit_on() {
 fn an_unadmitted_instance_says_why_in_one_line() {
     for (size, window) in sizes() {
         let mut app = GovernanceApp::new(BRAND, false, size);
-        app.detail.admission = DestinationAdmission::NotAdmitted(NotAdmittedReason::ExtensionNotAdmitted);
+        app.detail.admission =
+            DestinationAdmission::NotAdmitted(NotAdmittedReason::ExtensionNotAdmitted);
         let rt = run(app, view, window, false);
         let line = find(&rt, "governance-not-admitted");
         assert!(
-            line.label.unwrap_or_default().contains("no governance extension"),
+            line.label
+                .unwrap_or_default()
+                .contains("no governance extension"),
             "{size:?}"
         );
         assert!(!has(&rt, "governance-rules") && !has(&rt, "governance-decisions"));

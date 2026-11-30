@@ -1,7 +1,7 @@
 //! The two ways settings lists its sections. At Compact a list of rows,
-//! each opening its section as a page at once. At Regular and Wide a row of tabs under
-//! the page title in the main column, so the sidebar stays the one column of
-//! navigation and settings reads as one page with its sections. The
+//! each opening its section as a page at once. At Regular and Wide a row of
+//! tabs under the page title in the main column, so the sidebar stays the one
+//! column of navigation and settings reads as one page with its sections. The
 //! shortcuts section is not offered at Compact: a phone has no keyboard.
 
 use systemprompt_ui_components::chip::Chip;
@@ -23,11 +23,7 @@ pub fn offered(size: SizeClass) -> Vec<SettingsSection> {
         .collect()
 }
 
-fn list_row<S: 'static>(
-    t: &Tokens,
-    section: SettingsSection,
-    host: SettingsHost<S>,
-) -> El {
+fn list_row<S: 'static>(t: &Tokens, section: SettingsSection, host: SettingsHost<S>) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
     let size = SizeClass::Compact;

@@ -43,12 +43,7 @@ fn loading_holds_the_final_geometry() {
                 window,
                 dark,
             );
-            let ready = run(
-                with(PageLoad::Ready, size, brand, dark),
-                view,
-                window,
-                dark,
-            );
+            let ready = run(with(PageLoad::Ready, size, brand, dark), view, window, dark);
             assert_eq!(find(&loading, "settings-loading").role, "status");
             assert_eq!(
                 find(&loading, SECTION_HEADING).rect,

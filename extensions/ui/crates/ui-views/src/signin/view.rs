@@ -7,8 +7,8 @@
 //! up they sit at the foot above it and the safe area.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
-use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::layout::edge;
+use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::surface::{Elevation, brand_mark, fill};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, TextEdit, col};

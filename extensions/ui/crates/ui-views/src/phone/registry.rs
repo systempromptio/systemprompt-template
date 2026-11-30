@@ -52,7 +52,13 @@ mod tests {
             .count();
         assert_eq!(entries().count(), lines);
         for entry in entries() {
-            assert!(!entry.route.is_empty() && entry.route.chars().all(|c| c.is_ascii_lowercase() || c == '_'));
+            assert!(
+                !entry.route.is_empty()
+                    && entry
+                        .route
+                        .chars()
+                        .all(|c| c.is_ascii_lowercase() || c == '_')
+            );
             assert!(!entry.label.is_empty(), "{} has no label", entry.route);
         }
         assert!(entry(DRAWER).is_some_and(|drawer| drawer.screens.is_empty()));
@@ -62,7 +68,12 @@ mod tests {
     fn the_registry_names_exactly_the_destinations_the_build_draws() {
         for destination in ALL {
             let line = entry(destination.id());
-            assert_eq!(line.map(|e| e.label), Some(destination.label()), "{}", destination.id());
+            assert_eq!(
+                line.map(|e| e.label),
+                Some(destination.label()),
+                "{}",
+                destination.id()
+            );
         }
         for line in entries().filter(|e| e.route != DRAWER && e.route != SIGN_IN) {
             assert!(

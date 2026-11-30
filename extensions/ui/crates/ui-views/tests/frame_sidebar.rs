@@ -191,7 +191,11 @@ fn an_empty_list_is_one_muted_line() {
     for (why, key, words) in [
         (EmptyList::Loading, "sessions-loading", "Loading sessions"),
         (EmptyList::NoSessions, "sessions-empty", "No sessions yet"),
-        (EmptyList::NoMatches, "sessions-no-matches", "No sessions match"),
+        (
+            EmptyList::NoMatches,
+            "sessions-no-matches",
+            "No sessions match",
+        ),
     ] {
         for (brand, dark) in matrix() {
             let mut host = Host::new(brand, dark);

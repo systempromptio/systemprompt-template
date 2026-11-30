@@ -1,8 +1,8 @@
 //! Every word the governance views show, so the view bodies hold none.
 
 use systemprompt_screens::config::{Action, Rule};
-use systemprompt_screens::governance::{Ago, Fix, InstanceName, SyncFailure, SyncLine};
 use systemprompt_screens::destinations::{DestinationAdmission, NotAdmittedReason};
+use systemprompt_screens::governance::{Ago, Fix, InstanceName, SyncFailure, SyncLine};
 
 use super::{LastDecision, PolicySource};
 

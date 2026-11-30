@@ -368,7 +368,7 @@ pub fn filters() -> Vec<FilterChip> {
             label: (*label).to_owned(),
             on: i == 0,
         })
-    .collect()
+        .collect()
 }
 
 pub fn cards() -> Vec<ProposalCard> {

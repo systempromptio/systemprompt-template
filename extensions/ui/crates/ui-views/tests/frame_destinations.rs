@@ -15,8 +15,18 @@ fn an_unadmitted_destination_is_present_muted_and_says_why() {
         let faint = host.tokens().kit.c.text_faint;
         let rt = run(host, sidebar_view, DESKTOP);
         let drive = find(&rt, "destination-drive");
-        assert!(drive.description.as_deref().is_some_and(|d| d.contains("administrator")));
-        assert!(drive.help.as_deref().is_some_and(|h| h.starts_with("Drive: ")));
+        assert!(
+            drive
+                .description
+                .as_deref()
+                .is_some_and(|d| d.contains("administrator"))
+        );
+        assert!(
+            drive
+                .help
+                .as_deref()
+                .is_some_and(|h| h.starts_with("Drive: "))
+        );
         assert!(!drive.focusable, "skipped by the focus group");
         assert!(!drive.item_selected);
         assert_eq!(
@@ -82,7 +92,11 @@ fn an_extension_destination_says_why_only_when_the_instance_refuses_it() {
         why(ExtensionDestination::Brain).is_some_and(|w| w.contains("does not serve this app")),
         "an instance with no harness host says so"
     );
-    assert_eq!(why(ExtensionDestination::Governance), None, "unstated stays enabled");
+    assert_eq!(
+        why(ExtensionDestination::Governance),
+        None,
+        "unstated stays enabled"
+    );
     assert_eq!(admission_reason(DestinationAdmission::Admitted), None);
     for entry in DestinationsModel::unstated().entries {
         assert!(entry.admission.opens());

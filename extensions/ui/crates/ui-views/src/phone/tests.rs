@@ -69,7 +69,10 @@ fn what_the_shell_draws_is_labelled() {
     tap(&mut rt, "toggle-sidebar");
     for key in ["close-drawer", "sync", "destinations"] {
         let label = label_of(&rt, key);
-        assert!(label.is_some_and(|l| !l.is_empty()), "{key} has no accessible label");
+        assert!(
+            label.is_some_and(|l| !l.is_empty()),
+            "{key} has no accessible label"
+        );
     }
 }
 
@@ -81,14 +84,20 @@ fn the_toggle_opens_the_drawer_and_back_closes_it_first() {
     assert!(rt.state.drawer.is_open());
     back(&mut rt);
     assert!(!rt.state.drawer.is_open());
-    assert_eq!(rt.state.stack.depth(), 1, "the drawer took Back, not the stack");
+    assert_eq!(
+        rt.state.stack.depth(),
+        1,
+        "the drawer took Back, not the stack"
+    );
 }
 
 #[test]
 fn back_pops_the_stack_one_route_at_a_time() {
     let mut rt = runtime(true);
     rt.state.stack.push(Route::root("runs"));
-    rt.state.stack.push(Route::parse("runs/run-1").unwrap_or_else(|| Route::root("runs")));
+    rt.state
+        .stack
+        .push(Route::parse("runs/run-1").unwrap_or_else(|| Route::root("runs")));
     back(&mut rt);
     assert_eq!(rt.state.stack.depth(), 1);
     back(&mut rt);
@@ -99,7 +108,10 @@ fn back_pops_the_stack_one_route_at_a_time() {
 #[test]
 fn the_keyboard_inset_replaces_the_bottom_one_while_it_is_taller() {
     assert_eq!(insets([24.0, 0.0, 48.0, 0.0], 0.0), [24.0, 0.0, 48.0, 0.0]);
-    assert_eq!(insets([24.0, 0.0, 48.0, 0.0], 300.0), [24.0, 0.0, 300.0, 0.0]);
+    assert_eq!(
+        insets([24.0, 0.0, 48.0, 0.0], 300.0),
+        [24.0, 0.0, 300.0, 0.0]
+    );
 }
 
 #[test]

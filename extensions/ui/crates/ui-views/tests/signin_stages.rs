@@ -1,5 +1,5 @@
-// The sign-in view core's machine publishes, reduced to the stage the view draws: each step
-// and each fault to its stage.
+// The sign-in view core's machine publishes, reduced to the stage the view
+// draws: each step and each fault to its stage.
 
 use systemprompt_screens::phase::Phase;
 use systemprompt_screens::sign_in::{SignInFaultKind, SignInStepKind, SignInView};

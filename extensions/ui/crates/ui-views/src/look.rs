@@ -6,6 +6,7 @@
 //! danger tone without a filled block.
 
 use systemprompt_ui_components::button::secondary_fill;
+use systemprompt_ui_components::contrast;
 use systemprompt_ui_components::layout::edge;
 use systemprompt_ui_components::shortcut::{self, Platform};
 use systemprompt_ui_components::size_class::SizeClass;
@@ -17,7 +18,6 @@ use systemprompt_ui_components::theme::rune::{
 use systemprompt_ui_components::theme::rune_kit::{
     Button, ButtonMetrics, ButtonVariant, ControlSize, Spinner,
 };
-use systemprompt_ui_components::contrast;
 
 // Why: OpenType tabular figures, so a count that changes keeps its width
 // and a column of durations lines up.

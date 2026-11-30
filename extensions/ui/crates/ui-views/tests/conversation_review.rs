@@ -4,10 +4,8 @@
 // clear of the text, the loading shape that the content fills, and the
 // labels a phone reads out.
 
-use systemprompt_screens::optimistic::{
-    ActionId, ActionKind, QueueView, QueuedItem, Target,
-};
 use systemprompt_screens::governance::{Ago, SyncFailure, SyncLine};
+use systemprompt_screens::optimistic::{ActionId, ActionKind, QueueView, QueuedItem, Target};
 use systemprompt_ui_views::components::theme::Embedded;
 use systemprompt_ui_views::components::theme::rune::{ElementInfo, Runtime};
 use systemprompt_ui_views::composer::SendPhase;

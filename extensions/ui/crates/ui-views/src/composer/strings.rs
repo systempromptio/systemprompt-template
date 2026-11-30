@@ -35,7 +35,10 @@ pub fn tokens(n: u64) -> String {
 
 #[must_use]
 pub fn tokens_label(n: u64) -> String {
-    format!("Tokens used this session: {}", crate::transcript::tokens_words(n))
+    format!(
+        "Tokens used this session: {}",
+        crate::transcript::tokens_words(n)
+    )
 }
 
 #[must_use]
