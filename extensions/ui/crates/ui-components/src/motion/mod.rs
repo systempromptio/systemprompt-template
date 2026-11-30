@@ -62,10 +62,13 @@ pub fn panel(t: &Tokens, reduced: bool) -> Anim {
 }
 
 // Why: content that folds and unfolds in place: its height moves on the
-// disclosure spring.
+// disclosure spring. It never fades in on mount: the native bar allows a
+// disclosure its height, not an entrance.
 #[must_use]
 pub fn disclosure(t: &Tokens, el: El) -> El {
-    el.animated_changes().token_motion(t.motion.disclosure)
+    el.animated_changes()
+        .token_motion(t.motion.disclosure)
+        .transition(Transition::none())
 }
 
 // Why: the content of an overlay, a moving panel or a disclosure: Rune's

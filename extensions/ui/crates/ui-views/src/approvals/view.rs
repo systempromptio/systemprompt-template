@@ -27,7 +27,9 @@ fn retry<S: 'static>(t: &Tokens, key: &str, size: SizeClass, send: Dispatch<S>) 
     ButtonProps::new(key.to_owned(), strings::RETRY)
         .kind(ButtonKind::Secondary)
         .size(ButtonSize::Small)
-        .view(t, move |state: &mut S| send(state, ApprovalsIntent::Refresh))
+        .view(t, move |state: &mut S| {
+            send(state, ApprovalsIntent::Refresh)
+        })
         .min_h(touch_height(t, size))
 }
 

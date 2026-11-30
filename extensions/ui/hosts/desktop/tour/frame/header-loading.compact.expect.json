@@ -3,7 +3,7 @@
   "purpose": "The header row in placeholders, marked busy",
   "nodes": [
     {
-      "key": "header-loading",
+      "key": "session-header",
       "role": "status",
       "label": "Loading session",
       "states": {
@@ -29,11 +29,6 @@
       "key": "toggle-sidebar",
       "role": "button",
       "label": "Show sidebar"
-    },
-    {
-      "key": "project-switcher",
-      "role": "button",
-      "label": "enterprise-demo"
     },
     {
       "key": "sync",
@@ -134,7 +129,6 @@
   ],
   "focus": [
     "toggle-sidebar",
-    "project-switcher",
     "sync",
     "toggle-inspector",
     "toggle-prt_00000000000000000000000005",
@@ -148,7 +142,7 @@
   "layout": [
     {
       "rule": "in_viewport",
-      "node": "header-loading"
+      "node": "session-header"
     },
     {
       "rule": "no_overflow",

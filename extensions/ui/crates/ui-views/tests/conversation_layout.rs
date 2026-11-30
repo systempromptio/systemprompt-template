@@ -6,6 +6,7 @@
 
 use systemprompt_ui_views::components::theme::rune::{ElementInfo, Key, KeyEvent, Mods, Runtime};
 use systemprompt_ui_views::composer::INPUT_KEY;
+use systemprompt_ui_views::frame::SizeClass;
 
 use crate::conv::{BRAND, PHONE, SessionHost, WIDE, find, has, matrix, run_at};
 
@@ -134,13 +135,21 @@ fn the_session_header_is_one_line_at_every_size() {
         let key = format!("header-title-{}", host.session.as_ref());
         let rt = run_at(host, size);
         let title = find(&rt, &key);
-        let changes = find(&rt, "changes");
-        assert_eq!(changes.role, "button");
-        assert!(changes.focusable);
-        assert!(
-            (centre_y(&title) - centre_y(&changes)).abs() < 1.0,
-            "{size:?}: the title and the changes are on two lines"
-        );
+        assert!(!title.text_cut, "{size:?}: a short title is cut");
+        if has(&rt, "changes") {
+            let changes = find(&rt, "changes");
+            assert_eq!(changes.role, "button");
+            assert!(changes.focusable);
+            assert!(
+                (centre_y(&title) - centre_y(&changes)).abs() < 1.0,
+                "{size:?}: the title and the changes are on two lines"
+            );
+        } else {
+            assert!(
+                SizeClass::from_width(size.0).is_compact(),
+                "{size:?}: the changes are missing"
+            );
+        }
         assert!(
             !has(&rt, "header-model"),
             "{size:?}: the composer names the model"
@@ -167,6 +176,10 @@ fn the_action_row_is_one_line_at_control_height() {
             send.rect[3]
         };
         for key in ["attach", "model-chip", "composer-meter"] {
+            if key == "composer-meter" && compact {
+                assert!(!has(&rt, key), "{size:?}: the figure is whole or absent");
+                continue;
+            }
             let e = find(&rt, key);
             assert!(
                 (centre_y(&e) - line).abs() < 1.0,

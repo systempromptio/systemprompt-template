@@ -7,7 +7,6 @@
 use systemprompt_screens::session_header::{HeaderState, RunPhase, SessionHeader};
 use systemprompt_screens::store::SessionId;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
-use systemprompt_ui_components::chip::{Chip, ChipTone};
 use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::indicators::StatusDot;
 use systemprompt_ui_components::theme::Tokens;
@@ -38,8 +37,7 @@ pub fn session_header<S: 'static>(
         .gap(s.sm)
         .center_y()
         .shrink()
-        .min_w(s.none)
-        .clip_soft(s.none);
+        .min_w(s.none);
     match parts.state {
         HeaderState::Loading => line
             .role("status")
@@ -103,35 +101,61 @@ fn ready<S: 'static>(
             );
         },
         RunPhase::Retry { attempt, .. } => {
-            line = line.child(yielding(
+            line = line.child(pill(
                 t,
-                Chip::new("run-retry", strings::attempt(attempt))
-                    .tone(ChipTone::Warning)
-                    .size_class(size)
-                    .build(t),
+                "run-retry",
+                strings::attempt(attempt),
+                Tone::Warning,
+                size,
             ));
         },
     }
     if header.failed {
-        line = line.child(yielding(
+        line = line.child(pill(
             t,
-            Chip::new("failed", strings::FAILED)
-                .tone(ChipTone::Danger)
-                .size_class(size)
-                .build(t),
+            "failed",
+            strings::FAILED.to_owned(),
+            Tone::Danger,
+            size,
         ));
     }
-    if header.changes.files > 0 {
+    // Why: at Compact the details toggle in the same bar opens the same
+    // page, so the summary leaves the row and the title keeps its room.
+    if header.changes.files > 0 && !size.is_compact() {
         line = line.child(changes(t, header, size, send));
     }
     line
 }
 
-// Why: a pill narrows and is cut inside its own box when the row runs out
-// of room, so it never pushes past the toolbar's trailing icons (N8).
-fn yielding(t: &Tokens, pill: El) -> El {
-    let none = t.layout.space.none;
-    pill.shrink().min_w(none).clip_soft(none)
+// Why: a status pill in its tone that narrows when the row runs out of
+// room, its words cut with an ellipsis inside it, so it never pushes past
+// the toolbar's trailing icons and its box is never clipped (N8).
+fn pill(t: &Tokens, key: &'static str, words: String, tone: Tone, size: SizeClass) -> El {
+    let s = &t.layout.space;
+    let c = tone.colors(t);
+    row()
+        .key(key)
+        .role("status")
+        .label(words.clone())
+        .px(s.xs)
+        .py(s.xxs)
+        .center_y()
+        .radius(t.layout.radius_full)
+        .fill(c.bg)
+        .border(t.layout.hairline, c.border)
+        .shrink()
+        .min_w(s.none)
+        .child(
+            text(words.clone())
+                .key("label")
+                .font(TextRole::Caption.style(t, size))
+                .color(c.fg)
+                .shrink()
+                .min_w(s.none)
+                .truncate()
+                .help_when_truncated(words)
+                .a11y_hidden(),
+        )
 }
 
 // Why: the change summary is the details panel's opener: the lines added

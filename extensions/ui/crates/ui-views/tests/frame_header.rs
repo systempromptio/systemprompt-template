@@ -117,14 +117,9 @@ fn long_title_truncates_and_compact_keeps_one_line() {
         title.rect,
         find(&rt, "session-header").rect
     );
-    let changes = find(&rt, "changes").rect;
-    let (a, b) = (
-        title.rect[1] + title.rect[3] / 2.0,
-        changes[1] + changes[3] / 2.0,
-    );
     assert!(
-        (a - b).abs() < 1.0,
-        "compact keeps the changes beside the title"
+        !has(&rt, "changes"),
+        "at Compact the details toggle opens the changes"
     );
 }
 

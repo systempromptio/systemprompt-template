@@ -3,8 +3,9 @@
   "purpose": "A session that is gone says so and offers New session",
   "nodes": [
     {
-      "key": "header-missing",
-      "role": "group",
+      "key": "missing-new-session",
+      "role": "button",
+      "label": "New session",
       "states": {
         "disabled": false,
         "checked": false,
@@ -30,19 +31,9 @@
       "label": "Show sidebar"
     },
     {
-      "key": "project-switcher",
-      "role": "button",
-      "label": "enterprise-demo"
-    },
-    {
       "key": "sync",
       "role": "button",
       "label": "Synced 5 min ago"
-    },
-    {
-      "key": "missing-new-session",
-      "role": "button",
-      "label": "New session"
     },
     {
       "key": "toggle-inspector",
@@ -138,9 +129,8 @@
   ],
   "focus": [
     "toggle-sidebar",
-    "project-switcher",
-    "sync",
     "missing-new-session",
+    "sync",
     "toggle-inspector",
     "toggle-prt_00000000000000000000000005",
     "toggle-prt_00000000000000000000000007",
@@ -172,7 +162,7 @@
     },
     {
       "rule": "not_truncated",
-      "within": "header-missing"
+      "within": "session-header"
     }
   ]
 }

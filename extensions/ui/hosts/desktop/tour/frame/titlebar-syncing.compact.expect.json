@@ -36,6 +36,11 @@
       "label": "enterprise-demo"
     },
     {
+      "key": "open-palette",
+      "role": "button",
+      "label": "Command palette"
+    },
+    {
       "key": "greeting",
       "role": "heading",
       "label": "What should we work on?"
@@ -92,6 +97,7 @@
     "toggle-sidebar",
     "project-switcher",
     "sync",
+    "open-palette",
     "input",
     "attach",
     "model-chip",
