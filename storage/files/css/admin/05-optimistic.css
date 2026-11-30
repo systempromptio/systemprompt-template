@@ -1,0 +1,16 @@
+@layer components {
+
+/* A write drawn before the server has answered: visible, but plainly not yet
+   done, so a decision the server may refuse never reads as settled. */
+[data-optimistic="pending"] {
+    cursor: progress;
+    opacity: 0.6;
+    transition: opacity var(--sp-duration-fast) var(--sp-ease-out);
+}
+
+[data-optimistic="rolled-back"] {
+    outline: var(--sp-card-border-width) solid var(--sp-danger);
+    outline-offset: var(--sp-space-1);
+}
+
+}

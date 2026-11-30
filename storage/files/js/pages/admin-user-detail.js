@@ -6,6 +6,7 @@ import { showToast } from '../services/toast.js';
 import { showConfirmDialog } from '../services/confirm.js';
 import { on, initDelegation } from '../services/events.js';
 import { validUntilFrom } from '../services/validity.js';
+import { runOptimistic, removeRowWithUndo, send } from '../services/optimistic.js';
 
 const setStatus = (name, text) => {
   const el = document.querySelector(`[data-status="${name}"]`);
@@ -71,24 +72,33 @@ const membershipPath = (kind, id, userId, adding) => {
   return adding ? base : `${base}/${encodeURIComponent(userId)}`;
 };
 
-const toggleMembership = async (input) => {
+// Membership is an authorisation decision the server may refuse, so the box
+// is drawn in flight (data-optimistic="pending") until the answer lands.
+const toggleMembership = (input) => {
   const card = input.closest('[data-membership]');
   const { userId } = card.dataset;
   const { membershipKind: kind, membershipId: id } = input.dataset;
   const adding = input.checked;
+  const choice = input.closest('label') ?? input;
   setStatus('membership', 'Saving…');
-  try {
-    await apiFetch(membershipPath(kind, id, userId, adding), {
-      method: adding ? 'POST' : 'DELETE',
-      body: adding ? JSON.stringify({ user_id: userId }) : undefined,
-    });
-    setStatus('membership', 'Saved');
-    reloadSoon();
-  } catch (err) {
-    input.checked = !adding;
-    setStatus('membership', '');
-    showToast(err?.message ?? 'Failed to change the membership', 'error');
-  }
+  runOptimistic({
+    el: choice,
+    apply: () => {
+      input.checked = adding;
+    },
+    revert: () => {
+      input.checked = !adding;
+      setStatus('membership', '');
+    },
+    commit: async () => {
+      await send(membershipPath(kind, id, userId, adding), {
+        method: adding ? 'POST' : 'DELETE',
+        body: adding ? { user_id: userId } : undefined,
+      });
+      setStatus('membership', 'Saved');
+    },
+    failed: `Could not ${adding ? 'add the membership' : 'remove the membership'}`,
+  });
 };
 
 const revoke = async (path, label) => {
@@ -127,12 +137,13 @@ const bindActions = () => {
 
   on('click', '[data-revoke-session]', (_ev, button) => {
     const userId = userIdOf(button);
-    showConfirmDialog('Revoke session', 'The session ends on its next request.', 'Revoke', () =>
-      revoke(
-        `/users/${encodeURIComponent(userId)}/sessions/${encodeURIComponent(button.dataset.revokeSession)}`,
-        'session',
-      ),
-    );
+    removeRowWithUndo({
+      button,
+      path: `/users/${encodeURIComponent(userId)}/sessions/${encodeURIComponent(button.dataset.revokeSession)}`,
+      noun: 'the session',
+    done: 'Revoked',
+    verb: 'revoke',
+    });
   });
 
   on('click', '[data-revoke-all]', (_ev, button) => {
