@@ -36,6 +36,12 @@
 //!   --jobs <n>        tour worker threads (default: every core)
 //!   --out <dir>       where the tour writes trees
 //!   --expect <dir>    the expectations (default this crate's tour/)
+//!   --data-root <dir> the live window keeps its sessions, accounts, window
+//!                     and log under <dir> and runs beside any other process
+//!                     of the app (no single instance, no tray): a scripted
+//!                     copy that `harness login --stdin --data-root <dir>`
+//!                     signed in. With Rune's --window-script <json> the real
+//!                     window replays timed input (scripts/harness/walk)
 //! Rune's window tooling has no reduced-motion flag at this rev, so a window
 //! or snapshot runs with full motion; the in-process tour covers both.
 //!
@@ -129,17 +135,28 @@ fn launch<S: 'static>(theme: &'static UiTheme, rune: Vec<String>, spec: AppSpec<
 // Why: the platform layer wraps the live app: the display server, the log,
 // the TLS provider and the single instance before anything starts, the
 // native window and renderer, the tray, and the run with its X11 retry.
-fn live(theme: &'static UiTheme, rune: Vec<String>) -> Result<(), String> {
+fn live(
+    theme: &'static UiTheme,
+    rune: Vec<String>,
+    data_root: Option<std::path::PathBuf>,
+) -> Result<(), String> {
     let identity = systemprompt_harness_brand::identity();
-    let session = match platform::before_window(identity) {
+    let session = match platform::before_window(identity, data_root.as_deref()) {
         platform::Start::Relaunched(code) => std::process::exit(code),
         platform::Start::AlreadyRunning => return Ok(()),
         platform::Start::Primary(session) => session,
     };
     let (request, rune) = live_app::launch_request(identity.scheme(), rune);
-    let (app, stopper) = live_app::open(theme, rune, &request)?;
+    // Why: a copy on its own data root is a second process of the app, so
+    // it adds no second tray item beside the installed one's.
+    let own_root = data_root.is_some();
+    let (app, stopper) = live_app::open(theme, rune, &request, data_root)?;
     let app = platform::window(app, theme, title_bar(theme));
-    let tray = platform::tray(identity, app.handle(), live_app::new_session);
+    let tray = if own_root {
+        None
+    } else {
+        platform::tray(identity, app.handle(), live_app::new_session)
+    };
     let ran = platform::run(app, session);
     drop(tray);
     stopper.stop();
@@ -150,7 +167,7 @@ fn open(mut cli: Cli) -> Result<(), String> {
     let theme = UiTheme::embedded(cli.brand);
     install(theme);
     if cli.live() {
-        return live(theme, cli.rune);
+        return live(theme, cli.rune, cli.data_root);
     }
     let Some(state) = cli.state.as_deref().and_then(tour::find) else {
         let spec = AppSpec::new(TITLE, SIZE, hello_init, hello::view);

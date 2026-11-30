@@ -15,7 +15,7 @@ pub(super) type Guard = tracing_appender::non_blocking::WorkerGuard;
 const SUFFIX: &str = "log";
 const KEEP_FILES: usize = 7;
 
-pub(super) fn init(identity: &Identity) -> Option<Guard> {
+pub(super) fn init(identity: &Identity, directory: Option<std::path::PathBuf>) -> Option<Guard> {
     let level = match std::env::var("HARNESS_LOG").ok().as_deref().map(str::trim) {
         Some(v) if v.eq_ignore_ascii_case("trace") => tracing::Level::TRACE,
         Some(v) if v.eq_ignore_ascii_case("debug") => tracing::Level::DEBUG,
@@ -23,7 +23,7 @@ pub(super) fn init(identity: &Identity) -> Option<Guard> {
         _ => tracing::Level::INFO,
     };
     let stderr = std::io::stderr.with_max_level(tracing::Level::WARN);
-    let appender = super::os::log_dir(identity).and_then(|directory| {
+    let appender = directory.or_else(|| super::os::log_dir(identity)).and_then(|directory| {
         // Why: the appender prunes old files as it is built and reports a
         // missing directory on standard error, which a first launch always
         // has; the directory is made first.

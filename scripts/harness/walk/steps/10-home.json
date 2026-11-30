@@ -1,0 +1,104 @@
+{
+ "events": [
+  {
+   "t": 0.2,
+   "focus": true
+  },
+  {
+   "t": 2.5,
+   "type": "mark",
+   "name": "shot:01-home"
+  },
+  {
+   "t": 3.2,
+   "type": "tap",
+   "key": "new-session"
+  },
+  {
+   "t": 4.4,
+   "type": "mark",
+   "name": "shot:02-new-session"
+  },
+  {
+   "t": 5,
+   "type": "tap",
+   "key": "composer-input"
+  },
+  {
+   "t": 5.4,
+   "type": "type",
+   "text": "Explain how TCP congestion control works in about 300 words, then give a short list of the main algorithms.",
+   "every": 0.02
+  },
+  {
+   "t": 8.2,
+   "type": "mark",
+   "name": "shot:03-typed"
+  },
+  {
+   "t": 9,
+   "type": "key",
+   "name": "Enter"
+  },
+  {
+   "t": 9.05,
+   "type": "mark",
+   "name": "burst:04-reply:28:350"
+  },
+  {
+   "t": 34,
+   "type": "mark",
+   "name": "shot:05-replied"
+  },
+  {
+   "t": 35,
+   "type": "tap",
+   "key": "model-chip"
+  },
+  {
+   "t": 36.5,
+   "type": "mark",
+   "name": "shot:06-picker"
+  },
+  {
+   "t": 37.5,
+   "type": "key",
+   "name": "Escape"
+  },
+  {
+   "t": 38.5,
+   "type": "tap",
+   "key": "toggle-sidebar"
+  },
+  {
+   "t": 39.8,
+   "type": "mark",
+   "name": "shot:07-sidebar-closed"
+  },
+  {
+   "t": 40.8,
+   "type": "tap",
+   "key": "toggle-sidebar"
+  },
+  {
+   "t": 42,
+   "type": "mark",
+   "name": "size:800x700"
+  },
+  {
+   "t": 43.5,
+   "type": "mark",
+   "name": "shot:08-narrow"
+  },
+  {
+   "t": 44,
+   "type": "mark",
+   "name": "size:1600x900"
+  },
+  {
+   "t": 45.5,
+   "type": "mark",
+   "name": "shot:09-wide"
+  }
+ ]
+}

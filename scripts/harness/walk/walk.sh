@@ -1,0 +1,139 @@
+#!/usr/bin/env bash
+# walk.sh: the scripted walk of the real Windows window, from WSL, with no
+# person in it. Bundles this checkout's HEAD to the Windows checkout, builds
+# the harness there, signs a copy in on its own data root with a token minted
+# on the local instance, replays each steps/*.json in the real window
+# (walk.ps1) and writes the captures and a contact sheet under
+# <win root>/captures/<commit>/.
+#
+# The installed app is not touched: the copy has its own data root, claims no
+# single instance, and is captured by process id.
+#
+#   scripts/harness/walk/walk.sh [--no-build] [--steps "10-home ..."] [--theme dark|light]
+#                                [--renderer cpu|gpu|auto] [--tag NAME] [--on-screen]
+# Environment: HARNESS_WALK_WIN (default /mnt/c/Users/ejb50/harness-evidence),
+# HARNESS_WALK_INSTANCE (default http://localhost:8080), HARNESS_WALK_PROFILE
+# (default full), HARNESS_WALK_ADMIN (a user id; default the instance's first admin).
+set -euo pipefail
+
+here="$(cd "$(dirname "$0")" && pwd)"
+repo="$(cd "$here/../../.." && pwd)"
+win="${HARNESS_WALK_WIN:-/mnt/c/Users/ejb50/harness-evidence}"
+instance="${HARNESS_WALK_INSTANCE:-http://localhost:8080}"
+profile="${HARNESS_WALK_PROFILE:-full}"
+build=1
+steps=""
+theme=""
+renderer=""
+tag=""
+onscreen=""
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        --no-build) build=0; shift ;;
+        --steps) steps="$2"; shift 2 ;;
+        --theme) theme="$2"; shift 2 ;;
+        --renderer) renderer="$2"; shift 2 ;;
+        --tag) tag="$2"; shift 2 ;;
+        --on-screen) onscreen="-OnScreen"; shift ;;
+        *) echo "walk.sh: unknown argument '$1'" >&2; exit 2 ;;
+    esac
+done
+
+# Why: WSL's interop to Windows drops a call now and then (UtilAcceptVsock);
+# the same command is asked again.
+pwsh() {
+    local out try rc
+    for try in 1 2 3 4; do
+        rc=0
+        out="$(powershell.exe -NoProfile -ExecutionPolicy Bypass "$@" 2>&1 | tr -d '\r')" || rc=$?
+        if ! printf '%s' "$out" | grep -q UtilAcceptVsock; then printf '%s\n' "$out"; return "$rc"; fi
+        sleep 3
+    done
+    echo "walk.sh: Windows interop failed" >&2
+    return 1
+}
+w() { wslpath -w "$1"; }
+
+[ -z "$(git -C "$repo" status --porcelain -- extensions scripts/harness packaging)" ] \
+    || { echo "walk.sh: uncommitted changes under extensions/, scripts/harness or packaging/; the walk builds a commit" >&2; exit 2; }
+head="$(git -C "$repo" rev-parse HEAD)"
+short="$(git -C "$repo" rev-parse --short=8 HEAD)"
+checkout="$win/template"
+wcheckout="$(w "$checkout")"
+exe="$checkout/extensions/ui/target/release/harness.exe"
+
+if [ "$build" -eq 1 ]; then
+    have="$(pwsh -Command "git -C '$wcheckout' rev-parse HEAD" | tail -n 1)"
+    if [ "$have" != "$head" ]; then
+        git -C "$repo" merge-base --is-ancestor "$have" "$head" 2>/dev/null \
+            || { echo "walk.sh: the Windows checkout is at $have, which this HEAD does not contain" >&2; exit 2; }
+        git -C "$repo" bundle create "$win/wip.bundle" "$have..HEAD" >/dev/null 2>&1
+        got="$(pwsh -Command "git -C '$wcheckout' fetch -q '$(w "$win/wip.bundle")' HEAD 2>&1 | Out-Null; git -C '$wcheckout' checkout -q -f --detach FETCH_HEAD 2>&1 | Out-Null; git -C '$wcheckout' rev-parse HEAD" | tail -n 1)"
+        [ "$got" = "$head" ] || { echo "walk.sh: the Windows checkout did not reach $short (at $got)" >&2; exit 1; }
+    fi
+    log="$win/logs/walk-build.log"
+    rm -f "$log"
+    wlog="$(w "$win/logs")\\walk-build.log"
+    printf '@echo off\r\ncd /d %s\\extensions\\ui\r\ncargo build --release --locked -p systemprompt-ui-desktop --bin harness --features systemprompt-ui-desktop/channel-dev > %s 2>&1\r\necho EXIT %%ERRORLEVEL%% >> %s\r\n' \
+        "$wcheckout" "$wlog" "$wlog" >"$win/walk-build.cmd"
+    echo "==> building $short on Windows"
+    pwsh -Command "Start-Process cmd.exe -WindowStyle Hidden -ArgumentList '/c','$(w "$win/walk-build.cmd")'" >/dev/null
+    tries=0
+    until grep -q '^EXIT ' "$log" 2>/dev/null; do
+        tries=$((tries + 1))
+        [ "$tries" -le 360 ] || { echo "walk.sh: the Windows build did not finish in 60 minutes ($log)" >&2; exit 1; }
+        sleep 10
+    done
+    if ! grep -q '^EXIT 0' "$log"; then
+        grep -n -A 14 '^error' "$log" | head -n 120 >&2 || tail -n 40 "$log" >&2
+        echo "walk.sh: the Windows build failed ($log)" >&2
+        exit 1
+    fi
+fi
+[ -f "$exe" ] || { echo "walk.sh: no $exe" >&2; exit 2; }
+
+name="$short${tag:+-$tag}"
+captures="$win/captures/$name"
+root="$win/walk/$name"
+rm -rf "$root" "$captures"
+mkdir -p "$root/data" "$captures"
+cp -R "$repo/scripts/harness/e2e/workspace" "$root/workspace"
+
+echo "==> signing the copy in at $instance"
+server="$repo/target/flavour-$profile/debug/systemprompt"
+export SYSTEMPROMPT_PROFILE="$repo/.systemprompt/profiles/$profile/profile.yaml"
+user="${HARNESS_WALK_ADMIN:-}"
+if [ -z "$user" ]; then
+    user="$("$server" --json admin users list 2>/dev/null | python3 -c '
+import json, sys
+text = sys.stdin.read()
+rows = json.loads(text[text.index("{"):])["items"]
+admins = [r for r in rows if "admin" in r.get("roles", "")]
+print((admins or rows)[0]["id"])')"
+fi
+"$server" --json admin bridge enable-harness --user-id "$user" >"$root/enable-harness.json" 2>&1 \
+    || { echo "walk.sh: enabling the harness host failed ($root/enable-harness.json)" >&2; exit 1; }
+"$server" --json admin users api-key issue --user "$user" --name "harness-walk-$(date +%s)" \
+    --secret-file "$root/data/pat.txt" >"$root/pat.json" 2>&1 \
+    || { echo "walk.sh: PAT issue failed ($root/pat.json)" >&2; exit 1; }
+pwsh -File "$(w "$here/walk.ps1")" -Exe "$(w "$exe")" -DataRoot "$(w "$root/data")" -Login "$instance" \
+    || { echo "walk.sh: sign-in failed ($root/data/login.err)" >&2; exit 1; }
+
+[ -n "$steps" ] || steps="$(cd "$here/steps" && ls *.json | sed 's/\.json$//' | tr '\n' ' ')"
+failed=0
+for step in $steps; do
+    echo "==> $step"
+    cp "$here/steps/$step.json" "$root/$step.json"
+    args=(-File "$(w "$here/walk.ps1")" -Exe "$(w "$exe")" -DataRoot "$(w "$root/data")" -Out "$(w "$captures/$step")"
+        -Script "$(w "$root/$step.json")" -Workspace "$(w "$root/workspace")")
+    [ -z "$theme" ] || args+=(-Theme "$theme")
+    [ -z "$renderer" ] || args+=(-Renderer "$renderer")
+    [ -z "$onscreen" ] || args+=("$onscreen")
+    pwsh "${args[@]}" || failed=$((failed + 1))
+    tr -d '\r' <"$captures/$step/events.txt" 2>/dev/null | sed 's/^/    /' || true
+done
+mkdir -p "$captures/log"
+cp "$root"/data/logs/* "$captures/log/" 2>/dev/null || true
+python3 "$here/sheet.py" "$captures"
+echo "walk: $failed failed segment(s); captures $captures"
+[ "$failed" -eq 0 ]
