@@ -9,6 +9,7 @@ use systemprompt_ui_components::theme::rune_kit::glyphs;
 
 use super::account::fact;
 use super::{SettingsHost, SettingsIntent, SettingsModel, strings};
+use crate::governance::{icon_hit, icon_size};
 
 pub(super) fn about<S: 'static>(
     t: &Tokens,
@@ -32,8 +33,11 @@ pub(super) fn about<S: 'static>(
         .child(
             IconButtonProps::new("copy-diagnostics", &glyphs::COPY, strings::COPY)
                 .kind(IconButtonKind::Ghost)
+                .size(icon_size(size))
                 .view(t, move |st: &mut S| {
                     send(st, SettingsIntent::CopyDiagnostics)
-                }),
+                })
+                .min_w(icon_hit(t, size))
+                .min_h(icon_hit(t, size)),
         )
 }

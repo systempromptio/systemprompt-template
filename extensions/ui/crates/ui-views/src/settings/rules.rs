@@ -12,7 +12,9 @@ use systemprompt_ui_components::typography;
 use super::editor::editor;
 use super::save::{in_flight, refusal};
 use super::{RuleRow, SaveState, SettingsHost, SettingsIntent, SettingsModel, strings};
-use crate::governance::{action_chip, action_word, muted_line, source_words, touch_height};
+use crate::governance::{
+    action_chip, action_word, icon_hit, icon_size, muted_line, source_words, touch_height,
+};
 
 fn scope(row: &RuleRow) -> String {
     format!("{} {}", row.rule.permission, row.rule.pattern)
@@ -64,10 +66,13 @@ fn rule_row<S: 'static>(
         line = line.child(
             IconButtonProps::new(format!("{key}-remove"), &glyphs::CLOSE, strings::REMOVE)
                 .kind(IconButtonKind::Muted)
+                .size(icon_size(size))
                 .disabled(*state == SaveState::Saving)
                 .view(t, move |s: &mut S| {
                     send(s, SettingsIntent::RemoveRule(id.clone()))
-                }),
+                })
+                .min_w(icon_hit(t, size))
+                .min_h(icon_hit(t, size)),
         );
     } else {
         line = line.child(
