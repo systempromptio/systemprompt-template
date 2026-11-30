@@ -154,9 +154,138 @@ mobile_rust_lint() {
     )
 }
 
-# The Rust library step of the iOS build. Not wired yet: the binding crate
-# (core/) builds a static library, but nothing compiles it for the iOS targets,
-# assembles the XCFramework or generates the Swift, so the app builds alone.
+# The Rust library step of the iOS build, all of it under ios/build/rust and
+# never tracked: the binding crate compiled as a static library for every
+# target in MOBILE_RUST_TARGETS_IOS with the MOBILE_FEATURES slices; the Swift
+# the crate's own generator writes from it, compiled into the
+# MOBILE_IOS_MODULE module for each target (Swift 5 language mode, so the
+# generated code is never held to the app's Swift 6 checks); each target's
+# Rust and Swift archived together; and one XCFramework, a device slice and a
+# simulator slice holding every simulator architecture (an Intel Mac's
+# simulator runs x86_64), each with the C headers, the module map and the
+# Swift module in its Headers. MOBILE_IOS_XCCONFIG, written beside it, is what
+# xcodebuild is given (-xcconfig): the app target force-loads the slice of
+# the SDK it builds for, so the app carries the whole surface its tests call,
+# and every target finds the module. MOBILE_RUST_PROFILE picks the cargo
+# profile: dev (the default) or release.
+MOBILE_IOS_MODULE=SystempromptMobile
+MOBILE_IOS_RUST="$MOBILE_ROOT/ios/build/rust"
+MOBILE_IOS_XCFRAMEWORK="$MOBILE_IOS_RUST/$MOBILE_IOS_MODULE.xcframework"
+MOBILE_IOS_XCCONFIG="$MOBILE_IOS_RUST/Rust.xcconfig"
+
+# mobile_ios_target_facts TARGET: prints the Swift target triple, the SDK and
+# the XCFramework slice (device or simulator) of one Rust iOS target.
+mobile_ios_target_facts() {
+    case "$1" in
+        aarch64-apple-ios) echo "arm64-apple-ios$MOBILE_IOS_MIN iphoneos device" ;;
+        aarch64-apple-ios-sim) echo "arm64-apple-ios$MOBILE_IOS_MIN-simulator iphonesimulator simulator" ;;
+        x86_64-apple-ios) echo "x86_64-apple-ios$MOBILE_IOS_MIN-simulator iphonesimulator simulator" ;;
+        *) mobile_fail "MOBILE_RUST_TARGETS_IOS names '$1'; the iOS targets are aarch64-apple-ios, aarch64-apple-ios-sim and x86_64-apple-ios" ;;
+    esac
+}
+
 mobile_rust_library_ios() {
-    echo "mobile: the iOS app does not link the binding library yet ($MOBILE_RUST_TARGETS_IOS): the static libraries, the XCFramework and the generated Swift are not built, so the app is built alone"
+    local profile="${MOBILE_RUST_PROFILE:-dev}" dir swift_opt flag target triple sdk slice out library module
+    local generated="$MOBILE_IOS_RUST/generated" headers="$MOBILE_IOS_RUST/headers"
+    local -a flags=(--locked) features=() sources=() slice_args=() slice_libs=()
+    [ "$(uname -s)" = Darwin ] || mobile_fail "the iOS library builds only on macOS (this is $(uname -s))"
+    case "$profile" in
+        dev) dir=debug swift_opt=-Onone ;;
+        release) flags+=(--release) dir=release swift_opt=-O ;;
+        *) mobile_fail "MOBILE_RUST_PROFILE is '$profile'; it is dev or release" ;;
+    esac
+    # Why: run once in this shell first, so a bad MOBILE_FEATURES stops the
+    # build instead of failing inside the process substitution.
+    mobile_feature_flags > /dev/null
+    while IFS= read -r flag; do
+        [ -n "$flag" ] && features+=("$flag")
+    done < <(mobile_feature_flags)
+    local installed
+    installed="$(cd "$MOBILE_CORE" && rustup target list --installed)"
+    for target in $(printf '%s' "$MOBILE_RUST_TARGETS_IOS" | tr ',' ' '); do
+        mobile_ios_target_facts "$target" > /dev/null
+        printf '%s\n' "$installed" | grep -qxF "$target" \
+            || mobile_fail "the Rust target $target is not installed for the pinned toolchain (just mobile-rust-targets ios)"
+    done
+    rm -rf "$MOBILE_IOS_RUST"
+    mkdir -p "$generated" "$headers"
+    (
+        cd "$MOBILE_CORE"
+        # Why: three targets' incremental caches are near a gigabyte each and
+        # buy nothing for a crate that only re-exports.
+        export CARGO_TARGET_DIR="$MOBILE_CORE/target" IPHONEOS_DEPLOYMENT_TARGET="$MOBILE_IOS_MIN" CARGO_INCREMENTAL=0
+        for target in $(printf '%s' "$MOBILE_RUST_TARGETS_IOS" | tr ',' ' '); do
+            cargo rustc "${flags[@]}" --lib --crate-type staticlib --target "$target" ${features[@]+"${features[@]}"}
+        done
+        library="$MOBILE_CORE/target/${MOBILE_RUST_TARGETS_IOS%%,*}/$dir/lib$MOBILE_LIBRARY.a"
+        [ -f "$library" ] || mobile_fail "the build left no $library"
+        cargo run --locked --quiet --features cli --bin uniffi-bindgen -- \
+            generate --language swift --no-format --config "$MOBILE_CORE/uniffi-ios.toml" \
+            --out-dir "$generated" "$library"
+    )
+    cp "$generated"/*.h "$headers/"
+    cat "$generated"/*.modulemap > "$headers/module.modulemap"
+    for flag in "$generated"/*.swift; do sources+=("$flag"); done
+    [ "${#sources[@]}" -gt 0 ] || mobile_fail "the generator wrote no Swift into $generated"
+    for target in $(printf '%s' "$MOBILE_RUST_TARGETS_IOS" | tr ',' ' '); do
+        read -r triple sdk slice < <(mobile_ios_target_facts "$target")
+        out="$MOBILE_IOS_RUST/$target"
+        module="$MOBILE_IOS_RUST/$slice/Headers/$MOBILE_IOS_MODULE.swiftmodule/${triple%"$MOBILE_IOS_MIN"*}${triple##*"$MOBILE_IOS_MIN"}"
+        mkdir -p "$out" "${module%/*}"
+        # Why: xcodebuild -create-xcframework refuses a Swift module without
+        # its textual interface, which only library evolution emits.
+        xcrun --sdk "$sdk" swiftc -target "$triple" -module-name "$MOBILE_IOS_MODULE" \
+            -parse-as-library -swift-version 5 "$swift_opt" -g -I "$headers" \
+            -enable-library-evolution -emit-library -static -o "$out/libswift.a" \
+            -emit-module -emit-module-path "$module.swiftmodule" \
+            -emit-module-interface-path "$module.swiftinterface" \
+            "${sources[@]}"
+        xcrun libtool -static -no_warning_for_no_symbols -o "$out/lib$MOBILE_IOS_MODULE.a" \
+            "$MOBILE_CORE/target/$target/$dir/lib$MOBILE_LIBRARY.a" "$out/libswift.a"
+    done
+    for slice in device simulator; do
+        slice_libs=()
+        for target in $(printf '%s' "$MOBILE_RUST_TARGETS_IOS" | tr ',' ' '); do
+            [ "$(mobile_ios_target_facts "$target" | cut -d' ' -f3)" = "$slice" ] \
+                && slice_libs+=("$MOBILE_IOS_RUST/$target/lib$MOBILE_IOS_MODULE.a")
+        done
+        [ "${#slice_libs[@]}" -gt 0 ] || continue
+        cp "$headers"/* "$MOBILE_IOS_RUST/$slice/Headers/"
+        xcrun lipo -create "${slice_libs[@]}" -output "$MOBILE_IOS_RUST/$slice/lib$MOBILE_IOS_MODULE.a"
+        rm -f "${slice_libs[@]}"
+        slice_args+=(-library "$MOBILE_IOS_RUST/$slice/lib$MOBILE_IOS_MODULE.a" -headers "$MOBILE_IOS_RUST/$slice/Headers")
+    done
+    xcodebuild -create-xcframework "${slice_args[@]}" -output "$MOBILE_IOS_XCFRAMEWORK" > /dev/null
+    # Why: a debug archive is a quarter of a gigabyte per architecture; only
+    # the XCFramework's copies are kept.
+    for target in $(printf '%s' "$MOBILE_RUST_TARGETS_IOS" | tr ',' ' '); do
+        rm -rf "${MOBILE_IOS_RUST:?}/$target"
+    done
+    rm -rf "$MOBILE_IOS_RUST/device" "$MOBILE_IOS_RUST/simulator"
+    mobile_ios_xcconfig
+    find "$MOBILE_IOS_XCFRAMEWORK" -name "lib$MOBILE_IOS_MODULE.a" | sort | while read -r library; do
+        echo "mobile: $library ($(xcrun lipo -archs "$library"), $(wc -c < "$library" | tr -d ' ') bytes, $profile, features $MOBILE_FEATURES)"
+    done
+    echo "mobile: Swift bindings generated into $generated and compiled as the $MOBILE_IOS_MODULE module; xcodebuild settings in $MOBILE_IOS_XCCONFIG"
+}
+
+# mobile_ios_xcconfig: writes MOBILE_IOS_XCCONFIG for the XCFramework just
+# built. The slice is chosen by the SDK being built for; only the app target
+# (Mobile) links it, and its tests reach it through the app (BUNDLE_LOADER),
+# so the library is in the process once.
+mobile_ios_xcconfig() {
+    local device simulator
+    device="$(find "$MOBILE_IOS_XCFRAMEWORK" -mindepth 1 -maxdepth 1 -type d -name 'ios-*' ! -name '*-simulator' | head -1)"
+    simulator="$(find "$MOBILE_IOS_XCFRAMEWORK" -mindepth 1 -maxdepth 1 -type d -name 'ios-*-simulator' | head -1)"
+    # Why: the $(…) in the single-quoted lines are xcconfig references that
+    # xcodebuild expands, not shell.
+    # shellcheck disable=SC2016
+    {
+        echo "// Written by extensions/mobile/shared/env.sh (mobile_rust_library_ios); never tracked."
+        [ -n "$device" ] && echo "MOBILE_RUST_SLICE[sdk=iphoneos*] = $device"
+        [ -n "$simulator" ] && echo "MOBILE_RUST_SLICE[sdk=iphonesimulator*] = $simulator"
+        echo 'SWIFT_INCLUDE_PATHS = $(inherited) $(MOBILE_RUST_SLICE)/Headers'
+        echo "MOBILE_RUST_LINK_Mobile = -force_load \$(MOBILE_RUST_SLICE)/lib$MOBILE_IOS_MODULE.a -framework Security -framework SystemConfiguration"
+        echo 'OTHER_LDFLAGS = $(inherited) $(MOBILE_RUST_LINK_$(TARGET_NAME))'
+    } > "$MOBILE_IOS_XCCONFIG"
 }
