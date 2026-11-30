@@ -99,16 +99,11 @@ fn compact_is_a_page_under_a_drawer() {
     host.size = SizeClass::Compact;
     host.open = false;
     let rt = run(host, frame_view, PHONE);
-    let drawer = find(&rt, "nav-drawer");
-    assert!(
-        drawer.rect[0] + width(&drawer) < 0.5,
-        "shut, it is off the page"
-    );
-    assert!(find(&rt, "nav-scrim").opacity < 0.01);
     assert!(
         !rt.elements()
             .iter()
-            .any(|e| e.focusable && e.path.contains("nav-drawer"))
+            .any(|e| e.path.contains("nav-drawer") || e.path.contains("nav-scrim")),
+        "shut, nothing of the drawer is in the tree"
     );
 }
 
