@@ -122,6 +122,7 @@ pub fn view(shell: &PhoneShell, cx: &mut Cx<PhoneShell>) -> El {
         let lift = Insets {
             keyboard: cx.keyboard_inset(),
             safe_bottom: bottom,
+            ..Insets::default()
         };
         parts.gate = Some(gate_intents::gate(t, shell, stage, lift, size));
         parts.safe_area = [top, right, 0.0, left];

@@ -3,6 +3,7 @@
 
 mod signin_host;
 mod signin_keys;
+mod signin_splash;
 mod signin_stages;
 mod signin_states;
 #[allow(

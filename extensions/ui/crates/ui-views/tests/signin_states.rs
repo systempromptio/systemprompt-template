@@ -6,7 +6,7 @@
 use systemprompt_ui_views::components::notice::CONNECTION_STRIP_KEY;
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::signin::{
-    AddressProblem, Insets, SIGNIN_KEY, STEP_HEADING, SignInProblem, SignInStage,
+    AddressProblem, COLUMN_KEY, Insets, SIGNIN_KEY, STEP_HEADING, SignInProblem, SignInStage,
 };
 
 use crate::signin_host::{SignInHost, view};
@@ -85,7 +85,7 @@ fn every_step_draws_labelled_in_reading_order_at_every_size() {
 }
 
 #[test]
-fn the_mark_and_the_cards_top_hold_still_while_steps_change() {
+fn the_mark_and_the_columns_top_hold_still_while_steps_change() {
     for (brand, dark) in matrix() {
         let mut rects = Vec::new();
         for stage in stages() {
@@ -94,13 +94,13 @@ fn the_mark_and_the_cards_top_hold_still_while_steps_change() {
             let mut rt = run(host, view, REGULAR, dark);
             settle(&mut rt);
             let mark = find(&rt, "signin-mark").rect;
-            let card = find(&rt, "signin-card").rect;
-            rects.push((mark, [card[0], card[1], card[2]]));
+            let column = find(&rt, COLUMN_KEY).rect;
+            rects.push((mark, [column[0], column[1], column[2]]));
         }
         for pair in rects.windows(2) {
             assert_eq!(
                 pair[0], pair[1],
-                "the mark or the card's top moved between steps"
+                "the mark or the column's top moved between steps"
             );
         }
     }
@@ -156,6 +156,7 @@ fn at_compact_the_primary_action_sits_above_the_keyboard() {
         host.insets = Insets {
             keyboard,
             safe_bottom: 34.0,
+            ..Insets::default()
         };
         let mut rt = run(host, view, COMPACT, false);
         settle(&mut rt);
@@ -190,33 +191,34 @@ fn band<S: 'static>(rt: &systemprompt_ui_views::components::theme::rune::Runtime
         .unwrap_or_else(|| panic!("no action band"))
 }
 
-// Why: no least height and no empty action slots: the card ends one
-// padding below its actions, which is the padding above its content, at
-// every step and every failure, so a short step leaves no dead gap.
+// Why: no least height and no empty action slots: the column starts at
+// its step's copy and ends at its actions, at every step and every
+// failure, so a short step leaves no dead gap.
 #[test]
-fn the_card_is_its_content_plus_padding_at_every_step() {
+fn the_column_is_its_content_and_actions_at_every_step() {
     for (brand, dark) in matrix() {
         for stage in stages() {
             let mut host = SignInHost::new(brand, dark, SizeClass::Regular);
             host.stage = stage.clone();
             let mut rt = run(host, view, REGULAR, dark);
             settle(&mut rt);
-            let card = find(&rt, "signin-card").rect;
-            let top = find(&rt, "signin-top").rect;
+            let column = find(&rt, COLUMN_KEY).rect;
+            let heading = find(&rt, STEP_HEADING).rect;
             let actions = band(&rt);
-            let above = top[1] - card[1];
-            let below = card[1] + card[3] - (actions[1] + actions[3]);
-            assert!(above > 0.0, "{stage:?}: no padding above");
             assert!(
-                (above - below).abs() < 0.5,
-                "{stage:?}: {below} below the actions against {above} above the content"
+                (heading[1] - column[1]).abs() < 0.5,
+                "{stage:?}: the column starts above its heading"
+            );
+            assert!(
+                (column[1] + column[3] - (actions[1] + actions[3])).abs() < 0.5,
+                "{stage:?}: the column runs past its actions"
             );
         }
     }
 }
 
 #[test]
-fn at_regular_the_primary_is_label_wide_and_trailing() {
+fn at_regular_the_actions_stack_at_the_columns_width() {
     let mut host = SignInHost::new(BRAND, false, SizeClass::Regular);
     host.stage = SignInStage::Problem(SignInProblem::Refused);
     let mut rt = run(host, view, REGULAR, false);
@@ -224,20 +226,17 @@ fn at_regular_the_primary_is_label_wide_and_trailing() {
     let actions = band(&rt);
     let retry = find(&rt, "retry").rect;
     let other = find(&rt, "other-instance").rect;
+    for (key, button) in [("retry", retry), ("other-instance", other)] {
+        assert!(
+            (button[2] - actions[2]).abs() < 0.5,
+            "{key} spans {} of {}",
+            button[2],
+            actions[2]
+        );
+    }
     assert!(
-        retry[2] < actions[2] * 0.5,
-        "the primary spans {} of {}",
-        retry[2],
-        actions[2]
-    );
-    assert!(
-        (retry[1] - other[1]).abs() < 0.5,
-        "the secondary sits beside the primary, not under it"
-    );
-    let end = (retry[0] + retry[2]).max(other[0] + other[2]);
-    assert!(
-        (actions[0] + actions[2] - end).abs() < 0.5,
-        "the actions sit at the trailing edge"
+        other[1] >= retry[1] + retry[3] - 0.5,
+        "the secondary sits under the primary"
     );
 }
 
@@ -275,8 +274,8 @@ fn a_failure_is_a_quiet_line_not_a_box() {
         notice.border_color
     );
     assert!(
-        find(&rt, "signin-card").border_color.is_none(),
-        "the card carries an outline"
+        find(&rt, COLUMN_KEY).border_color.is_none(),
+        "the column carries an outline"
     );
 }
 
@@ -293,23 +292,23 @@ fn at_compact_the_actions_follow_the_copy() {
     );
 }
 
-// At Regular the card's centre line sits a little above the window's
+// At Regular the column's centre line sits a little above the window's
 // middle, never under it, and its top holds clear of the window's top.
 #[test]
-fn at_regular_the_card_sits_slightly_above_the_middle() {
+fn at_regular_the_column_sits_slightly_above_the_middle() {
     for (brand, dark) in matrix() {
         let host = SignInHost::new(brand, dark, SizeClass::Regular);
         let t = host.tokens();
         let mut rt = run(host, view, REGULAR, dark);
         settle(&mut rt);
-        let card = find(&rt, "signin-card").rect;
+        let column = find(&rt, COLUMN_KEY).rect;
         let middle = REGULAR.1 / 2.0;
-        let centre = card[1] + card[3] / 2.0;
+        let centre = column[1] + column[3] / 2.0;
         assert!(
-            centre < middle && centre > middle - t.layout.row_tall * 3.0,
-            "the card's centre {centre} against the middle {middle}"
+            centre < middle && centre > middle - t.layout.row_tall * 4.0,
+            "the column's centre {centre} against the middle {middle}"
         );
-        assert!(card[1] >= t.layout.row_tall * 2.0 - 0.5, "{card:?}");
-        assert!(card[1] + card[3] <= REGULAR.1, "{card:?}");
+        assert!(column[1] >= t.layout.row_tall * 2.0 - 0.5, "{column:?}");
+        assert!(column[1] + column[3] <= REGULAR.1, "{column:?}");
     }
 }
