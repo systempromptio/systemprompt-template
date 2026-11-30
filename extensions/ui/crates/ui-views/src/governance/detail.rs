@@ -15,7 +15,7 @@ use systemprompt_ui_components::theme::rune::{El, col};
 
 use super::rows::{decision_row, rule_row};
 use super::states::{
-    Failure, failed, muted_line, refused, skeleton_rows, touch_height, two_line_height,
+    Failure, failed, muted_line, refused, skeleton_rows, stale_line, touch_height, two_line_height,
 };
 use super::{Dispatch, GovernanceDetail, GovernanceIntent, PageLoad, strings};
 
@@ -155,7 +155,11 @@ pub fn detail<S: 'static>(
             let ask = ask_refused(t, &refusal.rule, size, send);
             el.child(refused(t, "governance-refused", refusal, size, ask))
         },
-        PageLoad::Offline | PageLoad::Ready => el
+        PageLoad::Offline | PageLoad::Ready | PageLoad::Empty => el
+            .child(rules(t, model, size, send))
+            .child(decisions(t, model, size, send)),
+        PageLoad::Stale { since, cause } => el
+            .child(stale_line(t, "governance-stale", *since, cause, size))
             .child(rules(t, model, size, send))
             .child(decisions(t, model, size, send)),
     };

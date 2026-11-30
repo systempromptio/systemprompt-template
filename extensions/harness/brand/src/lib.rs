@@ -6,7 +6,7 @@
 //! scheme, data root and display name, so any number of them install side by
 //! side and never read each other's accounts, sessions or settings.
 //!
-//! A Dev build opens on the local server, `http://127.0.0.1:8080` (the HTTP
+//! A Dev build opens on the local server, `http://localhost:8080` (the HTTP
 //! port `just setup-local` writes into the local profile), or on the address
 //! in `SYSTEMPROMPT_HARNESS_DEV_INSTANCE` when the build sets it; a release
 //! build names an instance only when that instance serves a harness host.
@@ -33,7 +33,9 @@ const CONFIG_DIR_NAME: &str = ".harness";
 // than the app guessing at run time.
 const DEV_INSTANCE: &str = match option_env!("SYSTEMPROMPT_HARNESS_DEV_INSTANCE") {
     Some(address) => address,
-    None => "http://127.0.0.1:8080",
+    // Why: `localhost`, not `127.0.0.1`: the browser half of sign-in is a
+    // passkey, and WebAuthn refuses an IP address as the relying party.
+    None => "http://localhost:8080",
 };
 
 // Why: Windows always has %LOCALAPPDATA%, but a stripped service account or a

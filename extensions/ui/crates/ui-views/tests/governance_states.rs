@@ -25,6 +25,10 @@ fn loads() -> Vec<PageLoad> {
         PageLoad::Loading,
         PageLoad::Ready,
         PageLoad::Offline,
+        PageLoad::Stale {
+            since: Ago::Minutes(5),
+            cause: "The instance could not be reached.".to_owned(),
+        },
         PageLoad::Failed {
             cause: "The audit log did not answer".to_owned(),
         },
@@ -50,7 +54,13 @@ fn every_state_draws_at_every_size_brand_and_scheme() {
                 assert_eq!(find(&rt, LIVE_LINE_KEY).role, "status");
                 match load {
                     PageLoad::Loading => assert_eq!(find(&rt, "rules-loading").role, "status"),
-                    PageLoad::Ready | PageLoad::Offline => assert!(has(&rt, "decision-d2-ask")),
+                    PageLoad::Ready | PageLoad::Offline | PageLoad::Empty => {
+                        assert!(has(&rt, "decision-d2-ask"));
+                    },
+                    PageLoad::Stale { .. } => {
+                        assert!(has(&rt, "governance-stale"));
+                        assert!(has(&rt, "decision-d2-ask"));
+                    },
                     PageLoad::Failed { .. } => assert!(has(&rt, "governance-retry")),
                     PageLoad::Refused(_) => assert!(has(&rt, "governance-ask")),
                 }

@@ -16,8 +16,10 @@ use systemprompt_engine::mcp::ClientInfo;
 use systemprompt_engine::run::extension::ExtensionSet;
 use systemprompt_engine::run::{Engine, EngineOptions, Governor};
 use systemprompt_engine::store::Store;
-use systemprompt_harness::extension::{Enablement, ManifestAppliers};
-use systemprompt_harness::governance::Governance;
+use systemprompt_harness::extension::{
+    Enablement, ManifestApplier, ManifestAppliers, Resolved, SpExtension as _,
+};
+use systemprompt_harness::governance::{Governance, GovernanceApplier, GovernanceExtension};
 use systemprompt_harness::projection::Applier;
 use systemprompt_harness::sync::{SyncDeps, SyncEngine};
 use systemprompt_harness_brand::Identity;
@@ -118,15 +120,24 @@ impl Services {
             lsp_client_name: Some(HOST.to_owned()),
         })
         .map_err(|e| StartError::Engine(e.to_string()))?;
-        // Why: no instance-side extension is linked into this host, so the
-        // sync applies governance and the projection alone; the enablement
-        // it publishes is the manifest's extension list, which the sidebar's
-        // destinations follow.
+        // Why: the sync hands each applied instance to governance through
+        // this applier; without it the engine has no models, no servers and
+        // no one to authorise a call. No other instance-side extension is
+        // linked into this host yet. The enablement the sync publishes is the
+        // manifest's extension list, which the sidebar's destinations follow.
+        let governed: Arc<dyn ManifestApplier> =
+            Arc::new(GovernanceApplier::new(Arc::clone(&governance)));
         let enablement = Enablement::new();
         let sync = SyncEngine::start(SyncDeps {
             accounts: accounts.clone(),
             governance: Arc::clone(&governance),
-            appliers: ManifestAppliers::new(Vec::new(), enablement.clone()),
+            appliers: ManifestAppliers::new(
+                vec![Resolved {
+                    metadata: GovernanceExtension.metadata(),
+                    value: vec![governed],
+                }],
+                enablement.clone(),
+            ),
             applier: Applier::new(paths.engine(), layout),
             state_dir: paths.state.clone(),
             cache_dir: paths.cache.clone(),

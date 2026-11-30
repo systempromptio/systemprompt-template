@@ -1,6 +1,7 @@
 //! The facts an approval card's answer rests on (the rule, what Approve
 //! grants, when the request lapses) and the settled outcome that replaces
-//! the actions once the request is decided, decided elsewhere or timed out.
+//! the actions once the request is decided, decided elsewhere, timed out or
+//! no longer held.
 
 use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::size_class::SizeClass;
@@ -136,6 +137,7 @@ pub fn outcome(t: &Tokens, phase: &ApprovalPhase, size: SizeClass) -> El {
             glyph(*decision),
             strings::decided_elsewhere(*decision, by.as_deref()),
         ),
+        ApprovalPhase::NotFound => (Tone::Neutral, &glyphs::DASH, strings::NOT_FOUND.to_owned()),
         _ => (Tone::Neutral, &glyphs::DASH, strings::TIMED_OUT.to_owned()),
     };
     let ink = if tone == Tone::Neutral {

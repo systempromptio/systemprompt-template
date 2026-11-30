@@ -7,6 +7,8 @@
 
 use systemprompt_screens::governance::Fix;
 
+use super::approvals::ApprovalsAsk;
+use super::gate_intents::SignInAsk;
 use super::inbox::InboxAsk;
 
 /// Why dictation stopped without words.
@@ -25,14 +27,25 @@ pub enum Dictation {
     Stopped { reason: DictationStop },
 }
 
+/// Whether the phone may post notifications: allowed, not asked yet, or
+/// refused by the person (the way back is the system's settings).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PushPermission {
+    Granted,
+    NotAsked,
+    Denied,
+}
+
 /// The latest of each platform input. `pairing_code` is `Some(None)` when
 /// the scan ended without a code; `push_token` is `Some(None)` when this
-/// build has no push provider or the provider gave no token.
+/// build has no push provider or the provider gave no token;
+/// `push_permission` is `None` until the activity has reported it.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Platform {
     pub pairing_code: Option<Option<String>>,
     pub dictation: Option<Dictation>,
     pub push_token: Option<Option<String>>,
+    pub push_permission: Option<PushPermission>,
 }
 
 /// What the shell asks the host to do outside the view.
@@ -44,6 +57,13 @@ pub enum HostAction {
     StartDictation,
     StopDictation,
     RequestPushToken,
+    /// Show the system's prompt to allow notifications.
+    RequestPushPermission,
+    /// Open the system's notification settings for this app.
+    OpenNotificationSettings,
     /// Call the library's inbox for a press in the Inbox destination.
     Inbox(InboxAsk),
+    /// Call the library's approvals for the Approvals destination.
+    Approvals(ApprovalsAsk),
+    SignIn(SignInAsk),
 }

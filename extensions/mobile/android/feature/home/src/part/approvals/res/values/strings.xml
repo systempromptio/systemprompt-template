@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- The strings of home's approvals part, compiled only when the approvals feature is in the build. -->
-<resources>
-    <string name="home_approval_supporting">%1$s asks to use %2$s</string>
-    <string name="home_status_needs_you">Needs you</string>
-</resources>

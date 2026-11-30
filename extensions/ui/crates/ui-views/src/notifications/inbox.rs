@@ -1,7 +1,9 @@
-//! The inbox page: a heading with Mark all read as an icon button, then the
-//! notices grouped under their day, newest first. Loading is skeleton rows
-//! at the row's own height; empty is one muted line; failed and a refusal
-//! by policy each say why and what to do.
+//! The inbox page: a heading with Mark all read as an icon button, the push
+//! line where the host has push, then the notices grouped under their day,
+//! newest first. Loading is skeleton rows at the row's own height; empty is
+//! one muted line; stale is the rows under one quiet line saying when they
+//! were last fresh and why; a refused mark is one line with a retry; failed
+//! and a refusal by policy each say why and what to do.
 
 use systemprompt_screens::sidebar::DayBucket;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
@@ -13,10 +15,11 @@ use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, row};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography;
 
+use super::push::{action_failed, push_banner};
 use super::row::notice_row;
-use super::{Dispatch, InboxModel, Notice, NotificationIntent, strings};
+use super::{Dispatch, InboxModel, NotificationIntent, strings};
 use crate::governance::{
-    Failure, PageLoad, failed, icon_hit, icon_size, muted_line, refused, skeleton_rows,
+    Failure, PageLoad, failed, icon_hit, icon_size, muted_line, refused, skeleton_rows, stale_line,
     touch_height, two_line_height,
 };
 
@@ -62,7 +65,10 @@ fn header<S: 'static>(t: &Tokens, model: &InboxModel, size: SizeClass, send: Dis
     // Why: Mark all read speaks for a list that has arrived; while it
     // loads, fails or is refused it would act on a guess. The unread count
     // is the bar's label, not a figure drawn in the chrome.
-    let known = matches!(model.load, PageLoad::Ready | PageLoad::Offline);
+    let known = matches!(
+        model.load,
+        PageLoad::Ready | PageLoad::Offline | PageLoad::Empty | PageLoad::Stale { .. }
+    );
     let mut bar = row()
         .key("inbox-header")
         .w_full()
@@ -102,13 +108,13 @@ fn header<S: 'static>(t: &Tokens, model: &InboxModel, size: SizeClass, send: Dis
 
 fn groups<S: 'static>(
     t: &Tokens,
-    notices: &[Notice],
+    model: &InboxModel,
     size: SizeClass,
     send: Dispatch<S>,
 ) -> Vec<El> {
     let mut out: Vec<(DayBucket, Vec<El>)> = Vec::new();
-    for notice in notices {
-        let el = notice_row(t, notice, size, send);
+    for notice in &model.notices {
+        let el = notice_row(t, notice, model.mark(&notice.id), size, send);
         match out.last_mut() {
             Some((day, rows)) if *day == notice.day => rows.push(el),
             _ => out.push((notice.day, vec![el])),
@@ -134,10 +140,10 @@ fn content<S: 'static>(
     size: SizeClass,
     send: Dispatch<S>,
 ) -> Vec<El> {
-    if model.notices.is_empty() {
+    if model.load == PageLoad::Empty || model.notices.is_empty() {
         return vec![muted_line(t, "inbox-empty", strings::EMPTY, size)];
     }
-    let mut out = groups(t, &model.notices, size, send);
+    let mut out = groups(t, model, size, send);
     if model.more {
         out.push(button(
             Ctx { t, size, send },
@@ -158,7 +164,19 @@ pub fn inbox<S: 'static>(t: &Tokens, model: &InboxModel, size: SizeClass, send: 
         .label(strings::LIST)
         .w_full()
         .gap(s.md)
-        .child(header(t, model, size, send));
+        .child(header(t, model, size, send))
+        .children(
+            model
+                .push
+                .as_ref()
+                .map(|banner| push_banner(t, banner, size, send)),
+        )
+        .children(
+            model
+                .action_failed
+                .as_deref()
+                .map(|cause| action_failed(t, cause, size, send)),
+        );
     body = match &model.load {
         PageLoad::Loading => body.child(skeleton_rows(
             t,
@@ -196,7 +214,12 @@ pub fn inbox<S: 'static>(t: &Tokens, model: &InboxModel, size: SizeClass, send: 
             );
             body.child(refused(t, "inbox-refused", refusal, size, ask))
         },
-        PageLoad::Offline | PageLoad::Ready => body.children(content(t, model, size, send)),
+        PageLoad::Offline | PageLoad::Ready | PageLoad::Empty => {
+            body.children(content(t, model, size, send))
+        },
+        PageLoad::Stale { since, cause } => body
+            .child(stale_line(t, "inbox-stale", *since, cause, size))
+            .children(content(t, model, size, send)),
     };
     col()
         .key(INBOX_KEY)

@@ -1,7 +1,9 @@
 //! The host's log: a daily rolling file in the system's log place for this
 //! app, kept for a week, with warnings and errors also on standard error.
 //! No log file is not a reason to refuse to start: the window still opens and
-//! standard error still carries what matters.
+//! standard error still carries what matters. `HARNESS_LOG=debug` (or
+//! `trace`) makes a release build as talkative as a debug one, for a fault
+//! that only shows on a person's machine.
 
 use tracing_appender::rolling::{RollingFileAppender, Rotation};
 use tracing_subscriber::fmt::writer::MakeWriterExt as _;
@@ -14,10 +16,11 @@ const SUFFIX: &str = "log";
 const KEEP_FILES: usize = 7;
 
 pub(super) fn init(identity: &Identity) -> Option<Guard> {
-    let level = if cfg!(debug_assertions) {
-        tracing::Level::DEBUG
-    } else {
-        tracing::Level::INFO
+    let level = match std::env::var("HARNESS_LOG").ok().as_deref().map(str::trim) {
+        Some(v) if v.eq_ignore_ascii_case("trace") => tracing::Level::TRACE,
+        Some(v) if v.eq_ignore_ascii_case("debug") => tracing::Level::DEBUG,
+        _ if cfg!(debug_assertions) => tracing::Level::DEBUG,
+        _ => tracing::Level::INFO,
     };
     let stderr = std::io::stderr.with_max_level(tracing::Level::WARN);
     let appender = super::os::log_dir(identity).and_then(|directory| {

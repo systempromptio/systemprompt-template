@@ -9,15 +9,18 @@
 //! drawn in flight (the chosen button busy, the other disabled, both at their
 //! size) until the server confirms it, returns to asking with the cause
 //! when the server refuses it, and settles as decided, decided elsewhere or
-//! timed out. A fact core does not carry yet is not drawn.
+//! timed out, or as no longer held when the instance does not know the
+//! call. A phone card can carry a reason with Deny ([`DenyFeedback`]). A
+//! fact core does not carry yet is not drawn.
 
 use systemprompt_screens::tools::PermissionRequest;
-use systemprompt_ui_components::surface::{Elevation, Notch, Surface};
+use systemprompt_ui_components::surface::Surface;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, row, text};
 use systemprompt_ui_components::typography::TextRole;
 
 use super::approval_facts::{facts, outcome};
+use super::approval_frame::{CardFrame, DenyFeedback, feedback_field};
 use super::approval_parts::{actions, widen_confirm};
 use super::{Dispatch, TranscriptIntent, strings};
 use crate::look;
@@ -52,6 +55,7 @@ pub enum ApprovalPhase {
         by: Option<String>,
     },
     TimedOut,
+    NotFound,
 }
 
 impl ApprovalPhase {
@@ -67,7 +71,7 @@ impl ApprovalPhase {
     pub const fn is_settled(&self) -> bool {
         matches!(
             self,
-            Self::Decided(_) | Self::DecidedElsewhere { .. } | Self::TimedOut
+            Self::Decided(_) | Self::DecidedElsewhere { .. } | Self::TimedOut | Self::NotFound
         )
     }
 }
@@ -164,29 +168,6 @@ fn status(t: &Tokens, size: SizeClass, phase: &ApprovalPhase) -> Option<El> {
     )
 }
 
-/// Where a card is drawn: its surface's elevation and notch, the lines a
-/// dock adds above and below the request, and whether the card offers
-/// Always allow itself (a dock offers its own).
-pub struct CardFrame {
-    pub elevation: Elevation,
-    pub notch: Notch,
-    pub top: Vec<El>,
-    pub foot: Vec<El>,
-    pub widen: bool,
-}
-
-impl Default for CardFrame {
-    fn default() -> Self {
-        Self {
-            elevation: Elevation::Raised,
-            notch: Notch::Medium,
-            top: Vec::new(),
-            foot: Vec::new(),
-            widen: true,
-        }
-    }
-}
-
 pub fn approval_card<S: 'static>(
     t: &Tokens,
     approval: &PendingApproval,
@@ -196,14 +177,26 @@ pub fn approval_card<S: 'static>(
     approval_card_in(t, approval, size, send, CardFrame::default())
 }
 
-// Why: one card in the transcript and as a dock, so the dock IS the card's
-// surface and a request reads the same wherever it is answered.
 pub fn approval_card_in<S: 'static>(
     t: &Tokens,
     approval: &PendingApproval,
     size: SizeClass,
     send: Dispatch<S>,
     frame: CardFrame,
+) -> El {
+    approval_card_with(t, approval, size, send, frame, None)
+}
+
+// Why: one card in the transcript and as a dock, so the dock IS the card's
+// surface and a request reads the same wherever it is answered. A phone
+// passes its reason draft as `feedback`; the desktop passes none.
+pub fn approval_card_with<S: 'static>(
+    t: &Tokens,
+    approval: &PendingApproval,
+    size: SizeClass,
+    send: Dispatch<S>,
+    frame: CardFrame,
+    feedback: Option<DenyFeedback<'_, S>>,
 ) -> El {
     let call = approval.call.clone();
     let phase = &approval.phase;
@@ -214,7 +207,14 @@ pub fn approval_card_in<S: 'static>(
     for el in frame.top {
         surface = surface.child(el);
     }
-    surface = surface.child(approval_body(t, approval, size, send, frame.widen));
+    surface = surface.child(approval_body(
+        t,
+        approval,
+        size,
+        send,
+        frame.widen,
+        feedback,
+    ));
     for el in frame.foot {
         surface = surface.child(el);
     }
@@ -231,6 +231,7 @@ fn approval_body<S: 'static>(
     size: SizeClass,
     send: Dispatch<S>,
     widen: bool,
+    feedback: Option<DenyFeedback<'_, S>>,
 ) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
@@ -264,6 +265,7 @@ fn approval_body<S: 'static>(
         body = body.child(subject(t, size, &request.patterns));
     }
     body = body.child(facts(t, size, approval));
+    body = body.children(feedback_field(t, size, phase, feedback));
     body = body.children(status(t, size, phase));
     if let ApprovalPhase::Refused { cause } = phase {
         body = body.child(
@@ -280,7 +282,7 @@ fn approval_body<S: 'static>(
             widen_confirm(t, approval, size, send)
         },
         _ if phase.is_settled() => outcome(t, phase, size),
-        _ => actions(t, approval, size, widen, send),
+        _ => actions(t, approval, size, widen, feedback.map(|f| f.edit), send),
     };
     col()
         .key("approval-content")

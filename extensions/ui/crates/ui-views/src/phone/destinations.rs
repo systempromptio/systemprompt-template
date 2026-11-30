@@ -33,7 +33,7 @@ pub trait Destination: Sync {
 }
 
 /// Every destination this build draws, in the drawer's order.
-pub static ALL: &[&dyn Destination] = &[];
+pub static ALL: &[&dyn Destination] = &[&super::approvals::APPROVALS, &super::inbox::INBOX];
 
 #[must_use]
 pub fn admitted(features: &[Feature]) -> Vec<&'static dyn Destination> {
