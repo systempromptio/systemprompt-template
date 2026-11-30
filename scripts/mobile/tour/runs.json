@@ -1,0 +1,255 @@
+{
+  "part": "runs",
+  "script": "runs-tour.json",
+  "states": [
+    {
+      "screen": "runs.list",
+      "state": "content",
+      "scenario": 9,
+      "replaces": [
+        "RunsFlowTest"
+      ],
+      "steps": [
+        {
+          "open": "runs.list"
+        }
+      ],
+      "expect": [
+        {
+          "label": "Tidy the docs"
+        },
+        {
+          "label": "Triage new issues"
+        },
+        {
+          "label": "Upgrade dependencies"
+        }
+      ]
+    },
+    {
+      "screen": "runs.events",
+      "state": "live",
+      "scenario": 8,
+      "replaces": [
+        "RunsFlowTest"
+      ],
+      "steps": [
+        {
+          "open": "runs.list"
+        },
+        {
+          "tap": "Tidy the docs"
+        }
+      ],
+      "expect": [
+        {
+          "label": "I will tidy the README and fix the broken links."
+        }
+      ]
+    },
+    {
+      "screen": "runs.events",
+      "state": "finished",
+      "scenario": 8,
+      "replaces": [
+        "RunsFlowTest"
+      ],
+      "steps": [
+        {
+          "open": "runs.list"
+        },
+        {
+          "tap": "Triage new issues"
+        }
+      ],
+      "expect": [
+        {
+          "label": "Labelled 12 issues."
+        }
+      ]
+    },
+    {
+      "screen": "runs.events",
+      "state": "awaiting_approval",
+      "scenario": 11,
+      "replaces": [
+        "RunsFlowTest"
+      ],
+      "steps": [
+        {
+          "open": "runs.list"
+        },
+        {
+          "tap": "Release notes for 0.70"
+        }
+      ],
+      "expect": [
+        {
+          "label": "Release notes for 0.70"
+        }
+      ]
+    },
+    {
+      "screen": "runs.events",
+      "state": "run_failed",
+      "scenario": 8,
+      "replaces": [
+        "RunsFlowTest"
+      ],
+      "steps": [
+        {
+          "open": "runs.list"
+        },
+        {
+          "tap": "Upgrade dependencies"
+        }
+      ],
+      "expect": [
+        {
+          "label": "Upgrade dependencies"
+        }
+      ]
+    },
+    {
+      "screen": "runs.schedules",
+      "state": "list",
+      "scenario": 28,
+      "replaces": [
+        "RunsFlowTest"
+      ],
+      "steps": [
+        {
+          "open": "runs.schedules"
+        }
+      ],
+      "expect": [
+        {
+          "label": "Nightly triage"
+        },
+        {
+          "label": "Weekly dependency check"
+        },
+        {
+          "label": "Docs link sweep"
+        }
+      ]
+    }
+  ],
+  "unreached": [
+    {
+      "screen": "runs.list",
+      "state": "filtered",
+      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of runs.list"
+    },
+    {
+      "screen": "runs.list",
+      "state": "empty",
+      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of runs.list"
+    },
+    {
+      "screen": "runs.list",
+      "state": "empty_filtered",
+      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of runs.list"
+    },
+    {
+      "screen": "runs.list",
+      "state": "error",
+      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of runs.list"
+    },
+    {
+      "screen": "runs.list",
+      "state": "stale",
+      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of runs.list"
+    },
+    {
+      "screen": "runs.list",
+      "state": "large_text",
+      "why": "a presentation the driver sets (font_scale, the keyboard, a cutout overlay, a second brand); its expected labels are written with the screen's port, when the shell draws runs.list"
+    },
+    {
+      "screen": "runs.events",
+      "state": "new_run",
+      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of runs.events"
+    },
+    {
+      "screen": "runs.events",
+      "state": "paused",
+      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of runs.events"
+    },
+    {
+      "screen": "runs.events",
+      "state": "reconnecting",
+      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of runs.events"
+    },
+    {
+      "screen": "runs.events",
+      "state": "large_text",
+      "why": "a presentation the driver sets (font_scale, the keyboard, a cutout overlay, a second brand); its expected labels are written with the screen's port, when the shell draws runs.events"
+    },
+    {
+      "screen": "runs.outputs",
+      "state": "outputs",
+      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of runs.outputs"
+    },
+    {
+      "screen": "runs.outputs",
+      "state": "empty",
+      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of runs.outputs"
+    },
+    {
+      "screen": "runs.start",
+      "state": "start",
+      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of runs.start"
+    },
+    {
+      "screen": "runs.start",
+      "state": "address_fault",
+      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of runs.start"
+    },
+    {
+      "screen": "runs.start",
+      "state": "started",
+      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of runs.start"
+    },
+    {
+      "screen": "runs.start",
+      "state": "cancel",
+      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of runs.start"
+    },
+    {
+      "screen": "runs.start",
+      "state": "unavailable",
+      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of runs.start"
+    },
+    {
+      "screen": "runs.schedules",
+      "state": "empty",
+      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of runs.schedules"
+    },
+    {
+      "screen": "runs.schedules",
+      "state": "create",
+      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of runs.schedules"
+    },
+    {
+      "screen": "runs.schedules",
+      "state": "saved",
+      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of runs.schedules"
+    },
+    {
+      "screen": "runs.schedules",
+      "state": "fired",
+      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of runs.schedules"
+    },
+    {
+      "screen": "runs.schedules",
+      "state": "refused",
+      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of runs.schedules"
+    },
+    {
+      "screen": "runs.schedules",
+      "state": "stale",
+      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of runs.schedules"
+    }
+  ]
+}

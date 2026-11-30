@@ -4,12 +4,12 @@ name: Mobile
 # Android app on Linux and the iOS app on macOS. Each job prints the pinned
 # toolchain and fails on pin drift, runs the formatter and linters with every
 # warning an error, and builds the app: a debug APK, and a simulator build.
-# The Android app is the Rune host: the Android job builds its two native
-# libraries for every Android ABI first (the shared Rust library,
-# extensions/mobile/core, from the pinned core with its generated Kotlin; and
-# the host library, extensions/ui/hosts/android, with Rune's Kotlin at the UI
-# workspace's pin), so a surface the app no longer compiles against fails
-# here; it also lints the binding crate and runs the JVM unit tests. The
+# The Android app is the Rune host: the Android job first builds its one native
+# library for every Android ABI (extensions/ui/hosts/android, which links the
+# binding crate extensions/mobile/core and through it the pinned core), the
+# Kotlin generated from that library, and Rune's Kotlin at the UI workspace's
+# pin, so a surface the app no longer compiles against fails here; it also
+# lints the binding crate and runs the JVM unit tests. The
 # bindings-drift job (scripts/mobile/bindings-drift.sh) fails when generated
 # sources, native libraries or signing files are tracked, or the app no longer
 # compiles against bindings regenerated from the pinned core. The release job
@@ -51,7 +51,7 @@ env:
 
 jobs:
   android:
-    name: Android (native libraries, lint, unit tests, debug APK)
+    name: Android (native library, lint, unit tests, debug APK)
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -90,12 +90,9 @@ jobs:
       - name: Parity of the screens and states with shared/screens.yaml
         run: python3 scripts/mobile/parity.py
         timeout-minutes: 5
-      - name: Shared Rust library for every Android ABI, and its Kotlin
+      - name: The native library for every Android ABI, its Kotlin, and Rune's Kotlin
         run: bash extensions/mobile/shared/build-android.sh library
-        timeout-minutes: 30
-      - name: Host library for every Android ABI, and Rune's Kotlin
-        run: bash extensions/mobile/shared/build-android.sh host
-        timeout-minutes: 45
+        timeout-minutes: 60
       - name: Lint and unit tests
         run: bash extensions/mobile/shared/build-android.sh check
         timeout-minutes: 30

@@ -1,0 +1,32 @@
+{
+  "part": "preferences",
+  "script": "preferences-flow.json",
+  "states": [],
+  "unreached": [
+    {
+      "screen": "preferences.settings",
+      "state": "overview",
+      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of preferences.settings"
+    },
+    {
+      "screen": "preferences.settings",
+      "state": "confirm_sign_out",
+      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of preferences.settings"
+    },
+    {
+      "screen": "preferences.settings",
+      "state": "signing_out",
+      "why": "a transient state the device cannot hold still for a dump; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
+    },
+    {
+      "screen": "preferences.settings",
+      "state": "save_failed",
+      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of preferences.settings"
+    },
+    {
+      "screen": "preferences.settings",
+      "state": "large_text",
+      "why": "a presentation the driver sets (font_scale, the keyboard, a cutout overlay, a second brand); its expected labels are written with the screen's port, when the shell draws preferences.settings"
+    }
+  ]
+}

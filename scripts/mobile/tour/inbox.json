@@ -1,0 +1,138 @@
+{
+  "part": "inbox",
+  "script": "inbox-flow.json",
+  "states": [
+    {
+      "screen": "inbox.feed",
+      "state": "list",
+      "scenario": 18,
+      "replaces": [
+        "InboxFlowTest",
+        "InboxGalleryTest"
+      ],
+      "steps": [
+        {
+          "open": "inbox.feed"
+        }
+      ],
+      "expect": [
+        {
+          "label": "An approval is waiting"
+        },
+        {
+          "label": "Tidy the docs finished"
+        },
+        {
+          "label": "Ada mentioned you on Plan"
+        }
+      ]
+    }
+  ],
+  "unreached": [
+    {
+      "screen": "inbox.feed",
+      "state": "loading",
+      "why": "a transient state the device cannot hold still for a dump; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
+    },
+    {
+      "screen": "inbox.feed",
+      "state": "empty",
+      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of inbox.feed"
+    },
+    {
+      "screen": "inbox.feed",
+      "state": "error",
+      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of inbox.feed"
+    },
+    {
+      "screen": "inbox.feed",
+      "state": "stale",
+      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of inbox.feed"
+    },
+    {
+      "screen": "inbox.feed",
+      "state": "offline",
+      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of inbox.feed"
+    },
+    {
+      "screen": "inbox.feed",
+      "state": "all_read",
+      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of inbox.feed"
+    },
+    {
+      "screen": "inbox.feed",
+      "state": "next_page",
+      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of inbox.feed"
+    },
+    {
+      "screen": "inbox.feed",
+      "state": "action_failed",
+      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of inbox.feed"
+    },
+    {
+      "screen": "inbox.feed",
+      "state": "large_text",
+      "why": "a presentation the driver sets (font_scale, the keyboard, a cutout overlay, a second brand); its expected labels are written with the screen's port, when the shell draws inbox.feed"
+    },
+    {
+      "screen": "inbox.feed",
+      "state": "push_prompt",
+      "why": "needs a platform sheet (camera, picker, notification permission) whose control labels belong to the Rune host; written with the host's port of inbox.feed"
+    },
+    {
+      "screen": "inbox.feed",
+      "state": "push_denied",
+      "why": "needs a platform sheet (camera, picker, notification permission) whose control labels belong to the Rune host; written with the host's port of inbox.feed"
+    },
+    {
+      "screen": "inbox.feed",
+      "state": "push_unavailable",
+      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of inbox.feed"
+    },
+    {
+      "screen": "inbox.feed",
+      "state": "push_registering",
+      "why": "a transient state the device cannot hold still for a dump; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
+    },
+    {
+      "screen": "inbox.feed",
+      "state": "push_registered",
+      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of inbox.feed"
+    },
+    {
+      "screen": "inbox.feed",
+      "state": "push_revoked",
+      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of inbox.feed"
+    },
+    {
+      "screen": "inbox.feed",
+      "state": "push_failed",
+      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of inbox.feed"
+    },
+    {
+      "screen": "inbox.feed",
+      "state": "push_refused",
+      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of inbox.feed"
+    },
+    {
+      "screen": "inbox.notification",
+      "state": "resolving",
+      "why": "a transient state the device cannot hold still for a dump; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
+    },
+    {
+      "screen": "inbox.notification",
+      "state": "unknown",
+      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of inbox.notification"
+    },
+    {
+      "screen": "inbox.notification",
+      "state": "unavailable",
+      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of inbox.notification"
+    },
+    {
+      "screen": "inbox.notification",
+      "state": "failed",
+      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of inbox.notification"
+    }
+  ]
+}

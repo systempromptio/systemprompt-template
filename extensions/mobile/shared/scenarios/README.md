@@ -1,0 +1,45 @@
+# Phone scenarios: index
+
+The 28 scenarios of `documentation/future/mobile/testing/02-scenarios-and-ui-tests.md` section 1 and the composition scenario, and where each is checked now that the Compose tests are gone with Compose.
+
+Three layers hold the app without knowing which toolkit draws it:
+
+1. **Behaviour, on the host.** Each scenario is a data file in core, `crates/tests/mobile-feature-tests/scenarios/NN-name.json`: the scripted instance's phone script, the steps taken through `systemprompt-mobile`'s public surface, the facts expected afterwards and the requests the instance must have received. One runner (`crates/tests/mobile-feature-tests/src/scenario/`) starts the scripted instance, builds the phone composition with the host's in-memory keystore through the platform contract, runs the steps, asserts the facts and the request log, and fails on any unscripted request and any unconsumed script. A scenario the surface cannot express names the missing surface in `missing` and is reported as not runnable; a clause it cannot assert is listed in `unasserted` and printed on every run. A scenario runs only in a build that composes its slice.
+2. **The device, through the accessibility tree.** `scripts/mobile/tour/<part>.json` names, for every state of `screens.yaml`, either the steps that reach it and the labels the window must (and must not) show, or why the tour cannot reach it. `scripts/mobile/android-screenshots.sh` drives the installed app by its package name and finds every control and fact by its accessible label (`tour/drive.py`); the labels it expects are the instance's own data (titles, summaries, comment bodies), so they hold whatever draws them.
+3. **The navigation table.** `scripts/mobile/parity.py` reads the phone shell's destination registry, `extensions/ui/crates/ui-views/src/phone/destinations.tsv` (one `ROUTE<TAB>LABEL<TAB>SCREENS` line per destination; `drawer` names the control that opens the navigation surface, `sign_in` the screens drawn before the shell). The tour navigates with the same labels.
+
+| # | Data file (core) | Slice | Ends on | Device states (tour) | Compose tests it replaces |
+|---|---|---|---|---|---|
+| 1 | `01-browser-sign-in.json` | sign_in | Sign-in (signed in) | none yet | SignInFlowTest, InstanceDiscoveryTest |
+| 2 | `02-passkey-sign-in.json` | sign_in | Sign-in | none yet | none (never ran: no ceremony) |
+| 3 | `03-pairing-code.json` | sign_in | Sign-in (signed in) | none yet | SignInFlowTest, ScriptedInstanceProofTest |
+| 4 | `04-first-manifest-trust.json` | sign_in | Sign-in (key trust) | none yet | SignInFlowTest, SessionViewModelTest |
+| 5 | `05-changed-manifest-key.json` | sign_in | Preferences (key changed) | none yet | SessionViewModelTest |
+| 6 | `06-agents-and-streamed-chat.json` | chat | Home, Chat | chat.agents list, chat.history list, chat.conversation streaming and finished | ChatFlowTest, AgentsViewModelTest, ConversationViewModelTest |
+| 7 | `07-stream-dropped-mid-reply.json` | chat | Chat | none yet | ConversationViewModelTest |
+| 8 | `08-queue-and-follow-a-run.json` | runs | Runs (run finished) | runs.events live, finished, run_failed | RunsFlowTest, RunsViewModelsTest |
+| 9 | `09-filtered-run-list.json` | runs | Runs (filtered list) | runs.list content | RunsViewModelsTest, FilterPillTouchTest |
+| 10 | `10-cancel-a-run.json` | runs | Runs (cancelled) | none yet | RunsFlowTest |
+| 11 | `11-approval-allowed.json` | approvals | Approvals (decided) | approvals.recent list, approvals.request pending and pending_widening, chat.conversation held, runs.events awaiting_approval | ApprovalsFlowTest, ApprovalsViewModelTest |
+| 12 | `12-approval-denied-with-feedback.json` | approvals | Approvals (decided) | none yet | ApprovalsFlowTest, RequestScreenTest |
+| 13 | `13-approval-decided-elsewhere.json` | approvals | Approvals (decided elsewhere) | none yet | ApprovalsViewModelTest |
+| 14 | `14-approval-timed-out.json` | approvals | Approvals (timed out) | none yet | ApprovalsViewModelTest |
+| 15 | `15-push-token-replaced.json` | inbox | Preferences (push registered) | none yet | InboxViewModelTest |
+| 16 | `16-foreground-notification.json` | inbox | Home | none yet | InboxFlowTest |
+| 17 | `17-background-notification.json` | inbox | none | none yet | InboxModelTest |
+| 18 | `18-open-from-notification.json` | inbox | Navigation (approval, run, document) | inbox.feed list | ShellNavigationTest (aNotificationsRouteOpensItsDestination), InboxFlowTest |
+| 19 | `19-document-with-comments.json` | documents | Documents (document) | documents.list list, documents.document with_comments and no_comments | DocumentsFlowTest, DocumentViewModelsTest, DocumentsStateTest |
+| 20 | `20-feature-disabled-by-policy.json` | documents | Home | none yet | ShellNavigationTest (aDisabledFeatureShowsTheDisabledState), FeatureRoutesTest |
+| 21 | `21-below-minimum-version.json` | sign_in | Sign-in (below minimum) | none yet | SignInViewModelTest |
+| 22 | `22-sign-out.json` | preferences | Preferences (signed out) | none yet | PreferencesFlowTest, PreferencesViewModelTest |
+| 23 | `23-credential-refused.json` | sign_in | Any (signed out) | none yet | SessionViewModelTest |
+| 24 | `24-managed-lock.json` | sign_in | Sign-in (options) | none yet | SignInViewModelTest |
+| 25 | `25-attach-photo-and-file.json` | chat | Chat (sent) | none yet | ChatFlowTest, ComposerTextTest |
+| 26 | `26-attachment-over-limit.json` | chat | Chat (send refused) | none yet | ConversationViewModelTest |
+| 27 | `27-dictated-text.json` | chat | Chat (sent) | none yet | ConversationViewModelTest |
+| 28 | `28-schedule.json` | runs | Runs (schedule fired) | runs.schedules list | RunsFlowTest, CadenceTest |
+| 29 | `29-single-feature-composition.json` | composition | Home | shell.home populated, shell.home large_text | ShellNavigationTest, LaunchTest, InsetsTest, RoutesTest, ScreensTest |
+
+Not carried as scenarios: `KeystoreSealerTest` (the Android Keystore sealer is the host's; the host runner keeps it), `TlsPolicyTest` (core `client-phone-tests` `tls_tests`), the gallery tests and `GalleryShell` (the headless compact tour of the shared views, which draws every state from a seed), and the JVM text, order and formatting tests of the feature modules (`ChatTextTest`, `TranscriptOrderTest`, `EventLineTest`, `RunsTextTest`, `DocumentsTextTest`, `PreferencesTextTest`, `ColourTokensTest`), whose Compose formatting is deleted with Compose.
+
+Not runnable today, by the runner's own report: scenario 2 (no passkey ceremony on the scripted instance, and `App::sign_in` hands the sign-in machine no passkey platform).

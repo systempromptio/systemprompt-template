@@ -1,35 +1,22 @@
-# Desktop shell workspace for the Enterprise Demo template.
+# The brand workspace for the Enterprise Demo template's desktop app.
 #
-# Kept as a SEPARATE workspace (the root [workspace] lists it under `exclude`)
-# with its own Cargo.lock, so the server image never compiles the window
-# toolkit and the desktop build never compiles the server closure. The crates
-# under this directory are the only ones in the repository that link the
-# window toolkit.
+# One member, brand (systemprompt-harness-brand): the compile-time product
+# identity per brand and channel (names, app id, URL scheme, default
+# instance, data roots). The desktop app itself is the Rune host
+# (extensions/ui/hosts/desktop, binary `harness`), which depends on this
+# crate by path; brand stays in a workspace of its own so its tests and its
+# identity table are checked without building the UI workspace.
 #
-# Members, in dependency order: brand, theme, shared, views, shell. `shell`
-# builds the `harness` binary. tests/ is a workspace of its own (listed under
-# `exclude` here, as the root lists this one): the seven crates that test
-# these five through their public API, under the tests lint table. README.md
-# says what each holds.
-#
-# Core is named the way the root manifest names it: git dependencies on one
-# rev of systemprompt-core, every entry on one line in the form
-# scripts/core-pin.sh rewrites, and tests/Cargo.toml names the same rev. The
-# rev is on core's `future` branch, ahead of bridge/CORE_REF: while the two
-# differ core-pin.sh checks this workspace against its own rev and moves it
-# with `--shell <rev>`; once they are equal it moves with the root.
+# Kept SEPARATE from the root workspace (the root [workspace] lists it under
+# `exclude`) with its own Cargo.lock. tests/ is a workspace of its own too
+# (listed under `exclude` here, as the root lists this one): sp-brand-tests,
+# under the tests lint table. No core crate is named here.
 #
 # rustfmt.toml, clippy.toml and deny.toml are the template's: rustfmt, clippy
 # and cargo-deny each find them by walking up from this directory. The
 # toolchain is this directory's own rust-toolchain.toml.
 [workspace]
-members = [
-    "brand",
-    "theme",
-    "shared",
-    "views",
-    "shell",
-]
+members = ["brand"]
 exclude = ["tests"]
 resolver = "2"
 
@@ -46,47 +33,11 @@ documentation = "https://systemprompt.io/documentation"
 
 [workspace.dependencies]
 systemprompt-harness-brand = { path = "brand" }
-systemprompt-harness-theme = { path = "theme" }
-systemprompt-harness-shared = { path = "shared" }
-systemprompt-harness-views = { path = "views" }
-systemprompt-harness-shell = { path = "shell" }
-systemprompt-theme = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "2769c63d00d0843708aed175e57026019ce13bb0" }
 
-systemprompt-device = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "2769c63d00d0843708aed175e57026019ce13bb0" }
-systemprompt-drive = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "2769c63d00d0843708aed175e57026019ce13bb0" }
-systemprompt-engine = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "2769c63d00d0843708aed175e57026019ce13bb0" }
-systemprompt-harness = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "2769c63d00d0843708aed175e57026019ce13bb0", features = ["composition", "client-screens"] }
-systemprompt-identifiers = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "2769c63d00d0843708aed175e57026019ce13bb0" }
-systemprompt-models = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "2769c63d00d0843708aed175e57026019ce13bb0" }
-systemprompt-traits = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "2769c63d00d0843708aed175e57026019ce13bb0" }
-
-# The window toolkit, pinned exactly: a bump is re-checked against every view.
-gpui-kit = { version = "=0.9.1", features = ["syntect"] }
-
-anyhow = "1"
-async-trait = "0.1"
-chrono = { version = "0.4", default-features = false, features = ["clock", "std", "serde"] }
 dirs = "7"
-embed-resource = "3"
-ignore = "0.4"
-open = "5"
-parking_lot = "0.13"
-serde = { version = "1", features = ["derive"] }
-serde_json = { version = "1", features = ["preserve_order", "raw_value"] }
-tempfile = "3.27"
-thiserror = "2"
-# Why: core's reqwest is built with rustls-no-provider; the shell binary
-# installs ring as the process provider at start (shell/src/app/tls.rs).
-rustls = { version = "0.23", default-features = false, features = ["ring", "std", "logging", "tls12"] }
-tokio = { version = "1.54", features = ["rt-multi-thread", "net", "io-util", "time", "sync", "macros", "fs", "signal"] }
-tracing = "0.1"
-tracing-appender = "0.2"
-tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "std", "registry", "tracing-log"] }
-url = "2.5"
-uuid = { version = "1", features = ["v4", "v5"] }
 
 # The root workspace's lint table, unchanged. [workspace.lints] is read per
-# workspace, so the shell carries its own copy; keep the two identical.
+# workspace, so this workspace carries its own copy; keep the two identical.
 [workspace.lints.clippy]
 all = { level = "deny", priority = -1 }
 pedantic = { level = "warn", priority = -1 }
@@ -185,12 +136,3 @@ variant_size_differences = "warn"
 unreachable_pub = "warn"
 unused_lifetimes = "warn"
 single_use_lifetimes = "warn"
-
-# Shipping profile: thin LTO; panic stays "unwind" so tokio turns a panicking
-# task into a JoinError and the app survives it.
-[profile.release]
-opt-level = 3
-lto = "thin"
-codegen-units = 4
-strip = "debuginfo"
-panic = "unwind"

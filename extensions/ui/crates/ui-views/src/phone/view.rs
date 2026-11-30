@@ -1,5 +1,6 @@
 //! The shell drawn on the shared frame: the bar with the drawer toggle and
-//! the sync dot, the drawer with the admitted destinations and the account
+//! the sync dot, the drawer with every destination (the unadmitted ones
+//! disabled with their reason) and the account
 //! line, and the main area showing the top route's page, or home. The safe
 //! area pads the frame on every side and the keyboard's inset replaces the
 //! bottom one while it is taller, so the focused field stays above it.
@@ -47,7 +48,7 @@ pub fn view(shell: &PhoneShell, cx: &mut Cx<PhoneShell>) -> El {
         signed_in: session.signed_in,
     };
     let admitted = destinations::admitted(&session.admitted);
-    let entries: Vec<Destination> = admitted
+    let entries: Vec<Destination> = destinations::ALL
         .iter()
         .map(|d| Destination {
             id: d.id().to_owned(),
@@ -55,6 +56,7 @@ pub fn view(shell: &PhoneShell, cx: &mut Cx<PhoneShell>) -> El {
             icon: d.icon(),
             count: d.count(shell),
             selected: shell.stack.destination() == Some(d.id()),
+            unavailable: destinations::unavailable(session, d.feature()),
         })
         .collect();
     let side = SidebarParts {
@@ -82,7 +84,7 @@ pub fn view(shell: &PhoneShell, cx: &mut Cx<PhoneShell>) -> El {
     };
     let sessions = SidebarModel::Empty(EmptyList::NoSessions);
     let mut parts = FrameParts::new(
-        titlebar(t, &bar, &status, size, apply),
+        titlebar(t, &bar, &status, None, size, apply),
         sidebar(t, &sessions, side, size, apply),
         main,
     );
@@ -91,6 +93,9 @@ pub fn view(shell: &PhoneShell, cx: &mut Cx<PhoneShell>) -> El {
     parts.safe_area = insets(cx.safe_area(), cx.keyboard_inset());
     parts.width = width;
     parts.reduced_motion = cx.is_reduced_motion();
+    // Why: Android's system back gesture owns the left edge; the drawer opens
+    // from the bar's toggle.
+    parts.drawer_edge_drag = false;
     let events = FrameEvents {
         send: apply,
         drawer: |s: &mut PhoneShell| &mut s.drawer,

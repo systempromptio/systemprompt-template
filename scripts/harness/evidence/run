@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # run: the evidence command on macOS (S2-C2; core testing/05-evidence.md section 3); run.ps1 is its Windows twin.
 #
-# Runs the steps in steps.txt (the shell's tests, the package, core's golden runner and device-native tests when a
-# core checkout at the pinned rev is present, the screenshot tour) on this machine and writes a local, untracked
-# folder evidence/<host>-<timestamp>/:
-#   index.html          one page linking everything: steps, tour captures, manual walk, machine
+# Runs the steps in steps.txt (the brand's and the UI workspace's tests, the package, core's golden runner and
+# device-native tests when a core checkout at the pinned rev is present, the desktop state tour) on this machine and
+# writes a local, untracked folder evidence/<host>-<timestamp>/:
+#   index.html          one page linking everything: steps, machine, and a screenshot table when screenshots/tour.tsv exists
 #   summary.tsv         step|status|exit|seconds   (status: passed, failed, skipped)
 #   meta.txt            host, system, commit, core commit, pinned rev, toolchain, start and end
 #   logs/<step>.log     each step's output
-#   screenshots/        the tour: <number>-<slug>-<theme>.png, tour.tsv, manual-walk.txt
+#   screenshots/        empty unless a step writes captures and their tour.tsv there
 #   package/            dist/SHA256SUMS and the package's file names, when packaging ran
 # Nothing is uploaded. Exits 1 if any step failed, and names them.
 #
@@ -16,8 +16,8 @@
 #   scripts/harness/evidence/run [--core DIR] [--out-root DIR] [--dry-run [--fixture DIR]]
 #
 # --core defaults to the first of ../systemprompt-core and ../core-future whose HEAD is the pinned rev.
-# --dry-run installs, builds and launches nothing: steps with a dry run of their own (the tour) run it; every other
-# step's result is read from --fixture (default scripts/harness/evidence/fixture/pass).
+# --dry-run installs, builds and launches nothing: steps with a dry run of their own run it; every other step's result
+# is read from --fixture (default scripts/harness/evidence/fixture/pass).
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -43,7 +43,7 @@ while [ "$#" -gt 0 ]; do
     esac
 done
 
-pinned_rev="$(sed -nE 's/^systemprompt-harness = .*rev = "([0-9a-f]+)".*/\1/p' "$root/extensions/harness/Cargo.toml")"
+pinned_rev="$(sed -nE 's/^systemprompt-harness = .*rev = "([0-9a-f]+)".*/\1/p' "$root/extensions/ui/Cargo.toml")"
 at_rev() { [ -d "$1" ] && [ "$(git -C "$1" rev-parse HEAD 2>/dev/null)" = "$pinned_rev" ]; }
 if [ -z "$core" ]; then
     for candidate in "$root/../systemprompt-core" "$root/../core-future"; do
@@ -67,7 +67,7 @@ failed=()
     echo "commit: $(git -C "$root" rev-parse HEAD)$(git -C "$root" diff --quiet HEAD 2>/dev/null || echo ' (working tree differs)')"
     echo "pinned core rev: $pinned_rev"
     if [ "$core_ok" -eq 1 ]; then echo "core: $core at $pinned_rev"; else echo "core: none at the pinned rev (core steps skipped)"; fi
-    echo "toolchain: $(cd "$root/extensions/harness" && rustc --version 2>/dev/null || echo unavailable)"
+    echo "toolchain: $(cd "$root/extensions/ui" && rustc --version 2>/dev/null || echo unavailable)"
     echo "inference spend: none; no provider credential is used by any step"
     echo "mode: $([ "$dry_run" -eq 1 ] && echo "dry run, fixture $fixture" || echo real)"
     echo "started: $started"
@@ -80,11 +80,6 @@ expand() {
     command="${command//\{core\}/$core}"
     command="${command//\{out\}/$out}"
     command="${command//\{dry\}/$dry}"
-    local dev_app="" bundle
-    for bundle in "$root"/dist/*\ Dev.app; do
-        [ -d "$bundle" ] && dev_app="--dev-app '$bundle'"
-    done
-    command="${command//\{devapp\}/$dev_app}"
     printf '%s' "$command"
 }
 
