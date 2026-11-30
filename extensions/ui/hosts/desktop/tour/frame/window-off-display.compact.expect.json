@@ -1,0 +1,76 @@
+{
+  "story": "window-off-display",
+  "purpose": "A maximised window on a short display keeps the title bar, sidebar and header inside it",
+  "nodes": [
+    {
+      "key": "frame",
+      "role": "group",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "main",
+      "role": "main"
+    },
+    {
+      "key": "titlebar",
+      "role": "banner",
+      "label": "Title bar"
+    },
+    {
+      "key": "toggle-sidebar",
+      "role": "button",
+      "label": "Back to sessions"
+    },
+    {
+      "key": "project-switcher",
+      "role": "button",
+      "label": "enterprise-demo"
+    },
+    {
+      "key": "sync",
+      "role": "status",
+      "label": "Synced 5 min ago"
+    },
+    {
+      "key": "toggle-inspector",
+      "role": "button",
+      "label": "Show details"
+    },
+    {
+      "key": "header-title-ses_00000000000000000000000001",
+      "role": "heading",
+      "label": "Fix the login flow"
+    }
+  ],
+  "focus": [
+    "toggle-sidebar",
+    "project-switcher",
+    "toggle-inspector"
+  ],
+  "layout": [
+    {
+      "rule": "in_viewport",
+      "node": "titlebar"
+    },
+    {
+      "rule": "in_viewport",
+      "node": "toggle-sidebar"
+    },
+    {
+      "rule": "in_viewport",
+      "node": "header-title-ses_00000000000000000000000001"
+    },
+    {
+      "rule": "in_viewport",
+      "node": "composer-dock"
+    }
+  ]
+}

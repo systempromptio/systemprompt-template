@@ -1,0 +1,115 @@
+{
+  "story": "sidebar-no-matches",
+  "purpose": "The empty list says the search hides every session and offers Clear search",
+  "nodes": [
+    {
+      "key": "sessions-no-matches",
+      "role": "group",
+      "label": "No sessions match your search",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "nav-drawer",
+      "role": "dialog",
+      "label": "Sidebar"
+    },
+    {
+      "key": "sidebar",
+      "role": "navigation",
+      "label": "Sidebar",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "close-drawer",
+      "role": "button",
+      "label": "Close sidebar",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "new-session",
+      "role": "button",
+      "label": "New session"
+    },
+    {
+      "key": "search",
+      "role": "search",
+      "label": "Search"
+    },
+    {
+      "key": "input",
+      "role": "text-input",
+      "label": "Search sessions"
+    },
+    {
+      "key": "title",
+      "role": "heading",
+      "label": "Sessions"
+    },
+    {
+      "key": "clear-search",
+      "role": "button",
+      "label": "Clear search"
+    },
+    {
+      "key": "destinations",
+      "role": "list",
+      "label": "Destinations"
+    },
+    {
+      "key": "destination-approvals",
+      "role": "link",
+      "label": "Approvals"
+    },
+    {
+      "key": "destination-inbox",
+      "role": "link",
+      "label": "Inbox"
+    },
+    {
+      "key": "destination-drive",
+      "role": "link",
+      "label": "Drive"
+    },
+    {
+      "key": "destination-settings",
+      "role": "link",
+      "label": "Settings"
+    },
+    {
+      "key": "instance-name",
+      "role": "button",
+      "label": "Production"
+    },
+    {
+      "key": "sync",
+      "role": "status",
+      "label": "Synced 5 min ago"
+    }
+  ],
+  "focus": [
+    "new-session",
+    "input",
+    "clear-search",
+    "destination-approvals",
+    "instance-name",
+    "close-drawer"
+  ],
+  "layout": [
+    {
+      "rule": "in_viewport",
+      "node": "clear-search"
+    }
+  ]
+}

@@ -4819,6 +4819,9 @@ dependencies = [
 name = "systemprompt-ui-desktop"
 version = "0.70.0"
 dependencies = [
+ "systemprompt-device",
+ "systemprompt-engine",
+ "systemprompt-harness",
  "systemprompt-ui-tour",
  "systemprompt-ui-views",
 ]

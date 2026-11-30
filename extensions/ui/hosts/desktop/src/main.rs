@@ -27,6 +27,7 @@
 //! both.
 
 mod cli;
+mod frame_app;
 mod tour;
 
 use std::sync::OnceLock;
@@ -37,6 +38,7 @@ use systemprompt_ui_views::components::theme::{UiTheme, install};
 use systemprompt_ui_views::hello::{self, SIZE, State, TITLE};
 
 use crate::cli::{Cli, Run};
+use crate::frame_app::FrameApp;
 use crate::tour::Screen;
 
 fn version_line(theme: &UiTheme) -> String {
@@ -50,9 +52,16 @@ fn version_line(theme: &UiTheme) -> String {
 }
 
 static HELLO: OnceLock<&'static Script<State>> = OnceLock::new();
+static FRAME: OnceLock<&'static Script<FrameApp>> = OnceLock::new();
 
 fn hello_init() -> State {
     HELLO.get().map_or_else(State::default, |s| s.start())
+}
+
+fn frame_init() -> FrameApp {
+    FRAME
+        .get()
+        .map_or_else(frame_app::seed::project, |s| s.start())
 }
 
 // Why: a state's key presses reach a window as a Rune input script, so the
@@ -75,27 +84,56 @@ fn presses<S>(id: &str, script: &Script<S>, rune: &mut Vec<String>) -> Result<()
     Ok(())
 }
 
+fn launch<S: 'static>(theme: &'static UiTheme, rune: Vec<String>, spec: AppSpec<S>) {
+    App::new(AppSpec {
+        fonts: theme.fonts(),
+        families: theme.families(),
+        ..spec
+    })
+    .args(rune)
+    .run();
+}
+
 fn open(mut cli: Cli) -> Result<(), String> {
     let theme = UiTheme::embedded(cli.brand);
     install(theme);
-    let mut size = SIZE;
-    if let Some(state) = cli.state.as_deref().and_then(tour::find) {
-        size = state.regular();
-        match state.script {
-            Screen::Hello(script) => {
-                presses(state.id, script, &mut cli.rune)?;
-                HELLO.set(script).map_err(|_| "launched twice".to_owned())?;
+    let Some(state) = cli.state.as_deref().and_then(tour::find) else {
+        let spec = AppSpec::new(TITLE, SIZE, hello_init, hello::view);
+        launch(
+            theme,
+            cli.rune,
+            AppSpec {
+                scenes: hello::SCENES,
+                ..spec
             },
-        }
+        );
+        return Ok(());
+    };
+    let size = state.regular();
+    match state.script {
+        Screen::Hello(script) => {
+            presses(state.id, script, &mut cli.rune)?;
+            HELLO.set(script).map_err(|_| "launched twice".to_owned())?;
+            let spec = AppSpec::new(TITLE, size, hello_init, hello::view);
+            launch(
+                theme,
+                cli.rune,
+                AppSpec {
+                    scenes: hello::SCENES,
+                    ..spec
+                },
+            );
+        },
+        Screen::Frame(script) => {
+            presses(state.id, script, &mut cli.rune)?;
+            FRAME.set(script).map_err(|_| "launched twice".to_owned())?;
+            launch(
+                theme,
+                cli.rune,
+                AppSpec::new(TITLE, size, frame_init, frame_app::view),
+            );
+        },
     }
-    App::new(AppSpec::<State> {
-        scenes: hello::SCENES,
-        fonts: theme.fonts(),
-        families: theme.families(),
-        ..AppSpec::new(TITLE, size, hello_init, hello::view)
-    })
-    .args(cli.rune)
-    .run();
     Ok(())
 }
 

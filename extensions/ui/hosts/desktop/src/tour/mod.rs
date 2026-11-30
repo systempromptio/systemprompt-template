@@ -3,14 +3,26 @@
 //! brand, motion, size class) and checked against
 //! `tour/<group>/<id>.expect.json` (gate G7 for screens).
 
+mod frame;
+#[cfg(test)]
+mod frame_tests;
 mod registry;
 pub mod run;
 
-use systemprompt_ui_tour::cell::{self, Cell};
+use systemprompt_ui_tour::cell::{self, Cell, SizeClass};
 use systemprompt_ui_tour::{Capture, Script};
-use systemprompt_ui_views::hello;
+use systemprompt_ui_views::hello::{self, SIZE, State};
+
+use crate::frame_app::{self, FrameApp, TourCell};
 
 pub use registry::STATES;
+
+const HELLO: Script<State> = Script {
+    seed: State::default,
+    view: hello::view,
+    regular: SIZE,
+    steps: &[],
+};
 
 /// A scheme a state runs in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -23,6 +35,7 @@ pub enum Scheme {
 /// per screen state type, so each keeps its own typed seed.
 pub enum Screen {
     Hello(&'static Script<hello::State>),
+    Frame(&'static Script<FrameApp>),
 }
 
 /// One state of the tour. `id` is the old tour's slug where the state
@@ -51,17 +64,34 @@ impl TourState {
     pub fn capture(&self, cell: Cell) -> Capture {
         match self.script {
             Screen::Hello(script) => script.capture(cell),
+            Screen::Frame(script) => {
+                let at = TourCell {
+                    brand: cell.brand,
+                    size: cell.size,
+                    width: cell::viewport(cell.size, script.regular).0,
+                };
+                frame_app::with_cell(at, || script.capture(cell))
+            },
         }
     }
 
     pub const fn regular(&self) -> (f32, f32) {
         match self.script {
             Screen::Hello(script) => script.regular,
+            Screen::Frame(script) => script.regular,
         }
     }
 
-    pub fn expect_id(&self) -> String {
-        format!("{}/{}", self.group, self.id)
+    // Why: the frame has one layout per size class (a drawer at Compact, an
+    // inspector pane at Wide), so its compact and wide cells keep their own
+    // expectations beside the regular one.
+    pub fn expect_id(&self, cell: Cell) -> String {
+        let suffix = match (&self.script, cell.size) {
+            (Screen::Frame(_), SizeClass::Compact) => ".compact",
+            (Screen::Frame(_), SizeClass::Wide) => ".wide",
+            _ => "",
+        };
+        format!("{}/{}{suffix}", self.group, self.id)
     }
 }
 

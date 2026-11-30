@@ -1,0 +1,60 @@
+{
+  "story": "sync-refused",
+  "purpose": "The instance refused the sync: the status names it and offers the fix",
+  "nodes": [
+    {
+      "key": "sync-fix",
+      "role": "button",
+      "label": "Sign in",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "main",
+      "role": "main"
+    },
+    {
+      "key": "titlebar",
+      "role": "banner",
+      "label": "Title bar"
+    },
+    {
+      "key": "toggle-sidebar",
+      "role": "button",
+      "label": "Back to sessions"
+    },
+    {
+      "key": "project-switcher",
+      "role": "button",
+      "label": "enterprise-demo"
+    },
+    {
+      "key": "sync",
+      "role": "status",
+      "label": "Sync failed 2 min ago: the instance refused the sign-in"
+    },
+    {
+      "key": "sync-banner",
+      "role": "alert",
+      "label": "Sync issue: The instance refused the sign-in."
+    }
+  ],
+  "focus": [
+    "toggle-sidebar",
+    "project-switcher",
+    "sync-fix"
+  ],
+  "layout": [
+    {
+      "rule": "in_viewport",
+      "node": "toggle-sidebar"
+    }
+  ]
+}

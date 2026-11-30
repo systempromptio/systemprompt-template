@@ -1,0 +1,49 @@
+{
+  "story": "titlebar-syncing",
+  "purpose": "The sync status reads Syncing while the instance sync runs",
+  "nodes": [
+    {
+      "key": "sync",
+      "role": "status",
+      "label": "Syncing",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "main",
+      "role": "main"
+    },
+    {
+      "key": "titlebar",
+      "role": "banner",
+      "label": "Title bar"
+    },
+    {
+      "key": "toggle-sidebar",
+      "role": "button",
+      "label": "Back to sessions"
+    },
+    {
+      "key": "project-switcher",
+      "role": "button",
+      "label": "enterprise-demo"
+    }
+  ],
+  "focus": [
+    "toggle-sidebar",
+    "project-switcher"
+  ],
+  "layout": [
+    {
+      "rule": "in_viewport",
+      "node": "toggle-sidebar"
+    }
+  ]
+}

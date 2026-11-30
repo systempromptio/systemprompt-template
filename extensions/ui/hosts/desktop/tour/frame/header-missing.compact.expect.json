@@ -1,0 +1,65 @@
+{
+  "story": "header-missing",
+  "purpose": "A session that is gone says so and offers New session",
+  "nodes": [
+    {
+      "key": "header-missing",
+      "role": "group",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "main",
+      "role": "main"
+    },
+    {
+      "key": "titlebar",
+      "role": "banner",
+      "label": "Title bar"
+    },
+    {
+      "key": "toggle-sidebar",
+      "role": "button",
+      "label": "Back to sessions"
+    },
+    {
+      "key": "project-switcher",
+      "role": "button",
+      "label": "enterprise-demo"
+    },
+    {
+      "key": "sync",
+      "role": "status",
+      "label": "Synced 5 min ago"
+    },
+    {
+      "key": "toggle-inspector",
+      "role": "button",
+      "label": "Show details"
+    },
+    {
+      "key": "missing-new-session",
+      "role": "button",
+      "label": "New session"
+    }
+  ],
+  "focus": [
+    "toggle-sidebar",
+    "project-switcher",
+    "toggle-inspector",
+    "missing-new-session"
+  ],
+  "layout": [
+    {
+      "rule": "in_viewport",
+      "node": "missing-new-session"
+    }
+  ]
+}

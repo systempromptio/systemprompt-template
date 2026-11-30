@@ -1,0 +1,60 @@
+{
+  "story": "session-header",
+  "purpose": "A subagent session retrying after a failure, its long title cut in a narrow window",
+  "nodes": [
+    {
+      "key": "header-title-ses_00000000000000000000000002",
+      "role": "heading",
+      "label": "Move every billing webhook onto the signed delivery queue and retire the legacy poller before the quarter closes",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "main",
+      "role": "main"
+    },
+    {
+      "key": "titlebar",
+      "role": "banner",
+      "label": "Title bar"
+    },
+    {
+      "key": "toggle-sidebar",
+      "role": "button",
+      "label": "Back to sessions"
+    },
+    {
+      "key": "project-switcher",
+      "role": "button",
+      "label": "enterprise-demo"
+    },
+    {
+      "key": "sync",
+      "role": "status",
+      "label": "Synced 5 min ago"
+    },
+    {
+      "key": "toggle-inspector",
+      "role": "button",
+      "label": "Show details"
+    }
+  ],
+  "focus": [
+    "toggle-sidebar",
+    "project-switcher",
+    "toggle-inspector"
+  ],
+  "layout": [
+    {
+      "rule": "in_viewport",
+      "node": "header-title-ses_00000000000000000000000002"
+    }
+  ]
+}
