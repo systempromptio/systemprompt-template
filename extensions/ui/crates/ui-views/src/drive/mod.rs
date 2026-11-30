@@ -1,0 +1,74 @@
+//! The Drive as a page in the main area: the path as breadcrumbs, the folder
+//! tree with documents under each open folder, search and sort, the sync's
+//! progress as rolling figures, and the open document's preview, which the
+//! frame shows in the inspector (Wide), an overlay (Regular) or a pushed
+//! page (Compact).
+//!
+//! The host owns a [`DrivePage`] and lends the view a [`DriveHost`]: how to
+//! read it, where the search text lives and where intents go. A press never
+//! changes the Drive here; it hands the host a [`DriveIntent`].
+
+mod bindings;
+mod crumbs;
+mod marks;
+mod model;
+mod page;
+mod preview;
+mod row;
+pub(crate) mod states;
+mod strings;
+mod sync;
+mod tree;
+
+pub use bindings::drive_bindings;
+pub use model::{
+    Crumb, DriveEntry, DrivePage, DrivePreview, DriveRead, DriveSort, EntryKind, EntrySync,
+    PreviewBody, RevisionLine, SyncIssue, SyncProgress, When,
+};
+pub use page::{DRIVE_KEY, drive_page};
+pub use preview::{PREVIEW_HEADING_KEY, drive_preview, preview_match};
+pub use row::{entry_key, height as row_height, target as touch_target};
+pub use strings::{ago as ago_words, bytes as bytes_words, count as count_words};
+pub use sync::SYNC_KEY;
+pub use tree::TREE_KEY;
+
+use systemprompt_ui_components::theme::rune::TextEdit;
+
+use crate::transcript::RowRef;
+
+/// What a press or a key on the Drive page asks the host to do.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DriveIntent {
+    Open(RowRef),
+    ToggleFolder(RowRef),
+    OpenCrumb(RowRef),
+    ClosePreview,
+    CycleSort,
+    Search,
+    ClearSearch,
+    LoadMore,
+    RetryLoad,
+    RetrySync,
+    Resolve(RowRef),
+    OpenInBrowser(RowRef),
+    AskForAccess,
+}
+
+/// How a Drive view hands an intent to the host's state.
+pub type Dispatch<S> = fn(&mut S, DriveIntent);
+
+/// The host's lenses onto its Drive state and its intent handler. Plain
+/// functions, so the tree's row builders can hold them without borrowing.
+pub struct DriveHost<S> {
+    pub read: fn(&S) -> &DrivePage,
+    pub search: for<'a> fn(&'a mut S) -> &'a mut TextEdit,
+    pub send: Dispatch<S>,
+}
+
+impl<S> Clone for DriveHost<S> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<S> Copy for DriveHost<S> {}

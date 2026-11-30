@@ -2,6 +2,7 @@
 //! window frame drawn from core's screen models.
 
 pub mod composer;
+pub mod drive;
 pub mod frame;
 pub mod hello;
 mod look;
