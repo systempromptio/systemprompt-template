@@ -156,7 +156,7 @@ fn back_bar<S: 'static>(t: &Tokens, send: Dispatch<S>) -> El {
     row()
         .key("inspector-bar")
         .w_full()
-        .min_h(t.layout.row_tall.max(hit_target(t, size)))
+        .min_h(size.bar_height(t).max(hit_target(t, size)))
         .px(s.xs)
         .gap(s.xs)
         .center_y()

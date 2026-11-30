@@ -2,7 +2,8 @@
 //! session's title, its run state, and the change summary as a button that
 //! opens the details panel. Loading draws the title's slot as one quiet
 //! line; a session that is gone says so in one muted line beside New
-//! session. Every state lands at once.
+//! session. Every state lands at once; while a run is in flight the run
+//! dot pulses, the one running indicator the view draws.
 
 use systemprompt_screens::session_header::{HeaderState, RunPhase, SessionHeader};
 use systemprompt_screens::store::SessionId;
@@ -44,6 +45,11 @@ pub fn session_header<S: 'static>(
             .label(strings::LOADING_SESSION)
             .busy(true)
             .child(muted(t, size, strings::LOADING_SESSION)),
+        // Why: at Compact the bar has room for the note alone; New session
+        // is the drawer's first row there.
+        HeaderState::Missing if size.is_compact() => {
+            line.child(muted(t, size, strings::MISSING).grow(1.0))
+        },
         HeaderState::Missing => line
             .child(muted(t, size, strings::MISSING).grow(1.0))
             .child(
@@ -81,7 +87,7 @@ fn ready<S: 'static>(
             .role("heading")
             .level(1)
             .label(title)
-            .font(TextRole::Body.style(t, size))
+            .font(TextRole::BodyStrong.style(t, size))
             .color(k.c.text_base)
             .shrink()
             .min_w(t.layout.space.none)
@@ -90,14 +96,14 @@ fn ready<S: 'static>(
     );
     match header.run {
         RunPhase::Idle => {},
-        // Why: the session's sidebar row already pulses while it runs, and
-        // the native bar allows one running indicator per view, so the
-        // header's dot is still and lands at full opacity.
+        // Why: the native bar allows one running indicator per view and
+        // this dot is it: the sidebar row, a running tool and a streaming
+        // reply show their state still. Reduce Motion stills the loop.
         RunPhase::Busy => {
             line = line.child(
                 StatusDot::new("run", Tone::Info, strings::RUNNING)
-                    .build(t)
-                    .busy(true),
+                    .pulse(true)
+                    .build(t),
             );
         },
         RunPhase::Retry { attempt, .. } => {

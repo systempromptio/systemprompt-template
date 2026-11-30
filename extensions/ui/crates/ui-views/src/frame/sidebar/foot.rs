@@ -1,6 +1,7 @@
 //! The sidebar's foot: the destinations the caller admits, in its order,
 //! each an icon and its name in the muted ink (a dot marks one with
-//! something waiting), and under them the account row of icon buttons. At
+//! something waiting), and under them the account row: the instance and
+//! the sync state in words beside its dot. At
 //! Compact the destinations are one row of icons, so on a phone's height
 //! the foot takes two lines and the list keeps the rest.
 
@@ -123,7 +124,7 @@ fn destination<S: 'static>(t: &Tokens, d: &Destination, size: SizeClass, send: D
         .min_h(row_height(t, size))
         .gap(s.xs)
         .center_y()
-        .radius(k.radius.md)
+        .radius(k.radius.sm)
         .child(icon(d.icon, t.icons.md).color(glyph).a11y_hidden());
     // Why: at Compact the tile is a square touch target holding the icon,
     // and the name is the link's and the tooltip's.
