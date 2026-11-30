@@ -118,7 +118,7 @@ fn a_new_session_leaves_the_open_one_and_keeps_the_draft() {
     intents::frame(&mut app, FrameIntent::NewSession);
     assert!(app.open.is_none());
     assert_eq!(app.composer.draft.text, "Next question");
-    assert!(app.take_effects().is_empty());
+    assert!(matches!(&app.take_effects()[..], [Effect::FocusInput]));
 }
 
 #[test]

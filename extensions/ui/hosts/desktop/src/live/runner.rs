@@ -16,6 +16,7 @@ use systemprompt_engine::run::{EngineError, PromptInput};
 use systemprompt_engine::store::{SessionId, StoreError};
 use systemprompt_harness::client::screen::destinations::{DestinationsModel, destinations_model};
 use systemprompt_ui_views::components::theme::rune::{AppHandle, Tx};
+use systemprompt_ui_views::composer::INPUT_KEY;
 use tokio::runtime::Handle;
 use tokio::sync::broadcast::{self, error::RecvError, error::TryRecvError};
 
@@ -172,6 +173,9 @@ impl Link {
                     app.on(Event::ProjectChosen(result.map_err(|e| e.to_string())));
                     settle(app);
                 });
+            }),
+            Effect::FocusInput => self.handle.update(|_: &mut LiveApp, tx: &mut Tx| {
+                tx.focus_when_shown(INPUT_KEY, false);
             }),
             Effect::LoadModels => self.spawn(async move { Event::Models(s.engine.models()) }),
             Effect::Start { directory, outgoing } => self.spawn(async move {
