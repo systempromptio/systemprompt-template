@@ -35,11 +35,12 @@ fn bubble(t: &Tokens, key: &str) -> El {
             .w_frac(BUBBLE_SHARE)
             .px(s.md)
             .py(s.sm)
-            .fill(look::quiet_fill(t))
-            .corners(corners(t, Notch::Small))
             .child(
+                // Why: every placeholder bar takes the one skeleton tone the
+                // reply's take; a bar inside a quiet bubble fell through to
+                // the kit's edge ink and read near black.
                 Skeleton::new(format!("{key}-line"), strings::LOADING)
-                    .over(look::quiet_fill(t))
+                    .over(surface::fill(t, Elevation::Raised))
                     .build(t)
                     .a11y_hidden(),
             ),

@@ -7,8 +7,6 @@ use std::f32::consts::FRAC_PI_2;
 
 use systemprompt_screens::sidebar::{RowNotice, SessionEntry};
 use systemprompt_ui_components::chip::{Chip, ChipTone};
-use systemprompt_ui_components::feedback::Tone;
-use systemprompt_ui_components::indicators::StatusDot;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, el, icon, row, text};
 use systemprompt_ui_components::typography::TextRole;
@@ -100,11 +98,19 @@ pub(super) fn session<S: 'static>(
         let words = strings::FAILED.to_owned();
         root = root.child(chip(t, "failed", words, ChipTone::Danger, size));
     }
-    // Why: a dot in a row means one thing, running, in one neutral ink, so
-    // it never reads as a second selection mark. It holds still: the open
-    // session's header carries the window's one running loop (section 4).
+    // Why: a dot in a row means one thing, running: small and in the muted
+    // icon ink in both schemes, quieter than the title, so it never reads as
+    // a second selection mark. It holds still: the open session's header
+    // carries the window's one running loop (section 4).
     if entry.busy {
-        root = root.child(StatusDot::new("running", Tone::Neutral, strings::RUNNING).build(t));
+        root = root.child(
+            el().key("running")
+                .role("status")
+                .label(strings::RUNNING)
+                .size(s.xs, s.xs)
+                .radius(t.layout.radius_full)
+                .fill(k.c.icon_muted),
+        );
     }
     if entry.has_children {
         root = root.child(expander(t, entry, size, send));

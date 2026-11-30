@@ -90,7 +90,6 @@ fn the_selected_row_is_marked() {
 // running, in one neutral ink, and never the accent.
 #[test]
 fn a_dot_in_a_row_only_ever_means_running() {
-    use systemprompt_ui_components::feedback::Tone;
     for (brand, dark) in matrix() {
         let mut host = Host::new(brand, dark);
         host.selected = Some(0);
@@ -104,7 +103,9 @@ fn a_dot_in_a_row_only_ever_means_running() {
             "a dot on the selected row that is not running"
         );
         let dot = at(&rt, &format!("{running}/running"));
-        assert_eq!(dot.fill, Tone::Neutral.colors(t).solid);
+        assert_eq!(dot.fill, t.kit.c.icon_muted, "the muted icon ink");
+        assert!(dot.rect[2] < t.layout.space.sm - 0.5, "a small dot");
+        assert!(dot.loop_phase.is_none());
     }
 }
 
