@@ -49,7 +49,7 @@ fn a_send_with_no_folder_asks_for_one_and_keeps_the_draft() {
     app.on(Event::ProjectChosen(Ok(Some(here()))));
     assert_eq!(app.project, Some(here()));
     assert_eq!(app.composer.draft.text, "Explain this project");
-    assert!(matches!(&app.take_effects()[..], [Effect::ListSessions(dir)] if *dir == here()));
+    assert!(matches!(&app.take_effects()[..], [Effect::FocusInput, Effect::ListSessions(dir)] if *dir == here()));
     intents::composer(&mut app, ComposerIntent::Send);
     assert!(matches!(&app.take_effects()[..], [Effect::Start { directory, .. }] if *directory == here()));
 }

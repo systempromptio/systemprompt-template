@@ -1,0 +1,178 @@
+// The bindings: client snapshots to view models, built from contract values
+// the way the client reports them.
+
+use std::time::{Duration, SystemTime};
+
+use chrono::TimeDelta;
+use systemprompt_client::TransportFailure;
+use systemprompt_identifiers::{AgentName, CallId, ContextId};
+use systemprompt_mobile::{
+    ApprovalsSnapshot, DecisionFault, FeatureFault, FeaturePhase, InstanceFacts, RunDetailSnapshot,
+    SessionEvent, SignInFault, SignInPath, SignInPhase, SignInSnapshot, SignInStep, StreamPhase,
+    VersionFloors,
+};
+use systemprompt_models::agui::AgUiEventType;
+use systemprompt_models::sessions::{
+    ApprovalView, ExecutionMode, SessionProvenance, SessionState, SessionSummary,
+};
+use systemprompt_ui_phone::bind::{approvals, phase, run, sign_in_stage};
+use systemprompt_ui_phone::model::{Connection, ListPhase, SignInStage};
+
+use crate::support::now;
+
+fn view(call: &CallId) -> ApprovalView {
+    ApprovalView {
+        call_id: call.clone(),
+        context_id: ContextId::generate(),
+        agent: AgentName::try_new("builder").expect("an agent name"),
+        mode: ExecutionMode::Remote,
+        provenance: SessionProvenance::Instance,
+        tool: "edit".to_owned(),
+        summary: "Edit src/lib.rs".to_owned(),
+        widening: None,
+        requested_at: now() - TimeDelta::minutes(5),
+        expires_at: now() + TimeDelta::minutes(25),
+    }
+}
+
+#[test]
+fn an_approval_in_flight_and_a_refused_decision_reach_the_model() {
+    let call = CallId::try_new("call-1").expect("a call id");
+    let snapshot = ApprovalsSnapshot {
+        phase: FeaturePhase::Waiting,
+        pending: vec![view(&call)],
+        decided: Vec::new(),
+        deciding: vec![call.clone()],
+        opened: Some(call.clone()),
+        decision_fault: Some(DecisionFault {
+            call_id: call,
+            fault: FeatureFault::PolicyDenied,
+        }),
+        refreshed_at: None,
+    };
+    let model = approvals(&snapshot);
+    assert_eq!(model.phase, ListPhase::Waiting);
+    assert_eq!(model.pending.len(), 1);
+    assert!(model.pending[0].deciding);
+    assert_eq!(model.pending[0].agent, "builder");
+    assert_eq!(model.opened.as_deref(), Some("call-1"));
+    let why = model.fault_for("call-1").expect("the refusal");
+    assert!(why.contains("policy"), "{why}");
+}
+
+#[test]
+fn phases_map_to_what_a_screen_draws_and_a_network_fault_is_offline() {
+    let since = SystemTime::UNIX_EPOCH + Duration::from_secs(1_800_000_000);
+    let network = FeatureFault::Network {
+        failure: TransportFailure::Connect,
+    };
+    assert_eq!(phase(&FeaturePhase::Loading), ListPhase::Loading);
+    assert!(matches!(
+        phase(&FeaturePhase::Error {
+            fault: network.clone()
+        }),
+        ListPhase::Error { offline: true, .. }
+    ));
+    assert!(matches!(
+        phase(&FeaturePhase::Error { fault: FeatureFault::Protocol { status: Some(500) } }),
+        ListPhase::Error { offline: false, ref cause } if cause.contains("500")
+    ));
+    assert!(matches!(
+        phase(&FeaturePhase::Stale {
+            since,
+            fault: network
+        }),
+        ListPhase::Stale { .. }
+    ));
+}
+
+fn snapshot(step: SignInStep, phase: SignInPhase) -> SignInSnapshot {
+    SignInSnapshot {
+        default_instance: None,
+        passkey_offered: false,
+        step,
+        phase,
+        locked_instance: None,
+        instance: Some(InstanceFacts {
+            address: "https://acme.example".to_owned(),
+            display_name: Some("Acme".to_owned()),
+            sign_in_hint: None,
+            attachments: None,
+            floors: VersionFloors {
+                ios: None,
+                android: None,
+            },
+        }),
+        signed_out: None,
+    }
+}
+
+#[test]
+fn sign_in_steps_become_the_card_stages() {
+    let options = sign_in_stage(&snapshot(
+        SignInStep::Options {
+            paths: vec![SignInPath::Browser],
+        },
+        SignInPhase::Content,
+    ));
+    assert_eq!(
+        options,
+        SignInStage::Options {
+            instance: "Acme".to_owned(),
+            browser: true,
+            pairing: false
+        }
+    );
+    let refused = sign_in_stage(&snapshot(
+        SignInStep::Pairing,
+        SignInPhase::Error {
+            fault: SignInFault::CodeExpired,
+        },
+    ));
+    assert!(
+        matches!(refused, SignInStage::Pairing { problem: Some(ref why), .. } if why.contains("expired"))
+    );
+    assert_eq!(
+        sign_in_stage(&snapshot(SignInStep::SignedIn, SignInPhase::Content)),
+        SignInStage::Syncing
+    );
+}
+
+#[test]
+fn a_run_streams_its_events_in_words() {
+    let context = ContextId::generate();
+    let at = SystemTime::UNIX_EPOCH + Duration::from_secs(1_800_000_000);
+    let snapshot = RunDetailSnapshot {
+        phase: FeaturePhase::Content,
+        context_id: context.clone(),
+        summary: Some(SessionSummary {
+            context_id: context,
+            title: "Fix the build".to_owned(),
+            agent: AgentName::try_new("builder").expect("an agent name"),
+            mode: ExecutionMode::Remote,
+            provenance: SessionProvenance::Instance,
+            state: SessionState::AwaitingApproval,
+            pending_approvals: 1,
+            created_at: now(),
+            updated_at: now(),
+        }),
+        events: vec![SessionEvent {
+            seq: 7,
+            turn: 0,
+            kind: AgUiEventType::TextMessageContent,
+            at,
+            body: r#"{"type":"TEXT_MESSAGE_CONTENT","messageId":"m1","delta":"Done"}"#.to_owned(),
+        }],
+        stream: StreamPhase::Reconnecting { attempt: 2 },
+        outputs: Vec::new(),
+        cancelling: false,
+        control_fault: None,
+    };
+    let model = run(&snapshot);
+    assert_eq!(model.events[0].text, "Done");
+    assert_eq!(model.events[0].kind, "Message");
+    assert_eq!(model.connection, Connection::Reconnecting { attempt: 2 });
+    let header = model.header.expect("a header");
+    assert_eq!(header.state, "Waiting for approval");
+    assert_eq!(header.mode, "Remote");
+}

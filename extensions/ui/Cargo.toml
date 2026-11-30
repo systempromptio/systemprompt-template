@@ -46,6 +46,8 @@ members = [
     "hosts/android",
     "tools/themegen",
     "tools/motion-audit",
+    "hosts/ios",
+    "crates/ui-phone",
 ]
 resolver = "2"
 
@@ -65,6 +67,7 @@ systemprompt-ui-theme = { path = "crates/ui-theme" }
 systemprompt-ui-components = { path = "crates/ui-components" }
 systemprompt-ui-views = { path = "crates/ui-views" }
 systemprompt-ui-tour = { path = "crates/ui-tour" }
+systemprompt-ui-phone = { path = "crates/ui-phone" }
 
 # Core, on the rev scripts/core-pin.sh pins for this workspace (its UI group).
 # The view crates take the client-screens slice only: the models are plain
@@ -80,6 +83,10 @@ systemprompt-screens = { version = "0.87.0", git = "https://github.com/systempro
 # The phone's shared state, behind ui-views' `phone` feature and the Android
 # host. The same rev as extensions/mobile/core, or two copies of it link.
 systemprompt-mobile = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "cfa9e9e69e511f896c600c6a5273b1cad4e8d911" }
+systemprompt-scripted-instance = { git = "https://github.com/systempromptio/systemprompt-core", rev = "cfa9e9e69e511f896c600c6a5273b1cad4e8d911" }
+systemprompt-client = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "cfa9e9e69e511f896c600c6a5273b1cad4e8d911" }
+systemprompt-identifiers = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "cfa9e9e69e511f896c600c6a5273b1cad4e8d911" }
+systemprompt-models = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "cfa9e9e69e511f896c600c6a5273b1cad4e8d911" }
 
 # The brand and channel identity the desktop host is built as. The crate
 # lives in the extensions/harness workspace and inherits its package fields

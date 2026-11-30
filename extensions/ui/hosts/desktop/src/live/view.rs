@@ -7,17 +7,20 @@
 
 use chrono::{Local, NaiveDate, TimeZone, Utc};
 use systemprompt_harness::client::screen::frame::{FrameModel, Route, TitleBarModel};
-use systemprompt_harness::client::screen::governance::{Inputs, SyncLine, instances};
+use systemprompt_harness::client::screen::governance::{
+    Inputs, InstanceModel, InstanceName, SyncLine, instances,
+};
 use systemprompt_harness::client::screen::sidebar::{SidebarInput, SidebarModel, sidebar_model};
 use systemprompt_ui_views::components::drawer::DrawerState;
 use systemprompt_ui_views::components::theme::rune::{Cx, El, TextEdit, col};
-use systemprompt_ui_views::components::theme::{Tokens, current};
+use systemprompt_ui_views::components::glyphs as kit_glyphs;
+use systemprompt_ui_views::components::theme::{Tokens, UiTheme, current};
 use systemprompt_ui_views::components::theme::rune_kit::TextInput;
 use systemprompt_ui_views::composer::{Placement, composer, empty_session};
 use systemprompt_ui_views::docks::{dock, with_composer};
 use systemprompt_ui_views::frame::{
     Destination, FrameEvents, FrameParts, HeaderParts, SidebarParts, SizeClass, TitleBarStatus, frame,
-    session_header, sidebar, titlebar,
+    session_header, sidebar, title_bar_height, titlebar,
 };
 use systemprompt_ui_views::pickers::{PickerKind, PickerList, PickerParts, model_items, picker};
 use systemprompt_ui_views::signin::{Insets, SignInModel, sign_in};
@@ -27,10 +30,15 @@ use super::intents::{self, C_HOST, D_HOST, P_HOST, T_HOST};
 use super::{LiveApp, destinations, gate};
 
 /// The height of the bar the view draws as the window's own, which `main`
-/// hands the platform layer. `None` keeps the system's caption, and with it
-/// two header rows (NF-23), until the view's bar marks its drag area and
-/// keeps clear of the caption buttons.
-pub const TITLEBAR: Option<f32> = None;
+/// hands the platform layer, so the system draws its caption buttons over
+/// that one row and no caption of its own above it (NF-23).
+#[must_use]
+pub fn title_bar(theme: &'static UiTheme) -> Option<f32> {
+    Some(title_bar_height(theme.tokens(false)))
+}
+
+const SETTINGS: &str = "Settings";
+const SETTINGS_OWED: &str = "Settings are not in this build yet";
 
 const SEARCH: &str = "Search sessions";
 const SEARCH_HINT: &str = "Search";
@@ -85,27 +93,44 @@ impl LiveApp {
         )
     }
 
-    // Why: the active instance's sync line, as core's governance model words
-    // it. Its name is not drawn: the instance button opens a page this window
-    // does not have, so it is left out (N13).
+    // Why: the active instance as core's governance model words it: its
+    // name and its sync line, for the sidebar's foot (NF-27).
     #[must_use]
-    pub fn sync_line(&self) -> SyncLine {
-        let rows = instances(Inputs {
+    pub fn active_instance(&self) -> Option<InstanceModel> {
+        instances(Inputs {
             accounts: &self.accounts,
             sync: self.sync.as_ref(),
             last_synced: None,
             now: Utc::now(),
-        });
-        rows.into_iter()
-            .find(|row| row.active)
+        })
+        .into_iter()
+        .find(|row| row.active)
+    }
+
+    #[must_use]
+    pub fn sync_line(&self) -> SyncLine {
+        self.active_instance()
             .map_or(SyncLine::SignedOut, |row| row.sync)
     }
 
     // Why: the destinations the instance states it does not admit, drawn
-    // disabled with their reason; none other is wired live (N13).
+    // disabled with their reason, and Settings, which this window does not
+    // have yet: listed where a person looks for it, saying so, and taking no
+    // press (N11, N13).
     #[must_use]
     pub fn destinations(&self) -> Vec<Destination> {
-        destinations::sidebar(&self.admissions.model())
+        let mut listed = destinations::sidebar(&self.admissions.model());
+        if !self.needs_sign_in() {
+            listed.push(Destination {
+                id: "settings".to_owned(),
+                label: SETTINGS.to_owned(),
+                icon: &kit_glyphs::GEAR,
+                count: None,
+                selected: false,
+                unavailable: Some(SETTINGS_OWED.to_owned()),
+            });
+        }
+        listed
     }
 
     #[must_use]
@@ -145,19 +170,24 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
     } else {
         app.sidebar_open()
     };
-    let window_controls = if size.is_compact() {
-        0.0
+    // Why: what the system's own window buttons take at each end of the
+    // bar; a compact window stands for a phone, which has none.
+    let chrome = cx.chrome_insets();
+    let (window_controls, caption_trailing) = if size.is_compact() {
+        (0.0, 0.0)
     } else {
-        cx.titlebar_inset()
+        (chrome.leading, chrome.trailing)
     };
-    // Why: only what this window wires is offered: the sync dot and its
-    // fix, and the project, whose switcher is the system's folder dialog.
-    // The instance page, the palette and the inspector are not part of the
-    // live app, so they are left out, with their chords and palette entries
-    // (N13).
+    let active = app.active_instance();
+    let instance: Option<&InstanceName> = active.as_ref().map(|row| &row.name);
+    // Why: only what this window wires is offered: the instance and its
+    // sync line with its fix, and the project, whose switcher is the
+    // system's folder dialog. The palette and the inspector are not part of
+    // the live app, so they are left out, with their chords and palette
+    // entries (N13).
     let status = TitleBarStatus {
-        instance: None,
-        sync: Some(app.sync_line()),
+        instance,
+        sync: Some(active.as_ref().map_or(SyncLine::SignedOut, |row| row.sync)),
         status_open: false,
         switcher: Some(false),
         palette: None,
@@ -176,6 +206,7 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
         .label(SEARCH)
         .placeholder(SEARCH_HINT)
         .width(None)
+        .leading_icon(t.kit.glyph.search)
         .on_edit(search_field)
         .build(&t.kit)
         .key("search-field");
@@ -228,6 +259,7 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
     // system's safe area.
     parts.safe_area = [safe[0], safe[1], safe[2] + cx.keyboard_inset(), safe[3]];
     parts.width = width;
+    parts.caption_trailing = caption_trailing;
     let events = FrameEvents {
         send: intents::frame,
         drawer,

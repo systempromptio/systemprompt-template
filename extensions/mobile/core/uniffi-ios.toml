@@ -1,0 +1,9 @@
+# What the generator is told when it writes Swift for the iOS app
+# (../shared/env.sh passes this file with --config). The defaults apply to
+# every annotated crate in the library, core's included.
+#
+# Why: core's BrowserLauncher::open is a Swift keyword, which the generator
+# escapes with backticks in the C header as well as in the Swift, and the
+# header does not compile; it is named openUrl in Swift until core renames it.
+[defaults.bindings.swift.rename]
+"BrowserLauncher.open" = "open_url"

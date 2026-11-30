@@ -54,6 +54,9 @@ pub enum Effect {
     ListSessions(PathBuf),
     // Why: the system's folder dialog, for the project the sessions belong to.
     ChooseProject,
+    // Why: focus goes to the composer's input, with no ring, when the window
+    // opens and on an empty session (NF-29).
+    FocusInput,
     Load(SessionId),
     LoadModels,
     // Why: a send from the home page creates the session, then sends to it.

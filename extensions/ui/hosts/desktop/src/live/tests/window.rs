@@ -121,8 +121,9 @@ fn the_sidebar_foot_says_whose_window_this_is() {
 // bar, Windows draws its caption over it and the window has two header rows.
 #[test]
 fn the_host_draws_one_header_row() {
+    let theme = systemprompt_ui_views::components::theme::current();
     assert!(
-        view::TITLEBAR.is_some(),
+        view::title_bar(theme).is_some(),
         "NF-23: the host passes no title bar, so the system caption stays above the app's own"
     );
 }

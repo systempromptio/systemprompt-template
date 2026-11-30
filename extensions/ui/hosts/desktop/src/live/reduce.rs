@@ -78,6 +78,16 @@ impl LiveApp {
             Event::Replied { call, accepted } => self.replied(&call, accepted),
             Event::Answered { call, accepted } => self.answered(&call, accepted),
         }
+        self.follow_busy();
+    }
+
+    // Why: the transcript draws its reply row from the moment a message is
+    // sent until the run ends (NF-25), so it is told after every event and
+    // every send.
+    pub(super) fn follow_busy(&mut self) {
+        let sent = matches!(self.composer.phase, SendPhase::Sending | SendPhase::Streaming);
+        let running = self.open.as_ref().is_some_and(OpenSession::is_busy);
+        self.transcript.busy = self.open.is_some() && (sent || running);
     }
 
     // Why: the gate follows the accounts: it opens on a launch already signed
@@ -120,6 +130,7 @@ impl LiveApp {
         if let Some(account) = self.accounts.active_account() {
             self.push(Effect::Discover(account.url.clone()));
         }
+        self.push(Effect::FocusInput);
     }
 
     // Why: the list is read again from the open project, its failure

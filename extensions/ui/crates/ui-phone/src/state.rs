@@ -1,0 +1,221 @@
+//! [`PhoneState`]: everything the phone draws, the route stack and the
+//! drawer, the text being typed, and the intents a press sent.
+//!
+//! A press changes what is local at once (a push, the drawer, a confirm
+//! step) and queues an [`Intent`] for the client; the poll hands queued
+//! intents to the live client and the client's snapshots back to the models.
+//! Nothing is drawn as done before the instance says so.
+
+mod actions;
+mod poll;
+
+use std::sync::Arc;
+
+use chrono::{DateTime, Utc};
+use systemprompt_ui_components::drawer::DrawerState;
+use systemprompt_ui_components::theme::rune::{TextEdit, Waker};
+
+use crate::live::Client;
+use crate::model::{
+    Admitted, ApprovalsModel, ChatModel, Connection, DocumentModel, DocumentsModel, HomeModel,
+    InboxModel, PreferencesModel, RunDetailModel, RunsModel, SessionRow, SignInStage,
+};
+use crate::platform::{DevicePlatform, MemoryPlatform};
+use crate::route::{RouteStack, Screen};
+
+/// What a press asks the client to do.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Intent {
+    SubmitAddress(String),
+    ChooseBrowser,
+    ChoosePairing,
+    PairingCode(String),
+    BrowserReturned(String),
+    SignInBack,
+    TrustKey,
+    Refresh(Screen),
+    OpenApproval(String),
+    CloseApproval,
+    Decide { id: String, allow: bool },
+    AllowForSession(String),
+    OpenRun(String),
+    CloseRun,
+    CancelRun,
+    SteerRun(String),
+    MoreRuns,
+    StartChat(String),
+    OpenChat(String),
+    ChatSend(String),
+    ChatStop,
+    ChatRetry,
+    MarkRead(String),
+    MarkAllRead,
+    OpenDocument(String),
+    Comment(String),
+    SetTheme(crate::model::ThemeWord),
+    SetNotifications(bool),
+    PushToken(String),
+    SignOut,
+}
+
+/// The phone's whole state.
+pub struct PhoneState {
+    pub viewport: (f32, f32),
+    pub now: DateTime<Utc>,
+    pub fixed_clock: bool,
+    pub dark: Option<bool>,
+    pub reduced_motion: bool,
+    pub routes: RouteStack,
+    pub drawer: DrawerState,
+    pub admitted: Admitted,
+    pub user: Option<String>,
+    pub instance: Option<String>,
+    pub connection: Connection,
+    pub signin: SignInStage,
+    pub address: TextEdit,
+    pub pairing: TextEdit,
+    pub home: HomeModel,
+    pub sessions: Vec<SessionRow>,
+    pub approvals: ApprovalsModel,
+    pub confirm_widening: Option<String>,
+    pub runs: RunsModel,
+    pub run: RunDetailModel,
+    pub steer: TextEdit,
+    pub confirm_cancel: bool,
+    pub chat: ChatModel,
+    pub composer: TextEdit,
+    pub inbox: InboxModel,
+    pub documents: DocumentsModel,
+    pub document: DocumentModel,
+    pub comment: TextEdit,
+    pub preferences: PreferencesModel,
+    /// Intents not yet handed to the client.
+    pub outbox: Vec<Intent>,
+    /// Every intent sent, kept when no client is attached, for tests.
+    pub sent: Vec<Intent>,
+    pub announcements: Vec<String>,
+    /// The last call that failed outside any screen's own state, shown once.
+    pub notice: Option<String>,
+    platform: Arc<dyn DevicePlatform>,
+    client: Option<Client>,
+}
+
+impl std::fmt::Debug for PhoneState {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PhoneState")
+            .field("viewport", &self.viewport)
+            .field("routes", &self.routes)
+            .field("admitted", &self.admitted)
+            .finish_non_exhaustive()
+    }
+}
+
+impl PhoneState {
+    /// A phone with no client: it draws what it is given and records the
+    /// intents a press sends in [`Self::sent`].
+    #[must_use]
+    pub fn offline(viewport: (f32, f32), platform: Arc<dyn DevicePlatform>) -> Self {
+        Self {
+            viewport,
+            now: Utc::now(),
+            fixed_clock: false,
+            dark: None,
+            reduced_motion: false,
+            routes: RouteStack::new(Screen::SignIn),
+            drawer: DrawerState::default(),
+            admitted: Admitted::default(),
+            user: None,
+            instance: None,
+            connection: Connection::Online,
+            signin: SignInStage::default(),
+            address: TextEdit::new(""),
+            pairing: TextEdit::new(""),
+            home: HomeModel::default(),
+            sessions: Vec::new(),
+            approvals: ApprovalsModel::default(),
+            confirm_widening: None,
+            runs: RunsModel::default(),
+            run: RunDetailModel::default(),
+            steer: TextEdit::new(""),
+            confirm_cancel: false,
+            chat: ChatModel::default(),
+            composer: TextEdit::new(""),
+            inbox: InboxModel::default(),
+            documents: DocumentsModel::default(),
+            document: DocumentModel::default(),
+            comment: TextEdit::new(""),
+            preferences: PreferencesModel::default(),
+            outbox: Vec::new(),
+            sent: Vec::new(),
+            announcements: Vec::new(),
+            notice: None,
+            platform,
+            client: None,
+        }
+    }
+
+    /// A phone driven by `client`, which it starts.
+    #[must_use]
+    pub fn new(viewport: (f32, f32), client: Client) -> Self {
+        let mut state = Self::offline(viewport, client.platform());
+        client.start();
+        state.client = Some(client);
+        state
+    }
+
+    /// The state an [`crate::entry::spec`] starts with before a host hands it
+    /// a real one: offline, phone sized, with a device in memory.
+    #[must_use]
+    pub fn placeholder() -> Self {
+        Self::offline(crate::entry::SIZE, Arc::new(MemoryPlatform::default()))
+    }
+
+    /// Fixes the clock the views read (tests, pictures).
+    #[must_use]
+    pub const fn at(mut self, now: DateTime<Utc>) -> Self {
+        self.now = now;
+        self.fixed_clock = true;
+        self
+    }
+
+    pub const fn set_viewport(&mut self, viewport: (f32, f32)) {
+        self.viewport = viewport;
+    }
+
+    #[must_use]
+    pub fn platform(&self) -> &Arc<dyn DevicePlatform> {
+        &self.platform
+    }
+
+    #[must_use]
+    pub const fn client(&self) -> Option<&Client> {
+        self.client.as_ref()
+    }
+
+    pub(crate) fn attach_waker(&mut self, waker: Waker) {
+        if let Some(client) = &self.client {
+            client.set_waker(waker);
+        }
+    }
+
+    /// Queues an intent for the client.
+    pub fn send(&mut self, intent: Intent) {
+        self.outbox.push(intent);
+    }
+
+    /// The browser sheet returned to the app's redirect address.
+    pub fn browser_returned(&mut self, redirect: String) {
+        self.send(Intent::BrowserReturned(redirect));
+    }
+
+    /// The camera read a pairing code.
+    pub fn pairing_scanned(&mut self, code: String) {
+        self.pairing = TextEdit::new(code.clone());
+        self.send(Intent::PairingCode(code));
+    }
+
+    /// The device handed over its push token.
+    pub fn push_token(&mut self, token: String) {
+        self.send(Intent::PushToken(token));
+    }
+}

@@ -70,6 +70,7 @@ pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
         FrameIntent::NewSession => {
             app.open = None;
             app.reset_talk();
+            app.push(Effect::FocusInput);
         },
         FrameIntent::SelectSession(id) => app.select(id),
         FrameIntent::ToggleExpanded(id) => {
@@ -92,7 +93,11 @@ pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
         // and its fix.
         // Why: "Details" asks for the failure in full, which the sidebar's
         // account line gives.
-        FrameIntent::ShowStatus | FrameIntent::FixSync(Fix::AskAdministrator) => {
+        // Why: the instance has no page here; its control shows the same
+        // account line.
+        FrameIntent::ShowStatus
+        | FrameIntent::OpenInstance
+        | FrameIntent::FixSync(Fix::AskAdministrator) => {
             app.set_sidebar(true);
         },
         FrameIntent::RetrySessions => app.list_sessions(),
@@ -111,7 +116,6 @@ pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
         // take no press, so a destination chord is ignored as the views ask.
         FrameIntent::ToggleInspector
         | FrameIntent::OpenDestination(_)
-        | FrameIntent::OpenInstance
         | FrameIntent::OpenPalette => {},
     }
 }
@@ -153,7 +157,10 @@ fn send(app: &mut LiveApp) {
 
 pub fn composer(app: &mut LiveApp, intent: ComposerIntent) {
     match intent {
-        ComposerIntent::Send => send(app),
+        ComposerIntent::Send => {
+            send(app);
+            app.follow_busy();
+        },
         ComposerIntent::Stop => {
             if let Some(open) = app.open.as_ref().filter(|o| o.is_busy()) {
                 let id = open.id.clone();

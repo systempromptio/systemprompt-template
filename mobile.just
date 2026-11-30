@@ -79,9 +79,17 @@ mobile-android-screenshots OUT *FLAGS:
 mobile-scripted-instance ACTION="start":
     bash scripts/mobile/scripted-instance.sh {{ACTION}}
 
-# Build the iOS app for the simulator, unsigned (macOS only)
+# Build the iOS app for the simulator, unsigned, with the shared Rust library linked in (macOS only)
 mobile-ios:
     bash {{MOBILE_SHARED}}/build-ios.sh build
+
+# The shared Rust library for every iOS target with FEATURES as one XCFramework, and its Swift compiled as the SystempromptMobile module (ios/build/rust)
+mobile-ios-library FEATURES="all":
+    MOBILE_FEATURES={{FEATURES}} bash {{MOBILE_SHARED}}/build-ios.sh library
+
+# The iOS unit tests on the simulator (MOBILE_IOS_DESTINATION), against core's scripted instance on the loopback (macOS only)
+mobile-ios-test:
+    bash {{MOBILE_SHARED}}/build-ios.sh test
 
 # Install the pinned SwiftLint into extensions/mobile/ios/build/tools (macOS only)
 mobile-ios-tools:
