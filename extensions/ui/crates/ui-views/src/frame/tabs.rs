@@ -14,6 +14,10 @@ use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, el, icon, row, 
 use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
 use systemprompt_ui_components::typography::TextRole;
 
+use systemprompt_ui_components::surface::Elevation;
+
+use crate::pickers::glass::glass;
+
 use super::app_menu::app_menu;
 use super::status::{retry, status_button};
 use super::titlebar::{control_size, sized};
@@ -114,7 +118,9 @@ pub fn tab_strip<S: 'static>(
             .child(status_button(t, sync, strip.status.status_open, false, size, send))
             .children(retry(t, sync, strip.status.key_review, size, send));
     }
-    bar
+    // Why: the strip is the third glass surface N5 allows; the conversation
+    // that scrolls under its edge reads through it as depth.
+    glass(t, bar, Elevation::Flat)
 }
 
 fn home<S: 'static>(t: &Tokens, open: bool, size: SizeClass, send: Dispatch<S>) -> El {

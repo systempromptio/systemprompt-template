@@ -8,7 +8,10 @@
 #   5. the [patch.crates-io] crate set in extensions/ui/Cargo.toml differs from
 #      scripts/rune-upstream-patches.txt (Rune's own set at the pin, which
 #      scripts/rune-bump.sh records, so this gate needs no network);
-#   6. a [workspace.metadata.temporary-rune-patch] entry is past its expiry.
+#   6. a [workspace.metadata.temporary-rune-patch] entry is past its expiry;
+#   7. a crate in the [patch."https://github.com/anomalyco/rune"] table (a
+#      temporary fork of Rune's pin) has no temporary-rune-patch entry naming
+#      it at the rev it points to.
 # Every check runs and every failure is reported.
 #   scripts/check-rune-pin.sh              check the repository
 #   scripts/check-rune-pin.sh --self-test  run the gate over fixture cases
@@ -35,7 +38,7 @@ check() {
                 *"rev = \"$rev\""*) ;;
                 *) err "${f#"$root"/}: Rune line not on rev $rev: $line" ;;
             esac
-        done < <(grep -F "$url" "$f" | grep -v '^[[:space:]]*#' || true)
+        done < <(grep -F "$url" "$f" | grep -v '^[[:space:]]*#' | grep -vxF "[patch.\"https://$url\"]" || true)
     done < <(find "$ui" -name target -prune -o -name Cargo.toml -type f -print)
 
     if [ -f "$ui/Cargo.lock" ]; then
@@ -71,6 +74,14 @@ check() {
             *) err "temporary-rune-patch entry with an unreadable expiry: '$line'" ;;
         esac
     done < <(awk '/^\[/{p = ($0 ~ /^\[+workspace\.metadata\.temporary-rune-patch/); next} p && /^expires[[:space:]]*=/ {gsub(/^expires[[:space:]]*=[[:space:]]*"|".*$/, ""); print}' "$ui/Cargo.toml" 2>/dev/null)
+
+    local patched entries
+    patched="$(awk -v h="[patch.\"https://$url\"]" '/^\[/{p = ($0 == h); next} p && /^[A-Za-z0-9_-]+[[:space:]]*=/ {n = $1; r = $0; sub(/.*rev = "/, "", r); sub(/".*/, "", r); print n " " r}' "$ui/Cargo.toml" 2>/dev/null | sort || true)"
+    entries="$(awk '/^\[/{p = ($0 ~ /^\[+workspace\.metadata\.temporary-rune-patch/); next} p && /^crate[[:space:]]*=/ {c = $0; gsub(/^crate[[:space:]]*=[[:space:]]*"|".*$/, "", c)} p && /^rev[[:space:]]*=/ {r = $0; gsub(/^rev[[:space:]]*=[[:space:]]*"|".*$/, "", r); print c " " r}' "$ui/Cargo.toml" 2>/dev/null | sort || true)"
+    while IFS= read -r line; do
+        [ -z "$line" ] && continue
+        grep -qxF "$line" <<<"$entries" || err "patched Rune crate without a temporary-rune-patch entry at its rev: $line"
+    done <<<"$patched"
 
     [ "$fail" -eq 0 ] && echo "check-rune-pin: OK, extensions/ui on Rune $rev"
     return "$fail"
@@ -129,6 +140,8 @@ EOF
     case_ patch-extra fail "printf 'wgpu = { path = \"x\" }\n' > p && sed '/^\[patch.crates-io\]/r p' extensions/ui/Cargo.toml > c && mv c extensions/ui/Cargo.toml"
     case_ temp-patch-current pass "printf '[[workspace.metadata.temporary-rune-patch.entries]]\ncrate = \"winit\"\nrev = \"$other\"\nreason = \"r\"\nexpires = \"2026-06-01\"\n' >> extensions/ui/Cargo.toml"
     case_ temp-patch-expired fail "printf '[[workspace.metadata.temporary-rune-patch.entries]]\ncrate = \"winit\"\nrev = \"$other\"\nreason = \"r\"\nexpires = \"2026-05-31\"\n' >> extensions/ui/Cargo.toml"
+    case_ fork-patch-with-entry pass "printf '[[workspace.metadata.temporary-rune-patch.entries]]\ncrate = \"rune\"\nrev = \"$other\"\nreason = \"r\"\nexpires = \"2026-06-01\"\n\n[patch.\"https://$url\"]\nrune = { git = \"https://github.com/fork/rune\", rev = \"$other\" }\n' >> extensions/ui/Cargo.toml"
+    case_ fork-patch-without-entry fail "printf '[patch.\"https://$url\"]\nrune = { git = \"https://github.com/fork/rune\", rev = \"$other\" }\n' >> extensions/ui/Cargo.toml"
     case_ temp-patch-bad-date fail "printf '[[workspace.metadata.temporary-rune-patch.entries]]\nexpires = \"soon\"\n' >> extensions/ui/Cargo.toml"
     echo "check-rune-pin: self-test $pass passed, $failn wrong"
     [ "$failn" -eq 0 ]
