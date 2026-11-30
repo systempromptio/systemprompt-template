@@ -67,11 +67,11 @@
         <thead><tr>
           {{> components/sort-header sort_headers.started}}
           <th class="sp-col-conversation">Conversation</th>
-          <th class="sp-col-owner">Group</th>
-          <th class="sp-col-owner">Project</th>
-          {{> components/sort-header sort_headers.turns}}
-          <th class="sp-table__cell--num" title="Tool calls made across the conversation's turns">Tools</th>
-          {{> components/sort-header sort_headers.tokens}}
+          <th class="sp-col-owner" data-priority="3">Group</th>
+          <th class="sp-col-owner" data-priority="3">Project</th>
+          {{> components/sort-header sort_headers.turns priority="2"}}
+          <th class="sp-table__cell--num" data-priority="3" title="Tool calls made across the conversation's turns">Tools</th>
+          {{> components/sort-header sort_headers.tokens priority="3"}}
           {{> components/sort-header sort_headers.cost}}
           <th class="sp-col-status">Status</th>
         </tr></thead>
@@ -83,12 +83,12 @@
             <a href="{{this.detail_url}}" class="sp-u-link-strong">{{this.conversation_title}}</a>
             <span class="sp-table__cell--muted">{{#if this.user_url}}<a href="{{this.user_url}}" title="{{this.user_id}}">{{this.user_label}}</a>{{else}}{{this.user_label}}{{/if}}{{#if this.model}} · {{this.model}}{{/if}}</span>
           </td>
-          <td class="sp-col-owner sp-table__cell--muted" title="{{this.group_label}}">{{this.group_label}}</td>
-          <td class="sp-col-owner sp-table__cell--muted" title="{{this.project_label}}">{{this.project_label}}</td>
-          <td class="sp-table__cell--num">{{formatNumber this.turn_count}}</td>
-          <td class="sp-table__cell--num">{{formatNumber this.tool_call_count}}</td>
-          <td class="sp-table__cell--num" title="{{this.tokens_title}}">{{this.tokens_display}}</td>
-          <td class="sp-table__cell--num sp-u-mono">{{this.cost_display}}</td>
+          <td class="sp-col-owner sp-table__cell--muted" data-priority="3" title="{{this.group_label}}">{{this.group_label}}</td>
+          <td class="sp-col-owner sp-table__cell--muted" data-priority="3" title="{{this.project_label}}">{{this.project_label}}</td>
+          <td class="sp-table__cell--num" data-priority="2">{{formatNumber this.turn_count}}</td>
+          <td class="sp-table__cell--num" data-priority="3">{{formatNumber this.tool_call_count}}</td>
+          <td class="sp-table__cell--num" data-priority="3" title="{{this.tokens_title}}">{{this.tokens_display}}</td>
+          <td class="sp-table__cell--num sp-u-mono" data-label="Cost">{{this.cost_display}}</td>
           <td class="sp-col-status">
             {{#if this.has_error}}
               <span class="sp-badge sp-badge--err">{{this.status_label}}</span>

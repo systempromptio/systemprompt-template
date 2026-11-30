@@ -134,16 +134,16 @@
         <thead><tr>
             {{> components/sort-header sort_headers.time}}
             <th class="sp-col-identity">Identity</th>
-            <th class="sp-col-project">Project</th>
-            <th class="sp-col-group">Group</th>
-            <th class="sp-col-model">Model</th>
+            <th class="sp-col-project" data-priority="3">Project</th>
+            <th class="sp-col-group" data-priority="3">Group</th>
+            <th class="sp-col-model" data-priority="2">Model</th>
             <th class="sp-col-status">Status</th>
-            {{> components/sort-header sort_headers.tokens}}
-            {{> components/sort-header sort_headers.cost}}
-            {{> components/sort-header sort_headers.latency}}
-            <th class="sp-table__cell--num">Tools</th>
-            <th class="sp-col-status">Governance</th>
-            <th class="sp-table__cell--actions">Trace</th>
+            {{> components/sort-header sort_headers.tokens priority="3"}}
+            {{> components/sort-header sort_headers.cost priority="2"}}
+            {{> components/sort-header sort_headers.latency priority="3"}}
+            <th class="sp-table__cell--num" data-priority="3">Tools</th>
+            <th class="sp-col-status" data-priority="3">Governance</th>
+            <th class="sp-table__cell--actions" data-priority="2">Trace</th>
         </tr></thead>
         <tbody>
         {{#each rows}}
@@ -158,21 +158,21 @@
             <td class="sp-col-identity">
                 <a href="{{this.user_url}}" title="{{this.user_id}}">{{this.user_label}}</a>
             </td>
-            <td class="sp-col-project">
+            <td class="sp-col-project" data-priority="3">
                 {{#if this.project_url}}
                     <a href="{{this.project_url}}">{{this.project_label}}</a>
                 {{else}}
                     <span class="sp-table__cell--muted">{{this.project_label}}</span>
                 {{/if}}
             </td>
-            <td class="sp-col-group">
+            <td class="sp-col-group" data-priority="3">
                 {{#if this.group_url}}
                     <a href="{{this.group_url}}">{{this.group_label}}</a>
                 {{else}}
                     <span class="sp-table__cell--muted">{{this.group_label}}</span>
                 {{/if}}
             </td>
-            <td class="sp-col-model">
+            <td class="sp-col-model" data-priority="2">
                 {{#if this.has_model}}
                 <div class="sp-table__cell--stacked">
                     <span class="sp-table__cell--primary sp-u-mono">{{this.model}}</span>
@@ -193,18 +193,18 @@
                     {{/if}}
                 {{/if}}
             </td>
-            <td class="sp-table__cell--num">{{this.tokens_display}}</td>
-            <td class="sp-table__cell--num sp-u-mono">{{this.cost_display}}</td>
-            <td class="sp-table__cell--num">{{this.latency_display}}</td>
-            <td class="sp-table__cell--num">{{this.tool_call_count}}</td>
-            <td class="sp-col-status">
+            <td class="sp-table__cell--num" data-priority="3">{{this.tokens_display}}</td>
+            <td class="sp-table__cell--num sp-u-mono" data-priority="2">{{this.cost_display}}</td>
+            <td class="sp-table__cell--num" data-priority="3">{{this.latency_display}}</td>
+            <td class="sp-table__cell--num" data-priority="3">{{this.tool_call_count}}</td>
+            <td class="sp-col-status" data-priority="3">
                 {{#if this.is_denied_preflight}}
                     {{> components/badge tone="err" text=this.governance_display}}
                 {{else}}
                     <span class="sp-table__cell--muted">{{this.governance_display}}</span>
                 {{/if}}
             </td>
-            <td class="sp-table__cell--actions">
+            <td class="sp-table__cell--actions" data-priority="2">
                 {{#if this.trace_id_short}}
                     {{#if @root.pages.traces}}<a class="sp-u-mono" href="{{@root.pages.traces}}/{{this.trace_id}}">{{this.trace_id_short}}</a>{{else}}<span class="sp-u-mono">{{this.trace_id_short}}</span>{{/if}}
                 {{else}}

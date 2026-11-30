@@ -40,11 +40,11 @@
         <thead><tr>
             <th aria-sort="none">Marketplace</th>
             <th aria-sort="none">Status</th>
-            <th aria-sort="none">Source</th>
-            <th aria-sort="none">Granted</th>
-            <th class="sp-table__cell--num" aria-sort="none">Plugins</th>
-            <th class="sp-table__cell--num" aria-sort="none">Skills</th>
-            <th class="sp-table__cell--num" aria-sort="none">Reaches</th>
+            <th data-priority="3" aria-sort="none">Source</th>
+            <th data-priority="2" aria-sort="none">Granted</th>
+            <th data-priority="3" class="sp-table__cell--num" aria-sort="none">Plugins</th>
+            <th data-priority="3" class="sp-table__cell--num" aria-sort="none">Skills</th>
+            <th data-priority="3" class="sp-table__cell--num" aria-sort="none">Reaches</th>
             <th class="sp-table__cell--actions"><span class="sp-u-sr-only">Actions</span></th>
         </tr></thead>
         <tbody>
@@ -52,11 +52,11 @@
         <tr data-marketplace-id="{{id}}">
             <td class="sp-table__cell--primary"><a class="sp-table__link" href="{{detail_url}}" title="{{description}}">{{name}}</a></td>
             <td title="v{{version}} · {{visibility}}{{#if default_included}} · open by default{{/if}}">{{#if enabled}}{{> components/badge tone="ok" text="enabled"}}{{else}}{{> components/badge tone="muted" text="disabled"}}{{/if}}</td>
-            <td>{{> components/badge tone=source_tone text=source}}{{#if content_hash}} <span class="sp-sync-hash" title="content hash {{content_hash.full}} — this marketplace's version">{{content_hash.short}}</span>{{/if}}</td>
-            <td class="sp-table__cell--muted">{{#if assigned_group_count}}{{assigned_group_count}} group{{#unless (eq assigned_group_count 1)}}s{{/unless}}{{else}}none{{/if}}</td>
-            <td class="sp-table__cell--num sp-u-num">{{plugin_count}}</td>
-            <td class="sp-table__cell--num sp-u-num">{{skill_count}}</td>
-            <td class="sp-table__cell--num sp-u-num">{{allowed_subjects}}</td>
+            <td data-priority="3">{{> components/badge tone=source_tone text=source}}{{#if content_hash}} <span class="sp-sync-hash" title="content hash {{content_hash.full}} — this marketplace's version">{{content_hash.short}}</span>{{/if}}</td>
+            <td data-priority="2" class="sp-table__cell--muted">{{#if assigned_group_count}}{{assigned_group_count}} group{{#unless (eq assigned_group_count 1)}}s{{/unless}}{{else}}none{{/if}}</td>
+            <td data-priority="3" class="sp-table__cell--num sp-u-num">{{plugin_count}}</td>
+            <td data-priority="3" class="sp-table__cell--num sp-u-num">{{skill_count}}</td>
+            <td data-priority="3" class="sp-table__cell--num sp-u-num">{{allowed_subjects}}</td>
             <td class="sp-table__cell--actions"><a class="sp-btn sp-btn--xs sp-btn--outline" href="{{detail_url}}">Open</a></td>
         </tr>
         {{/each}}

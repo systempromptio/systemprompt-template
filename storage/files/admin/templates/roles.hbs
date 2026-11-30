@@ -59,7 +59,7 @@
     {{#if members}}
     {{#> components/table caption="Who holds which roles, one row per person" pagination=pagination modifier="sp-p-roles__table"}}
         <thead><tr>
-            {{#each sort_headers}}{{> components/sort-header this}}{{/each}}
+            {{#each sort_headers}}{{#if (eq this.label "Requests 30d")}}{{> components/sort-header this priority="3"}}{{else}}{{> components/sort-header this}}{{/if}}{{#if @first}}<th data-priority="3">Email</th>{{/if}}{{/each}}
             <th class="sp-col-status">Status</th>
             <th class="sp-table__cell--actions sp-col-rowactions"><span class="sp-u-sr-only">Actions</span></th>
         </tr></thead>
@@ -69,21 +69,19 @@
             <td>
                 <a class="sp-user-cell" href="{{href}}">
                     <span class="sp-avatar sp-avatar--sm sp-avatar--tone-{{avatar_tone display_name}}" aria-hidden="true">{{this.initials}}</span>
-                    <span class="sp-user-cell-text">
-                        <span class="sp-user-cell-name">{{display_name}}</span>
-                        <span class="sp-user-cell-email">{{#if email}}{{email}}{{else}}{{user_id}}{{/if}}</span>
-                    </span>
+                    <span class="sp-user-cell-name">{{display_name}}</span>
                 </a>
             </td>
-            <td>
+            <td class="sp-u-mono sp-table__cell--muted" data-priority="3">{{#if email}}{{email}}{{else}}{{user_id}}{{/if}}</td>
+            <td data-label="Roles">
                 <span class="sp-p-roles__pills">
                 {{#each roles}}<span class="sp-badge sp-badge--{{this.tone}}{{#if this.active}} is-active{{/if}}" data-role="{{this.role}}">{{this.label}}</span>{{/each}}
                 </span>
             </td>
             {{#if spend}}
             {{#with spend}}
-            <td class="sp-table__cell--num sp-u-num">{{formatNumber requests_30d}}</td>
-            <td class="sp-table__cell--num sp-u-num sp-u-mono">{{formatUsd cost_30d_microdollars}}</td>
+            <td class="sp-table__cell--num sp-u-num" data-priority="3">{{formatNumber requests_30d}}</td>
+            <td class="sp-table__cell--num sp-u-num sp-u-mono" data-priority="2">{{formatUsd cost_30d_microdollars}}</td>
             {{/with}}
             {{/if}}
             <td>{{> components/badge tone=status_tone text=status}}</td>

@@ -102,21 +102,21 @@
       {{#if has_contexts}}
       {{#> components/table caption="Contexts in this session"}}
         <thead><tr>
-          <th>Context</th><th>Name</th><th class="sp-table__cell--num">Reqs</th>
-          <th class="sp-table__cell--num">Errors</th><th class="sp-col-date">Last request</th>
-          <th class="sp-col-model">Model</th><th class="sp-table__cell--num">Tokens</th>
+          <th>Context</th><th data-priority="2">Name</th><th class="sp-table__cell--num">Reqs</th>
+          <th data-priority="3" class="sp-table__cell--num">Errors</th><th data-priority="2" class="sp-col-date">Last request</th>
+          <th data-priority="3" class="sp-col-model">Model</th><th data-priority="3" class="sp-table__cell--num">Tokens</th>
           <th class="sp-table__cell--num">Cost</th>
         </tr></thead>
         <tbody>
         {{#each contexts}}
           <tr>
             <td><a href="{{context_url}}" title="{{context_id}}"><code class="sp-code-inline">{{context_id_short}}</code></a></td>
-            <td class="sp-u-truncate">{{name}}</td>
+            <td class="sp-u-truncate" data-priority="2">{{name}}</td>
             <td class="sp-table__cell--num">{{request_count}}</td>
-            <td class="sp-table__cell--num">{{#if error_count}}<span class="sp-badge sp-badge--err">{{error_count}}</span>{{else}}0{{/if}}</td>
-            <td class="sp-col-date sp-table__cell--date">{{#if last_request_at_local}}{{last_request_at_local}}{{else}}&mdash;{{/if}}</td>
-            <td class="sp-col-model sp-table__cell--mono">{{#if model}}{{model}}{{else}}&mdash;{{/if}}</td>
-            <td class="sp-table__cell--num" title="{{token_display}}">{{total_tokens}}</td>
+            <td data-priority="3" class="sp-table__cell--num">{{#if error_count}}<span class="sp-badge sp-badge--err">{{error_count}}</span>{{else}}0{{/if}}</td>
+            <td data-priority="2" class="sp-col-date sp-table__cell--date">{{#if last_request_at_local}}{{last_request_at_local}}{{else}}&mdash;{{/if}}</td>
+            <td data-priority="3" class="sp-col-model sp-table__cell--mono">{{#if model}}{{model}}{{else}}&mdash;{{/if}}</td>
+            <td data-priority="3" class="sp-table__cell--num" title="{{token_display}}">{{total_tokens}}</td>
             <td class="sp-table__cell--num sp-u-mono">{{cost_display}}</td>
           </tr>
         {{/each}}
@@ -158,24 +158,24 @@
       {{#if has_requests}}
       {{#> components/table caption="Requests in this session"}}
         <thead><tr>
-          <th>Request</th><th class="sp-col-date">Created</th><th>Context</th><th>Trace</th>
-          <th class="sp-col-model">Model</th><th class="sp-col-status">Status</th>
-          <th class="sp-table__cell--num">Latency</th><th class="sp-table__cell--num">Cost</th>
+          <th>Request</th><th class="sp-col-date">Created</th><th data-priority="3">Context</th><th data-priority="3">Trace</th>
+          <th data-priority="2" class="sp-col-model">Model</th><th class="sp-col-status">Status</th>
+          <th data-priority="3" class="sp-table__cell--num">Latency</th><th class="sp-table__cell--num">Cost</th>
         </tr></thead>
         <tbody>
         {{#each requests}}
           <tr>
             <td><a href="{{request_url}}" title="{{id}}"><code class="sp-code-inline">{{id_short}}</code></a></td>
             <td class="sp-col-date sp-table__cell--date">{{created_at_local}}</td>
-            <td>{{#if context_url}}<a href="{{context_url}}"><code class="sp-code-inline">{{context_id_short}}</code></a>{{else}}&mdash;{{/if}}</td>
-            <td>{{#if trace_url}}<a href="{{trace_url}}"><code class="sp-code-inline">{{trace_id_short}}</code></a>{{else}}&mdash;{{/if}}</td>
-            <td class="sp-col-model sp-table__cell--mono">{{model}}</td>
+            <td data-priority="3">{{#if context_url}}<a href="{{context_url}}"><code class="sp-code-inline">{{context_id_short}}</code></a>{{else}}&mdash;{{/if}}</td>
+            <td data-priority="3">{{#if trace_url}}<a href="{{trace_url}}"><code class="sp-code-inline">{{trace_id_short}}</code></a>{{else}}&mdash;{{/if}}</td>
+            <td data-priority="2" class="sp-col-model sp-table__cell--mono">{{model}}</td>
             <td class="sp-col-status">
               {{#if is_rejected}}<span class="sp-badge sp-badge--err">REJECTED</span>
               {{else if is_error}}<span class="sp-badge sp-badge--warn">{{status}}</span>
               {{else}}<span class="sp-badge sp-badge--ok">{{status}}</span>{{/if}}
             </td>
-            <td class="sp-table__cell--num">{{latency_display}}</td>
+            <td data-priority="3" class="sp-table__cell--num">{{latency_display}}</td>
             <td class="sp-table__cell--num sp-u-mono">{{cost_display}}</td>
           </tr>
         {{/each}}
