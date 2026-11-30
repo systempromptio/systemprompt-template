@@ -199,14 +199,18 @@ impl SessionListener for SessionFeed {
     }
 }
 
-/// The shell's `poll`: carries out what it asked since the last frame.
-/// The shell's state the view reads does not change here.
+/// The shell's `poll`: lets each destination follow the route on top, then
+/// carries out what the shell asked since the last frame. Following a route
+/// changes state the view reads and always asks the host for something, so
+/// a frame with anything to carry out is reported as changed and drawn.
 pub fn perform(shell: &mut PhoneShell, _now: f64, tx: &mut Tx) -> bool {
     inbox::follow(shell);
     approvals::follow_route(shell, SystemTime::now());
     chat_flow::follow(shell);
     runs_flow::follow(shell);
-    for action in shell.take_actions() {
+    let actions = shell.take_actions();
+    let changed = !actions.is_empty();
+    for action in actions {
         let services = bridge::services();
         match (action, services) {
             (HostAction::Fix(Fix::SyncNow | Fix::Wait), _) => sync(),
@@ -232,7 +236,7 @@ pub fn perform(shell: &mut PhoneShell, _now: f64, tx: &mut Tx) -> bool {
             (other, None) => eprintln!("systemprompt-ui: no platform services for {other:?}"),
         }
     }
-    false
+    changed
 }
 
 // Why: the system's picker hands back the file the person chose; its bytes
