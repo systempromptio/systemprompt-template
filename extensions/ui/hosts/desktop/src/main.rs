@@ -32,6 +32,12 @@
 //!   --list            every state: id, group, row, size, screen, title
 //!   --tour check|update  walk every state over the matrix in process
 //!                     (scripts/ui/tour.sh --states-check)
+//!   --tour live       with --data-root: start the live services on that
+//!                     signed-in root with no window, tray or single
+//!                     instance, and hold the live view's home, a session
+//!                     mid-reply, the model picker, an approval and the
+//!                     sign-in to the native bar; exits 1 on a violation
+//!                     (just harness-tour-live)
 //!   --group <name>    only that group's states (repeatable)
 //!   --jobs <n>        tour worker threads (default: every core)
 //!   --out <dir>       where the tour writes trees
@@ -66,6 +72,7 @@ use systemprompt_ui_views::hello::{self, SIZE, State, TITLE};
 use systemprompt_ui_desktop::frame_app::{self, FrameApp, TourCell};
 use systemprompt_ui_desktop::headless::{self, Invocation, version};
 use systemprompt_ui_desktop::live::launch as live_app;
+use systemprompt_ui_desktop::live::tour as live_tour;
 use systemprompt_ui_desktop::live::view::title_bar;
 use systemprompt_ui_desktop::platform;
 use systemprompt_ui_desktop::tour::{self, Screen};
@@ -245,6 +252,30 @@ fn tour_run(cli: &Cli, mode: tour::run::Mode) -> Result<(), String> {
     Ok(())
 }
 
+// Why: a violation exits 1, apart from a run that could not start (2).
+fn tour_live(cli: &Cli) -> Result<(), String> {
+    let root = cli
+        .data_root
+        .as_deref()
+        .ok_or_else(|| "--tour live needs --data-root <dir>".to_owned())?;
+    install(UiTheme::embedded(cli.brand));
+    let observed = live_tour::observe(root)?;
+    let broken = live_tour::hold(&observed, cli.brand);
+    for violation in &broken {
+        eprintln!("ui-tour live: FAIL {violation}");
+    }
+    if !broken.is_empty() {
+        eprintln!("ui-tour live: {} violations of the native bar", broken.len());
+        std::process::exit(1);
+    }
+    println!(
+        "ui-tour live: {} scenes, {} cells each, the native bar holds",
+        live_tour::SCENES.len(),
+        live_tour::cells(cli.brand).len()
+    );
+    Ok(())
+}
+
 fn main() {
     let fail = |error: String| -> ! {
         eprintln!("{error}");
@@ -281,6 +312,7 @@ fn main() {
             Ok(())
         },
         Run::Tour(mode) => tour_run(&cli, mode),
+        Run::TourLive => tour_live(&cli),
         Run::Window => open(cli),
     };
     if let Err(e) = done {

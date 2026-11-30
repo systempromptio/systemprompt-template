@@ -15,6 +15,8 @@ pub enum Run {
     Window,
     List,
     Tour(Mode),
+    // Why: the live window over a signed-in data root (`--tour live`).
+    TourLive,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -38,11 +40,12 @@ fn brand(name: &str) -> Result<Embedded, String> {
     })
 }
 
-fn mode(name: &str) -> Result<Mode, String> {
+fn tour(name: &str) -> Result<Run, String> {
     match name {
-        "check" => Ok(Mode::Check),
-        "update" => Ok(Mode::Update),
-        _ => Err(format!("--tour {name:?}: expected check or update")),
+        "check" => Ok(Run::Tour(Mode::Check)),
+        "update" => Ok(Run::Tour(Mode::Update)),
+        "live" => Ok(Run::TourLive),
+        _ => Err(format!("--tour {name:?}: expected check, update or live")),
     }
 }
 
@@ -88,7 +91,7 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Cli, String> {
             "--brand" => cli.brand = brand(&value()?)?,
             "--state" => cli.state = Some(value()?),
             "--list" => cli.run = Run::List,
-            "--tour" => cli.run = Run::Tour(mode(&value()?)?),
+            "--tour" => cli.run = tour(&value()?)?,
             "--out" => cli.out = PathBuf::from(value()?),
             "--expect" => cli.expect = PathBuf::from(value()?),
             "--group" => cli.groups.push(value()?),
@@ -97,6 +100,9 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Cli, String> {
             "--drive" => cli.drive = Some(PathBuf::from(value()?)),
             _ => cli.rune.push(arg),
         }
+    }
+    if cli.run == Run::TourLive && cli.data_root.is_none() {
+        return Err("--tour live needs --data-root <dir>, a data root a scripted copy signed in".to_owned());
     }
     if let Some(id) = &cli.state {
         tour::find(id)
@@ -150,6 +156,14 @@ mod tests {
         assert_eq!(state.state.as_deref(), Some("hello"));
         assert_eq!(state.rune, args(&["--snap", "a.png"]));
         assert!(parse(args(&["--state", "no-such-state"])).is_err());
+    }
+
+    #[test]
+    fn the_live_tour_names_its_data_root() {
+        let cli = parse(args(&["--tour", "live", "--data-root", "/tmp/walk"])).expect("parses");
+        assert_eq!(cli.run, Run::TourLive);
+        assert_eq!(cli.data_root, Some(PathBuf::from("/tmp/walk")));
+        assert!(parse(args(&["--tour", "live"])).is_err());
     }
 
     #[test]
