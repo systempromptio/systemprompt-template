@@ -15,6 +15,18 @@ pub(crate) const PANEL_DURATION: f32 = 0.15;
 // corners (native bar N5) and only the brand mark is notched; on, they take
 // the theme's notched shapes. The web console's corners are not affected.
 pub(crate) const NOTCHED_SURFACES: bool = false;
+// Why: the one corner radius every native control and row draws with
+// (button, icon button, chip, text field, select, list row), native bar N5,
+// in points. The theme's `radius.sm` sets the web console's controls and
+// stays as it is there.
+pub(crate) const CONTROL_RADIUS: f32 = 6.0;
+// Why: a desktop (Regular and Wide) row, bar and control is a tool's height,
+// 28 to 32 points (native bar N9); the theme's row is clamped into it.
+pub(crate) const DESKTOP_ROW_MIN: f32 = 28.0;
+pub(crate) const DESKTOP_ROW_MAX: f32 = 32.0;
+// Why: a finger on a compact width needs 44 points whatever density the
+// brand declares for a pointer (Graphite declares 24).
+pub(crate) const TOUCH_MIN: f32 = 44.0;
 // Why: a toast's time on screen in seconds: long enough to read a two-line
 // toast and reach its undo.
 pub(crate) const TOAST_TIMEOUT: f64 = 6.0;

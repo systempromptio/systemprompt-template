@@ -105,17 +105,10 @@ pub fn assistant<S: 'static>(t: &Tokens, size: SizeClass, reply: AssistantReply<
         streaming,
     } = reply;
     let reply = if source.trim().is_empty() {
-        // Why: a reply that has started but has no words yet shows that it
-        // is coming, in the space its first line will take.
-        row()
-            .key("reply-waiting")
-            .h(TextRole::Body.style(t, size).line_height)
-            .center_y()
-            .child(
-                StatusDot::new("reply-dot", Tone::Info, strings::REASONING_LIVE)
-                    .pulse(true)
-                    .build(t),
-            )
+        // Why: a reply that has started but has no words yet holds the
+        // space its first line will take with the same still line as the
+        // pending reply; the header's run dot is the one thing that moves.
+        working(t, size, "reply-waiting")
     } else {
         Markdown::new(format!("{key}-md"), source.to_owned())
             .streaming(streaming)
@@ -137,6 +130,38 @@ pub fn assistant<S: 'static>(t: &Tokens, size: SizeClass, reply: AssistantReply<
         el
     }
 }
+
+// Why: the muted line a reply shows before its first word, still: the
+// header's run dot is the view's one running indicator.
+fn working(t: &Tokens, size: SizeClass, key: &'static str) -> El {
+    row()
+        .key(key)
+        .role("status")
+        .label(strings::WORKING)
+        .h(TextRole::Body.style(t, size).line_height)
+        .center_y()
+        .child(
+            text(strings::WORKING)
+                .font(TextRole::Body.style(t, size))
+                .color(t.kit.c.text_muted)
+                .a11y_hidden(),
+        )
+}
+
+/// The assistant's place in the transcript from the moment a run is busy
+/// until its first part arrives, so the reader never faces dead air.
+pub fn pending(t: &Tokens, size: SizeClass) -> El {
+    col()
+        .key(PENDING_KEY)
+        .role("group")
+        .label(strings::ASSISTANT)
+        .w_full()
+        .busy(true)
+        .live_region(LiveRegion::Polite)
+        .child(working(t, size, "pending-line"))
+}
+
+pub const PENDING_KEY: &str = "reply-pending";
 
 pub fn reasoning<S: 'static>(ctx: &Ctx<'_, S>, source: &str, streaming: bool) -> El {
     let Ctx {
@@ -177,11 +202,7 @@ pub fn reasoning<S: 'static>(ctx: &Ctx<'_, S>, source: &str, streaming: bool) ->
                 .a11y_hidden(),
         );
     if streaming {
-        header = header.child(
-            StatusDot::new("reasoning-dot", Tone::Info, name)
-                .pulse(true)
-                .build(t),
-        );
+        header = header.child(StatusDot::new("reasoning-dot", Tone::Info, name).build(t));
     }
     let mut el = col()
         .w_full()

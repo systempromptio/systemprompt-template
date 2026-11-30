@@ -10,7 +10,10 @@
 #                                    (crates/ui-tour/src/native: no flight, stagger or
 #                                    rolling figure; no keycap in a control or path in the
 #                                    header; no overlapping rows, no popup outside the
-#                                    window or off its opener; no fallback font); exits
+#                                    window or off its opener; no fallback font; one loop
+#                                    while busy and none idle or reduced; no bordered main
+#                                    card or outlined button; rows and bars at most 36 pt
+#                                    on a pointer, stops at least 44 on compact); exits
 #                                    non-zero naming story, scheme, brand and the first
 #                                    failing assertion
 #   scripts/ui/tour.sh --update      rewrite the expectations from the systemprompt light

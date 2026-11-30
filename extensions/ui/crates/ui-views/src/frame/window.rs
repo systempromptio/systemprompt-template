@@ -1,17 +1,17 @@
-//! The window frame: one layout on every size. The sidebar on the panel
-//! surface; the main column, its one toolbar row on the app's ground over a
-//! raised surface with the theme's small radius, inset a step; in the
-//! surface a centred reading column with the composer docked at its foot
-//! (centred in the page on the home state). The details panel, only when the
-//! caller has details to show, is a pane at Wide, a floating panel at
-//! Regular and a pushed page at Compact, where the sidebar is a drawer.
-//! Opening and closing the sidebar or the pane changes their width on the
-//! disclosure token; nothing else in the frame moves. Core models no window
+//! The window frame: one layout on every size. The one toolbar row spans the
+//! window at its top and is its caption; under it the sidebar on the panel
+//! surface, a hairline, and the main column on the window's own ground (no
+//! card, no inset), holding a centred reading column with the composer
+//! docked at its foot (centred in the page on the home state). The details
+//! panel, only when the caller has details to show, is a pane at Wide, a
+//! floating panel at Regular and a pushed page at Compact, where the sidebar is
+//! a drawer. Opening and closing the sidebar or the pane changes their width on
+//! the disclosure token; nothing else in the frame moves. Core models no window
 //! geometry: restoring size and position is the host's.
 
 use systemprompt_screens::frame::{FrameModel, MainArea};
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, KeyEvent, Tx, col, row};
+use systemprompt_ui_components::theme::rune::{El, KeyEvent, Tx, col, el, row};
 
 use super::commands::chord_intent;
 use crate::composer::INPUT_KEY;
@@ -29,7 +29,10 @@ use systemprompt_ui_components::motion::{moving, still};
 /// window while the model is gated (sign-in). `inspector` is the details
 /// panel's real content while it is open; `None` draws no panel. `safe_area` is
 /// the host's `Cx::safe_area()` (top, right, bottom, left) with the keyboard
-/// inset added to the bottom, and `width` the window's width, which sizes the
+/// inset added to the bottom. `caption_trailing` is what the window's own
+/// buttons take at the bar's trailing edge (`Cx::chrome_insets().trailing`:
+/// the Windows caption buttons; 0 where there are none), which the bar keeps
+/// clear of. `width` the window's width, which sizes the
 /// compact drawer and the pushed page. `drawer` and `inspector_drawer` are the
 /// compact sidebar's and the regular details panel's kit drawer states, held in
 /// the host's state and reached through [`FrameEvents`]; at Compact the host
@@ -47,6 +50,7 @@ pub struct FrameParts {
     pub gate: Option<El>,
     pub inspector: Option<El>,
     pub safe_area: [f32; 4],
+    pub caption_trailing: f32,
     pub width: f32,
     pub drawer: DrawerState,
     pub inspector_drawer: DrawerState,
@@ -66,6 +70,7 @@ impl FrameParts {
             gate: None,
             inspector: None,
             safe_area: [0.0; 4],
+            caption_trailing: 0.0,
             width: 0.0,
             drawer: DrawerState::default(),
             inspector_drawer: DrawerState::default(),
@@ -153,7 +158,6 @@ fn regular<K>(
     root: El,
 ) -> El {
     let s = &t.layout.space;
-    let k = &t.kit;
     let home = matches!(model.main, MainArea::Home);
     let FrameParts {
         titlebar,
@@ -161,8 +165,11 @@ fn regular<K>(
         main,
         composer,
         inspector,
+        caption_trailing,
         ..
     } = parts;
+    // Why: the content is the window's ground, not a card set in it (N4,
+    // N5): the sidebar's trailing hairline is the one divider.
     let column = col()
         .key("main")
         .role("main")
@@ -171,38 +178,48 @@ fn regular<K>(
         .min_w(s.none)
         .h_full()
         .motion(t.motion.panel)
-        .child(still(titlebar));
-    let surface = col()
-        .key("main-surface")
-        .grow(1.0)
-        .w_full()
-        .fill(k.c.surface_raised)
-        .radius(k.radius.md)
-        .border(t.layout.hairline, k.c.border_muted)
-        .clip_soft(s.none)
-        .child(reading(t, home, main, composer, s.lg));
-    let column = column.child(still(
-        col()
-            .key("main-inset")
-            .w_full()
-            .grow(1.0)
-            .px(s.xs)
-            .pb(s.xs)
-            .child(surface),
-    ));
+        .child(still(reading(t, home, main, composer, s.lg)));
     // Why: the sidebar's and the details pane's widths move on the panel
     // token and the main column moves with them as one motion; everything
     // they hold lands at once (`still`).
     let mut body = moving(row())
         .key("body")
         .w_full()
-        .h_full()
+        .grow(1.0)
+        .min_h(s.none)
         .child(sidebar)
         .child(column);
     if size.is_wide() {
         body = body.child(inspector::pane(t, inspector));
     }
-    root.child(body)
+    root.child(caption(t, titlebar, caption_trailing))
+        .child(body)
+}
+
+// Why: the bar spans the window and is its caption; the window's own buttons
+// at the trailing edge (Windows) are drawn by Rune over a space the bar
+// leaves for them, which moves the window like the bar's other empty parts.
+fn caption(t: &Tokens, titlebar: El, trailing: f32) -> El {
+    let none = t.layout.space.none;
+    let band = row().key("caption").w_full().window_drag().child(
+        col()
+            .key("caption-bar")
+            .grow(1.0)
+            .shrink()
+            .min_w(none)
+            .child(titlebar),
+    );
+    let band = if trailing > none {
+        band.child(
+            el().key("caption-controls")
+                .w(trailing)
+                .h_full()
+                .a11y_hidden(),
+        )
+    } else {
+        band
+    };
+    still(band)
 }
 
 fn compact<K, S: 'static>(
@@ -235,7 +252,7 @@ fn compact<K, S: 'static>(
         .role("main")
         .w_full()
         .h_full()
-        .fill(t.kit.c.surface_raised)
+        .fill(t.kit.c.bg_base)
         .child(titlebar)
         .child(reading(t, home, main, composer, phone_gutter(t)));
     let d = Compact {

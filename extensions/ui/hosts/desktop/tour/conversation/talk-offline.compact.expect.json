@@ -30,24 +30,14 @@
       "label": "Show sidebar"
     },
     {
-      "key": "project-switcher",
-      "role": "button",
-      "label": "enterprise-demo"
-    },
-    {
-      "key": "sync",
-      "role": "button",
-      "label": "Synced 5 min ago"
-    },
-    {
       "key": "header-title-ses_00000000000000000000000001",
       "role": "heading",
       "label": "Fix the login flow"
     },
     {
-      "key": "changes",
+      "key": "sync",
       "role": "button",
-      "label": "Changes: 2 files, +18 -4"
+      "label": "Synced 5 min ago"
     },
     {
       "key": "toggle-inspector",
@@ -148,9 +138,7 @@
   ],
   "focus": [
     "toggle-sidebar",
-    "project-switcher",
     "sync",
-    "changes",
     "toggle-inspector",
     "toggle-prt_00000000000000000000000005",
     "toggle-prt_00000000000000000000000007",

@@ -22,9 +22,12 @@ mod window;
 pub use commands::{FrameCommand, destination_entries, frame_commands, frame_key, palette_entries};
 pub use drawer::DrawerAccess;
 pub use header::{HeaderParts, session_header};
-pub use sidebar::{Destination, SidebarParts, admission_reason, availability_reason, sidebar};
+pub use sidebar::{
+    Destination, ListExtras, MoreRows, SidebarParts, admission_reason, availability_reason,
+    sidebar, sidebar_with,
+};
 pub use systemprompt_ui_components::size_class::SizeClass;
-pub use titlebar::{TitleBarStatus, titlebar};
+pub use titlebar::{TitleBarStatus, title_bar_height, titlebar};
 pub use window::{FrameEvents, FrameParts, frame};
 
 use systemprompt_screens::governance::Fix;
@@ -72,26 +75,15 @@ impl FrameIntent {
     }
 }
 
-// Why: touch size classes take max(theme value, 44 pt) in the view. A
-// theme's minimum hit target is a density choice for a pointer (Graphite
-// declares 24), and a finger on a compact width needs 44 pt whatever the
-// brand says. Regular and Wide keep the theme's dense row.
-const TOUCH_TARGET: f32 = 44.0;
-
-pub(crate) fn hit_target(t: &Tokens, size: SizeClass) -> f32 {
-    if size.is_compact() {
-        size.hit_target(t).max(TOUCH_TARGET)
-    } else {
-        size.hit_target(t)
-    }
+// Why: one metrics source: the size class's density (a pointer's 28 to
+// 32 pt rows and controls on a desktop window, the 44 pt touch minimum at
+// Compact whatever the brand declares).
+pub(crate) const fn hit_target(t: &Tokens, size: SizeClass) -> f32 {
+    size.rows(t).hit
 }
 
-pub(crate) fn row_height(t: &Tokens, size: SizeClass) -> f32 {
-    if size.is_compact() {
-        size.row_height(t).max(TOUCH_TARGET)
-    } else {
-        size.row_height(t)
-    }
+pub(crate) const fn row_height(t: &Tokens, size: SizeClass) -> f32 {
+    size.rows(t).row
 }
 
 // Why: a frame control's tooltip: its name and, where the command table

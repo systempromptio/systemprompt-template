@@ -1,0 +1,75 @@
+//! One notification opened by its id (a push, or a row of the feed), while
+//! the library resolves where it leads: one quiet line while it resolves,
+//! one line and the way back to the feed when the instance holds no such
+//! notification or it leads to a destination this phone does not offer,
+//! and the failure callout with a retry when it could not be resolved. Once
+//! it leads somewhere the host opens that page in this one's place.
+
+use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
+use systemprompt_ui_components::size_class::SizeClass;
+use systemprompt_ui_components::theme::Tokens;
+use systemprompt_ui_components::theme::rune::{El, col};
+
+use super::push::{LineAction, quiet_line};
+use super::{Dispatch, NotificationIntent, Opening, strings};
+use crate::governance::{Failure, failed, muted_line, touch_height};
+
+pub const OPENING_KEY: &str = "inbox-opening";
+
+fn back() -> Option<LineAction> {
+    Some(LineAction {
+        key: "opening-back",
+        words: strings::BACK_TO_INBOX,
+        kind: ButtonKind::Secondary,
+        intent: NotificationIntent::CloseOpening,
+    })
+}
+
+pub fn opening<S: 'static>(t: &Tokens, state: &Opening, size: SizeClass, send: Dispatch<S>) -> El {
+    let s = &t.layout.space;
+    let body = match state {
+        Opening::Resolving => muted_line(t, "opening-resolving", strings::OPENING, size).busy(true),
+        Opening::Unknown => quiet_line(
+            t,
+            size,
+            "opening-unknown",
+            strings::OPEN_UNKNOWN.to_owned(),
+            back(),
+            send,
+        ),
+        Opening::Unavailable { destination } => quiet_line(
+            t,
+            size,
+            "opening-unavailable",
+            strings::open_unavailable(destination),
+            back(),
+            send,
+        ),
+        Opening::Failed { cause } => {
+            let retry = ButtonProps::new("opening-retry", strings::RETRY)
+                .kind(ButtonKind::Secondary)
+                .size(ButtonSize::Small)
+                .view(t, move |state: &mut S| {
+                    send(state, NotificationIntent::RetryOpening)
+                })
+                .min_h(touch_height(t, size));
+            failed(
+                t,
+                &Failure {
+                    key: "opening-failed",
+                    title: strings::OPEN_FAILED,
+                    cause,
+                },
+                size,
+                retry,
+            )
+        },
+    };
+    col()
+        .key(OPENING_KEY)
+        .w_full()
+        .h_full()
+        .py(s.lg)
+        .fill(t.kit.c.layer_01)
+        .child(crate::look::column("opening-column", body))
+}

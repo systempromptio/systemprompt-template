@@ -4,10 +4,11 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use systemprompt_screens::governance::Ago;
 use systemprompt_screens::optimistic::QueueView;
 
 use super::approval::{ApprovalPhase, PendingApproval};
-use super::rows::TranscriptRows;
+use super::rows::{RowKind, TranscriptRows};
 use super::{RowRef, TranscriptIntent};
 
 /// Where reading the session stands.
@@ -20,6 +21,32 @@ pub enum Load {
         cause: String,
     },
     Offline,
+    /// The read arrived with nothing in it.
+    Empty,
+    /// The rows of the read `since` ago, kept after a later one failed for
+    /// `cause`.
+    Stale {
+        since: Ago,
+        cause: String,
+    },
+    /// The stream dropped and is being followed again from its last
+    /// event; `attempt` counts the tries since that event.
+    Reconnecting {
+        attempt: u32,
+    },
+    /// The stream is closed while the app is in the background, and is
+    /// followed again from its last event when the app returns.
+    Paused,
+    /// The stream ended failed for `cause`; the rows read so far stay and
+    /// Try again follows it again.
+    Interrupted {
+        cause: String,
+    },
+    /// The instance refused to open the session, for `cause`; trying again
+    /// would be refused the same way.
+    Refused {
+        cause: String,
+    },
 }
 
 /// When the content shown offline was saved, the clock it is read against,
@@ -50,7 +77,8 @@ pub struct ShapeRow {
 
 /// One open transcript's state. `denial_rules` names, by call, the rule
 /// that held a refused call where the host knows it (core's refusal carries
-/// the reason only); `queue` is core's offline outbox as data.
+/// the reason only); `queue` is core's offline outbox as data; `busy` is
+/// true while the session's run is in flight (core's `RunPhase::Busy`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct TranscriptState {
     pub load: Load,
@@ -63,6 +91,7 @@ pub struct TranscriptState {
     pub saved: Option<Saved>,
     pub queue: Option<QueueView>,
     pub shape: Vec<ShapeRow>,
+    pub busy: bool,
 }
 
 impl Default for TranscriptState {
@@ -78,6 +107,7 @@ impl Default for TranscriptState {
             saved: None,
             queue: None,
             shape: Vec::new(),
+            busy: false,
         }
     }
 }
@@ -95,7 +125,10 @@ impl TranscriptState {
                 true
             },
             TranscriptIntent::Approve(RowRef(call)) => self.answer(call, ApprovalPhase::Approving),
-            TranscriptIntent::Deny(RowRef(call)) => self.answer(call, ApprovalPhase::Denying),
+            TranscriptIntent::Deny(RowRef(call))
+            | TranscriptIntent::DenyWithFeedback(RowRef(call), _) => {
+                self.answer(call, ApprovalPhase::Denying)
+            },
             TranscriptIntent::AlwaysAllow(RowRef(call)) => {
                 self.step(call, ApprovalPhase::ConfirmingAlways, |p| {
                     matches!(p, ApprovalPhase::Asking | ApprovalPhase::Refused { .. })
@@ -182,6 +215,20 @@ impl TranscriptState {
     #[must_use]
     pub fn approval(&self, call: &str) -> Option<&PendingApproval> {
         self.approvals.iter().find(|a| a.call == call)
+    }
+
+    // Why: a run is in flight and nothing of its reply has arrived since
+    // the person's last message, so the transcript holds the reply's place.
+    #[must_use]
+    pub fn awaits_reply(&self) -> bool {
+        self.busy
+            && self
+                .rows
+                .rows
+                .iter()
+                .rev()
+                .find(|row| !matches!(row.kind, RowKind::Day { .. } | RowKind::Earlier { .. }))
+                .is_some_and(|row| matches!(row.kind, RowKind::User { .. }))
     }
 
     #[must_use]

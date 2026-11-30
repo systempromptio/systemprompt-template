@@ -29,11 +29,42 @@ pub trait Destination: Sync {
     /// The number the drawer shows beside the destination, if any.
     fn count(&self, shell: &PhoneShell) -> Option<u64>;
     /// The page for `route`, whose destination is this one.
-    fn page(&self, t: &Tokens, shell: &PhoneShell, route: &Route, size: SizeClass) -> El;
+    fn page(&self, t: &'static Tokens, shell: &PhoneShell, route: &Route, size: SizeClass) -> El;
+    /// Whether the drawer lists it at its foot; a destination reached only
+    /// from another (a conversation, a run) is not listed there.
+    fn in_drawer(&self) -> bool {
+        true
+    }
+    /// What the frame docks at the foot of `route`'s page (a composer).
+    fn composer(
+        &self,
+        _t: &'static Tokens,
+        _shell: &PhoneShell,
+        _route: &Route,
+        _size: SizeClass,
+    ) -> Option<El> {
+        None
+    }
+    /// The session header `route`'s page shows in the bar.
+    fn header(
+        &self,
+        _t: &'static Tokens,
+        _shell: &PhoneShell,
+        _route: &Route,
+        _size: SizeClass,
+    ) -> Option<El> {
+        None
+    }
 }
 
 /// Every destination this build draws, in the drawer's order.
-pub static ALL: &[&dyn Destination] = &[];
+pub static ALL: &[&dyn Destination] = &[
+    &super::approvals::APPROVALS,
+    &super::inbox::INBOX,
+    &super::schedules::SCHEDULES,
+    &super::chat::CHAT,
+    &super::runs::RUNS,
+];
 
 #[must_use]
 pub fn admitted(features: &[Feature]) -> Vec<&'static dyn Destination> {

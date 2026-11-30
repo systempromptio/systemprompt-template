@@ -8,6 +8,7 @@ pub const YOU: &str = "You";
 pub const ASSISTANT: &str = "Assistant";
 pub const REASONING: &str = "Reasoning";
 pub const REASONING_LIVE: &str = "Reasoning now";
+pub const WORKING: &str = "Working";
 pub const SHOW: &str = "Show details";
 pub const HIDE: &str = "Hide details";
 pub const INPUT: &str = "Input";
@@ -41,6 +42,9 @@ pub const ALWAYS_TITLE: &str = "Always allow";
 pub const ALWAYS_CONFIRM: &str = "Always allow";
 pub const CANCEL: &str = "Cancel";
 pub const TIMED_OUT: &str = "Timed out before anyone answered; the call did not run";
+pub const NOT_FOUND: &str = "The instance no longer holds this request";
+pub const FEEDBACK: &str = "Reason for denying";
+pub const FEEDBACK_HINT: &str = "Optional. The agent is told why.";
 pub const POLICY_TITLE: &str = "Blocked by policy";
 
 pub const RUNNING: &str = "Running";
@@ -67,6 +71,20 @@ pub const NEXT_REJECTED: &str = "Say what to do instead in your next message.";
 pub const NEXT_TOOL: &str = "The assistant sees this and can try again.";
 pub const NEXT_LOAD: &str = "Check the connection, then try again.";
 pub const NEXT_APPROVAL: &str = "Approve or deny it again.";
+pub const NEXT_STREAM: &str = "What arrived is kept. Try again to follow it.";
+pub const NEXT_REFUSED: &str = "Ask an administrator for access, or open another conversation.";
+pub const PAUSED: &str =
+    "Paused while the app is in the background. It catches up when you return.";
+pub const REFUSED_OPEN: &str = "The instance refused to open this conversation";
+
+#[must_use]
+pub fn reconnecting(attempt: u32) -> String {
+    if attempt <= 1 {
+        "Connection dropped. Reconnecting".to_owned()
+    } else {
+        format!("Connection dropped. Reconnecting, attempt {attempt}")
+    }
+}
 
 #[must_use]
 pub fn sent_at(ago: &str, at: &str) -> String {

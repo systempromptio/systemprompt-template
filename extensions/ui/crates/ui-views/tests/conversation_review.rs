@@ -385,8 +385,9 @@ fn the_compact_dot_names_the_whole_state_and_opens_the_line() {
 fn a_long_title_cuts_at_its_end_and_the_changes_keep_their_size() {
     let short = cell(BRAND, false, |_| {});
     let long = cell(BRAND, false, CELLS[15].1);
-    let (a, b) = (find(&short, "changes"), find(&long, "changes"));
-    assert!((a.rect[2] - b.rect[2]).abs() < 0.5, "the changes shrank");
+    // At Compact the details toggle opens the changes, so the summary is
+    // not in the bar whatever the title's length.
+    assert!(!has(&short, "changes") && !has(&long, "changes"));
     let title = long
         .elements()
         .into_iter()

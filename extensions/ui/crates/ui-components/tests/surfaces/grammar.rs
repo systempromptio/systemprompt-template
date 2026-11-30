@@ -101,8 +101,8 @@ fn every_surface_takes_one_small_radius_in_every_theme() {
             let radii = corners(t, notch);
             assert!(radii.iter().all(|r| *r == radii[0]), "{name} {notch:?}");
             assert!(
-                radii[0] <= t.kit.radius.md,
-                "{name} {notch:?}: {} is not small",
+                (radii[0] - t.layout.control_radius).abs() < f32::EPSILON,
+                "{name} {notch:?}: {} is not the control radius",
                 radii[0]
             );
         }

@@ -56,12 +56,13 @@ pub use open::OpenSession;
 pub use prefs::Prefs;
 
 /// What the window starts from: the accounts as saved, the project the
-/// sessions belong to, the saved window and the brand's default instance
-/// (none on a release channel, where the gate asks for the address).
+/// sessions belong to (none until the person chooses a folder), the saved
+/// window and the brand's default instance (none on a release channel, where
+/// the gate asks for the address).
 #[derive(Debug, Clone, Default)]
 pub struct Start {
     pub accounts: AccountsSnapshot,
-    pub project: PathBuf,
+    pub project: Option<PathBuf>,
     pub prefs: Prefs,
     pub default_instance: Option<String>,
 }
@@ -73,7 +74,9 @@ pub struct LiveApp {
     pub admissions: Admissions,
     pub accounts: AccountsSnapshot,
     pub sync: Option<SyncStatus>,
-    pub project: PathBuf,
+    // Why: no folder stands in for a project the person has not chosen: the
+    // engine reads the whole of the directory a session opens in (NF-37).
+    pub project: Option<PathBuf>,
     pub sessions: SessionList,
     pub listing: bool,
     // Why: why the session list did not load, drawn in its place with Retry.
@@ -206,7 +209,7 @@ impl LiveApp {
         window.route = self.current().map(|id| id.as_str().to_owned());
         Prefs {
             window: Some(window),
-            project: Some(self.project.clone()),
+            project: self.project.clone(),
             model: self.model.clone(),
             recent_models: self.recent_models.clone(),
         }

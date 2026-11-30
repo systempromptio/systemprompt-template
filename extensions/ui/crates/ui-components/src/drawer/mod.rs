@@ -2,7 +2,8 @@
 //! trailing edge (the inspector overlay). Its open fraction is one value in
 //! the caller's [`DrawerState`]: the panel's edge and the scrim's opacity
 //! follow it on the panel motion, retargeted rather than restarted, and a
-//! drag moves it with the pointer. While open the panel is a modal: focus is
+//! drag moves it with the pointer. Closed and at rest nothing of it is
+//! mounted. While open the panel is a modal: focus is
 //! trapped in it and returns to the opener on close, and Escape or a tap on
 //! the scrim closes it. Under reduced motion it opens and closes at once.
 
@@ -126,6 +127,15 @@ impl<S: 'static> Drawer<S> {
         } else {
             motion::panel(t, self.reduced)
         };
+        // Why: the scrim and the panel mount while the drawer is open or
+        // dragged and enter and leave as one, on the same curve: the panel
+        // slides from past its edge as both fade. Closed and at rest nothing
+        // of the drawer is laid out, so nothing sits past the window's edge
+        // and nothing waits there at opacity 0 to enter later.
+        if !(state.is_open() || state.is_dragging()) {
+            return;
+        }
+        let exit = motion::panel(t, self.reduced);
         let scrim = el()
             .key(format!("{}-scrim", self.key))
             .absolute(s.none, s.none)
@@ -135,7 +145,9 @@ impl<S: 'static> Drawer<S> {
             .opacity(f)
             .opacity_motion(curve)
             .a11y_hidden();
-        let scrim = motion::moving(scrim);
+        let scrim = motion::moving(scrim)
+            .transition(Transition::opacity())
+            .transition_motion(curve, exit);
         let edge = match self.side {
             DrawerSide::Leading => [s.none, hairline(t), s.none, s.none],
             DrawerSide::Trailing => [s.none, s.none, s.none, hairline(t)],
@@ -144,6 +156,7 @@ impl<S: 'static> Drawer<S> {
             .key(format!("{}-drawer", self.key))
             .w(width)
             .h_full()
+            .padding(s.md)
             .fill(surface::fill(t, Elevation::Overlay))
             .border_sides(edge, k.c.border_base);
         panel = k.elevate(panel, &k.elevation.overlay);
@@ -151,14 +164,19 @@ impl<S: 'static> Drawer<S> {
             DrawerSide::Leading => panel.pin(Some(s.none), Some(s.none), None, Some(s.none)),
             DrawerSide::Trailing => panel.pin(None, Some(s.none), Some(s.none), Some(s.none)),
         };
-        // Why: the panel's opacity follows the open fraction on the same
-        // curve as its edge, so a closed panel never rests drawn out of view
-        // and opening or closing never blinks it on or off in one frame.
+        // Why: while mounted the panel's edge and opacity follow the open
+        // fraction (a drag holds it part way); its entrance and exit carry it
+        // the rest of the way to and from past its edge.
         panel = motion::moving(panel)
             .offset((1.0 - f) * width * self.side.sign(), s.none)
             .offset_motion(curve)
             .opacity(f)
-            .opacity_motion(curve);
+            .opacity_motion(curve)
+            .transition(
+                Transition::offset(width * self.side.sign(), s.none)
+                    .combined(Transition::opacity()),
+            )
+            .transition_motion(curve, exit);
         let side = self.side;
         if let Some(access) = access {
             panel = panel.on_drag(move |st: &mut S, d: &mut Drag, _| {
@@ -172,36 +190,17 @@ impl<S: 'static> Drawer<S> {
                 }
             });
         }
-        // Why: the panel stays mounted, parked past the edge, so its offset
-        // is one curve a reversal retargets. Its content mounts while the
-        // drawer is open or dragged and lands at once inside the moving
-        // panel; on close it leaves on the panel's own curve and unmounts once
-        // that exit ends, so it never vanishes while the panel still shows it
-        // and nothing in a closed drawer takes focus.
-        panel = panel.padding(s.md);
-        if state.is_open() || state.is_dragging() {
-            let content = col()
-                .key("content")
-                .w_full()
-                .h_full()
-                .gap(s.sm)
-                .children(self.children)
-                .instant_changes()
-                .transition(Transition::opacity())
-                .transition_motion(Anim::INSTANT, curve);
-            panel = panel.child(content);
-        }
-        // Why: the content's exit keeps it in the tree while it leaves, so
-        // its own removal cannot return focus; a zero-size marker beside it
-        // that unmounts at once on close returns focus held in the panel.
-        if let Some(opener) = self.opener
-            && state.is_open()
-        {
-            panel = panel.child(motion::still(
-                el().key("focus-return")
-                    .absolute(s.none, s.none)
-                    .focus_return(opener),
-            ));
+        // Why: the content lands at once inside the moving panel and leaves
+        // with it; the panel's removal returns focus to the opener.
+        let content = col()
+            .key("content")
+            .w_full()
+            .h_full()
+            .gap(s.sm)
+            .children(self.children);
+        panel = panel.child(motion::still(content));
+        if let Some(opener) = self.opener {
+            panel = panel.focus_return(opener);
         }
         panel = if state.is_open() {
             let panel = panel.role("dialog").label(self.label);

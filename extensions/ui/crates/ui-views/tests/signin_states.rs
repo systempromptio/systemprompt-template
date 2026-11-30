@@ -85,7 +85,7 @@ fn every_step_draws_labelled_in_reading_order_at_every_size() {
 }
 
 #[test]
-fn the_mark_and_the_surface_hold_still_while_steps_change() {
+fn the_mark_and_the_cards_top_hold_still_while_steps_change() {
     for (brand, dark) in matrix() {
         let mut rects = Vec::new();
         for stage in stages() {
@@ -95,12 +95,12 @@ fn the_mark_and_the_surface_hold_still_while_steps_change() {
             settle(&mut rt);
             let mark = find(&rt, "signin-mark").rect;
             let card = find(&rt, "signin-card").rect;
-            rects.push((mark, card));
+            rects.push((mark, [card[0], card[1], card[2]]));
         }
         for pair in rects.windows(2) {
             assert_eq!(
                 pair[0], pair[1],
-                "the mark or the surface moved between steps"
+                "the mark or the card's top moved between steps"
             );
         }
     }
@@ -177,8 +177,6 @@ fn at_compact_the_primary_action_sits_above_the_keyboard() {
     }
 }
 
-// Why: the primary action is the first slot of the action band; the band
-// holding one rect on every step is the primary holding one position.
 fn band<S: 'static>(rt: &systemprompt_ui_views::components::theme::rune::Runtime<S>) -> [f32; 4] {
     rt.elements()
         .into_iter()
@@ -192,33 +190,94 @@ fn band<S: 'static>(rt: &systemprompt_ui_views::components::theme::rune::Runtime
         .unwrap_or_else(|| panic!("no action band"))
 }
 
+// Why: no least height and no empty action slots: the card ends one
+// padding below its actions, which is the padding above its content, at
+// every step and every failure, so a short step leaves no dead gap.
 #[test]
-fn the_primary_action_holds_one_place_across_every_step_at_every_size() {
+fn the_card_is_its_content_plus_padding_at_every_step() {
     for (brand, dark) in matrix() {
-        for (size, window) in sizes() {
-            let mut bands = Vec::new();
-            for stage in stages() {
-                let mut host = SignInHost::new(brand, dark, size);
-                host.stage = stage.clone();
-                let mut rt = run(host, view, window, dark);
-                settle(&mut rt);
-                bands.push((stage, band(&rt)));
-            }
-            for pair in bands.windows(2) {
-                let (a, b) = (&pair[0], &pair[1]);
-                for i in 0..4 {
-                    assert!(
-                        (a.1[i] - b.1[i]).abs() < 0.5,
-                        "{size:?}: the actions moved from {:?} {:?} to {:?} {:?}",
-                        a.0,
-                        a.1,
-                        b.0,
-                        b.1
-                    );
-                }
-            }
+        for stage in stages() {
+            let mut host = SignInHost::new(brand, dark, SizeClass::Regular);
+            host.stage = stage.clone();
+            let mut rt = run(host, view, REGULAR, dark);
+            settle(&mut rt);
+            let card = find(&rt, "signin-card").rect;
+            let top = find(&rt, "signin-top").rect;
+            let actions = band(&rt);
+            let above = top[1] - card[1];
+            let below = card[1] + card[3] - (actions[1] + actions[3]);
+            assert!(above > 0.0, "{stage:?}: no padding above");
+            assert!(
+                (above - below).abs() < 0.5,
+                "{stage:?}: {below} below the actions against {above} above the content"
+            );
         }
     }
+}
+
+#[test]
+fn at_regular_the_primary_is_label_wide_and_trailing() {
+    let mut host = SignInHost::new(BRAND, false, SizeClass::Regular);
+    host.stage = SignInStage::Problem(SignInProblem::Refused);
+    let mut rt = run(host, view, REGULAR, false);
+    settle(&mut rt);
+    let actions = band(&rt);
+    let retry = find(&rt, "retry").rect;
+    let other = find(&rt, "other-instance").rect;
+    assert!(
+        retry[2] < actions[2] * 0.5,
+        "the primary spans {} of {}",
+        retry[2],
+        actions[2]
+    );
+    assert!(
+        (retry[1] - other[1]).abs() < 0.5,
+        "the secondary sits beside the primary, not under it"
+    );
+    let end = (retry[0] + retry[2]).max(other[0] + other[2]);
+    assert!(
+        (actions[0] + actions[2] - end).abs() < 0.5,
+        "the actions sit at the trailing edge"
+    );
+}
+
+#[test]
+fn at_compact_the_actions_span_the_page_as_touch_targets() {
+    let mut host = SignInHost::new(BRAND, false, SizeClass::Compact);
+    host.stage = SignInStage::Problem(SignInProblem::Refused);
+    let mut rt = run(host, view, COMPACT, false);
+    settle(&mut rt);
+    let actions = band(&rt);
+    for key in ["retry", "other-instance"] {
+        let button = find(&rt, key).rect;
+        assert!(
+            (button[2] - actions[2]).abs() < 0.5,
+            "{key} is not full width"
+        );
+        assert!(button[3] >= 44.0 - 0.5, "{key} is {} tall", button[3]);
+    }
+}
+
+// Why: a failure is a quiet line (a muted mark and words), not a toned
+// box: the notice carries no fill and no border.
+#[test]
+fn a_failure_is_a_quiet_line_not_a_box() {
+    let mut host = SignInHost::new(BRAND, false, SizeClass::Regular);
+    host.stage = SignInStage::Problem(SignInProblem::Unreachable {
+        address: "acme.example".to_owned(),
+    });
+    let rt = run(host, view, REGULAR, false);
+    let notice = find(&rt, "problem");
+    assert_eq!(notice.role, "alert");
+    assert!(
+        notice.border_color.is_none(),
+        "the notice is outlined: {:?}",
+        notice.border_color
+    );
+    assert!(
+        find(&rt, "signin-card").border_color.is_none(),
+        "the card carries an outline"
+    );
 }
 
 #[test]

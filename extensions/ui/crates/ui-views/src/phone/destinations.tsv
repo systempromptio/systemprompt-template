@@ -5,3 +5,9 @@
 # tour read the same one. "drawer" is the control that opens the drawer (the
 # frame's own label while the drawer is closed) and draws no screen.
 drawer	Show sidebar	
+approvals	Approvals	approvals.recent,approvals.request
+inbox	Inbox	inbox.feed,inbox.notification
+schedules	Schedules	runs.schedules
+chat	Chat	chat.agents,chat.conversation,chat.composer,chat.history
+runs	Runs	runs.list,runs.events,runs.outputs,runs.start
+sign_in	Sign in	sign_in.instance,sign_in.restore,sign_in.options,sign_in.pairing,sign_in.key_trust,sign_in.sync

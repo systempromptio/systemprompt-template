@@ -10,7 +10,11 @@ use systemprompt_ui_components::theme::rune::{El, LiveRegion, ScrollSpec, col, r
 use systemprompt_ui_components::typography::TextRole;
 
 use super::state::Load;
-use super::{TranscriptHost, TranscriptIntent, TranscriptState, row as entry, states, strings};
+use super::{
+    TranscriptHost, TranscriptIntent, TranscriptState, message, row as entry, states, stream_line,
+    strings,
+};
+use crate::governance::stale_line;
 use crate::look;
 use systemprompt_ui_components::size_class::SizeClass;
 
@@ -37,12 +41,21 @@ pub fn transcript<S: 'static>(
             states::failed(t, cause, size, host.send)
         },
         Load::Offline if state.rows.is_empty() => states::offline_empty(t, size, state),
+        Load::Refused { cause } if state.rows.is_empty() => stream_line::refused(t, cause, size),
         _ => list(t, state, host, size),
     };
-    let pane = if state.load == Load::Offline && !state.rows.is_empty() {
-        pane.child(states::offline_banner(t, size, state))
-    } else {
-        pane
+    let pane = match &state.load {
+        Load::Offline if !state.rows.is_empty() => {
+            pane.child(states::offline_banner(t, size, state))
+        },
+        Load::Stale { since, cause } => pane.child(
+            col()
+                .key("transcript-stale-column")
+                .w_full()
+                .px(t.layout.space.sm)
+                .child(stale_line(t, "transcript-stale", *since, cause, size)),
+        ),
+        other => pane.children(stream_line::strip(t, other, size, host.send)),
     };
     pane.child(body)
 }
@@ -84,7 +97,8 @@ fn list<S: 'static>(
         .scroll_edge_fade(s.lg)
         .scroll_margin(s.lg)
         .on_at_bottom(move |s: &mut S, at| write(s).set_following(at))
-        .child(rows);
+        .child(rows)
+        .children(state.awaits_reply().then(|| pending(t, size)));
     // Why: the way back down takes a band of its own between the list and
     // the composer, so it never covers a line of the conversation.
     let mut stack = col()
@@ -97,6 +111,18 @@ fn list<S: 'static>(
         stack = stack.child(new_below(t, state.unseen, size, send));
     }
     stack
+}
+
+// Why: the pending reply sits in the reading column after the last row,
+// with a row's own spacing, so the first part takes its place in line.
+fn pending(t: &Tokens, size: SizeClass) -> El {
+    let s = &t.layout.space;
+    col()
+        .key("reply-pending-row")
+        .w_full()
+        .pt(s.sm)
+        .pb(s.md)
+        .child(message::pending(t, size))
 }
 
 fn new_below<S: 'static>(

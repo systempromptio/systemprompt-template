@@ -52,12 +52,13 @@ pub fn inbox(c: &Ctx<'_>, s: &PhoneState) -> El {
     };
     let mut children = Vec::new();
     if model.unread > 0 {
-        children.push(
+        children.push(super::touch(
             ButtonProps::new("mark-all-read", "Mark all as read")
                 .size(super::control(c.size))
                 .kind(ButtonKind::Ghost)
                 .view(c.t, |s: &mut PhoneState| s.send(Intent::MarkAllRead)),
-        );
+            c,
+        ));
     }
     if let Some(why) = &model.fault {
         children.push(
@@ -163,14 +164,15 @@ pub fn document(c: &Ctx<'_>, s: &PhoneState) -> El {
             .placeholder("Add a comment")
             .view(c.t, &s.comment, |s: &mut PhoneState| &mut s.comment),
     );
-    children.push(
+    children.push(super::touch(
         ButtonProps::new("post-comment", "Post")
             .size(super::control(c.size))
             .kind(ButtonKind::Primary)
             .busy(model.commenting)
             .disabled(model.commenting)
             .view(c.t, PhoneState::post_comment),
-    );
+        c,
+    ));
     page(c, "document", "Document", children)
 }
 
@@ -219,13 +221,14 @@ pub fn preferences(c: &Ctx<'_>, s: &PhoneState) -> El {
     children.push(section_title(c.t, c.size, "About").key("about-heading"));
     children.push(meta(c.t, c.size, format!("Instance: {}", model.instance)).key("about-instance"));
     children.push(meta(c.t, c.size, format!("Version: {}", model.version)).key("about-version"));
-    children.push(
+    children.push(super::touch(
         ButtonProps::new("sign-out", "Sign out")
             .size(super::control(c.size))
             .kind(ButtonKind::Danger)
             .busy(model.signing_out)
             .disabled(model.signing_out)
             .view(c.t, |s: &mut PhoneState| s.send(Intent::SignOut)),
-    );
+        c,
+    ));
     page(c, "preferences", "Settings", children)
 }

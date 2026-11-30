@@ -102,10 +102,10 @@ screens:
 
   - id: shell.home
     feature: shell
-    title: Home, assembled from the features present
+    title: Home, the empty conversation (the composer, a few suggestions from what is admitted; counts live in the drawer)
     states:
-      - { id: populated, title: "Home: agents, active runs, a pending approval", tour: 5, themes: [light, dark] }
-      - { id: empty, title: "Nothing active" }
+      - { id: populated, title: "Home: the empty conversation with suggestions", tour: 5, themes: [light, dark] }
+      - { id: empty, title: "Home: the empty conversation, nothing to suggest" }
       - { id: large_text, title: "Large text size", tour: 19, variant: presentation, themes: [light] }
       - { id: second_brand, title: "A second brand and theme", tour: 20, themes: [light, dark] }
       - { id: cutout, title: "Under a tall display cutout", variant: presentation, themes: [light, dark] }

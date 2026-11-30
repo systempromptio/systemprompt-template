@@ -10,27 +10,62 @@
 //! open drawer takes it first (the kit's modal), then [`on_key`] pops the
 //! stack, and at home the key goes unhandled so the system leaves the app.
 
+pub mod approvals;
+mod approvals_card;
+mod approvals_model;
+#[cfg(test)]
+mod approvals_tests;
 mod bind;
+pub mod chat;
+pub mod chat_flow;
+mod chat_model;
+mod chat_page;
+#[cfg(test)]
+mod chat_tests;
 pub mod destinations;
+mod fold_draft;
+mod fold_store;
+mod fold_times;
+pub mod gate;
+mod gate_intents;
+#[cfg(test)]
+mod gate_tests;
+pub mod home;
 pub mod inbox;
+mod inbox_flow;
 #[cfg(test)]
 mod inbox_tests;
+pub mod phase;
 mod platform;
 pub mod registry;
+pub mod runs;
+pub mod runs_flow;
+mod runs_model;
+mod runs_page;
+pub mod schedules;
+pub mod sessions;
+mod sessions_filter;
 mod stack;
 #[cfg(test)]
 mod tests;
+pub mod transcript_fold;
+#[cfg(test)]
+mod transcript_fold_tests;
 mod view;
 
 pub use bind::{PhoneSession, instance_name, session, sync_line};
+pub use chat_page::attach;
 pub use destinations::{Destination, Slots};
-pub use platform::{Dictation, DictationStop, HostAction, Platform};
+pub use gate_intents::{SignInAsk, camera_refused, cleartext_refused, library_path, scanned};
+pub use platform::{Dictation, DictationStop, HostAction, Platform, PushPermission};
 pub use stack::{Route, RouteStack};
 pub use view::view;
 
+use std::collections::BTreeMap;
+
 use systemprompt_screens::governance::Fix;
 use systemprompt_ui_components::drawer::DrawerState;
-use systemprompt_ui_components::theme::rune::{Key, KeyEvent, Tx};
+use systemprompt_ui_components::theme::rune::{Key, KeyEvent, TextEdit, Tx};
 
 use crate::frame::FrameIntent;
 
@@ -47,6 +82,12 @@ pub struct PhoneShell {
     pub platform: Platform,
     pub pending: Option<Route>,
     pub reduced_motion: Option<bool>,
+    /// Text a destination's page holds while it is typed, by the page's key.
+    pub drafts: BTreeMap<&'static str, TextEdit>,
+    pub gate: gate::Gate,
+    pub home: home::HomeState,
+    pub chat: chat::ChatState,
+    pub runs: runs::RunsState,
     outbox: Vec<HostAction>,
 }
 
@@ -77,6 +118,10 @@ impl PhoneShell {
         if !self.session.signed_in {
             self.stack.home();
             self.slots.clear();
+            self.drafts.clear();
+            self.home = home::HomeState::default();
+            self.chat = chat::ChatState::default();
+            self.runs = runs::RunsState::default();
             self.pending = None;
             return;
         }
@@ -112,17 +157,17 @@ pub fn apply(shell: &mut PhoneShell, intent: FrameIntent) {
             Fix::Wait => Fix::SyncNow,
             other => other,
         })),
-        // Why: the phone has no project, palette or details panel, and no
-        // session list or instance page among its destinations, so these
-        // name nothing to open here.
+        FrameIntent::SelectSession(id) => sessions::select(shell, &id),
+        FrameIntent::RetrySessions => sessions::retry(shell),
+        // Why: the phone has no project, palette or details panel, no
+        // search over its sessions, no subagent rows and no instance page,
+        // so these name nothing to open here.
         FrameIntent::OpenProjectSwitcher
         | FrameIntent::OpenInstance
         | FrameIntent::OpenPalette
         | FrameIntent::ToggleInspector
         | FrameIntent::ClearSearch
-        | FrameIntent::SelectSession(_)
-        | FrameIntent::ToggleExpanded(_)
-        | FrameIntent::RetrySessions => {},
+        | FrameIntent::ToggleExpanded(_) => {},
     }
 }
 

@@ -28,7 +28,7 @@ fn brand_tables_hold_the_agreed_values() {
 
 #[test]
 fn only_a_dev_build_names_a_default_instance() {
-    let dev = option_env!("SYSTEMPROMPT_HARNESS_DEV_INSTANCE").unwrap_or("http://127.0.0.1:8080");
+    let dev = option_env!("SYSTEMPROMPT_HARNESS_DEV_INSTANCE").unwrap_or("http://localhost:8080");
     for brand in Brand::ALL {
         assert_eq!(brand.default_instance(), None);
         assert_eq!(Identity::of(brand, Channel::Internal).default_instance(), None);

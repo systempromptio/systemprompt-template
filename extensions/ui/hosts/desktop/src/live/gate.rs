@@ -145,6 +145,14 @@ pub fn apply(app: &mut LiveApp, intent: SignInIntent) {
             },
             SignInStage::Instance { .. } => gate.stage = SignInStage::Welcome,
             SignInStage::Welcome | SignInStage::Success { .. } => {},
+            // Why: the phone's steps; the desktop's gate never holds one.
+            SignInStage::Restoring { .. }
+            | SignInStage::Managed { .. }
+            | SignInStage::BelowMinimum { .. }
+            | SignInStage::Options { .. }
+            | SignInStage::Pairing { .. }
+            | SignInStage::KeyTrust { .. }
+            | SignInStage::Sync { .. } => {},
         },
         // Why: a refusal at the address (no harness served) goes back to the
         // address; any other retries the browser step.
@@ -164,6 +172,16 @@ pub fn apply(app: &mut LiveApp, intent: SignInIntent) {
         },
         // Why: the browser sign-in shows no code to copy.
         SignInIntent::CopyCode => {},
+        // Why: the phone's intents; the desktop draws none of their steps.
+        SignInIntent::ChooseBrowser
+        | SignInIntent::ChoosePasskey
+        | SignInIntent::ChoosePairing
+        | SignInIntent::ScanCode
+        | SignInIntent::TypeCode
+        | SignInIntent::SubmitCode
+        | SignInIntent::TrustKey
+        | SignInIntent::SignOut
+        | SignInIntent::OpenUpdate => {},
     }
 }
 

@@ -44,8 +44,9 @@ fn rows_are_grouped_by_day_and_dense() {
         let row = find(&rt, &keys[0]);
         assert_eq!(row.role, "option");
         assert_eq!(row.label.as_deref(), Some("Fix the login flow"));
+        let dense = SizeClass::Regular.row_height(t).min(t.layout.row);
         assert!(
-            (height(&row) - SizeClass::Regular.row_height(t)).abs() < 0.5,
+            (height(&row) - dense).abs() < 0.5 && height(&row) <= 32.5,
             "row is {}",
             height(&row)
         );
@@ -71,16 +72,39 @@ fn the_selected_row_is_marked() {
         let rt = run(host, sidebar_view, DESKTOP);
         let row = find(&rt, &key);
         assert!(row.item_selected);
-        // A tint of the accent over the panel, not a solid block that reads
-        // as an error in the dark scheme.
+        // One quiet fill, the selection every list shares, and nothing else:
+        // no rule at its edge, no outline.
         assert_eq!(row.fill, t.colors.interaction_selected);
         assert!(row.fill.a < 0.5, "a solid selection fill");
         assert_ne!(row.fill, t.colors.accent_subtle);
-        let rule = at(&rt, &format!("{key}/selected-rule"));
-        assert!((width(&rule) - t.icons.stroke).abs() < 0.5);
-        // The rule is the active edge colour, so the one accent fill on the
-        // screen stays the primary action's.
-        assert_eq!(rule.fill, t.kit.c.border_active);
+        assert!(row.border_color.is_none(), "an outline on the selection");
+        assert!(!has(&rt, "selected-rule"));
+        assert!(
+            (row.radius - t.kit.radius.sm).abs() < 0.5,
+            "the control radius"
+        );
+    }
+}
+
+// The selected row carries no dot of its own: the one dot in a row means
+// running, in one neutral ink, and never the accent.
+#[test]
+fn a_dot_in_a_row_only_ever_means_running() {
+    use systemprompt_ui_components::feedback::Tone;
+    for (brand, dark) in matrix() {
+        let mut host = Host::new(brand, dark);
+        host.selected = Some(0);
+        let (selected, running) = (row_key(&host, 0), row_key(&host, 1));
+        let t = host.tokens();
+        let rt = run(host, sidebar_view, DESKTOP);
+        assert!(
+            !rt.elements()
+                .iter()
+                .any(|e| e.path.contains(&selected) && e.path.ends_with("running")),
+            "a dot on the selected row that is not running"
+        );
+        let dot = at(&rt, &format!("{running}/running"));
+        assert_eq!(dot.fill, Tone::Neutral.colors(t).solid);
     }
 }
 
@@ -277,71 +301,61 @@ fn compact_takes_the_touch_target_over_a_dense_theme() {
     }
 }
 
-// The head: the mark at the leading inset, the product name beside it, the
-// toggle at the trailing edge, and no Sessions label over the day labels.
+// On a desktop window the sidebar has no head row: the brand and the
+// toggle are the title bar's. The compact drawer heads itself with the mark
+// at the leading inset, the product name and its close at the trailing edge.
 #[test]
-fn the_head_is_the_mark_the_name_and_the_toggle() {
-    for size in [SizeClass::Compact, SizeClass::Regular] {
-        let mut host = Host::new(BRAND, false);
-        host.size = size;
-        let inset = host.tokens().layout.space.sm;
-        let controls = host.tokens().layout.row_tall;
-        let trailing = host.tokens().layout.space.xs;
-        let rt = run(
-            host,
-            sidebar_view,
-            if size.is_compact() { PHONE } else { DESKTOP },
-        );
-        let mark = find(&rt, "brand-mark");
-        let expected = if size.is_compact() {
-            inset
-        } else {
-            controls + inset
-        };
-        assert!(
-            (mark.rect[0] - expected).abs() < 0.5,
-            "mark at {:?}",
-            mark.rect
-        );
-        let name = find(&rt, "product-name");
-        assert!(name.rect[0] > mark.rect[0] + width(&mark) - 0.5);
-        assert_eq!(name.text.as_deref(), Some("systemprompt"));
-        let side = find(&rt, "sidebar-top");
-        let toggle = find(
-            &rt,
-            if size.is_compact() {
-                "close-drawer"
-            } else {
-                "toggle-sidebar"
-            },
-        );
-        let gap = side.rect[0] + width(&side) - (toggle.rect[0] + width(&toggle));
-        assert!(gap.abs() <= trailing + 0.5, "toggle {gap} from the edge");
-        assert!(!has(&rt, "sessions-heading"));
-        assert_eq!(
-            find(&rt, "session-list").label.as_deref(),
-            Some("Session list")
-        );
+fn only_the_drawer_has_a_head_row() {
+    let rt = run(Host::new(BRAND, false), sidebar_view, DESKTOP);
+    for gone in [
+        "sidebar-top",
+        "brand-mark",
+        "product-name",
+        "toggle-sidebar",
+    ] {
+        assert!(!has(&rt, gone), "{gone} in the desktop sidebar");
     }
+    let mut host = Host::new(BRAND, false);
+    host.size = SizeClass::Compact;
+    let inset = host.tokens().layout.space.sm;
+    let trailing = host.tokens().layout.space.xs;
+    let rt = run(host, sidebar_view, PHONE);
+    let mark = find(&rt, "brand-mark");
+    assert!(
+        (mark.rect[0] - inset).abs() < 0.5,
+        "mark at {:?}",
+        mark.rect
+    );
+    let name = find(&rt, "product-name");
+    assert!(name.rect[0] > mark.rect[0] + width(&mark) - 0.5);
+    assert_eq!(name.text.as_deref(), Some("systemprompt"));
+    let side = find(&rt, "sidebar-top");
+    let close = find(&rt, "close-drawer");
+    let gap = side.rect[0] + width(&side) - (close.rect[0] + width(&close));
+    assert!(gap.abs() <= trailing + 0.5, "close {gap} from the edge");
+    assert!(!has(&rt, "sessions-heading"));
+    assert_eq!(
+        find(&rt, "session-list").label.as_deref(),
+        Some("Session list")
+    );
 }
 
-// New session is the primary at the theme's control height; its keys are
-// in its tooltip, never drawn inside it.
+// New session is a row like the sessions under it: the plus glyph and its
+// name at the row height, no fill and no outline at rest, the control
+// radius, and its keys in its tooltip, never inside it.
 #[test]
-fn new_session_is_control_height_with_its_keys_in_the_tooltip() {
-    use systemprompt_ui_views::components::theme::rune_kit::{ButtonMetrics, ControlSize};
+fn new_session_is_a_compact_row_with_its_keys_in_the_tooltip() {
     for (brand, dark) in matrix() {
         let host = Host::new(brand, dark);
-        let kit = &host.tokens().kit;
-        let control = kit
-            .metrics
-            .button
-            .unwrap_or_else(|| ButtonMetrics::kit(kit))
-            .get(ControlSize::Regular)
-            .height;
+        let t = host.tokens();
+        let dense = SizeClass::Regular.row_height(t).min(t.layout.row);
         let rt = run(host, sidebar_view, DESKTOP);
         let button = find(&rt, "new-session");
-        assert!((height(&button) - control).abs() < 0.5, "{:?}", button.rect);
+        assert_eq!(button.role, "button");
+        assert!((height(&button) - dense).abs() < 0.5, "{:?}", button.rect);
+        assert!(button.fill.a < 0.01, "a filled block at rest");
+        assert!(button.border_color.is_none(), "an outline at rest");
+        assert!((button.radius - t.kit.radius.sm).abs() < 0.5);
         assert!(!has(&rt, "new-session-keys"));
         assert!(
             button
@@ -349,6 +363,8 @@ fn new_session_is_control_height_with_its_keys_in_the_tooltip() {
                 .as_deref()
                 .is_some_and(|h| h.contains("New session"))
         );
+        let label = at(&rt, "new-session/label");
+        assert_eq!(label.text.as_deref(), Some("New session"));
         let mut host = Host::new(brand, dark);
         host.size = SizeClass::Compact;
         let rt = run(host, sidebar_view, PHONE);
@@ -356,28 +372,38 @@ fn new_session_is_control_height_with_its_keys_in_the_tooltip() {
     }
 }
 
-// A running session shows a pulsing dot labelled Running, which holds still
-// under reduced motion.
+// The sync state at the foot is a dot with its words, never a lone dot.
 #[test]
-fn running_is_a_pulsing_dot_that_stops_under_reduced_motion() {
-    use systemprompt_ui_views::components::theme::rune::Env;
+fn the_foot_says_the_sync_state_in_words() {
+    for (brand, dark) in matrix() {
+        let rt = run(Host::new(brand, dark), sidebar_view, DESKTOP);
+        let words = find(&rt, "sync-words");
+        assert_eq!(words.text.as_deref(), Some("Synced 5 min ago"));
+        assert!(words.path.contains("account"), "{}", words.path);
+        assert!(has(&rt, "sync-dot"));
+    }
+}
+
+// A running session shows a still dot labelled Running: the open session's
+// header carries the window's one running loop, so nothing in the sidebar
+// loops.
+#[test]
+fn running_is_a_still_dot_and_nothing_in_the_sidebar_loops() {
     let host = Host::new(BRAND, false);
     let side = host.tokens().layout.space.sm;
-    let rt = run(host, sidebar_view, DESKTOP);
+    let mut rt = run(host, sidebar_view, DESKTOP);
+    rt.frame(0.5);
     let dot = find(&rt, "running");
     assert_eq!(dot.role, "status");
     assert_eq!(dot.label.as_deref(), Some("Running"));
-    assert!(width(&dot) <= side + 0.5 && dot.loop_phase.is_some() && dot.moving);
-    let mut rt = Runtime::new(
-        Host::new(BRAND, false),
-        sidebar_view,
-        DESKTOP,
-        Env::new(false, 2.0),
-    );
-    rt.set_system_reduced_motion(true);
-    rt.frame(0.0);
-    rt.frame(0.5);
-    assert!(!find(&rt, "running").moving, "the pulse holds still");
+    assert!(width(&dot) <= side + 0.5 && dot.loop_phase.is_none() && !dot.moving);
+    let looping: Vec<_> = rt
+        .elements()
+        .into_iter()
+        .filter(|e| e.loop_phase.is_some() && !e.exiting)
+        .map(|e| e.path)
+        .collect();
+    assert!(looping.is_empty(), "looping in the sidebar: {looping:?}");
 }
 
 // At Compact the destinations are one row of icons, what waits named in

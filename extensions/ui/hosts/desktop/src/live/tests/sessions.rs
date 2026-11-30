@@ -12,7 +12,7 @@ use super::super::prefs::first_window;
 use super::super::{Effect, Event, LiveApp, Prefs, Start, intents};
 use super::{account, session, signed_in};
 
-fn row(n: u64, updated_at: i64) -> Session {
+pub(super) fn row(n: u64, updated_at: i64) -> Session {
     Session {
         id: session(n),
         project_id: ProjectId::parse(&format!("prj_{:026x}", 1)).unwrap_or_else(|e| panic!("{e}")),
@@ -44,7 +44,7 @@ fn reopened(open: &SessionId) -> LiveApp {
     window.route = Some(open.as_str().to_owned());
     let mut app = LiveApp::new(Start {
         accounts: account(AccountStatus::SignedIn),
-        project: "/work/acme".into(),
+        project: Some("/work/acme".into()),
         prefs: Prefs { window: Some(window), ..Prefs::default() },
         default_instance: None,
     });
@@ -118,7 +118,7 @@ fn a_new_session_leaves_the_open_one_and_keeps_the_draft() {
     intents::frame(&mut app, FrameIntent::NewSession);
     assert!(app.open.is_none());
     assert_eq!(app.composer.draft.text, "Next question");
-    assert!(app.take_effects().is_empty());
+    assert!(matches!(&app.take_effects()[..], [Effect::FocusInput]));
 }
 
 #[test]

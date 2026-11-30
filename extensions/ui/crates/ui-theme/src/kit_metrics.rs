@@ -8,27 +8,27 @@ use rune_kit::{
 };
 use systemprompt_theme::{ControlRole, ControlSize, GlyphStep, RadiusStep, Role, SpaceStep};
 
+use crate::fixed::{CONTROL_RADIUS, DESKTOP_ROW_MAX};
+use crate::kit_groups::desktop_row;
 use crate::reader::Reader;
 
-// Why: Rune sizes controls in five steps and the declaration in three. The
-// two outer steps sit one `space.xs` beyond the declared ends, so the scale
-// keeps its spacing and every step still comes from tokens.
+// Why: Rune sizes controls in five steps and the declaration in three. A
+// desktop control is a tool's height (native bar N9): regular is the desktop
+// row, small one `space.xxs` under it unless the declared small step is
+// smaller still, large never taller than the desktop row's ceiling, and the
+// outer steps one `space.xxs` beyond. Every step draws the one control
+// radius. A compact width raises its targets in the view, from
+// `Tokens::density`.
 fn by_size<T>(r: &Reader<'_>, at: impl Fn(f32, f32, f32, f32) -> T) -> BySize<T> {
-    let gap = r.space(SpaceStep::Xs);
-    let (sm, md, lg) = (
-        r.control(ControlSize::Sm),
-        r.control(ControlSize::Md),
-        r.control(ControlSize::Lg),
-    );
+    let gap = r.space(SpaceStep::Xxs);
+    let regular = desktop_row(r);
+    let small = r.control(ControlSize::Sm).min(regular - gap);
+    let large = r.control(ControlSize::Md).min(DESKTOP_ROW_MAX).max(regular);
+    let extra_large = r.control(ControlSize::Lg).min(large + gap);
     let (pad_sm, pad_md, pad_lg) = (
         r.space(SpaceStep::Sm),
         r.space(SpaceStep::Md),
         r.space(SpaceStep::Lg),
-    );
-    let (radius_sm, radius_md, radius_lg) = (
-        r.radius(RadiusStep::Sm),
-        r.radius(RadiusStep::Md),
-        r.radius(RadiusStep::Lg),
     );
     let (glyph_sm, glyph_md, glyph_lg) = (
         r.glyph(GlyphStep::Sm),
@@ -36,11 +36,11 @@ fn by_size<T>(r: &Reader<'_>, at: impl Fn(f32, f32, f32, f32) -> T) -> BySize<T>
         r.glyph(GlyphStep::Lg),
     );
     BySize {
-        mini: at(sm - gap, pad_sm, radius_sm, glyph_sm),
-        small: at(sm, pad_sm, radius_sm, glyph_sm),
-        regular: at(md, pad_md, radius_md, glyph_md),
-        large: at(lg, pad_md, radius_md, glyph_md),
-        extra_large: at(lg + gap, pad_lg, radius_lg, glyph_lg),
+        mini: at(small - gap, pad_sm, CONTROL_RADIUS, glyph_sm),
+        small: at(small, pad_sm, CONTROL_RADIUS, glyph_sm),
+        regular: at(regular, pad_md, CONTROL_RADIUS, glyph_md),
+        large: at(large, pad_md, CONTROL_RADIUS, glyph_md),
+        extra_large: at(extra_large, pad_lg, CONTROL_RADIUS, glyph_lg),
     }
 }
 
@@ -61,10 +61,10 @@ pub(crate) fn metrics(r: &Reader<'_>, kit: &Kit) -> Metrics {
             icon,
         })),
         field: Some(FieldMetrics {
-            height: r.control(ControlSize::Md),
-            large_height: r.control(ControlSize::Lg),
+            height: desktop_row(r),
+            large_height: DESKTOP_ROW_MAX.max(desktop_row(r)),
             padding_x: r.space(SpaceStep::Xs),
-            radius: r.radius(RadiusStep::Md),
+            radius: CONTROL_RADIUS,
             ..FieldMetrics::kit(kit)
         }),
         text_area: Some(TextAreaMetrics {
@@ -77,12 +77,12 @@ pub(crate) fn metrics(r: &Reader<'_>, kit: &Kit) -> Metrics {
             mark: control(ControlRole::OnChecked),
         }),
         segmented: Some(SegmentedMetrics {
-            height: r.control(ControlSize::Sm),
+            height: desktop_row(r),
             padding_x: r.space(SpaceStep::Sm),
-            radius: r.radius(RadiusStep::Md),
+            radius: CONTROL_RADIUS,
             ..SegmentedMetrics::kit(kit)
         }),
-        disclosure_header_height: Some(r.row()),
+        disclosure_header_height: Some(desktop_row(r)),
         progress: Some(ProgressMetrics {
             fill_radius: r.radius(RadiusStep::Full),
             ..ProgressMetrics::kit(kit)
@@ -100,8 +100,8 @@ pub(crate) fn metrics(r: &Reader<'_>, kit: &Kit) -> Metrics {
             ..DialogMetrics::kit(kit)
         }),
         popup_row: Some(PopupRowMetrics {
-            height: r.row(),
-            radius: r.radius(RadiusStep::Sm),
+            height: desktop_row(r),
+            radius: CONTROL_RADIUS,
         }),
         select: Some(SelectMetrics {
             chevron: r.glyph(GlyphStep::Md),

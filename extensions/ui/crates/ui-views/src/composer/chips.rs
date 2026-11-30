@@ -71,8 +71,12 @@ pub fn attachments<S: 'static>(
         )
 }
 
+/// The model chip's key: the model picker anchors to it by this key,
+/// whatever opener the host recorded.
+pub const MODEL_CHIP_KEY: &str = "model-chip";
+
 // Why: the chip opens the model picker, so it is marked expanded while
-// that picker is open, which is what anchors the picker to it.
+// that picker is open.
 pub fn model<S: 'static>(
     t: &Tokens,
     composer: &ComposerState,
@@ -85,14 +89,12 @@ pub fn model<S: 'static>(
     let shown = name.unwrap_or(strings::NO_MODEL);
     let label = name.map_or_else(|| strings::NO_MODEL.to_owned(), strings::model);
     row()
-        .key("model-chip")
+        .key(MODEL_CHIP_KEY)
         .role("button")
         .label(label)
         .expanded(composer.picking_model)
         .focusable(true)
         .min_h(crate::look::control_height(t, size))
-        .shrink()
-        .min_w(s.none)
         .px(s.sm)
         .gap(s.xxs)
         .center_y()

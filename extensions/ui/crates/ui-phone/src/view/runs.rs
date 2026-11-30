@@ -67,14 +67,15 @@ pub fn list(c: &Ctx<'_>, s: &PhoneState) -> El {
     }
     children.extend(listed(c, &model.phase, rows, &empty, &Screen::Runs));
     if model.has_more && model.phase.shows_rows() {
-        children.push(
+        children.push(super::touch(
             ButtonProps::new("more-runs", "Show older runs")
                 .size(super::control(c.size))
                 .kind(ButtonKind::Ghost)
                 .view(c.t, |s: &mut PhoneState| {
                     s.send(crate::state::Intent::MoreRuns)
                 }),
-        );
+            c,
+        ));
     }
     page(c, "runs-list", "Runs", children)
 }
@@ -120,12 +121,13 @@ fn controls(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
             .placeholder("Tell the agent what to do next")
             .view(c.t, &s.steer, |s: &mut PhoneState| &mut s.steer),
     );
-    out.push(
+    out.push(super::touch(
         ButtonProps::new("steer-send", "Send")
             .size(super::control(c.size))
             .kind(ButtonKind::Primary)
             .view(c.t, PhoneState::steer_run),
-    );
+        c,
+    ));
     if s.confirm_cancel {
         out.push(
             Callout::new(
@@ -139,14 +141,15 @@ fn controls(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
             .build(c.t),
         );
     }
-    out.push(
+    out.push(super::touch(
         ButtonProps::new("cancel-run", "Cancel run")
             .size(super::control(c.size))
             .kind(ButtonKind::Danger)
             .busy(model.cancelling)
             .disabled(model.cancelling)
             .view(c.t, PhoneState::cancel_run),
-    );
+        c,
+    ));
     out
 }
 

@@ -58,6 +58,7 @@ use systemprompt_ui_views::hello::{self, SIZE, State, TITLE};
 use systemprompt_ui_desktop::frame_app::{self, FrameApp, TourCell};
 use systemprompt_ui_desktop::headless::{self, Invocation, version};
 use systemprompt_ui_desktop::live::launch as live_app;
+use systemprompt_ui_desktop::live::view::title_bar;
 use systemprompt_ui_desktop::platform;
 use systemprompt_ui_desktop::tour::{self, Screen};
 
@@ -137,7 +138,7 @@ fn live(theme: &'static UiTheme, rune: Vec<String>) -> Result<(), String> {
     };
     let (request, rune) = live_app::launch_request(identity.scheme(), rune);
     let (app, stopper) = live_app::open(theme, rune, &request)?;
-    let app = platform::window(app, theme, None);
+    let app = platform::window(app, theme, title_bar(theme));
     let tray = platform::tray(identity, app.handle(), live_app::new_session);
     let ran = platform::run(app, session);
     drop(tray);

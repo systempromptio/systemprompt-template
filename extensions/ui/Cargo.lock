@@ -1403,6 +1403,8 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1e0e367e4e7da84520dedcac1901e4da967309406d1e51017ae1abfb97adbd38"
 dependencies = [
  "bitflags 2.13.2",
+ "block2 0.6.2",
+ "libc",
  "objc2 0.6.5",
 ]
 
@@ -3249,6 +3251,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d49e936b501e5c5bf01fda3a9452ff86dc3ea98ad5f283e1455153142d97518c"
 dependencies = [
  "bitflags 2.13.2",
+ "block2 0.6.2",
  "objc2 0.6.5",
  "objc2-core-foundation",
  "objc2-core-graphics",
@@ -4298,6 +4301,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "rfd"
+version = "0.17.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "20dafead71c16a34e1ff357ddefc8afc11e7d51d6d2b9fbd07eaa48e3e540220"
+dependencies = [
+ "block2 0.6.2",
+ "dispatch2",
+ "js-sys",
+ "libc",
+ "log",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-core-foundation",
+ "objc2-foundation 0.3.2",
+ "percent-encoding",
+ "raw-window-handle",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "rgb"
 version = "0.8.53"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4420,6 +4446,7 @@ dependencies = [
  "png 0.18.1",
  "pollster",
  "raw-window-handle",
+ "rfd",
  "rune-core",
  "rune-edit",
  "rune-gpu",
@@ -5517,7 +5544,7 @@ dependencies = [
 [[package]]
 name = "systemprompt-client"
 version = "0.87.0"
-source = "git+https://github.com/systempromptio/systemprompt-core?rev=c4cdd18b3feb7b22a4443cf50f48045a6bea7787#c4cdd18b3feb7b22a4443cf50f48045a6bea7787"
+source = "git+https://github.com/systempromptio/systemprompt-core?rev=cfa9e9e69e511f896c600c6a5273b1cad4e8d911#cfa9e9e69e511f896c600c6a5273b1cad4e8d911"
 dependencies = [
  "chrono",
  "futures",
@@ -5537,7 +5564,7 @@ dependencies = [
 [[package]]
 name = "systemprompt-device"
 version = "0.87.0"
-source = "git+https://github.com/systempromptio/systemprompt-core?rev=c4cdd18b3feb7b22a4443cf50f48045a6bea7787#c4cdd18b3feb7b22a4443cf50f48045a6bea7787"
+source = "git+https://github.com/systempromptio/systemprompt-core?rev=cfa9e9e69e511f896c600c6a5273b1cad4e8d911#cfa9e9e69e511f896c600c6a5273b1cad4e8d911"
 dependencies = [
  "async-trait",
  "aws-lc-rs",
@@ -5577,7 +5604,7 @@ dependencies = [
 [[package]]
 name = "systemprompt-drive"
 version = "0.87.0"
-source = "git+https://github.com/systempromptio/systemprompt-core?rev=c4cdd18b3feb7b22a4443cf50f48045a6bea7787#c4cdd18b3feb7b22a4443cf50f48045a6bea7787"
+source = "git+https://github.com/systempromptio/systemprompt-core?rev=cfa9e9e69e511f896c600c6a5273b1cad4e8d911#cfa9e9e69e511f896c600c6a5273b1cad4e8d911"
 dependencies = [
  "bytes",
  "chrono",
@@ -5603,7 +5630,7 @@ dependencies = [
 [[package]]
 name = "systemprompt-engine"
 version = "0.87.0"
-source = "git+https://github.com/systempromptio/systemprompt-core?rev=c4cdd18b3feb7b22a4443cf50f48045a6bea7787#c4cdd18b3feb7b22a4443cf50f48045a6bea7787"
+source = "git+https://github.com/systempromptio/systemprompt-core?rev=cfa9e9e69e511f896c600c6a5273b1cad4e8d911#cfa9e9e69e511f896c600c6a5273b1cad4e8d911"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -5645,7 +5672,7 @@ dependencies = [
 [[package]]
 name = "systemprompt-harness"
 version = "0.87.0"
-source = "git+https://github.com/systempromptio/systemprompt-core?rev=c4cdd18b3feb7b22a4443cf50f48045a6bea7787#c4cdd18b3feb7b22a4443cf50f48045a6bea7787"
+source = "git+https://github.com/systempromptio/systemprompt-core?rev=cfa9e9e69e511f896c600c6a5273b1cad4e8d911#cfa9e9e69e511f896c600c6a5273b1cad4e8d911"
 dependencies = [
  "arc-swap",
  "async-trait",
@@ -5690,7 +5717,7 @@ dependencies = [
 [[package]]
 name = "systemprompt-identifiers"
 version = "0.87.0"
-source = "git+https://github.com/systempromptio/systemprompt-core?rev=c4cdd18b3feb7b22a4443cf50f48045a6bea7787#c4cdd18b3feb7b22a4443cf50f48045a6bea7787"
+source = "git+https://github.com/systempromptio/systemprompt-core?rev=cfa9e9e69e511f896c600c6a5273b1cad4e8d911#cfa9e9e69e511f896c600c6a5273b1cad4e8d911"
 dependencies = [
  "chrono",
  "schemars",
@@ -5703,7 +5730,7 @@ dependencies = [
 [[package]]
 name = "systemprompt-mobile"
 version = "0.87.0"
-source = "git+https://github.com/systempromptio/systemprompt-core?rev=c4cdd18b3feb7b22a4443cf50f48045a6bea7787#c4cdd18b3feb7b22a4443cf50f48045a6bea7787"
+source = "git+https://github.com/systempromptio/systemprompt-core?rev=cfa9e9e69e511f896c600c6a5273b1cad4e8d911#cfa9e9e69e511f896c600c6a5273b1cad4e8d911"
 dependencies = [
  "chrono",
  "jni 0.22.4",
@@ -5738,7 +5765,7 @@ dependencies = [
 [[package]]
 name = "systemprompt-models"
 version = "0.87.0"
-source = "git+https://github.com/systempromptio/systemprompt-core?rev=c4cdd18b3feb7b22a4443cf50f48045a6bea7787#c4cdd18b3feb7b22a4443cf50f48045a6bea7787"
+source = "git+https://github.com/systempromptio/systemprompt-core?rev=cfa9e9e69e511f896c600c6a5273b1cad4e8d911#cfa9e9e69e511f896c600c6a5273b1cad4e8d911"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -5769,7 +5796,7 @@ dependencies = [
 [[package]]
 name = "systemprompt-provider-contracts"
 version = "0.87.0"
-source = "git+https://github.com/systempromptio/systemprompt-core?rev=c4cdd18b3feb7b22a4443cf50f48045a6bea7787#c4cdd18b3feb7b22a4443cf50f48045a6bea7787"
+source = "git+https://github.com/systempromptio/systemprompt-core?rev=cfa9e9e69e511f896c600c6a5273b1cad4e8d911#cfa9e9e69e511f896c600c6a5273b1cad4e8d911"
 dependencies = [
  "async-trait",
  "chrono",
@@ -5786,7 +5813,7 @@ dependencies = [
 [[package]]
 name = "systemprompt-screens"
 version = "0.87.0"
-source = "git+https://github.com/systempromptio/systemprompt-core?rev=c4cdd18b3feb7b22a4443cf50f48045a6bea7787#c4cdd18b3feb7b22a4443cf50f48045a6bea7787"
+source = "git+https://github.com/systempromptio/systemprompt-core?rev=cfa9e9e69e511f896c600c6a5273b1cad4e8d911#cfa9e9e69e511f896c600c6a5273b1cad4e8d911"
 dependencies = [
  "chrono",
  "serde",
@@ -5799,7 +5826,7 @@ dependencies = [
 [[package]]
 name = "systemprompt-scripted-instance"
 version = "0.0.11"
-source = "git+https://github.com/systempromptio/systemprompt-core?rev=c4cdd18b3feb7b22a4443cf50f48045a6bea7787#c4cdd18b3feb7b22a4443cf50f48045a6bea7787"
+source = "git+https://github.com/systempromptio/systemprompt-core?rev=cfa9e9e69e511f896c600c6a5273b1cad4e8d911#cfa9e9e69e511f896c600c6a5273b1cad4e8d911"
 dependencies = [
  "anyhow",
  "axum",
@@ -5825,7 +5852,7 @@ dependencies = [
 [[package]]
 name = "systemprompt-theme"
 version = "0.87.0"
-source = "git+https://github.com/systempromptio/systemprompt-core?rev=c4cdd18b3feb7b22a4443cf50f48045a6bea7787#c4cdd18b3feb7b22a4443cf50f48045a6bea7787"
+source = "git+https://github.com/systempromptio/systemprompt-core?rev=cfa9e9e69e511f896c600c6a5273b1cad4e8d911#cfa9e9e69e511f896c600c6a5273b1cad4e8d911"
 dependencies = [
  "schemars",
  "serde",
@@ -5837,7 +5864,7 @@ dependencies = [
 [[package]]
 name = "systemprompt-traits"
 version = "0.87.0"
-source = "git+https://github.com/systempromptio/systemprompt-core?rev=c4cdd18b3feb7b22a4443cf50f48045a6bea7787#c4cdd18b3feb7b22a4443cf50f48045a6bea7787"
+source = "git+https://github.com/systempromptio/systemprompt-core?rev=cfa9e9e69e511f896c600c6a5273b1cad4e8d911#cfa9e9e69e511f896c600c6a5273b1cad4e8d911"
 dependencies = [
  "arc-swap",
  "async-trait",
@@ -5887,6 +5914,7 @@ dependencies = [
  "embed-resource",
  "image",
  "open",
+ "rune",
  "rustls",
  "serde",
  "serde_json",
@@ -5999,7 +6027,7 @@ dependencies = [
 [[package]]
 name = "systemprompt-wire"
 version = "0.87.0"
-source = "git+https://github.com/systempromptio/systemprompt-core?rev=c4cdd18b3feb7b22a4443cf50f48045a6bea7787#c4cdd18b3feb7b22a4443cf50f48045a6bea7787"
+source = "git+https://github.com/systempromptio/systemprompt-core?rev=cfa9e9e69e511f896c600c6a5273b1cad4e8d911#cfa9e9e69e511f896c600c6a5273b1cad4e8d911"
 dependencies = [
  "bytes",
  "futures-util",

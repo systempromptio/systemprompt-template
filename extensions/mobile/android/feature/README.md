@@ -1,8 +1,13 @@
 # feature
 
-One Gradle module per screen group: `sign-in` and `home` (the shell's own
-screens), and one per opt-in feature: `chat`, `runs`, `approvals`,
-`inbox`, `documents`, `preferences`. `api` is the contract between the
+One Gradle module per opt-in feature: `documents`, `preferences`.
+Approvals and the inbox are drawn by the Rune phone shell
+(`extensions/ui/crates/ui-views/src/phone/approvals.rs` and
+`phone/inbox.rs`) and have no module here, as are the sign-in (the gate,
+`phone/gate.rs`), home (the empty conversation, `phone/home.rs`), chat
+(`phone/chat.rs`), runs (`phone/runs.rs`, a run being a row of the
+drawer's session list, `phone/sessions.rs`) and schedules
+(`phone/schedules.rs`). `api` is the contract between the
 shell and a feature module. The iOS project's `Features/` group is the
 counterpart, one directory per group under the same names;
 `../../shared/screens.yaml` lists the screens and states each one draws.
@@ -16,10 +21,7 @@ and `app/build.gradle.kts` generates `IncludedFeatures.kt`, the list of their
 entry objects. It must name the features the shared library was built with
 (`just mobile-android-library runs,approvals`): a feature module calls its
 slice of the generated Kotlin, which exists only when the slice is compiled in.
-Home's snapshot has one part per compiled feature, so `home` compiles
-`src/part/<feature>` for a feature in the build and `src/absent/<feature>`
-otherwise. Three sets are built and checked: all, `runs,approvals`, and
-`chat`.
+Three sets are built and checked: all, `runs,approvals`, and `chat`.
 
 ## How a feature module plugs in
 
@@ -63,7 +65,7 @@ otherwise. Three sets are built and checked: all, `runs,approvals`, and
 
 `:design`, `:feature:api` (which carries `:bindings`), Compose and the
 lifecycle libraries in the catalog. Never another feature module, never
-`:app`, never `:feature:home` or `:feature:sign-in`. No networking, no
+`:app`. No networking, no
 domain state, no grouping, sorting, filtering or retry: the library's
 snapshot is drawn as it is; formatting for display (dates, plurals, strings)
 is the module's. Every string is a resource, every screen is drawn from the
@@ -88,23 +90,9 @@ module is deleted only after its Rune replacement passes the same gates
 (parity, the flow and gallery tests, the tour). Until then they get fixes,
 not design polish.
 
-`sign-in` draws every sign_in.* screen and `home` draws shell.home and
-shell.feature_disabled. `approvals` draws approvals.request and
-approvals.recent; `runs` draws runs.list, runs.events, runs.outputs,
-runs.start and runs.schedules; `chat` draws chat.agents, chat.conversation
-(the library's ordered transcript, stop and retry, and each held call linked
-to its approval through `Routes.approval`), chat.composer (dictation through
-the platform's on-device recogniser, and camera, photo and file attachments
-through its pickers, handed to the library as bytes, which it measures and
-uploads) and chat.history. `inbox` draws inbox.feed (the notifications
-newest first, read and unread, the permission to post notifications with its
-refusal, and this device's push token as the library reports it, a token
-the library refused included) and
-inbox.notification (one notification opened by its id, as a push opens it
-through `Routes.notification`, handed on to the screen the library resolves
-it to, the answer cleared once it is read). The reference build links no push provider, so `PushTokens.source`
-is null and the feed says this build cannot receive push; a fork that adds
-one sets it. `documents` draws documents.list (the listing, searched by
+The reference build links no push provider, so
+`PushTokens.source` (in `:app`) is null and the Rune inbox says this build
+cannot receive push; a fork that adds one sets it. `documents` draws documents.list (the listing, searched by
 name, its next page read on request) and documents.document (a document's
 facts and its comment thread, with comments and replies, owners and authors
 named as the instance names them; the app draws no document text, folder

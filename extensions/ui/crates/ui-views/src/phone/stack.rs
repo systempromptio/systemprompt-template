@@ -62,6 +62,12 @@ impl RouteStack {
         self.0.first().map(|route| route.destination.as_str())
     }
 
+    /// Every route above home, bottom first.
+    #[must_use]
+    pub fn routes(&self) -> &[Route] {
+        &self.0
+    }
+
     /// Pushes `route` unless it is already on top.
     pub fn push(&mut self, route: Route) {
         if self.top() != Some(&route) {

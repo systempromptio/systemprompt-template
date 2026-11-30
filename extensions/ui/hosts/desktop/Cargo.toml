@@ -32,6 +32,10 @@ systemprompt-device = { workspace = true }
 systemprompt-traits = { workspace = true }
 systemprompt-harness-brand = { workspace = true }
 
+# Why: the system's folder dialog, for choosing the project. The views
+# re-export Rune; the host names it only to turn this feature on.
+rune = { workspace = true, features = ["native-file-dialog"] }
+
 chrono = { workspace = true }
 dirs = { workspace = true }
 image = { workspace = true }

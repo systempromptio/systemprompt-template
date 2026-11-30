@@ -94,12 +94,13 @@ fn sync_words(s: &PhoneState) -> String {
 pub fn nav(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
     let mut out = Vec::new();
     if s.admitted.chat {
-        out.push(
+        out.push(super::touch(
             ButtonProps::new("new-chat", "New chat")
                 .size(super::control(c.size))
                 .kind(ButtonKind::Primary)
                 .view(c.t, PhoneState::new_chat),
-        );
+            c,
+        ));
     }
     out.push(
         ListRow::new("nav-home", "Home")

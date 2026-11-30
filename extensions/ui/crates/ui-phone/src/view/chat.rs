@@ -28,24 +28,33 @@ pub(super) fn composer(c: &Ctx<'_>, s: &PhoneState, home: bool) -> El {
         .placeholder("Ask anything")
         .view(c.t, &s.composer, |s: &mut PhoneState| &mut s.composer);
     let button = if !home && (s.chat.streaming || s.chat.stopping) {
-        ButtonProps::new("stop", "Stop")
-            .size(super::control(c.size))
-            .busy(s.chat.stopping)
-            .view(c.t, |s: &mut PhoneState| {
-                s.send(crate::state::Intent::ChatStop)
-            })
+        super::touch(
+            ButtonProps::new("stop", "Stop")
+                .size(super::control(c.size))
+                .busy(s.chat.stopping)
+                .view(c.t, |s: &mut PhoneState| {
+                    s.send(crate::state::Intent::ChatStop)
+                }),
+            c,
+        )
     } else if home {
-        ButtonProps::new("send", "Send")
-            .size(super::control(c.size))
-            .kind(ButtonKind::Primary)
-            .view(c.t, PhoneState::home_send)
+        super::touch(
+            ButtonProps::new("send", "Send")
+                .size(super::control(c.size))
+                .kind(ButtonKind::Primary)
+                .view(c.t, PhoneState::home_send),
+            c,
+        )
     } else {
-        ButtonProps::new("send", "Send")
-            .size(super::control(c.size))
-            .kind(ButtonKind::Primary)
-            .busy(s.chat.sending)
-            .disabled(s.chat.sending)
-            .view(c.t, PhoneState::chat_send)
+        super::touch(
+            ButtonProps::new("send", "Send")
+                .size(super::control(c.size))
+                .kind(ButtonKind::Primary)
+                .busy(s.chat.sending)
+                .disabled(s.chat.sending)
+                .view(c.t, PhoneState::chat_send),
+            c,
+        )
     };
     col()
         .key("composer-dock")
@@ -122,18 +131,20 @@ fn held(c: &Ctx<'_>, s: &PhoneState, card: &HeldCard) -> El {
         el = el.child(
             row()
                 .gap(sp.xs)
-                .child(
+                .child(super::touch(
                     ButtonProps::new(format!("held-allow-{}", card.id), "Allow")
                         .size(super::control(c.size))
                         .kind(ButtonKind::Primary)
                         .view(c.t, move |s: &mut PhoneState| s.decide(allow.clone(), true)),
-                )
-                .child(
+                    c,
+                ))
+                .child(super::touch(
                     ButtonProps::new(format!("held-deny-{}", card.id), "Deny")
                         .size(super::control(c.size))
                         .kind(ButtonKind::Danger)
                         .view(c.t, move |s: &mut PhoneState| s.decide(deny.clone(), false)),
-                ),
+                    c,
+                )),
         );
     }
     el

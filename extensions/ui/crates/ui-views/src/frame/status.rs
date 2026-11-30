@@ -1,7 +1,8 @@
 //! The live governance state: the sync dot (its words in its tooltip and in
 //! one polite live region), the Retry a failure offers, and the sidebar
-//! foot's icon row (the instance and the sync dot). The toolbar and the
-//! sidebar foot draw from here; neither spells the state out in chrome.
+//! foot's account row (the instance, and the sync dot with its short words
+//! beside it). The toolbar draws the dot alone; the foot, which has the
+//! room, says the state in words so it never reads as a lone dot.
 
 use systemprompt_screens::governance::{Fix, SyncLine, fix};
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
@@ -10,7 +11,8 @@ use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::indicators::StatusDot;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, LiveRegion, row};
+use systemprompt_ui_components::theme::rune::{El, LiveRegion, row, text};
+use systemprompt_ui_components::typography::TextRole;
 
 use super::titlebar::{control_size, sized};
 use super::{Dispatch, FrameIntent, SizeClass, TitleBarStatus, strings, tip};
@@ -53,14 +55,17 @@ pub(super) fn retry<S: 'static>(
     Some(sized(button, t, size))
 }
 
-// Why: the dot is the line's whole presence in chrome: named with the whole
-// state in the tree and in its tooltip, a hit target in size, and a press
-// asks the host to show the line in full. A failure's dot is the danger
-// tone, so it is seen without words.
+// Why: the dot is named with the whole state in the tree and in its
+// tooltip, a hit target in size, and a press asks the host to show the line
+// in full. A failure's dot is the danger tone, so it is seen without words.
+// It holds still while syncing: the open session's run dot is the window's
+// one loop (section 4), and the state is in the tone and the words.
+// With `words` (the sidebar foot) the short line sits beside it.
 pub(super) fn status_button<S: 'static>(
     t: &Tokens,
     line: SyncLine,
     open: bool,
+    words_shown: bool,
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
@@ -83,19 +88,33 @@ pub(super) fn status_button<S: 'static>(
         .on_press(move |state: &mut S| send(state, FrameIntent::ShowStatus))
         .child(
             StatusDot::new("sync-dot", tone(line), words.clone())
-                .pulse(line.live())
                 .build(t)
                 .a11y_hidden(),
         );
+    let el = if words_shown {
+        el.justify_start().px(s.xs).gap(s.xs).child(
+            text(strings::sync_short(line))
+                .key("sync-words")
+                .font(TextRole::Body.style(t, size))
+                .color(k.c.text_muted)
+                .shrink()
+                .min_w(s.none)
+                .truncate()
+                .a11y_hidden(),
+        )
+    } else {
+        el
+    };
     let el = k
         .interactive(el)
         .focus_ring(s.xxs, -s.xxs, k.c.border_focus);
     tip(el, &words, &FrameIntent::ShowStatus)
 }
 
-// Why: the sidebar foot's actions are icons in one row, each named with its
-// keys in its tooltip: the instance, the sync dot and, on a failure, its
-// Retry (a word, since an icon alone would not say what it repairs).
+// Why: the sidebar foot's account row: the instance as an icon named with
+// its keys in its tooltip, the sync dot with its short words and, on a
+// failure, its Retry (a word, since an icon alone would not say what it
+// repairs).
 pub(super) fn account<S: 'static>(
     t: &Tokens,
     size: SizeClass,
@@ -127,6 +146,6 @@ pub(super) fn account<S: 'static>(
     let Some(sync) = status.sync else {
         return line;
     };
-    line = line.child(status_button(t, sync, status.status_open, size, send));
+    line = line.child(status_button(t, sync, status.status_open, true, size, send));
     line.children(retry(t, sync, status.key_review, size, send))
 }

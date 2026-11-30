@@ -3,9 +3,9 @@
   "purpose": "A long project, instance and session title stay in the frame, cut, never overflowing",
   "nodes": [
     {
-      "key": "project-switcher",
-      "role": "button",
-      "label": "enterprise-demo-platform-migration-workstream",
+      "key": "titlebar",
+      "role": "banner",
+      "label": "Title bar",
       "states": {
         "disabled": false,
         "checked": false,
@@ -21,19 +21,9 @@
       "role": "main"
     },
     {
-      "key": "titlebar",
-      "role": "banner",
-      "label": "Title bar"
-    },
-    {
       "key": "toggle-sidebar",
       "role": "button",
       "label": "Show sidebar"
-    },
-    {
-      "key": "sync",
-      "role": "button",
-      "label": "Synced 5 min ago"
     },
     {
       "key": "header-title-ses_00000000000000000000000001",
@@ -41,9 +31,9 @@
       "label": "Move every billing webhook onto the signed delivery queue and retire the legacy poller before the quarter closes"
     },
     {
-      "key": "changes",
+      "key": "sync",
       "role": "button",
-      "label": "Changes: 2 files, +18 -4"
+      "label": "Synced 5 min ago"
     },
     {
       "key": "toggle-inspector",
@@ -139,9 +129,7 @@
   ],
   "focus": [
     "toggle-sidebar",
-    "project-switcher",
     "sync",
-    "changes",
     "toggle-inspector",
     "toggle-prt_00000000000000000000000005",
     "toggle-prt_00000000000000000000000007",

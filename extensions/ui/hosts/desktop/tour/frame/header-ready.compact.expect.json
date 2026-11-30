@@ -31,19 +31,9 @@
       "label": "Show sidebar"
     },
     {
-      "key": "project-switcher",
-      "role": "button",
-      "label": "enterprise-demo"
-    },
-    {
       "key": "sync",
       "role": "button",
       "label": "Synced 5 min ago"
-    },
-    {
-      "key": "changes",
-      "role": "button",
-      "label": "Changes: 2 files, +18 -4"
     },
     {
       "key": "toggle-inspector",
@@ -139,9 +129,7 @@
   ],
   "focus": [
     "toggle-sidebar",
-    "project-switcher",
     "sync",
-    "changes",
     "toggle-inspector",
     "toggle-prt_00000000000000000000000005",
     "toggle-prt_00000000000000000000000007",

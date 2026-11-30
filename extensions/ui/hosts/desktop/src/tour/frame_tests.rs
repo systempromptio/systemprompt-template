@@ -24,10 +24,9 @@ fn rect(got: &Capture, chain: &[String]) -> [f32; 4] {
 // its end, so its earlier rows are above the view until Tab scrolls them in,
 // and their boxes cannot be ordered; over a session the stops are held to
 // the order of the parts that hold them instead.
-const PARTS: [&str; 5] = [
-    "sidebar",
+const PARTS: [&str; 4] = [
     "titlebar",
-    "session-header",
+    "sidebar",
     "transcript",
     "composer",
 ];
@@ -49,7 +48,7 @@ fn tab_walks_a_session_part_by_part() {
         got.focus
     );
     assert!(
-        parts.contains(&3),
+        parts.contains(&2),
         "Tab reaches the transcript: {:?}",
         got.focus
     );

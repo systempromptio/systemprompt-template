@@ -7,7 +7,10 @@
 
 mod bindings;
 mod browser;
+mod hold;
 mod model;
+mod paths;
+mod stages;
 mod steps;
 mod strings;
 mod view;
@@ -16,6 +19,7 @@ pub use bindings::signin_bindings;
 pub use model::{
     AddressProblem, Insets, KnownInstance, SignInModel, SignInProblem, SignInStage, stage_from,
 };
+pub use stages::{PairingFault, PairingStep, SignInPath, SignOutNotice, SyncCause, SyncHold};
 pub use view::{SIGNIN_KEY, STEP_HEADING, sign_in};
 
 use crate::transcript::RowRef;
@@ -31,6 +35,15 @@ pub enum SignInIntent {
     Back,
     Retry,
     Continue,
+    ChooseBrowser,
+    ChoosePasskey,
+    ChoosePairing,
+    ScanCode,
+    TypeCode,
+    SubmitCode,
+    TrustKey,
+    SignOut,
+    OpenUpdate,
 }
 
 /// How the flow hands an intent to the host's state.

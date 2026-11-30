@@ -1,62 +1,90 @@
 //! The Inbox destination: the shared inbox page fed from the library's
 //! inbox, its unread count beside it in the drawer, and its presses turned
-//! into asks of the host. [`model`] is the whole reading of an
-//! [`InboxSnapshot`]; the host puts an [`InboxSlot`] under [`ID`] in the
-//! shell's slots, and the asks find their notifications in its snapshot.
+//! into asks of the host. [`model`] is the reading of an [`InboxSnapshot`]'s
+//! feed; the push line and a notification being opened are read with the
+//! shell's platform and session at draw time (`inbox_flow`). The host puts
+//! the snapshot in through [`receive`]; the asks find their notifications
+//! in it.
 
 use std::time::SystemTime;
 
 use chrono::{DateTime, Utc};
-use systemprompt_mobile::{Feature, FeatureFault, FeaturePhase, InboxSnapshot};
+use systemprompt_mobile::{Destination as Place, Feature, FeatureFault, InboxSnapshot};
 use systemprompt_screens::governance::ago;
 use systemprompt_screens::sidebar::bucket;
-use systemprompt_screens::store::SessionId;
 use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Icon};
 
-use super::{Destination, HostAction, PhoneShell, Route};
+pub use super::inbox_flow::{follow, permission_changed, receive, token_issued};
+
+use super::inbox_flow::{dispatch, page_model};
+use super::phase::page_load;
+use super::{Destination, PhoneShell, Route};
 use crate::frame::SizeClass;
 use crate::governance::PageLoad;
-use crate::notifications::{InboxModel, Notice, NotificationIntent, Subject, inbox};
+use crate::notifications::{InboxModel, Notice, NoticeMark, Subject, inbox, opening};
 use crate::transcript::RowRef;
 
 pub const ID: &str = "inbox";
 pub const LABEL: &str = "Inbox";
+pub const OPENING_PAGE: &str = "notification/";
 
-const RUN_SUBJECTS: [&str; 2] = ["session", "run"];
-const APPROVAL_SUBJECTS: [&str; 2] = ["approval", "call"];
-
-/// What the Inbox destination reads: the library's latest snapshot, the
-/// page read from it, and where each of its notices leads, in its order.
+/// What the Inbox destination holds: the library's latest snapshot and
+/// when it arrived, the notification being opened by its id, and whether
+/// its resolve and this device's push token were asked for.
 #[derive(Debug, Clone)]
 pub struct InboxSlot {
     pub snapshot: InboxSnapshot,
-    pub model: InboxModel,
-    pub leads: Vec<Lead>,
+    pub at: SystemTime,
+    pub opening: Option<RowRef>,
+    pub token_asked: bool,
 }
 
 impl InboxSlot {
     #[must_use]
-    pub fn new(snapshot: InboxSnapshot, now: SystemTime) -> Self {
+    pub const fn new(snapshot: InboxSnapshot, at: SystemTime) -> Self {
         Self {
-            model: model(&snapshot, now),
-            leads: leads(&snapshot),
             snapshot,
+            at,
+            opening: None,
+            token_asked: false,
         }
     }
 }
 
 /// What a press in the inbox asks the host to do with the library's inbox.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// `RegisterPush` carries the provider's token, never logged.
+#[derive(Clone, PartialEq, Eq)]
 pub enum InboxAsk {
     MarkRead(RowRef),
     MarkAllRead,
     Refresh,
     NextPage,
+    Resolve(RowRef),
+    ClearResolution(RowRef),
+    RegisterPush(String),
+    RevokePush,
+    RetryMark,
 }
 
-/// Where a notification leads, by the id its subject names.
+impl std::fmt::Debug for InboxAsk {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::MarkRead(row) => f.debug_tuple("MarkRead").field(row).finish(),
+            Self::MarkAllRead => f.write_str("MarkAllRead"),
+            Self::Refresh => f.write_str("Refresh"),
+            Self::NextPage => f.write_str("NextPage"),
+            Self::Resolve(row) => f.debug_tuple("Resolve").field(row).finish(),
+            Self::ClearResolution(row) => f.debug_tuple("ClearResolution").field(row).finish(),
+            Self::RegisterPush(_) => f.write_str("RegisterPush"),
+            Self::RevokePush => f.write_str("RevokePush"),
+            Self::RetryMark => f.write_str("RetryMark"),
+        }
+    }
+}
+
+/// Where a resolved notification leads, by the id the library resolved.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Lead {
     Run(String),
@@ -66,6 +94,19 @@ pub enum Lead {
 }
 
 impl Lead {
+    /// Where the library's resolve says a notification leads; none for a
+    /// notification it cannot place.
+    #[must_use]
+    pub fn of(place: &Place) -> Option<Self> {
+        match place {
+            Place::Run(id) => Some(Self::Run(id.as_str().to_owned())),
+            Place::Approval(id) => Some(Self::Approval(id.as_str().to_owned())),
+            Place::Document(id) => Some(Self::Document(id.as_str().to_owned())),
+            Place::Feed => Some(Self::Feed),
+            Place::Unknown => None,
+        }
+    }
+
     /// The shell route it opens, in the Compose app's route forms.
     #[must_use]
     pub fn route(&self) -> Route {
@@ -81,103 +122,88 @@ impl Lead {
         }
     }
 
-    // Why: the view's session subject is an engine session id; a run's
-    // context id that does not parse as one is shown as the feed's.
-    fn subject(&self) -> Subject {
+    /// What it leads to, in the words the unavailable line uses.
+    #[must_use]
+    pub const fn words(&self) -> &'static str {
         match self {
-            Self::Run(id) => SessionId::parse(id).map_or(Subject::Feed, Subject::Session),
-            Self::Approval(id) => Subject::Approval(RowRef(id.clone())),
-            Self::Document(id) => Subject::Document(RowRef(id.clone())),
-            Self::Feed => Subject::Feed,
+            Self::Run(_) => "a run",
+            Self::Approval(_) => "an approval",
+            Self::Document(_) => "a document",
+            Self::Feed => "the inbox",
         }
     }
 }
 
-// Why: the library's own rule (`destination_of`) is private to it; this
-// follows it: a document the action names, else the first approval or run
-// subject, else the feed. Ids are not validated here as the library does.
+/// The page that opens notification `id` by its id.
 #[must_use]
-pub fn lead(document: Option<&str>, subjects: &[(&str, &str)]) -> Lead {
-    if let Some(document) = document {
-        return Lead::Document(document.to_owned());
+pub fn opening_route(id: &RowRef) -> Route {
+    Route {
+        destination: ID.to_owned(),
+        page: Some(format!("{OPENING_PAGE}{}", id.as_str())),
     }
-    subjects
-        .iter()
-        .find_map(|(kind, id)| {
-            if APPROVAL_SUBJECTS.contains(kind) {
-                Some(Lead::Approval((*id).to_owned()))
-            } else if RUN_SUBJECTS.contains(kind) {
-                Some(Lead::Run((*id).to_owned()))
-            } else {
-                None
-            }
-        })
-        .unwrap_or(Lead::Feed)
 }
 
-fn leads(snapshot: &InboxSnapshot) -> Vec<Lead> {
-    snapshot
-        .notifications
-        .iter()
-        .map(|n| {
-            let document = n.action.document_id.as_ref().map(ToString::to_string);
-            let subjects: Vec<(&str, &str)> = n
-                .subjects
-                .iter()
-                .map(|s| (s.kind.as_str(), s.id.as_str()))
-                .collect();
-            lead(document.as_deref(), &subjects)
-        })
-        .collect()
+/// The notification a route opens by its id, if it is such a page.
+#[must_use]
+pub fn opened_by(route: &Route) -> Option<RowRef> {
+    let page = route.page.as_deref()?;
+    let id = page.strip_prefix(OPENING_PAGE)?;
+    (route.destination == ID && !id.is_empty()).then(|| RowRef(id.to_owned()))
 }
 
-/// The inbox page's model for `snapshot` at `now`: rows grouped by the
-/// day of their last event, unread while no read time is held.
+/// The feed part of the inbox page for `snapshot` at `now`: rows grouped
+/// by the day of their last event, unread while no read time is held, each
+/// mark in flight or refused, and the cause of the last refused mark.
 #[must_use]
 pub fn model(snapshot: &InboxSnapshot, now: SystemTime) -> InboxModel {
-    let now = DateTime::<Utc>::from(now);
-    let today = now.date_naive();
+    let at = DateTime::<Utc>::from(now);
+    let today = at.date_naive();
+    // Why: where a notification leads is the library's resolve, made when it
+    // is opened; the phone draws no toasts, the one reader of a subject.
     let notices = snapshot
         .notifications
         .iter()
-        .zip(leads(snapshot))
-        .map(|(n, to)| Notice {
+        .map(|n| Notice {
             id: RowRef(n.id.as_str().to_owned()),
             title: n.title.clone(),
             body: n.body.clone(),
             day: bucket(today, n.last_event_at.date_naive()),
-            ago: ago(n.last_event_at, now),
+            ago: ago(n.last_event_at, at),
             unread: n.read_at.is_none(),
-            subject: to.subject(),
+            subject: Subject::Feed,
         })
         .collect();
+    let mut marks: Vec<(RowRef, NoticeMark)> = snapshot
+        .marking
+        .iter()
+        .flat_map(|marking| marking.ids.iter())
+        .map(|id| (RowRef(id.as_str().to_owned()), NoticeMark::Marking))
+        .collect();
+    // Why: a mark sent again after a refusal is in flight, so a row already
+    // marking is not also drawn refused.
+    for id in snapshot
+        .action_fault
+        .iter()
+        .flat_map(|failed| failed.marking.ids.iter())
+    {
+        let row = RowRef(id.as_str().to_owned());
+        if !marks.iter().any(|(held, _)| *held == row) {
+            marks.push((row, NoticeMark::Refused));
+        }
+    }
     InboxModel {
-        load: load(&snapshot.phase),
+        load: page_load(&snapshot.phase, now, cause),
         notices,
         unread: u64::try_from(snapshot.unread).unwrap_or(0),
         capped: snapshot.unread_capped,
         more: snapshot.has_next_page,
-    }
-}
-
-// Why: the view has no empty, waiting or stale slot. An empty feed is a
-// ready one with no rows (the page says so); a mark in flight keeps the
-// list; a feed kept after a failed refresh shows what it holds, offline
-// when the instance was out of reach (the frame's strip says that) and
-// ready otherwise, so the time and fault of a stale feed are not drawn.
-#[must_use]
-pub fn load(phase: &FeaturePhase) -> PageLoad {
-    match phase {
-        FeaturePhase::Loading => PageLoad::Loading,
-        FeaturePhase::Empty | FeaturePhase::Content | FeaturePhase::Waiting => PageLoad::Ready,
-        FeaturePhase::Stale {
-            fault: FeatureFault::Network { .. },
-            ..
-        } => PageLoad::Offline,
-        FeaturePhase::Stale { .. } => PageLoad::Ready,
-        FeaturePhase::Error { fault } => PageLoad::Failed {
-            cause: cause(fault).to_owned(),
-        },
+        marks,
+        action_failed: snapshot
+            .action_fault
+            .as_ref()
+            .map(|failed| cause(&failed.fault).to_owned()),
+        push: None,
+        opening: None,
     }
 }
 
@@ -198,37 +224,6 @@ pub const fn cause(fault: &FeatureFault) -> &'static str {
         },
         FeatureFault::Network { .. } => "The instance could not be reached.",
         FeatureFault::Protocol { .. } => "The instance answered in a way this app cannot read.",
-    }
-}
-
-fn slot(shell: &PhoneShell) -> Option<&InboxSlot> {
-    shell.slots.get::<InboxSlot>(ID)
-}
-
-fn open(shell: &mut PhoneShell, row: RowRef) {
-    let found = slot(shell).and_then(|slot| {
-        let at = slot.model.notices.iter().position(|n| n.id == row)?;
-        let unread = slot.model.notices.get(at)?.unread;
-        Some((slot.leads.get(at)?.route(), unread))
-    });
-    let Some((route, unread)) = found else {
-        return;
-    };
-    if unread {
-        shell.ask(HostAction::Inbox(InboxAsk::MarkRead(row)));
-    }
-    shell.open(route);
-}
-
-fn send(shell: &mut PhoneShell, intent: NotificationIntent) {
-    match intent {
-        NotificationIntent::Open(row) => open(shell, row),
-        NotificationIntent::MarkRead(row) => shell.ask(HostAction::Inbox(InboxAsk::MarkRead(row))),
-        NotificationIntent::MarkAllRead => shell.ask(HostAction::Inbox(InboxAsk::MarkAllRead)),
-        NotificationIntent::Refresh => shell.ask(HostAction::Inbox(InboxAsk::Refresh)),
-        NotificationIntent::LoadMore => shell.ask(HostAction::Inbox(InboxAsk::NextPage)),
-        // Why: the one access the inbox can ask the phone for is push.
-        NotificationIntent::AskForAccess => shell.ask(HostAction::RequestPushToken),
     }
 }
 
@@ -256,12 +251,23 @@ impl Destination for Inbox {
     }
 
     fn count(&self, shell: &PhoneShell) -> Option<u64> {
-        slot(shell).map(|slot| slot.model.unread).filter(|n| *n > 0)
+        let slot = shell.slots.get::<InboxSlot>(ID)?;
+        u64::try_from(slot.snapshot.unread).ok().filter(|n| *n > 0)
     }
 
-    fn page(&self, t: &Tokens, shell: &PhoneShell, _route: &Route, size: SizeClass) -> El {
-        let waiting = InboxModel::default();
-        let model = slot(shell).map_or(&waiting, |slot| &slot.model);
-        inbox(t, model, size, send)
+    fn page(&self, t: &'static Tokens, shell: &PhoneShell, route: &Route, size: SizeClass) -> El {
+        let model = page_model(shell);
+        match (opened_by(route), &model.opening) {
+            (Some(_), Some(state)) => opening(t, state, size, dispatch),
+            _ => inbox(t, &model, size, dispatch),
+        }
+    }
+}
+
+#[must_use]
+pub fn waiting() -> InboxModel {
+    InboxModel {
+        load: PageLoad::Loading,
+        ..InboxModel::default()
     }
 }

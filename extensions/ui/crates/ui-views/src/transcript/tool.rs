@@ -71,9 +71,9 @@ fn mark(t: &Tokens, phase: &Phase) -> El {
     let k = &t.kit;
     match phase {
         Phase::Pending => StatusDot::new("tool-state", Tone::Neutral, strings::WAITING).build(t),
-        Phase::Running => StatusDot::new("tool-state", Tone::Info, strings::RUNNING)
-            .pulse(true)
-            .build(t),
+        // Why: still, in the running tone; the header's run dot is the
+        // view's one running indicator.
+        Phase::Running => StatusDot::new("tool-state", Tone::Info, strings::RUNNING).build(t),
         Phase::Done => icon(&glyphs::CHECK_SMALL, t.icons.sm)
             .key("tool-state")
             .role("img")
@@ -131,7 +131,7 @@ pub fn tool<S: 'static>(ctx: &Ctx<'_, S>, call: &ToolRow, run: Run, rule: Option
     let mut line = row()
         .key("tool-line")
         .w_full()
-        .gap(s.sm)
+        .gap(if size.is_compact() { s.xs } else { s.sm })
         .center_y()
         .child(mark(t, &summary.phase))
         .child(

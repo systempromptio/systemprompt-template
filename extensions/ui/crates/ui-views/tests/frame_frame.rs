@@ -1,6 +1,7 @@
-// The window frame's layout: three layers (ground, panel, raised main
-// surface), the gate over both, the compact frame's single column with its
-// bottom navigation, the wide frame's inspector, and the window's chords.
+// The window frame's layout: one bar across the top, the panel and the
+// content on the window's ground, the gate over both, the compact frame's
+// single column with its bottom navigation, the wide frame's inspector, and the
+// window's chords.
 
 use systemprompt_ui_views::components::theme::rune::{
     ElementInfo, Key, KeyEvent, Mods, Runtime, TouchPhase,
@@ -18,41 +19,68 @@ fn right(e: &ElementInfo) -> f32 {
     e.rect[0] + e.rect[2]
 }
 
+// One bar across the window's top, then the sidebar on the panel and the
+// content on the window's own ground: no card, no inset, no outline; the
+// sidebar's trailing hairline is the one divider.
 #[test]
-fn the_frame_reads_as_three_layers() {
+fn the_bar_spans_the_window_and_the_content_is_the_ground() {
     for (brand, dark) in matrix() {
         let host = Host::new(brand, dark);
         let t = host.tokens();
         let rt = run(host, frame_view, DESKTOP);
         assert_still(&rt);
-        let (ground, panel, surface) = (
+        let (ground, panel, main, bar) = (
             find(&rt, "frame"),
             find(&rt, "sidebar"),
-            find(&rt, "main-surface"),
+            find(&rt, "main"),
+            find(&rt, "titlebar"),
         );
-        assert_eq!(
-            ground.fill, t.kit.c.bg_base,
-            "the title bar sits on the ground"
-        );
+        assert_eq!(ground.fill, t.kit.c.bg_base);
         assert_eq!(panel.fill, t.kit.c.layer_01, "the sidebar is the panel");
-        assert_eq!(
-            surface.fill, t.kit.c.surface_raised,
-            "the main area is raised"
-        );
-        let inset = t.layout.space.xs;
-        assert!(surface.rect[0] >= right(&panel) + inset - 0.5);
-        assert!(right(&surface) <= DESKTOP.0 - inset + 0.5);
-        assert!(surface.rect[1] + height(&surface) <= DESKTOP.1 - inset + 0.5);
-        let bar = find(&rt, "titlebar");
+        assert!(bar.rect[0] < 0.5 && (width(&bar) - DESKTOP.0).abs() < 0.5);
         assert!(
-            surface.rect[1] >= bar.rect[1] + height(&bar) - 0.5,
-            "the bar sits over the surface"
+            panel.rect[1] >= bar.rect[1] + height(&bar) - 0.5,
+            "the sidebar starts under the bar"
         );
+        assert!(main.fill.a < 0.01, "the content is the window's ground");
+        assert!(main.border_color.is_none() && main.radius < 0.5);
+        assert!((main.rect[0] - right(&panel)).abs() < 0.5, "no inset");
+        assert!((right(&main) - DESKTOP.0).abs() < 0.5);
+        for gone in ["main-surface", "main-inset"] {
+            assert!(!has(&rt, gone), "{gone}: a card in the window");
+        }
+        assert_eq!(panel.border_color, Some(t.kit.c.border_muted));
+    }
+}
+
+// The bar keeps clear of the window's own buttons at its trailing edge
+// (Windows), whose space the frame leaves at the caption's end.
+#[test]
+fn the_bar_keeps_clear_of_the_caption_buttons() {
+    let mut host = Host::new(BRAND, false);
+    host.caption_trailing = 138.0;
+    host.selected = Some(0);
+    host.header = Some(host.ready(0));
+    let rt = run(host, frame_view, DESKTOP);
+    let bar = find(&rt, "titlebar");
+    assert!(
+        right(&bar) <= DESKTOP.0 - 138.0 + 0.5,
+        "bar ends at {}",
+        right(&bar)
+    );
+    for e in rt
+        .elements()
+        .into_iter()
+        .filter(|e| e.focusable && e.path.contains("titlebar") && !e.exiting)
+    {
         assert!(
-            panel.rect[1] < 0.5,
-            "the sidebar runs the window's full height"
+            right(&e) <= DESKTOP.0 - 138.0 + 0.5,
+            "{:?} at {:?}",
+            e.key,
+            e.rect
         );
     }
+    assert!((width(&find(&rt, "caption-controls")) - 138.0).abs() < 0.5);
 }
 
 #[test]
@@ -70,7 +98,7 @@ fn the_gate_is_the_whole_window() {
     host.gated = true;
     let rt = run(host, frame_view, DESKTOP);
     assert!(has(&rt, "gate"));
-    for gone in ["titlebar", "sidebar", "main-surface"] {
+    for gone in ["titlebar", "sidebar", "main"] {
         assert!(!has(&rt, gone), "{gone} shows behind the sign-in surface");
     }
 }
@@ -99,16 +127,11 @@ fn compact_is_a_page_under_a_drawer() {
     host.size = SizeClass::Compact;
     host.open = false;
     let rt = run(host, frame_view, PHONE);
-    let drawer = find(&rt, "nav-drawer");
-    assert!(
-        drawer.rect[0] + width(&drawer) < 0.5,
-        "shut, it is off the page"
-    );
-    assert!(find(&rt, "nav-scrim").opacity < 0.01);
     assert!(
         !rt.elements()
             .iter()
-            .any(|e| e.focusable && e.path.contains("nav-drawer"))
+            .any(|e| e.path.contains("nav-drawer") || e.path.contains("nav-scrim")),
+        "shut, nothing of the drawer is in the tree"
     );
 }
 

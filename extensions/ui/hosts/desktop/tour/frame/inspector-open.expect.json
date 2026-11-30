@@ -4,7 +4,7 @@
   "nodes": [
     {
       "key": "inspector-empty",
-      "role": "group",
+      "role": "label",
       "label": "Session details",
       "states": {
         "disabled": false,
@@ -20,10 +20,20 @@
       "key": "inspector-drawer",
       "role": "dialog",
       "label": "Details"
+    },
+    {
+      "key": "inspector-title",
+      "role": "heading",
+      "label": "Details"
+    },
+    {
+      "key": "inspector-close",
+      "role": "button",
+      "label": "Hide details"
     }
   ],
   "focus": [
-    "inspector-drawer"
+    "inspector-close"
   ],
   "layout": [
     {

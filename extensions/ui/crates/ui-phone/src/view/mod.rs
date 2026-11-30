@@ -62,6 +62,15 @@ pub const fn control(size: SizeClass) -> ButtonSize {
     }
 }
 
+/// A control held to the size class's touch target: the kit sizes a
+/// button's box for the desktop's dense rows, and a phone holds everything
+/// pressable to the touch minimum (NF-28).
+#[must_use]
+pub fn touch(el: El, c: &Ctx<'_>) -> El {
+    let hit = c.size.hit_target(c.t);
+    el.min_h(hit).min_w(hit)
+}
+
 /// The root view: the shell around the screen on top of the route stack.
 pub fn view(s: &PhoneState, cx: &mut Cx<PhoneState>) -> El {
     if s.reduced_motion {

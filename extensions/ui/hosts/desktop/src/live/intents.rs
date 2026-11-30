@@ -13,10 +13,12 @@ use systemprompt_ui_views::docks::{DockHost, DockIntent, DockState};
 use systemprompt_ui_views::frame::{FrameIntent, SizeClass};
 use systemprompt_ui_views::pickers::{PickerHost, PickerIntent, PickerKind};
 use systemprompt_ui_views::signin::SignInStage;
-use systemprompt_ui_views::transcript::{RowRef, TranscriptHost, TranscriptIntent, TranscriptState};
+use systemprompt_ui_views::transcript::{
+    RowRef, TranscriptHost, TranscriptIntent, TranscriptState,
+};
 
-use super::effect::Outgoing;
 use super::approvals::ANSWER_LAPSED;
+use super::effect::Outgoing;
 use super::{Effect, Gate, LiveApp, OpenSession};
 
 // Why: the composer's model chip, which opens the model picker and takes
@@ -29,7 +31,9 @@ impl LiveApp {
         if self.current() == Some(&id) {
             return;
         }
-        self.open = Some(OpenSession::new(id.clone()));
+        let mut open = OpenSession::new(id.clone());
+        open.reading = true;
+        self.open = Some(open);
         self.reset_talk();
         self.push(Effect::Load(id));
         // Why: on a phone-narrow window the open session replaces the list.
@@ -66,6 +70,7 @@ pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
         FrameIntent::NewSession => {
             app.open = None;
             app.reset_talk();
+            app.push(Effect::FocusInput);
         },
         FrameIntent::SelectSession(id) => app.select(id),
         FrameIntent::ToggleExpanded(id) => {
@@ -88,7 +93,11 @@ pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
         // and its fix.
         // Why: "Details" asks for the failure in full, which the sidebar's
         // account line gives.
-        FrameIntent::ShowStatus | FrameIntent::FixSync(Fix::AskAdministrator) => {
+        // Why: the instance has no page here; its control shows the same
+        // account line.
+        FrameIntent::ShowStatus
+        | FrameIntent::OpenInstance
+        | FrameIntent::FixSync(Fix::AskAdministrator) => {
             app.set_sidebar(true);
         },
         FrameIntent::RetrySessions => app.list_sessions(),
@@ -97,15 +106,16 @@ pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
         FrameIntent::FixSync(Fix::ReviewKey) => {
             tracing::info!("the sync asks for a key review, which this window does not offer");
         },
-        // Why: none of these is drawn. The switcher, the instance button and
-        // the palette are left out of the title bar with their chords; the
-        // inspector toggle is left out and has no details to show; the only
+        // Why: the window keeps one project, so its switcher is the system's
+        // folder dialog.
+        FrameIntent::OpenProjectSwitcher => app.push(Effect::ChooseProject),
+        // Why: none of these is drawn. The instance button and the palette
+        // are left out of the title bar with their chords; the inspector
+        // toggle is left out and has no details to show; the only
         // destinations listed are ones the instance does not admit, which
         // take no press, so a destination chord is ignored as the views ask.
         FrameIntent::ToggleInspector
         | FrameIntent::OpenDestination(_)
-        | FrameIntent::OpenProjectSwitcher
-        | FrameIntent::OpenInstance
         | FrameIntent::OpenPalette => {},
     }
 }
@@ -114,6 +124,18 @@ fn send(app: &mut LiveApp) {
     if !app.composer.can_send() {
         return;
     }
+    let directory = app
+        .open
+        .as_ref()
+        .and_then(|o| o.session.as_ref())
+        .map(|s| s.directory.clone())
+        .or_else(|| app.project.clone());
+    // Why: a session opens in a folder the person chose, never in one the
+    // app picked for them; the draft waits while they choose (NF-37).
+    let Some(directory) = directory else {
+        app.push(Effect::ChooseProject);
+        return;
+    };
     let outgoing = Outgoing {
         submission: app.composer.submission(Delivery::default()),
         model: app.model.clone(),
@@ -122,14 +144,11 @@ fn send(app: &mut LiveApp) {
     let effect = match app.open.as_ref() {
         Some(open) => Effect::Send {
             id: open.id.clone(),
-            directory: open
-                .session
-                .as_ref()
-                .map_or_else(|| app.project.clone(), |s| s.directory.clone()),
+            directory,
             outgoing,
         },
         None => Effect::Start {
-            directory: app.project.clone(),
+            directory,
             outgoing,
         },
     };
@@ -138,7 +157,10 @@ fn send(app: &mut LiveApp) {
 
 pub fn composer(app: &mut LiveApp, intent: ComposerIntent) {
     match intent {
-        ComposerIntent::Send => send(app),
+        ComposerIntent::Send => {
+            send(app);
+            app.follow_busy();
+        },
         ComposerIntent::Stop => {
             if let Some(open) = app.open.as_ref().filter(|o| o.is_busy()) {
                 let id = open.id.clone();
@@ -153,7 +175,8 @@ pub fn composer(app: &mut LiveApp, intent: ComposerIntent) {
         ComposerIntent::EditLast
         | ComposerIntent::Attach
         | ComposerIntent::RemoveAttachment(_)
-        | ComposerIntent::UseSuggestion(_) => {},
+        | ComposerIntent::UseSuggestion(_)
+        | ComposerIntent::Dictate => {},
     }
 }
 

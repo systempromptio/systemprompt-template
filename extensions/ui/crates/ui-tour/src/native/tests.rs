@@ -2,9 +2,11 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::{check, chrome, fonts, popups, still};
+use super::{check, chrome, fonts, loops, metrics, popups, still, surface};
 use crate::capture::Capture;
+use crate::cell::COMPACT;
 use crate::drawn::Drawn;
+use crate::layout::Geometry;
 use crate::witness::Witness;
 
 fn d(path: &str, parent: Option<usize>, role: &str, rect: [f32; 4]) -> Drawn {
@@ -215,4 +217,128 @@ fn a_system_fallback_face_fails_n6() {
         },
     ];
     assert!(check(&capture(page)).is_err_and(|e| e.starts_with("N6")));
+}
+
+fn running(busy: bool, looping: &[&str], reduced: bool) -> Capture {
+    let mut got = capture(Vec::new());
+    if busy {
+        got.busy.insert("run".to_owned());
+    }
+    got.witness.looping = looping.iter().map(|&l| l.to_owned()).collect();
+    got.witness.reduced = reduced;
+    got
+}
+
+#[test]
+fn one_loop_runs_while_busy_and_none_when_idle() {
+    assert!(loops::check(&running(true, &["header/run"], false)).is_ok());
+    assert!(loops::check(&running(false, &[], false)).is_ok());
+    assert!(
+        loops::check(&running(true, &[], false)).is_err(),
+        "busy and still"
+    );
+    assert!(
+        loops::check(&running(true, &["header/run", "composer/stop"], false)).is_err(),
+        "two indicators"
+    );
+    assert!(
+        loops::check(&running(false, &["header/run"], false)).is_err(),
+        "idle and moving"
+    );
+    assert!(check(&running(false, &["header/run"], false)).is_err_and(|e| e.starts_with("N1")));
+}
+
+#[test]
+fn nothing_loops_under_reduced_motion() {
+    assert!(loops::check(&running(true, &[], true)).is_ok());
+    assert!(loops::check(&running(true, &["header/run"], true)).is_err());
+}
+
+fn pressable(path: &str, role: &str, h: f32) -> Drawn {
+    Drawn {
+        focusable: true,
+        ..d(path, Some(0), role, [0.0, 0.0, 200.0, h])
+    }
+}
+
+#[test]
+fn a_pointer_size_class_keeps_rows_and_bars_compact() {
+    let page = |row: f32, bar: f32| {
+        capture(vec![
+            d("page", None, "generic", [0.0, 0.0, 800.0, 600.0]),
+            pressable("page/new", "button", 28.0),
+            pressable("page/session", "listitem", row),
+            d("page/titlebar", Some(0), "generic", [0.0, 0.0, 800.0, bar]),
+        ])
+    };
+    assert!(metrics::check(&page(32.0, 36.0)).is_ok());
+    assert!(
+        metrics::check(&page(44.0, 36.0)).is_err(),
+        "a row forced to 44"
+    );
+    assert!(metrics::check(&page(32.0, 48.0)).is_err(), "a tall bar");
+    assert!(check(&page(44.0, 36.0)).is_err_and(|e| e.starts_with("N9")));
+}
+
+#[test]
+fn a_touch_size_class_keeps_every_stop_at_44() {
+    let phone = |size: f32| {
+        let mut got = capture(Vec::new());
+        got.viewport = COMPACT;
+        got.geometry = vec![Geometry {
+            chain: vec!["page".to_owned(), "send".to_owned()],
+            rect: [0.0, 0.0, size, size],
+            ..Geometry::default()
+        }];
+        got.stops = vec![vec!["page".to_owned(), "send".to_owned()]];
+        got
+    };
+    assert!(metrics::check(&phone(44.0)).is_ok());
+    assert!(metrics::check(&phone(30.0)).is_err());
+}
+
+#[test]
+fn a_bordered_rounded_main_card_fails_n5() {
+    let page = |radius: f32, raised: bool| {
+        capture(vec![
+            d("page", None, "generic", [0.0, 0.0, 800.0, 600.0]),
+            Drawn {
+                bordered: true,
+                radius,
+                raised,
+                ..d("page/main", Some(0), "generic", [240.0, 8.0, 552.0, 584.0])
+            },
+        ])
+    };
+    assert!(surface::main_card(&page(0.0, false)).is_none());
+    assert!(
+        surface::main_card(&page(8.0, true)).is_none(),
+        "a raised layer"
+    );
+    assert!(surface::main_card(&page(8.0, false)).is_some());
+    assert!(check(&page(8.0, false)).is_err_and(|e| e.starts_with("N5")));
+}
+
+#[test]
+fn a_button_with_an_outline_fails_n5() {
+    let page = |outlined: bool, focus_ring: bool| {
+        capture(vec![
+            d("page", None, "generic", [0.0, 0.0, 800.0, 600.0]),
+            Drawn {
+                bordered: true,
+                outlined,
+                focus_ring,
+                ..d("page/retry", Some(0), "button", [0.0, 0.0, 80.0, 28.0])
+            },
+        ])
+    };
+    assert!(
+        surface::outlined_button(&page(false, false)).is_none(),
+        "an edge in its fill"
+    );
+    assert!(
+        surface::outlined_button(&page(true, true)).is_none(),
+        "the keyboard ring"
+    );
+    assert!(surface::outlined_button(&page(true, false)).is_some());
 }

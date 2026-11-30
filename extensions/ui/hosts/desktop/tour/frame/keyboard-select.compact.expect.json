@@ -36,6 +36,11 @@
       "label": "Synced 5 min ago"
     },
     {
+      "key": "open-palette",
+      "role": "button",
+      "label": "Command palette"
+    },
+    {
       "key": "greeting",
       "role": "heading",
       "label": "What should we work on?"
@@ -89,6 +94,7 @@
     }
   ],
   "focus": [
+    "input",
     "attach",
     "model-chip",
     "suggestion-0",
@@ -97,7 +103,7 @@
     "toggle-sidebar",
     "project-switcher",
     "sync",
-    "input"
+    "open-palette"
   ],
   "layout": [
     {

@@ -3,7 +3,7 @@
 // keys are in tooltips.
 
 use systemprompt_screens::governance::{Fix, SyncLine};
-use systemprompt_ui_views::frame::{FrameIntent, SizeClass};
+use systemprompt_ui_views::frame::{FrameIntent, SizeClass, title_bar_height};
 
 use crate::common::{
     DESKTOP, FAILED, Host, LONG, PHONE, Run, TOUCH, assert_focus_in_visual_order, assert_labelled,
@@ -34,8 +34,86 @@ fn with_the_sidebar_hidden_the_bar_carries_toggle_and_sync() {
         DESKTOP,
     );
     assert!(
-        !has(&rt, "toggle-sidebar") && !has(&rt, "sync"),
-        "the open sidebar carries them"
+        !has(&rt, "sync"),
+        "the open sidebar's foot carries the sync state"
+    );
+    let toggle = find(&rt, "toggle-sidebar");
+    assert_eq!(toggle.expanded, Some(true));
+    assert!(
+        toggle.path.contains("titlebar-brand"),
+        "over the sidebar the toggle is in the bar's brand slot: {}",
+        toggle.path
+    );
+}
+
+// One row of the caption's height on a desktop window, whose controls are a
+// tool's 28 to 32 pt and never the 44 pt touch minimum a brand declares.
+#[test]
+fn the_desktop_bar_is_one_compact_row() {
+    for (brand, dark) in matrix() {
+        for open in [true, false] {
+            let mut host = Host::new(brand, dark);
+            host.open = open;
+            host.selected = Some(0);
+            host.header = Some(host.ready(0));
+            let want = title_bar_height(host.tokens());
+            // The bar is measured in the frame: a view's root fills the window.
+            let rt = run(host, crate::common::frame_view, DESKTOP);
+            let bar = find(&rt, "titlebar");
+            assert!(
+                (height(&bar) - want).abs() < 0.5,
+                "{} {dark} open {open}: bar is {}",
+                brand.id(),
+                height(&bar)
+            );
+            for key in ["toggle-sidebar", "project-switcher"] {
+                let e = find(&rt, key);
+                assert!(
+                    height(&e) <= 32.5 && e.rect[1] >= bar.rect[1] - 0.5,
+                    "{} {key} is {:?}",
+                    brand.id(),
+                    e.rect
+                );
+            }
+        }
+    }
+}
+
+// Over the sidebar's column the bar carries the brand mark, the product's
+// name and the toggle, a step clear of the window's leading buttons; with
+// the sidebar hidden the slot takes no width and the toggle leads the row.
+#[test]
+fn the_brand_rides_the_bar_over_the_sidebar() {
+    for (brand, dark) in matrix() {
+        let host = Host::new(brand, dark);
+        let t = host.tokens();
+        let rt = run(host, titlebar_view, DESKTOP);
+        let slot = find(&rt, "titlebar-brand");
+        assert!((width(&slot) - t.layout.sidebar_width).abs() < 0.5);
+        assert_eq!(slot.fill, t.kit.c.layer_01, "the sidebar's panel");
+        let mark = find(&rt, "brand-mark");
+        let lead = t.layout.row_tall + t.layout.space.sm;
+        assert!((mark.rect[0] - lead).abs() < 0.5, "mark at {:?}", mark.rect);
+        assert_eq!(
+            find(&rt, "product-name").text.as_deref(),
+            Some("systemprompt")
+        );
+        let toggle = find(&rt, "toggle-sidebar");
+        assert!(toggle.rect[0] + width(&toggle) <= slot.rect[0] + width(&slot) + 0.5);
+        assert!(find(&rt, "project-switcher").rect[0] >= slot.rect[0] + width(&slot) - 0.5);
+        let mut host = Host::new(brand, dark);
+        host.open = false;
+        let rt = run(host, titlebar_view, DESKTOP);
+        assert!(width(&find(&rt, "titlebar-brand")) < 0.5);
+        assert!(!has(&rt, "brand-mark"));
+        assert!(find(&rt, "toggle-sidebar").rect[0] >= t.layout.row_tall - 0.5);
+    }
+    let mut host = Host::new(crate::common::BRAND, false);
+    host.size = SizeClass::Compact;
+    let rt = run(host, titlebar_view, PHONE);
+    assert!(
+        !has(&rt, "titlebar-brand"),
+        "a phone's drawer carries the brand"
     );
 }
 
@@ -89,12 +167,13 @@ fn sync_failure_names_its_cause_and_a_retry() {
 }
 
 #[test]
-fn syncing_pulses_and_is_busy() {
+fn syncing_holds_still() {
     let mut host = Host::new(crate::common::BRAND, false);
     host.sync = SyncLine::Syncing;
     host.open = false;
     let rt = run(host, titlebar_view, DESKTOP);
-    assert!(find(&rt, "sync-dot").loop_phase.is_some());
+    // The run dot is the window's one loop; the sync state is tone and words.
+    assert!(find(&rt, "sync-dot").loop_phase.is_none());
 }
 
 #[test]
@@ -171,6 +250,16 @@ fn toggle_sends_its_intent() {
     Run::tap(&mut rt, "toggle-sidebar");
     rt.frame(0.0);
     rt.update(|host, _| assert_eq!(host.intents, [FrameIntent::ToggleSidebar]));
+}
+
+// The Compact bar keeps 44 pt; the desktop bar does not.
+#[test]
+fn only_compact_takes_the_touch_minimum() {
+    let mut host = Host::new(crate::common::BRAND, false);
+    host.open = false;
+    let rt = run(host, crate::common::frame_view, DESKTOP);
+    assert!(height(&find(&rt, "toggle-sidebar")) < TOUCH - 0.5);
+    assert!(height(&find(&rt, "titlebar")) < TOUCH - 0.5);
 }
 
 // At Compact the home bar is the drawer toggle, the project, the sync dot

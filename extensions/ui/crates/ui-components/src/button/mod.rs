@@ -1,14 +1,16 @@
 //! A labelled push button on rune-kit's `Button`: four kinds, three sizes, and
 //! a busy state that keeps the label, draws a spinner beside it and drops the
 //! press until the work ends. Every kind has a visible shape on every
-//! container: secondary is a filled box with a hairline border, ghost is text
-//! that fills on hover and rings on focus, danger is white on a danger fill.
+//! container and none draws an outline (native bar N5): secondary is a fill
+//! that stands off the window ground and a card, ghost is text that fills on
+//! hover and rings on keyboard focus, danger is white on a danger fill. Every
+//! kind draws the one control radius.
 
 use systemprompt_ui_theme::Tokens;
 use systemprompt_ui_theme::rune::{Color, El, Icon, TextStyle, Transition, el, icon, row, text};
 use systemprompt_ui_theme::rune_kit::{Button, ButtonVariant, ControlSize, State};
 
-use crate::contrast;
+use crate::contrast::{self, ratio};
 use crate::feedback::Tone;
 use crate::indicators::{Spinner, SpinnerSize};
 
@@ -58,6 +60,16 @@ pub struct ButtonProps {
 /// A button's leading glyph, compared by identity: one static per glyph.
 #[derive(Clone, Copy)]
 pub struct Glyph(&'static Icon);
+
+impl Glyph {
+    pub(crate) const fn new(icon: &'static Icon) -> Self {
+        Self(icon)
+    }
+
+    pub(crate) const fn icon(self) -> &'static Icon {
+        self.0
+    }
+}
 
 impl PartialEq for Glyph {
     fn eq(&self, other: &Self) -> bool {
@@ -242,25 +254,32 @@ pub(crate) fn kit_button(t: &Tokens, kind: ButtonKind, label: String) -> Button 
 pub(crate) fn skin(t: &Tokens, kind: ButtonKind, el: El) -> El {
     let c = &t.kit.c;
     match kind {
-        // Why: a primary carries an edge in its own fill colour, invisible on
-        // it, so a button turning from one kind to the other springs its
-        // edge's colour rather than fading an edge in or out.
-        ButtonKind::Primary => el.border(crate::layout::edge(t), c.bg_accent),
-        ButtonKind::Secondary => el
-            .fill(secondary_fill(t))
-            .border(crate::layout::edge(t), c.border_strong)
-            .hover_border(c.text_base),
+        // Why: no kind draws a border, so a button turning from one kind to
+        // another cross-fades fill and ink on one token and nothing appears.
+        ButtonKind::Primary => el,
+        ButtonKind::Secondary => el.fill(secondary_fill(t)),
         ButtonKind::Ghost => el.hover(c.pressed).focus_fill(c.hover),
         ButtonKind::Danger => el.fill(danger_fill(t)),
     }
 }
 
 // Why: The fill of a secondary button: the first raised layer that stands
-// off the container colour every surface here uses (`layer_01`).
+// off both grounds a control sits on, the window (`page`) and a card
+// (`layer_01`), since it has no outline to separate it.
 #[must_use]
 pub fn secondary_fill(t: &Tokens) -> Color {
     let c = &t.kit.c;
-    contrast::first_reaching(&[c.layer_02, c.layer_03], c.layer_01, SEPARATE)
+    let weakest = |fill: Color| ratio(fill, c.page).min(ratio(fill, c.layer_01));
+    let candidates = [c.layer_02, c.layer_03, c.layer_04];
+    candidates
+        .into_iter()
+        .find(|fill| weakest(*fill) >= SEPARATE)
+        .or_else(|| {
+            candidates
+                .into_iter()
+                .max_by(|a, b| weakest(*a).total_cmp(&weakest(*b)))
+        })
+        .unwrap_or(c.layer_02)
 }
 
 // Why: The fill white text sits on in a danger button, at AA: the theme's

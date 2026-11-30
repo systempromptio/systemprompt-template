@@ -6,15 +6,17 @@
 //! bottom one while it is taller, so the focused field stays above it.
 
 use systemprompt_screens::frame::{FrameModel, MainArea, TitleBarModel};
-use systemprompt_screens::sidebar::{EmptyList, SidebarModel};
 use systemprompt_ui_components::theme::current;
 use systemprompt_ui_components::theme::rune::{Cx, El, col};
 
-use super::{PhoneShell, Route, apply, destinations};
-use crate::frame::{
-    Destination, FrameEvents, FrameParts, SidebarParts, SizeClass, TitleBarStatus, frame, sidebar,
-    titlebar,
+use super::{
+    PhoneShell, Route, apply, destinations, gate, gate_intents, home, sessions, sessions_filter,
 };
+use crate::frame::{
+    Destination, FrameEvents, FrameParts, SidebarParts, SizeClass, TitleBarStatus, frame,
+    sidebar_with, titlebar,
+};
+use crate::signin::Insets;
 
 pub const HOME_KEY: &str = "phone-home";
 
@@ -58,6 +60,7 @@ pub fn view(shell: &PhoneShell, cx: &mut Cx<PhoneShell>) -> El {
     let admitted = destinations::admitted(&session.admitted);
     let entries: Vec<Destination> = destinations::ALL
         .iter()
+        .filter(|d| d.in_drawer())
         .map(|d| Destination {
             id: d.id().to_owned(),
             label: d.label().to_owned(),
@@ -67,39 +70,62 @@ pub fn view(shell: &PhoneShell, cx: &mut Cx<PhoneShell>) -> El {
             unavailable: destinations::unavailable(session, d.feature()),
         })
         .collect();
+    let today = chrono::Utc::now().date_naive();
+    let listed = sessions::drawn(shell, today);
     let side = SidebarParts {
         destinations: &entries,
         search: None,
-        filter: None,
+        filter: sessions_filter::filter(t, shell, size),
         status,
         signed_in: session.signed_in,
         open,
-        failed: None,
+        failed: listed.failed.as_deref(),
     };
-    let page = shell.stack.top().and_then(|route| {
-        admitted
-            .iter()
-            .find(|d| d.id() == route.destination)
-            .map(|d| (route.clone(), d.page(t, shell, route, size)))
+    let top = shell.stack.top().and_then(|route| {
+        Some((
+            route,
+            admitted.iter().find(|d| d.id() == route.destination)?,
+        ))
     });
+    let header = top.and_then(|(route, d)| d.header(t, shell, route, size));
+    let docked = top.and_then(|(route, d)| d.composer(t, shell, route, size));
+    let page = top.map(|(route, d)| (route.clone(), d.page(t, shell, route, size)));
     let (main_area, main): (MainArea<Route>, El) = match page {
         Some((route, page)) => (MainArea::Screen(route), page),
-        None => (MainArea::Home, col().key(HOME_KEY).w_full().grow(1.0)),
+        None => (
+            MainArea::Home,
+            col()
+                .key(HOME_KEY)
+                .w_full()
+                .child(home::page(t, shell, size)),
+        ),
     };
+    let stage = gate::stage(&shell.gate);
     let model = FrameModel {
-        gated: false,
+        gated: stage.is_some(),
         sidebar_open: open,
         main: main_area,
     };
-    let sessions = SidebarModel::Empty(EmptyList::NoSessions);
     let mut parts = FrameParts::new(
-        titlebar(t, &bar, &status, None, size, apply),
-        sidebar(t, &sessions, side, size, apply),
+        titlebar(t, &bar, &status, header, size, apply),
+        sidebar_with(t, &listed.model, side, &listed.extras, size, apply),
         main,
     );
+    parts.composer = docked;
     parts.drawer = shell.drawer;
     parts.inspector_drawer = shell.inspector_drawer;
     parts.safe_area = insets(cx.safe_area(), cx.keyboard_inset());
+    // Why: the gate lifts its own actions over the keyboard and the safe
+    // area's foot, so the frame pads only the other three edges under it.
+    if let Some(stage) = stage {
+        let [top, right, bottom, left] = cx.safe_area();
+        let lift = Insets {
+            keyboard: cx.keyboard_inset(),
+            safe_bottom: bottom,
+        };
+        parts.gate = Some(gate_intents::gate(t, shell, stage, lift, size));
+        parts.safe_area = [top, right, 0.0, left];
+    }
     parts.width = width;
     parts.reduced_motion = cx.is_reduced_motion();
     // Why: Android's system back gesture owns the left edge; the drawer opens

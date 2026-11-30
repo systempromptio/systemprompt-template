@@ -4,12 +4,12 @@
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, col, row, text};
+use systemprompt_ui_components::theme::rune::{El, TextEdit, col, row, text};
 use systemprompt_ui_components::typography::TextRole;
 
 use super::approval::{ApprovalPhase, PendingApproval, intent};
 use super::bindings::{APPROVE_KEYS, DENY_KEYS};
-use super::{Dispatch, TranscriptIntent, strings};
+use super::{Dispatch, RowRef, TranscriptIntent, strings};
 use crate::composer::INPUT_KEY;
 use crate::look::{self, DangerAction};
 use systemprompt_ui_components::size_class::SizeClass;
@@ -30,18 +30,42 @@ struct Answer<'a> {
     call: &'a str,
 }
 
+// Why: the reason lens, when the card has one, is read at the press, so
+// Deny carries what was typed then; without one the press is the plain
+// intent.
+type Reason<S> = Option<fn(&mut S) -> &mut TextEdit>;
+
+fn pressed<S: 'static>(
+    make: fn(RowRef) -> TranscriptIntent,
+    call: String,
+    reason: Reason<S>,
+) -> impl Fn(&mut S) -> TranscriptIntent + Clone + 'static {
+    move |state: &mut S| match reason {
+        Some(edit) => {
+            let words = edit(state).text.trim().to_owned();
+            let words = (!words.is_empty()).then_some(words);
+            TranscriptIntent::DenyWithFeedback(RowRef(call.clone()), words)
+        },
+        None => intent(make, &call),
+    }
+}
+
 fn slot<S: 'static>(
     t: &Tokens,
     size: SizeClass,
     answer: Answer<'_>,
     danger: bool,
+    reason: Reason<S>,
     send: Dispatch<S>,
 ) -> El {
     let s = &t.layout.space;
     let height = look::control_height(t, size);
-    let pressed = intent(answer.make, answer.call);
-    let again = pressed.clone();
-    let on_press = move |state: &mut S| send(state, pressed.clone());
+    let press = pressed(answer.make, answer.call.to_owned(), reason);
+    let again = press.clone();
+    let on_press = move |state: &mut S| {
+        let intent = press(state);
+        send(state, intent);
+    };
     let live = !answer.busy && !answer.disabled;
     let tip_name = answer.label;
     let button = if danger {
@@ -70,7 +94,8 @@ fn slot<S: 'static>(
     // goes on to the composer rather than to whatever row is nearest.
     let button = if live {
         button.on_press_tx(move |state: &mut S, tx| {
-            send(state, again.clone());
+            let intent = again(state);
+            send(state, intent);
             let ring = tx.focus_visible();
             tx.focus_when_shown(INPUT_KEY, ring);
         })
@@ -113,6 +138,7 @@ pub fn actions<S: 'static>(
     approval: &PendingApproval,
     size: SizeClass,
     widen: bool,
+    reason: Reason<S>,
     send: Dispatch<S>,
 ) -> El {
     let s = &t.layout.space;
@@ -147,8 +173,8 @@ pub fn actions<S: 'static>(
         .w_full()
         .gap(s.sm)
         .justify_end()
-        .child(slot(t, size, deny, true, send))
-        .child(slot(t, size, approve, false, send));
+        .child(slot(t, size, deny, true, reason, send))
+        .child(slot(t, size, approve, false, None, send));
     let mut el = col().key("approval-foot").w_full().gap(s.xs);
     if widen && approval.root().is_some() {
         el = el.child(row().w_full().child(always_link(t, call, size, busy, send)));

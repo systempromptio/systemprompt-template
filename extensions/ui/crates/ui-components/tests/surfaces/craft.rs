@@ -26,18 +26,21 @@ fn every() -> Vec<(&'static str, &'static Tokens)> {
     all
 }
 
+// Why: a secondary button has no outline (native bar N5), so its fill
+// alone separates it from the window ground and from a card.
 #[test]
-fn a_secondary_button_has_a_boundary_and_a_fill_off_its_container() {
+fn a_secondary_button_is_a_fill_off_both_grounds_with_no_outline() {
     for (scheme, t) in every() {
         let c = &t.kit.c;
-        assert!(
-            ratio(c.border_strong, c.layer_01) >= contrast::NON_TEXT,
-            "{scheme}: border"
-        );
-        assert!(
-            ratio(secondary_fill(t), c.layer_01) >= 1.1,
-            "{scheme}: fill"
-        );
+        for (ground, colour) in [("page", c.page), ("layer-01", c.layer_01)] {
+            let r = ratio(secondary_fill(t), colour);
+            assert!(r >= 1.1, "{scheme} on {ground}: fill {r}");
+        }
+    }
+    for dark in [false, true] {
+        let rt = runtime_in(dark, (), card);
+        let open = element(&rt, "open");
+        assert!(open.border_color.is_none(), "dark {dark}: {open:?}");
     }
 }
 

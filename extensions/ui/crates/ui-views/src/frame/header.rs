@@ -2,12 +2,12 @@
 //! session's title, its run state, and the change summary as a button that
 //! opens the details panel. Loading draws the title's slot as one quiet
 //! line; a session that is gone says so in one muted line beside New
-//! session. Every state lands at once.
+//! session. Every state lands at once; while a run is in flight the run
+//! dot pulses, the one running indicator the view draws.
 
 use systemprompt_screens::session_header::{HeaderState, RunPhase, SessionHeader};
 use systemprompt_screens::store::SessionId;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
-use systemprompt_ui_components::chip::{Chip, ChipTone};
 use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::indicators::StatusDot;
 use systemprompt_ui_components::theme::Tokens;
@@ -38,14 +38,18 @@ pub fn session_header<S: 'static>(
         .gap(s.sm)
         .center_y()
         .shrink()
-        .min_w(s.none)
-        .clip_soft(s.none);
+        .min_w(s.none);
     match parts.state {
         HeaderState::Loading => line
             .role("status")
             .label(strings::LOADING_SESSION)
             .busy(true)
             .child(muted(t, size, strings::LOADING_SESSION)),
+        // Why: at Compact the bar has room for the note alone; New session
+        // is the drawer's first row there.
+        HeaderState::Missing if size.is_compact() => {
+            line.child(muted(t, size, strings::MISSING).grow(1.0))
+        },
         HeaderState::Missing => line
             .child(muted(t, size, strings::MISSING).grow(1.0))
             .child(
@@ -83,7 +87,7 @@ fn ready<S: 'static>(
             .role("heading")
             .level(1)
             .label(title)
-            .font(TextRole::Body.style(t, size))
+            .font(TextRole::BodyStrong.style(t, size))
             .color(k.c.text_base)
             .shrink()
             .min_w(t.layout.space.none)
@@ -92,46 +96,72 @@ fn ready<S: 'static>(
     );
     match header.run {
         RunPhase::Idle => {},
-        // Why: the session's sidebar row already pulses while it runs, and
-        // the native bar allows one running indicator per view, so the
-        // header's dot is still and lands at full opacity.
+        // Why: the native bar allows one running indicator per view and
+        // this dot is it: the sidebar row, a running tool and a streaming
+        // reply show their state still. Reduce Motion stills the loop.
         RunPhase::Busy => {
             line = line.child(
                 StatusDot::new("run", Tone::Info, strings::RUNNING)
-                    .build(t)
-                    .busy(true),
+                    .pulse(true)
+                    .build(t),
             );
         },
         RunPhase::Retry { attempt, .. } => {
-            line = line.child(yielding(
+            line = line.child(pill(
                 t,
-                Chip::new("run-retry", strings::attempt(attempt))
-                    .tone(ChipTone::Warning)
-                    .size_class(size)
-                    .build(t),
+                "run-retry",
+                strings::attempt(attempt),
+                Tone::Warning,
+                size,
             ));
         },
     }
     if header.failed {
-        line = line.child(yielding(
+        line = line.child(pill(
             t,
-            Chip::new("failed", strings::FAILED)
-                .tone(ChipTone::Danger)
-                .size_class(size)
-                .build(t),
+            "failed",
+            strings::FAILED.to_owned(),
+            Tone::Danger,
+            size,
         ));
     }
-    if header.changes.files > 0 {
+    // Why: at Compact the details toggle in the same bar opens the same
+    // page, so the summary leaves the row and the title keeps its room.
+    if header.changes.files > 0 && !size.is_compact() {
         line = line.child(changes(t, header, size, send));
     }
     line
 }
 
-// Why: a pill narrows and is cut inside its own box when the row runs out
-// of room, so it never pushes past the toolbar's trailing icons (N8).
-fn yielding(t: &Tokens, pill: El) -> El {
-    let none = t.layout.space.none;
-    pill.shrink().min_w(none).clip_soft(none)
+// Why: a status pill in its tone that narrows when the row runs out of
+// room, its words cut with an ellipsis inside it, so it never pushes past
+// the toolbar's trailing icons and its box is never clipped (N8).
+fn pill(t: &Tokens, key: &'static str, words: String, tone: Tone, size: SizeClass) -> El {
+    let s = &t.layout.space;
+    let c = tone.colors(t);
+    row()
+        .key(key)
+        .role("status")
+        .label(words.clone())
+        .px(s.xs)
+        .py(s.xxs)
+        .center_y()
+        .radius(t.layout.radius_full)
+        .fill(c.bg)
+        .border(t.layout.hairline, c.border)
+        .shrink()
+        .min_w(s.none)
+        .child(
+            text(words.clone())
+                .key("label")
+                .font(TextRole::Caption.style(t, size))
+                .color(c.fg)
+                .shrink()
+                .min_w(s.none)
+                .truncate()
+                .help_when_truncated(words)
+                .a11y_hidden(),
+        )
 }
 
 // Why: the change summary is the details panel's opener: the lines added

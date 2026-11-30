@@ -39,7 +39,8 @@ pub fn choose<S>(host: PickerHost<S>, state: &mut S, tx: &mut Tx, id: &str) {
     let opener = (host.state)(state).close();
     (host.send)(state, PickerIntent::Choose(RowRef(id.to_owned())));
     if let Some(key) = opener {
-        tx.return_focus(key, true);
+        let ring = tx.focus_visible();
+        tx.return_focus(key, ring);
     }
 }
 

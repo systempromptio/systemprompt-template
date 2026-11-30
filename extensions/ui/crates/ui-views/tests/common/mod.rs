@@ -60,6 +60,7 @@ pub struct Host {
     pub edge_drag: bool,
     pub destinations: Vec<Destination>,
     pub safe_area: [f32; 4],
+    pub caption_trailing: f32,
     pub children_of_first: bool,
     pub expanded: bool,
     pub offers: FrameOffers,
@@ -137,6 +138,7 @@ impl Host {
                 },
             ],
             safe_area: [0.0; 4],
+            caption_trailing: 0.0,
             children_of_first: true,
             expanded: false,
         }
@@ -352,6 +354,7 @@ pub fn frame_view(host: &Host, cx: &mut Cx<Host>) -> El {
         .gated
         .then(|| col().key("sign-in").child(text(SIGN_IN)));
     parts.safe_area = host.safe_area;
+    parts.caption_trailing = host.caption_trailing;
     parts.width = match host.size {
         SizeClass::Compact => PHONE.0,
         _ => DESKTOP.0,

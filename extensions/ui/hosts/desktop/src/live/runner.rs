@@ -10,11 +10,13 @@ use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 use std::time::Duration;
 
+use rune::FileDialogOptions;
 use systemprompt_device::client::SpClient;
 use systemprompt_engine::run::{EngineError, PromptInput};
 use systemprompt_engine::store::{SessionId, StoreError};
 use systemprompt_harness::client::screen::destinations::{DestinationsModel, destinations_model};
 use systemprompt_ui_views::components::theme::rune::{AppHandle, Tx};
+use systemprompt_ui_views::composer::INPUT_KEY;
 use tokio::runtime::Handle;
 use tokio::sync::broadcast::{self, error::RecvError, error::TryRecvError};
 
@@ -23,6 +25,7 @@ use super::services::Services;
 use super::{Effect, Event, LiveApp};
 
 const FRAME: Duration = Duration::from_millis(16);
+const CHOOSE_PROJECT: &str = "Choose a folder";
 
 pub struct Link {
     pub services: Services,
@@ -115,7 +118,10 @@ fn prompt(id: SessionId, directory: PathBuf, outgoing: Outgoing) -> PromptInput 
 
 impl Link {
     pub fn post(&'static self, event: Event) {
+        let kind = std::mem::discriminant(&event);
+        tracing::debug!(?kind, "an event is posted to the window");
         self.handle.update(move |s: &mut LiveApp, _: &mut Tx| {
+            tracing::debug!(?kind, "the window applies an event");
             s.on(event);
             settle(s);
         });
@@ -126,6 +132,7 @@ impl Link {
     }
 
     pub fn run(&'static self, effect: Effect) {
+        tracing::debug!(effect = ?std::mem::discriminant(&effect), "an effect leaves the window");
         let s = &self.services;
         match effect {
             Effect::Probe(address) => self.spawn(async move {
@@ -154,6 +161,21 @@ impl Link {
             Effect::Load(id) => self.spawn(async move {
                 let result = load(s, &id).await.map_err(|e| e.to_string());
                 Event::Loaded { id, result }
+            }),
+            // Why: a dialog is asked for through the window's own `Tx`, and
+            // its answer comes back as an event like any other.
+            Effect::ChooseProject => self.handle.update(|_: &mut LiveApp, tx: &mut Tx| {
+                let options = FileDialogOptions {
+                    title: CHOOSE_PROJECT.to_owned(),
+                    ..FileDialogOptions::default()
+                };
+                tx.open_folder(options, |app: &mut LiveApp, result, _: &mut Tx| {
+                    app.on(Event::ProjectChosen(result.map_err(|e| e.to_string())));
+                    settle(app);
+                });
+            }),
+            Effect::FocusInput => self.handle.update(|_: &mut LiveApp, tx: &mut Tx| {
+                tx.focus_when_shown(INPUT_KEY, false);
             }),
             Effect::LoadModels => self.spawn(async move { Event::Models(s.engine.models()) }),
             Effect::Start { directory, outgoing } => self.spawn(async move {

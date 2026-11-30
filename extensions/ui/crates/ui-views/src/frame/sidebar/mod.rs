@@ -1,35 +1,38 @@
-//! The sidebar, the one navigation surface on every size: the brand mark
-//! and its toggle, New session (the primary action), the search field with
-//! its filter, the project's sessions grouped by day under sticky labels,
-//! and at its foot the labelled destinations and the account icons. It sits
-//! on the panel surface with a hairline at its trailing edge. At Regular and
-//! Wide it opens and closes by its width on the disclosure token, its
-//! contents held at their open width and clipped; closed, they leave the
-//! tree. At Compact it is the drawer's content, and the frame places it.
+//! The sidebar, the one navigation surface on every size: New session (a
+//! compact row), the search field with its filter, the project's sessions
+//! grouped by day under sticky labels, and at its foot the labelled
+//! destinations and the account row. It sits on the panel surface with a
+//! hairline at its trailing edge, under the title bar's brand slot, which
+//! carries the brand mark and the toggle. At Regular and Wide it opens and
+//! closes by its width on the disclosure token, its contents held at their
+//! open width and clipped; closed, they leave the tree. At Compact it is the
+//! drawer's content, headed by the brand and the drawer's close, and the
+//! frame places it.
 
 mod empty;
+mod extras;
 mod foot;
 mod new;
 mod row;
+mod section;
 
+pub use extras::{ListExtras, MoreRows};
 pub use foot::{Destination, admission_reason, availability_reason};
 
 use systemprompt_screens::sidebar::{DayBucket, SidebarModel, SidebarRow};
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::surface::brand_mark;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, ScrollSpec, Shadow, col, row, text};
+use systemprompt_ui_components::theme::rune::{El, ScrollSpec, col, row, text};
 use systemprompt_ui_components::theme::rune_kit::{ScrollBar, ScrollBarStyle, shell};
 use systemprompt_ui_components::typography::TextRole;
 
 use super::status::account;
-use super::titlebar::TOGGLE_KEY;
 use super::{Dispatch, FrameIntent, SizeClass, TitleBarStatus, hit_target, strings, tip};
 
 /// What the sidebar shows beside the session list: the destinations at its
 /// foot, the caller's search field and its filter, the account row's
-/// instance and sync state (whose `window_controls` also clears the window's
-/// own buttons in the top row), and `failed`: the cause when the session
+/// instance and sync state, and `failed`: the cause when the session
 /// list did not load, which replaces the list with one muted line and a
 /// Retry.
 pub struct SidebarParts<'a> {
@@ -55,6 +58,18 @@ pub fn sidebar<S: 'static>(
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
+    sidebar_with(t, model, parts, &ListExtras::default(), size, send)
+}
+
+/// The sidebar with [`ListExtras`]; `sidebar` is this with the default.
+pub fn sidebar_with<S: 'static>(
+    t: &Tokens,
+    model: &SidebarModel,
+    parts: SidebarParts<'_>,
+    more: &ListExtras<S>,
+    size: SizeClass,
+    send: Dispatch<S>,
+) -> El {
     let open = parts.open;
     let none = t.layout.space.none;
     let width = open_width(t);
@@ -68,7 +83,9 @@ pub fn sidebar<S: 'static>(
         .motion(t.motion.panel)
         .clip_soft(none);
     if size.is_compact() {
-        return slot.w_full().children(content(t, model, parts, size, send));
+        return slot
+            .w_full()
+            .children(content(t, model, parts, more, size, send));
     }
     // Why: the hairline at the trailing edge separates the panel from the
     // main surface where the panel and the ground are close in tone.
@@ -86,7 +103,7 @@ pub fn sidebar<S: 'static>(
             .pin(Some(none), Some(none), None, Some(none));
     slot.w(width)
         .child(systemprompt_ui_components::motion::still(
-            body.children(content(t, model, parts, size, send)),
+            body.children(content(t, model, parts, more, size, send)),
         ))
 }
 
@@ -94,84 +111,64 @@ fn content<S: 'static>(
     t: &Tokens,
     model: &SidebarModel,
     parts: SidebarParts<'_>,
+    more: &ListExtras<S>,
     size: SizeClass,
     send: Dispatch<S>,
-) -> [El; 5] {
+) -> Vec<El> {
     let account = parts
         .signed_in
         .then(|| account(t, size, &parts.status, send));
-    [
-        top(t, &parts.status, size, send),
-        new::new_session(t, size, send),
-        search(t, parts.search, parts.filter),
-        // Why: the list's slot takes the free height whatever it holds, so
-        // the destinations and the account row stay at the foot and nothing
-        // moves when sessions arrive.
-        col()
-            .key("session-slot")
-            .w_full()
-            .grow(1.0)
-            .shrink()
-            .min_h(t.layout.space.none)
-            .child(match parts.failed {
-                Some(cause) => empty::failed(t, cause, size, send),
-                None => list(t, model, size, send),
-            }),
-        foot::foot(t, parts.destinations, account, size, send),
-    ]
+    // Why: on a desktop window the brand and the toggle are the title bar's
+    // (one row across the window); the compact drawer has no bar over it,
+    // so it heads itself with the brand and its close.
+    let head = size.is_compact().then(|| top(t, size, send));
+    let slot = col()
+        .key("session-slot")
+        .w_full()
+        .grow(1.0)
+        .shrink()
+        .min_h(t.layout.space.none)
+        .child(match parts.failed {
+            Some(cause) => empty::failed(t, cause, size, send),
+            None => list(t, model, more, size, send),
+        });
+    head.into_iter()
+        .chain([
+            new::new_session(t, size, send),
+            search(t, parts.search, parts.filter),
+            // Why: the list's slot takes the free height whatever it holds,
+            // so the destinations and the account row stay at the foot and
+            // nothing moves when sessions arrive.
+            slot,
+            foot::foot(t, parts.destinations, account, size, send),
+        ])
+        .collect()
 }
 
-// Why: the head row: the brand mark at the leading inset with the product
-// name beside it, and the toggle that hides the sidebar at the trailing
-// edge. On a desktop window whose own buttons sit at the top left (macOS)
-// the mark starts a step clear of them; a compact drawer has none to clear.
-fn top<S: 'static>(
-    t: &Tokens,
-    status: &TitleBarStatus<'_>,
-    size: SizeClass,
-    send: Dispatch<S>,
-) -> El {
+// Why: the compact drawer's head row: the brand mark at the leaf inset
+// with the product name beside it, and the drawer's close at the trailing
+// edge. It has its own key, since the bar under the drawer keeps its toggle.
+fn top<S: 'static>(t: &Tokens, size: SizeClass, send: Dispatch<S>) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
     let hit = hit_target(t, size);
-    let (label, key) = if size.is_compact() {
-        (strings::CLOSE_SIDEBAR, "close-drawer")
-    } else {
-        (strings::HIDE_SIDEBAR, TOGGLE_KEY)
-    };
-    // Why: one toggle-sidebar is in the tree at a time: here while the
-    // sidebar shows, in the bar while it does not. The drawer's own close
-    // has its own key, since the bar under the drawer keeps its toggle.
+    let key = "close-drawer";
+    let label = strings::CLOSE_SIDEBAR;
     let toggle = IconButtonProps::new(key, &shell::SIDEBAR, label)
         .kind(IconButtonKind::Ghost)
         .view(t, move |state: &mut S| {
             send(state, FrameIntent::ToggleSidebar)
         })
-        .on_press_tx(move |state: &mut S, tx| {
-            send(state, FrameIntent::ToggleSidebar);
-            // Why: the toggle is drawn in the sidebar while it shows and in
-            // the bar while it does not, so a press remounts it; focus
-            // follows it to wherever it is drawn next.
-            let ring = tx.focus_visible();
-            tx.focus_when_shown(key, ring);
-        })
         .min_w(hit)
         .min_h(hit)
         .expanded(true)
-        .focus_ring(t.layout.space.xxs, -t.layout.space.xxs, k.c.border_focus);
+        .focus_ring(s.xxs, -s.xxs, k.c.border_focus);
     let toggle = tip(toggle, label, &FrameIntent::ToggleSidebar);
-    // Why: the window's buttons end at `window_controls`; the mark keeps a
-    // step of the space scale clear of them.
-    let inset = if size.is_compact() || status.window_controls <= s.none {
-        leaf_inset(t)
-    } else {
-        status.window_controls + s.sm
-    };
     row()
         .key("sidebar-top")
         .w_full()
-        .min_h(t.layout.row_tall.max(hit))
-        .pl(inset)
+        .min_h(hit)
+        .pl(leaf_inset(t))
         .pr(s.xs)
         .gap(s.xs)
         .center_y()
@@ -200,6 +197,7 @@ fn search(t: &Tokens, field: Option<El>, filter: Option<El>) -> El {
         .label(strings::SEARCH)
         .w_full()
         .px(s.xs)
+        .pt(s.xxs)
         .gap(s.xs)
         .center_y();
     if let Some(field) = field {
@@ -218,7 +216,13 @@ fn search(t: &Tokens, field: Option<El>, filter: Option<El>) -> El {
     slot
 }
 
-fn list<S: 'static>(t: &Tokens, model: &SidebarModel, size: SizeClass, send: Dispatch<S>) -> El {
+fn list<S: 'static>(
+    t: &Tokens,
+    model: &SidebarModel,
+    more: &ListExtras<S>,
+    size: SizeClass,
+    send: Dispatch<S>,
+) -> El {
     let rows = match model {
         SidebarModel::Empty(why) => return empty::empty(t, *why, size),
         SidebarModel::Rows(rows) => rows,
@@ -231,7 +235,8 @@ fn list<S: 'static>(t: &Tokens, model: &SidebarModel, size: SizeClass, send: Dis
         match entry {
             SidebarRow::Header(day) => sections.push((*day, Vec::new())),
             SidebarRow::Session(session) => {
-                let el = row::session(t, session, size, send);
+                let pending = more.pending_for(&session.id);
+                let el = row::session(t, session, pending, size, send);
                 match sections.last_mut() {
                     Some((_, list)) => list.push(el),
                     None => sections.push((DayBucket::Today, vec![el])),
@@ -244,6 +249,13 @@ fn list<S: 'static>(t: &Tokens, model: &SidebarModel, size: SizeClass, send: Dis
     // hairline rather than being cut there. ScrollArea has no fade option yet.
     let s = &t.layout.space;
     let style = ScrollBarStyle::native(t.colors.scrollbar_thumb, t.colors.scrollbar_thumb_hover);
+    let stale = more
+        .stale
+        .as_ref()
+        .map(|(at, cause)| extras::stale(t, *at, cause, size));
+    let last = more
+        .more
+        .map(|state| extras::more(t, state, more.load_more, size));
     col()
         .key("session-list")
         .label(strings::SESSION_LIST)
@@ -253,51 +265,15 @@ fn list<S: 'static>(t: &Tokens, model: &SidebarModel, size: SizeClass, send: Dis
         .min_h(s.none)
         .scroll(ScrollSpec::default())
         .scroll_edge_fade(s.lg)
+        .children(stale)
         .children(
             sections
                 .into_iter()
-                .map(|(day, rows)| section(t, size, day, rows)),
+                .map(|(day, rows)| section::section(t, size, day, rows)),
         )
+        .children(last)
         .scroll_bar_styled(style)
         .role("listbox")
         .focus_group()
         .pb(s.sm)
-}
-
-fn section(t: &Tokens, size: SizeClass, day: DayBucket, rows: Vec<El>) -> El {
-    let k = &t.kit;
-    let s = &t.layout.space;
-    let label = strings::day(day);
-    let header = row()
-        .key(format!("day-{day:?}"))
-        .role("heading")
-        .level(3)
-        .label(label)
-        .w_full()
-        .pl(leaf_inset(t))
-        .pt(s.sm)
-        .pb(s.xxs)
-        .fill(k.c.layer_01)
-        .sticky_top(s.none)
-        .stuck_shadow(Shadow {
-            y: t.layout.hairline,
-            color: k.c.border_muted,
-            ..Shadow::default()
-        })
-        .child(
-            text(label)
-                .key("label")
-                .font(TextRole::Caption.style(t, size))
-                .color(k.c.text_muted)
-                .truncate()
-                .a11y_hidden(),
-        );
-    // Why: the label spans the panel so its fill covers rows scrolling under
-    // it; the rows sit in from the panel's edges so their fills read as
-    // pills on the panel.
-    col()
-        .key(format!("section-{day:?}"))
-        .w_full()
-        .child(header)
-        .child(col().key("rows").w_full().px(s.xs).children(rows))
 }

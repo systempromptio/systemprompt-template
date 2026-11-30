@@ -17,6 +17,10 @@ pub enum SendPhase {
     Failed {
         cause: String,
     },
+    /// A stop of the running reply was asked for and not yet taken.
+    Stopping,
+    /// The person stopped the last reply; what it wrote so far is kept.
+    Stopped,
 }
 
 /// The composer's state. The draft stays when a send fails, so nothing the

@@ -13,8 +13,10 @@ use systemprompt_theme::{
 };
 
 use crate::ext::{Headings, Icons, Motion, Tokens};
-use crate::fixed::{DISCLOSURE, OVERLAY_IN, OVERLAY_OUT, PANEL_DURATION, REFLOW, TOAST_TIMEOUT};
-use crate::kit_groups::{diff, extra_colors, layout, shapes, syntax};
+use crate::fixed::{
+    CONTROL_RADIUS, DISCLOSURE, OVERLAY_IN, OVERLAY_OUT, PANEL_DURATION, REFLOW, TOAST_TIMEOUT,
+};
+use crate::kit_groups::{density, diff, extra_colors, layout, shapes, syntax};
 use crate::kit_metrics::metrics;
 use crate::reader::{PAGE, Reader};
 
@@ -49,6 +51,7 @@ pub(crate) fn build(r: &Reader<'_>, families: Families, dark: bool) -> Tokens {
         motion: motion(r),
         headings: headings(r, families),
         layout: layout(r),
+        density: density(r),
         icons: Icons {
             set: r.icon_set(),
             sm: r.glyph(GlyphStep::Sm),
@@ -213,20 +216,19 @@ fn headings(r: &Reader<'_>, families: Families) -> Headings {
         title: display(TypeStep::Title, WeightStep::Semibold, LeadingStep::Snug),
         heading: display(TypeStep::Heading, WeightStep::Bold, LeadingStep::Tight),
         display: display(TypeStep::Display, WeightStep::Bold, LeadingStep::Tight),
-        prose: style(
-            r,
-            TypeStep::BodyLarge,
-            WeightStep::Normal,
-            LeadingStep::Relaxed,
-        )
-        .family(families.ui),
+        // Why: reading copy at the body step, 13 to 14 points on a desktop
+        // (native bar N9); the larger step is the web console's.
+        prose: style(r, TypeStep::Body, WeightStep::Normal, LeadingStep::Relaxed)
+            .family(families.ui),
     }
 }
 
 fn radius(r: &Reader<'_>) -> Radius {
     Radius {
         xs: r.radius(RadiusStep::Xs),
-        sm: r.radius(RadiusStep::Sm),
+        // Why: the step every control reads is the native control radius
+        // (fixed.rs); the declared `sm` is the web console's.
+        sm: CONTROL_RADIUS,
         md: r.radius(RadiusStep::Md),
         lg: r.radius(RadiusStep::Lg),
         xl: r.radius(RadiusStep::Xl),

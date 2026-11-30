@@ -18,7 +18,8 @@
 ;   APP_ICON     file name of the icon in STAGE; without it the installer keeps NSIS's own icon, installs no icon
 ;                file and points the shortcut at the executable
 ;
-; A double-clicked install shows one progress window, closes it and starts the app.
+; A double-clicked install shows one progress window, closes it and starts the app. Its bar is a marquee: the
+; payload is one solid-compressed file, which gives a counting bar nothing to count (it sat at 1%).
 ; Command line: /S silent, /D=<dir> another install directory, /FILESONLY copies and removes files only (no
 ; shortcut, no registry), which is what package.ps1 -TestInstall uses so a test leaves the machine untouched.
 ;
@@ -93,6 +94,7 @@ VIAddVersionKey "FileDescription" "${PRODUCT} setup"
 VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "ProductVersion" "${VERSION}"
 
+!define MUI_PAGE_CUSTOMFUNCTION_SHOW MarqueeBar
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
@@ -112,6 +114,17 @@ Var FilesOnly
 
 Function .onInit
   !insertmacro ReadFilesOnly
+FunctionEnd
+
+; The install page's progress bar (control 1004 of the inner dialog) takes the marquee style (PBS_MARQUEE, 0x08) and
+; is set moving (PBM_SETMARQUEE, 0x040A, one step each 30 ms); the positions NSIS goes on sending it are ignored.
+Function MarqueeBar
+  FindWindow $R0 "#32770" "" $HWNDPARENT
+  GetDlgItem $R1 $R0 1004
+  System::Call 'user32::GetWindowLong(p R1, i -16) i .R2'
+  IntOp $R2 $R2 | 0x08
+  System::Call 'user32::SetWindowLong(p R1, i -16, i R2)'
+  SendMessage $R1 0x040A 1 30
 FunctionEnd
 
 ; A person who ran the installer sees the app open when it finishes; a silent or files-only install starts nothing.

@@ -69,13 +69,14 @@ fn header(c: &Ctx<'_>, s: &PhoneState, screen: &Screen) -> El {
         .gap(sp.sm)
         .center_y();
     if screen.is_pushed() {
-        bar = bar.child(
+        bar = bar.child(super::touch(
             IconButtonProps::new(BACK_KEY, &glyphs::CHEVRON_LEFT, "Back")
                 .size(super::control(c.size))
                 .view(c.t, |s: &mut PhoneState| {
                     s.back();
                 }),
-        );
+            c,
+        ));
     } else if c.size.is_compact() {
         let waiting = s.approvals.pending.len() + s.inbox.unread as usize;
         let label = if waiting > 0 {
@@ -83,12 +84,13 @@ fn header(c: &Ctx<'_>, s: &PhoneState, screen: &Screen) -> El {
         } else {
             "Open navigation".to_owned()
         };
-        bar = bar.child(
+        bar = bar.child(super::touch(
             IconButtonProps::new(TOGGLE_KEY, &kit_shell::SIDEBAR, label)
                 .size(super::control(c.size))
                 .expanded(s.drawer.is_open())
                 .view(c.t, PhoneState::toggle_drawer),
-        );
+            c,
+        ));
     }
     let words = title(screen, s);
     bar.child(

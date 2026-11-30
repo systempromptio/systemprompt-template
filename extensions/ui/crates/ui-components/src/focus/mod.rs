@@ -7,9 +7,20 @@ use crate::contrast::{self, ratio};
 use crate::theme::Tokens;
 use crate::theme::rune::{Color, El};
 
+// Why: Rune draws this ring only while the keyboard put focus there
+// (`:focus-visible`): a click, a focus handed over without a ring and the
+// window's start draw none (native bar N2).
 #[must_use]
 pub fn ring(t: &Tokens, el: El) -> El {
     el.focus_ring(width(t), offset(t), color(t))
+}
+
+// Why: the ring for a control whose focus sits on an inner part (a select's
+// trigger): drawn while focus is anywhere inside it, and only when the
+// keyboard put it there, where rune-kit's own ring also shows for a click.
+#[must_use]
+pub fn ring_within(t: &Tokens, el: El) -> El {
+    el.focus_visible_within_ring(width(t), offset(t), color(t))
 }
 
 // Why: the theme's stroke is the line weight it draws controls with, two

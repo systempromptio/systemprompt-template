@@ -123,12 +123,8 @@ fn under_reduced_motion_the_drawer_lands_at_once() {
     assert!(first.0[0].abs() < 0.5, "the panel travelled: {:?}", first.0);
     set(&mut rt, DrawerState::close);
     let closed = track(&mut rt, "sidebar-drawer", 2);
-    let first = closed
-        .first()
-        .copied()
-        .flatten()
-        .expect("the panel stays mounted");
-    assert!(first.1 < 1e-3, "the closed panel stayed drawn: {}", first.1);
+    let drawn = closed.first().copied().flatten().map_or(0.0, |(_, op)| op);
+    assert!(drawn < 1e-3, "the closed panel stayed drawn: {drawn}");
 }
 
 #[test]

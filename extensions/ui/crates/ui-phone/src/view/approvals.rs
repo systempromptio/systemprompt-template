@@ -142,7 +142,7 @@ fn actions(c: &Ctx<'_>, s: &PhoneState, item: &ApprovalRow) -> Vec<El> {
             .build(c.t),
         );
     }
-    out.push(
+    out.push(super::touch(
         ButtonProps::new(allow_key, allow_words)
             .size(super::control(c.size))
             .kind(ButtonKind::Primary)
@@ -151,18 +151,20 @@ fn actions(c: &Ctx<'_>, s: &PhoneState, item: &ApprovalRow) -> Vec<El> {
             .view(c.t, move |s: &mut PhoneState| {
                 s.decide(allow_id.clone(), true)
             }),
-    );
+        c,
+    ));
     if item.widening.is_none() {
-        out.push(
+        out.push(super::touch(
             ButtonProps::new("allow-session", "Allow for this session")
                 .size(super::control(c.size))
                 .disabled(item.deciding)
                 .view(c.t, move |s: &mut PhoneState| {
                     s.allow_for_session(session_id.clone())
                 }),
-        );
+            c,
+        ));
     }
-    out.push(
+    out.push(super::touch(
         ButtonProps::new("deny", "Deny")
             .size(super::control(c.size))
             .kind(ButtonKind::Danger)
@@ -170,7 +172,8 @@ fn actions(c: &Ctx<'_>, s: &PhoneState, item: &ApprovalRow) -> Vec<El> {
             .view(c.t, move |s: &mut PhoneState| {
                 s.decide(deny_id.clone(), false)
             }),
-    );
+        c,
+    ));
     out
 }
 

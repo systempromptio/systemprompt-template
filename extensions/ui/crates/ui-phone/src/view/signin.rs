@@ -30,10 +30,13 @@ struct Step {
 }
 
 fn back(c: &Ctx<'_>, words: &str) -> El {
-    ButtonProps::new("signin-back", words)
-        .size(super::control(c.size))
-        .kind(ButtonKind::Ghost)
-        .view(c.t, |s: &mut PhoneState| s.send(Intent::SignInBack))
+    super::touch(
+        ButtonProps::new("signin-back", words)
+            .size(super::control(c.size))
+            .kind(ButtonKind::Ghost)
+            .view(c.t, |s: &mut PhoneState| s.send(Intent::SignInBack)),
+        c,
+    )
 }
 
 fn step(c: &Ctx<'_>, s: &PhoneState) -> Step {
@@ -50,29 +53,29 @@ fn step(c: &Ctx<'_>, s: &PhoneState) -> Step {
                     .view(t, &s.address, |s: &mut PhoneState| &mut s.address),
             ],
             actions: vec![
-                ButtonProps::new("continue", "Continue")
+                super::touch(ButtonProps::new("continue", "Continue")
             .size(super::control(c.size))
                     .kind(ButtonKind::Primary)
                     .busy(*checking)
                     .disabled(*checking)
-                    .view(t, PhoneState::submit_address),
+                    .view(t, PhoneState::submit_address), c),
             ],
         },
         SignInStage::Options { instance, browser, pairing } => {
             let mut actions = Vec::new();
             if *browser {
                 actions.push(
-                    ButtonProps::new("browser", "Continue in the browser")
+                    super::touch(ButtonProps::new("browser", "Continue in the browser")
             .size(super::control(c.size))
                         .kind(ButtonKind::Primary)
-                        .view(t, |s: &mut PhoneState| s.send(Intent::ChooseBrowser)),
+                        .view(t, |s: &mut PhoneState| s.send(Intent::ChooseBrowser)), c),
                 );
             }
             if *pairing {
                 actions.push(
-                    ButtonProps::new("pairing", "Use a pairing code")
+                    super::touch(ButtonProps::new("pairing", "Use a pairing code")
             .size(super::control(c.size))
-                        .view(t, |s: &mut PhoneState| s.send(Intent::ChoosePairing)),
+                        .view(t, |s: &mut PhoneState| s.send(Intent::ChoosePairing)), c),
                 );
             }
             actions.push(back(c, "Use another instance"));
@@ -91,9 +94,9 @@ fn step(c: &Ctx<'_>, s: &PhoneState) -> Step {
                 Spinner::new().label("Waiting for the browser").reduced_motion(c.reduced).build(t),
             ],
             actions: vec![
-                ButtonProps::new("browser-again", "Open the browser again")
+                super::touch(ButtonProps::new("browser-again", "Open the browser again")
             .size(super::control(c.size))
-                    .view(t, |s: &mut PhoneState| s.send(Intent::ChooseBrowser)),
+                    .view(t, |s: &mut PhoneState| s.send(Intent::ChooseBrowser)), c),
                 back(c, "Back"),
             ],
         },
@@ -107,14 +110,14 @@ fn step(c: &Ctx<'_>, s: &PhoneState) -> Step {
                     .view(t, &s.pairing, |s: &mut PhoneState| &mut s.pairing),
             ],
             actions: vec![
-                ButtonProps::new("pair", "Sign in")
+                super::touch(ButtonProps::new("pair", "Sign in")
             .size(super::control(c.size))
                     .kind(ButtonKind::Primary)
                     .busy(*checking)
                     .disabled(*checking)
-                    .view(t, PhoneState::submit_pairing),
-                ButtonProps::new("scan", "Scan the code")
-            .size(super::control(c.size)).view(t, PhoneState::scan_pairing),
+                    .view(t, PhoneState::submit_pairing), c),
+                super::touch(ButtonProps::new("scan", "Scan the code")
+            .size(super::control(c.size)).view(t, PhoneState::scan_pairing), c),
                 back(c, "Back"),
             ],
         },
@@ -136,14 +139,14 @@ fn step(c: &Ctx<'_>, s: &PhoneState) -> Step {
                 mono(t, c.size, fingerprint.clone()).key("fingerprint").wrap(),
             ],
             actions: vec![
-                ButtonProps::new("trust", "Trust")
+                super::touch(ButtonProps::new("trust", "Trust")
             .size(super::control(c.size))
                     .kind(ButtonKind::Primary)
-                    .view(t, |s: &mut PhoneState| s.send(Intent::TrustKey)),
-                ButtonProps::new("signin-out", "Sign out")
+                    .view(t, |s: &mut PhoneState| s.send(Intent::TrustKey)), c),
+                super::touch(ButtonProps::new("signin-out", "Sign out")
             .size(super::control(c.size))
                     .kind(ButtonKind::Ghost)
-                    .view(t, |s: &mut PhoneState| s.send(Intent::SignOut)),
+                    .view(t, |s: &mut PhoneState| s.send(Intent::SignOut)), c),
             ],
         },
         SignInStage::Syncing => Step {

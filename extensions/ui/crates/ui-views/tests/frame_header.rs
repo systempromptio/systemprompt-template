@@ -117,14 +117,9 @@ fn long_title_truncates_and_compact_keeps_one_line() {
         title.rect,
         find(&rt, "session-header").rect
     );
-    let changes = find(&rt, "changes").rect;
-    let (a, b) = (
-        title.rect[1] + title.rect[3] / 2.0,
-        changes[1] + changes[3] / 2.0,
-    );
     assert!(
-        (a - b).abs() < 1.0,
-        "compact keeps the changes beside the title"
+        !has(&rt, "changes"),
+        "at Compact the details toggle opens the changes"
     );
 }
 
@@ -157,4 +152,53 @@ fn the_header_yields_before_the_trailing_icons() {
             "{key} ends at {end}, past the icons at {edge}"
         );
     }
+}
+
+// The session title reads as a title: body size at the title weight, not
+// regular body text (NF-32).
+#[test]
+fn the_title_has_a_title_weight_at_body_size() {
+    use systemprompt_ui_components::typography::TextRole;
+    let mut host = Host::new(BRAND, false);
+    host.selected = Some(0);
+    host.header = Some(host.ready(0));
+    let key = title_key(&host);
+    let t = host.tokens();
+    let (body, strong) = (
+        TextRole::Body.style(t, SizeClass::Regular),
+        TextRole::BodyStrong.style(t, SizeClass::Regular),
+    );
+    let rt = run(host, header_view, DESKTOP);
+    let style = find(&rt, &key)
+        .text_style
+        .unwrap_or_else(|| panic!("the title has no text style"));
+    assert!(
+        (style.size - body.size).abs() < 0.01,
+        "body size, not {}",
+        style.size
+    );
+    assert!(
+        (style.weight - strong.weight).abs() < 0.5 && style.weight > body.weight,
+        "a title weight, not {}",
+        style.weight
+    );
+}
+
+// While the run is busy the run dot is the header's running indicator:
+// it loops, and nothing else in the header does.
+#[test]
+fn a_busy_run_pulses_the_run_dot_and_only_it() {
+    let mut host = Host::new(BRAND, false);
+    host.selected = Some(1);
+    host.header = Some(host.ready(1));
+    let mut rt = run(host, header_view, DESKTOP);
+    rt.frame(0.25);
+    let loops: Vec<_> = rt
+        .elements()
+        .into_iter()
+        .filter(|e| e.loop_phase.is_some() && !e.exiting)
+        .collect();
+    assert_eq!(loops.len(), 1, "one loop in the header");
+    assert_eq!(loops[0].key.as_deref(), Some("run"));
+    assert!(loops[0].moving, "the run dot runs");
 }
