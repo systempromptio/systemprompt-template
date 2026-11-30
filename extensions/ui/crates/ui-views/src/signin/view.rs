@@ -37,7 +37,7 @@ const TOP_IN_ROWS: f32 = 2.0;
 // Why: the step body's least height in tall rows: the tallest step (the
 // address, its error and two known instances) fits, so no step grows the
 // surface or moves the actions below it.
-const STEP_IN_ROWS: f32 = 10.0;
+const STEP_IN_ROWS: f32 = 8.5;
 // Why: every step offers at most a primary and one other action; both slots
 // are always there, so the primary sits at the same place on every step.
 const ACTION_SLOTS: usize = 2;
