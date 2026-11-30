@@ -1,0 +1,161 @@
+//! The desktop shell at Regular and Wide: the tab strip across the top and,
+//! under it, Home, the open session (its header over the transcript, the
+//! composer docked) or a new empty session. No sidebar: search lives on Home.
+//! At Compact the title bar and the sidebar drawer, as before.
+
+use systemprompt_harness::client::screen::frame::TitleBarModel;
+use systemprompt_ui_views::components::theme::Tokens;
+use systemprompt_ui_views::components::theme::rune::{El, col};
+use systemprompt_harness::client::screen::governance::InstanceName;
+use systemprompt_ui_views::composer::{EmptyParts, Placement, composer, empty_session_with};
+use systemprompt_ui_views::docks::{dock, with_composer};
+use systemprompt_ui_views::frame::{
+    Destination, FrameParts, HeaderParts, SidebarParts, SizeClass, TabStrip, TitleBarStatus,
+    session_header, sidebar, tab_strip, titlebar,
+};
+use systemprompt_ui_views::home::{HomeParts, home_page};
+use systemprompt_ui_views::pickers::PickerKind;
+use systemprompt_ui_views::transcript::transcript;
+
+use super::intents::{self, C_HOST, D_HOST, T_HOST};
+use super::{LiveApp, Page};
+
+/// What the view hands either shell: the bar's status, the project's name,
+/// the search field, the destinations and whether an account is signed in.
+pub struct Shell<'a> {
+    pub status: TitleBarStatus<'a>,
+    pub project: Option<&'a str>,
+    pub search: El,
+    pub destinations: &'a [Destination],
+    pub signed_in: bool,
+    pub reduced_motion: bool,
+}
+
+fn switch_project(s: &mut LiveApp) {
+    intents::frame(s, systemprompt_ui_views::frame::FrameIntent::OpenProjectSwitcher);
+}
+
+fn strings_instance(name: &InstanceName) -> String {
+    match name {
+        InstanceName::Label(label) | InstanceName::Host(label) => label.clone(),
+        InstanceName::LabelAndHost { label, host } => format!("{label} ({host})"),
+    }
+}
+
+fn app_menu(s: &mut LiveApp) -> &mut bool {
+    &mut s.app_menu
+}
+
+pub(super) fn tabbed(
+    app: &LiveApp,
+    t: &'static Tokens,
+    size: SizeClass,
+    shell: Shell<'_>,
+    layer: &mut Vec<El>,
+) -> FrameParts {
+    let home = app.page == Page::Home;
+    let entries = app.tab_entries(shell.project);
+    let strip = TabStrip {
+        tabs: &entries,
+        selected: app.current(),
+        home,
+        menu_open: app.app_menu,
+        menu: app_menu,
+        destinations: shell.destinations,
+        status: shell.status,
+        signed_in: shell.signed_in,
+    };
+    let bar = tab_strip(t, &strip, size, intents::frame, layer);
+    let mut parts = if home {
+        let page = HomeParts {
+            search: Some(shell.search),
+            project: shell.project,
+            destinations: shell.destinations,
+            status: shell.status,
+            signed_in: shell.signed_in,
+            failed: app.list_failed.as_deref(),
+        };
+        let mut parts =
+            FrameParts::tabbed(bar, home_page(t, &app.sidebar_rows(), page, size, intents::frame));
+        parts.full_page = true;
+        parts
+    } else {
+        let (main, docked) = reading(app, t, size, &shell);
+        // Why: with the title in its tab, the session's header (its state,
+        // its model, its changes) heads the conversation instead of the bar.
+        let main = match header(app, t, size) {
+            Some(head) => col()
+                .key("session")
+                .w_full()
+                .h_full()
+                .child(head)
+                .child(col().w_full().grow(1.0).min_h(t.layout.space.none).child(main)),
+            None => main,
+        };
+        let mut parts = FrameParts::tabbed(bar, main);
+        parts.composer = docked;
+        parts
+    };
+    parts.selected_tab = app.current().cloned();
+    parts
+}
+
+fn reading(app: &LiveApp, t: &'static Tokens, size: SizeClass, shell: &Shell<'_>) -> (El, Option<El>) {
+    let mut chips = app.composer.clone();
+    chips.model = app.model_name().map(str::to_owned);
+    chips.picking_model = app.picker.kind() == Some(PickerKind::Model);
+    if app.open.is_some() {
+        let docked = composer(t, &chips, C_HOST, size, Placement::Docked);
+        let stacked = with_composer(dock(t, &app.dock, size, D_HOST, false), docked);
+        return (transcript(t, &app.transcript, T_HOST, size), Some(stacked));
+    }
+    let centred = composer(t, &chips, C_HOST, size, Placement::Centred);
+    // Why: the empty page names where a send would go: the project, and the
+    // instance in the foot line; the wash behind it stills under reduced
+    // motion and while a run starts.
+    let parts = EmptyParts {
+        project: shell.project.map(str::to_owned),
+        hint: app.active_instance().map(|row| strings_instance(&row.name)),
+        running: app.composer.is_streaming(),
+        reduced_motion: shell.reduced_motion,
+        switch_project: Some(switch_project),
+        ..EmptyParts::default()
+    };
+    (empty_session_with(t, &[], centred, size, intents::composer, &parts), None)
+}
+
+fn header(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> Option<El> {
+    app.open.as_ref().map(|o| {
+        let state = o.header();
+        let head = HeaderParts {
+            state: &state,
+            session: &o.id,
+        };
+        session_header(t, &head, size, intents::frame)
+    })
+}
+
+// Why: a phone-narrow window keeps the title bar (the session header in it)
+// and the sidebar as a drawer, with search in the sidebar.
+pub(super) fn drawer_parts(app: &LiveApp, t: &'static Tokens, size: SizeClass, shell: Shell<'_>) -> FrameParts {
+    let open = app.drawer.is_open();
+    let (main, docked) = reading(app, t, size, &shell);
+    let project = shell.project.zip(app.project.as_deref());
+    let bar = TitleBarModel::new(open, project, usize::from(project.is_some()), !shell.signed_in);
+    let side = SidebarParts {
+        destinations: shell.destinations,
+        search: Some(shell.search),
+        filter: None,
+        status: shell.status,
+        signed_in: shell.signed_in,
+        open,
+        failed: app.list_failed.as_deref(),
+    };
+    let mut parts = FrameParts::new(
+        titlebar(t, &bar, &shell.status, header(app, t, size), size, intents::frame),
+        sidebar(t, &app.sidebar_rows(), side, size, intents::frame),
+        main,
+    );
+    parts.composer = docked;
+    parts
+}

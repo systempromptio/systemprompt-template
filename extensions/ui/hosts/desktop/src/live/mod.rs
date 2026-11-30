@@ -18,6 +18,7 @@ pub mod approvals;
 pub mod destinations;
 pub mod drive;
 pub mod effect;
+pub mod follow;
 pub mod gate;
 pub mod intents;
 pub mod launch;
@@ -29,6 +30,8 @@ pub mod questions;
 pub mod reduce;
 pub mod runner;
 pub mod services;
+pub mod shell;
+pub mod tabs;
 #[cfg(test)]
 mod tests;
 pub mod view;
@@ -55,6 +58,7 @@ pub use gate::Gate;
 pub use links::open_link;
 pub use open::OpenSession;
 pub use prefs::Prefs;
+pub use tabs::Page;
 
 /// What the window starts from: the accounts as saved, the project the
 /// sessions belong to (none until the person chooses a folder), the saved
@@ -107,6 +111,11 @@ pub struct LiveApp {
     // Why: the session the last window had open, selected once the list
     // that holds it arrives.
     pub restore: Option<SessionId>,
+    // Why: the open tabs in the strip's order, the page under the strip,
+    // and whether the app menu is open.
+    pub tabs: Vec<SessionId>,
+    pub page: Page,
+    pub app_menu: bool,
     outbox: Vec<Effect>,
 }
 
@@ -126,6 +135,11 @@ impl LiveApp {
             drawer.open();
         }
         let address = gate::first_address(&accounts);
+        let tabs = prefs
+            .tabs
+            .iter()
+            .filter_map(|id| SessionId::parse(id).ok())
+            .collect();
         let mut app = Self {
             gate: None,
             address: TextEdit::new(address),
@@ -159,6 +173,9 @@ impl LiveApp {
             trusting: false,
             live: false,
             restore,
+            tabs,
+            page: Page::default(),
+            app_menu: false,
             outbox: Vec::new(),
             accounts: AccountsSnapshot::default(),
         };
@@ -213,6 +230,7 @@ impl LiveApp {
             project: self.project.clone(),
             model: self.model.clone(),
             recent_models: self.recent_models.clone(),
+            tabs: self.tabs.iter().map(|id| id.as_str().to_owned()).collect(),
         }
     }
 }

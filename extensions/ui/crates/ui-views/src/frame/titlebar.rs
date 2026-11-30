@@ -237,3 +237,29 @@ fn brand<S: 'static>(
         .child(toggle(t, true, size, send));
     slot.w(width).child(still(body))
 }
+
+// Why: the bar spans the window and is its caption; the window's own buttons
+// at the trailing edge (Windows) are drawn by Rune over a space the bar
+// leaves for them, which moves the window like the bar's other empty parts.
+pub(super) fn caption(t: &Tokens, titlebar: El, trailing: f32) -> El {
+    let none = t.layout.space.none;
+    let band = row().key("caption").w_full().window_drag().child(
+        col()
+            .key("caption-bar")
+            .grow(1.0)
+            .shrink()
+            .min_w(none)
+            .child(titlebar),
+    );
+    let band = if trailing > none {
+        band.child(
+            el().key("caption-controls")
+                .w(trailing)
+                .h_full()
+                .a11y_hidden(),
+        )
+    } else {
+        band
+    };
+    still(band)
+}

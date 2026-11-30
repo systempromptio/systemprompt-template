@@ -7,15 +7,14 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use systemprompt_device::accounts::AccountsSnapshot;
 use systemprompt_device::view::SyncStatus;
-use systemprompt_engine::run::{EngineEvent, RunStatus};
-use systemprompt_engine::store::{Change, Session};
+use systemprompt_engine::run::EngineEvent;
+use systemprompt_engine::store::Change;
 use systemprompt_harness::client::screen::transcript::ModelEffect;
-use systemprompt_ui_views::composer::SendPhase;
 use systemprompt_ui_views::signin::SignInStage;
 use systemprompt_ui_views::transcript::{Load, Source, TranscriptRows};
 
 use super::effect::{Listed, Loaded};
-use super::{Admissions, Effect, Event, Gate, LiveApp, OpenSession, gate, links};
+use super::{Admissions, Effect, Event, Gate, LiveApp, gate, links};
 
 fn now_ms() -> i64 {
     SystemTime::now()
@@ -86,15 +85,6 @@ impl LiveApp {
         self.follow_busy();
     }
 
-    // Why: the transcript draws its reply row from the moment a message is
-    // sent until the run ends (NF-25), so it is told after every event and
-    // every send.
-    pub(super) fn follow_busy(&mut self) {
-        let sent = matches!(self.composer.phase, SendPhase::Sending | SendPhase::Streaming);
-        let running = self.open.as_ref().is_some_and(OpenSession::is_busy);
-        self.transcript.busy = self.open.is_some() && (sent || running);
-    }
-
     // Why: the gate follows the accounts: it opens on a launch already signed
     // in and closes over the window when the credential is refused later. A
     // first key from the instance just signed in to is trusted as it is
@@ -160,6 +150,7 @@ impl LiveApp {
         };
         self.list_failed = None;
         self.sessions.replace(roots, children);
+        self.tabs.retain(|id| self.sessions.contains(id));
         if let Some(id) = self.restore.take().filter(|id| self.sessions.contains(id)) {
             self.select(id);
         }
@@ -256,20 +247,6 @@ impl LiveApp {
         self.settle(effect);
     }
 
-    fn follow_status(&mut self, status: &RunStatus) {
-        match status {
-            RunStatus::Idle if self.composer.is_streaming() => {
-                self.composer.phase = SendPhase::Idle;
-            },
-            RunStatus::Busy | RunStatus::Retry { .. }
-                if matches!(self.composer.phase, SendPhase::Idle) =>
-            {
-                self.composer.phase = SendPhase::Streaming;
-            },
-            _ => {},
-        }
-    }
-
     fn settle(&mut self, effect: ModelEffect) {
         match effect {
             ModelEffect::Unchanged => {},
@@ -299,14 +276,5 @@ impl LiveApp {
         if open.loaded {
             self.transcript.load = Load::Ready;
         }
-    }
-
-    fn started(&mut self, session: Session) {
-        self.sessions.upsert(session.clone());
-        let mut open = OpenSession::new(session.id.clone());
-        open.session = Some(session);
-        open.loaded = true;
-        self.open = Some(open);
-        self.rebuild();
     }
 }

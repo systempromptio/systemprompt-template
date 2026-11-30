@@ -24,7 +24,7 @@ ROUND='radius_full'
 
 CRATES='extensions/ui/crates/ui-components/src extensions/ui/crates/ui-views/src'
 # Controls and rows, relative to the repository root (ERE over the path).
-CONTROL_FILES='^extensions/ui/crates/(ui-components/src/(button|icon_button|chip|list_row|select|text_field|tabs|checkbox|radio)/|ui-views/src/(composer/chips\.rs|composer/dock\.rs|frame/sidebar/(row|new)\.rs|frame/(titlebar|header|status)\.rs|pickers/row\.rs|settings/(nav|choice)\.rs|drive/(row|crumbs)\.rs|governance/rows\.rs|notifications/row\.rs|approvals/row\.rs|docks/queue\.rs))'
+CONTROL_FILES='^extensions/ui/crates/(ui-components/src/(button|icon_button|chip|list_row|select|text_field|tabs|checkbox|radio)/|ui-views/src/(composer/chips\.rs|composer/dock\.rs|frame/sidebar/(row|new)\.rs|frame/(titlebar|header|status|tabs)\.rs|home/row\.rs|pickers/row\.rs|settings/(nav|choice)\.rs|drive/(row|crumbs)\.rs|governance/rows\.rs|notifications/row\.rs|approvals/row\.rs|docks/queue\.rs))'
 # Why: bracket classes, not backslashes; awk -v expands escapes in a value.
 RADIUS_CALL='[.](radius|rounded|corner_radius|clip_rounded)[(]'
 

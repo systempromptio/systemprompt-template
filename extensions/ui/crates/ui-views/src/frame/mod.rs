@@ -8,6 +8,7 @@
 //! the host maps it to a harness action. [`commands`] is the one table of
 //! every intent with its keybinding or palette entry.
 
+mod app_menu;
 mod commands;
 mod drawer;
 mod header;
@@ -15,12 +16,15 @@ mod inspector;
 mod reading;
 mod sidebar;
 mod status;
-mod strings;
+pub(crate) mod strings;
+mod tabs;
 mod titlebar;
 mod titlebar_controls;
 mod window;
 
-pub use commands::{FrameCommand, destination_entries, frame_commands, frame_key, palette_entries};
+pub use commands::{
+    FrameCommand, destination_entries, frame_commands, frame_key, frame_key_with, palette_entries,
+};
 pub use drawer::DrawerAccess;
 pub use header::{HeaderParts, session_header};
 pub use sidebar::{
@@ -28,7 +32,12 @@ pub use sidebar::{
     sidebar, sidebar_with,
 };
 pub use systemprompt_ui_components::size_class::SizeClass;
+pub use tabs::{MenuAccess, TabEntry, TabStrip, tab_strip};
 pub use titlebar::{TitleBarStatus, title_bar_height, titlebar};
+
+pub(crate) use sidebar::{destination_row, empty_line, failed_line};
+pub(crate) use status::account;
+pub(crate) use tabs::badge;
 pub use window::{FrameEvents, FrameParts, frame};
 
 use systemprompt_screens::governance::Fix;
@@ -52,6 +61,11 @@ pub enum FrameIntent {
     OpenDestination(String),
     ShowStatus,
     RetrySessions,
+    OpenHome,
+    SelectTab(SessionId),
+    CloseTab(SessionId),
+    NextTab,
+    PreviousTab,
 }
 
 impl FrameIntent {
@@ -72,6 +86,11 @@ impl FrameIntent {
             Self::OpenDestination(_) => "OpenDestination",
             Self::ShowStatus => "ShowStatus",
             Self::RetrySessions => "RetrySessions",
+            Self::OpenHome => "OpenHome",
+            Self::SelectTab(_) => "SelectTab",
+            Self::CloseTab(_) => "CloseTab",
+            Self::NextTab => "NextTab",
+            Self::PreviousTab => "PreviousTab",
         }
     }
 }

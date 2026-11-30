@@ -14,7 +14,7 @@ use super::super::titlebar::{control_size, sized};
 use super::super::{Dispatch, FrameIntent, SizeClass, strings, tip};
 use super::leaf_inset;
 
-pub(super) fn empty(t: &Tokens, why: EmptyList, size: SizeClass) -> El {
+pub(crate) fn empty(t: &Tokens, why: EmptyList, size: SizeClass) -> El {
     let words = strings::empty(why);
     let key = match why {
         EmptyList::Loading => "sessions-loading",
@@ -39,7 +39,7 @@ pub(super) fn empty(t: &Tokens, why: EmptyList, size: SizeClass) -> El {
 
 // Why: a list that failed says so with its cause in one muted line, and
 // the one way on is a Retry icon whose tooltip names it.
-pub(super) fn failed<S: 'static>(
+pub(crate) fn failed<S: 'static>(
     t: &Tokens,
     cause: &str,
     size: SizeClass,

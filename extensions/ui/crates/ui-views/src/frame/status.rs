@@ -117,7 +117,7 @@ pub(super) fn status_button<S: 'static>(
 // its keys in its tooltip, the sync dot with its short words and, on a
 // failure, its Retry (a word, since an icon alone would not say what it
 // repairs).
-pub(super) fn account<S: 'static>(
+pub(crate) fn account<S: 'static>(
     t: &Tokens,
     size: SizeClass,
     status: &TitleBarStatus<'_>,

@@ -19,7 +19,7 @@ use systemprompt_ui_views::transcript::{
 
 use super::approvals::ANSWER_LAPSED;
 use super::effect::Outgoing;
-use super::{Effect, Gate, LiveApp, OpenSession};
+use super::{Effect, Gate, LiveApp, OpenSession, Page};
 
 // Why: the composer's model chip, which opens the model picker and takes
 // focus back when it closes.
@@ -35,6 +35,8 @@ fn pressed<T>(surface: &'static str, intent: &T) {
 
 impl LiveApp {
     pub(super) fn select(&mut self, id: SessionId) {
+        self.open_tab(&id);
+        self.page = Page::Session;
         if self.current() == Some(&id) {
             return;
         }
@@ -49,7 +51,7 @@ impl LiveApp {
         }
     }
 
-    fn reset_talk(&mut self) {
+    pub(super) fn reset_talk(&mut self) {
         self.transcript = TranscriptState::default();
         self.dock = DockState::default();
         self.docked.clear();
@@ -59,6 +61,16 @@ impl LiveApp {
             draft,
             ..ComposerState::default()
         };
+    }
+
+    // Why: the account line (the instance, the sync in words and its fix)
+    // is the drawer's foot on a phone-narrow window and Home's elsewhere.
+    fn show_account(&mut self) {
+        if SizeClass::from_width(self.window.frame.width).is_compact() {
+            self.set_sidebar(true);
+        } else {
+            self.page = Page::Home;
+        }
     }
 
     pub(super) fn set_sidebar(&mut self, open: bool) {
@@ -77,10 +89,15 @@ pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
         FrameIntent::ToggleSidebar => app.set_sidebar(!app.sidebar_open()),
         FrameIntent::NewSession => {
             app.open = None;
+            app.page = Page::Session;
             app.reset_talk();
             app.push(Effect::FocusInput);
         },
-        FrameIntent::SelectSession(id) => app.select(id),
+        FrameIntent::SelectSession(id) | FrameIntent::SelectTab(id) => app.select(id),
+        FrameIntent::CloseTab(id) => app.close_tab(&id),
+        FrameIntent::NextTab => app.step_tab(true),
+        FrameIntent::PreviousTab => app.step_tab(false),
+        FrameIntent::OpenHome => app.page = Page::Home,
         FrameIntent::ToggleExpanded(id) => {
             if !app.expanded.remove(&id) {
                 app.expanded.insert(id);
@@ -96,18 +113,15 @@ pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
         // Why: waiting out a rate limit or an outage is a retry the person
         // can ask for now.
         FrameIntent::FixSync(Fix::SyncNow | Fix::Wait) => app.push(Effect::SyncNow),
-        // Why: the status dot is all the bar shows of the sync while the
-        // sidebar is hidden; the sidebar's account line carries its words
-        // and its fix.
-        // Why: "Details" asks for the failure in full, which the sidebar's
-        // account line gives.
+        // Why: the status dot is all the bar shows of the sync; the account
+        // line carries its words and its fix.
+        // Why: "Details" asks for the failure in full, which the account
+        // line gives.
         // Why: the instance has no page here; its control shows the same
         // account line.
         FrameIntent::ShowStatus
         | FrameIntent::OpenInstance
-        | FrameIntent::FixSync(Fix::AskAdministrator) => {
-            app.set_sidebar(true);
-        },
+        | FrameIntent::FixSync(Fix::AskAdministrator) => app.show_account(),
         FrameIntent::RetrySessions => app.list_sessions(),
         // Why: the window has no key review and says so (`key_review: false`),
         // so the views neither draw the control nor admit this intent.

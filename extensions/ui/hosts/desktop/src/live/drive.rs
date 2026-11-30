@@ -32,6 +32,10 @@ const PARTS: &[&str] = &[
     "window",
     "frame",
     "titlebar",
+    "app-menu",
+    "app-menu-list-menu",
+    "home",
+    "tabs",
     "toggle-sidebar",
     "project-switcher",
     "sidebar",
@@ -39,6 +43,12 @@ const PARTS: &[&str] = &[
     "new-session",
     "sessions-failed",
     "sidebar-foot",
+    "home-page",
+    "home-search",
+    "home-projects",
+    "home-sessions",
+    "home-new-session",
+    "add-project",
     "sync",
     "account",
     "destination-settings",
@@ -55,7 +65,7 @@ const PARTS: &[&str] = &[
     "picker-panel",
     "picker-search",
     "signin",
-    "signin-card",
+    "signin-column",
 ];
 
 struct Drive {
@@ -81,8 +91,8 @@ fn named(name: &str) -> Option<Key> {
     })
 }
 
-/// The keys one command line asks for; a line that is not understood is
-/// logged and asks for none.
+// Why: the keys one command line asks for; a line that is not understood
+// is logged and asks for none.
 #[must_use]
 pub fn keys_of(line: &str) -> Vec<KeyEvent> {
     let press = |key| KeyEvent {
@@ -138,8 +148,8 @@ fn follow(commands: &Path, handle: &AppHandle<LiveApp>) {
     }
 }
 
-/// Starts the driven copy: the directory is made, the command file starts
-/// empty and a thread follows it for the life of the process.
+// Why: the driven copy starts with its directory made and its command file
+// empty, and a thread follows that file for the life of the process.
 pub fn start(dir: &Path, handle: AppHandle<LiveApp>) -> Result<(), String> {
     std::fs::create_dir_all(dir).map_err(|e| format!("--drive {}: {e}", dir.display()))?;
     let commands = dir.join(COMMANDS_FILE);
@@ -157,8 +167,8 @@ pub fn start(dir: &Path, handle: AppHandle<LiveApp>) -> Result<(), String> {
     Ok(())
 }
 
-/// Called by the view: writes the state when it differs from the last one
-/// written. Without `--drive` it reads nothing and returns at once.
+// Why: the view writes the state only when it differs from the last one
+// written; without `--drive` this reads nothing and returns at once.
 pub fn observe(app: &LiveApp, cx: &Cx<LiveApp>) {
     let Some(drive) = DRIVE.get() else {
         return;
@@ -178,6 +188,10 @@ pub fn observe(app: &LiveApp, cx: &Cx<LiveApp>) {
         read(format!("approve-{call}"));
         read(format!("deny-{call}"));
     }
+    for tab in &app.tabs {
+        read(format!("tab-{}", tab.as_str()));
+        read(format!("tab-close-{}", tab.as_str()));
+    }
     for model in &app.models {
         read(format!("picker-option-{}", model.id));
     }
@@ -185,6 +199,8 @@ pub fn observe(app: &LiveApp, cx: &Cx<LiveApp>) {
         "rects": rects,
         "busy": app.open.as_ref().is_some_and(super::OpenSession::is_busy),
         "open": app.open.is_some(),
+        "page": format!("{:?}", app.page),
+        "tabs": app.tabs.iter().map(|id| id.as_str()).collect::<Vec<_>>(),
         "gate": app.gate.is_some(),
         "picker": app.picker.kind().is_some(),
         "docked": docked,

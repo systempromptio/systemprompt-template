@@ -4,7 +4,8 @@
 //! first run, the question dock, the destinations and the subagent list;
 //! `links` the links into the window and a failed session list; `stream`
 //! a reply as it streams in; `project` the window with no folder chosen;
-//! `window` the live view held to the native bar's tree rules.
+//! `window` the live view held to the native bar's tree rules; `tabs` the
+//! open tabs and the page.
 
 mod asks;
 mod docks;
@@ -14,6 +15,7 @@ mod prefs;
 mod project;
 mod sessions;
 mod stream;
+mod tabs;
 mod window;
 
 use systemprompt_device::accounts::{AccountsSnapshot, ProbeResult, ProbedInstance};
