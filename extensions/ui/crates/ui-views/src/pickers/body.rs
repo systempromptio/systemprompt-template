@@ -1,0 +1,241 @@
+//! The picker panel's body in each state: skeleton rows in the list's own
+//! geometry while loading; the cause and a retry when the list failed or
+//! the connection is down; the policy's refusal; an empty list or an empty
+//! search with the next step; and the ranked list, virtual so a long one
+//! mounts only what shows, beside a detail column for the active row.
+
+use std::borrow::Cow;
+use std::rc::Rc;
+
+use systemprompt_ui_components::empty_state::EmptyState;
+use systemprompt_ui_components::feedback::{Banner, Tone};
+use systemprompt_ui_components::layout::hairline;
+use systemprompt_ui_components::size_class::SizeClass;
+use systemprompt_ui_components::skeleton::Skeleton;
+use systemprompt_ui_components::theme::Tokens;
+use systemprompt_ui_components::theme::rune::{El, GrowthSpec, ScrollSpec, Tx, col, row, text};
+
+use super::row::{activate, header, item_row, option_key, row_height};
+use super::{PickerHost, PickerIntent, PickerItem, PickerKind, PickerList, Ranked, strings};
+use crate::transcript::{RowRef, explain};
+
+// Why: how many lines show before the list scrolls, the palette's nine.
+pub const VISIBLE: usize = 9;
+
+/// What the parts of the body share: the tokens (owned, since a virtual
+/// row is built later than the view that declares it), the picker and the
+/// host.
+pub struct PickerCtx<S> {
+    pub t: Rc<Tokens>,
+    pub key: String,
+    pub kind: PickerKind,
+    pub size: SizeClass,
+    pub host: PickerHost<S>,
+}
+
+// Why: a choice closes the picker, hands the host the item, and returns
+// focus to whatever opened it.
+pub fn choose<S>(host: PickerHost<S>, state: &mut S, tx: &mut Tx, id: &str) {
+    let opener = (host.state)(state).close();
+    (host.send)(state, PickerIntent::Choose(RowRef(id.to_owned())));
+    if let Some(key) = opener {
+        tx.return_focus(key, true);
+    }
+}
+
+pub fn loading<S>(ctx: &PickerCtx<S>) -> El {
+    let t = &*ctx.t;
+    let s = &t.layout.space;
+    let h = row_height(t, ctx.size);
+    col()
+        .key(format!("{}-loading", ctx.key))
+        .role("status")
+        .label(strings::loading(ctx.kind))
+        .busy(true)
+        .w_full()
+        .h(h * VISIBLE as f32)
+        .px(s.xs)
+        .children((0..VISIBLE).map(|i| {
+            // Why: bars of uneven length read as rows of text, not as rules.
+            let share = if i % 3 == 1 { SHORT } else { LONG };
+            row()
+                .w_full()
+                .h(h)
+                .px(s.sm)
+                .center_y()
+                .child(
+                    col().grow(share).child(
+                        Skeleton::new(
+                            format!("{}-skeleton-{i}", ctx.key),
+                            strings::loading(ctx.kind),
+                        )
+                        .build(t),
+                    ),
+                )
+                .child(row().grow(1.0))
+        }))
+}
+
+// Why: a placeholder bar's grow factor against the empty remainder's one:
+// two thirds of the row for most, two fifths for every third.
+const LONG: f32 = 2.0;
+const SHORT: f32 = 0.67;
+
+pub fn problem<S: 'static>(ctx: &PickerCtx<S>, list: &PickerList) -> El {
+    let t = &*ctx.t;
+    let send = ctx.host.send;
+    let (tone, title, words) = match list {
+        PickerList::Offline => (
+            Tone::Warning,
+            strings::OFFLINE_TITLE,
+            strings::OFFLINE.to_owned(),
+        ),
+        PickerList::Refused { cause } => (
+            Tone::Danger,
+            strings::POLICY_TITLE,
+            explain(cause, strings::NEXT_POLICY),
+        ),
+        PickerList::Failed { cause } => (
+            Tone::Danger,
+            strings::LIST_FAILED,
+            explain(cause, strings::NEXT_LOAD),
+        ),
+        PickerList::Loading | PickerList::Ready(_) => {
+            (Tone::Info, strings::LIST_FAILED, String::new())
+        },
+    };
+    let mut banner = Banner::new(format!("{}-problem", ctx.key), tone, words).title(title);
+    if !matches!(list, PickerList::Refused { .. }) {
+        banner = banner.action(strings::RETRY, move |s: &mut S| {
+            send(s, PickerIntent::Retry)
+        });
+    }
+    col()
+        .key(format!("{}-state", ctx.key))
+        .w_full()
+        .padding(t.layout.space.sm)
+        .child(banner.build(t))
+}
+
+pub fn empty<S>(ctx: &PickerCtx<S>, query: &str) -> El {
+    let t = &*ctx.t;
+    let (title, next) = if query.trim().is_empty() {
+        let (title, next) = strings::empty(ctx.kind);
+        (title.to_owned(), next)
+    } else {
+        (strings::no_match(query), strings::NO_MATCH_NEXT)
+    };
+    let el = EmptyState::new(format!("{}-empty", ctx.key), title)
+        .description(next)
+        .build(t);
+    el.role("status")
+}
+
+pub fn detail(t: &Tokens, item: &PickerItem) -> El {
+    let k = &t.kit;
+    let s = &t.layout.space;
+    col()
+        .key("picker-detail")
+        .role("group")
+        .label(strings::DETAILS)
+        .w(k.ty.ui.size * DETAIL_EMS)
+        .h_full()
+        .padding(s.md)
+        .gap(s.sm)
+        .border_sides([s.none, s.none, s.none, hairline(t)], k.c.border_base)
+        .child(
+            text(item.label.clone())
+                .font(k.ty.ui_medium)
+                .color(k.c.text_base)
+                .wrap()
+                .w_full(),
+        )
+        .children(item.facts.iter().map(|f| {
+            col()
+                .w_full()
+                .gap(s.none)
+                .child(text(f.name.clone()).font(k.ty.small).color(k.c.text_muted))
+                .child(
+                    text(f.value.clone())
+                        .font(k.ty.ui)
+                        .color(k.c.text_base)
+                        .wrap()
+                        .w_full(),
+                )
+        }))
+}
+
+// Why: the detail column's width in body-text ems, about 250 points.
+pub const DETAIL_EMS: f32 = 18.0;
+
+pub fn list<S: 'static>(
+    ctx: &PickerCtx<S>,
+    items: &[PickerItem],
+    lines: Vec<Ranked>,
+    active: usize,
+    query: &str,
+) -> El {
+    let t = ctx.t.clone();
+    let s = &t.layout.space;
+    let h = row_height(&t, ctx.size);
+    let shown = lines.len().min(VISIBLE);
+    let items: Rc<Vec<PickerItem>> = Rc::new(items.to_vec());
+    let positions: Rc<Vec<Option<usize>>> = Rc::new(
+        lines
+            .iter()
+            .scan(0, |next, l| {
+                Some(match l {
+                    Ranked::Row { .. } => {
+                        *next += 1;
+                        Some(*next - 1)
+                    },
+                    Ranked::Header(_) => None,
+                })
+            })
+            .collect(),
+    );
+    let lines = Rc::new(lines);
+    let (keys_of, key_items, key_name) = (lines.clone(), items.clone(), ctx.key.clone());
+    let (host, kind, size, name) = (ctx.host, ctx.kind, ctx.size, ctx.key.clone());
+    let row_t = t.clone();
+    let rows = col()
+        .key(format!("{}-rows", ctx.key))
+        .role("listbox")
+        .label(strings::name(ctx.kind))
+        .w_full()
+        .growth(GrowthSpec::default())
+        .virtual_rows(
+            lines.len(),
+            h,
+            move |_: &S, i| {
+                Cow::Owned(match &keys_of[i] {
+                    Ranked::Header(group) => format!("{key_name}-group-{group}"),
+                    Ranked::Row { item, .. } => option_key(&key_name, &key_items[*item].id),
+                })
+            },
+            move |_: &S, i| match &lines[i] {
+                Ranked::Header(group) => {
+                    header(&row_t, group, size).key(format!("{name}-group-{group}"))
+                },
+                Ranked::Row { item, matched } => {
+                    let entry = &items[*item];
+                    let at = positions[i].unwrap_or_default();
+                    let id = entry.id.clone();
+                    {
+                        let r = item_row(&row_t, kind, entry, matched, size);
+                        if at == active { activate(&row_t, r) } else { r }
+                    }
+                    .key(option_key(&name, &entry.id))
+                    .on_press_tx(move |s: &mut S, tx: &mut Tx| choose(host, s, tx, &id))
+                },
+            },
+        )
+        .virtual_rows_version((query.to_owned(), active));
+    col()
+        .key(format!("{}-results", ctx.key))
+        .w_full()
+        .h(h * shown as f32)
+        .px(s.xs)
+        .scroll(ScrollSpec::default())
+        .child(rows)
+}
