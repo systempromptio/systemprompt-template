@@ -20,7 +20,6 @@ use super::session::{C_HOST, T_HOST, apply_c};
 use super::{FrameApp, apply};
 
 const INSPECTOR: &str = "Session details";
-const INSPECTOR_BODY: &str = "Files, tools and costs for the open session appear here.";
 const SEARCH: &str = "Search sessions";
 const SEARCH_HINT: &str = "Search";
 
@@ -144,9 +143,7 @@ pub fn view(app: &FrameApp, cx: &mut Cx<FrameApp>) -> El {
     parts.width = width;
     if inspecting {
         parts.inspector = Some(
-            EmptyState::new("inspector-empty", INSPECTOR)
-                .description(INSPECTOR_BODY)
-                .build(t),
+            EmptyState::new("inspector-empty", INSPECTOR).build(t),
         );
     }
     let events = FrameEvents {
