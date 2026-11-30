@@ -26,7 +26,9 @@ fn on_key<S: 'static>(host: ComposerHost<S>, state: &mut S, ev: &KeyEvent, tx: &
             }
             ComposerIntent::Send
         },
-        Key::Up if composer.draft.text.is_empty() => ComposerIntent::EditLast,
+        Key::Up if host.offers.edit_last && composer.draft.text.is_empty() => {
+            ComposerIntent::EditLast
+        },
         Key::Escape if composer.is_streaming() => ComposerIntent::Stop,
         _ => return false,
     };

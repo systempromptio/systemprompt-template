@@ -7,7 +7,8 @@ use systemprompt_ui_components::palette::PaletteEntry;
 use systemprompt_ui_components::shortcut::{self, Platform};
 use systemprompt_ui_components::theme::rune::{Chord, KeyEvent};
 
-use super::{Dispatch, FrameIntent, strings};
+use super::{Dispatch, FrameIntent, FrameOffers, strings};
+use systemprompt_harness::client::screen::governance::Fix;
 
 /// One intent as the palette and the keyboard reach it. `keybind` is a
 /// chord in the kit's neutral notation (`Mod+K`: Cmd on macOS, Ctrl elsewhere);
@@ -60,6 +61,7 @@ const COMMANDS: &[FrameCommand] = commands![
     chord(FrameIntent::ToggleInspector, strings::CMD_INSPECTOR, strings::GROUP_VIEW, "Mod+I"),
     palette(FrameIntent::OpenDestination, strings::CMD_OPEN_DESTINATION, strings::GROUP_GO),
     palette(FrameIntent::ShowStatus, strings::CMD_STATUS, strings::GROUP_GENERAL),
+    palette(FrameIntent::RetrySessions, strings::RETRY_SESSIONS, strings::GROUP_SESSIONS),
 ];
 
 // Why: the destinations a person opens most have a key of their own; the
@@ -109,17 +111,28 @@ pub(super) fn command(id: &str) -> Option<&'static FrameCommand> {
     COMMANDS.iter().find(|c| c.id == id)
 }
 
-// Why: the palette lists the commands that need no focused row: a
-// session is opened or unfolded from the list, not from the palette.
+// Why: the palette lists the commands that need no focused row (a
+// session is opened or unfolded from the list, not from the palette) and
+// whose control the host wires.
 #[must_use]
-pub fn palette_entries() -> Vec<PaletteEntry> {
+pub fn palette_entries(offers: FrameOffers) -> Vec<PaletteEntry> {
+    let left_out = |id: &str| {
+        [
+            FrameIntent::OpenProjectSwitcher,
+            FrameIntent::OpenInstance,
+            FrameIntent::ShowStatus,
+            FrameIntent::FixSync(Fix::SyncNow),
+        ]
+        .iter()
+        .any(|i| i.command_id() == id && !offers.admits(i))
+    };
     COMMANDS
         .iter()
         .filter(|c| {
             !matches!(
                 c.id,
                 "SelectSession" | "ToggleExpanded" | "OpenPalette" | "OpenDestination"
-            )
+            ) && !left_out(c.id)
         })
         .map(|c| {
             let entry = PaletteEntry::new(c.id, c.label, c.group);
@@ -132,7 +145,7 @@ pub fn palette_entries() -> Vec<PaletteEntry> {
 }
 
 // Why: the frame intent a window-wide chord asks for, if `ev` is one.
-pub(super) fn chord_intent(ev: &KeyEvent) -> Option<FrameIntent> {
+pub(super) fn chord_intent(ev: &KeyEvent, offers: FrameOffers) -> Option<FrameIntent> {
     let global = [
         FrameIntent::OpenPalette,
         FrameIntent::NewSession,
@@ -143,6 +156,7 @@ pub(super) fn chord_intent(ev: &KeyEvent) -> Option<FrameIntent> {
     let matches = |spec: &str| Chord::parse(spec).is_ok_and(|chord| chord.matches(ev));
     global
         .into_iter()
+        .filter(|intent| offers.admits(intent))
         .find(|intent| {
             command(intent.command_id())
                 .and_then(|c| c.keybind)
@@ -160,8 +174,13 @@ pub(super) fn chord_intent(ev: &KeyEvent) -> Option<FrameIntent> {
 // from inside a text field too, and a host passes this to its window
 // `on_key` for keys that arrive with nothing focused, so both reach the
 // same table.
-pub fn frame_key<S>(state: &mut S, ev: &KeyEvent, send: Dispatch<S>) -> bool {
-    chord_intent(ev).is_some_and(|intent| {
+pub fn frame_key<S>(
+    state: &mut S,
+    ev: &KeyEvent,
+    offers: FrameOffers,
+    send: Dispatch<S>,
+) -> bool {
+    chord_intent(ev, offers).is_some_and(|intent| {
         send(state, intent);
         true
     })

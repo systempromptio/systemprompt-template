@@ -27,6 +27,14 @@ pub const LOADING_SESSIONS: &str = "Loading sessions";
 pub const NO_SESSIONS: &str = "No sessions yet";
 pub const NO_MATCHES: &str = "No sessions match";
 pub const CLEAR_SEARCH: &str = "Clear search";
+pub const RETRY_SESSIONS: &str = "Reload sessions";
+pub const SESSIONS_FAILED: &str = "Sessions did not load";
+pub const OPEN_PALETTE: &str = "Command palette";
+
+#[must_use]
+pub fn sessions_failed(cause: &str) -> String {
+    format!("{SESSIONS_FAILED}: {cause}")
+}
 
 pub const SESSION_HEADER: &str = "Session header";
 pub const LOADING_SESSION: &str = "Loading session";

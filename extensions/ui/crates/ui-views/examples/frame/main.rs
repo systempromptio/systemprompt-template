@@ -42,6 +42,7 @@ const T_HOST: TranscriptHost<FrameExample> = TranscriptHost {
 const C_HOST: ComposerHost<FrameExample> = ComposerHost {
     state: |s| &mut s.composer,
     send: c_apply,
+    offers: systemprompt_ui_views::composer::ComposerOffers::ALL,
 };
 
 const IDEAS: [&str; 3] = [
@@ -68,7 +69,10 @@ fn view(demo: &FrameExample, cx: &mut Cx<FrameExample>) -> El {
     let instance = InstanceName::Label("Production".to_owned());
     let status = TitleBarStatus {
         instance: Some(&instance),
-        sync: state.sync,
+        sync: Some(state.sync),
+        status_open: false,
+        switcher: Some(false),
+        palette: Some(false),
         // Why: a compact picture stands for a phone, which has no window
         // buttons; a headless run reports the macOS ones at every width.
         window_controls: if size.is_compact() {
@@ -100,6 +104,7 @@ fn view(demo: &FrameExample, cx: &mut Cx<FrameExample>) -> El {
         status,
         signed_in: true,
         open,
+        failed: None,
     };
     let model = FrameModel::<()> {
         gated: false,

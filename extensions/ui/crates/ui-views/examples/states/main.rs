@@ -49,6 +49,7 @@ const T_HOST: TranscriptHost<Demo> = TranscriptHost {
 const C_HOST: ComposerHost<Demo> = ComposerHost {
     state: |s| &mut s.composer,
     send: composer_send,
+    offers: systemprompt_ui_views::composer::ComposerOffers::ALL,
 };
 
 // Why: the one model name the header and the composer show.
@@ -107,7 +108,7 @@ fn view(state: &Demo, cx: &mut Cx<Demo>) -> El {
     let instance = InstanceName::Label("Production".to_owned());
     let status = TitleBarStatus {
         instance: Some(&instance),
-        sync: if offline(state) {
+        sync: Some(if offline(state) {
             SyncLine::Failed {
                 ago: Ago::Minutes(5),
                 kind: SyncErrorKind::Unreachable,
@@ -116,7 +117,10 @@ fn view(state: &Demo, cx: &mut Cx<Demo>) -> El {
             SyncLine::Synced {
                 ago: Ago::Minutes(5),
             }
-        },
+        }),
+        status_open: false,
+        switcher: Some(false),
+        palette: Some(false),
         window_controls: if size.is_compact() {
             0.0
         } else {
@@ -142,6 +146,7 @@ fn view(state: &Demo, cx: &mut Cx<Demo>) -> El {
         status,
         signed_in,
         open,
+        failed: None,
     };
     let rows = state.sessions.sidebar(state.page == Page::Governance);
     let saves = state.saves.clone();
