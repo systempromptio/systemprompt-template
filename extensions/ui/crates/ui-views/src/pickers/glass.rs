@@ -11,7 +11,7 @@ use systemprompt_ui_components::theme::rune::El;
 
 // Why: how much of the fill stays opaque: enough that text over a busy
 // conversation keeps its contrast, little enough that the blur shows.
-const OPACITY: f32 = 0.72;
+const OPACITY: f32 = 0.55;
 
 // Why: the blur's spread is the space scale's large step, one level for
 // every glass surface, so two overlays never read as two materials.
