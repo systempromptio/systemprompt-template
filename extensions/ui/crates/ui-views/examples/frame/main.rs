@@ -12,6 +12,7 @@ use systemprompt_harness::client::screen::frame::{FrameModel, MainArea, TitleBar
 use systemprompt_harness::client::screen::governance::InstanceName;
 use systemprompt_harness::client::screen::session_header::HeaderState;
 use systemprompt_ui_views::components::empty_state::EmptyState;
+use systemprompt_ui_views::components::glyphs as kit_glyphs;
 use systemprompt_ui_views::components::surface::{Elevation, Surface};
 use systemprompt_ui_views::components::theme::rune::{App, AppSpec, Cx, El, col, text};
 use systemprompt_ui_views::components::theme::rune_kit::{TextInput, glyphs};
@@ -47,7 +48,13 @@ fn view(state: &State, cx: &mut Cx<State>) -> El {
     let status = TitleBarStatus {
         instance: Some(&instance),
         sync: state.sync,
-        window_controls: cx.titlebar_inset(),
+        // Why: a compact picture stands for a phone, which has no window
+        // buttons; a headless run reports the macOS ones at every width.
+        window_controls: if size.is_compact() {
+            0.0
+        } else {
+            cx.titlebar_inset()
+        },
         inspector: state.selected.map(|_| state.inspector),
     };
     let bar = TitleBarModel {
@@ -82,7 +89,7 @@ fn view(state: &State, cx: &mut Cx<State>) -> El {
     };
     let main = match state.selected {
         Some(_) => col().key("transcript-placeholder"),
-        None => home(t),
+        None => home(t, size),
     };
     let mut parts = FrameParts::new(
         titlebar(t, &bar, &status, size, apply),
@@ -143,10 +150,10 @@ fn destinations() -> Vec<Destination> {
         selected: false,
     };
     vec![
-        d("approvals", "Approvals", &glyphs::CHECK, Some(2)),
-        d("inbox", "Inbox", &glyphs::FILE, Some(5)),
+        d("approvals", "Approvals", &kit_glyphs::SHIELD_CHECK, Some(2)),
+        d("inbox", "Inbox", &kit_glyphs::INBOX, Some(5)),
         d("drive", "Drive", &glyphs::FOLDER, None),
-        d("settings", "Settings", &glyphs::FIT, None),
+        d("settings", "Settings", &kit_glyphs::GEAR, None),
     ]
 }
 

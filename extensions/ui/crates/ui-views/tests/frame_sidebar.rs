@@ -6,7 +6,7 @@ use systemprompt_ui_views::components::theme::rune::{Key, KeyEvent, Mods, Runtim
 use systemprompt_ui_views::frame::{FrameIntent, SizeClass};
 
 use crate::common::{
-    BRAND, DESKTOP, Host, LONG, PHONE, Run, assert_focus_in_visual_order, assert_labelled,
+    BRAND, DESKTOP, Host, LONG, PHONE, Run, TOUCH, assert_focus_in_visual_order, assert_labelled,
     assert_still, at, find, frame_view, has, height, matrix, run, sidebar_view, width,
 };
 
@@ -242,7 +242,7 @@ fn compact_rows_meet_the_hit_target() {
         let mut host = Host::new(brand, dark);
         host.size = SizeClass::Compact;
         let key = row_key(&host, 0);
-        let target = host.tokens().layout.min_hit_target;
+        let target = host.tokens().layout.min_hit_target.max(TOUCH);
         let rt = run(host, sidebar_view, PHONE);
         let row = find(&rt, &key);
         assert!(height(&row) >= target, "row is {}", height(&row));
@@ -250,4 +250,145 @@ fn compact_rows_meet_the_hit_target() {
         let new = find(&rt, "new-session");
         assert!(width(&new) >= target && height(&new) >= target);
     }
+}
+
+// Graphite declares a 24 pt hit target; a compact width still gets 44.
+#[test]
+fn compact_takes_the_touch_target_over_a_dense_theme() {
+    for (brand, dark) in matrix() {
+        let mut host = Host::new(brand, dark);
+        host.size = SizeClass::Compact;
+        let key = row_key(&host, 0);
+        let rt = run(host, sidebar_view, PHONE);
+        assert!(height(&find(&rt, &key)) >= TOUCH - 0.5);
+        assert!(height(&find(&rt, "close-drawer")) >= TOUCH - 0.5);
+        for e in rt.elements().into_iter().filter(|e| {
+            e.key
+                .as_deref()
+                .is_some_and(|k| k.starts_with("destination-"))
+        }) {
+            assert!(
+                width(&e) >= TOUCH - 0.5 && height(&e) >= TOUCH - 0.5,
+                "{:?} is {:?}",
+                e.key,
+                e.rect
+            );
+        }
+    }
+}
+
+// The head: the mark at the leading inset, the product name beside it, the
+// toggle at the trailing edge, and no Sessions label over the day labels.
+#[test]
+fn the_head_is_the_mark_the_name_and_the_toggle() {
+    for size in [SizeClass::Compact, SizeClass::Regular] {
+        let mut host = Host::new(BRAND, false);
+        host.size = size;
+        let inset = host.tokens().layout.space.sm;
+        let controls = host.tokens().layout.row_tall;
+        let trailing = host.tokens().layout.space.xs;
+        let rt = run(
+            host,
+            sidebar_view,
+            if size.is_compact() { PHONE } else { DESKTOP },
+        );
+        let mark = find(&rt, "brand-mark");
+        let expected = if size.is_compact() {
+            inset
+        } else {
+            controls + inset
+        };
+        assert!(
+            (mark.rect[0] - expected).abs() < 0.5,
+            "mark at {:?}",
+            mark.rect
+        );
+        let name = find(&rt, "product-name");
+        assert!(name.rect[0] > mark.rect[0] + width(&mark) - 0.5);
+        assert_eq!(name.text.as_deref(), Some("systemprompt"));
+        let side = find(&rt, "sidebar-top");
+        let toggle = find(
+            &rt,
+            if size.is_compact() {
+                "close-drawer"
+            } else {
+                "toggle-sidebar"
+            },
+        );
+        let gap = side.rect[0] + width(&side) - (toggle.rect[0] + width(&toggle));
+        assert!(gap.abs() <= trailing + 0.5, "toggle {gap} from the edge");
+        assert!(!has(&rt, "sessions-heading"));
+        assert_eq!(
+            find(&rt, "session-list").label.as_deref(),
+            Some("Session list")
+        );
+    }
+}
+
+// New session is the one filled primary at the theme's control height, its
+// keys in a keycap at Regular and Wide only.
+#[test]
+fn new_session_is_control_height_with_its_keycap() {
+    use systemprompt_ui_views::components::theme::rune_kit::{ButtonMetrics, ControlSize};
+    for (brand, dark) in matrix() {
+        let host = Host::new(brand, dark);
+        let kit = &host.tokens().kit;
+        let control = kit
+            .metrics
+            .button
+            .unwrap_or_else(|| ButtonMetrics::kit(kit))
+            .get(ControlSize::Regular)
+            .height;
+        let rt = run(host, sidebar_view, DESKTOP);
+        let button = find(&rt, "new-session");
+        assert!((height(&button) - control).abs() < 0.5, "{:?}", button.rect);
+        assert!(has(&rt, "new-session-keys"));
+        let mut host = Host::new(brand, dark);
+        host.size = SizeClass::Compact;
+        let rt = run(host, sidebar_view, PHONE);
+        assert!(!has(&rt, "new-session-keys"));
+    }
+}
+
+// A running session shows a pulsing dot labelled Running, which holds still
+// under reduced motion.
+#[test]
+fn running_is_a_pulsing_dot_that_stops_under_reduced_motion() {
+    use systemprompt_ui_views::components::theme::rune::Env;
+    let host = Host::new(BRAND, false);
+    let side = host.tokens().layout.space.sm;
+    let rt = run(host, sidebar_view, DESKTOP);
+    let dot = find(&rt, "running");
+    assert_eq!(dot.role, "status");
+    assert_eq!(dot.label.as_deref(), Some("Running"));
+    assert!(width(&dot) <= side + 0.5 && dot.loop_phase.is_some() && dot.moving);
+    let mut rt = Runtime::new(
+        Host::new(BRAND, false),
+        sidebar_view,
+        DESKTOP,
+        Env::new(false, 2.0),
+    );
+    rt.set_system_reduced_motion(true);
+    rt.frame(0.0);
+    rt.frame(0.5);
+    assert!(!find(&rt, "running").moving, "the pulse holds still");
+}
+
+// At Compact the destinations are one row of icons with their counts, and
+// the list scrolls under the foot rather than being cut by it.
+#[test]
+fn the_compact_foot_is_one_row_of_icons() {
+    let mut host = Host::new(BRAND, false);
+    host.size = SizeClass::Compact;
+    let rt = run(host, sidebar_view, PHONE);
+    let first = find(&rt, "destination-approvals");
+    let last = find(&rt, "destination-settings");
+    assert!((first.rect[1] - last.rect[1]).abs() < 0.5, "one row");
+    assert!(last.rect[0] > first.rect[0]);
+    assert_eq!(first.label.as_deref(), Some("Approvals"));
+    assert_eq!(first.description.as_deref(), Some("3"));
+    let list = find(&rt, "session-list");
+    let foot = find(&rt, "sidebar-foot");
+    assert!(list.rect[1] + height(&list) <= foot.rect[1] + 0.5);
+    assert!(list.scroll_axes[1], "the list scrolls");
 }

@@ -14,10 +14,10 @@ use systemprompt_harness::client::screen::sidebar::{
     DayBucket, EmptyList, SessionEntry, SidebarModel, SidebarRow,
 };
 use systemprompt_ui_views::components::drawer::DrawerState;
+use systemprompt_ui_views::components::glyphs as kit_glyphs;
 use systemprompt_ui_views::components::theme::rune::{
     Cx, El, ElementInfo, Env, Runtime, col, text,
 };
-use systemprompt_ui_views::components::theme::rune_kit::glyphs;
 use systemprompt_ui_views::components::theme::{Embedded, Tokens, UiTheme};
 use systemprompt_ui_views::frame::{
     Destination, FrameEvents, FrameIntent, FrameParts, SidebarParts, SizeClass, TitleBarStatus,
@@ -34,6 +34,8 @@ const SIGN_IN: &str = "Sign in";
 const INSPECTOR: &str = "Inspector";
 const COMPOSER: &str = "Composer";
 pub const WIDE: (f32, f32) = (1440.0, 900.0);
+// The touch target a compact width takes whatever the theme declares.
+pub const TOUCH: f32 = 44.0;
 pub const LONG: &str =
     "A session title long enough that no sidebar or header could ever show all of it on one line";
 
@@ -104,14 +106,14 @@ impl Host {
                 Destination {
                     id: "approvals".to_owned(),
                     label: "Approvals".to_owned(),
-                    icon: &glyphs::CHECK,
+                    icon: &kit_glyphs::SHIELD_CHECK,
                     count: Some(3),
                     selected: false,
                 },
                 Destination {
                     id: "settings".to_owned(),
                     label: "Settings".to_owned(),
-                    icon: &glyphs::FIT,
+                    icon: &kit_glyphs::GEAR,
                     count: None,
                     selected: false,
                 },
