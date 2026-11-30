@@ -726,7 +726,7 @@ kit.ty: Type {
         size: 14.0,
         weight: 400.0,
         family: Named(
-            "\"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+            "\"Adwaita Sans\", \"Cantarell\", \"Ubuntu Sans\", \"Ubuntu\", \"Noto Sans\", \"DejaVu Sans\", \"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
         ),
         line_height: 20.300001,
         tracking: 0.0,
@@ -739,7 +739,7 @@ kit.ty: Type {
         size: 14.0,
         weight: 500.0,
         family: Named(
-            "\"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+            "\"Adwaita Sans\", \"Cantarell\", \"Ubuntu Sans\", \"Ubuntu\", \"Noto Sans\", \"DejaVu Sans\", \"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
         ),
         line_height: 20.300001,
         tracking: 0.0,
@@ -752,7 +752,7 @@ kit.ty: Type {
         size: 14.0,
         weight: 400.0,
         family: Named(
-            "\"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+            "\"Adwaita Sans\", \"Cantarell\", \"Ubuntu Sans\", \"Ubuntu\", \"Noto Sans\", \"DejaVu Sans\", \"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
         ),
         line_height: 17.5,
         tracking: 0.0,
@@ -765,7 +765,7 @@ kit.ty: Type {
         size: 12.0,
         weight: 400.0,
         family: Named(
-            "\"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+            "\"Adwaita Sans\", \"Cantarell\", \"Ubuntu Sans\", \"Ubuntu\", \"Noto Sans\", \"DejaVu Sans\", \"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
         ),
         line_height: 15.0,
         tracking: 0.0,
@@ -778,7 +778,7 @@ kit.ty: Type {
         size: 12.0,
         weight: 500.0,
         family: Named(
-            "\"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+            "\"Adwaita Sans\", \"Cantarell\", \"Ubuntu Sans\", \"Ubuntu\", \"Noto Sans\", \"DejaVu Sans\", \"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
         ),
         line_height: 15.0,
         tracking: 0.0,
@@ -791,7 +791,7 @@ kit.ty: Type {
         size: 17.0,
         weight: 400.0,
         family: Named(
-            "\"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+            "\"Adwaita Sans\", \"Cantarell\", \"Ubuntu Sans\", \"Ubuntu\", \"Noto Sans\", \"DejaVu Sans\", \"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
         ),
         line_height: 24.650002,
         tracking: 0.0,
@@ -804,7 +804,7 @@ kit.ty: Type {
         size: 17.0,
         weight: 500.0,
         family: Named(
-            "\"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+            "\"Adwaita Sans\", \"Cantarell\", \"Ubuntu Sans\", \"Ubuntu\", \"Noto Sans\", \"DejaVu Sans\", \"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
         ),
         line_height: 24.650002,
         tracking: 0.0,
@@ -817,7 +817,7 @@ kit.ty: Type {
         size: 13.0,
         weight: 400.0,
         family: Named(
-            "\"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+            "\"Adwaita Sans\", \"Cantarell\", \"Ubuntu Sans\", \"Ubuntu\", \"Noto Sans\", \"DejaVu Sans\", \"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
         ),
         line_height: 18.85,
         tracking: 0.0,
@@ -830,7 +830,7 @@ kit.ty: Type {
         size: 13.0,
         weight: 500.0,
         family: Named(
-            "\"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+            "\"Adwaita Sans\", \"Cantarell\", \"Ubuntu Sans\", \"Ubuntu\", \"Noto Sans\", \"DejaVu Sans\", \"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
         ),
         line_height: 18.85,
         tracking: 0.0,
@@ -843,7 +843,7 @@ kit.ty: Type {
         size: 12.0,
         weight: 400.0,
         family: Named(
-            "\"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+            "\"Adwaita Sans\", \"Cantarell\", \"Ubuntu Sans\", \"Ubuntu\", \"Noto Sans\", \"DejaVu Sans\", \"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
         ),
         line_height: 17.400002,
         tracking: 0.0,
@@ -856,7 +856,7 @@ kit.ty: Type {
         size: 12.0,
         weight: 500.0,
         family: Named(
-            "\"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+            "\"Adwaita Sans\", \"Cantarell\", \"Ubuntu Sans\", \"Ubuntu\", \"Noto Sans\", \"DejaVu Sans\", \"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
         ),
         line_height: 17.400002,
         tracking: 0.0,
@@ -1027,7 +1027,7 @@ kit.metrics: Metrics {
                 size: 14.0,
                 weight: 400.0,
                 family: Named(
-                    "\"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+                    "\"Adwaita Sans\", \"Cantarell\", \"Ubuntu Sans\", \"Ubuntu\", \"Noto Sans\", \"DejaVu Sans\", \"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
                 ),
                 line_height: 20.300001,
                 tracking: 0.0,
@@ -1097,7 +1097,7 @@ kit.metrics: Metrics {
                 size: 12.0,
                 weight: 500.0,
                 family: Named(
-                    "\"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+                    "\"Adwaita Sans\", \"Cantarell\", \"Ubuntu Sans\", \"Ubuntu\", \"Noto Sans\", \"DejaVu Sans\", \"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
                 ),
                 line_height: 15.0,
                 tracking: 0.0,
@@ -1362,7 +1362,7 @@ headings: Headings {
         size: 20.0,
         weight: 600.0,
         family: Named(
-            "Inter, \"Inter Fallback\", system-ui, sans-serif",
+            "\"Adwaita Sans\", \"Cantarell\", \"Ubuntu Sans\", \"Ubuntu\", \"Noto Sans\", \"DejaVu Sans\", \"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
         ),
         line_height: 25.0,
         tracking: 0.0,
@@ -1375,7 +1375,7 @@ headings: Headings {
         size: 24.0,
         weight: 700.0,
         family: Named(
-            "Inter, \"Inter Fallback\", system-ui, sans-serif",
+            "\"Adwaita Sans\", \"Cantarell\", \"Ubuntu Sans\", \"Ubuntu\", \"Noto Sans\", \"DejaVu Sans\", \"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
         ),
         line_height: 26.400002,
         tracking: 0.0,
@@ -1388,7 +1388,7 @@ headings: Headings {
         size: 30.0,
         weight: 700.0,
         family: Named(
-            "Inter, \"Inter Fallback\", system-ui, sans-serif",
+            "\"Adwaita Sans\", \"Cantarell\", \"Ubuntu Sans\", \"Ubuntu\", \"Noto Sans\", \"DejaVu Sans\", \"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
         ),
         line_height: 33.0,
         tracking: 0.0,
@@ -1401,9 +1401,22 @@ headings: Headings {
         size: 14.0,
         weight: 400.0,
         family: Named(
-            "\"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+            "\"Adwaita Sans\", \"Cantarell\", \"Ubuntu Sans\", \"Ubuntu\", \"Noto Sans\", \"DejaVu Sans\", \"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
         ),
         line_height: 22.75,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+    wordmark: TextStyle {
+        size: 14.0,
+        weight: 600.0,
+        family: Named(
+            "\"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+        ),
+        line_height: 20.300001,
         tracking: 0.0,
         variations: "",
         features: "",

@@ -29,6 +29,7 @@ pub use ext::{
     Density, DiffColors, ExtraColors, Headings, Icons, Layout, Motion, Rows, Shapes, Space,
     SyntaxColors, Tokens,
 };
+pub use fixed::INTERFACE_FAMILIES;
 pub use fonts::Embedded;
 pub use rune;
 pub use rune_kit;
