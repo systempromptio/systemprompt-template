@@ -33,7 +33,7 @@ use super::{LiveApp, destinations, gate};
 /// hands the platform layer, so the system draws its caption buttons over
 /// that one row and no caption of its own above it (NF-23).
 #[must_use]
-pub fn title_bar(theme: &UiTheme) -> Option<f32> {
+pub fn title_bar(theme: &'static UiTheme) -> Option<f32> {
     Some(title_bar_height(theme.tokens(false)))
 }
 
