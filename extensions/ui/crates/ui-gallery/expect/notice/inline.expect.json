@@ -1,0 +1,38 @@
+{
+  "story": "notice/inline",
+  "purpose": "The connection strip with its saved time and one action, and an inline notice for a list that failed.",
+  "nodes": [
+    {
+      "key": "models-failed",
+      "role": "status",
+      "label": "Models did not load.",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "connection-strip",
+      "role": "status",
+      "label": "The instance is unreachable. Your draft was saved 2 min ago"
+    },
+    {
+      "key": "connection-strip/action",
+      "role": "button",
+      "label": "Try again"
+    },
+    {
+      "key": "models-failed/action",
+      "role": "button",
+      "label": "Retry"
+    }
+  ],
+  "focus": [
+    "action"
+  ]
+}

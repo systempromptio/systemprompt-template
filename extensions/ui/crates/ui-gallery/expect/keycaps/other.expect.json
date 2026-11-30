@@ -1,0 +1,20 @@
+{
+  "story": "keycaps/other",
+  "purpose": "The same bindings spelled: Ctrl, Shift, arrows as glyphs.",
+  "nodes": [
+    {
+      "key": "bindings",
+      "role": "group",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": []
+}

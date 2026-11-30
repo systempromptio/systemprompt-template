@@ -1,0 +1,35 @@
+{
+  "story": "chip/filters",
+  "purpose": "Filter chips with counts; the selected one takes the tone's subtle fill, never the accent.",
+  "nodes": [
+    {
+      "key": "all",
+      "role": "button",
+      "label": "All, 12",
+      "states": {
+        "disabled": false,
+        "checked": true,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "decisions",
+      "role": "button",
+      "label": "Decisions, 4"
+    },
+    {
+      "key": "people",
+      "role": "button",
+      "label": "People, 8"
+    }
+  ],
+  "focus": [
+    "all",
+    "decisions",
+    "people"
+  ]
+}

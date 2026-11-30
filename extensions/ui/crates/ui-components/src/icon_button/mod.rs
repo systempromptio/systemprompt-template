@@ -95,7 +95,7 @@ impl IconButtonProps {
         if self.disabled {
             return el;
         }
-        crate::motion::pressable(tokens, el)
+        crate::motion::pressable(tokens, crate::focus::ring(tokens, el))
     }
 }
 

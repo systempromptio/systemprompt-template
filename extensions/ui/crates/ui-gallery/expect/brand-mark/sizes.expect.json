@@ -1,0 +1,20 @@
+{
+  "story": "brand-mark/sizes",
+  "purpose": "The product's mark, traced from the brand icon, at 16, 20, 24, 32 and 48.",
+  "nodes": [
+    {
+      "key": "marks",
+      "role": "group",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": []
+}

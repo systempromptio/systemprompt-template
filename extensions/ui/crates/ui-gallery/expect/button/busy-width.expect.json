@@ -1,0 +1,44 @@
+{
+  "story": "button/busy-width",
+  "purpose": "A busy button beside its idle twin: the spinner takes the glyph's slot, or lies over the label, and the width does not move.",
+  "nodes": [
+    {
+      "key": "busy",
+      "role": "button",
+      "label": "Approve",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": true
+      }
+    },
+    {
+      "key": "idle",
+      "role": "button",
+      "label": "Approve"
+    },
+    {
+      "key": "idle-plain",
+      "role": "button",
+      "label": "Approve"
+    },
+    {
+      "key": "busy-plain",
+      "role": "button",
+      "label": "Approve",
+      "states": {
+        "busy": true
+      }
+    }
+  ],
+  "focus": [
+    "idle",
+    "busy",
+    "idle-plain",
+    "busy-plain"
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "story": "callout/danger",
+  "purpose": "A blocking failure: title, cause, next step and one action.",
+  "nodes": [
+    {
+      "key": "callout",
+      "role": "alert",
+      "label": "The change was rolled back",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "action",
+      "role": "button",
+      "label": "Open settings"
+    }
+  ],
+  "focus": [
+    "action"
+  ]
+}

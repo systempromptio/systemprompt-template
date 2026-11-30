@@ -34,7 +34,9 @@ macro_rules! story {
 mod choices;
 mod controls;
 mod feedback;
+mod grammar;
 pub(crate) mod kit;
+mod marks;
 mod overlays;
 pub(crate) mod rich;
 mod surfaces;
@@ -50,6 +52,8 @@ pub fn all() -> &'static [Story] {
             overlays::STORIES,
             rich::STORIES,
             kit::STORIES,
+            grammar::STORIES,
+            marks::STORIES,
         ]
         .concat()
     })
