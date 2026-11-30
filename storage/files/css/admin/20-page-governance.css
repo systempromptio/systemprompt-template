@@ -24,10 +24,13 @@
     white-space: nowrap;
 }
 
-/* Seven columns now that a row is a whole call: the policy and stage columns
+/* The timestamp column is sized in characters, not as a share: it is the
+   row's identity, and a share of a narrow table cut the time off it.
+
+   Seven columns now that a row is a whole call: the policy and stage columns
    were folded into the chain strip, and the scope column was an em-dash on
    every row this instance has ever written. */
-.sp-t-decisions th:nth-child(1) { inline-size: 15%; }
+.sp-t-decisions th:nth-child(1) { inline-size: 21ch; }
 .sp-t-decisions th:nth-child(2) { inline-size: 10%; }
 .sp-t-decisions th:nth-child(3) { inline-size: 18%; }
 .sp-t-decisions th:nth-child(4) { inline-size: 13%; }
@@ -45,7 +48,7 @@
 .sp-t-findings th:nth-child(8) { inline-size: 15%; }
 .sp-t-findings th:nth-child(9) { inline-size: 9%; }
 
-.sp-t-approvals th:nth-child(1) { inline-size: 15%; }
+.sp-t-approvals th:nth-child(1) { inline-size: 21ch; }
 .sp-t-approvals th:nth-child(2) { inline-size: 6%; }
 .sp-t-approvals th:nth-child(3) { inline-size: 8%; }
 .sp-t-approvals th:nth-child(4) { inline-size: 11%; }
@@ -62,7 +65,7 @@
 .sp-t-hooks th:nth-child(5) { inline-size: 20%; }
 .sp-t-hooks th:nth-child(6) { inline-size: 15%; }
 
-.sp-t-secrets th:nth-child(1) { inline-size: 14%; }
+.sp-t-secrets th:nth-child(1) { inline-size: 21ch; }
 .sp-t-secrets th:nth-child(3) { inline-size: 14%; }
 .sp-t-secrets th:nth-child(7) { inline-size: 10%; }
 

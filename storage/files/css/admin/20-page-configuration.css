@@ -4,6 +4,19 @@
 
 .sp-config td:first-child { min-width: 14rem; }
 
+/* The retention footer is a sentence about the job, not a cell value. */
+.sp-config-retention tfoot td {
+    white-space: normal;
+    max-width: none;
+}
+
+/* The per-kind table is the page's second listing, under the retention index,
+   so its cells wrap to the column rather than set the table's width. */
+.sp-config td {
+    white-space: normal;
+    max-width: none;
+}
+
 .sp-config td:nth-child(2) {
     max-width: 18rem;
     font-size: var(--sp-text-xs);

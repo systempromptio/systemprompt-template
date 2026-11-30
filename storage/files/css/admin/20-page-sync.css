@@ -2,8 +2,15 @@
    participant's per-marketplace cards and the sync history. */
 @layer components {
 
+/* The badges and the "how to pin" disclosure share the state cell's one
+   line; the pin command opens below the row only when asked for. */
+.sp-sync-sources details {
+    display: inline-block;
+    margin-inline-start: var(--sp-space-2);
+}
+
 .sp-sync-sources__badges {
-    display: flex;
+    display: inline-flex;
     flex-wrap: wrap;
     gap: var(--sp-space-1);
 }
