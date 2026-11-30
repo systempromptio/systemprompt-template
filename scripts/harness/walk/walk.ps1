@@ -1,0 +1,289 @@
+# walk.ps1: one segment of the scripted walk on Windows. Starts a copy of the
+# harness on its own data root (--data-root: no single instance, no tray, its
+# own log) with --drive, runs the segment's steps against the real window and
+# captures it.
+#
+# It reads only that process's own window (PrintWindow on the window of the
+# process it started, by process id): never the screen, never another
+# program, never the installed app. Pointer presses are posted to that one
+# window as the system delivers them (WM_MOUSEMOVE, WM_LBUTTONDOWN,
+# WM_LBUTTONUP), at the centre of the part the app itself reports in
+# <Out>\drive\state.json; typed keys go through <Out>\drive\commands.jsonl
+# (extensions/ui/hosts/desktop/src/live/drive.rs). Nothing is sent to any
+# other window, and the system's pointer and keyboard are not touched.
+#
+# A segment is a JSON array of steps, run in order; each has one verb:
+#   {"shot": "NAME"}                         one frame, NAME.png
+#   {"burst": "NAME", "count": 20, "ms": 300} frames NAME-00.png ...
+#   {"tap": "KEY"}                           press the part with that key (KEY* is
+#                                            the first part whose key starts so); the
+#                                            frame before and after are compared
+#                                            and a press that changed nothing is
+#                                            recorded as "effect=NONE" (NF-36)
+#   {"wait": "KEY", "timeout": 15}           until the part is drawn
+#   {"gone": "KEY", "timeout": 15}           until it is not
+#   {"until": "busy", "is": false, "timeout": 120}  until a state field has a value
+#   {"text": "..."}  {"key": "Enter"}        typed into the focused field
+#   {"size": "800x700"}                      resize the window, in points
+#   {"sleep": 1.5}
+# A step that cannot be done (a part never drawn) fails the segment after a
+# frame named error.png.
+#
+#   walk.ps1 -Exe harness.exe -DataRoot DIR -Out DIR -Script steps\10-home.json
+#            [-Workspace DIR] [-Size 1200x800] [-Theme dark|light]
+#            [-Renderer cpu|gpu|auto] [-OnScreen]
+#   walk.ps1 -Exe harness.exe -DataRoot DIR -Login http://localhost:8080
+#            signs in from DIR\pat.txt (removed afterwards), no window
+param(
+    [Parameter(Mandatory = $true)][string]$Exe,
+    [Parameter(Mandatory = $true)][string]$DataRoot,
+    [string]$Out = "",
+    [string]$Script = "",
+    [string]$Workspace = "",
+    [string]$Size = "1200x800",
+    [string]$Theme = "",
+    [string]$Renderer = "",
+    [string]$Login = "",
+    [switch]$OnScreen
+)
+$ErrorActionPreference = "Stop"
+
+if ($Login) {
+    $pat = Join-Path $DataRoot "pat.txt"
+    $info = New-Object System.Diagnostics.ProcessStartInfo
+    $info.FileName = $Exe
+    $info.Arguments = 'login --stdin --instance ' + $Login + ' --data-root "' + $DataRoot + '"'
+    $info.UseShellExecute = $false
+    $info.RedirectStandardInput = $true
+    $info.RedirectStandardOutput = $true
+    $info.RedirectStandardError = $true
+    $info.CreateNoWindow = $true
+    $p = [System.Diagnostics.Process]::Start($info)
+    $p.StandardInput.Write((Get-Content -Raw $pat).Trim())
+    $p.StandardInput.Close()
+    $stdout = $p.StandardOutput.ReadToEnd()
+    $stderr = $p.StandardError.ReadToEnd()
+    $p.WaitForExit()
+    Remove-Item $pat -Force
+    $stdout | Out-File -Encoding utf8 (Join-Path $DataRoot "login.jsonl")
+    if ($stderr) { $stderr | Out-File -Encoding utf8 (Join-Path $DataRoot "login.err") }
+    "login exit $($p.ExitCode)"
+    exit $p.ExitCode
+}
+
+Add-Type -AssemblyName System.Drawing
+Add-Type @"
+using System; using System.Runtime.InteropServices;
+public class WalkWin {
+  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+  [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint f);
+  [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+  [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int hgt, uint flags);
+  [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
+  public struct RECT { public int L, T, R, B; }
+  static System.Threading.Timer beat;
+  public static volatile bool Hold;
+  // A pointer move at the window's corner every 120 ms: Rune counts a window the pointer
+  // reaches as seen, so the parked copy keeps drawing live as a window in view does.
+  public static void Beat(IntPtr h) {
+    beat = new System.Threading.Timer(delegate { if (!Hold) { PostMessage(h, 0x0200, IntPtr.Zero, (IntPtr)((2 << 16) | 2)); } }, null, 0, 120);
+  }
+  public static void Rest() { if (beat != null) { beat.Dispose(); beat = null; } }
+}
+"@
+[WalkWin]::SetProcessDPIAware() | Out-Null
+New-Item -ItemType Directory -Force $Out | Out-Null
+$stdoutFile = Join-Path $Out "stdout.txt"
+$stderrFile = Join-Path $Out "stderr.txt"
+$eventsFile = Join-Path $Out "events.txt"
+$drive = Join-Path $Out "drive"
+Remove-Item $stdoutFile, $stderrFile, $eventsFile -ErrorAction SilentlyContinue
+Remove-Item $drive -Recurse -Force -ErrorAction SilentlyContinue
+$stateFile = Join-Path $drive "state.json"
+$commandsFile = Join-Path $drive "commands.jsonl"
+
+$list = @()
+if ($Workspace) { $list += $Workspace }
+$list += @("--data-root", $DataRoot, "--drive", $drive, "--size", $Size)
+if ($Theme) { $list += @("--theme", $Theme) }
+$env:HARNESS_LOG = "debug"
+if ($Renderer) { $env:HARNESS_RENDERER = $Renderer } else { Remove-Item Env:HARNESS_RENDERER -ErrorAction SilentlyContinue }
+$started = Get-Date
+$p = Start-Process -FilePath $Exe -ArgumentList $list -RedirectStandardOutput $stdoutFile -RedirectStandardError $stderrFile -PassThru
+function Note([string]$line) {
+    $at = ((Get-Date) - $started).TotalSeconds.ToString("0.000")
+    "$at $line" | Out-File -Encoding utf8 -Append $eventsFile
+}
+function Rect() {
+    $r = New-Object WalkWin+RECT
+    [WalkWin]::GetWindowRect($hwnd, [ref]$r) | Out-Null
+    return $r
+}
+$hwnd = [IntPtr]::Zero
+for ($i = 0; $i -lt 300; $i++) {
+    Start-Sleep -Milliseconds 100
+    if ($p.HasExited) { Note "exited before a window, code $($p.ExitCode)"; "FAIL no window (exit $($p.ExitCode))"; exit 1 }
+    $p.Refresh()
+    $hwnd = $p.MainWindowHandle
+    if ($hwnd -ne [IntPtr]::Zero) { $r = Rect; if (($r.R - $r.L) -gt 300 -and (Test-Path $stateFile)) { break } }
+}
+if ($hwnd -eq [IntPtr]::Zero -or -not (Test-Path $stateFile)) { if (-not $p.HasExited) { $p.Kill() }; "FAIL no window and state within 30 s"; exit 1 }
+$flags = 0x0004 -bor 0x0010   # SWP_NOZORDER, SWP_NOACTIVATE
+# Why: the copy goes to the bottom of the window order, under the owner's
+# work (it opens without focus). Rune stops live drawing for a window other
+# windows cover, and a window off the desktop is never presented, so it stays
+# on the desktop and a pointer move at its corner keeps it counted as seen;
+# PrintWindow reads its own surface whatever lies over it.
+if (-not $OnScreen) {
+    [WalkWin]::SetWindowPos($hwnd, [IntPtr]1, 0, 0, 0, 0, (0x0010 -bor 0x0001 -bor 0x0002)) | Out-Null
+    [WalkWin]::Beat($hwnd)
+}
+$scale = [WalkWin]::GetDpiForWindow($hwnd) / 96.0
+Note "window $hwnd pid $($p.Id) scale $scale"
+
+function Frame() {
+    $r = Rect
+    $w = $r.R - $r.L; $h = $r.B - $r.T
+    if ($w -le 0 -or $h -le 0) { return $null }
+    $bmp = New-Object System.Drawing.Bitmap $w, $h
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $dc = $g.GetHdc()
+    [WalkWin]::PrintWindow($hwnd, $dc, 2) | Out-Null
+    $g.ReleaseHdc($dc)
+    $g.Dispose()
+    return $bmp
+}
+function Digest($bmp) {
+    $ms = New-Object System.IO.MemoryStream
+    $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Bmp)
+    $md5 = [System.Security.Cryptography.MD5]::Create()
+    $hash = [BitConverter]::ToString($md5.ComputeHash($ms.ToArray()))
+    $ms.Dispose(); $md5.Dispose()
+    return $hash
+}
+function Shot([string]$name) {
+    $bmp = Frame
+    if ($null -eq $bmp) { Note "shot $name skipped: no size"; return }
+    $bmp.Save((Join-Path $Out "$name.png"), [System.Drawing.Imaging.ImageFormat]::Png)
+    Note ("shot {0} {1}x{2}" -f $name, $bmp.Width, $bmp.Height)
+    $bmp.Dispose()
+}
+function State() {
+    for ($k = 0; $k -lt 10; $k++) {
+        try { return (Get-Content -Raw -Encoding UTF8 $stateFile | ConvertFrom-Json) } catch { Start-Sleep -Milliseconds 30 }
+    }
+    return $null
+}
+function Part([string]$key) {
+    $s = State
+    if ($null -eq $s) { return $null }
+    # Why: a key ending in * names the first part whose key starts so (an
+    # approval's buttons carry the call's id).
+    if ($key.EndsWith("*")) {
+        $stem = $key.TrimEnd("*")
+        $found = $s.rects.PSObject.Properties | Where-Object { $_.Name.StartsWith($stem) } | Select-Object -First 1
+    } else {
+        $found = $s.rects.PSObject.Properties | Where-Object { $_.Name -eq $key } | Select-Object -First 1
+    }
+    if ($found) { return $found.Value } else { return $null }
+}
+function Await([scriptblock]$test, [double]$timeout) {
+    $deadline = (Get-Date).AddSeconds($timeout)
+    while ((Get-Date) -lt $deadline) {
+        if ($p.HasExited) { return $false }
+        if (& $test) { return $true }
+        Start-Sleep -Milliseconds 80
+    }
+    return $false
+}
+function Post([uint32]$msg, [int]$wparam, [int]$x, [int]$y) {
+    $l = ($y -shl 16) -bor ($x -band 0xFFFF)
+    [WalkWin]::PostMessage($hwnd, $msg, [IntPtr]$wparam, [IntPtr]$l) | Out-Null
+}
+function Tap([string]$key) {
+    if (-not (Await { $null -ne (Part $key) } 10)) { return "no part $key is drawn" }
+    Start-Sleep -Milliseconds 150
+    $rect = Part $key
+    $x = [int](($rect[0] + $rect[2] / 2) * $scale); $y = [int](($rect[1] + $rect[3] / 2) * $scale)
+    $before = Frame; $was = Digest $before; $before.Dispose()
+    # Why: the corner move rests while a press is down, so the pointer does
+    # not leave the part between its down and its up.
+    [WalkWin]::Hold = $true
+    Start-Sleep -Milliseconds 130
+    Post 0x0200 0 $x $y
+    Start-Sleep -Milliseconds 60
+    Post 0x0201 1 $x $y
+    Start-Sleep -Milliseconds 80
+    Post 0x0202 0 $x $y
+    Start-Sleep -Milliseconds 60
+    [WalkWin]::Hold = $false
+    # Why: a press that works changes the window within a second; one that
+    # leaves it as it was is the stall the walk looks for (NF-36).
+    $effect = "NONE"
+    for ($k = 0; $k -lt 10 -and $effect -eq "NONE"; $k++) {
+        Start-Sleep -Milliseconds 100
+        $after = Frame; if ((Digest $after) -ne $was) { $effect = "after $((($k + 1) * 100)) ms" }; $after.Dispose()
+    }
+    Note ("tap {0} at {1},{2} effect={3}" -f $key, $x, $y, $effect)
+    if ($effect -eq "NONE") { $script:stalls += 1 }
+    return ""
+}
+function Command($object) {
+    $line = ($object | ConvertTo-Json -Compress)
+    [System.IO.File]::AppendAllText($commandsFile, $line + [string][char]10, (New-Object System.Text.UTF8Encoding $false))
+}
+function Limit($step, [double]$default) { if ($step.PSObject.Properties.Name -contains "timeout") { return [double]$step.timeout } else { return $default } }
+
+$stalls = 0
+$result = "PASS"
+$code = 0
+if (-not $Script) {
+    Start-Sleep -Seconds 4
+    Shot "window"
+} else {
+    $steps = Get-Content -Raw -Encoding UTF8 $Script | ConvertFrom-Json
+    $n = 0
+    foreach ($step in $steps) {
+        $n += 1
+        if ($p.HasExited) { $result = "FAIL the app exited at step $n, code $($p.ExitCode)"; $code = 1; break }
+        $verbs = $step.PSObject.Properties.Name
+        $problem = ""
+        if ($verbs -contains "shot") { Start-Sleep -Milliseconds 350; Shot $step.shot }
+        elseif ($verbs -contains "burst") {
+            for ($k = 0; $k -lt [int]$step.count; $k++) { Shot ("{0}-{1:00}" -f $step.burst, $k); Start-Sleep -Milliseconds ([int]$step.ms) }
+        }
+        elseif ($verbs -contains "tap") { $problem = Tap $step.tap }
+        elseif ($verbs -contains "wait") {
+            $key = $step.wait
+            if (-not (Await { $null -ne (Part $key) } (Limit $step 15))) { $problem = "part $key was not drawn in time" } else { Note "wait $key" }
+        }
+        elseif ($verbs -contains "gone") {
+            $key = $step.gone
+            if (-not (Await { $null -eq (Part $key) } (Limit $step 15))) { $problem = "part $key was still drawn" } else { Note "gone $key" }
+        }
+        elseif ($verbs -contains "until") {
+            $field = $step.until; $want = $step.is
+            if (-not (Await { $s = State; ($null -ne $s) -and ($s.$field -eq $want) } (Limit $step 120))) { $problem = "state $field did not become $want" } else { Note "until $field is $want" }
+        }
+        elseif ($verbs -contains "text") { Command @{ text = $step.text }; Note "text ($($step.text.Length) characters)" }
+        elseif ($verbs -contains "key") { Command @{ key = $step.key }; Note "key $($step.key)" }
+        elseif ($verbs -contains "size") {
+            $wh = $step.size.Split("x")
+            [WalkWin]::SetWindowPos($hwnd, [IntPtr]::Zero, 0, 0, [int]([double]$wh[0] * $scale), [int]([double]$wh[1] * $scale), ($flags -bor 0x0002)) | Out-Null
+            Note "size $($step.size)"
+        }
+        elseif ($verbs -contains "sleep") { Start-Sleep -Milliseconds ([int]([double]$step.sleep * 1000)) }
+        else { $problem = "step $n has no known verb" }
+        if ($problem) { Note "step $n failed: $problem"; Shot "error"; $result = "FAIL step $n, $problem"; $code = 1; break }
+    }
+}
+[WalkWin]::Rest()
+if (-not $p.HasExited) {
+    $p.CloseMainWindow() | Out-Null
+    if (-not $p.WaitForExit(6000)) { $p.Kill(); Note "killed after close" }
+}
+if ($stalls -gt 0) { $result = "$result; $stalls press(es) with no effect" }
+Note $result
+$result
+exit $code

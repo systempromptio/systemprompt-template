@@ -26,6 +26,8 @@ pub struct Cli {
     pub expect: PathBuf,
     pub groups: Vec<String>,
     pub jobs: usize,
+    pub data_root: Option<PathBuf>,
+    pub drive: Option<PathBuf>,
     pub rune: Vec<String>,
 }
 
@@ -71,6 +73,8 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Cli, String> {
         expect: PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/tour")),
         groups: Vec::new(),
         jobs: std::thread::available_parallelism().map_or(1, usize::from),
+        data_root: None,
+        drive: None,
         rune: Vec::new(),
     };
     let mut args = args.into_iter();
@@ -89,6 +93,8 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Cli, String> {
             "--expect" => cli.expect = PathBuf::from(value()?),
             "--group" => cli.groups.push(value()?),
             "--jobs" => cli.jobs = jobs(&value()?)?,
+            "--data-root" => cli.data_root = Some(PathBuf::from(value()?)),
+            "--drive" => cli.drive = Some(PathBuf::from(value()?)),
             _ => cli.rune.push(arg),
         }
     }
@@ -152,5 +158,18 @@ mod tests {
         assert!(!parse(args(&["--state", "hello"])).expect("parses").live());
         assert!(!parse(args(&["--scene", "dark"])).expect("parses").live());
         assert!(!parse(args(&["--snap", "a.png"])).expect("parses").live());
+    }
+
+    #[test]
+    fn a_data_root_and_a_drive_directory_are_the_hosts_and_keep_the_live_app() {
+        let cli = parse(args(&[
+            "--data-root", "/tmp/walk", "--drive", "/tmp/walk/drive", "--size", "1200x800",
+        ]))
+        .expect("parses");
+        assert_eq!(cli.data_root, Some(PathBuf::from("/tmp/walk")));
+        assert_eq!(cli.drive, Some(PathBuf::from("/tmp/walk/drive")));
+        assert_eq!(cli.rune, args(&["--size", "1200x800"]));
+        assert!(cli.live());
+        assert!(parse(args(&["--data-root"])).is_err());
     }
 }

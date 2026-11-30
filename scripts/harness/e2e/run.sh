@@ -22,7 +22,7 @@
 # failed assertion. Tears down what it started; logs stay under the root.
 #
 # Usage:
-#   scripts/harness/e2e/run.sh [--core DIR] [--http-port N] [--pg-port N] [--mcp-port N] [--root DIR] [--no-build] [--hold FILE]
+#   scripts/harness/e2e/run.sh [--core DIR] [--http-port N] [--pg-port N] [--mcp-port N] [--agent-offset N] [--root DIR] [--no-build] [--hold FILE]
 #
 # --mcp-port is the first port the staged MCP servers listen on (default 5910; core allows 5000 to 5999 only),
 # so the run never contends with a development server on the shipped 5010.
@@ -37,6 +37,7 @@ core="${CORE:-$repo/../systemprompt-core}"
 http_port=18080
 pg_port=15432
 mcp_port=5910
+agent_offset=50
 root=""
 build=1
 hold=""
@@ -54,6 +55,7 @@ while [ "$#" -gt 0 ]; do
         --http-port) [ "$#" -ge 2 ] || usage; http_port="$2"; shift 2 ;;
         --pg-port) [ "$#" -ge 2 ] || usage; pg_port="$2"; shift 2 ;;
         --mcp-port) [ "$#" -ge 2 ] || usage; mcp_port="$2"; shift 2 ;;
+        --agent-offset) [ "$#" -ge 2 ] || usage; agent_offset="$2"; shift 2 ;;
         --root) [ "$#" -ge 2 ] || usage; root="$2"; shift 2 ;;
         --no-build) build=0; shift ;;
         --hold) [ "$#" -ge 2 ] || usage; hold="$2"; shift 2 ;;
@@ -185,10 +187,11 @@ bash "$repo/scripts/flavour-setup.sh" "$flavour" --anthropic-key "$instance_pat"
 
 # Why: the provider URL and the policy mode live in services/ YAML; only the
 # staged copy the profile points at is edited.
-python3 - "$services_dir" "$upstream_url" "$profile_dir/secrets.json" "$instance_pat" "$mcp_port" >"$logs/stage-edit.log" 2>&1 <<'PY'
+python3 - "$services_dir" "$upstream_url" "$profile_dir/secrets.json" "$instance_pat" "$mcp_port" "$agent_offset" >"$logs/stage-edit.log" 2>&1 <<'PY'
 import glob, json, os, sys, yaml
 services, url, secrets_path, pat = sys.argv[1:5]
 mcp_port = int(sys.argv[5])
+agent_offset = int(sys.argv[6])
 providers_path = os.path.join(services, "ai", "providers.yaml")
 doc = yaml.safe_load(open(providers_path))
 for name, provider in doc["providers"].items():
@@ -206,14 +209,14 @@ for policy in gov["governance"]["policies"]:
         policy["mode"] = "enforce"
 yaml.safe_dump(gov, open(gov_path, "w"), sort_keys=False)
 # Why: an agent's port is fixed in its YAML too (9101 and up), and a
-# development server holds those as it holds 5010; the staged agents sit 50
-# above their shipped ports.
+# development server holds those as it holds 5010; the staged agents sit
+# --agent-offset (50) above their shipped ports.
 agent_ports = {}
 for path in sorted(glob.glob(os.path.join(services, "agents", "*.yaml"))):
     agents = yaml.safe_load(open(path)) or {}
     for name, agent in sorted((agents.get("agents") or {}).items()):
         if isinstance(agent, dict) and isinstance(agent.get("port"), int):
-            old, new = agent["port"], agent["port"] + 50
+            old, new = agent["port"], agent["port"] + agent_offset
             agent["port"] = new
             if isinstance(agent.get("endpoint"), str):
                 agent["endpoint"] = agent["endpoint"].replace(f":{old}/", f":{new}/")

@@ -8,12 +8,14 @@
 //!
 //! 1. [`is_window_run`]`(rune_args: &[String]) -> bool`: whether these Rune
 //!    flags open a real window. Call before anything below.
-//! 2. [`before_window`]`(identity: &'static Identity) -> Start`: before the
+//! 2. [`before_window`]`(identity: &'static Identity, own_root: Option<&Path>)
+//!    -> Start`: before the
 //!    `App` is built. Picks the display server (Wayland, or X11 when Wayland
 //!    cannot draw pointer shapes or is forced off), installs the log file and
 //!    the rustls crypto provider, names the app to the desktop (app id, icon on
 //!    the window, taskbar, dock and switcher), names the link scheme and
-//!    claims the single instance.
+//!    claims the single instance. With `own_root` (the host's `--data-root`)
+//!    the log goes under that root and no single instance is claimed.
 //!    `Start::Relaunched(code)`: this process re-ran itself on X11 and must
 //!    exit with `code`. `Start::AlreadyRunning`: another process of the app
 //!    took this launch; exit 0. `Start::Primary(session)`: go on, and keep
@@ -104,11 +106,11 @@ pub fn is_window_run(rune_args: &[String]) -> bool {
     !rune::tooling::Args::parse_from(rune_args.to_vec()).headless()
 }
 
-pub fn before_window(identity: &'static Identity) -> Start {
+pub fn before_window(identity: &'static Identity, own_root: Option<&std::path::Path>) -> Start {
     if let Some(code) = display::choose() {
         return Start::Relaunched(code);
     }
-    let log = logging::init(identity);
+    let log = logging::init(identity, own_root.map(|root| root.join("logs")));
     tls::install_crypto_provider();
     display::report();
     cursor::report();
@@ -119,7 +121,9 @@ pub fn before_window(identity: &'static Identity) -> Start {
     // second launch hands its link to the first and a flag's URL value is
     // never taken for one.
     rune::url_schemes([identity.scheme()]);
-    if !rune::single_instance(identity.app_id()) {
+    // Why: a copy on its own data root (`--data-root`) shares nothing with
+    // the installed app, so it runs beside it and claims nothing.
+    if own_root.is_none() && !rune::single_instance(identity.app_id()) {
         tracing::info!("another process of the app took this launch");
         return Start::AlreadyRunning;
     }
@@ -129,7 +133,7 @@ pub fn before_window(identity: &'static Identity) -> Start {
 // Why: a headless command shares the window's log and TLS provider but
 // claims no single instance, so it runs beside an open window.
 pub fn before_command(identity: &'static Identity) -> Session {
-    let log = logging::init(identity);
+    let log = logging::init(identity, None);
     tls::install_crypto_provider();
     Session { _log: log }
 }
