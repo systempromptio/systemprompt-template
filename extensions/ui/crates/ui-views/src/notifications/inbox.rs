@@ -18,7 +18,6 @@ use super::{Dispatch, InboxModel, Notice, NotificationIntent, strings};
 use crate::governance::{
     PageLoad, failed, offline, refused, skeleton_rows, touch_height, two_line_height,
 };
-use crate::transcript::reading_column;
 
 pub const INBOX_KEY: &str = "inbox";
 pub const INBOX_HEADING: &str = "inbox-heading";
@@ -226,6 +225,6 @@ pub fn inbox<S: 'static>(t: &Tokens, model: &InboxModel, size: SizeClass, send: 
         .h_full()
         .py(s.lg)
         .fill(t.kit.c.layer_01)
-        .child(reading_column(t, size, "inbox-column", body));
+        .child(crate::look::column("inbox-column", body));
     motion::reflow(t, page)
 }

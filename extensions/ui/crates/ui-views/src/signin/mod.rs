@@ -16,7 +16,7 @@ mod view;
 
 pub use bindings::signin_bindings;
 pub use model::{
-    AddressProblem, KnownInstance, SignInModel, SignInProblem, SignInStage, stage_from,
+    AddressProblem, Insets, KnownInstance, SignInModel, SignInProblem, SignInStage, stage_from,
 };
 pub use view::{BRAND_MATCH, SIGNIN_KEY, STEP_HEADING, sign_in};
 pub(crate) use view::{flight, long_travel};

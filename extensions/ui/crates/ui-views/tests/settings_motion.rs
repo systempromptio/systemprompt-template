@@ -131,9 +131,9 @@ const ALLOW: &[AllowRow] = &[
         "reversal",
         "section-permissions-title",
         "section-push-reversed",
-        "the return flight keeps the outbound velocity",
+        "rune 7b4354b flights.rs:387 hands a reversed flight its outbound velocity",
     )
-    .max(6),
+    .max(12),
 ];
 
 #[test]

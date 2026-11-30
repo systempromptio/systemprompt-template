@@ -6,7 +6,7 @@
 use systemprompt_ui_views::components::surface::brand_mark;
 use systemprompt_ui_views::components::theme::rune::{Cx, El, TextEdit, col, row};
 use systemprompt_ui_views::components::theme::{Embedded, Tokens};
-use systemprompt_ui_views::composer::Insets;
+use systemprompt_ui_views::signin::Insets;
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::signin::{
     BRAND_MATCH, KnownInstance, SignInIntent, SignInModel, SignInStage, sign_in,

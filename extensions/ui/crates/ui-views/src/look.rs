@@ -94,6 +94,13 @@ pub fn key_hints(t: &Tokens, hints: &[(&str, &str)]) -> El {
         }))
 }
 
+// Why: a page's column: the frame owns the reading measure, so a page in
+// the main area fills the column the frame gives it.
+#[must_use]
+pub fn column(key: &str, body: El) -> El {
+    col().key(key.to_owned()).w_full().child(body)
+}
+
 // Why: a recoverable error sits in the flow as a line of the tone's ink
 // beside its glyph, with no filled block, so it reads as a note on the thing
 // it belongs to; the heavy banner stays for what blocks the view.
