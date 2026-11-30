@@ -1,10 +1,14 @@
-//! One inbox row: the unread marker, the title (heavier while unread), the
-//! body on a second line and the age at the trailing edge. The title holds
-//! the subject's matched id, so opening the row flies it to the subject.
+//! One inbox row in the kit's two-line list row anatomy: the unread dot in
+//! the leading slot, the title over the body, the age as the trailing meta.
+//! The row says unread in its label, so the dot is never the only sign. The
+//! title holds the subject's matched id, so opening the row flies it to the
+//! session header; the kit row's title cannot carry an id, so this row is
+//! composed from the same parts at the kit's row geometry.
 
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, col, el, row, text};
+use systemprompt_ui_components::theme::rune::{El, col, el, row};
+use systemprompt_ui_components::typography;
 
 use super::{Dispatch, Notice, NotificationIntent, strings, subject_match};
 use crate::governance::{ago_words, two_line_height};
@@ -31,16 +35,14 @@ pub(super) fn notice_row<S: 'static>(
         })
         .motion(t.motion.control)
         .a11y_hidden();
-    let mut title = text(notice.title.clone())
-        .key(format!("{key}-title"))
-        .font(if notice.unread {
-            k.ty.ui_medium
-        } else {
-            k.ty.ui
-        })
-        .color(k.c.text_base)
-        .truncate()
-        .a11y_hidden();
+    let mut title = if notice.unread {
+        typography::body_strong(t, size, notice.title.clone())
+    } else {
+        typography::body(t, size, notice.title.clone())
+    }
+    .key(format!("{key}-title"))
+    .truncate()
+    .a11y_hidden();
     if let Some(id) = subject_match(&notice.subject) {
         title = title.matched(id).matched_motion(flight(t));
     }
@@ -54,10 +56,8 @@ pub(super) fn notice_row<S: 'static>(
         // subject's header moves it rather than stretching it.
         .child(row().w_full().child(title.shrink().min_w(s.none)))
         .child(
-            text(notice.body.clone())
+            typography::meta(t, size, notice.body.clone())
                 .key(format!("{key}-body"))
-                .font(k.ty.small)
-                .color(k.c.text_muted)
                 .truncate()
                 .a11y_hidden(),
         );
@@ -69,11 +69,11 @@ pub(super) fn notice_row<S: 'static>(
         .description(format!("{}, {age}", notice.body))
         .focusable(true)
         .w_full()
-        .min_h(two_line_height(t, size))
+        .min_h(two_line_height(t, size) + s.sm * 2.0)
         .px(s.sm)
-        // Why: one space step above and below the two lines, so a row reads
+        // Why: a space step above and below the two lines, so a row reads
         // as an item in a list rather than as running text.
-        .py(s.xs)
+        .py(s.sm)
         .gap(s.sm)
         .center_y()
         .radius(k.radius.md)
@@ -88,10 +88,8 @@ pub(super) fn notice_row<S: 'static>(
         )
         .child(copy)
         .child(
-            text(age)
+            typography::meta(t, size, age)
                 .key(format!("{key}-age"))
-                .font(k.ty.small)
-                .color(k.c.text_muted)
                 .a11y_hidden(),
         );
     k.interactive(item)
