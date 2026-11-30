@@ -1,0 +1,89 @@
+//! The small parts at a tree row's ends: the disclosure chevron that opens
+//! a folder in place, and the mark that says how the entry stands against
+//! the sync.
+
+use std::f32::consts::FRAC_PI_2;
+
+use systemprompt_ui_components::badge::Badge;
+use systemprompt_ui_components::feedback::Tone;
+use systemprompt_ui_components::indicators::StatusDot;
+use systemprompt_ui_components::size_class::SizeClass;
+use systemprompt_ui_components::theme::Tokens;
+use systemprompt_ui_components::theme::rune::{El, el, icon};
+
+use super::model::{DriveEntry, EntrySync};
+use super::row::target;
+use super::{Dispatch, DriveIntent, strings};
+
+// Why: the chevron's box is the icon plus a small step, and the touch
+// target on a compact width; a document keeps the same empty box, so names
+// line up down the tree.
+pub(super) fn disclosure<S: 'static>(
+    t: &Tokens,
+    entry: &DriveEntry,
+    size: SizeClass,
+    send: Dispatch<S>,
+) -> El {
+    let k = &t.kit;
+    let side = if size.is_compact() {
+        target(t, size)
+    } else {
+        t.icons.md + t.layout.space.xs
+    };
+    let slot = el().key("disclosure").size(side, side).center();
+    if !(entry.kind.is_folder() && entry.has_children) {
+        return slot.a11y_hidden();
+    }
+    let turn = if entry.expanded { 0.0 } else { -FRAC_PI_2 };
+    let label = if entry.expanded {
+        strings::COLLAPSE
+    } else {
+        strings::EXPAND
+    };
+    let id = entry.id.clone();
+    let chevron = icon(k.glyph.chevron_down, t.icons.md)
+        .color(k.c.icon_muted)
+        .rotate(turn)
+        .rotate_motion(t.motion.disclosure)
+        .a11y_hidden();
+    // Why: not a tab stop of its own: in the roving tree Left and Right on
+    // the row do what it does.
+    k.interactive(
+        slot.role("button")
+            .label(label)
+            .expanded(entry.expanded)
+            .radius(k.radius.sm)
+            .child(chevron),
+    )
+    .focusable(false)
+    .on_press(move |state: &mut S| send(state, DriveIntent::ToggleFolder(id.clone())))
+}
+
+// Why: a row in sync says nothing; one moving shows a breathing dot, and a
+// conflict or a failure says so in words in its tone, since a colour alone
+// is no legend. The row's label carries the state for a screen reader.
+pub(super) fn mark(t: &Tokens, sync: &EntrySync) -> El {
+    let size = t.layout.space.sm;
+    let dot = |tone: Tone, pulse: bool| {
+        StatusDot::new("sync", tone, strings::sync(sync))
+            .pulse(pulse)
+            .build(t)
+            .role("none")
+            .a11y_hidden()
+    };
+    match sync {
+        EntrySync::Synced | EntrySync::CloudOnly => el().key("sync").size(size, size).a11y_hidden(),
+        EntrySync::Syncing => dot(Tone::Accent, true),
+        EntrySync::Pending => dot(Tone::Neutral, false),
+        EntrySync::Conflict => Badge::new(strings::CONFLICT)
+            .tone(Tone::Warning)
+            .build(t)
+            .key("sync")
+            .a11y_hidden(),
+        EntrySync::Failed { .. } => Badge::new(strings::NOT_SYNCED)
+            .tone(Tone::Danger)
+            .build(t)
+            .key("sync")
+            .a11y_hidden(),
+    }
+}

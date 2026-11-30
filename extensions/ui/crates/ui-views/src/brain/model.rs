@@ -1,0 +1,182 @@
+//! What the Brain page draws. Availability, the read's state (`Load` with
+//! `BrainFailure`) and the decision in flight (`Decision`,
+//! `DecisionOutcome`) are core's own screen types. The fact and proposal
+//! records (`systemprompt_models::brain`) are not a dependency of this crate,
+//! so the host reduces each to the row the page draws, keyed by its id.
+
+use systemprompt_harness::client::screen::brain::{
+    Availability, BrainFailure, Decision, DecisionOutcome, Load,
+};
+use systemprompt_harness::client::screen::states::{ScreenState, ScreenStates};
+
+use crate::drive::When;
+use crate::transcript::RowRef;
+
+/// One fact in the list: what it says, its kind and subject, where it came
+/// from and when.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FactRow {
+    pub id: RowRef,
+    pub statement: String,
+    pub kind: String,
+    pub subject: String,
+    pub source: String,
+    pub status: String,
+    pub pinned: bool,
+    pub when: When,
+}
+
+/// A filter the list can be narrowed by (a status, a kind), on or off.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FilterChip {
+    pub id: RowRef,
+    pub label: String,
+    pub on: bool,
+}
+
+/// One revision in a fact's timeline.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TimelineLine {
+    pub id: RowRef,
+    pub change: String,
+    pub by: String,
+    pub when: When,
+}
+
+/// The open fact as the detail shows it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FactBody {
+    pub statement: String,
+    pub source: String,
+    pub when: When,
+    pub fields: Vec<(String, String)>,
+    pub timeline: Vec<TimelineLine>,
+}
+
+/// The open fact: its id and its read.
+#[derive(Debug, Clone, PartialEq)]
+pub struct FactOpen {
+    pub id: RowRef,
+    pub title: String,
+    pub body: Load<FactBody>,
+}
+
+/// One memory proposal: what will be remembered, what kind of change it
+/// is, and where it came from.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProposalCard {
+    pub id: RowRef,
+    pub remember: String,
+    pub kind: String,
+    pub source: String,
+    pub when: When,
+}
+
+/// The review queue, in the shape of core's `ProposalInbox`: the open
+/// proposals, the decision in flight and how the last one ended.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ProposalQueue {
+    pub cards: Load<Vec<ProposalCard>>,
+    pub pending: Option<(RowRef, Decision)>,
+    pub outcome: Option<(RowRef, DecisionOutcome)>,
+}
+
+impl ProposalQueue {
+    #[must_use]
+    pub fn open_count(&self) -> usize {
+        self.cards.ready().map_or(0, Vec::len)
+    }
+
+    #[must_use]
+    pub fn pending_on(&self, id: &RowRef) -> Option<Decision> {
+        self.pending
+            .as_ref()
+            .filter(|(p, _)| p == id)
+            .map(|(_, d)| *d)
+    }
+
+    #[must_use]
+    pub fn refused_on(&self, id: &RowRef) -> Option<(Decision, BrainFailure)> {
+        match &self.outcome {
+            Some((p, DecisionOutcome::Failed(decision, failure))) if p == id => {
+                Some((*decision, *failure))
+            },
+            _ => None,
+        }
+    }
+}
+
+/// Whether the page reads live, or shows what was saved while offline.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub enum BrainLink {
+    #[default]
+    Online,
+    Offline {
+        saved: Option<String>,
+    },
+}
+
+/// Everything the Brain page draws.
+#[derive(Debug, Clone, PartialEq)]
+pub struct BrainPage {
+    pub availability: Availability,
+    pub link: BrainLink,
+    pub facts: Load<Vec<FactRow>>,
+    pub filters: Vec<FilterChip>,
+    pub searching: bool,
+    pub more: bool,
+    pub selected: Option<RowRef>,
+    pub queue: ProposalQueue,
+    pub open: Option<FactOpen>,
+}
+
+impl Default for BrainPage {
+    fn default() -> Self {
+        Self {
+            availability: Availability::Checking,
+            link: BrainLink::Online,
+            facts: Load::Loading,
+            filters: Vec::new(),
+            searching: false,
+            more: false,
+            selected: None,
+            queue: ProposalQueue::default(),
+            open: None,
+        }
+    }
+}
+
+impl ScreenStates for BrainPage {
+    const STATES: &'static [ScreenState] = &[
+        ScreenState::Loading,
+        ScreenState::Empty,
+        ScreenState::Partial,
+        ScreenState::Error,
+        ScreenState::Offline,
+        ScreenState::Stale,
+        ScreenState::Denied,
+        ScreenState::Ready,
+    ];
+
+    fn screen_state(&self) -> ScreenState {
+        match self.availability {
+            Availability::Checking => return ScreenState::Loading,
+            Availability::Detached => return ScreenState::Offline,
+            Availability::Withheld | Availability::Disabled => return ScreenState::Denied,
+            Availability::Ready => {},
+        }
+        let offline = matches!(self.link, BrainLink::Offline { .. });
+        match &self.facts {
+            Load::Idle | Load::Loading => ScreenState::Loading,
+            Load::Failed(BrainFailure::Forbidden) => ScreenState::Denied,
+            Load::Failed(_) if offline => ScreenState::Offline,
+            Load::Failed(_) => ScreenState::Error,
+            Load::Ready(_) if offline => ScreenState::Stale,
+            Load::Ready(facts) if facts.is_empty() && self.queue.open_count() == 0 => {
+                ScreenState::Empty
+            },
+            Load::Ready(_) if self.more => ScreenState::Partial,
+            Load::Ready(_) => ScreenState::Ready,
+        }
+    }
+}

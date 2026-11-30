@@ -20,7 +20,8 @@ async function pressAndReadNextFrame(page: Page, press: string, read: string) {
           const input = el.querySelector('input') as HTMLInputElement | null;
           resolve({
             state: el.dataset.optimistic ?? null,
-            hidden: el.hidden,
+            // Why: hidden is boolean | 'until-found', and until-found also hides.
+            hidden: el.hidden !== false,
             checked: input ? input.checked : null,
             text: el.textContent ?? '',
           });

@@ -50,8 +50,7 @@
 }
 .sp-aconv-cell-link {
     text-decoration: none;
-}
-.sp-aconv-cell-link:hover,
+}.sp-aconv-cell-link:hover,
 .sp-aconv-cell-link:focus-visible {
     text-decoration: underline;
 }

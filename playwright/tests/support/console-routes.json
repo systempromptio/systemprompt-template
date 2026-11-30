@@ -257,7 +257,8 @@
     {
       "template": "analysis-conversations",
       "route": "/admin/analysis/conversations",
-      "kind": "list"
+      "kind": "list",
+      "density": "stackedList"
     },
     {
       "template": "analysis-conversation",
