@@ -17,8 +17,8 @@ import uniffi.systemprompt_mobile.MobileException
 
 /**
  * Holds the shared library's document list for the signed-in session, follows its snapshot and forwards the
- * person's refreshes, searches and requests for the next page. What is listed, matched and in what order is the library's; this keeps only
- * whether a pull to refresh is running.
+ * person's refreshes, searches and requests for the next page. What is listed, matched and in what order is the
+ * library's; this keeps only whether a pull to refresh is running.
  */
 class DocumentListViewModel(private val list: DocumentListInterface) : ViewModel() {
     private val mutable = MutableStateFlow(list.state())

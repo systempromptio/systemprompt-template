@@ -112,7 +112,11 @@ private fun NotificationDestination(context: FeatureContext) {
 
 /** What a resolve that threw comes to: the snapshot's fault when it holds one, a destination unknown otherwise. */
 private fun unresolved(phase: FeaturePhase): ResolutionOutcome =
-    if (phase is FeaturePhase.Error) ResolutionOutcome.Failed(phase.fault) else ResolutionOutcome.Leads(Destination.Unknown)
+    if (phase is FeaturePhase.Error) {
+        ResolutionOutcome.Failed(phase.fault)
+    } else {
+        ResolutionOutcome.Leads(Destination.Unknown)
+    }
 
 /**
  * The session's one inbox ViewModel, shared by the feed and the screen that opens a notification: built from the
