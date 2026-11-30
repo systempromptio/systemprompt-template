@@ -21,7 +21,7 @@ pub const PHONE: (f32, f32) = (390.0, 844.0);
 pub const DESKTOP: (f32, f32) = (1024.0, 768.0);
 pub const WIDE: (f32, f32) = (1600.0, 960.0);
 
-pub struct Host {
+pub struct SessionHost {
     pub brand: Embedded,
     pub dark: bool,
     pub size: SizeClass,
@@ -34,7 +34,7 @@ pub struct Host {
     pub c_intents: Vec<ComposerIntent>,
 }
 
-impl Host {
+impl SessionHost {
     pub fn new(brand: Embedded, dark: bool) -> Self {
         Self {
             brand,
@@ -68,14 +68,14 @@ impl Host {
     }
 }
 
-pub fn apply_t(host: &mut Host, intent: TranscriptIntent) {
+pub fn apply_t(host: &mut SessionHost, intent: TranscriptIntent) {
     host.transcript.apply(&intent);
     host.t_intents.push(intent);
 }
 
 // The host's side of a send: the session takes it and the composer moves to
 // the dock.
-pub fn apply_c(host: &mut Host, intent: ComposerIntent) {
+pub fn apply_c(host: &mut SessionHost, intent: ComposerIntent) {
     if intent == ComposerIntent::Send && host.composer.can_send() {
         host.empty = false;
         host.composer.accepted();
@@ -83,41 +83,34 @@ pub fn apply_c(host: &mut Host, intent: ComposerIntent) {
     host.c_intents.push(intent);
 }
 
-pub fn read(host: &Host) -> &TranscriptState {
+pub fn read(host: &SessionHost) -> &TranscriptState {
     &host.transcript
 }
 
-pub fn write(host: &mut Host) -> &mut TranscriptState {
+pub fn write(host: &mut SessionHost) -> &mut TranscriptState {
     &mut host.transcript
 }
 
-pub fn draft(host: &mut Host) -> &mut ComposerState {
+pub fn draft(host: &mut SessionHost) -> &mut ComposerState {
     &mut host.composer
 }
 
-pub const T_HOST: TranscriptHost<Host> = TranscriptHost {
+pub const T_HOST: TranscriptHost<SessionHost> = TranscriptHost {
     read,
     write,
     send: apply_t,
 };
 
-pub const C_HOST: ComposerHost<Host> = ComposerHost {
+pub const C_HOST: ComposerHost<SessionHost> = ComposerHost {
     state: draft,
     send: apply_c,
 };
 
-pub fn session_view(host: &Host, _: &mut Cx<Host>) -> El {
+pub fn session_view(host: &SessionHost, _: &mut Cx<SessionHost>) -> El {
     let t = host.tokens();
     let root = col().key("root").w_full().h_full().fill(t.kit.c.page);
     if host.empty {
-        let centred = composer(
-            t,
-            &host.composer,
-            C_HOST,
-            host.size,
-            host.insets,
-            Placement::Centred,
-        );
+        let centred = composer(t, &host.composer, C_HOST, host.size, Placement::Centred);
         return root.child(empty_session(
             t,
             &host.suggestions,
@@ -132,14 +125,13 @@ pub fn session_view(host: &Host, _: &mut Cx<Host>) -> El {
             &host.composer,
             C_HOST,
             host.size,
-            host.insets,
-            Placement::Docked,
+            Placement::Docked(host.insets),
         ))
 }
 
-pub type View = fn(&Host, &mut Cx<Host>) -> El;
+pub type View = fn(&SessionHost, &mut Cx<SessionHost>) -> El;
 
-pub fn run_at(host: Host, size: (f32, f32)) -> Runtime<Host> {
+pub fn run_at(host: SessionHost, size: (f32, f32)) -> Runtime<SessionHost> {
     let dark = host.dark;
     let mut rt = Runtime::new(host, session_view as View, size, Env::new(dark, 1.0));
     rt.frame(0.0);
@@ -155,27 +147,27 @@ pub fn matrix() -> impl Iterator<Item = (Embedded, bool, (f32, f32))> {
     })
 }
 
-pub fn find(rt: &Runtime<Host>, key: &str) -> ElementInfo {
+pub fn find(rt: &Runtime<SessionHost>, key: &str) -> ElementInfo {
     rt.elements()
         .into_iter()
         .find(|e| e.key.as_deref() == Some(key) && !e.exiting)
         .unwrap_or_else(|| panic!("no element keyed {key}"))
 }
 
-pub fn at(rt: &Runtime<Host>, suffix: &str) -> ElementInfo {
+pub fn at(rt: &Runtime<SessionHost>, suffix: &str) -> ElementInfo {
     rt.elements()
         .into_iter()
         .find(|e| e.path.ends_with(suffix) && !e.exiting)
         .unwrap_or_else(|| panic!("no element at {suffix}"))
 }
 
-pub fn has(rt: &Runtime<Host>, key: &str) -> bool {
+pub fn has(rt: &Runtime<SessionHost>, key: &str) -> bool {
     rt.elements()
         .iter()
         .any(|e| e.key.as_deref() == Some(key) && !e.exiting)
 }
 
-pub fn assert_labelled(rt: &Runtime<Host>) {
+pub fn assert_labelled(rt: &Runtime<SessionHost>) {
     for e in rt
         .elements()
         .into_iter()
@@ -192,7 +184,7 @@ pub fn assert_labelled(rt: &Runtime<Host>) {
 }
 
 // On a phone every pressable meets the minimum hit target.
-pub fn assert_targets(rt: &Runtime<Host>, t: &Tokens) {
+pub fn assert_targets(rt: &Runtime<SessionHost>, t: &Tokens) {
     let min = t.layout.min_hit_target - 0.5;
     for e in rt
         .elements()
@@ -212,7 +204,7 @@ pub fn assert_targets(rt: &Runtime<Host>, t: &Tokens) {
     }
 }
 
-pub fn assert_still(rt: &Runtime<Host>) {
+pub fn assert_still(rt: &Runtime<SessionHost>) {
     let moving: Vec<_> = rt
         .elements()
         .into_iter()

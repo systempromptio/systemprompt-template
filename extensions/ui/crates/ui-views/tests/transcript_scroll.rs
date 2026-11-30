@@ -7,13 +7,13 @@ use systemprompt_ui_views::components::theme::rune::Runtime;
 use systemprompt_ui_views::transcript::TRANSCRIPT_KEY;
 
 use crate::conv::fixture::{self, Reply, text};
-use crate::conv::{BRAND, DESKTOP, Host, Run, find, has, run_at};
+use crate::conv::{BRAND, DESKTOP, Run, SessionHost, find, has, run_at};
 
 // Why: the most rows the window may hold: Rune keeps about five viewports
 // mounted, and a 768 pt viewport of the shortest rows is under 30.
 const MOUNT_BOUND: usize = 300;
 
-fn mounted(rt: &Runtime<Host>) -> usize {
+fn mounted(rt: &Runtime<SessionHost>) -> usize {
     rt.elements()
         .iter()
         .filter(|e| {
@@ -24,13 +24,13 @@ fn mounted(rt: &Runtime<Host>) -> usize {
         .count()
 }
 
-fn settle(rt: &mut Runtime<Host>) {
+fn settle(rt: &mut Runtime<SessionHost>) {
     for _ in 0..90 {
         rt.frame(1.0 / 60.0);
     }
 }
 
-fn scroll_up(rt: &mut Runtime<Host>) {
+fn scroll_up(rt: &mut Runtime<SessionHost>) {
     for _ in 0..8 {
         rt.wheel(DESKTOP.0 / 2.0, DESKTOP.1 / 3.0, 400.0);
         rt.frame(0.0);
@@ -41,7 +41,7 @@ fn scroll_up(rt: &mut Runtime<Host>) {
 #[test]
 fn ten_thousand_rows_open_at_the_end_with_a_bounded_window() {
     let convo = fixture::long(10_000);
-    let mut host = Host::new(BRAND, false);
+    let mut host = SessionHost::new(BRAND, false);
     host.transcript = convo.state();
     assert!(host.transcript.rows.len() >= 10_000);
     let mut rt = run_at(host, DESKTOP);
@@ -54,7 +54,7 @@ fn ten_thousand_rows_open_at_the_end_with_a_bounded_window() {
 #[test]
 fn scrolled_up_the_row_in_view_holds_while_rows_arrive() {
     let mut convo = fixture::long(400);
-    let mut host = Host::new(BRAND, false);
+    let mut host = SessionHost::new(BRAND, false);
     host.transcript = convo.state();
     let mut rt = run_at(host, DESKTOP);
     settle(&mut rt);
@@ -103,20 +103,23 @@ fn scrolled_up_the_row_in_view_holds_while_rows_arrive() {
 #[test]
 fn a_streaming_reply_keeps_the_end_in_view() {
     let (mut convo, state) = fixture::streaming();
-    let mut host = Host::new(BRAND, true);
+    let mut host = SessionHost::new(BRAND, true);
     host.transcript = state;
     let mut rt = run_at(host, DESKTOP);
     settle(&mut rt);
     for i in 0..4 {
-        convo.messages.last_mut().map(|m| {
-            if let Some(systemprompt_engine::store::PartBody::Text { text, .. }) =
-                m.parts.last_mut().map(|p| &mut p.body)
+        if let Some(systemprompt_engine::store::PartBody::Text { text, .. }) = convo
+            .messages
+            .last_mut()
+            .and_then(|m| m.parts.last_mut())
+            .map(|p| &mut p.body)
+        {
             {
                 text.push_str(&format!(
                     " more words in chunk {i}, and a second sentence to wrap the line."
                 ));
             }
-        });
+        }
         let rows = convo.rows();
         rt.update(move |h, tx| {
             tx.animated();

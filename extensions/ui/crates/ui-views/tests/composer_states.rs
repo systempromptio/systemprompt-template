@@ -10,11 +10,13 @@ use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::composer::{Insets, SendPhase};
 
 use crate::conv::{
-    BRAND, DESKTOP, Host, PHONE, assert_labelled, assert_still, assert_targets, find, has, matrix,
-    run_at,
+    BRAND, DESKTOP, PHONE, SessionHost, assert_labelled, assert_still, assert_targets, find, has,
+    matrix, run_at,
 };
 
-fn send_text(rt: &systemprompt_ui_views::components::theme::rune::Runtime<Host>) -> Option<String> {
+fn send_text(
+    rt: &systemprompt_ui_views::components::theme::rune::Runtime<SessionHost>,
+) -> Option<String> {
     rt.elements()
         .into_iter()
         .filter(|e| e.path.contains("/send") && !e.exiting)
@@ -23,7 +25,7 @@ fn send_text(rt: &systemprompt_ui_views::components::theme::rune::Runtime<Host>)
 
 #[test]
 fn every_state_draws_in_every_cell() {
-    type Make = fn(&mut Host);
+    type Make = fn(&mut SessionHost);
     let states: [(&str, Make); 6] = [
         ("idle", |_| {}),
         ("typed", |h| {
@@ -49,7 +51,7 @@ fn every_state_draws_in_every_cell() {
     ];
     for (brand, dark, size) in matrix() {
         for (name, make) in &states {
-            let mut host = Host::sized(brand, dark, size);
+            let mut host = SessionHost::sized(brand, dark, size);
             make(&mut host);
             let t = host.tokens();
             let compact = host.size.is_compact();
@@ -66,13 +68,13 @@ fn every_state_draws_in_every_cell() {
 
 #[test]
 fn send_follows_the_draft_and_the_run() {
-    let rt = run_at(Host::new(BRAND, false), DESKTOP);
+    let rt = run_at(SessionHost::new(BRAND, false), DESKTOP);
     assert_eq!(send_text(&rt).as_deref(), Some("Send"));
-    let mut host = Host::new(BRAND, false);
+    let mut host = SessionHost::new(BRAND, false);
     host.composer.phase = SendPhase::Streaming;
     let rt = run_at(host, DESKTOP);
     assert_eq!(send_text(&rt).as_deref(), Some("Stop"));
-    let mut host = Host::new(BRAND, false);
+    let mut host = SessionHost::new(BRAND, false);
     host.composer.draft = TextEdit::new("x");
     host.composer.phase = SendPhase::Sending;
     let rt = run_at(host, DESKTOP);
@@ -81,7 +83,7 @@ fn send_follows_the_draft_and_the_run() {
 
 #[test]
 fn a_failed_send_keeps_the_draft_and_says_why() {
-    let mut host = Host::new(BRAND, true);
+    let mut host = SessionHost::new(BRAND, true);
     host.composer.draft = TextEdit::new("Add a test for the expired token");
     host.composer.failed("The instance did not answer");
     let rt = run_at(host, DESKTOP);
@@ -96,9 +98,9 @@ fn a_failed_send_keeps_the_draft_and_says_why() {
 
 #[test]
 fn the_dock_sits_above_the_keyboard_and_the_safe_area() {
-    let base = run_at(Host::sized(BRAND, false, PHONE), PHONE);
+    let base = run_at(SessionHost::sized(BRAND, false, PHONE), PHONE);
     let rest = find(&base, "composer-surface").rect;
-    let mut host = Host::sized(BRAND, false, PHONE);
+    let mut host = SessionHost::sized(BRAND, false, PHONE);
     host.insets = Insets {
         keyboard: 300.0,
         safe_bottom: 34.0,
@@ -110,7 +112,7 @@ fn the_dock_sits_above_the_keyboard_and_the_safe_area() {
         "the composer is under the keyboard: {up:?}"
     );
     assert!(up[1] < rest[1]);
-    let mut host = Host::sized(BRAND, false, PHONE);
+    let mut host = SessionHost::sized(BRAND, false, PHONE);
     host.insets = Insets {
         keyboard: 0.0,
         safe_bottom: 34.0,

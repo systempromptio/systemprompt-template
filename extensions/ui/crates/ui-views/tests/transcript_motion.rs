@@ -7,13 +7,13 @@ use systemprompt_ui_views::components::theme::Embedded;
 use systemprompt_ui_views::components::theme::rune::motion_gate::{self, AllowRow, Job, Recording};
 use systemprompt_ui_views::components::theme::rune::{Env, Runtime};
 
-use crate::conv::{DESKTOP, Host, Run, View, fixture, session_view};
+use crate::conv::{DESKTOP, Run, SessionHost, View, fixture, session_view};
 
 const HZ: f64 = 120.0;
 // Why: long enough for the slowest motion token any brand declares to land.
 const SETTLE: f64 = 2.0;
 
-fn start(host: Host) -> Run<Host> {
+fn start(host: SessionHost) -> Run<SessionHost> {
     let dark = host.dark;
     let mut r = Run::new(
         Runtime::new(host, session_view as View, DESKTOP, Env::new(dark, 1.0)),
@@ -24,7 +24,7 @@ fn start(host: Host) -> Run<Host> {
     r
 }
 
-fn tool_key(host: &Host) -> String {
+fn tool_key(host: &SessionHost) -> String {
     host.transcript
         .rows
         .rows
@@ -36,7 +36,7 @@ fn tool_key(host: &Host) -> String {
 
 fn stream(brand: Embedded, dark: bool) -> Recording {
     let (mut convo, state) = fixture::streaming();
-    let mut host = Host::new(brand, dark);
+    let mut host = SessionHost::new(brand, dark);
     host.transcript = state;
     let mut r = start(host);
     for i in 0..3 {
@@ -64,7 +64,7 @@ fn stream(brand: Embedded, dark: bool) -> Recording {
 }
 
 fn expand(brand: Embedded, dark: bool) -> Recording {
-    let host = Host::new(brand, dark);
+    let host = SessionHost::new(brand, dark);
     let key = tool_key(&host);
     let mut r = start(host);
     r.act("open tool", |rt| Run::tap(rt, &key));
@@ -75,7 +75,7 @@ fn expand(brand: Embedded, dark: bool) -> Recording {
 // Why: reversed at half the disclosure's travel, the row must turn back
 // from where it is, with no jump.
 fn expand_reversed(brand: Embedded, dark: bool) -> Recording {
-    let host = Host::new(brand, dark);
+    let host = SessionHost::new(brand, dark);
     let key = tool_key(&host);
     let half = f64::from(host.tokens().motion.disclosure.response()) / 2.0;
     let mut r = start(host);
@@ -90,7 +90,7 @@ fn expand_reversed(brand: Embedded, dark: bool) -> Recording {
 fn resolve(brand: Embedded, dark: bool) -> Recording {
     let (mut convo, state) = fixture::approval();
     let call = state.approvals[0].call.clone();
-    let mut host = Host::new(brand, dark);
+    let mut host = SessionHost::new(brand, dark);
     host.transcript = state;
     let mut r = start(host);
     let approve = format!("approve-{call}");

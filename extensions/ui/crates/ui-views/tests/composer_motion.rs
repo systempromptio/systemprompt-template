@@ -10,12 +10,12 @@ use systemprompt_ui_views::components::theme::rune::motion_gate::{self, AllowRow
 use systemprompt_ui_views::components::theme::rune::{Env, Runtime, TextEdit};
 use systemprompt_ui_views::composer::COMPOSER_MATCH;
 
-use crate::conv::{BRAND, DESKTOP, Host, Run, View, session_view};
+use crate::conv::{BRAND, DESKTOP, Run, SessionHost, View, session_view};
 
 const HZ: f64 = 120.0;
 const SETTLE: f64 = 2.0;
 
-fn start(host: Host) -> Run<Host> {
+fn start(host: SessionHost) -> Run<SessionHost> {
     let dark = host.dark;
     let mut r = Run::new(
         Runtime::new(host, session_view as View, DESKTOP, Env::new(dark, 1.0)),
@@ -27,7 +27,7 @@ fn start(host: Host) -> Run<Host> {
 }
 
 fn attach(brand: Embedded, dark: bool) -> Recording {
-    let mut r = start(Host::new(brand, dark));
+    let mut r = start(SessionHost::new(brand, dark));
     r.act("attach", |rt| {
         rt.update(|h, tx| {
             tx.animated();
@@ -42,8 +42,8 @@ fn attach(brand: Embedded, dark: bool) -> Recording {
     r.rec
 }
 
-fn empty_host(brand: Embedded, dark: bool) -> Host {
-    let mut host = Host::new(brand, dark);
+fn empty_host(brand: Embedded, dark: bool) -> SessionHost {
+    let mut host = SessionHost::new(brand, dark);
     host.empty = true;
     host.transcript = Default::default();
     host.transcript.load = systemprompt_ui_views::transcript::Load::Ready;

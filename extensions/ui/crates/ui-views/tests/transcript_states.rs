@@ -8,14 +8,14 @@ use systemprompt_ui_views::components::size_class::SizeClass;
 use systemprompt_ui_views::transcript::{Load, gutter, reading_width};
 
 use crate::conv::{
-    BRAND, Host, PHONE, WIDE, assert_labelled, assert_still, assert_targets, find, fixture, has,
-    matrix, run_at,
+    BRAND, PHONE, SessionHost, WIDE, assert_labelled, assert_still, assert_targets, find, fixture,
+    has, matrix, run_at,
 };
 
 fn check(
-    host: Host,
+    host: SessionHost,
     size: (f32, f32),
-) -> systemprompt_ui_views::components::theme::rune::Runtime<Host> {
+) -> systemprompt_ui_views::components::theme::rune::Runtime<SessionHost> {
     let t = host.tokens();
     let compact = host.size.is_compact();
     let rt = run_at(host, size);
@@ -29,7 +29,7 @@ fn check(
 
 #[test]
 fn every_state_draws_in_every_cell() {
-    type Make = fn(&mut Host);
+    type Make = fn(&mut SessionHost);
     let states: [(&str, Make, &str); 8] = [
         (
             "loading",
@@ -67,7 +67,7 @@ fn every_state_draws_in_every_cell() {
     ];
     for (brand, dark, size) in matrix() {
         for (name, make, key) in &states {
-            let mut host = Host::sized(brand, dark, size);
+            let mut host = SessionHost::sized(brand, dark, size);
             make(&mut host);
             let rt = check(host, size);
             assert!(has(&rt, key), "{name} at {size:?}: no {key}");
@@ -77,7 +77,7 @@ fn every_state_draws_in_every_cell() {
 
 #[test]
 fn the_reading_column_is_centred_and_capped() {
-    let host = Host::sized(BRAND, false, WIDE);
+    let host = SessionHost::sized(BRAND, false, WIDE);
     let t = host.tokens();
     let rt = run_at(host, WIDE);
     let column = find(&rt, "composer-surface");
@@ -91,7 +91,7 @@ fn the_reading_column_is_centred_and_capped() {
         (centre - WIDE.0 / 2.0).abs() < 1.0,
         "column centred at {centre}"
     );
-    let host = Host::sized(BRAND, false, PHONE);
+    let host = SessionHost::sized(BRAND, false, PHONE);
     let rt = run_at(host, PHONE);
     let column = find(&rt, "composer-surface");
     let want = PHONE.0 - 2.0 * gutter(t, SizeClass::Compact);
@@ -105,7 +105,7 @@ fn the_reading_column_is_centred_and_capped() {
 #[test]
 fn the_persons_message_is_never_on_a_danger_or_brand_fill() {
     for (brand, dark, size) in matrix() {
-        let host = Host::sized(brand, dark, size);
+        let host = SessionHost::sized(brand, dark, size);
         let k = &host.tokens().kit;
         let forbidden = [k.c.bg_accent, k.c.danger.bg, k.c.danger.icon];
         let ink = k.c.text_base;
@@ -129,7 +129,7 @@ fn the_persons_message_is_never_on_a_danger_or_brand_fill() {
 
 #[test]
 fn a_policy_refusal_names_its_cause_and_next_step() {
-    let mut host = Host::new(BRAND, false);
+    let mut host = SessionHost::new(BRAND, false);
     host.transcript = fixture::policy();
     let rt = run_at(host, crate::conv::DESKTOP);
     let cause = find(&rt, "tool-cause");
@@ -140,7 +140,7 @@ fn a_policy_refusal_names_its_cause_and_next_step() {
 
 #[test]
 fn a_failed_reply_offers_a_retry_and_is_assertive() {
-    let mut host = Host::new(BRAND, true);
+    let mut host = SessionHost::new(BRAND, true);
     host.transcript = fixture::failed_reply(MessageErrorKind::Api);
     let rt = run_at(host, crate::conv::DESKTOP);
     assert!(has(&rt, "reply-error"));
@@ -151,10 +151,10 @@ fn a_failed_reply_offers_a_retry_and_is_assertive() {
 #[test]
 fn loading_holds_the_final_layout() {
     for (brand, dark, size) in matrix() {
-        let mut loading = Host::sized(brand, dark, size);
+        let mut loading = SessionHost::sized(brand, dark, size);
         loading.transcript.load = Load::Loading;
         let loading = run_at(loading, size);
-        let ready = run_at(Host::sized(brand, dark, size), size);
+        let ready = run_at(SessionHost::sized(brand, dark, size), size);
         for key in ["transcript-pane", "composer-surface"] {
             let (a, b) = (find(&loading, key).rect, find(&ready, key).rect);
             for i in 0..4 {

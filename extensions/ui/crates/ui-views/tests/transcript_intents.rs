@@ -8,7 +8,7 @@ use systemprompt_ui_views::transcript::{
     ApprovalPhase, RowRef, TranscriptIntent, transcript_bindings,
 };
 
-use crate::conv::{BRAND, DESKTOP, Host, Run, fixture, has, run_at};
+use crate::conv::{BRAND, DESKTOP, Run, SessionHost, fixture, has, run_at};
 
 #[test]
 fn every_intent_has_a_key_or_a_palette_entry() {
@@ -39,7 +39,7 @@ fn every_intent_has_a_key_or_a_palette_entry() {
 fn an_answer_is_drawn_in_flight_and_rolls_back_on_refusal() {
     let (_, state) = fixture::approval();
     let call = state.approvals[0].call.clone();
-    let mut host = Host::new(BRAND, false);
+    let mut host = SessionHost::new(BRAND, false);
     host.transcript = state;
     let mut rt = run_at(host, DESKTOP);
     Run::tap(&mut rt, &format!("approve-{call}"));
@@ -89,7 +89,7 @@ fn an_answer_is_drawn_in_flight_and_rolls_back_on_refusal() {
 
 #[test]
 fn a_tool_row_opens_in_place() {
-    let host = Host::new(BRAND, true);
+    let host = SessionHost::new(BRAND, true);
     let key = host
         .transcript
         .rows

@@ -11,7 +11,9 @@ use systemprompt_ui_views::transcript::{
     ApprovalPhase, Load, PendingApproval, Source, TranscriptRows, TranscriptState,
 };
 
-pub const NOW: i64 = 1_764_460_800_000;
+// Why: midday, so a message a day and a half old falls on the day before
+// yesterday by both the calendar and the clock.
+pub const NOW: i64 = 1_764_504_000_000;
 const MINUTE: i64 = 60_000;
 const DAY: i64 = 86_400_000;
 
