@@ -1,0 +1,76 @@
+//! The docks: what a run waits on the person for, risen from the composer's
+//! top edge on the overlay token and drawn above it in the reading column.
+//! An approval request is the transcript's own approval card with the rule
+//! that asks for it, its keys, and "always allow" as a second, confirmed
+//! step; a question lists its options as one focus group. An answer is drawn
+//! in flight until the server confirms it; a confirmed approval moves into
+//! its transcript row as one matched flight, and a refused one rolls back
+//! with its cause and the next step.
+//!
+//! The host owns a [`DockState`] and lends the view a [`DockHost`]. A press
+//! or a key never talks to the session here: it hands the host a
+//! [`DockIntent`], and the host answers the server and reports back with
+//! [`DockState::confirm`] or [`DockState::refuse`].
+
+mod approval;
+mod bindings;
+mod question;
+mod request;
+mod state;
+mod strings;
+mod view;
+
+pub use bindings::dock_bindings;
+pub use request::{AnswerPhase, DockFeel, DockRequest, PendingQuestion, option_ref};
+pub use state::DockState;
+pub use view::{COMPOSER_INPUT, DOCK_FOCUS, DOCK_KEY, dock, with_composer};
+
+use crate::transcript::{RowRef, TranscriptIntent};
+
+/// What a press or a key in a dock asks the host to do. A question's option
+/// is named by its row (`option_ref`); everything else by its call.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DockIntent {
+    Approve(RowRef),
+    Deny(RowRef),
+    Widen(RowRef),
+    ConfirmWiden(RowRef),
+    CancelWiden(RowRef),
+    ToggleOption(RowRef),
+    Answer(RowRef),
+    Dismiss(RowRef),
+    FocusDock,
+}
+
+impl DockIntent {
+    // Why: the dock reuses the transcript's approval card, whose buttons send
+    // transcript intents; the host's card handler turns them into these.
+    #[must_use]
+    pub fn from_card(intent: TranscriptIntent) -> Option<Self> {
+        match intent {
+            TranscriptIntent::Approve(call) => Some(Self::Approve(call)),
+            TranscriptIntent::Deny(call) => Some(Self::Deny(call)),
+            _ => None,
+        }
+    }
+}
+
+/// How a dock hands an intent to the host's state.
+pub type Dispatch<S> = fn(&mut S, DockIntent);
+
+/// The host's lens onto its dock state, its intent handler, and the handler
+/// the reused approval card's buttons call (which forwards through
+/// [`DockIntent::from_card`]).
+pub struct DockHost<S> {
+    pub state: fn(&mut S) -> &mut DockState,
+    pub send: Dispatch<S>,
+    pub card: crate::transcript::Dispatch<S>,
+}
+
+impl<S> Clone for DockHost<S> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<S> Copy for DockHost<S> {}
