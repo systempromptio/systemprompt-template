@@ -10,7 +10,8 @@
 # single instance, and is captured by process id.
 #
 #   scripts/harness/walk/walk.sh [--no-build] [--steps "10-home ..."] [--theme dark|light]
-#                                [--renderer cpu|gpu|auto] [--tag NAME] [--on-screen]
+#                                [--renderer cpu|gpu|auto] [--material mica|micaalt|acrylic|none]
+#                                [--tag NAME] [--on-screen]
 # Environment: HARNESS_WALK_WIN (default /mnt/c/Users/ejb50/harness-evidence),
 # HARNESS_WALK_INSTANCE (default http://localhost:8080), HARNESS_WALK_PROFILE
 # (default full), HARNESS_WALK_ADMIN (a user id; default the instance's first admin).
@@ -25,6 +26,7 @@ build=1
 steps=""
 theme=""
 renderer=""
+material=""
 tag=""
 onscreen=""
 while [ "$#" -gt 0 ]; do
@@ -33,6 +35,7 @@ while [ "$#" -gt 0 ]; do
         --steps) steps="$2"; shift 2 ;;
         --theme) theme="$2"; shift 2 ;;
         --renderer) renderer="$2"; shift 2 ;;
+        --material) material="$2"; shift 2 ;;
         --tag) tag="$2"; shift 2 ;;
         --on-screen) onscreen="-OnScreen"; shift ;;
         *) echo "walk.sh: unknown argument '$1'" >&2; exit 2 ;;
@@ -166,6 +169,7 @@ for step in $steps; do
     case "$step" in *.fresh) ;; *) args+=(-Workspace "$(w "$root/workspace")") ;; esac
     [ -z "$theme" ] || args+=(-Theme "$theme")
     [ -z "$renderer" ] || args+=(-Renderer "$renderer")
+    [ -z "$material" ] || args+=(-Material "$material")
     [ -z "$onscreen" ] || args+=("$onscreen")
     pwsh "${args[@]}" || failed=$((failed + 1))
     tr -d '\r' <"$captures/$step/events.txt" 2>/dev/null | sed 's/^/    /' || true

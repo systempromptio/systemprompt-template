@@ -67,6 +67,7 @@ pub struct FrameParts {
     pub tabbed: bool,
     pub full_page: bool,
     pub selected_tab: Option<SessionId>,
+    pub material: bool,
 }
 
 impl FrameParts {
@@ -90,6 +91,7 @@ impl FrameParts {
             tabbed: false,
             full_page: false,
             selected_tab: None,
+            material: false,
         }
     }
 
@@ -130,7 +132,11 @@ pub fn frame<K, S: 'static>(
         .pr(right)
         .pb(bottom)
         .pl(left)
-        .fill(t.kit.c.bg_base);
+        .fill(if parts.material {
+            systemprompt_ui_components::theme::rune::Color::TRANSPARENT
+        } else {
+            t.kit.c.bg_base
+        });
     // Why: stillness is structural (N1): nothing in the window enters,
     // leaves or moves unless a kit motion helper re-enables it.
     let root = systemprompt_ui_components::motion::still_root(root);

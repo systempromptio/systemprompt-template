@@ -271,5 +271,10 @@ fn finish(
     parts.safe_area = [safe[0], safe[1], safe[2] + cx.keyboard_inset(), safe[3]];
     parts.width = width;
     parts.caption_trailing = caption_trailing;
+    // Why: spike (HARNESS_MATERIAL): over a live system backdrop the
+    // window clears to transparent and glass asks for the system's Acrylic.
+    let material = cx.window_backdrop().is_active() && !cx.system_reduced_transparency();
+    parts.material = material;
+    systemprompt_ui_views::pickers::glass::set_system_material(material);
     parts
 }

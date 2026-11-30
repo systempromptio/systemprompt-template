@@ -18,7 +18,7 @@
 
 mod bindings;
 mod body;
-pub(crate) mod glass;
+pub mod glass;
 mod head;
 mod items;
 mod rank;

@@ -56,5 +56,9 @@ uuid = { workspace = true }
 [target.'cfg(target_os = "linux")'.dependencies]
 systemprompt-device = { workspace = true, features = ["secret-service"] }
 
+# Why: spike: per-element Acrylic (`El::system_material`) on Windows 11.
+[target.'cfg(target_os = "windows")'.dependencies]
+rune = { workspace = true, features = ["windows-system-material"] }
+
 [build-dependencies]
 embed-resource = { workspace = true }
