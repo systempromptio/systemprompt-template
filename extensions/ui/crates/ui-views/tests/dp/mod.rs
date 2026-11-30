@@ -10,7 +10,7 @@
 )]
 pub mod fixture;
 
-use systemprompt_engine::run::{ModelSpec, Protocol};
+use systemprompt_screens::run::{ModelSpec, Protocol};
 use systemprompt_ui_views::components::size_class::SizeClass;
 use systemprompt_ui_views::components::theme::rune::{
     Cx, El, ElementInfo, Env, Key, KeyEvent, Mods, Runtime, col,

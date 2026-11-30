@@ -3,7 +3,7 @@
 //! back, how far the Compact sheet is raised, and the haptic intents the
 //! answers raised since the host last took them.
 
-use systemprompt_engine::tools::PermissionRequest;
+use systemprompt_screens::tools::PermissionRequest;
 use systemprompt_ui_components::drawer::DrawerState;
 use systemprompt_ui_components::theme::rune::TextEdit;
 

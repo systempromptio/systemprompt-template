@@ -3,8 +3,8 @@
 
 use std::path::PathBuf;
 
-use systemprompt_engine::run::{CommandInfo, Question, QuestionOption};
-use systemprompt_harness::client::screen::frame::ProjectEntry;
+use systemprompt_screens::run::{CommandInfo, Question, QuestionOption};
+use systemprompt_screens::frame::ProjectEntry;
 use systemprompt_ui_views::docks::{DockIntent, PendingQuestion, option_ref};
 use systemprompt_ui_views::pickers::{
     PickerKind, PickerList, agent_items, command_items, file_items, project_items, session_items,

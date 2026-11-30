@@ -3,7 +3,7 @@
 //! which adds a Retry icon). New session and Clear
 //! search stay where they always are: the button above and the palette.
 
-use systemprompt_harness::client::screen::sidebar::EmptyList;
+use systemprompt_screens::sidebar::EmptyList;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, row, text};

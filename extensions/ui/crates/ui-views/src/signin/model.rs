@@ -1,10 +1,11 @@
-//! What the sign-in flow shows, reduced from core's sign-in machine
-//! (`SignInState`: its step, its phase and the instance it found). The
+//! What the sign-in flow shows, reduced from the sign-in view the host
+//! takes from core's machine (`SignInState::view()`: its step, its phase
+//! and the instance it found). The
 //! reduction is total: every core step and fault lands on one stage, and a
 //! fault the person cannot act on lands on `Unexpected` with a way back.
 
-use systemprompt_harness::client::core::Phase;
-use systemprompt_harness::client::sign_in::{SignInFault, SignInState, SignInStep};
+use systemprompt_screens::phase::Phase;
+use systemprompt_screens::sign_in::{SignInFaultKind, SignInStepKind, SignInView};
 use systemprompt_ui_components::theme::rune::TextEdit;
 
 use crate::transcript::RowRef;
@@ -93,58 +94,51 @@ pub struct SignInModel<'a> {
     pub insets: Insets,
 }
 
-fn instance_name(state: &SignInState) -> String {
-    state
-        .instance
+fn instance_name(view: &SignInView) -> String {
+    view.instance
         .as_ref()
-        .map(|facts| {
-            facts
-                .display_name
-                .clone()
-                .unwrap_or_else(|| facts.address.clone())
-        })
+        .map(|found| found.name().to_owned())
         .unwrap_or_default()
 }
 
-fn address(state: &SignInState) -> String {
-    match &state.step {
-        SignInStep::Discovering { address } => address.clone(),
-        _ => state
+fn address(view: &SignInView) -> String {
+    match &view.step {
+        SignInStepKind::Discovering { address } => address.clone(),
+        _ => view
             .instance
             .as_ref()
-            .map(|facts| facts.address.clone())
+            .map(|found| found.address.clone())
             .unwrap_or_default(),
     }
 }
 
-fn fault(state: &SignInState, fault: &SignInFault) -> SignInStage {
+fn fault(view: &SignInView, fault: &SignInFaultKind) -> SignInStage {
     let problem = match fault {
-        SignInFault::UnusableAddress => {
+        SignInFaultKind::UnusableAddress => {
             return SignInStage::Instance {
                 checking: false,
                 problem: Some(AddressProblem::Empty),
             };
         },
-        SignInFault::NotAnInstance | SignInFault::ForeignRedirect => {
+        SignInFaultKind::NotAnInstance | SignInFaultKind::ForeignRedirect => {
             return SignInStage::Instance {
                 checking: false,
                 problem: Some(AddressProblem::NotAnInstance),
             };
         },
-        SignInFault::Unreachable | SignInFault::Certificate(_) => SignInProblem::Unreachable {
-            address: address(state),
+        SignInFaultKind::Unreachable | SignInFaultKind::Certificate => SignInProblem::Unreachable {
+            address: address(view),
         },
-        SignInFault::Refused | SignInFault::CodeRejected | SignInFault::Locked { .. } => {
+        SignInFaultKind::Refused | SignInFaultKind::CodeRejected | SignInFaultKind::Locked { .. } => {
             SignInProblem::Refused
         },
-        SignInFault::CodeExpired | SignInFault::OutOfStep => SignInProblem::CodeExpired,
-        SignInFault::Incompatible => SignInProblem::Incompatible,
-        SignInFault::RateLimited { .. } => SignInProblem::RateLimited,
-        SignInFault::HarnessHostWithheld => SignInProblem::NoHarnessHost,
-        SignInFault::HarnessNotEnabledForUser => SignInProblem::NotEnabled,
-        SignInFault::Passkey(_) | SignInFault::Vault(_) | SignInFault::NothingKept => {
-            SignInProblem::Unexpected
-        },
+        SignInFaultKind::CodeExpired | SignInFaultKind::OutOfStep => SignInProblem::CodeExpired,
+        SignInFaultKind::Incompatible => SignInProblem::Incompatible,
+        SignInFaultKind::RateLimited { .. } => SignInProblem::RateLimited,
+        SignInFaultKind::HarnessHostWithheld => SignInProblem::NoHarnessHost,
+        SignInFaultKind::HarnessNotEnabledForUser => SignInProblem::NotEnabled,
+        SignInFaultKind::Vault => SignInProblem::Insecure,
+        SignInFaultKind::Passkey | SignInFaultKind::NothingKept => SignInProblem::Unexpected,
     };
     SignInStage::Problem(problem)
 }
@@ -152,37 +146,39 @@ fn fault(state: &SignInState, fault: &SignInFault) -> SignInStage {
 // Why: core has no device-code step to show (its pairing step waits for a
 // code typed in); the code slot stays empty until it publishes one.
 #[must_use]
-pub fn stage_from(state: &SignInState, online: bool) -> SignInStage {
+pub fn stage_from(view: &SignInView, online: bool) -> SignInStage {
     if !online {
         return SignInStage::Problem(SignInProblem::Offline);
     }
-    if let Phase::Error(f) = &state.phase {
-        return fault(state, f);
+    if let Phase::Error(f) = &view.phase {
+        return fault(view, f);
     }
-    let instance = instance_name(state);
-    match &state.step {
-        SignInStep::EnterAddress => SignInStage::Instance {
+    let instance = instance_name(view);
+    match &view.step {
+        SignInStepKind::EnterAddress => SignInStage::Instance {
             checking: false,
             problem: None,
         },
-        SignInStep::Discovering { .. } => SignInStage::Instance {
+        SignInStepKind::Discovering { .. } => SignInStage::Instance {
             checking: true,
             problem: None,
         },
-        SignInStep::BelowMinimumVersion { .. } => SignInStage::Problem(SignInProblem::Incompatible),
-        SignInStep::Options { .. } => SignInStage::Browser {
+        SignInStepKind::BelowMinimumVersion { .. } => {
+            SignInStage::Problem(SignInProblem::Incompatible)
+        },
+        SignInStepKind::Options { .. } => SignInStage::Browser {
             instance,
             waiting: false,
             code: None,
         },
-        SignInStep::Browser { .. }
-        | SignInStep::Passkey { .. }
-        | SignInStep::Pairing
-        | SignInStep::Exchanging { .. } => SignInStage::Browser {
+        SignInStepKind::Browser
+        | SignInStepKind::Passkey
+        | SignInStepKind::Pairing
+        | SignInStepKind::Exchanging { .. } => SignInStage::Browser {
             instance,
             waiting: true,
             code: None,
         },
-        SignInStep::SignedIn => SignInStage::Success { instance },
+        SignInStepKind::SignedIn => SignInStage::Success { instance },
     }
 }

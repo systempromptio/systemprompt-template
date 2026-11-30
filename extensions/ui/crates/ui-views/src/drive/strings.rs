@@ -1,19 +1,18 @@
 //! Every word the Drive page shows, so the view bodies hold none.
 
 use super::model::{DriveSort, EntryKind, EntrySync};
-use crate::governance::Admission;
+use systemprompt_screens::destinations::{DestinationAdmission, NotAdmittedReason};
 
 // Why: an unadmitted Drive says why in one line, not a page.
 #[must_use]
-pub const fn not_admitted(admission: Admission) -> Option<&'static str> {
+pub const fn not_admitted(admission: DestinationAdmission) -> Option<&'static str> {
     match admission {
-        Admission::Admitted => None,
-        Admission::Detached => Some("The Drive shows once this app is connected to an instance."),
-        Admission::NoExtension => {
-            Some("This instance has no Drive extension; an administrator can enable it.")
+        DestinationAdmission::Admitted | DestinationAdmission::Unstated => None,
+        DestinationAdmission::NotAdmitted(NotAdmittedReason::HarnessWithheld) => {
+            Some("This instance does not serve this app; an administrator can enable it.")
         },
-        Admission::NotGranted => {
-            Some("Your account may not open the Drive on this instance; ask an administrator.")
+        DestinationAdmission::NotAdmitted(NotAdmittedReason::ExtensionNotAdmitted) => {
+            Some("This instance has no Drive extension; an administrator can enable it.")
         },
     }
 }

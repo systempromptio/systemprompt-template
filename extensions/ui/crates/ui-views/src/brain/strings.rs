@@ -1,6 +1,6 @@
 //! Every word the Brain page shows, so the view bodies hold none.
 
-use systemprompt_harness::client::screen::brain::{BrainFailure, Decision};
+use systemprompt_screens::brain::{BrainFailure, Decision};
 
 pub const BRAIN: &str = "Brain";
 pub const FACTS: &str = "Facts";

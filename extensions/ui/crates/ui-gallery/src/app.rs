@@ -21,9 +21,7 @@ fn stage(t: &Tokens, s: &Gallery) -> El {
         Some(story) => (story.view)(t, s),
         None => page(
             t,
-            EmptyState::new("no-story", "Choose a story")
-                .description("Every component in every state is listed on the left.")
-                .build(t),
+            EmptyState::new("no-story", "Choose a story from the list").build(t),
         ),
     }
 }

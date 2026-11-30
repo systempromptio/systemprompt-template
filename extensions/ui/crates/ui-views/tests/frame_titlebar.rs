@@ -2,7 +2,7 @@
 // scheme. Chrome carries no path, no sync words and no key hints; names and
 // keys are in tooltips.
 
-use systemprompt_harness::client::screen::governance::{Fix, SyncLine};
+use systemprompt_screens::governance::{Fix, SyncLine};
 use systemprompt_ui_views::frame::{FrameIntent, SizeClass};
 
 use crate::common::{

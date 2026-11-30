@@ -3,14 +3,13 @@
 
 use std::path::PathBuf;
 
-use systemprompt_device::view::SyncErrorKind;
-use systemprompt_engine::store::{DiffSummary, IdClock, SessionId};
-use systemprompt_harness::client::screen::frame::{
+use systemprompt_screens::store::{DiffSummary, IdClock, SessionId};
+use systemprompt_screens::frame::{
     FrameModel, MainArea, ProjectEntry, TitleBarModel,
 };
-use systemprompt_harness::client::screen::governance::{Ago, InstanceName, SyncLine};
-use systemprompt_harness::client::screen::session_header::{HeaderState, RunPhase, SessionHeader};
-use systemprompt_harness::client::screen::sidebar::{
+use systemprompt_screens::governance::{Ago, InstanceName, SyncFailure, SyncLine};
+use systemprompt_screens::session_header::{HeaderState, RunPhase, SessionHeader};
+use systemprompt_screens::sidebar::{
     DayBucket, EmptyList, SessionEntry, SidebarModel, SidebarRow,
 };
 use systemprompt_ui_views::components::drawer::DrawerState;
@@ -23,7 +22,7 @@ use systemprompt_ui_views::frame::{
     Destination, FrameEvents, FrameIntent, FrameOffers, FrameParts, HeaderParts, SidebarParts,
     SizeClass, TitleBarStatus, admission_reason, frame, session_header, sidebar, titlebar,
 };
-use systemprompt_ui_views::governance::Admission;
+use systemprompt_screens::destinations::{DestinationAdmission, NotAdmittedReason};
 
 pub use systemprompt_ui_views::components::theme::rune::motion_gate::Run;
 
@@ -124,7 +123,7 @@ impl Host {
                     icon: &kit_glyphs::INBOX,
                     count: Some(4),
                     selected: false,
-                    unavailable: admission_reason(Admission::NoExtension),
+                    unavailable: admission_reason(DestinationAdmission::NotAdmitted(NotAdmittedReason::ExtensionNotAdmitted)),
                 },
                 Destination {
                     id: "settings".to_owned(),
@@ -450,6 +449,6 @@ pub fn assert_still(rt: &Runtime<Host>) {
 }
 
 pub const FAILED: SyncLine = SyncLine::Failed {
-    kind: SyncErrorKind::Unreachable,
+    kind: SyncFailure::Unreachable,
     ago: Ago::JustNow,
 };

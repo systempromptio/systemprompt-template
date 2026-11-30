@@ -1,7 +1,7 @@
 //! The open fact as the inspector shows it: its statement as the heading, where it came from and when (absolute here), its
 //! fields and its revision timeline. Focus goes back to the row on close.
 
-use systemprompt_harness::client::screen::brain::Load;
+use systemprompt_screens::brain::Load;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::size_class::SizeClass;

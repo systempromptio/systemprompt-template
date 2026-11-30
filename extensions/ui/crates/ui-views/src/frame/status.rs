@@ -3,7 +3,7 @@
 //! foot's icon row (the instance and the sync dot). The toolbar and the
 //! sidebar foot draw from here; neither spells the state out in chrome.
 
-use systemprompt_harness::client::screen::governance::{Fix, SyncLine, fix};
+use systemprompt_screens::governance::{Fix, SyncLine, fix};
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::glyphs;

@@ -3,10 +3,10 @@
 // loading, empty, failed, offline, stale, denied and partial states, and a
 // decision in flight and refused.
 
-use systemprompt_harness::client::screen::brain::{
+use systemprompt_screens::brain::{
     Availability, BrainFailure, Decision, DecisionOutcome, Load,
 };
-use systemprompt_harness::client::screen::states::{ScreenState, ScreenStates};
+use systemprompt_screens::states::{ScreenState, ScreenStates};
 use systemprompt_ui_views::brain::{
     BRAIN_KEY, BrainLink, BrainPage, QUEUE_KEY, fact_key, proposal_key,
 };

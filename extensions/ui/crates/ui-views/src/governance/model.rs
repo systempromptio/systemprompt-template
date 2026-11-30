@@ -5,8 +5,9 @@
 //! model yet for a session's applied rules or its decision log, so the host
 //! reduces its audit rows to these.
 
-use systemprompt_engine::config::{Action, Rule};
-use systemprompt_harness::client::screen::governance::{Ago, InstanceName, SyncLine};
+use systemprompt_screens::config::{Action, Rule};
+use systemprompt_screens::governance::{Ago, InstanceName, SyncLine};
+use systemprompt_screens::destinations::DestinationAdmission;
 
 use super::PageLoad;
 use crate::transcript::RowRef;
@@ -70,22 +71,12 @@ pub struct PolicyRefusal {
     pub scope: String,
 }
 
-/// Whether the instance admits a destination (Drive, Brain, Governance).
-/// One it does not admit stays in the sidebar, disabled, and its page says
-/// why in one line.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
-pub enum Admission {
-    #[default]
-    Admitted,
-    Detached,
-    NoExtension,
-    NotGranted,
-}
-
-/// The inspector's governance detail for the open session.
+/// The inspector's governance detail for the open session. `admission` is
+/// the instance's statement for Governance; one it does not admit says why
+/// in one line instead of the detail.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GovernanceDetail {
-    pub admission: Admission,
+    pub admission: DestinationAdmission,
     pub load: PageLoad,
     pub line: LiveLine,
     pub applied: Vec<AppliedRule>,

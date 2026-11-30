@@ -6,8 +6,8 @@
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 
-use systemprompt_engine::store::{MessageError, MessageWithParts, PartBody};
-use systemprompt_harness::client::screen::transcript::{
+use systemprompt_screens::store::{MessageError, MessageWithParts, PartBody};
+use systemprompt_screens::transcript::{
     TodoLine, ToolSummary, exit_code, metadata_text, output, summarize, todos,
 };
 

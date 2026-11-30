@@ -6,7 +6,7 @@
 //! polite live region with one label, so a sync that starts, lands or fails
 //! is read once. A failure adds the fix it asks for.
 
-use systemprompt_harness::client::screen::governance::{Fix, SyncLine, fix};
+use systemprompt_screens::governance::{Fix, SyncLine, fix};
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
 use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::indicators::StatusDot;

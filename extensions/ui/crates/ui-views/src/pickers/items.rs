@@ -5,9 +5,9 @@
 
 use std::path::PathBuf;
 
-use systemprompt_engine::run::{CommandInfo, ModelSpec, Protocol};
-use systemprompt_harness::client::screen::frame::ProjectEntry;
-use systemprompt_harness::client::screen::sidebar::{DayBucket, SidebarModel, SidebarRow};
+use systemprompt_screens::run::{CommandInfo, ModelSpec, Protocol};
+use systemprompt_screens::frame::ProjectEntry;
+use systemprompt_screens::sidebar::{DayBucket, SidebarModel, SidebarRow};
 
 use super::strings;
 

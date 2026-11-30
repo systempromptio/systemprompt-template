@@ -1,12 +1,13 @@
 //! The sample data every scene draws from: an account on a governed
 //! instance, its rules and decisions, a day of notifications and the build.
 
-use systemprompt_engine::config::{Action, Rule};
-use systemprompt_engine::store::SessionId;
-use systemprompt_harness::client::screen::governance::{Ago, InstanceName, SyncLine};
-use systemprompt_harness::client::screen::sidebar::DayBucket;
+use systemprompt_screens::config::{Action, Rule};
+use systemprompt_screens::store::SessionId;
+use systemprompt_screens::governance::{Ago, InstanceName, SyncLine};
+use systemprompt_screens::sidebar::DayBucket;
+use systemprompt_screens::destinations::DestinationAdmission;
 use systemprompt_ui_views::governance::{
-    Admission, AppliedRule, Decision, GovernanceDetail, LastDecision, LiveLine, PageLoad, PolicyRefusal,
+    AppliedRule, Decision, GovernanceDetail, LastDecision, LiveLine, PageLoad, PolicyRefusal,
     PolicySource,
 };
 use systemprompt_ui_views::notifications::{InboxModel, Notice, Subject};
@@ -155,7 +156,7 @@ pub(crate) fn governance(load: PageLoad) -> GovernanceDetail {
         ago,
     };
     GovernanceDetail {
-        admission: Admission::Admitted,
+        admission: DestinationAdmission::Admitted,
         load,
         line: line(SyncLine::Synced {
             ago: Ago::Minutes(5),

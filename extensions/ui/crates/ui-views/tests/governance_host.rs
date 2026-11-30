@@ -1,13 +1,14 @@
 // The governance test host: the detail model, the size it is drawn at, and
 // the intents a press sent.
 
-use systemprompt_engine::config::{Action, Rule};
-use systemprompt_harness::client::screen::governance::{Ago, InstanceName, SyncLine};
+use systemprompt_screens::config::{Action, Rule};
+use systemprompt_screens::governance::{Ago, InstanceName, SyncLine};
 use systemprompt_ui_views::components::theme::rune::{Cx, El, col};
 use systemprompt_ui_views::components::theme::{Embedded, Tokens};
 use systemprompt_ui_views::frame::SizeClass;
+use systemprompt_screens::destinations::DestinationAdmission;
 use systemprompt_ui_views::governance::{
-    Admission, AppliedRule, Decision, GovernanceDetail, GovernanceIntent, LastDecision, LiveLine, PageLoad,
+    AppliedRule, Decision, GovernanceDetail, GovernanceIntent, LastDecision, LiveLine, PageLoad,
     PolicySource, detail as detail_view, live_line,
 };
 use systemprompt_ui_views::transcript::RowRef;
@@ -39,7 +40,7 @@ pub fn line(sync: SyncLine) -> LiveLine {
 
 pub fn detail(load: PageLoad) -> GovernanceDetail {
     GovernanceDetail {
-        admission: Admission::Admitted,
+        admission: DestinationAdmission::Admitted,
         load,
         line: line(SyncLine::Synced {
             ago: Ago::Minutes(2),

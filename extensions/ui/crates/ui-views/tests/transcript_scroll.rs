@@ -108,7 +108,7 @@ fn a_streaming_reply_keeps_the_end_in_view() {
     let mut rt = run_at(host, DESKTOP);
     settle(&mut rt);
     for i in 0..4 {
-        if let Some(systemprompt_engine::store::PartBody::Text { text, .. }) = convo
+        if let Some(systemprompt_screens::store::PartBody::Text { text, .. }) = convo
             .messages
             .last_mut()
             .and_then(|m| m.parts.last_mut())

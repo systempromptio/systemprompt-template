@@ -1,6 +1,6 @@
 //! Every word the pickers show, so the view bodies hold none.
 
-use systemprompt_harness::client::screen::sidebar::DayBucket;
+use systemprompt_screens::sidebar::DayBucket;
 
 use super::PickerKind;
 

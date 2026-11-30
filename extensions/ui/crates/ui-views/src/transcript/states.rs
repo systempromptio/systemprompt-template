@@ -14,7 +14,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, row, text};
 use systemprompt_ui_components::typography::TextRole;
 
-use systemprompt_harness::client::optimistic::ActionKind;
+use systemprompt_screens::optimistic::ActionKind;
 
 use super::state::{ShapeKind, ShapeRow};
 use super::{Dispatch, TranscriptIntent, TranscriptState, clock, strings};

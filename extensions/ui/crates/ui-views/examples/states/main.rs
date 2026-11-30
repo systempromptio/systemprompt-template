@@ -10,9 +10,8 @@ mod scenes;
 mod session;
 
 use scenes::{CLASS, Demo, Page, SCENES, WIDTH};
-use systemprompt_device::view::SyncErrorKind;
-use systemprompt_harness::client::screen::frame::{FrameModel, MainArea, TitleBarModel};
-use systemprompt_harness::client::screen::governance::{Ago, InstanceName, SyncLine};
+use systemprompt_screens::frame::{FrameModel, MainArea, TitleBarModel};
+use systemprompt_screens::governance::{Ago, InstanceName, SyncFailure, SyncLine};
 use systemprompt_ui_views::components::glyphs as kit_glyphs;
 use systemprompt_ui_views::components::theme::rune::{App, AppSpec, Cx, El, TextEdit, col};
 use systemprompt_ui_views::components::theme::rune_kit::glyphs;
@@ -111,7 +110,7 @@ fn view(state: &Demo, cx: &mut Cx<Demo>) -> El {
         sync: Some(if offline(state) {
             SyncLine::Failed {
                 ago: Ago::Minutes(5),
-                kind: SyncErrorKind::Unreachable,
+                kind: SyncFailure::Unreachable,
             }
         } else {
             SyncLine::Synced {

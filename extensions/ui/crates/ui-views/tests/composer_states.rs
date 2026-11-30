@@ -5,7 +5,7 @@
 
 use std::path::PathBuf;
 
-use systemprompt_engine::run::AttachmentInput;
+use systemprompt_screens::run::AttachmentInput;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::composer::SendPhase;
 

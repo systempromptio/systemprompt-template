@@ -1,9 +1,9 @@
 //! The example's data: the models, a permission request, and the mode list
 //! the scenes open their pickers and docks on.
 
-use systemprompt_engine::run::{ModelSpec, Protocol};
-use systemprompt_engine::store::JsonMap;
-use systemprompt_engine::tools::PermissionRequest;
+use systemprompt_screens::run::{ModelSpec, Protocol};
+use systemprompt_screens::store::JsonMap;
+use systemprompt_screens::tools::PermissionRequest;
 use systemprompt_ui_views::pickers::{PickerItem, PickerList, model_items};
 
 pub(crate) fn models() -> Vec<ModelSpec> {

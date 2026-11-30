@@ -1,6 +1,6 @@
 //! Every word the inbox and its toasts show, so the view bodies hold none.
 
-use systemprompt_harness::client::screen::sidebar::DayBucket;
+use systemprompt_screens::sidebar::DayBucket;
 
 pub const INBOX: &str = "Inbox";
 pub const LIST: &str = "Notifications";

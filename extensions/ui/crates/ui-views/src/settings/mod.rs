@@ -28,7 +28,7 @@ pub use nav::offered;
 pub use page::{SECTION_HEADING, SETTINGS_KEY, settings};
 pub use shortcuts::{ShortcutGroup, ShortcutRow, shortcut_groups};
 
-use systemprompt_engine::config::Action;
+use systemprompt_screens::config::Action;
 use systemprompt_ui_components::theme::Embedded;
 use systemprompt_ui_components::theme::rune::TextEdit;
 

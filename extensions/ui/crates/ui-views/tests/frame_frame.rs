@@ -190,7 +190,7 @@ fn size_class_is_the_kits() {
 // agree on every width: Wide from 1200 pt.
 #[test]
 fn wide_starts_at_cores_1200() {
-    use systemprompt_harness::client::screen::size_class as core;
+    use systemprompt_screens::size_class as core;
     for width in [599.0, 600.0, 1199.0, 1200.0, 1600.0] {
         let ours = SizeClass::from_width(width);
         let theirs = core::SizeClass::from_width(width);
@@ -368,7 +368,7 @@ fn every_intent_has_a_binding_or_a_palette_entry() {
         FrameIntent::ToggleSidebar,
         FrameIntent::OpenProjectSwitcher,
         FrameIntent::OpenInstance,
-        FrameIntent::FixSync(systemprompt_harness::client::screen::governance::Fix::SyncNow),
+        FrameIntent::FixSync(systemprompt_screens::governance::Fix::SyncNow),
         FrameIntent::NewSession,
         FrameIntent::ClearSearch,
         FrameIntent::SelectSession(id.clone()),

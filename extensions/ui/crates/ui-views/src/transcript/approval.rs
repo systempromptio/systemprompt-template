@@ -11,7 +11,7 @@
 //! when the server refuses it, and settles as decided, decided elsewhere or
 //! timed out. A fact core does not carry yet is not drawn.
 
-use systemprompt_engine::tools::PermissionRequest;
+use systemprompt_screens::tools::PermissionRequest;
 use systemprompt_ui_components::surface::{Elevation, Notch, Surface};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, row, text};

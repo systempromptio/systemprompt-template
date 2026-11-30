@@ -9,7 +9,7 @@
 //! disclosure token; nothing else in the frame moves. Core models no window
 //! geometry: restoring size and position is the host's.
 
-use systemprompt_harness::client::screen::frame::{FrameModel, MainArea};
+use systemprompt_screens::frame::{FrameModel, MainArea};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, KeyEvent, Tx, col, row};
 
