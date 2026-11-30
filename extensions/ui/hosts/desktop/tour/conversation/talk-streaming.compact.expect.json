@@ -85,10 +85,7 @@
     {
       "key": "toggle-prt_00000000000000000000000007/tool-state",
       "role": "image",
-      "label": "Done",
-      "states": {
-        "busy": true
-      }
+      "label": "Done"
     },
     {
       "key": "toggle-prt_00000000000000000000000008",
@@ -98,10 +95,7 @@
     {
       "key": "toggle-prt_00000000000000000000000008/tool-state",
       "role": "image",
-      "label": "Done",
-      "states": {
-        "busy": true
-      }
+      "label": "Done"
     },
     {
       "key": "toggle-prt_00000000000000000000000009",
@@ -111,10 +105,7 @@
     {
       "key": "toggle-prt_00000000000000000000000009/tool-state",
       "role": "image",
-      "label": "Done",
-      "states": {
-        "busy": true
-      }
+      "label": "Done"
     },
     {
       "key": "toggle-prt_00000000000000000000000012",
@@ -124,10 +115,7 @@
     {
       "key": "toggle-prt_00000000000000000000000012/tool-state",
       "role": "status",
-      "label": "Running",
-      "states": {
-        "busy": true
-      }
+      "label": "Running"
     },
     {
       "key": "scroll",

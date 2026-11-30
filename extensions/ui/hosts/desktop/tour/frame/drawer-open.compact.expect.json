@@ -85,10 +85,7 @@
     {
       "key": "running",
       "role": "status",
-      "label": "Running",
-      "states": {
-        "busy": true
-      }
+      "label": "Running"
     },
     {
       "key": "day-Yesterday",
@@ -131,6 +128,11 @@
       "label": "Account and instance"
     },
     {
+      "key": "instance",
+      "role": "button",
+      "label": "Production"
+    },
+    {
       "key": "sync",
       "role": "button",
       "label": "Synced 5 min ago"
@@ -141,6 +143,7 @@
     "input",
     "session-ses_00000000000000000000000001",
     "destination-approvals",
+    "instance",
     "sync",
     "close-drawer"
   ],

@@ -3,9 +3,9 @@
   "purpose": "A session that is gone says so and offers New session",
   "nodes": [
     {
-      "key": "missing-new-session",
-      "role": "button",
-      "label": "New session",
+      "key": "session-header",
+      "role": "group",
+      "label": "Session header",
       "states": {
         "disabled": false,
         "checked": false,
@@ -129,7 +129,6 @@
   ],
   "focus": [
     "toggle-sidebar",
-    "missing-new-session",
     "sync",
     "toggle-inspector",
     "toggle-prt_00000000000000000000000005",
@@ -143,7 +142,7 @@
   "layout": [
     {
       "rule": "in_viewport",
-      "node": "missing-new-session"
+      "node": "header-note"
     },
     {
       "rule": "no_overflow",

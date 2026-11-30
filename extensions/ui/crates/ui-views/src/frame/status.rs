@@ -92,7 +92,9 @@ pub(super) fn status_button<S: 'static>(
                 .a11y_hidden(),
         );
     let el = if words_shown {
-        el.justify_start().px(s.xs).gap(s.xs).child(
+        // Why: the words give way (an ellipsis, the whole line in the
+        // tooltip) before the Retry beside them is cut.
+        el.justify_start().shrink().px(s.xs).gap(s.xs).child(
             text(strings::sync_short(line))
                 .key("sync-words")
                 .font(TextRole::Body.style(t, size))

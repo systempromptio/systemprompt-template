@@ -373,6 +373,39 @@ fn new_session_is_a_compact_row_with_its_keys_in_the_tooltip() {
     }
 }
 
+// A failure's words give way before its action: the Retry stays whole in
+// the foot and the words end in an ellipsis, the line whole in the tooltip.
+#[test]
+fn the_foot_keeps_the_sync_action_whole() {
+    for size in [SizeClass::Regular, SizeClass::Wide] {
+        for (brand, dark) in matrix() {
+            let mut host = Host::new(brand, dark);
+            host.size = size;
+            host.sync = crate::common::FAILED;
+            let rt = run(host, sidebar_view, DESKTOP);
+            let fix = find(&rt, "sync-fix");
+            let foot = find(&rt, "account");
+            assert!(
+                fix.rect[0] + width(&fix) <= foot.rect[0] + width(&foot) + 0.5,
+                "{} {size:?}: Retry at {:?} past the foot {:?}",
+                brand.id(),
+                fix.rect,
+                foot.rect
+            );
+            assert!(
+                (fix.visible[2] - width(&fix)).abs() < 0.5,
+                "{} {size:?}: Retry clipped to {:?}",
+                brand.id(),
+                fix.visible
+            );
+            assert!(
+                find(&rt, "sync").help.is_some(),
+                "the whole line is the tooltip"
+            );
+        }
+    }
+}
+
 // The sync state at the foot is a dot with its words, never a lone dot.
 #[test]
 fn the_foot_says_the_sync_state_in_words() {

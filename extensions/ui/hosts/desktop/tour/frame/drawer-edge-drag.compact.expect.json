@@ -85,10 +85,7 @@
     {
       "key": "running",
       "role": "status",
-      "label": "Running",
-      "states": {
-        "busy": true
-      }
+      "label": "Running"
     },
     {
       "key": "day-Yesterday",

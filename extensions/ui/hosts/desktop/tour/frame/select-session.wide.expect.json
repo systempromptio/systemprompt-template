@@ -17,17 +17,42 @@
       }
     },
     {
-      "key": "sidebar",
-      "role": "navigation",
-      "label": "Sidebar",
-      "states": {
-        "expanded": true
-      }
+      "key": "titlebar",
+      "role": "banner",
+      "label": "Title bar"
     },
     {
       "key": "toggle-sidebar",
       "role": "button",
       "label": "Hide sidebar",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "project-switcher",
+      "role": "button",
+      "label": "enterprise-demo"
+    },
+    {
+      "key": "changes",
+      "role": "button",
+      "label": "Changes: 2 files, +18 -4"
+    },
+    {
+      "key": "open-palette",
+      "role": "button",
+      "label": "Command palette"
+    },
+    {
+      "key": "toggle-inspector",
+      "role": "button",
+      "label": "Show details"
+    },
+    {
+      "key": "sidebar",
+      "role": "navigation",
+      "label": "Sidebar",
       "states": {
         "expanded": true
       }
@@ -82,10 +107,7 @@
     {
       "key": "running",
       "role": "status",
-      "label": "Running",
-      "states": {
-        "busy": true
-      }
+      "label": "Running"
     },
     {
       "key": "day-Yesterday",
@@ -128,6 +150,11 @@
       "label": "Account and instance"
     },
     {
+      "key": "instance",
+      "role": "button",
+      "label": "Production"
+    },
+    {
       "key": "sync",
       "role": "button",
       "label": "Synced 5 min ago"
@@ -135,31 +162,6 @@
     {
       "key": "main",
       "role": "main"
-    },
-    {
-      "key": "titlebar",
-      "role": "banner",
-      "label": "Title bar"
-    },
-    {
-      "key": "project-switcher",
-      "role": "button",
-      "label": "enterprise-demo"
-    },
-    {
-      "key": "changes",
-      "role": "button",
-      "label": "Changes: 2 files, +18 -4"
-    },
-    {
-      "key": "open-palette",
-      "role": "button",
-      "label": "Command palette"
-    },
-    {
-      "key": "toggle-inspector",
-      "role": "button",
-      "label": "Show details"
     },
     {
       "key": "transcript",
@@ -250,15 +252,16 @@
   ],
   "focus": [
     "toggle-sidebar",
-    "new-session",
-    "input",
-    "session-ses_00000000000000000000000001",
-    "destination-approvals",
-    "sync",
     "project-switcher",
     "changes",
     "open-palette",
     "toggle-inspector",
+    "new-session",
+    "input",
+    "session-ses_00000000000000000000000001",
+    "destination-approvals",
+    "instance",
+    "sync",
     "toggle-prt_00000000000000000000000005",
     "toggle-prt_00000000000000000000000007",
     "toggle-prt_00000000000000000000000008",
