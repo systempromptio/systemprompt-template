@@ -73,6 +73,14 @@ render_state() {
         --snap "$7/$6.png" --tree "$7/$6.json" > "$7/$6.log" 2>&1)
 }
 
+# Why: a flow whose intent follows a key press (the server's answer after a
+# keyed approval) is reached only in process; a window cannot replay it.
+window_ready() {
+    local why
+    why="$( (cd "$ui" && "$1" --state "$2" --snap /dev/null) 2>&1 >/dev/null | grep 'only the in-process tour' || true)"
+    [ -z "$why" ] || { echo "ui-tour: $2 has no picture: ${why#*: }"; return 1; }
+}
+
 states_pixels() {
     local bin n=0 ids id regular brand scheme
     bin="$(desktop)"
@@ -80,6 +88,7 @@ states_pixels() {
     for id in $ids; do
         regular="$("$bin" --list | awk -F'\t' -v id="$id" '$1 == id { print $4 }')"
         [ -n "$regular" ] || { echo "ui-tour: no state $id" >&2; exit 1; }
+        if ! window_ready "$bin" "$id"; then continue; fi
         for brand in $brands; do
             for scheme in $schemes; do
                 render_state "$bin" "$id" "$brand" "$scheme" "$regular" "$brand-$scheme" "$out/states/$id"
@@ -100,6 +109,7 @@ states_sheet() {
     mkdir -p "$dir"
     printf 'state\tscheme\tpath\n' > "$dir/index.tsv"
     while IFS="$(printf '\t')" read -r id _ _ regular _; do
+        window_ready "$bin" "$id" < /dev/null || continue
         for scheme in $schemes; do
             render_state "$bin" "$id" systemprompt "$scheme" "$regular" "$id-$scheme" "$dir"
             rm -f "$dir/$id-$scheme.json" "$dir/$id-$scheme.log"
