@@ -1,10 +1,9 @@
-//! The example's state and its scenes: a project with enough sessions to
-//! fill the list, and one named starting state per frame state.
+//! The frame's half of the example's state: a project with enough sessions
+//! to fill the list, the open session's header and the drawers.
 
 use std::path::PathBuf;
 use std::sync::OnceLock;
 
-use systemprompt_device::view::SyncErrorKind;
 use systemprompt_engine::store::{DiffSummary, IdClock, SessionId};
 use systemprompt_harness::client::screen::frame::ProjectEntry;
 use systemprompt_harness::client::screen::governance::{Ago, SyncLine};
@@ -162,64 +161,3 @@ pub(crate) fn apply(state: &mut FrameDemo, intent: FrameIntent) {
         _ => {},
     }
 }
-
-
-pub(crate) type Scene = (&'static str, fn(&mut FrameDemo));
-
-pub(crate) const SCENES: &[Scene] = &[
-    ("default", |_| {}),
-    ("selected", |s| s.select(1)),
-    ("header-loading", |s| {
-        s.select(0);
-        s.header = Some(HeaderState::Loading);
-    }),
-    ("header-missing", |s| {
-        s.select(0);
-        s.header = Some(HeaderState::Missing);
-    }),
-    ("loading", |s| s.empty = Some(EmptyList::Loading)),
-    ("no-sessions", |s| s.empty = Some(EmptyList::NoSessions)),
-    ("no-matches", |s| s.empty = Some(EmptyList::NoMatches)),
-    ("collapsed", |s| {
-        s.open = false;
-        s.select(0);
-    }),
-    ("sync-failed", |s| {
-        s.sync = SyncLine::Failed {
-            kind: SyncErrorKind::Unreachable,
-            ago: Ago::Minutes(2),
-        }
-    }),
-    ("empty-project", |s| {
-        s.project = None;
-        s.empty = Some(EmptyList::NoSessions);
-    }),
-    ("long-names", |s| {
-        s.titles[0] = Some(LONG.to_owned());
-        if let Some(project) = s.project.as_mut() {
-            project.name = "a-project-with-a-very-long-name-indeed".to_owned();
-            project.directory = PathBuf::from(format!(
-                "/home/someone/{}/enterprise-demo",
-                "nested/".repeat(12)
-            ));
-        }
-        s.select(0);
-    }),
-    ("drawer-open", |s| {
-        s.open = true;
-        s.drawer.open();
-    }),
-    ("inspector-open", |s| {
-        s.inspector_drawer.open();
-        s.select(1);
-        s.inspector = true;
-        s.open = true;
-    }),
-    ("compact", |s| {
-        s.compact = true;
-        s.sync = SyncLine::Failed {
-            kind: SyncErrorKind::Refused,
-            ago: Ago::JustNow,
-        };
-    }),
-];
