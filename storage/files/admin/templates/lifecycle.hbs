@@ -51,12 +51,12 @@
             <th>Table</th>
             <th>Window</th>
             <th>Live rows</th>
-            <th>Dead rows</th>
+            <th data-priority="3">Dead rows</th>
             <th>Total</th>
-            <th>Indexes</th>
+            <th data-priority="3">Indexes</th>
             <th>Oldest row</th>
             <th>Growth</th>
-            <th>Measured</th>
+            <th data-priority="3">Measured</th>
         </tr></thead>
         <tbody>
         {{#each measures}}
@@ -64,12 +64,12 @@
             <td><strong>{{table_name}}</strong></td>
             <td>{{window}}</td>
             <td class="sp-u-mono">{{formatNumber live_rows}}</td>
-            <td class="sp-u-mono">{{formatNumber dead_rows}}</td>
+            <td data-priority="3" class="sp-u-mono">{{formatNumber dead_rows}}</td>
             <td class="sp-u-mono">{{total}}</td>
-            <td class="sp-u-mono">{{indexes}}</td>
+            <td data-priority="3" class="sp-u-mono">{{indexes}}</td>
             <td>{{#if oldest_row}}{{oldest_row}}{{#if over_window}} {{> components/badge tone="err" text="beyond window"}}{{/if}}{{else}}<span class="sp-u-text-tertiary">empty</span>{{/if}}</td>
             <td>{{> components/badge tone=growth_tone text=growth_label}}</td>
-            <td>{{relativeTime measured_at}}</td>
+            <td data-priority="3">{{relativeTime measured_at}}</td>
         </tr>
         {{/each}}
         </tbody>
