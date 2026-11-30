@@ -1,0 +1,55 @@
+{
+  "story": "inspector-open",
+  "purpose": "The inspector beside, over or instead of the session, by size class",
+  "nodes": [
+    {
+      "key": "inspector-empty",
+      "role": "group",
+      "label": "Session details",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "inspector",
+      "role": "complementary",
+      "label": "Details"
+    },
+    {
+      "key": "inspector-back",
+      "role": "button",
+      "label": "Back to the session"
+    },
+    {
+      "key": "inspector-title",
+      "role": "heading",
+      "label": "Details"
+    }
+  ],
+  "focus": [
+    "inspector-back"
+  ],
+  "layout": [
+    {
+      "rule": "in_viewport",
+      "node": "inspector-empty"
+    },
+    {
+      "rule": "no_overflow",
+      "within": "main"
+    },
+    {
+      "rule": "min_size",
+      "min": 44
+    },
+    {
+      "rule": "one_primary"
+    }
+  ]
+}

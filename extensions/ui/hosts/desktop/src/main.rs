@@ -13,21 +13,21 @@
 //!   --script <json>       replay a timestamped input script
 //!   --scene <name>        start from a named state
 //! The host's own:
-//!   --brand systemprompt|graphite   the embedded theme (default systemprompt)
-//!   --version                       the version and the theme digest (gate G9)
-//!   --state <id>                    open one tour state: its seed, its
-//! intents,                                   and its key presses as an input
-//! script   --list                          every state: id, group, row, size,
-//! screen, title   --tour check|update             walk every state over the
-//! matrix in                                   process (scripts/ui/tour.sh
-//! --states-check)   --out <dir>                     where the tour writes
-//! trees   --expect <dir>                  the expectations (default this
-//! crate's tour/) Rune's window tooling has no reduced-motion flag at this rev,
-//! so a window or snapshot runs with full motion; the in-process tour covers
-//! both.
+//!   --brand systemprompt|graphite  the embedded theme (default systemprompt)
+//!   --version         the version and the theme digest (gate G9)
+//!   --state <id>      open one tour state: its seed, its intents, and its
+//!                     key presses as an input script
+//!   --list            every state: id, group, row, size, screen, title
+//!   --tour check|update  walk every state over the matrix in process
+//!                     (scripts/ui/tour.sh --states-check)
+//!   --group <name>    only that group's states (repeatable)
+//!   --jobs <n>        tour worker threads (default: every core)
+//!   --out <dir>       where the tour writes trees
+//!   --expect <dir>    the expectations (default this crate's tour/)
+//! Rune's window tooling has no reduced-motion flag at this rev, so a window
+//! or snapshot runs with full motion; the in-process tour covers both.
 
 mod cli;
-mod tour;
 
 use std::sync::OnceLock;
 
@@ -36,8 +36,10 @@ use systemprompt_ui_views::components::theme::rune::{App, AppSpec};
 use systemprompt_ui_views::components::theme::{UiTheme, install};
 use systemprompt_ui_views::hello::{self, SIZE, State, TITLE};
 
+use systemprompt_ui_desktop::frame_app::{self, FrameApp, TourCell};
+use systemprompt_ui_desktop::tour::{self, Screen};
+
 use crate::cli::{Cli, Run};
-use crate::tour::Screen;
 
 fn version_line(theme: &UiTheme) -> String {
     format!(
@@ -50,9 +52,35 @@ fn version_line(theme: &UiTheme) -> String {
 }
 
 static HELLO: OnceLock<&'static Script<State>> = OnceLock::new();
+static FRAME: OnceLock<&'static Script<FrameApp>> = OnceLock::new();
 
 fn hello_init() -> State {
     HELLO.get().map_or_else(State::default, |s| s.start())
+}
+
+// Why: a seed reads the cell it is drawn in (the drawer starts shut on a
+// compact window), so a window names its brand and width as a tour cell does.
+static CELL: OnceLock<TourCell> = OnceLock::new();
+
+fn frame_init() -> FrameApp {
+    let start = || {
+        FRAME
+            .get()
+            .map_or_else(frame_app::seed::project, |s| s.start())
+    };
+    CELL.get()
+        .map_or_else(start, |cell| frame_app::with_cell(*cell, start))
+}
+
+// Why: Rune's --size names the window in points; without it the state's
+// own regular size is the window.
+fn window_width(rune: &[String], regular: f32) -> f32 {
+    rune.iter()
+        .position(|a| a == "--size")
+        .and_then(|i| rune.get(i + 1))
+        .and_then(|size| size.split('x').next())
+        .and_then(|w| w.parse().ok())
+        .unwrap_or(regular)
 }
 
 // Why: a state's key presses reach a window as a Rune input script, so the
@@ -75,45 +103,86 @@ fn presses<S>(id: &str, script: &Script<S>, rune: &mut Vec<String>) -> Result<()
     Ok(())
 }
 
+fn launch<S: 'static>(theme: &'static UiTheme, rune: Vec<String>, spec: AppSpec<S>) {
+    App::new(AppSpec {
+        fonts: theme.fonts(),
+        families: theme.families(),
+        ..spec
+    })
+    .args(rune)
+    .run();
+}
+
 fn open(mut cli: Cli) -> Result<(), String> {
     let theme = UiTheme::embedded(cli.brand);
     install(theme);
-    let mut size = SIZE;
-    if let Some(state) = cli.state.as_deref().and_then(tour::find) {
-        size = state.regular();
-        match state.script {
-            Screen::Hello(script) => {
-                presses(state.id, script, &mut cli.rune)?;
-                HELLO.set(script).map_err(|_| "launched twice".to_owned())?;
+    let Some(state) = cli.state.as_deref().and_then(tour::find) else {
+        let spec = AppSpec::new(TITLE, SIZE, hello_init, hello::view);
+        launch(
+            theme,
+            cli.rune,
+            AppSpec {
+                scenes: hello::SCENES,
+                ..spec
             },
-        }
+        );
+        return Ok(());
+    };
+    let size = state.regular();
+    match state.script {
+        Screen::Hello(script) => {
+            presses(state.id, script, &mut cli.rune)?;
+            HELLO.set(script).map_err(|_| "launched twice".to_owned())?;
+            let spec = AppSpec::new(TITLE, size, hello_init, hello::view);
+            launch(
+                theme,
+                cli.rune,
+                AppSpec {
+                    scenes: hello::SCENES,
+                    ..spec
+                },
+            );
+        },
+        Screen::Frame(script) => {
+            presses(state.id, script, &mut cli.rune)?;
+            FRAME.set(script).map_err(|_| "launched twice".to_owned())?;
+            let cell = TourCell {
+                brand: cli.brand,
+                width: window_width(&cli.rune, size.0),
+            };
+            CELL.set(cell).map_err(|_| "launched twice".to_owned())?;
+            launch(
+                theme,
+                cli.rune,
+                AppSpec::new(TITLE, size, frame_init, frame_app::view),
+            );
+        },
     }
-    App::new(AppSpec::<State> {
-        scenes: hello::SCENES,
-        fonts: theme.fonts(),
-        families: theme.families(),
-        ..AppSpec::new(TITLE, size, hello_init, hello::view)
-    })
-    .args(cli.rune)
-    .run();
     Ok(())
 }
 
 fn tour_run(cli: &Cli, mode: tour::run::Mode) -> Result<(), String> {
-    let (failures, cells) = tour::run::run(mode, &cli.out, &cli.expect);
+    let plan = tour::run::Plan {
+        mode,
+        out: &cli.out,
+        dir: &cli.expect,
+        groups: &cli.groups,
+        jobs: cli.jobs,
+    };
+    let (failures, cells) = tour::run::run(&plan);
     for failure in &failures {
         eprintln!("ui-tour: FAIL {failure}");
     }
     if !failures.is_empty() {
         return Err(format!(
-            "ui-tour: {} of {cells} state cells failed",
+            "ui-tour: {} failed assertions over {cells} state cells",
             failures.len()
         ));
     }
-    println!(
-        "ui-tour: {} states, {cells} cells, every tree assertion holds",
-        tour::STATES.len()
-    );
+    let states = tour::states()
+        .filter(|s| cli.groups.is_empty() || cli.groups.iter().any(|g| g == s.group))
+        .count();
+    println!("ui-tour: {states} states, {cells} cells, every tree assertion holds");
     Ok(())
 }
 
@@ -129,7 +198,7 @@ fn main() {
             Ok(())
         },
         Run::List => {
-            for s in tour::STATES {
+            for s in tour::states() {
                 let (w, h) = s.regular();
                 let row = s.row.unwrap_or("-");
                 println!(
@@ -166,11 +235,19 @@ mod tests {
     }
 
     #[test]
+    fn a_window_takes_its_width_from_rune_size() {
+        let rune = |a: &[&str]| a.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+        assert!((window_width(&rune(&["--size", "390x844"]), 1120.0) - 390.0).abs() < f32::EPSILON);
+        assert!((window_width(&rune(&["--theme", "dark"]), 1120.0) - 1120.0).abs() < f32::EPSILON);
+    }
+
+    #[test]
     fn every_state_is_registered_once_and_runs_somewhere() {
-        let mut ids: Vec<&str> = tour::STATES.iter().map(|s| s.id).collect();
+        let mut ids: Vec<&str> = tour::states().map(|s| s.id).collect();
+        let all = ids.len();
         ids.sort_unstable();
         ids.dedup();
-        assert_eq!(ids.len(), tour::STATES.len());
-        assert!(tour::STATES.iter().all(|s| !s.schemes.is_empty()));
+        assert_eq!(ids.len(), all);
+        assert!(tour::states().all(|s| !s.schemes.is_empty()));
     }
 }

@@ -3,14 +3,41 @@
 //! brand, motion, size class) and checked against
 //! `tour/<group>/<id>.expect.json` (gate G7 for screens).
 
+mod conversation;
+mod frame;
+#[cfg(test)]
+mod frame_tests;
+mod known;
 mod registry;
+mod registry_flow;
+mod registry_frame;
+mod registry_talk;
 pub mod run;
+#[cfg(test)]
+mod talk_tests;
 
-use systemprompt_ui_tour::cell::{self, Cell};
+use systemprompt_ui_tour::cell::{self, Cell, SizeClass};
 use systemprompt_ui_tour::{Capture, Script};
-use systemprompt_ui_views::hello;
+use systemprompt_ui_views::hello::{self, SIZE, State};
 
-pub use registry::STATES;
+use crate::frame_app::{self, FrameApp, TourCell};
+
+// Why: one list in registry order (the hello view and the frame's states,
+// then the conversation's, then the flows), so every run reports alike.
+pub fn states() -> impl Iterator<Item = &'static TourState> {
+    registry::STATES
+        .iter()
+        .chain(registry_frame::STATES)
+        .chain(registry_talk::STATES)
+        .chain(registry_flow::STATES)
+}
+
+const HELLO: Script<State> = Script {
+    seed: State::default,
+    view: hello::view,
+    regular: SIZE,
+    steps: &[],
+};
 
 /// A scheme a state runs in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -23,6 +50,7 @@ pub enum Scheme {
 /// per screen state type, so each keeps its own typed seed.
 pub enum Screen {
     Hello(&'static Script<hello::State>),
+    Frame(&'static Script<FrameApp>),
 }
 
 /// One state of the tour. `id` is the old tour's slug where the state
@@ -51,20 +79,36 @@ impl TourState {
     pub fn capture(&self, cell: Cell) -> Capture {
         match self.script {
             Screen::Hello(script) => script.capture(cell),
+            Screen::Frame(script) => {
+                let at = TourCell {
+                    brand: cell.brand,
+                    width: cell::viewport(cell.size, script.regular).0,
+                };
+                frame_app::with_cell(at, || script.capture(cell))
+            },
         }
     }
 
     pub const fn regular(&self) -> (f32, f32) {
         match self.script {
             Screen::Hello(script) => script.regular,
+            Screen::Frame(script) => script.regular,
         }
     }
 
-    pub fn expect_id(&self) -> String {
-        format!("{}/{}", self.group, self.id)
+    // Why: the frame has one layout per size class (a drawer at Compact, an
+    // inspector pane at Wide), so its compact and wide cells keep their own
+    // expectations beside the regular one.
+    pub fn expect_id(&self, cell: Cell) -> String {
+        let suffix = match (&self.script, cell.size) {
+            (Screen::Frame(_), SizeClass::Compact) => ".compact",
+            (Screen::Frame(_), SizeClass::Wide) => ".wide",
+            _ => "",
+        };
+        format!("{}/{}{suffix}", self.group, self.id)
     }
 }
 
 pub fn find(id: &str) -> Option<&'static TourState> {
-    STATES.iter().find(|s| s.id == id)
+    states().find(|s| s.id == id)
 }
