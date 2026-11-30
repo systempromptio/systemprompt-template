@@ -15,7 +15,7 @@ use super::inbox::{
     ID, InboxAsk, InboxSlot, Lead, cause, model, opened_by, opening_route, waiting,
 };
 use super::{HostAction, PhoneShell, Platform, PushPermission, destinations};
-use crate::notifications::{InboxModel, NotificationIntent, Opening, PushBanner};
+use crate::notifications::{InboxModel, NotificationIntent, NotificationOpening as Opening, PushBanner};
 use crate::transcript::RowRef;
 
 fn slot(shell: &PhoneShell) -> Option<&InboxSlot> {

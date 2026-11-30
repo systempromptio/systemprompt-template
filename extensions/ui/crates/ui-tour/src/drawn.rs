@@ -62,7 +62,7 @@ pub fn drawn(all: &[ElementInfo]) -> Vec<Drawn> {
         .collect()
 }
 
-/// The elements above `i`, nearest first.
+// Why: The elements above `i`, nearest first.
 pub fn ancestors(all: &[Drawn], i: usize) -> impl Iterator<Item = (usize, &Drawn)> {
     std::iter::successors(all[i].parent, move |&p| all[p].parent).map(move |p| (p, &all[p]))
 }

@@ -32,10 +32,10 @@ pub struct Destination {
     pub unavailable: Option<String>,
 }
 
-/// Why an extension destination (Drive, Brain, Governance) is not open
-/// here, from the instance's statement in a `DestinationsModel` entry;
-/// `None` when it is admitted or the instance has said nothing, which
-/// keeps the destination enabled.
+// Why: Why an extension destination (Drive, Brain, Governance) is not open
+// here, from the instance's statement in a `DestinationsModel` entry;
+// `None` when it is admitted or the instance has said nothing, which
+// keeps the destination enabled.
 #[must_use]
 pub fn admission_reason(admission: DestinationAdmission) -> Option<String> {
     let why = match admission {
@@ -50,8 +50,8 @@ pub fn admission_reason(admission: DestinationAdmission) -> Option<String> {
     Some(why.to_owned())
 }
 
-/// Why the Brain is not open here, from its availability; `None` while it
-/// is ready or still being checked.
+// Why: Why the Brain is not open here, from its availability; `None` while it
+// is ready or still being checked.
 #[must_use]
 pub fn availability_reason(availability: Availability) -> Option<String> {
     let why = match availability {

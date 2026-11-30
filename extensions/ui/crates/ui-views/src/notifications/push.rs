@@ -12,8 +12,6 @@ use systemprompt_ui_components::typography;
 use super::{Dispatch, NotificationIntent, PushBanner, strings};
 use crate::governance::{ago_words, touch_height};
 
-/// The one action a quiet line offers: its key, its words, its weight and
-/// what it asks.
 pub(super) struct LineAction {
     pub key: &'static str,
     pub words: &'static str,

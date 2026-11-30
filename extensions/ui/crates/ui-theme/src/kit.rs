@@ -14,7 +14,8 @@ use systemprompt_theme::{
 
 use crate::ext::{Headings, Icons, Motion, Tokens};
 use crate::fixed::{
-    CONTROL_RADIUS, DISCLOSURE, OVERLAY_IN, OVERLAY_OUT, PANEL_DURATION, REFLOW, TOAST_TIMEOUT,
+    CONTROL_RADIUS, DISCLOSURE, LANDING, OVERLAY_IN, OVERLAY_OUT, PANEL_DURATION, REFLOW,
+    TOAST_TIMEOUT,
 };
 use crate::kit_groups::{density, diff, extra_colors, layout, shapes, syntax};
 use crate::kit_metrics::metrics;
@@ -266,6 +267,7 @@ fn motion(r: &Reader<'_>) -> Motion {
         panel: Spring::new(PANEL_DURATION, 0.0),
         disclosure: Spring::new(DISCLOSURE, 0.0),
         reflow: Spring::new(REFLOW, 0.0),
+        landing: Spring::new(LANDING, 0.0),
         pulse_period: r.period(LoopName::Pulse),
         toast_timeout: TOAST_TIMEOUT,
     }

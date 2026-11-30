@@ -144,7 +144,7 @@ fn the_header_yields_before_the_trailing_icons() {
         .map(|k| find(&rt, k).rect[0])
         .into_iter()
         .fold(f32::INFINITY, f32::min);
-    for key in ["run-retry", "failed", "changes"] {
+    for key in ["run-retry", "run-failed", "changes"] {
         let e = find(&rt, key);
         let end = e.rect[0] + e.rect[2];
         assert!(

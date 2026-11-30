@@ -135,7 +135,7 @@ fn an_overlay_open_on_the_first_frame_does_not_animate() {
 
 // Why: the built-in tooltip is Rune's own El::help surface, which scales
 // from 0.96 and fades out on Rune's long exit; that is upstream request R2
-// (tools/UPSTREAM-REQUESTS.md), so the timing checks below cover the kit's
+// (docs/ui/UPSTREAM-REQUESTS.md), so the timing checks below cover the kit's
 // own overlays only.
 fn kit_own() -> impl Iterator<Item = (Which, &'static str, &'static str)> {
     ALL.into_iter()

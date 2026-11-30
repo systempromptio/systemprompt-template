@@ -61,7 +61,6 @@ pub fn sidebar<S: 'static>(
     sidebar_with(t, model, parts, &ListExtras::default(), size, send)
 }
 
-/// The sidebar with [`ListExtras`]; `sidebar` is this with the default.
 pub fn sidebar_with<S: 'static>(
     t: &Tokens,
     model: &SidebarModel,

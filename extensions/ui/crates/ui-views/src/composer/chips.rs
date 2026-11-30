@@ -71,8 +71,8 @@ pub fn attachments<S: 'static>(
         )
 }
 
-/// The model chip's key: the model picker anchors to it by this key,
-/// whatever opener the host recorded.
+// Why: The model chip's key: the model picker anchors to it by this key,
+// whatever opener the host recorded.
 pub const MODEL_CHIP_KEY: &str = "model-chip";
 
 // Why: the chip opens the model picker, so it is marked expanded while

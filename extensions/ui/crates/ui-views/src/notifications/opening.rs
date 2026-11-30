@@ -11,7 +11,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col};
 
 use super::push::{LineAction, quiet_line};
-use super::{Dispatch, NotificationIntent, Opening, strings};
+use super::{Dispatch, NotificationIntent, NotificationOpening, strings};
 use crate::governance::{Failure, failed, muted_line, touch_height};
 
 pub const OPENING_KEY: &str = "inbox-opening";
@@ -25,11 +25,18 @@ fn back() -> Option<LineAction> {
     })
 }
 
-pub fn opening<S: 'static>(t: &Tokens, state: &Opening, size: SizeClass, send: Dispatch<S>) -> El {
+pub fn opening<S: 'static>(
+    t: &Tokens,
+    state: &NotificationOpening,
+    size: SizeClass,
+    send: Dispatch<S>,
+) -> El {
     let s = &t.layout.space;
     let body = match state {
-        Opening::Resolving => muted_line(t, "opening-resolving", strings::OPENING, size).busy(true),
-        Opening::Unknown => quiet_line(
+        NotificationOpening::Resolving => {
+            muted_line(t, "opening-resolving", strings::OPENING, size).busy(true)
+        },
+        NotificationOpening::Unknown => quiet_line(
             t,
             size,
             "opening-unknown",
@@ -37,7 +44,7 @@ pub fn opening<S: 'static>(t: &Tokens, state: &Opening, size: SizeClass, send: D
             back(),
             send,
         ),
-        Opening::Unavailable { destination } => quiet_line(
+        NotificationOpening::Unavailable { destination } => quiet_line(
             t,
             size,
             "opening-unavailable",
@@ -45,7 +52,7 @@ pub fn opening<S: 'static>(t: &Tokens, state: &Opening, size: SizeClass, send: D
             back(),
             send,
         ),
-        Opening::Failed { cause } => {
+        NotificationOpening::Failed { cause } => {
             let retry = ButtonProps::new("opening-retry", strings::RETRY)
                 .kind(ButtonKind::Secondary)
                 .size(ButtonSize::Small)

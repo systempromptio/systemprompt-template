@@ -31,10 +31,9 @@ pub enum PageLoad {
     },
     Offline,
     Refused(PolicyRefusal),
-    /// The read arrived with nothing in it.
     Empty,
-    /// The content of the read `since` ago, kept after a later one failed
-    /// for `cause`.
+    // Why: The content of the read `since` ago, kept after a later one failed
+    // for `cause`.
     Stale {
         since: Ago,
         cause: String,

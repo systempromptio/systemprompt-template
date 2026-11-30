@@ -119,7 +119,7 @@ fn ready<S: 'static>(
     if header.failed {
         line = line.child(pill(
             t,
-            "failed",
+            "run-failed",
             strings::FAILED.to_owned(),
             Tone::Danger,
             size,

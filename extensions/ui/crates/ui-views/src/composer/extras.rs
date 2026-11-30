@@ -151,7 +151,6 @@ fn upload<S: 'static>(
         .child(remove)
 }
 
-/// The draft's attachments, one line each, with where each upload stands.
 pub(super) fn uploads<S: 'static>(
     t: &Tokens,
     items: &[Upload],
@@ -173,7 +172,6 @@ pub(super) fn uploads<S: 'static>(
         )
 }
 
-/// What dictation heard so far, or why it stopped without words.
 pub(super) fn dictation(t: &Tokens, state: &Dictating, size: SizeClass) -> El {
     let (key, words) = match state {
         Dictating::Listening { heard } if heard.trim().is_empty() => {
@@ -195,7 +193,6 @@ pub(super) fn dictation(t: &Tokens, state: &Dictating, size: SizeClass) -> El {
         .w_full()
 }
 
-/// The mic: starts dictation, or stops it while it listens.
 pub(super) fn mic<S: 'static>(t: &Tokens, listening: bool, height: f32, send: Dispatch<S>) -> El {
     let label = if listening {
         strings::STOP_DICTATION

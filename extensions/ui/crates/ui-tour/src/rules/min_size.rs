@@ -37,8 +37,6 @@ fn inline_link(got: &Capture, stop: &[String]) -> bool {
     })
 }
 
-/// Every focus stop inside `within` that `skip` does not exempt is at
-/// least `min` points each way, whatever the size class.
 fn touch_targets(
     got: &Capture,
     within: Option<&str>,

@@ -53,7 +53,7 @@ pub struct AppliedRule {
 /// One decision the governor took for the session: the tool it was asked
 /// about, what it decided, when, and the rule that decided it, if any.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Decision {
+pub struct GovernorDecision {
     pub id: RowRef,
     pub tool: String,
     pub subject: String,
@@ -80,5 +80,5 @@ pub struct GovernanceDetail {
     pub load: PageLoad,
     pub line: LiveLine,
     pub applied: Vec<AppliedRule>,
-    pub decisions: Vec<Decision>,
+    pub decisions: Vec<GovernorDecision>,
 }

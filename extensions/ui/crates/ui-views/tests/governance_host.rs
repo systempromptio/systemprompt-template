@@ -8,8 +8,8 @@ use systemprompt_ui_views::components::theme::rune::{Cx, El, col};
 use systemprompt_ui_views::components::theme::{Embedded, Tokens};
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::governance::{
-    AppliedRule, Decision, GovernanceDetail, GovernanceIntent, LastDecision, LiveLine, PageLoad,
-    PolicySource, detail as detail_view, live_line,
+    AppliedRule, GovernanceDetail, GovernanceIntent, GovernorDecision, LastDecision, LiveLine,
+    PageLoad, PolicySource, detail as detail_view, live_line,
 };
 use systemprompt_ui_views::transcript::RowRef;
 
@@ -63,7 +63,7 @@ pub fn detail(load: PageLoad) -> GovernanceDetail {
             },
         ],
         decisions: vec![
-            Decision {
+            GovernorDecision {
                 id: RowRef("d1".to_owned()),
                 tool: "bash".to_owned(),
                 subject: "git status".to_owned(),
@@ -71,7 +71,7 @@ pub fn detail(load: PageLoad) -> GovernanceDetail {
                 source: PolicySource::User,
                 ago: Ago::JustNow,
             },
-            Decision {
+            GovernorDecision {
                 id: RowRef("d2".to_owned()),
                 tool: "bash".to_owned(),
                 subject: "rm -rf build".to_owned(),

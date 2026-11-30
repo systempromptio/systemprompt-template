@@ -21,7 +21,6 @@ fn column(t: &Tokens, key: &str, line: El) -> El {
         .child(line)
 }
 
-/// The one line over the rows for a stream that is not live, if any.
 pub(super) fn strip<S: 'static>(
     t: &Tokens,
     load: &Load,
@@ -51,7 +50,6 @@ pub(super) fn strip<S: 'static>(
     Some(column(t, "transcript-stream-column", line))
 }
 
-/// A session the instance refused to open: what it said, in the info tone.
 pub(super) fn refused(t: &Tokens, cause: &str, size: SizeClass) -> El {
     let callout = Callout::new(
         "transcript-refused",

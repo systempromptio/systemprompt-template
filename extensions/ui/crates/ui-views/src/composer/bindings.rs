@@ -21,5 +21,6 @@ pub fn composer_bindings() -> Vec<Binding<ComposerIntent>> {
         chord(ComposerIntent::PickModel, "Mod+Shift+M"),
         palette(ComposerIntent::PickModel, "Change model"),
         palette(ComposerIntent::UseSuggestion, "Use the focused suggestion"),
+        palette(ComposerIntent::Dictate, "Start or stop dictation"),
     ]
 }

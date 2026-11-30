@@ -14,7 +14,7 @@ mod toasts;
 
 pub use bindings::notification_bindings;
 pub use inbox::{INBOX_HEADING, INBOX_KEY, inbox};
-pub use model::{InboxModel, Notice, NoticeMark, Opening, PushBanner, Subject};
+pub use model::{InboxModel, Notice, NoticeMark, NotificationOpening, PushBanner, Subject};
 pub use opening::{OPENING_KEY, opening};
 pub use toasts::{notice_toast, toasts};
 
@@ -29,17 +29,12 @@ pub enum NotificationIntent {
     Refresh,
     LoadMore,
     AskForAccess,
-    /// Show the system's prompt to allow notifications.
     AllowPush,
-    /// Open the system's notification settings for this app.
     OpenPushSettings,
     RegisterPush,
     RevokePush,
-    /// Send the refused mark again.
     RetryMark,
-    /// Resolve the notification being opened again.
     RetryOpening,
-    /// Leave a notification that cannot be opened, back to the feed.
     CloseOpening,
 }
 

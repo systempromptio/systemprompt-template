@@ -7,8 +7,8 @@ use systemprompt_screens::governance::{Ago, InstanceName, SyncLine};
 use systemprompt_screens::sidebar::DayBucket;
 use systemprompt_screens::store::SessionId;
 use systemprompt_ui_views::governance::{
-    AppliedRule, Decision, GovernanceDetail, LastDecision, LiveLine, PageLoad, PolicyRefusal,
-    PolicySource,
+    AppliedRule, GovernanceDetail, GovernorDecision, LastDecision, LiveLine, PageLoad,
+    PolicyRefusal, PolicySource,
 };
 use systemprompt_ui_views::notifications::{InboxModel, Notice, Subject};
 use systemprompt_ui_views::settings::{AboutFacts, AccountFacts, ModelChoice, RuleRow};
@@ -147,7 +147,7 @@ pub(crate) fn governance(load: PageLoad) -> GovernanceDetail {
             source: r.source,
         })
         .collect();
-    let decision = |i: &str, tool: &str, subject: &str, rule: Rule, source, ago| Decision {
+    let decision = |i: &str, tool: &str, subject: &str, rule: Rule, source, ago| GovernorDecision {
         id: id(i),
         tool: tool.to_owned(),
         subject: subject.to_owned(),

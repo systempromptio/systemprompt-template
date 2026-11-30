@@ -33,7 +33,6 @@ pub enum ComposerIntent {
     RemoveAttachment(RowRef),
     PickModel,
     UseSuggestion(RowRef),
-    /// Start dictation, or stop it while it listens.
     Dictate,
 }
 

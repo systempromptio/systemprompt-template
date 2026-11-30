@@ -208,8 +208,6 @@ pub fn composer<S: 'static>(
     )
 }
 
-/// The composer with what a phone shows beside the draft
-/// ([`ComposerExtras`]); `composer` is this with the default.
 pub fn composer_with<S: 'static>(
     t: &Tokens,
     composer: &ComposerState,

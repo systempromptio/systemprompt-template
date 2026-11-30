@@ -47,43 +47,28 @@ pub enum NoticeMark {
 /// says it: the permission first, then the registration of its token.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PushBanner {
-    /// The system has not asked yet; Allow shows its prompt.
+    // Why: The system has not asked yet; Allow shows its prompt.
     Ask,
-    /// The person refused; the way back is the system's settings.
+    // Why: The person refused; the way back is the system's settings.
     Denied,
-    /// This build links no push provider.
     Unavailable,
-    /// Allowed, with a provider, and not registered yet.
+    // Why: Allowed, with a provider, and not registered yet.
     Ready,
     Registering,
-    Registered {
-        provider: String,
-        ago: Ago,
-    },
-    Revoked {
-        can_register: bool,
-    },
-    Failed {
-        cause: String,
-        can_register: bool,
-    },
-    /// The token the system gave was refused before it was sent.
+    Registered { provider: String, ago: Ago },
+    Revoked { can_register: bool },
+    Failed { cause: String, can_register: bool },
+    // Why: The token the system gave was refused before it was sent.
     Refused,
 }
 
 /// Where opening one notification by its id stands, until it leads on.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Opening {
+pub enum NotificationOpening {
     Resolving,
-    /// The instance holds no such notification.
     Unknown,
-    /// It leads to a destination this phone does not offer, named.
-    Unavailable {
-        destination: String,
-    },
-    Failed {
-        cause: String,
-    },
+    Unavailable { destination: String },
+    Failed { cause: String },
 }
 
 /// The inbox page's model: the read's state, the rows newest first, the
@@ -102,7 +87,7 @@ pub struct InboxModel {
     pub marks: Vec<(RowRef, NoticeMark)>,
     pub action_failed: Option<String>,
     pub push: Option<PushBanner>,
-    pub opening: Option<Opening>,
+    pub opening: Option<NotificationOpening>,
 }
 
 impl InboxModel {

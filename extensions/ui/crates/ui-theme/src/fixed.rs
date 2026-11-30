@@ -10,6 +10,10 @@ pub(crate) const OVERLAY_OUT: f32 = 0.08;
 pub(crate) const DISCLOSURE: f32 = 0.12;
 pub(crate) const REFLOW: f32 = 0.12;
 pub(crate) const PANEL_DURATION: f32 = 0.15;
+// Why: Rune measures a virtual list only on a growth stack, but the native
+// bar wants rows to land at once, so the growth spring is shorter than one
+// frame and a height change has landed by the next frame.
+pub(crate) const LANDING: f32 = 0.001;
 // Why: decision F-D25, the one switch for the notched corner on surfaces.
 // Off, every card, dialog and control draws the small radius on all four
 // corners (native bar N5) and only the brand mark is notched; on, they take

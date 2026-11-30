@@ -42,7 +42,6 @@ fn squash(family: &str) -> String {
         .collect()
 }
 
-/// The families each kind of text may be drawn in, squashed.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(super) struct Allowed {
     pub(super) interface: Vec<String>,

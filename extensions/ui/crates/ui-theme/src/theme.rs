@@ -142,14 +142,14 @@ impl UiTheme {
         self.fonts
     }
 
-    /// The sans and mono slots for `AppSpec::families`: the platform's
-    /// interface face, then the brand's own list.
+    // Why: The sans and mono slots for `AppSpec::families`: the platform's
+    // interface face, then the brand's own list.
     pub fn families(&self) -> (&str, &str) {
         (&self.ui_family, MONO_SLOT)
     }
 
-    /// The brand's own family list, drawn only by the wordmark beside the
-    /// brand mark.
+    // Why: The brand's own family list, drawn only by the wordmark beside the
+    // brand mark.
     pub fn brand_family(&self) -> &str {
         &self.brand_family
     }

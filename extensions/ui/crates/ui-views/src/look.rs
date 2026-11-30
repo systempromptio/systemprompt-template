@@ -12,7 +12,7 @@ use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::surface::{self, Elevation};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{
-    Color, El, GrowthSpec, Spring, TextStyle, col, edge, row, text,
+    Color, El, GrowthSpec, TextStyle, col, edge, row, text,
 };
 use systemprompt_ui_components::theme::rune_kit::{
     Button, ButtonMetrics, ButtonVariant, ControlSize, Spinner,
@@ -88,16 +88,13 @@ pub fn fade(t: &Tokens, el: El) -> El {
     systemprompt_ui_components::motion::overlay(t, el)
 }
 
-// Why: Rune measures a virtual list only on a growth stack, but the
-// native bar (section 4) wants rows to land at once and streaming text to
-// append with no per-token motion: no feather, no word fade, and a spring
-// shorter than one frame, so a height change has landed by the next frame.
-const LANDS_AT_ONCE: f32 = 0.001;
-
+// Why: the native bar (section 4) wants rows to land at once and streaming
+// text to append with no per-token motion: no feather, no word fade, and the
+// theme's landing spring, shorter than one frame.
 #[must_use]
-pub fn still_growth() -> GrowthSpec {
+pub fn still_growth(t: &Tokens) -> GrowthSpec {
     GrowthSpec {
-        spring: Spring::new(LANDS_AT_ONCE, 0.0),
+        spring: t.motion.landing,
         edge: edge::NO_MASK,
     }
 }

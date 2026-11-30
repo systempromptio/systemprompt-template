@@ -15,7 +15,7 @@ use super::inbox_flow::{dispatch, page_model};
 use super::phase::OFFLINE;
 use super::{HostAction, PhoneSession, PhoneShell, PushPermission, Route};
 use crate::governance::PageLoad;
-use crate::notifications::{NotificationIntent, Opening, PushBanner};
+use crate::notifications::{NotificationIntent, NotificationOpening as Opening, PushBanner};
 use crate::transcript::RowRef;
 
 const NOTIFICATION: &str = "6f1c2a3b-4d5e-4f60-8a71-92b3c4d5e6f7";
