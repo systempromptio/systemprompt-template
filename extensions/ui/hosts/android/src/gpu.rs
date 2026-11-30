@@ -11,9 +11,9 @@
 //! The debug build's crash on the emulator is not fixed here: it came from
 //! wgpu's `InstanceFlags::DEBUG`, which debug assertions turn on, so the
 //! native build compiles wgpu-types without them
-//! (`profile.dev.package.wgpu-types.debug-assertions=false`). Pinning GLES does not help on
-//! the emulator at the pin: its GLES adapter has no compute, and Rune asks for
-//! `Limits::downlevel_defaults()` at least, so no device is made.
+//! (`profile.dev.package.wgpu-types.debug-assertions=false`). Pinning GLES does
+//! not help on the emulator at the pin: its GLES adapter has no compute, and
+//! Rune asks for `Limits::downlevel_defaults()` at least, so no device is made.
 
 pub const PROPERTY: &str = "debug.systemprompt.ui.gpu";
 pub const EMULATOR_GLES: &str = "OpenGL ES";

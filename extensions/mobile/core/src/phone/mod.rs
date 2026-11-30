@@ -29,6 +29,7 @@ pub fn open_app(facts: AppFacts) -> Result<Arc<App>, MobileError> {
     }
     let app = App::new(facts)?;
     *slot = Some(Arc::clone(&app));
+    drop(slot);
     Ok(app)
 }
 
@@ -57,5 +58,8 @@ pub fn app() -> Option<Arc<App>> {
 
 #[must_use]
 pub fn sign_in() -> Option<Arc<SignIn>> {
-    SIGN_IN.lock().unwrap_or_else(PoisonError::into_inner).clone()
+    SIGN_IN
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .clone()
 }

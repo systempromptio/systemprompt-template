@@ -60,13 +60,12 @@ static SERVICES: Mutex<Option<Arc<dyn PhoneServices>>> = Mutex::new(None);
 
 pub(super) fn emit(event: PhoneEvent) {
     let mut hub = HUB.lock().unwrap_or_else(PoisonError::into_inner);
-    match hub.sink.clone() {
-        Some(sink) => {
-            drop(hub);
-            sink(event);
-        },
-        None => hub.waiting.push(event),
-    }
+    let Some(sink) = hub.sink.clone() else {
+        hub.waiting.push(event);
+        return;
+    };
+    drop(hub);
+    sink(event);
 }
 
 /// Routes every event to `sink` from now on, the ones waiting first.
@@ -85,7 +84,10 @@ pub fn deliver_to(sink: impl Fn(PhoneEvent) + Send + Sync + 'static) {
 
 #[must_use]
 pub fn services() -> Option<Arc<dyn PhoneServices>> {
-    SERVICES.lock().unwrap_or_else(PoisonError::into_inner).clone()
+    SERVICES
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .clone()
 }
 
 #[uniffi::export]

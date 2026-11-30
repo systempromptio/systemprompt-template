@@ -36,7 +36,11 @@ class LaunchArgumentsDebugTest {
     fun theDebugLockIsAManagedConfigurationThatAllowsNoOtherInstance() {
         val extras = mapOf(LaunchArguments.LOCKED_INSTANCE to "http://127.0.0.1:8765")
         assertEquals(
-            ManagedConfig(defaultInstance = "http://127.0.0.1:8765", pinnedManifestKey = null, otherInstancesAllowed = false),
+            ManagedConfig(
+                defaultInstance = "http://127.0.0.1:8765",
+                pinnedManifestKey = null,
+                otherInstancesAllowed = false
+            ),
             readLaunchArguments { extras[it] }?.managed()
         )
         assertNull(LaunchArguments(instance = "http://127.0.0.1:8765").managed())

@@ -1,16 +1,11 @@
 package io.systemprompt.mobile
 
-import android.animation.ValueAnimator
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
-import android.provider.MediaStore
 import android.system.Os
 import android.util.Log
-import android.view.Choreographer
-import android.view.View
 import dev.rune.RuneActivity
 import kotlinx.coroutines.launch
 import uniffi.systemprompt_mobile.ManagedConfig
@@ -42,7 +37,7 @@ class MainActivity : RuneActivity() {
     private var managed: ManagedConfig? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        publishReducedMotion()
+        ActivityPlatform.publishReducedMotion()
         Os.setenv(TEXT_SCALE_ENV, resources.configuration.fontScale.toString(), true)
         val arguments = readLaunchArguments { intent.getStringExtra(it) }
         arguments?.appVersion?.let { holder.reportVersion(it) }
@@ -53,7 +48,7 @@ class MainActivity : RuneActivity() {
         installPhoneServices(services)
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) receive(intent)
-        primeAccessibilityAfterFirstFrames()
+        ActivityPlatform.primeAccessibilityAfterFirstFrames(runeView, createdAt) { resumed }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -62,7 +57,7 @@ class MainActivity : RuneActivity() {
     }
 
     override fun onResume() {
-        val reduced = publishReducedMotion()
+        val reduced = ActivityPlatform.publishReducedMotion()
         super.onResume()
         resumed = true
         holder.attach(this)
@@ -88,23 +83,7 @@ class MainActivity : RuneActivity() {
     }
 
     override fun launchDocumentPicker(requestId: Long, intent: Intent) {
-        super.launchDocumentPicker(requestId, systemPicker(intent))
-    }
-
-    // Why: Rune asks for every pick with the documents UI; a pick of images alone is the system photo
-    // picker's, which hands back the same content URIs.
-    private fun systemPicker(intent: Intent): Intent {
-        val types = intent.getStringArrayExtra(Intent.EXTRA_MIME_TYPES)?.toList() ?: listOfNotNull(intent.type)
-        val photos = intent.action == Intent.ACTION_OPEN_DOCUMENT &&
-            types.isNotEmpty() &&
-            types.all { it.startsWith(IMAGE_TYPES) }
-        if (!photos || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return intent
-        return Intent(MediaStore.ACTION_PICK_IMAGES).apply {
-            type = IMAGE_TYPE
-            if (intent.getBooleanExtra(Intent.EXTRA_ALLOW_MULTIPLE, false)) {
-                putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, MediaStore.getPickImagesMaxLimit())
-            }
-        }
+        super.launchDocumentPicker(requestId, ActivityPlatform.systemPicker(intent))
     }
 
     private fun receive(intent: Intent) {
@@ -147,57 +126,13 @@ class MainActivity : RuneActivity() {
         }
     }
 
-    private fun publishReducedMotion(): Boolean {
-        val reduced = !ValueAnimator.areAnimatorsEnabled()
-        Os.setenv(REDUCED_MOTION_ENV, if (reduced) "1" else "0", true)
-        return reduced
-    }
-
     private external fun nativeReducedMotion(reduced: Boolean)
-
-    private fun primeAccessibilityAfterFirstFrames() {
-        val choreographer = Choreographer.getInstance()
-        var frames = 0
-        var nudges = 0
-        val callback = object : Choreographer.FrameCallback {
-            override fun doFrame(frameTimeNanos: Long) {
-                if (runeView.holder.surface?.isValid == true) frames += 1
-                if (frames < PRIME_AFTER_FRAMES) {
-                    choreographer.postFrameCallback(this)
-                    return
-                }
-                val root = runeView.accessibilityNodeProvider?.createAccessibilityNodeInfo(View.NO_ID)
-                val children = root?.childCount ?: 0
-                if (children > 0 || frames >= PRIME_GIVE_UP_FRAMES) {
-                    val ms = SystemClock.uptimeMillis() - createdAt
-                    Log.i(
-                        TAG,
-                        "accessibility tree: $children root children after $frames frames, $nudges nudges, $ms ms"
-                    )
-                    return
-                }
-                if (frames % PRIME_NUDGE_EVERY == 0 && resumed) {
-                    nudges += 1
-                    runeView.onPause()
-                    runeView.onResume()
-                }
-                choreographer.postFrameCallback(this)
-            }
-        }
-        choreographer.postFrameCallback(callback)
-    }
 
     companion object {
         /** The intent extra a notification names the route it opens with. */
         const val EXTRA_ROUTE = "io.systemprompt.mobile.extra.ROUTE"
 
-        private const val TAG = "MobileHost"
-        private const val REDUCED_MOTION_ENV = "SYSTEMPROMPT_UI_REDUCED_MOTION"
+        internal const val TAG = "MobileHost"
         private const val TEXT_SCALE_ENV = "RUNE_TEXT_SCALE"
-        private const val IMAGE_TYPES = "image/"
-        private const val IMAGE_TYPE = "image/*"
-        private const val PRIME_AFTER_FRAMES = 3
-        private const val PRIME_NUDGE_EVERY = 6
-        private const val PRIME_GIVE_UP_FRAMES = 240
     }
 }
