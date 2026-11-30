@@ -51,5 +51,6 @@ pub(super) fn permission_ask(session: &SessionId, metadata: Value) -> TestResult
         always: strings(&["cargo *"]),
         title: "cargo test".to_owned(),
         metadata,
+        input: Value::Null,
     })
 }

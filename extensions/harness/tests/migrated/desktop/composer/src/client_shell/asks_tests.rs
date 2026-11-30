@@ -23,6 +23,7 @@ fn ask(session: &SessionId) -> TestResult<PermissionAsk> {
         always: Vec::new(),
         title: "src/a.rs".to_owned(),
         metadata: Default::default(),
+        input: Default::default(),
     })
 }
 

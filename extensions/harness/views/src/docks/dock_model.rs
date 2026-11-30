@@ -15,7 +15,7 @@ pub const ARM_DELAY: Duration = Duration::from_millis(600);
 /// The request at the head of the docks.
 #[derive(Debug, Clone, PartialEq)]
 pub enum DockHead {
-    Permission(PermissionAsk),
+    Permission(Box<PermissionAsk>),
     Question(QuestionAsk),
 }
 
@@ -65,7 +65,7 @@ pub fn head(model: &SessionModel) -> Option<(DockHead, usize)> {
     let first = model
         .permissions
         .first()
-        .map(|ask| DockHead::Permission(ask.clone()))
+        .map(|ask| DockHead::Permission(Box::new(ask.clone())))
         .or_else(|| {
             model
                 .questions

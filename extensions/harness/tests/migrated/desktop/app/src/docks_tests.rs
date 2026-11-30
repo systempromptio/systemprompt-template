@@ -28,6 +28,7 @@ fn permission(session: &SessionId) -> TestResult<PermissionAsk> {
         always: Vec::new(),
         title: "cargo test".to_owned(),
         metadata: Default::default(),
+        input: Default::default(),
     })
 }
 
