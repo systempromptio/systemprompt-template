@@ -229,6 +229,7 @@ pub(super) fn build_sort_headers(
                     (true, "asc") => "\u{2191}",
                     (true, _) => "\u{2193}",
                 },
+                priority: None,
             }
         })
         .collect()

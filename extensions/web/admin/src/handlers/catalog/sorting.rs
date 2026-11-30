@@ -10,7 +10,7 @@
 // sort-header builder, and `lib.rs` and the catalog views name the type
 // through it.
 pub(crate) use crate::handlers::ssr::types::SortHeaderView;
-pub(crate) use crate::handlers::ssr::types::table::SortColumn;
+pub(crate) use crate::handlers::ssr::types::table::{ColumnPriority, SortColumn};
 
 // Why: The header row for `columns`, given the base path and the applied order.
 //
@@ -43,6 +43,7 @@ pub fn sort_headers(
                 active,
                 descending,
             )
+            .with_priority(col.priority)
         })
         .collect()
 }

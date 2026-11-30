@@ -89,6 +89,7 @@ const fn spec(
         label,
         class,
         hint,
+        priority: None,
     }
 }
 
