@@ -122,9 +122,9 @@
                       <table class="sp-table__el sp-table__el--nested">
                           <thead><tr>
                               <th class="sp-col-conversation">Conversation</th>
-                              <th class="sp-col-model">Model</th>
+                              <th data-priority="3" class="sp-col-model">Model</th>
                               <th class="sp-table__cell--num">Turns</th>
-                              <th class="sp-table__cell--num">Tools</th>
+                              <th data-priority="3" class="sp-table__cell--num">Tools</th>
                               <th class="sp-table__cell--num">Cost</th>
                               <th class="sp-col-date">Last activity</th>
                           </tr></thead>
@@ -135,9 +135,9 @@
                                   <a href="{{this.detail_url}}" class="sp-u-link-strong sp-p-contexts__title">{{this.conversation_title}}</a>
                                   {{#if this.error_count}}<span class="sp-badge sp-badge--err" title="{{this.error_count}} failed request(s)">{{this.error_count}}</span>{{/if}}
                               </td>
-                              <td class="sp-col-model">{{#if this.model}}<span class="sp-badge sp-badge--info">{{this.model}}</span>{{else}}<span class="sp-u-text-tertiary">&mdash;</span>{{/if}}</td>
+                              <td data-priority="3" class="sp-col-model">{{#if this.model}}<span class="sp-badge sp-badge--info">{{this.model}}</span>{{else}}<span class="sp-u-text-tertiary">&mdash;</span>{{/if}}</td>
                               <td class="sp-table__cell--num">{{formatNumber this.turn_count}}</td>
-                              <td class="sp-table__cell--num">{{formatNumber this.tool_call_count}}</td>
+                              <td data-priority="3" class="sp-table__cell--num">{{formatNumber this.tool_call_count}}</td>
                               <td class="sp-table__cell--num sp-u-mono">{{this.cost_display}}</td>
                               <td class="sp-col-date sp-table__cell--date" title="{{this.last_at}}">{{#if this.last_relative}}{{this.last_relative}}{{else}}&mdash;{{/if}}</td>
                           </tr>

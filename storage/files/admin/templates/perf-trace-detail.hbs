@@ -85,7 +85,7 @@
           <th data-priority="2" class="sp-col-model">Model</th>
           <th data-priority="3" class="sp-table__cell--num">Latency</th>
           <th class="sp-table__cell--num">Duration</th>
-          <th data-priority="2" class="sp-table__cell--num">Cost</th>
+          <th data-priority="3" class="sp-table__cell--num">Cost</th>
           <th class="sp-col-status">Status</th>
           <th class="sp-table__cell--actions"><span class="sp-u-sr-only">Actions</span></th>
         </tr></thead>
@@ -98,12 +98,12 @@
               <span class="sp-waterfall__swatch sp-waterfall__swatch--{{this.kind}}"></span>
               {{this.kind}}
             </td>
-            <td data-priority="3" class="sp-u-truncate sp-table__cell--mono" title="{{this.name}}">{{this.name}}</td>
-            <td class="sp-col-status sp-table__cell--muted">{{this.provider}}</td>
+            <td class="sp-u-truncate sp-table__cell--mono" title="{{this.name}}">{{this.name}}</td>
+            <td data-priority="3" class="sp-col-status sp-table__cell--muted">{{this.provider}}</td>
             <td data-priority="2" class="sp-col-model sp-table__cell--mono" title="{{this.model}}">{{this.model}}</td>
-            <td class="sp-table__cell--num">{{this.latency_display}}</td>
+            <td data-priority="3" class="sp-table__cell--num">{{this.latency_display}}</td>
             <td class="sp-table__cell--num">{{this.duration_display}}</td>
-            <td class="sp-table__cell--num sp-u-mono">{{this.cost_display}}</td>
+            <td data-priority="3" class="sp-table__cell--num sp-u-mono">{{this.cost_display}}</td>
             <td class="sp-col-status">
               {{#if (eq this.status "deny")}}<span class="sp-badge sp-badge--err">DENY</span>{{/if}}
               {{#if (eq this.status "error")}}<span class="sp-badge sp-badge--warn">ERROR</span>{{/if}}

@@ -29,9 +29,9 @@
           note=(concat kpis.total_input_tokens " in / " kpis.total_output_tokens " out")}}
       {{> components/kpi label="Cost" value=kpis.total_cost_display note="billed"}}
       {{#if header.started_at_local}}
-        {{> components/kpi label="Started" value=header.started_at_local note=header.duration_display}}
+        {{> components/kpi label="Ran" value=header.duration_display note=header.started_at_local hint=(concat "Started " header.started_at_local)}}
       {{else}}
-        {{> components/kpi label="Started" value="—" note=header.duration_display}}
+        {{> components/kpi label="Ran" value=header.duration_display note="start not recorded"}}
       {{/if}}
       {{#if rating_average}}
         {{> components/kpi label="Rated" value=rating_average unit="/5" note=(concat rating_count " rating(s)")}}

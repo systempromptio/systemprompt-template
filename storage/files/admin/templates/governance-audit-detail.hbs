@@ -124,7 +124,7 @@
                 {{#if (eq this.decision "allow")}}<span class="sp-badge sp-badge--ok">ALLOW</span>{{/if}}
                 {{#if (eq this.decision "warn")}}<span class="sp-badge sp-badge--warn">WARN</span>{{/if}}
               </td>
-              <td>{{this.reason}}</td>
+              <td data-priority="3">{{this.reason}}</td>
               <td class="sp-col-date">{{this.created_at}}</td>
             </tr>
           {{/each}}

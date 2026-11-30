@@ -1,5 +1,12 @@
 {{#> layout title="Connect your workstation" page="bridge-setup"}}
     {{#*inline "content"}}
+    {{!-- The trail is static: this page has one place in the console, under
+          Connect, and its handler passes no crumbs of its own. --}}
+    <nav class="sp-breadcrumbs" aria-label="Breadcrumb">
+        <a href="/admin/connect">Connect</a>
+        <span class="sp-breadcrumbs__sep" aria-hidden="true">›</span>
+        <span aria-current="page">Connect your workstation</span>
+    </nav>
     {{> components/page-header title="Connect your workstation"}}
 
     <div class="sp-card sp-u-mb-6">
