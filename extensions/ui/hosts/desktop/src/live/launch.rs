@@ -129,12 +129,14 @@ impl Stopper {
 /// which takes them from the launch arguments, from a later launch the
 /// single instance hands over, and from the system on macOS, so they are
 /// not acted on twice here. `data_root` replaces the brand's data root for
-/// a copy that keeps its files apart (`--data-root`).
+/// a copy that keeps its files apart (`--data-root`); `inactive` opens the
+/// window without focus (`--drive`).
 pub fn open(
     theme: &'static UiTheme,
     rune: Vec<String>,
     request: &LaunchRequest,
     data_root: Option<PathBuf>,
+    inactive: bool,
 ) -> Result<(App<LiveApp>, Stopper), String> {
     let identity = systemprompt_harness_brand::identity();
     let runtime = tokio::runtime::Builder::new_multi_thread()
@@ -175,6 +177,9 @@ pub fn open(
     .on_open_url(url_opened)
     .on_close(save)
     .on_quit(save);
+    // Why: a driven copy opens without taking the keyboard from whatever
+    // the person at the machine is working in.
+    let app = if inactive { app.open_inactive() } else { app };
     let link = runner::connect(services, runtime.handle().clone(), app.handle())?;
     link.follow();
     Ok((app, Stopper { runtime, link }))

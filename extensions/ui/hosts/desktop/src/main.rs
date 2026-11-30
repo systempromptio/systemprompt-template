@@ -153,7 +153,7 @@ fn live(
     // Why: a copy on its own data root is a second process of the app, so
     // it adds no second tray item beside the installed one's.
     let own_root = data_root.is_some();
-    let (app, stopper) = live_app::open(theme, rune, &request, data_root)?;
+    let (app, stopper) = live_app::open(theme, rune, &request, data_root, drive.is_some())?;
     if let Some(dir) = &drive {
         systemprompt_ui_desktop::live::drive::start(dir, app.handle())?;
     }

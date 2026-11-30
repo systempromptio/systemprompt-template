@@ -81,6 +81,13 @@ public class WalkWin {
   [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int hgt, uint flags);
   [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
   public struct RECT { public int L, T, R, B; }
+  static System.Threading.Timer beat;
+  // A pointer move at the window's corner every 120 ms: Rune counts a window the pointer
+  // reaches as seen, so the parked copy keeps drawing live as a window in view does.
+  public static void Beat(IntPtr h) {
+    beat = new System.Threading.Timer(delegate { PostMessage(h, 0x0200, IntPtr.Zero, (IntPtr)((2 << 16) | 2)); }, null, 0, 120);
+  }
+  public static void Rest() { if (beat != null) { beat.Dispose(); beat = null; } }
 }
 "@
 [WalkWin]::SetProcessDPIAware() | Out-Null
@@ -121,9 +128,15 @@ for ($i = 0; $i -lt 300; $i++) {
 }
 if ($hwnd -eq [IntPtr]::Zero -or -not (Test-Path $stateFile)) { if (-not $p.HasExited) { $p.Kill() }; "FAIL no window and state within 30 s"; exit 1 }
 $flags = 0x0004 -bor 0x0010   # SWP_NOZORDER, SWP_NOACTIVATE
-# Why: the copy is parked off the visible desktop so it does not sit over the
-# owner's work; PrintWindow reads it there all the same.
-if (-not $OnScreen) { [WalkWin]::SetWindowPos($hwnd, [IntPtr]::Zero, -30000, -30000, 0, 0, ($flags -bor 0x0001)) | Out-Null }
+# Why: the copy goes to the bottom of the window order, under the owner's
+# work (it opens without focus). Rune stops live drawing for a window other
+# windows cover, and a window off the desktop is never presented, so it stays
+# on the desktop and a pointer move at its corner keeps it counted as seen;
+# PrintWindow reads its own surface whatever lies over it.
+if (-not $OnScreen) {
+    [WalkWin]::SetWindowPos($hwnd, [IntPtr]1, 0, 0, 0, 0, (0x0010 -bor 0x0001 -bor 0x0002)) | Out-Null
+    [WalkWin]::Beat($hwnd)
+}
 $scale = [WalkWin]::GetDpiForWindow($hwnd) / 96.0
 Note "window $hwnd pid $($p.Id) scale $scale"
 
@@ -250,6 +263,7 @@ if (-not $Script) {
         if ($problem) { Note "step $n failed: $problem"; Shot "error"; $result = "FAIL step $n, $problem"; $code = 1; break }
     }
 }
+[WalkWin]::Rest()
 if (-not $p.HasExited) {
     $p.CloseMainWindow() | Out-Null
     if (-not $p.WaitForExit(6000)) { $p.Kill(); Note "killed after close" }
