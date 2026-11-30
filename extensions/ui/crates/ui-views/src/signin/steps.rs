@@ -3,11 +3,12 @@
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::list_row::ListRow;
-use systemprompt_ui_components::notice::{Callout, CalloutTone, ConnectionStrip};
+use systemprompt_ui_components::notice::ConnectionStrip;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, LiveRegion, TextEdit, col};
+use systemprompt_ui_components::theme::rune::{El, LiveRegion, TextEdit, col, icon, row};
+use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography;
 
 use super::{Dispatch, SignInIntent, SignInModel, SignInProblem, SignInStage, strings};
@@ -42,6 +43,12 @@ impl<S> Clone for StepCx<'_, S> {
 
 impl<S> Copy for StepCx<'_, S> {}
 
+// Why: at Regular an action is as wide as its label, as in a native
+// dialog; at Compact it spans the page as a touch target.
+pub(super) fn fit(size: SizeClass, el: El) -> El {
+    if size.is_compact() { el.w_full() } else { el }
+}
+
 pub(super) fn button<S: 'static>(
     c: StepCx<'_, S>,
     key: &str,
@@ -50,11 +57,13 @@ pub(super) fn button<S: 'static>(
     intent: SignInIntent,
 ) -> El {
     let (t, size, send) = (c.t, c.size, c.send);
-    ButtonProps::new(key.to_owned(), label.to_owned())
-        .kind(kind)
-        .view(t, move |state: &mut S| send(state, intent.clone()))
-        .min_h(touch_height(t, size))
-        .w_full()
+    fit(
+        size,
+        ButtonProps::new(key.to_owned(), label.to_owned())
+            .kind(kind)
+            .view(t, move |state: &mut S| send(state, intent.clone()))
+            .min_h(touch_height(t, size)),
+    )
 }
 
 fn known<S: 'static>(c: StepCx<'_, S>, model: &SignInModel<'_>) -> Option<El> {
@@ -102,22 +111,22 @@ fn instance<S: 'static>(
         .view(t, model.address, address);
     let mut body = vec![words(t, size, "step-body", strings::INSTANCE_BODY), field];
     body.extend(known(c, model));
-    let primary = ButtonProps::new(
-        "submit-address",
-        if checking {
-            strings::CHECKING
-        } else {
-            strings::CONTINUE
-        },
-    )
-    .kind(ButtonKind::Primary)
-    .busy(checking)
-    .disabled(checking)
-    .view(t, move |state: &mut S| {
-        send(state, SignInIntent::SubmitAddress)
-    })
-    .min_h(touch_height(t, size))
-    .w_full();
+    let label = if checking {
+        strings::CHECKING
+    } else {
+        strings::CONTINUE
+    };
+    let primary = fit(
+        size,
+        ButtonProps::new("submit-address", label)
+            .kind(ButtonKind::Primary)
+            .busy(checking)
+            .disabled(checking)
+            .view(t, move |state: &mut S| {
+                send(state, SignInIntent::SubmitAddress)
+            })
+            .min_h(touch_height(t, size)),
+    );
     Step {
         heading: strings::INSTANCE.to_owned(),
         body,
@@ -134,10 +143,10 @@ fn instance<S: 'static>(
     }
 }
 
-// Why: a failure keeps the step's heading and says itself in the kit's
-// callout (its title, the cause, the next step), with the step's own
-// actions below; no connection is the one connection strip, since the gate
-// has no frame to draw it.
+// Why: a failure keeps the step's heading and says itself quietly: a muted
+// mark, its title, then the cause and the next step in meta text, no toned
+// box, since the step's own actions below are the way on. No connection is
+// the one connection strip, since the gate has no frame to draw it.
 fn problem<S: 'static>(c: StepCx<'_, S>, problem: &SignInProblem) -> Step {
     let (t, size) = (c.t, c.size);
     let (title, cause, next) = strings::problem(problem);
@@ -146,11 +155,7 @@ fn problem<S: 'static>(c: StepCx<'_, S>, problem: &SignInProblem) -> Step {
             .size_class(size)
             .build(t)
     } else {
-        Callout::new("problem", CalloutTone::Warning, title, format!("{cause}."))
-            .next_step(next)
-            .size_class(size)
-            .build(t)
-            .live_region(LiveRegion::Assertive)
+        quiet_notice(t, size, title, &format!("{cause}. {next}"))
     };
     Step {
         heading: strings::FLOW.to_owned(),
@@ -172,6 +177,43 @@ fn problem<S: 'static>(c: StepCx<'_, S>, problem: &SignInProblem) -> Step {
             ),
         ],
     }
+}
+
+fn quiet_notice(t: &Tokens, size: SizeClass, title: &str, said: &str) -> El {
+    let s = &t.layout.space;
+    row()
+        .key("problem")
+        .role("alert")
+        .label(title.to_owned())
+        .description(said.to_owned())
+        .live_region(LiveRegion::Assertive)
+        .w_full()
+        .gap(s.sm)
+        .child(
+            icon(&glyphs::CIRCLE_X, t.icons.sm)
+                .color(t.kit.c.icon_muted)
+                .a11y_hidden(),
+        )
+        .child(
+            col()
+                .grow(1.0)
+                .shrink()
+                .gap(s.xxs)
+                .child(
+                    typography::body(t, size, title.to_owned())
+                        .key("title")
+                        .wrap()
+                        .w_full()
+                        .a11y_hidden(),
+                )
+                .child(
+                    typography::meta(t, size, said.to_owned())
+                        .key("said")
+                        .wrap()
+                        .w_full()
+                        .a11y_hidden(),
+                ),
+        )
 }
 
 pub(super) fn step<S: 'static>(

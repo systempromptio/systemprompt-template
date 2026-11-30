@@ -10,7 +10,7 @@ use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, TextEdit, col};
 use systemprompt_ui_components::typography;
 
-use super::steps::{Step, StepCx, button, words};
+use super::steps::{Step, StepCx, button, fit, words};
 use super::{
     PairingFault, PairingStep, SignInIntent, SignInModel, SignInPath, SignOutNotice, strings,
 };
@@ -24,13 +24,15 @@ fn busy_primary<S: 'static>(
     intent: SignInIntent,
 ) -> El {
     let (t, size, send) = (c.t, c.size, c.send);
-    ButtonProps::new(key.to_owned(), label.to_owned())
-        .kind(ButtonKind::Primary)
-        .busy(busy)
-        .disabled(busy)
-        .view(t, move |state: &mut S| send(state, intent.clone()))
-        .min_h(touch_height(t, size))
-        .w_full()
+    fit(
+        size,
+        ButtonProps::new(key.to_owned(), label.to_owned())
+            .kind(ButtonKind::Primary)
+            .busy(busy)
+            .disabled(busy)
+            .view(t, move |state: &mut S| send(state, intent.clone()))
+            .min_h(touch_height(t, size)),
+    )
 }
 
 pub(super) fn managed<S: 'static>(c: StepCx<'_, S>, address: &str, checking: bool) -> Step {
