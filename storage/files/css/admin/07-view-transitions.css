@@ -1,0 +1,59 @@
+@layer base {
+
+/* Same-origin navigations cross-fade instead of flashing white. */
+@view-transition {
+    navigation: auto;
+}
+
+/* The shell holds still: it is its own group and swaps without a fade. */
+.sp-admin-sidebar {
+    view-transition-name: sp-shell-sidebar;
+}
+
+.sp-topbar {
+    view-transition-name: sp-shell-topbar;
+}
+
+::view-transition-group(sp-shell-sidebar),
+::view-transition-group(sp-shell-topbar),
+::view-transition-new(sp-shell-sidebar),
+::view-transition-new(sp-shell-topbar) {
+    animation: none;
+}
+
+::view-transition-old(sp-shell-sidebar),
+::view-transition-old(sp-shell-topbar) {
+    display: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation-duration: var(--sp-duration-normal);
+    animation-timing-function: var(--sp-ease-out);
+}
+
+/* The pressed row's title and avatar become the detail heading and avatar. */
+::view-transition-group(*.sp-vt-entity) {
+    animation-duration: var(--sp-duration-moderate);
+    animation-timing-function: var(--sp-ease-in-out);
+}
+
+::view-transition-old(*.sp-vt-entity),
+::view-transition-new(*.sp-vt-entity) {
+    block-size: 100%;
+    animation-duration: var(--sp-duration-moderate);
+    animation-timing-function: var(--sp-ease-in-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*) {
+        animation: none;
+    }
+
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+        animation-duration: var(--sp-duration-instant);
+    }
+}
+
+}
