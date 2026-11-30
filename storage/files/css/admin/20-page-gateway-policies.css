@@ -29,7 +29,7 @@
     color: var(--sp-text-secondary);
 }
 
-.sp-gwp__form { display: grid; gap: var(--sp-space-4); }
+.sp-gwp__form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-space-4); }
 
 .sp-gwp__fieldset {
     margin: 0;

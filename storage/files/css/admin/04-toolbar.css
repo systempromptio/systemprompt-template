@@ -102,16 +102,23 @@
     .sp-toolbar .sp-select {
         flex: 0 1 auto;
         min-inline-size: 0;
-        max-inline-size: 11em;
+        max-inline-size: 8em;
     }
 
     .sp-toolbar__search {
-        flex: 1 1 10em;
+        flex: 1 1 8em;
+        min-inline-size: 0;
     }
 
     .sp-toolbar__field {
         min-inline-size: 0;
+        max-inline-size: 9em;
         flex: 0 1 auto;
+    }
+
+    .sp-toolbar__field > select {
+        inline-size: 100%;
+        min-inline-size: 0;
     }
 }
 

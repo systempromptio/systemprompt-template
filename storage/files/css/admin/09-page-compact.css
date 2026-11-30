@@ -1,0 +1,64 @@
+@layer components {
+
+/* The page chrome in a mid-width column. At 1024 by 768 the header, KPI strip,
+   tabs and toolbar shared a 700px fold with the table and left it four rows;
+   each band keeps its content and gives back the air around it instead. */
+
+@container sp-main (width < 60em) {
+    .sp-page-header {
+        margin-block: var(--sp-space-2);
+        padding-bottom: var(--sp-space-2);
+        gap: var(--sp-space-4);
+    }
+
+    .sp-page-header__meta {
+        margin-top: var(--sp-space-1);
+    }
+
+    .sp-kpi-grid {
+        margin-bottom: var(--sp-space-2);
+    }
+
+    .sp-kpi-grid .sp-kpi {
+        padding-block: var(--sp-space-1);
+    }
+
+    .sp-tabs {
+        margin-bottom: var(--sp-space-3);
+    }
+
+    .sp-tab {
+        padding-block: var(--sp-space-2);
+    }
+
+    .sp-toolbar {
+        margin-bottom: var(--sp-space-1);
+    }
+
+    /* The subtitle and a section's note are one line here; they are prose
+       about the page, and two lines of it cost the table a row. */
+    .sp-page-header__subtitle,
+    .sp-section__sub {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .sp-scope-filter {
+        padding-block: 0;
+    }
+
+    .sp-topbar {
+        padding-block: var(--sp-space-2);
+    }
+
+    .sp-breadcrumbs {
+        margin-top: var(--sp-space-2);
+    }
+
+    .sp-shell__main .sp-trace-detail__summary {
+        margin-block: var(--sp-space-2);
+    }
+}
+
+}

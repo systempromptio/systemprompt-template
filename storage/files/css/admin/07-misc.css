@@ -57,4 +57,12 @@
     width: 32px;
 }
 
+
+/* A preformatted block pans inside itself rather than widening the page: code
+   keeps its line breaks, so wrapping it would change what it says. */
+.sp-shell__main pre {
+    max-inline-size: 100%;
+    overflow-x: auto;
+}
+
 }
