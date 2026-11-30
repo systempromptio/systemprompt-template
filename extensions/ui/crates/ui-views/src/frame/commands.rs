@@ -4,14 +4,15 @@
 //! one place that says how each intent is reached without a pointer.
 
 use systemprompt_ui_components::palette::PaletteEntry;
+use systemprompt_ui_components::shortcut::{self, Platform};
 use systemprompt_ui_components::theme::rune::{Chord, KeyEvent};
 
 use super::{Dispatch, FrameIntent, strings};
 
 /// One intent as the palette and the keyboard reach it. `keybind` is a
-/// Rune chord spec (`mod+k`: Cmd on macOS, Ctrl elsewhere); an intent that
-/// carries a value (a session, a fix) is bound to the key that acts on the
-/// focused row or on the failure in view.
+/// chord in the kit's neutral notation (`Mod+K`: Cmd on macOS, Ctrl elsewhere);
+/// an intent that carries a value (a session, a fix) is bound to the key that
+/// acts on the focused row or on the failure in view.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct FrameCommand {
     pub id: &'static str,
@@ -26,8 +27,7 @@ impl FrameCommand {
     #[must_use]
     pub fn keybind_label(&self) -> Option<String> {
         self.keybind
-            .and_then(|spec| Chord::parse(spec).ok())
-            .map(|chord| chord.label())
+            .map(|spec| shortcut::format(spec, Platform::current()))
     }
 }
 
@@ -48,16 +48,16 @@ macro_rules! commands {
 
 #[rustfmt::skip]
 const COMMANDS: &[FrameCommand] = commands![
-    chord(FrameIntent::OpenPalette, strings::CMD_PALETTE, strings::GROUP_GENERAL, "mod+k"),
-    chord(FrameIntent::NewSession, strings::NEW_SESSION, strings::GROUP_SESSIONS, "mod+n"),
-    chord(FrameIntent::ToggleSidebar, strings::CMD_TOGGLE_SIDEBAR, strings::GROUP_VIEW, "mod+b"),
-    chord(FrameIntent::OpenProjectSwitcher, strings::SWITCH_PROJECT, strings::GROUP_GENERAL, "mod+o"),
+    chord(FrameIntent::OpenPalette, strings::CMD_PALETTE, strings::GROUP_GENERAL, "Mod+K"),
+    chord(FrameIntent::NewSession, strings::NEW_SESSION, strings::GROUP_SESSIONS, "Mod+N"),
+    chord(FrameIntent::ToggleSidebar, strings::CMD_TOGGLE_SIDEBAR, strings::GROUP_VIEW, "Mod+B"),
+    chord(FrameIntent::OpenProjectSwitcher, strings::SWITCH_PROJECT, strings::GROUP_GENERAL, "Mod+O"),
     chord(FrameIntent::SelectSession, strings::CMD_OPEN_SESSION, strings::GROUP_SESSIONS, "enter"),
     chord(FrameIntent::ToggleExpanded, strings::CMD_TOGGLE_SUBTASKS, strings::GROUP_SESSIONS, "right"),
     palette(FrameIntent::OpenInstance, strings::CMD_INSTANCE, strings::GROUP_GENERAL),
     palette(FrameIntent::FixSync, strings::CMD_FIX_SYNC, strings::GROUP_GENERAL),
     palette(FrameIntent::ClearSearch, strings::CLEAR_SEARCH, strings::GROUP_SESSIONS),
-    chord(FrameIntent::ToggleInspector, strings::CMD_INSPECTOR, strings::GROUP_VIEW, "mod+i"),
+    chord(FrameIntent::ToggleInspector, strings::CMD_INSPECTOR, strings::GROUP_VIEW, "Mod+I"),
     palette(FrameIntent::OpenDestination, strings::CMD_OPEN_DESTINATION, strings::GROUP_GO),
     palette(FrameIntent::ShowStatus, strings::CMD_STATUS, strings::GROUP_GENERAL),
 ];
@@ -65,9 +65,9 @@ const COMMANDS: &[FrameCommand] = commands![
 // Why: the destinations a person opens most have a key of their own; the
 // rest are reached from the palette, one entry per admitted destination.
 const DESTINATION_KEYS: &[(&str, &str)] = &[
-    ("approvals", "mod+shift+a"),
-    ("inbox", "mod+shift+i"),
-    ("settings", "mod+comma"),
+    ("approvals", "Mod+Shift+A"),
+    ("inbox", "Mod+Shift+I"),
+    ("settings", "Mod+,"),
 ];
 
 fn destination_key(id: &str) -> Option<&'static str> {
@@ -90,8 +90,8 @@ pub fn destination_entries(destinations: &[super::Destination]) -> Vec<PaletteEn
                 d.label.clone(),
                 strings::GROUP_GO,
             );
-            match destination_key(&d.id).and_then(|spec| Chord::parse(spec).ok()) {
-                Some(chord) => entry.keybind(chord.label()),
+            match destination_key(&d.id) {
+                Some(spec) => entry.keybind(shortcut::format(spec, Platform::current())),
                 None => entry,
             }
         })
