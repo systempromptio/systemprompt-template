@@ -27,6 +27,7 @@ pub mod popover;
 pub mod radio;
 pub mod scroll;
 pub mod select;
+pub mod shortcut;
 pub mod size_class;
 pub mod skeleton;
 pub mod split;
