@@ -99,6 +99,10 @@ pub(crate) const SCENES: &[Scene] = &[
         s.dock
             .push_approval("call_3", request("Run cargo test", "cargo test", &[]));
     }),
+    ("approval-lowered", |s| {
+        approval(s);
+        decide(s, DockIntent::Collapse);
+    }),
     ("question", |s| question(s, false)),
     ("question-multiple", |s| {
         question(s, true);
@@ -159,10 +163,15 @@ pub(crate) const SCENES: &[Scene] = &[
         let agents = [
             (
                 "developer_agent",
+                "Developer",
                 Some("Writes and reviews code in this project"),
             ),
-            ("support_agent", Some("Answers questions from the docs")),
-            ("release_agent", None),
+            (
+                "support_agent",
+                "Support",
+                Some("Answers questions from the docs"),
+            ),
+            ("release_agent", "Release", None),
         ];
         open(
             s,
@@ -174,11 +183,11 @@ pub(crate) const SCENES: &[Scene] = &[
         let projects = vec![
             ProjectEntry {
                 name: "enterprise-demo".to_owned(),
-                directory: PathBuf::from("/home/someone/work/enterprise-demo"),
+                directory: PathBuf::from("work/enterprise-demo"),
             },
             ProjectEntry {
                 name: "billing-service".to_owned(),
-                directory: PathBuf::from("/home/someone/work/billing-service"),
+                directory: PathBuf::from("work/billing-service"),
             },
         ];
         open(
@@ -187,7 +196,7 @@ pub(crate) const SCENES: &[Scene] = &[
             PickerList::Ready(project_items(
                 &projects,
                 Some("enterprise-demo"),
-                &["/home/someone/work/billing-service".to_owned()],
+                &["work/billing-service".to_owned()],
             )),
         );
     }),
@@ -202,7 +211,8 @@ pub(crate) const SCENES: &[Scene] = &[
         let files: Vec<PathBuf> = [
             "src/auth/login.rs",
             "src/auth/token.rs",
-            "tests/login.rs",
+            "tests/integration/auth/login.rs",
+            "web/src/pages/login.tsx",
             ".env.example",
         ]
         .iter()

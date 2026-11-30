@@ -2,15 +2,20 @@
 // Regular and Wide: ready with the recent first, filtered with the matched
 // characters kept, loading in the list's own geometry, an empty list, an
 // empty search, failed, offline and refused by policy, and the detail
-// column at Wide only.
+// column at Wide only. At Compact the picker is a bottom sheet edge to
+// edge on the keyboard inset; at Regular and Wide it opens beside its
+// opener. A file's path leads its row, "Current" is a neutral chip, and a
+// failed list is one line with a retry.
+
+use std::path::PathBuf;
 
 use systemprompt_ui_views::pickers::{
-    PickerItem, PickerKind, PickerList, Ranked, model_items, ranked,
+    PickerItem, PickerKind, PickerList, Ranked, file_items, model_items, ranked, truncate_middle,
 };
 
 use crate::dp::{
     BRAND, DESKTOP, DpHost, MODEL_CHIP, PHONE, REGULAR, WIDE, assert_labelled, assert_still,
-    assert_touch, find, has, matrix, models, run_at, settle,
+    assert_touch, drag_down, find, has, matrix, models, run_at, settle,
 };
 use crate::pickers_keys::type_text;
 
@@ -42,12 +47,29 @@ fn ready_lists_every_model_in_a_dialog() {
         assert_eq!(find(&rt, "picker-rows").role, "listbox");
         assert_labelled(&rt);
         let row = find(&rt, "picker-option-claude-opus");
+        let chip = find(&rt, MODEL_CHIP);
         if size == PHONE {
             assert!(row.rect[3] >= 43.5, "touch rows at Compact");
             assert_touch(&rt, "picker-panel");
-            assert!(panel.rect[2] > 300.0, "the panel spans the phone");
+            assert!(has(&rt, "picker-grabber"), "a sheet has a grabber");
+            assert!(
+                panel.rect[0] < 0.5 && panel.rect[2] > size.0 - 0.5,
+                "the sheet runs edge to edge: {:?}",
+                panel.rect
+            );
+            assert!(
+                (panel.rect[1] + panel.rect[3] - size.1).abs() < 0.5,
+                "the sheet stands on the bottom edge: {:?}",
+                panel.rect
+            );
         } else {
             assert!(has(&rt, "picker-footer"));
+            assert!(
+                panel.rect[1] + panel.rect[3] <= chip.rect[1] + 0.5,
+                "the panel opens above the chip that opened it: {:?} {:?}",
+                panel.rect,
+                chip.rect
+            );
         }
         assert_eq!(
             has(&rt, "picker-detail"),
@@ -180,4 +202,87 @@ fn the_detail_column_shows_the_active_models_limits() {
         .filter_map(|e| e.text)
         .collect();
     assert!(texts.iter().any(|t| t.contains("200k tokens")), "{texts:?}");
+}
+
+#[test]
+fn a_long_path_keeps_its_first_folder_and_last_two_segments() {
+    let cut = truncate_middle("tests/integration/auth/login.rs");
+    assert_eq!(cut.shown, "tests/\u{2026}/auth/login.rs");
+    assert_eq!(cut.place(0), Some(0), "the first folder stays");
+    assert_eq!(cut.place(7), None, "a cut folder is not drawn");
+    assert_eq!(cut.place(18), Some(8), "the last segments follow the cut");
+    assert_eq!(
+        truncate_middle("src/auth/login.rs").shown,
+        "src/auth/login.rs"
+    );
+}
+
+#[test]
+fn file_results_lead_with_their_path() {
+    let files: Vec<PathBuf> = ["src/auth/login.rs", "tests/login.rs"]
+        .iter()
+        .map(PathBuf::from)
+        .collect();
+    let items = file_items(&files, &[]);
+    assert_eq!(items[0].label, "src/auth/login.rs");
+    assert_eq!(items[1].label, "tests/login.rs");
+    assert!(
+        items.iter().all(|i| i.hint.is_none()),
+        "the path is the label"
+    );
+    let mut host = DpHost::new(BRAND, false, DESKTOP);
+    host.list = PickerList::Ready(items);
+    host.picker.open(PickerKind::File, MODEL_CHIP);
+    let mut rt = run_at(host, DESKTOP);
+    settle(&mut rt);
+    let texts: Vec<String> = rt
+        .elements()
+        .into_iter()
+        .filter(|e| e.path.contains("picker-rows"))
+        .filter_map(|e| e.text)
+        .collect();
+    for path in ["src/auth/login.rs", "tests/login.rs"] {
+        assert!(texts.iter().any(|t| t == path), "{path} not drawn whole: {texts:?}");
+    }
+}
+
+#[test]
+fn current_is_a_neutral_chip() {
+    let mut rt = run_at(opened(DpHost::new(BRAND, false, DESKTOP), ready()), DESKTOP);
+    settle(&mut rt);
+    let chip = find(&rt, "current");
+    assert!(
+        chip.path.contains("picker-option-claude-sonnet"),
+        "{}",
+        chip.path
+    );
+}
+
+#[test]
+fn a_failed_list_is_one_line_with_a_retry() {
+    let list = PickerList::Failed {
+        cause: "The instance did not answer".to_owned(),
+    };
+    let mut rt = run_at(opened(DpHost::new(BRAND, false, DESKTOP), list), DESKTOP);
+    settle(&mut rt);
+    let line = find(&rt, "picker-problem");
+    assert_eq!(line.role, "status");
+    let retry = rt
+        .elements()
+        .into_iter()
+        .find(|e| e.role == "button" && e.path.contains("picker-problem"));
+    assert!(
+        retry.is_some_and(|b| b.rect[1] >= line.rect[1] - 0.5),
+        "the retry sits on the line"
+    );
+}
+
+#[test]
+fn a_drag_down_the_sheet_closes_it_and_gives_focus_back() {
+    let mut rt = run_at(opened(DpHost::new(BRAND, false, PHONE), ready()), PHONE);
+    settle(&mut rt);
+    drag_down(&mut rt, "picker-grabber", 500.0);
+    settle(&mut rt);
+    rt.update(|h, _| assert!(!h.picker.is_open(), "the sheet closed"));
+    assert!(!has(&rt, "picker-panel"));
 }

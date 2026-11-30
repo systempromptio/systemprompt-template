@@ -1,37 +1,42 @@
 //! Where the docks sit and how they move: the head request on the overlay
 //! surface in the reading column, right above the composer, rising from the
 //! composer's top edge on the overlay token; the requests behind it listed
-//! under a count, moving up on the reflow token as the head resolves. At
-//! Compact the dock is a sheet with a grabber and 44 pt targets, above the
-//! composer and so above the keyboard. The head takes Enter, Escape, A and
-//! digits; once nothing else asks, focus goes back to the composer.
+//! under a count. At Compact the dock is a bottom sheet, edge to edge above
+//! the composer and so above the keyboard, with a grabber: a drag down or
+//! Escape lowers it to one line that raises it again.
 
-use systemprompt_ui_components::feedback::{Banner, Tone};
-use systemprompt_ui_components::motion;
+use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
+use systemprompt_ui_components::notice::InlineNotice;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::surface::{self, Elevation, Notch};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{
-    El, Key, KeyEvent, LiveRegion, Spring, Transition, Tx, col, el, text,
+    El, KeyEvent, LiveRegion, Spring, Transition, Tx, col, row,
 };
+use systemprompt_ui_components::{motion, typography};
 
-use super::approval::approval_dock;
+use super::keys::on_key;
 use super::question::question_dock;
-use super::{DockHost, DockIntent, DockRequest, DockState, option_ref, strings};
-use crate::composer::INPUT_KEY;
+use super::queue::{queue, title};
+use super::{DockHost, DockIntent, DockRequest, DockState, strings};
 use crate::frame::over_travel;
-use crate::transcript::{CardFrame, RowRef, approval_card_in};
+use crate::pickers::sheet;
+use crate::transcript::{CardFrame, approval_card_in};
 
 pub const DOCK_KEY: &str = "dock";
 // Why: the element the host focuses (`Tx::focus_when_shown`) when a request
-// arrives, so Enter and Escape answer it with no pointer.
+// arrives, so the card's keys answer it with no pointer.
 pub const DOCK_FOCUS: &str = "dock-region";
-// Why: the composer's draft field, where focus returns once nothing waits.
-// Why: how many waiting requests are named under the count.
-const NAMED: usize = 3;
 // Why: about the height of an approval dock, in the theme's tall rows: the
-// travel the stack's spring is timed for.
+// travel the stack's spring and the sheet's drag are measured over.
 const TRAVEL_ROWS: f32 = 8.0;
+// Why: the frame's phone gutter (at least 16 pt, frame/window.rs), which a
+// Compact sheet spans out over to reach the screen's edges.
+const PHONE_GUTTER: f32 = 16.0;
+
+fn travel(t: &Tokens) -> f32 {
+    t.layout.row_tall * TRAVEL_ROWS
+}
 
 // Why: the head enters from below by the space scale's small step and fades,
 // both on the overlay token, so it reads as rising out of the composer's
@@ -48,17 +53,7 @@ fn rise(t: &Tokens, el: El) -> El {
 // Why: the dock moves the composer by about its own height, so its spring
 // stretches over that travel as the frame's panes do.
 fn dock_spring(t: &Tokens, spring: Spring) -> Spring {
-    over_travel(t, spring, t.layout.row_tall * TRAVEL_ROWS)
-}
-
-fn title(request: &DockRequest) -> String {
-    match request {
-        DockRequest::Approval(a) => a.request.title.trim().to_owned(),
-        DockRequest::Question(q) => q
-            .current()
-            .map(|x| x.question.trim().to_owned())
-            .unwrap_or_default(),
-    }
+    over_travel(t, spring, travel(t))
 }
 
 fn announce(request: &DockRequest) -> String {
@@ -68,109 +63,116 @@ fn announce(request: &DockRequest) -> String {
     }
 }
 
-fn queue(t: &Tokens, state: &DockState) -> El {
-    let k = &t.kit;
-    let s = &t.layout.space;
-    col()
-        .key("dock-queue")
-        .role("list")
-        .label(strings::WAITING)
-        .w_full()
-        .gap(s.xxs)
-        .token_motion(t.motion.reflow)
-        .child(motion::reflow(
-            t,
-            text(strings::waiting(state.waiting()))
-                .key("dock-queue-count")
-                .font(k.ty.small_medium)
-                .color(k.c.text_muted),
-        ))
-        .children(state.requests.iter().skip(1).take(NAMED).map(|r| {
-            motion::reflow(
-                t,
-                text(strings::then(&title(r)))
-                    .key(format!("dock-next-{}", r.call()))
-                    .role("listitem")
-                    .font(k.ty.small)
-                    .color(k.c.text_muted)
-                    .truncate()
-                    .w_full(),
-            )
-        }))
-}
-
-fn grabber(t: &Tokens) -> El {
-    let s = &t.layout.space;
-    col().w_full().center().a11y_hidden().child(
-        el().key("dock-grabber")
-            .label(strings::GRABBER)
-            .w(s.xl)
-            .h(s.xxs)
-            .radius(t.layout.radius_full)
-            .fill(t.kit.c.border_base),
+fn grabber<S: 'static>(t: &Tokens, size: SizeClass, host: DockHost<S>) -> El {
+    sheet::draggable(
+        sheet::grabber(t, "dock-grabber", size),
+        host.state,
+        |d: &mut DockState| &mut d.sheet,
+        travel(t),
+        |_: &mut S, _, _: &mut Tx| {},
     )
 }
 
-// Why: what a key does to the head request. Enter and Escape are its yes
-// and no (or confirm and cancel while widening), A opens widening, a digit
-// picks an option and Down walks into the options.
-fn intent_for(dock: &DockState, ev: &KeyEvent, tx: &mut Tx) -> Option<Vec<DockIntent>> {
-    let head = dock.head()?;
-    let call = RowRef(head.call().to_owned());
-    if ev.mods.alt || ((ev.mods.cmd || ev.mods.ctrl) && ev.key != Key::Enter) {
-        return None;
-    }
-    let intents = match (head, &ev.key) {
-        (DockRequest::Approval(a), Key::Enter) if dock.is_widening(&a.call) => {
-            vec![DockIntent::ConfirmWiden(call)]
-        },
-        (DockRequest::Approval(a), Key::Escape) if dock.is_widening(&a.call) => {
-            vec![DockIntent::CancelWiden(call)]
-        },
-        (DockRequest::Approval(_), Key::Enter) => vec![DockIntent::Approve(call)],
-        (DockRequest::Approval(_), Key::Escape) => vec![DockIntent::Deny(call)],
-        (DockRequest::Approval(_), Key::Text(c)) if c.eq_ignore_ascii_case("a") => {
-            vec![DockIntent::Widen(call)]
-        },
-        (DockRequest::Question(_), Key::Escape) => vec![DockIntent::Dismiss(call)],
-        (DockRequest::Question(_), Key::Enter) => vec![DockIntent::Answer(call)],
-        (DockRequest::Question(q), Key::Down) => {
-            tx.focus(option_ref(&q.call, 0).0, true);
-            return Some(Vec::new());
-        },
-        (DockRequest::Question(q), Key::Text(c)) => {
-            let n: usize = c.parse().ok().filter(|n| (1..=9).contains(n))?;
-            let multiple = q.current().is_some_and(|x| x.multiple);
-            let pick = DockIntent::ToggleOption(option_ref(&q.call, n - 1));
-            if multiple {
-                vec![pick]
-            } else {
-                vec![pick, DockIntent::Answer(call)]
-            }
-        },
-        _ => return None,
-    };
-    Some(intents)
+// Why: the lowered sheet: the grabber and one line naming what waits, with
+// Show to raise it; the request is still answerable once raised.
+fn lowered<S: 'static>(t: &Tokens, head: &DockRequest, size: SizeClass, host: DockHost<S>) -> El {
+    let s = &t.layout.space;
+    let send = host.send;
+    let line = row()
+        .w_full()
+        .gap(s.sm)
+        .center_y()
+        .child(
+            typography::body_strong(t, size, announce(head))
+                .key("dock-lowered-title")
+                .truncate()
+                .grow(1.0)
+                .shrink()
+                .min_w(s.none),
+        )
+        .child(
+            ButtonProps::new("dock-show", strings::SHOW)
+                .kind(ButtonKind::Secondary)
+                .view(t, move |state: &mut S| send(state, DockIntent::Expand))
+                .min_h(crate::frame::hit_target(t, size))
+                .label(strings::UNHIDE),
+        );
+    let bar = col()
+        .key(format!("dock-lowered-{}", head.call()))
+        .w_full()
+        .px(s.md)
+        .pb(s.sm)
+        .fill(surface::fill(t, Elevation::Overlay))
+        .child(grabber(t, size, host))
+        .child(line);
+    surface::shape(t, bar, Elevation::Overlay, Notch::Large)
 }
 
-fn on_key<S: 'static>(host: DockHost<S>, state: &mut S, ev: &KeyEvent, tx: &mut Tx) -> bool {
-    let Some(intents) = intent_for((host.state)(state), ev, tx) else {
-        return false;
-    };
-    for intent in intents {
-        (host.send)(state, intent);
+fn head_card<S: 'static>(
+    t: &Tokens,
+    state: &DockState,
+    size: SizeClass,
+    host: DockHost<S>,
+    offline: bool,
+) -> Option<El> {
+    let head = state.head()?;
+    let s = &t.layout.space;
+    // Why: the head's group names and announces the request; it holds the
+    // sheet's grabber and the offline line, and is the card's first line.
+    let mut lead = col()
+        .key(format!("dock-head-{}", head.call()))
+        .role("group")
+        .label(announce(head))
+        .live_region(LiveRegion::Assertive)
+        .w_full()
+        .gap(s.xs);
+    if size.is_compact() {
+        lead = lead.child(grabber(t, size, host));
     }
-    let dock = (host.state)(state);
-    let asking = dock.requests.iter().any(|r| !r.in_flight());
-    if dock.head().is_some_and(DockRequest::in_flight) && !asking {
-        tx.focus_when_shown(INPUT_KEY, true);
+    lead = lead.child(
+        typography::meta(t, size, strings::heading(state.waiting())).key("dock-queue-count"),
+    );
+    if offline {
+        lead = lead.child(
+            InlineNotice::new("dock-offline", strings::OFFLINE)
+                .size_class(size)
+                .build(t),
+        );
     }
-    true
+    let top = vec![lead];
+    let queued = (state.waiting() > 0).then(|| queue(t, state, size, host));
+    // Why: an approval's dock IS its card, whole (one frame, one structure,
+    // one surface flying into the transcript row); a question keeps the
+    // dock's own surface.
+    match head {
+        DockRequest::Approval(a) => {
+            let frame = CardFrame {
+                elevation: Elevation::Overlay,
+                notch: Notch::Large,
+                top,
+                foot: queued.into_iter().collect(),
+                widen: true,
+            };
+            Some(approval_card_in(t, a, size, host.card, frame))
+        },
+        DockRequest::Question(q) => {
+            let inner = col()
+                .w_full()
+                .gap(s.sm)
+                .padding(if size.is_compact() { s.md } else { s.lg })
+                .pt(if size.is_compact() { s.none } else { s.md })
+                .fill(surface::fill(t, Elevation::Overlay))
+                .children(top)
+                .child(question_dock(t, q, size, host))
+                .children(queued);
+            Some(surface::shape(t, inner, Elevation::Overlay, Notch::Large))
+        },
+    }
 }
 
 // Why: the docks above the composer, or nothing when nothing waits.
-// `offline` keeps the request answerable and says the answer waits for
-// the connection.
+// `offline` keeps the request answerable and says the answer waits for the
+// connection; the frame's one connection strip says the rest.
 pub fn dock<S: 'static>(
     t: &Tokens,
     state: &DockState,
@@ -180,54 +182,21 @@ pub fn dock<S: 'static>(
 ) -> Option<El> {
     let head = state.head()?;
     let s = &t.layout.space;
-    let mut inner = col()
-        .key(format!("dock-head-{}", head.call()))
-        .role("group")
-        .label(announce(head))
-        .live_region(LiveRegion::Assertive)
-        .w_full()
-        .gap(s.sm);
-    if size.is_compact() {
-        inner = inner.child(grabber(t));
-    }
-    if offline {
-        inner = inner.child(
-            Banner::new("dock-offline", Tone::Warning, strings::OFFLINE)
-                .title(strings::OFFLINE_TITLE)
-                .build(t),
-        );
-    }
-    let queued = (state.waiting() > 0).then(|| queue(t, state));
-    // Why: an approval's dock IS its card's surface (one frame, and one
-    // surface flies into the transcript row); a question keeps the dock's.
-    let card = match head {
-        DockRequest::Approval(a) => {
-            let (rule, foot) = approval_dock(t, a, state.is_widening(&a.call), size, host);
-            let mut below = vec![foot];
-            below.extend(queued);
-            let frame = CardFrame {
-                elevation: Elevation::Overlay,
-                notch: Notch::Large,
-                top: vec![inner.child(rule)],
-                foot: below,
-                widen: false,
-            };
-            approval_card_in(t, a, size, host.card, frame)
-        },
-        DockRequest::Question(q) => {
-            let inner = inner
-                .padding(if size.is_compact() { s.md } else { s.lg })
-                .pt(if size.is_compact() { s.xs } else { s.md })
-                .fill(surface::fill(t, Elevation::Overlay))
-                .child(question_dock(t, q, size, host))
-                .children(queued);
-            surface::shape(t, inner, Elevation::Overlay, Notch::Large)
-        },
-    };
-    let card = if state.is_arrival(head.call()) && !state.is_returning(head.call()) {
-        rise(t, card)
+    let compact = size.is_compact();
+    let body = if compact && state.is_lowered() {
+        lowered(t, head, size, host)
     } else {
-        motion::reflow(t, card)
+        let card = head_card(t, state, size, host, offline)?;
+        let card = if compact {
+            sheet::follow(t, card, &state.sheet, travel(t))
+        } else {
+            card
+        };
+        if state.is_arrival(head.call()) && !state.is_returning(head.call()) {
+            rise(t, card)
+        } else {
+            motion::reflow(t, card)
+        }
     };
     let root = col()
         .key(DOCK_FOCUS)
@@ -236,11 +205,17 @@ pub fn dock<S: 'static>(
         .focusable(true)
         .w_full()
         .token_motion(dock_spring(t, t.motion.reflow))
-        .on_key(move |state: &mut S, ev: &KeyEvent, tx: &mut Tx| on_key(host, state, ev, tx))
-        .child(card);
+        .on_key(move |state: &mut S, ev: &KeyEvent, tx: &mut Tx| on_key(host, size, state, ev, tx))
+        .child(body);
     // Why: the frame owns the reading measure and the dock sits in its
-    // composer slot, so the dock fills the column it is given.
-    Some(col().key(DOCK_KEY).w_full().pt(s.xs).child(root))
+    // composer slot; at Compact the sheet reaches out over the gutter to
+    // the screen's edges.
+    let slot = col().key(DOCK_KEY).pt(s.xs).child(root);
+    Some(if compact {
+        slot.mx(-s.md.max(PHONE_GUTTER))
+    } else {
+        slot.w_full()
+    })
 }
 
 // Why: the composer slot holds the dock and the composer together, so the

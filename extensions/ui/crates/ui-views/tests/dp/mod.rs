@@ -167,6 +167,7 @@ pub fn dp_view(host: &DpHost, _: &mut Cx<DpHost>) -> El {
         list: &host.list,
         size: host.size,
         width: host.width,
+        inset: 0.0,
     };
     col()
         .key("root")
@@ -211,6 +212,21 @@ pub fn press(rt: &mut Runtime<DpHost>, key: Key) {
         key,
         mods: Mods::default(),
     });
+    rt.frame(1.0 / 60.0);
+}
+
+// A finger on the element keyed `key`, dragged down by `dy` in eight steps
+// and let go.
+pub fn drag_down(rt: &mut Runtime<DpHost>, key: &str, dy: f32) {
+    let e = find(rt, key);
+    let (x, y) = (e.rect[0] + e.rect[2] / 2.0, e.rect[1] + e.rect[3] / 2.0);
+    rt.pointer_down(x, y);
+    rt.frame(1.0 / 60.0);
+    for i in 1..=8 {
+        rt.pointer_move(x, y + dy * i as f32 / 8.0);
+        rt.frame(1.0 / 60.0);
+    }
+    rt.pointer_up(x, y + dy);
     rt.frame(1.0 / 60.0);
 }
 

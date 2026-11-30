@@ -184,6 +184,7 @@ fn view(state: &DocksDemo, cx: &mut Cx<DocksDemo>) -> El {
         list: &state.list,
         size,
         width,
+        inset: safe[2].max(cx.keyboard_inset()),
     };
     col()
         .key("window")
