@@ -22,6 +22,14 @@ path = "tests/frame.rs"
 name = "conversation"
 path = "tests/conversation.rs"
 
+[[test]]
+name = "drive"
+path = "tests/drive.rs"
+
+[[test]]
+name = "brain"
+path = "tests/brain.rs"
+
 [dependencies]
 systemprompt-ui-components = { workspace = true }
 systemprompt-harness = { workspace = true }
