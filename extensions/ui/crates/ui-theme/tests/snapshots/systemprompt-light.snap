@@ -1354,6 +1354,10 @@ motion: Motion {
         duration: 0.12,
         bounce: 0.0,
     },
+    landing: Spring {
+        duration: 0.001,
+        bounce: 0.0,
+    },
     pulse_period: 1.6,
     toast_timeout: 6.0,
 }

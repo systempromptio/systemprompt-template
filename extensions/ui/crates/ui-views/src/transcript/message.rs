@@ -148,8 +148,8 @@ fn working(t: &Tokens, size: SizeClass, key: &'static str) -> El {
         )
 }
 
-/// The assistant's place in the transcript from the moment a run is busy
-/// until its first part arrives, so the reader never faces dead air.
+// Why: The assistant's place in the transcript from the moment a run is busy
+// until its first part arrives, so the reader never faces dead air.
 pub fn pending(t: &Tokens, size: SizeClass) -> El {
     col()
         .key(PENDING_KEY)

@@ -23,5 +23,16 @@ pub fn notification_bindings() -> Vec<Binding<NotificationIntent>> {
         palette(NotificationIntent::Refresh, strings::CMD_REFRESH),
         palette(NotificationIntent::LoadMore, strings::CMD_MORE),
         palette(NotificationIntent::AskForAccess, strings::CMD_ASK),
+        palette(NotificationIntent::AllowPush, strings::CMD_ALLOW_PUSH),
+        palette(
+            NotificationIntent::OpenPushSettings,
+            strings::CMD_PUSH_SETTINGS,
+        ),
+        palette(NotificationIntent::RegisterPush, strings::CMD_REGISTER_PUSH),
+        palette(NotificationIntent::RevokePush, strings::CMD_REVOKE_PUSH),
+        palette(NotificationIntent::RetryMark, strings::CMD_RETRY_MARK),
+        palette(NotificationIntent::RetryOpening, strings::CMD_RETRY_OPENING),
+        chord(NotificationIntent::CloseOpening, "Escape"),
+        palette(NotificationIntent::CloseOpening, strings::CMD_CLOSE_OPENING),
     ]
 }

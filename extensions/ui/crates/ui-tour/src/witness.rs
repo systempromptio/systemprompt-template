@@ -30,9 +30,6 @@ struct Watch {
     reduced: bool,
 }
 
-/// One element as a frame showed it: its path, its parent's, its effective
-/// opacity, whether a loop (its own or an ancestor's) drives it, and its
-/// own loop's phase.
 struct Seen {
     path: String,
     parent: String,
@@ -101,7 +98,7 @@ fn record(w: &mut Watch, seen: &[Seen]) {
             w.looped.insert(e.path.clone());
         }
         // Why: a loop at rest (reduced motion, or a settled spring) keeps a
-        // phase that no longer changes; only a phase that moves is a loop a
+        // phase that stays put; only a phase that moves is a loop a
         // person sees running.
         if let Some(p) = e.phase {
             let was = w.phase.insert(e.path.clone(), p);

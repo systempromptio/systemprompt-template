@@ -17,6 +17,7 @@ mod body;
 mod clock;
 mod message;
 mod meta;
+mod offline;
 mod row;
 mod rows;
 mod state;
@@ -54,7 +55,7 @@ pub enum TranscriptIntent {
     ToggleRow(RowRef),
     Approve(RowRef),
     Deny(RowRef),
-    /// Deny with the reason typed on a phone's card; `None` when blank.
+    // Why: Deny with the reason typed on a phone's card; `None` when blank.
     DenyWithFeedback(RowRef, Option<String>),
     AlwaysAllow(RowRef),
     CancelAlways(RowRef),

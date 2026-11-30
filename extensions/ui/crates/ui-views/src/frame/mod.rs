@@ -17,6 +17,7 @@ mod sidebar;
 mod status;
 mod strings;
 mod titlebar;
+mod titlebar_controls;
 mod window;
 
 pub use commands::{FrameCommand, destination_entries, frame_commands, frame_key, palette_entries};

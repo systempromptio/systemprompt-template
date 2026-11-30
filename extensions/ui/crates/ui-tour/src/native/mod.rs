@@ -24,14 +24,21 @@ pub(crate) const TOLERANCE: f32 = crate::layout::TOLERANCE;
 
 // Why: the first failure is reported, in the order the bar lists them.
 pub fn check(got: &Capture) -> Result<(), String> {
-    still::check(got).map_err(|e| format!("N1: {e}"))?;
-    loops::check(got).map_err(|e| format!("N1: {e}"))?;
-    chrome::check(got).map_err(|e| format!("N3: {e}"))?;
-    surface::check(got).map_err(|e| format!("N5: {e}"))?;
-    popups::check(got).map_err(|e| format!("N8: {e}"))?;
-    fonts::check(got).map_err(|e| format!("N6: {e}"))?;
-    metrics::check(got).map_err(|e| format!("N9: {e}"))
+    still::check(got).map_err(under("N1"))?;
+    loops::check(got).map_err(under("N1"))?;
+    chrome::check(got).map_err(under("N3"))?;
+    surface::check(got).map_err(under("N5"))?;
+    popups::check(got).map_err(under("N8"))?;
+    fonts::check(got).map_err(under("N6"))?;
+    metrics::check(got).map_err(under("N9"))
+}
+
+// Why: each failure is named by the bar it breaks, so the tour reads which.
+fn under(bar: &'static str) -> impl Fn(String) -> String {
+    move |cause| format!("{bar}: {cause}")
 }
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_surface;

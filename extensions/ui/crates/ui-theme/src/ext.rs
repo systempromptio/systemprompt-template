@@ -67,6 +67,7 @@ pub struct Motion {
     pub panel: Spring,
     pub disclosure: Spring,
     pub reflow: Spring,
+    pub landing: Spring,
     pub pulse_period: f32,
     pub toast_timeout: f64,
 }

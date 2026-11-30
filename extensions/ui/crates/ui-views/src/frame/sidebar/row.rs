@@ -96,7 +96,7 @@ pub(super) fn session<S: 'static>(
     }
     if entry.notice == Some(RowNotice::Failed) {
         let words = strings::FAILED.to_owned();
-        root = root.child(chip(t, "failed", words, ChipTone::Danger, size));
+        root = root.child(chip(t, "row-failed", words, ChipTone::Danger, size));
     }
     // Why: a dot in a row means one thing, running: small and in the muted
     // icon ink in both schemes, quieter than the title, so it never reads as

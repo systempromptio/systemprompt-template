@@ -21,29 +21,28 @@ pub enum Load {
         cause: String,
     },
     Offline,
-    /// The read arrived with nothing in it.
     Empty,
-    /// The rows of the read `since` ago, kept after a later one failed for
-    /// `cause`.
+    // Why: The rows of the read `since` ago, kept after a later one failed for
+    // `cause`.
     Stale {
         since: Ago,
         cause: String,
     },
-    /// The stream dropped and is being followed again from its last
-    /// event; `attempt` counts the tries since that event.
+    // Why: The stream dropped and is being followed again from its last
+    // event; `attempt` counts the tries since that event.
     Reconnecting {
         attempt: u32,
     },
-    /// The stream is closed while the app is in the background, and is
-    /// followed again from its last event when the app returns.
+    // Why: The stream is closed while the app is in the background, and is
+    // followed again from its last event when the app returns.
     Paused,
-    /// The stream ended failed for `cause`; the rows read so far stay and
-    /// Try again follows it again.
+    // Why: The stream ended failed for `cause`; the rows read so far stay and
+    // Try again follows it again.
     Interrupted {
         cause: String,
     },
-    /// The instance refused to open the session, for `cause`; trying again
-    /// would be refused the same way.
+    // Why: The instance refused to open the session, for `cause`; trying again
+    // would be refused the same way.
     Refused {
         cause: String,
     },

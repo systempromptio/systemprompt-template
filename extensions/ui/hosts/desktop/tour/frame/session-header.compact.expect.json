@@ -36,7 +36,7 @@
       "label": "Retrying, attempt 2"
     },
     {
-      "key": "failed",
+      "key": "run-failed",
       "role": "status",
       "label": "Last run failed"
     },

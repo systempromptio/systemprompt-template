@@ -17,7 +17,8 @@ pub use bindings::governance_bindings;
 pub use detail::{GOVERNANCE_KEY, detail};
 pub use line::{LIVE_LINE_KEY, line_label, live_line};
 pub use model::{
-    AppliedRule, Decision, GovernanceDetail, LastDecision, LiveLine, PolicyRefusal, PolicySource,
+    AppliedRule, GovernanceDetail, GovernorDecision, LastDecision, LiveLine, PolicyRefusal,
+    PolicySource,
 };
 pub use rows::{action_chip, action_tone};
 pub use states::{

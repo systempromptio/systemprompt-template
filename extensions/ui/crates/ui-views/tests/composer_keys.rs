@@ -73,6 +73,7 @@ fn every_intent_has_a_key_or_a_palette_entry() {
         ComposerIntent::RemoveAttachment(row()),
         ComposerIntent::PickModel,
         ComposerIntent::UseSuggestion(row()),
+        ComposerIntent::Dictate,
     ];
     let bound: Vec<_> = composer_bindings()
         .iter()

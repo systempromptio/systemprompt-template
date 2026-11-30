@@ -11,7 +11,7 @@ use systemprompt_ui_components::theme::rune::{El, col, row};
 use systemprompt_ui_components::typography;
 
 use super::states::{touch_height, two_line_height};
-use super::{AppliedRule, Decision, Dispatch, GovernanceIntent, strings};
+use super::{AppliedRule, Dispatch, GovernanceIntent, GovernorDecision, strings};
 
 #[must_use]
 pub const fn action_tone(action: Action) -> ChipTone {
@@ -100,7 +100,7 @@ fn two_lines(t: &Tokens, size: SizeClass, key: &str, first: String, second: Stri
 fn ask<S: 'static>(
     t: &Tokens,
     key: String,
-    decision: &Decision,
+    decision: &GovernorDecision,
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
@@ -116,7 +116,7 @@ fn ask<S: 'static>(
 
 pub(super) fn decision_row<S: 'static>(
     t: &Tokens,
-    d: &Decision,
+    d: &GovernorDecision,
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
