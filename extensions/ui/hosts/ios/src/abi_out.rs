@@ -7,6 +7,7 @@ use std::ffi::c_char;
 use crate::a11y::Act;
 use crate::abi::{SpHost, text_in, text_out, with};
 use crate::host::Setting;
+use crate::keyboard::KeyboardMotion;
 
 #[repr(C)]
 #[derive(Debug, Default, Clone, Copy)]
@@ -170,6 +171,49 @@ pub unsafe extern "C" fn sp_ui_set_safe_area(
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn sp_ui_set_keyboard_inset(host: *mut SpHost, points: f32) {
     setting(host, Setting::KeyboardInset(points));
+}
+
+/// The keyboard animation the next inset belongs to, from the keyboard
+/// notification: `duration` in seconds
+/// (`UIKeyboardAnimationDurationUserInfoKey`) and `curve` as
+/// `UIKeyboardAnimationCurveUserInfoKey`'s raw value. The shell calls this
+/// before `sp_ui_set_keyboard_inset`.
+///
+/// # Safety
+/// `host` is a live host.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn sp_ui_set_keyboard_motion(host: *mut SpHost, duration: f64, curve: i64) {
+    setting(
+        host,
+        Setting::KeyboardMotion(KeyboardMotion::from_uikit(duration, curve)),
+    );
+}
+
+/// The last keyboard animation's duration in seconds and its curve's raw
+/// value into `duration` and `curve`; false when none was reported.
+///
+/// # Safety
+/// `host` is a live host; `duration` and `curve` are null or writable.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn sp_ui_keyboard_motion(
+    host: *mut SpHost,
+    duration: *mut f64,
+    curve: *mut i64,
+) -> bool {
+    let Some(motion) = with(host, None, |driver| driver.keyboard_motion()) else {
+        return false;
+    };
+    let raw = motion.curve.uikit_raw();
+    // SAFETY: the caller passes writable memory or null for each.
+    unsafe {
+        if let Some(out) = duration.as_mut() {
+            *out = motion.duration;
+        }
+        if let Some(out) = curve.as_mut() {
+            *out = raw;
+        }
+    }
+    true
 }
 
 /// Moves up to `capacity` haptic codes (`crate::haptics`) into `out`,

@@ -15,12 +15,15 @@ use systemprompt_mobile::{App, AppFacts, CleartextPolicy, MobilePlatform, SignIn
 use systemprompt_ui_phone::{Client, DevicePlatform, HapticKind, PhoneState};
 
 use crate::abi::{SpHost, SpHostConfig, text_in};
+use crate::keyboard::KeyboardMotion;
 
 /// The redirect the instance sends the browser sign-in back to: the app id
 /// as a URL scheme, registered in the app's Info.plist.
 pub const REDIRECT: &str = "io.systemprompt.mobile:/sign-in";
 
 static URLS: Mutex<Vec<String>> = Mutex::new(Vec::new());
+static HAPTICS: Mutex<Vec<u8>> = Mutex::new(Vec::new());
+static KEYBOARD_MOTION: Mutex<Option<KeyboardMotion>> = Mutex::new(None);
 static RETURNS: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
 /// The browser sign-in came back to the app's redirect address; the shell
@@ -45,9 +48,15 @@ fn poll(
         .lock()
         .map(|mut r| std::mem::take(&mut *r))
         .unwrap_or_default();
-    let any = !returned.is_empty();
+    let mut any = !returned.is_empty();
     for url in returned {
         state.browser_returned(url);
+    }
+    let motion = KEYBOARD_MOTION.lock().ok().and_then(|mut m| m.take());
+    if let Some(motion) = motion {
+        let curve = u32::try_from(motion.curve.uikit_raw()).unwrap_or_default();
+        state.set_keyboard_motion(motion.duration as f32, curve);
+        any = true;
     }
     let spec_poll = systemprompt_ui_phone::spec().poll;
     spec_poll.is_some_and(|p| p(state, seconds, tx)) || any
@@ -57,6 +66,24 @@ fn poll(
 pub fn take_urls() -> Vec<String> {
     URLS.lock()
         .map(|mut urls| std::mem::take(&mut *urls))
+        .unwrap_or_default()
+}
+
+/// The keyboard animation the Swift shell reported
+/// (`sp_ui_set_keyboard_motion`), handed to the phone state
+/// (`PhoneState::set_keyboard_motion`) on its next poll, before the inset it
+/// belongs to is laid out.
+pub fn note_keyboard_motion(motion: KeyboardMotion) {
+    if let Ok(mut slot) = KEYBOARD_MOTION.lock() {
+        *slot = Some(motion);
+    }
+}
+
+/// The haptic codes (`crate::haptics`) the shell asked for since the last call.
+pub fn take_haptics() -> Vec<u8> {
+    HAPTICS
+        .lock()
+        .map(|mut codes| std::mem::take(&mut *codes))
         .unwrap_or_default()
 }
 
@@ -123,7 +150,11 @@ impl DevicePlatform for IosDevice {
         }
     }
 
-    fn haptic(&self, _kind: HapticKind) {}
+    fn haptic(&self, kind: HapticKind) {
+        if let Ok(mut codes) = HAPTICS.lock() {
+            codes.push(crate::haptics::phone_code(kind));
+        }
+    }
 }
 
 fn facts() -> AppFacts {
