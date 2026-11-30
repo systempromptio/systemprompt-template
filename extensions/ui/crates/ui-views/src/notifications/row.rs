@@ -61,7 +61,6 @@ pub(super) fn notice_row<S: 'static>(
         .w_full()
         .min_h(two_line_height(t, size))
         .px(s.sm)
-        .py(s.xxs)
         .gap(s.sm)
         .center_y()
         .radius(k.radius.md)
