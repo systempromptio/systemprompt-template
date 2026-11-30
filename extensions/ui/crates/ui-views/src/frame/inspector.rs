@@ -3,13 +3,12 @@
 //! edge at Regular, and a page pushed from the right at Compact, which a
 //! drag from the leading edge sends back.
 
-use systemprompt_ui_components::motion::overlay;
+use systemprompt_ui_components::drawer::{Drawer, DrawerSide, DrawerState};
 use systemprompt_ui_components::surface::{Elevation, Notch, Surface};
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{
-    Drag, El, Phase, SwipeEdge, Transition, Tx, Vec2, col,
-};
+use systemprompt_ui_components::theme::rune::{Drag, El, Phase, SwipeEdge, Transition, Tx, col};
 
+use super::drawer::DrawerAccess;
 use super::motion::over_travel;
 use super::sidebar::open_width;
 use super::{Dispatch, FrameIntent, strings};
@@ -44,18 +43,27 @@ pub(super) fn pane(t: &Tokens, content: Option<El>) -> El {
     slot.pr(s.xs).pb(s.xs).child(surface)
 }
 
-pub(super) fn floating(t: &Tokens, content: El) -> El {
-    let s = &t.layout.space;
-    let panel = Surface::new("inspector")
-        .elevation(Elevation::Floating)
-        .notch(Notch::Small)
-        .label(strings::DETAILS)
-        .child(content)
-        .build(t)
-        .role("complementary")
-        .w(open_width(t))
-        .pin(None, Some(t.layout.row_tall), Some(s.xs), Some(s.xs));
-    overlay(t, panel, Vec2::new(1.0, 0.5))
+// Why: at Regular the panel is the kit's trailing drawer over the main
+// column, bound to its own state in the host's.
+pub(super) fn floating<S: 'static>(
+    t: &Tokens,
+    content: Option<El>,
+    state: &DrawerState,
+    access: DrawerAccess<S>,
+    reduced: bool,
+) -> Vec<El> {
+    let mut layer = Vec::new();
+    let mut drawer = Drawer::new("inspector", strings::DETAILS)
+        .side(DrawerSide::Trailing)
+        .bind(access)
+        .opener("toggle-inspector")
+        .width(open_width(t))
+        .reduced_motion(reduced);
+    if let Some(content) = content {
+        drawer = drawer.child(content);
+    }
+    drawer.build(t, state, &mut layer);
+    layer
 }
 
 pub(super) fn pushed<S: 'static>(t: &Tokens, content: El, width: f32, send: Dispatch<S>) -> El {

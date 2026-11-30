@@ -15,7 +15,9 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, KeyEvent, Tx, col, el, row};
 
 use super::commands::frame_key;
-use super::drawer::{self, Drawer, DrawerAccess, DrawerDrag};
+use systemprompt_ui_components::drawer::DrawerState;
+
+use super::drawer::{self, Compact, DrawerAccess};
 use super::motion::over_travel;
 use super::sidebar::open_width;
 use super::{Dispatch, SizeClass, inspector, strings};
@@ -30,9 +32,13 @@ const READING_IN_ROWS: f32 = 18.0;
 /// while it is open. `safe_area` is the host's `Cx::safe_area()` (top,
 /// right, bottom, left) with the keyboard inset added to the bottom, and
 /// `width` the window's width, which sizes the compact drawer and the
-/// pushed page. `drawer_drag` is the drag in flight, and
-/// `drawer_edge_drag` lets a caller on a pushed page keep the leading edge
-/// for that page's own return.
+/// pushed page. `drawer` and `inspector_drawer` are the compact sidebar's
+/// and the regular details panel's kit drawer states, held in the host's
+/// state and reached through [`FrameEvents`]; at Compact the host reads
+/// the sidebar's openness from `drawer`, since Escape and the scrim close
+/// it there. `drawer_edge_drag` lets a caller on a pushed page keep the
+/// leading edge for that page's own return, and `reduced_motion` is
+/// `Cx::is_reduced_motion`.
 pub struct FrameParts {
     pub titlebar: El,
     pub sidebar: El,
@@ -43,8 +49,10 @@ pub struct FrameParts {
     pub inspector: Option<El>,
     pub safe_area: [f32; 4],
     pub width: f32,
-    pub drawer_drag: DrawerDrag,
+    pub drawer: DrawerState,
+    pub inspector_drawer: DrawerState,
     pub drawer_edge_drag: bool,
+    pub reduced_motion: bool,
 }
 
 impl FrameParts {
@@ -60,24 +68,27 @@ impl FrameParts {
             inspector: None,
             safe_area: [0.0; 4],
             width: 0.0,
-            drawer_drag: DrawerDrag::default(),
+            drawer: DrawerState::default(),
+            inspector_drawer: DrawerState::default(),
             drawer_edge_drag: true,
+            reduced_motion: false,
         }
     }
 }
 
-/// How the frame reaches the host: `send` takes every intent, and
-/// `drawer` reaches the edge drag in flight in the host's state.
+/// How the frame reaches the host: `send` takes every intent, `drawer`
+/// and `inspector` reach the two drawer states in the host's state.
 pub struct FrameEvents<S> {
     pub send: Dispatch<S>,
     pub drawer: DrawerAccess<S>,
+    pub inspector: DrawerAccess<S>,
 }
 
 pub fn frame<K, S: 'static>(
     t: &Tokens,
     model: &FrameModel<K>,
     size: SizeClass,
-    parts: FrameParts,
+    mut parts: FrameParts,
     events: FrameEvents<S>,
 ) -> El {
     let [top, right, bottom, left] = parts.safe_area;
@@ -93,8 +104,18 @@ pub fn frame<K, S: 'static>(
         .fill(t.kit.c.bg_base);
     let root = if size.is_compact() {
         compact(t, model, parts, &events, root)
-    } else {
+    } else if size.is_wide() {
         regular(t, model, size, parts, root)
+    } else {
+        let content = parts.inspector.take();
+        let (state, reduced) = (parts.inspector_drawer, parts.reduced_motion);
+        regular(t, model, size, parts, root).children(inspector::floating(
+            t,
+            content,
+            &state,
+            events.inspector,
+            reduced,
+        ))
     };
     root.on_key(move |state: &mut S, ev: &KeyEvent, _: &mut Tx| frame_key(state, ev, send))
 }
@@ -159,13 +180,10 @@ fn regular<K>(
         .h_full()
         .child(sidebar)
         .child(column);
-    let mut overlay = None;
     if size.is_wide() {
         body = body.child(inspector::pane(t, inspector));
-    } else {
-        overlay = inspector.map(|content| inspector::floating(t, content));
     }
-    root.child(body).children(overlay)
+    root.child(body)
 }
 
 fn compact<K, S: 'static>(
@@ -177,7 +195,7 @@ fn compact<K, S: 'static>(
 ) -> El {
     let s = &t.layout.space;
     let home = matches!(model.main, MainArea::Home);
-    let (send, access) = (events.send, events.drawer);
+    let send = events.send;
     let width = if parts.width > 0.0 {
         parts.width
     } else {
@@ -191,8 +209,9 @@ fn compact<K, S: 'static>(
         composer,
         gate,
         inspector,
-        drawer_drag,
+        drawer: state,
         drawer_edge_drag,
+        reduced_motion,
         ..
     } = parts;
     let page = col()
@@ -208,13 +227,12 @@ fn compact<K, S: 'static>(
             .children(header)
             .child(reading(t, home, main, composer, s.md)),
     };
-    let d = Drawer {
-        open: model.sidebar_open,
-        drag: drawer_drag,
-        width,
+    let d = Compact {
+        state,
+        access: events.drawer,
+        window: width,
         edge: drawer_edge_drag && inspector.is_none(),
-        send,
-        access,
+        reduced: reduced_motion,
     };
     let stack = drawer::compact(t, &d, page, sidebar);
     root.child(stack)

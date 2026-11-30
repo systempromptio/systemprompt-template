@@ -20,7 +20,7 @@ mod titlebar;
 mod window;
 
 pub use commands::{FrameCommand, destination_entries, frame_commands, frame_key, palette_entries};
-pub use drawer::{DrawerAccess, DrawerDrag};
+pub use drawer::DrawerAccess;
 pub use header::session_header;
 pub use home::home;
 pub use motion::{SHARED_MATCH_PREFIX, shared_title};
