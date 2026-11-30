@@ -99,6 +99,7 @@ pub fn view(app: &FrameApp, cx: &mut Cx<FrameApp>) -> El {
         palette: Some(false),
         window_controls,
         inspector: app.current().map(|_| inspecting),
+        key_review: true,
     };
     let mut bar = app.titlebar.clone();
     bar.sidebar_open = open;

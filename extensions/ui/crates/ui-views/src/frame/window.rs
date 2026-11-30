@@ -27,13 +27,13 @@ use systemprompt_ui_components::motion::{moving, still};
 /// the one toolbar row (the session header rides in it), and `main` fills
 /// the reading column over the `composer` dock. `gate` replaces the whole
 /// window while the model is gated (sign-in). `inspector` is the details
-/// panel's real content while it is open; `None` draws no panel. `safe_area` is the host's `Cx::safe_area()` (top,
-/// right, bottom, left) with the keyboard inset added to the bottom, and
-/// `width` the window's width, which sizes the compact drawer and the
-/// pushed page. `drawer` and `inspector_drawer` are the compact sidebar's
-/// and the regular details panel's kit drawer states, held in the host's
-/// state and reached through [`FrameEvents`]; at Compact the host reads
-/// the sidebar's openness from `drawer`, since Escape and the scrim close
+/// panel's real content while it is open; `None` draws no panel. `safe_area` is
+/// the host's `Cx::safe_area()` (top, right, bottom, left) with the keyboard
+/// inset added to the bottom, and `width` the window's width, which sizes the
+/// compact drawer and the pushed page. `drawer` and `inspector_drawer` are the
+/// compact sidebar's and the regular details panel's kit drawer states, held in
+/// the host's state and reached through [`FrameEvents`]; at Compact the host
+/// reads the sidebar's openness from `drawer`, since Escape and the scrim close
 /// it there. `drawer_edge_drag` lets a caller on a pushed page keep the
 /// leading edge for that page's own return, `reduced_motion` is
 /// `Cx::is_reduced_motion`, and `offers` is the title bar's
@@ -247,5 +247,5 @@ fn compact<K, S: 'static>(
     };
     let stack = drawer::compact(t, &d, page, sidebar);
     root.child(stack)
-        .children(inspector.map(|content| inspector::pushed(t, content, width, send)))
+        .children(inspector.map(|content| inspector::pushed(t, content, send)))
 }

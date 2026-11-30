@@ -79,8 +79,8 @@ fn destination_key(id: &str) -> Option<&'static str> {
         .map(|(_, k)| *k)
 }
 
-// Why: one palette entry per destination the instance admits, in its order, with
-// the destination's key where it has one. The entry id is
+// Why: one palette entry per destination the instance admits, in its order,
+// with the destination's key where it has one. The entry id is
 // `OpenDestination:<id>`.
 #[must_use]
 pub fn destination_entries(destinations: &[super::Destination]) -> Vec<PaletteEntry> {
@@ -120,6 +120,7 @@ pub fn palette_entries(offers: FrameOffers) -> Vec<PaletteEntry> {
         [
             FrameIntent::OpenProjectSwitcher,
             FrameIntent::OpenInstance,
+            FrameIntent::ToggleInspector,
             FrameIntent::ShowStatus,
             FrameIntent::FixSync(Fix::SyncNow),
         ]
@@ -174,12 +175,7 @@ pub(super) fn chord_intent(ev: &KeyEvent, offers: FrameOffers) -> Option<FrameIn
 // from inside a text field too, and a host passes this to its window
 // `on_key` for keys that arrive with nothing focused, so both reach the
 // same table.
-pub fn frame_key<S>(
-    state: &mut S,
-    ev: &KeyEvent,
-    offers: FrameOffers,
-    send: Dispatch<S>,
-) -> bool {
+pub fn frame_key<S>(state: &mut S, ev: &KeyEvent, offers: FrameOffers, send: Dispatch<S>) -> bool {
     chord_intent(ev, offers).is_some_and(|intent| {
         send(state, intent);
         true

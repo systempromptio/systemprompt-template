@@ -4,8 +4,8 @@
 //! line; a session that is gone says so in one muted line beside New
 //! session. Every state lands at once.
 
-use systemprompt_screens::store::SessionId;
 use systemprompt_screens::session_header::{HeaderState, RunPhase, SessionHeader};
+use systemprompt_screens::store::SessionId;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::chip::{Chip, ChipTone};
 use systemprompt_ui_components::feedback::Tone;
@@ -91,11 +91,14 @@ fn ready<S: 'static>(
     );
     match header.run {
         RunPhase::Idle => {},
+        // Why: the session's sidebar row already pulses while it runs, and
+        // the native bar allows one running indicator per view, so the
+        // header's dot is still and lands at full opacity.
         RunPhase::Busy => {
             line = line.child(
                 StatusDot::new("run", Tone::Info, strings::RUNNING)
-                    .pulse(true)
-                    .build(t),
+                    .build(t)
+                    .busy(true),
             );
         },
         RunPhase::Retry { attempt, .. } => {
@@ -154,8 +157,16 @@ fn changes<S: 'static>(
         .radius(k.radius.sm)
         .hover_fill(k.c.hover)
         .on_press(move |state: &mut S| send(state, FrameIntent::ToggleInspector))
-        .child(figure("changes-added", strings::added(c.additions), t.diff.added_fg))
-        .child(figure("changes-removed", strings::removed(c.deletions), t.diff.removed_fg));
+        .child(figure(
+            "changes-added",
+            strings::added(c.additions),
+            t.diff.added_fg,
+        ))
+        .child(figure(
+            "changes-removed",
+            strings::removed(c.deletions),
+            t.diff.removed_fg,
+        ));
     let el = k
         .interactive(el)
         .focus_ring(s.xxs, s.none, k.c.border_focus);

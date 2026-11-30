@@ -3,15 +3,12 @@
 
 use std::path::PathBuf;
 
-use systemprompt_screens::store::{IdClock, SessionId};
-use systemprompt_screens::frame::{
-    FrameModel, MainArea, ProjectEntry, TitleBarModel,
-};
+use systemprompt_screens::destinations::{DestinationAdmission, NotAdmittedReason};
+use systemprompt_screens::frame::{FrameModel, MainArea, ProjectEntry, TitleBarModel};
 use systemprompt_screens::governance::{Ago, InstanceName, SyncFailure, SyncLine};
 use systemprompt_screens::session_header::{ChangeSummary, HeaderState, RunPhase, SessionHeader};
-use systemprompt_screens::sidebar::{
-    DayBucket, EmptyList, SessionEntry, SidebarModel, SidebarRow,
-};
+use systemprompt_screens::sidebar::{DayBucket, EmptyList, SessionEntry, SidebarModel, SidebarRow};
+use systemprompt_screens::store::{IdClock, SessionId};
 use systemprompt_ui_views::components::drawer::DrawerState;
 use systemprompt_ui_views::components::glyphs as kit_glyphs;
 use systemprompt_ui_views::components::theme::rune::{
@@ -22,7 +19,6 @@ use systemprompt_ui_views::frame::{
     Destination, FrameEvents, FrameIntent, FrameOffers, FrameParts, HeaderParts, SidebarParts,
     SizeClass, TitleBarStatus, admission_reason, frame, session_header, sidebar, titlebar,
 };
-use systemprompt_screens::destinations::{DestinationAdmission, NotAdmittedReason};
 
 pub use systemprompt_ui_views::components::theme::rune::motion_gate::Run;
 
@@ -44,6 +40,7 @@ pub struct Host {
     pub dark: bool,
     pub size: SizeClass,
     pub ids: Vec<SessionId>,
+    pub child: SessionId,
     pub titles: Vec<Option<String>>,
     pub busy: Vec<bool>,
     pub selected: Option<usize>,
@@ -78,6 +75,7 @@ impl Host {
             brand,
             dark,
             size: SizeClass::Regular,
+            child: SessionId::mint(&clock),
             ids,
             titles: vec![
                 Some("Fix the login flow".to_owned()),
@@ -125,7 +123,9 @@ impl Host {
                     icon: &kit_glyphs::INBOX,
                     count: Some(4),
                     selected: false,
-                    unavailable: admission_reason(DestinationAdmission::NotAdmitted(NotAdmittedReason::ExtensionNotAdmitted)),
+                    unavailable: admission_reason(DestinationAdmission::NotAdmitted(
+                        NotAdmittedReason::ExtensionNotAdmitted,
+                    )),
                 },
                 Destination {
                     id: "settings".to_owned(),
@@ -198,6 +198,20 @@ impl Host {
                 notice: None,
                 mode: None,
             }));
+            if i == 0 && self.children_of_first && self.expanded {
+                rows.push(SidebarRow::Session(SessionEntry {
+                    id: self.child.clone(),
+                    title: Some("A subtask of the first session".to_owned()),
+                    depth: 1,
+                    has_children: false,
+                    expanded: false,
+                    selected: false,
+                    busy: false,
+                    last_activity: None,
+                    notice: None,
+                    mode: None,
+                }));
+            }
         }
         SidebarModel::Rows(rows)
     }
@@ -277,7 +291,8 @@ fn status(host: &Host) -> TitleBarStatus<'_> {
         switcher: o.project_switcher.then_some(false),
         palette: o.palette.then_some(false),
         window_controls: host.tokens().layout.row_tall,
-        inspector: (!host.inspector_none).then_some(host.inspector),
+        inspector: (!host.inspector_none && o.inspector).then_some(host.inspector),
+        key_review: o.key_review,
     }
 }
 

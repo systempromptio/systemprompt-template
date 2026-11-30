@@ -136,6 +136,7 @@ fn view(state: &DocksDemo, cx: &mut Cx<DocksDemo>) -> El {
         palette: Some(false),
         window_controls: cx.titlebar_inset(),
         inspector: None,
+        key_review: true,
     };
     let bar = TitleBarModel {
         sidebar_open: open,

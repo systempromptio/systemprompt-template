@@ -2,10 +2,10 @@
 //! instance, its rules and decisions, a day of notifications and the build.
 
 use systemprompt_screens::config::{Action, Rule};
-use systemprompt_screens::store::SessionId;
+use systemprompt_screens::destinations::DestinationAdmission;
 use systemprompt_screens::governance::{Ago, InstanceName, SyncLine};
 use systemprompt_screens::sidebar::DayBucket;
-use systemprompt_screens::destinations::DestinationAdmission;
+use systemprompt_screens::store::SessionId;
 use systemprompt_ui_views::governance::{
     AppliedRule, Decision, GovernanceDetail, LastDecision, LiveLine, PageLoad, PolicyRefusal,
     PolicySource,

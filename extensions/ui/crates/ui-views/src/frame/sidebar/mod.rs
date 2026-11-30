@@ -78,14 +78,16 @@ pub fn sidebar<S: 'static>(
     }
     // Why: pinned to the leading edge at the open width, the contents are
     // cut by the closing slot rather than squeezed by it.
-    let body = col()
-        .key("sidebar-body")
-        .w(width)
-        .h_full()
-        .pin(Some(none), Some(none), None, Some(none));
-    slot.w(width).child(systemprompt_ui_components::motion::still(
-        body.children(content(t, model, parts, size, send)),
-    ))
+    let body =
+        col()
+            .key("sidebar-body")
+            .w(width)
+            .h_full()
+            .pin(Some(none), Some(none), None, Some(none));
+    slot.w(width)
+        .child(systemprompt_ui_components::motion::still(
+            body.children(content(t, model, parts, size, send)),
+        ))
 }
 
 fn content<S: 'static>(

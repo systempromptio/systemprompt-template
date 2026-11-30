@@ -50,7 +50,9 @@ pub(super) fn failed<S: 'static>(
     let retry = IconButtonProps::new("retry-sessions", &glyphs::REFRESH, strings::RETRY_SESSIONS)
         .kind(IconButtonKind::Ghost)
         .size(control_size(size))
-        .view(t, move |state: &mut S| send(state, FrameIntent::RetrySessions));
+        .view(t, move |state: &mut S| {
+            send(state, FrameIntent::RetrySessions)
+        });
     row()
         .key("sessions-failed")
         .w_full()

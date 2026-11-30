@@ -156,6 +156,7 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
         palette: None,
         window_controls,
         inspector: None,
+        key_review: false,
     };
     let needs = app.needs_sign_in();
     let name = app

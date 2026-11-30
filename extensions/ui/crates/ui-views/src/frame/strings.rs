@@ -60,7 +60,8 @@ pub const HIDE_DETAILS: &str = "Hide details";
 pub const DETAILS: &str = "Details";
 pub const DESTINATIONS: &str = "Destinations";
 pub const NOT_CONNECTED: &str = "Shows once this app is connected to an instance.";
-pub const NO_HARNESS: &str = "This instance does not serve this app; an administrator can enable it.";
+pub const NO_HARNESS: &str =
+    "This instance does not serve this app; an administrator can enable it.";
 pub const NO_EXTENSION: &str = "This instance does not offer it; an administrator can enable it.";
 pub const NOT_GRANTED: &str = "Your account may not open it here; ask an administrator.";
 pub const TURNED_OFF: &str = "Turned off on this instance; an administrator can turn it on.";

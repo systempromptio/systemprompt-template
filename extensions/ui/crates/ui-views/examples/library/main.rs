@@ -19,9 +19,7 @@ mod scenes;
 
 use frame_state::{CLASS, WIDTH};
 use scenes::{LibraryDemo, LibraryPage, SCENES};
-use systemprompt_screens::frame::{
-    FrameModel, MainArea, ProjectEntry, TitleBarModel,
-};
+use systemprompt_screens::frame::{FrameModel, MainArea, ProjectEntry, TitleBarModel};
 use systemprompt_screens::governance::{Ago, InstanceName, SyncLine};
 use systemprompt_ui_views::brain::{BrainHost, BrainIntent, brain_page, fact_detail};
 use systemprompt_ui_views::components::theme::rune::{App, AppSpec, Cx, El};
@@ -69,6 +67,7 @@ fn view(state: &LibraryDemo, cx: &mut Cx<LibraryDemo>) -> El {
             cx.titlebar_inset()
         },
         inspector: None,
+        key_review: true,
     };
     let open = !size.is_compact();
     // Why: the project by name with a path relative to the workspace, so no

@@ -6,20 +6,17 @@
 
 pub mod fixture;
 
-use systemprompt_screens::store::{IdClock, SessionId};
 use systemprompt_screens::frame::{FrameModel, MainArea, TitleBarModel};
 use systemprompt_screens::governance::{Ago, SyncLine};
 use systemprompt_screens::session_header::{ChangeSummary, HeaderState, RunPhase, SessionHeader};
-use systemprompt_screens::sidebar::{
-    DayBucket, SessionEntry, SidebarModel, SidebarRow,
-};
+use systemprompt_screens::sidebar::{DayBucket, SessionEntry, SidebarModel, SidebarRow};
+use systemprompt_screens::store::{IdClock, SessionId};
 use systemprompt_ui_views::components::drawer::DrawerState;
 use systemprompt_ui_views::components::size_class::SizeClass;
 use systemprompt_ui_views::components::theme::rune::{Cx, El, ElementInfo, Env, Runtime};
 use systemprompt_ui_views::components::theme::{Embedded, Tokens, UiTheme};
 use systemprompt_ui_views::composer::{
-    ComposerHost, ComposerIntent, ComposerOffers, ComposerState, Placement, composer,
-    empty_session,
+    ComposerHost, ComposerIntent, ComposerOffers, ComposerState, Placement, composer, empty_session,
 };
 use systemprompt_ui_views::frame::{
     FrameEvents, FrameIntent, FrameParts, HeaderParts, SidebarParts, TitleBarStatus, frame,
@@ -220,6 +217,7 @@ pub fn session_view(host: &SessionHost, _: &mut Cx<SessionHost>) -> El {
         palette: Some(false),
         window_controls: 0.0,
         inspector: (!host.empty).then_some(host.inspector.is_open()),
+        key_review: true,
     };
     let bar = TitleBarModel {
         sidebar_open: open,
@@ -246,7 +244,13 @@ pub fn session_view(host: &SessionHost, _: &mut Cx<SessionHost>) -> El {
         },
     };
     let main = if host.empty {
-        let centred = composer(t, &host.composer, c_host(host), host.size, Placement::Centred);
+        let centred = composer(
+            t,
+            &host.composer,
+            c_host(host),
+            host.size,
+            Placement::Centred,
+        );
         empty_session(t, &host.suggestions, centred, host.size, apply_c)
     } else {
         transcript(t, &host.transcript, T_HOST, host.size)

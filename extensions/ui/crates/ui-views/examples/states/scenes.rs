@@ -172,8 +172,12 @@ pub(crate) const SCENES: &[Scene] = &[
     ("signin-expired", |s| problem(s, SignInProblem::CodeExpired)),
     ("signin-offline", |s| problem(s, SignInProblem::Offline)),
     ("signin-insecure", |s| problem(s, SignInProblem::Insecure)),
-    ("signin-no-host", |s| problem(s, SignInProblem::NoHarnessHost)),
-    ("signin-not-enabled", |s| problem(s, SignInProblem::NotEnabled)),
+    ("signin-no-host", |s| {
+        problem(s, SignInProblem::NoHarnessHost)
+    }),
+    ("signin-not-enabled", |s| {
+        problem(s, SignInProblem::NotEnabled)
+    }),
     ("settings-list", |s| {
         s.page = Page::Settings;
         s.section = None;

@@ -126,6 +126,7 @@ fn view(state: &Demo, cx: &mut Cx<Demo>) -> El {
             cx.titlebar_inset()
         },
         inspector: (state.page == Page::Governance).then_some(true),
+        key_review: true,
     };
     let signed_in = state.page != Page::SignIn;
     // Why: while signed out the gate is the whole window; the sidebar
