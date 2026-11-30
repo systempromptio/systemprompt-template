@@ -33,5 +33,6 @@ pub mod tabs;
 pub mod text_field;
 pub mod toast;
 pub mod tooltip;
+pub mod typography;
 
 pub use systemprompt_ui_theme as theme;
