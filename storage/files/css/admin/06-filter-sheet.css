@@ -1,0 +1,91 @@
+@layer components {
+
+/* The scope filter as a sheet. In a wide column the form is inline and the
+   toggle is not drawn. In a narrow one the form folds behind a Filters button
+   whose badge counts the selectors the page was rendered with, and opens as a
+   popover anchored under that button; on a phone it is a sheet along the
+   bottom edge instead. The count reads the server-rendered selected options, so
+   it says what is applied, not what is being edited. */
+
+.sp-filter-sheet {
+    display: contents;
+}
+
+.sp-filter-sheet__toggle {
+    display: none;
+    anchor-name: --sp-filter-sheet;
+}
+
+.sp-filter-sheet__panel:not(:popover-open) {
+    display: flex;
+    position: static;
+    inset: auto;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    overflow: visible;
+    inline-size: auto;
+    block-size: auto;
+}
+
+.sp-filter-sheet__count:empty { display: none; }
+
+.sp-filter-sheet:has(select option[selected]:not([value=""])) .sp-filter-sheet__count {
+    display: inline-flex;
+    margin-inline-start: var(--sp-space-1);
+    padding-inline: var(--sp-space-1);
+    border-radius: var(--sp-radius-full);
+    background: var(--sp-accent-fill);
+    color: var(--sp-text-on-accent);
+    font-size: var(--sp-text-2xs);
+}
+
+.sp-filter-sheet:has(select option[selected]:not([value=""])) .sp-filter-sheet__count::before { content: "1"; }
+
+.sp-filter-sheet:has(select[name="group"] option[selected]:not([value=""])):has(select[name="project"] option[selected]:not([value=""])) .sp-filter-sheet__count::before { content: "2"; }
+
+@container sp-main (width < 60em) {
+    .sp-filter-sheet__toggle {
+        display: inline-flex;
+    }
+
+    .sp-filter-sheet__panel:not(:popover-open) {
+        display: none;
+    }
+
+    .sp-filter-sheet__panel:popover-open {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: var(--sp-space-3);
+        position-anchor: --sp-filter-sheet;
+        position: fixed;
+        inset: auto;
+        top: anchor(bottom);
+        right: anchor(right);
+        margin: var(--sp-space-1) 0 0;
+        padding: var(--sp-space-4);
+        min-inline-size: calc(var(--sp-space-32) * 2);
+        border: thin solid var(--sp-border-subtle);
+        border-radius: var(--sp-corners-md);
+        background: var(--sp-bg-surface);
+        color: var(--sp-text-primary);
+        box-shadow: var(--sp-shadow-lg);
+        position-try-fallbacks: flip-block, flip-inline;
+    }
+}
+
+@container sp-main (width < 36em) {
+    .sp-filter-sheet__panel:popover-open {
+        top: auto;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        margin: 0;
+        border-radius: var(--sp-corners-md) var(--sp-corners-md) 0 0;
+    }
+}
+
+}
