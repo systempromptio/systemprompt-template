@@ -8,6 +8,7 @@ Rules that hold for all of them:
 - A panel or control whose parameter is `None` is absent, not empty: the details toggle, the suggestions row, the session header.
 - A destination the instance does not admit is passed with its reason and drawn disabled (N11). It is not left out.
 - `size` is the `SizeClass` of the window. The same call draws desktop and phone.
+- Still by default is structural. Rune fades every element mounted after the first frame in over 0.3 s; `frame()` turns that off at its root. A root the host builds outside `frame()` (a sign-in window before the frame exists, a standalone window, a column that holds the frame plus the picker layer) needs the same one line, or what mounts in it fades: `let root = systemprompt_ui_components::motion::still_root(root);`
 
 ## Frame
 
