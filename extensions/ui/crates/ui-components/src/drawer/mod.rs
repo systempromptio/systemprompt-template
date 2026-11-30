@@ -14,7 +14,7 @@ use crate::layout::hairline;
 use crate::surface::{self, Elevation};
 use crate::motion;
 use crate::theme::Tokens;
-use crate::theme::rune::{Anim, AnimExt, Drag, El, Phase, col, el};
+use crate::theme::rune::{Anim, Drag, El, Phase, col, el};
 
 // Why: the panel's width in body-text ems, about 320 points at the
 // systemprompt brand's body size.
@@ -150,20 +150,14 @@ impl<S: 'static> Drawer<S> {
             DrawerSide::Leading => panel.pin(Some(s.none), Some(s.none), None, Some(s.none)),
             DrawerSide::Trailing => panel.pin(None, Some(s.none), Some(s.none), Some(s.none)),
         };
-        // Why: a closing panel keeps its ink until it reaches the edge (held
-        // for the panel motion's duration), so it never rests drawn out of
-        // view; an opening one shows at once.
-        let hide = if state.is_open() || state.is_dragging() || self.reduced {
-            Anim::INSTANT
-        } else {
-            Anim::INSTANT.delay(t.motion.panel.duration)
-        };
-        let shown = if f > 0.0 { 1.0 } else { 0.0 };
+        // Why: the panel's opacity follows the open fraction on the same
+        // curve as its edge, so a closed panel never rests drawn out of view
+        // and opening or closing never blinks it on or off in one frame.
         panel = panel
             .offset((1.0 - f) * width * self.side.sign(), s.none)
             .offset_motion(curve)
-            .opacity(shown)
-            .opacity_motion(hide);
+            .opacity(f)
+            .opacity_motion(curve);
         let side = self.side;
         if let Some(access) = access {
             panel = panel.on_drag(move |st: &mut S, d: &mut Drag, _| {

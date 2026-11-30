@@ -24,13 +24,13 @@ pub fn pressable(_t: &Tokens, el: El) -> El {
 
 // Why: an overlay and its scrim only fade: no scale and no travel, in on
 // the theme's overlay-in duration and out on the shorter overlay-out one.
-// The exit plays to the end because Rune keeps a removed element drawn
-// until it settles.
+// Both ease out: an exit that eased in would still be a quarter opaque on
+// its last drawn frame and read as a cut.
 #[must_use]
 pub fn overlay(t: &Tokens, el: El) -> El {
     el.transition(Transition::opacity()).transition_motion(
         Curve::tween(t.motion.overlay_in, Easing::EASE_OUT),
-        Curve::tween(t.motion.overlay_out, Easing::EASE_IN),
+        Curve::tween(t.motion.overlay_out, Easing::EASE_OUT),
     )
 }
 

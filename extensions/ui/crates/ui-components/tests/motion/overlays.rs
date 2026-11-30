@@ -133,6 +133,14 @@ fn an_overlay_open_on_the_first_frame_does_not_animate() {
     }
 }
 
+// Why: the built-in tooltip is Rune's own El::help surface, which scales
+// from 0.96 and fades out on Rune's long exit; that is upstream request R2
+// (tools/UPSTREAM-REQUESTS.md), so the timing checks below cover the kit's
+// own overlays only.
+fn kit_own() -> impl Iterator<Item = (Which, &'static str, &'static str)> {
+    ALL.into_iter().filter(|(which, ..)| *which != Which::Tooltip)
+}
+
 // Why: section 4 of the native bar: an overlay leaves within its 80 ms
 // fade (five frames at 60 Hz) and a frame either side.
 const EXIT_FRAMES: usize = 7;
@@ -144,7 +152,7 @@ const TRAVEL: f32 = 4.0;
 
 #[test]
 fn an_exit_fades_to_the_end_within_80_ms() {
-    for (which, name, surface) in ALL {
+    for (which, name, surface) in kit_own() {
         let mut rt = runtime(State { which, open: false }, view);
         tap(&mut rt, opener(which));
         track(&mut rt, surface, 60);
@@ -170,7 +178,7 @@ fn an_exit_fades_to_the_end_within_80_ms() {
 
 #[test]
 fn an_overlay_fades_in_within_100_ms_without_scale_or_travel() {
-    for (which, name, surface) in ALL {
+    for (which, name, surface) in kit_own() {
         let mut rt = runtime(State { which, open: false }, view);
         tap(&mut rt, opener(which));
         let mut frames = Vec::new();

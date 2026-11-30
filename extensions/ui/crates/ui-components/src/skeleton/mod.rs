@@ -1,7 +1,6 @@
 //! A loading placeholder: bars in the shape of the content to come, in the
-//! placeholder fill, the whole placeholder breathing on the kit's slow pulse
-//! and busy in the tree. Nothing travels; Rune holds the pulse still under
-//! reduced motion.
+//! placeholder fill, busy in the tree. It is still: a skeleton is never a
+//! running indicator (a loading view that wants one shows one spinner).
 
 mod rows;
 
@@ -53,7 +52,6 @@ impl Skeleton {
                 .child(bar(t, &format!("line-{i}"), ty.size, under).w_full())
         };
         placeholder(
-            t,
             col()
                 .key(self.key)
                 .label(self.label)
@@ -99,8 +97,7 @@ pub(crate) fn bar(t: &Tokens, key: &str, height: f32, under: Color) -> El {
         .a11y_hidden()
 }
 
-// Why: a placeholder is one busy status to a reader, its bars decoration,
-// and one running indicator: the whole of it pulses, not each bar.
-fn placeholder(t: &Tokens, el: El) -> El {
-    el.role("status").busy(true).looping(crate::indicators::pulse(t))
+// Why: a placeholder is one busy status to a reader, its bars decoration.
+fn placeholder(el: El) -> El {
+    el.role("status").busy(true)
 }
