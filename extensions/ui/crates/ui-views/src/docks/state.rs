@@ -59,7 +59,7 @@ impl DockState {
 
     // Why: a confirmation the server withdrew after the card had moved into
     // the transcript (the run could not resume): the host takes the card out
-    // of the transcript's list in the same change and it flies back to the
+    // of the transcript's list in the same change and it returns to the
     // head of the docks, asking again with the cause.
     pub fn restore(&mut self, mut approval: PendingApproval, cause: impl Into<String>) {
         approval.phase = ApprovalPhase::Refused {
@@ -71,8 +71,8 @@ impl DockState {
         self.feels.push(DockFeel::Refusal);
     }
 
-    // Why: a request flying back from the transcript does not rise; its
-    // card's matched flight carries it.
+    // Why: a request returning from the transcript does not fade in again:
+    // the person has already seen it.
     #[must_use]
     pub fn is_returning(&self, call: &str) -> bool {
         self.returning.as_deref() == Some(call)
@@ -202,7 +202,7 @@ impl DockState {
 
     // Why: the server took the answer; the request leaves the docks. An
     // approval comes back for the host to put in the transcript's list in
-    // the same change, so its card travels into its row as one flight.
+    // the same change, so the request shows in one place at a time.
     pub fn confirm(&mut self, call: &str) -> Option<PendingApproval> {
         let at = self.requests.iter().position(|r| r.call() == call)?;
         self.feels.push(DockFeel::Success);

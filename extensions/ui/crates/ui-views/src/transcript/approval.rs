@@ -7,7 +7,7 @@
 //! their tooltips. A request that can be widened offers Always allow,
 //! which asks again naming the exact root before it grants it. An answer is
 //! drawn in flight (the chosen button busy, the other disabled, both at their
-//! size) until the server confirms it, rolls back to asking with the cause
+//! size) until the server confirms it, returns to asking with the cause
 //! when the server refuses it, and settles as decided, decided elsewhere or
 //! timed out. A fact core does not carry yet is not drawn.
 

@@ -3,6 +3,7 @@
 
 mod signin_host;
 mod signin_keys;
+mod signin_stages;
 mod signin_states;
 #[allow(
     dead_code,

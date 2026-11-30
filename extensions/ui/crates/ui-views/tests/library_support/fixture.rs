@@ -452,6 +452,7 @@ pub fn destinations(selected: &str) -> Vec<Destination> {
         icon,
         count,
         selected: id == selected,
+        unavailable: None,
     };
     vec![
         d("approvals", "Approvals", &kit_glyphs::SHIELD_CHECK, Some(2)),

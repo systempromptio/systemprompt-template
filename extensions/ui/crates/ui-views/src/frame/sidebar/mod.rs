@@ -12,7 +12,7 @@ mod foot;
 mod new;
 mod row;
 
-pub use foot::Destination;
+pub use foot::{Destination, admission_reason, availability_reason};
 
 use systemprompt_harness::client::screen::sidebar::{DayBucket, SidebarModel, SidebarRow};
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};

@@ -121,7 +121,7 @@ pub fn facts(t: &Tokens, size: SizeClass, approval: &PendingApproval) -> El {
 }
 
 // Why: the outcome takes the action row's height, so a card that lands
-// decided keeps its size through the flight that carries it.
+// decided keeps its size and moves nothing around it.
 pub fn outcome(t: &Tokens, phase: &ApprovalPhase, size: SizeClass) -> El {
     let k = &t.kit;
     let s = &t.layout.space;

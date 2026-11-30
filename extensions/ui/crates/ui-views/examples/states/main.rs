@@ -71,6 +71,7 @@ fn destinations(page: Page) -> Vec<Destination> {
         icon,
         count,
         selected,
+        unavailable: None,
     };
     vec![
         d(

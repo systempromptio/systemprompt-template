@@ -1,12 +1,12 @@
-//! The docks: what a run waits on the person for, risen from the composer's
-//! top edge on the overlay token and drawn above it in the reading column.
+//! The docks: what a run waits on the person for, drawn above the composer
+//! in the reading column and faded in on arrival.
 //! An approval request is the transcript's own approval card, whole: its
 //! facts, its buttons, its keys and its "always allow" step are the card's,
 //! so a request reads and answers the same in the dock and in the
 //! transcript. A question lists its options as one focus group. An answer is
-//! drawn in flight until the server confirms it; a confirmed approval moves
-//! into its transcript row as one matched flight, and a refused one rolls
-//! back with its cause and the next step. The requests behind the head are
+//! drawn in flight until the server confirms it; a confirmed approval takes
+//! its place in its transcript row, and a refused one returns to asking
+//! with its cause and the next step. The requests behind the head are
 //! rows that bring one forward. At Compact the dock is a bottom sheet that a
 //! drag down or Escape lowers to its grabber.
 //!
