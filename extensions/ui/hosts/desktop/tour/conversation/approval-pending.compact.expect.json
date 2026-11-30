@@ -128,11 +128,6 @@
       "label": "Approval request"
     },
     {
-      "key": "approval-sending",
-      "role": "status",
-      "label": ""
-    },
-    {
       "key": "deny-call_4",
       "role": "button",
       "label": "Deny: Read .env"
