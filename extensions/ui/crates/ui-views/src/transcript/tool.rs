@@ -151,11 +151,9 @@ pub fn tool<S: 'static>(ctx: &Ctx<'_, S>, call: &ToolRow, run: Run, rule: Option
             .shrink()
             .min_w(s.none)
             .a11y_hidden();
-        line = line.child(if refused {
-            el.wrap().grow(1.0)
-        } else {
-            el.truncate_head()
-        });
+        if !refused {
+            line = line.child(el.truncate_head());
+        }
     }
     line = line.child(row().grow(1.0).min_w(s.none));
     if let Some((tone, title, _)) = &failure {
@@ -223,6 +221,18 @@ pub fn tool<S: 'static>(ctx: &Ctx<'_, S>, call: &ToolRow, run: Run, rule: Option
             .pb(s.sm)
             .gap(s.xxs)
             .live_region(LiveRegion::Polite);
+        // Why: a refused call's subject is the governed target, so it takes
+        // a line of its own and wraps whole rather than being cut.
+        if refused && let Some(subject) = &summary.subject {
+            cause = cause.child(
+                text(subject.clone())
+                    .key("tool-subject")
+                    .font(k.ty.mono)
+                    .color(k.c.text_base)
+                    .wrap()
+                    .w_full(),
+            );
+        }
         if let Some(rule) = rule {
             cause = cause.child(
                 text(strings::held_by(rule))

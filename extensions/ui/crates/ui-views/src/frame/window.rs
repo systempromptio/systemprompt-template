@@ -197,7 +197,6 @@ fn compact<K, S: 'static>(
     events: &FrameEvents<S>,
     root: El,
 ) -> El {
-    let s = &t.layout.space;
     let home = matches!(model.main, MainArea::Home);
     let send = events.send;
     let width = if parts.width > 0.0 {
@@ -233,7 +232,7 @@ fn compact<K, S: 'static>(
                 .w_full()
                 .child(header::slot(t, SizeClass::Compact)),
         })
-        .child(reading(t, home, main, composer, s.md));
+        .child(reading(t, home, main, composer, phone_gutter(t)));
     let d = Compact {
         state,
         access: events.drawer,
@@ -250,6 +249,15 @@ fn compact<K, S: 'static>(
 // composer docked at its foot; on the home state `main` is the empty
 // session (the greeting, the composer and its suggestions), centred in the
 // page. `gutter` keeps the column off the surface's edges.
+// Why: a phone's reading column keeps at least 16 pt from the screen's
+// edges whatever spacing step the brand declares (Graphite's md is 8 pt),
+// so text never runs to the glass.
+const PHONE_GUTTER: f32 = 16.0;
+
+pub(super) fn phone_gutter(t: &Tokens) -> f32 {
+    t.layout.space.md.max(PHONE_GUTTER)
+}
+
 fn reading(t: &Tokens, home: bool, main: El, composer: Option<El>, gutter: f32) -> El {
     let s = &t.layout.space;
     let mut column = col()

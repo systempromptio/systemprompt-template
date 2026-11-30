@@ -51,7 +51,11 @@ pub fn session_header<S: 'static>(
     slot(t, size)
         .role("group")
         .label(strings::SESSION_HEADER)
-        .px(s.md)
+        .px(if size.is_compact() {
+            super::window::phone_gutter(t)
+        } else {
+            s.md
+        })
         .border_sides(
             [s.none, s.none, t.layout.hairline, s.none],
             t.kit.c.border_muted,

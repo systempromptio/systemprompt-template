@@ -1,9 +1,10 @@
 //! The sign-in surface: the brand mark and the notched surface hold still
 //! while each step's body and its actions slide in from the trailing edge
-//! and out through the leading one on the page-slide token. The mark carries [`BRAND_MATCH`], so when the
-//! flow leaves on success the sidebar head's mark, carrying the same id,
-//! takes it over as one flight. At Compact the surface is the page and its
-//! actions sit at the foot above the keyboard and the safe area.
+//! and out through the leading one on the page-slide token. The mark carries
+//! [`BRAND_MATCH`], so when the flow leaves on success the sidebar head's mark,
+//! carrying the same id, takes it over as one flight. At Compact the surface is
+//! the page and its actions sit at the foot above the keyboard and the safe
+//! area.
 
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::surface::{Elevation, Notch, brand_mark, fill, shape};
