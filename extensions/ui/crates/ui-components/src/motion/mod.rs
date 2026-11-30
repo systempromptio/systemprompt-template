@@ -9,6 +9,12 @@
 //! | [`disclosure`] | a folding row, a folder | height on the `disclosure` spring, no bounce |
 //!
 //! A running indicator is [`crate::indicators`]' spinner or pulse.
+//!
+//! Stillness is structural: a window's root carries `El::instant_changes`
+//! (see [`still_root`]), so nothing inside it moves, enters or leaves on
+//! Rune's default fade. Only the element these helpers name re-enables
+//! motion, with `El::animated_changes`, and that re-enables it for what it
+//! holds too, so its content goes through [`still`] to land at once again.
 
 use crate::theme::Tokens;
 use crate::theme::rune::{Anim, Curve, Easing, El, Spring, Transition};
@@ -28,10 +34,19 @@ pub fn pressable(_t: &Tokens, el: El) -> El {
 // its last drawn frame and read as a cut.
 #[must_use]
 pub fn overlay(t: &Tokens, el: El) -> El {
-    el.transition(Transition::opacity()).transition_motion(
-        Curve::tween(t.motion.overlay_in, Easing::EASE_OUT),
-        Curve::tween(t.motion.overlay_out, Easing::EASE_OUT),
-    )
+    el.animated_changes()
+        .transition(Transition::opacity())
+        .transition_motion(
+            Curve::tween(t.motion.overlay_in, Easing::EASE_OUT),
+            Curve::tween(t.motion.overlay_out, Easing::EASE_OUT),
+        )
+}
+
+// Why: the element whose width or edge moves on [`panel`]: only it moves
+// inside a still window.
+#[must_use]
+pub fn moving(el: El) -> El {
+    el.animated_changes()
 }
 
 // Why: the one curve a side panel's width or a drawer's edge moves on.
@@ -50,5 +65,23 @@ pub fn panel(t: &Tokens, reduced: bool) -> Anim {
 // disclosure spring.
 #[must_use]
 pub fn disclosure(t: &Tokens, el: El) -> El {
-    el.token_motion(t.motion.disclosure)
+    el.animated_changes().token_motion(t.motion.disclosure)
+}
+
+// Why: the content of an overlay, a moving panel or a disclosure: Rune's
+// `animated_changes` on the moving element re-enables motion for all it
+// holds, so its content lands at once again and never fades on its own
+// (the moving element's opacity or height carries the change).
+#[must_use]
+pub fn still(el: El) -> El {
+    el.instant_changes().transition(Transition::none())
+}
+
+// Why: a window's root: every change inside lands at once (N1) unless one
+// of the helpers above re-enables it. A host that builds a root outside
+// the frame (a gate before the frame exists, a standalone window) calls
+// this on it.
+#[must_use]
+pub fn still_root(el: El) -> El {
+    el.instant_changes()
 }

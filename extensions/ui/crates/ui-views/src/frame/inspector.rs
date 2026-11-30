@@ -57,7 +57,9 @@ pub(super) fn pane(t: &Tokens, content: Option<El>) -> El {
         .child(content)
         .w(w - s.xs)
         .grow(1.0);
-    slot.pr(s.xs).pb(s.xs).child(surface)
+    slot.pr(s.xs)
+        .pb(s.xs)
+        .child(systemprompt_ui_components::motion::still(surface))
 }
 
 // Why: at Regular the panel is the kit's trailing drawer over the main
@@ -124,7 +126,7 @@ fn overlay_bar<S: 'static>(t: &Tokens, access: DrawerAccess<S>) -> El {
 pub(super) fn pushed<S: 'static>(t: &Tokens, content: El, width: f32, send: Dispatch<S>) -> El {
     let s = &t.layout.space;
     let spring = t.motion.panel;
-    col()
+    systemprompt_ui_components::motion::moving(col())
         .key("inspector")
         .role("complementary")
         .label(strings::DETAILS)
@@ -142,8 +144,8 @@ pub(super) fn pushed<S: 'static>(t: &Tokens, content: El, width: f32, send: Disp
             }
             false
         })
-        .child(back_bar(t, send))
-        .child(content)
+        .child(systemprompt_ui_components::motion::still(back_bar(t, send)))
+        .child(systemprompt_ui_components::motion::still(content))
         .on_edge_drag(
             SwipeEdge::Left,
             s.lg,

@@ -207,15 +207,17 @@ pub fn picker<S: 'static>(
             close,
         ));
     }
+    // Why: the panel fades as one; what it holds (the field, the rows as a
+    // query filters them) lands at once inside it.
     panel = panel
-        .child(field(&ctx, state, ids))
+        .child(motion::still(field(&ctx, state, ids)))
         .child(
             el().w_full()
                 .h(hairline(t))
                 .fill(t.kit.c.border_base)
                 .a11y_hidden(),
         )
-        .child(content);
+        .child(motion::still(content));
     let panel = surface::shape(t, panel, Elevation::Overlay, Notch::Large)
         .modal_tx(true, move |st: &mut S, tx: &mut Tx| dismiss(host, st, tx));
     let scrim = el()

@@ -185,9 +185,10 @@ pub fn reasoning<S: 'static>(ctx: &Ctx<'_, S>, source: &str, streaming: bool) ->
     }
     let mut el = col()
         .w_full()
-        .child(header);
+        .child(systemprompt_ui_components::motion::still(header));
+    // Why: the fold moves its height; the words it reveals land at once.
     if open {
-        el = el.child(
+        el = el.child(systemprompt_ui_components::motion::still(
             text(source.to_owned())
                 .key("reasoning-text")
                 .font(TextRole::Meta.style(t, size))
@@ -196,7 +197,7 @@ pub fn reasoning<S: 'static>(ctx: &Ctx<'_, S>, source: &str, streaming: bool) ->
                 .w_full()
                 .pl(t.icons.sm + s.xs)
                 .pb(s.xs),
-        );
+        ));
     }
     crate::look::fold(t, el.clip_soft(s.none))
 }

@@ -166,9 +166,20 @@ pub fn dock<S: 'static>(
     let body = if compact && state.is_lowered() {
         lowered(t, head, size, host)
     } else {
+        // Why: only the card's frame moves (the sheet's edge at Compact, the
+        // fade on arrival); what the card holds lands at once inside it.
         let card = head_card(t, state, size, host, offline)?;
+        let card = col()
+            .key("dock-card")
+            .w_full()
+            .child(systemprompt_ui_components::motion::still(card));
         let card = if compact {
-            sheet::follow(t, card, &state.sheet, travel(t))
+            systemprompt_ui_components::motion::moving(sheet::follow(
+                t,
+                card,
+                &state.sheet,
+                travel(t),
+            ))
         } else {
             card
         };
