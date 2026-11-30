@@ -17,12 +17,18 @@
 #   scripts/ui/tour.sh --sheet       the systemprompt light and dark PNG of every story under
 #                                    target/tour/sheet/, listed in sheet/index.tsv
 # The desktop state tour, the same gate for screens: every state registered in
-# extensions/ui/hosts/desktop/src/tour/registry.rs over scheme, brand, motion (full,
-# reduced) and size class (regular, compact 390x844, wide 1440x900). Output under target/tour/states/.
-#   scripts/ui/tour.sh --states-check   check every state cell against
-#                                    hosts/desktop/tour/<group>/<id>.expect.json
-#   scripts/ui/tour.sh --states-update  rewrite them from the reference cell, keeping the
-#                                    hand-written rules, then check every cell
+# extensions/ui/hosts/desktop/src/tour/registry*.rs over scheme, brand, motion (full,
+# reduced) and size class (regular, compact 390x844, wide 1440x900). Output under
+# target/tour/states/. The host is built with the "tour" profile (optimised, debug
+# assertions on) and walks the cells on every core, one Rune runtime per cell, so the
+# whole check takes about a minute; the output does not depend on the thread count.
+# Known failures listed in hosts/desktop/tour/KNOWN.tsv are checked on their own and
+# fail the run once they hold (scripts/check-tour-ledger.sh checks the list's shape).
+#   scripts/ui/tour.sh --states-check [GROUP...]   check every state cell, or only the
+#                                    named groups' (frame, conversation, flows, hello),
+#                                    against hosts/desktop/tour/<group>/<id>.expect.json
+#   scripts/ui/tour.sh --states-update [GROUP...]  rewrite them from the reference cell,
+#                                    keeping the hand-written rules, then check every cell
 #   scripts/ui/tour.sh --states-pixels [ID...]  PNG and element tree per state, brand,
 #                                    scheme and size class (full motion: Rune's window tooling
 #                                    has no reduced-motion flag). Advisory, needs Vulkan
@@ -43,15 +49,21 @@ tree() {
     bash "$cargo_sh" gallery --tour "$1" --out "$out"
 }
 
-states() {
-    bash "$cargo_sh" snap --tour "$1" --out "$out/states"
+# Why: cargo.sh has no build verb for the host, so it is built here from inside
+# extensions/ui, where rustup picks the UI toolchain, with the tour profile.
+desktop() {
+    (cd "$ui" && cargo build --locked --profile tour -p systemprompt-ui-desktop >&2)
+    echo "${CARGO_TARGET_DIR:-$ui/target}/tour/systemprompt-ui-desktop"
 }
 
-# Why: cargo.sh has no build verb for the host, so it is built here from inside
-# extensions/ui, where rustup picks the UI toolchain.
-desktop() {
-    (cd "$ui" && cargo build --locked -p systemprompt-ui-desktop >&2)
-    echo "${CARGO_TARGET_DIR:-$ui/target}/debug/systemprompt-ui-desktop"
+# states MODE [GROUP...]: the in-process tour, on every core unless TOUR_JOBS says.
+states() {
+    local bin mode="$1" group args=()
+    shift
+    bin="$(desktop)"
+    for group in "$@"; do args+=(--group "$group"); done
+    [ -z "${TOUR_JOBS:-}" ] || args+=(--jobs "$TOUR_JOBS")
+    (cd "$ui" && "$bin" --tour "$mode" --out "$out/states" "${args[@]}")
 }
 
 # render_state BINARY STATE BRAND SCHEME SIZE NAME DIR: one state cell.
@@ -156,8 +168,8 @@ case "$mode" in
     --update) tree update ;;
     --pixels) pixels "$@" ;;
     --sheet) sheet ;;
-    --states-check) states check ;;
-    --states-update) states update ;;
+    --states-check) states check "$@" ;;
+    --states-update) states update "$@" ;;
     --states-pixels) states_pixels "$@" ;;
     --states-sheet) states_sheet ;;
     all)
