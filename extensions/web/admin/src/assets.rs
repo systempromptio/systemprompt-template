@@ -127,6 +127,7 @@ fn shared_js_assets(storage_js: &Path) -> Vec<AssetDefinition> {
     let p = storage_js.join("services");
     let mut v = service_core_js(&p);
     v.extend(service_utils_js(storage_js));
+    v.extend(keyboard_components_js(storage_js));
     v.extend([
         svc_js!(&p, "webauthn-helpers.js"),
         svc_js!(&p, "webauthn-login-ui.js"),
@@ -240,18 +241,25 @@ fn service_utils_js(storage_js: &Path) -> Vec<AssetDefinition> {
             storage_js.join("components/sp-report-poll.js"),
             "js/components/sp-report-poll.js",
         ),
-        AssetDefinition::js(
-            storage_js.join("components/sp-command-palette.js"),
-            "js/components/sp-command-palette.js",
-        ),
-        AssetDefinition::js(
-            storage_js.join("components/sp-command-palette-view.js"),
-            "js/components/sp-command-palette-view.js",
-        ),
-        AssetDefinition::js(
-            storage_js.join("components/sp-shortcut-sheet.js"),
-            "js/components/sp-shortcut-sheet.js",
-        ),
+    ]
+}
+
+// Why: the command palette and the shortcut sheet are one keyboard surface,
+// registered apart from the general components so each list stays readable.
+fn keyboard_components_js(storage_js: &Path) -> Vec<AssetDefinition> {
+    vec![
+    AssetDefinition::js(
+        storage_js.join("components/sp-command-palette.js"),
+        "js/components/sp-command-palette.js",
+    ),
+    AssetDefinition::js(
+        storage_js.join("components/sp-command-palette-view.js"),
+        "js/components/sp-command-palette-view.js",
+    ),
+    AssetDefinition::js(
+        storage_js.join("components/sp-shortcut-sheet.js"),
+        "js/components/sp-shortcut-sheet.js",
+    ),
     ]
 }
 
