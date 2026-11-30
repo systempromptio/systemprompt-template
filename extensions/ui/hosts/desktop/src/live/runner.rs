@@ -115,7 +115,10 @@ fn prompt(id: SessionId, directory: PathBuf, outgoing: Outgoing) -> PromptInput 
 
 impl Link {
     pub fn post(&'static self, event: Event) {
+        let kind = std::mem::discriminant(&event);
+        tracing::debug!(?kind, "an event is posted to the window");
         self.handle.update(move |s: &mut LiveApp, _: &mut Tx| {
+            tracing::debug!(?kind, "the window applies an event");
             s.on(event);
             settle(s);
         });
@@ -126,6 +129,7 @@ impl Link {
     }
 
     pub fn run(&'static self, effect: Effect) {
+        tracing::debug!(effect = ?std::mem::discriminant(&effect), "an effect leaves the window");
         let s = &self.services;
         match effect {
             Effect::Probe(address) => self.spawn(async move {
