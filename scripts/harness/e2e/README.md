@@ -7,7 +7,7 @@ server, the agents flavour, whose model upstream is core's scripted instance. No
 no inference is spent.
 
 ```
-just harness-e2e [--core DIR] [--http-port 18080] [--pg-port 15432] [--mcp-port 15010] [--root DIR] [--no-build]
+just harness-e2e [--core DIR] [--http-port 18080] [--pg-port 15432] [--mcp-port 5910] [--root DIR] [--no-build]
 ```
 
 `--core` is a core checkout at the rev `extensions/ui/Cargo.toml` pins

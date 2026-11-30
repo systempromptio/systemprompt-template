@@ -5,7 +5,11 @@
 //! `links` the links into the window and a failed session list.
 
 mod asks;
+mod docks;
 mod links;
+mod pickers;
+mod prefs;
+mod sessions;
 
 use systemprompt_device::accounts::{AccountsSnapshot, ProbeResult, ProbedInstance};
 use systemprompt_device::protocol::ids::AccountId;

@@ -38,6 +38,13 @@
 //!   --expect <dir>    the expectations (default this crate's tour/)
 //! Rune's window tooling has no reduced-motion flag at this rev, so a window
 //! or snapshot runs with full motion; the in-process tour covers both.
+//!
+//! On Windows the binary is a windowed program, so launching it opens no
+//! console beside the window. The headless commands still write to a pipe or
+//! a redirected file; an interactive console shows nothing, and the log file
+//! carries what standard error would.
+
+#![cfg_attr(windows, windows_subsystem = "windows")]
 
 mod cli;
 
