@@ -7,7 +7,7 @@ server, the agents flavour, whose model upstream is core's scripted instance. No
 no inference is spent.
 
 ```
-just harness-e2e [--core DIR] [--http-port 18080] [--pg-port 15432] [--mcp-port 5910] [--root DIR] [--no-build]
+just harness-e2e [--core DIR] [--http-port 18080] [--pg-port 15432] [--mcp-port 5910] [--agent-offset 50] [--root DIR] [--no-build]
 ```
 
 `--core` is a core checkout at the rev `extensions/ui/Cargo.toml` pins
@@ -28,6 +28,9 @@ run refuses to start while a real provider key variable is set.
 2. Stages the agents flavour with `scripts/flavour-setup.sh`, then edits the
    staged services copy under `.systemprompt/flavours/agents/services`: the
    anthropic endpoint points at the proxy, every other provider is disabled,
+   the staged agents listen `--agent-offset` above their shipped ports (give
+   another offset and MCP port when a second staged server, such as the one
+   the scripted walk signs in to, already holds 9151 and 5910),
    the staged MCP servers listen from `--mcp-port` up (the shipped 5010 belongs
    to whatever development server is running), and `secret_scan` is set to
    `mode: enforce`. Tracked `services/` is not
