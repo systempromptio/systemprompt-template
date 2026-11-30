@@ -116,7 +116,7 @@ private fun StartDestination(context: FeatureContext) {
     val model = runListModel(runs)
     val state by model.state.collectAsStateWithLifecycle()
     val refusal by model.refusal.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { if (state.canStart == null) model.refresh() }
+    LaunchedEffect(Unit) { if (state.startAvailability == null) model.refresh() }
     StartRunScreen(
         state = state,
         refusal = refusal,

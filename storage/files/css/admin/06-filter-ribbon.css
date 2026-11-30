@@ -17,8 +17,16 @@
     gap: var(--sp-space-2);
 }
 
+/* Each group's panel is anchored to its own summary and placed in the
+   viewport, so a panel near the right edge flips inward instead of widening
+   the page; anchor-scope keeps the one anchor name local to its group. */
 .sp-filter-ribbon__group {
     position: relative;
+    anchor-scope: --sp-ribbon-group;
+}
+
+.sp-filter-ribbon__group-summary {
+    anchor-name: --sp-ribbon-group;
 }
 
 .sp-filter-ribbon__group[open] {
@@ -65,9 +73,12 @@
 }
 
 .sp-filter-ribbon__group-panel {
-    position: absolute;
-    top: calc(100% + var(--sp-space-1));
-    left: 0;
+    position: fixed;
+    position-anchor: --sp-ribbon-group;
+    top: anchor(bottom);
+    left: anchor(left);
+    margin-block-start: var(--sp-space-1);
+    position-try-fallbacks: flip-inline, flip-block;
     z-index: var(--sp-z-dropdown);
     min-width: 240px;
     max-width: 320px;

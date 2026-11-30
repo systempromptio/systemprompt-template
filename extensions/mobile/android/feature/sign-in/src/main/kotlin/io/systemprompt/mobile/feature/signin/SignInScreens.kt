@@ -57,13 +57,22 @@ sealed interface Fault {
     data class OfAction(val fault: ActionFault) : Fault
 }
 
-/** The failure to draw: an action's thrown error first, else the phase's fault. */
+/**
+ * The failure to draw: an action's thrown error first, else the phase's fault (an error's, or why a stale step's
+ * last attempt failed).
+ */
 private fun SignInUiState.fault(): Fault? = actionFault?.let { Fault.OfAction(it) }
-    ?: (snapshot.phase as? SignInPhase.Error)?.fault
+    ?: snapshot.phase.fault()
         // Why: "nothing kept" is the answer to a restore with no sealed credential, not a failure the
         // person can act on; the instance screen is drawn without a message.
         ?.takeUnless { it == SignInFault.NothingKept }
         ?.let { Fault.OfSignIn(it) }
+
+private fun SignInPhase.fault(): SignInFault? = when (this) {
+    is SignInPhase.Error -> fault
+    is SignInPhase.Stale -> fault
+    else -> null
+}
 
 /** The screen [state] is drawn as. */
 fun signInScreen(state: SignInUiState): SignInScreen {

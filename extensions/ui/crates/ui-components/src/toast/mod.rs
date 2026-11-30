@@ -156,16 +156,8 @@ impl Toast {
             .transition(Transition::move_edge(Edge::Bottom).combined(Transition::opacity()))
             .token_motion(overlay)
             .transition_motion(overlay, overlay)
-            .enter_delay(stagger(t) * self.order as f32)
+            .enter_delay(t.motion.stagger.delay(self.order))
     }
-}
-
-// Why: The step between staggered entrances. The theme has no stagger token
-// (listed in the hand-off); the press spring's duration is the shortest
-// step it declares and sits inside U3's 30 ms an item.
-#[must_use]
-pub fn stagger(t: &Tokens) -> f32 {
-    t.motion.press.duration
 }
 
 /// The stack toasts live in, named for assistive technology by the caller.

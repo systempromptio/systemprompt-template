@@ -22,7 +22,6 @@
    what turns a 32px row into an 80px one, and the full value stays reachable
    on the cell's title. */
 .sp-p-users__cell {
-  max-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -79,22 +78,11 @@
   text-align: center;
 }
 
-/* Percentages summing to 100, so the table fits any width without an inner
-   scrollbar and no column is squeezed to nothing. Widths hang off the column
-   classes the header builder emits, not off nth-child: the select column is
-   only rendered for writers, and an index-based width shifts every column by
-   one the moment it is absent. Roles gets the room a second and third badge
-   need; the name column gave it up, since it was sized past its longest value. */
-.sp-p-users__table { table-layout: fixed; width: 100%; }
-.sp-p-users__table th.sp-p-users__select { width: 3%; }
-.sp-p-users__table th.sp-col-user { width: 17%; }
-.sp-p-users__table th.sp-col-email { width: 14%; }
-.sp-p-users__table th.sp-col-roles { width: 13%; }
-.sp-p-users__table th.sp-col-scope { width: 13%; }
-.sp-p-users__table th.sp-table__cell--date { width: 8%; }
-.sp-p-users__table th.sp-table__cell--num { width: 9%; }
-.sp-p-users__table th.sp-col-status { width: 8%; }
-.sp-p-users__table th.sp-table__cell--actions { width: 6%; }
+/* Auto layout: the table sizes each column to its content and the identity
+   column takes the slack, so a name is never the value that clips. Columns
+   that do not fit are dropped by their data-priority (06-table2-priority.css)
+   rather than squeezed. */
+.sp-p-users__table td.sp-col-user { max-width: none; }
 
 /* Status and the row action share one inline padding so the last two columns
    read as a pair rather than a badge adrift from a link. */

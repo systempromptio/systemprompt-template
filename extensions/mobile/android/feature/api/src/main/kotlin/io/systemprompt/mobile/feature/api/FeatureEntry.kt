@@ -55,5 +55,11 @@ interface FeatureHost {
     /** Opens [route] (built with [Routes]) on top of the current destination. */
     fun navigate(route: String)
 
+    /**
+     * Whether [route] is drawn by a feature this build includes and the instance admits, so a link to another
+     * feature's destination (a held call's approval from chat) is offered only where it leads there.
+     */
+    fun canOpen(route: String): Boolean
+
     fun back()
 }

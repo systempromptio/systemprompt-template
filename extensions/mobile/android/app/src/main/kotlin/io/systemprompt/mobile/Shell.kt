@@ -74,7 +74,11 @@ object ShellTags {
  * Where the shell is: a stack of routes, the bottom of which is a tab's root. A feature navigates through it as
  * its [FeatureHost].
  */
-internal class ShellNavigator(override val app: App, private val stack: SnapshotStateList<String>) : FeatureHost {
+internal class ShellNavigator(
+    override val app: App,
+    private val stack: SnapshotStateList<String>,
+    private val admitted: List<FeatureEntry>
+) : FeatureHost {
     val current: String get() = stack.last()
     val root: String get() = stack.first()
 
@@ -83,6 +87,9 @@ internal class ShellNavigator(override val app: App, private val stack: Snapshot
     override fun navigate(route: String) {
         if (route != current) stack.add(route)
     }
+
+    override fun canOpen(route: String): Boolean =
+        admitted.any { entry -> entry.destinations.any { Routes.match(it.pattern, route) != null } }
 
     override fun back() {
         if (canGoBack) stack.removeAt(stack.lastIndex)
@@ -112,7 +119,9 @@ internal fun Shell(holder: AppHolder, signedIn: SignedIn, pendingRoute: MutableS
     val admission = signedIn.admission
     val offered = includedFeatures.filter { it.feature in admission.admitted || it.feature in admission.disabled }
     val stack = rememberSaveable(saver = stackSaver) { listOf(Routes.HOME).toMutableStateList() }
-    val navigator = remember(stack) { ShellNavigator(holder.app, stack) }
+    val navigator = remember(stack, admission) {
+        ShellNavigator(holder.app, stack, offered.filter { it.feature in admission.admitted })
+    }
     val tabs = listOf(Routes.HOME) + offered.filter { it.placement == Placement.Tab }.map { it.rootRoute }
     val route by pendingRoute.collectAsStateWithLifecycle()
     LaunchedEffect(route) {

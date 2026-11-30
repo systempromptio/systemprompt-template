@@ -358,6 +358,7 @@ preflight-static:
     check "themegen self-test" bash scripts/check-themegen.sh --self-test
     check "theme digest self-test" bash scripts/check-theme-digest.sh --self-test
     check "toolkit closure self-test" bash scripts/check-toolkit-closure.sh --self-test
+    check "mobile parity self-test" python3 scripts/mobile/parity.py --self-test
     check "ui budgets self-test" bash scripts/check-ui-budgets.sh --self-test
     check "intent coverage self-test" bash scripts/check-intent-coverage.sh --self-test
     check "ui strings self-test" bash scripts/check-ui-strings.sh --self-test

@@ -62,14 +62,14 @@
     {{#> components/table caption="Groups with their membership, entitlement and exclusively attributed spend" pagination=pagination modifier="sp-t-groups"}}
         <thead><tr>
             {{> components/sort-header sort_headers.name}}
-            {{> components/sort-header sort_headers.source}}
-            {{> components/sort-header sort_headers.members}}
-            {{> components/sort-header sort_headers.active}}
-            {{> components/sort-header sort_headers.projects}}
-            <th class="sp-table__cell--num">Markets</th>
-            {{> components/sort-header sort_headers.model}}
+            {{> components/sort-header sort_headers.source priority="3"}}
+            {{> components/sort-header sort_headers.members priority="2"}}
+            {{> components/sort-header sort_headers.active priority="3"}}
+            {{> components/sort-header sort_headers.projects priority="3"}}
+            <th class="sp-table__cell--num" data-priority="3">Markets</th>
+            {{> components/sort-header sort_headers.model priority="3"}}
             {{> components/sort-header sort_headers.requests}}
-            {{> components/sort-header sort_headers.tokens}}
+            {{> components/sort-header sort_headers.tokens priority="3"}}
             {{> components/sort-header sort_headers.cost}}
         </tr></thead>
         <tbody>
@@ -81,21 +81,21 @@
                     {{#if is_unassigned}}{{> components/badge tone="warn" text="Needs assignment"}}{{/if}}
                 </a>
             </td>
-            <td><span class="sp-badge sp-badge--muted" title="{{source_abbrev}}" data-source="{{source_label}}">{{source_display}}</span></td>
-            <td class="sp-table__cell--num sp-u-num"><span class="sp-group-member-count">{{member_count}}</span></td>
-            <td class="sp-table__cell--num sp-u-num">{{active_members_30d}}</td>
-            <td class="sp-table__cell--num sp-u-num">{{project_count}}</td>
-            <td class="sp-table__cell--num sp-u-num"{{#if marketplaces_title}} title="{{marketplaces_title}}"{{/if}}>{{marketplace_count}}</td>
-            <td>
+            <td data-priority="3"><span class="sp-badge sp-badge--muted" title="{{source_abbrev}}" data-source="{{source_label}}">{{source_display}}</span></td>
+            <td class="sp-table__cell--num sp-u-num" data-priority="2"><span class="sp-group-member-count">{{member_count}}</span></td>
+            <td class="sp-table__cell--num sp-u-num" data-priority="3">{{active_members_30d}}</td>
+            <td class="sp-table__cell--num sp-u-num" data-priority="3">{{project_count}}</td>
+            <td class="sp-table__cell--num sp-u-num" data-priority="3"{{#if marketplaces_title}} title="{{marketplaces_title}}"{{/if}}>{{marketplace_count}}</td>
+            <td data-priority="3">
                 {{#if top_model}}
                 <code class="sp-u-mono" title="{{top_model}} · {{formatNumber top_model_requests}} requests">{{top_model_short}}</code>
                 {{else}}
                 <span class="sp-u-text-tertiary">&mdash;</span>
                 {{/if}}
             </td>
-            <td class="sp-table__cell--num sp-u-num">{{formatNumber requests}}</td>
-            <td class="sp-table__cell--num sp-u-num">{{formatNumber tokens}}</td>
-            <td class="sp-table__cell--num sp-u-num sp-u-mono">{{formatUsd cost_microdollars}}</td>
+            <td class="sp-table__cell--num sp-u-num" data-label="Requests">{{formatNumber requests}}</td>
+            <td class="sp-table__cell--num sp-u-num" data-priority="3">{{formatNumber tokens}}</td>
+            <td class="sp-table__cell--num sp-u-num sp-u-mono" data-label="Cost">{{formatUsd cost_microdollars}}</td>
         </tr>
         {{/each}}
         {{#unless source_filter}}
@@ -104,15 +104,15 @@
                 <span class="sp-group-cell__name">Unattributed</span>
                 {{> components/badge tone="muted" text="Remainder"}}
             </td>
-            <td><span class="sp-u-text-tertiary">&mdash;</span></td>
-            <td class="sp-table__cell--num sp-u-num">{{unattributed.people}}</td>
-            <td class="sp-table__cell--num sp-u-num">&mdash;</td>
-            <td class="sp-table__cell--num sp-u-num">&mdash;</td>
-            <td class="sp-table__cell--num sp-u-num">&mdash;</td>
-            <td><span class="sp-u-text-tertiary">&mdash;</span></td>
-            <td class="sp-table__cell--num sp-u-num">{{formatNumber unattributed.requests}}</td>
-            <td class="sp-table__cell--num sp-u-num">{{formatNumber unattributed.tokens}}</td>
-            <td class="sp-table__cell--num sp-u-num sp-u-mono">{{formatUsd unattributed.cost_microdollars}}</td>
+            <td data-priority="3"><span class="sp-u-text-tertiary">&mdash;</span></td>
+            <td class="sp-table__cell--num sp-u-num" data-priority="2">{{unattributed.people}}</td>
+            <td class="sp-table__cell--num sp-u-num" data-priority="3">&mdash;</td>
+            <td class="sp-table__cell--num sp-u-num" data-priority="3">&mdash;</td>
+            <td class="sp-table__cell--num sp-u-num" data-priority="3">&mdash;</td>
+            <td data-priority="3"><span class="sp-u-text-tertiary">&mdash;</span></td>
+            <td class="sp-table__cell--num sp-u-num" data-label="Requests">{{formatNumber unattributed.requests}}</td>
+            <td class="sp-table__cell--num sp-u-num" data-priority="3">{{formatNumber unattributed.tokens}}</td>
+            <td class="sp-table__cell--num sp-u-num sp-u-mono" data-label="Cost">{{formatUsd unattributed.cost_microdollars}}</td>
         </tr>
         {{/unless}}
         </tbody>

@@ -38,8 +38,9 @@ mobile-bindings-drift:
 mobile-android:
     bash {{MOBILE_SHARED}}/build-android.sh assemble
 
-# rustfmt and clippy over the binding crate; Android lint, ktlint, detekt and the JVM unit tests (warnings are errors)
+# The parity gate (screens and states against shared/screens.yaml); rustfmt and clippy over the binding crate; Android lint, ktlint, detekt and the JVM unit tests (warnings are errors)
 mobile-android-check:
+    python3 scripts/mobile/parity.py
     bash {{MOBILE_SHARED}}/build-android.sh check
 
 # Install the debug APK on the connected device or emulator and launch it

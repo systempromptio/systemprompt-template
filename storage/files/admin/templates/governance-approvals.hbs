@@ -40,26 +40,26 @@
     {{#> components/table caption="Held tool calls" pagination=pagination modifier="sp-t-approvals"}}
       <thead><tr>
         <th class="sp-col-date">Requested</th>
-        <th class="sp-col-duration">Waiting</th>
+        <th data-priority="3" class="sp-col-duration">Waiting</th>
         <th class="sp-col-status">Status</th>
         <th class="sp-col-text">Tool</th>
-        <th class="sp-col-text">Rule</th>
-        <th class="sp-col-identity">Requested by</th>
-        <th class="sp-col-multiline">Arguments</th>
-        <th class="sp-col-text">Decided by</th>
+        <th data-priority="3" class="sp-col-text">Rule</th>
+        <th data-priority="2" class="sp-col-identity">Requested by</th>
+        <th data-priority="3" class="sp-col-multiline">Arguments</th>
+        <th data-priority="3" class="sp-col-text">Decided by</th>
         <th class="sp-table__cell--actions">Decision</th>
       </tr></thead>
       <tbody>
       {{#each rows}}
         <tr data-call-id="{{this.call_id}}">
           <td class="sp-table__cell--date">{{this.created_at}}</td>
-          <td class="sp-table__cell--num">{{this.age}}</td>
+          <td data-priority="3" class="sp-table__cell--num">{{this.age}}</td>
           <td>{{> components/badge tone=this.tone text=this.status}}</td>
           <td>{{this.tool_name}}</td>
-          <td class="sp-table__cell--muted" title="{{this.server_name}} · {{this.rule}}"><code class="sp-code-inline">{{this.rule}}</code></td>
-          <td class="sp-table__cell--mono sp-p-approvals__who"><a class="sp-table__link" href="{{this.user_url}}">{{this.requested_by}}</a></td>
-          <td class="sp-p-approvals__args" title="{{this.arguments_full}}"><code class="sp-code-inline">{{this.arguments}}</code></td>
-          <td class="sp-table__cell--muted">{{this.decided_by}}</td>
+          <td data-priority="3" class="sp-table__cell--muted" title="{{this.server_name}} · {{this.rule}}"><code class="sp-code-inline">{{this.rule}}</code></td>
+          <td data-priority="2" class="sp-table__cell--mono sp-p-approvals__who"><a class="sp-table__link" href="{{this.user_url}}">{{this.requested_by}}</a></td>
+          <td data-priority="3" class="sp-p-approvals__args" title="{{this.arguments_full}}"><code class="sp-code-inline">{{this.arguments}}</code></td>
+          <td data-priority="3" class="sp-table__cell--muted">{{this.decided_by}}</td>
           <td class="sp-table__cell--actions">
             {{#if this.actionable}}{{#if ../can_decide}}
               <button type="button" class="sp-btn sp-btn--xs sp-btn--primary"

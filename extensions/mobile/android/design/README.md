@@ -33,7 +33,7 @@ theme in `app/src/main/res` uses the same generated `theme_background` and
 `AppTextField` (label, helper, error), `AppCard`, `SectionHeader`,
 `ListRow` and `IconTile`, `StatusChip`, `Banner` (offline, sync error),
 `AppTopBar`, `AppBottomBar`, `EmptyState`, `LoadingSkeleton`,
-`ErrorState` (with retry), `ToggleChip` (a filter value, on or off),
+`ErrorState` (with retry), `ToggleChip` (a filter value, on or off), `FilterPill` (the same at the height of one text line, for a row of list filters),
 `SegmentedTabs` (one of a few views), `ServedText` (text as an instance served it), `Notice` (information, or a critical warning such
 as a changed key), `Fingerprint` (a key fingerprint in a fixed-width face),
 `AgentAvatar`, `BrandMark`, `ApprovalSheet` and

@@ -25,6 +25,12 @@
     --sp-table-cell-max: 22ch;
     --sp-density-gap: 0.75rem;
     --sp-density-section: 1.25rem;
+    /* The narrowest a KPI tile gets before the strip scrolls instead. */
+    --sp-kpi-tile-min: 8.5rem;
+    /* The compact tile, two lines tall, used where a full tile row would wrap. */
+    --sp-kpi-tile-compact: 6.25rem;
+    /* How far a scrolling strip fades its edges to say there is more. */
+    --sp-fade-edge: 1.5rem;
 
     --sp-z-sticky: 1;
     --sp-z-sticky-header: 3;

@@ -5,12 +5,10 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import uniffi.systemprompt_mobile.ApprovalDecision
@@ -23,18 +21,13 @@ import uniffi.systemprompt_mobile.MobileException
 /**
  * Holds the shared library's approval queue for the signed-in session (both approvals screens share it), follows
  * its snapshot and forwards the person's actions. Which calls are pending, decided, in flight or refused, and in
- * what order, is the library's; this keeps only what the screens started: the calls it was asked to open, and
- * whether a pull to refresh is running.
+ * what order, is the library's (it keeps the call a screen opened across refreshes until it is closed); this keeps
+ * only whether a pull to refresh is running.
  */
 class ApprovalsViewModel(private val approvals: ApprovalsInterface, private val tickMillis: Long = TICK_MILLIS) :
     ViewModel() {
     private val mutable = MutableStateFlow(approvals.state())
     val state: StateFlow<ApprovalsSnapshot> = mutable.asStateFlow()
-
-    private val openedCalls = MutableStateFlow<Set<String>>(emptySet())
-
-    /** The calls whose open has been answered (found, or its fault reported in the snapshot). */
-    val opened: StateFlow<Set<String>> = openedCalls.asStateFlow()
 
     private val refreshingNow = MutableStateFlow(false)
 
@@ -42,7 +35,6 @@ class ApprovalsViewModel(private val approvals: ApprovalsInterface, private val 
     val refreshing: StateFlow<Boolean> = refreshingNow.asStateFlow()
 
     private var watch: FeatureWatch? = null
-    private val loaded = CompletableDeferred<Unit>()
 
     init {
         viewModelScope.launch {
@@ -55,7 +47,6 @@ class ApprovalsViewModel(private val approvals: ApprovalsInterface, private val 
                 }
             )
             act { approvals.refresh() }
-            loaded.complete(Unit)
         }
         viewModelScope.launch {
             // Why: the library reports a pending call whose expiry has passed only when told the time moved on.
@@ -75,19 +66,14 @@ class ApprovalsViewModel(private val approvals: ApprovalsInterface, private val 
         }
     }
 
-    /**
-     * Asks the instance for [callId] (a notification's, a deep link's, or a row's), each time its screen is shown.
-     * Sent after the first refresh has been answered: the library's refresh replaces the pending list with the
-     * instance's, which leaves out a call already decided elsewhere or expired, so an open answered before it
-     * would be dropped.
-     */
+    /** Asks the instance for [callId] (a notification's, a deep link's, or a row's) when its screen is shown. */
     fun open(callId: String) {
-        openedCalls.update { it - callId }
-        viewModelScope.launch {
-            loaded.await()
-            act { approvals.open(callId) }
-            openedCalls.update { it + callId }
-        }
+        viewModelScope.launch { act { approvals.open(callId) } }
+    }
+
+    /** The request screen was left: the library stops keeping that call across refreshes. */
+    fun close() {
+        viewModelScope.launch { act { approvals.closeRequest() } }
     }
 
     fun decide(callId: String, decision: ApprovalDecision) {

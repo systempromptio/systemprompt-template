@@ -1,20 +1,7 @@
 @layer components {
-/* The rows. Fixed layout keeps fourteen columns from fighting; the title
-   column takes what the numbers leave. */
-.sp-aconv-table {
-    table-layout: fixed;
-}
-/* Sixteen columns; the widths sum to 95% + the select gutter, so nothing is
-   squeezed below its header. */
-.sp-aconv-table th.sp-aconv-col-select { width: 1.6rem; }
-.sp-aconv-table th.sp-aconv-col-title { width: 15%; }
-.sp-aconv-table th.sp-aconv-col-person { width: 8%; }
-.sp-aconv-table th.sp-aconv-col-client { width: 8%; }
-.sp-aconv-table th.sp-aconv-col-spark { width: 4.5%; }
-.sp-aconv-table th.sp-aconv-col-skills { width: 9%; }
-.sp-aconv-table th.sp-aconv-col-judge { width: 3%; }
-.sp-aconv-table th.sp-col-date { width: 7.5%; }
-.sp-aconv-table th.sp-table__cell--num { width: 5%; }
+/* The rows lay out by content, like the breakdown above them: a fixed layout
+   shared the width out by percentage and cut the sortable headers in half at
+   1024. Columns that do not fit drop by their data-priority instead. */
 .sp-aconv-table td.sp-table__cell--num,
 .sp-aconv-table td.sp-col-date {
     max-width: none;
@@ -42,7 +29,6 @@
 .sp-tools-breakdown th.sp-tools-col-share { min-width: 8.5rem; }
 .sp-aconv-table td {
     vertical-align: top;
-    max-width: 0;
     font-size: var(--sp-text-sm);
     font-variant-numeric: tabular-nums;
 }

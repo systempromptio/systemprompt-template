@@ -66,7 +66,7 @@ fn the_notch_reads_at_a_glance() {
             (Notch::Medium, 3.0),
             (Notch::Large, 3.0),
         ] {
-            let [tl, tr, ..] = corners(&t.kit, notch);
+            let [tl, tr, ..] = corners(t, notch);
             assert!(tl >= tr * least, "{scheme} {notch:?}: {tl} against {tr}");
         }
     }

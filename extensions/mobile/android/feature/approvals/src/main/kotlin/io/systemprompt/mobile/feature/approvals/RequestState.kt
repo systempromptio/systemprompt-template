@@ -18,11 +18,11 @@ sealed interface RequestScreen {
     data object Loading : RequestScreen
 
     /** Waiting for the person. [fault] is why the last decision on it failed. */
-    data class Pending(val view: ApprovalView, val deciding: Boolean, val fault: FeatureFault?, val stale: Instant?) :
+    data class Pending(val view: ApprovalView, val deciding: Boolean, val fault: FeatureFault?, val stale: Stale?) :
         RequestScreen
 
     /** Decided: by this device, on another client first, or expired. */
-    data class Decided(val decided: DecidedApproval, val stale: Instant?) : RequestScreen {
+    data class Decided(val decided: DecidedApproval, val stale: Stale?) : RequestScreen {
         val kind: DecidedKind
             get() = when (decided.recording) {
                 Recording.RECORDED -> DecidedKind.Recorded
@@ -41,9 +41,17 @@ sealed interface RequestScreen {
 /** How a decided call came to be decided, as approvals.request draws it. */
 enum class DecidedKind { Recorded, Elsewhere, TimedOut }
 
-/** [snapshot] read for [callId]; [opened] says whether the screen's open of the call has been answered. */
-fun requestScreen(snapshot: ApprovalsSnapshot, callId: String, opened: Boolean): RequestScreen {
-    val stale = (snapshot.phase as? FeaturePhase.Stale)?.since
+/** The queue's last refresh failed at [since] with [fault]; what is drawn is as of then. */
+data class Stale(val since: Instant, val fault: FeatureFault)
+
+/**
+ * [snapshot] read for [callId]. The library keeps the call it was asked to open ([ApprovalsSnapshot.opened])
+ * across refreshes until it is closed, replaced or decided, so a call this screen opened that the queue does not
+ * list (decided elsewhere, expired) is still drawn; until the open is answered the request is loading.
+ */
+fun requestScreen(snapshot: ApprovalsSnapshot, callId: String): RequestScreen {
+    val stale = (snapshot.phase as? FeaturePhase.Stale)?.let { Stale(it.since, it.fault) }
+    val opened = snapshot.opened == callId
     val fault = snapshot.decisionFault?.takeIf { it.callId == callId }?.fault
     val pending = snapshot.pending.firstOrNull { it.callId == callId }
     val decided = snapshot.decided.firstOrNull { it.callId == callId }

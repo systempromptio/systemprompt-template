@@ -286,6 +286,629 @@
       ],
       "drop_after": 5,
       "hold_open": false
+    },
+    {
+      "summary": {
+        "context_id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
+        "title": "Fix the README links",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "state": "awaiting_approval",
+        "pending_approvals": 1,
+        "created_at": "2026-11-28T11:10:00Z",
+        "updated_at": "2026-11-28T11:10:00Z"
+      },
+      "events": [
+        {
+          "turn": 0,
+          "event": {
+            "type": "TEXT_MESSAGE_START",
+            "timestamp": "2026-11-28T11:10:01Z",
+            "messageId": "held-user-1",
+            "role": "user"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TEXT_MESSAGE_CONTENT",
+            "timestamp": "2026-11-28T11:10:01Z",
+            "messageId": "held-user-1",
+            "delta": "Fix the broken links in the README."
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TEXT_MESSAGE_END",
+            "timestamp": "2026-11-28T11:10:01Z",
+            "messageId": "held-user-1"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TEXT_MESSAGE_START",
+            "timestamp": "2026-11-28T11:10:02Z",
+            "messageId": "held-reply-1",
+            "role": "assistant"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TEXT_MESSAGE_CONTENT",
+            "timestamp": "2026-11-28T11:10:02Z",
+            "messageId": "held-reply-1",
+            "delta": "Two links are broken. I will edit the README to replace them."
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TEXT_MESSAGE_END",
+            "timestamp": "2026-11-28T11:10:02Z",
+            "messageId": "held-reply-1"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TOOL_CALL_START",
+            "timestamp": "2026-11-28T11:10:03Z",
+            "toolCallId": "held-tool-edit",
+            "toolCallName": "edit_file"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TOOL_CALL_ARGS",
+            "timestamp": "2026-11-28T11:10:03Z",
+            "toolCallId": "held-tool-edit",
+            "delta": "{\"path\":\"README.md\"}"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TOOL_CALL_END",
+            "timestamp": "2026-11-28T11:10:04Z",
+            "toolCallId": "held-tool-edit"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "CUSTOM",
+            "timestamp": "2026-11-28T11:10:04Z",
+            "name": "approval_requested",
+            "value": {
+              "approval": {
+                "call_id": "chat-held-edit",
+                "context_id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
+                "agent": "scripted-agent",
+                "mode": "remote",
+                "provenance": {
+                  "kind": "instance"
+                },
+                "tool": "edit_file",
+                "summary": "Edit README.md: replace two broken links",
+                "requested_at": "2026-11-28T11:10:04Z",
+                "expires_at": "2099-01-01T00:00:00Z"
+              }
+            }
+          }
+        }
+      ],
+      "hold_open": true
+    },
+    {
+      "summary": {
+        "context_id": "5d2e3f4a-6b7c-4d8e-9f0a-1b2c3d4e5f60",
+        "title": "Summarise the open issues",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "state": "running",
+        "pending_approvals": 0,
+        "created_at": "2026-11-28T11:20:00Z",
+        "updated_at": "2026-11-28T11:20:00Z"
+      },
+      "events": [
+        {
+          "turn": 0,
+          "event": {
+            "type": "TEXT_MESSAGE_START",
+            "timestamp": "2026-11-28T11:20:01Z",
+            "messageId": "fail-user-1",
+            "role": "user"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TEXT_MESSAGE_CONTENT",
+            "timestamp": "2026-11-28T11:20:01Z",
+            "messageId": "fail-user-1",
+            "delta": "Summarise the open issues."
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TEXT_MESSAGE_END",
+            "timestamp": "2026-11-28T11:20:01Z",
+            "messageId": "fail-user-1"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TEXT_MESSAGE_START",
+            "timestamp": "2026-11-28T11:20:02Z",
+            "messageId": "fail-reply-1",
+            "role": "assistant"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TEXT_MESSAGE_CONTENT",
+            "timestamp": "2026-11-28T11:20:02Z",
+            "messageId": "fail-reply-1",
+            "delta": "Reading the issue tracker. "
+          }
+        }
+      ],
+      "hold_open": false
+    },
+    {
+      "summary": {
+        "context_id": "6e3f4a5b-7c8d-4e9f-8a0b-000000000001",
+        "title": "Past conversation 01",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "state": "completed",
+        "pending_approvals": 0,
+        "created_at": "2026-11-26T09:01:00Z",
+        "updated_at": "2026-11-26T09:01:00Z"
+      },
+      "events": [],
+      "hold_open": false
+    },
+    {
+      "summary": {
+        "context_id": "6e3f4a5b-7c8d-4e9f-8a0b-000000000002",
+        "title": "Past conversation 02",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "state": "completed",
+        "pending_approvals": 0,
+        "created_at": "2026-11-25T09:02:00Z",
+        "updated_at": "2026-11-25T09:02:00Z"
+      },
+      "events": [],
+      "hold_open": false
+    },
+    {
+      "summary": {
+        "context_id": "6e3f4a5b-7c8d-4e9f-8a0b-000000000003",
+        "title": "Past conversation 03",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "state": "completed",
+        "pending_approvals": 0,
+        "created_at": "2026-11-24T09:03:00Z",
+        "updated_at": "2026-11-24T09:03:00Z"
+      },
+      "events": [],
+      "hold_open": false
+    },
+    {
+      "summary": {
+        "context_id": "6e3f4a5b-7c8d-4e9f-8a0b-000000000004",
+        "title": "Past conversation 04",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "state": "completed",
+        "pending_approvals": 0,
+        "created_at": "2026-11-23T09:04:00Z",
+        "updated_at": "2026-11-23T09:04:00Z"
+      },
+      "events": [],
+      "hold_open": false
+    },
+    {
+      "summary": {
+        "context_id": "6e3f4a5b-7c8d-4e9f-8a0b-000000000005",
+        "title": "Past conversation 05",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "state": "completed",
+        "pending_approvals": 0,
+        "created_at": "2026-11-22T09:05:00Z",
+        "updated_at": "2026-11-22T09:05:00Z"
+      },
+      "events": [],
+      "hold_open": false
+    },
+    {
+      "summary": {
+        "context_id": "6e3f4a5b-7c8d-4e9f-8a0b-000000000006",
+        "title": "Past conversation 06",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "state": "completed",
+        "pending_approvals": 0,
+        "created_at": "2026-11-21T09:06:00Z",
+        "updated_at": "2026-11-21T09:06:00Z"
+      },
+      "events": [],
+      "hold_open": false
+    },
+    {
+      "summary": {
+        "context_id": "6e3f4a5b-7c8d-4e9f-8a0b-000000000007",
+        "title": "Past conversation 07",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "state": "completed",
+        "pending_approvals": 0,
+        "created_at": "2026-11-20T09:07:00Z",
+        "updated_at": "2026-11-20T09:07:00Z"
+      },
+      "events": [],
+      "hold_open": false
+    },
+    {
+      "summary": {
+        "context_id": "6e3f4a5b-7c8d-4e9f-8a0b-000000000008",
+        "title": "Past conversation 08",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "state": "completed",
+        "pending_approvals": 0,
+        "created_at": "2026-11-19T09:08:00Z",
+        "updated_at": "2026-11-19T09:08:00Z"
+      },
+      "events": [],
+      "hold_open": false
+    },
+    {
+      "summary": {
+        "context_id": "6e3f4a5b-7c8d-4e9f-8a0b-000000000009",
+        "title": "Past conversation 09",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "state": "completed",
+        "pending_approvals": 0,
+        "created_at": "2026-11-18T09:09:00Z",
+        "updated_at": "2026-11-18T09:09:00Z"
+      },
+      "events": [],
+      "hold_open": false
+    },
+    {
+      "summary": {
+        "context_id": "6e3f4a5b-7c8d-4e9f-8a0b-000000000010",
+        "title": "Past conversation 10",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "state": "completed",
+        "pending_approvals": 0,
+        "created_at": "2026-11-17T09:10:00Z",
+        "updated_at": "2026-11-17T09:10:00Z"
+      },
+      "events": [],
+      "hold_open": false
+    },
+    {
+      "summary": {
+        "context_id": "6e3f4a5b-7c8d-4e9f-8a0b-000000000011",
+        "title": "Past conversation 11",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "state": "completed",
+        "pending_approvals": 0,
+        "created_at": "2026-11-16T09:11:00Z",
+        "updated_at": "2026-11-16T09:11:00Z"
+      },
+      "events": [],
+      "hold_open": false
+    },
+    {
+      "summary": {
+        "context_id": "6e3f4a5b-7c8d-4e9f-8a0b-000000000012",
+        "title": "Past conversation 12",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "state": "completed",
+        "pending_approvals": 0,
+        "created_at": "2026-11-15T09:12:00Z",
+        "updated_at": "2026-11-15T09:12:00Z"
+      },
+      "events": [],
+      "hold_open": false
+    },
+    {
+      "summary": {
+        "context_id": "6e3f4a5b-7c8d-4e9f-8a0b-000000000013",
+        "title": "Past conversation 13",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "state": "completed",
+        "pending_approvals": 0,
+        "created_at": "2026-11-14T09:13:00Z",
+        "updated_at": "2026-11-14T09:13:00Z"
+      },
+      "events": [],
+      "hold_open": false
+    },
+    {
+      "summary": {
+        "context_id": "6e3f4a5b-7c8d-4e9f-8a0b-000000000014",
+        "title": "Past conversation 14",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "state": "completed",
+        "pending_approvals": 0,
+        "created_at": "2026-11-13T09:14:00Z",
+        "updated_at": "2026-11-13T09:14:00Z"
+      },
+      "events": [],
+      "hold_open": false
+    },
+    {
+      "summary": {
+        "context_id": "6e3f4a5b-7c8d-4e9f-8a0b-000000000015",
+        "title": "Past conversation 15",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "state": "completed",
+        "pending_approvals": 0,
+        "created_at": "2026-11-12T09:15:00Z",
+        "updated_at": "2026-11-12T09:15:00Z"
+      },
+      "events": [],
+      "hold_open": false
+    },
+    {
+      "summary": {
+        "context_id": "6e3f4a5b-7c8d-4e9f-8a0b-000000000016",
+        "title": "Past conversation 16",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "state": "completed",
+        "pending_approvals": 0,
+        "created_at": "2026-11-11T09:16:00Z",
+        "updated_at": "2026-11-11T09:16:00Z"
+      },
+      "events": [],
+      "hold_open": false
+    },
+    {
+      "summary": {
+        "context_id": "6e3f4a5b-7c8d-4e9f-8a0b-000000000017",
+        "title": "Past conversation 17",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "state": "completed",
+        "pending_approvals": 0,
+        "created_at": "2026-11-10T09:17:00Z",
+        "updated_at": "2026-11-10T09:17:00Z"
+      },
+      "events": [],
+      "hold_open": false
+    },
+    {
+      "summary": {
+        "context_id": "6e3f4a5b-7c8d-4e9f-8a0b-000000000018",
+        "title": "Past conversation 18",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "state": "completed",
+        "pending_approvals": 0,
+        "created_at": "2026-11-09T09:18:00Z",
+        "updated_at": "2026-11-09T09:18:00Z"
+      },
+      "events": [],
+      "hold_open": false
+    },
+    {
+      "summary": {
+        "context_id": "6e3f4a5b-7c8d-4e9f-8a0b-000000000019",
+        "title": "Past conversation 19",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "state": "completed",
+        "pending_approvals": 0,
+        "created_at": "2026-11-08T09:19:00Z",
+        "updated_at": "2026-11-08T09:19:00Z"
+      },
+      "events": [],
+      "hold_open": false
+    },
+    {
+      "summary": {
+        "context_id": "6e3f4a5b-7c8d-4e9f-8a0b-000000000020",
+        "title": "Past conversation 20",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "state": "completed",
+        "pending_approvals": 0,
+        "created_at": "2026-11-07T09:20:00Z",
+        "updated_at": "2026-11-07T09:20:00Z"
+      },
+      "events": [],
+      "hold_open": false
+    },
+    {
+      "summary": {
+        "context_id": "6e3f4a5b-7c8d-4e9f-8a0b-000000000021",
+        "title": "Past conversation 21",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "state": "completed",
+        "pending_approvals": 0,
+        "created_at": "2026-11-06T09:21:00Z",
+        "updated_at": "2026-11-06T09:21:00Z"
+      },
+      "events": [],
+      "hold_open": false
+    },
+    {
+      "summary": {
+        "context_id": "6e3f4a5b-7c8d-4e9f-8a0b-000000000022",
+        "title": "Past conversation 22",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "state": "completed",
+        "pending_approvals": 0,
+        "created_at": "2026-11-05T09:22:00Z",
+        "updated_at": "2026-11-05T09:22:00Z"
+      },
+      "events": [],
+      "hold_open": false
+    },
+    {
+      "summary": {
+        "context_id": "6e3f4a5b-7c8d-4e9f-8a0b-000000000023",
+        "title": "Past conversation 23",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "state": "completed",
+        "pending_approvals": 0,
+        "created_at": "2026-11-04T09:23:00Z",
+        "updated_at": "2026-11-04T09:23:00Z"
+      },
+      "events": [],
+      "hold_open": false
+    },
+    {
+      "summary": {
+        "context_id": "6e3f4a5b-7c8d-4e9f-8a0b-000000000024",
+        "title": "Past conversation 24",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "state": "completed",
+        "pending_approvals": 0,
+        "created_at": "2026-11-03T09:24:00Z",
+        "updated_at": "2026-11-03T09:24:00Z"
+      },
+      "events": [],
+      "hold_open": false
+    },
+    {
+      "summary": {
+        "context_id": "6e3f4a5b-7c8d-4e9f-8a0b-000000000025",
+        "title": "Past conversation 25",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "state": "completed",
+        "pending_approvals": 0,
+        "created_at": "2026-11-02T09:25:00Z",
+        "updated_at": "2026-11-02T09:25:00Z"
+      },
+      "events": [],
+      "hold_open": false
+    },
+    {
+      "summary": {
+        "context_id": "6e3f4a5b-7c8d-4e9f-8a0b-000000000026",
+        "title": "Past conversation 26",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "state": "completed",
+        "pending_approvals": 0,
+        "created_at": "2026-11-01T09:26:00Z",
+        "updated_at": "2026-11-01T09:26:00Z"
+      },
+      "events": [],
+      "hold_open": false
     }
   ],
   "agents": [
@@ -388,5 +1011,23 @@
         "application/pdf"
       ]
     }
-  }
+  },
+  "approvals": [
+    {
+      "state": "pending",
+      "view": {
+        "call_id": "chat-held-edit",
+        "context_id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "tool": "edit_file",
+        "summary": "Edit README.md: replace two broken links",
+        "requested_at": "2026-11-28T11:10:04Z",
+        "expires_at": "2099-01-01T00:00:00Z"
+      }
+    }
+  ]
 }

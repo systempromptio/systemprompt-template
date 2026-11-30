@@ -61,6 +61,9 @@ object RunsTags {
     const val SCHEDULE_FIRED = "runs.schedules.fired"
     const val SCHEDULE_OPEN_RUN = "runs.schedules.open_run"
     const val SCHEDULE_REFUSED = "runs.schedules.refused"
+
+    /** Before a schedule's id: why the last change to it (pause, resume, run now) was refused, on its card. */
+    const val SCHEDULE_REFUSED_ON = "runs.schedules.refused."
     const val SCHEDULE_NEW = "runs.schedules.new"
     const val SCHEDULE_FORM = "runs.schedules.form"
     const val SCHEDULE_NAME = "runs.schedules.name"
@@ -83,6 +86,7 @@ object RunsTags {
     fun stream(phase: StreamPhase): String = "runs.events.stream." + when (phase) {
         StreamPhase.Idle -> "idle"
         StreamPhase.Connecting -> "connecting"
+        is StreamPhase.Reconnecting -> "reconnecting"
         StreamPhase.Live -> "live"
         StreamPhase.Paused -> "paused"
         StreamPhase.Finished -> "finished"

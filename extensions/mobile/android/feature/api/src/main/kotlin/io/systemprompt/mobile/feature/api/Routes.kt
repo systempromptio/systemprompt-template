@@ -15,6 +15,7 @@ object Routes {
     const val CHAT = "chat"
     const val CHAT_AGENT = "chat/agent/{agent}"
     const val CHAT_CONVERSATION = "chat/conversation/{contextId}"
+    const val CHAT_HISTORY = "chat/history"
     const val RUNS = "runs"
     const val RUN = "runs/run/{contextId}"
     const val RUNS_START = "runs/start"

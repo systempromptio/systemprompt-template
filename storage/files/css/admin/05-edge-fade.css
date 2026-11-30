@@ -1,0 +1,22 @@
+@layer components {
+
+/* The edge fade a sideways-scrolling strip wears, driven by its own scroll
+   position: nothing fades on the side already at its end, and a strip that does
+   not overflow has no scroll timeline, so it does not fade at all. */
+
+@keyframes sp-edge-fade {
+    from {
+        mask-image: linear-gradient(to right, var(--sp-text-primary) calc(100% - var(--sp-fade-edge)), transparent);
+    }
+    1% {
+        mask-image: linear-gradient(to right, transparent, var(--sp-text-primary) var(--sp-fade-edge), var(--sp-text-primary) calc(100% - var(--sp-fade-edge)), transparent);
+    }
+    99% {
+        mask-image: linear-gradient(to right, transparent, var(--sp-text-primary) var(--sp-fade-edge), var(--sp-text-primary) calc(100% - var(--sp-fade-edge)), transparent);
+    }
+    to {
+        mask-image: linear-gradient(to right, transparent, var(--sp-text-primary) var(--sp-fade-edge));
+    }
+}
+
+}

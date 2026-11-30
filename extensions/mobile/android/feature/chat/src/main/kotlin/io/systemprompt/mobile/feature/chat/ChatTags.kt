@@ -16,8 +16,13 @@ object ChatTags {
     const val CONVERSATION_FAULT = "chat.conversation.fault"
     const val CONVERSATION_EMPTY = "chat.conversation.empty"
     const val TRANSCRIPT = "chat.conversation.transcript"
-    const val TOOLS = "chat.conversation.tools"
-    const val SENT = "chat.conversation.sent"
+    const val STOP = "chat.conversation.stop"
+    const val STOPPING = "chat.conversation.stopping"
+    const val STOPPED = "chat.conversation.stopped"
+    const val CONTROL_FAULT = "chat.conversation.control_fault"
+    const val RETRY_STREAM = "chat.conversation.retry"
+
+    const val OPEN_HISTORY = "chat.agents.history"
 
     const val COMPOSER = "chat.composer"
     const val INPUT = "chat.composer.input"
@@ -35,7 +40,7 @@ object ChatTags {
 
     fun agent(name: String): String = "chat.agents.agent.$name"
 
-    /** The stream's state line: [state] is idle, connecting, live, paused, finished or failed. */
+    /** The stream's state line: [state] is connecting, reconnecting, live, paused, finished or failed. */
     fun stream(state: String): String = "chat.conversation.stream.$state"
 
     fun message(messageId: String): String = "chat.conversation.message.$messageId"
@@ -49,5 +54,29 @@ object ChatTags {
 
     fun attachment(index: Int): String = "chat.composer.attachment.$index"
 
+    /** An attachment's progress line: [state] is opening, uploading, uploaded, refused or failed. */
+    fun attachmentState(index: Int, state: String): String = "chat.composer.attachment.$index.$state"
+
     fun detach(index: Int): String = "chat.composer.detach.$index"
+}
+
+/** A held call's row in the transcript, and its link to the approval request. */
+object HeldTags {
+    fun row(callId: String): String = "chat.conversation.held.$callId"
+
+    fun open(callId: String): String = "chat.conversation.held.$callId.open"
+}
+
+/** The ids of chat.history. */
+object HistoryTags {
+    const val SCREEN = "chat.history"
+    const val LOADING = "chat.history.loading"
+    const val EMPTY = "chat.history.empty"
+    const val LIST = "chat.history.list"
+    const val ERROR = "chat.history.error"
+    const val STALE = "chat.history.stale"
+    const val MORE = "chat.history.more"
+    const val REFRESH = "chat.history.refresh"
+
+    fun conversation(contextId: String): String = "chat.history.conversation.$contextId"
 }

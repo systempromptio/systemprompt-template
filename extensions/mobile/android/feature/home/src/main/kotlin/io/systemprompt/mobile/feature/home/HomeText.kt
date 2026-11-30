@@ -19,6 +19,8 @@ internal fun faultText(fault: FeatureFault): String = when (fault) {
 
     is FeatureFault.Forbidden -> stringResource(R.string.home_fault_forbidden)
 
+    FeatureFault.PolicyDenied -> stringResource(R.string.home_fault_policy_denied)
+
     is FeatureFault.NotFound -> stringResource(R.string.home_fault_not_found)
 
     is FeatureFault.Limit -> stringResource(R.string.home_fault_limit)

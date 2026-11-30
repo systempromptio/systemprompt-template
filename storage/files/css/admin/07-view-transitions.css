@@ -28,8 +28,8 @@
 
 ::view-transition-old(root),
 ::view-transition-new(root) {
-    animation-duration: var(--sp-duration-normal);
-    animation-timing-function: var(--sp-ease-out);
+    animation-duration: var(--sp-duration-overlay);
+    animation-timing-function: var(--sp-ease-overlay);
 }
 
 /* The pressed row's title and avatar become the detail heading and avatar. */

@@ -45,7 +45,7 @@
 
 .sp-connector__step.is-running .sp-connector__step-mark {
     border-top-color: var(--sp-accent);
-    animation: sp-spin var(--sp-duration-slow) linear infinite;
+    animation: sp-spin var(--sp-duration-slow) var(--sp-ease-linear) infinite;
 }
 
 .sp-connector__step.is-ok .sp-connector__step-mark {

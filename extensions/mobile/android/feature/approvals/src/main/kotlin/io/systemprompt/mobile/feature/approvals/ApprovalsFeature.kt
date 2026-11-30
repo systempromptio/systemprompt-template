@@ -1,7 +1,7 @@
 package io.systemprompt.mobile.feature.approvals
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -58,18 +58,18 @@ private fun RequestDestination(context: FeatureContext) {
         LoadingSkeleton()
         return
     }
-    LaunchedEffect(callId) { model.open(callId) }
+    DisposableEffect(callId) {
+        model.open(callId)
+        onDispose { model.close() }
+    }
     val state by model.state.collectAsStateWithLifecycle()
-    val opened by model.opened.collectAsStateWithLifecycle()
     val host = context.host
     ApprovalRequestScreen(
-        screen = requestScreen(state, callId, callId in opened),
+        screen = requestScreen(state, callId),
         actions = RequestActions(
             onDecide = { model.decide(callId, it) },
             onRetry = { model.open(callId) },
-            // Why: on this screen a refresh reads this call again; the queue's refresh would drop a call it does
-            // not list (decided elsewhere, expired) that this screen opened.
-            onRefresh = { model.open(callId) },
+            onRefresh = model::refresh,
             onOpenAll = { host.navigate(Routes.APPROVALS) },
             onBack = if (host.canGoBack) host::back else null
         )

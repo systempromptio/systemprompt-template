@@ -63,37 +63,40 @@
     {{#> components/table caption="Sources and their hashes" modifier="sp-sync-sources"}}
         <thead><tr>
             <th>Source</th>
-            <th>Kind</th>
-            <th>Pinned</th>
-            <th>Active</th>
+            <th data-priority="4">Reference</th>
+            <th data-priority="2">Kind</th>
+            <th data-priority="3">Pinned</th>
+            <th data-priority="3">Active</th>
             <th>Version</th>
-            <th>Content hash</th>
-            <th>Fetched</th>
-            <th>Owns</th>
+            <th data-priority="2">Content hash</th>
+            <th data-priority="3">Fetched</th>
+            <th data-priority="4">Owns</th>
             <th>State</th>
         </tr></thead>
         <tbody>
         <tr data-source="base">
-            <td><strong>base</strong><br><span class="sp-u-mono sp-u-text-tertiary">{{sources.base.tree_path}}</span></td>
-            <td>internal<br><span class="sp-u-text-tertiary">this repository</span></td>
-            <td class="sp-u-text-tertiary">release v{{sources.base.version}}</td>
-            <td class="sp-u-text-tertiary">{{sources.base.provenance}}</td>
-            <td class="sp-u-mono">{{sources.base.version}}</td>
-            <td>{{#if base_tree_hash}}<span class="sp-sync-hash" title="{{base_tree_hash.full}}">{{base_tree_hash.short}}</span>{{else}}<span class="sp-u-text-tertiary">—</span>{{/if}}</td>
-            <td class="sp-u-text-tertiary">baked into the image</td>
-            <td class="sp-sync-sources__owns">everything not owned by a bundle, every entitlement</td>
+            <td title="{{sources.base.tree_path}}"><strong>base</strong></td>
+            <td class="sp-u-mono sp-u-text-tertiary" data-priority="4">{{sources.base.tree_path}}</td>
+            <td data-priority="2">internal <span class="sp-u-text-tertiary">· this repository</span></td>
+            <td class="sp-u-text-tertiary" data-priority="3">release v{{sources.base.version}}</td>
+            <td class="sp-u-text-tertiary" data-priority="3">{{sources.base.provenance}}</td>
+            <td class="sp-u-mono" data-label="Version">{{sources.base.version}}</td>
+            <td data-priority="2">{{#if base_tree_hash}}<span class="sp-sync-hash" title="{{base_tree_hash.full}}">{{base_tree_hash.short}}</span>{{else}}<span class="sp-u-text-tertiary">—</span>{{/if}}</td>
+            <td class="sp-u-text-tertiary" data-priority="3">baked into the image</td>
+            <td class="sp-sync-sources__owns" data-priority="4">everything not owned by a bundle, every entitlement</td>
             <td>{{> components/badge tone="ok" text="code"}}</td>
         </tr>
         {{#each sources.bundles}}
         <tr data-source="{{name}}">
-            <td><strong>{{name}}</strong><br><span class="sp-u-mono sp-u-text-tertiary">{{reference}}</span></td>
-            <td>external<br><span class="sp-u-text-tertiary">{{transport}} bundle</span></td>
-            <td>{{#if pinned_digest}}<span class="sp-sync-hash" title="{{pinned_digest}}">{{truncate pinned_digest 19}}</span>{{else}}<span class="sp-u-text-tertiary">tag</span>{{/if}}</td>
-            <td>{{#if active_digest}}<span class="sp-sync-hash" title="{{active_digest}}">{{truncate active_digest 19}}</span>{{else}}<span class="sp-u-text-tertiary">—</span>{{/if}}</td>
-            <td class="sp-u-mono">{{default version "—"}}</td>
-            <td>{{#if content_hash}}<span class="sp-sync-hash" title="{{content_hash}}">{{truncate content_hash 12}}</span>{{#if @root.pages.analysis_versions}}<br><a class="sp-sync-sources__versions" href="{{@root.pages.analysis_versions}}">Versions</a>{{/if}}{{else}}<span class="sp-u-text-tertiary">—</span>{{/if}}</td>
-            <td>{{#if fetched_at}}{{relativeTime fetched_at}}{{else}}<span class="sp-u-text-tertiary">never</span>{{/if}}</td>
-            <td class="sp-sync-sources__owns">{{owns.summary}}{{#if owns.marketplaces}}<br>{{#each owns.marketplaces}}<span class="sp-u-mono">{{this}}</span> {{/each}}{{/if}}</td>
+            <td title="{{reference}}"><strong>{{name}}</strong></td>
+            <td class="sp-u-mono sp-u-text-tertiary" data-priority="4">{{reference}}</td>
+            <td data-priority="2">external <span class="sp-u-text-tertiary">· {{transport}} bundle</span></td>
+            <td data-priority="3">{{#if pinned_digest}}<span class="sp-sync-hash" title="{{pinned_digest}}">{{truncate pinned_digest 19}}</span>{{else}}<span class="sp-u-text-tertiary">tag</span>{{/if}}</td>
+            <td data-priority="3">{{#if active_digest}}<span class="sp-sync-hash" title="{{active_digest}}">{{truncate active_digest 19}}</span>{{else}}<span class="sp-u-text-tertiary">—</span>{{/if}}</td>
+            <td class="sp-u-mono" data-label="Version">{{default version "—"}}</td>
+            <td data-priority="2">{{#if content_hash}}<span class="sp-sync-hash" title="{{content_hash}}">{{truncate content_hash 12}}</span>{{#if @root.pages.analysis_versions}} <a class="sp-sync-sources__versions" href="{{@root.pages.analysis_versions}}">Versions</a>{{/if}}{{else}}<span class="sp-u-text-tertiary">—</span>{{/if}}</td>
+            <td data-priority="3">{{#if fetched_at}}{{relativeTime fetched_at}}{{else}}<span class="sp-u-text-tertiary">never</span>{{/if}}</td>
+            <td class="sp-sync-sources__owns" data-priority="4">{{owns.summary}}{{#if owns.marketplaces}}<br>{{#each owns.marketplaces}}<span class="sp-u-mono">{{this}}</span> {{/each}}{{/if}}</td>
             <td>
                 <div class="sp-sync-sources__badges">
                 {{#each badges}}<span title="{{detail}}">{{> components/badge tone=tone text=text}}</span>{{/each}}

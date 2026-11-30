@@ -5,20 +5,16 @@ use crate::theme::Tokens;
 use crate::theme::rune::{El, col, row, text};
 use crate::theme::rune_kit::Divider as KitDivider;
 
-// Why: the theme declares no hairline width; the kit's divider override is
-// honoured when a theme sets it, else the icon stroke width is the thinnest
-// line the theme names.
-pub fn hairline(t: &Tokens) -> f32 {
-    t.kit.metrics.divider_thickness.unwrap_or(t.icons.stroke)
+// Why: a rule's width, the theme's hairline token.
+pub const fn hairline(t: &Tokens) -> f32 {
+    t.layout.hairline
 }
 
-// Why: The edge of a box (a surface, a secondary button, a keycap): half a
-// divider's weight, one device pixel at 2x, so a box reads as outlined
-// rather than framed. The theme has no border-width token (listed in the
-// hand-off).
+// Why: The edge of a box (a surface, a secondary button, a keycap), the
+// theme's edge token: half a rule's weight.
 #[must_use]
-pub fn edge(t: &Tokens) -> f32 {
-    hairline(t) / 2.0
+pub const fn edge(t: &Tokens) -> f32 {
+    t.layout.edge
 }
 
 /// A small heading above a group of rows, with an optional count and a

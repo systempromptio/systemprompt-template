@@ -11,7 +11,8 @@
     <string name="approvals_recent_empty_body">When an agent asks before it runs a tool, the request appears here.</string>
     <string name="approvals_recent_error_title">Approvals could not load</string>
     <string name="approvals_recent_row_supporting">%1$s wants to run %2$s</string>
-    <string name="approvals_stale">Showing what was current at %1$s. The last refresh failed.</string>
+    <string name="approvals_stale">Showing what was current at %1$s. The last refresh failed: %2$s</string>
+    <string name="approvals_stale_offline">the instance could not be reached.</string>
 
     <!-- approvals.request -->
     <string name="approvals_request_title">Approval request</string>

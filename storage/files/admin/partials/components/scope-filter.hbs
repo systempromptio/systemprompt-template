@@ -2,28 +2,38 @@
   Group and project selectors. Rendered only for console roles: everyone else
   is pinned to their own groups server-side and gets no control to widen it.
   Invoke as: {{> components/scope-filter scope_filter}}
+
+  In a wide column the form sits inline in the toolbar. Where the column is
+  narrow it folds behind one Filters button, whose badge counts the applied
+  selectors, and opens as a popover sheet anchored to that button
+  (06-filter-sheet.css). One form either way, so nothing is drawn twice.
 --}}
 {{#if show}}
-<form method="get" action="{{base_url}}" class="sp-analytics-filters">
-    {{#each hidden}}
-    <input type="hidden" name="{{this.name}}" value="{{this.value}}">
-    {{/each}}
-    <label class="sp-analytics-filters__group">
-        Group
-        <select name="group" class="sp-search-input">
-            {{#each groups}}
-            <option value="{{this.value}}"{{#if this.selected}} selected{{/if}}>{{this.label}}</option>
-            {{/each}}
-        </select>
-    </label>
-    <label class="sp-analytics-filters__group">
-        Project
-        <select name="project" class="sp-search-input">
-            {{#each projects}}
-            <option value="{{this.value}}"{{#if this.selected}} selected{{/if}}>{{this.label}}</option>
-            {{/each}}
-        </select>
-    </label>
-    <button type="submit" class="sp-btn sp-btn--sm">Apply</button>
-</form>
+<div class="sp-filter-sheet">
+    <button type="button" class="sp-btn sp-btn--sm sp-btn--outline sp-filter-sheet__toggle" popovertarget="sp-scope-sheet">
+        {{> components/icon name="filter"}}Filters<span class="sp-filter-sheet__count"></span>
+    </button>
+    <form method="get" action="{{base_url}}" class="sp-analytics-filters sp-filter-sheet__panel" id="sp-scope-sheet" popover aria-label="Group and project filters">
+        {{#each hidden}}
+        <input type="hidden" name="{{this.name}}" value="{{this.value}}">
+        {{/each}}
+        <label class="sp-analytics-filters__group">
+            Group
+            <select name="group" class="sp-search-input">
+                {{#each groups}}
+                <option value="{{this.value}}"{{#if this.selected}} selected{{/if}}>{{this.label}}</option>
+                {{/each}}
+            </select>
+        </label>
+        <label class="sp-analytics-filters__group">
+            Project
+            <select name="project" class="sp-search-input">
+                {{#each projects}}
+                <option value="{{this.value}}"{{#if this.selected}} selected{{/if}}>{{this.label}}</option>
+                {{/each}}
+            </select>
+        </label>
+        <button type="submit" class="sp-btn sp-btn--sm">Apply</button>
+    </form>
+</div>
 {{/if}}

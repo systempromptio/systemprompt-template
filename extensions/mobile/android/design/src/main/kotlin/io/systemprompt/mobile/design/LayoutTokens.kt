@@ -55,6 +55,8 @@ data class Sizes(
     val sheetHandleWidth: Dp = 36.dp,
     val sheetHandleHeight: Dp = 4.dp,
     val hairline: Dp = 1.dp,
+    /** The space above and below a filter pill's label, so a pill is one text line and a little more. */
+    val pillInset: Dp = 2.dp,
     val focusStroke: Dp = 2.dp,
     val spinnerStroke: Dp = 2.dp
 )

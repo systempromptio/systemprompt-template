@@ -13,35 +13,35 @@
 {{#> components/table caption="Marketplaces with their current version and the window's figures across every version" modifier="sp-analysis-table sp-versions-table"}}
 <thead><tr>
 <th scope="col">Marketplace</th>
-<th scope="col" title="Content hash of the version being served">Version</th>
-<th scope="col" title="Where the declarations come from: this tree, or a pinned kit">Source</th>
-<th scope="col" class="sp-table__cell--num">Plugins</th>
-<th scope="col" class="sp-table__cell--num">Skills</th>
-<th scope="col" class="sp-table__cell--num" title="Distinct versions recorded for this marketplace">Versions</th>
-<th scope="col" title="When the current version was first observed">Since</th>
-<th scope="col" class="sp-table__cell--num" title="Mean judge completion over the conversations served by the current version, then by every earlier version">Done · before</th>
-<th scope="col" class="sp-table__cell--num">Invocations</th>
-<th scope="col" class="sp-table__cell--num">Users</th>
-<th scope="col" class="sp-table__cell--num">Requests</th>
+<th data-priority="2" scope="col" title="Content hash of the version being served">Version</th>
+<th data-priority="3" scope="col" title="Where the declarations come from: this tree, or a pinned kit">Source</th>
+<th data-priority="3" scope="col" class="sp-table__cell--num">Plugins</th>
+<th data-priority="3" scope="col" class="sp-table__cell--num">Skills</th>
+<th data-priority="3" scope="col" class="sp-table__cell--num" title="Distinct versions recorded for this marketplace">Versions</th>
+<th data-priority="3" scope="col" title="When the current version was first observed">Since</th>
+<th data-priority="2" scope="col" class="sp-table__cell--num" title="Mean judge completion over the conversations served by the current version, then by every earlier version">Done · before</th>
+<th data-priority="2" scope="col" class="sp-table__cell--num">Invocations</th>
+<th data-priority="3" scope="col" class="sp-table__cell--num">Users</th>
+<th data-priority="3" scope="col" class="sp-table__cell--num">Requests</th>
 <th scope="col" class="sp-table__cell--num">Cost</th>
-<th scope="col" class="sp-table__cell--actions"><span class="sp-u-sr-only">Actions</span></th>
+<th data-priority="2" scope="col" class="sp-table__cell--actions"><span class="sp-u-sr-only">Actions</span></th>
 </tr></thead>
 <tbody>
 {{#each marketplaces}}
 <tr class="sp-versions-row">
 <td class="sp-table__cell--primary"><a class="sp-table__link" href="{{href}}">{{name}}</a>{{#unless (eq name marketplace_id)}} <span class="sp-u-text-tertiary sp-u-mono">{{marketplace_id}}</span>{{/unless}}</td>
-<td>{{#if hash}}<a class="sp-hash sp-hash--chip" href="{{href}}#v-{{hash_short}}" title="{{hash}}">{{hash_short}}</a>{{else}}{{> components/badge tone="muted" text="retired"}}{{/if}}</td>
-<td>{{#if source}}<span class="sp-u-mono">{{source}}</span>{{#if source_short}} <span class="sp-hash" title="{{source_hash}}">{{source_short}}</span>{{/if}}{{else}}<span class="sp-u-text-tertiary">—</span>{{/if}}</td>
-<td class="sp-table__cell--num sp-u-num">{{#if plugin_count}}{{plugin_count}}{{else}}—{{/if}}</td>
-<td class="sp-table__cell--num sp-u-num">{{#if skill_count}}{{skill_count}}{{else}}—{{/if}}</td>
-<td class="sp-table__cell--num sp-u-num">{{versions}}</td>
-<td title="{{last_changed_at}}">{{relativeTime last_changed_at}}</td>
-<td class="sp-table__cell--num"><span class="sp-aconv-score sp-aconv-score--{{completion_tone}}" title="{{completion_judged}} judged conversations on the current version">{{completion_display}}</span> <span class="sp-aconv-meta" title="{{history_judged}} judged conversations on earlier versions">· {{history_display}}</span></td>
-<td class="sp-table__cell--num sp-u-num">{{invocations}}{{#if failed_invocations}} <span class="sp-u-text-danger">{{failed_invocations}} failed</span>{{/if}}</td>
-<td class="sp-table__cell--num sp-u-num">{{users}}</td>
-<td class="sp-table__cell--num sp-u-num">{{requests}}{{#if failed}} <span class="sp-u-text-danger">{{failed}} failed</span>{{/if}}</td>
+<td data-priority="2">{{#if hash}}<a class="sp-hash sp-hash--chip" href="{{href}}#v-{{hash_short}}" title="{{hash}}">{{hash_short}}</a>{{else}}{{> components/badge tone="muted" text="retired"}}{{/if}}</td>
+<td data-priority="3">{{#if source}}<span class="sp-u-mono">{{source}}</span>{{#if source_short}} <span class="sp-hash" title="{{source_hash}}">{{source_short}}</span>{{/if}}{{else}}<span class="sp-u-text-tertiary">—</span>{{/if}}</td>
+<td data-priority="3" class="sp-table__cell--num sp-u-num">{{#if plugin_count}}{{plugin_count}}{{else}}—{{/if}}</td>
+<td data-priority="3" class="sp-table__cell--num sp-u-num">{{#if skill_count}}{{skill_count}}{{else}}—{{/if}}</td>
+<td data-priority="3" class="sp-table__cell--num sp-u-num">{{versions}}</td>
+<td data-priority="3" title="{{last_changed_at}}">{{relativeTime last_changed_at}}</td>
+<td data-priority="2" class="sp-table__cell--num"><span class="sp-aconv-score sp-aconv-score--{{completion_tone}}" title="{{completion_judged}} judged conversations on the current version">{{completion_display}}</span> <span class="sp-aconv-meta" title="{{history_judged}} judged conversations on earlier versions">· {{history_display}}</span></td>
+<td data-priority="2" class="sp-table__cell--num sp-u-num">{{invocations}}{{#if failed_invocations}} <span class="sp-u-text-danger">{{failed_invocations}} failed</span>{{/if}}</td>
+<td data-priority="3" class="sp-table__cell--num sp-u-num">{{users}}</td>
+<td data-priority="3" class="sp-table__cell--num sp-u-num">{{requests}}{{#if failed}} <span class="sp-u-text-danger">{{failed}} failed</span>{{/if}}</td>
 <td class="sp-table__cell--num sp-u-num">{{cost}}</td>
-<td class="sp-table__cell--actions"><a class="sp-table__link" href="{{href}}">History</a> <a class="sp-table__link" href="{{href}}?tab=compare">Compare</a></td>
+<td data-priority="2" class="sp-table__cell--actions"><a class="sp-table__link" href="{{href}}">History</a> <a class="sp-table__link" href="{{href}}?tab=compare">Compare</a></td>
 </tr>
 {{else}}
 <tr class="sp-table__empty"><td colspan="13">{{> components/empty-state heading="No marketplace versions recorded" message="Versions are recorded at boot and on every inventory sync. Press Sync inventory now on Skills, or restart the server after importing a marketplace."}}</td></tr>
