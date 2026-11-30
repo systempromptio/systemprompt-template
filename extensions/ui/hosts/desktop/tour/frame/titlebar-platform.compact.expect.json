@@ -32,7 +32,7 @@
     },
     {
       "key": "sync",
-      "role": "status",
+      "role": "button",
       "label": "Synced 5 min ago"
     },
     {
@@ -91,6 +91,7 @@
   "focus": [
     "toggle-sidebar",
     "project-switcher",
+    "sync",
     "input",
     "attach",
     "model-chip",

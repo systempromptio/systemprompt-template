@@ -36,7 +36,7 @@
     },
     {
       "key": "sync",
-      "role": "status",
+      "role": "button",
       "label": "Synced 5 min ago"
     },
     {
@@ -94,7 +94,8 @@
     "model-chip",
     "send",
     "toggle-sidebar",
-    "project-switcher"
+    "project-switcher",
+    "sync"
   ],
   "layout": [
     {

@@ -5,7 +5,7 @@
     {
       "key": "send-failed",
       "role": "alert",
-      "label": "Message not sent",
+      "label": "Message not sent: The instance did not answer. Your message is kept here. Send it again when ready.",
       "states": {
         "disabled": false,
         "checked": false,

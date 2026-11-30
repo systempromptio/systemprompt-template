@@ -162,7 +162,7 @@
     },
     {
       "key": "offline",
-      "role": "alert",
+      "role": "status",
       "label": "Offline"
     },
     {

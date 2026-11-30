@@ -36,7 +36,7 @@
     },
     {
       "key": "sync",
-      "role": "status",
+      "role": "button",
       "label": "Synced 5 min ago"
     },
     {
@@ -56,7 +56,7 @@
     },
     {
       "key": "offline",
-      "role": "alert",
+      "role": "status",
       "label": "Offline"
     },
     {
@@ -149,6 +149,7 @@
   "focus": [
     "toggle-sidebar",
     "project-switcher",
+    "sync",
     "changes",
     "toggle-inspector",
     "toggle-prt_00000000000000000000000005",
