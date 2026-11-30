@@ -106,7 +106,7 @@ internal fun openFailureText(failure: OpenFailure): String = when (failure) {
     is OpenFailure.Faulted -> faultText(failure.fault)
 }
 
-/** The line under a held call: it will be denied at its expiry while that is ahead, and was denied once it has passed. */
+/** The line under a held call: it will be denied at its expiry while that is ahead, was denied once it passed. */
 @StringRes
 internal fun heldExpiryLine(expiresAt: Instant, now: Instant): Int =
     if (now.isBefore(expiresAt)) R.string.chat_held_expires else R.string.chat_held_expired
