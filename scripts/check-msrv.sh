@@ -29,16 +29,16 @@ if [ -z "$root_msrv" ]; then
     echo "error: no rust-version in Cargo.toml" >&2
     exit 1
 fi
-# Why: the desktop shell is a separate workspace with its own toolchain file
-# (extensions/harness/rust-toolchain.toml): the window toolkit it pins does not
-# build on the root's nightly. Its declared MSRV must match the channel that
-# file pins, not the root's; the Harness workflow builds it.
+# Why: the desktop app's brand crate is a separate workspace with its own
+# toolchain file (extensions/harness/rust-toolchain.toml), the stable channel
+# the UI workspace that depends on it builds with. Its declared MSRV must
+# match the channel that file pins, not the root's.
 harness_msrv=$(read_msrv extensions/harness/Cargo.toml)
 harness_channel=$(grep -m1 '^channel = ' extensions/harness/rust-toolchain.toml | sed 's/.*"\(.*\)".*/\1/')
 case "$harness_channel" in
     "${harness_msrv:-none}" | "${harness_msrv:-none}."*) ;;
     *)
-        echo "error: the shell workspace's MSRV and its toolchain file disagree:" >&2
+        echo "error: the brand workspace's MSRV and its toolchain file disagree:" >&2
         echo "  extensions/harness/Cargo.toml rust-version: ${harness_msrv:-none}" >&2
         echo "  extensions/harness/rust-toolchain.toml:     ${harness_channel:-none}" >&2
         exit 1

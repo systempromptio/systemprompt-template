@@ -1,5 +1,6 @@
-# The screenshot tour list (core documentation/future/harness/testing/05-evidence.md section 2.2).
-# Read by tour.sh and tour.ps1; one state per line, fields separated by "|":
+# The old desktop shell's screenshot tour list (core documentation/future/harness/testing/05-evidence.md section 2.2).
+# The shell and its tour scripts are gone; this list stays as the rows extensions/ui/hosts/desktop/tour/PORTED.tsv
+# accounts for, read by scripts/check-tour-ledger.sh. One state per line, fields separated by "|":
 #   number | slug | state | themes | reach | target | needs | why
 # reach:  launch  the app started on a fresh, signed-out data root
 #         link    a deep link <scheme>://<target> sent to the running app
