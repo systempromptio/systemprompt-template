@@ -105,7 +105,7 @@ pub(super) fn session<S: 'static>(
     let keys = entry.clone();
     let root = k
         .interactive(root.focusable(true))
-        .focus_ring(s.xxs, s.none, k.c.border_focus)
+        .focus_ring(s.xxs, -s.xxs, k.c.border_focus)
         .on_key(move |state: &mut S, ev: &KeyEvent, _| disclose(state, ev, &keys, send));
     let compact = size.is_compact();
     root.on_press_tx(move |state: &mut S, tx| {

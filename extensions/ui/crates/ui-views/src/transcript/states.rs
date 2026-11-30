@@ -287,7 +287,18 @@ pub fn offline_banner(t: &Tokens, size: SizeClass, state: &TranscriptState) -> E
             ))
         },
     }
-    col().key("offline-column").w_full().py(s.sm).child(note)
+    // Why: a strip of its own above the list, ruled off, so the list's top
+    // fade reads as the list's and not as text under the note.
+    col()
+        .key("offline-column")
+        .w_full()
+        .py(s.sm)
+        .fill(k.c.surface_raised)
+        .border_sides(
+            [s.none, s.none, t.layout.hairline, s.none],
+            k.c.border_muted,
+        )
+        .child(note)
 }
 
 pub fn offline_empty(t: &Tokens, size: SizeClass, state: &TranscriptState) -> El {

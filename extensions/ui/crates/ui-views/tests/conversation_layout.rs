@@ -227,3 +227,27 @@ fn picking_a_session_in_the_compact_drawer_moves_focus_to_its_composer() {
         "focus at {focused:?}"
     );
 }
+
+// When the action row is tight the token figure and the model name give
+// way, so Send stays whole inside the composer (N8).
+#[test]
+fn send_stays_inside_the_composer_when_the_row_is_tight() {
+    for size in [PHONE, (640.0, 768.0)] {
+        let rt = run_at(SessionHost::sized(BRAND, false, size), size);
+        let surface = find(&rt, "composer-surface");
+        let send = find(&rt, "send");
+        let right = surface.rect[0] + surface.rect[2];
+        let send_end = send.rect[0] + send.rect[2];
+        assert!(
+            send_end <= right + EPS,
+            "{size:?}: Send ends at {send_end}, past {right}"
+        );
+        if has(&rt, "composer-meter") {
+            let meter = find(&rt, "composer-meter");
+            assert!(
+                meter.rect[0] + meter.rect[2] <= send.rect[0] + EPS,
+                "{size:?}: the token figure runs into Send"
+            );
+        }
+    }
+}

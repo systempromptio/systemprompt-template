@@ -404,3 +404,32 @@ fn the_compact_foot_is_one_row_of_icons() {
     assert!(list.rect[1] + height(&list) <= foot.rect[1] + 0.5);
     assert!(list.scroll_axes[1], "the list scrolls");
 }
+
+// The foot is pinned to the bottom whatever the list holds, so nothing moves
+// when sessions arrive.
+#[test]
+fn the_foot_stays_at_the_bottom_in_every_list_state() {
+    let foot = |host: Host| find(&run(host, sidebar_view, DESKTOP), "sidebar-foot").rect;
+    let rows = foot(Host::new(BRAND, false));
+    for why in [
+        EmptyList::Loading,
+        EmptyList::NoSessions,
+        EmptyList::NoMatches,
+    ] {
+        let mut host = Host::new(BRAND, false);
+        host.empty = Some(why);
+        let r = foot(host);
+        assert!(
+            (r[1] - rows[1]).abs() < 0.5,
+            "{why:?}: foot at {} not {}",
+            r[1],
+            rows[1]
+        );
+    }
+    let mut host = Host::new(BRAND, false);
+    host.failed = Some("the instance is unreachable".to_owned());
+    assert!(
+        (foot(host)[1] - rows[1]).abs() < 0.5,
+        "a failed list moved the foot"
+    );
+}

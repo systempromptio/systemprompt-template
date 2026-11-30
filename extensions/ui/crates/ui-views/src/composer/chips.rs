@@ -91,6 +91,8 @@ pub fn model<S: 'static>(
         .expanded(composer.picking_model)
         .focusable(true)
         .min_h(crate::look::control_height(t, size))
+        .shrink()
+        .min_w(s.none)
         .px(s.sm)
         .gap(s.xxs)
         .center_y()

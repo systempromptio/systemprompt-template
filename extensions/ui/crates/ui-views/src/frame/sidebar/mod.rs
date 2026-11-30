@@ -104,10 +104,19 @@ fn content<S: 'static>(
         top(t, &parts.status, size, send),
         new::new_session(t, size, send),
         search(t, parts.search, parts.filter),
-        match parts.failed {
-            Some(cause) => empty::failed(t, cause, size, send),
-            None => list(t, model, size, send),
-        },
+        // Why: the list's slot takes the free height whatever it holds, so
+        // the destinations and the account row stay at the foot and nothing
+        // moves when sessions arrive.
+        col()
+            .key("session-slot")
+            .w_full()
+            .grow(1.0)
+            .shrink()
+            .min_h(t.layout.space.none)
+            .child(match parts.failed {
+                Some(cause) => empty::failed(t, cause, size, send),
+                None => list(t, model, size, send),
+            }),
         foot::foot(t, parts.destinations, account, size, send),
     ]
 }
@@ -148,7 +157,8 @@ fn top<S: 'static>(
         })
         .min_w(hit)
         .min_h(hit)
-        .expanded(true);
+        .expanded(true)
+        .focus_ring(t.layout.space.xxs, -t.layout.space.xxs, k.c.border_focus);
     let toggle = tip(toggle, label, &FrameIntent::ToggleSidebar);
     // Why: the window's buttons end at `window_controls`; the mark keeps a
     // step of the space scale clear of them.
