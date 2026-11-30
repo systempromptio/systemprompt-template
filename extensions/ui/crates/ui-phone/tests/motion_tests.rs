@@ -202,15 +202,14 @@ fn rows_and_buttons_take_the_press_tone_in_one_frame() {
     state.drawer.open();
     let mut rt = run(state, COMPACT, false);
     settle(&mut rt);
-    for key in ["nav-approvals"] {
-        let (x, y) = rt.find(key).expect("laid out");
-        rt.touch(2, TouchPhase::Started, x, y, 0.0);
-        rt.frame(STEP);
-        let press = find(&rt, key).press;
-        assert!(press > 0.99, "{key} is pressed within a frame: {press}");
-        rt.touch(2, TouchPhase::Cancelled, x, y, STEP);
-        rt.frame(STEP);
-    }
+    let key = "nav-approvals";
+    let (x, y) = rt.find(key).expect("laid out");
+    rt.touch(2, TouchPhase::Started, x, y, 0.0);
+    rt.frame(STEP);
+    let press = find(&rt, key).press;
+    assert!(press > 0.99, "{key} is pressed within a frame: {press}");
+    rt.touch(2, TouchPhase::Cancelled, x, y, STEP);
+    rt.frame(STEP);
     let mut rt = on_a_card(false);
     let (x, y) = rt.find("allow").expect("laid out");
     rt.touch(3, TouchPhase::Started, x, y, 0.0);
