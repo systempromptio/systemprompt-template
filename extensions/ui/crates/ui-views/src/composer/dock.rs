@@ -91,6 +91,7 @@ fn surface<S: 'static>(
     composer: &ComposerState,
     size: SizeClass,
     host: ComposerHost<S>,
+    placement: Placement,
 ) -> El {
     let s = &t.layout.space;
     let send = host.send;
@@ -132,7 +133,13 @@ fn surface<S: 'static>(
         .gap(s.xs)
         .center_y()
         .child(attach)
-        .child(chips::model(t, composer.model.as_deref(), size, send))
+        .child(chips::model(
+            t,
+            composer.model.as_deref(),
+            size,
+            placement == Placement::Docked,
+            send,
+        ))
         .child(row().grow(1.0))
         .children(composer.tokens.map(|n| meter(t, n, size)))
         .child(send_button(t, composer, size, host));
@@ -149,7 +156,7 @@ pub fn composer<S: 'static>(
     size: SizeClass,
     placement: Placement,
 ) -> El {
-    let body = surface(t, composer, size, host);
+    let body = surface(t, composer, size, host, placement);
     let el = col().key(COMPOSER_KEY).w_full().child(body);
     match placement {
         Placement::Docked => el.pt(t.layout.space.xs),

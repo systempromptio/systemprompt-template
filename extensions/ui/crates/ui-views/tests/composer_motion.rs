@@ -87,17 +87,16 @@ fn cell(
     )
 }
 
-// Why: rune-kit lands a disabled button's dim at once while the fill's
-// colour springs, so Send's quiet disabled skin turning into the accent
-// reads to the gate as a step out and back. Reversed half way, the
-// systemprompt flight leaves a dock that is still settling about 7 pt as the
-// new session's list mounts above it. Both are reported in the hand-off.
+// Why: reversed half way, the systemprompt flight leaves for an empty
+// session whose centred slot is still settling (about 12 pt) as the list
+// above the dock unmounts, so Rune's handover finds the target a step off.
+// Not yet fixed in the view; listed in the hand-off.
 const ALLOW: &[AllowRow] = &[
     AllowRow::new(
         "bad-handover",
         "composer-surface",
         "composer-flight-reversed/systemprompt",
-        "the dock is still settling when the flight reverses",
+        "the centred slot is still settling when the flight reverses",
     )
     .max(2),
     AllowRow::new(

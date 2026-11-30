@@ -12,7 +12,8 @@ use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, el, row, text
 use systemprompt_ui_components::theme::rune_kit::TextInput;
 
 use super::{AnswerPhase, DockHost, DockIntent, PendingQuestion, option_ref, strings};
-use crate::pickers::{key_hints, keycaps};
+use crate::look::key_hints;
+use systemprompt_ui_components::palette::keycaps;
 use crate::transcript::{RowRef, explain};
 
 fn option_row<S: 'static>(

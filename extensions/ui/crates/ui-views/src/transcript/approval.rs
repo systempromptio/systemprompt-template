@@ -96,6 +96,13 @@ impl PendingApproval {
 
 pub const MATCH_PREFIX: &str = "approval/";
 
+// Why: the id a request's card carries, in the transcript or as a dock, so
+// it flies between them.
+#[must_use]
+pub fn approval_match(call: &str) -> String {
+    format!("{MATCH_PREFIX}{call}")
+}
+
 fn head(t: &Tokens, approval: &PendingApproval) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
@@ -138,11 +145,14 @@ fn subject(t: &Tokens, patterns: &[String]) -> El {
         .fill(look::quiet_fill(t))
 }
 
+// Why: the in-flight line keeps its line while the request is open, empty
+// when nothing is in flight, so an answer sent or settled moves nothing.
 fn status(t: &Tokens, phase: &ApprovalPhase) -> Option<El> {
     let words = match phase {
         ApprovalPhase::Denying => strings::DENYING,
         ApprovalPhase::Approving | ApprovalPhase::ApprovingAlways => strings::APPROVING,
-        _ => return None,
+        _ if phase.is_settled() => return None,
+        _ => "",
     };
     Some(
         text(words)
@@ -150,8 +160,32 @@ fn status(t: &Tokens, phase: &ApprovalPhase) -> Option<El> {
             .role("status")
             .font(t.kit.ty.small)
             .color(t.kit.c.text_muted)
+            .min_h(t.kit.ty.small.line_height)
             .live_region(LiveRegion::Polite),
     )
+}
+
+/// Where a card is drawn: its surface's elevation and notch, the lines a
+/// dock adds above and below the request, and whether the card offers
+/// Always allow itself (a dock offers its own).
+pub struct CardFrame {
+    pub elevation: Elevation,
+    pub notch: Notch,
+    pub top: Vec<El>,
+    pub foot: Vec<El>,
+    pub widen: bool,
+}
+
+impl Default for CardFrame {
+    fn default() -> Self {
+        Self {
+            elevation: Elevation::Raised,
+            notch: Notch::Medium,
+            top: Vec::new(),
+            foot: Vec::new(),
+            widen: true,
+        }
+    }
 }
 
 pub fn approval_card<S: 'static>(
@@ -160,9 +194,48 @@ pub fn approval_card<S: 'static>(
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
+    approval_card_in(t, approval, size, send, CardFrame::default())
+}
+
+// Why: one card in the transcript and as a dock, so the dock IS the card's
+// surface and a flight between them carries one surface of one structure.
+pub fn approval_card_in<S: 'static>(
+    t: &Tokens,
+    approval: &PendingApproval,
+    size: SizeClass,
+    send: Dispatch<S>,
+    frame: CardFrame,
+) -> El {
+    let call = approval.call.clone();
+    let phase = &approval.phase;
+    let mut surface = Surface::new(format!("approval-card-{call}"))
+        .elevation(frame.elevation)
+        .notch(frame.notch)
+        .label(strings::APPROVAL);
+    for el in frame.top {
+        surface = surface.child(el);
+    }
+    surface = surface.child(approval_body(t, approval, size, send, frame.widen));
+    for el in frame.foot {
+        surface = surface.child(el);
+    }
+    let card = surface
+        .build(t)
+        .w_full()
+        .busy(phase.in_flight())
+        .live_region(LiveRegion::Polite);
+    systemprompt_ui_components::motion::reflow(t, card)
+}
+
+fn approval_body<S: 'static>(
+    t: &Tokens,
+    approval: &PendingApproval,
+    size: SizeClass,
+    send: Dispatch<S>,
+    widen: bool,
+) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
-    let call = approval.call.clone();
     let phase = &approval.phase;
     let request = &approval.request;
     let mut body = col()
@@ -208,22 +281,20 @@ pub fn approval_card<S: 'static>(
         ApprovalPhase::ConfirmingAlways | ApprovalPhase::ApprovingAlways => {
             widen_confirm(t, approval, size, send)
         },
-        _ if phase.is_settled() => outcome(t, phase),
-        _ => actions(t, approval, size, send),
+        _ if phase.is_settled() => outcome(t, phase, size),
+        _ => actions(t, approval, size, widen, send),
     };
-    let card = Surface::new(format!("approval-card-{call}"))
-        .elevation(Elevation::Raised)
-        .notch(Notch::Medium)
-        .label(strings::APPROVAL)
+    // Why: the request itself carries the matched id, one structure in the
+    // transcript and in the dock, so it flies between surfaces of different
+    // sizes without being scaled with them.
+    col()
+        .key("approval-content")
+        .matched(approval_match(&approval.call))
+        .matched_motion(t.motion.dock_resolve)
+        .w_full()
+        .gap(s.sm)
         .child(body)
         .child(foot)
-        .build(t)
-        .w_full()
-        .busy(phase.in_flight())
-        .live_region(LiveRegion::Polite)
-        .matched(format!("{MATCH_PREFIX}{call}"))
-        .matched_motion(t.motion.dock_resolve);
-    systemprompt_ui_components::motion::reflow(t, card)
 }
 
 // Why: the intents a card can send, so the parts module names them once.

@@ -6,8 +6,9 @@ use std::mem::discriminant;
 
 use systemprompt_ui_views::components::theme::rune::Key;
 use systemprompt_ui_views::docks::{
-    COMPOSER_INPUT, DOCK_FOCUS, DockIntent, DockRequest, dock_bindings, option_ref,
+    DOCK_FOCUS, DockIntent, DockRequest, dock_bindings, option_ref,
 };
+use systemprompt_ui_views::composer::INPUT_KEY;
 use systemprompt_ui_views::transcript::{ApprovalPhase, RowRef};
 
 use crate::dp::{BRAND, DESKTOP, DpHost, PHONE, focus_path, focused, press, run_at, settle};
@@ -39,7 +40,7 @@ fn approve_is_one_key_and_focus_returns_to_the_composer() {
         rt.update(|h, _| assert_eq!(h.d_intents, [DockIntent::Approve(RowRef(call.clone()))]));
         settle(&mut rt);
         assert!(
-            focus_path(&rt).contains(COMPOSER_INPUT),
+            focus_path(&rt).contains(INPUT_KEY),
             "focus is back in the composer"
         );
     }
@@ -90,7 +91,7 @@ fn with_more_waiting_focus_stays_on_the_dock() {
     arrive(&mut rt);
     press(&mut rt, Key::Enter);
     settle(&mut rt);
-    assert!(!focus_path(&rt).contains(COMPOSER_INPUT));
+    assert!(!focus_path(&rt).contains(INPUT_KEY));
 }
 
 #[test]

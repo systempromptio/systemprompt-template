@@ -131,33 +131,20 @@ fn cell(
     )
 }
 
-// Why: the approval card flies on its own morph token (the card is the
-// transcript's), and graphite's is too short for a flight whose landing row
-// moves as the dock leaves: it passes its rest by a few points. A flight
-// reversed mid-air re-enters a stack still springing back, so Rune's
-// handover finds the target a step off on its first frame.
+// Why: Rune's matched handover scales a flying element's children with it
+// (rune 7b4354b, crates/rune/src/runtime/motion/flights.rs:408,
+// match_geometry_scaled), so when the request lands at another width the
+// spring's settle reads, child by child, as a reversal of their presented
+// x and width. The request's own rect travels on one monotonic path. The
+// dock's foot re-enters under the stack's clip when a flight reverses.
 const ALLOW: &[AllowRow] = &[
     AllowRow::new(
-        "overshoot",
-        "approval-card",
-        "/graphite/",
-        "graphite's morph token over a moving landing row",
+        "jiggle",
+        "approval-content/",
+        "dock-",
+        "rune flights.rs:408 scales a flight's children with it",
     )
-    .max(4),
-    AllowRow::new(
-        "bad-handover",
-        "approval-card",
-        "dock-resolve-reversed",
-        "flight reversed into a stack still springing",
-    )
-    .max(4),
-    AllowRow::new(
-        "pop-out",
-        "approval-card",
-        "dock-resolve-reversed",
-        "follows the hand-off above",
-    )
-    .max(4),
+    .max(16),
     AllowRow::new(
         "lands-unseen",
         "dock-approval",

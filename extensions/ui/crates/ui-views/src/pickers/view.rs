@@ -9,6 +9,7 @@ use std::rc::Rc;
 
 use systemprompt_ui_components::layout::hairline;
 use systemprompt_ui_components::motion;
+use systemprompt_ui_components::palette::footer;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::surface::{self, Elevation, Notch};
 use systemprompt_ui_components::theme::Tokens;
@@ -18,7 +19,7 @@ use systemprompt_ui_components::theme::rune_kit::TextInput;
 use super::body::{self, DETAIL_EMS, PickerCtx, choose};
 use super::row::option_key;
 use super::{
-    PickerHost, PickerIntent, PickerItem, PickerList, PickerState, Ranked, key_hints, ranked,
+    PickerHost, PickerIntent, PickerItem, PickerList, PickerState, Ranked, ranked,
     strings,
 };
 
@@ -175,15 +176,7 @@ pub fn picker<S: 'static>(
             ("Up+Down", strings::MOVE),
             ("Esc", strings::CLOSE),
         ];
-        panel = panel.child(
-            row()
-                .key(format!("{PICKER_KEY}-footer"))
-                .w_full()
-                .px(s.md)
-                .py(s.xs)
-                .border_sides([hairline(t), s.none, s.none, s.none], t.kit.c.border_base)
-                .child(key_hints(t, hints)),
-        );
+        panel = panel.child(footer(t, hints).key(format!("{PICKER_KEY}-footer")));
     }
     let panel = surface::shape(t, panel, Elevation::Overlay, Notch::Large)
         .modal_tx(true, move |st: &mut S, tx: &mut Tx| dismiss(host, st, tx));

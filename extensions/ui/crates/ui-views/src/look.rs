@@ -68,24 +68,29 @@ pub fn control_height(t: &Tokens, size: SizeClass) -> f32 {
     }
 }
 
-// Why: one keycap per key of a binding written `Cmd+Enter`, in the mono
-// face at the small step on a hairline edge.
+// Why: a binding drawn as the kit's keycaps, under a key of its own.
 #[must_use]
 pub fn keycaps(t: &Tokens, key: impl Into<String>, binding: &str) -> El {
+    systemprompt_ui_components::palette::keycaps(t, binding).key(key)
+}
+
+// Why: the keys that act here, each the kit's keycaps and a word; hidden
+// from the accessibility tree, since each control already names its key.
+#[must_use]
+pub fn key_hints(t: &Tokens, hints: &[(&str, &str)]) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
     row()
-        .key(key)
-        .gap(s.xxs)
+        .key("key-hints")
+        .gap(s.md)
         .center_y()
         .a11y_hidden()
-        .children(binding.split('+').map(|cap| {
-            text(cap.to_owned())
-                .font(k.ty.small)
-                .color(k.c.text_muted)
-                .px(s.xxs)
-                .radius(k.radius.sm)
-                .border(systemprompt_ui_components::layout::edge(t), k.c.border_base)
+        .children(hints.iter().map(|(key, what)| {
+            row()
+                .gap(s.xxs)
+                .center_y()
+                .child(systemprompt_ui_components::palette::keycaps(t, key))
+                .child(text((*what).to_owned()).font(k.ty.small).color(k.c.text_muted))
         }))
 }
 
@@ -189,7 +194,6 @@ pub fn danger_action<S: 'static>(
         .busy(busy)
         .disabled(action.disabled)
         .opacity(if action.disabled { DISABLED_OPACITY } else { 1.0 })
-        .token_motion(t.motion.control)
         .opacity_motion(t.motion.control)
         .min_h(action.height);
     if busy || action.disabled {

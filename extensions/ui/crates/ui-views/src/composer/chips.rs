@@ -74,7 +74,34 @@ pub fn attachments<S: 'static>(
         )
 }
 
-pub fn model<S: 'static>(t: &Tokens, name: Option<&str>, size: SizeClass, send: Dispatch<S>) -> El {
+// Why: the chosen model's name carries the id its picker row carries, so
+// choosing a model flies the row's label into the chip; only the docked
+// composer carries it, so the first send is one flight of the surface.
+fn name_text(t: &Tokens, name: Option<&str>, shown: &str, docked: bool) -> El {
+    let k = &t.kit;
+    let el = text(shown.to_owned())
+        .key(format!("model-name-{shown}"))
+        .font(k.ty.small_medium)
+        .color(k.c.text_muted)
+        .truncate()
+        .shrink()
+        .a11y_hidden();
+    let id = name.filter(|_| docked).and_then(|id| {
+        crate::pickers::chip_match(crate::pickers::PickerKind::Model, id)
+    });
+    match id {
+        Some(id) => el.matched(id).matched_motion(t.motion.morph),
+        None => el,
+    }
+}
+
+pub fn model<S: 'static>(
+    t: &Tokens,
+    name: Option<&str>,
+    size: SizeClass,
+    docked: bool,
+    send: Dispatch<S>,
+) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
     let shown = name.unwrap_or(strings::NO_MODEL);
@@ -91,14 +118,7 @@ pub fn model<S: 'static>(t: &Tokens, name: Option<&str>, size: SizeClass, send: 
         .radius(k.radius.sm)
         .hover_fill(k.c.hover)
         .on_press(move |state: &mut S| send(state, ComposerIntent::PickModel))
-        .child(
-            text(shown.to_owned())
-                .font(k.ty.small_medium)
-                .color(k.c.text_muted)
-                .truncate()
-                .shrink()
-                .a11y_hidden(),
-        )
+        .child(name_text(t, name, shown, docked))
         .child(
             icon(&glyphs::CHEVRON_DOWN, t.icons.sm)
                 .color(k.c.icon_muted)

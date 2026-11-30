@@ -23,7 +23,7 @@ mod view;
 pub use bindings::dock_bindings;
 pub use request::{AnswerPhase, DockFeel, DockRequest, PendingQuestion, option_ref};
 pub use state::DockState;
-pub use view::{COMPOSER_INPUT, DOCK_FOCUS, DOCK_KEY, dock, with_composer};
+pub use view::{DOCK_FOCUS, DOCK_KEY, dock, with_composer};
 
 use crate::transcript::{RowRef, TranscriptIntent};
 

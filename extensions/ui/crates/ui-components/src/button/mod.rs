@@ -5,7 +5,7 @@
 //! that fills on hover and rings on focus, danger is white on a danger fill.
 
 use systemprompt_ui_theme::Tokens;
-use systemprompt_ui_theme::rune::{Color, El, row, text};
+use systemprompt_ui_theme::rune::{Color, El, Transition, row, text};
 use systemprompt_ui_theme::rune_kit::{Button, ButtonVariant, ControlSize, Spinner, State};
 
 use crate::contrast;
@@ -113,6 +113,8 @@ impl ButtonProps {
             let own = ink(tokens, self.kind);
             button = button.label_with(move |font, kit_ink| {
                 row()
+                    .key("busy-label")
+                    .transition(Transition::opacity())
                     .gap(gap)
                     .center_y()
                     .child(spinner)
@@ -127,7 +129,6 @@ impl ButtonProps {
             .busy(self.busy)
             .disabled(self.disabled)
             .opacity(dim)
-            .token_motion(tokens.motion.control)
             .opacity_motion(tokens.motion.control);
         if self.disabled || self.busy {
             return el;
@@ -164,7 +165,10 @@ pub(crate) fn kit_button(t: &Tokens, kind: ButtonKind, label: String) -> Button 
 pub(crate) fn skin(t: &Tokens, kind: ButtonKind, el: El) -> El {
     let c = &t.kit.c;
     match kind {
-        ButtonKind::Primary => el,
+        // Why: a primary carries an edge in its own fill colour, invisible on
+        // it, so a button turning from one kind to the other springs its
+        // edge's colour rather than fading an edge in or out.
+        ButtonKind::Primary => el.border(crate::layout::edge(t), c.bg_accent),
         ButtonKind::Secondary => el
             .fill(secondary_fill(t))
             .border(crate::layout::edge(t), c.border_strong)

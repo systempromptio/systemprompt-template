@@ -133,7 +133,7 @@ fn slot<S: 'static>(t: &Tokens, size: SizeClass, answer: Answer<'_>, danger: boo
 fn always_link<S: 'static>(t: &Tokens, call: &str, size: SizeClass, busy: bool, send: Dispatch<S>) -> El {
     let pressed = intent(TranscriptIntent::AlwaysAllow, call);
     ButtonProps::new(format!("approval-always-{call}"), strings::ALWAYS)
-        .kind(ButtonKind::Ghost)
+        .kind(ButtonKind::Secondary)
         .disabled(busy)
         .view(t, move |state: &mut S| send(state, pressed.clone()))
         .min_h(look::hit(t, size))
@@ -144,6 +144,7 @@ pub fn actions<S: 'static>(
     t: &Tokens,
     approval: &PendingApproval,
     size: SizeClass,
+    widen: bool,
     send: Dispatch<S>,
 ) -> El {
     let s = &t.layout.space;
@@ -181,7 +182,7 @@ pub fn actions<S: 'static>(
         .child(slot(t, size, deny, true, send))
         .child(slot(t, size, approve, false, send));
     let mut el = col().key("approval-foot").w_full().gap(s.xs);
-    if approval.root().is_some() {
+    if widen && approval.root().is_some() {
         el = el.child(row().w_full().child(always_link(t, call, size, busy, send)));
     }
     el.child(pair)
@@ -255,7 +256,9 @@ pub fn widen_confirm<S: 'static>(
         )
 }
 
-pub fn outcome(t: &Tokens, phase: &ApprovalPhase) -> El {
+// Why: the outcome takes the action row's height, so a card that lands
+// decided keeps its size through the flight that carries it.
+pub fn outcome(t: &Tokens, phase: &ApprovalPhase, size: SizeClass) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
     let (tone, glyph, words) = match phase {
@@ -277,6 +280,7 @@ pub fn outcome(t: &Tokens, phase: &ApprovalPhase) -> El {
         .role("status")
         .label(words.clone())
         .w_full()
+        .min_h(look::control_height(t, size))
         .gap(s.xs)
         .center_y()
         .child(icon(glyph, t.icons.sm).color(ink).a11y_hidden())

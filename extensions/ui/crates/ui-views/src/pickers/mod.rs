@@ -15,7 +15,6 @@
 mod bindings;
 mod body;
 mod items;
-mod keys;
 mod rank;
 mod row;
 mod state;
@@ -27,7 +26,6 @@ pub use items::{
     Fact, PickerItem, PickerList, agent_items, command_items, file_items, model_items,
     project_items, session_items,
 };
-pub(crate) use keys::{key_hints, keycaps};
 pub use rank::{Ranked, ranked};
 pub use row::chip_match;
 pub use state::PickerState;

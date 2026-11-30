@@ -373,6 +373,7 @@ fn every_intent_has_a_binding_or_a_palette_entry() {
         FrameIntent::OpenPalette,
         FrameIntent::ToggleInspector,
         FrameIntent::OpenDestination("settings".to_owned()),
+        FrameIntent::ShowStatus,
     ];
     let table = frame_commands();
     for intent in &all {

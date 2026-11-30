@@ -18,14 +18,15 @@ use systemprompt_ui_components::theme::rune::{
 use super::approval::approval_dock;
 use super::question::question_dock;
 use super::{DockHost, DockIntent, DockRequest, DockState, option_ref, strings};
-use crate::transcript::{RowRef, reading_column};
+use crate::composer::INPUT_KEY;
+use crate::frame::over_travel;
+use crate::transcript::{CardFrame, RowRef, approval_card_in};
 
 pub const DOCK_KEY: &str = "dock";
 // Why: the element the host focuses (`Tx::focus_when_shown`) when a request
 // arrives, so Enter and Escape answer it with no pointer.
 pub const DOCK_FOCUS: &str = "dock-region";
 // Why: the composer's draft field, where focus returns once nothing waits.
-pub const COMPOSER_INPUT: &str = "composer-input";
 // Why: how many waiting requests are named under the count.
 const NAMED: usize = 3;
 // Why: about the height of an approval dock, in the theme's tall rows: the
@@ -44,14 +45,10 @@ fn rise(t: &Tokens, el: El) -> El {
     .transition_motion(spring, spring)
 }
 
-// Why: a theme spring is timed for a control's travel, the theme's tall row.
-// The dock moves the composer by its own height, so, as the frame does for
-// a pane, the token's duration grows with the square root of that travel
-// over the row; a short travel keeps the token as it is.
-fn over_travel(t: &Tokens, spring: Spring) -> Spring {
-    let reference = t.layout.row_tall.max(t.layout.space.xxs);
-    let travel = reference * TRAVEL_ROWS;
-    spring.with_duration(spring.duration * (travel / reference).sqrt())
+// Why: the dock moves the composer by about its own height, so its spring
+// stretches over that travel as the frame's panes do.
+fn dock_spring(t: &Tokens, spring: Spring) -> Spring {
+    over_travel(t, spring, t.layout.row_tall * TRAVEL_ROWS)
 }
 
 fn title(request: &DockRequest) -> String {
@@ -166,7 +163,7 @@ fn on_key<S: 'static>(host: DockHost<S>, state: &mut S, ev: &KeyEvent, tx: &mut 
     let dock = (host.state)(state);
     let asking = dock.requests.iter().any(|r| !r.in_flight());
     if dock.head().is_some_and(DockRequest::in_flight) && !asking {
-        tx.focus_when_shown(COMPOSER_INPUT, true);
+        tx.focus_when_shown(INPUT_KEY, true);
     }
     true
 }
@@ -183,20 +180,13 @@ pub fn dock<S: 'static>(
 ) -> Option<El> {
     let head = state.head()?;
     let s = &t.layout.space;
-    let body = match head {
-        DockRequest::Approval(a) => approval_dock(t, a, state.is_widening(&a.call), size, host),
-        DockRequest::Question(q) => question_dock(t, q, size, host),
-    };
     let mut inner = col()
         .key(format!("dock-head-{}", head.call()))
         .role("group")
         .label(announce(head))
         .live_region(LiveRegion::Assertive)
         .w_full()
-        .gap(s.sm)
-        .padding(if size.is_compact() { s.md } else { s.lg })
-        .pt(if size.is_compact() { s.xs } else { s.md })
-        .fill(surface::fill(t, Elevation::Overlay));
+        .gap(s.sm);
     if size.is_compact() {
         inner = inner.child(grabber(t));
     }
@@ -207,11 +197,33 @@ pub fn dock<S: 'static>(
                 .build(t),
         );
     }
-    inner = inner.child(body);
-    if state.waiting() > 0 {
-        inner = inner.child(queue(t, state));
-    }
-    let card = surface::shape(t, inner, Elevation::Overlay, Notch::Large);
+    let queued = (state.waiting() > 0).then(|| queue(t, state));
+    // Why: an approval's dock IS its card's surface (one frame, and one
+    // surface flies into the transcript row); a question keeps the dock's.
+    let card = match head {
+        DockRequest::Approval(a) => {
+            let (rule, foot) = approval_dock(t, a, state.is_widening(&a.call), size, host);
+            let mut below = vec![foot];
+            below.extend(queued);
+            let frame = CardFrame {
+                elevation: Elevation::Overlay,
+                notch: Notch::Large,
+                top: vec![inner.child(rule)],
+                foot: below,
+                widen: false,
+            };
+            approval_card_in(t, a, size, host.card, frame)
+        },
+        DockRequest::Question(q) => {
+            let inner = inner
+                .padding(if size.is_compact() { s.md } else { s.lg })
+                .pt(if size.is_compact() { s.xs } else { s.md })
+                .fill(surface::fill(t, Elevation::Overlay))
+                .child(question_dock(t, q, size, host))
+                .children(queued);
+            surface::shape(t, inner, Elevation::Overlay, Notch::Large)
+        },
+    };
     let card = if state.is_arrival(head.call()) && !state.is_returning(head.call()) {
         rise(t, card)
     } else {
@@ -223,10 +235,12 @@ pub fn dock<S: 'static>(
         .label(strings::DOCK)
         .focusable(true)
         .w_full()
-        .token_motion(over_travel(t, t.motion.reflow))
+        .token_motion(dock_spring(t, t.motion.reflow))
         .on_key(move |state: &mut S, ev: &KeyEvent, tx: &mut Tx| on_key(host, state, ev, tx))
         .child(card);
-    Some(reading_column(t, size, DOCK_KEY, root).pt(s.xs))
+    // Why: the frame owns the reading measure and the dock sits in its
+    // composer slot, so the dock fills the column it is given.
+    Some(col().key(DOCK_KEY).w_full().pt(s.xs).child(root))
 }
 
 // Why: the composer slot holds the dock and the composer together, so the
@@ -237,7 +251,7 @@ pub fn with_composer(t: &Tokens, dock: Option<El>, composer: El) -> El {
     col()
         .key("dock-stack")
         .w_full()
-        .token_motion(over_travel(t, t.motion.reflow))
+        .token_motion(dock_spring(t, t.motion.reflow))
         .children(dock)
         .child(composer)
 }

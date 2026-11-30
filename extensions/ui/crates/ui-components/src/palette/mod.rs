@@ -12,6 +12,7 @@ mod rank;
 mod view;
 
 pub use rank::{Hit, Line, lines, rank};
+pub use view::{footer, keycaps};
 
 use std::rc::Rc;
 
