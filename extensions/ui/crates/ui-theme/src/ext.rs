@@ -6,6 +6,8 @@ use std::collections::BTreeMap;
 use rune::{Color, Spring, TextStyle};
 use rune_kit::Kit;
 
+use crate::phone::PhoneColors;
+
 /// The diff view's colours.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct DiffColors {
@@ -169,4 +171,5 @@ pub struct Tokens {
     pub icons: Icons,
     pub corners: BTreeMap<String, [f32; 4]>,
     pub shapes: Shapes,
+    pub phone: PhoneColors,
 }

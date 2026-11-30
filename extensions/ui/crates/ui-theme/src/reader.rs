@@ -17,6 +17,10 @@ use systemprompt_theme::{
 
 pub(crate) const PAGE: Role = Role::Surface(SurfaceRole::App);
 
+// Why: the extras map also holds the web console's named colours, which no
+// native view reads; only the phone's roles are native tokens (gate G8).
+const PHONE_EXTRA: &str = "phone-";
+
 pub(crate) struct Reader<'a> {
     theme: &'a ResolvedTheme,
     colors: &'a rune::Theme,
@@ -55,6 +59,15 @@ const NATIVE_OWN_RADIUS: [RadiusStep; 1] = [RadiusStep::Sm];
 pub(crate) fn declared(theme: &ResolvedTheme) -> BTreeSet<String> {
     let mut all = BTreeSet::new();
     all.extend(named("corners", theme.corners.keys()));
+    all.extend(named(
+        "extra",
+        theme
+            .extras
+            .light
+            .keys()
+            .chain(theme.extras.dark.keys())
+            .filter(|key| key.as_str().starts_with(PHONE_EXTRA)),
+    ));
     if theme.shapes.is_some() {
         all.extend(named("shape", ShapeName::ALL));
     }
@@ -111,6 +124,18 @@ impl<'a> Reader<'a> {
     pub(crate) fn color(&self, role: Role) -> Color {
         self.mark("color", role);
         self.colors.color(&role.to_string())
+    }
+
+    // Why: an extra the brand does not declare is drawn in the page's
+    // colour rather than stopping the app; the phone-roles test names it.
+    pub(crate) fn extra(&self, name: &str) -> Color {
+        self.mark("extra", name);
+        self.theme
+            .extras
+            .get(self.scheme)
+            .iter()
+            .find(|(key, _)| key.as_str() == name)
+            .map_or_else(|| self.color(PAGE), |(_, color)| toolkit_color(color.srgb))
     }
 
     pub(crate) fn space(&self, step: SpaceStep) -> f32 {

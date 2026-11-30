@@ -19,6 +19,7 @@ use crate::fixed::{
 };
 use crate::kit_groups::{density, diff, extra_colors, layout, shapes, syntax};
 use crate::kit_metrics::metrics;
+use crate::phone::phone_colors;
 use crate::reader::{PAGE, Reader};
 
 #[derive(Debug, Clone, Copy)]
@@ -62,6 +63,7 @@ pub(crate) fn build(r: &Reader<'_>, families: Families, dark: bool) -> Tokens {
         },
         corners: r.corners(),
         shapes: shapes(r),
+        phone: phone_colors(r),
     }
 }
 
