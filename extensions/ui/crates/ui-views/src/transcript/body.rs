@@ -1,0 +1,115 @@
+//! What an opened tool call shows, with the kit's views: its input, its
+//! output or a shell's exit, the change it made as a diff, and a todo list
+//! as lines. Long output wraps rather than scrolling sideways.
+
+use systemprompt_engine::store::TodoStatus;
+use systemprompt_ui_components::badge::Badge;
+use systemprompt_ui_components::code::CodeBlock;
+use systemprompt_ui_components::feedback::Tone;
+use systemprompt_ui_components::theme::Tokens;
+use systemprompt_ui_components::theme::rune::{El, col, icon, row, text};
+use systemprompt_ui_components::theme::rune_kit::glyphs;
+
+use super::rows::ToolRow;
+use super::strings;
+
+fn section(t: &Tokens, key: &str, title: &'static str, child: El) -> El {
+    let k = &t.kit;
+    col()
+        .key(key.to_owned())
+        .w_full()
+        .gap(t.layout.space.xxs)
+        .child(
+            text(title)
+                .key("section-title")
+                .role("heading")
+                .level(4)
+                .font(k.ty.small_medium)
+                .color(k.c.text_muted),
+        )
+        .child(child)
+}
+
+fn code<S: 'static>(t: &Tokens, key: String, source: &str, language: &str) -> El {
+    CodeBlock::new(key, source.to_owned())
+        .language(language)
+        .wrap(true)
+        .view(t, |_: &mut S| {})
+}
+
+fn todo(
+    t: &Tokens,
+    i: usize,
+    line: &systemprompt_harness::client::screen::transcript::TodoLine,
+) -> El {
+    let k = &t.kit;
+    let (glyph, ink) = match line.status {
+        TodoStatus::Completed => (&glyphs::CHECK_SMALL, k.c.text_muted),
+        TodoStatus::InProgress => (&glyphs::ARROW_RIGHT, k.c.text_base),
+        _ => (&glyphs::DASH, k.c.text_base),
+    };
+    row()
+        .key(format!("todo-{i}"))
+        .gap(t.layout.space.xs)
+        .center_y()
+        .child(icon(glyph, t.icons.sm).color(k.c.icon_muted).a11y_hidden())
+        .child(
+            text(line.content.clone())
+                .font(k.ty.small)
+                .color(ink)
+                .wrap(),
+        )
+}
+
+pub fn body<S: 'static>(t: &Tokens, key: &str, call: &ToolRow) -> El {
+    let s = &t.layout.space;
+    let mut el = col()
+        .key(format!("{key}-body"))
+        .w_full()
+        .gap(s.sm)
+        .px(s.sm)
+        .pb(s.sm);
+    if !call.todos.is_empty() {
+        el = el.child(
+            col().key("todos").gap(s.xxs).children(
+                call.todos
+                    .iter()
+                    .enumerate()
+                    .map(|(i, line)| todo(t, i, line)),
+            ),
+        );
+    }
+    if call.input.trim() != "{}" && !call.input.trim().is_empty() {
+        el = el.child(section(
+            t,
+            "input",
+            strings::INPUT,
+            code::<S>(t, format!("{key}-input"), &call.input, "json"),
+        ));
+    }
+    if let Some(diff) = &call.diff {
+        el = el.child(section(
+            t,
+            "diff",
+            strings::CHANGES,
+            code::<S>(t, format!("{key}-diff"), diff, "diff"),
+        ));
+    }
+    if let Some(out) = call.output.as_deref().filter(|out| !out.trim().is_empty()) {
+        let mut output =
+            col()
+                .w_full()
+                .gap(s.xxs)
+                .child(code::<S>(t, format!("{key}-output"), out, "text"));
+        if let Some(exit) = call.exit {
+            let tone = if exit == 0 {
+                Tone::Neutral
+            } else {
+                Tone::Danger
+            };
+            output = output.child(Badge::new(strings::exit_code(exit)).tone(tone).build(t));
+        }
+        el = el.child(section(t, "output", strings::OUTPUT, output));
+    }
+    el
+}
