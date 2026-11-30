@@ -12,7 +12,6 @@ use systemprompt_ui_components::badge::Badge;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::indicators::StatusDot;
-use systemprompt_ui_components::layout::hairline;
 use systemprompt_ui_components::skeleton::Skeleton;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Transition, col, el, row, text};
@@ -49,17 +48,27 @@ pub fn session_header<S: 'static>(
     let body = body
         .transition(Transition::opacity())
         .transition_motion(t.motion.reflow, t.motion.reflow);
-    row()
-        .key("session-header")
+    slot(t, size)
         .role("group")
         .label(strings::SESSION_HEADER)
+        .px(s.md)
+        .border_sides(
+            [s.none, s.none, t.layout.hairline, s.none],
+            t.kit.c.border_muted,
+        )
+        .child(body)
+}
+
+// Why: the header's box, which the frame keeps on the home page too (empty
+// and unruled), so opening a session fills it rather than pushing the
+// reading column down under a composer in flight.
+pub(super) fn slot(t: &Tokens, size: SizeClass) -> El {
+    row()
+        .key("session-header")
         .w_full()
         .min_h(t.layout.row_tall.max(hit_target(t, size)))
-        .px(s.md)
-        .py(s.xs)
+        .py(t.layout.space.xs)
         .center_y()
-        .border_sides([s.none, s.none, hairline(t), s.none], t.kit.c.border_muted)
-        .child(body)
 }
 
 // Why: one line at every size; the title gives way first, cut at its end.

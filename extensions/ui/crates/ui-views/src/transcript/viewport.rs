@@ -122,10 +122,7 @@ fn new_below<S: 'static>(
         .center_y()
         .radius(t.layout.radius_full)
         .fill(k.c.surface_raised)
-        .border(
-            systemprompt_ui_components::layout::hairline(t),
-            k.c.border_base,
-        )
+        .border(t.layout.hairline, k.c.border_base)
         .live_region(LiveRegion::Polite)
         .on_press_tx(move |state: &mut S, tx| {
             send(state, TranscriptIntent::JumpToEnd);

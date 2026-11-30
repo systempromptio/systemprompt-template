@@ -30,10 +30,7 @@ fn suggestion<S: 'static>(
         .px(s.md)
         .center_y()
         .radius(t.layout.radius_full)
-        .border(
-            systemprompt_ui_components::layout::hairline(t),
-            k.c.border_base,
-        )
+        .border(t.layout.hairline, k.c.border_base)
         .hover_fill(k.c.hover)
         .on_press(move |state: &mut S| send(state, ComposerIntent::UseSuggestion(target.clone())))
         .child(
@@ -42,7 +39,9 @@ fn suggestion<S: 'static>(
                 .color(k.c.text_muted)
                 .a11y_hidden(),
         );
-    motion::pressable(t, el)
+    // Why: the suggestions arrive one after another on the list stagger,
+    // under the greeting and the composer, rather than as one block.
+    motion::pressable(t, el).enter_delay(t.motion.stagger.delay(i))
 }
 
 pub fn empty_session<S: 'static>(

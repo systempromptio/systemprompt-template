@@ -5,7 +5,6 @@
 //! counts, so on a phone's height the foot takes two lines and the list
 //! keeps the rest.
 
-use systemprompt_ui_components::layout::hairline;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Icon, col, icon, row, text};
 use systemprompt_ui_components::theme::rune_kit::RollingText;
@@ -53,7 +52,10 @@ pub(super) fn foot<S: 'static>(
         .pt(s.xs)
         .pb(s.xs)
         .gap(s.xs)
-        .border_sides([hairline(t), s.none, s.none, s.none], k.c.border_muted)
+        .border_sides(
+            [t.layout.hairline, s.none, s.none, s.none],
+            k.c.border_muted,
+        )
         .child(list);
     if let Some(account) = account {
         foot = foot.child(account.pl(leaf_inset(t)).pr(s.xs));

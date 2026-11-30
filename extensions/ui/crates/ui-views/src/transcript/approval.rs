@@ -208,6 +208,6 @@ pub fn approval_card<S: 'static>(
         .busy(busy)
         .live_region(LiveRegion::Polite)
         .matched(format!("{MATCH_PREFIX}{call}"))
-        .matched_motion(t.motion.morph);
+        .matched_motion(t.motion.dock_resolve);
     systemprompt_ui_components::motion::reflow(t, card)
 }

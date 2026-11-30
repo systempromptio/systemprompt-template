@@ -17,7 +17,6 @@ pub use foot::Destination;
 
 use systemprompt_harness::client::screen::sidebar::{DayBucket, SidebarModel, SidebarRow};
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
-use systemprompt_ui_components::layout::hairline;
 use systemprompt_ui_components::surface::brand_mark;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, ScrollSpec, Shadow, col, row, text};
@@ -42,13 +41,8 @@ pub struct SidebarParts<'a> {
 
 pub(super) use row::leaf_inset;
 
-// Why: the sidebar's open width in rows of the theme's tall row height; the
-// theme names no sidebar width yet, and 7 tall rows is the width the desktop
-// shell draws today.
-const OPEN_WIDTH_IN_ROWS: f32 = 7.0;
-
-pub(super) fn open_width(t: &Tokens) -> f32 {
-    t.layout.row_tall * OPEN_WIDTH_IN_ROWS
+pub(super) const fn open_width(t: &Tokens) -> f32 {
+    t.layout.sidebar_width
 }
 
 pub fn sidebar<S: 'static>(
@@ -75,7 +69,7 @@ pub fn sidebar<S: 'static>(
     }
     // Why: the hairline at the trailing edge separates the panel from the
     // main surface where the panel and the ground are close in tone.
-    let slot = slot.border_sides([none, hairline(t), none, none], t.kit.c.border_muted);
+    let slot = slot.border_sides([none, t.layout.hairline, none, none], t.kit.c.border_muted);
     if !open {
         return slot.w(none).a11y_hidden();
     }
@@ -257,7 +251,7 @@ fn section(t: &Tokens, day: DayBucket, rows: Vec<El>) -> El {
         .fill(k.c.layer_01)
         .sticky_top(s.none)
         .stuck_shadow(Shadow {
-            y: hairline(t),
+            y: t.layout.hairline,
             color: k.c.border_muted,
             ..Shadow::default()
         })

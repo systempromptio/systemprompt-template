@@ -9,7 +9,6 @@ use systemprompt_harness::client::screen::transcript::{Outcome, Phase};
 use systemprompt_ui_components::badge::Badge;
 use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::indicators::StatusDot;
-use systemprompt_ui_components::layout::hairline;
 use systemprompt_ui_components::motion;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, icon, row, text};
@@ -173,7 +172,10 @@ pub fn tool<S: 'static>(ctx: &Ctx<'_, S>, call: &ToolRow, run: Run) -> El {
         .corners(corners)
         .child(motion::pressable(t, header.corners(corners)));
     if !run.first {
-        el = el.border_sides([hairline(t), s.none, s.none, s.none], k.c.border_muted);
+        el = el.border_sides(
+            [t.layout.hairline, s.none, s.none, s.none],
+            k.c.border_muted,
+        );
     }
     if let Some((tone, _, words)) = failure
         && !words.is_empty()

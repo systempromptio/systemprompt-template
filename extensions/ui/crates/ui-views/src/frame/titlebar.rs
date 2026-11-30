@@ -12,7 +12,6 @@ use systemprompt_harness::client::screen::frame::TitleBarModel;
 use systemprompt_harness::client::screen::governance::{InstanceName, SyncLine};
 use systemprompt_ui_components::button::ButtonSize;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
-use systemprompt_ui_components::layout::hairline;
 use systemprompt_ui_components::motion::pressable;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, el, icon, row, text};
@@ -167,7 +166,7 @@ pub(super) fn with_details<S: 'static>(
         .w_full()
         .center_y()
         .pr(s.xs)
-        .border_sides([s.none, s.none, hairline(t), s.none], rule)
+        .border_sides([s.none, s.none, t.layout.hairline, s.none], rule)
         .child(
             col()
                 .key("header-slot")

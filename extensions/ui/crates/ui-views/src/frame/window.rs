@@ -21,11 +21,11 @@ use super::drawer::{self, Compact, DrawerAccess};
 use super::motion::over_travel;
 use super::sidebar::open_width;
 use super::titlebar::with_details;
-use super::{Dispatch, SizeClass, inspector, strings};
+use super::{Dispatch, SizeClass, header, inspector, strings};
 
 // Why: the reading column's widest line, about 720 pt: 18 of the theme's
-// tall rows, a comfortable measure for the conversation's prose. The frame
-// owns the measure; the transcript and the composer fill it edge to edge.
+// rows, a comfortable measure for the conversation's prose. The frame owns
+// the measure; the transcript and the composer fill it edge to edge.
 const READING_IN_ROWS: f32 = 18.0;
 
 /// The frame's parts, each already drawn by its own view. `header` runs
@@ -163,7 +163,7 @@ fn regular<K>(
                 .padding(s.none)
                 .gap(s.none)
                 .clip_soft(s.none)
-                .children(header)
+                .child(header.unwrap_or_else(|| header::slot(t, size)))
                 .child(reading(t, home, main, composer, s.lg));
             column.child(
                 col()
@@ -226,10 +226,14 @@ fn compact<K, S: 'static>(
     let page = match (model.gated, gate) {
         (true, Some(gate)) => page.child(col().key("gate").w_full().grow(1.0).child(gate)),
         _ => page
-            .children(header.map(|h| match model.main {
-                MainArea::Session(_) => with_details(t, h, inspector.is_some(), send),
-                _ => h,
-            }))
+            .child(match (header, &model.main) {
+                (Some(h), MainArea::Session(_)) => with_details(t, h, inspector.is_some(), send),
+                (Some(h), _) => h,
+                (None, _) => row()
+                    .key("header-row")
+                    .w_full()
+                    .child(header::slot(t, SizeClass::Compact)),
+            })
             .child(reading(t, home, main, composer, s.md)),
     };
     let d = Compact {
@@ -254,7 +258,7 @@ fn reading(t: &Tokens, home: bool, main: El, composer: Option<El>, gutter: f32) 
         .key("reading")
         .role("group")
         .label(strings::READING)
-        .w(t.layout.row_tall * READING_IN_ROWS)
+        .w(t.layout.row * READING_IN_ROWS)
         .shrink()
         .min_w(s.none)
         .h_full()

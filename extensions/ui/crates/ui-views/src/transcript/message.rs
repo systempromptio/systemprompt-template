@@ -34,7 +34,7 @@ pub fn user(t: &Tokens, text_body: &str, files: &[String], ago: &str, size: Size
         .py(s.sm)
         .gap(s.xs)
         .fill(look::quiet_fill(t))
-        .corners(corners(k, Notch::Small));
+        .corners(corners(t, Notch::Small));
     if !text_body.is_empty() {
         bubble = bubble.child(
             text(text_body.to_owned())

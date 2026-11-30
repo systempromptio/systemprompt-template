@@ -141,7 +141,7 @@ fn surface<S: 'static>(
     let el = el.child(input::input(t, composer, host)).child(footer);
     surface::shape(t, el, Elevation::Floating, Notch::Medium)
         .matched(COMPOSER_MATCH)
-        .matched_motion(t.motion.morph)
+        .matched_motion(t.motion.dock_resolve)
 }
 
 pub fn composer<S: 'static>(

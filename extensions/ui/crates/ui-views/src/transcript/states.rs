@@ -30,7 +30,7 @@ fn bubble(t: &Tokens, key: &str) -> El {
             .px(s.md)
             .py(s.sm)
             .fill(look::quiet_fill(t))
-            .corners(corners(&t.kit, Notch::Small))
+            .corners(corners(t, Notch::Small))
             .child(
                 Skeleton::new(format!("{key}-line"), strings::LOADING)
                     .build(t)
