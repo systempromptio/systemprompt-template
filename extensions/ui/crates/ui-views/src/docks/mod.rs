@@ -1,20 +1,25 @@
 //! The docks: what a run waits on the person for, risen from the composer's
 //! top edge on the overlay token and drawn above it in the reading column.
-//! An approval request is the transcript's own approval card with the rule
-//! that asks for it, its keys, and "always allow" as a second, confirmed
-//! step; a question lists its options as one focus group. An answer is drawn
-//! in flight until the server confirms it; a confirmed approval moves into
-//! its transcript row as one matched flight, and a refused one rolls back
-//! with its cause and the next step.
+//! An approval request is the transcript's own approval card, whole: its
+//! facts, its buttons, its keys and its "always allow" step are the card's,
+//! so a request reads and answers the same in the dock and in the
+//! transcript. A question lists its options as one focus group. An answer is
+//! drawn in flight until the server confirms it; a confirmed approval moves
+//! into its transcript row as one matched flight, and a refused one rolls
+//! back with its cause and the next step. The requests behind the head are
+//! rows that bring one forward. At Compact the dock is a bottom sheet that a
+//! drag down or Escape lowers to its grabber.
 //!
 //! The host owns a [`DockState`] and lends the view a [`DockHost`]. A press
 //! or a key never talks to the session here: it hands the host a
 //! [`DockIntent`], and the host answers the server and reports back with
 //! [`DockState::confirm`] or [`DockState::refuse`].
 
-mod approval;
 mod bindings;
+mod keys;
+mod order;
 mod question;
+mod queue;
 mod request;
 mod state;
 mod strings;
@@ -39,6 +44,9 @@ pub enum DockIntent {
     ToggleOption(RowRef),
     Answer(RowRef),
     Dismiss(RowRef),
+    BringForward(RowRef),
+    Collapse,
+    Expand,
     FocusDock,
 }
 
@@ -50,6 +58,9 @@ impl DockIntent {
         match intent {
             TranscriptIntent::Approve(call) => Some(Self::Approve(call)),
             TranscriptIntent::Deny(call) => Some(Self::Deny(call)),
+            TranscriptIntent::AlwaysAllow(call) => Some(Self::Widen(call)),
+            TranscriptIntent::CancelAlways(call) => Some(Self::CancelWiden(call)),
+            TranscriptIntent::ApproveAlways(call) => Some(Self::ConfirmWiden(call)),
             _ => None,
         }
     }
