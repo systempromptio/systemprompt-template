@@ -7,7 +7,7 @@ server, the agents flavour, whose model upstream is core's scripted instance. No
 no inference is spent.
 
 ```
-just harness-e2e [--core DIR] [--http-port 18080] [--pg-port 15432] [--root DIR] [--no-build]
+just harness-e2e [--core DIR] [--http-port 18080] [--pg-port 15432] [--mcp-port 15010] [--root DIR] [--no-build]
 ```
 
 `--core` is a core checkout at the rev `extensions/ui/Cargo.toml` pins
@@ -28,7 +28,9 @@ run refuses to start while a real provider key variable is set.
 2. Stages the agents flavour with `scripts/flavour-setup.sh`, then edits the
    staged services copy under `.systemprompt/flavours/agents/services`: the
    anthropic endpoint points at the proxy, every other provider is disabled,
-   and `secret_scan` is set to `mode: enforce`. Tracked `services/` is not
+   the staged MCP servers listen from `--mcp-port` up (the shipped 5010 belongs
+   to whatever development server is running), and `secret_scan` is set to
+   `mode: enforce`. Tracked `services/` is not
    touched. The shipped governance config runs every stage in warn mode, so
    without that one mode change nothing in the default config denies.
    The staged anthropic secret is the scripted instance's PAT.
