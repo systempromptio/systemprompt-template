@@ -11,6 +11,7 @@ use systemprompt_ui_components::typography::TextRole;
 
 use super::state::Load;
 use super::{TranscriptHost, TranscriptIntent, TranscriptState, row as entry, states, strings};
+use crate::governance::stale_line;
 use crate::look;
 use systemprompt_ui_components::size_class::SizeClass;
 
@@ -39,10 +40,18 @@ pub fn transcript<S: 'static>(
         Load::Offline if state.rows.is_empty() => states::offline_empty(t, size, state),
         _ => list(t, state, host, size),
     };
-    let pane = if state.load == Load::Offline && !state.rows.is_empty() {
-        pane.child(states::offline_banner(t, size, state))
-    } else {
-        pane
+    let pane = match &state.load {
+        Load::Offline if !state.rows.is_empty() => {
+            pane.child(states::offline_banner(t, size, state))
+        },
+        Load::Stale { since, cause } => pane.child(
+            col()
+                .key("transcript-stale-column")
+                .w_full()
+                .px(t.layout.space.sm)
+                .child(stale_line(t, "transcript-stale", *since, cause, size)),
+        ),
+        _ => pane,
     };
     pane.child(body)
 }

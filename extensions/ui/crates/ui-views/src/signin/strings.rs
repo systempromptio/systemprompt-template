@@ -1,6 +1,6 @@
 //! Every word the sign-in flow shows, so the view bodies hold none.
 
-use super::{AddressProblem, SignInProblem};
+use super::{AddressProblem, PairingFault, SignInProblem, SyncCause};
 
 pub const FLOW: &str = "Sign in";
 pub const WELCOME: &str = "Welcome to Enterprise Demo";
@@ -114,6 +114,16 @@ pub fn problem(problem: &SignInProblem) -> (&'static str, String, &'static str) 
             "The sign-in could not be kept on this device".to_owned(),
             "Try again; if it stops again, ask your administrator.",
         ),
+        SignInProblem::CleartextRefused { address } => (
+            "Unencrypted address refused",
+            format!("{address} is a plain http address, which this app does not send a sign-in to"),
+            "Enter the https address of the instance.",
+        ),
+        SignInProblem::CertificateRefused { address } => (
+            "Certificate refused",
+            format!("{address} presented a certificate this device does not trust"),
+            "Check the address, or ask your administrator about the instance's certificate.",
+        ),
     }
 }
 
@@ -125,3 +135,160 @@ pub const CMD_COPY: &str = "Copy the sign-in code";
 pub const CMD_BACK: &str = "Go back a step";
 pub const CMD_RETRY: &str = "Try signing in again";
 pub const CMD_CONTINUE: &str = "Open the app";
+pub const CMD_CHOOSE_BROWSER: &str = "Sign in with the browser";
+pub const CMD_CHOOSE_PASSKEY: &str = "Sign in with a passkey";
+pub const CMD_CHOOSE_PAIRING: &str = "Sign in with a pairing code";
+pub const CMD_SCAN: &str = "Scan the pairing code";
+pub const CMD_TYPE: &str = "Type the pairing code";
+pub const CMD_SUBMIT_CODE: &str = "Check the pairing code";
+pub const CMD_TRUST: &str = "Trust the instance's key";
+pub const CMD_SIGN_OUT: &str = "Sign out";
+pub const CMD_UPDATE: &str = "Get the app update";
+
+pub const MANAGED: &str = "Your organisation's instance";
+pub const MANAGED_BODY: &str =
+    "Your organisation manages this device and has set the instance it signs in to.";
+pub const RESTORING: &str = "Signing you back in";
+pub const OPENING: &str = "Opening the sign-in";
+pub const UPDATE: &str = "Get the update";
+pub const OPTIONS_BODY: &str =
+    "Choose how to sign in. Your password never passes through this app.";
+pub const PASSKEY: &str = "Use a passkey";
+pub const PAIRING: &str = "Use a pairing code";
+pub const PAIRING_TITLE: &str = "Pair this phone";
+pub const CAMERA_BODY: &str =
+    "The camera reads the pairing code your instance shows. Nothing it sees is kept or sent.";
+pub const SCAN: &str = "Scan the code";
+pub const SCAN_AGAIN: &str = "Try the camera again";
+pub const TYPE_CODE: &str = "Type the code instead";
+pub const SCANNING: &str = "The camera is open";
+pub const SCANNING_BODY: &str = "Point it at the pairing code on your instance's page.";
+pub const CAMERA_DENIED: &str = "Camera not allowed";
+pub const CAMERA_DENIED_CAUSE: &str = "This app may not use the camera";
+pub const CAMERA_DENIED_NEXT: &str = "Allow the camera in the system settings, or type the code.";
+pub const CODE_FIELD: &str = "Pairing code";
+pub const CODE_HINT: &str = "The code your instance shows, letters and digits.";
+pub const CHECK_CODE: &str = "Check the code";
+pub const CHECKING_CODE: &str = "Checking the code";
+pub const KEY_TITLE: &str = "Trust this instance";
+pub const KEY_CHANGED: &str = "The instance's key changed";
+pub const KEY_CHANGED_CAUSE: &str =
+    "The policy now arrives signed by a key this device has not trusted";
+pub const KEY_CHANGED_NEXT: &str = "Trust it only if your administrator says the key was replaced.";
+pub const OFFERED: &str = "Offered key";
+pub const PINNED: &str = "Trusted key";
+pub const TRUST: &str = "Trust the key";
+pub const TRUST_NEW: &str = "Trust the new key";
+pub const SIGN_OUT: &str = "Sign out";
+pub const SYNC: &str = "Getting your policy";
+pub const SYNC_FAILED: &str = "Policy not received";
+pub const PIN_UNWRITABLE: &str = "Key not kept";
+pub const BUILD_REFUSED: &str = "This app lacks features";
+pub const SIGNED_OUT: &str = "You signed out. Sign in again to continue.";
+pub const CREDENTIAL_REFUSED: &str =
+    "The instance no longer accepts this phone's sign-in. Sign in again.";
+
+#[must_use]
+pub fn options(instance: &str) -> String {
+    format!("Sign in to {instance}")
+}
+
+#[must_use]
+pub fn restoring(instance: &str) -> String {
+    format!("Restoring your session with {instance}.")
+}
+
+#[must_use]
+pub fn below_minimum(running: &str, floor: &str) -> String {
+    format!("This app is version {running}; the instance accepts {floor} or later")
+}
+
+#[must_use]
+pub const fn update_next(offered: bool) -> &'static str {
+    if offered {
+        "Get the update, then sign in."
+    } else {
+        "Ask your administrator for the update, then sign in."
+    }
+}
+
+#[must_use]
+pub fn key_body(instance: &str) -> String {
+    format!(
+        "{instance} signs the policy it sends with this key. Trust it if it matches the fingerprint your administrator gave you."
+    )
+}
+
+#[must_use]
+pub fn key_line(which: &str, fingerprint: &str) -> String {
+    format!("{which}: {fingerprint}")
+}
+
+#[must_use]
+pub fn syncing(instance: &str) -> String {
+    format!("Fetching {instance}'s policy for this phone.")
+}
+
+#[must_use]
+pub fn build_refused(instance: &str, missing: &[String]) -> String {
+    format!(
+        "{instance} requires features this build does not include: {}",
+        missing.join(", ")
+    )
+}
+
+pub const BUILD_REFUSED_NEXT: &str = "Install the build your administrator offers, then sign in.";
+pub const PIN_UNWRITABLE_CAUSE: &str =
+    "This device could not store the trusted key in its secure store";
+pub const PIN_UNWRITABLE_NEXT: &str = "Unlock or turn on the secure store, then try again.";
+
+// Why: a failed first sync is said as its cause and its next step.
+#[must_use]
+pub const fn sync_cause(cause: SyncCause) -> (&'static str, &'static str) {
+    match cause {
+        SyncCause::Unreachable => (
+            "The instance did not answer",
+            "Check your connection, then try again.",
+        ),
+        SyncCause::BadSignature => (
+            "The policy's signature did not match the trusted key",
+            "Try again; if it fails again, ask your administrator.",
+        ),
+        SyncCause::Incompatible => (
+            "The policy is in a form this app cannot read",
+            "Update the app, then try again.",
+        ),
+        SyncCause::Refused => (
+            "The instance refused this phone's request",
+            "Sign out and in again, or ask your administrator.",
+        ),
+        SyncCause::Service => (
+            "The instance could not say which features it admits",
+            "Try again shortly.",
+        ),
+        SyncCause::PinUnreadable => (
+            "The trusted key could not be read from the secure store",
+            "Unlock the device, then try again.",
+        ),
+    }
+}
+
+#[must_use]
+pub fn pairing_fault(fault: PairingFault) -> String {
+    match fault {
+        PairingFault::Wrong => {
+            "The instance does not know this code. Check it and try again.".to_owned()
+        },
+        PairingFault::Expired => {
+            "This code has expired. Ask your instance for a new one.".to_owned()
+        },
+        PairingFault::RateLimited {
+            wait_secs: Some(secs),
+        } => {
+            format!("Too many attempts. Wait {secs} seconds, then try again.")
+        },
+        PairingFault::RateLimited { wait_secs: None } => {
+            "Too many attempts. Wait a minute, then try again.".to_owned()
+        },
+    }
+}

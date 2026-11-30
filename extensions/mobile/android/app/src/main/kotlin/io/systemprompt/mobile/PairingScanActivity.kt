@@ -20,6 +20,7 @@ import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.qrcode.QRCodeReader
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import uniffi.systemprompt_mobile_app.pairingCameraRefused
 import uniffi.systemprompt_mobile_app.pairingCodeScanned
 
 /**
@@ -56,7 +57,7 @@ class PairingScanActivity :
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode != CAMERA_PERMISSION) return
-        if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) bind() else finishWith(null)
+        if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) bind() else refused()
     }
 
     override fun onStart() {
@@ -100,6 +101,15 @@ class PairingScanActivity :
             provider.unbindAll()
             provider.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, shown, analysis)
         }, mainExecutor)
+    }
+
+    /** The camera was refused: the shell is told so once, and the scan delivers nothing else. */
+    private fun refused() {
+        if (!delivered) {
+            delivered = true
+            pairingCameraRefused()
+        }
+        finish()
     }
 
     private fun finishWith(code: String?) {

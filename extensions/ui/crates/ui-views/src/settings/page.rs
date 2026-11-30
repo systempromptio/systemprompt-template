@@ -19,7 +19,8 @@ use super::{
     rules, shortcuts, strings,
 };
 use crate::governance::{
-    ASK_ACCESS, Failure, GovernanceIntent, PageLoad, failed, refused, skeleton_rows, touch_height,
+    ASK_ACCESS, Failure, GovernanceIntent, PageLoad, failed, refused, skeleton_rows, stale_line,
+    touch_height,
 };
 use crate::transcript::RowRef;
 
@@ -86,7 +87,13 @@ pub(super) fn body<S: 'static>(
                 .min_h(touch_height(t, size));
             refused(t, "settings-refused", refusal, size, button)
         },
-        PageLoad::Offline | PageLoad::Ready => content(),
+        PageLoad::Offline | PageLoad::Ready | PageLoad::Empty => content(),
+        PageLoad::Stale { since, cause } => col()
+            .key("settings-stale-page")
+            .w_full()
+            .gap(t.layout.space.sm)
+            .child(stale_line(t, "settings-stale", *since, cause, size))
+            .child(content()),
     }
 }
 

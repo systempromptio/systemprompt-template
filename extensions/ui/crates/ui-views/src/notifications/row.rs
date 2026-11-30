@@ -1,22 +1,29 @@
 //! One inbox row in the kit's two-line list row anatomy: the unread dot in
 //! the leading slot, the title over the body, the age as the trailing meta.
-//! The row says unread in its label, so the dot is never the only sign.
+//! The row says unread in its label, so the dot is never the only sign. A
+//! mark in flight draws the row read at once with a quiet "Saving" in place
+//! of its age; a mark the instance refused draws it as it was, with "Not
+//! saved", undoing what the press drew.
 
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, el, row};
 use systemprompt_ui_components::typography;
 
-use super::{Dispatch, Notice, NotificationIntent, strings};
+use super::{Dispatch, Notice, NoticeMark, NotificationIntent, strings};
 use crate::governance::{ago_words, two_line_height};
 
 pub(super) fn notice_row<S: 'static>(
     t: &Tokens,
     notice: &Notice,
+    mark: NoticeMark,
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
     let k = &t.kit;
+    // Why: a mark in flight is drawn done; a refused one shows the row as
+    // the instance still holds it, which is the notice's own state.
+    let unread = notice.unread && mark != NoticeMark::Marking;
     let s = &t.layout.space;
     let key = format!("notice-{}", notice.id.as_str());
     let id = notice.id.clone();
@@ -24,13 +31,9 @@ pub(super) fn notice_row<S: 'static>(
         .key(format!("{key}-unread"))
         .size(s.xs, s.xs)
         .radius(t.layout.radius_full)
-        .fill(if notice.unread {
-            k.c.bg_accent
-        } else {
-            k.c.layer_01
-        })
+        .fill(if unread { k.c.bg_accent } else { k.c.layer_01 })
         .a11y_hidden();
-    let title = if notice.unread {
+    let title = if unread {
         typography::body_strong(t, size, notice.title.clone())
     } else {
         typography::body(t, size, notice.title.clone())
@@ -51,11 +54,15 @@ pub(super) fn notice_row<S: 'static>(
                 .truncate()
                 .a11y_hidden(),
         );
-    let age = ago_words(notice.ago);
+    let age = match mark {
+        NoticeMark::Settled => ago_words(notice.ago),
+        NoticeMark::Marking => strings::MARKING.to_owned(),
+        NoticeMark::Refused => strings::MARK_REFUSED.to_owned(),
+    };
     let item = row()
         .key(key.clone())
         .role("button")
-        .label(strings::row_label(&notice.title, notice.unread))
+        .label(strings::row_label(&notice.title, unread))
         .description(format!("{}, {age}", notice.body))
         .focusable(true)
         .w_full()

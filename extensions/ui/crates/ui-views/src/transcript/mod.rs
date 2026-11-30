@@ -10,6 +10,7 @@
 
 mod approval;
 mod approval_facts;
+mod approval_frame;
 mod approval_parts;
 mod bindings;
 mod body;
@@ -25,9 +26,10 @@ mod tool;
 mod viewport;
 
 pub use approval::{
-    ApprovalDecision, ApprovalFacts, ApprovalPhase, CardFrame, PendingApproval, approval_card,
-    approval_card_in,
+    ApprovalDecision, ApprovalFacts, ApprovalPhase, PendingApproval, approval_card,
+    approval_card_in, approval_card_with,
 };
+pub use approval_frame::{CardFrame, DenyFeedback};
 pub use bindings::{Binding, IntoMake, Make, Reach, chord, palette, transcript_bindings};
 pub use rows::{Row, RowKind, Source, ToolRow, TranscriptRows, rows_from};
 pub use state::{Load, Saved, ShapeKind, ShapeRow, TranscriptState};
@@ -51,6 +53,8 @@ pub enum TranscriptIntent {
     ToggleRow(RowRef),
     Approve(RowRef),
     Deny(RowRef),
+    /// Deny with the reason typed on a phone's card; `None` when blank.
+    DenyWithFeedback(RowRef, Option<String>),
     AlwaysAllow(RowRef),
     CancelAlways(RowRef),
     ApproveAlways(RowRef),

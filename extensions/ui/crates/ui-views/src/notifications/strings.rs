@@ -42,6 +42,41 @@ pub fn row_label(title: &str, unread: bool) -> String {
     }
 }
 
+pub const MARKING: &str = "Saving";
+pub const MARK_REFUSED: &str = "Not saved";
+pub const ACTION_FAILED: &str = "That change was not saved.";
+pub const PUSH_ASK: &str = "Allow notifications to hear about approvals and finished runs.";
+pub const PUSH_ALLOW: &str = "Allow";
+pub const PUSH_DENIED: &str = "Notifications are off for this app.";
+pub const PUSH_SETTINGS: &str = "Open settings";
+pub const PUSH_UNAVAILABLE: &str = "This build cannot receive notifications.";
+pub const PUSH_READY: &str = "This phone is not registered for notifications.";
+pub const PUSH_REGISTER: &str = "Register";
+pub const PUSH_REGISTERING: &str = "Registering this phone for notifications";
+pub const PUSH_REVOKE: &str = "Stop";
+pub const PUSH_REVOKED: &str = "Notifications are stopped on this phone.";
+pub const PUSH_FAILED: &str = "This phone could not be registered for notifications.";
+pub const PUSH_REFUSED: &str = "The notification token this phone gave was refused.";
+pub const OPENING: &str = "Opening the notification";
+pub const OPEN_UNKNOWN: &str = "This notification is no longer on the instance.";
+pub const OPEN_FAILED: &str = "The notification could not be opened.";
+pub const BACK_TO_INBOX: &str = "Back to the inbox";
+
+#[must_use]
+pub fn push_registered(provider: &str, when: &str) -> String {
+    format!("Registered for notifications through {provider} {when}.")
+}
+
+#[must_use]
+pub fn open_unavailable(destination: &str) -> String {
+    format!("This notification leads to {destination}, which this phone does not offer.")
+}
+
+#[must_use]
+pub fn action_failed(cause: &str) -> String {
+    format!("{ACTION_FAILED} {cause}")
+}
+
 pub const CMD_OPEN: &str = "Open the focused notification";
 pub const CMD_READ: &str = "Mark the focused notification read";
 pub const CMD_ALL: &str = "Mark all notifications read";

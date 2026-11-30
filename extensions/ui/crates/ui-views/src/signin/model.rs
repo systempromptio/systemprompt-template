@@ -8,6 +8,7 @@ use systemprompt_screens::phase::Phase;
 use systemprompt_screens::sign_in::{SignInFaultKind, SignInStepKind, SignInView};
 use systemprompt_ui_components::theme::rune::TextEdit;
 
+use super::stages::{PairingFault, PairingStep, SignInPath, SignOutNotice, SyncHold};
 use crate::transcript::RowRef;
 
 /// What the window reserves at its bottom edge: the on-screen keyboard and
@@ -39,6 +40,8 @@ pub enum SignInProblem {
     NoHarnessHost,
     NotEnabled,
     Unexpected,
+    CleartextRefused { address: String },
+    CertificateRefused { address: String },
 }
 
 /// The step on screen.
@@ -58,6 +61,37 @@ pub enum SignInStage {
         instance: String,
     },
     Problem(SignInProblem),
+    Restoring {
+        instance: String,
+    },
+    Managed {
+        address: String,
+        checking: bool,
+    },
+    BelowMinimum {
+        running: String,
+        floor: String,
+        update: bool,
+    },
+    Options {
+        instance: String,
+        paths: Vec<SignInPath>,
+        notice: Option<SignOutNotice>,
+    },
+    Pairing {
+        instance: String,
+        step: PairingStep,
+        fault: Option<PairingFault>,
+    },
+    KeyTrust {
+        instance: String,
+        offered: String,
+        pinned: Option<String>,
+    },
+    Sync {
+        instance: String,
+        hold: SyncHold,
+    },
 }
 
 impl SignInStage {
@@ -71,6 +105,13 @@ impl SignInStage {
             Self::Browser { .. } => "browser",
             Self::Success { .. } => "success",
             Self::Problem(_) => "problem",
+            Self::Restoring { .. } => "restoring",
+            Self::Managed { .. } => "managed",
+            Self::BelowMinimum { .. } => "below-minimum",
+            Self::Options { .. } => "options",
+            Self::Pairing { .. } => "pairing",
+            Self::KeyTrust { .. } => "key-trust",
+            Self::Sync { .. } => "sync",
         }
     }
 }

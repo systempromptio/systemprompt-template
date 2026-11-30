@@ -32,9 +32,66 @@ pub struct Notice {
     pub subject: Subject,
 }
 
+/// Where a mark of one notice stands: none in flight, one in flight (the
+/// row drawn read already), or one the instance refused (the row drawn as
+/// it was, with the refusal and a retry).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum NoticeMark {
+    #[default]
+    Settled,
+    Marking,
+    Refused,
+}
+
+/// Where this device's push notifications stand, as the feed's one banner
+/// says it: the permission first, then the registration of its token.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PushBanner {
+    /// The system has not asked yet; Allow shows its prompt.
+    Ask,
+    /// The person refused; the way back is the system's settings.
+    Denied,
+    /// This build links no push provider.
+    Unavailable,
+    /// Allowed, with a provider, and not registered yet.
+    Ready,
+    Registering,
+    Registered {
+        provider: String,
+        ago: Ago,
+    },
+    Revoked {
+        can_register: bool,
+    },
+    Failed {
+        cause: String,
+        can_register: bool,
+    },
+    /// The token the system gave was refused before it was sent.
+    Refused,
+}
+
+/// Where opening one notification by its id stands, until it leads on.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Opening {
+    Resolving,
+    /// The instance holds no such notification.
+    Unknown,
+    /// It leads to a destination this phone does not offer, named.
+    Unavailable {
+        destination: String,
+    },
+    Failed {
+        cause: String,
+    },
+}
+
 /// The inbox page's model: the read's state, the rows newest first, the
 /// unread count (`capped` when the instance counts no further, said only in
-/// the count's label) and whether older rows remain.
+/// the count's label) and whether older rows remain. `marks` names the
+/// rows whose mark is not settled, `action_failed` the cause of the last
+/// mark the instance refused, `push` the banner (none where the host has
+/// no push) and `opening` a notification being opened by its id.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct InboxModel {
     pub load: PageLoad,
@@ -42,4 +99,18 @@ pub struct InboxModel {
     pub unread: u64,
     pub capped: bool,
     pub more: bool,
+    pub marks: Vec<(RowRef, NoticeMark)>,
+    pub action_failed: Option<String>,
+    pub push: Option<PushBanner>,
+    pub opening: Option<Opening>,
+}
+
+impl InboxModel {
+    #[must_use]
+    pub fn mark(&self, id: &RowRef) -> NoticeMark {
+        self.marks
+            .iter()
+            .find(|(row, _)| row == id)
+            .map_or(NoticeMark::Settled, |(_, mark)| *mark)
+    }
 }

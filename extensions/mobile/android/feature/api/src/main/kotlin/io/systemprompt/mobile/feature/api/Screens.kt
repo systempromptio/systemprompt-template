@@ -29,7 +29,7 @@ object Screens {
         Routes.PREFERENCES to listOf("preferences.settings")
     )
 
-    /** Drawn by the sign-in flow (feature/sign-in), in its order; sign_in.restore is the restore at launch. */
+    /** Drawn by the Rune shell's sign-in gate (ui-views phone/gate.rs), in its order; sign_in.restore is the restore at launch. */
     val signIn: List<String> = listOf(
         "sign_in.instance",
         "sign_in.restore",

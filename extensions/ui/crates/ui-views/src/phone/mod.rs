@@ -10,11 +10,23 @@
 //! open drawer takes it first (the kit's modal), then [`on_key`] pops the
 //! stack, and at home the key goes unhandled so the system leaves the app.
 
+pub mod approvals;
+mod approvals_card;
+mod approvals_model;
+#[cfg(test)]
+mod approvals_tests;
 mod bind;
 pub mod destinations;
+pub mod gate;
+mod gate_intents;
+#[cfg(test)]
+mod gate_tests;
+pub mod home;
 pub mod inbox;
+mod inbox_flow;
 #[cfg(test)]
 mod inbox_tests;
+pub mod phase;
 mod platform;
 pub mod registry;
 mod stack;
@@ -24,13 +36,16 @@ mod view;
 
 pub use bind::{PhoneSession, instance_name, session, sync_line};
 pub use destinations::{Destination, Slots};
-pub use platform::{Dictation, DictationStop, HostAction, Platform};
+pub use gate_intents::{SignInAsk, camera_refused, cleartext_refused, library_path, scanned};
+pub use platform::{Dictation, DictationStop, HostAction, Platform, PushPermission};
 pub use stack::{Route, RouteStack};
 pub use view::view;
 
+use std::collections::BTreeMap;
+
 use systemprompt_screens::governance::Fix;
 use systemprompt_ui_components::drawer::DrawerState;
-use systemprompt_ui_components::theme::rune::{Key, KeyEvent, Tx};
+use systemprompt_ui_components::theme::rune::{Key, KeyEvent, TextEdit, Tx};
 
 use crate::frame::FrameIntent;
 
@@ -47,6 +62,10 @@ pub struct PhoneShell {
     pub platform: Platform,
     pub pending: Option<Route>,
     pub reduced_motion: Option<bool>,
+    /// Text a destination's page holds while it is typed, by the page's key.
+    pub drafts: BTreeMap<&'static str, TextEdit>,
+    pub gate: gate::Gate,
+    pub home: home::HomeState,
     outbox: Vec<HostAction>,
 }
 
@@ -77,6 +96,8 @@ impl PhoneShell {
         if !self.session.signed_in {
             self.stack.home();
             self.slots.clear();
+            self.drafts.clear();
+            self.home = home::HomeState::default();
             self.pending = None;
             return;
         }

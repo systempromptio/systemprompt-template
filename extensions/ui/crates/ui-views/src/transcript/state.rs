@@ -4,6 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use systemprompt_screens::governance::Ago;
 use systemprompt_screens::optimistic::QueueView;
 
 use super::approval::{ApprovalPhase, PendingApproval};
@@ -20,6 +21,14 @@ pub enum Load {
         cause: String,
     },
     Offline,
+    /// The read arrived with nothing in it.
+    Empty,
+    /// The rows of the read `since` ago, kept after a later one failed for
+    /// `cause`.
+    Stale {
+        since: Ago,
+        cause: String,
+    },
 }
 
 /// When the content shown offline was saved, the clock it is read against,
@@ -95,7 +104,10 @@ impl TranscriptState {
                 true
             },
             TranscriptIntent::Approve(RowRef(call)) => self.answer(call, ApprovalPhase::Approving),
-            TranscriptIntent::Deny(RowRef(call)) => self.answer(call, ApprovalPhase::Denying),
+            TranscriptIntent::Deny(RowRef(call))
+            | TranscriptIntent::DenyWithFeedback(RowRef(call), _) => {
+                self.answer(call, ApprovalPhase::Denying)
+            },
             TranscriptIntent::AlwaysAllow(RowRef(call)) => {
                 self.step(call, ApprovalPhase::ConfirmingAlways, |p| {
                     matches!(p, ApprovalPhase::Asking | ApprovalPhase::Refused { .. })

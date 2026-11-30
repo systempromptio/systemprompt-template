@@ -253,5 +253,6 @@ pub(crate) fn inbox(load: PageLoad, session: &SessionId) -> InboxModel {
         unread: 3,
         capped: false,
         more: true,
+        ..InboxModel::default()
     }
 }

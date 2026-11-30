@@ -11,6 +11,9 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- Dictation: the platform recogniser, asked for the first time dictation starts. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Android 13 and later ask the person before an app may post notifications; the inbox's feed asks,
+         and draws the refusal with the way to the settings. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- The browser sign-in opens the instance's page in a Custom Tab, and dictation the platform
          recogniser: the apps that offer either. -->
