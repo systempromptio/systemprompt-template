@@ -14,6 +14,8 @@ use systemprompt_harness::client::screen::session_header::{HeaderState, RunPhase
 use systemprompt_harness::client::screen::sidebar::{
     DayBucket, EmptyList, SessionEntry, SidebarModel,
 };
+use systemprompt_ui_views::components::drawer::DrawerState;
+use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::frame::FrameIntent;
 
 use super::{FrameApp, Known, apply, tour_cell};
@@ -108,10 +110,24 @@ pub fn project() -> FrameApp {
         },
         instance: Some(InstanceName::Label("Production".to_owned())),
         sessions,
-        switcher_open: false,
-        compact: cell.is_some_and(|c| c.compact),
+        size: cell.map(|c| c.size),
+        width: cell.map(|c| c.width),
+        drawer: DrawerState::default(),
+        inspector: false,
+        inspector_drawer: DrawerState::default(),
+        search: TextEdit::default(),
+        destination: None,
+        approvals: Some(2),
+        inbox: Some(5),
     };
     app.sidebar = app.rows();
+    // Why: on a phone the session list is a drawer that starts shut.
+    if app.compact() {
+        app.frame.sidebar_open = false;
+        app.titlebar.sidebar_open = false;
+    } else {
+        app.drawer.open();
+    }
     app
 }
 
@@ -130,28 +146,49 @@ pub fn opened() -> FrameApp {
     app
 }
 
+// Why: a state about the session list shows it at every size: at Compact
+// that is the drawer, open.
+fn show_list(mut app: FrameApp) -> FrameApp {
+    if app.compact() {
+        app.drawer.open();
+        app.frame.sidebar_open = true;
+        app.titlebar.sidebar_open = true;
+    }
+    app
+}
+
+pub fn listed() -> FrameApp {
+    show_list(project())
+}
+
+pub fn keyboard_list() -> FrameApp {
+    show_list(keyboard())
+}
+
 pub fn empty_project() -> FrameApp {
-    let mut app = project();
+    let mut app = listed();
     app.sessions.clear();
     app.sidebar = SidebarModel::Empty(EmptyList::NoSessions);
     app
 }
 
 pub fn sessions_loading() -> FrameApp {
-    let mut app = project();
+    let mut app = listed();
     app.sidebar = SidebarModel::Empty(EmptyList::Loading);
     app
 }
 
 pub fn no_matches() -> FrameApp {
-    let mut app = project();
+    let mut app = listed();
     app.sidebar = SidebarModel::Empty(EmptyList::NoMatches);
     app
 }
 
 pub fn collapsed() -> FrameApp {
     let mut app = project();
-    apply(&mut app, FrameIntent::ToggleSidebar);
+    if !app.compact() {
+        apply(&mut app, FrameIntent::ToggleSidebar);
+    }
     app
 }
 
@@ -237,5 +274,22 @@ pub fn nested_header() -> FrameApp {
     };
     let id = app.id(1);
     apply(&mut app, FrameIntent::SelectSession(id));
+    app
+}
+
+// Why: the inspector open over the open session, at whatever size the cell
+// is: a pane at Wide, an overlay at Regular, a page at Compact.
+pub fn inspector_open() -> FrameApp {
+    let mut app = opened();
+    apply(&mut app, FrameIntent::ToggleInspector);
+    app
+}
+
+// Why: collapsed over an open session, so the reading column re-centres.
+pub fn collapsed_reading() -> FrameApp {
+    let mut app = opened();
+    if !app.compact() {
+        apply(&mut app, FrameIntent::ToggleSidebar);
+    }
     app
 }

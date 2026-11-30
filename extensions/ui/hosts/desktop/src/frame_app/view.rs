@@ -1,71 +1,126 @@
-//! The frame drawn from the host's state: the title bar, the sidebar and the
-//! main area (the session header over the open session, or home), with the
-//! project switcher as a modal over them.
+//! The frame drawn from the host's state on the frame's layout: the title
+//! bar, the sidebar with its destinations, the session header over the
+//! reading column or the home page, a stand-in composer and the inspector.
 
 use systemprompt_harness::client::screen::frame::MainArea;
-use systemprompt_ui_views::components::dialog::{Dialog, DialogAction};
+use systemprompt_ui_views::components::empty_state::EmptyState;
+use systemprompt_ui_views::components::surface::{Elevation, Surface};
 use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::{Cx, El, col, text};
-use systemprompt_ui_views::components::theme::rune_kit::root;
+use systemprompt_ui_views::components::theme::rune_kit::{TextInput, glyphs};
 use systemprompt_ui_views::frame::{
-    FrameParts, SizeClass, TitleBarStatus, frame, session_header, sidebar, titlebar,
+    Destination, FrameEvents, FrameParts, SidebarParts, SizeClass, TitleBarStatus, frame, home,
+    session_header, sidebar, titlebar,
 };
 
-use super::{FrameApp, apply, close_switcher};
+use super::{FrameApp, apply};
 
-const HOME: &str = "Pick a session, or start a new one";
-const SWITCH_PROJECT: &str = "Switch project";
-const SWITCHER_BODY: &str = "Open another project on this machine";
-const CLOSE: &str = "Close";
-const CANCEL: &str = "Cancel";
+const INSPECTOR: &str = "Session details";
+const INSPECTOR_BODY: &str = "Files, tools and costs for the open session appear here.";
+const SEARCH: &str = "Search sessions";
+const SEARCH_HINT: &str = "Search";
+const COMPOSER_HINT: &str = "Ask, or type / for commands";
 
-fn main_area(t: &Tokens, app: &FrameApp, size: SizeClass) -> El {
-    match &app.frame.main {
-        MainArea::Session(id) => col().key("session").w_full().h_full().child(session_header(
-            t,
-            &app.header,
-            id,
-            size,
-            apply,
-        )),
-        _ => col().key("home").w_full().h_full().center().child(
-            text(HOME)
-                .key("home-hint")
-                .font(t.kit.ty.ui)
-                .color(t.kit.c.text_muted),
-        ),
-    }
+fn destinations(app: &FrameApp) -> Vec<Destination> {
+    let d = |id: &str, label: &str, icon, count| Destination {
+        id: id.to_owned(),
+        label: label.to_owned(),
+        icon,
+        count,
+        selected: app.destination.as_deref() == Some(id),
+    };
+    vec![
+        d("approvals", "Approvals", &glyphs::CHECK, app.approvals),
+        d("inbox", "Inbox", &glyphs::FILE, app.inbox),
+        d("drive", "Drive", &glyphs::FOLDER, None),
+        d("settings", "Settings", &glyphs::FIT, None),
+    ]
 }
 
-fn switcher(t: &Tokens, app: &FrameApp, layer: &mut Vec<El>) {
-    Dialog::new("switcher", SWITCH_PROJECT)
-        .description(SWITCHER_BODY)
-        .open(app.switcher_open)
-        .close_label(CLOSE)
-        .on_close(close_switcher)
-        .action(DialogAction::new("switcher-cancel", CANCEL).on_press(close_switcher))
-        .build(t, layer);
+// Why: the composer is wave 8's view; this stands in for its dock so the
+// states show where it sits and the room it takes.
+fn composer(t: &Tokens) -> El {
+    Surface::new("composer-placeholder")
+        .elevation(Elevation::Floating)
+        .child(
+            text(COMPOSER_HINT)
+                .font(t.kit.ty.ui)
+                .color(t.kit.c.text_muted),
+        )
+        .build(t)
+        .w_full()
+        .min_h(t.layout.row_tall * 2.0)
 }
 
 pub fn view(app: &FrameApp, cx: &mut Cx<FrameApp>) -> El {
     let t = app.tokens(cx.system_dark());
-    // Why: the views lay out by size class, read from the frame's own width,
-    // so a tour cell's viewport picks it as a window's size would.
-    let size = cx
-        .layout_with("frame", |r| SizeClass::from_width(r[2]))
+    // Why: a window reads its width from the frame's own layout; a tour cell
+    // names it, so the first frame already lays out for its size class.
+    let width = app
+        .width
+        .or_else(|| cx.layout_with("frame", |r| r[2]))
         .unwrap_or_default();
+    let size = app.size.unwrap_or_else(|| SizeClass::from_width(width));
+    let open = if size.is_compact() {
+        app.drawer.is_open()
+    } else {
+        app.frame.sidebar_open
+    };
     let status = TitleBarStatus {
         instance: app.instance.as_ref(),
         sync: app.sync,
         window_controls: cx.titlebar_inset(),
+        inspector: app.current().map(|_| app.inspector),
     };
-    let parts = FrameParts {
-        titlebar: titlebar(t, &app.titlebar, &status, size, apply),
-        sidebar: sidebar(t, &app.sidebar, app.frame.sidebar_open, size, apply),
-        main: main_area(t, app, size),
-        gate: None,
+    let mut bar = app.titlebar.clone();
+    bar.sidebar_open = open;
+    let destinations = destinations(app);
+    let search = TextInput::new(&app.search)
+        .label(SEARCH)
+        .placeholder(SEARCH_HINT)
+        .width(None)
+        .on_edit(|s: &mut FrameApp| &mut s.search)
+        .build(&t.kit)
+        .key("search-field");
+    let side = SidebarParts {
+        destinations: &destinations,
+        search: Some(search),
+        filter: None,
+        status,
+        signed_in: app.titlebar.signed_in,
+        open,
     };
-    let mut layer = Vec::new();
-    switcher(t, app, &mut layer);
-    root(frame(t, &app.frame, size, parts), layer)
+    let mut model = app.frame.clone();
+    model.sidebar_open = open;
+    let main = match &app.frame.main {
+        MainArea::Session(_) => col().key("transcript"),
+        _ => home(t),
+    };
+    let mut parts = FrameParts::new(
+        titlebar(t, &bar, &status, size, apply),
+        sidebar(t, &app.sidebar, side, size, apply),
+        main,
+    );
+    if let Some(id) = app.current() {
+        parts.header = Some(session_header(t, &app.header, id, size, apply));
+    }
+    parts.composer = Some(composer(t));
+    parts.drawer = app.drawer;
+    parts.inspector_drawer = app.inspector_drawer;
+    parts.reduced_motion = cx.is_reduced_motion();
+    parts.safe_area = cx.safe_area();
+    parts.width = width;
+    if app.inspector {
+        parts.inspector = Some(
+            EmptyState::new("inspector-empty", INSPECTOR)
+                .description(INSPECTOR_BODY)
+                .build(t),
+        );
+    }
+    let events = FrameEvents {
+        send: apply,
+        drawer: |s: &mut FrameApp| &mut s.drawer,
+        inspector: |s: &mut FrameApp| &mut s.inspector_drawer,
+    };
+    frame(t, &model, size, parts, events)
 }

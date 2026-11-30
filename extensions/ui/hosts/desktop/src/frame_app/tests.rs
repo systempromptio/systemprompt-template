@@ -1,9 +1,12 @@
+//! The frame reducer and seeds, checked without drawing: each intent moves
+//! the state the way the harness would.
+
 use systemprompt_harness::client::screen::frame::MainArea;
 use systemprompt_harness::client::screen::governance::{Fix, SyncLine};
 use systemprompt_harness::client::screen::session_header::HeaderState;
 use systemprompt_harness::client::screen::sidebar::{EmptyList, SidebarModel, SidebarRow};
 use systemprompt_ui_views::components::theme::Embedded;
-use systemprompt_ui_views::frame::FrameIntent;
+use systemprompt_ui_views::frame::{FrameIntent, SizeClass};
 
 use super::seed::{self, session_id};
 use super::{FrameApp, TourCell, apply, with_cell};
@@ -78,14 +81,14 @@ fn clearing_the_search_lists_the_sessions_again() {
 }
 
 #[test]
-fn a_fix_starts_a_sync_and_the_switcher_opens_and_closes() {
+fn a_fix_starts_a_sync_and_the_inspector_and_destinations_answer() {
     let mut app = seed::sync_failed();
     apply(&mut app, FrameIntent::FixSync(Fix::SyncNow));
     assert_eq!(app.sync, SyncLine::Syncing);
-    apply(&mut app, FrameIntent::OpenProjectSwitcher);
-    assert!(app.switcher_open);
-    super::close_switcher(&mut app);
-    assert!(!app.switcher_open);
+    apply(&mut app, FrameIntent::ToggleInspector);
+    assert!(app.inspector && app.inspector_drawer.is_open());
+    apply(&mut app, FrameIntent::OpenDestination("drive".to_owned()));
+    assert_eq!(app.destination.as_deref(), Some("drive"));
 }
 
 #[test]
@@ -93,13 +96,14 @@ fn a_seed_takes_the_cell_it_is_drawn_in() {
     assert_eq!(seed::project().brand, None);
     let cell = TourCell {
         brand: Embedded::Graphite,
-        compact: true,
+        size: SizeClass::Compact,
+        width: 390.0,
     };
     let app = with_cell(cell, seed::opened);
     assert_eq!(app.brand, Some(Embedded::Graphite));
     assert!(
-        !app.frame.sidebar_open,
-        "a compact cell opens the session over the list"
+        !app.drawer.is_open(),
+        "a compact cell opens the session with the drawer shut"
     );
     assert_eq!(seed::project().brand, None);
 }

@@ -1,6 +1,6 @@
 //! The frame flows' checks the rule kinds cannot state: the shared title
 //! moves from the row to the header in one commit, and Tab follows the
-//! reading order.
+//! reading order: down each column, the sidebar before the main column.
 
 use systemprompt_ui_tour::Capture;
 use systemprompt_ui_tour::cell::BRAND_SCHEME;
@@ -67,7 +67,10 @@ fn tab_follows_the_reading_order() {
     for (i, pair) in rects.windows(2).enumerate() {
         let (a, b) = (pair[0], pair[1]);
         let same_line = (a[1] - b[1]).abs() < a[3].min(b[3]) / 2.0;
-        let ordered = if same_line { a[0] <= b[0] } else { a[1] < b[1] };
+        // Why: the sidebar is a column of its own, read top to bottom before
+        // the main column beside it, so a step into a later column may go up.
+        let next_column = b[0] >= a[0] + a[2];
+        let ordered = next_column || if same_line { a[0] <= b[0] } else { a[1] < b[1] };
         assert!(
             ordered,
             "Tab goes from {} to {} against the reading order",

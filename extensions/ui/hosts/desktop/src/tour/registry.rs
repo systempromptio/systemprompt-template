@@ -1,31 +1,9 @@
 //! Every state of the desktop tour. scripts/check-tour-ledger.sh reads the
-//! `id` and `screen` fields of this file, so each stays a string literal.
+//! `id` and `screen` fields of this file, so each stays a string literal; an
+//! entry without `screen` takes the frame screen from `frame::FRAME`.
 
-use systemprompt_ui_tour::Script;
-use systemprompt_ui_views::hello::{self, SIZE, State};
-
-use super::{Scheme, Screen, TourState, frame};
-
-const HELLO: Script<State> = Script {
-    seed: State::default,
-    view: hello::view,
-    regular: SIZE,
-    steps: &[],
-};
-
-// Why: the fields every frame state shares; each entry names the rest. Its
-// empty id is no state, and the ledger gate skips an empty id.
-const FRAME: TourState = TourState {
-    id: "",
-    row: None,
-    group: "frame",
-    screen: "frame",
-    title: "",
-    subject: "",
-    purpose: "",
-    schemes: &[Scheme::Light, Scheme::Dark],
-    script: Screen::Hello(&HELLO),
-};
+use super::frame::{self, FRAME};
+use super::{HELLO, Scheme, Screen, TourState};
 
 pub const STATES: &[TourState] = &[
     TourState {
@@ -71,7 +49,7 @@ pub const STATES: &[TourState] = &[
         id: "sidebar-collapsed",
         screen: "sidebar",
         title: "Sidebar collapsed",
-        subject: "sidebar",
+        subject: "toggle-sidebar",
         purpose: "The collapsed sidebar is out of the tree; the toggle reads Show sidebar",
         script: Screen::Frame(&frame::COLLAPSED),
         ..FRAME
@@ -88,7 +66,6 @@ pub const STATES: &[TourState] = &[
     TourState {
         id: "window-off-display",
         row: Some("27"),
-        screen: "frame",
         title: "Window on a short display",
         subject: "frame",
         purpose: "A maximised window on a short display keeps the title bar, sidebar and header inside it",
@@ -98,7 +75,6 @@ pub const STATES: &[TourState] = &[
     TourState {
         id: "window-restore-frame",
         row: Some("28"),
-        screen: "frame",
         title: "Window restored to its earlier frame",
         subject: "frame",
         purpose: "The frame drawn at the restored size, every part in view",
@@ -108,7 +84,6 @@ pub const STATES: &[TourState] = &[
     TourState {
         id: "second-start-restore",
         row: Some("29"),
-        screen: "frame",
         title: "A second start restores and focuses the window",
         subject: "toggle-sidebar",
         purpose: "The restored window takes keyboard focus on its first control",
@@ -209,7 +184,6 @@ pub const STATES: &[TourState] = &[
     },
     TourState {
         id: "select-session",
-        screen: "frame",
         title: "Select a session",
         subject: "header-title-ses_00000000000000000000000001",
         purpose: "Selecting a row opens its session; the title leaves the row for the header",
@@ -218,7 +192,6 @@ pub const STATES: &[TourState] = &[
     },
     TourState {
         id: "tab-order",
-        screen: "frame",
         title: "Tab order",
         subject: "titlebar",
         purpose: "Tab walks the frame in reading order: title bar, sidebar, session rows",
@@ -230,7 +203,7 @@ pub const STATES: &[TourState] = &[
         screen: "sidebar",
         title: "Collapse the sidebar by keyboard",
         subject: "toggle-sidebar",
-        purpose: "Tab to the toggle and Space: the sidebar closes and focus stays on the toggle",
+        purpose: "Tab to the toggle and Space: the sidebar collapses, or the drawer opens at Compact",
         script: Screen::Frame(&frame::COLLAPSE_KEY),
         ..FRAME
     },
@@ -239,44 +212,84 @@ pub const STATES: &[TourState] = &[
         screen: "sidebar",
         title: "Expand the sidebar again",
         subject: "sidebar",
-        purpose: "Space again on the toggle: the sidebar opens with its rows, focus still on the toggle",
+        purpose: "Back to the toggle and Space again: the sidebar opens with its rows",
         script: Screen::Frame(&frame::EXPAND_AGAIN),
         ..FRAME
     },
     TourState {
-        id: "keyboard-rows",
-        screen: "frame",
-        title: "Tab walks the session rows",
-        subject: "session-ses_00000000000000000000000003",
-        purpose: "From the first row Tab moves through the expander to the next session row",
+        id: "keyboard-rove",
+        title: "Arrows rove the session list",
+        subject: "session-list",
+        purpose: "The list is one Tab stop; Down moves focus from row to row",
         script: Screen::Frame(&frame::ROWS),
         ..FRAME
     },
     TourState {
         id: "keyboard-select",
-        screen: "frame",
-        title: "Space selects the focused row",
-        subject: "header-title-ses_00000000000000000000000003",
-        purpose: "Space on a focused row opens that session in the header",
+        title: "Enter selects the focused row",
+        subject: "titlebar",
+        purpose: "Enter on a roved row opens that session in the header",
         script: Screen::Frame(&frame::SPACE_SELECTS),
         ..FRAME
     },
     TourState {
-        id: "switcher-open",
-        screen: "titlebar",
-        title: "Project switcher open",
-        subject: "switcher-dialog",
-        purpose: "Space on the switcher opens it as a modal that holds focus",
-        script: Screen::Frame(&frame::SWITCHER_OPEN),
+        id: "drawer-open",
+        screen: "sidebar",
+        title: "Drawer open by keyboard",
+        subject: "toggle-sidebar",
+        purpose: "At Compact the toggle opens the drawer, which holds focus; wider, it collapses the sidebar",
+        script: Screen::Frame(&frame::DRAWER_OPEN),
         ..FRAME
     },
     TourState {
-        id: "switcher-closed",
-        screen: "titlebar",
-        title: "Project switcher closed",
-        subject: "project-switcher",
-        purpose: "Escape closes the switcher and focus returns to the control that opened it",
-        script: Screen::Frame(&frame::SWITCHER_CLOSED),
+        id: "drawer-closed",
+        screen: "sidebar",
+        title: "Drawer closed with Escape",
+        subject: "toggle-sidebar",
+        purpose: "Escape closes the drawer and focus returns to the toggle",
+        script: Screen::Frame(&frame::DRAWER_CLOSED),
+        ..FRAME
+    },
+    TourState {
+        id: "drawer-edge-drag",
+        screen: "sidebar",
+        title: "Drawer opened by an edge drag",
+        subject: "toggle-sidebar",
+        purpose: "A drag past half the drawer, released, leaves it open",
+        script: Screen::Frame(&frame::EDGE_DRAG),
+        ..FRAME
+    },
+    TourState {
+        id: "inspector-open",
+        title: "Inspector open",
+        subject: "inspector-empty",
+        purpose: "The inspector beside, over or instead of the session, by size class",
+        script: Screen::Frame(&frame::INSPECTOR),
+        ..FRAME
+    },
+    TourState {
+        id: "collapsed-reading",
+        title: "Sidebar collapsed over a session",
+        subject: "main",
+        purpose: "With the sidebar collapsed the reading column re-centres in the window",
+        script: Screen::Frame(&frame::COLLAPSED_READING),
+        ..FRAME
+    },
+    TourState {
+        id: "home",
+        title: "Home",
+        subject: "home",
+        purpose: "No session open: the greeting names the next step over the composer",
+        script: Screen::Frame(&frame::HOME),
+        ..FRAME
+    },
+    TourState {
+        id: "sidebar-destinations",
+        screen: "sidebar",
+        title: "Sidebar destinations",
+        subject: "destination-approvals",
+        purpose: "The sidebar foot lists the destinations with their counts",
+        script: Screen::Frame(&frame::DESTINATIONS),
         ..FRAME
     },
 ];

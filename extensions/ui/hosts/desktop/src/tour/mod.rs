@@ -11,11 +11,18 @@ pub mod run;
 
 use systemprompt_ui_tour::cell::{self, Cell, SizeClass};
 use systemprompt_ui_tour::{Capture, Script};
-use systemprompt_ui_views::hello;
+use systemprompt_ui_views::hello::{self, SIZE, State};
 
 use crate::frame_app::{self, FrameApp, TourCell};
 
 pub use registry::STATES;
+
+const HELLO: Script<State> = Script {
+    seed: State::default,
+    view: hello::view,
+    regular: SIZE,
+    steps: &[],
+};
 
 /// A scheme a state runs in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -60,7 +67,8 @@ impl TourState {
             Screen::Frame(script) => {
                 let at = TourCell {
                     brand: cell.brand,
-                    compact: cell.size == SizeClass::Compact,
+                    size: cell.size,
+                    width: cell::viewport(cell.size, script.regular).0,
                 };
                 frame_app::with_cell(at, || script.capture(cell))
             },
@@ -74,13 +82,15 @@ impl TourState {
         }
     }
 
-    // Why: the frame lays itself out differently on a compact window (the
-    // title bar drops the instance, the sidebar takes the width), so its
-    // compact cells keep their own expectation beside the one every other
-    // cell shares.
+    // Why: the frame has one layout per size class (a drawer at Compact, an
+    // inspector pane at Wide), so its compact and wide cells keep their own
+    // expectations beside the regular one.
     pub fn expect_id(&self, cell: Cell) -> String {
-        let compact = matches!(self.script, Screen::Frame(_)) && cell.size == SizeClass::Compact;
-        let suffix = if compact { ".compact" } else { "" };
+        let suffix = match (&self.script, cell.size) {
+            (Screen::Frame(_), SizeClass::Compact) => ".compact",
+            (Screen::Frame(_), SizeClass::Wide) => ".wide",
+            _ => "",
+        };
         format!("{}/{}{suffix}", self.group, self.id)
     }
 }
