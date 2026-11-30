@@ -95,10 +95,14 @@ impl ButtonProps {
 
     pub fn view<S: 'static>(&self, tokens: &Tokens, on_press: impl Fn(&mut S) + 'static) -> El {
         let kit = &tokens.kit;
+        // Why: the dim is drawn here rather than by the kit, which lands its
+        // dim at once as a static layer while the fill springs, so a button
+        // turning from disabled to enabled (Send as a draft appears) steps
+        // out and back. Here the dim and the fill move on the control token,
+        // and one state cross-fades into the other.
         let mut button = kit_button(tokens, self.kind, self.label.clone())
             .control_size(self.size.control())
-            .state(self.shown)
-            .disabled(self.disabled);
+            .state(self.shown);
         if self.busy {
             let spinner = Spinner::new()
                 .size(tokens.icons.sm)
@@ -114,12 +118,17 @@ impl ButtonProps {
                     .child(spinner)
                     .child(text(label).font(font).color(own.unwrap_or(kit_ink)))
             });
-        } else {
+        } else if !self.disabled {
             button = button.on_press(on_press);
         }
+        let dim = if self.disabled { DISABLED_OPACITY } else { 1.0 };
         let el = skin(tokens, self.kind, button.build(kit))
             .key(self.key.clone())
-            .busy(self.busy);
+            .busy(self.busy)
+            .disabled(self.disabled)
+            .opacity(dim)
+            .token_motion(tokens.motion.control)
+            .opacity_motion(tokens.motion.control);
         if self.disabled || self.busy {
             return el;
         }
@@ -184,6 +193,9 @@ pub fn danger_fill(t: &Tokens) -> Color {
     let fill = contrast::first_reaching(&[solid, c.danger.fg], c.white, contrast::TEXT);
     contrast::deepen(fill, c.white, c.black, contrast::TEXT)
 }
+
+// Why: the dim a disabled button takes, the kit's own for a neutral button.
+const DISABLED_OPACITY: f32 = 0.5;
 
 // Why: the least luminance ratio at which two flat fills read as two
 // surfaces side by side.
