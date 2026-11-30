@@ -103,10 +103,12 @@ fn a_policy_refusal_names_its_cause_and_next_step() {
     let mut host = SessionHost::new(BRAND, false);
     host.transcript = fixture::policy();
     let rt = run_at(host, crate::conv::DESKTOP);
-    let cause = find(&rt, "tool-cause");
+    let cause = find(&rt, "tool-cause-words");
     let words = cause.text.unwrap_or_default();
     assert!(words.contains("not allowed for your role"), "{words}");
     assert!(words.contains("Ask an administrator"), "{words}");
+    let rule = find(&rt, "tool-rule").text.unwrap_or_default();
+    assert!(rule.contains(fixture::DENY_RULE), "{rule}");
 }
 
 #[test]

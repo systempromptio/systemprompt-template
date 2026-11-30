@@ -12,6 +12,7 @@ use systemprompt_ui_components::theme::rune::{
 };
 
 use super::state::Load;
+use crate::look;
 use super::{TranscriptHost, TranscriptIntent, TranscriptState, row as entry, states, strings};
 use systemprompt_ui_components::size_class::SizeClass;
 
@@ -33,15 +34,15 @@ pub fn transcript<S: 'static>(
         .grow(1.0)
         .min_h(t.layout.space.none);
     let body = match &state.load {
-        Load::Loading => states::loading(t, size),
+        Load::Loading => states::loading(t, state, size),
         Load::Failed { cause } if state.rows.is_empty() => {
             states::failed(t, cause, size, host.send)
         },
-        Load::Offline if state.rows.is_empty() => states::offline_empty(t),
+        Load::Offline if state.rows.is_empty() => states::offline_empty(t, state),
         _ => list(t, state, host, size),
     };
     let pane = if state.load == Load::Offline && !state.rows.is_empty() {
-        pane.child(states::offline_banner(t))
+        pane.child(states::offline_banner(t, state))
     } else {
         pane
     };
@@ -90,6 +91,8 @@ fn list<S: 'static>(
         .scroll_margin(s.lg)
         .on_at_bottom(move |s: &mut S, at| write(s).set_following(at))
         .child(rows);
+    // Why: the way back down takes a band of its own between the list and
+    // the composer, so it never covers a line of the conversation.
     let mut stack = col()
         .key("transcript-stack")
         .w_full()
@@ -117,7 +120,7 @@ fn new_below<S: 'static>(
         .label(strings::JUMP_TO_END)
         .description(words.clone())
         .focusable(true)
-        .min_h(size.hit_target(t))
+        .min_h(look::hit(t, size))
         .px(s.md)
         .center_y()
         .radius(t.layout.radius_full)
@@ -137,7 +140,8 @@ fn new_below<S: 'static>(
     let pill = k.elevate(motion::pressable(t, pill), &k.elevation.raised);
     row()
         .key("new-below-slot")
-        .pin(Some(s.none), None, Some(s.none), Some(s.md))
+        .w_full()
+        .pt(s.xs)
         .justify_center()
         .child(motion::reflow(t, pill))
 }

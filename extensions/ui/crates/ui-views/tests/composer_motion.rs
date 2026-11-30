@@ -94,13 +94,6 @@ fn cell(
 // new session's list mounts above it. Both are reported in the hand-off.
 const ALLOW: &[AllowRow] = &[
     AllowRow::new(
-        "flash",
-        "composer-footer/send",
-        "attachment",
-        "rune-kit's disabled dim lands at once while the fill springs",
-    )
-    .max(4),
-    AllowRow::new(
         "bad-handover",
         "composer-surface",
         "composer-flight-reversed/systemprompt",

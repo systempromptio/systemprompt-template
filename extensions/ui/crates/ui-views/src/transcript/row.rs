@@ -49,9 +49,12 @@ pub fn row<S: 'static>(
     let (body, top, bottom) = match &entry.kind {
         RowKind::Earlier { more } => (meta::earlier(t, *more, size, send), s.sm, s.sm),
         RowKind::Day { label } => (meta::day(t, label), s.xs, s.xs),
-        RowKind::User { text, files, ago } => {
-            (message::user(t, text, files, ago, size), s.md, s.md)
-        },
+        RowKind::User {
+            text,
+            files,
+            ago,
+            at,
+        } => (message::user(t, text, files, (ago, at), size), s.md, s.md),
         RowKind::Assistant {
             message: id,
             text,
@@ -71,7 +74,8 @@ pub fn row<S: 'static>(
             };
             let top = if run.first { s.xs } else { s.none };
             let bottom = if run.last { s.xs } else { s.none };
-            (tool::tool(&ctx, call, run), top, bottom)
+            let rule = state.denial_rules.get(&call.call).map(String::as_str);
+            (tool::tool(&ctx, call, run, rule), top, bottom)
         },
         RowKind::Approval { call } => match state.approval(call) {
             Some(pending) => (approval::approval_card(t, pending, size, send), s.sm, s.sm),

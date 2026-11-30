@@ -10,6 +10,7 @@ use systemprompt_ui_components::theme::rune::{El, icon, row, text};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
 
 use super::state::attachment_name;
+use crate::look;
 use super::{ComposerIntent, Dispatch, strings};
 use crate::transcript::RowRef;
 use systemprompt_ui_components::size_class::SizeClass;
@@ -23,8 +24,8 @@ fn chip<S: 'static>(t: &Tokens, i: usize, name: String, size: SizeClass, send: D
         .view(t, move |state: &mut S| {
             send(state, ComposerIntent::RemoveAttachment(target.clone()));
         })
-        .min_w(size.hit_target(t))
-        .min_h(size.hit_target(t));
+        .min_w(look::hit(t, size))
+        .min_h(look::hit(t, size));
     let el = row()
         .key(format!("chip-{i}-{name}"))
         .role("group")

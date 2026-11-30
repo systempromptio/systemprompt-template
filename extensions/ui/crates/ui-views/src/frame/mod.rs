@@ -45,6 +45,7 @@ pub enum FrameIntent {
     OpenPalette,
     ToggleInspector,
     OpenDestination(String),
+    ShowStatus,
 }
 
 impl FrameIntent {
@@ -63,6 +64,7 @@ impl FrameIntent {
             Self::OpenPalette => "OpenPalette",
             Self::ToggleInspector => "ToggleInspector",
             Self::OpenDestination(_) => "OpenDestination",
+            Self::ShowStatus => "ShowStatus",
         }
     }
 }

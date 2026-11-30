@@ -37,9 +37,7 @@ fn send_button<S: 'static>(
 ) -> El {
     let send = host.send;
     let (label, intent, busy, disabled) = match composer.phase {
-        SendPhase::Streaming if composer.is_empty() => {
-            (strings::STOP, ComposerIntent::Stop, false, false)
-        },
+        SendPhase::Streaming => (strings::STOP, ComposerIntent::Stop, false, false),
         SendPhase::Sending => (strings::SENDING, ComposerIntent::Send, true, true),
         _ => (
             strings::SEND,
