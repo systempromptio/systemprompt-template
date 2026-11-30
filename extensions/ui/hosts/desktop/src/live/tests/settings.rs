@@ -11,7 +11,7 @@ use systemprompt_ui_views::settings::{SaveState, SettingsIntent, SettingsSection
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::transcript::RowRef;
 
-use super::super::prefs::Scheme;
+use super::super::prefs::SavedScheme;
 use super::super::settings::{
     BRAND_FIXED, RULE_KEY, RULES_OWED, SCHEME_KEY, BRAND_KEY, SETTINGS_ID, about_facts, apply,
     installed_brand,
@@ -68,7 +68,7 @@ fn a_chosen_scheme_is_drawn_at_once_written_and_read_back() {
     apply(&mut app, SettingsIntent::SetTheme(ThemeChoice::Dark));
     assert!(app.dark(false));
     assert_eq!(app.settings.saves.get(SCHEME_KEY), SaveState::Saving);
-    assert!(matches!(&app.take_effects()[..], [Effect::SavePrefs(p)] if p.scheme == Scheme::Dark));
+    assert!(matches!(&app.take_effects()[..], [Effect::SavePrefs(p)] if p.scheme == SavedScheme::Dark));
     app.on(Event::PrefsSaved(Ok(())));
     assert_eq!(app.settings.saves.get(SCHEME_KEY), SaveState::Saved);
     let again = LiveApp::new(Start {
@@ -96,11 +96,11 @@ fn a_scheme_that_could_not_be_written_goes_back_with_its_cause() {
 
 #[test]
 fn the_scheme_is_written_in_words_and_an_older_file_reads_as_system() {
-    assert_eq!(Prefs::default().scheme, Scheme::System);
-    assert_eq!(serde_json::to_value(Scheme::Dark).ok(), Some(serde_json::json!("dark")));
+    assert_eq!(Prefs::default().scheme, SavedScheme::System);
+    assert_eq!(serde_json::to_value(SavedScheme::Dark).ok(), Some(serde_json::json!("dark")));
     let older: Prefs = serde_json::from_str(r#"{"window":null,"project":null,"model":null}"#)
         .unwrap_or_else(|e| panic!("{e}"));
-    assert_eq!(older.scheme, Scheme::System);
+    assert_eq!(older.scheme, SavedScheme::System);
 }
 
 #[test]

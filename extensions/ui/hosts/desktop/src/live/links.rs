@@ -20,14 +20,13 @@ use crate::headless::deeplink::{Link, MAX_PROMPT_CHARS, Picker, submits_prompts}
 use super::intents::{self, MODEL_CHIP};
 use super::{Gate, LiveApp, gate};
 
-/// Acts on one parsed link, with the prompt rule of this build's channel.
 pub fn open_link(app: &mut LiveApp, link: Link, _tx: &mut Tx) {
     let channel = systemprompt_harness_brand::identity().channel();
     apply(app, link, submits_prompts(channel));
 }
 
-/// Acts on one parsed link. `submits` is whether a prompt link is sent as
-/// it arrives (the Dev channel) rather than left in the composer.
+// Why: Acts on one parsed link. `submits` is whether a prompt link is sent as
+// it arrives (the Dev channel) rather than left in the composer.
 pub fn apply(app: &mut LiveApp, link: Link, submits: bool) {
     match link {
         Link::OpenProject { directory } => {

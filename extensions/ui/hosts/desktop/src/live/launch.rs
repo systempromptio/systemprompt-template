@@ -16,12 +16,23 @@ use tokio::runtime::Runtime;
 use crate::headless::deeplink::{self, LaunchRequest, is_link};
 
 use super::paths::LivePaths;
-use super::runner::{self, Link, settle};
+use super::runner::{self, ServiceLink, settle};
 use super::services::Services;
 use super::{Drafts, LiveApp, Prefs, Start, intents, links, view};
 
 const RUNTIME_THREAD: &str = "harness-runtime";
 const RUNTIME_DRAIN: Duration = Duration::from_secs(2);
+
+#[derive(Debug, thiserror::Error)]
+#[error("the async runtime did not start: {0}")]
+pub struct RuntimeStartError(#[from] std::io::Error);
+
+pub(super) fn start_runtime(thread_name: &str) -> Result<Runtime, RuntimeStartError> {
+    Ok(tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .thread_name(thread_name)
+        .build()?)
+}
 
 static START: OnceLock<Start> = OnceLock::new();
 
@@ -51,9 +62,11 @@ fn geometry(app: &mut LiveApp, g: WindowGeometry, _: &mut Tx) -> bool {
 
 fn save(app: &mut LiveApp, _: &mut Tx) {
     if let Some(link) = runner::link() {
-        // Why: discard-ok: a window that cannot be saved opens at its first
-        // size next time; nothing else is lost.
-        drop(app.prefs().save(&link.services.paths.window_file()));
+        // Why: a window that cannot be saved opens at its first size next
+        // time; nothing else is lost, so the failure is only logged.
+        if let Err(error) = app.prefs().save(&link.services.paths.window_file()) {
+            tracing::warn!(%error, "the window size could not be saved");
+        }
         // Why: drafts that cannot be saved are lost with the window, so the
         // failure is logged rather than dropped.
         if let Err(error) = app.drafts_to_save().save(&link.services.paths.drafts_file()) {
@@ -116,7 +129,7 @@ pub fn first_project(asked: Option<PathBuf>, saved: Option<PathBuf>, home: &Path
 /// What stops the services once the window has gone.
 pub struct Stopper {
     runtime: Runtime,
-    link: &'static Link,
+    link: &'static ServiceLink,
 }
 
 impl Stopper {
@@ -126,16 +139,15 @@ impl Stopper {
     }
 }
 
-/// Builds the live app, ready to run: the services started, the window
-/// spec at its saved size, the feeds following. The TLS provider must be
-/// installed first (the platform layer's `before_window` does). The
-/// launch's directory (or the one its links name) is the project it opens
-/// on; the links themselves reach the window through Rune's open-URL hook,
-/// which takes them from the launch arguments, from a later launch the
-/// single instance hands over, and from the system on macOS, so they are
-/// not acted on twice here. `data_root` replaces the brand's data root for
-/// a copy that keeps its files apart (`--data-root`); `inactive` opens the
-/// window without focus (`--drive`).
+// Why: the TLS provider must be
+// installed first (the platform layer's `before_window` does). The
+// launch's directory (or the one its links name) is the project it opens
+// on; the links themselves reach the window through Rune's open-URL hook,
+// which takes them from the launch arguments, from a later launch the
+// single instance hands over, and from the system on macOS, so they are
+// not acted on twice here. `data_root` replaces the brand's data root for
+// a copy that keeps its files apart (`--data-root`); `inactive` opens the
+// window without focus (`--drive`).
 pub fn open(
     theme: &'static UiTheme,
     rune: Vec<String>,
@@ -144,11 +156,7 @@ pub fn open(
     inactive: bool,
 ) -> Result<(App<LiveApp>, Stopper), String> {
     let identity = systemprompt_harness_brand::identity();
-    let runtime = tokio::runtime::Builder::new_multi_thread()
-        .enable_all()
-        .thread_name(RUNTIME_THREAD)
-        .build()
-        .map_err(|e| format!("the async runtime did not start: {e}"))?;
+    let runtime = start_runtime(RUNTIME_THREAD).map_err(|e| e.to_string())?;
     let home = dirs::home_dir().unwrap_or_else(|| identity.data_root());
     let paths = LivePaths::under(data_root.unwrap_or_else(|| identity.data_root()), home.clone());
     let services = {

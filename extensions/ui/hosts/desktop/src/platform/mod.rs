@@ -9,16 +9,16 @@
 //! 1. [`is_window_run`]`(rune_args: &[String]) -> bool`: whether these Rune
 //!    flags open a real window. Call before anything below.
 //! 2. [`before_window`]`(identity: &'static Identity, own_root: Option<&Path>)
-//!    -> Start`: before the
+//!    -> WindowStart`: before the
 //!    `App` is built. Picks the display server (Wayland, or X11 when Wayland
 //!    cannot draw pointer shapes or is forced off), installs the log file and
 //!    the rustls crypto provider, names the app to the desktop (app id, icon on
 //!    the window, taskbar, dock and switcher), names the link scheme and
 //!    claims the single instance. With `own_root` (the host's `--data-root`)
 //!    the log goes under that root and no single instance is claimed.
-//!    `Start::Relaunched(code)`: this process re-ran itself on X11 and must
-//!    exit with `code`. `Start::AlreadyRunning`: another process of the app
-//!    took this launch; exit 0. `Start::Primary(session)`: go on, and keep
+//!    `WindowStart::Relaunched(code)`: this process re-ran itself on X11 and must
+//!    exit with `code`. `WindowStart::AlreadyRunning`: another process of the app
+//!    took this launch; exit 0. `WindowStart::Primary(session)`: go on, and keep
 //!    `session` alive until [`run`] returns.
 //! 3. [`window`]`(app: App<S>, theme: &'static UiTheme, titlebar: Option<f32>)
 //!    -> App<S>`: when building the window spec, after `App::new`. Native
@@ -80,16 +80,16 @@ use systemprompt_ui_views::components::theme::rune::{self, App, AppHandle, Tx};
 pub use display::Relaunch;
 pub use tray::Tray;
 
-/// What names this build to the operating system: the brand crate's
-/// identity, one table for every (brand, channel) build. The window's app id
-/// (Wayland `app_id`, X11 `WM_CLASS`, the Windows AppUserModelID the
-/// installer registers, the macOS bundle identifier), the name the tray and
-/// the log show, and the link scheme the installer registers all come from it.
+// Why: What names this build to the operating system: the brand crate's
+// identity, one table for every (brand, channel) build. The window's app id
+// (Wayland `app_id`, X11 `WM_CLASS`, the Windows AppUserModelID the
+// installer registers, the macOS bundle identifier), the name the tray and
+// the log show, and the link scheme the installer registers all come from it.
 pub use systemprompt_harness_brand::Identity;
 
 /// What [`before_window`] decided.
 #[derive(Debug)]
-pub enum Start {
+pub enum WindowStart {
     Primary(Session),
     AlreadyRunning,
     Relaunched(i32),
@@ -106,9 +106,9 @@ pub fn is_window_run(rune_args: &[String]) -> bool {
     !rune::tooling::Args::parse_from(rune_args.to_vec()).headless()
 }
 
-pub fn before_window(identity: &'static Identity, own_root: Option<&std::path::Path>) -> Start {
+pub fn before_window(identity: &'static Identity, own_root: Option<&std::path::Path>) -> WindowStart {
     if let Some(code) = display::choose() {
-        return Start::Relaunched(code);
+        return WindowStart::Relaunched(code);
     }
     let log = logging::init(identity, own_root.map(|root| root.join("logs")));
     tls::install_crypto_provider();
@@ -125,9 +125,9 @@ pub fn before_window(identity: &'static Identity, own_root: Option<&std::path::P
     // the installed app, so it runs beside it and claims nothing.
     if own_root.is_none() && !rune::single_instance(identity.app_id()) {
         tracing::info!("another process of the app took this launch");
-        return Start::AlreadyRunning;
+        return WindowStart::AlreadyRunning;
     }
-    Start::Primary(Session { _log: log })
+    WindowStart::Primary(Session { _log: log })
 }
 
 // Why: a headless command shares the window's log and TLS provider but

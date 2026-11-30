@@ -22,6 +22,20 @@ use systemprompt_ui_views::components::theme::rune::{AppHandle, Cx, Key, KeyEven
 
 use super::LiveApp;
 
+#[derive(Debug, thiserror::Error)]
+pub enum DriveError {
+    #[error("--drive {}: {source}", path.display())]
+    Path {
+        path: PathBuf,
+        #[source]
+        source: std::io::Error,
+    },
+    #[error("the driven copy was started twice")]
+    StartedTwice,
+    #[error("the drive thread did not start: {0}")]
+    Thread(#[source] std::io::Error),
+}
+
 const STATE_FILE: &str = "state.json";
 const COMMANDS_FILE: &str = "commands.jsonl";
 const POLL: Duration = Duration::from_millis(40);
@@ -91,6 +105,14 @@ fn named(name: &str) -> Option<Key> {
     })
 }
 
+#[derive(Debug, serde::Deserialize)]
+struct DriveCommand {
+    #[serde(default)]
+    text: Option<String>,
+    #[serde(default)]
+    key: Option<String>,
+}
+
 // Why: the keys one command line asks for; a line that is not understood
 // is logged and asks for none.
 #[must_use]
@@ -99,14 +121,17 @@ pub fn keys_of(line: &str) -> Vec<KeyEvent> {
         key,
         mods: Mods::default(),
     };
-    let Ok(value) = serde_json::from_str::<serde_json::Value>(line) else {
-        tracing::warn!(line, "a drive command is not JSON");
-        return Vec::new();
+    let command = match serde_json::from_str::<DriveCommand>(line) {
+        Ok(command) => command,
+        Err(error) => {
+            tracing::warn!(line, %error, "a drive command is not understood");
+            return Vec::new();
+        },
     };
-    if let Some(text) = value.get("text").and_then(|t| t.as_str()) {
+    if let Some(text) = command.text {
         return text.chars().map(|c| press(Key::Text(c.to_string()))).collect();
     }
-    match value.get("key").and_then(|k| k.as_str()).and_then(named) {
+    match command.key.as_deref().and_then(named) {
         Some(key) => vec![press(key)],
         None => {
             tracing::warn!(line, "a drive command names no text and no known key");
@@ -150,20 +175,26 @@ fn follow(commands: &Path, handle: &AppHandle<LiveApp>) {
 
 // Why: the driven copy starts with its directory made and its command file
 // empty, and a thread follows that file for the life of the process.
-pub fn start(dir: &Path, handle: AppHandle<LiveApp>) -> Result<(), String> {
-    std::fs::create_dir_all(dir).map_err(|e| format!("--drive {}: {e}", dir.display()))?;
+pub fn start(dir: &Path, handle: AppHandle<LiveApp>) -> Result<(), DriveError> {
+    std::fs::create_dir_all(dir).map_err(|source| DriveError::Path {
+        path: dir.to_path_buf(),
+        source,
+    })?;
     let commands = dir.join(COMMANDS_FILE);
-    std::fs::write(&commands, b"").map_err(|e| format!("--drive {}: {e}", commands.display()))?;
+    std::fs::write(&commands, b"").map_err(|source| DriveError::Path {
+        path: commands.clone(),
+        source,
+    })?;
     DRIVE
         .set(Drive {
             state: dir.join(STATE_FILE),
             last: Mutex::new(String::new()),
         })
-        .map_err(|_| "the driven copy was started twice".to_owned())?;
+        .map_err(|_| DriveError::StartedTwice)?;
     std::thread::Builder::new()
         .name("harness-drive".to_owned())
         .spawn(move || follow(&commands, &handle))
-        .map_err(|e| format!("the drive thread did not start: {e}"))?;
+        .map_err(DriveError::Thread)?;
     Ok(())
 }
 

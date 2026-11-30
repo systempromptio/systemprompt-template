@@ -10,9 +10,9 @@ use systemprompt_ui_views::components::theme::rune::{self, App, AppIcon, Titleba
 
 use super::Identity;
 
-/// Started from its bundle, the Dock shows the bundle's compiled icon, which
-/// keeps the system's dark and tinted styles; a bare binary (a dev build)
-/// shows the embedded one.
+// Why: Started from its bundle, the Dock shows the bundle's compiled icon, which
+// keeps the system's dark and tinted styles; a bare binary (a dev build)
+// shows the embedded one.
 pub(super) fn icon_resource() {
     let bundled = std::env::current_exe()
         .is_ok_and(|exe| exe.components().any(|part| part.as_os_str().to_string_lossy().ends_with(".app")));
@@ -25,9 +25,9 @@ pub(super) fn before_window(identity: &Identity) {
     tracing::debug!(scheme = identity.scheme(), "the bundle declares the URL scheme");
 }
 
-/// The traffic lights over a full-size content view, and the standard menu
-/// items every Mac app has (Edit: Undo, Redo, Cut, Copy, Paste, Select All;
-/// Window: Minimize, Close) with their key equivalents.
+// Why: The traffic lights over a full-size content view, and the standard menu
+// items every Mac app has (Edit: Undo, Redo, Cut, Copy, Paste, Select All;
+// Window: Minimize, Close) with their key equivalents.
 pub(super) fn window<S: 'static>(app: App<S>, titlebar: Option<f32>) -> App<S> {
     let app = app.standard_menus().keep_running();
     match titlebar {
@@ -36,7 +36,7 @@ pub(super) fn window<S: 'static>(app: App<S>, titlebar: Option<f32>) -> App<S> {
     }
 }
 
-/// `~/Library/Logs/<product>`, where Console finds it.
+// Why: `~/Library/Logs/<product>`, where Console finds it.
 pub(super) fn log_dir(identity: &Identity) -> Option<PathBuf> {
     let home = std::env::var_os("HOME").map(PathBuf::from)?;
     Some(home.join("Library/Logs").join(identity.display_name()))

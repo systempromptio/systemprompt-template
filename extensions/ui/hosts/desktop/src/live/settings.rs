@@ -16,16 +16,16 @@ use systemprompt_harness::client::screen::governance::{InstanceName, SyncLine};
 use systemprompt_ui_views::components::glyphs as kit_glyphs;
 use systemprompt_ui_views::components::theme::rune::{El, TextEdit};
 use systemprompt_ui_views::components::theme::{Embedded, Tokens, UiTheme, current};
-use systemprompt_ui_views::frame::{Destination, FrameIntent, SizeClass};
-use systemprompt_ui_views::governance::{GovernanceIntent, LiveLine, PageLoad, PolicySource};
+use systemprompt_ui_views::frame::{Destination, SizeClass};
+use systemprompt_ui_views::governance::{LiveLine, PageLoad, PolicySource};
 use systemprompt_ui_views::settings::{
-    AboutFacts, AccountFacts, ModelChoice, RuleDraft, SaveBook, SaveState, SettingsHost,
-    SettingsIntent, SettingsModel, SettingsSection, ThemeChoice, settings, validate,
+    AboutFacts, AccountFacts, ModelChoice, RuleDraft, SaveBook, SaveState, SettingsModel,
+    SettingsSection, ThemeChoice, settings, validate,
 };
-use systemprompt_ui_views::signin::SignInStage;
 use systemprompt_ui_views::transcript::RowRef;
 
-use super::{Effect, Gate, LiveApp, Page, intents};
+pub use super::settings_intents::{S_HOST, apply, governance};
+use super::{Effect, LiveApp, Page};
 
 pub const SETTINGS_ID: &str = "settings";
 const SETTINGS: &str = "Settings";
@@ -207,7 +207,7 @@ impl LiveApp {
         )
     }
 
-    fn set_theme(&mut self, choice: ThemeChoice) {
+    pub(super) fn set_theme(&mut self, choice: ThemeChoice) {
         if choice == self.settings.theme {
             return;
         }
@@ -239,14 +239,14 @@ impl LiveApp {
         }
     }
 
-    fn sign_out(&mut self) {
+    pub(super) fn sign_out(&mut self) {
         if let Some(id) = self.accounts.active.clone() {
             self.settings.failure = None;
             self.push(Effect::SignOut(id));
         }
     }
 
-    fn add_rule(&mut self) {
+    pub(super) fn add_rule(&mut self) {
         self.settings.draft.tried = true;
         if validate(&self.settings.draft, &[]).is_empty() {
             let cause = RULES_OWED.to_owned();
@@ -254,7 +254,7 @@ impl LiveApp {
         }
     }
 
-    fn back(&mut self) {
+    pub(super) fn back(&mut self) {
         if self.settings.section.is_some()
             && SizeClass::from_width(self.window.frame.width).is_compact()
         {
@@ -265,67 +265,6 @@ impl LiveApp {
     }
 }
 
-pub fn apply(app: &mut LiveApp, intent: SettingsIntent) {
-    tracing::debug!(surface = "settings", intent = ?std::mem::discriminant(&intent), "a press reaches the host");
-    match intent {
-        SettingsIntent::OpenSection(section) => app.open_settings(Some(section)),
-        SettingsIntent::Back => app.back(),
-        SettingsIntent::SwitchInstance => {
-            app.gate = Some(Gate::at(SignInStage::Instance {
-                checking: false,
-                problem: None,
-            }));
-        },
-        SettingsIntent::SignOut => app.sign_out(),
-        SettingsIntent::SetDefaultModel(RowRef(id)) => app.choose_model(id),
-        SettingsIntent::SetDraftAction(action) => app.settings.draft.action = action,
-        SettingsIntent::AddRule => app.add_rule(),
-        // Why: no rule is listed (the policy's rules are not read here), so
-        // none can be removed.
-        SettingsIntent::RemoveRule(_) => {},
-        SettingsIntent::SetTheme(choice) => app.set_theme(choice),
-        SettingsIntent::SetBrand(brand) => {
-            let state = if brand == installed_brand() {
-                SaveState::Saved
-            } else {
-                SaveState::Refused {
-                    cause: BRAND_FIXED.to_owned(),
-                }
-            };
-            app.settings.saves.set(BRAND_KEY, state);
-        },
-        SettingsIntent::CopyDiagnostics => {
-            let text = app.diagnostics();
-            app.push(Effect::Copy(text));
-        },
-        SettingsIntent::RetryLoad => app.settings.failure = None,
-    }
-}
-
-// Why: the account section's live line carries the sync's fix and the
-// instance; both are the frame's own.
-pub fn governance(app: &mut LiveApp, intent: GovernanceIntent) {
-    match intent {
-        GovernanceIntent::FixSync(fix) => intents::frame(app, FrameIntent::FixSync(fix)),
-        GovernanceIntent::OpenInstance => app.open_settings(Some(SettingsSection::Account)),
-        GovernanceIntent::RetryLoad => app.settings.failure = None,
-        // Why: the live line on this page offers no rule or access request:
-        // no rule is listed here.
-        GovernanceIntent::AskForAccess(_)
-        | GovernanceIntent::OpenRule(_)
-        | GovernanceIntent::OpenRules => {},
-    }
-}
-
-pub const S_HOST: SettingsHost<LiveApp> = SettingsHost {
-    send: apply,
-    governance,
-    permission: |s| &mut s.settings.draft.permission,
-    pattern: |s| &mut s.settings.draft.pattern,
-    search: |s| &mut s.settings.search,
-};
-
-/// The page itself, from the live state.
 pub fn page(app: &LiveApp, t: &'static Tokens, size: SizeClass, reduced_motion: bool) -> El {
     let account = app.account_facts();
     let models = app.model_choices();

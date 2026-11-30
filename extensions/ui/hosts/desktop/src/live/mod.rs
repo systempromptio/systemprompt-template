@@ -28,6 +28,8 @@ pub mod gate;
 pub mod intents;
 pub mod launch;
 pub mod links;
+pub mod navigation;
+pub mod listing;
 pub mod open;
 pub mod paths;
 pub mod prefs;
@@ -37,11 +39,13 @@ pub mod runner;
 pub mod services;
 pub mod session_menu;
 pub mod settings;
+pub mod settings_intents;
 pub mod shell;
 pub mod tabs;
 #[cfg(test)]
 mod tests;
 pub mod tour;
+pub mod tour_reading;
 pub mod view;
 
 use std::collections::{HashMap, HashSet};

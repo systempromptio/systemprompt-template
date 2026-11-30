@@ -4,97 +4,30 @@
 //! must act.
 
 use systemprompt_engine::run::{Delivery, Reply};
-use systemprompt_engine::store::SessionId;
 use systemprompt_harness::client::screen::governance::Fix;
-use systemprompt_ui_views::composer::{
-    ComposerHost, ComposerIntent, ComposerOffers, ComposerState, SendPhase,
-};
-use systemprompt_ui_views::docks::{DockHost, DockIntent, DockState};
-use systemprompt_ui_views::frame::{FrameIntent, SizeClass};
+use systemprompt_ui_views::composer::{ComposerHost, ComposerIntent, ComposerOffers, SendPhase};
+use systemprompt_ui_views::docks::{DockHost, DockIntent};
+use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::pickers::{PickerHost, PickerIntent, PickerKind};
 use systemprompt_ui_views::settings::SettingsSection;
 use systemprompt_ui_views::signin::SignInStage;
-use systemprompt_ui_views::transcript::{
-    RowRef, TranscriptHost, TranscriptIntent, TranscriptState,
-};
+use systemprompt_ui_views::transcript::{RowRef, TranscriptHost, TranscriptIntent};
 
 use super::approvals::ANSWER_LAPSED;
 use super::destinations::notifications;
 use super::settings::SETTINGS_ID;
 use super::effect::Outgoing;
-use super::{Effect, Gate, LiveApp, OpenSession, Page};
+use super::{Effect, Gate, LiveApp, Page};
 
 // Why: the composer's model chip, which opens the model picker and takes
 // focus back when it closes.
 pub const MODEL_CHIP: &str = "model-chip";
-const RECENT_MODELS: usize = 5;
 
 // Why: every press that reaches the host is in the log by its kind (never
 // its contents, which may be what a person typed), so a press that changed
 // nothing on screen can be told from one that never arrived (NF-36).
 fn pressed<T>(surface: &'static str, intent: &T) {
     tracing::debug!(surface, intent = ?std::mem::discriminant(intent), "a press reaches the host");
-}
-
-impl LiveApp {
-    pub(super) fn select(&mut self, id: SessionId) {
-        self.open_tab(&id);
-        self.page = Page::Session;
-        if self.current() == Some(&id) {
-            return;
-        }
-        self.stash_draft();
-        let mut open = OpenSession::new(id.clone());
-        open.reading = true;
-        self.open = Some(open);
-        self.reset_talk();
-        self.take_draft();
-        self.push(Effect::Load(id));
-        // Why: on a phone-narrow window the open session replaces the list.
-        if self.drawer.is_open() && SizeClass::from_width(self.window.frame.width).is_compact() {
-            self.drawer.close();
-        }
-    }
-
-    pub(super) fn reset_talk(&mut self) {
-        self.transcript = TranscriptState::default();
-        self.dock = DockState::default();
-        self.docked.clear();
-        self.answering.clear();
-        let draft = std::mem::take(&mut self.composer.draft);
-        self.composer = ComposerState {
-            draft,
-            ..ComposerState::default()
-        };
-    }
-
-    // Why: the account line (the instance, the sync in words and its fix)
-    // is the drawer's foot on a phone-narrow window and Home's elsewhere.
-    fn show_account(&mut self) {
-        if SizeClass::from_width(self.window.frame.width).is_compact() {
-            self.set_sidebar(true);
-        } else {
-            self.page = Page::Home;
-        }
-    }
-
-    // Why: the model sends go to, from the picker or Settings' default,
-    // first among the recent ones.
-    pub(super) fn choose_model(&mut self, id: String) {
-        self.recent_models.retain(|r| r != &id);
-        self.recent_models.insert(0, id.clone());
-        self.recent_models.truncate(RECENT_MODELS);
-        self.model = Some(id);
-    }
-
-    pub(super) fn set_sidebar(&mut self, open: bool) {
-        self.window.sidebar.open = open;
-        if open {
-            self.drawer.open();
-        } else {
-            self.drawer.close();
-        }
-    }
 }
 
 pub fn frame(app: &mut LiveApp, intent: FrameIntent) {

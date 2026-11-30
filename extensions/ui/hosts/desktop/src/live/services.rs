@@ -215,9 +215,11 @@ impl Services {
             self.engine.shutdown().await;
             self.accounts.shutdown();
         };
-        // Why: discard-ok: a shutdown that outlives the wait is abandoned with
-        // the process; the store commits every write as it happens.
-        drop(tokio::time::timeout(SHUTDOWN_WAIT, stop).await);
+        // Why: a shutdown that outlives the wait is abandoned with the
+        // process; the store commits every write as it happens.
+        if tokio::time::timeout(SHUTDOWN_WAIT, stop).await.is_err() {
+            tracing::warn!("the services outlived the shutdown wait and are abandoned");
+        }
         self.cancel.cancel();
     }
 }

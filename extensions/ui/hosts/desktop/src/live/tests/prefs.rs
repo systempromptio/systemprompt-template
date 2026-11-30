@@ -81,7 +81,7 @@ fn what_is_saved_reads_back_whole_and_leaves_no_temporary_file() {
         model: Some("claude-sonnet".to_owned()),
         recent_models: vec!["claude-sonnet".to_owned(), "claude-haiku".to_owned()],
         tabs: vec![session(1).as_str().to_owned()],
-        scheme: super::super::prefs::Scheme::Dark,
+        scheme: super::super::prefs::SavedScheme::Dark,
     };
     prefs.save(&path).unwrap_or_else(|e| panic!("{e}"));
     prefs.save(&path).unwrap_or_else(|e| panic!("{e}"));

@@ -32,6 +32,7 @@ pub(super) fn mode(value: Option<&str>) -> CpuFirst {
 const DEFAULT: CpuFirst = CpuFirst::Auto;
 
 pub(super) fn choose<S: 'static>(app: App<S>) -> App<S> {
+    // Why: discard-ok: an unset or non-UTF-8 override leaves the default mode.
     let value = std::env::var(VAR).ok();
     let mode = mode(value.as_deref());
     tracing::info!(?mode, "the renderer mode");

@@ -17,19 +17,18 @@ use systemprompt_harness::client::screen::destinations::{DestinationAdmission, N
 use systemprompt_harness::client::screen::governance::{Ago, ago};
 use systemprompt_harness::client::screen::sidebar::{SessionList, bucket};
 use systemprompt_harness::members::notifications::{
-    FeedStatus, Inbox, Notification, NotificationId, NotificationsHandle,
+    FeedStatus, Inbox, Notification, NotificationId,
 };
 use systemprompt_ui_views::components::glyphs as kit_glyphs;
 use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::El;
 use systemprompt_ui_views::frame::{Destination, SizeClass, admission_reason};
 use systemprompt_ui_views::governance::PageLoad;
-use systemprompt_ui_views::notifications::{
-    InboxModel, Notice, NoticeMark, NotificationIntent, Subject, inbox,
-};
+use systemprompt_ui_views::notifications::{InboxModel, Notice, NoticeMark, Subject, inbox};
 use systemprompt_ui_views::transcript::RowRef;
 
-use super::super::{Effect, Event, LiveApp, Page};
+pub use super::notice_intents::{intent, open, run};
+use super::super::{LiveApp, Page};
 
 pub const ID: &str = "notifications";
 const LABEL: &str = "Notifications";
@@ -91,13 +90,13 @@ fn failing_words(kind: SyncErrorKind) -> &'static str {
     }
 }
 
-fn row_of(id: &NotificationId) -> RowRef {
+pub(super) fn row_of(id: &NotificationId) -> RowRef {
     RowRef(id.as_str().to_owned())
 }
 
 // Why: an instance's session or run is opened here only when it is one of
 // the sessions this window lists; anything else stays in the feed.
-fn subject(notification: &Notification, sessions: &SessionList) -> Subject {
+pub(super) fn subject(notification: &Notification, sessions: &SessionList) -> Subject {
     notification
         .subjects
         .iter()
@@ -115,14 +114,14 @@ impl Notices {
             .map_or(NoticeMark::Settled, |(_, mark)| *mark)
     }
 
-    fn set_mark(&mut self, row: &RowRef, mark: NoticeMark) {
+    pub(super) fn set_mark(&mut self, row: &RowRef, mark: NoticeMark) {
         self.marks.retain(|(r, _)| r != row);
         if mark != NoticeMark::Settled {
             self.marks.push((row.clone(), mark));
         }
     }
 
-    fn find(&self, row: &RowRef) -> Option<&Notification> {
+    pub(super) fn find(&self, row: &RowRef) -> Option<&Notification> {
         self.inbox.as_ref()?.items().iter().find(|n| n.id.as_str() == row.0)
     }
 
@@ -153,7 +152,6 @@ impl Notices {
         }
     }
 
-    /// The inbox page's model, newest first, each row under its day.
     #[must_use]
     pub fn model(&self, sessions: &SessionList, now: DateTime<Utc>, today: NaiveDate) -> InboxModel {
         let Some(inbox) = &self.inbox else {
@@ -188,7 +186,7 @@ impl Notices {
 
     // Why: a mark leaves the row drawn read at once; a later inbox that
     // holds it read settles it.
-    fn heard_inbox(&mut self, inbox: Inbox) {
+    pub(super) fn heard_inbox(&mut self, inbox: Inbox) {
         if let FeedStatus::Live { refreshed_at } = inbox.status() {
             self.fresh = Some(refreshed_at);
         }
@@ -202,7 +200,7 @@ impl Notices {
         self.inbox = Some(inbox);
     }
 
-    fn marked(&mut self, row: Option<RowRef>, result: Result<(), String>) {
+    pub(super) fn marked(&mut self, row: Option<RowRef>, result: Result<(), String>) {
         let marking: Vec<RowRef> = match &row {
             Some(r) => vec![r.clone()],
             None => self
@@ -231,9 +229,9 @@ impl Notices {
     }
 }
 
-/// The sidebar's entry: enabled with the unread count once the manifest
-/// admits notifications, disabled with its reason when the manifest leaves
-/// them out, absent while no manifest has said.
+// Why: The sidebar's entry: enabled with the unread count once the manifest
+// admits notifications, disabled with its reason when the manifest leaves
+// them out, absent while no manifest has said.
 #[must_use]
 pub fn entry(app: &LiveApp) -> Option<Destination> {
     let listed = app.admissions.enabled.as_ref()?;
@@ -264,7 +262,6 @@ pub fn is_open(app: &LiveApp) -> bool {
     matches!(&app.page, Page::Destination(id) if id == ID)
 }
 
-/// The inbox page while it is the page under the strip.
 #[must_use]
 pub fn page(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> Option<El> {
     if !is_open(app) {
@@ -273,120 +270,4 @@ pub fn page(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> Option<El> {
     let now = Utc::now();
     let model = app.notices.model(&app.sessions, now, Local::now().date_naive());
     Some(inbox(t, &model, size, intent))
-}
-
-// Why: the page opens on the inbox as last held and asks the feed for what
-// is new.
-pub fn open(app: &mut LiveApp) {
-    if !admitted(app) {
-        return;
-    }
-    app.page = Page::Destination(ID.to_owned());
-    app.push(Effect::Notifications(NoticeEffect::Refresh));
-}
-
-fn mark(app: &mut LiveApp, row: &RowRef) {
-    let Some(id) = app.notices.find(row).filter(|n| n.read_at.is_none()).map(|n| n.id.clone()) else {
-        return;
-    };
-    if app.notices.mark(row) == NoticeMark::Marking {
-        return;
-    }
-    app.notices.set_mark(row, NoticeMark::Marking);
-    app.push(Effect::Notifications(NoticeEffect::Mark {
-        row: Some(row.clone()),
-        ids: vec![id],
-    }));
-}
-
-fn mark_all(app: &mut LiveApp) {
-    let unread: Vec<RowRef> = app
-        .notices
-        .inbox
-        .iter()
-        .flat_map(Inbox::items)
-        .filter(|n| n.read_at.is_none())
-        .map(|n| row_of(&n.id))
-        .collect();
-    if unread.is_empty() {
-        return;
-    }
-    for row in &unread {
-        app.notices.set_mark(row, NoticeMark::Marking);
-    }
-    app.push(Effect::Notifications(NoticeEffect::Mark {
-        row: None,
-        ids: Vec::new(),
-    }));
-}
-
-pub fn intent(app: &mut LiveApp, intent: NotificationIntent) {
-    tracing::debug!(surface = "notifications", intent = ?std::mem::discriminant(&intent), "a press reaches the host");
-    match intent {
-        NotificationIntent::Open(row) => {
-            let target = app.notices.find(&row).map(|n| subject(n, &app.sessions));
-            mark(app, &row);
-            if let Some(Subject::Session(id)) = target {
-                app.select(id);
-            }
-        },
-        NotificationIntent::MarkRead(row) => mark(app, &row),
-        NotificationIntent::MarkAllRead => mark_all(app),
-        NotificationIntent::Refresh => app.push(Effect::Notifications(NoticeEffect::Refresh)),
-        NotificationIntent::LoadMore => app.push(Effect::Notifications(NoticeEffect::LoadOlder)),
-        NotificationIntent::RetryMark => match app.notices.retry.take() {
-            Some(Retry::One(row)) => {
-                app.notices.set_mark(&row, NoticeMark::Settled);
-                mark(app, &row);
-            },
-            Some(Retry::All) => mark_all(app),
-            None => {},
-        },
-        // Why: none is drawn: the load is never a refusal by policy (a
-        // withheld feed says so in words), this host has no push banner, and
-        // no notification is opened by its id.
-        NotificationIntent::AskForAccess
-        | NotificationIntent::AllowPush
-        | NotificationIntent::OpenPushSettings
-        | NotificationIntent::RegisterPush
-        | NotificationIntent::RevokePush
-        | NotificationIntent::RetryOpening
-        | NotificationIntent::CloseOpening => {},
-    }
-}
-
-impl LiveApp {
-    pub(in super::super) fn on_notices(&mut self, event: NoticeEvent) {
-        match event {
-            NoticeEvent::Inbox(inbox) => self.notices.heard_inbox(inbox),
-            NoticeEvent::Marked { row, result } => self.notices.marked(row, result),
-            NoticeEvent::Older(Ok(())) => {},
-            NoticeEvent::Older(Err(cause)) => {
-                tracing::warn!(%cause, "older notifications could not be read");
-            },
-        }
-    }
-}
-
-/// Carries out one inbox effect on the extension's handle.
-pub async fn run(handle: NotificationsHandle, effect: NoticeEffect) -> Event {
-    let heard = match effect {
-        NoticeEffect::Refresh => {
-            handle.refresh();
-            NoticeEvent::Inbox(handle.snapshot())
-        },
-        NoticeEffect::Mark { row, ids } => {
-            let result = if row.is_some() {
-                handle.mark_read(ids).await
-            } else {
-                handle.mark_all_read().await
-            };
-            NoticeEvent::Marked {
-                row,
-                result: result.map_err(|e| e.to_string()),
-            }
-        },
-        NoticeEffect::LoadOlder => NoticeEvent::Older(handle.load_older().await.map_err(|e| e.to_string())),
-    };
-    Event::Notifications(heard)
 }

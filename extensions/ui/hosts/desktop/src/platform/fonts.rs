@@ -12,7 +12,6 @@ use std::collections::BTreeMap;
 use systemprompt_ui_views::components::theme::UiTheme;
 use systemprompt_ui_views::components::theme::rune::{App, Runtime};
 
-/// The families of a CSS family list, unquoted, in the theme's order.
 fn families(list: &str) -> Vec<String> {
     list.split(',')
         .map(|name| name.trim().trim_matches(|c| c == '"' || c == '\'').to_owned())
@@ -20,15 +19,14 @@ fn families(list: &str) -> Vec<String> {
         .collect()
 }
 
-/// What one frame's text runs were drawn in.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum Verdict {
     Declared(String),
     Fallback { expected: Vec<String>, drawn: BTreeMap<String, usize> },
 }
 
-/// The family most text runs were drawn in must be a declared one; mono runs
-/// (code, paths) use the system's monospaced family and are the minority.
+// Why: The family most text runs were drawn in must be a declared one; mono runs
+// (code, paths) use the system's monospaced family and are the minority.
 pub(super) fn verdict(expected: &[String], drawn: &[String]) -> Verdict {
     let mut tally: BTreeMap<String, usize> = BTreeMap::new();
     for family in drawn {
@@ -46,8 +44,8 @@ pub(super) fn verdict(expected: &[String], drawn: &[String]) -> Verdict {
     }
 }
 
-/// Registers the check on `app`. It takes `App::on_frame_drawn`, which
-/// holds one hook: a caller that needs that hook too must call it from there.
+// Why: Registers the check on `app`. It takes `App::on_frame_drawn`, which
+// holds one hook: a caller that needs that hook too must call it from there.
 pub(super) fn check_on_first_frame<S: 'static>(app: App<S>, theme: &'static UiTheme) -> App<S> {
     let expected = families(theme.families().0);
     let mut done = false;

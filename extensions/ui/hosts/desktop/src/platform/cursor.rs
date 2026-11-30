@@ -9,12 +9,11 @@
 
 use std::path::{Path, PathBuf};
 
-/// The cursor every theme must have for the pointer to show at all.
+// Why: The cursor every theme must have for the pointer to show at all.
 const ARROWS: [&str; 2] = ["default", "left_ptr"];
-/// `Inherits=` chains in real themes are two or three deep.
+// Why: `Inherits=` chains in real themes are two or three deep.
 const MAX_DEPTH: usize = 8;
 
-/// The XCursor search path, as libXcursor and `xcursor` build it.
 fn search_path(env: &dyn Fn(&str) -> Option<String>) -> Vec<PathBuf> {
     if let Some(path) = env("XCURSOR_PATH").filter(|p| !p.is_empty()) {
         return std::env::split_paths(&path).collect();
@@ -61,7 +60,6 @@ fn theme_has_arrow(dirs: &[PathBuf], theme: &str, depth: usize) -> bool {
         .any(|parent| theme_has_arrow(dirs, &parent, depth + 1))
 }
 
-/// Whether an XCursor theme with an arrow is installed for this session.
 pub(super) fn theme_found() -> bool {
     let env = |key: &str| std::env::var(key).ok();
     let dirs = search_path(&env);
@@ -69,7 +67,6 @@ pub(super) fn theme_found() -> bool {
     theme_has_arrow(&dirs, &theme, 0)
 }
 
-/// Says in the log what draws the pointer, once the log is open.
 pub(super) fn report() {
     if !cfg!(target_os = "linux") || theme_found() {
         return;

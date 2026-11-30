@@ -7,6 +7,7 @@
 //! its reason (N11). Notifications, the one destination this window opens,
 //! is in [`notifications`].
 
+pub mod notice_intents;
 pub mod notifications;
 
 use systemprompt_harness::client::screen::destinations::{
@@ -55,7 +56,6 @@ impl Admissions {
     }
 }
 
-/// Whether discovery says the instance serves no harness host at all.
 #[must_use]
 pub fn withheld(model: &DestinationsModel) -> bool {
     model.entries.iter().any(|entry| {
@@ -71,8 +71,8 @@ fn face(destination: ExtensionDestination) -> (&'static str, &'static Icon) {
     }
 }
 
-/// The sidebar's destinations: only those the instance does not admit,
-/// each disabled with its reason.
+// Why: The sidebar's destinations: only those the instance does not admit,
+// each disabled with its reason.
 #[must_use]
 pub fn sidebar(model: &DestinationsModel) -> Vec<Destination> {
     model

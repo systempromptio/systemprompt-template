@@ -152,9 +152,9 @@ fn live(
 ) -> Result<(), String> {
     let identity = systemprompt_harness_brand::identity();
     let session = match platform::before_window(identity, data_root.as_deref()) {
-        platform::Start::Relaunched(code) => std::process::exit(code),
-        platform::Start::AlreadyRunning => return Ok(()),
-        platform::Start::Primary(session) => session,
+        platform::WindowStart::Relaunched(code) => std::process::exit(code),
+        platform::WindowStart::AlreadyRunning => return Ok(()),
+        platform::WindowStart::Primary(session) => session,
     };
     let (request, rune) = live_app::launch_request(identity.scheme(), rune);
     // Why: a copy on its own data root is a second process of the app, so
@@ -162,7 +162,7 @@ fn live(
     let own_root = data_root.is_some();
     let (app, stopper) = live_app::open(theme, rune, &request, data_root, drive.is_some())?;
     if let Some(dir) = &drive {
-        systemprompt_ui_desktop::live::drive::start(dir, app.handle())?;
+        systemprompt_ui_desktop::live::drive::start(dir, app.handle()).map_err(|e| e.to_string())?;
     }
     let app = platform::window(app, theme, title_bar(theme));
     let tray = if own_root {

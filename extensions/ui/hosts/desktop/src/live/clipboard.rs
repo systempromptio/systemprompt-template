@@ -12,7 +12,6 @@ use super::LiveApp;
 
 const PART_BREAK: &str = "\n\n";
 
-/// The text a copy of the message takes, by the message's id.
 #[must_use]
 pub fn message_text(app: &LiveApp, message: &str) -> Option<String> {
     let open = app.open.as_ref()?;

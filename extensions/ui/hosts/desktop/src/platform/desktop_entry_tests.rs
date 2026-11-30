@@ -1,3 +1,6 @@
+//! Tests for the Linux desktop entry: its escaping, its executable and the
+//! system entry it defers to.
+
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 

@@ -1,3 +1,5 @@
+//! Tests for the headless subcommands run against in-memory live paths.
+
 use std::path::PathBuf;
 use std::sync::Arc;
 

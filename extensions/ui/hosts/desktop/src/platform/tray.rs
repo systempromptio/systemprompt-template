@@ -21,8 +21,8 @@ const SHOW: &str = "show";
 const NEW_SESSION: &str = "new-session";
 const QUIT: &str = "quit";
 
-/// The words the menu shows. The views' strings table owns user-facing copy;
-/// these three stay here because the tray is drawn by the system, not a view.
+// Why: The words the menu shows. The views' strings table owns user-facing copy;
+// these three stay here because the tray is drawn by the system, not a view.
 const SHOW_LABEL: &str = "Show";
 const NEW_SESSION_LABEL: &str = "New session";
 const QUIT_LABEL: &str = "Quit";

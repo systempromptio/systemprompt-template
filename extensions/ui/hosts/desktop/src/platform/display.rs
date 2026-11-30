@@ -17,7 +17,7 @@
 use std::process::Command;
 
 const FORCE: &str = "HARNESS_DISPLAY";
-/// Set on the re-run, so it never re-runs itself again.
+// Why: Set on the re-run, so it never re-runs itself again.
 const RELAUNCHED: &str = "HARNESS_DISPLAY_RELAUNCHED";
 const WAYLAND_VARS: [&str; 2] = ["WAYLAND_DISPLAY", "WAYLAND_SOCKET"];
 
@@ -34,8 +34,8 @@ pub(super) enum Choice {
     X11(&'static str),
 }
 
-/// The environment the decision reads, so it can be tested without one.
-pub(super) struct Session<'a> {
+// Why: The environment the decision reads, so it can be tested without one.
+pub(super) struct DisplayEnv<'a> {
     pub forced: Option<&'a str>,
     pub wayland: bool,
     pub x11: bool,
@@ -43,7 +43,7 @@ pub(super) struct Session<'a> {
     pub cursor_theme: bool,
 }
 
-pub(super) fn decide(session: &Session<'_>) -> Choice {
+pub(super) fn decide(session: &DisplayEnv<'_>) -> Choice {
     if !session.wayland {
         return Choice::Wayland;
     }
@@ -101,14 +101,15 @@ fn relaunch_on_x11(reason: &str) -> Option<i32> {
     }
 }
 
-/// Before anything else in `main`: `Some(code)` when this process re-ran
-/// itself over X11 and must exit with `code`.
+// Why: Before anything else in `main`: `Some(code)` when this process re-ran
+// itself over X11 and must exit with `code`.
 pub(super) fn choose() -> Option<i32> {
     if !on_wayland() || relaunched() {
         return None;
     }
+    // Why: discard-ok: an unset or non-UTF-8 override is no override.
     let forced = std::env::var(FORCE).ok();
-    let session = Session {
+    let session = DisplayEnv {
         forced: forced.as_deref(),
         wayland: true,
         x11: set("DISPLAY"),
@@ -121,7 +122,6 @@ pub(super) fn choose() -> Option<i32> {
     }
 }
 
-/// Once the log is open: which server this process drew on, and why.
 pub(super) fn report() {
     if !cfg!(target_os = "linux") {
         return;
@@ -133,8 +133,8 @@ pub(super) fn report() {
     }
 }
 
-/// After `App::try_run` failed: one retry over X11 when Wayland was the one
-/// that failed and an X display exists.
+// Why: After `App::try_run` failed: one retry over X11 when Wayland was the one
+// that failed and an X display exists.
 pub(super) fn after_failure(error: &str) -> Relaunch {
     let display_failed = error.contains("display connection failed") || error.starts_with("event loop:");
     if !on_wayland() || relaunched() || !set("DISPLAY") || !display_failed {
@@ -149,8 +149,8 @@ pub(super) fn after_failure(error: &str) -> Relaunch {
 mod tests {
     use super::*;
 
-    fn session() -> Session<'static> {
-        Session { forced: None, wayland: true, x11: true, wsl: false, cursor_theme: true }
+    fn session() -> DisplayEnv<'static> {
+        DisplayEnv { forced: None, wayland: true, x11: true, wsl: false, cursor_theme: true }
     }
 
     #[test]
@@ -160,14 +160,14 @@ mod tests {
 
     #[test]
     fn wsl_and_a_missing_cursor_theme_go_to_x11() {
-        assert!(matches!(decide(&Session { wsl: true, ..session() }), Choice::X11(_)));
-        assert!(matches!(decide(&Session { cursor_theme: false, ..session() }), Choice::X11(_)));
+        assert!(matches!(decide(&DisplayEnv { wsl: true, ..session() }), Choice::X11(_)));
+        assert!(matches!(decide(&DisplayEnv { cursor_theme: false, ..session() }), Choice::X11(_)));
     }
 
     #[test]
     fn x11_needs_a_display_and_the_override_wins() {
-        assert_eq!(decide(&Session { wsl: true, x11: false, ..session() }), Choice::Wayland);
-        assert_eq!(decide(&Session { wsl: true, forced: Some("wayland"), ..session() }), Choice::Wayland);
-        assert!(matches!(decide(&Session { forced: Some("x11"), ..session() }), Choice::X11(_)));
+        assert_eq!(decide(&DisplayEnv { wsl: true, x11: false, ..session() }), Choice::Wayland);
+        assert_eq!(decide(&DisplayEnv { wsl: true, forced: Some("wayland"), ..session() }), Choice::Wayland);
+        assert!(matches!(decide(&DisplayEnv { forced: Some("x11"), ..session() }), Choice::X11(_)));
     }
 }

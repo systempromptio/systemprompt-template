@@ -26,31 +26,31 @@ pub struct Prefs {
     #[serde(default)]
     pub tabs: Vec<String>,
     #[serde(default)]
-    pub scheme: Scheme,
+    pub scheme: SavedScheme,
 }
 
 /// The colour scheme as the window file writes it; the views' choice type
 /// has no serde form.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum Scheme {
+pub enum SavedScheme {
     #[default]
     System,
     Light,
     Dark,
 }
 
-impl From<Scheme> for ThemeChoice {
-    fn from(scheme: Scheme) -> Self {
+impl From<SavedScheme> for ThemeChoice {
+    fn from(scheme: SavedScheme) -> Self {
         match scheme {
-            Scheme::System => Self::System,
-            Scheme::Light => Self::Light,
-            Scheme::Dark => Self::Dark,
+            SavedScheme::System => Self::System,
+            SavedScheme::Light => Self::Light,
+            SavedScheme::Dark => Self::Dark,
         }
     }
 }
 
-impl From<ThemeChoice> for Scheme {
+impl From<ThemeChoice> for SavedScheme {
     fn from(choice: ThemeChoice) -> Self {
         match choice {
             ThemeChoice::System => Self::System,

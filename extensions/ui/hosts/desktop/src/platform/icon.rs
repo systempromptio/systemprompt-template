@@ -7,11 +7,11 @@ use systemprompt_ui_views::components::theme::rune::{self, TrayIcon};
 
 pub(super) const PNG: &[u8] = include_bytes!("../../assets/icons/icon.png");
 
-/// Tray icons are drawn at 16 to 32 px; 32 keeps a sharp mark at 200 %.
+// Why: Tray icons are drawn at 16 to 32 px; 32 keeps a sharp mark at 200 %.
 const TRAY_PX: u32 = 32;
 
-/// Names the icon every window opened from now on carries. Before `run`:
-/// Windows and Linux read it when a window is made.
+// Why: Names the icon every window opened from now on carries. Before `run`:
+// Windows and Linux read it when a window is made.
 pub(super) fn install() {
     if let Err(error) = rune::set_app_icon(PNG) {
         tracing::error!(%error, "the app icon was not set; windows show the system's default icon");
