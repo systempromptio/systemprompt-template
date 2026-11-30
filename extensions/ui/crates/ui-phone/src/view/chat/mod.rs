@@ -149,7 +149,7 @@ fn held(c: &Ctx<'_>, s: &PhoneState, card: &HeldCard) -> El {
                     super::touch(
                         ButtonProps::new(format!("held-deny-{}", card.id), "Deny")
                             .size(super::control(c.size))
-                            .kind(ButtonKind::Danger)
+                            .kind(ButtonKind::Secondary)
                             .view(t, move |s: &mut PhoneState| s.decide(deny.clone(), false)),
                         c,
                     )

@@ -9,7 +9,7 @@ use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::layout::hairline;
 use systemprompt_ui_components::notice::CONNECTION_STRIP_KEY;
-use systemprompt_ui_components::theme::rune::{El, col, el, row, text};
+use systemprompt_ui_components::theme::rune::{Color, El, col, el, row, text};
 use systemprompt_ui_components::theme::rune_kit::shell as kit_shell;
 use systemprompt_ui_components::typography::{TextRole, role};
 
@@ -101,6 +101,17 @@ fn dot(c: &Ctx<'_>, connection: &Connection) -> El {
         )
 }
 
+/// The ground a screen is drawn on, which the header continues: grouped
+/// screens sit on the grouped canvas, the conversation and Home on the plain
+/// one.
+pub(super) fn ground(c: &Ctx<'_>, screen: &Screen) -> Color {
+    let p = &c.t.phone;
+    match screen {
+        Screen::Home | Screen::Chat => p.canvas,
+        _ => p.grouped_canvas,
+    }
+}
+
 pub(super) fn header(c: &Ctx<'_>, s: &PhoneState, screen: &Screen) -> El {
     let sp = &c.t.layout.space;
     let p = &c.t.phone;
@@ -116,9 +127,16 @@ pub(super) fn header(c: &Ctx<'_>, s: &PhoneState, screen: &Screen) -> El {
         None => bar = bar.pl(sp.md),
     }
     let words = title(screen, s);
+    // Why: Home's greeting is its heading; the instance name stays only for
+    // VoiceOver so the page still announces where it is.
+    let shown = if matches!(screen, Screen::Home) {
+        String::new()
+    } else {
+        words.clone()
+    };
     bar = bar
         .child(
-            text(words.clone())
+            text(shown)
                 .key(PAGE_TITLE_KEY)
                 .font(c.t.headings.title)
                 .color(p.text_strong)
@@ -134,7 +152,7 @@ pub(super) fn header(c: &Ctx<'_>, s: &PhoneState, screen: &Screen) -> El {
         .key("header")
         .w_full()
         .pt(c.insets.top)
-        .fill(p.canvas)
+        .fill(ground(c, screen))
         .child(bar)
         .child(
             el().key(HEADER_RULE_KEY)

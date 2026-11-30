@@ -1,6 +1,6 @@
 //! The request card: the call with its agent, its redacted input on the
 //! code band, what an allow would grant and when it expires, then one
-//! filled Allow, Allow for this session and a danger Deny. A refusal is
+//! filled Allow, Allow for this session and a quiet Deny. A refusal is
 //! drawn on the card, and a widening allow asks once more.
 
 use systemprompt_ui_components::avatar::Avatar;
@@ -64,7 +64,7 @@ fn actions(c: &Ctx<'_>, s: &PhoneState, item: &ApprovalRow) -> Vec<El> {
     out.push(super::super::touch(
         ButtonProps::new("deny", "Deny")
             .size(super::super::control(c.size))
-            .kind(ButtonKind::Danger)
+            .kind(ButtonKind::Secondary)
             .disabled(item.deciding)
             .view(c.t, move |s: &mut PhoneState| {
                 s.decide(deny_id.clone(), false)

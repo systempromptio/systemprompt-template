@@ -2,7 +2,7 @@
 //! calls are avatar rows on one card, decided ones a second card with
 //! their outcome as a small mark. The card shows the call, its redacted
 //! input, what an allow would grant and when it expires, with one filled
-//! Allow and a danger Deny. A press shows in flight with the other action
+//! Allow and a quiet Deny. A press shows in flight with the other action
 //! disabled; the card reads resolved only when the instance has recorded
 //! it, and a refusal returns it to pending with the reason. An allow that
 //! widens the sandbox asks once more, naming what it grants.
