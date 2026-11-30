@@ -14,6 +14,7 @@ mod surfaces {
     pub mod layout;
     pub mod list_row;
     pub mod menu;
+    pub mod native;
     pub mod palette;
     pub mod popover;
     pub mod scroll;

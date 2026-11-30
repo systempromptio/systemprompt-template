@@ -4,7 +4,9 @@
 //! own field; the caller owns the `TextEdit` and lends it each frame.
 
 use systemprompt_ui_theme::Tokens;
-use systemprompt_ui_theme::rune::{El, TextEdit};
+use systemprompt_ui_theme::rune::{El, Icon, TextEdit};
+
+use crate::button::Glyph;
 use systemprompt_ui_theme::rune_kit::{Field, State, TextInput};
 
 /// What a text field shows besides its text.
@@ -16,6 +18,7 @@ pub struct TextFieldProps {
     error: Option<String>,
     placeholder: String,
     disabled: bool,
+    leading: Option<Glyph>,
     shown: State,
 }
 
@@ -28,6 +31,7 @@ impl TextFieldProps {
             error: None,
             placeholder: String::new(),
             disabled: false,
+            leading: None,
             shown: State::Rest,
         }
     }
@@ -54,6 +58,13 @@ impl TextFieldProps {
         self
     }
 
+    // Why: a glyph inside the field before the text, in the muted icon ink:
+    // a search field's magnifier.
+    pub const fn leading_icon(mut self, glyph: &'static Icon) -> Self {
+        self.leading = Some(Glyph::new(glyph));
+        self
+    }
+
     pub const fn shown(mut self, shown: State) -> Self {
         self.shown = shown;
         self
@@ -77,6 +88,11 @@ impl TextFieldProps {
             .on_edit(on_edit);
         if let Some(text) = aside {
             input = input.description(text.clone());
+        }
+        if let Some(glyph) = self.leading {
+            input = input
+                .leading_icon(glyph.icon())
+                .leading_icon_size(tokens.icons.sm);
         }
         let mut field = Field::new()
             .label(self.label.clone())

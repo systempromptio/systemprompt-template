@@ -6,8 +6,11 @@ use systemprompt_theme::{
     ShapeName, SpaceStep, StatusRole, SyntaxRole, TextRole, Tone,
 };
 
-use crate::ext::{DiffColors, ExtraColors, Layout, Shapes, Space, SyntaxColors};
-use crate::fixed::{EDGE_OF_HAIRLINE, NOTCHED_SURFACES, SIDEBAR_WIDTH_IN_ROWS};
+use crate::ext::{Density, DiffColors, ExtraColors, Layout, Rows, Shapes, Space, SyntaxColors};
+use crate::fixed::{
+    CONTROL_RADIUS, DESKTOP_ROW_MAX, DESKTOP_ROW_MIN, EDGE_OF_HAIRLINE, NOTCHED_SURFACES,
+    SIDEBAR_WIDTH_IN_ROWS, TOUCH_MIN,
+};
 use crate::reader::Reader;
 
 pub(crate) fn diff(r: &Reader<'_>) -> DiffColors {
@@ -78,6 +81,7 @@ pub(crate) fn layout(r: &Reader<'_>) -> Layout {
         row_tall: r.row_tall(),
         min_hit_target: r.min_hit_target(),
         sidebar_width: r.row_tall() * SIDEBAR_WIDTH_IN_ROWS,
+        control_radius: CONTROL_RADIUS,
         // Why: the declaration has no rule width; the icon stroke is the
         // thinnest line it names.
         hairline: r.stroke(),
@@ -85,7 +89,34 @@ pub(crate) fn layout(r: &Reader<'_>) -> Layout {
     }
 }
 
-// Why: Every surface draws the small radius on all four corners (native bar
+// Why: the declared row clamped to a tool's 28 to 32 points.
+pub(crate) fn desktop_row(r: &Reader<'_>) -> f32 {
+    r.row().clamp(DESKTOP_ROW_MIN, DESKTOP_ROW_MAX)
+}
+
+pub(crate) fn density(r: &Reader<'_>) -> Density {
+    let row = desktop_row(r);
+    let two_line = r.row_tall();
+    let touch = r.min_hit_target().max(TOUCH_MIN);
+    Density {
+        desktop: Rows {
+            bar: row,
+            row,
+            row_two_line: two_line.max(row),
+            control: row,
+            hit: row,
+        },
+        compact: Rows {
+            bar: touch,
+            row: touch,
+            row_two_line: two_line.max(touch),
+            control: touch,
+            hit: touch,
+        },
+    }
+}
+
+// Why: Every surface draws the control radius on all four corners (native bar
 // N5) unless NOTCHED_SURFACES turns the notch back on, when each takes the
 // theme's shape, or the site card's notch for a theme without shapes. The
 // brand mark always keeps its notch.
@@ -94,7 +125,7 @@ pub(crate) fn shapes(r: &Reader<'_>) -> Shapes {
         let (main, notch) = (r.radius(step), r.radius(RadiusStep::Xs));
         [main, notch, main, main]
     };
-    let plain = [r.radius(RadiusStep::Sm); 4];
+    let plain = [CONTROL_RADIUS; 4];
     let surface = |shape, step| {
         let declared = r.shape(shape).unwrap_or_else(|| notched(step));
         if NOTCHED_SURFACES { declared } else { plain }

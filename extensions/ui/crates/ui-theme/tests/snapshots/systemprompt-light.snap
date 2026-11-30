@@ -879,7 +879,7 @@ kit.ty: Type {
 }
 kit.radius: Radius {
     xs: 2.0,
-    sm: 4.0,
+    sm: 6.0,
     md: 8.0,
     lg: 12.0,
     xl: 16.0,
@@ -951,31 +951,31 @@ kit.metrics: Metrics {
             mini: ButtonMetrics {
                 height: 24.0,
                 padding_x: 12.0,
-                radius: 4.0,
+                radius: 6.0,
                 icon: 14.0,
             },
             small: ButtonMetrics {
-                height: 32.0,
+                height: 28.0,
                 padding_x: 12.0,
-                radius: 4.0,
+                radius: 6.0,
                 icon: 14.0,
             },
             regular: ButtonMetrics {
-                height: 40.0,
+                height: 32.0,
                 padding_x: 16.0,
-                radius: 8.0,
+                radius: 6.0,
                 icon: 16.0,
             },
             large: ButtonMetrics {
-                height: 48.0,
+                height: 32.0,
                 padding_x: 16.0,
-                radius: 8.0,
+                radius: 6.0,
                 icon: 16.0,
             },
             extra_large: ButtonMetrics {
-                height: 56.0,
+                height: 36.0,
                 padding_x: 24.0,
-                radius: 12.0,
+                radius: 6.0,
                 icon: 20.0,
             },
         },
@@ -984,27 +984,27 @@ kit.metrics: Metrics {
         BySize {
             mini: IconButtonMetrics {
                 size: 24.0,
-                radius: 4.0,
+                radius: 6.0,
                 icon: 14.0,
             },
             small: IconButtonMetrics {
-                size: 32.0,
-                radius: 4.0,
+                size: 28.0,
+                radius: 6.0,
                 icon: 14.0,
             },
             regular: IconButtonMetrics {
-                size: 40.0,
-                radius: 8.0,
+                size: 32.0,
+                radius: 6.0,
                 icon: 16.0,
             },
             large: IconButtonMetrics {
-                size: 48.0,
-                radius: 8.0,
+                size: 32.0,
+                radius: 6.0,
                 icon: 16.0,
             },
             extra_large: IconButtonMetrics {
-                size: 56.0,
-                radius: 12.0,
+                size: 36.0,
+                radius: 6.0,
                 icon: 20.0,
             },
         },
@@ -1013,10 +1013,10 @@ kit.metrics: Metrics {
     switch_look: None,
     field: Some(
         FieldMetrics {
-            height: 40.0,
-            large_height: 48.0,
+            height: 32.0,
+            large_height: 32.0,
             padding_x: 8.0,
-            radius: 8.0,
+            radius: 6.0,
             focus_width: 1.0,
             focus_offset: -1.0,
         },
@@ -1065,7 +1065,7 @@ kit.metrics: Metrics {
         SegmentedMetrics {
             height: 32.0,
             padding_x: 12.0,
-            radius: 8.0,
+            radius: 6.0,
             inset: 0.0,
             gap: 0.0,
         },
@@ -1120,7 +1120,7 @@ kit.metrics: Metrics {
     popup_row: Some(
         PopupRowMetrics {
             height: 32.0,
-            radius: 4.0,
+            radius: 6.0,
         },
     ),
     select: Some(
@@ -1398,12 +1398,12 @@ headings: Headings {
         italic: false,
     },
     prose: TextStyle {
-        size: 17.0,
+        size: 14.0,
         weight: 400.0,
         family: Named(
             "\"Open Sans\", \"OpenSans Fallback\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
         ),
-        line_height: 27.625,
+        line_height: 22.75,
         tracking: 0.0,
         variations: "",
         features: "",
@@ -1429,6 +1429,7 @@ layout: Layout {
     row_tall: 40.0,
     min_hit_target: 44.0,
     sidebar_width: 280.0,
+    control_radius: 6.0,
     hairline: 2.0,
     edge: 1.0,
 }
@@ -1491,22 +1492,22 @@ corners: {
 }
 shapes: Shapes {
     card: [
-        4.0,
-        4.0,
-        4.0,
-        4.0,
+        6.0,
+        6.0,
+        6.0,
+        6.0,
     ],
     dialog: [
-        4.0,
-        4.0,
-        4.0,
-        4.0,
+        6.0,
+        6.0,
+        6.0,
+        6.0,
     ],
     control: [
-        4.0,
-        4.0,
-        4.0,
-        4.0,
+        6.0,
+        6.0,
+        6.0,
+        6.0,
     ],
     brand_mark: [
         8.0,

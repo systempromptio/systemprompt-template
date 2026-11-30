@@ -2,14 +2,14 @@
 //! given: Compact (a phone, a narrow window), Regular (a desktop window) and
 //! Wide (a large display with room for a third column).
 
-use crate::theme::Tokens;
+use crate::theme::{Rows, Tokens};
 
 // Why: one definition of the breakpoints: core's screen size classes, which
 // the harness screens and these views both lay out by.
 use systemprompt_screens::size_class::{COMPACT_BELOW, WIDE_FROM};
 
-/// Compact rows and controls meet the theme's minimum hit target; Regular
-/// and Wide use the dense desktop row.
+/// Compact rows and controls meet the touch minimum; Regular and Wide use
+/// the dense desktop row. Every height comes from `Tokens::density`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum SizeClass {
     Compact,
@@ -40,27 +40,31 @@ impl SizeClass {
         matches!(self, Self::Wide)
     }
 
-    // Why: A list row's height: the theme's dense row on Regular and Wide, its
-    // minimum hit target on Compact.
+    // Why: the heights this class lays out with: 28 to 32 points on a
+    // desktop, the touch minimum on a phone.
     #[must_use]
-    pub fn row_height(self, t: &Tokens) -> f32 {
+    pub const fn rows(self, t: &Tokens) -> Rows {
         match self {
-            Self::Regular | Self::Wide => t
-                .kit
-                .metrics
-                .popup_row
-                .map_or(t.layout.min_hit_target, |row| row.height),
-            Self::Compact => t.layout.min_hit_target,
+            Self::Regular | Self::Wide => t.density.desktop,
+            Self::Compact => t.density.compact,
         }
+    }
+
+    #[must_use]
+    pub const fn row_height(self, t: &Tokens) -> f32 {
+        self.rows(t).row
     }
 
     // Why: The smallest side of anything pressable.
     #[must_use]
-    pub fn hit_target(self, t: &Tokens) -> f32 {
-        match self {
-            Self::Regular | Self::Wide => self.row_height(t),
-            Self::Compact => t.layout.min_hit_target,
-        }
+    pub const fn hit_target(self, t: &Tokens) -> f32 {
+        self.rows(t).hit
+    }
+
+    // Why: a toolbar, title bar or header row.
+    #[must_use]
+    pub const fn bar_height(self, t: &Tokens) -> f32 {
+        self.rows(t).bar
     }
 }
 

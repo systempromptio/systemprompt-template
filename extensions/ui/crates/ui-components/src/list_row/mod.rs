@@ -186,11 +186,8 @@ impl ListRow {
 // gap and corner, so a skeleton swapped for the real row moves nothing.
 pub(crate) fn frame(t: &Tokens, key: String, tall: bool) -> El {
     let s = &t.layout.space;
-    let height = if tall {
-        t.layout.row_tall
-    } else {
-        t.layout.row
-    };
+    let rows = &t.density.desktop;
+    let height = if tall { rows.row_two_line } else { rows.row };
     // Why: a list's rows are not in the native bar's motion table (N1): an
     // inserted or removed row and the rows it moves land in one frame,
     // whatever the window around them animates, and the cut and the step
@@ -206,7 +203,7 @@ pub(crate) fn frame(t: &Tokens, key: String, tall: bool) -> El {
         .py(s.xxs)
         .gap(s.md)
         .center_y()
-        .radius(t.kit.radius.sm)
+        .radius(t.layout.control_radius)
 }
 
 // Why: The column a row's title and subtitle sit in, shared with the skeleton

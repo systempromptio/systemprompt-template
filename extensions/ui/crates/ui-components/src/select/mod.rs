@@ -116,6 +116,11 @@ impl SelectProps {
         }
         let from = layer.len();
         let trigger = select.build(&tokens.kit, layer).invalid(self.invalid);
+        let trigger = if self.open || self.disabled || self.invalid || self.shown == State::Focus {
+            trigger
+        } else {
+            crate::focus::ring_within(tokens, trigger)
+        };
         crate::popover::fade_from(tokens, layer, from);
         trigger
     }

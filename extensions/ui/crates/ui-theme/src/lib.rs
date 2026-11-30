@@ -26,7 +26,8 @@ mod theme;
 
 pub use error::ThemeError;
 pub use ext::{
-    DiffColors, ExtraColors, Headings, Icons, Layout, Motion, Shapes, Space, SyntaxColors, Tokens,
+    Density, DiffColors, ExtraColors, Headings, Icons, Layout, Motion, Rows, Shapes, Space,
+    SyntaxColors, Tokens,
 };
 pub use fonts::Embedded;
 pub use rune;

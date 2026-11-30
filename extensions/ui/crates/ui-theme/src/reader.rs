@@ -47,6 +47,11 @@ const WEB_ONLY: [SpringName; 4] = [
     SpringName::Morph,
 ];
 
+// Why: the controls' radius is the native bar's own (fixed.rs,
+// CONTROL_RADIUS); the declared small radius sets the web console's
+// controls, so the mapping does not read it.
+const NATIVE_OWN_RADIUS: [RadiusStep; 1] = [RadiusStep::Sm];
+
 pub(crate) fn declared(theme: &ResolvedTheme) -> BTreeSet<String> {
     let mut all = BTreeSet::new();
     all.extend(named("corners", theme.corners.keys()));
@@ -55,7 +60,12 @@ pub(crate) fn declared(theme: &ResolvedTheme) -> BTreeSet<String> {
     }
     all.extend(named("color", Role::all()));
     all.extend(named("space", SpaceStep::ALL));
-    all.extend(named("radius", RadiusStep::ALL));
+    all.extend(named(
+        "radius",
+        RadiusStep::ALL
+            .iter()
+            .filter(|step| !NATIVE_OWN_RADIUS.contains(*step)),
+    ));
     all.extend(named("size", TypeStep::ALL));
     all.extend(named("weight", WeightStep::ALL));
     all.extend(named("leading", LeadingStep::ALL));

@@ -1,8 +1,8 @@
-//! The one chip: a pill with a short label in a tone, for a status (Not
-//! synced, Conflict, Allow, Deny), a filter (All, Decisions) or a count. It
-//! replaces the badge variants, square status boxes and filter pills: every
-//! chip has the same shape, the same insets and the same type, so a status
-//! and a filter read as one family.
+//! The one chip: a soft box in the control radius with a short label in a tone,
+//! for a status (Not synced, Conflict, Allow, Deny), a filter (All, Decisions)
+//! or a count. It replaces the badge variants, square status boxes and filter
+//! pills: every chip has the same shape, the same insets and the same type, so
+//! a status and a filter read as one family.
 //!
 //! Selected, a chip fills with its tone's subtle colour; the accent fill is
 //! the one primary action's alone, so no chip ever takes it. The label never
@@ -159,10 +159,16 @@ impl Chip {
         // Why: a status chip always wears its tone; a filter chip is quiet
         // until it is chosen, then takes the tone's subtle fill.
         let filled = !pressable || self.selected;
-        let (fill, edge, ink) = if filled {
-            (tone.bg, tone.border, tone.fg)
+        // Why: a fill and no outline (native bar N5); a quiet filter chip
+        // takes the secondary button's fill so it still reads off its row.
+        // Why: a chosen filter stands off an unchosen one by the shared
+        // selection tint, never the accent fill.
+        let (fill, ink) = if pressable && self.selected {
+            (t.colors.interaction_selected, tone.fg)
+        } else if filled {
+            (tone.bg, tone.fg)
         } else {
-            (k.c.layer_01, k.c.border_base, k.c.text_base)
+            (crate::button::secondary_fill(t), k.c.text_base)
         };
         let height = self.size.height(t);
         let font = match self.size {
@@ -180,9 +186,14 @@ impl Chip {
             .px(self.size.inset(t))
             .gap(s.xxs)
             .center_y()
-            .radius(t.layout.radius_full)
+            // Why: a pressable chip is a control and takes the control radius;
+            // a static status mark is a label of state and stays a pill.
+            .radius(if pressable {
+                t.layout.control_radius
+            } else {
+                t.layout.radius_full
+            })
             .fill(fill)
-            .border(crate::layout::edge(t), edge)
             .a11y_hidden();
         if let Some(glyph) = self.glyph {
             pill = pill.child(icon(glyph, t.icons.sm).color(ink));
@@ -209,7 +220,7 @@ impl Chip {
             .min_h(target)
             .center_y()
             .focusable(true)
-            .focus_ring_radius(t.layout.radius_full)
+            .focus_ring_radius(t.layout.control_radius)
             .child(pill);
         press(crate::focus::ring(t, k.interactive(root)))
     }

@@ -116,8 +116,30 @@ pub struct Layout {
     pub row_tall: f32,
     pub min_hit_target: f32,
     pub sidebar_width: f32,
+    pub control_radius: f32,
     pub hairline: f32,
     pub edge: f32,
+}
+
+/// The heights one size class lays out with, in points: a toolbar or title
+/// bar, a one-line row, a two-line row, a control, and the least side of
+/// anything pressable.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Rows {
+    pub bar: f32,
+    pub row: f32,
+    pub row_two_line: f32,
+    pub control: f32,
+    pub hit: f32,
+}
+
+/// The one metrics source for density: `desktop` is Regular and Wide, 28
+/// to 32 points; `compact` is a phone, where the 44 point touch minimum
+/// applies. Views and the proof read heights from here, never a literal.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Density {
+    pub desktop: Rows,
+    pub compact: Rows,
 }
 
 /// The icon set by name, its sizes and stroke width in points.
@@ -141,6 +163,7 @@ pub struct Tokens {
     pub motion: Motion,
     pub headings: Headings,
     pub layout: Layout,
+    pub density: Density,
     pub icons: Icons,
     pub corners: BTreeMap<String, [f32; 4]>,
     pub shapes: Shapes,
