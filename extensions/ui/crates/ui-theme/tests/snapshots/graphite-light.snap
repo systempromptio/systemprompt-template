@@ -1414,7 +1414,7 @@ headings: Headings {
         size: 13.0,
         weight: 600.0,
         family: Named(
-            "\"Segoe UI Variable Text\", \"Segoe UI Variable\", \"Segoe UI\", .SystemUIFont",
+            "\"Adwaita Sans\", \"Cantarell\", \"Ubuntu Sans\", \"Ubuntu\", \"Noto Sans\", \"DejaVu Sans\", \"Segoe UI Variable Text\", \"Segoe UI Variable\", \"Segoe UI\", .SystemUIFont",
         ),
         line_height: 18.85,
         tracking: 0.0,

@@ -32,7 +32,7 @@ fn chip<S: 'static>(t: &Tokens, i: usize, name: String, size: SizeClass, send: D
         .gap(s.xxs)
         .pl(s.sm)
         .center_y()
-        .radius(k.radius.sm)
+        .radius(t.layout.control_radius)
         .fill(k.c.layer_02)
         .child(
             icon(&glyphs::FILE, t.icons.sm)
@@ -98,7 +98,7 @@ pub fn model<S: 'static>(
         .px(s.sm)
         .gap(s.xxs)
         .center_y()
-        .radius(k.radius.sm)
+        .radius(t.layout.control_radius)
         .hover_fill(k.c.hover)
         .on_press(move |state: &mut S| send(state, ComposerIntent::PickModel))
         .child(

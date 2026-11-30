@@ -160,7 +160,7 @@
   "layout": [
     {
       "rule": "in_viewport",
-      "node": "main-surface"
+      "node": "main"
     },
     {
       "rule": "in_viewport",

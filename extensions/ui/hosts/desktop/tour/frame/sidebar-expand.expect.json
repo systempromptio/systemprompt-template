@@ -17,6 +17,21 @@
       }
     },
     {
+      "key": "titlebar",
+      "role": "banner",
+      "label": "Title bar"
+    },
+    {
+      "key": "project-switcher",
+      "role": "button",
+      "label": "enterprise-demo"
+    },
+    {
+      "key": "open-palette",
+      "role": "button",
+      "label": "Command palette"
+    },
+    {
       "key": "sidebar",
       "role": "navigation",
       "label": "Sidebar",
@@ -71,10 +86,7 @@
     {
       "key": "running",
       "role": "status",
-      "label": "Running",
-      "states": {
-        "busy": true
-      }
+      "label": "Running"
     },
     {
       "key": "day-Yesterday",
@@ -117,6 +129,11 @@
       "label": "Account and instance"
     },
     {
+      "key": "instance",
+      "role": "button",
+      "label": "Production"
+    },
+    {
       "key": "sync",
       "role": "button",
       "label": "Synced 5 min ago"
@@ -124,21 +141,6 @@
     {
       "key": "main",
       "role": "main"
-    },
-    {
-      "key": "titlebar",
-      "role": "banner",
-      "label": "Title bar"
-    },
-    {
-      "key": "project-switcher",
-      "role": "button",
-      "label": "enterprise-demo"
-    },
-    {
-      "key": "open-palette",
-      "role": "button",
-      "label": "Command palette"
     },
     {
       "key": "greeting",
@@ -194,13 +196,14 @@
     }
   ],
   "focus": [
+    "project-switcher",
+    "open-palette",
     "new-session",
     "input",
     "session-ses_00000000000000000000000001",
     "destination-approvals",
-    "sync",
-    "project-switcher",
-    "open-palette"
+    "instance",
+    "sync"
   ],
   "layout": [
     {

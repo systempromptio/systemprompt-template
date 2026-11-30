@@ -114,7 +114,7 @@ pub const STATES: &[TourState] = &[
         id: "header-missing",
         screen: "session-header",
         title: "Session missing",
-        subject: "missing-new-session",
+        subject: "session-header",
         purpose: "A session that is gone says so and offers New session",
         script: Screen::Frame(&frame::HEADER_MISSING),
         ..FRAME

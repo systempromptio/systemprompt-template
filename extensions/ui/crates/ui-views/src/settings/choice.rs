@@ -68,7 +68,7 @@ pub(super) fn choices<S: 'static>(
             .px(s.sm)
             .gap(s.sm)
             .center_y()
-            .radius(k.radius.md)
+            .radius(t.layout.control_radius)
             .hover_fill(k.c.hover)
             .on_press(move |st: &mut S| send(st, intent.clone()))
             .child(dot(t, format!("{key}-{i}-dot"), on))

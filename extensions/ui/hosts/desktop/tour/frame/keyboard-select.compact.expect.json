@@ -94,8 +94,6 @@
     }
   ],
   "focus": [
-    "input",
-    "attach",
     "model-chip",
     "suggestion-0",
     "suggestion-1",
@@ -103,7 +101,9 @@
     "toggle-sidebar",
     "project-switcher",
     "sync",
-    "open-palette"
+    "open-palette",
+    "input",
+    "attach"
   ],
   "layout": [
     {

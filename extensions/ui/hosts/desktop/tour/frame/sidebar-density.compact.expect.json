@@ -79,10 +79,7 @@
     {
       "key": "running",
       "role": "status",
-      "label": "Running",
-      "states": {
-        "busy": true
-      }
+      "label": "Running"
     },
     {
       "key": "session-ses_00000000000000000000000003",

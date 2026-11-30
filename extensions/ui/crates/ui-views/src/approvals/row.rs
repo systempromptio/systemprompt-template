@@ -64,7 +64,7 @@ fn line<S: 'static>(t: &Tokens, lines: Lines<'_>, size: SizeClass, send: Dispatc
         .px(s.sm)
         .gap(s.sm)
         .center_y()
-        .radius(k.radius.md)
+        .radius(t.layout.control_radius)
         .hover_fill(k.c.hover)
         .on_press(move |state: &mut S| send(state, ApprovalsIntent::Open(call.clone())))
         .child(copy)

@@ -96,6 +96,8 @@ fn check_cell(
         tree.focus.clone_from(&got.focus);
     }
     if let Err(e) = tree.check(got) {
+        out.known_failed
+            .extend(unevaluated(&want.layout, expect_id, listed));
         return vec![e];
     }
     let mut failed = Vec::new();
@@ -113,6 +115,24 @@ fn check_cell(
         }
     }
     failed
+}
+
+// Why: a cell stopped by its tree, focus order or a native rule never
+// evaluates its layout rules, so a listed one there has not been seen to
+// hold and counts as still failing.
+fn unevaluated(
+    rules: &[systemprompt_ui_tour::Rule],
+    expect_id: &str,
+    listed: &BTreeMap<ListedFailure, String>,
+) -> Vec<ListedFailure> {
+    rules
+        .iter()
+        .map(|rule| ListedFailure {
+            expect: expect_id.to_owned(),
+            rule: rule_id(rule),
+        })
+        .filter(|key| listed.contains_key(key))
+        .collect()
 }
 
 // Why: the first cell of each expectation is its reference (the matrix puts
@@ -233,4 +253,38 @@ pub fn run(plan: &Plan<'_>) -> (Vec<String>, usize) {
         failures.extend(files::stale(&plan.dir.join(group), &paths));
     }
     (failures, cells)
+}
+
+#[cfg(test)]
+mod ledger_tests {
+    use std::collections::BTreeMap;
+
+    use systemprompt_ui_tour::Rule;
+    use systemprompt_ui_tour::rules::{MinSize, OnePrimary};
+
+    use super::super::known::ListedFailure;
+    use super::unevaluated;
+
+    #[test]
+    fn a_cell_stopped_early_keeps_its_listed_rules_failing() {
+        let rules = vec![
+            Rule::MinSize(MinSize {
+                within: None,
+                min: 44,
+            }),
+            Rule::OnePrimary(OnePrimary {}),
+        ];
+        let listed: BTreeMap<ListedFailure, String> = [(
+            ListedFailure {
+                expect: "frame/a".to_owned(),
+                rule: "min_size".to_owned(),
+            },
+            "line".to_owned(),
+        )]
+        .into();
+        let kept = unevaluated(&rules, "frame/a", &listed);
+        assert_eq!(kept.len(), 1);
+        assert_eq!(kept[0].rule, "min_size");
+        assert!(unevaluated(&rules, "frame/b", &listed).is_empty());
+    }
 }

@@ -17,10 +17,6 @@
       }
     },
     {
-      "key": "main",
-      "role": "main"
-    },
-    {
       "key": "titlebar",
       "role": "banner",
       "label": "Title bar"
@@ -39,6 +35,10 @@
       "key": "open-palette",
       "role": "button",
       "label": "Command palette"
+    },
+    {
+      "key": "main",
+      "role": "main"
     },
     {
       "key": "greeting",

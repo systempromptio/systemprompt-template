@@ -9,6 +9,7 @@ use crate::capture::Capture;
 use crate::cell::COMPACT;
 use crate::drawn::Drawn;
 use crate::layout::Geometry;
+use crate::rules::{MinSize, Rule};
 use crate::witness::Witness;
 
 fn d(path: &str, parent: Option<usize>, role: &str, rect: [f32; 4]) -> Drawn {
@@ -239,10 +240,18 @@ fn interface_text_outside_the_platform_stack_fails_n6() {
 }
 
 fn running(busy: bool, looping: &[&str], reduced: bool) -> Capture {
-    let mut got = capture(Vec::new());
+    let mut drawn = vec![d("session-header", None, "banner", [0.0, 0.0, 800.0, 32.0])];
     if busy {
-        got.busy.insert("run".to_owned());
+        drawn.push(d(
+            "session-header/run",
+            Some(0),
+            "status",
+            [700.0, 10.0, 8.0, 8.0],
+        ));
     }
+    let mut got = capture(drawn);
+    // Why: a loading placeholder is busy too, and asks for no loop.
+    got.busy.insert("transcript-loading".to_owned());
     got.witness.looping = looping.iter().map(|&l| l.to_owned()).collect();
     got.witness.reduced = reduced;
     got
@@ -300,20 +309,13 @@ fn a_pointer_size_class_keeps_rows_and_bars_compact() {
 }
 
 #[test]
-fn a_touch_size_class_keeps_every_stop_at_44() {
-    let phone = |size: f32| {
-        let mut got = capture(Vec::new());
-        got.viewport = COMPACT;
-        got.geometry = vec![Geometry {
-            chain: vec!["page".to_owned(), "send".to_owned()],
-            rect: [0.0, 0.0, size, size],
-            ..Geometry::default()
-        }];
-        got.stops = vec![vec!["page".to_owned(), "send".to_owned()]];
-        got
-    };
-    assert!(metrics::check(&phone(44.0)).is_ok());
-    assert!(metrics::check(&phone(30.0)).is_err());
+fn a_touch_size_class_is_left_to_min_size() {
+    let mut got = capture(vec![
+        d("page", None, "generic", [0.0, 0.0, 390.0, 844.0]),
+        pressable("page/send", "button", 22.0),
+    ]);
+    got.viewport = COMPACT;
+    assert!(metrics::check(&got).is_ok());
 }
 
 #[test]
@@ -360,4 +362,54 @@ fn a_button_with_an_outline_fails_n5() {
         "the keyboard ring"
     );
     assert!(surface::outlined_button(&page(true, false)).is_some());
+}
+
+#[test]
+fn a_stop_button_is_a_run_and_a_loading_placeholder_is_not() {
+    let stop = vec![
+        d("page", None, "generic", [0.0, 0.0, 800.0, 600.0]),
+        d("page/send", Some(0), "button", [700.0, 560.0, 60.0, 28.0]),
+        text("page/send/label", 1, "Stop", [708.0, 566.0, 30.0, 16.0]),
+    ];
+    assert!(loops::run_in_flight(&stop));
+    let loading = vec![
+        d("page", None, "generic", [0.0, 0.0, 800.0, 600.0]),
+        d(
+            "page/transcript-loading",
+            Some(0),
+            "generic",
+            [0.0, 0.0, 800.0, 400.0],
+        ),
+    ];
+    assert!(!loops::run_in_flight(&loading));
+}
+
+#[test]
+fn an_inline_link_in_prose_is_exempt_from_the_touch_minimum() {
+    let chain = |keys: &[&str]| keys.iter().map(|&k| k.to_owned()).collect::<Vec<String>>();
+    let phone = |role: &str| {
+        let link = chain(&["reply-md", "b3", "guide"]);
+        let mut got = capture(vec![
+            d("reply-md", None, "generic", [0.0, 0.0, 390.0, 200.0]),
+            d("reply-md/b3", Some(0), "paragraph", [0.0, 0.0, 390.0, 40.0]),
+            Drawn {
+                focusable: true,
+                ..d("reply-md/b3/guide", Some(1), role, [0.0, 0.0, 66.0, 23.0])
+            },
+        ]);
+        got.viewport = COMPACT;
+        got.geometry = vec![Geometry {
+            chain: link.clone(),
+            rect: [0.0, 0.0, 66.0, 23.0],
+            ..Geometry::default()
+        }];
+        got.stops = vec![link];
+        got
+    };
+    let rule = Rule::MinSize(MinSize {
+        within: None,
+        min: 44,
+    });
+    assert!(rule.check(&phone("link")).is_ok());
+    assert!(rule.check(&phone("button")).is_err());
 }

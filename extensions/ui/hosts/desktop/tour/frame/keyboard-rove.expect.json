@@ -17,17 +17,32 @@
       }
     },
     {
-      "key": "sidebar",
-      "role": "navigation",
-      "label": "Sidebar",
-      "states": {
-        "expanded": true
-      }
+      "key": "titlebar",
+      "role": "banner",
+      "label": "Title bar"
     },
     {
       "key": "toggle-sidebar",
       "role": "button",
       "label": "Hide sidebar",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "project-switcher",
+      "role": "button",
+      "label": "enterprise-demo"
+    },
+    {
+      "key": "open-palette",
+      "role": "button",
+      "label": "Command palette"
+    },
+    {
+      "key": "sidebar",
+      "role": "navigation",
+      "label": "Sidebar",
       "states": {
         "expanded": true
       }
@@ -74,10 +89,7 @@
     {
       "key": "running",
       "role": "status",
-      "label": "Running",
-      "states": {
-        "busy": true
-      }
+      "label": "Running"
     },
     {
       "key": "day-Yesterday",
@@ -120,6 +132,11 @@
       "label": "Account and instance"
     },
     {
+      "key": "instance",
+      "role": "button",
+      "label": "Production"
+    },
+    {
       "key": "sync",
       "role": "button",
       "label": "Synced 5 min ago"
@@ -127,21 +144,6 @@
     {
       "key": "main",
       "role": "main"
-    },
-    {
-      "key": "titlebar",
-      "role": "banner",
-      "label": "Title bar"
-    },
-    {
-      "key": "project-switcher",
-      "role": "button",
-      "label": "enterprise-demo"
-    },
-    {
-      "key": "open-palette",
-      "role": "button",
-      "label": "Command palette"
     },
     {
       "key": "greeting",
@@ -198,9 +200,8 @@
   ],
   "focus": [
     "destination-approvals",
+    "instance",
     "sync",
-    "project-switcher",
-    "open-palette",
     "input",
     "attach",
     "model-chip",
@@ -208,6 +209,8 @@
     "suggestion-1",
     "suggestion-2",
     "toggle-sidebar",
+    "project-switcher",
+    "open-palette",
     "new-session"
   ],
   "layout": [

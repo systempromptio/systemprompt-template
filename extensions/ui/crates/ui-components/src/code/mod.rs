@@ -3,6 +3,7 @@
 //! primitives (rune-kit has a code frame only inside its markdown); the
 //! colours are ui-theme's syntax colours through rune-kit's syntax theme.
 
+use crate::size_class::SizeClass;
 use crate::theme::Tokens;
 use crate::theme::rune::{El, col, rich, row, text};
 use crate::theme::rune_kit::IconButton;
@@ -40,6 +41,7 @@ pub struct CodeBlock {
     copied: bool,
     copy_disabled: bool,
     wrap: bool,
+    class: SizeClass,
 }
 
 impl CodeBlock {
@@ -51,6 +53,7 @@ impl CodeBlock {
             copied: false,
             copy_disabled: false,
             wrap: false,
+            class: SizeClass::Regular,
         }
     }
 
@@ -78,6 +81,13 @@ impl CodeBlock {
     #[must_use]
     pub const fn wrap(mut self, wrap: bool) -> Self {
         self.wrap = wrap;
+        self
+    }
+
+    // Why: on a touch size class the copy button is the touch target (N9).
+    #[must_use]
+    pub const fn size_class(mut self, class: SizeClass) -> Self {
+        self.class = class;
         self
     }
 
@@ -110,6 +120,12 @@ impl CodeBlock {
             .build(k)
             .key(format!("{}-copy", self.key))
             .checked(self.copied);
+        let copy = if self.class.is_compact() {
+            let hit = self.class.hit_target(t);
+            copy.size(hit, hit)
+        } else {
+            copy
+        };
         let header = row()
             .key(format!("{}-header", self.key))
             .w_full()

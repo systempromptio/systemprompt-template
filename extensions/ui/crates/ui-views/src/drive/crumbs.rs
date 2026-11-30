@@ -106,7 +106,7 @@ fn target(t: &Tokens, key: String, label: String, size: SizeClass) -> El {
         .min_w(height(t, size))
         .px(s.xxs)
         .center()
-        .radius(t.kit.radius.sm)
+        .radius(t.layout.control_radius)
 }
 
 fn finish<S: 'static>(t: &Tokens, item: El, id: RowRef, send: Dispatch<S>) -> El {

@@ -1,9 +1,34 @@
-//! Section 4's one running indicator: while anything in the view is busy,
-//! exactly one element's own loop is cycling on the last frame; when
-//! nothing is busy none is, and under reduced motion none is either. A loop
+//! Section 4's one running indicator: while a run is in flight (the
+//! session header draws its `run` dot, or the composer offers Stop)
+//! exactly one element's own loop is cycling on the last frame; with no run
+//! none is, and under reduced motion none is either. A loading placeholder
+//! is busy but still by design (N1), so busy alone asks for no loop. A loop
 //! is read from the frames (`witness`), since a loop at rest keeps a phase.
 
 use crate::capture::Capture;
+use crate::drawn::{Drawn, ancestors};
+
+const HEADER: &str = "session-header";
+const RUN_DOT: &str = "run";
+// Why: the composer's send button reads Stop while a reply streams and
+// Stopping while it ends (ui-views composer/strings.rs).
+const STOP_LABELS: &[&str] = &["Stop", "Stopping"];
+
+fn keyed(d: &Drawn, key: &str) -> bool {
+    d.key.as_deref() == Some(key)
+}
+
+pub(super) fn run_in_flight(all: &[Drawn]) -> bool {
+    all.iter().enumerate().any(|(i, d)| {
+        let dot = keyed(d, RUN_DOT) && ancestors(all, i).any(|(_, a)| keyed(a, HEADER));
+        let stop = d
+            .text
+            .as_deref()
+            .is_some_and(|t| STOP_LABELS.contains(&t.trim()))
+            && ancestors(all, i).any(|(_, a)| a.role == "button");
+        dot || stop
+    })
+}
 
 pub(super) fn check(got: &Capture) -> Result<(), String> {
     let loops = &got.witness.looping;
@@ -13,19 +38,17 @@ pub(super) fn check(got: &Capture) -> Result<(), String> {
             None => Ok(()),
         };
     }
-    let Some(busy) = got.busy.iter().next() else {
+    if !run_in_flight(&got.drawn) {
         return match loops.first() {
-            Some(l) => Err(format!("{l:?} loops while nothing is busy")),
+            Some(l) => Err(format!("{l:?} loops while no run is in flight")),
             None => Ok(()),
         };
-    };
+    }
     match loops.as_slice() {
         [_] => Ok(()),
-        [] => Err(format!(
-            "{busy:?} is busy and nothing moves; one running indicator loops"
-        )),
+        [] => Err("a run is in flight and nothing moves; one running indicator loops".to_owned()),
         many => Err(format!(
-            "{} elements loop while busy ({}); only one running indicator moves",
+            "{} elements loop while a run is in flight ({}); only one running indicator moves",
             many.len(),
             many.join(", ")
         )),

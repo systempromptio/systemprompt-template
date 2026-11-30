@@ -10,4 +10,7 @@ Limits of Rune at the pinned revision (`extensions/ui/rune.lock-rev`) that the n
 | R4 | The element tree does not expose a matched id, an enter delay, a popup's anchor or the requested font family | the tree dump | Proof of N1, N6, N8 | Those four fields in the tree. Until then the tour reads flights and staggers from successive frames, anchoring from the opener's `expanded` flag, and the font from the family that drew | `ui-tour/src/native` |
 | R5 | No finger velocity on release, no drag-driven flight, no predictive back | gesture layer | Section 7 (the phone uses the platform's navigation motion) | Already blocker B7 in the master plan | The Compact details page, the phone shell |
 
-R1 and R2 are visible to a person using the app; R3 to R5 are not, today.
+| R6 | rune-kit's `TextArea` has no way to set a minimum height on its focusable input element, so the composer's Tab stop is 22 pt tall inside a 44 pt surface | rune-kit `TextArea` | N9 at Compact | A `field_min_height` option that sizes the input and centres its text vertically | The composer at Compact (the `min_size` rows in `hosts/desktop/tour/KNOWN.tsv`) |
+| R7 | Rune cannot resolve the desktop's default sans-serif family on Linux by a generic name; only monospace has one (`SystemMono`) | font resolution | N6, decision 18 | A system sans family (`SystemSans`) resolved to the desktop's default UI face | Drawing in the system face on Linux (decision 18) |
+
+R1, R2 and R6 are visible to a person using the app (R6 as a composer that is hard to hit on a phone); R3 to R5 and R7 are not, today.

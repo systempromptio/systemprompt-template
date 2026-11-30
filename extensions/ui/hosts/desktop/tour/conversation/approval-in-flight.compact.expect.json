@@ -7,13 +7,13 @@
       "role": "button",
       "label": "Approve: Read .env",
       "states": {
-        "disabled": false,
+        "disabled": true,
         "checked": false,
         "mixed": false,
         "selected": false,
         "expanded": false,
         "invalid": false,
-        "busy": true
+        "busy": false
       }
     },
     {
@@ -174,7 +174,6 @@
     "toggle-prt_00000000000000000000000008",
     "toggle-prt_00000000000000000000000009",
     "toggle-prt_00000000000000000000000013",
-    "approve-call_4",
     "new-below",
     "input",
     "attach",

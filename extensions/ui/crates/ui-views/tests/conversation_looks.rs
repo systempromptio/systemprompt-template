@@ -143,7 +143,19 @@ fn an_answer_in_flight_keeps_both_buttons_at_their_size() {
                     "{size:?} {phase:?}: {key} went from {a:?} to {b:?}"
                 );
             }
-            assert!(has(&busy, "spinner"), "{phase:?}: no progress shown");
+            assert!(
+                !has(&busy, "spinner"),
+                "{phase:?}: a second loop in the card"
+            );
+            let (key, words) = match phase {
+                ApprovalPhase::Approving => ("approve-call_4", "Approving"),
+                _ => ("deny-call_4", "Denying"),
+            };
+            let shown = busy
+                .elements()
+                .into_iter()
+                .any(|e| e.path.contains(key) && e.text.as_deref() == Some(words));
+            assert!(shown, "{phase:?}: the button does not say {words}");
         }
     }
 }

@@ -27,7 +27,7 @@ pub(super) fn new_session<S: 'static>(t: &Tokens, size: SizeClass, send: Dispatc
         .pr(s.xs)
         .gap(s.xs)
         .center_y()
-        .radius(k.radius.sm)
+        .radius(t.layout.control_radius)
         .child(
             icon(&glyphs::PLUS, t.icons.md)
                 .color(k.c.icon_muted)
