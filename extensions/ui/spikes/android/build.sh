@@ -19,13 +19,16 @@ ndk="$sdk/ndk/29.0.14206865"
 [ -d "$ndk" ] || { echo "NDK 29.0.14206865 is not installed under $sdk" >&2; exit 1; }
 bin="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin"
 api=26
-# Why: release is the default because it is what ships. A debug native build
-# also runs on the emulator: the host picks the GLES adapter there (src/gpu.rs),
-# since wgpu's debug object names crash the emulator's Vulkan driver.
+# Why: release is the default because it is what ships. A debug build keeps
+# debug assertions everywhere but wgpu-types: there they turn on wgpu's
+# InstanceFlags::DEBUG (InstanceFlags::from_build_config), wgpu-hal then names
+# every Vulkan object, and the emulator's Vulkan driver crashes in
+# vkSetDebugUtilsObjectNameEXT. Rune builds its instance without with_env(), so
+# WGPU_DEBUG=0 cannot turn the flag off at run time.
 profile="${SPIKE_PROFILE:-release}"
 case "$profile" in
     release) profile_flag=(--release) ;;
-    debug) profile_flag=() ;;
+    debug) profile_flag=(--config 'profile.dev.package.wgpu-types.debug-assertions=false') ;;
     *) echo "SPIKE_PROFILE is release or debug, not $profile" >&2; exit 1 ;;
 esac
 abis="${SPIKE_ABIS:-arm64-v8a:aarch64-linux-android x86_64:x86_64-linux-android}"

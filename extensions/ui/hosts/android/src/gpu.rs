@@ -4,18 +4,15 @@
 //! and picks the adapter itself; the one input it reads is
 //! `WGPU_ADAPTER_NAME`, which pins the first usable adapter whose name holds
 //! the value. It offers no backend switch on Android (`App::gpu_backend` is
-//! macOS only). So the host chooses by setting that variable before the
-//! first surface is made.
+//! macOS only). By default the host keeps Rune's pick; the system property
+//! `debug.systemprompt.ui.gpu` pins another adapter by name (`gles` for the
+//! emulator's GLES translator), and the choice and Rune's pick are logged.
 //!
-//! Why the emulator needs it: a debug native build has debug assertions on,
-//! wgpu's default instance flags then include `InstanceFlags::DEBUG`, wgpu-hal
-//! enables `VK_EXT_debug_utils` and names every object, and the emulator's
-//! Vulkan driver (`vulkan.ranchu.so`) crashes in
-//! `vkSetDebugUtilsObjectNameEXT`. A debug build on an emulator therefore
-//! takes the GLES translator; a release build, and any build on a device,
-//! keeps Rune's own pick. The system property `debug.systemprompt.ui.gpu`
-//! overrides both: `auto` for Rune's pick, `gles` for the emulator's GLES
-//! adapter, anything else as an adapter name.
+//! The debug build's crash on the emulator is not fixed here: it came from
+//! wgpu's `InstanceFlags::DEBUG`, which debug assertions turn on, and
+//! `build.sh` builds wgpu-types without them. Pinning GLES does not help on
+//! the emulator at the pin: its GLES adapter has no compute, and Rune asks for
+//! `Limits::downlevel_defaults()` at least, so no device is made.
 
 /// The system property that overrides the choice (`adb shell setprop`).
 pub const PROPERTY: &str = "debug.systemprompt.ui.gpu";
@@ -31,19 +28,16 @@ pub enum Choice {
     Adapter(String),
 }
 
-/// The choice for a build (`debug_native`: debug assertions on), on an
-/// emulator or not, with the override property's value if it is set.
-pub fn choose(debug_native: bool, emulator: bool, requested: Option<&str>) -> Choice {
+/// The choice for the override property's value, if it is set.
+pub fn choose(requested: Option<&str>) -> Choice {
     match requested.map(str::trim).filter(|value| !value.is_empty()) {
-        Some("auto") => Choice::Auto,
+        None | Some("auto") => Choice::Auto,
         Some("gles") => Choice::Adapter(EMULATOR_GLES.to_owned()),
         Some(name) => Choice::Adapter(name.to_owned()),
-        None if debug_native && emulator => Choice::Adapter(EMULATOR_GLES.to_owned()),
-        None => Choice::Auto,
     }
 }
 
-/// Reads the device, sets Rune's inputs and logs the choice. Runs from
+/// Reads the property, sets Rune's inputs and logs the choice. Runs from
 /// `start`, inside `nativeInit`, before Rune makes its GPU instance.
 pub fn apply() {
     #[cfg(target_os = "android")]
@@ -77,14 +71,11 @@ mod android {
     }
 
     pub(super) fn apply() {
-        let emulator = [c"ro.boot.qemu", c"ro.kernel.qemu"]
-            .into_iter()
-            .any(|name| property(name).as_deref() == Some("1"));
         let requested = property(c"debug.systemprompt.ui.gpu");
-        let debug_native = cfg!(debug_assertions);
-        let choice = choose(debug_native, emulator, requested.as_deref());
+        let choice = choose(requested.as_deref());
         eprintln!(
-            "systemprompt-ui: gpu {choice:?} (debug native {debug_native}, emulator {emulator}, {PROPERTY} {requested:?})"
+            "systemprompt-ui: gpu {choice:?} (debug native {}, {PROPERTY} {requested:?})",
+            cfg!(debug_assertions)
         );
         // SAFETY: this runs on the UI thread inside nativeInit, before Rune
         // makes its GPU instance and before any thread of ours or Rune's reads
@@ -104,29 +95,20 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_debug_build_on_an_emulator_takes_gles() {
-        assert_eq!(
-            choose(true, true, None),
-            Choice::Adapter(EMULATOR_GLES.to_owned())
-        );
+    fn without_the_property_rune_picks() {
+        assert_eq!(choose(None), Choice::Auto);
+        assert_eq!(choose(Some(" ")), Choice::Auto);
+        assert_eq!(choose(Some("auto")), Choice::Auto);
     }
 
     #[test]
-    fn release_and_devices_keep_runes_pick() {
-        assert_eq!(choose(false, true, None), Choice::Auto);
-        assert_eq!(choose(true, false, None), Choice::Auto);
-        assert_eq!(choose(false, false, Some("")), Choice::Auto);
-    }
-
-    #[test]
-    fn the_property_overrides_the_build() {
-        assert_eq!(choose(true, true, Some("auto")), Choice::Auto);
+    fn the_property_pins_an_adapter_by_name() {
         assert_eq!(
-            choose(false, false, Some("gles")),
+            choose(Some("gles")),
             Choice::Adapter(EMULATOR_GLES.to_owned())
         );
         assert_eq!(
-            choose(false, false, Some(" Adreno ")),
+            choose(Some(" Adreno ")),
             Choice::Adapter("Adreno".to_owned())
         );
     }

@@ -20,10 +20,12 @@ import dev.rune.RuneActivity
  * activity does not do at the pin.
  *
  * - Accessibility at launch: Rune builds its tree only once an accessibility
- *   client asks for the root node, and answers that first request with an
- *   empty placeholder. A few frames after the surface is up, this activity asks
- *   for the root node itself, so the tree is built and live before TalkBack or
- *   uiautomator look.
+ *   client asks for the root node, answers that first request with an empty
+ *   placeholder, and builds the tree on the next frame that finds its runtime
+ *   made. Once the surface is up this activity asks for the root node itself,
+ *   then, while the root still has no children, pauses and resumes the view so
+ *   Rune draws one more frame, so the tree is built and live before TalkBack
+ *   or uiautomator look.
  * - Reduce motion: Rune does not read the device setting on Android, so this
  *   activity reports it to the Rust view through the process environment before
  *   the library loads and on every resume.
@@ -37,6 +39,7 @@ import dev.rune.RuneActivity
 class SpikeActivity : RuneActivity() {
 
     private val createdAt = SystemClock.uptimeMillis()
+    private var resumed = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         publishReducedMotion()
@@ -53,6 +56,12 @@ class SpikeActivity : RuneActivity() {
     override fun onResume() {
         publishReducedMotion()
         super.onResume()
+        resumed = true
+    }
+
+    override fun onPause() {
+        resumed = false
+        super.onPause()
     }
 
     private fun publishReducedMotion() {
@@ -64,6 +73,7 @@ class SpikeActivity : RuneActivity() {
     private fun primeAccessibilityAfterFirstFrames() {
         val choreographer = Choreographer.getInstance()
         var frames = 0
+        var nudges = 0
         val callback = object : Choreographer.FrameCallback {
             override fun doFrame(frameTimeNanos: Long) {
                 if (runeView.holder.surface?.isValid == true) {
@@ -74,13 +84,24 @@ class SpikeActivity : RuneActivity() {
                     return
                 }
                 val root = runeView.accessibilityNodeProvider?.createAccessibilityNodeInfo(View.NO_ID)
+                val children = root?.childCount ?: 0
                 val ms = SystemClock.uptimeMillis() - createdAt
-                Log.i(TAG, "accessibility primed after " + frames + " surface frames, " + ms +
-                    " ms from onCreate, root=" + (root != null))
+                if (children > 0 || frames >= PRIME_GIVE_UP_FRAMES) {
+                    Log.i(TAG, "accessibility tree has " + children + " root children after " + frames +
+                        " surface frames, " + nudges + " nudges, " + ms + " ms from onCreate")
+                    return
+                }
+                if (frames % PRIME_NUDGE_EVERY == 0 && resumed) {
+                    nudges += 1
+                    runeView.onPause()
+                    runeView.onResume()
+                }
+                choreographer.postFrameCallback(this)
             }
         }
         choreographer.postFrameCallback(callback)
     }
+
 
     private fun excludeEdgeBand(view: View) {
         val density = resources.displayMetrics.density
@@ -124,6 +145,8 @@ class SpikeActivity : RuneActivity() {
         const val BACK_TAG = "SpikeBack"
         const val REDUCED_MOTION_ENV = "SYSTEMPROMPT_UI_REDUCED_MOTION"
         const val PRIME_AFTER_FRAMES = 3
+        const val PRIME_NUDGE_EVERY = 6
+        const val PRIME_GIVE_UP_FRAMES = 240
         const val EDGE_WIDTH_DP = 24f
         const val EXCLUDED_BAND_DP = 200f
     }
