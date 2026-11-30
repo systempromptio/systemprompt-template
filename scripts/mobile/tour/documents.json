@@ -1,0 +1,155 @@
+{
+  "part": "documents",
+  "script": "documents-flow.json",
+  "states": [
+    {
+      "screen": "documents.list",
+      "state": "list",
+      "scenario": 19,
+      "replaces": [
+        "DocumentsFlowTest",
+        "DocumentsGalleryTest"
+      ],
+      "steps": [
+        {
+          "open": "documents.list"
+        }
+      ],
+      "expect": [
+        {
+          "label": "Release plan"
+        },
+        {
+          "label": "Meeting notes"
+        }
+      ]
+    },
+    {
+      "screen": "documents.document",
+      "state": "with_comments",
+      "scenario": 19,
+      "replaces": [
+        "DocumentsFlowTest"
+      ],
+      "steps": [
+        {
+          "open": "documents.list"
+        },
+        {
+          "tap": "Release plan"
+        }
+      ],
+      "expect": [
+        {
+          "label": "Is this the first step, or does the freeze come before it?"
+        },
+        {
+          "label": "The freeze comes first. I moved it up."
+        }
+      ]
+    },
+    {
+      "screen": "documents.document",
+      "state": "no_comments",
+      "scenario": 19,
+      "replaces": [
+        "DocumentsFlowTest"
+      ],
+      "steps": [
+        {
+          "open": "documents.list"
+        },
+        {
+          "tap": "Meeting notes"
+        }
+      ],
+      "expect": [
+        {
+          "label": "Meeting notes"
+        }
+      ]
+    }
+  ],
+  "unreached": [
+    {
+      "screen": "documents.list",
+      "state": "loading",
+      "why": "a transient state the device cannot hold still for a dump; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
+    },
+    {
+      "screen": "documents.list",
+      "state": "empty",
+      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of documents.list"
+    },
+    {
+      "screen": "documents.list",
+      "state": "search",
+      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of documents.list"
+    },
+    {
+      "screen": "documents.list",
+      "state": "search_empty",
+      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of documents.list"
+    },
+    {
+      "screen": "documents.list",
+      "state": "error",
+      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of documents.list"
+    },
+    {
+      "screen": "documents.list",
+      "state": "stale",
+      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of documents.list"
+    },
+    {
+      "screen": "documents.list",
+      "state": "more",
+      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of documents.list"
+    },
+    {
+      "screen": "documents.list",
+      "state": "large_text",
+      "why": "a presentation the driver sets (font_scale, the keyboard, a cutout overlay, a second brand); its expected labels are written with the screen's port, when the shell draws documents.list"
+    },
+    {
+      "screen": "documents.document",
+      "state": "replying",
+      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of documents.document"
+    },
+    {
+      "screen": "documents.document",
+      "state": "commenting",
+      "why": "a transient state the device cannot hold still for a dump; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
+    },
+    {
+      "screen": "documents.document",
+      "state": "comment_refused",
+      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of documents.document"
+    },
+    {
+      "screen": "documents.document",
+      "state": "loading",
+      "why": "a transient state the device cannot hold still for a dump; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
+    },
+    {
+      "screen": "documents.document",
+      "state": "error",
+      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of documents.document"
+    },
+    {
+      "screen": "documents.document",
+      "state": "not_found",
+      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of documents.document"
+    },
+    {
+      "screen": "documents.document",
+      "state": "stale",
+      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of documents.document"
+    },
+    {
+      "screen": "documents.document",
+      "state": "large_text",
+      "why": "a presentation the driver sets (font_scale, the keyboard, a cutout overlay, a second brand); its expected labels are written with the screen's port, when the shell draws documents.document"
+    }
+  ]
+}

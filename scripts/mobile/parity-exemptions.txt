@@ -1,15 +1,10 @@
 # Exemptions for scripts/mobile/parity.py, the parity gate of the Android app
-# against extensions/mobile/shared/screens.yaml. One entry per line:
+# (the Rune phone shell's destination registry and the tour parts) against
+# extensions/mobile/shared/screens.yaml. One entry per line:
 #   KIND SCREEN [STATE]: reason
-# Kinds: unbuilt, unnamed-screen, unnamed, not-drawn, unreached (the script's
-# header says what each means). An entry that matches nothing is stale and
-# FAILS the gate, so this list only shrinks; an entry needs a reason.
-#
-# Every state the Android app draws is named in screens.yaml (2026-11-29), so
-# no unnamed, unnamed-screen or not-drawn entry remains.
-
-# Screens whose feature module is still a placeholder ("<feature>.placeholder").
-# Stale, and failing, once the module draws the screen: delete the line then.
+# Kinds: unnamed-screen, unnamed, not-drawn, unreached (the script's header
+# says what each means). An entry that matches nothing is stale and FAILS the
+# gate, so this list only shrinks; an entry needs a reason.
 
 # States the tour cannot put the app in on this machine. The manifest mode
 # honours these and fails on one captured in every theme it needs (the entry

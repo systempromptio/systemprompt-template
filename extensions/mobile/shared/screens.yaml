@@ -4,8 +4,10 @@
 # on both platforms, side by side.
 #
 # scripts/mobile/parity.py checks the Android app against it: the navigation
-# table (android/feature/api/.../Screens.kt), the states the tour draws, and a
-# tour's manifest; its exemptions are scripts/mobile/parity-exemptions.txt.
+# table (the Rune phone shell's registry,
+# extensions/ui/crates/ui-views/src/phone/destinations.tsv), the states the
+# tour parts (scripts/mobile/tour/*.json) draw, and a tour's manifest; its
+# exemptions are scripts/mobile/parity-exemptions.txt.
 #
 #   features   the opt-in slices. A build includes only the features its
 #              composition names; sign_in is always present. shell is not a
