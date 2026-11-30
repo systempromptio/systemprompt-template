@@ -20,7 +20,7 @@ use crate::data;
 pub(crate) static CLASS: OnceLock<SizeClass> = OnceLock::new();
 pub(crate) static WIDTH: OnceLock<f32> = OnceLock::new();
 
-/// Which of the four views the main area shows.
+// Why: which of the four views the main area shows.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Page {
     SignIn,
