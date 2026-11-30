@@ -65,7 +65,13 @@ internal fun history(
     phase: FeaturePhase = FeaturePhase.Content,
     conversations: List<PastConversation> = emptyList(),
     hasMore: Boolean = false
-) = ChatHistorySnapshot(phase = phase, agent = null, conversations = conversations, hasMore = hasMore, refreshedAt = null)
+) = ChatHistorySnapshot(
+    phase = phase,
+    agent = null,
+    conversations = conversations,
+    hasMore = hasMore,
+    refreshedAt = null
+)
 
 internal fun past(contextId: String) = PastConversation(
     contextId = contextId,
