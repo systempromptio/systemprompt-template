@@ -4,10 +4,10 @@
 //! the cause under the control.
 
 use systemprompt_ui_components::size_class::SizeClass;
-use systemprompt_ui_components::tabs::segmented::SegmentedProps;
 use systemprompt_ui_components::theme::rune::{El, col, row};
 use systemprompt_ui_components::theme::{Embedded, Tokens, UiTheme};
 
+use super::choice::{Choices, choices};
 use super::save::{in_flight, refusal};
 use super::{SettingsHost, SettingsIntent, SettingsModel, ThemeChoice, strings};
 
@@ -33,35 +33,42 @@ fn control(t: &Tokens, key: &str, control: El, model: &SettingsModel<'_>) -> El 
 pub(super) fn appearance<S: 'static>(
     t: &Tokens,
     model: &SettingsModel<'_>,
-    _: SizeClass,
+    size: SizeClass,
     host: SettingsHost<S>,
 ) -> El {
-    let send = host.send;
-    let scheme = SegmentedProps::new(
-        "scheme",
-        strings::THEME,
-        SCHEMES
-            .iter()
-            .map(|c| strings::theme(*c).to_owned())
-            .collect(),
-    )
-    .selected(SCHEMES.iter().position(|c| *c == model.theme))
-    .view(t, move |st: &mut S, i: usize| {
-        send(st, SettingsIntent::SetTheme(SCHEMES[i]))
-    });
-    let brands = Embedded::ALL;
-    let brand = SegmentedProps::new(
-        "brand",
-        strings::BRAND,
-        brands
-            .iter()
-            .map(|b| UiTheme::embedded(*b).name().to_owned())
-            .collect(),
-    )
-    .selected(brands.iter().position(|b| *b == model.brand))
-    .view(t, move |st: &mut S, i: usize| {
-        send(st, SettingsIntent::SetBrand(Embedded::ALL[i]))
-    });
+    let scheme = choices(
+        t,
+        Choices {
+            key: "scheme",
+            label: strings::THEME,
+            options: SCHEMES
+                .iter()
+                .map(|c| (strings::theme(*c).to_owned(), SettingsIntent::SetTheme(*c)))
+                .collect(),
+            selected: SCHEMES.iter().position(|c| *c == model.theme),
+        },
+        size,
+        host.send,
+    );
+    let brand = choices(
+        t,
+        Choices {
+            key: "brand",
+            label: strings::BRAND,
+            options: Embedded::ALL
+                .iter()
+                .map(|b| {
+                    (
+                        UiTheme::embedded(*b).name().to_owned(),
+                        SettingsIntent::SetBrand(*b),
+                    )
+                })
+                .collect(),
+            selected: Embedded::ALL.iter().position(|b| *b == model.brand),
+        },
+        size,
+        host.send,
+    );
     col()
         .key("appearance")
         .w_full()

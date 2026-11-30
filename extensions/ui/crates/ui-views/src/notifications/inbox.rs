@@ -7,6 +7,7 @@ use systemprompt_harness::client::screen::sidebar::DayBucket;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
 use systemprompt_ui_components::empty_state::EmptyState;
 use systemprompt_ui_components::layout::SectionHeader;
+use systemprompt_ui_components::motion;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, row, text};
@@ -68,6 +69,7 @@ fn header<S: 'static>(t: &Tokens, model: &InboxModel, size: SizeClass, send: Dis
             text(strings::INBOX)
                 .key(INBOX_HEADING)
                 .role("heading")
+                .label(strings::INBOX)
                 .level(1)
                 .focusable(true)
                 .font(t.headings.heading)
@@ -200,10 +202,14 @@ pub fn inbox<S: 'static>(t: &Tokens, model: &InboxModel, size: SizeClass, send: 
             .children(content(t, model, size, send)),
         PageLoad::Ready => body.children(content(t, model, size, send)),
     };
-    col()
+    // Why: the page fades as it leaves for the subject a row opened, so the
+    // row's title flies over a page that is going rather than a gap.
+    let page = col()
         .key(INBOX_KEY)
         .w_full()
         .h_full()
         .py(s.lg)
-        .child(reading_column(t, size, "inbox-column", body))
+        .fill(t.kit.c.layer_01)
+        .child(reading_column(t, size, "inbox-column", body));
+    motion::reflow(t, page)
 }

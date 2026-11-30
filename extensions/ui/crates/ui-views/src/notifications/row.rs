@@ -8,6 +8,7 @@ use systemprompt_ui_components::theme::rune::{El, col, el, row, text};
 
 use super::{Dispatch, Notice, NotificationIntent, strings, subject_match};
 use crate::governance::{ago_words, touch_height};
+use crate::signin::flight;
 
 pub(super) fn notice_row<S: 'static>(
     t: &Tokens,
@@ -41,7 +42,7 @@ pub(super) fn notice_row<S: 'static>(
         .truncate()
         .a11y_hidden();
     if let Some(id) = subject_match(&notice.subject) {
-        title = title.matched(id).matched_motion(t.motion.morph);
+        title = title.matched(id).matched_motion(flight(t));
     }
     let copy = col()
         .key(format!("{key}-copy"))
@@ -49,7 +50,9 @@ pub(super) fn notice_row<S: 'static>(
         .shrink()
         .min_w(s.none)
         .gap(s.xxs)
-        .child(title)
+        // Why: in a row the title keeps its own width, so its flight to the
+        // subject's header moves it rather than stretching it.
+        .child(row().w_full().child(title.shrink().min_w(s.none)))
         .child(
             text(notice.body.clone())
                 .key(format!("{key}-body"))

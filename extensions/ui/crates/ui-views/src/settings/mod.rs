@@ -10,6 +10,7 @@ mod about;
 mod account;
 mod appearance;
 mod bindings;
+mod choice;
 mod editor;
 mod model;
 mod page;

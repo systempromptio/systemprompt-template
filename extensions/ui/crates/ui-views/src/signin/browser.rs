@@ -8,7 +8,7 @@ use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, row, text};
 
-use super::steps::{Ctx, Step, button, words};
+use super::steps::{Step, StepCx, button, words};
 use super::{Dispatch, SignInIntent, strings};
 use crate::governance::touch_height;
 
@@ -43,7 +43,7 @@ fn code<S: 'static>(t: &Tokens, code: &str, size: SizeClass, send: Dispatch<S>) 
 }
 
 pub(super) fn browser<S: 'static>(
-    c: Ctx<'_, S>,
+    c: StepCx<'_, S>,
     instance: &str,
     waiting: bool,
     code_value: Option<&str>,

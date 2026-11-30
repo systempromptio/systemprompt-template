@@ -15,6 +15,7 @@ use systemprompt_ui_components::theme::rune::{
 use super::page::{SECTION_HEADING, body, row_key, section_match};
 use super::{SettingsHost, SettingsIntent, SettingsModel, SettingsSection, strings};
 use crate::governance::touch_height;
+use crate::signin::{flight, long_travel};
 
 // Why: a swipe back counts once the finger has crossed a third of the page.
 const BACK_SHARE: f32 = 0.33;
@@ -23,15 +24,14 @@ pub(super) fn heading(t: &Tokens, section: SettingsSection, matched: bool) -> El
     let mut el = text(strings::section(section))
         .key(SECTION_HEADING)
         .role("heading")
+        .label(strings::section(section))
         .level(1)
-        .focusable(true)
+        .focusable(matched)
         .font(t.headings.heading)
         .color(t.kit.c.text_base)
         .truncate();
     if matched {
-        el = el
-            .matched(section_match(section))
-            .matched_motion(t.motion.morph);
+        el = el.matched(section_match(section)).matched_motion(flight(t));
     }
     el
 }
@@ -47,9 +47,17 @@ pub(super) fn pushed<S: 'static>(
     let send = host.send;
     let back_to = row_key(section);
     let hit = touch_height(t, size);
+    let back_row = back_to.clone();
+    // Why: Back returns focus to the row the person came from, so the press
+    // needs the transaction; the button's own handler is replaced by it.
     let back = IconButtonProps::new("settings-back", &kit_glyphs::CHEVRON_LEFT, strings::BACK)
         .kind(IconButtonKind::Ghost)
-        .view(t, move |st: &mut S| send(st, SettingsIntent::Back))
+        .view(t, |_: &mut S| {})
+        .on_press_tx(move |st: &mut S, tx: &mut Tx| {
+            send(st, SettingsIntent::Back);
+            tx.animated();
+            tx.focus_when_shown(back_row.clone(), true);
+        })
         .min_w(hit)
         .min_h(hit);
     let header = row()
@@ -66,7 +74,9 @@ pub(super) fn pushed<S: 'static>(
     } else {
         Transition::push(Edge::Trailing)
     };
-    let spring = t.motion.overlay;
+    // Why: the page travels the window's width, far past the overlay
+    // token's reference travel, so its duration is stretched to match.
+    let spring = long_travel(t, t.motion.overlay, model.width);
     col()
         .key(format!("settings-page-{}", section.id()))
         .w_full()

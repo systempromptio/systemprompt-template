@@ -6,6 +6,7 @@
 
 use systemprompt_ui_components::empty_state::EmptyState;
 use systemprompt_ui_components::feedback::{Banner, Tone};
+use systemprompt_ui_components::motion;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::skeleton::Skeleton;
 use systemprompt_ui_components::theme::Tokens;
@@ -45,7 +46,9 @@ pub fn touch_height(t: &Tokens, size: SizeClass) -> f32 {
 // Why: `n` placeholder rows, each the height a content row takes at `size`.
 pub fn skeleton_rows(t: &Tokens, key: &str, n: usize, size: SizeClass) -> El {
     let s = &t.layout.space;
-    col()
+    // Why: the placeholders fade out under what replaces them rather than
+    // leaving in one frame.
+    let rows = col()
         .key(key.to_owned())
         .role("status")
         .label(strings::LOADING)
@@ -60,7 +63,8 @@ pub fn skeleton_rows(t: &Tokens, key: &str, n: usize, size: SizeClass) -> El {
                 .center_y()
                 .a11y_hidden()
                 .child(Skeleton::new(format!("{key}-line-{i}"), strings::LOADING).build(t))
-        }))
+        }));
+    motion::reflow(t, rows)
 }
 
 pub fn failed(t: &Tokens, key: &str, cause: &str, retry: El) -> El {

@@ -6,11 +6,11 @@ use systemprompt_engine::config::Action;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::layout::SectionHeader;
 use systemprompt_ui_components::size_class::SizeClass;
-use systemprompt_ui_components::tabs::segmented::SegmentedProps;
 use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col};
 
+use super::choice::{Choices, choices};
 use super::save::{in_flight, refusal};
 use super::{RuleDraft, RuleRow, SettingsHost, SettingsIntent, SettingsModel, strings};
 use crate::governance::{action_word, touch_height};
@@ -73,16 +73,25 @@ pub(super) fn editor<S: 'static>(
         .hint(strings::PATTERN_HINT)
         .error(errors.pattern)
         .view(t, &model.draft.pattern, host.pattern);
-    let selected = ACTIONS.iter().position(|a| *a == model.draft.action);
-    let action = SegmentedProps::new(
-        "rule-action",
-        strings::ACTION,
-        ACTIONS.iter().map(|a| action_word(*a).to_owned()).collect(),
-    )
-    .selected(selected)
-    .view(t, move |state: &mut S, i: usize| {
-        send(state, SettingsIntent::SetDraftAction(ACTIONS[i]));
-    });
+    let action = choices(
+        t,
+        Choices {
+            key: "rule-action",
+            label: strings::ACTION,
+            options: ACTIONS
+                .iter()
+                .map(|a| {
+                    (
+                        action_word(*a).to_owned(),
+                        SettingsIntent::SetDraftAction(*a),
+                    )
+                })
+                .collect(),
+            selected: ACTIONS.iter().position(|a| *a == model.draft.action),
+        },
+        size,
+        send,
+    );
     let saving = model.saves.get("rule-add");
     let add = ButtonProps::new("rule-add", strings::ADD)
         .kind(ButtonKind::Primary)

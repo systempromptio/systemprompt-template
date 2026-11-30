@@ -10,7 +10,7 @@ use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::layout::hairline;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, Tx, col, row, text};
+use systemprompt_ui_components::theme::rune::{El, Transition, Tx, col, row, text};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
 
 use super::push::{heading, pushed};
@@ -21,6 +21,7 @@ use super::{
 use crate::governance::{
     ASK_ACCESS, GovernanceIntent, PageLoad, failed, offline, refused, skeleton_rows, touch_height,
 };
+use crate::signin::flight;
 use crate::transcript::{RowRef, reading_column};
 
 pub const SETTINGS_KEY: &str = "settings";
@@ -63,7 +64,7 @@ fn nav_row<S: 'static>(
     if size.is_compact() && !selected {
         title = title
             .matched(section_match(section))
-            .matched_motion(t.motion.morph);
+            .matched_motion(flight(t));
     }
     let mut item = row()
         .key(row_key(section))
@@ -176,26 +177,38 @@ pub fn settings<S: 'static>(
     let s = &t.layout.space;
     let root = col()
         .key(SETTINGS_KEY)
+        .fill(t.kit.c.layer_01)
         .role("main")
         .label(strings::SETTINGS)
         .w_full()
         .h_full();
     if size.is_compact() {
-        let list = col()
-            .key("settings-list")
-            .w_full()
-            .px(s.md)
-            .py(s.md)
-            .gap(s.md)
-            .child(
-                text(strings::SETTINGS)
-                    .key("settings-title")
-                    .role("heading")
-                    .level(1)
-                    .font(t.headings.heading)
-                    .color(t.kit.c.text_base),
-            )
-            .child(nav(t, model, size, host));
+        // Why: the list leaves the tree while a section is pushed, so only
+        // the page takes focus and reading order, and the row's title, as
+        // it leaves, hands its matched id to the page header. It fades on
+        // the overlay token under the page sliding over it.
+        let spring = t.motion.overlay;
+        let list = model.section.is_none().then(|| {
+            col()
+                .key("settings-list")
+                .w_full()
+                .px(s.md)
+                .py(s.md)
+                .gap(s.md)
+                .transition(Transition::opacity())
+                .token_motion(spring)
+                .transition_motion(spring, spring)
+                .child(
+                    text(strings::SETTINGS)
+                        .key("settings-title")
+                        .role("heading")
+                        .level(1)
+                        .label(strings::SETTINGS)
+                        .font(t.headings.heading)
+                        .color(t.kit.c.text_base),
+                )
+                .child(nav(t, model, size, host))
+        });
         let page = model.section.map(|section| {
             pushed(t, section, model, host).pin(
                 Some(s.none),
@@ -204,7 +217,7 @@ pub fn settings<S: 'static>(
                 Some(s.none),
             )
         });
-        return root.child(list).children(page);
+        return root.children(list).children(page);
     }
     let section = model.section.unwrap_or(SettingsSection::Account);
     let side = col()

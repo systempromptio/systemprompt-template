@@ -120,4 +120,5 @@ pub struct SettingsModel<'a> {
     pub search: &'a TextEdit,
     pub saves: &'a SaveBook,
     pub reduced_motion: bool,
+    pub width: f32,
 }

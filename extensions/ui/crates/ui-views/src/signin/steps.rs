@@ -29,22 +29,22 @@ pub(super) fn words(t: &Tokens, key: &str, words: impl Into<String>) -> El {
 
 // Why: what every step builder shares: the tokens, the size class and
 // where intents go.
-pub(super) struct Ctx<'a, S> {
+pub(super) struct StepCx<'a, S> {
     pub t: &'a Tokens,
     pub size: SizeClass,
     pub send: Dispatch<S>,
 }
 
-impl<S> Clone for Ctx<'_, S> {
+impl<S> Clone for StepCx<'_, S> {
     fn clone(&self) -> Self {
         *self
     }
 }
 
-impl<S> Copy for Ctx<'_, S> {}
+impl<S> Copy for StepCx<'_, S> {}
 
 pub(super) fn button<S: 'static>(
-    c: Ctx<'_, S>,
+    c: StepCx<'_, S>,
     key: &str,
     label: &str,
     kind: ButtonKind,
@@ -58,7 +58,8 @@ pub(super) fn button<S: 'static>(
         .w_full()
 }
 
-fn known<S: 'static>(t: &Tokens, model: &SignInModel<'_>, send: Dispatch<S>) -> Option<El> {
+fn known<S: 'static>(c: StepCx<'_, S>, model: &SignInModel<'_>) -> Option<El> {
+    let (t, size, send) = (c.t, c.size, c.send);
     if model.known.is_empty() {
         return None;
     }
@@ -68,11 +69,12 @@ fn known<S: 'static>(t: &Tokens, model: &SignInModel<'_>, send: Dispatch<S>) -> 
             .subtitle(k.host.clone())
             .on_press(move |state: &mut S| send(state, SignInIntent::ChooseInstance(id.clone())))
             .build(t)
+            .min_h(touch_height(t, size))
     });
     Some(
         col()
             .key("known-instances")
-            .role("list")
+            .role("listbox")
             .label(strings::KNOWN)
             .w_full()
             .gap(t.layout.space.xxs)
@@ -82,7 +84,7 @@ fn known<S: 'static>(t: &Tokens, model: &SignInModel<'_>, send: Dispatch<S>) -> 
 }
 
 fn instance<S: 'static>(
-    c: Ctx<'_, S>,
+    c: StepCx<'_, S>,
     model: &SignInModel<'_>,
     address: fn(&mut S) -> &mut TextEdit,
     checking: bool,
@@ -95,7 +97,7 @@ fn instance<S: 'static>(
         .disabled(checking)
         .view(t, model.address, address);
     let mut body = vec![words(t, "step-body", strings::INSTANCE_BODY), field];
-    body.extend(known(t, model, send));
+    body.extend(known(c, model));
     let primary = ButtonProps::new(
         "submit-address",
         if checking {
@@ -128,7 +130,7 @@ fn instance<S: 'static>(
     }
 }
 
-fn problem<S: 'static>(c: Ctx<'_, S>, problem: &SignInProblem) -> Step {
+fn problem<S: 'static>(c: StepCx<'_, S>, problem: &SignInProblem) -> Step {
     let t = c.t;
     let (title, cause, next) = strings::problem(problem);
     let body = col()
@@ -167,7 +169,7 @@ pub(super) fn step<S: 'static>(
     size: SizeClass,
     send: Dispatch<S>,
 ) -> Step {
-    let c = Ctx { t, size, send };
+    let c = StepCx { t, size, send };
     match &model.stage {
         SignInStage::Welcome => Step {
             heading: strings::WELCOME.to_owned(),
