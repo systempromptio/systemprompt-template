@@ -37,30 +37,35 @@ pub(super) fn entry_columns(
             label: "Name",
             class: "",
             hint: "The id as declared under services/",
+            priority: None,
         },
         SortColumn {
             key: "status",
             label: "Status",
             class: "",
             hint: "Whether the entry is enabled in its YAML",
+            priority: None,
         },
         SortColumn {
             key: "members",
             label: members_label,
             class: "sp-table__cell--num",
             hint: members_hint,
+            priority: None,
         },
         SortColumn {
             key: "visibility",
             label: "Visibility",
             class: "",
             hint: "Public, or restricted to the roles and groups a rule names",
+            priority: None,
         },
         SortColumn {
             key: "grants",
             label: "Grants",
             class: "sp-table__cell--num",
             hint: "Access-control rules naming this entry directly",
+            priority: None,
         },
     ]
 }

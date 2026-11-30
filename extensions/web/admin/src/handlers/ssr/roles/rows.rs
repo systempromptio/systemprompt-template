@@ -8,6 +8,9 @@
 use crate::handlers::ssr::entity_kind::entity_kind_label;
 use crate::handlers::ssr::entity_urls::entity_access_url;
 use crate::handlers::ssr::types::SortHeaderView;
+#[cfg(feature = "gateway")]
+use crate::handlers::ssr::types::table::ColumnPriority;
+use crate::handlers::ssr::types::table::SortColumn;
 use crate::repositories::config::gateway::RouteLabels;
 use crate::repositories::roles::entitlements::RoleEntitlementRow;
 use crate::repositories::roles::members::RoleHolderRow;
@@ -173,45 +176,50 @@ pub(super) fn sort_headers(query: &RolesQuery) -> Vec<SortHeaderView> {
     let current = query.sort_key();
     let descending = query.descending();
     [
-        (
-            "person",
-            "Person",
-            "sp-col-person",
-            "The account the role is held by.",
-        ),
-        (
-            "roles",
-            "Roles",
-            "sp-col-roles",
-            "Every role this person holds. A coloured role was granted by hand; a grey one comes from the directory.",
-        ),
+        SortColumn {
+            key: "person",
+            label: "Person",
+            class: "sp-col-person",
+            hint: "The account the role is held by.",
+            priority: None,
+        },
+        SortColumn {
+            key: "roles",
+            label: "Roles",
+            class: "sp-col-roles",
+            hint: "Every role this person holds. A coloured role was granted by hand; a grey one comes from the directory.",
+            priority: None,
+        },
         #[cfg(feature = "gateway")]
-        (
-            "requests",
-            "Requests 30d",
-            "sp-table__cell--num sp-col-num",
-            "Gateway requests this account made in the last 30 days.",
-        ),
+        SortColumn {
+            key: "requests",
+            label: "Requests 30d",
+            class: "sp-table__cell--num sp-col-num",
+            hint: "Gateway requests this account made in the last 30 days.",
+            priority: Some(ColumnPriority::Tertiary),
+        },
         #[cfg(feature = "gateway")]
-        (
-            "cost",
-            "Cost 30d",
-            "sp-table__cell--num sp-col-num",
-            "What those requests cost.",
-        ),
+        SortColumn {
+            key: "cost",
+            label: "Cost 30d",
+            class: "sp-table__cell--num sp-col-num",
+            hint: "What those requests cost.",
+            priority: None,
+        },
     ]
     .into_iter()
-    .map(|(key, label, class, hint)| {
-        let active = current == key;
+    .map(|col| {
+        let active = current == col.key;
         // Why: an empty `dir` is this page's "default direction", not a third
         // value — it is what the query parser reads as ascending.
         let next_dir = if active && !descending { "desc" } else { "" };
         SortHeaderView::new(
-            (label, class, hint),
-            query.url_with(&[("sort", key), ("dir", next_dir)]),
+            (col.label, col.class, col.hint),
+            query.url_with(&[("sort", col.key), ("dir", next_dir)]),
             active,
             descending,
         )
+        .with_priority(col.priority)
     })
     .collect()
 }

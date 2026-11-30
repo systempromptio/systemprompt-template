@@ -57,7 +57,7 @@
             <td data-priority="3" class="sp-table__cell--num sp-u-num">{{#if route.position}}{{route.position}}{{else}}<span class="sp-badge sp-badge--muted">catch-all</span>{{/if}}</td>
             <td class="sp-table__cell--primary"><a class="sp-table__link" href="/admin/gateway?tab=routes">{{route.label}}</a><span class="sp-p-gateway__sub sp-u-mono">{{route.id}}</span></td>
             <td data-priority="2" class="sp-table__cell--mono">{{route.model_pattern}}{{#if route.upstream}} → {{route.upstream}}{{/if}}</td>
-            <td>{{#if provider}}<a class="sp-table__link" href="/admin/gateway?tab=providers#provider-{{provider}}">{{provider_label}}</a><span class="sp-p-gateway__sub sp-u-mono">{{provider}}</span>{{else}}<span class="sp-u-text-tertiary">{{#if provider_label}}{{provider_label}}{{else}}—{{/if}}</span>{{/if}}</td>
+            <td data-label="Provider">{{#if provider}}<a class="sp-table__link" href="/admin/gateway?tab=providers#provider-{{provider}}">{{provider_label}}</a><span class="sp-p-gateway__sub sp-u-mono">{{provider}}</span>{{else}}<span class="sp-u-text-tertiary">{{#if provider_label}}{{provider_label}}{{else}}—{{/if}}</span>{{/if}}</td>
             <td data-priority="4">{{> components/badge tone=surface_tone text=surface}}</td>
             <td data-priority="4" class="sp-table__cell--muted">{{#if route.fallback}}{{route.fallback}}{{else}}<span class="sp-u-text-tertiary">—</span>{{/if}}</td>
             <td data-priority="3" class="sp-table__cell--muted">{{#if route.requires}}{{route.requires}}{{else}}<span class="sp-u-text-tertiary">—</span>{{/if}}</td>

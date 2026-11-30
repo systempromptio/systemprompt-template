@@ -26,6 +26,18 @@ pub struct SortHeaderView {
     pub active: bool,
     pub aria_sort: &'static str,
     pub indicator: &'static str,
+    // Why: the column's drop order as the table narrows; the header partial
+    // writes it as `data-priority`, so a template never matches on a label.
+    pub priority: Option<ColumnPriority>,
+}
+
+/// How early a column gives way as its table narrows; an unranked column stays.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub enum ColumnPriority {
+    #[serde(rename = "2")]
+    Secondary,
+    #[serde(rename = "3")]
+    Tertiary,
 }
 
 // Why: One column an operator can order a list by. Four pages declared this
@@ -37,6 +49,7 @@ pub struct SortColumn {
     pub label: &'static str,
     pub class: &'static str,
     pub hint: &'static str,
+    pub priority: Option<ColumnPriority>,
 }
 
 impl SortHeaderView {
@@ -81,7 +94,14 @@ impl SortHeaderView {
             } else {
                 "\u{25b2}"
             },
+            priority: None,
         }
+    }
+
+    #[must_use]
+    pub const fn with_priority(mut self, priority: Option<ColumnPriority>) -> Self {
+        self.priority = priority;
+        self
     }
 }
 

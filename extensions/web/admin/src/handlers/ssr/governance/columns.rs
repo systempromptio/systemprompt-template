@@ -12,6 +12,7 @@
 
 use super::urls::ColumnHeader;
 use super::{GovernanceQuery, GovernanceTab};
+use crate::handlers::ssr::types::table::ColumnPriority;
 use crate::repositories::governance::decision_log::DecisionSort;
 
 pub(super) fn columns(
@@ -23,10 +24,10 @@ pub(super) fn columns(
         GovernanceTab::Decisions => vec![
             ColumnHeader::sortable("When", "sp-col-date", "when", query, sort),
             ColumnHeader::sortable("Outcome", "sp-col-status", "decision", query, sort),
-            ColumnHeader::plain("Target", "sp-col-text"),
+            ColumnHeader::plain("Target", "sp-col-text").ranked(ColumnPriority::Secondary),
             ColumnHeader::sortable("User", "sp-col-identity", "user", query, sort),
-            ColumnHeader::plain("Reason", "sp-col-multiline"),
-            ColumnHeader::plain("Chain", "sp-col-text"),
+            ColumnHeader::plain("Reason", "sp-col-multiline").ranked(ColumnPriority::Tertiary),
+            ColumnHeader::plain("Chain", "sp-col-text").ranked(ColumnPriority::Tertiary),
             ColumnHeader::plain("Trace", "sp-col-trace"),
         ],
         #[cfg(feature = "gateway")]

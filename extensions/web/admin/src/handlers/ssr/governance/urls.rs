@@ -7,6 +7,8 @@
 
 use serde::Serialize;
 
+use crate::handlers::ssr::types::table::ColumnPriority;
+
 use super::{BASE_URL, GovernanceQuery};
 use crate::handlers::ssr::list_view::{PageWindow, Pagination};
 use crate::repositories::governance::decision_log::DecisionSort;
@@ -86,6 +88,7 @@ pub(super) struct ColumnHeader {
     pub(super) aria_sort: &'static str,
     pub(super) indicator: &'static str,
     pub(super) hint: Option<&'static str>,
+    pub(super) priority: Option<ColumnPriority>,
 }
 
 impl ColumnHeader {
@@ -98,7 +101,13 @@ impl ColumnHeader {
             aria_sort: "none",
             indicator: "",
             hint: None,
+            priority: None,
         }
+    }
+
+    pub(super) const fn ranked(mut self, priority: ColumnPriority) -> Self {
+        self.priority = Some(priority);
+        self
     }
 
     // Why: clicking the active column flips the direction rather than
@@ -134,6 +143,7 @@ impl ColumnHeader {
                 "\u{2193}"
             },
             hint: None,
+            priority: None,
         }
     }
 }

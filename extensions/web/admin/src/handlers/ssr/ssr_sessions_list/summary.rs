@@ -42,6 +42,7 @@ pub(super) fn build_sort_headers(
             } else {
                 "↕"
             },
+            priority: None,
         }
     };
     SessionsSortHeaders {
