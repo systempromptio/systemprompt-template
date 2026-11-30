@@ -6,7 +6,7 @@
 
 mod path;
 
-pub use path::{brand_mark, notch_path};
+pub use path::{MARK_SIZES, brand_mark, notch_path};
 
 use crate::theme::Tokens;
 use crate::theme::rune::{Color, El, Shadow, col};

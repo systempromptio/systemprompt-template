@@ -3,11 +3,18 @@
 
 use crate::feedback::Tone;
 use crate::theme::Tokens;
-use crate::theme::rune::{El, Path, Shape, canvas};
+use crate::theme::rune::{El, LineCap, Path, Shape, canvas};
 
-
-// Why: the mark's side over its large corner radius.
-const MARK_CORNER: f32 = 5.0;
+// Why: the brand asset's own grid (storage/files/images/icon.svg is drawn on
+// a 32 unit square); the theme's brand-mark corners are on the same grid.
+const MARK_GRID: f32 = 32.0;
+// Why: the icon's strokes on that grid: the chevron's three points, the
+// slash's two, and the stroke width, traced from icon.svg.
+const CHEVRON: [[f32; 2]; 3] = [[14.0, 10.0], [8.0, 16.0], [14.0, 22.0]];
+const SLASH: [[f32; 2]; 2] = [[24.0, 10.0], [18.0, 22.0]];
+const STROKE: f32 = 2.5;
+// Why: the sizes the mark is drawn at, in points.
+pub const MARK_SIZES: [f32; 5] = [16.0, 20.0, 24.0, 32.0, 48.0];
 
 // Why: the control point distance that makes a cubic Bezier match a
 // quarter circle to within 0.03 percent of its radius.
@@ -33,19 +40,26 @@ pub fn notch_path(w: f32, h: f32, radii: [f32; 4]) -> Path {
         .close()
 }
 
-// Why: the brand mark is a square of side `side` in the notched shape,
-// filled with the accent and hidden from readers as decoration. Its large
-// corners are a fifth of the side, so the cut corner reads at any size; a
-// radius from the scale clamps to a near circle at icon size or vanishes on a
-// large mark.
+// Why: The product's mark, traced from the brand icon: the notched tile in
+// the accent with the code chevron and slash in the ink that reads on it.
+// The tile's corners are the theme's brand-mark shape on the icon's grid,
+// scaled with the side, so the notch reads the same at 16 as at 48. Hidden
+// from readers as decoration; the product name beside it is the label.
 #[must_use]
 pub fn brand_mark(t: &Tokens, key: impl Into<String>, side: f32) -> El {
-    let [_, notch, _, _] = t.shapes.brand_mark;
-    let main = side / MARK_CORNER;
-    let radii = [main, notch.min(main), main, main];
-    let fill = Tone::Accent.colors(t).solid;
-    canvas(Shape::new().fill_path(&notch_path(side, side, radii), fill))
-        .key(key.into())
-        .size(side, side)
-        .a11y_hidden()
+    let unit = side / MARK_GRID;
+    let radii = t.shapes.brand_mark.map(|r| r * unit);
+    let tone = Tone::Accent.colors(t);
+    let at = |p: [f32; 2]| [p[0] * unit, p[1] * unit];
+    let chevron = Path::new()
+        .move_to(at(CHEVRON[0]))
+        .line_to(at(CHEVRON[1]))
+        .line_to(at(CHEVRON[2]));
+    let slash = Path::new().move_to(at(SLASH[0])).line_to(at(SLASH[1]));
+    let width = STROKE * unit;
+    let shape = Shape::new()
+        .fill_path(&notch_path(side, side, radii), tone.solid)
+        .stroke_path(&chevron, width, LineCap::Round, tone.on_solid)
+        .stroke_path(&slash, width, LineCap::Round, tone.on_solid);
+    canvas(shape).key(key.into()).size(side, side).a11y_hidden()
 }
