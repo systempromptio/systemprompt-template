@@ -16,12 +16,12 @@ pub const RETRY: &str = "Try again";
 pub const NEXT_LOAD: &str = "Check the connection, then try again.";
 
 pub const EMPTY_TITLE: &str = "No facts yet";
-pub const EMPTY_BODY: &str = "Facts appear here as your team's work is recorded and confirmed.";
+pub const EMPTY_BODY: &str = "A fact arrives here when you accept a memory proposal. Agents propose one when a session settles a decision or a preference.";
 pub const NO_MATCHES_TITLE: &str = "No matching facts";
 pub const NO_MATCHES_BODY: &str = "Clear the filters or try other words.";
 pub const UNAVAILABLE: &str = "Brain unavailable";
 pub const OFFLINE_TITLE: &str = "Offline";
-pub const OFFLINE: &str = "You are offline. Facts show when the connection returns.";
+pub const OFFLINE: &str = "Facts show when the connection returns";
 pub const DENIED_TITLE: &str = "Brain blocked by policy";
 pub const DENIED: &str = "Your account may not read the Brain on this instance";
 pub const NEXT_DENIED: &str = "Ask an administrator for access.";
@@ -124,7 +124,7 @@ pub fn from(source: &str, ago: &str) -> String {
 
 #[must_use]
 pub fn saved(when: &str) -> String {
-    format!("You are offline. These are the facts as saved {when}.")
+    format!("Showing the facts as saved {when}")
 }
 
 #[must_use]

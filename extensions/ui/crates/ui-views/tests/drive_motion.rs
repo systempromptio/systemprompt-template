@@ -68,16 +68,18 @@ fn cell(
 }
 
 // Why: as the preview's text finishes fading in Rune stops drawing it
-// through a layer and draws it direct, and its edge pixels rasterise a shade
-// apart; no element changes on that frame (a Rune rendering detail, also
-// met by the governance detail, reported in the hand-off).
+// through a layer and draws it direct (rune crates/rune/src/runtime/paint/
+// build/layers.rs:83, a presented opacity strictly between 0 and 1 takes a
+// layer), and its edge pixels rasterise a shade apart; no element changes
+// on that frame. The details and revisions in the meta role meet it in both
+// brands' dark scheme.
 const ALLOW: &[AllowRow] = &[AllowRow::new(
     "snap",
     "",
-    "zoom/systemprompt/dark",
+    "zoom/systemprompt/dark|zoom/graphite/dark",
     "the end of a fade switches text from layer to direct drawing",
 )
-.max(2)];
+.max(4)];
 
 #[test]
 fn drive_motion_gate() {

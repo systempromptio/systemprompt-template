@@ -31,6 +31,7 @@ pub struct FactRow {
 pub struct FilterChip {
     pub id: RowRef,
     pub label: String,
+    pub count: u32,
     pub on: bool,
 }
 

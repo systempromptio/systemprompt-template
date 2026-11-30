@@ -1,22 +1,21 @@
 //! The states the Drive and Brain pages share besides their content:
 //! loading drawn as placeholder rows in the content row's own box (so the
 //! content lands where they stood), empty with its one action, a failed read
-//! with its cause and a retry, offline with what was saved and when, a
-//! refusal by policy that names its rule when the model has one, and the
-//! more-to-load footer of a partial list.
+//! as the kit's callout with its cause, the next step and a retry, offline
+//! as the kit's one connection strip with what was saved and when, a refusal
+//! by policy as a calm callout that names its rule when the model has one,
+//! and the more-to-load footer of a partial list.
 
 use systemprompt_ui_components::button::ButtonProps;
 use systemprompt_ui_components::empty_state::EmptyState;
-use systemprompt_ui_components::feedback::{Banner, Tone};
 use systemprompt_ui_components::motion;
+use systemprompt_ui_components::notice::{Callout, CalloutTone, ConnectionStrip};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::skeleton::Skeleton;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, Icon, LiveRegion, col, el};
-use systemprompt_ui_components::theme::rune_kit::glyphs;
+use systemprompt_ui_components::theme::rune::{El, Icon, LiveRegion, col, el, row};
 
 use crate::look;
-use crate::transcript::explain;
 
 // Why: the share of a row a placeholder name takes, about a typical name.
 const NAME_SHARE: f32 = 0.45;
@@ -87,59 +86,51 @@ pub(crate) fn empty(
         .child(state.build(t))
 }
 
-pub(crate) fn failed(t: &Tokens, words: &StateWords, retry: El) -> El {
+// Why: a blocking state as the kit's callout: the title, the cause, the
+// next step, and the one action under them in its touch-sized box.
+fn callout(t: &Tokens, words: &StateWords, tone: CalloutTone, size: SizeClass, action: El) -> El {
     let StateWords {
         key,
         title,
         cause,
         next,
     } = *words;
+    let mut block = Callout::new(format!("{key}-state"), tone, title, cause).size_class(size);
+    if !next.is_empty() {
+        block = block.next_step(next);
+    }
     col()
         .key(key.to_owned())
         .w_full()
-        .grow(1.0)
-        .justify_center()
-        .live_region(LiveRegion::Assertive)
+        .child(block.build(t).child(row().child(action)))
+}
+
+pub(crate) fn failed(t: &Tokens, words: &StateWords, size: SizeClass, retry: El) -> El {
+    callout(t, words, CalloutTone::Danger, size, retry).live_region(LiveRegion::Assertive)
+}
+
+// Why: offline is the kit's one amber strip, saying what is shown and from
+// when; the frame has no strip of its own yet, so the page carries it.
+pub(crate) fn offline(t: &Tokens, key: &str, title: &str, saved: &str, size: SizeClass) -> El {
+    col()
+        .key(key.to_owned())
+        .w_full()
+        .live_region(LiveRegion::Polite)
         .child(
-            EmptyState::new(format!("{key}-state"), title.to_owned())
-                .icon(&glyphs::CIRCLE_X)
-                .description(explain(cause, next))
-                .action(retry)
+            ConnectionStrip::new(title)
+                .saved(saved)
+                .size_class(size)
                 .build(t),
         )
 }
 
-pub(crate) fn offline(t: &Tokens, key: &str, title: &str, words: &str) -> El {
-    Banner::new(key.to_owned(), Tone::Warning, words.to_owned())
-        .title(title.to_owned())
-        .build(t)
-        .live_region(LiveRegion::Polite)
-}
-
-// Why: a refusal is a state of the page, drawn calm: the lock, what the
-// rule says, and the one way forward as the action.
-pub(crate) fn denied(t: &Tokens, words: &StateWords, ask: El) -> El {
-    let StateWords {
-        key,
-        title,
-        cause,
-        next,
-    } = *words;
-    col()
-        .key(key.to_owned())
+// Why: a refusal is a state of the page, drawn calm: what the rule says
+// and the one way forward as the action.
+pub(crate) fn denied(t: &Tokens, words: &StateWords, size: SizeClass, ask: El) -> El {
+    callout(t, words, CalloutTone::Info, size, ask)
         .role("group")
-        .label(title.to_owned())
-        .w_full()
-        .grow(1.0)
-        .justify_center()
+        .label(words.title.to_owned())
         .live_region(LiveRegion::Polite)
-        .child(
-            EmptyState::new(format!("{key}-state"), title.to_owned())
-                .icon(&glyphs::LOCK)
-                .description(explain(cause, next))
-                .action(ask)
-                .build(t),
-        )
 }
 
 // Why: a partial list ends on the way to the rest rather than a blank edge.

@@ -1,13 +1,16 @@
 //! The Brain page in the main area: its heading, then whether the Brain can
 //! be used here (off, not enabled for this instance and how to enable it,
-//! or checking), and when it can, the review queue above the facts.
+//! or checking), and when it can, the review queue above the facts. At
+//! Wide the queue and the facts stand in two columns, the queue leading.
+//! Offline, the connection strip leads the page.
 
 use systemprompt_harness::client::screen::brain::{Availability, BrainFailure, Load};
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, ScrollSpec, TextEdit, col, text};
+use systemprompt_ui_components::theme::rune::{El, ScrollSpec, TextEdit, col, row};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
+use systemprompt_ui_components::typography;
 
 use super::facts::{frame, list, search};
 use super::model::{BrainLink, BrainPage};
@@ -22,6 +25,10 @@ pub const BRAIN_KEY: &str = "brain";
 const SKELETON_ROWS: usize = 6;
 // Why: the facts are prose, so the page keeps the reading column's width.
 const MAX_WIDTH: f32 = 820.0;
+// Why: at Wide the two columns side by side: the queue's cards at a
+// card's measure beside the facts at the reading column's.
+const WIDE_WIDTH: f32 = 1240.0;
+const QUEUE_SHARE: f32 = 0.4;
 
 pub fn brain_page<S: 'static>(
     t: &Tokens,
@@ -30,15 +37,12 @@ pub fn brain_page<S: 'static>(
     host: BrainHost<S>,
     size: SizeClass,
 ) -> El {
-    let k = &t.kit;
     let s = &t.layout.space;
     let gutter = if size.is_compact() { s.md } else { s.lg };
-    let heading = text(strings::BRAIN)
+    let heading = typography::page_title(t, size, strings::BRAIN)
         .key("brain-title")
-        .role("heading")
-        .level(1)
-        .font(t.headings.title)
-        .color(k.c.text_base);
+        .level(1);
+    let wide = size == SizeClass::Wide && page.availability == Availability::Ready;
     let parts = match page.availability {
         Availability::Ready => ready(t, page, edit, host, size),
         other => vec![gate(t, other, host.send, size)],
@@ -46,14 +50,14 @@ pub fn brain_page<S: 'static>(
     let column = col()
         .key("brain-column")
         .w_full()
-        .max_w(MAX_WIDTH)
+        .max_w(if wide { WIDE_WIDTH } else { MAX_WIDTH })
         .px(gutter)
         .pt(s.md)
         .pb(s.lg)
         .gap(s.md)
         .child(heading)
         .children(parts);
-    col()
+    let mut region = col()
         .key(BRAIN_KEY)
         .role("region")
         .label(strings::BRAIN)
@@ -62,8 +66,20 @@ pub fn brain_page<S: 'static>(
         .min_h(s.none)
         .scroll(ScrollSpec::default())
         .scroll_edge_fade(s.lg)
-        .items_center()
-        .child(column)
+        .items_center();
+    if let (Availability::Ready, BrainLink::Offline { saved }) = (page.availability, &page.link) {
+        let words = saved
+            .as_deref()
+            .map_or_else(|| strings::OFFLINE.to_owned(), strings::saved);
+        region = region.child(offline(
+            t,
+            "brain-offline",
+            strings::OFFLINE_TITLE,
+            &words,
+            size,
+        ));
+    }
+    region.child(column)
 }
 
 fn loading(t: &Tokens, size: SizeClass) -> El {
@@ -125,7 +141,7 @@ fn facts<S: 'static>(t: &Tokens, page: &BrainPage, size: SizeClass, send: Dispat
             let ask = act(
                 t,
                 ("brain-ask", strings::ASK_ACCESS),
-                ButtonKind::Primary,
+                ButtonKind::Secondary,
                 size,
                 (send, BrainIntent::AskForAccess),
             );
@@ -137,6 +153,7 @@ fn facts<S: 'static>(t: &Tokens, page: &BrainPage, size: SizeClass, send: Dispat
                     strings::DENIED,
                     strings::NEXT_DENIED,
                 ),
+                size,
                 ask,
             )
         },
@@ -144,7 +161,7 @@ fn facts<S: 'static>(t: &Tokens, page: &BrainPage, size: SizeClass, send: Dispat
             let retry = act(
                 t,
                 ("brain-retry", strings::RETRY),
-                ButtonKind::Primary,
+                ButtonKind::Secondary,
                 size,
                 (send, BrainIntent::RetryLoad),
             );
@@ -161,6 +178,7 @@ fn facts<S: 'static>(t: &Tokens, page: &BrainPage, size: SizeClass, send: Dispat
                     strings::failure(*failure),
                     next,
                 ),
+                size,
                 retry,
             )
         },
@@ -181,15 +199,10 @@ fn facts<S: 'static>(t: &Tokens, page: &BrainPage, size: SizeClass, send: Dispat
                 );
                 empty(t, &said, &glyphs::SEARCH, Some(clear))
             } else {
-                let open = act(
-                    t,
-                    ("brain-open-instance", strings::OPEN_INSTANCE),
-                    ButtonKind::Primary,
-                    size,
-                    (send, BrainIntent::OpenInstance),
-                );
+                // Why: facts arrive through accepted proposals; the state says
+                // so, and there is nothing to press until one is waiting.
                 let said = words("brain-empty", strings::EMPTY_TITLE, strings::EMPTY_BODY, "");
-                empty(t, &said, &glyphs::SPARKLE, Some(open))
+                empty(t, &said, &glyphs::SPARKLE, None)
             }
         },
         Load::Ready(facts) => list(t, facts, page.selected.as_ref(), size, send),
@@ -203,23 +216,15 @@ fn ready<S: 'static>(
     host: BrainHost<S>,
     size: SizeClass,
 ) -> Vec<El> {
+    let s = &t.layout.space;
     let send = host.send;
-    let mut parts = Vec::new();
-    if let BrainLink::Offline { saved } = &page.link {
-        let words = saved
-            .as_deref()
-            .map_or_else(|| strings::OFFLINE.to_owned(), strings::saved);
-        parts.push(offline(t, "brain-offline", strings::OFFLINE_TITLE, &words));
-    }
-    if let Some(queue) = queue(t, &page.queue, size, send) {
-        parts.push(queue);
-    }
+    let mut list = Vec::new();
     // Why: the search stands while the facts load, so the first fact lands
     // where the first placeholder stood.
     if page.facts.ready().is_some() || page.facts.is_loading() {
-        parts.push(search(t, edit, &page.filters, host, size));
+        list.push(search(t, edit, &page.filters, host, size));
     }
-    parts.push(facts(t, page, size, send));
+    list.push(facts(t, page, size, send));
     if page.more && page.facts.ready().is_some_and(|f| !f.is_empty()) {
         let load = act(
             t,
@@ -228,7 +233,34 @@ fn ready<S: 'static>(
             size,
             (send, BrainIntent::LoadMore),
         );
-        parts.push(more(t, "brain-partial", strings::MORE_TO_LOAD, load));
+        list.push(more(t, "brain-partial", strings::MORE_TO_LOAD, load));
     }
-    parts
+    let Some(queue) = queue(t, &page.queue, size, send) else {
+        return list;
+    };
+    if size != SizeClass::Wide {
+        list.insert(0, queue);
+        return list;
+    }
+    vec![
+        row()
+            .key("brain-columns")
+            .w_full()
+            .gap(s.lg)
+            .child(
+                col()
+                    .key("brain-queue-column")
+                    .w_frac(QUEUE_SHARE)
+                    .child(queue),
+            )
+            .child(
+                col()
+                    .key("brain-facts-column")
+                    .grow(1.0)
+                    .shrink()
+                    .min_w(s.none)
+                    .gap(s.md)
+                    .children(list),
+            ),
+    ]
 }
