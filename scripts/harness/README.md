@@ -1,14 +1,20 @@
 # scripts/harness
 
-Scripts for the desktop shell workspace (`extensions/harness`) and the
-`harness` flavour. A script lives here when a recipe in `harness.just` and
-the `Harness` workflow both need it, so the two cannot drift; anything one
-recipe alone needs stays inline in `harness.just`.
+Scripts for the harness desktop app: the Rune desktop host (crate
+`systemprompt-ui-desktop` in `extensions/ui`, binary `harness`) and the
+brand workspace it depends on (`extensions/harness`). A script lives here
+when a recipe in `harness.just` and another caller (the pre-commit hook, the
+evidence run) both need it, so the two cannot drift; anything one recipe alone
+needs stays inline in `harness.just`.
 
 | Script | Does |
 |---|---|
-| `toolchain.sh` | prints `rustc -Vv` and `cargo -V` as resolved from inside `extensions/harness`, then on Linux proves the C++ runtime the shell links: it compiles one line of C++ with the compiler cargo's configuration names (`CXX`) and links it against libstdc++ with the linker driver the configuration names for the host target, and fails with one line naming the missing package and the GCC installation the driver selected. macOS and Windows print that the check does not apply, since their C++ runtime ships with the platform toolchain |
-| `cargo.sh` | runs `resolve`, `check`, `test`, `clippy`, `fmt-check`, `build-release` or `deny` from inside `extensions/harness`, so rustup resolves the workspace's own toolchain (`fmt-check` uses the template's, for its `rustfmt.toml`). Every verb but `build-release` covers the shell workspace and then its tests workspace (`extensions/harness/tests`); both build into `extensions/harness/target` unless `CARGO_TARGET_DIR` is set |
+| `toolchain.sh` | prints `rustc -Vv` and `cargo -V` as resolved from inside `extensions/harness` and from inside `extensions/ui`, the two directories whose `rust-toolchain.toml` the app's builds use |
+| `cargo.sh` | runs `resolve`, `check`, `test`, `clippy`, `fmt-check` or `deny` from inside `extensions/harness` and then `extensions/harness/tests`, so rustup resolves the workspace's own toolchain (`fmt-check` uses the template's, for its `rustfmt.toml`); both build into `extensions/harness/target` unless `CARGO_TARGET_DIR` is set. `build-release` builds the `harness` binary from inside `extensions/ui` into `extensions/ui/target/release` |
+| `evidence/run`, `evidence/run.ps1` | the evidence run on macOS and Windows: the steps in `evidence/steps.txt` into an untracked `evidence/<host>-<timestamp>/` folder, `evidence/index.sh` writes its page |
+
+The check, tests, clippy and UI gates of the app itself run through the
+`ui-*` recipes (`ui.just`, `scripts/ui/cargo.sh`).
 
 Every script here runs on macOS and Linux, and under Git Bash on a Windows
 runner: no GNU-only flags.

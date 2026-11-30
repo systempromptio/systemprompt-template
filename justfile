@@ -563,8 +563,8 @@ lint-repo-hygiene:
     bash scripts/lint-repo-hygiene.sh
 
 # Every Cargo workspace the supply-chain recipes scan. `tests/`, the phone
-# apps' binding library (`extensions/mobile/core`), the desktop shell
-# (`extensions/harness`) and the shell's tests (`extensions/harness/tests`)
+# apps' binding library (`extensions/mobile/core`), the desktop app's brand
+# crate (`extensions/harness`) and its tests (`extensions/harness/tests`)
 # are excluded from the root workspace, so a bare root-level scan silently
 # skips their lockfiles.
 workspaces := ". tests extensions/mobile/core extensions/harness extensions/harness/tests"

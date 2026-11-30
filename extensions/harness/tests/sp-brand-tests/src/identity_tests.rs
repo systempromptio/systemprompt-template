@@ -23,8 +23,18 @@ fn brand_tables_hold_the_agreed_values() {
     assert_eq!(sp.display_name(), "systemprompt Harness");
     assert_eq!(sp.vendor(), "systemprompt");
     assert_eq!(sp.scheme(), "sp-harness");
-    assert_eq!(sp.default_instance(), "https://systemprompt.io");
     assert_eq!(sp.app_id(), "io.systemprompt.harness");
+}
+
+#[test]
+fn only_a_dev_build_names_a_default_instance() {
+    let dev = option_env!("SYSTEMPROMPT_HARNESS_DEV_INSTANCE").unwrap_or("http://127.0.0.1:8080");
+    for brand in Brand::ALL {
+        assert_eq!(brand.default_instance(), None);
+        assert_eq!(Identity::of(brand, Channel::Internal).default_instance(), None);
+        assert_eq!(Identity::of(brand, Channel::Canary).default_instance(), None);
+        assert_eq!(Identity::of(brand, Channel::Dev).default_instance(), Some(dev));
+    }
 }
 
 #[test]
@@ -52,7 +62,7 @@ fn current_identity_is_in_the_table() {
         workspace
             .lines()
             .any(|line| line.trim() == format!("version = \"{}\"", id.version())),
-        "the identity's version is the shell workspace's version"
+        "the identity's version is the brand workspace's version"
     );
     assert_eq!(id.config_dir_name(), ".harness");
 }

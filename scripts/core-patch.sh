@@ -5,17 +5,16 @@
 # crate that workspace's lockfile resolves, and hides the manifests and locks
 # from git; `off` restores the committed pin. The workspaces are the root, the
 # separate tests/, the phone apps' binding workspace (extensions/mobile/core),
-# so the library a phone loads is built from the same checkout, and the
-# desktop shell with its tests workspace (extensions/harness,
-# extensions/harness/tests), so the shell is built from it too. The checkout
-# must hold every crate a lockfile names: one without core's device crates
-# cannot be switched on while the shell depends on them, and `on` names the
-# missing crate before it changes anything.
+# so the library a phone loads is built from the same checkout, and the UI
+# workspace (extensions/ui), so the desktop app is built from it too. The
+# checkout must hold every crate a lockfile names: one without core's device
+# crates cannot be switched on while the desktop app depends on them, and
+# `on` names the missing crate before it changes anything.
 #   scripts/core-patch.sh on <core checkout> | off | status
 set -euo pipefail
 cd "$(dirname "$0")/.."
 url=https://github.com/systempromptio/systemprompt-core
-workspaces=(. tests extensions/mobile/core extensions/harness extensions/harness/tests)
+workspaces=(. tests extensions/mobile/core extensions/ui)
 files=()
 for w in "${workspaces[@]}"; do
     files+=("$w/Cargo.toml" "$w/Cargo.lock")
@@ -68,7 +67,7 @@ case "${1:-status}" in
   off)
     git update-index --no-skip-worktree "${files[@]}"
     git checkout -- "${files[@]}"
-    echo "core override off: the committed pin (bridge/CORE_REF, and the shell's own rev while it is apart) is back"
+    echo "core override off: the committed pin (bridge/CORE_REF) is back"
     ;;
   status) status ;;
   *) echo "usage: scripts/core-patch.sh on <core checkout> | off | status" >&2; exit 2 ;;

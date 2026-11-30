@@ -73,8 +73,9 @@ just harness-clippy    2>&1 | tee evidence/harness-clippy.log
 just harness-test      2>&1 | tee evidence/harness-test.log
 ```
 
-The first of the last three builds the window toolkit and takes several
-minutes. If the README lists other recipes, run each the same way with its
+These cover the brand workspace; the desktop app itself (the Rune host in
+`extensions/ui`) is built by `just harness-build-release` and checked by the
+`ui-*` recipes. If the README lists other recipes, run each the same way with its
 own log. Record the exit status of each; `tee` hides it, so read
 `${PIPESTATUS[0]}` straight after each line.
 
