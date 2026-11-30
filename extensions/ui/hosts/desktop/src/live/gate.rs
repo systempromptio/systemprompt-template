@@ -200,6 +200,8 @@ fn failure(failure: SignInFailure, address: String) -> SignInProblem {
         SignInFailure::RateLimited => SignInProblem::RateLimited,
         SignInFailure::Incompatible => SignInProblem::Incompatible,
         SignInFailure::Insecure => SignInProblem::Insecure,
+        SignInFailure::HarnessHostWithheld => SignInProblem::NoHarnessHost,
+        SignInFailure::HarnessNotEnabledForUser => SignInProblem::NotEnabled,
         SignInFailure::Failed => SignInProblem::Unexpected,
     }
 }
