@@ -288,7 +288,7 @@ screens:
       - { id: search_empty, title: "A search that matched nothing, with clear" }
       - { id: error, title: "A first load that failed, with why and retry" }
       - { id: stale, title: "A listing gone stale, with when and why" }
-      - { id: more, title: "Folders, and more documents held than listed" }
+      - { id: more, title: "Folders, and more documents to load" }
       - { id: large_text, title: The list at the largest font scale }
   - id: documents.document
     feature: documents

@@ -40,8 +40,6 @@ import io.systemprompt.mobile.design.FieldOptions
 import io.systemprompt.mobile.design.IconAction
 import io.systemprompt.mobile.design.ListRow
 import io.systemprompt.mobile.design.LoadingSkeleton
-import io.systemprompt.mobile.design.Notice
-import io.systemprompt.mobile.design.NoticeTone
 import io.systemprompt.mobile.design.PullToRefresh
 import io.systemprompt.mobile.design.RowDetails
 import io.systemprompt.mobile.design.SectionHeader
@@ -184,11 +182,11 @@ private fun Listing(screen: ListScreen.Shown, actions: ListActions) {
     if (screen.folders.isNotEmpty()) Folders(screen.folders)
     if (screen.documents.isNotEmpty()) Documents(screen.documents, actions.onOpen)
     if (screen.hasNextPage) {
-        Notice(
-            tone = NoticeTone.Info,
-            title = stringResource(R.string.documents_more_title),
-            body = stringResource(R.string.documents_more_body),
-            modifier = Modifier.testTag(DocumentsTags.LIST_MORE)
+        AppButton(
+            text = stringResource(R.string.documents_more),
+            onClick = actions.onNextPage,
+            variant = ButtonVariant.Secondary,
+            modifier = Modifier.fillMaxWidth().testTag(DocumentsTags.LIST_MORE)
         )
     }
 }

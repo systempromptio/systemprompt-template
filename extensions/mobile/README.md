@@ -33,7 +33,7 @@ gallery tests, and the tour. The Compose app gets no further design polish.
   (instance address, browser sign-in, pairing by camera scan or typed code,
   the key-trust prompt and a changed key, first sync, a managed device, every
   refusal the library reports); home; the screen a disabled feature draws.
-- **Built and tested, per feature** (core ddb65cb0bf, emulator, scripted
+- **Built and tested, per feature** (core e6f8b2f83b, emulator, scripted
   instance): approvals (the queue and a request with its decision);
   runs (the list with compact filters, a run's events and outputs, starting
   and cancelling, schedules); chat (agents, a conversation with stop and
@@ -41,8 +41,9 @@ gallery tests, and the tour. The Compose app gets no further design polish.
   and dictation, and the history); inbox (the notification feed, the
   permission to post notifications, this device's push token, and a
   notification opened by its id and handed on to the screen it leads to);
-  documents (the listing searched by name, and a document's facts with its
-  comment thread); preferences (account and instance, appearance,
+  documents (the listing searched by name and read page by page, and a
+  document's facts with its comment thread, people shown by the names the
+  instance gives them); preferences (account and instance, appearance,
   notifications, the admitted features, diagnostics, sign-out).
 - **Test counts:** 114 JVM tests pass. On the emulator the default run passes
   49 instrumented tests (43 more skip there: the flow suites that need their

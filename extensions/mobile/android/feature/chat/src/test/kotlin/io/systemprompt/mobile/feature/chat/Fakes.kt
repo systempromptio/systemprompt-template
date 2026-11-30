@@ -65,7 +65,7 @@ internal fun history(
     phase: FeaturePhase = FeaturePhase.Content,
     conversations: List<PastConversation> = emptyList(),
     hasMore: Boolean = false
-) = ChatHistorySnapshot(phase = phase, conversations = conversations, hasMore = hasMore, refreshedAt = null)
+) = ChatHistorySnapshot(phase = phase, agent = null, conversations = conversations, hasMore = hasMore, refreshedAt = null)
 
 internal fun past(contextId: String) = PastConversation(
     contextId = contextId,
@@ -97,6 +97,10 @@ internal class FakeHistory(var snapshot: ChatHistorySnapshot = history(FeaturePh
 
     override suspend fun nextPage() {
         actions += "next page"
+    }
+
+    override suspend fun filterByAgent(agent: String?) {
+        actions += "filter $agent"
     }
 }
 

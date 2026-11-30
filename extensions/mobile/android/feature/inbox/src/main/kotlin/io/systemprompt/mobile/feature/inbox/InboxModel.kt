@@ -6,10 +6,10 @@ import uniffi.systemprompt_mobile.Attention
 import uniffi.systemprompt_mobile.DeliveryState
 import uniffi.systemprompt_mobile.Destination
 import uniffi.systemprompt_mobile.FeatureFault
-import uniffi.systemprompt_mobile.FeaturePhase
 import uniffi.systemprompt_mobile.Notification
 import uniffi.systemprompt_mobile.PushState
 import uniffi.systemprompt_mobile.PushTokenRegistration
+import uniffi.systemprompt_mobile.ResolutionOutcome
 
 /** Who a notification comes from, as the instance named them. */
 sealed interface Sender {
@@ -82,26 +82,24 @@ sealed interface PushCard {
 
     data class Failed(val fault: FeatureFault, val canRegister: Boolean) : PushCard
 
-    /** The library refused the token the system gave (thrown as InvalidPushToken); nothing reached the instance. */
+    /** The library refused the token the system gave; nothing reached the instance. */
     data object Refused : PushCard
 }
 
 fun pushCard(
     permission: NotificationPermission,
     push: PushState,
-    canRegister: Boolean,
-    tokenRefused: Boolean
+    canRegister: Boolean
 ): PushCard = when {
     permission == NotificationPermission.NotAsked -> PushCard.Ask
 
     permission == NotificationPermission.Denied -> PushCard.Denied
 
-    tokenRefused && push !is PushState.Registered && push != PushState.Registering -> PushCard.Refused
-
     else -> when (push) {
         PushState.Unregistered -> if (canRegister) PushCard.Ready else PushCard.Unavailable
         PushState.Registering -> PushCard.Registering
         is PushState.Registered -> PushCard.Registered(push.registration)
+        is PushState.Refused -> PushCard.Refused
         PushState.Revoked -> PushCard.Revoked(canRegister)
         is PushState.Failed -> PushCard.Failed(push.fault, canRegister)
     }
@@ -134,16 +132,20 @@ sealed interface Opening {
 }
 
 /**
- * Where opening a notification goes once the library has resolved it ([destination] null until then): a
- * destination another feature draws when the shell can open it, why not otherwise.
+ * Where opening a notification goes once the library has resolved it ([outcome] null until then): a destination
+ * another feature draws when the shell can open it, why not otherwise.
  */
-fun opening(destination: Destination?, phase: FeaturePhase, canOpen: (String) -> Boolean): Opening {
-    val route = destination?.route()
-    return when {
-        destination == null -> Opening.Resolving
-        route != null && canOpen(route) -> Opening.Go(route)
-        route != null -> Opening.Unavailable(route)
-        phase is FeaturePhase.Error -> Opening.Failed(phase.fault)
-        else -> Opening.Unknown
+fun opening(outcome: ResolutionOutcome?, canOpen: (String) -> Boolean): Opening = when (outcome) {
+    null -> Opening.Resolving
+
+    is ResolutionOutcome.Failed -> Opening.Failed(outcome.fault)
+
+    is ResolutionOutcome.Leads -> {
+        val route = outcome.destination.route()
+        when {
+            route == null -> Opening.Unknown
+            canOpen(route) -> Opening.Go(route)
+            else -> Opening.Unavailable(route)
+        }
     }
 }

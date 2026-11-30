@@ -25,6 +25,8 @@ import org.junit.runner.RunWith
  * shared/scripts/documents-flow.json, with the Drive seeded from documents-flow.documents/ (the runner argument
  * `script` names it; the suite skips against any other script). Each test signs in with a code of its own and
  * opens its screen the way a notification does, so they hold in any order against one start of the instance.
+ * The scripted documents are listed under the ids their reads answer, and the people the script names are shown
+ * by name.
  */
 @RunWith(AndroidJUnit4::class)
 class DocumentsFlowTest {
@@ -68,12 +70,14 @@ class DocumentsFlowTest {
     }
 
     @Test
-    fun aDocumentShowsItsFactsAndItsThreadInTheLibrarysOrder() {
-        open("DOCS-03", Routes.document(PLAN))
+    fun aScriptedDocumentOpensFromTheListWithItsFactsAndThreadByName() {
+        open("DOCS-03", Routes.DOCUMENTS)
+        robot.tap(DocumentsTags.row(PLAN))
         robot.await(DocumentsTags.FACTS)
         robot.await(DocumentsTags.TEXT_NOT_SHOWN)
         robot.await(DocumentsTags.comment(QUESTION))
         robot.await(DocumentsTags.comment(ANSWER))
+        robot.waitFor("the people by name") { shows("Sam Rivera") && shows("Ada Okafor") }
     }
 
     @Test
