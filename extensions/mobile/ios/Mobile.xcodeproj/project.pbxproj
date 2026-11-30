@@ -30,17 +30,18 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		A1B2C3D40000000800000001 /* Exceptions for "Design" folder in "Mobile" target */ = {
+		A1B2C3D40000000800000001 /* Exceptions for "App" folder in "Mobile" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				README.md,
+				Info.plist,
 			);
 			target = A1B2C3D40000000300000001 /* Mobile */;
 		};
-		A1B2C3D40000000900000001 /* Exceptions for "Features" folder in "Mobile" target */ = {
+		A1B2C3D40000000900000001 /* Exceptions for "Rune" folder in "Mobile" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				README.md,
+				"Mobile-Bridging-Header.h",
+				RuneHost.h,
 			);
 			target = A1B2C3D40000000300000001 /* Mobile */;
 		};
@@ -49,23 +50,18 @@
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		A1B2C3D40000000A00000001 /* App */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				A1B2C3D40000000800000001 /* Exceptions for "App" folder in "Mobile" target */,
+			);
 			path = App;
 			sourceTree = "<group>";
 		};
-		A1B2C3D40000000B00000001 /* Design */ = {
+		A1B2C3D40000000B00000001 /* Rune */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				A1B2C3D40000000800000001 /* Exceptions for "Design" folder in "Mobile" target */,
+				A1B2C3D40000000900000001 /* Exceptions for "Rune" folder in "Mobile" target */,
 			);
-			path = Design;
-			sourceTree = "<group>";
-		};
-		A1B2C3D40000000C00000001 /* Features */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				A1B2C3D40000000900000001 /* Exceptions for "Features" folder in "Mobile" target */,
-			);
-			path = Features;
+			path = Rune;
 			sourceTree = "<group>";
 		};
 		A1B2C3D40000000D00000001 /* Tests */ = {
@@ -115,8 +111,7 @@
 			isa = PBXGroup;
 			children = (
 				A1B2C3D40000000A00000001 /* App */,
-				A1B2C3D40000000B00000001 /* Design */,
-				A1B2C3D40000000C00000001 /* Features */,
+				A1B2C3D40000000B00000001 /* Rune */,
 				A1B2C3D40000002A00000001 /* Generated */,
 				A1B2C3D40000000D00000001 /* Tests */,
 				A1B2C3D40000000E00000001 /* UITests */,
@@ -151,8 +146,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				A1B2C3D40000000A00000001 /* App */,
-				A1B2C3D40000000B00000001 /* Design */,
-				A1B2C3D40000000C00000001 /* Features */,
+				A1B2C3D40000000B00000001 /* Rune */,
 				A1B2C3D40000002A00000001 /* Generated */,
 			);
 			name = Mobile;
@@ -337,10 +331,15 @@
 				GCC_TREAT_WARNINGS_AS_ERRORS = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MOBILE_RUST_DIR = "$(PROJECT_DIR)/build/rust/$(PLATFORM_NAME)";
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_INCLUDE_PATHS = (
+					"$(inherited)",
+					"$(MOBILE_RUST_DIR)/include",
+				);
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
 				SWIFT_VERSION = 6.0;
@@ -365,9 +364,14 @@
 				GCC_TREAT_WARNINGS_AS_ERRORS = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MOBILE_RUST_DIR = "$(PROJECT_DIR)/build/rust/$(PLATFORM_NAME)";
 				SDKROOT = iphoneos;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_INCLUDE_PATHS = (
+					"$(inherited)",
+					"$(MOBILE_RUST_DIR)/include",
+				);
 				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -382,19 +386,46 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				ENABLE_PREVIEWS = YES;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "Enterprise Demo";
-				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				ENABLE_DEBUG_DYLIB = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = App/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				LIBRARY_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(MOBILE_RUST_DIR)",
+				);
 				MARKETING_VERSION = 0.70.0;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-lsystemprompt_ui_ios",
+					"-force_load",
+					"$(MOBILE_RUST_DIR)/libSystempromptMobile.a",
+					"-framework",
+					CoreFoundation,
+					"-framework",
+					CoreGraphics,
+					"-framework",
+					CoreText,
+					"-framework",
+					Foundation,
+					"-framework",
+					Metal,
+					"-framework",
+					QuartzCore,
+					"-framework",
+					Security,
+					"-framework",
+					SystemConfiguration,
+					"-framework",
+					UIKit,
+					"-liconv",
+				);
 				PRODUCT_BUNDLE_IDENTIFIER = io.systemprompt.mobile;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_OBJC_BRIDGING_HEADER = "Rune/Mobile-Bridging-Header.h";
 			};
 			name = Debug;
 		};
@@ -405,19 +436,46 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				ENABLE_PREVIEWS = YES;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "Enterprise Demo";
-				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				ENABLE_DEBUG_DYLIB = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = App/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				LIBRARY_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(MOBILE_RUST_DIR)",
+				);
 				MARKETING_VERSION = 0.70.0;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-lsystemprompt_ui_ios",
+					"-force_load",
+					"$(MOBILE_RUST_DIR)/libSystempromptMobile.a",
+					"-framework",
+					CoreFoundation,
+					"-framework",
+					CoreGraphics,
+					"-framework",
+					CoreText,
+					"-framework",
+					Foundation,
+					"-framework",
+					Metal,
+					"-framework",
+					QuartzCore,
+					"-framework",
+					Security,
+					"-framework",
+					SystemConfiguration,
+					"-framework",
+					UIKit,
+					"-liconv",
+				);
 				PRODUCT_BUNDLE_IDENTIFIER = io.systemprompt.mobile;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_OBJC_BRIDGING_HEADER = "Rune/Mobile-Bridging-Header.h";
 			};
 			name = Release;
 		};

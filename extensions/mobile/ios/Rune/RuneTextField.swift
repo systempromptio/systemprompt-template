@@ -6,10 +6,10 @@
 // questions, resynced from Rune after each frame that applied input. It takes
 // no touches (Rune's surface gets them) and is the field's VoiceOver element.
 
-import os
 import UIKit
+import os
 
-private let textLog = Logger(subsystem: "io.systemprompt.ui.spike.ios", category: "text")
+private let textLog = Logger(subsystem: "io.systemprompt.mobile", category: "text")
 
 final class RuneTextPosition: UITextPosition {
     let offset: Int
@@ -119,7 +119,9 @@ final class RuneTextField: UIView, UITextInput {
     var hasText: Bool { storage.length > 0 }
 
     func insertText(_ text: String) {
-        textLog.debug("insertText \(text, privacy: .public) marked \(String(describing: self.marked), privacy: .public) selected \(self.selected, privacy: .public)")
+        textLog.debug(
+            "insertText \(text, privacy: .public) marked \(String(describing: self.marked), privacy: .public)"
+        )
         replaceLocal(marked ?? selected, with: text)
         marked = nil
         host?.insertText(text)
@@ -188,7 +190,7 @@ final class RuneTextField: UIView, UITextInput {
         var count = 0
         storage.enumerateSubstrings(in: target, options: .byComposedCharacterSequences) { _, _, _, _ in count += 1 }
         if target.location + target.length == caret {
-            for _ in 0 ..< count { host?.deleteBackward() }
+            for _ in 0..<count { host?.deleteBackward() }
         }
         replaceLocal(target, with: text)
         host?.insertText(text)
@@ -203,8 +205,8 @@ final class RuneTextField: UIView, UITextInput {
     }
 
     func textRange(from fromPosition: UITextPosition, to toPosition: UITextPosition) -> UITextRange? {
-        let (a, b) = (offset(fromPosition), offset(toPosition))
-        return RuneTextRange(NSRange(location: min(a, b), length: abs(b - a)))
+        let (start, end) = (offset(fromPosition), offset(toPosition))
+        return RuneTextRange(NSRange(location: min(start, end), length: abs(end - start)))
     }
 
     func position(from position: UITextPosition, offset: Int) -> UITextPosition? {
@@ -221,8 +223,9 @@ final class RuneTextField: UIView, UITextInput {
     }
 
     func compare(_ position: UITextPosition, to other: UITextPosition) -> ComparisonResult {
-        let (a, b) = (offset(position), offset(other))
-        return a < b ? .orderedAscending : (a > b ? .orderedDescending : .orderedSame)
+        let (left, right) = (offset(position), offset(other))
+        if left == right { return .orderedSame }
+        return left < right ? .orderedAscending : .orderedDescending
     }
 
     func offset(from: UITextPosition, to toPosition: UITextPosition) -> Int {
@@ -237,14 +240,15 @@ final class RuneTextField: UIView, UITextInput {
     }
 
     func characterRange(byExtending position: UITextPosition, in direction: UITextLayoutDirection) -> UITextRange? {
-        let at = offset(position)
+        let start = offset(position)
         switch direction {
-        case .left, .up: return RuneTextRange(NSRange(location: 0, length: at))
-        default: return RuneTextRange(NSRange(location: at, length: storage.length - at))
+        case .left, .up: return RuneTextRange(NSRange(location: 0, length: start))
+        default: return RuneTextRange(NSRange(location: start, length: storage.length - start))
         }
     }
 
-    func baseWritingDirection(for position: UITextPosition, in direction: UITextStorageDirection) -> NSWritingDirection {
+    func baseWritingDirection(for position: UITextPosition, in direction: UITextStorageDirection) -> NSWritingDirection
+    {
         .natural
     }
 

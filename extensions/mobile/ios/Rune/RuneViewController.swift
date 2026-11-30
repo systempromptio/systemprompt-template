@@ -1,14 +1,18 @@
 // One view controller whose view's layer is a CAMetalLayer that Rune draws
 // into. A CADisplayLink drives frames and pauses when Rune is idle; touches,
-// the keyboard's height, the safe area, appearance and reduced motion go in;
-// focus comes out and raises or drops the keyboard through RuneTextField.
+// the keyboard's height and motion, the safe area, appearance and reduced
+// motion go in (RuneSystem.swift); focus comes out and raises or drops the
+// keyboard through RuneTextField.
 
 import QuartzCore
 import UIKit
 
 final class RuneSurface: UIView {
-    override class var layerClass: AnyClass { CAMetalLayer.self }
-    var metalLayer: CAMetalLayer { layer as! CAMetalLayer }
+    override static var layerClass: AnyClass { CAMetalLayer.self }
+    var metalLayer: CAMetalLayer {
+        guard let metal = layer as? CAMetalLayer else { preconditionFailure("layerClass is CAMetalLayer") }
+        return metal
+    }
 }
 
 final class RuneViewController: UIViewController {
@@ -17,39 +21,37 @@ final class RuneViewController: UIViewController {
     private(set) lazy var accessibility = RuneAccessibility(controller: self)
     private var link: CADisplayLink?
     private var wakeTimer: Timer?
-    private var inBackground = false
+    var inBackground = false
     private var focusGeneration: UInt32?
     private var checkResponder = false
     private var inputSinceRefresh = false
     private var wasAnimating = false
+    /// The display link stays awake until then: the end of the keyboard
+    /// animation in flight, so Rune draws every frame of it.
+    var awakeUntil: CFTimeInterval = 0
     private(set) var lastFrame = SpFrame()
+
+    override var preferredStatusBarStyle: UIStatusBarStyle {
+        traitCollection.userInterfaceStyle == .dark ? .lightContent : .darkContent
+    }
 
     override func loadView() {
         surface.isMultipleTouchEnabled = true
-        surface.backgroundColor = .systemBackground
+        surface.backgroundColor = UIColor(named: "themeBackground") ?? .systemBackground
         view = surface
     }
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        let center = NotificationCenter.default
-        center.addObserver(self, selector: #selector(keyboardWillChange(_:)), name: UIResponder.keyboardWillChangeFrameNotification, object: nil)
-        center.addObserver(self, selector: #selector(keyboardWillHide(_:)), name: UIResponder.keyboardWillHideNotification, object: nil)
-        center.addObserver(self, selector: #selector(reduceMotionChanged), name: UIAccessibility.reduceMotionStatusDidChangeNotification, object: nil)
-        center.addObserver(self, selector: #selector(wake), name: UIContentSizeCategory.didChangeNotification, object: nil)
-        center.addObserver(self, selector: #selector(didEnterBackground), name: UIApplication.didEnterBackgroundNotification, object: nil)
-        center.addObserver(self, selector: #selector(willEnterForeground), name: UIApplication.willEnterForegroundNotification, object: nil)
-        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (controller: RuneViewController, _) in
-            controller.host?.setDark(controller.traitCollection.userInterfaceStyle == .dark)
-            controller.wake()
-        }
+        observeSystem()
     }
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         let size = surface.bounds.size
         guard size.width > 0, size.height > 0 else { return }
-        let scale = traitCollection.displayScale > 0 ? traitCollection.displayScale : UIScreen.main.scale
+        let screenScale = view.window?.windowScene?.screen.scale ?? 2
+        let scale = traitCollection.displayScale > 0 ? traitCollection.displayScale : screenScale
         surface.metalLayer.contentsScale = scale
         if let host {
             host.resize(size, scale: scale)
@@ -66,7 +68,7 @@ final class RuneViewController: UIViewController {
     }
 
     /// The phone app, or the gate spike's view when launched with `-spike`
-    /// (the UI tests do).
+    /// (the hosted unit tests and the spike's UI test do).
     private static let create: RuneHost.Create = { config in
         if ProcessInfo.processInfo.arguments.contains("-spike") {
             return sp_ui_spike_create(config)
@@ -88,7 +90,7 @@ final class RuneViewController: UIViewController {
                 wake: { [weak self] in self?.wake() }
             )
         } catch {
-            NSLog("RuneSpike: the Rune host did not start: %@", "\(error)")
+            NSLog("Mobile: the Rune host did not start: %@", "\(error)")
             return
         }
         host?.setReducedMotion(UIAccessibility.isReduceMotionEnabled)
@@ -116,6 +118,10 @@ final class RuneViewController: UIViewController {
         wake()
     }
 
+    func pauseFrames() {
+        link?.isPaused = true
+    }
+
     @objc private func tick() {
         step()
     }
@@ -140,18 +146,27 @@ final class RuneViewController: UIViewController {
         }
         let settled = wasAnimating && !frame.animating
         wasAnimating = frame.animating
+        // A frame drawn because the runtime woke (data from the instance, not
+        // a touch) changes what is on screen too; the link stays awake until
+        // the elements are rebuilt from it.
+        if frame.drew {
+            inputSinceRefresh = true
+        }
         if settled || (inputSinceRefresh && accessibility.due()) {
             inputSinceRefresh = false
             accessibility.refresh()
             accessibility.syncFocusedField()
         }
-        guard !frame.animating else { return }
+        guard !frame.animating, CACurrentMediaTime() >= awakeUntil else { return }
         link?.isPaused = !inputSinceRefresh
         if frame.wake_after >= 0 {
             wakeTimer?.invalidate()
-            wakeTimer = Timer.scheduledTimer(withTimeInterval: max(frame.wake_after, 0.001), repeats: false) { [weak self] _ in
-                self?.wake()
-            }
+            let fire: @Sendable (Timer) -> Void = { [weak self] _ in MainActor.assumeIsolated { self?.wake() } }
+            wakeTimer = Timer.scheduledTimer(
+                withTimeInterval: max(frame.wake_after, 0.001),
+                repeats: false,
+                block: fire
+            )
         }
     }
 
@@ -177,8 +192,8 @@ final class RuneViewController: UIViewController {
     private func forward(_ touches: Set<UITouch>, phase: UInt8) {
         guard let host else { return }
         for touch in touches {
-            let id = UInt64(UInt(bitPattern: ObjectIdentifier(touch).hashValue))
-            host.touch(id: id, phase: phase, at: touch.location(in: surface), time: touch.timestamp)
+            let touchId = UInt64(UInt(bitPattern: ObjectIdentifier(touch).hashValue))
+            host.touch(id: touchId, phase: phase, at: touch.location(in: surface), time: touch.timestamp)
         }
         noteInput()
     }
@@ -190,32 +205,4 @@ final class RuneViewController: UIViewController {
         forward(touches, phase: 2)
     }
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) { forward(touches, phase: 3) }
-
-    @objc private func keyboardWillChange(_ note: Notification) {
-        guard let end = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue,
-              let screen = surface.window?.windowScene?.screen else { return }
-        let local = surface.convert(end, from: screen.coordinateSpace)
-        host?.setKeyboardInset(max(0, surface.bounds.maxY - local.minY))
-        noteInput()
-    }
-
-    @objc private func keyboardWillHide(_ note: Notification) {
-        host?.setKeyboardInset(0)
-        noteInput()
-    }
-
-    @objc private func reduceMotionChanged() {
-        host?.setReducedMotion(UIAccessibility.isReduceMotionEnabled)
-        noteInput()
-    }
-
-    @objc private func didEnterBackground() {
-        inBackground = true
-        link?.isPaused = true
-    }
-
-    @objc private func willEnterForeground() {
-        inBackground = false
-        noteInput()
-    }
 }

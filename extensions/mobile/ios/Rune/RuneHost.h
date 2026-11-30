@@ -1,6 +1,7 @@
 // The C ABI of extensions/ui/hosts/ios (crate systemprompt-ui-ios), as the
-// Swift shell calls it. Hand-written to match src/abi.rs, src/abi_out.rs and
-// src/spike.rs; every call is made on the main thread.
+// Swift shell calls it. Hand-written to match src/abi.rs, src/abi_text.rs,
+// src/abi_out.rs, src/phone.rs and src/spike.rs; every call is made on the
+// main thread.
 
 #ifndef RUNE_HOST_H
 #define RUNE_HOST_H
@@ -75,6 +76,8 @@ void sp_ui_set_dark(SpHost *host, bool dark);
 void sp_ui_set_reduced_motion(SpHost *host, bool reduced);
 void sp_ui_set_safe_area(SpHost *host, float top, float right, float bottom, float left);
 void sp_ui_set_keyboard_inset(SpHost *host, float points);
+void sp_ui_set_keyboard_motion(SpHost *host, double duration, int64_t curve);
+bool sp_ui_keyboard_motion(SpHost *host, double *duration, int64_t *curve);
 uint32_t sp_ui_take_haptics(SpHost *host, uint8_t *out, uint32_t capacity);
 char *sp_ui_take_urls(SpHost *host);
 

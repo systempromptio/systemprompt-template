@@ -13,17 +13,31 @@ enum RuneAction: UInt8 {
     case activate = 0, focus, increment, decrement, setValue, scrollIntoView
 }
 
+// Why: Swift 6 gives a closure written inside a main-actor type that actor's
+// isolation and checks it when called; Rune calls the waker from its own
+// threads, so it is a free function, which carries no isolation.
+private func runeWake(_ context: UnsafeMutableRawPointer?) {
+    guard let context else { return }
+    let waker = Unmanaged<RuneHost.Waker>.fromOpaque(context).takeUnretainedValue()
+    DispatchQueue.main.async { MainActor.assumeIsolated { waker.fire() } }
+}
+
+@MainActor
 final class RuneHost {
     /// Mounts an app on a layer: `sp_ui_spike_create` for the spike, or
     /// another app's create entry with the same signature.
     typealias Create = (UnsafePointer<SpHostConfig>) -> OpaquePointer?
 
-    private final class Waker {
-        let fire: () -> Void
-        init(_ fire: @escaping () -> Void) { self.fire = fire }
+    // Why: Rune calls the waker from any thread; it only hops to the main
+    // queue, where the closure it holds runs.
+    fileprivate final class Waker: @unchecked Sendable {
+        let fire: @MainActor () -> Void
+        init(_ fire: @escaping @MainActor () -> Void) { self.fire = fire }
     }
 
-    private let raw: OpaquePointer
+    // Why: the host is freed in deinit, which Swift runs nonisolated; the
+    // pointer is only ever used on the main thread.
+    nonisolated(unsafe) private let raw: OpaquePointer
 
     static func prewarm(metal: Bool) {
         sp_ui_prewarm(metal)
@@ -35,7 +49,7 @@ final class RuneHost {
         scale: CGFloat,
         dark: Bool,
         create: Create = { sp_ui_spike_create($0) },
-        wake: @escaping () -> Void
+        wake: @escaping @MainActor () -> Void
     ) throws {
         // The waker is retained for the life of the process: Rune may hold
         // its copy of the callback on another thread past the host's end.
@@ -46,11 +60,7 @@ final class RuneHost {
             height: Float(size.height),
             scale: Float(scale),
             dark: dark,
-            wake: { context in
-                guard let context else { return }
-                let waker = Unmanaged<Waker>.fromOpaque(context).takeUnretainedValue()
-                DispatchQueue.main.async { waker.fire() }
-            },
+            wake: runeWake,
             wake_ctx: context
         )
         guard let raw = withUnsafePointer(to: &config, { create($0) }) else {
@@ -111,8 +121,11 @@ final class RuneHost {
         var field = SpRect()
         var caret = SpRect()
         guard sp_ui_focus_rects(raw, &field, &caret) else { return nil }
-        func rect(_ r: SpRect) -> CGRect { CGRect(x: CGFloat(r.x), y: CGFloat(r.y), width: CGFloat(r.width), height: CGFloat(r.height)) }
-        return (rect(field), rect(caret))
+        return (Self.rect(field), Self.rect(caret))
+    }
+
+    private static func rect(_ rect: SpRect) -> CGRect {
+        CGRect(x: CGFloat(rect.x), y: CGFloat(rect.y), width: CGFloat(rect.width), height: CGFloat(rect.height))
     }
 
     func accessibilitySnapshot() -> (json: Data, changed: Bool) {
@@ -135,10 +148,17 @@ final class RuneHost {
 
     func setKeyboardInset(_ points: CGFloat) { sp_ui_set_keyboard_inset(raw, Float(points)) }
 
+    /// The keyboard animation the next inset belongs to: its duration in
+    /// seconds and its `UIView.AnimationCurve` raw value, as the keyboard
+    /// notification reports them.
+    func setKeyboardMotion(duration: TimeInterval, curve: Int) {
+        sp_ui_set_keyboard_motion(raw, duration, Int64(curve))
+    }
+
     func takeHaptics() -> [UInt8] {
         var codes = [UInt8](repeating: 0, count: 32)
-        let n = sp_ui_take_haptics(raw, &codes, UInt32(codes.count))
-        return Array(codes.prefix(Int(n)))
+        let count = sp_ui_take_haptics(raw, &codes, UInt32(codes.count))
+        return Array(codes.prefix(Int(count)))
     }
 
     func takeURLs() -> [String] {

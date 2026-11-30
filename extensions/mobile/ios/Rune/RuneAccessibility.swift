@@ -73,6 +73,7 @@ final class RuneElement: UIAccessibilityElement {
     }
 }
 
+@MainActor
 final class RuneAccessibility {
     private unowned let controller: RuneViewController
     private var elements: [String: RuneElement] = [:]
@@ -94,7 +95,8 @@ final class RuneAccessibility {
         lastRefresh = CACurrentMediaTime()
         let (json, changed) = host.accessibilitySnapshot()
         guard changed || items.isEmpty,
-              let snapshot = try? JSONDecoder().decode(RuneA11ySnapshot.self, from: json) else { return }
+            let snapshot = try? JSONDecoder().decode(RuneA11ySnapshot.self, from: json)
+        else { return }
         let first = items.isEmpty
         items = snapshot.items
         rebuild()
