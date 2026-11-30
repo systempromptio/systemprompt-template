@@ -36,8 +36,11 @@
 //!
 //! Outside the window run: [`info_plist::render`]`(identity) -> String` is
 //! what `harness --info-plist` (`info_plist::FLAG`) prints for the macOS
-//! bundle, and [`HARNESS`] is this build's identity (the `channel-canary`
-//! and `channel-dev` features pick the channel).
+//! bundle, and [`before_command`] is what a headless subcommand (`harness
+//! login`, `harness run`) installs instead of [`before_window`]: the log and
+//! the TLS provider, no display, no single instance. The identity is always
+//! `systemprompt_harness_brand::identity()` (the `channel-canary` and
+//! `channel-dev` features pick the channel).
 
 mod cursor;
 mod display;
@@ -49,6 +52,8 @@ mod render;
 mod tls;
 mod tray;
 
+#[cfg(target_os = "linux")]
+mod desktop_entry;
 #[cfg(target_os = "linux")]
 mod linux;
 #[cfg(target_os = "macos")]
@@ -72,37 +77,12 @@ use systemprompt_ui_views::components::theme::rune::{self, App, AppHandle, Tx};
 pub use display::Relaunch;
 pub use tray::Tray;
 
-/// What names this build to the operating system: the window's app id
+/// What names this build to the operating system: the brand crate's
+/// identity, one table for every (brand, channel) build. The window's app id
 /// (Wayland `app_id`, X11 `WM_CLASS`, the Windows AppUserModelID the
 /// installer registers, the macOS bundle identifier), the name the tray and
-/// the log show, and the link scheme the installer registers.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Identity {
-    pub app_id: &'static str,
-    pub display_name: &'static str,
-    pub scheme: &'static str,
-}
-
-/// This build's channel of the systemprompt brand, as
-/// `packaging/harness/windows/package.ps1` and `macos/bundle.sh` name it.
-#[cfg(not(any(feature = "channel-canary", feature = "channel-dev")))]
-pub const HARNESS: Identity = Identity {
-    app_id: "io.systemprompt.harness",
-    display_name: "systemprompt Harness",
-    scheme: "sp-harness",
-};
-#[cfg(feature = "channel-canary")]
-pub const HARNESS: Identity = Identity {
-    app_id: "io.systemprompt.harness.canary",
-    display_name: "systemprompt Harness Canary",
-    scheme: "sp-harness-canary",
-};
-#[cfg(all(feature = "channel-dev", not(feature = "channel-canary")))]
-pub const HARNESS: Identity = Identity {
-    app_id: "io.systemprompt.harness.dev",
-    display_name: "systemprompt Harness Dev",
-    scheme: "sp-harness-dev",
-};
+/// the log show, and the link scheme the installer registers all come from it.
+pub use systemprompt_harness_brand::Identity;
 
 /// What [`before_window`] decided.
 #[derive(Debug)]
@@ -131,14 +111,22 @@ pub fn before_window(identity: &'static Identity) -> Start {
     tls::install_crypto_provider();
     display::report();
     cursor::report();
-    rune::set_app_id(identity.app_id);
+    rune::set_app_id(identity.app_id());
     icon::install();
     os::before_window(identity);
-    if !rune::single_instance(identity.app_id) {
+    if !rune::single_instance(identity.app_id()) {
         tracing::info!("another process of the app took this launch");
         return Start::AlreadyRunning;
     }
     Start::Primary(Session { _log: log })
+}
+
+// Why: a headless command shares the window's log and TLS provider but
+// claims no single instance, so it runs beside an open window.
+pub fn before_command(identity: &'static Identity) -> Session {
+    let log = logging::init(identity);
+    tls::install_crypto_provider();
+    Session { _log: log }
 }
 
 pub fn window<S: 'static>(app: App<S>, theme: &'static UiTheme, titlebar: Option<f32>) -> App<S> {

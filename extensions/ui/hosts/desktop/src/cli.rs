@@ -1,4 +1,6 @@
 //! The host's own flags, read before the rest go to Rune's tooling parser.
+//! The version, the plist and the headless subcommands are read before this,
+//! from the first argument (`headless::invocation`).
 
 use std::path::PathBuf;
 
@@ -11,8 +13,6 @@ use systemprompt_ui_desktop::tour::{self};
 #[derive(Debug, PartialEq, Eq)]
 pub enum Run {
     Window,
-    InfoPlist,
-    Version,
     List,
     Tour(Mode),
 }
@@ -81,8 +81,6 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Cli, String> {
         }
         let mut value = || args.next().ok_or_else(|| format!("{arg} needs a value"));
         match arg.as_str() {
-            "--version" => cli.run = Run::Version,
-            f if f == platform::info_plist::FLAG => cli.run = Run::InfoPlist,
             "--brand" => cli.brand = brand(&value()?)?,
             "--state" => cli.state = Some(value()?),
             "--list" => cli.run = Run::List,
@@ -154,6 +152,5 @@ mod tests {
         assert!(!parse(args(&["--state", "hello"])).expect("parses").live());
         assert!(!parse(args(&["--scene", "dark"])).expect("parses").live());
         assert!(!parse(args(&["--snap", "a.png"])).expect("parses").live());
-        assert_eq!(parse(args(&["--info-plist"])).map(|c| c.run), Ok(Run::InfoPlist));
     }
 }

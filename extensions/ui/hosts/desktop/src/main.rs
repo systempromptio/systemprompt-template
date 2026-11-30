@@ -16,10 +16,17 @@
 //!   --theme dark|light    system appearance; the view follows it
 //!   --script <json>       replay a timestamped input script
 //!   --scene <name>        start from a named state
+//! In first place only (`headless::invocation`):
+//!   --version, -V     the build's name and version and the theme digest
+//!                     (gate G9); a following --brand picks the theme
+//!   --info-plist      the macOS bundle's Info.plist for this build
+//!   login --stdin --instance <url> [--data-root <dir>]  sign in from a token
+//!                     on standard input, no window
+//!   run --workspace <dir> --prompt <text> ...  run a prompt to completion,
+//!                     no window (core's usage text lists every flag; a
+//!                     usage error exits 64)
 //! The host's own:
 //!   --brand systemprompt|graphite  the embedded theme (default systemprompt)
-//!   --version         the version and the theme digest (gate G9)
-//!   --info-plist      the macOS bundle's Info.plist for this build
 //!   --state <id>      open one tour state: its seed, its intents, and its
 //!                     key presses as an input script
 //!   --list            every state: id, group, row, size, screen, title
@@ -42,21 +49,12 @@ use systemprompt_ui_views::components::theme::{UiTheme, install};
 use systemprompt_ui_views::hello::{self, SIZE, State, TITLE};
 
 use systemprompt_ui_desktop::frame_app::{self, FrameApp, TourCell};
+use systemprompt_ui_desktop::headless::{self, Invocation, version};
 use systemprompt_ui_desktop::live::launch as live_app;
 use systemprompt_ui_desktop::platform;
 use systemprompt_ui_desktop::tour::{self, Screen};
 
 use crate::cli::{Cli, Run};
-
-fn version_line(theme: &UiTheme) -> String {
-    format!(
-        "{} {} theme {} {}",
-        env!("CARGO_PKG_NAME"),
-        env!("CARGO_PKG_VERSION"),
-        theme.id(),
-        theme.digest()
-    )
-}
 
 static HELLO: OnceLock<&'static Script<State>> = OnceLock::new();
 static FRAME: OnceLock<&'static Script<FrameApp>> = OnceLock::new();
@@ -124,14 +122,14 @@ fn launch<S: 'static>(theme: &'static UiTheme, rune: Vec<String>, spec: AppSpec<
 // the TLS provider and the single instance before anything starts, the
 // native window and renderer, the tray, and the run with its X11 retry.
 fn live(theme: &'static UiTheme, rune: Vec<String>) -> Result<(), String> {
-    let session = match platform::before_window(&platform::HARNESS) {
+    let session = match platform::before_window(systemprompt_harness_brand::identity()) {
         platform::Start::Relaunched(code) => std::process::exit(code),
         platform::Start::AlreadyRunning => return Ok(()),
         platform::Start::Primary(session) => session,
     };
     let (app, stopper) = live_app::open(theme, rune)?;
     let app = platform::window(app, theme, None);
-    let tray = platform::tray(&platform::HARNESS, app.handle(), live_app::new_session);
+    let tray = platform::tray(systemprompt_harness_brand::identity(), app.handle(), live_app::new_session);
     let ran = platform::run(app, session);
     drop(tray);
     stopper.stop();
@@ -219,12 +217,23 @@ fn main() {
         eprintln!("{error}");
         std::process::exit(2)
     };
-    let cli = cli::parse(std::env::args().skip(1)).unwrap_or_else(|e| fail(e));
-    let done = match cli.run {
-        Run::Version => {
-            println!("{}", version_line(UiTheme::embedded(cli.brand)));
-            Ok(())
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    match headless::invocation(args.clone()) {
+        Invocation::Command(command) => std::process::exit(i32::from(headless::execute(command).code())),
+        Invocation::Version => {
+            let cli = cli::parse(args.into_iter().skip(1)).unwrap_or_else(|e| fail(e));
+            let theme = UiTheme::embedded(cli.brand);
+            println!("{}", version::line(systemprompt_harness_brand::identity(), theme));
+            return;
         },
+        Invocation::InfoPlist => {
+            print!("{}", platform::info_plist::render(systemprompt_harness_brand::identity()));
+            return;
+        },
+        Invocation::Window => {},
+    }
+    let cli = cli::parse(args).unwrap_or_else(|e| fail(e));
+    let done = match cli.run {
         Run::List => {
             for s in tour::states() {
                 let (w, h) = s.regular();
@@ -234,10 +243,6 @@ fn main() {
                     s.id, s.group, s.screen, s.title
                 );
             }
-            Ok(())
-        },
-        Run::InfoPlist => {
-            print!("{}", platform::info_plist::render(&platform::HARNESS));
             Ok(())
         },
         Run::Tour(mode) => tour_run(&cli, mode),
@@ -250,21 +255,7 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
-    use systemprompt_ui_views::components::theme::Embedded;
-
     use super::*;
-
-    #[test]
-    fn version_names_the_theme_digest() {
-        for brand in Embedded::ALL {
-            let theme = UiTheme::embedded(brand);
-            let line = version_line(theme);
-            assert!(
-                line.ends_with(&format!("theme {} {}", brand.id(), theme.digest())),
-                "{line}"
-            );
-        }
-    }
 
     #[test]
     fn a_window_takes_its_width_from_rune_size() {
