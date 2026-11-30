@@ -122,15 +122,16 @@ fn launch<S: 'static>(theme: &'static UiTheme, rune: Vec<String>, spec: AppSpec<
 // the TLS provider and the single instance before anything starts, the
 // native window and renderer, the tray, and the run with its X11 retry.
 fn live(theme: &'static UiTheme, rune: Vec<String>) -> Result<(), String> {
-    let session = match platform::before_window(systemprompt_harness_brand::identity()) {
+    let identity = systemprompt_harness_brand::identity();
+    let session = match platform::before_window(identity) {
         platform::Start::Relaunched(code) => std::process::exit(code),
         platform::Start::AlreadyRunning => return Ok(()),
         platform::Start::Primary(session) => session,
     };
-    let (request, rune) = live_app::launch_request(systemprompt_harness_brand::identity().scheme(), rune);
+    let (request, rune) = live_app::launch_request(identity.scheme(), rune);
     let (app, stopper) = live_app::open(theme, rune, &request)?;
     let app = platform::window(app, theme, None);
-    let tray = platform::tray(systemprompt_harness_brand::identity(), app.handle(), live_app::new_session);
+    let tray = platform::tray(identity, app.handle(), live_app::new_session);
     let ran = platform::run(app, session);
     drop(tray);
     stopper.stop();
@@ -220,7 +221,9 @@ fn main() {
     };
     let args: Vec<String> = std::env::args().skip(1).collect();
     match headless::invocation(args.clone()) {
-        Invocation::Command(command) => std::process::exit(i32::from(headless::execute(command).code())),
+        Invocation::Command(command) => {
+            std::process::exit(i32::from(headless::execute(command).code()))
+        },
         Invocation::Version => {
             let cli = cli::parse(args.into_iter().skip(1)).unwrap_or_else(|e| fail(e));
             let theme = UiTheme::embedded(cli.brand);

@@ -7,8 +7,8 @@ use std::path::PathBuf;
 use systemprompt_ui_views::components::theme::Embedded;
 
 use systemprompt_ui_desktop::platform;
+use systemprompt_ui_desktop::tour;
 use systemprompt_ui_desktop::tour::run::Mode;
-use systemprompt_ui_desktop::tour::{self};
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Run {
