@@ -7,22 +7,26 @@
 
 mod data;
 mod scenes;
+mod session;
 
 use scenes::{CLASS, Demo, Page, SCENES, WIDTH};
+use systemprompt_device::view::SyncErrorKind;
 use systemprompt_harness::client::screen::frame::{FrameModel, MainArea, TitleBarModel};
 use systemprompt_harness::client::screen::governance::{Ago, InstanceName, SyncLine};
 use systemprompt_ui_views::components::glyphs as kit_glyphs;
 use systemprompt_ui_views::components::theme::rune::{App, AppSpec, Cx, El, TextEdit, col};
 use systemprompt_ui_views::components::theme::rune_kit::glyphs;
 use systemprompt_ui_views::components::theme::{Embedded, UiTheme, current, install};
+use systemprompt_ui_views::composer::{ComposerHost, ComposerIntent, Placement, composer};
 use systemprompt_ui_views::frame::{
-    Destination, FrameEvents, FrameIntent, FrameParts, SidebarParts, SizeClass, TitleBarStatus,
-    frame, sidebar, titlebar,
+    Destination, FrameEvents, FrameIntent, FrameParts, HeaderParts, SidebarParts, SizeClass,
+    TitleBarStatus, frame, session_header, sidebar, titlebar,
 };
-use systemprompt_ui_views::governance::{GovernanceIntent, governance_detail};
+use systemprompt_ui_views::governance::{GovernanceIntent, PageLoad, detail};
 use systemprompt_ui_views::notifications::{NotificationIntent, inbox, toasts};
 use systemprompt_ui_views::settings::{SettingsHost, SettingsIntent, SettingsModel, settings};
 use systemprompt_ui_views::signin::{Insets, SignInIntent, SignInModel, sign_in};
+use systemprompt_ui_views::transcript::{TranscriptHost, TranscriptIntent, transcript};
 
 const TITLE: &str = "Settings, sign-in, governance and inbox views";
 const SIZE: (f32, f32) = (1280.0, 800.0);
@@ -33,6 +37,33 @@ fn settings_send(_: &mut Demo, _: SettingsIntent) {}
 fn governance_send(_: &mut Demo, _: GovernanceIntent) {}
 fn inbox_send(_: &mut Demo, _: NotificationIntent) {}
 fn open_toast(_: &mut Demo, _: u64) {}
+fn transcript_send(_: &mut Demo, _: TranscriptIntent) {}
+fn composer_send(_: &mut Demo, _: ComposerIntent) {}
+
+const T_HOST: TranscriptHost<Demo> = TranscriptHost {
+    read: |s| &s.transcript,
+    write: |s| &mut s.transcript,
+    send: transcript_send,
+};
+
+const C_HOST: ComposerHost<Demo> = ComposerHost {
+    state: |s| &mut s.composer,
+    send: composer_send,
+};
+
+// Why: the one model name the header and the composer show.
+const MODEL: &str = "Claude Sonnet";
+
+// Why: an offline scene says so where the frame says it, through the sync
+// state, and nowhere in the page.
+fn offline(state: &Demo) -> bool {
+    match state.page {
+        Page::Settings => state.settings_load == PageLoad::Offline,
+        Page::Inbox => state.inbox.load == PageLoad::Offline,
+        Page::Governance => state.governance.load == PageLoad::Offline,
+        Page::SignIn => false,
+    }
+}
 
 fn destinations(page: Page) -> Vec<Destination> {
     let d = |id: &str, label: &str, icon, count, selected| Destination {
@@ -58,6 +89,7 @@ fn destinations(page: Page) -> Vec<Destination> {
             page == Page::Inbox,
         ),
         d("drive", "Drive", &glyphs::FOLDER, None, false),
+        d("brain", "Brain", &glyphs::SPARKLE, None, false),
         d(
             "settings",
             "Settings",
@@ -75,8 +107,15 @@ fn view(state: &Demo, cx: &mut Cx<Demo>) -> El {
     let instance = InstanceName::Label("Production".to_owned());
     let status = TitleBarStatus {
         instance: Some(&instance),
-        sync: SyncLine::Synced {
-            ago: Ago::Minutes(5),
+        sync: if offline(state) {
+            SyncLine::Failed {
+                ago: Ago::Minutes(5),
+                kind: SyncErrorKind::Unreachable,
+            }
+        } else {
+            SyncLine::Synced {
+                ago: Ago::Minutes(5),
+            }
         },
         window_controls: if size.is_compact() {
             0.0
@@ -104,7 +143,7 @@ fn view(state: &Demo, cx: &mut Cx<Demo>) -> El {
         signed_in,
         open,
     };
-    let rows = systemprompt_harness::client::screen::sidebar::SidebarModel::Rows(Vec::new());
+    let rows = state.sessions.sidebar(state.page == Page::Governance);
     let saves = state.saves.clone();
     let main = match state.page {
         Page::Settings => {
@@ -146,9 +185,8 @@ fn view(state: &Demo, cx: &mut Cx<Demo>) -> El {
                 |s: &mut Demo| &mut s.toasts,
                 open_toast,
             )),
-        Page::SignIn | Page::Governance => {
-            systemprompt_ui_views::components::theme::rune::col().key("home")
-        },
+        Page::Governance => transcript(t, &state.transcript, T_HOST, size),
+        Page::SignIn => col().key("home"),
     };
     let mut parts = FrameParts::new(
         titlebar(t, &bar, &status, size, frame_send),
@@ -172,12 +210,21 @@ fn view(state: &Demo, cx: &mut Cx<Demo>) -> El {
         ));
     }
     if state.page == Page::Governance {
-        parts.inspector = Some(governance_detail(
+        let header = session::header();
+        let head = HeaderParts {
+            state: &header,
+            session: state.sessions.open(),
+            model: Some(MODEL),
+        };
+        parts.header = Some(session_header(t, &head, size, frame_send));
+        parts.composer = Some(composer(
             t,
-            &state.governance,
+            &state.composer,
+            C_HOST,
             size,
-            governance_send,
+            Placement::Docked,
         ));
+        parts.inspector = Some(detail(t, &state.governance, size, governance_send));
     }
     parts.drawer = state.drawer;
     parts.inspector_drawer = state.inspector_drawer;
@@ -189,7 +236,8 @@ fn view(state: &Demo, cx: &mut Cx<Demo>) -> El {
         sidebar_open: open,
         main: match state.page {
             Page::Settings => MainArea::Settings { page: None },
-            _ => MainArea::Home,
+            Page::Governance => MainArea::Session(state.sessions.open().clone()),
+            Page::SignIn | Page::Inbox => MainArea::Home,
         },
     };
     let events = FrameEvents {

@@ -6,7 +6,8 @@ use systemprompt_engine::store::SessionId;
 use systemprompt_harness::client::screen::governance::{Ago, InstanceName, SyncLine};
 use systemprompt_harness::client::screen::sidebar::DayBucket;
 use systemprompt_ui_views::governance::{
-    AppliedRule, Decision, GovernanceDetail, LiveLine, PageLoad, PolicyRefusal, PolicySource,
+    AppliedRule, Decision, GovernanceDetail, LastDecision, LiveLine, PageLoad, PolicyRefusal,
+    PolicySource,
 };
 use systemprompt_ui_views::notifications::{InboxModel, Notice, Subject};
 use systemprompt_ui_views::settings::{AboutFacts, AccountFacts, ModelChoice, RuleRow};
@@ -22,6 +23,12 @@ pub(crate) fn line(sync: SyncLine) -> LiveLine {
         instance: InstanceName::Label("Production".to_owned()),
         sync,
         policy: PolicySource::Organisation,
+        scope: "Engineering role".to_owned(),
+        last: Some(LastDecision {
+            action: Action::Deny,
+            tool: "bash".to_owned(),
+            ago: Ago::Minutes(3),
+        }),
     }
 }
 
