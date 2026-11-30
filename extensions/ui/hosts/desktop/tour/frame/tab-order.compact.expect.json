@@ -23,7 +23,7 @@
     {
       "key": "toggle-sidebar",
       "role": "button",
-      "label": "Back to sessions"
+      "label": "Show sidebar"
     },
     {
       "key": "project-switcher",
@@ -34,16 +34,89 @@
       "key": "sync",
       "role": "status",
       "label": "Synced 5 min ago"
+    },
+    {
+      "key": "greeting",
+      "role": "heading",
+      "label": "What should we work on?"
+    },
+    {
+      "key": "scroll",
+      "role": "scroll-view"
+    },
+    {
+      "key": "input",
+      "role": "multiline-text-input",
+      "label": "Message"
+    },
+    {
+      "key": "attach",
+      "role": "button",
+      "label": "Attach files"
+    },
+    {
+      "key": "model-chip",
+      "role": "button",
+      "label": "Model: claude-sonnet, change model"
+    },
+    {
+      "key": "send",
+      "role": "button",
+      "label": "Send",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "suggestions",
+      "role": "list",
+      "label": "Suggestions"
+    },
+    {
+      "key": "suggestion-0",
+      "role": "button",
+      "label": "Review the open pull request"
+    },
+    {
+      "key": "suggestion-1",
+      "role": "button",
+      "label": "Explain this project"
+    },
+    {
+      "key": "suggestion-2",
+      "role": "button",
+      "label": "Fix the failing test"
     }
   ],
   "focus": [
     "toggle-sidebar",
-    "project-switcher"
+    "project-switcher",
+    "input",
+    "attach",
+    "model-chip",
+    "suggestion-0",
+    "suggestion-1",
+    "suggestion-2"
   ],
   "layout": [
     {
       "rule": "in_viewport",
       "node": "toggle-sidebar"
+    },
+    {
+      "rule": "no_overflow",
+      "within": "main"
+    },
+    {
+      "rule": "min_size",
+      "min": 44
+    },
+    {
+      "rule": "one_primary"
+    },
+    {
+      "rule": "not_truncated",
+      "within": "empty-session"
     }
   ]
 }

@@ -42,14 +42,9 @@
       "label": "Search"
     },
     {
-      "key": "input",
+      "key": "value/input",
       "role": "text-input",
       "label": "Search sessions"
-    },
-    {
-      "key": "title",
-      "role": "heading",
-      "label": "Sessions"
     },
     {
       "key": "session-list-scroll-area",
@@ -159,6 +154,97 @@
       "key": "header-title-ses_00000000000000000000000001",
       "role": "heading",
       "label": "Fix the login flow"
+    },
+    {
+      "key": "changes",
+      "role": "button",
+      "label": "Changes: 2 files, +18 -4"
+    },
+    {
+      "key": "transcript",
+      "role": "log",
+      "label": "Conversation"
+    },
+    {
+      "key": "toggle-prt_00000000000000000000000005",
+      "role": "button",
+      "label": "Show details: Reasoning"
+    },
+    {
+      "key": "b1",
+      "role": "list"
+    },
+    {
+      "key": "i0",
+      "role": "list-item",
+      "label": "Read the handler."
+    },
+    {
+      "key": "i1",
+      "role": "list-item",
+      "label": "Move the token to the request body."
+    },
+    {
+      "key": "i2",
+      "role": "list-item",
+      "label": "Run the tests."
+    },
+    {
+      "key": "toggle-prt_00000000000000000000000007",
+      "role": "button",
+      "label": "Show details: read src/auth/login.rs"
+    },
+    {
+      "key": "toggle-prt_00000000000000000000000007/tool-state",
+      "role": "image",
+      "label": "Done"
+    },
+    {
+      "key": "toggle-prt_00000000000000000000000008",
+      "role": "button",
+      "label": "Show details: edit src/auth/login.rs"
+    },
+    {
+      "key": "toggle-prt_00000000000000000000000008/tool-state",
+      "role": "image",
+      "label": "Done"
+    },
+    {
+      "key": "toggle-prt_00000000000000000000000009",
+      "role": "button",
+      "label": "Show details: shell cargo test -p auth"
+    },
+    {
+      "key": "toggle-prt_00000000000000000000000009/tool-state",
+      "role": "image",
+      "label": "Done"
+    },
+    {
+      "key": "scroll",
+      "role": "scroll-view"
+    },
+    {
+      "key": "scroll/input",
+      "role": "multiline-text-input",
+      "label": "Message"
+    },
+    {
+      "key": "attach",
+      "role": "button",
+      "label": "Attach files"
+    },
+    {
+      "key": "model-chip",
+      "role": "button",
+      "label": "Model: claude-sonnet, change model"
+    },
+    {
+      "key": "send",
+      "role": "button",
+      "label": "Send",
+      "states": {
+        "disabled": true
+      }
     }
   ],
   "focus": [
@@ -169,7 +255,12 @@
     "destination-approvals",
     "instance-name",
     "project-switcher",
-    "toggle-inspector"
+    "toggle-inspector",
+    "changes",
+    "toggle-prt_00000000000000000000000005",
+    "toggle-prt_00000000000000000000000007",
+    "toggle-prt_00000000000000000000000008",
+    "toggle-prt_00000000000000000000000009"
   ],
   "layout": [
     {
@@ -187,6 +278,20 @@
     {
       "rule": "in_viewport",
       "node": "composer-dock"
+    },
+    {
+      "rule": "no_overflow"
+    },
+    {
+      "rule": "one_primary"
+    },
+    {
+      "rule": "not_truncated",
+      "within": "session-header"
+    },
+    {
+      "rule": "not_truncated",
+      "within": "transcript"
     }
   ]
 }

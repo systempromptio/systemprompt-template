@@ -29,6 +29,12 @@
     {
       "rule": "in_viewport",
       "node": "inspector-empty"
+    },
+    {
+      "rule": "no_overflow"
+    },
+    {
+      "rule": "one_primary"
     }
   ]
 }

@@ -53,11 +53,6 @@
       "label": "Search sessions"
     },
     {
-      "key": "title",
-      "role": "heading",
-      "label": "Sessions"
-    },
-    {
       "key": "destinations",
       "role": "list",
       "label": "Destinations"
@@ -104,6 +99,21 @@
     {
       "rule": "in_viewport",
       "node": "sessions-loading"
+    },
+    {
+      "rule": "no_overflow",
+      "within": "main"
+    },
+    {
+      "rule": "no_overflow",
+      "within": "nav-drawer"
+    },
+    {
+      "rule": "min_size",
+      "min": 44
+    },
+    {
+      "rule": "one_primary"
     }
   ]
 }

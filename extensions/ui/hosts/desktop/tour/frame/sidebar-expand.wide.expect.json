@@ -1,11 +1,11 @@
 {
   "story": "sidebar-expand",
-  "purpose": "Back to the toggle and Space again: the sidebar opens with its rows",
+  "purpose": "Space twice on the toggle: the sidebar collapses and opens with its rows; at Compact the drawer opens and its toggle shuts it",
   "nodes": [
     {
-      "key": "sidebar",
-      "role": "navigation",
-      "label": "Sidebar",
+      "key": "toggle-sidebar",
+      "role": "button",
+      "label": "Hide sidebar",
       "states": {
         "disabled": false,
         "checked": false,
@@ -17,9 +17,9 @@
       }
     },
     {
-      "key": "toggle-sidebar",
-      "role": "button",
-      "label": "Hide sidebar",
+      "key": "sidebar",
+      "role": "navigation",
+      "label": "Sidebar",
       "states": {
         "expanded": true
       }
@@ -35,14 +35,9 @@
       "label": "Search"
     },
     {
-      "key": "input",
+      "key": "value/input",
       "role": "text-input",
       "label": "Search sessions"
-    },
-    {
-      "key": "title",
-      "role": "heading",
-      "label": "Sessions"
     },
     {
       "key": "session-list-scroll-area",
@@ -134,10 +129,61 @@
       "key": "project-switcher",
       "role": "button",
       "label": "enterprise-demo"
+    },
+    {
+      "key": "greeting",
+      "role": "heading",
+      "label": "What should we work on?"
+    },
+    {
+      "key": "scroll",
+      "role": "scroll-view"
+    },
+    {
+      "key": "scroll/input",
+      "role": "multiline-text-input",
+      "label": "Message"
+    },
+    {
+      "key": "attach",
+      "role": "button",
+      "label": "Attach files"
+    },
+    {
+      "key": "model-chip",
+      "role": "button",
+      "label": "Model: claude-sonnet, change model"
+    },
+    {
+      "key": "send",
+      "role": "button",
+      "label": "Send",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "suggestions",
+      "role": "list",
+      "label": "Suggestions"
+    },
+    {
+      "key": "suggestion-0",
+      "role": "button",
+      "label": "Review the open pull request"
+    },
+    {
+      "key": "suggestion-1",
+      "role": "button",
+      "label": "Explain this project"
+    },
+    {
+      "key": "suggestion-2",
+      "role": "button",
+      "label": "Fix the failing test"
     }
   ],
   "focus": [
-    "toggle-sidebar",
     "new-session",
     "input",
     "session-ses_00000000000000000000000001",
@@ -152,6 +198,22 @@
     {
       "rule": "in_viewport",
       "node": "new-session"
+    },
+    {
+      "rule": "no_overflow"
+    },
+    {
+      "rule": "one_primary"
+    },
+    {
+      "rule": "not_truncated",
+      "within": "empty-session"
+    },
+    {
+      "rule": "row_height",
+      "list": "section-Today/rows",
+      "min": 28,
+      "max": 36
     }
   ]
 }

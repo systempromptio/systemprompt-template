@@ -20,3 +20,15 @@ titlebar	empty	titlebar-no-project
 titlebar	error	sync-failed	
 titlebar	offline	sync-offline	
 titlebar	refused	sync-refused	
+transcript	loading	talk-loading	
+transcript	empty	talk-empty	
+transcript	error	talk-failed	
+transcript	offline	talk-offline	
+transcript	streaming	talk-streaming	
+transcript	partial	history-backfill	
+transcript	refused	approval-refused	
+composer	loading	-	2026-11-30 the composer loads nothing; the transcript's placeholder rows show the session loading (talk-loading)
+composer	empty	talk-empty	
+composer	error	send-failed	
+composer	offline	-	2026-11-30 the composer has no offline state of its own; it keeps the draft and the transcript's banner says the instance is unreachable (talk-offline)
+composer	streaming	talk-streaming	

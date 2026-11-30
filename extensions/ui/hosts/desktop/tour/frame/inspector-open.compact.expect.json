@@ -17,57 +17,39 @@
       }
     },
     {
-      "key": "main",
-      "role": "main"
-    },
-    {
-      "key": "titlebar",
-      "role": "banner",
-      "label": "Title bar"
-    },
-    {
-      "key": "toggle-sidebar",
-      "role": "button",
-      "label": "Back to sessions"
-    },
-    {
-      "key": "project-switcher",
-      "role": "button",
-      "label": "enterprise-demo"
-    },
-    {
-      "key": "sync",
-      "role": "status",
-      "label": "Synced 5 min ago"
-    },
-    {
-      "key": "toggle-inspector",
-      "role": "button",
-      "label": "Hide details",
-      "states": {
-        "expanded": true
-      }
-    },
-    {
-      "key": "header-title-ses_00000000000000000000000001",
-      "role": "heading",
-      "label": "Fix the login flow"
-    },
-    {
       "key": "inspector",
       "role": "complementary",
+      "label": "Details"
+    },
+    {
+      "key": "inspector-back",
+      "role": "button",
+      "label": "Back to the session"
+    },
+    {
+      "key": "inspector-title",
+      "role": "heading",
       "label": "Details"
     }
   ],
   "focus": [
-    "toggle-sidebar",
-    "project-switcher",
-    "toggle-inspector"
+    "inspector-back"
   ],
   "layout": [
     {
       "rule": "in_viewport",
       "node": "inspector-empty"
+    },
+    {
+      "rule": "no_overflow",
+      "within": "main"
+    },
+    {
+      "rule": "min_size",
+      "min": 44
+    },
+    {
+      "rule": "one_primary"
     }
   ]
 }

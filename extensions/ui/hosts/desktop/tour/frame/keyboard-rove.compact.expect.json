@@ -53,11 +53,6 @@
       "label": "Search sessions"
     },
     {
-      "key": "title",
-      "role": "heading",
-      "label": "Sessions"
-    },
-    {
       "key": "session-list-scroll-area",
       "role": "list-box"
     },
@@ -136,5 +131,22 @@
     "input",
     "session-ses_00000000000000000000000001",
     "destination-approvals"
+  ],
+  "layout": [
+    {
+      "rule": "no_overflow",
+      "within": "main"
+    },
+    {
+      "rule": "no_overflow",
+      "within": "nav-drawer"
+    },
+    {
+      "rule": "min_size",
+      "min": 44
+    },
+    {
+      "rule": "one_primary"
+    }
   ]
 }

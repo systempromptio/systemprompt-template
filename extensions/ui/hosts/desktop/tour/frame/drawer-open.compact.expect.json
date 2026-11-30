@@ -54,11 +54,6 @@
       "label": "Search sessions"
     },
     {
-      "key": "title",
-      "role": "heading",
-      "label": "Sessions"
-    },
-    {
       "key": "session-list-scroll-area",
       "role": "list-box"
     },
@@ -155,6 +150,27 @@
     {
       "rule": "focused",
       "node": "close-drawer"
+    },
+    {
+      "rule": "no_overflow",
+      "within": "main"
+    },
+    {
+      "rule": "no_overflow",
+      "within": "nav-drawer"
+    },
+    {
+      "rule": "min_size",
+      "min": 44
+    },
+    {
+      "rule": "one_primary"
+    },
+    {
+      "rule": "row_height",
+      "list": "section-Today/rows",
+      "min": 44,
+      "max": 52
     }
   ]
 }

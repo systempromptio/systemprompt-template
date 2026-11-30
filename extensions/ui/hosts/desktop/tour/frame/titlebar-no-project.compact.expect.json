@@ -54,11 +54,6 @@
       "label": "Search sessions"
     },
     {
-      "key": "title",
-      "role": "heading",
-      "label": "Sessions"
-    },
-    {
       "key": "empty-new-session",
       "role": "button",
       "label": "New session"
@@ -111,6 +106,21 @@
     {
       "rule": "in_viewport",
       "node": "project-switcher"
+    },
+    {
+      "rule": "no_overflow",
+      "within": "main"
+    },
+    {
+      "rule": "no_overflow",
+      "within": "nav-drawer"
+    },
+    {
+      "rule": "min_size",
+      "min": 44
+    },
+    {
+      "rule": "one_primary"
     }
   ]
 }

@@ -3,14 +3,14 @@ row	slug	status	detail
 02	signin-paste	not-yet	F3 wave D (settings)
 03	key-trust	not-yet	F3 wave D (settings)
 04	empty-project	ported	empty-project
-05	session-stream	not-yet	F3 wave B (transcript)
-06	tool-rows	not-yet	F3 wave B (transcript)
-07	todo-subagent	not-yet	F3 wave B (transcript)
+05	session-stream	ported	talk-streaming
+06	tool-rows	ported	tool-open
+07	todo-subagent	ported	todo-subagent
 08	permission-ask	not-yet	F3 wave C (docks)
 09	question-dock	not-yet	F3 wave C (docks)
-10a	tool-denied-rule	not-yet	F3 wave B (transcript)
-10b	tool-denied-instance	not-yet	F3 wave B (transcript)
-11	composer-attachment	not-yet	F3 wave B (transcript)
+10a	tool-denied-rule	ported	tool-denied-rule
+10b	tool-denied-instance	ported	tool-denied-instance
+11	composer-attachment	ported	composer-attachment
 12a	model-picker	not-yet	F3 wave C (docks)
 12b	agent-picker	not-yet	F3 wave C (docks)
 13a	settings-general	not-yet	F3 wave D (settings)
@@ -21,9 +21,9 @@ row	slug	status	detail
 15b	bad-signature	not-yet	F3 wave D (settings)
 15c	stale-manifest	not-yet	F3 wave D (settings)
 16	drive	not-yet	F3 wave E (drive)
-17	compaction	not-yet	F3 wave B (transcript)
-18a	revert-result	not-yet	F3 wave B (transcript)
-18b	revert-confirmation	not-yet	F3 wave B (transcript)
+17	compaction	ported	compaction
+18a	revert-result	ported	revert-result
+18b	revert-confirmation	not-yet	F3 wave C (docks): no revert confirmation view yet
 19	signed-out-refused	not-yet	F3 wave D (settings)
 20	about	not-yet	F3 wave D (settings)
 21	mode-selector	not-yet	F3 wave D (settings)
@@ -35,25 +35,25 @@ row	slug	status	detail
 27	window-off-display	ported	window-off-display
 28	window-restore-frame	ported	window-restore-frame
 29	second-start-restore	ported	second-start-restore
-30	composer-toolbar-focus	not-yet	F3 wave B (transcript)
+30	composer-toolbar-focus	ported	tab-session
 31	dialog-layering	not-yet	F3 wave C (docks)
 32	dock-motion	not-yet	F3 wave C (docks)
-33	transcript-reveal	not-yet	F3 wave B (transcript)
+33	transcript-reveal	ported	transcript-reveal
 34	panel-motion	ported	sidebar-expand
 35	search-popup	not-yet	F3 wave C (docks)
-36	composer-geometry	not-yet	F3 wave B (transcript)
+36	composer-geometry	ported	composer-geometry
 37	focus-rings	not-yet	F3 wave C (docks)
 38	overlay-lists	not-yet	F3 wave C (docks)
 39	session-header	ported	session-header
 40	titlebar-platform	ported	titlebar-platform
-41	diff-scroll	not-yet	F3 wave B (transcript)
-42	transcript-scroll	not-yet	F3 wave B (transcript)
-43	row-stability	not-yet	F3 wave B (transcript)
-46	history-backfill	not-yet	F3 wave B (transcript)
+41	diff-scroll	ported	tool-open
+42	transcript-scroll	ported	scroll-return
+43	row-stability	ported	tool-expand-collapse
+46	history-backfill	ported	history-backfill
 47	animations-off	not-yet	F3 wave Z2 (reduced motion)
-48	input-focus-pointer	not-yet	F3 wave B (transcript)
-49	changes-panel-focus	not-yet	F3 wave B (transcript)
-44a	message-chrome	not-yet	F3 wave B (transcript)
-44b	message-hover	not-yet	F3 wave B (transcript)
-45a	markdown-geometry	not-yet	F3 wave B (transcript)
-45b	code-wrap-toggle	not-yet	F3 wave B (transcript)
+48	input-focus-pointer	not-yet	ui-tour scripts have no pointer step; focus kept through clicks needs one
+49	changes-panel-focus	ported	inspector-return
+44a	message-chrome	ported	message-chrome
+44b	message-hover	n/a	hover needs a pointer resting on a message; a script has no pointer step
+45a	markdown-geometry	ported	markdown-geometry
+45b	code-wrap-toggle	not-yet	F3 wave B (views): code blocks have no wrap toggle yet

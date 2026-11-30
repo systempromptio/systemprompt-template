@@ -53,11 +53,6 @@
       "label": "Search sessions"
     },
     {
-      "key": "title",
-      "role": "heading",
-      "label": "Sessions"
-    },
-    {
       "key": "clear-search",
       "role": "button",
       "label": "Clear search"
@@ -110,6 +105,25 @@
     {
       "rule": "in_viewport",
       "node": "clear-search"
+    },
+    {
+      "rule": "no_overflow",
+      "within": "main"
+    },
+    {
+      "rule": "no_overflow",
+      "within": "nav-drawer"
+    },
+    {
+      "rule": "min_size",
+      "min": 44
+    },
+    {
+      "rule": "one_primary"
+    },
+    {
+      "rule": "not_truncated",
+      "within": "sessions-no-matches"
     }
   ]
 }
