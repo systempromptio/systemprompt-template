@@ -59,7 +59,7 @@ pub const STATES: &[TourState] = &[
         id: "long-names",
         screen: "frame",
         title: "Long names",
-        subject: "project-switcher",
+        subject: "titlebar",
         purpose: "A long project, instance and session title stay in the frame, cut, never overflowing",
         script: Screen::Frame(&frame::LONG_NAMES),
         ..FRAME
@@ -105,7 +105,7 @@ pub const STATES: &[TourState] = &[
         id: "header-loading",
         screen: "session-header",
         title: "Session header loading",
-        subject: "header-loading",
+        subject: "session-header",
         purpose: "The header row in placeholders, marked busy",
         script: Screen::Frame(&frame::HEADER_LOADING),
         ..FRAME
@@ -114,7 +114,7 @@ pub const STATES: &[TourState] = &[
         id: "header-missing",
         screen: "session-header",
         title: "Session missing",
-        subject: "header-missing",
+        subject: "missing-new-session",
         purpose: "A session that is gone says so and offers New session",
         script: Screen::Frame(&frame::HEADER_MISSING),
         ..FRAME
@@ -160,7 +160,7 @@ pub const STATES: &[TourState] = &[
         id: "sync-failed",
         screen: "titlebar",
         title: "Sync failed",
-        subject: "sync-fix",
+        subject: "sync",
         purpose: "A failed sync names its cause and offers Retry",
         script: Screen::Frame(&frame::SYNC_FAILED),
         ..FRAME
@@ -169,7 +169,7 @@ pub const STATES: &[TourState] = &[
         id: "sync-offline",
         screen: "titlebar",
         title: "Offline",
-        subject: "sync-fix",
+        subject: "sync",
         purpose: "The instance is unreachable: the status says so and offers Retry",
         script: Screen::Frame(&frame::SYNC_OFFLINE),
         ..FRAME
@@ -178,7 +178,7 @@ pub const STATES: &[TourState] = &[
         id: "sync-refused",
         screen: "titlebar",
         title: "Sync refused",
-        subject: "sync-fix",
+        subject: "sync",
         purpose: "The instance refused the sync: the status names it and offers the fix",
         script: Screen::Frame(&frame::SYNC_REFUSED),
         ..FRAME
