@@ -25,6 +25,10 @@ use crate::transcript::explain;
 pub const SYNC_KEY: &str = "drive-sync";
 pub const ISSUES_TOGGLE_KEY: &str = "sync-issues-toggle";
 
+// Why: the pair's shared width, in tall rows: room for the longer label,
+// Sync again, so Resolve above it is the same box.
+const ACTION_ROWS: f32 = 2.5;
+
 // Why: a fraction only from a known, non-zero total; an unknown total is
 // not a bar at zero, it is no bar.
 fn fraction(done: u64, total: Option<u64>) -> Option<f32> {
@@ -185,23 +189,16 @@ fn summary<S: 'static>(
         .gap(s.xxs)
         .center_y()
         .radius(k.radius.sm);
-    if conflicts > 0 {
-        pill = pill.child(
-            chip(
-                t,
-                &strings::conflict_count(conflicts),
-                ChipTone::Warning,
-                size,
-            )
-            .key("sync-conflict-count"),
-        );
-    }
-    if failures > 0 {
-        pill = pill.child(
-            chip(t, &strings::failure_count(failures), ChipTone::Danger, size)
-                .key("sync-failure-count"),
-        );
-    }
+    // Why: one chip for every problem, in the gravest tone among them, so
+    // the line fits a phone; the rows it opens say which is which.
+    let tone = if failures > 0 {
+        ChipTone::Danger
+    } else {
+        ChipTone::Warning
+    };
+    pill = pill.child(
+        chip(t, &strings::problems(conflicts + failures), tone, size).key("sync-problem-count"),
+    );
     let turn = if open { std::f32::consts::PI } else { 0.0 };
     pill = pill.child(
         icon(k.glyph.chevron_down, t.icons.md)
@@ -250,7 +247,8 @@ fn issues<S: 'static>(
             .kind(ButtonKind::Secondary)
             .size(ButtonSize::Small)
             .view(t, move |state: &mut S| send(state, intent.clone()))
-            .min_h(look::control_height(t, size).max(target(t, size)));
+            .min_h(look::control_height(t, size).max(target(t, size)))
+            .min_w(t.layout.row_tall * ACTION_ROWS);
         group = group.child(
             row()
                 .key(format!("{key}-{}", issue.id.as_str()))

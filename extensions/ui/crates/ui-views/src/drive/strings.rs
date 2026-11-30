@@ -130,17 +130,12 @@ pub fn issues_summary(conflicts: usize, failures: usize, open: bool) -> String {
 }
 
 #[must_use]
-pub fn conflict_count(n: usize) -> String {
+pub fn problems(n: usize) -> String {
     if n == 1 {
-        "1 conflict".to_owned()
+        "1 problem".to_owned()
     } else {
-        format!("{n} conflicts")
+        format!("{n} problems")
     }
-}
-
-#[must_use]
-pub fn failure_count(n: usize) -> String {
-    format!("{n} not synced")
 }
 
 #[must_use]
