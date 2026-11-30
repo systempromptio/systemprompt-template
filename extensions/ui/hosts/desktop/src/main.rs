@@ -127,7 +127,8 @@ fn live(theme: &'static UiTheme, rune: Vec<String>) -> Result<(), String> {
         platform::Start::AlreadyRunning => return Ok(()),
         platform::Start::Primary(session) => session,
     };
-    let (app, stopper) = live_app::open(theme, rune)?;
+    let (request, rune) = live_app::launch_request(systemprompt_harness_brand::identity().scheme(), rune);
+    let (app, stopper) = live_app::open(theme, rune, &request)?;
     let app = platform::window(app, theme, None);
     let tray = platform::tray(systemprompt_harness_brand::identity(), app.handle(), live_app::new_session);
     let ran = platform::run(app, session);

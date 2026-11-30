@@ -2,7 +2,8 @@
 //! instance. The sign-in gate until an account is signed in, then the
 //! project's sessions in the sidebar, the open session's transcript kept
 //! current as the reply streams in, the composer, the approval dock and the
-//! model picker and the question dock. Destinations this host does not
+//! model picker and the question dock. Links into the app (`links`) open
+//! a project, a new or saved session, or the sign-in at an address. Destinations this host does not
 //! drive live (Drive, Brain, Governance, Settings, Notifications) are absent
 //! rather than drawn from fixtures, except that one the instance does not
 //! admit is listed disabled with its reason.
@@ -19,6 +20,7 @@ pub mod effect;
 pub mod gate;
 pub mod intents;
 pub mod launch;
+pub mod links;
 pub mod open;
 pub mod paths;
 pub mod prefs;
@@ -49,6 +51,7 @@ use systemprompt_ui_views::transcript::TranscriptState;
 pub use destinations::Admissions;
 pub use effect::{Effect, Event};
 pub use gate::Gate;
+pub use links::open_link;
 pub use open::OpenSession;
 pub use prefs::Prefs;
 
@@ -73,6 +76,8 @@ pub struct LiveApp {
     pub project: PathBuf,
     pub sessions: SessionList,
     pub listing: bool,
+    // Why: why the session list did not load, drawn in its place with Retry.
+    pub list_failed: Option<String>,
     pub expanded: HashSet<SessionId>,
     pub statuses: HashMap<SessionId, RunStatus>,
     pub open: Option<OpenSession>,
@@ -126,6 +131,7 @@ impl LiveApp {
             project,
             sessions: SessionList::default(),
             listing: false,
+            list_failed: None,
             expanded: HashSet::new(),
             statuses: HashMap::new(),
             open: None,

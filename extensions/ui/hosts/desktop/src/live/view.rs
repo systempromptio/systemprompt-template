@@ -7,7 +7,7 @@
 
 use chrono::{Local, NaiveDate, TimeZone, Utc};
 use systemprompt_harness::client::screen::frame::{FrameModel, Route, TitleBarModel};
-use systemprompt_harness::client::screen::governance::{Inputs, InstanceName, SyncLine, instances};
+use systemprompt_harness::client::screen::governance::{Inputs, SyncLine, instances};
 use systemprompt_harness::client::screen::sidebar::{SidebarInput, SidebarModel, sidebar_model};
 use systemprompt_ui_views::components::drawer::DrawerState;
 use systemprompt_ui_views::components::theme::rune::{Cx, El, TextEdit, col};
@@ -19,7 +19,7 @@ use systemprompt_ui_views::frame::{
     Destination, FrameEvents, FrameParts, HeaderParts, SidebarParts, SizeClass, TitleBarStatus, frame,
     session_header, sidebar, titlebar,
 };
-use systemprompt_ui_views::pickers::{PickerList, PickerParts, model_items, picker};
+use systemprompt_ui_views::pickers::{PickerKind, PickerList, PickerParts, model_items, picker};
 use systemprompt_ui_views::signin::{Insets, SignInModel, sign_in};
 use systemprompt_ui_views::transcript::transcript;
 
@@ -79,10 +79,11 @@ impl LiveApp {
         )
     }
 
-    // Why: the active instance's name and sync line, as core's governance
-    // model words them.
+    // Why: the active instance's sync line, as core's governance model words
+    // it. Its name is not drawn: the instance button opens a page this window
+    // does not have, so it is left out (N13).
     #[must_use]
-    pub fn instance(&self) -> (Option<InstanceName>, SyncLine) {
+    pub fn sync_line(&self) -> SyncLine {
         let rows = instances(Inputs {
             accounts: &self.accounts,
             sync: self.sync.as_ref(),
@@ -91,7 +92,7 @@ impl LiveApp {
         });
         rows.into_iter()
             .find(|row| row.active)
-            .map_or((None, SyncLine::SignedOut), |row| (Some(row.name), row.sync))
+            .map_or(SyncLine::SignedOut, |row| row.sync)
     }
 
     // Why: the destinations the instance states it does not admit, drawn
@@ -117,6 +118,7 @@ impl LiveApp {
 fn reading(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> (El, Option<El>) {
     let mut chips = app.composer.clone();
     chips.model = app.model_name().map(str::to_owned);
+    chips.picking_model = app.picker.kind() == Some(PickerKind::Model);
     if app.open.is_some() {
         let docked = composer(t, &chips, C_HOST, size, Placement::Docked);
         let stacked = with_composer(dock(t, &app.dock, size, D_HOST, false), docked);
@@ -142,10 +144,16 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
     } else {
         cx.titlebar_inset()
     };
-    let (instance, sync) = app.instance();
+    // Why: only what this window wires is offered: the sync dot and its
+    // fix. The instance page, the project switcher, the palette and the
+    // inspector are not part of the live app, so they are left out, with
+    // their chords and palette entries (N13).
     let status = TitleBarStatus {
-        instance: instance.as_ref(),
-        sync,
+        instance: None,
+        sync: Some(app.sync_line()),
+        status_open: false,
+        switcher: None,
+        palette: None,
         window_controls,
         inspector: None,
     };
@@ -170,6 +178,7 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
         status,
         signed_in: !needs,
         open,
+        failed: app.list_failed.as_deref(),
     };
     let model = FrameModel::<()>::new(needs, app.gate.is_some(), open, &Route::Session, app.current());
     let (main, docked) = reading(app, t, size);
@@ -201,6 +210,7 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
         };
         parts.gate = Some(sign_in(t, &signin, address, size, gate::apply));
     }
+    parts.offers = status.offers();
     parts.composer = docked;
     parts.drawer = app.drawer;
     parts.inspector_drawer = app.inspector_drawer;

@@ -12,7 +12,8 @@
 //!    `App` is built. Picks the display server (Wayland, or X11 when Wayland
 //!    cannot draw pointer shapes or is forced off), installs the log file and
 //!    the rustls crypto provider, names the app to the desktop (app id, icon on
-//!    the window, taskbar, dock and switcher) and claims the single instance.
+//!    the window, taskbar, dock and switcher), names the link scheme and
+//!    claims the single instance.
 //!    `Start::Relaunched(code)`: this process re-ran itself on X11 and must
 //!    exit with `code`. `Start::AlreadyRunning`: another process of the app
 //!    took this launch; exit 0. `Start::Primary(session)`: go on, and keep
@@ -114,6 +115,10 @@ pub fn before_window(identity: &'static Identity) -> Start {
     rune::set_app_id(identity.app_id());
     icon::install();
     os::before_window(identity);
+    // Why: only a launch argument on the build's own scheme is a link, so a
+    // second launch hands its link to the first and a flag's URL value is
+    // never taken for one.
+    rune::url_schemes([identity.scheme()]);
     if !rune::single_instance(identity.app_id()) {
         tracing::info!("another process of the app took this launch");
         return Start::AlreadyRunning;

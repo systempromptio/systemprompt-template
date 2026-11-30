@@ -1,9 +1,11 @@
 //! The live reducer without a window or a runtime: the sign-in gate, a
 //! send from the home page, a status change, an approval answered from the
 //! dock, the model picker and what the window saves. `asks` covers the
-//! first run, the question dock, the destinations and the subagent list.
+//! first run, the question dock, the destinations and the subagent list;
+//! `links` the links into the window and a failed session list.
 
 mod asks;
+mod links;
 
 use systemprompt_device::accounts::{AccountsSnapshot, ProbeResult, ProbedInstance};
 use systemprompt_device::protocol::ids::AccountId;

@@ -110,19 +110,31 @@ impl LiveApp {
 
     pub(super) fn signed_in(&mut self) {
         self.live = true;
-        self.listing = true;
-        self.push(Effect::ListSessions(self.project.clone()));
+        self.list_sessions();
         self.push(Effect::LoadModels);
         if let Some(account) = self.accounts.active_account() {
             self.push(Effect::Discover(account.url.clone()));
         }
     }
 
+    // Why: the list is read again from the open project, its failure
+    // cleared until the read says otherwise.
+    pub(super) fn list_sessions(&mut self) {
+        self.listing = true;
+        self.list_failed = None;
+        self.push(Effect::ListSessions(self.project.clone()));
+    }
+
     fn listed(&mut self, result: Result<Listed, String>) {
         self.listing = false;
-        let Ok(Listed { roots, children }) = result else {
-            return;
+        let Listed { roots, children } = match result {
+            Ok(listed) => listed,
+            Err(cause) => {
+                self.list_failed = Some(cause);
+                return;
+            },
         };
+        self.list_failed = None;
         self.sessions.replace(roots, children);
         if let Some(id) = self.restore.take().filter(|id| self.sessions.contains(id)) {
             self.select(id);
