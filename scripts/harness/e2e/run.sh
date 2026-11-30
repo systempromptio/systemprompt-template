@@ -24,7 +24,7 @@
 # Usage:
 #   scripts/harness/e2e/run.sh [--core DIR] [--http-port N] [--pg-port N] [--mcp-port N] [--root DIR] [--no-build] [--hold FILE]
 #
-# --mcp-port is the first port the staged MCP servers listen on (default 15010),
+# --mcp-port is the first port the staged MCP servers listen on (default 5910; core allows 5000 to 5999 only),
 # so the run never contends with a development server on the shipped 5010.
 # --core defaults to $CORE, else ../systemprompt-core beside the repository.
 # The harness builds into $HARNESS_TARGET_DIR, else $CARGO_TARGET_DIR, else
@@ -36,7 +36,7 @@ repo="$(cd "$here/../../.." && pwd)"
 core="${CORE:-$repo/../systemprompt-core}"
 http_port=18080
 pg_port=15432
-mcp_port=15010
+mcp_port=5910
 root=""
 build=1
 hold=""
