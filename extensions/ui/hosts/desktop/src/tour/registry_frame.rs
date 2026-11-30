@@ -37,8 +37,8 @@ pub const STATES: &[TourState] = &[
         id: "sidebar-expand",
         screen: "sidebar",
         title: "Expand the sidebar again",
-        subject: "sidebar",
-        purpose: "Back to the toggle and Space again: the sidebar opens with its rows",
+        subject: "toggle-sidebar",
+        purpose: "Space twice on the toggle: the sidebar collapses and opens with its rows; at Compact the drawer opens and its toggle shuts it",
         script: Screen::Frame(&frame::EXPAND_AGAIN),
         ..FRAME
     },
@@ -104,9 +104,18 @@ pub const STATES: &[TourState] = &[
     TourState {
         id: "home",
         title: "Home",
-        subject: "home",
-        purpose: "No session open: the greeting names the next step over the composer",
+        subject: "empty-session",
+        purpose: "No session open: the empty session, its greeting over the real composer and the suggestions, centred in the reading column",
         script: Screen::Frame(&frame::HOME),
+        ..FRAME
+    },
+    TourState {
+        id: "sidebar-density",
+        screen: "sidebar",
+        title: "Sidebar density at 1280 by 800",
+        subject: "session-list",
+        purpose: "Seventeen sessions over three days: rows at the dense height, at least fourteen in view",
+        script: Screen::Frame(&frame::DENSITY),
         ..FRAME
     },
     TourState {

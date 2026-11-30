@@ -1,6 +1,7 @@
 //! The frame flows' checks the rule kinds cannot state: the shared title
 //! moves from the row to the header in one commit, and Tab follows the
-//! reading order: down each column, the sidebar before the main column.
+//! reading order: down each column, the sidebar before the main column, on
+//! the home page and over an open session.
 
 use systemprompt_ui_tour::Capture;
 use systemprompt_ui_tour::cell::BRAND_SCHEME;
@@ -57,6 +58,41 @@ fn rect(got: &Capture, chain: &[String]) -> [f32; 4] {
         .iter()
         .find(|g| g.chain == chain)
         .map_or_else(|| panic!("no geometry for {chain:?}"), |g| g.rect)
+}
+
+// Why: the parts of the window in reading order. The transcript opens at
+// its end, so its earlier rows are above the view until Tab scrolls them in,
+// and their boxes cannot be ordered; over a session the stops are held to
+// the order of the parts that hold them instead.
+const PARTS: [&str; 5] = [
+    "sidebar",
+    "titlebar",
+    "session-header",
+    "transcript",
+    "composer",
+];
+
+fn part(chain: &[String]) -> usize {
+    PARTS
+        .iter()
+        .position(|p| chain.iter().any(|k| k == p))
+        .unwrap_or(PARTS.len())
+}
+
+#[test]
+fn tab_walks_a_session_part_by_part() {
+    let got = capture("tab-session");
+    let parts: Vec<usize> = got.stops.iter().map(|c| part(c)).collect();
+    assert!(
+        parts.windows(2).all(|w| w[0] <= w[1]),
+        "Tab leaves a part and comes back: {:?}",
+        got.focus
+    );
+    assert!(
+        parts.contains(&3),
+        "Tab reaches the transcript: {:?}",
+        got.focus
+    );
 }
 
 #[test]

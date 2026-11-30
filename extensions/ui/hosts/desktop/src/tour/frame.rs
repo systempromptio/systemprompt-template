@@ -5,7 +5,7 @@ use systemprompt_ui_tour::{Press, Script, Step};
 use systemprompt_ui_views::frame::FrameIntent;
 
 use super::{Scheme, Screen, TourState};
-use crate::frame_app::{FrameApp, apply, seed, view};
+use crate::frame_app::{FrameApp, apply, seed, seed_list, view};
 
 // Why: a desktop window under the kit's wide breakpoint, so the regular cell
 // is the regular size class; the window rows use the frames they restore to.
@@ -78,13 +78,9 @@ pub const SPACE_SELECTS: Script<FrameApp> = at(
     &[TAB, TAB, TAB, TAB, DOWN, DOWN, ENTER],
 );
 pub const COLLAPSE_KEY: Script<FrameApp> = at(seed::keyboard, DESKTOP, &[TAB, SPACE]);
-// Why: collapsing moves the one toggle from the sidebar to the title bar and
-// focus lands on the control after it, so Shift+Tab goes back to it.
-pub const EXPAND_AGAIN: Script<FrameApp> = at(
-    seed::keyboard,
-    DESKTOP,
-    &[TAB, SPACE, Step::Press(Press::BackTab), SPACE],
-);
+// Why: the title bar's toggle is the sidebar toggle in both states, so focus
+// stays on it and a second Space opens the sidebar again.
+pub const EXPAND_AGAIN: Script<FrameApp> = at(seed::keyboard, DESKTOP, &[TAB, SPACE, SPACE]);
 pub const DRAWER_OPEN: Script<FrameApp> = at(seed::keyboard, DESKTOP, &[TAB, SPACE]);
 pub const DRAWER_CLOSED: Script<FrameApp> = at(
     seed::keyboard,
@@ -100,6 +96,9 @@ pub const INSPECTOR: Script<FrameApp> = at(seed::inspector_open, DESKTOP, &[]);
 pub const COLLAPSED_READING: Script<FrameApp> = at(seed::collapsed_reading, DESKTOP, &[]);
 pub const HOME: Script<FrameApp> = at(seed::project, DESKTOP, &[]);
 pub const DESTINATIONS: Script<FrameApp> = at(seed::listed, DESKTOP, &[]);
+// Why: the density bar names a 1280 by 800 window, a Wide one by core's
+// classes, so its regular cell is drawn at that size.
+pub const DENSITY: Script<FrameApp> = at(seed_list::many, (1280.0, 800.0), &[]);
 
 // Why: the fields every frame state shares; each registry entry names the
 // rest and takes these with `..FRAME`.

@@ -1,6 +1,7 @@
-//! Every state of the desktop tour. scripts/check-tour-ledger.sh reads the
-//! `id` and `screen` fields of this file, so each stays a string literal; an
-//! entry without `screen` takes the frame screen from `frame::FRAME`.
+//! The hello view and the frame's states: title bar, sync, session header
+//! and window. scripts/check-tour-ledger.sh reads the `id` and `screen`
+//! fields of every registry file, so each stays a string literal; an entry
+//! without `screen` takes the frame screen from `frame::FRAME`.
 
 use super::frame::{self, FRAME};
 use super::{HELLO, Scheme, Screen, TourState};

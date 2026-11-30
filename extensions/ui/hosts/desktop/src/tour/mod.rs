@@ -3,11 +3,18 @@
 //! brand, motion, size class) and checked against
 //! `tour/<group>/<id>.expect.json` (gate G7 for screens).
 
+mod conversation;
 mod frame;
 #[cfg(test)]
 mod frame_tests;
+mod known;
 mod registry;
+mod registry_flow;
+mod registry_frame;
+mod registry_talk;
 pub mod run;
+#[cfg(test)]
+mod talk_tests;
 
 use systemprompt_ui_tour::cell::{self, Cell, SizeClass};
 use systemprompt_ui_tour::{Capture, Script};
@@ -15,7 +22,15 @@ use systemprompt_ui_views::hello::{self, SIZE, State};
 
 use crate::frame_app::{self, FrameApp, TourCell};
 
-pub use registry::STATES;
+// Why: one list in registry order (the hello view and the frame's states,
+// then the conversation's, then the flows), so every run reports alike.
+pub fn states() -> impl Iterator<Item = &'static TourState> {
+    registry::STATES
+        .iter()
+        .chain(registry_frame::STATES)
+        .chain(registry_talk::STATES)
+        .chain(registry_flow::STATES)
+}
 
 const HELLO: Script<State> = Script {
     seed: State::default,
@@ -67,7 +82,6 @@ impl TourState {
             Screen::Frame(script) => {
                 let at = TourCell {
                     brand: cell.brand,
-                    size: cell.size,
                     width: cell::viewport(cell.size, script.regular).0,
                 };
                 frame_app::with_cell(at, || script.capture(cell))
@@ -96,5 +110,5 @@ impl TourState {
 }
 
 pub fn find(id: &str) -> Option<&'static TourState> {
-    STATES.iter().find(|s| s.id == id)
+    states().find(|s| s.id == id)
 }
