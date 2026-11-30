@@ -1,0 +1,148 @@
+{
+  "documents": [
+    {
+      "detail": {
+        "document": {
+          "id": "3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f",
+          "name": "Release plan",
+          "format": "markdown",
+          "mime_type": "text/markdown",
+          "head_revision_id": "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d",
+          "owner_user_id": "scripted-user",
+          "created_at": "2026-11-28T09:00:00Z",
+          "updated_at": "2026-11-28T09:30:00Z",
+          "size_bytes": 2048
+        },
+        "head": {
+          "id": "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d",
+          "document_id": "3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f",
+          "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "author_user_id": "scripted-user",
+          "actor_kind": "user",
+          "origin_kind": "edit",
+          "message": "Add the rollout steps",
+          "created_at": "2026-11-28T09:30:00Z"
+        },
+        "my_access": "owner",
+        "folder_path": "/Plans"
+      },
+      "comments": [
+        {
+          "id": "6e5d4c3b-2a19-4f8e-9d7c-6b5a4f3e2d1c",
+          "anchor": {
+            "node": "p1",
+            "find": "first step"
+          },
+          "author_user_id": "scripted-user",
+          "body": "Is this the first step, or does the freeze come before it?",
+          "created_at": "2026-11-28T09:40:00Z"
+        },
+        {
+          "id": "7f6e5d4c-3b2a-4190-8e7d-6c5b4a3f2e1d",
+          "author_user_id": "reviewer",
+          "body": "The freeze comes first. I moved it up.",
+          "parent_id": "6e5d4c3b-2a19-4f8e-9d7c-6b5a4f3e2d1c",
+          "created_at": "2026-11-28T09:52:00Z",
+          "resolved_at": "2026-11-28T10:01:00Z",
+          "resolved_by": "scripted-user"
+        }
+      ]
+    },
+    {
+      "detail": {
+        "document": {
+          "id": "5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d",
+          "name": "Meeting notes",
+          "format": "markdown",
+          "mime_type": "text/markdown",
+          "head_revision_id": "1b2c3d4e-5f6a-4b7c-8d9e-0f1a2b3c4d5e",
+          "owner_user_id": "scripted-user",
+          "created_at": "2026-11-27T14:00:00Z",
+          "updated_at": "2026-11-27T15:10:00Z",
+          "size_bytes": 512
+        },
+        "head": {
+          "id": "1b2c3d4e-5f6a-4b7c-8d9e-0f1a2b3c4d5e",
+          "document_id": "5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d",
+          "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "author_user_id": "scripted-user",
+          "actor_kind": "user",
+          "origin_kind": "edit",
+          "message": null,
+          "created_at": "2026-11-27T15:10:00Z"
+        },
+        "my_access": "editor"
+      },
+      "comments": []
+    }
+  ],
+  "pairing_codes": [
+    "DOCS-01",
+    "DOCS-02",
+    "DOCS-03",
+    "DOCS-04",
+    "DOCS-05",
+    "DOCS-06",
+    "DOCS-07",
+    "DOCS-08",
+    "DOCS-09",
+    "DOCS-10",
+    "DOCS-11",
+    "DOCS-12",
+    "DOCS-13",
+    "DOCS-14",
+    "DOCS-15",
+    "DOCS-16",
+    "DOCS-17",
+    "DOCS-18",
+    "DOCS-19",
+    "DOCS-20",
+    "DOCS-21",
+    "DOCS-22",
+    "DOCS-23",
+    "DOCS-24",
+    "DOCS-25",
+    "DOCS-26",
+    "DOCS-27",
+    "DOCS-28",
+    "DOCS-29",
+    "DOCS-30",
+    "DOCS-31",
+    "DOCS-32",
+    "DOCS-33",
+    "DOCS-34",
+    "DOCS-35",
+    "DOCS-36",
+    "DOCS-37",
+    "DOCS-38",
+    "DOCS-39",
+    "DOCS-40",
+    "DOCS-41",
+    "DOCS-42",
+    "DOCS-43",
+    "DOCS-44",
+    "DOCS-45",
+    "DOCS-46",
+    "DOCS-47",
+    "DOCS-48",
+    "DOCS-49",
+    "DOCS-50",
+    "DOCS-51",
+    "DOCS-52",
+    "DOCS-53",
+    "DOCS-54",
+    "DOCS-55",
+    "DOCS-56",
+    "DOCS-57",
+    "DOCS-58",
+    "DOCS-59",
+    "DOCS-60"
+  ],
+  "clients": {
+    "android": {
+      "app_id": "io.systemprompt.mobile",
+      "min_version": "0.1.0",
+      "download_path": "/v1/bridge/download/android"
+    }
+  }
+}

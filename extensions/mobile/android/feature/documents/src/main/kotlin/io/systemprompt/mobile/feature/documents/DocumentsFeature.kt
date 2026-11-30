@@ -1,63 +1,99 @@
 package io.systemprompt.mobile.feature.documents
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import io.systemprompt.mobile.design.AppIcons
-import io.systemprompt.mobile.design.AppTheme
-import io.systemprompt.mobile.design.AppTopBar
-import io.systemprompt.mobile.design.EmptyState
-import io.systemprompt.mobile.design.IconAction
+import io.systemprompt.mobile.design.LoadingSkeleton
 import io.systemprompt.mobile.feature.api.FeatureContext
 import io.systemprompt.mobile.feature.api.FeatureDestination
 import io.systemprompt.mobile.feature.api.FeatureEntry
+import io.systemprompt.mobile.feature.api.FeatureHost
 import io.systemprompt.mobile.feature.api.Placement
 import io.systemprompt.mobile.feature.api.Routes
+import uniffi.systemprompt_mobile.DocumentsInterface
 import uniffi.systemprompt_mobile.Feature
+import uniffi.systemprompt_mobile.MobileException
 
-/** The documents feature's entry: what the shell registers. Its screens are a placeholder for now. */
+/** The documents feature's entry: what the shell registers. The list is its root; a document opens by its id. */
 object DocumentsFeature : FeatureEntry {
     override val feature = Feature.DOCUMENTS
     override val title = R.string.documents_title
     override val icon = AppIcons.Document
     override val placement = Placement.TopBar
     override val destinations = listOf(
-        FeatureDestination(Routes.DOCUMENTS) { DocumentsPlaceholder(it, null) },
-        FeatureDestination(Routes.DOCUMENT) { DocumentsPlaceholder(it, it.arguments["documentId"]) }
+        FeatureDestination(Routes.DOCUMENTS) { ListDestination(it) },
+        FeatureDestination(Routes.DOCUMENT) { DocumentDestination(it) }
     )
-
-    /** The tag of the placeholder screen, for the tests. */
-    const val SCREEN_TAG = "documents.placeholder"
 }
 
 @Composable
-private fun DocumentsPlaceholder(context: FeatureContext, opened: String?) {
-    Column(modifier = Modifier.fillMaxSize().testTag(DocumentsFeature.SCREEN_TAG)) {
-        AppTopBar(
-            title = stringResource(R.string.documents_title),
-            navigation = if (context.host.canGoBack) {
-                IconAction(AppIcons.Back, stringResource(R.string.documents_back), context.host::back)
-            } else {
-                null
-            }
+private fun ListDestination(context: FeatureContext) {
+    val documents = documentsOf(context.host)
+    if (documents == null) {
+        LoadingSkeleton()
+        return
+    }
+    val model: DocumentListViewModel =
+        viewModel(key = DocumentListViewModel.KEY, factory = DocumentListViewModel.factory { documents.list() })
+    val state by model.state.collectAsStateWithLifecycle()
+    val refreshing by model.refreshing.collectAsStateWithLifecycle()
+    val host = context.host
+    DocumentListScreen(
+        state = state,
+        refreshing = refreshing,
+        actions = ListActions(
+            onOpen = { host.navigate(Routes.document(it)) },
+            onSearch = model::search,
+            onRefresh = model::refresh,
+            onBack = if (host.canGoBack) host::back else null
         )
-        Column(
-            modifier = Modifier
-                .verticalScroll(rememberScrollState())
-                .padding(AppTheme.spacing.x4)
-        ) {
-            EmptyState(
-                icon = AppIcons.Document,
-                title = stringResource(R.string.documents_placeholder_title),
-                body = opened?.let { stringResource(R.string.documents_placeholder_opened, it) }
-                    ?: stringResource(R.string.documents_placeholder_body)
-            )
-        }
+    )
+}
+
+@Composable
+private fun DocumentDestination(context: FeatureContext) {
+    val documentId = context.arguments["documentId"] ?: return
+    val documents = documentsOf(context.host)
+    if (documents == null) {
+        LoadingSkeleton()
+        return
+    }
+    val model: DocumentViewModel = viewModel(
+        key = DocumentViewModel.key(documentId),
+        factory = DocumentViewModel.factory { documents.open(documentId) }
+    )
+    val state by model.state.collectAsStateWithLifecycle()
+    val draft by model.draft.collectAsStateWithLifecycle()
+    val host = context.host
+    DocumentDetailScreen(
+        screen = documentScreen(state),
+        draft = draft,
+        actions = DocumentActions(
+            onRefresh = model::refresh,
+            onOpenAll = { host.navigate(Routes.DOCUMENTS) },
+            onBack = if (host.canGoBack) host::back else null
+        ),
+        composer = ComposerActions(
+            onEdit = model::edit,
+            onReply = model::reply,
+            onCancelReply = model::cancelReply,
+            onSend = model::send
+        )
+    )
+}
+
+/**
+ * The session's documents slice, or null while the library has none to give (the session is not signed in, or
+ * the feature is not admitted yet); the shell draws a destination only once it is admitted.
+ */
+@Composable
+private fun documentsOf(host: FeatureHost): DocumentsInterface? = remember(host.app) {
+    try {
+        host.app.documents()
+    } catch (_: MobileException) {
+        null
     }
 }

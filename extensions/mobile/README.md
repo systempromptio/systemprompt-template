@@ -15,9 +15,9 @@ phone build never compiles the server. The server image sees none of this
 
 ## State
 
-As of 2026-11-29. The Android app has real sign-in, a home screen,
-approvals, runs and chat, drawn from the shared Rust library through
-generated Kotlin.
+As of 2026-11-30. The Android app has real sign-in, a home screen,
+approvals, runs, chat, inbox, documents and preferences, drawn from the
+shared Rust library through generated Kotlin.
 
 **The Compose app is the working baseline, not the final front end.** Under
 front-end stage F5 the phone is redrawn in Rune feature by feature, approvals
@@ -38,15 +38,19 @@ gallery tests, and the tour. The Compose app gets no further design polish.
   runs (the list with compact filters, a run's events and outputs, starting
   and cancelling, schedules); chat (agents, a conversation with stop and
   retry and held calls linked to their approvals, the composer with uploads
-  and dictation, and the history).
-- **Test counts:** 79 JVM tests pass. On the emulator the default run passes
-  43 instrumented tests (23 more skip there: the flow suites that need their
-  own phone script); ApprovalsFlowTest passes 12, RunsFlowTest 5 and
-  ChatFlowTest 11 against their scripts. The tour captures 238
-  screenshots, 120 in light and 118 in dark.
-- **Placeholders:** inbox, documents and preferences each have a module, an
-  entry object and routes, and draw a screen saying the feature is part of the
-  build.
+  and dictation, and the history); inbox (the notification feed, the
+  permission to post notifications, this device's push token, and a
+  notification opened by its id and handed on to the screen it leads to);
+  documents (the listing searched by name, and a document's facts with its
+  comment thread); preferences (account and instance, appearance,
+  notifications, the admitted features, diagnostics, sign-out).
+- **Test counts:** 114 JVM tests pass. On the emulator the default run passes
+  49 instrumented tests (43 more skip there: the flow suites that need their
+  own phone script, and the gallery tests, which draw only when the tour asks);
+  ApprovalsFlowTest passes 12, RunsFlowTest 5, ChatFlowTest 11,
+  InboxFlowTest 10, DocumentsFlowTest 6 and PreferencesFlowTest 4 against
+  their scripts, and the five gallery suites pass 13. The tour captures 335
+  screenshots, 169 in light and 166 in dark.
 - **Absent:** passkey sign-in (the instance has no ceremony for it); a second
   brand; a signed release build, the update prompt and the managed
   configuration schema.
@@ -55,9 +59,8 @@ gallery tests, and the tour. The Compose app gets no further design polish.
   `just mobile-android-check` and in the `Mobile` workflow, and a tour's
   manifest with `parity.py manifest OUT`. `screens.yaml` names every state
   the app draws, so iOS (and Rune) are held to all of them. The exemptions
-  left (`scripts/mobile/parity-exemptions.txt`) are the three placeholder
-  features and two states the tour cannot reach: a second brand, and the
-  restore at launch, which finishes before the window can be read.
+  left (`scripts/mobile/parity-exemptions.txt`) are two states the tour
+  cannot reach: a second brand, and the restore at launch, which finishes before the window can be read.
 - **Never run:** the app on a real phone; push delivery.
 
 The iOS app is still the blank, themed screen showing the app name. It does

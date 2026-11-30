@@ -70,7 +70,15 @@ wait_seconds=60
 # node FIELD TAG: the centre ("x y"), the bottom edge or the text of the node whose resource id
 # is TAG in the current window; exit 1 when the window has no such node.
 node() {
-    "$adb" exec-out uiautomator dump /dev/tty > "$work/window.xml" 2> /dev/null || true
+    local tries=0
+    # Why: under load a dump can come back without a hierarchy (the window was not idle in time);
+    # such a dump says nothing about the node, so it is taken again before the node is called absent.
+    while [ "$tries" -lt 3 ]; do
+        "$adb" exec-out uiautomator dump /dev/tty > "$work/window.xml" 2> /dev/null || true
+        grep -q '</hierarchy>' "$work/window.xml" && break
+        tries=$((tries + 1))
+        sleep 1
+    done
     python3 - "$work/window.xml" "$1" "$2" << 'PY'
 import re
 import sys
@@ -131,7 +139,10 @@ reveal() {
         sleep 1
         tries=$((tries + 1))
     done
-    node bottom "$1" > /dev/null || mobile_fail "scrolling did not bring $1 onto the screen"
+    if ! node bottom "$1" > /dev/null; then
+        cp "$work/window.xml" "$out.window.xml" 2> /dev/null || true
+        mobile_fail "scrolling did not bring $1 onto the screen (the last window is $out.window.xml)"
+    fi
 }
 
 tap() {
@@ -270,8 +281,9 @@ tls_pid=$!
 "$adb" reverse "tcp:$tls_port" "tcp:$tls_port" > /dev/null || mobile_fail "adb could not forward port $tls_port"
 tour_dir="$(dirname "$0")/tour"
 # MOBILE_TOURS names the tour parts to run (each tour/<name>.sh), in order;
-# every part by default: shell, approvals, chat, runs.
-tours="${MOBILE_TOURS:-shell approvals chat runs}"
+# every part by default: shell, approvals, chat, runs, inbox, documents,
+# preferences.
+tours="${MOBILE_TOURS:-shell approvals chat runs inbox documents preferences}"
 mkdir -p "$work/manifest.d"
 for part in $tours; do
     [ -f "$tour_dir/$part.sh" ] || mobile_fail "no tour part $tour_dir/$part.sh"

@@ -1,6 +1,7 @@
 package io.systemprompt.mobile.feature.chat
 
 import io.systemprompt.mobile.design.RunStatus
+import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -15,6 +16,14 @@ import uniffi.systemprompt_mobile.ToolActivity
 import uniffi.systemprompt_mobile.TransportFailure
 
 class ChatTextTest {
+    @Test
+    fun aHeldCallWillBeDeniedBeforeItsExpiryAndWasDeniedAfterIt() {
+        val expiresAt = Instant.parse("2026-11-28T10:20:00Z")
+        assertEquals(R.string.chat_held_expires, heldExpiryLine(expiresAt, expiresAt.minusSeconds(60)))
+        assertEquals(R.string.chat_held_expired, heldExpiryLine(expiresAt, expiresAt))
+        assertEquals(R.string.chat_held_expired, heldExpiryLine(expiresAt, expiresAt.plusSeconds(60)))
+    }
+
     @Test
     fun everyStreamPhaseHasItsLineAndNothingIsFollowedWhileIdle() {
         assertNull(StreamPhase.Idle.status())

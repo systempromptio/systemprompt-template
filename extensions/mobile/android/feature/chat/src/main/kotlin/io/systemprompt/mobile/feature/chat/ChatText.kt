@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import io.systemprompt.mobile.design.RunStatus
+import java.time.Instant
 import uniffi.systemprompt_mobile.ChatSendFault
 import uniffi.systemprompt_mobile.FeatureFault
 import uniffi.systemprompt_mobile.Limit
@@ -104,3 +105,8 @@ internal fun openFailureText(failure: OpenFailure): String = when (failure) {
     OpenFailure.Refused -> stringResource(R.string.chat_open_refused)
     is OpenFailure.Faulted -> faultText(failure.fault)
 }
+
+/** The line under a held call: it will be denied at its expiry while that is ahead, was denied once it passed. */
+@StringRes
+internal fun heldExpiryLine(expiresAt: Instant, now: Instant): Int =
+    if (now.isBefore(expiresAt)) R.string.chat_held_expires else R.string.chat_held_expired

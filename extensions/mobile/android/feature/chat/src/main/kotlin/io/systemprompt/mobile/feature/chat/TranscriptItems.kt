@@ -28,6 +28,7 @@ import io.systemprompt.mobile.design.IconTile
 import io.systemprompt.mobile.design.MessageBubble
 import io.systemprompt.mobile.design.RunStatus
 import io.systemprompt.mobile.design.StatusChip
+import java.time.Instant
 import uniffi.systemprompt_mobile.ChatMessage
 import uniffi.systemprompt_mobile.ConversationSnapshot
 import uniffi.systemprompt_mobile.HeldCall
@@ -174,7 +175,7 @@ private fun HeldRow(held: HeldCall, onOpenApproval: ((String) -> Unit)?) {
                 )
             }
             Text(
-                text = stringResource(R.string.chat_held_expires, formatInstant(held.expiresAt)),
+                text = stringResource(heldExpiryLine(held.expiresAt, Instant.now()), formatInstant(held.expiresAt)),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

@@ -365,7 +365,7 @@ class ChatGalleryTest {
                     tool = "edit_file",
                     summary = "Edit README.md: replace two broken links",
                     requestedAt = Instant.parse("2026-11-28T10:05:00Z"),
-                    expiresAt = Instant.parse("2026-11-28T10:20:00Z")
+                    expiresAt = Instant.parse("2099-01-01T10:20:00Z")
                 )
             )
         )
