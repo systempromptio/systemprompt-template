@@ -2,7 +2,7 @@ row	slug	status	detail
 01	signin-gate	not-yet	F3 wave D (settings)
 02	signin-paste	not-yet	F3 wave D (settings)
 03	key-trust	not-yet	F3 wave D (settings)
-04	empty-project	not-yet	F3 wave A (frame)
+04	empty-project	ported	empty-project
 05	session-stream	not-yet	F3 wave B (transcript)
 06	tool-rows	not-yet	F3 wave B (transcript)
 07	todo-subagent	not-yet	F3 wave B (transcript)
@@ -32,20 +32,20 @@ row	slug	status	detail
 24	preview	not-yet	harness S5 wave D
 25	schedules	not-yet	F3 wave E (drive)
 26	memory	not-yet	F3 wave E (drive)
-27	window-off-display	not-yet	F3 wave A (frame)
-28	window-restore-frame	not-yet	F3 wave A (frame)
-29	second-start-restore	not-yet	F3 wave A (frame)
+27	window-off-display	ported	window-off-display
+28	window-restore-frame	ported	window-restore-frame
+29	second-start-restore	ported	second-start-restore
 30	composer-toolbar-focus	not-yet	F3 wave B (transcript)
 31	dialog-layering	not-yet	F3 wave C (docks)
 32	dock-motion	not-yet	F3 wave C (docks)
 33	transcript-reveal	not-yet	F3 wave B (transcript)
-34	panel-motion	not-yet	F3 wave A (frame)
+34	panel-motion	ported	sidebar-expand
 35	search-popup	not-yet	F3 wave C (docks)
 36	composer-geometry	not-yet	F3 wave B (transcript)
 37	focus-rings	not-yet	F3 wave C (docks)
 38	overlay-lists	not-yet	F3 wave C (docks)
-39	session-header	not-yet	F3 wave A (frame)
-40	titlebar-platform	not-yet	F3 wave A (frame)
+39	session-header	ported	session-header
+40	titlebar-platform	ported	titlebar-platform
 41	diff-scroll	not-yet	F3 wave B (transcript)
 42	transcript-scroll	not-yet	F3 wave B (transcript)
 43	row-stability	not-yet	F3 wave B (transcript)
