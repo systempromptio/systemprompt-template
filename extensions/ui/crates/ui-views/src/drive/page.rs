@@ -1,17 +1,20 @@
 //! The Drive page in the main area: its heading and path, the search and
 //! sort, the tree in whichever state the read is in, and the sync line.
+//! Offline, the connection strip leads the page. At Wide the open document
+//! stands beside the tree in the frame's inspector pane.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, TextEdit, col, text};
+use systemprompt_ui_components::theme::rune::{El, TextEdit, col};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
+use systemprompt_ui_components::typography;
 
 use super::crumbs::{ROOT_ID, crumbs};
 use super::model::{DrivePage, DriveRead};
 use super::row::{frame, height};
 use super::states::{StateWords, button, denied, empty, failed, more, offline, placeholder_rows};
-use super::sync::sync_line;
+use super::sync::{Tray, sync_line};
 use super::tree::{toolbar, tree};
 use super::{DriveHost, DriveIntent, strings};
 use crate::transcript::RowRef;
@@ -33,7 +36,6 @@ pub fn drive_page<S: 'static>(
     host: DriveHost<S>,
     size: SizeClass,
 ) -> El {
-    let k = &t.kit;
     let s = &t.layout.space;
     let gutter = if size.is_compact() { s.md } else { s.lg };
     let send = host.send;
@@ -47,12 +49,9 @@ pub fn drive_page<S: 'static>(
         .pt(s.md)
         .gap(s.sm)
         .child(
-            text(strings::DRIVE)
+            typography::page_title(t, size, strings::DRIVE)
                 .key("drive-title")
-                .role("heading")
-                .level(1)
-                .font(t.headings.title)
-                .color(k.c.text_base),
+                .level(1),
         )
         .child(crumbs(t, &page.path, size, send));
     let content = matches!(page.read, DriveRead::Ready | DriveRead::Offline { .. });
@@ -60,12 +59,6 @@ pub fn drive_page<S: 'static>(
     // lands where the first placeholder stood.
     if content || page.read == DriveRead::Loading {
         column = column.child(toolbar(t, page, search, host, size));
-    }
-    if let DriveRead::Offline { saved } = &page.read {
-        let words = saved
-            .as_deref()
-            .map_or_else(|| strings::OFFLINE.to_owned(), strings::saved);
-        column = column.child(offline(t, "drive-offline", strings::OFFLINE_TITLE, &words));
     }
     column = column.child(body(t, page, host, size));
     if content && !page.entries.is_empty() {
@@ -81,15 +74,13 @@ pub fn drive_page<S: 'static>(
             );
             column = column.child(more(t, "drive-partial", strings::LOADING_MORE, load));
         }
-        column = column.child(sync_line(
-            t,
-            &page.sync,
-            matches!(page.read, DriveRead::Offline { .. }),
-            size,
-            send,
-        ));
+        let tray = Tray {
+            paused: matches!(page.read, DriveRead::Offline { .. }),
+            open: page.issues_open,
+        };
+        column = column.child(sync_line(t, &page.sync, tray, size, send));
     }
-    col()
+    let mut region = col()
         .key(DRIVE_KEY)
         .role("region")
         .label(strings::DRIVE)
@@ -97,8 +88,20 @@ pub fn drive_page<S: 'static>(
         .h_full()
         .min_h(s.none)
         .items_center()
-        .pb(s.sm)
-        .child(column)
+        .pb(s.sm);
+    if let DriveRead::Offline { saved } = &page.read {
+        let words = saved
+            .as_deref()
+            .map_or_else(|| strings::OFFLINE.to_owned(), strings::saved);
+        region = region.child(offline(
+            t,
+            "drive-offline",
+            strings::OFFLINE_TITLE,
+            &words,
+            size,
+        ));
+    }
+    region.child(column)
 }
 
 fn act<S: 'static>(
@@ -139,7 +142,7 @@ fn body<S: 'static>(
             let retry = act(
                 t,
                 ("drive-retry", strings::RETRY),
-                ButtonKind::Primary,
+                ButtonKind::Secondary,
                 size,
                 move |s: &mut S| {
                     send(s, DriveIntent::RetryLoad);
@@ -153,6 +156,7 @@ fn body<S: 'static>(
                     cause,
                     strings::NEXT_LOAD,
                 ),
+                size,
                 retry,
             )
         },
@@ -160,7 +164,7 @@ fn body<S: 'static>(
             let ask = act(
                 t,
                 ("drive-ask", strings::ASK_ACCESS),
-                ButtonKind::Primary,
+                ButtonKind::Secondary,
                 size,
                 move |s: &mut S| {
                     send(s, DriveIntent::AskForAccess);
@@ -175,6 +179,7 @@ fn body<S: 'static>(
                     &cause,
                     strings::NEXT_DENIED,
                 ),
+                size,
                 ask,
             )
         },
@@ -196,6 +201,16 @@ fn body<S: 'static>(
                     "",
                 );
                 empty(t, &said, &glyphs::SEARCH, Some(clear))
+            } else if matches!(page.read, DriveRead::Offline { .. }) {
+                // Why: offline there is nothing to create a document in, so
+                // the state says what returns and offers nothing.
+                let said = words(
+                    "drive-empty",
+                    strings::OFFLINE_EMPTY_TITLE,
+                    strings::OFFLINE_EMPTY_BODY,
+                    "",
+                );
+                empty(t, &said, &glyphs::FOLDER, None)
             } else {
                 let root = RowRef(ROOT_ID.to_owned());
                 let open = act(
