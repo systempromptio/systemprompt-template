@@ -32,6 +32,7 @@ pub use in_viewport::InViewport;
 pub use inset::Inset;
 pub use larger_text::LargerText;
 pub use min_size::MinSize;
+pub(crate) use min_size::touch_targets;
 pub use no_overflow::NoOverflow;
 pub use not_truncated::NotTruncated;
 pub use one_primary::OnePrimary;

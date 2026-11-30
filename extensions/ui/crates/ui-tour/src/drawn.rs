@@ -1,6 +1,8 @@
 //! Every element a frame draws, keyed or not, with what the native rules
 //! read: its role, its text and the family that drew it, its box, whether it
-//! draws a box of its own, paints above its siblings or is open. The layout
+//! draws a box of its own, an edge, an outline set off from its fill, its
+//! corner radius, whether it takes focus and shows the keyboard ring, paints
+//! above its siblings or is open. The layout
 //! rules read only keyed elements (`layout::Geometry`); a keycap or a
 //! glyph of a rolling figure has no key, so the native rules read this.
 
@@ -16,6 +18,11 @@ pub struct Drawn {
     pub rect: [f32; 4],
     pub family: Option<String>,
     pub boxed: bool,
+    pub bordered: bool,
+    pub outlined: bool,
+    pub radius: f32,
+    pub focusable: bool,
+    pub focus_ring: bool,
     pub clips: bool,
     pub raised: bool,
     pub expanded: Option<bool>,
@@ -43,6 +50,11 @@ pub fn drawn(all: &[ElementInfo]) -> Vec<Drawn> {
             rect: e.rect,
             family: e.text_style.as_ref().and_then(|s| s.family.clone()),
             boxed: e.border_color.is_some() || e.fill.a > 0.0,
+            bordered: e.border_color.is_some(),
+            outlined: e.border_color.is_some_and(|b| b != e.fill),
+            radius: e.radius,
+            focusable: e.focusable,
+            focus_ring: e.focus_visible,
             clips: e.clips,
             raised: e.raised,
             expanded: e.expanded,

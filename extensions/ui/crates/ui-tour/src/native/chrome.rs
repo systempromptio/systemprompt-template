@@ -62,7 +62,7 @@ const NAMED_KEYS: &[&str] = &[
     "\u{2190}",
     "\u{2192}",
 ];
-const HEADERS: &[&str] = &["session-header", "titlebar", "header"];
+pub(super) const HEADERS: &[&str] = &["session-header", "titlebar", "header"];
 const MAX_KEY: usize = 9;
 
 fn named(text: &str) -> bool {
