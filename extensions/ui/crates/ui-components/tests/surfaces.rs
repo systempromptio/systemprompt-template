@@ -11,6 +11,7 @@ mod surfaces {
     pub mod drawer;
     pub mod empty_state;
     pub mod feedback;
+    pub mod grammar;
     pub mod indicators;
     pub mod layout;
     pub mod list_row;
