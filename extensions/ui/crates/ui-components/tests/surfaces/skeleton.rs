@@ -47,28 +47,15 @@ fn nothing_in_a_skeleton_travels() {
     }
 }
 
+// Why: a skeleton is still from its first frame: it is not a running
+// indicator, and a pulse on every loading row would be many of them.
 #[test]
-fn without_reduced_motion_the_placeholder_pulses() {
+fn the_placeholder_never_animates() {
+    let rt = runtime((), view);
+    assert!(
+        rt.elements().iter().all(|e| !e.moving),
+        "the skeleton moves on its first frame"
+    );
     let mut rt = runtime((), view);
-    let first = crate::opacity(&rt, "loading");
-    let breathed = (0..120).any(|_| {
-        rt.frame(crate::STEP);
-        (crate::opacity(&rt, "loading") - first).abs() > 0.05
-    });
-    assert!(breathed, "the placeholder stood still");
-}
-
-#[test]
-fn reduced_motion_holds_the_pulse_still() {
-    let mut rt = runtime((), view);
-    rt.set_system_reduced_motion(true);
-    settle(&mut rt);
-    let first = crate::opacity(&rt, "loading");
-    for _ in 0..60 {
-        rt.frame(crate::STEP);
-        assert!(
-            (crate::opacity(&rt, "loading") - first).abs() < 1e-3,
-            "the pulse ran under reduced motion"
-        );
-    }
+    assert!(crate::still(&mut rt, "loading"), "the placeholder's opacity changed");
 }

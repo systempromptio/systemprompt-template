@@ -52,7 +52,9 @@ bodies) as content-desc or text, so the tour can wait for it by its words.
 Debug builds only (`src/debug`'s `readLaunchArguments`; the release reader
 ignores every one, held by `LaunchArgumentsReleaseTest`), passed as `--es`
 string extras: `debug.instance`, `debug.pairing_code`,
-`debug.locked_instance`, `debug.app_version`, `debug.path=pairing`, and
+`debug.locked_instance` (passed to core as a managed configuration with that
+instance as the default and no other instance allowed), `debug.app_version`,
+`debug.path=pairing`, and
 `debug.trust_first_key=true`, which accepts the first manifest key the
 instance offers (never a changed one) so the tour reaches the shell.
 

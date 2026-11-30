@@ -73,7 +73,6 @@ pub fn skeleton_list(
     count: usize,
 ) -> El {
     placeholder(
-        t,
         col()
             .key(key.into())
             .label(label.into())

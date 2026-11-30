@@ -6,6 +6,7 @@
 //! step and one action. Offline is not drawn here: the frame's one
 //! connection strip says it, and the page shows what was last synced.
 
+use systemprompt_ui_components::button::ButtonSize;
 use systemprompt_ui_components::notice::{Callout, CalloutTone};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::skeleton::Skeleton;
@@ -41,6 +42,26 @@ pub fn two_line_height(t: &Tokens, size: SizeClass) -> f32 {
     let meta = TextRole::Meta.style(t, size).line_height;
     let lines = body + meta + t.layout.space.xxs * 2.0;
     lines.max(touch_height(t, size))
+}
+
+// Why: an icon button in a row keeps the row at the desktop's density
+// (the small control) and grows to the touch target on a phone.
+#[must_use]
+pub const fn icon_size(size: SizeClass) -> ButtonSize {
+    if size.is_compact() {
+        ButtonSize::Medium
+    } else {
+        ButtonSize::Small
+    }
+}
+
+#[must_use]
+pub fn icon_hit(t: &Tokens, size: SizeClass) -> f32 {
+    if size.is_compact() {
+        touch_height(t, size)
+    } else {
+        t.layout.space.none
+    }
 }
 
 #[must_use]

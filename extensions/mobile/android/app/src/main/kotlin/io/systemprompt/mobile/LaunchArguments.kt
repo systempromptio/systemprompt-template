@@ -3,6 +3,7 @@ package io.systemprompt.mobile
 import kotlinx.coroutines.delay
 import uniffi.systemprompt_mobile.App
 import uniffi.systemprompt_mobile.KeyTrust
+import uniffi.systemprompt_mobile.ManagedConfig
 import uniffi.systemprompt_mobile.MobileException
 import uniffi.systemprompt_mobile.SignInInterface
 import uniffi.systemprompt_mobile.SignInPath
@@ -20,6 +21,11 @@ data class LaunchArguments(
     val pairing: Boolean = false,
     val trustFirstKey: Boolean = false
 ) {
+    /** The debug lock: [lockedInstance] as the default instance, with no other instance allowed. */
+    fun managed(): ManagedConfig? = lockedInstance?.let {
+        ManagedConfig(defaultInstance = it, pinnedManifestKey = null, otherInstancesAllowed = false)
+    }
+
     companion object {
         const val INSTANCE = "debug.instance"
         const val PAIRING_CODE = "debug.pairing_code"

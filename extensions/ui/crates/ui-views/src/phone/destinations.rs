@@ -11,12 +11,13 @@ use std::collections::BTreeMap;
 use std::fmt;
 
 use systemprompt_mobile::Feature;
+use systemprompt_screens::brain::Availability;
+use systemprompt_screens::destinations::{DestinationAdmission, NotAdmittedReason};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Icon};
 
 use super::{PhoneSession, PhoneShell, Route};
-use crate::frame::{SizeClass, admission_reason};
-use crate::governance::Admission;
+use crate::frame::{SizeClass, admission_reason, availability_reason};
 
 /// One place the drawer opens. Its `id` and `label` are its line in
 /// `destinations.tsv` (`registry::entry`), which a test holds equal.
@@ -47,14 +48,15 @@ pub fn admitted(features: &[Feature]) -> Vec<&'static dyn Destination> {
 /// not admit is one it does not offer. `None` when it is admitted.
 #[must_use]
 pub fn unavailable(session: &PhoneSession, feature: Feature) -> Option<String> {
-    let admission = if !session.signed_in {
-        Admission::Detached
-    } else if session.admitted.contains(&feature) {
-        Admission::Admitted
-    } else {
-        Admission::NoExtension
-    };
-    admission_reason(admission)
+    if !session.signed_in {
+        return availability_reason(Availability::Detached);
+    }
+    if session.admitted.contains(&feature) {
+        return None;
+    }
+    admission_reason(DestinationAdmission::NotAdmitted(
+        NotAdmittedReason::ExtensionNotAdmitted,
+    ))
 }
 
 #[must_use]

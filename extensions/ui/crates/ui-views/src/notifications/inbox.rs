@@ -16,7 +16,8 @@ use systemprompt_ui_components::typography;
 use super::row::notice_row;
 use super::{Dispatch, InboxModel, Notice, NotificationIntent, strings};
 use crate::governance::{
-    Failure, PageLoad, failed, muted_line, refused, skeleton_rows, touch_height, two_line_height,
+    Failure, PageLoad, failed, icon_hit, icon_size, muted_line, refused, skeleton_rows,
+    touch_height, two_line_height,
 };
 
 pub const INBOX_KEY: &str = "inbox";
@@ -88,9 +89,12 @@ fn header<S: 'static>(t: &Tokens, model: &InboxModel, size: SizeClass, send: Dis
         bar = bar.child(
             IconButtonProps::new("mark-all", &glyphs::CHECK, strings::MARK_ALL)
                 .kind(IconButtonKind::Ghost)
+                .size(icon_size(size))
                 .view(t, move |state: &mut S| {
                     send(state, NotificationIntent::MarkAllRead)
-                }),
+                })
+                .min_w(icon_hit(t, size))
+                .min_h(icon_hit(t, size)),
         );
     }
     bar
@@ -160,7 +164,7 @@ pub fn inbox<S: 'static>(t: &Tokens, model: &InboxModel, size: SizeClass, send: 
             t,
             "inbox-loading",
             SKELETON_ROWS,
-            two_line_height(t, size) + t.layout.space.sm * 2.0,
+            two_line_height(t, size),
             t.kit.c.layer_01,
         )),
         PageLoad::Failed { cause } => {

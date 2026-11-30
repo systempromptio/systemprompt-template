@@ -13,6 +13,7 @@ import android.view.Choreographer
 import android.view.View
 import dev.rune.RuneActivity
 import kotlinx.coroutines.launch
+import uniffi.systemprompt_mobile.ManagedConfig
 import uniffi.systemprompt_mobile.MobileException
 import uniffi.systemprompt_mobile.SignInStep
 import uniffi.systemprompt_mobile_app.installPhoneServices
@@ -38,15 +39,16 @@ class MainActivity : RuneActivity() {
     private val createdAt = SystemClock.uptimeMillis()
     private var resumed = false
     private lateinit var services: HostServices
+    private var managed: ManagedConfig? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         publishReducedMotion()
         Os.setenv(TEXT_SCALE_ENV, resources.configuration.fontScale.toString(), true)
         val arguments = readLaunchArguments { intent.getStringExtra(it) }
         arguments?.appVersion?.let { holder.reportVersion(it) }
-        val locked = arguments?.lockedInstance ?: holder.managedConfiguration().lockedInstance
-        holder.signIn(locked)
-        if (holder.claimStart()) start(arguments, locked)
+        managed = arguments?.managed() ?: holder.managedConfiguration()
+        holder.signIn(managed)
+        if (holder.claimStart()) start(arguments)
         services = HostServices(this)
         installPhoneServices(services)
         super.onCreate(savedInstanceState)
@@ -108,7 +110,7 @@ class MainActivity : RuneActivity() {
     private fun receive(intent: Intent) {
         val data = intent.data?.toString()
         if (data != null && data.startsWith(holder.redirect)) {
-            val signIn = holder.signIn(null)
+            val signIn = holder.signIn(managed) ?: return
             holder.processScope.launch {
                 try {
                     signIn.browserRedirect(data)
@@ -125,8 +127,8 @@ class MainActivity : RuneActivity() {
      * restore the sealed credential of the last instance, or, when a debug build was started with launch
      * arguments, sign in with them.
      */
-    private fun start(arguments: LaunchArguments?, locked: String?) {
-        val machine = holder.signIn(locked)
+    private fun start(arguments: LaunchArguments?) {
+        val machine = holder.signIn(managed) ?: return
         if (machine.state().step != SignInStep.EnterAddress) return
         val last = holder.lastInstance
         holder.processScope.launch {
