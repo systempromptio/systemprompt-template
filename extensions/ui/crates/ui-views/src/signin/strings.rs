@@ -94,6 +94,21 @@ pub fn problem(problem: &SignInProblem) -> (&'static str, String, &'static str) 
             "The instance asked this device to wait".to_owned(),
             "Wait a minute, then try again.",
         ),
+        SignInProblem::Insecure => (
+            "Nowhere safe to keep the sign-in",
+            "This device's secure store (the system keychain) is locked or unavailable".to_owned(),
+            "Unlock or turn on the system keychain, then try again.",
+        ),
+        SignInProblem::NoHarnessHost => (
+            "No desktop sign-in here",
+            "This instance does not serve the desktop app".to_owned(),
+            "Enter the address of an instance that does, or ask your administrator to enable it.",
+        ),
+        SignInProblem::NotEnabled => (
+            "Not enabled for you",
+            "This instance has not enabled the desktop app for your account".to_owned(),
+            "Ask your administrator to enable it for you, then try again.",
+        ),
         SignInProblem::Unexpected => (
             "Sign-in stopped",
             "The sign-in could not be kept on this device".to_owned(),

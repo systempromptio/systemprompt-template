@@ -66,6 +66,14 @@ fn core_steps_and_faults_reduce_to_stages() {
         SignInStage::Problem(SignInProblem::Unreachable { .. })
     ));
     assert_eq!(
+        fault(SignInFault::HarnessHostWithheld),
+        SignInStage::Problem(SignInProblem::NoHarnessHost)
+    );
+    assert_eq!(
+        fault(SignInFault::HarnessNotEnabledForUser),
+        SignInStage::Problem(SignInProblem::NotEnabled)
+    );
+    assert_eq!(
         fault(SignInFault::NotAnInstance),
         SignInStage::Instance {
             checking: false,

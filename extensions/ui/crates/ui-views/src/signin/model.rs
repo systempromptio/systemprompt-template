@@ -34,6 +34,9 @@ pub enum SignInProblem {
     Offline,
     Incompatible,
     RateLimited,
+    Insecure,
+    NoHarnessHost,
+    NotEnabled,
     Unexpected,
 }
 
@@ -137,6 +140,8 @@ fn fault(state: &SignInState, fault: &SignInFault) -> SignInStage {
         SignInFault::CodeExpired | SignInFault::OutOfStep => SignInProblem::CodeExpired,
         SignInFault::Incompatible => SignInProblem::Incompatible,
         SignInFault::RateLimited { .. } => SignInProblem::RateLimited,
+        SignInFault::HarnessHostWithheld => SignInProblem::NoHarnessHost,
+        SignInFault::HarnessNotEnabledForUser => SignInProblem::NotEnabled,
         SignInFault::Passkey(_) | SignInFault::Vault(_) | SignInFault::NothingKept => {
             SignInProblem::Unexpected
         },
