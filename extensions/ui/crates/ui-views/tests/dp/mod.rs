@@ -27,7 +27,6 @@ use systemprompt_ui_views::transcript::{
     TranscriptHost, TranscriptIntent, TranscriptState, transcript,
 };
 
-pub use systemprompt_ui_views::components::theme::rune::motion_gate::Run;
 
 pub const BRAND: Embedded = Embedded::Systemprompt;
 pub const PHONE: (f32, f32) = (390.0, 844.0);
@@ -60,6 +59,7 @@ pub fn models() -> Vec<ModelSpec> {
         context_window: context,
         max_output: output,
         supports: Default::default(),
+        cost: None,
     };
     vec![
         spec("claude-sonnet", "Claude Sonnet", 200_000, 64_000),

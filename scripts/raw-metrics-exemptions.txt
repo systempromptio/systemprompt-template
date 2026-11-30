@@ -9,25 +9,6 @@
 # listed at path level so unrelated edits do not churn the list. Every entry is a size, radius or shadow that a space, radius, elevation or metrics token is to own.
 # Later waves move each file onto tokens and delete its line.
 
-extensions/harness/shared/src/components/badge.rs
-extensions/harness/shared/src/components/dialog.rs
-extensions/harness/shared/src/components/empty_state.rs
-extensions/harness/shared/src/components/indicators.rs
-extensions/harness/shared/src/components/layout.rs
-extensions/harness/shared/src/components/list_row.rs
-extensions/harness/shared/src/components/menu.rs
-extensions/harness/shared/src/components/select.rs
-extensions/harness/shared/src/diff/rows.rs
-extensions/harness/shared/src/motion.rs
-extensions/harness/theme/src/scale.rs
-extensions/harness/views/src/brain/view/screen/detail.rs
-extensions/harness/views/src/composer/view.rs
-extensions/harness/views/src/drive/view/preview_parts.rs
-extensions/harness/views/src/governance/page_view.rs
-extensions/harness/views/src/sidebar.rs
-extensions/harness/views/src/signin/connect.rs
-extensions/harness/views/src/transcript/message.rs
-extensions/harness/views/src/transcript/tool_row.rs
 extensions/mobile/android/app/src/main/res/drawable/ic_launcher_foreground.xml
 extensions/mobile/android/design/src/main/kotlin/io/systemprompt/mobile/design/LayoutTokens.kt
 storage/files/css/admin/02-reset.css

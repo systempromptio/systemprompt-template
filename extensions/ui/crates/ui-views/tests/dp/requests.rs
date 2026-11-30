@@ -34,6 +34,7 @@ pub fn question(call: &str, multiple: bool) -> PendingQuestion {
                 opt("MySQL", ""),
             ],
             multiple,
+            free_text: false,
         }],
         true,
     )

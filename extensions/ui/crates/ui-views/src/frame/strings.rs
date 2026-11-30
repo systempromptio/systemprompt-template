@@ -11,7 +11,6 @@ pub const NO_PROJECT: &str = "No project";
 pub const SWITCH_PROJECT: &str = "Switch project";
 pub const OPEN_PROJECT: &str = "Open a folder";
 pub const SIGNED_OUT: &str = "Not signed in";
-pub const INSTANCE: &str = "Instance";
 pub const BACK_TO_SESSION: &str = "Back to the session";
 pub const PRODUCT: &str = "systemprompt";
 
@@ -157,21 +156,6 @@ pub fn sync_short(line: SyncLine) -> String {
         } => format!("Offline since {}", ago(at)),
         SyncLine::Failed { ago: at, .. } => format!("Sync failed {}", ago(at)),
     }
-}
-
-#[must_use]
-pub fn sync_cause(line: SyncLine) -> Option<String> {
-    match line {
-        SyncLine::Failed { kind, .. } => Some(capitalised(cause(kind))),
-        _ => None,
-    }
-}
-
-fn capitalised(words: &str) -> String {
-    let mut chars = words.chars();
-    chars.next().map_or_else(String::new, |first| {
-        first.to_uppercase().chain(chars).collect::<String>() + "."
-    })
 }
 
 #[must_use]

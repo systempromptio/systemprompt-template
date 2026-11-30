@@ -88,6 +88,9 @@ fn sessions() -> (SidebarModel, Vec<SessionId>) {
             expanded: false,
             selected: i == 0,
             busy: i == 1,
+            last_activity: None,
+            notice: None,
+            mode: None,
         }));
     }
     (SidebarModel::Rows(rows), ids)

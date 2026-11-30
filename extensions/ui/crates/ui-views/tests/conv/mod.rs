@@ -6,10 +6,10 @@
 
 pub mod fixture;
 
-use systemprompt_screens::store::{DiffSummary, IdClock, SessionId};
+use systemprompt_screens::store::{IdClock, SessionId};
 use systemprompt_screens::frame::{FrameModel, MainArea, TitleBarModel};
 use systemprompt_screens::governance::{Ago, SyncLine};
-use systemprompt_screens::session_header::{HeaderState, RunPhase, SessionHeader};
+use systemprompt_screens::session_header::{ChangeSummary, HeaderState, RunPhase, SessionHeader};
 use systemprompt_screens::sidebar::{
     DayBucket, SessionEntry, SidebarModel, SidebarRow,
 };
@@ -166,7 +166,7 @@ fn header(title: &str) -> HeaderState {
     HeaderState::Ready(SessionHeader {
         title: Some(title.to_owned()),
         run: RunPhase::Idle,
-        changes: DiffSummary {
+        changes: ChangeSummary {
             additions: 42,
             deletions: 7,
             files: 3,
@@ -192,6 +192,9 @@ fn side(host: &SessionHost) -> SidebarModel {
             expanded: false,
             selected: true,
             busy: false,
+            last_activity: None,
+            notice: None,
+            mode: None,
         }),
     ])
 }
@@ -322,13 +325,6 @@ pub fn find(rt: &Runtime<SessionHost>, key: &str) -> ElementInfo {
         .into_iter()
         .find(|e| e.key.as_deref() == Some(key) && !e.exiting)
         .unwrap_or_else(|| panic!("no element keyed {key}"))
-}
-
-pub fn at(rt: &Runtime<SessionHost>, suffix: &str) -> ElementInfo {
-    rt.elements()
-        .into_iter()
-        .find(|e| e.path.ends_with(suffix) && !e.exiting)
-        .unwrap_or_else(|| panic!("no element at {suffix}"))
 }
 
 pub fn has(rt: &Runtime<SessionHost>, key: &str) -> bool {

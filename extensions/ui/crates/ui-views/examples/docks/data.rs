@@ -14,6 +14,7 @@ pub(crate) fn models() -> Vec<ModelSpec> {
         context_window: context,
         max_output: output,
         supports: Default::default(),
+        cost: None,
     };
     vec![
         spec(

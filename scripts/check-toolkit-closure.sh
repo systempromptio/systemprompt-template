@@ -3,9 +3,8 @@
 #   rune  HARD: Rune is named only inside extensions/ui. Fails on a rune or
 #         rune_* path or use in a .rs file, or a rune dependency in a manifest,
 #         anywhere else (scripts/check-rune-pin.sh, G10, owns the pin itself).
-#   gpui  REPORT ONLY until stage F3-Z, when gpui leaves: prints the lockfiles
-#         that resolve gpui and the files outside extensions/harness that name
-#         it, with the count, and exits 0 for this half.
+#   gpui  HARD: the GPUI shell is deleted (N13), so no lockfile resolves gpui
+#         and no .rs file or manifest names it. Takes no exemptions.
 # The Compose-import and core-dependency-tree checks join in F5.
 #   scripts/check-toolkit-closure.sh              check the repository
 #   scripts/check-toolkit-closure.sh --self-test  run the gate over fixture cases
@@ -96,7 +95,6 @@ case_() {
 }
 
 allow='^extensions/ui/'
-gpui_home='^extensions/harness/'
 
 check() {
     local root="$1" ex="$2" list raw rc=0 gp n
@@ -113,21 +111,21 @@ check() {
 
     gp="$( {
         hits "$list" '^$' '(^|/)Cargo\.lock$' '^name = "gpui([-_][a-z0-9]+)*"$' | cut -d: -f1
-        hits "$list" "$gpui_home" '\.rs$|(^|/)Cargo\.toml$' '(^|[^0-9A-Za-z_-])gpui([-_][a-z0-9]+)*([^0-9A-Za-z_-]|$)' | cut -d: -f1
+        hits "$list" '^$' '\.rs$|(^|/)Cargo\.toml$' '(^|[^0-9A-Za-z_-])gpui([-_][a-z0-9]+)*([^0-9A-Za-z_-]|$)' | cut -d: -f1
     } | sort -u)"
     n=0; [ -z "$gp" ] || n="$(printf '%s\n' "$gp" | wc -l | tr -d ' ')"
-    echo "check-toolkit-closure: gpui (REPORT ONLY until F3-Z, does not fail): $n file(s) outside extensions/harness or in a lockfile"
-    [ -z "$gp" ] || printf '  %s\n' $gp
+    echo "check-toolkit-closure: gpui (hard)"
+    if [ -z "$gp" ]; then echo "  OK, nothing names or resolves gpui"
+    else echo "  $n file(s) name or resolve gpui:"; printf '  %s\n' $gp; rc=1; fi
     rm -f "$list" "$raw"
     return "$rc"
 }
 
 self_test() {
-    mkdir -p "$base/extensions/ui/crates/a/src" "$base/extensions/web/src" "$base/extensions/harness/shell/src"
+    mkdir -p "$base/extensions/ui/crates/a/src" "$base/extensions/web/src"
     printf 'use rune::prelude::*;\n' > "$base/extensions/ui/crates/a/src/lib.rs"
     printf '[dependencies]\nrune = { git = "x" }\n' > "$base/extensions/ui/crates/a/Cargo.toml"
     printf 'fn main() {}\n' > "$base/extensions/web/src/lib.rs"
-    printf 'use gpui::App;\n' > "$base/extensions/harness/shell/src/lib.rs"
     : > "$base/ex.txt"
     case_ clean pass ':'
     case_ rune-use-outside fail "printf 'use rune::Kit;\n' >> extensions/web/src/lib.rs"
@@ -139,11 +137,12 @@ self_test() {
     case_ exempt-pattern pass "printf 'use rune::Kit;\n' >> extensions/web/src/lib.rs; printf 'extensions/web/src/lib.rs:rune::Kit\n' > ex.txt"
     case_ stale-exemption fail "printf 'extensions/web/src/lib.rs\n' > ex.txt"
     case_ missing-exemptions fail "rm ex.txt"
-    case_ gpui-outside-reports-only pass "printf 'use gpui::App;\n' >> extensions/web/src/lib.rs"
-    case_ gpui-lockfile-reports-only pass "printf '[[package]]\nname = \"gpui-kit\"\n' > Cargo.lock"
-    if check "$tmp/gpui-outside-reports-only" "$tmp/gpui-outside-reports-only/ex.txt" | grep -q 'extensions/web/src/lib.rs'; then
-        st_pass=$((st_pass + 1)); echo "  ok    gpui-report-names-file"
-    else st_wrong=$((st_wrong + 1)); echo "  WRONG gpui-report-names-file: the report does not list the file"; fi
+    case_ gpui-use fail "printf 'use gpui::App;\n' >> extensions/web/src/lib.rs"
+    case_ gpui-in-harness fail "mkdir -p extensions/harness/shell/src && printf 'use gpui::App;\n' > extensions/harness/shell/src/lib.rs"
+    case_ gpui-manifest fail "printf '[dependencies]\ngpui = \"0.1\"\n' > extensions/web/Cargo.toml"
+    case_ gpui-lockfile fail "printf '[[package]]\nname = \"gpui-kit\"\n' > Cargo.lock"
+    case_ gpui-word-in-prose pass "printf '// gpuish\n' >> extensions/web/src/lib.rs"
+    case_ gpui-not-exemptible fail "printf 'use gpui::App;\n' >> extensions/web/src/lib.rs; printf 'extensions/web/src/lib.rs\n' > ex.txt"
 }
 
 self="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"

@@ -5,6 +5,7 @@
 
 use systemprompt_screens::config::{Action, Rule};
 use systemprompt_screens::governance::{Ago, Fix, SyncFailure, SyncLine};
+use systemprompt_ui_views::components::theme::rune::motion_gate::Run;
 use systemprompt_ui_views::components::{contrast, skeleton};
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_screens::destinations::{DestinationAdmission, NotAdmittedReason};
@@ -16,7 +17,7 @@ use systemprompt_ui_views::transcript::RowRef;
 
 use crate::governance_host::{GovernanceApp, detail, line, view};
 use crate::views_support::{
-    BRAND, REGULAR, Run, assert_state, assert_still, find, has, matrix, read, run, sizes, tokens,
+    BRAND, REGULAR, assert_state, assert_still, find, has, matrix, read, run, sizes, tokens,
 };
 
 fn loads() -> Vec<PageLoad> {
