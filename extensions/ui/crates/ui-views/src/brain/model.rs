@@ -4,10 +4,10 @@
 //! records (`systemprompt_models::brain`) are not a dependency of this crate,
 //! so the host reduces each to the row the page draws, keyed by its id.
 
-use systemprompt_harness::client::screen::brain::{
+use systemprompt_screens::brain::{
     Availability, BrainFailure, Decision, DecisionOutcome, Load,
 };
-use systemprompt_harness::client::screen::states::{ScreenState, ScreenStates};
+use systemprompt_screens::states::{ScreenState, ScreenStates};
 
 use crate::drive::When;
 use crate::transcript::RowRef;

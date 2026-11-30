@@ -7,7 +7,7 @@
 //! again. A decision plays [`DECIDE_HAPTIC`], and the host plays
 //! [`settled_haptic`] when the answer lands.
 
-use systemprompt_harness::client::screen::brain::{Decision, DecisionOutcome};
+use systemprompt_screens::brain::{Decision, DecisionOutcome};
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::layout::hairline;
 use systemprompt_ui_components::notice::{Callout, CalloutTone};

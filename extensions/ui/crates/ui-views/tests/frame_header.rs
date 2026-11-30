@@ -1,7 +1,7 @@
 // The session header's tree in each state: the header rides in the toolbar
 // row, so every state is one line of the same height.
 
-use systemprompt_harness::client::screen::session_header::{HeaderState, RunPhase};
+use systemprompt_screens::session_header::{HeaderState, RunPhase};
 use systemprompt_ui_views::frame::{FrameIntent, SizeClass};
 
 use crate::common::{

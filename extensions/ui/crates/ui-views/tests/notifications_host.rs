@@ -2,9 +2,9 @@
 // notice opened. An opened session draws a stand-in header in place of the
 // inbox, at once.
 
-use systemprompt_engine::store::{IdClock, SessionId};
-use systemprompt_harness::client::screen::governance::Ago;
-use systemprompt_harness::client::screen::sidebar::DayBucket;
+use systemprompt_screens::store::{IdClock, SessionId};
+use systemprompt_screens::governance::Ago;
+use systemprompt_screens::sidebar::DayBucket;
 use systemprompt_ui_views::components::theme::rune::{Cx, El, col, row, text};
 use systemprompt_ui_views::components::theme::{Embedded, Tokens};
 use systemprompt_ui_views::components::toast::ToastQueue;

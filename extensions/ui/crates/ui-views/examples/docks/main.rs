@@ -21,9 +21,9 @@ mod frame_state;
 mod scenes;
 
 use frame_state::{CLASS, WIDTH};
-use systemprompt_harness::client::screen::frame::{FrameModel, MainArea, TitleBarModel};
-use systemprompt_harness::client::screen::governance::InstanceName;
-use systemprompt_harness::client::screen::session_header::HeaderState;
+use systemprompt_screens::frame::{FrameModel, MainArea, TitleBarModel};
+use systemprompt_screens::governance::InstanceName;
+use systemprompt_screens::session_header::HeaderState;
 use systemprompt_ui_views::components::theme::rune::{App, AppSpec, Cx, El, col};
 use systemprompt_ui_views::components::theme::{Embedded, UiTheme, current, install};
 use systemprompt_ui_views::composer::{

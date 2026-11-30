@@ -7,7 +7,7 @@ use systemprompt_ui_components::chip::Chip;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{
-    El, Icon, Key, KeyEvent, col, el, icon, row, text,
+    El, Icon, Key, KeyEvent, col, icon, row, text,
 };
 use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography::TextRole;

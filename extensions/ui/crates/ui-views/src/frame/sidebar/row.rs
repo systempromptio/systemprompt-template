@@ -5,7 +5,7 @@
 
 use std::f32::consts::FRAC_PI_2;
 
-use systemprompt_harness::client::screen::sidebar::SessionEntry;
+use systemprompt_screens::sidebar::SessionEntry;
 use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::indicators::StatusDot;
 use systemprompt_ui_components::theme::Tokens;

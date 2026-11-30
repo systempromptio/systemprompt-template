@@ -3,9 +3,9 @@
 //! composer docked, so governance shows as the inspector of a real session
 //! rather than a page of its own.
 
-use systemprompt_engine::store::{DiffSummary, IdClock, SessionId};
-use systemprompt_harness::client::screen::session_header::{HeaderState, RunPhase, SessionHeader};
-use systemprompt_harness::client::screen::sidebar::{
+use systemprompt_screens::store::{DiffSummary, IdClock, SessionId};
+use systemprompt_screens::session_header::{HeaderState, RunPhase, SessionHeader};
+use systemprompt_screens::sidebar::{
     DayBucket, SessionEntry, SidebarModel, SidebarRow,
 };
 

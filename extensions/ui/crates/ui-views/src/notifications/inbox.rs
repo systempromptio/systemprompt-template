@@ -3,7 +3,7 @@
 //! at the row's own height; empty is one muted line; failed and a refusal
 //! by policy each say why and what to do.
 
-use systemprompt_harness::client::screen::sidebar::DayBucket;
+use systemprompt_screens::sidebar::DayBucket;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::layout::SectionHeader;

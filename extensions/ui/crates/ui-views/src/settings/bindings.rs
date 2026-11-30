@@ -1,7 +1,7 @@
 //! Every settings intent on a key or in the command palette, in the table
 //! shape the transcript's uses.
 
-use systemprompt_engine::config::Action;
+use systemprompt_screens::config::Action;
 use systemprompt_ui_components::theme::Embedded;
 
 use super::{SettingsIntent, SettingsSection, ThemeChoice, strings};

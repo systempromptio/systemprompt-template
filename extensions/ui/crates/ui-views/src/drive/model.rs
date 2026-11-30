@@ -5,9 +5,9 @@
 //! `folder_rows` flattens it, with the documents of each open folder under
 //! it, the path, the read's state, the sync and the open preview.
 
-use systemprompt_harness::client::screen::states::{ScreenState, ScreenStates};
+use systemprompt_screens::destinations::DestinationAdmission;
+use systemprompt_screens::states::{ScreenState, ScreenStates};
 
-use crate::governance::Admission;
 use crate::transcript::RowRef;
 
 /// A folder or a document in the tree.
@@ -162,10 +162,11 @@ pub struct DrivePreview {
     pub revisions: Vec<RevisionLine>,
 }
 
-/// Everything the Drive page draws.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+/// Everything the Drive page draws. `admission` is the instance's
+/// statement for the Drive; one it does not admit says why in one line.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DrivePage {
-    pub admission: Admission,
+    pub admission: DestinationAdmission,
     pub read: DriveRead,
     pub path: Vec<Crumb>,
     pub entries: Vec<DriveEntry>,
@@ -177,6 +178,26 @@ pub struct DrivePage {
     pub sync: SyncProgress,
     pub issues_open: bool,
     pub preview: Option<DrivePreview>,
+}
+
+// Why: an instance that has said nothing yet opens the Drive as before.
+impl Default for DrivePage {
+    fn default() -> Self {
+        Self {
+            admission: DestinationAdmission::Unstated,
+            read: DriveRead::default(),
+            path: Vec::new(),
+            entries: Vec::new(),
+            version: 0,
+            selected: None,
+            sort: DriveSort::default(),
+            searching: false,
+            more: false,
+            sync: SyncProgress::default(),
+            issues_open: false,
+            preview: None,
+        }
+    }
 }
 
 impl ScreenStates for DrivePage {

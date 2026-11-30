@@ -3,8 +3,8 @@
 //! is open (the model chip is then marked expanded) and the session's
 //! token total when the model reports one.
 
-use systemprompt_engine::run::AttachmentInput;
-use systemprompt_harness::client::screen::composer::Submission;
+use systemprompt_screens::run::AttachmentInput;
+use systemprompt_screens::composer::Submission;
 use systemprompt_ui_components::theme::rune::TextEdit;
 
 /// Where the last send stands.
@@ -50,7 +50,7 @@ impl ComposerState {
     // Why: the submission core's composer model classifies and routes; the
     // draft is cleared only once the host says the send was accepted.
     #[must_use]
-    pub fn submission(&self, delivery: systemprompt_engine::run::Delivery) -> Submission {
+    pub fn submission(&self, delivery: systemprompt_screens::run::Delivery) -> Submission {
         Submission {
             text: self.draft.text.clone(),
             attachments: self.attachments.clone(),

@@ -4,7 +4,7 @@
 // no keycaps drawn, Wide sets the queue and the facts side by side, and a
 // fact's meta line is legible.
 
-use systemprompt_harness::client::screen::brain::{Decision, Load};
+use systemprompt_screens::brain::{Decision, Load};
 use systemprompt_ui_views::brain::{fact_key, proposal_key};
 use systemprompt_ui_views::components::theme::rune::Runtime;
 use systemprompt_ui_views::frame::SizeClass;

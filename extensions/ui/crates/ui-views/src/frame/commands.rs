@@ -8,7 +8,7 @@ use systemprompt_ui_components::shortcut::{self, Platform};
 use systemprompt_ui_components::theme::rune::{Chord, KeyEvent};
 
 use super::{Dispatch, FrameIntent, FrameOffers, strings};
-use systemprompt_harness::client::screen::governance::Fix;
+use systemprompt_screens::governance::Fix;
 
 /// One intent as the palette and the keyboard reach it. `keybind` is a
 /// chord in the kit's neutral notation (`Mod+K`: Cmd on macOS, Ctrl elsewhere);

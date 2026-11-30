@@ -7,8 +7,8 @@
 //! is the drawer toggle, the session's title (or the project's name on the
 //! home page), the sync dot and the details toggle.
 
-use systemprompt_harness::client::screen::frame::TitleBarModel;
-use systemprompt_harness::client::screen::governance::{InstanceName, SyncLine};
+use systemprompt_screens::frame::TitleBarModel;
+use systemprompt_screens::governance::{InstanceName, SyncLine};
 use systemprompt_ui_components::button::ButtonSize;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::theme::Tokens;

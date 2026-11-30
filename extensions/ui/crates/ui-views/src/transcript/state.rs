@@ -4,7 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use systemprompt_harness::client::optimistic::QueueView;
+use systemprompt_screens::optimistic::QueueView;
 
 use super::approval::{ApprovalPhase, PendingApproval};
 use super::rows::TranscriptRows;

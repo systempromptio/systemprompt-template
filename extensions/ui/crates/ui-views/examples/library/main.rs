@@ -19,10 +19,10 @@ mod scenes;
 
 use frame_state::{CLASS, WIDTH};
 use scenes::{LibraryDemo, LibraryPage, SCENES};
-use systemprompt_harness::client::screen::frame::{
+use systemprompt_screens::frame::{
     FrameModel, MainArea, ProjectEntry, TitleBarModel,
 };
-use systemprompt_harness::client::screen::governance::{Ago, InstanceName, SyncLine};
+use systemprompt_screens::governance::{Ago, InstanceName, SyncLine};
 use systemprompt_ui_views::brain::{BrainHost, BrainIntent, brain_page, fact_detail};
 use systemprompt_ui_views::components::theme::rune::{App, AppSpec, Cx, El};
 use systemprompt_ui_views::components::theme::{Embedded, UiTheme, current, install};

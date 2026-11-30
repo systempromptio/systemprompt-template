@@ -6,11 +6,11 @@
 
 pub mod fixture;
 
-use systemprompt_engine::store::{DiffSummary, IdClock, SessionId};
-use systemprompt_harness::client::screen::frame::{FrameModel, MainArea, TitleBarModel};
-use systemprompt_harness::client::screen::governance::{Ago, SyncLine};
-use systemprompt_harness::client::screen::session_header::{HeaderState, RunPhase, SessionHeader};
-use systemprompt_harness::client::screen::sidebar::{
+use systemprompt_screens::store::{DiffSummary, IdClock, SessionId};
+use systemprompt_screens::frame::{FrameModel, MainArea, TitleBarModel};
+use systemprompt_screens::governance::{Ago, SyncLine};
+use systemprompt_screens::session_header::{HeaderState, RunPhase, SessionHeader};
+use systemprompt_screens::sidebar::{
     DayBucket, SessionEntry, SidebarModel, SidebarRow,
 };
 use systemprompt_ui_views::components::drawer::DrawerState;

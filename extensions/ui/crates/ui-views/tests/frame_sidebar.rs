@@ -1,7 +1,7 @@
 // The sidebar's tree: day groups, rows and their states, the empty states
 // and the collapsed column.
 
-use systemprompt_harness::client::screen::sidebar::EmptyList;
+use systemprompt_screens::sidebar::EmptyList;
 use systemprompt_ui_views::components::theme::rune::{Key, KeyEvent, Mods, Runtime};
 use systemprompt_ui_views::frame::{FrameIntent, SizeClass};
 

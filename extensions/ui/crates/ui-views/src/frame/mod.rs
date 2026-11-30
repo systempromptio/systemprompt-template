@@ -27,8 +27,8 @@ pub use systemprompt_ui_components::size_class::SizeClass;
 pub use titlebar::{TitleBarStatus, titlebar};
 pub use window::{FrameEvents, FrameParts, frame};
 
-use systemprompt_engine::store::SessionId;
-use systemprompt_harness::client::screen::governance::Fix;
+use systemprompt_screens::store::SessionId;
+use systemprompt_screens::governance::Fix;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::El;
 

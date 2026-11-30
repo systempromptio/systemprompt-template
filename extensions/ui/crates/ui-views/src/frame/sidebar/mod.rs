@@ -14,7 +14,7 @@ mod row;
 
 pub use foot::{Destination, admission_reason, availability_reason};
 
-use systemprompt_harness::client::screen::sidebar::{DayBucket, SidebarModel, SidebarRow};
+use systemprompt_screens::sidebar::{DayBucket, SidebarModel, SidebarRow};
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::surface::brand_mark;
 use systemprompt_ui_components::theme::Tokens;

@@ -4,14 +4,14 @@
 //! Compact the destinations are one row of icons, so on a phone's height
 //! the foot takes two lines and the list keeps the rest.
 
-use systemprompt_harness::client::screen::brain::Availability;
+use systemprompt_screens::brain::Availability;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Icon, col, el, icon, row, text};
 use systemprompt_ui_components::typography::TextRole;
+use systemprompt_screens::destinations::{DestinationAdmission, NotAdmittedReason};
 
 use super::super::{Dispatch, FrameIntent, SizeClass, hit_target, row_height, strings};
 use super::leaf_inset;
-use crate::governance::Admission;
 
 /// One place the sidebar's foot opens: Approvals, Inbox, Schedules, Drive,
 /// Brain or Settings in the product's order. The caller lists every
@@ -31,15 +31,20 @@ pub struct Destination {
     pub unavailable: Option<String>,
 }
 
-/// Why a destination behind an extension is not open here, from the
-/// instance's admission; `None` when it is admitted.
+/// Why an extension destination (Drive, Brain, Governance) is not open
+/// here, from the instance's statement in a `DestinationsModel` entry;
+/// `None` when it is admitted or the instance has said nothing, which
+/// keeps the destination enabled.
 #[must_use]
-pub fn admission_reason(admission: Admission) -> Option<String> {
+pub fn admission_reason(admission: DestinationAdmission) -> Option<String> {
     let why = match admission {
-        Admission::Admitted => return None,
-        Admission::Detached => strings::NOT_CONNECTED,
-        Admission::NoExtension => strings::NO_EXTENSION,
-        Admission::NotGranted => strings::NOT_GRANTED,
+        DestinationAdmission::Admitted | DestinationAdmission::Unstated => return None,
+        DestinationAdmission::NotAdmitted(NotAdmittedReason::HarnessWithheld) => {
+            strings::NO_HARNESS
+        },
+        DestinationAdmission::NotAdmitted(NotAdmittedReason::ExtensionNotAdmitted) => {
+            strings::NO_EXTENSION
+        },
     };
     Some(why.to_owned())
 }
