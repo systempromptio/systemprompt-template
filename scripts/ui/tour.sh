@@ -59,7 +59,7 @@ tree() {
 # extensions/ui, where rustup picks the UI toolchain, with the tour profile.
 desktop() {
     (cd "$ui" && cargo build --locked --profile tour -p systemprompt-ui-desktop >&2)
-    echo "${CARGO_TARGET_DIR:-$ui/target}/tour/systemprompt-ui-desktop"
+    echo "${CARGO_TARGET_DIR:-$ui/target}/tour/harness"
 }
 
 # states MODE [GROUP...]: the in-process tour, on every core unless TOUR_JOBS says.

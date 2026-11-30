@@ -122,7 +122,7 @@ jobs:
       - name: Launch smoke (the window stays up for 10 s)
         working-directory: extensions/ui
         run: |
-          bin=target/debug/systemprompt-ui-desktop
+          bin=target/debug/harness
           [ "$RUNNER_OS" = Windows ] && bin="$bin.exe"
           if [ "$RUNNER_OS" = Linux ]; then
             xvfb-run -a -s "-screen 0 1280x800x24" "$bin" &

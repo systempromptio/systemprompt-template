@@ -12,7 +12,7 @@
 #   scripts/ui/cargo.sh test           cargo test --workspace --locked
 #   scripts/ui/cargo.sh clippy         cargo clippy --workspace --all-targets --locked -- -D warnings
 #   scripts/ui/cargo.sh fmt-check      rustfmt --check under the template's toolchain
-#   scripts/ui/cargo.sh hello [args]   run the desktop host (opens a window)
+#   scripts/ui/cargo.sh hello [args]   run the desktop host: the live app with no flag, a fixture with --scene <name> or --state <id>
 #   scripts/ui/cargo.sh snap [args]    run the desktop host with Rune's headless flags
 #   scripts/ui/cargo.sh gallery [args] run the component gallery (a window, or --scene, --tour, --list)
 #   scripts/ui/cargo.sh build-gallery  build the gallery binary (scripts/ui/tour.sh runs it directly)
