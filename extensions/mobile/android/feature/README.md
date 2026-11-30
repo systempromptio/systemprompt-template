@@ -82,6 +82,12 @@ every state of the machine is drawn.
 
 ## Today
 
+These Compose modules are the working baseline. Under front-end stage F5 the
+screens are redrawn in Rune feature by feature, approvals first; a Compose
+module is deleted only after its Rune replacement passes the same gates
+(parity, the flow and gallery tests, the tour). Until then they get fixes,
+not design polish.
+
 `sign-in` draws every sign_in.* screen and `home` draws shell.home and
 shell.feature_disabled. `approvals` draws approvals.request and
 approvals.recent; `runs` draws runs.list, runs.events, runs.outputs,
@@ -90,9 +96,10 @@ runs.start and runs.schedules; `chat` draws chat.agents, chat.conversation
 to its approval through `Routes.approval`), chat.composer (dictation through
 the platform's on-device recogniser, and camera, photo and file attachments
 through its pickers, handed to the library as bytes, which it measures and
-uploads) and the history of past conversations, which `shared/screens.yaml`
-does not list yet. 77 JVM tests cover the modules, and 30 instrumented flow
-tests and 7 gallery tests drive them on the emulator. The three
-other opt-in modules (inbox, documents, preferences) are placeholders: one
-entry object, its routes, and a screen that says the feature is part of the
-build. Their lanes replace the placeholder screens and keep the entry object.
+uploads) and chat.history. 79 JVM tests cover the modules; on the emulator
+the default run passes 43 instrumented tests, and the three flow suites
+(approvals 12, runs 5, chat 11) pass against their own phone scripts. The
+three other opt-in modules (inbox, documents, preferences) are placeholders:
+one entry object, its routes, and a screen that says the feature is part of
+the build. Their lanes replace the placeholder screens and keep the entry
+object.

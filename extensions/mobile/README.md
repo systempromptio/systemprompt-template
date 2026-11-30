@@ -19,33 +19,31 @@ As of 2026-11-29. The Android app has real sign-in, a home screen,
 approvals, runs and chat, drawn from the shared Rust library through
 generated Kotlin.
 
+**The Compose app is the working baseline, not the final front end.** Under
+front-end stage F5 the phone is redrawn in Rune feature by feature, approvals
+first. Until a feature's Rune screens land, its Compose module is what the
+gates, the instrumented tests and the screenshot tour prove the shared library
+against. A Compose module is deleted only after its Rune replacement passes
+the same gates: the parity gate against `shared/screens.yaml`, the flow and
+gallery tests, and the tour. The Compose app gets no further design polish.
+
 - **Built and tested:** one Gradle module per screen group
   (`android/feature/README.md` is the contract); navigation built from the
   features the build includes and the instance admits; the whole of sign-in
   (instance address, browser sign-in, pairing by camera scan or typed code,
   the key-trust prompt and a changed key, first sync, a managed device, every
   refusal the library reports); home; the screen a disabled feature draws.
-- **Built and tested, per feature** (core d396c5fa53, emulator, scripted
-  instance):
-  - approvals: the queue and a request with its decision (a policy refusal
-    read from the typed PolicyDenied fault, widening, a decision whose
-    connection drops, offline, stale with why); the opened request is the
-    library's, kept until the screen closes it; 15 JVM tests,
-    ApprovalsFlowTest (12) and ApprovalsGalleryTest (2); 44 captures.
-  - runs: the run list with compact filters, a run's events (reconnecting
-    included) and outputs, starting and cancelling a run with why a Remote run
-    cannot start, schedules with their cadence in words and a refused change
-    on its card; 14 JVM tests, RunsFlowTest (5); 54 captures.
-  - chat: the agents, a conversation drawn from the library's ordered
-    transcript with each held call linked to its approval, stop and retry,
-    the composer with uploads and their progress, dictation, and the history
-    of past conversations; 22 JVM tests, ChatFlowTest (11) and
-    ChatGalleryTest (5); 80 captures. The history has no entry in
-    `shared/screens.yaml` yet.
-  Across the app 42 instrumented tests pass in the default run (the two flow
-  suites that need their own phone script run on their own), 77 JVM tests
-  run and pass but for the front end's design digest test, and the tour
-  captures 238 states in light and dark.
+- **Built and tested, per feature** (core ddb65cb0bf, emulator, scripted
+  instance): approvals (the queue and a request with its decision);
+  runs (the list with compact filters, a run's events and outputs, starting
+  and cancelling, schedules); chat (agents, a conversation with stop and
+  retry and held calls linked to their approvals, the composer with uploads
+  and dictation, and the history).
+- **Test counts:** 79 JVM tests pass. On the emulator the default run passes
+  43 instrumented tests (23 more skip there: the flow suites that need their
+  own phone script); ApprovalsFlowTest passes 12, RunsFlowTest 5 and
+  ChatFlowTest 11 against their scripts. The tour captures 238
+  screenshots, 120 in light and 118 in dark.
 - **Placeholders:** inbox, documents and preferences each have a module, an
   entry object and routes, and draw a screen saying the feature is part of the
   build.
@@ -55,11 +53,11 @@ generated Kotlin.
 - **The parity gate:** `scripts/mobile/parity.py` checks the navigation table
   and the states the tour draws against `shared/screens.yaml` on every
   `just mobile-android-check` and in the `Mobile` workflow, and a tour's
-  manifest with `parity.py manifest OUT`. It is green with exemptions
-  (`scripts/mobile/parity-exemptions.txt`): the three placeholder features,
-  the restore screen, five states the tour cannot reach or captures in light
-  only, and 71 states the app draws that `screens.yaml` does not name yet, so iOS is not held to
-  them.
+  manifest with `parity.py manifest OUT`. `screens.yaml` names every state
+  the app draws, so iOS (and Rune) are held to all of them. The exemptions
+  left (`scripts/mobile/parity-exemptions.txt`) are the three placeholder
+  features and two states the tour cannot reach: a second brand, and the
+  restore at launch, which finishes before the window can be read.
 - **Never run:** the app on a real phone; push delivery.
 
 The iOS app is still the blank, themed screen showing the app name. It does
