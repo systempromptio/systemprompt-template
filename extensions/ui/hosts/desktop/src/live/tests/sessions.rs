@@ -12,7 +12,7 @@ use super::super::prefs::first_window;
 use super::super::{Effect, Event, LiveApp, Prefs, Start, intents};
 use super::{account, session, signed_in};
 
-fn row(n: u64, updated_at: i64) -> Session {
+pub(super) fn row(n: u64, updated_at: i64) -> Session {
     Session {
         id: session(n),
         project_id: ProjectId::parse(&format!("prj_{:026x}", 1)).unwrap_or_else(|e| panic!("{e}")),
@@ -44,7 +44,7 @@ fn reopened(open: &SessionId) -> LiveApp {
     window.route = Some(open.as_str().to_owned());
     let mut app = LiveApp::new(Start {
         accounts: account(AccountStatus::SignedIn),
-        project: "/work/acme".into(),
+        project: Some("/work/acme".into()),
         prefs: Prefs { window: Some(window), ..Prefs::default() },
         default_instance: None,
     });

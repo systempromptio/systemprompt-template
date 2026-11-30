@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 use std::time::Duration;
 
+use rune::FileDialogOptions;
 use systemprompt_device::client::SpClient;
 use systemprompt_engine::run::{EngineError, PromptInput};
 use systemprompt_engine::store::{SessionId, StoreError};
@@ -23,6 +24,7 @@ use super::services::Services;
 use super::{Effect, Event, LiveApp};
 
 const FRAME: Duration = Duration::from_millis(16);
+const CHOOSE_PROJECT: &str = "Choose a folder";
 
 pub struct Link {
     pub services: Services,
@@ -158,6 +160,18 @@ impl Link {
             Effect::Load(id) => self.spawn(async move {
                 let result = load(s, &id).await.map_err(|e| e.to_string());
                 Event::Loaded { id, result }
+            }),
+            // Why: a dialog is asked for through the window's own `Tx`, and
+            // its answer comes back as an event like any other.
+            Effect::ChooseProject => self.handle.update(|_: &mut LiveApp, tx: &mut Tx| {
+                let options = FileDialogOptions {
+                    title: CHOOSE_PROJECT.to_owned(),
+                    ..FileDialogOptions::default()
+                };
+                tx.open_folder(options, |app: &mut LiveApp, result, _: &mut Tx| {
+                    app.on(Event::ProjectChosen(result.map_err(|e| e.to_string())));
+                    settle(app);
+                });
             }),
             Effect::LoadModels => self.spawn(async move { Event::Models(s.engine.models()) }),
             Effect::Start { directory, outgoing } => self.spawn(async move {

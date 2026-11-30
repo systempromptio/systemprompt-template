@@ -24,7 +24,7 @@ fn here() -> PathBuf {
 fn an_open_link_makes_the_directory_the_project_and_lists_it() {
     let mut app = signed_in();
     apply(&mut app, Link::OpenProject { directory: here() }, false);
-    assert_eq!(app.project, here());
+    assert_eq!(app.project, Some(here()));
     assert!(matches!(&app.take_effects()[..], [Effect::ListSessions(dir)] if *dir == here()));
 }
 
@@ -34,7 +34,7 @@ fn a_link_to_a_missing_directory_opens_nothing() {
     let gone = here().join("no-such-project-for-the-link-test");
     apply(&mut app, Link::OpenProject { directory: gone.clone() }, false);
     apply(&mut app, Link::NewSession { directory: Some(gone), prompt: Some("hi".to_owned()) }, false);
-    assert_eq!(app.project, PathBuf::from("/work/acme"));
+    assert_eq!(app.project, Some(PathBuf::from("/work/acme")));
     assert!(app.composer.draft.text.is_empty());
     assert!(app.take_effects().is_empty());
 }

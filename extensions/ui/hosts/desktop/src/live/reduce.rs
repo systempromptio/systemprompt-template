@@ -15,7 +15,7 @@ use systemprompt_ui_views::signin::SignInStage;
 use systemprompt_ui_views::transcript::{Load, Source, TranscriptRows};
 
 use super::effect::{Listed, Loaded};
-use super::{Admissions, Effect, Event, Gate, LiveApp, OpenSession, gate};
+use super::{Admissions, Effect, Event, Gate, LiveApp, OpenSession, gate, links};
 
 fn now_ms() -> i64 {
     SystemTime::now()
@@ -43,6 +43,11 @@ impl LiveApp {
             Event::Discovered(offer) => self.admissions.offer = offer,
             Event::Enabled(enabled) => self.admissions.enabled = enabled,
             Event::Sessions(result) => self.listed(result),
+            Event::ProjectChosen(Ok(Some(directory))) => {
+                links::open_project(self, directory);
+            },
+            Event::ProjectChosen(Ok(None)) => {},
+            Event::ProjectChosen(Err(cause)) => self.composer.failed(cause),
             Event::Loaded { id, result } => {
                 if self.current() == Some(&id) {
                     self.loaded(result);
@@ -54,7 +59,7 @@ impl LiveApp {
                 if let Some(id) = self.current().cloned() {
                     self.push(Effect::Load(id));
                 }
-                self.push(Effect::ListSessions(self.project.clone()));
+                self.list_sessions();
             },
             Event::Models(models) => {
                 self.models_loaded = true;
@@ -118,11 +123,14 @@ impl LiveApp {
     }
 
     // Why: the list is read again from the open project, its failure
-    // cleared until the read says otherwise.
+    // cleared until the read says otherwise. With no project chosen there
+    // is nothing to read.
     pub(super) fn list_sessions(&mut self) {
-        self.listing = true;
         self.list_failed = None;
-        self.push(Effect::ListSessions(self.project.clone()));
+        self.listing = self.project.is_some();
+        if let Some(project) = self.project.clone() {
+            self.push(Effect::ListSessions(project));
+        }
     }
 
     fn listed(&mut self, result: Result<Listed, String>) {
@@ -152,7 +160,10 @@ impl LiveApp {
                 self.dock_questions();
                 self.rebuild();
             },
-            Err(cause) => self.transcript.load = Load::Failed { cause },
+            Err(cause) => {
+                open.reading = false;
+                self.transcript.load = Load::Failed { cause };
+            },
         }
     }
 
@@ -161,7 +172,7 @@ impl LiveApp {
         for change in changes {
             match change {
                 Change::SessionCreated(s) | Change::SessionUpdated(s)
-                    if s.directory == self.project =>
+                    if Some(&s.directory) == self.project.as_ref() =>
                 {
                     self.sessions.upsert(s.as_ref().clone());
                 },
@@ -174,6 +185,11 @@ impl LiveApp {
                 effect = effect.merge(open.apply_change(change));
             }
         }
+        let deltas = changes
+            .iter()
+            .filter(|c| matches!(c, Change::PartDelta { .. }))
+            .count();
+        tracing::debug!(changes = changes.len(), deltas, ?effect, "store changes reach the open session");
         self.settle(effect);
     }
 

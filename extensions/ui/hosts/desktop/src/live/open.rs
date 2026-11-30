@@ -4,7 +4,7 @@
 //! can no longer be trusted and must be read again.
 
 use systemprompt_engine::run::{EngineEvent, PermissionAsk, QuestionAsk, RunStatus, SessionFailure};
-use systemprompt_engine::store::{Change, MessageWithParts, Session, SessionId};
+use systemprompt_engine::store::{Change, MessageWithParts, PartBody, Session, SessionId};
 use systemprompt_harness::client::screen::session_header::{HeaderState, header_state};
 use systemprompt_harness::client::screen::transcript::{self, ModelEffect, remove_by};
 
@@ -21,6 +21,9 @@ pub struct OpenSession {
     pub error: Option<SessionFailure>,
     pub loaded: bool,
     pub stale: bool,
+    // Why: a read of the session is on its way, so no second one is asked
+    // for until it lands.
+    pub reading: bool,
 }
 
 impl OpenSession {
@@ -36,6 +39,7 @@ impl OpenSession {
             error: None,
             loaded: false,
             stale: false,
+            reading: false,
         }
     }
 
@@ -63,9 +67,44 @@ impl OpenSession {
             .into_iter()
             .filter(|ask| ask.session == self.id)
             .collect();
+        // Why: a read taken while the run goes on can miss or repeat a
+        // delta committed around it, so the session is read once more when
+        // the run goes idle.
+        self.stale = self.reading && !matches!(status, RunStatus::Idle);
+        self.reading = false;
         self.status = status;
         self.loaded = true;
-        self.stale = false;
+    }
+
+    // Why: what is held cannot take this change (a part of a message not
+    // held, a delta for a part not held), so the session is read again now
+    // and not when the run ends: the reply shows while it streams (NF-26).
+    fn read_again(&mut self) -> ModelEffect {
+        self.stale = true;
+        if self.reading {
+            return ModelEffect::Unchanged;
+        }
+        self.reading = true;
+        ModelEffect::Reload
+    }
+
+    // Why: the run is going and nothing of its reply can be drawn yet, which
+    // is when the transcript shows a placeholder reply row (NF-25).
+    #[must_use]
+    pub fn awaiting_reply(&self) -> bool {
+        let drawn = |body: &PartBody| {
+            matches!(
+                body,
+                PartBody::Text { .. }
+                    | PartBody::Reasoning { .. }
+                    | PartBody::Tool { .. }
+                    | PartBody::Subtask { .. }
+            )
+        };
+        self.is_busy()
+            && self.visible().last().is_none_or(|entry| {
+                entry.message.as_user().is_some() || !entry.parts.iter().any(|p| drawn(&p.body))
+            })
     }
 
     #[must_use]
@@ -117,24 +156,22 @@ impl OpenSession {
             Change::MessageRemoved { message_id, .. } => {
                 transcript::remove_message(&mut self.messages, message_id)
             },
-            Change::PartUpdated(part) => transcript::upsert_part(&mut self.messages, part),
+            Change::PartUpdated(part) => match transcript::upsert_part(&mut self.messages, part) {
+                ModelEffect::Reload => self.read_again(),
+                effect => effect,
+            },
             Change::PartRemoved {
                 message_id,
                 part_id,
                 ..
             } => transcript::remove_part(&mut self.messages, message_id, part_id),
-            // Why: a delta for a part not yet held is lost; the session is
-            // read again once the run goes idle.
             Change::PartDelta {
                 message_id,
                 part_id,
                 delta,
                 ..
             } => transcript::append_delta(&mut self.messages, message_id, part_id, delta)
-                .unwrap_or_else(|| {
-                    self.stale = true;
-                    ModelEffect::Unchanged
-                }),
+                .unwrap_or_else(|| self.read_again()),
             Change::TodosUpdated { .. }
             | Change::ProjectUpdated(_)
             | Change::ProjectDeleted { .. } => ModelEffect::Unchanged,
@@ -152,6 +189,7 @@ impl OpenSession {
                     self.error = None;
                 }
                 if matches!(status, RunStatus::Idle) && self.stale {
+                    self.reading = true;
                     ModelEffect::Reload
                 } else {
                     ModelEffect::Changed
