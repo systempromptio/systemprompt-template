@@ -1,0 +1,20 @@
+{
+  "story": "chip/tones",
+  "purpose": "Status chips in every tone at both sizes: one pill shape, the label clear of the border.",
+  "nodes": [
+    {
+      "key": "chips",
+      "role": "group",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": []
+}

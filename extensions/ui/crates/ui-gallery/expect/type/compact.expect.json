@@ -1,0 +1,30 @@
+{
+  "story": "type/compact",
+  "purpose": "Every text role at the phone size: nothing under 13 pt.",
+  "nodes": [
+    {
+      "key": "scale",
+      "role": "group",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "role-1",
+      "role": "heading",
+      "label": "Page title"
+    },
+    {
+      "key": "role-2",
+      "role": "heading",
+      "label": "Section title"
+    }
+  ],
+  "focus": []
+}

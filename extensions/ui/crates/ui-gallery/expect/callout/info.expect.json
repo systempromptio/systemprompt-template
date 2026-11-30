@@ -1,0 +1,28 @@
+{
+  "story": "callout/info",
+  "purpose": "A refusal explained, with the next step.",
+  "nodes": [
+    {
+      "key": "callout",
+      "role": "status",
+      "label": "Your organisation manages this rule",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "action",
+      "role": "button",
+      "label": "Open settings"
+    }
+  ],
+  "focus": [
+    "action"
+  ]
+}

@@ -60,28 +60,62 @@ fn body(t: &Tokens, copy: &str, key: &str) -> El {
         .color(t.kit.c.text_base)
 }
 
+// Why: a sample surface is three tall rows high, room for its words.
+const CARD_ROWS: f32 = 3.0;
+
 fn surfaces(t: &Tokens) -> El {
     let s = &t.layout.space;
-    let card = |key: &str, label: &str, elevation, notch| {
+    let card = |key: &str, label: &str, note: &str, elevation, notch| {
         Surface::new(key)
             .label(label)
             .elevation(elevation)
             .notch(notch)
-            .child(body(t, label, &format!("{key}-copy")))
+            .child(
+                text(label.to_owned())
+                    .font(t.headings.title)
+                    .color(t.kit.c.text_base),
+            )
+            .child(
+                text(note.to_owned())
+                    .key(format!("{key}-copy"))
+                    .font(t.kit.ty.text_small)
+                    .color(t.kit.c.text_muted)
+                    .wrap()
+                    .w_full(),
+            )
             .build(t)
+            .grow(1.0)
+            .min_h(t.layout.row_tall * CARD_ROWS)
     };
     page(
         t,
-        row()
-            .gap(s.lg)
-            .child(card("raised", "Raised", Elevation::Raised, Notch::Small))
-            .child(card(
-                "floating",
-                "Floating",
-                Elevation::Floating,
-                Notch::Medium,
-            ))
-            .child(card("overlay", "Overlay", Elevation::Overlay, Notch::Large))
+        col()
+            .gap(s.xl)
+            .child(
+                row()
+                    .gap(s.xl)
+                    .child(card(
+                        "raised",
+                        "Raised",
+                        "A card on the page: a hairline edge and a close shadow.",
+                        Elevation::Raised,
+                        Notch::Medium,
+                    ))
+                    .child(card(
+                        "floating",
+                        "Floating",
+                        "A popover or the composer: a soft shadow lifts it.",
+                        Elevation::Floating,
+                        Notch::Medium,
+                    ))
+                    .child(card(
+                        "overlay",
+                        "Overlay",
+                        "A dialog or the palette: the deepest shadow.",
+                        Elevation::Overlay,
+                        Notch::Large,
+                    )),
+            )
             .child(brand_mark(t, "mark", t.icons.lg * 2.0)),
     )
 }

@@ -1,0 +1,28 @@
+{
+  "story": "callout/warning",
+  "purpose": "A warning that stops the flow until it is read.",
+  "nodes": [
+    {
+      "key": "callout",
+      "role": "alert",
+      "label": "Sign-in needs a new code",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "action",
+      "role": "button",
+      "label": "Open settings"
+    }
+  ],
+  "focus": [
+    "action"
+  ]
+}

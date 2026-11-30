@@ -1,0 +1,37 @@
+{
+  "story": "spinner/reduced",
+  "purpose": "Under reduced motion the spinner is three still dots.",
+  "nodes": [
+    {
+      "key": "spinner-1",
+      "role": "progress-indicator",
+      "label": "Loading",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": true
+      }
+    },
+    {
+      "key": "spinner-0",
+      "role": "progress-indicator",
+      "label": "Loading",
+      "states": {
+        "busy": true
+      }
+    },
+    {
+      "key": "spinner-2",
+      "role": "progress-indicator",
+      "label": "Loading",
+      "states": {
+        "busy": true
+      }
+    }
+  ],
+  "focus": []
+}

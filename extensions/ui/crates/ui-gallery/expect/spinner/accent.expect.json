@@ -15,6 +15,10 @@
         "invalid": false,
         "busy": true
       }
+    },
+    {
+      "key": "arc",
+      "role": "image"
     }
   ],
   "focus": []
