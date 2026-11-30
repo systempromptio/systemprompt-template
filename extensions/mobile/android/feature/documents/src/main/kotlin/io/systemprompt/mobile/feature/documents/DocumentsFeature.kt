@@ -48,7 +48,8 @@ private fun ListDestination(context: FeatureContext) {
             onOpen = { host.navigate(Routes.document(it)) },
             onSearch = model::search,
             onRefresh = model::refresh,
-            onBack = if (host.canGoBack) host::back else null
+            onBack = if (host.canGoBack) host::back else null,
+            onNextPage = model::nextPage
         )
     )
 }

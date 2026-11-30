@@ -37,6 +37,9 @@ import uniffi.systemprompt_mobile.DeliveryState
 import uniffi.systemprompt_mobile.FeatureFault
 import uniffi.systemprompt_mobile.FeaturePhase
 import uniffi.systemprompt_mobile.InboxSnapshot
+import uniffi.systemprompt_mobile.MarkAction
+import uniffi.systemprompt_mobile.MarkFault
+import uniffi.systemprompt_mobile.Marking
 import uniffi.systemprompt_mobile.Notification
 import uniffi.systemprompt_mobile.PushProvider
 import uniffi.systemprompt_mobile.PushState
@@ -72,7 +75,8 @@ class InboxGalleryTest {
         shows(InboxTags.NEXT_PAGE)
         capture("inbox.feed", "next_page", theme)
 
-        feed(snapshot(FeaturePhase.Content, feed).copy(actionFault = FeatureFault.Forbidden("forbidden")))
+        val refused = MarkFault(Marking(MarkAction.ALL_READ, emptyList()), FeatureFault.Forbidden("forbidden"))
+        feed(snapshot(FeaturePhase.Content, feed).copy(actionFault = refused))
         shows(InboxTags.ACTION_FAULT)
         capture("inbox.feed", "action_failed", theme)
     }
@@ -177,6 +181,7 @@ class InboxGalleryTest {
         hasNextPage = false,
         push = PushState.Unregistered,
         resolved = null,
+        marking = emptyList(),
         actionFault = null,
         refreshedAt = null
     )

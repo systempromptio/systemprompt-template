@@ -7,6 +7,7 @@ import uniffi.systemprompt_mobile.DriveComment
 import uniffi.systemprompt_mobile.DriveDetail
 import uniffi.systemprompt_mobile.DriveDocument
 import uniffi.systemprompt_mobile.DriveFolder
+import uniffi.systemprompt_mobile.DrivePerson
 import uniffi.systemprompt_mobile.FeatureFault
 import uniffi.systemprompt_mobile.FeaturePhase
 
@@ -59,13 +60,17 @@ sealed interface DocumentScreen {
     /** The document could not be read, and nothing about it is known. */
     data class Failed(val fault: FeatureFault) : DocumentScreen
 
-    /** The document and its thread; [commenting] a comment in flight, [commentFault] why the last one failed. */
+    /**
+     * The document and its thread; [commenting] a comment in flight, [commentFault] why the last one failed,
+     * [people] the owners and authors as the instance names them.
+     */
     data class Shown(
         val detail: DriveDetail,
         val comments: List<DriveComment>,
         val commenting: Boolean,
         val commentFault: FeatureFault?,
-        val stale: Stale?
+        val stale: Stale?,
+        val people: List<DrivePerson> = emptyList()
     ) : DocumentScreen
 }
 
@@ -84,10 +89,15 @@ fun documentScreen(snapshot: DocumentSnapshot): DocumentScreen {
             comments = snapshot.comments,
             commenting = snapshot.commenting,
             commentFault = snapshot.commentFault,
-            stale = (phase as? FeaturePhase.Stale)?.let { Stale(it.since, it.fault) }
+            stale = (phase as? FeaturePhase.Stale)?.let { Stale(it.since, it.fault) },
+            people = snapshot.people
         )
     }
 }
+
+/** The name the instance gives user [id], or the id itself when it names none. */
+fun nameOf(people: List<DrivePerson>, id: String): String =
+    people.firstOrNull { it.userId == id }?.name?.takeIf { it.isNotBlank() } ?: id
 
 /** The comment [comment] replies to, when the thread holds it. */
 fun parentOf(comments: List<DriveComment>, comment: DriveComment): DriveComment? =

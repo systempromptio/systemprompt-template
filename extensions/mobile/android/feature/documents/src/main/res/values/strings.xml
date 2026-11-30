@@ -21,8 +21,7 @@
     <string name="documents_list_error_title">Documents could not load</string>
     <string name="documents_row_format_size">%1$s \u00b7 %2$s</string>
     <string name="documents_folders_note">Folders are listed as the instance holds them. Opening a folder is not offered in this version of the app.</string>
-    <string name="documents_more_title">There are more documents</string>
-    <string name="documents_more_body">The instance holds more documents than this list shows. Search by name to find one.</string>
+    <string name="documents_more">Show more documents</string>
     <plurals name="documents_count">
         <item quantity="one">%1$d document</item>
         <item quantity="other">%1$d documents</item>

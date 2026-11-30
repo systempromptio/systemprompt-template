@@ -118,7 +118,7 @@ class DocumentsGalleryTest {
     }
 
     private fun list(state: DocumentListSnapshot) = draw {
-        DocumentListScreen(state, refreshing = false, actions = ListActions({}, {}, {}, onBack = {}))
+        DocumentListScreen(state, refreshing = false, actions = ListActions({}, {}, {}, onBack = {}, onNextPage = {}))
     }
 
     private fun document(screen: DocumentScreen, draft: CommentDraft = CommentDraft()) = draw {
@@ -150,9 +150,12 @@ class DocumentsGalleryTest {
     private fun listing(phase: FeaturePhase, documents: List<DriveDocument> = emptyList()) = DocumentListSnapshot(
         phase = phase,
         query = null,
+        folder = null,
         folders = emptyList(),
         documents = documents,
         hasNextPage = false,
+        people = emptyList(),
+        peopleFault = null,
         refreshedAt = null
     )
 

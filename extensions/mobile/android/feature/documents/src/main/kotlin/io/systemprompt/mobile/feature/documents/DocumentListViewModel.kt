@@ -17,7 +17,7 @@ import uniffi.systemprompt_mobile.MobileException
 
 /**
  * Holds the shared library's document list for the signed-in session, follows its snapshot and forwards the
- * person's refreshes and searches. What is listed, matched and in what order is the library's; this keeps only
+ * person's refreshes, searches and requests for the next page. What is listed, matched and in what order is the library's; this keeps only
  * whether a pull to refresh is running.
  */
 class DocumentListViewModel(private val list: DocumentListInterface) : ViewModel() {
@@ -57,6 +57,11 @@ class DocumentListViewModel(private val list: DocumentListInterface) : ViewModel
     /** Matches documents by name; null or blank lists everything again (the library treats blank as none). */
     fun search(query: String?) {
         viewModelScope.launch { act { list.search(query) } }
+    }
+
+    /** Reads the listing's next page onto it; the library knows whether there is one. */
+    fun nextPage() {
+        viewModelScope.launch { act { list.nextPage() } }
     }
 
     private suspend fun act(action: suspend () -> Unit) {

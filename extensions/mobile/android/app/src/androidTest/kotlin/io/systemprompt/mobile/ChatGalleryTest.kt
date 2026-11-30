@@ -156,28 +156,28 @@ class ChatGalleryTest {
 
     @Test
     fun historyStates() = themes { theme ->
-        history(ChatHistorySnapshot(FeaturePhase.Loading, emptyList(), false, null))
+        history(ChatHistorySnapshot(FeaturePhase.Loading, null, emptyList(), false, null))
         shows(HistoryTags.LOADING)
         capture("chat.history", "loading", theme)
 
-        history(ChatHistorySnapshot(FeaturePhase.Empty, emptyList(), false, since))
+        history(ChatHistorySnapshot(FeaturePhase.Empty, null, emptyList(), false, since))
         shows(HistoryTags.EMPTY)
         capture("chat.history", "empty", theme)
 
-        history(ChatHistorySnapshot(FeaturePhase.Content, pastConversations, true, since))
+        history(ChatHistorySnapshot(FeaturePhase.Content, null, pastConversations, true, since))
         shows(HistoryTags.LIST)
         shows(HistoryTags.MORE)
         capture("chat.history", "more", theme)
 
-        history(ChatHistorySnapshot(FeaturePhase.Content, pastConversations, false, since))
+        history(ChatHistorySnapshot(FeaturePhase.Content, null, pastConversations, false, since))
         shows(HistoryTags.LIST)
         capture("chat.history", "list", theme)
 
-        history(ChatHistorySnapshot(FeaturePhase.Error(offline), emptyList(), false, null))
+        history(ChatHistorySnapshot(FeaturePhase.Error(offline), null, emptyList(), false, null))
         shows(HistoryTags.ERROR)
         capture("chat.history", "error", theme)
 
-        history(ChatHistorySnapshot(FeaturePhase.Stale(since, offline), pastConversations, false, since))
+        history(ChatHistorySnapshot(FeaturePhase.Stale(since, offline), null, pastConversations, false, since))
         shows(HistoryTags.STALE)
         capture("chat.history", "stale", theme)
     }

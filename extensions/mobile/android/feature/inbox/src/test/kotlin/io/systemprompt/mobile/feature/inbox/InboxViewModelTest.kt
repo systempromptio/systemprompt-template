@@ -20,9 +20,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import uniffi.systemprompt_mobile.Destination
+import uniffi.systemprompt_mobile.FeatureFault
 import uniffi.systemprompt_mobile.FeaturePhase
 import uniffi.systemprompt_mobile.PushProvider
 import uniffi.systemprompt_mobile.PushState
+import uniffi.systemprompt_mobile.PushTokenRefusal
+import uniffi.systemprompt_mobile.ResolutionOutcome
+import uniffi.systemprompt_mobile.TransportFailure
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class InboxViewModelTest {
@@ -63,22 +67,26 @@ class InboxViewModelTest {
         val inbox = FakeInbox(snapshot())
         val model = model(inbox)
         runCurrent()
-        assertEquals(Destination.Approval("call-1"), model.resolve("n-1"))
+        assertEquals(ResolutionOutcome.Leads(Destination.Approval("call-1")), model.resolve("n-1"))
         runCurrent()
         assertTrue(inbox.actions.contains("read [n-1]"))
-        inbox.places = Destination.Unknown
-        assertEquals(Destination.Unknown, model.resolve("n-2"))
+        inbox.places = ResolutionOutcome.Leads(Destination.Unknown)
+        assertEquals(ResolutionOutcome.Leads(Destination.Unknown), model.resolve("n-2"))
         runCurrent()
         assertFalse(inbox.actions.contains("read [n-2]"))
     }
 
     @Test
-    fun anAnswerForAnotherNotificationIsNotThisOnes() = runTest(dispatcher) {
+    fun aResolutionIsClearedOnceReadAndAFailedOneMarksNothing() = runTest(dispatcher) {
         val inbox = FakeInbox(snapshot())
         val model = model(inbox)
         runCurrent()
-        inbox.places = null
-        assertNull(model.resolve("n-3"))
+        inbox.places = ResolutionOutcome.Failed(FeatureFault.Network(TransportFailure.Connect))
+        assertEquals(ResolutionOutcome.Failed(FeatureFault.Network(TransportFailure.Connect)), model.resolve("n-3"))
+        runCurrent()
+        assertTrue(inbox.actions.contains("clear n-3"))
+        assertNull(inbox.snapshot.resolved)
+        assertFalse(inbox.actions.contains("read [n-3]"))
     }
 
     @Test
@@ -109,16 +117,17 @@ class InboxViewModelTest {
     }
 
     @Test
-    fun aRefusedTokenIsReportedAndClearedByTheNextRegistration() = runTest(dispatcher) {
+    fun aRefusedTokenIsTheLibrarysPushStateAndTheNextRegistrationReplacesIt() = runTest(dispatcher) {
         val inbox = FakeInbox(snapshot()).apply { refusesToken = true }
         val model = model(inbox, token)
+        runCurrent()
         model.register()
         runCurrent()
-        assertTrue(model.tokenRefused.value)
+        assertEquals(PushState.Refused(PushTokenRefusal.Empty), model.state.value.push)
         inbox.refusesToken = false
         model.register()
         runCurrent()
-        assertFalse(model.tokenRefused.value)
+        assertEquals(PushState.Registering, model.state.value.push)
     }
 
     @Test

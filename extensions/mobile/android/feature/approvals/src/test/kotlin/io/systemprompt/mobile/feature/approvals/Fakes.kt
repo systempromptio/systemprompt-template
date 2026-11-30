@@ -86,7 +86,7 @@ internal class FakeApprovals(var snapshot: ApprovalsSnapshot = snapshot(FeatureP
         actions += "open $callId"
     }
 
-    override suspend fun closeRequest() {
+    override suspend fun releaseOpened() {
         actions += "close"
     }
 

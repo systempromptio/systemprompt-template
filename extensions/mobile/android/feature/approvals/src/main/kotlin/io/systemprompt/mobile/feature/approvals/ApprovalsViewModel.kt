@@ -73,7 +73,7 @@ class ApprovalsViewModel(private val approvals: ApprovalsInterface, private val 
 
     /** The request screen was left: the library stops keeping that call across refreshes. */
     fun close() {
-        viewModelScope.launch { act { approvals.closeRequest() } }
+        viewModelScope.launch { act { approvals.releaseOpened() } }
     }
 
     fun decide(callId: String, decision: ApprovalDecision) {

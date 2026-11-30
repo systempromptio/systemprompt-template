@@ -19,7 +19,9 @@ import io.systemprompt.mobile.feature.api.Placement
 import io.systemprompt.mobile.feature.api.Routes
 import uniffi.systemprompt_mobile.Destination
 import uniffi.systemprompt_mobile.Feature
+import uniffi.systemprompt_mobile.FeaturePhase
 import uniffi.systemprompt_mobile.MobileException
+import uniffi.systemprompt_mobile.ResolutionOutcome
 
 /**
  * The inbox feature's entry: what the shell registers. The feed is its root; a notification opens by its id
@@ -45,7 +47,6 @@ private fun FeedDestination(context: FeatureContext) {
     }
     val state by model.state.collectAsStateWithLifecycle()
     val refreshing by model.refreshing.collectAsStateWithLifecycle()
-    val refused by model.tokenRefused.collectAsStateWithLifecycle()
     val permission = rememberNotificationPermission(onGranted = model::permissionGranted)
     val unseen = state.notifications.filter { it.readAt == null }.map { it.id }
     LaunchedEffect(unseen) { model.seen(unseen) }
@@ -54,7 +55,7 @@ private fun FeedDestination(context: FeatureContext) {
         state = state,
         ui = FeedUi(
             refreshing = refreshing,
-            push = pushCard(permission.permission, state.push, model.canRegister, refused)
+            push = pushCard(permission.permission, state.push, model.canRegister)
         ),
         actions = FeedActions(
             onOpen = { host.navigate(Routes.notification(it)) },
@@ -82,13 +83,13 @@ private fun NotificationDestination(context: FeatureContext) {
     }
     val host = context.host
     var attempt by remember(id) { mutableIntStateOf(0) }
-    var destination by remember(id) { mutableStateOf<Destination?>(null) }
-    LaunchedEffect(id, attempt) {
-        destination = null
-        destination = model.resolve(id) ?: Destination.Unknown
-    }
+    var outcome by remember(id) { mutableStateOf<ResolutionOutcome?>(null) }
     val state by model.state.collectAsStateWithLifecycle()
-    val opening = opening(destination, state.phase, host::canOpen)
+    LaunchedEffect(id, attempt) {
+        outcome = null
+        outcome = model.resolve(id) ?: unresolved(model.state.value.phase)
+    }
+    val opening = opening(outcome, host::canOpen)
     LaunchedEffect(opening) {
         if (opening is Opening.Go) {
             // Why: the destination takes this screen's place, so back from it returns to where the person was.
@@ -108,6 +109,10 @@ private fun NotificationDestination(context: FeatureContext) {
         )
     )
 }
+
+/** What a resolve that threw comes to: the snapshot's fault when it holds one, a destination unknown otherwise. */
+private fun unresolved(phase: FeaturePhase): ResolutionOutcome =
+    if (phase is FeaturePhase.Error) ResolutionOutcome.Failed(phase.fault) else ResolutionOutcome.Leads(Destination.Unknown)
 
 /**
  * The session's one inbox ViewModel, shared by the feed and the screen that opens a notification: built from the

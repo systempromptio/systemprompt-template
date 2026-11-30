@@ -67,9 +67,12 @@ internal fun listSnapshot(
 ) = DocumentListSnapshot(
     phase = phase,
     query = query,
+    folder = null,
     folders = emptyList(),
     documents = documents,
     hasNextPage = false,
+    people = emptyList(),
+    peopleFault = null,
     refreshedAt = null
 )
 
@@ -83,9 +86,15 @@ internal fun documentSnapshot(
     phase = phase,
     id = "doc-1",
     detail = detail,
+    body = null,
+    bodyFault = null,
     comments = comments,
+    people = emptyList(),
+    peopleFault = null,
     commenting = commenting,
     commentFault = fault,
+    settling = emptyList(),
+    settleFault = null,
     refreshedAt = null
 )
 
@@ -118,6 +127,14 @@ internal class FakeList(var snapshot: DocumentListSnapshot = listSnapshot(Featur
     override suspend fun search(query: String?) {
         actions += "search:$query"
     }
+
+    override suspend fun nextPage() {
+        actions += "next"
+    }
+
+    override suspend fun openFolder(folder: String?) {
+        actions += "folder:$folder"
+    }
 }
 
 /** One document of the library; [answer] is the snapshot a comment leaves behind. */
@@ -143,5 +160,13 @@ internal class FakeDocument(
     override suspend fun comment(request: CommentRequest) {
         sent += request
         answer?.let { snapshot = it }
+    }
+
+    override suspend fun resolveComment(comment: String) {
+        actions += "resolve:$comment"
+    }
+
+    override suspend fun reopenComment(comment: String) {
+        actions += "reopen:$comment"
     }
 }

@@ -13,10 +13,11 @@ import uniffi.systemprompt_mobile.CertificateRefusal
 import uniffi.systemprompt_mobile.DeliveryState
 import uniffi.systemprompt_mobile.Destination
 import uniffi.systemprompt_mobile.FeatureFault
-import uniffi.systemprompt_mobile.FeaturePhase
 import uniffi.systemprompt_mobile.PushProvider
 import uniffi.systemprompt_mobile.PushState
+import uniffi.systemprompt_mobile.PushTokenRefusal
 import uniffi.systemprompt_mobile.PushTokenRegistration
+import uniffi.systemprompt_mobile.ResolutionOutcome
 import uniffi.systemprompt_mobile.TransportFailure
 
 class InboxModelTest {
@@ -78,23 +79,23 @@ class InboxModelTest {
     @Test
     fun thePermissionComesBeforeTheToken() {
         val registered = PushState.Registered(PushTokenRegistration("device-1", PushProvider.FCM, AT))
-        assertEquals(PushCard.Ask, pushCard(NotificationPermission.NotAsked, registered, true, false))
-        assertEquals(PushCard.Denied, pushCard(NotificationPermission.Denied, registered, true, false))
+        assertEquals(PushCard.Ask, pushCard(NotificationPermission.NotAsked, registered, true))
+        assertEquals(PushCard.Denied, pushCard(NotificationPermission.Denied, registered, true))
         assertEquals(
             PushCard.Registered(registered.registration),
-            pushCard(NotificationPermission.Granted, registered, true, false)
+            pushCard(NotificationPermission.Granted, registered, true)
         )
     }
 
     @Test
     fun eachTokenStateIsItsOwnCard() {
         val granted = NotificationPermission.Granted
-        assertEquals(PushCard.Unavailable, pushCard(granted, PushState.Unregistered, false, false))
-        assertEquals(PushCard.Ready, pushCard(granted, PushState.Unregistered, true, false))
-        assertEquals(PushCard.Registering, pushCard(granted, PushState.Registering, true, true))
-        assertEquals(PushCard.Revoked(false), pushCard(granted, PushState.Revoked, false, false))
-        assertEquals(PushCard.Failed(offline, true), pushCard(granted, PushState.Failed(offline), true, false))
-        assertEquals(PushCard.Refused, pushCard(granted, PushState.Unregistered, true, true))
+        assertEquals(PushCard.Unavailable, pushCard(granted, PushState.Unregistered, false))
+        assertEquals(PushCard.Ready, pushCard(granted, PushState.Unregistered, true))
+        assertEquals(PushCard.Registering, pushCard(granted, PushState.Registering, true))
+        assertEquals(PushCard.Revoked(false), pushCard(granted, PushState.Revoked, false))
+        assertEquals(PushCard.Failed(offline, true), pushCard(granted, PushState.Failed(offline), true))
+        assertEquals(PushCard.Refused, pushCard(granted, PushState.Refused(PushTokenRefusal.InvalidCharacter), true))
     }
 
     @Test
@@ -110,17 +111,17 @@ class InboxModelTest {
     fun anOpeningGoesWhereTheShellCanOpenAndSaysWhyNotOtherwise() {
         val all = { _: String -> true }
         val none = { _: String -> false }
-        assertEquals(Opening.Resolving, opening(null, FeaturePhase.Content, all))
+        assertEquals(Opening.Resolving, opening(null, all))
         assertEquals(
             Opening.Go("approvals/request/call-1"),
-            opening(Destination.Approval("call-1"), FeaturePhase.Content, all)
+            opening(ResolutionOutcome.Leads(Destination.Approval("call-1")), all)
         )
         assertEquals(
             Opening.Unavailable("documents/document/doc-1"),
-            opening(Destination.Document("doc-1"), FeaturePhase.Content, none)
+            opening(ResolutionOutcome.Leads(Destination.Document("doc-1")), none)
         )
-        assertEquals(Opening.Unknown, opening(Destination.Unknown, FeaturePhase.Content, all))
-        assertEquals(Opening.Failed(offline), opening(Destination.Unknown, FeaturePhase.Error(offline), all))
+        assertEquals(Opening.Unknown, opening(ResolutionOutcome.Leads(Destination.Unknown), all))
+        assertEquals(Opening.Failed(offline), opening(ResolutionOutcome.Failed(offline), all))
     }
 
     @Test

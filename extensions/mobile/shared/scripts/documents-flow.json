@@ -76,6 +76,16 @@
       "comments": []
     }
   ],
+  "people": [
+    {
+      "user_id": "scripted-user",
+      "name": "Sam Rivera"
+    },
+    {
+      "user_id": "reviewer",
+      "name": "Ada Okafor"
+    }
+  ],
   "pairing_codes": [
     "DOCS-01",
     "DOCS-02",
