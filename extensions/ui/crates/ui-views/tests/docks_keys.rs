@@ -5,10 +5,10 @@
 use std::mem::discriminant;
 
 use systemprompt_ui_views::components::theme::rune::Key;
+use systemprompt_ui_views::composer::INPUT_KEY;
 use systemprompt_ui_views::docks::{
     DOCK_FOCUS, DockIntent, DockRequest, dock_bindings, option_ref,
 };
-use systemprompt_ui_views::composer::INPUT_KEY;
 use systemprompt_ui_views::transcript::{ApprovalPhase, RowRef};
 
 use crate::dp::{BRAND, DESKTOP, DpHost, PHONE, focus_path, focused, press, run_at, settle};

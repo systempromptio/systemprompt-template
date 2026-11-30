@@ -3,8 +3,9 @@
 //! refused call's subject wraps whole) and the duration at the trailing edge
 //! in tabular figures, on one line that is one target across the column and
 //! opens the call in place; under it, when the call was refused or failed,
-//! the rule that held it, the cause and the next step in words. A run of consecutive calls reads as one group: one
-//! quiet fill, rounded at the run's ends, with a hairline between rows.
+//! the rule that held it, the cause and the next step in words. A run of
+//! consecutive calls reads as one group: one quiet fill, rounded at the run's
+//! ends, with a hairline between rows.
 
 use systemprompt_harness::client::screen::transcript::{Outcome, Phase};
 use systemprompt_ui_components::feedback::Tone;
@@ -139,7 +140,9 @@ pub fn tool<S: 'static>(ctx: &Ctx<'_, S>, call: &ToolRow, run: Run, rule: Option
                 .a11y_hidden(),
         );
     let failure = outcome(&summary.phase);
-    let refused = failure.as_ref().is_some_and(|(tone, ..)| *tone == Tone::Warning);
+    let refused = failure
+        .as_ref()
+        .is_some_and(|(tone, ..)| *tone == Tone::Warning);
     if let Some(subject) = &summary.subject {
         let el = text(subject.clone())
             .key("tool-subject")

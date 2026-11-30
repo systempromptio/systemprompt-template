@@ -13,8 +13,8 @@ use systemprompt_ui_components::theme::rune_kit::TextInput;
 
 use super::{AnswerPhase, DockHost, DockIntent, PendingQuestion, option_ref, strings};
 use crate::look::key_hints;
-use systemprompt_ui_components::palette::keycaps;
 use crate::transcript::{RowRef, explain};
+use systemprompt_ui_components::palette::keycaps;
 
 fn option_row<S: 'static>(
     t: &Tokens,

@@ -22,7 +22,10 @@ mod strings;
 mod tool;
 mod viewport;
 
-pub use approval::{ApprovalFacts, ApprovalPhase, Decision, PendingApproval, approval_card, approval_card_in, approval_match, CardFrame};
+pub use approval::{
+    ApprovalFacts, ApprovalPhase, CardFrame, Decision, PendingApproval, approval_card,
+    approval_card_in, approval_match,
+};
 pub use bindings::{Binding, IntoMake, Make, Reach, chord, palette, transcript_bindings};
 pub use rows::{Row, RowKind, Source, ToolRow, TranscriptRows, rows_from};
 pub use state::{Load, Saved, ShapeKind, ShapeRow, TranscriptState};

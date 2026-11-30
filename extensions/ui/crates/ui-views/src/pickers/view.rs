@@ -19,8 +19,7 @@ use systemprompt_ui_components::theme::rune_kit::TextInput;
 use super::body::{self, DETAIL_EMS, PickerCtx, choose};
 use super::row::option_key;
 use super::{
-    PickerHost, PickerIntent, PickerItem, PickerList, PickerState, Ranked, ranked,
-    strings,
+    PickerHost, PickerIntent, PickerItem, PickerList, PickerState, Ranked, ranked, strings,
 };
 
 pub const PICKER_KEY: &str = "picker";

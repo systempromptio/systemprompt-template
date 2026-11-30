@@ -12,8 +12,8 @@ use systemprompt_ui_components::theme::rune::{
 };
 
 use super::state::Load;
-use crate::look;
 use super::{TranscriptHost, TranscriptIntent, TranscriptState, row as entry, states, strings};
+use crate::look;
 use systemprompt_ui_components::size_class::SizeClass;
 
 pub const TRANSCRIPT_KEY: &str = "transcript";

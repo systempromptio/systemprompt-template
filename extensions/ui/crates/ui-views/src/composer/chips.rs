@@ -10,8 +10,8 @@ use systemprompt_ui_components::theme::rune::{El, icon, row, text};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
 
 use super::state::attachment_name;
-use crate::look;
 use super::{ComposerIntent, Dispatch, strings};
+use crate::look;
 use crate::transcript::RowRef;
 use systemprompt_ui_components::size_class::SizeClass;
 
@@ -86,9 +86,9 @@ fn name_text(t: &Tokens, name: Option<&str>, shown: &str, docked: bool) -> El {
         .truncate()
         .shrink()
         .a11y_hidden();
-    let id = name.filter(|_| docked).and_then(|id| {
-        crate::pickers::chip_match(crate::pickers::PickerKind::Model, id)
-    });
+    let id = name
+        .filter(|_| docked)
+        .and_then(|id| crate::pickers::chip_match(crate::pickers::PickerKind::Model, id));
     match id {
         Some(id) => el.matched(id).matched_motion(t.motion.morph),
         None => el,

@@ -121,10 +121,9 @@ fn choosing_a_model_flies_its_label_to_the_chip() {
     let mut rt = run_at(host, DESKTOP);
     settle(&mut rt);
     press(&mut rt, Key::Enter);
-    let mut handed = rt
-        .matched_handovers()
-        .iter()
-        .any(|m| m.from.contains("picker-option-claude-opus") && m.to.contains("model-name-claude-opus"));
+    let mut handed = rt.matched_handovers().iter().any(|m| {
+        m.from.contains("picker-option-claude-opus") && m.to.contains("model-name-claude-opus")
+    });
     for _ in 0..120 {
         rt.frame(1.0 / 60.0);
         handed |= rt.matched_handovers().iter().any(|m| {

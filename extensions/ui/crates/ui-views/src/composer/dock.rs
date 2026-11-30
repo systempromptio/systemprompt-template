@@ -6,7 +6,7 @@
 //! token count when there is one, and Send.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
-use systemprompt_ui_components::feedback::{Banner, Tone};
+use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::surface::{self, Elevation, Notch};
 use systemprompt_ui_components::theme::Tokens;
@@ -107,14 +107,19 @@ fn surface<S: 'static>(
         .fill(surface::fill(t, Elevation::Floating))
         .token_motion(t.motion.reflow);
     if let SendPhase::Failed { cause } = &composer.phase {
+        // Why: a failed send is recoverable (the draft stays), so it is the
+        // quiet inline alert on the composer, not a heavy banner.
         el = el.child(
-            Banner::new(
+            crate::look::inline_alert(
+                t,
                 "send-failed",
                 Tone::Danger,
-                explain(cause, strings::NEXT_SEND),
+                format!(
+                    "{}: {}",
+                    strings::NOT_SENT,
+                    explain(cause, strings::NEXT_SEND)
+                ),
             )
-            .title(strings::NOT_SENT)
-            .build(t)
             .live_region(LiveRegion::Assertive),
         );
     }

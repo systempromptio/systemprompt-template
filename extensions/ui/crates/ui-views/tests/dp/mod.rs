@@ -21,8 +21,7 @@ use systemprompt_ui_views::composer::{
 };
 use systemprompt_ui_views::docks::{DockHost, DockIntent, DockState, dock, with_composer};
 use systemprompt_ui_views::pickers::{
-    PickerHost, PickerIntent, PickerKind, PickerList, PickerParts, PickerState,
-    model_items, picker,
+    PickerHost, PickerIntent, PickerKind, PickerList, PickerParts, PickerState, model_items, picker,
 };
 use systemprompt_ui_views::transcript::{
     TranscriptHost, TranscriptIntent, TranscriptState, transcript,
@@ -163,13 +162,7 @@ const C_HOST: ComposerHost<DpHost> = ComposerHost {
 
 pub fn dp_view(host: &DpHost, _: &mut Cx<DpHost>) -> El {
     let t = host.tokens();
-    let docked = composer(
-        t,
-        &host.composer,
-        C_HOST,
-        host.size,
-        Placement::Docked,
-    );
+    let docked = composer(t, &host.composer, C_HOST, host.size, Placement::Docked);
     let parts = PickerParts {
         list: &host.list,
         size: host.size,

@@ -102,6 +102,10 @@ fn loading(t: &Tokens) -> El {
                 .child(
                     col().grow(TITLE_SHARE).child(
                         Skeleton::new("title-skeleton", strings::LOADING_SESSION)
+                            .over(systemprompt_ui_components::surface::fill(
+                                t,
+                                systemprompt_ui_components::surface::Elevation::Raised,
+                            ))
                             .build(t)
                             .a11y_hidden(),
                     ),

@@ -348,7 +348,9 @@ pub fn policy() -> TranscriptState {
         2_140,
     ));
     let mut state = c.state();
-    state.denial_rules.insert(shell.as_str().to_owned(), DENY_RULE.to_owned());
+    state
+        .denial_rules
+        .insert(shell.as_str().to_owned(), DENY_RULE.to_owned());
     state
 }
 

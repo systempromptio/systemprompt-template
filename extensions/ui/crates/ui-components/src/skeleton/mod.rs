@@ -21,6 +21,7 @@ pub struct Skeleton {
     key: String,
     label: String,
     lines: usize,
+    over: Option<Color>,
 }
 
 impl Skeleton {
@@ -29,7 +30,16 @@ impl Skeleton {
             key: key.into(),
             label: label.into(),
             lines: 1,
+            over: None,
         }
+    }
+
+    // Why: the container the bars sit on (a card, an overlay panel), when it
+    // is not the page, so the fill is chosen to stand off that surface.
+    #[must_use]
+    pub const fn over(mut self, container: Color) -> Self {
+        self.over = Some(container);
+        self
     }
 
     #[must_use]
@@ -40,11 +50,12 @@ impl Skeleton {
 
     pub fn build(self, t: &Tokens) -> El {
         let ty = t.kit.ty.ui;
+        let under = fill_on(t, self.over.unwrap_or(t.kit.c.page));
         let line = |i: usize| {
             el().w_full()
                 .h(ty.line_height)
                 .center_y()
-                .child(bar(t, &format!("line-{i}"), ty.size).w_full())
+                .child(bar(t, &format!("line-{i}"), ty.size, under).w_full())
         };
         placeholder(
             col()
@@ -57,13 +68,30 @@ impl Skeleton {
     }
 }
 
-// Why: The placeholder fill: the first layer that stands off the page by the
-// placeholder ratio (the light page needs the deeper layer, the dark one
-// the nearer).
+// Why: The placeholder fill on the page.
 #[must_use]
 pub fn fill(t: &Tokens) -> Color {
+    fill_on(t, t.kit.c.page)
+}
+
+// Why: The placeholder fill on `container`: the first of the layers, then
+// the edges, that stands off it by the placeholder ratio. A dark overlay
+// panel is lighter than every layer below it, so the layers alone left the
+// bars all but invisible there.
+#[must_use]
+pub fn fill_on(t: &Tokens, container: Color) -> Color {
     let c = &t.kit.c;
-    contrast::first_reaching(&[c.layer_02, c.layer_03], c.page, contrast::PLACEHOLDER)
+    contrast::first_reaching(
+        &[
+            c.layer_02,
+            c.layer_03,
+            c.border_muted,
+            c.border_base,
+            c.border_strong,
+        ],
+        container,
+        contrast::PLACEHOLDER,
+    )
 }
 
 // Why: the sweep's colour: a layer lighter than the bar by the same ratio.
@@ -74,8 +102,7 @@ fn sheen(t: &Tokens, under: Color) -> Color {
 
 // Why: One bar `height` tall in the placeholder fill, clipped to its corners,
 // with the sweep inside it.
-pub(crate) fn bar(t: &Tokens, key: &str, height: f32) -> El {
-    let under = fill(t);
+pub(crate) fn bar(t: &Tokens, key: &str, height: f32, under: Color) -> El {
     let radius = t.kit.radius.sm;
     // Why: the sweep's edges fade into the bar over a large space step.
     let soft = t.layout.space.lg;

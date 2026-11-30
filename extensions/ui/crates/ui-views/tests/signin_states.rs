@@ -5,10 +5,9 @@
 
 use systemprompt_harness::client::core::Phase;
 use systemprompt_harness::client::sign_in::{SignInFault, SignInState, SignInStep};
-use systemprompt_ui_views::signin::Insets;
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::signin::{
-    AddressProblem, SIGNIN_KEY, STEP_HEADING, SignInProblem, SignInStage, stage_from,
+    AddressProblem, Insets, SIGNIN_KEY, STEP_HEADING, SignInProblem, SignInStage, stage_from,
 };
 
 use crate::signin_host::{SignInHost, view};

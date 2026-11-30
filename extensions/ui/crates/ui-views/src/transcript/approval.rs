@@ -17,8 +17,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, row, text};
 
 use super::approval_parts::{actions, facts, outcome, widen_confirm};
-use super::strings;
-use super::{Dispatch, TranscriptIntent};
+use super::{Dispatch, TranscriptIntent, strings};
 use crate::look;
 use systemprompt_ui_components::size_class::SizeClass;
 
@@ -54,7 +53,10 @@ pub enum ApprovalPhase {
 impl ApprovalPhase {
     #[must_use]
     pub const fn in_flight(&self) -> bool {
-        matches!(self, Self::Approving | Self::Denying | Self::ApprovingAlways)
+        matches!(
+            self,
+            Self::Approving | Self::Denying | Self::ApprovingAlways
+        )
     }
 
     #[must_use]
@@ -272,8 +274,6 @@ fn approval_body<S: 'static>(
             t,
             "approval-refused",
             systemprompt_ui_components::feedback::Tone::Danger,
-            &systemprompt_ui_components::theme::rune_kit::glyphs::CIRCLE_X,
-            "",
             strings::explain(cause, strings::NEXT_APPROVAL),
         ));
     }

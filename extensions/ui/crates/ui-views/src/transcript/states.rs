@@ -10,7 +10,7 @@ use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::empty_state::EmptyState;
 use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::skeleton::Skeleton;
-use systemprompt_ui_components::surface::{Notch, corners};
+use systemprompt_ui_components::surface::{self, Elevation, Notch, corners};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, row, text};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
@@ -38,6 +38,7 @@ fn bubble(t: &Tokens, key: &str) -> El {
             .corners(corners(t, Notch::Small))
             .child(
                 Skeleton::new(format!("{key}-line"), strings::LOADING)
+                    .over(look::quiet_fill(t))
                     .build(t)
                     .a11y_hidden(),
             ),
@@ -65,6 +66,7 @@ fn shaped(t: &Tokens, i: usize, shape: ShapeRow) -> El {
                 .count()
                 .max(1);
             Skeleton::new(format!("{key}-lines"), strings::LOADING)
+                .over(surface::fill(t, Elevation::Raised))
                 .lines(lines)
                 .build(t)
                 .a11y_hidden()
@@ -101,13 +103,20 @@ pub fn loading(t: &Tokens, state: &TranscriptState, size: SizeClass) -> El {
             .pb(s.md)
             .justify_end()
             .clip_soft(s.none)
-            .children(state.shape.iter().enumerate().map(|(i, row)| shaped(t, i, *row)));
+            .children(
+                state
+                    .shape
+                    .iter()
+                    .enumerate()
+                    .map(|(i, row)| shaped(t, i, *row)),
+            );
     }
     let rows = [
         ("skeleton-user", bubble(t, "skeleton-bubble"), s.md),
         (
             "skeleton-reply",
             Skeleton::new("skeleton-reply-lines", strings::LOADING)
+                .over(surface::fill(t, Elevation::Raised))
                 .lines(REPLY_LINES)
                 .build(t)
                 .a11y_hidden(),
@@ -122,6 +131,7 @@ pub fn loading(t: &Tokens, state: &TranscriptState, size: SizeClass) -> El {
                 .center_y()
                 .child(
                     Skeleton::new("skeleton-tool-line", strings::LOADING)
+                        .over(surface::fill(t, Elevation::Raised))
                         .build(t)
                         .a11y_hidden(),
                 ),
@@ -212,25 +222,28 @@ pub fn offline_banner(t: &Tokens, state: &TranscriptState) -> El {
     }
     match state.queue.as_ref().filter(|q| q.count > 0) {
         Some(queue) => {
-            let items: Vec<&str> = queue.items.iter().map(|i| strings::action(i.kind)).collect();
-            note = note
-                .child(line(t, "offline-queue", strings::queued(queue.count), None))
-                .child(
-                    col().key("offline-queue-items").w_full().pl(s.sm).children(
+            let items: Vec<&str> = queue
+                .items
+                .iter()
+                .map(|i| strings::action(i.kind))
+                .collect();
+            note =
+                note.child(line(t, "offline-queue", strings::queued(queue.count), None))
+                    .child(col().key("offline-queue-items").w_full().pl(s.sm).children(
                         items.into_iter().enumerate().map(|(i, item)| {
                             line(t, &format!("queued-{i}"), item.to_owned(), None)
                         }),
-                    ),
-                )
-                .child(line(t, "offline-next", strings::QUEUE_NEXT.to_owned(), None));
+                    ))
+                    .child(line(
+                        t,
+                        "offline-next",
+                        strings::QUEUE_NEXT.to_owned(),
+                        None,
+                    ));
         },
         None => note = note.child(line(t, "offline-next", strings::OFFLINE.to_owned(), None)),
     }
-    col()
-        .key("offline-column")
-        .w_full()
-        .py(s.sm)
-        .child(note)
+    col().key("offline-column").w_full().py(s.sm).child(note)
 }
 
 pub fn offline_empty(t: &Tokens, state: &TranscriptState) -> El {

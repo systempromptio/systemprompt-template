@@ -138,7 +138,11 @@ pub fn sync(line: SyncLine) -> String {
         SyncLine::Failed {
             kind: SyncErrorKind::Unreachable,
             ago: at,
-        } => format!("Offline since {}: {}", ago(at), cause(SyncErrorKind::Unreachable)),
+        } => format!(
+            "Offline since {}: {}",
+            ago(at),
+            cause(SyncErrorKind::Unreachable)
+        ),
         SyncLine::Failed { kind, ago: at } => format!("Sync failed {}: {}", ago(at), cause(kind)),
         other => sync_short(other),
     }

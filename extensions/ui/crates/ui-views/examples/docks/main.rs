@@ -31,8 +31,8 @@ use systemprompt_ui_views::composer::{
 };
 use systemprompt_ui_views::docks::{DockHost, DockIntent, DockState, dock, with_composer};
 use systemprompt_ui_views::frame::{
-    FrameEvents, FrameIntent, FrameParts, HeaderParts, SidebarParts, SizeClass, TitleBarStatus, frame,
-    session_header, sidebar, titlebar,
+    FrameEvents, FrameIntent, FrameParts, HeaderParts, SidebarParts, SizeClass, TitleBarStatus,
+    frame, session_header, sidebar, titlebar,
 };
 use systemprompt_ui_views::pickers::{
     PickerHost, PickerIntent, PickerList, PickerParts, PickerState, picker,

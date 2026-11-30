@@ -11,7 +11,9 @@ use systemprompt_ui_components::layout::edge;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::surface::{self, Elevation};
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{Color, El, Icon, LiveRegion, TextStyle, col, icon, row, text};
+use systemprompt_ui_components::theme::rune::{
+    Color, El, Icon, LiveRegion, TextStyle, col, icon, row, text,
+};
 use systemprompt_ui_components::theme::rune_kit::{
     Button, ButtonMetrics, ButtonVariant, ControlSize, Spinner,
 };
@@ -90,7 +92,11 @@ pub fn key_hints(t: &Tokens, hints: &[(&str, &str)]) -> El {
                 .gap(s.xxs)
                 .center_y()
                 .child(systemprompt_ui_components::palette::keycaps(t, key))
-                .child(text((*what).to_owned()).font(k.ty.small).color(k.c.text_muted))
+                .child(
+                    text((*what).to_owned())
+                        .font(k.ty.small)
+                        .color(k.c.text_muted),
+                )
         }))
 }
 
@@ -105,27 +111,12 @@ pub fn column(key: &str, body: El) -> El {
 // beside its glyph, with no filled block, so it reads as a note on the thing
 // it belongs to; the heavy banner stays for what blocks the view.
 #[must_use]
-pub fn inline_alert(
-    t: &Tokens,
-    key: impl Into<String>,
-    tone: Tone,
-    glyph: &'static Icon,
-    title: &str,
-    message: String,
-) -> El {
+pub fn inline_alert(t: &Tokens, key: impl Into<String>, tone: Tone, message: String) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
     let ink = tone.colors(t).fg;
-    let mut copy = col().grow(1.0).shrink().min_w(s.none).gap(s.xxs);
-    if !title.is_empty() {
-        copy = copy.child(
-            text(title.to_owned())
-                .font(k.ty.small_medium)
-                .color(k.c.text_base)
-                .a11y_hidden(),
-        );
-    }
-    copy = copy.child(
+    let glyph: &'static Icon = &systemprompt_ui_components::theme::rune_kit::glyphs::CIRCLE_X;
+    let copy = col().grow(1.0).shrink().min_w(s.none).child(
         text(message.clone())
             .font(k.ty.small)
             .color(ink)
@@ -133,11 +124,7 @@ pub fn inline_alert(
             .w_full()
             .a11y_hidden(),
     );
-    let name = if title.is_empty() {
-        message.clone()
-    } else {
-        title.to_owned()
-    };
+    let name = message.clone();
     row()
         .key(key)
         .role(tone.role())
@@ -200,7 +187,11 @@ pub fn danger_action<S: 'static>(
         .label(action.name)
         .busy(busy)
         .disabled(action.disabled)
-        .opacity(if action.disabled { DISABLED_OPACITY } else { 1.0 })
+        .opacity(if action.disabled {
+            DISABLED_OPACITY
+        } else {
+            1.0
+        })
         .opacity_motion(t.motion.control)
         .min_h(action.height);
     if busy || action.disabled {

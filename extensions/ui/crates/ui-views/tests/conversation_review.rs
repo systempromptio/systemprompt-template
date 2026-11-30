@@ -5,7 +5,9 @@
 // labels a phone reads out.
 
 use systemprompt_device::view::SyncErrorKind;
-use systemprompt_harness::client::optimistic::{ActionId, ActionKind, QueueView, QueuedItem, Target};
+use systemprompt_harness::client::optimistic::{
+    ActionId, ActionKind, QueueView, QueuedItem, Target,
+};
 use systemprompt_harness::client::screen::governance::{Ago, SyncLine};
 use systemprompt_ui_views::components::theme::Embedded;
 use systemprompt_ui_views::components::theme::rune::{ElementInfo, Runtime};
@@ -16,9 +18,7 @@ use systemprompt_ui_views::transcript::{
     TranscriptState,
 };
 
-use crate::conv::{
-    BRAND, PHONE, SessionHost, TOUCH, assert_targets, find, fixture, has, run_at,
-};
+use crate::conv::{BRAND, PHONE, SessionHost, TOUCH, assert_targets, find, fixture, has, run_at};
 
 fn settle(rt: &mut Runtime<SessionHost>) {
     for _ in 0..90 {
@@ -70,26 +70,38 @@ const CELLS: &[Cell] = &[
         h.transcript.unseen = 3;
     }),
     ("approval", |h| h.transcript = phase(ApprovalPhase::Asking)),
-    ("deciding", |h| h.transcript = phase(ApprovalPhase::Approving)),
+    ("deciding", |h| {
+        h.transcript = phase(ApprovalPhase::Approving)
+    }),
     ("refused", |h| {
         h.transcript = phase(ApprovalPhase::Refused {
             cause: "The instance could not record the answer".to_owned(),
         });
     }),
-    ("widening", |h| h.transcript = phase(ApprovalPhase::ConfirmingAlways)),
-    ("decided", |h| h.transcript = phase(ApprovalPhase::Decided(Decision::Allowed))),
+    ("widening", |h| {
+        h.transcript = phase(ApprovalPhase::ConfirmingAlways)
+    }),
+    ("decided", |h| {
+        h.transcript = phase(ApprovalPhase::Decided(Decision::Allowed))
+    }),
     ("elsewhere", |h| {
         h.transcript = phase(ApprovalPhase::DecidedElsewhere {
             decision: Decision::Denied,
             by: Some("Sam".to_owned()),
         });
     }),
-    ("timed-out", |h| h.transcript = phase(ApprovalPhase::TimedOut)),
+    ("timed-out", |h| {
+        h.transcript = phase(ApprovalPhase::TimedOut)
+    }),
     ("policy", |h| h.transcript = fixture::policy()),
     ("offline", |h| h.transcript = offline()),
-    ("send-failed", |h| h.composer.failed("The instance did not answer")),
+    ("send-failed", |h| {
+        h.composer.failed("The instance did not answer")
+    }),
     ("empty", |h| h.empty = true),
-    ("long-title", |h| h.title = "Fix the login flow for expired refresh tokens".to_owned()),
+    ("long-title", |h| {
+        h.title = "Fix the login flow for expired refresh tokens".to_owned()
+    }),
     ("drawer", |h| h.drawer.open()),
 ];
 
@@ -112,8 +124,11 @@ fn every_pressable_meets_the_touch_target_at_compact_in_every_brand() {
         for dark in [false, true] {
             for (name, setup) in CELLS {
                 let rt = cell(brand, dark, *setup);
-                let t = systemprompt_ui_views::components::theme::UiTheme::embedded(brand).tokens(dark);
-                let check = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| assert_targets(&rt, t)));
+                let t =
+                    systemprompt_ui_views::components::theme::UiTheme::embedded(brand).tokens(dark);
+                let check = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    assert_targets(&rt, t)
+                }));
                 assert!(check.is_ok(), "{name} {brand:?} dark={dark}");
             }
         }
@@ -122,10 +137,27 @@ fn every_pressable_meets_the_touch_target_at_compact_in_every_brand() {
 
 #[test]
 fn the_card_says_who_asked_the_rule_the_grant_and_the_lapse() {
-    let rt = cell(BRAND, false, |h| h.transcript = phase(ApprovalPhase::Asking));
-    assert!(find(&rt, "approval-agent").text.unwrap_or_default().contains(fixture::AGENT));
-    assert!(find(&rt, "fact-rule").label.unwrap_or_default().contains(fixture::ASK_RULE));
-    assert!(find(&rt, "fact-grant").label.unwrap_or_default().contains("once"));
+    let rt = cell(BRAND, false, |h| {
+        h.transcript = phase(ApprovalPhase::Asking)
+    });
+    assert!(
+        find(&rt, "approval-agent")
+            .text
+            .unwrap_or_default()
+            .contains(fixture::AGENT)
+    );
+    assert!(
+        find(&rt, "fact-rule")
+            .label
+            .unwrap_or_default()
+            .contains(fixture::ASK_RULE)
+    );
+    assert!(
+        find(&rt, "fact-grant")
+            .label
+            .unwrap_or_default()
+            .contains("once")
+    );
     assert!(has(&rt, "fact-lapses"));
     let mut bare = phase(ApprovalPhase::Asking);
     bare.approvals[0].facts = ApprovalFacts::default();
@@ -145,7 +177,11 @@ fn deny_is_the_danger_secondary_and_approve_the_one_filled_action() {
             let rt = cell(brand, dark, |h| h.transcript = phase(ApprovalPhase::Asking));
             let t = systemprompt_ui_views::components::theme::UiTheme::embedded(brand).tokens(dark);
             let deny = find(&rt, "deny-call_4");
-            assert_eq!(deny.border_color, Some(t.kit.c.danger.fg), "{brand:?} {dark}");
+            assert_eq!(
+                deny.border_color,
+                Some(t.kit.c.danger.fg),
+                "{brand:?} {dark}"
+            );
             assert_ne!(deny.fill, t.kit.c.danger.icon);
             assert_ne!(deny.fill, find(&rt, "approve-call_4").fill);
         }
@@ -154,7 +190,9 @@ fn deny_is_the_danger_secondary_and_approve_the_one_filled_action() {
 
 #[test]
 fn deciding_disables_the_other_answer_and_settling_replaces_the_actions() {
-    let rt = cell(BRAND, false, |h| h.transcript = phase(ApprovalPhase::Approving));
+    let rt = cell(BRAND, false, |h| {
+        h.transcript = phase(ApprovalPhase::Approving)
+    });
     assert!(find(&rt, "approve-call_4").label.is_some());
     assert!(find(&rt, "deny-call_4").opacity < 0.99);
     for (name, setup) in &CELLS[8..11] {
@@ -163,8 +201,16 @@ fn deciding_disables_the_other_answer_and_settling_replaces_the_actions() {
         assert!(!has(&rt, "approve-call_4"), "{name} still offers Approve");
     }
     let rt = cell(BRAND, false, CELLS[7].1);
-    assert_eq!(find(&rt, "always-root").text.as_deref(), Some(fixture::ROOT));
-    assert!(find(&rt, "approve-always-call_4").label.unwrap_or_default().contains(fixture::ROOT));
+    assert_eq!(
+        find(&rt, "always-root").text.as_deref(),
+        Some(fixture::ROOT)
+    );
+    assert!(
+        find(&rt, "approve-always-call_4")
+            .label
+            .unwrap_or_default()
+            .contains(fixture::ROOT)
+    );
 }
 
 #[test]
@@ -172,7 +218,12 @@ fn a_policy_refusal_shows_its_whole_subject_and_its_rule() {
     let rt = cell(BRAND, false, |h| h.transcript = fixture::policy());
     let subject = find(&rt, "tool-subject");
     assert!(!subject.text_cut, "the governed subject is cut");
-    assert!(find(&rt, "tool-rule").text.unwrap_or_default().contains(fixture::DENY_RULE));
+    assert!(
+        find(&rt, "tool-rule")
+            .text
+            .unwrap_or_default()
+            .contains(fixture::DENY_RULE)
+    );
     let tag = find(&rt, "tool-tag");
     assert_eq!(tag.border_color, None, "the refusal tag has an outline");
     let words = find(&rt, "tool-cause-words");
@@ -195,10 +246,25 @@ fn offline_is_one_truth_with_when_why_and_what_waits() {
             ago: Ago::Minutes(12),
         };
     });
-    assert!(find(&rt, "sync").label.unwrap_or_default().starts_with("Offline"));
-    assert!(find(&rt, "offline-saved").label.unwrap_or_default().contains("UTC"));
+    assert!(
+        find(&rt, "sync")
+            .label
+            .unwrap_or_default()
+            .starts_with("Offline")
+    );
+    assert!(
+        find(&rt, "offline-saved")
+            .label
+            .unwrap_or_default()
+            .contains("UTC")
+    );
     assert!(has(&rt, "offline-cause"));
-    assert!(find(&rt, "offline-queue").text.unwrap_or_default().starts_with('2'));
+    assert!(
+        find(&rt, "offline-queue")
+            .text
+            .unwrap_or_default()
+            .starts_with('2')
+    );
     assert!(has(&rt, "queued-0") && has(&rt, "queued-1"));
 }
 
@@ -208,7 +274,10 @@ fn the_way_down_clears_the_text_and_a_stream_shows_stop() {
     let pill = find(&rt, "new-below");
     let list = find(&rt, "transcript");
     let dock = find(&rt, "composer-surface");
-    assert!(pill.rect[1] >= list.rect[1] + list.rect[3] - 0.5, "the pill covers the list");
+    assert!(
+        pill.rect[1] >= list.rect[1] + list.rect[3] - 0.5,
+        "the pill covers the list"
+    );
     assert!(pill.rect[1] + pill.rect[3] <= dock.rect[1] + 0.5);
     assert_eq!(find(&rt, "send").label.as_deref(), Some("Stop"));
 }
@@ -248,7 +317,10 @@ fn content_arriving_moves_nothing_more_than_one_spacing_step() {
     let shape: Vec<ShapeRow> = mounted
         .iter()
         .map(|(i, e)| ShapeRow {
-            kind: match i.map(|i| &state.rows.rows[i].kind).unwrap_or(&RowKind::Compacted) {
+            kind: match i
+                .map(|i| &state.rows.rows[i].kind)
+                .unwrap_or(&RowKind::Compacted)
+            {
                 RowKind::User { .. } => ShapeKind::User,
                 RowKind::Assistant { .. } => ShapeKind::Reply,
                 RowKind::Tool(_) => ShapeKind::Tool,
@@ -267,14 +339,25 @@ fn content_arriving_moves_nothing_more_than_one_spacing_step() {
     for (n, (_, row)) in mounted.iter().enumerate() {
         let skeleton = find(&loading, &format!("skeleton-{n}"));
         let moved = (bottom(&skeleton) - bottom(row)).abs();
-        assert!(moved <= step + 0.5, "row {n} moves {moved} on arrival: {:?} vs {:?}; all {:?}", skeleton.rect, row.rect, mounted.iter().map(|(_, e)| e.rect).collect::<Vec<_>>());
+        assert!(
+            moved <= step + 0.5,
+            "row {n} moves {moved} on arrival: {:?} vs {:?}; all {:?}",
+            skeleton.rect,
+            row.rect,
+            mounted.iter().map(|(_, e)| e.rect).collect::<Vec<_>>()
+        );
     }
 }
 
 #[test]
 fn a_relative_time_carries_the_absolute_one() {
     let rt = cell(BRAND, false, |_| {});
-    assert!(find(&rt, "user-ago").label.unwrap_or_default().contains("UTC"));
+    assert!(
+        find(&rt, "user-ago")
+            .label
+            .unwrap_or_default()
+            .contains("UTC")
+    );
 }
 
 #[test]
@@ -300,7 +383,14 @@ fn a_long_title_cuts_at_its_end_and_the_changes_keep_their_size() {
     let title = long
         .elements()
         .into_iter()
-        .find(|e| e.key.as_deref().is_some_and(|k| k.starts_with("header-title-")))
+        .find(|e| {
+            e.key
+                .as_deref()
+                .is_some_and(|k| k.starts_with("header-title-"))
+        })
         .expect("a title");
-    assert!(title.truncate && title.text_cut, "the long title is not cut");
+    assert!(
+        title.truncate && title.text_cut,
+        "the long title is not cut"
+    );
 }

@@ -7,13 +7,19 @@ use std::path::PathBuf;
 use systemprompt_device::view::SyncErrorKind;
 use systemprompt_engine::run::AttachmentInput;
 use systemprompt_engine::store::MessageErrorKind;
+use systemprompt_harness::client::optimistic::{
+    ActionId, ActionKind, QueueView, QueuedItem, Target,
+};
 use systemprompt_harness::client::screen::governance::{Ago, SyncLine};
 use systemprompt_harness::client::screen::session_header::HeaderState;
 use systemprompt_harness::client::screen::sidebar::EmptyList;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::composer::{ComposerIntent, ComposerState, SendPhase};
 use systemprompt_ui_views::frame::FrameIntent;
-use systemprompt_ui_views::transcript::{Load, RowKind, TranscriptIntent, TranscriptState};
+use systemprompt_ui_views::transcript::{
+    ApprovalPhase, Decision, Load, RowKind, Saved, ShapeKind, ShapeRow, TranscriptIntent,
+    TranscriptState,
+};
 
 use super::fixture;
 use super::state::{FrameDemo, LONG, apply};
@@ -21,6 +27,7 @@ use super::state::{FrameDemo, LONG, apply};
 pub(crate) const MODEL: &str = "claude-sonnet";
 
 pub(crate) struct Demo {
+    pub(crate) reduced: bool,
     pub(crate) frame: FrameDemo,
     pub(crate) transcript: TranscriptState,
     pub(crate) composer: ComposerState,
@@ -29,6 +36,7 @@ pub(crate) struct Demo {
 impl Default for Demo {
     fn default() -> Self {
         Self {
+            reduced: false,
             frame: FrameDemo::default(),
             transcript: fixture::ready(),
             composer: ComposerState {
@@ -62,6 +70,49 @@ pub(crate) fn c_apply(s: &mut Demo, intent: ComposerIntent) {
 fn session(s: &mut Demo, transcript: TranscriptState) {
     s.frame.select(0);
     s.transcript = transcript;
+}
+
+fn asking(s: &mut Demo, phase: ApprovalPhase) {
+    let mut state = fixture::approval().1;
+    state.approvals[0].phase = phase;
+    session(s, state);
+}
+
+// Why: the shape of the ready conversation's last screen, as a host would
+// have saved it, so loading draws what will arrive.
+fn shaped() -> TranscriptState {
+    let shape = [
+        (ShapeKind::Other, 37.0),
+        (ShapeKind::User, 96.0),
+        (ShapeKind::Reply, 100.0),
+    ]
+    .map(|(kind, height)| ShapeRow { kind, height })
+    .to_vec();
+    TranscriptState {
+        shape,
+        ..TranscriptState::default()
+    }
+}
+
+fn offline() -> TranscriptState {
+    let mut state = fixture::ready();
+    state.load = Load::Offline;
+    state.saved = Some(Saved {
+        at_ms: fixture::NOW - 12 * 60_000,
+        now_ms: fixture::NOW,
+        cause: "The instance did not answer".to_owned(),
+    });
+    let item = |id, kind| QueuedItem {
+        id: ActionId(id),
+        kind,
+        target: Target("session".to_owned()),
+        age: Default::default(),
+    };
+    state.queue = Some(QueueView {
+        count: 2,
+        items: vec![item(1, ActionKind::Send), item(2, ActionKind::Approve)],
+    });
+    state
 }
 
 fn sync_failed(kind: SyncErrorKind, ago: Ago) -> SyncLine {
@@ -126,11 +177,47 @@ pub(crate) const SCENES: &[Scene] = &[
     }),
     ("ready", |s| session(s, fixture::ready())),
     ("loading", |s| session(s, TranscriptState::default())),
+    ("loading-shaped", |s| session(s, shaped())),
     ("streaming", |s| {
         session(s, fixture::streaming().1);
         s.composer.phase = SendPhase::Streaming;
     }),
+    ("streaming-large-text", |s| {
+        session(s, fixture::streaming().1);
+        s.composer.phase = SendPhase::Streaming;
+    }),
+    ("streaming-reduced-motion", |s| {
+        s.reduced = true;
+        session(s, fixture::streaming().1);
+        s.composer.phase = SendPhase::Streaming;
+    }),
+    ("long-title", |s| {
+        s.frame.titles[0] = Some("Fix the login flow for expired refresh tokens".to_owned());
+        session(s, fixture::ready());
+    }),
     ("approval", |s| session(s, fixture::approval().1)),
+    ("approval-large-text", |s| session(s, fixture::approval().1)),
+    ("approval-reduced-motion", |s| {
+        s.reduced = true;
+        session(s, fixture::approval().1);
+    }),
+    ("approval-deciding", |s| asking(s, ApprovalPhase::Approving)),
+    ("approval-decided", |s| {
+        asking(s, ApprovalPhase::Decided(Decision::Allowed));
+    }),
+    ("approval-elsewhere", |s| {
+        asking(
+            s,
+            ApprovalPhase::DecidedElsewhere {
+                decision: Decision::Denied,
+                by: Some("Sam".to_owned()),
+            },
+        );
+    }),
+    ("approval-timed-out", |s| asking(s, ApprovalPhase::TimedOut)),
+    ("approval-widen", |s| {
+        asking(s, ApprovalPhase::ConfirmingAlways)
+    }),
     ("approval-refused", |s| {
         let mut state = fixture::approval().1;
         let call = state.approvals[0].call.clone();
@@ -151,9 +238,8 @@ pub(crate) const SCENES: &[Scene] = &[
         session(s, failed);
     }),
     ("offline", |s| {
-        let mut state = fixture::ready();
-        state.load = Load::Offline;
-        session(s, state);
+        s.frame.sync = sync_failed(SyncErrorKind::Unreachable, Ago::Minutes(12));
+        session(s, offline());
     }),
     ("tool-open", |s| {
         let mut state = fixture::ready();
@@ -172,6 +258,7 @@ pub(crate) const SCENES: &[Scene] = &[
         state.following = false;
         state.unseen = 3;
         session(s, state);
+        s.composer.phase = SendPhase::Streaming;
     }),
     ("composer-attachments", |s| {
         session(s, fixture::ready());

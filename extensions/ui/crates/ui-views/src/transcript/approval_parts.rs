@@ -62,7 +62,13 @@ pub fn facts(t: &Tokens, approval: &PendingApproval) -> El {
         .gap(t.layout.space.xxs)
         .py(t.layout.space.xxs);
     if let Some(rule) = &approval.facts.rule {
-        el = el.child(fact(t, "fact-rule", strings::FACT_RULE, rule.clone(), false));
+        el = el.child(fact(
+            t,
+            "fact-rule",
+            strings::FACT_RULE,
+            rule.clone(),
+            false,
+        ));
     }
     el = el.child(fact(
         t,
@@ -94,7 +100,13 @@ struct Answer<'a> {
     call: &'a str,
 }
 
-fn slot<S: 'static>(t: &Tokens, size: SizeClass, answer: Answer<'_>, danger: bool, send: Dispatch<S>) -> El {
+fn slot<S: 'static>(
+    t: &Tokens,
+    size: SizeClass,
+    answer: Answer<'_>,
+    danger: bool,
+    send: Dispatch<S>,
+) -> El {
     let s = &t.layout.space;
     let height = look::control_height(t, size);
     let pressed = intent(answer.make, answer.call);
@@ -121,16 +133,29 @@ fn slot<S: 'static>(t: &Tokens, size: SizeClass, answer: Answer<'_>, danger: boo
             .min_h(height)
             .label(answer.name)
     };
-    let slot = row().key(format!("{}-slot", answer.key)).gap(s.xs).center_y();
+    let slot = row()
+        .key(format!("{}-slot", answer.key))
+        .gap(s.xs)
+        .center_y();
     if size.is_compact() {
         slot.grow(1.0).child(button.w_full())
     } else {
-        slot.child(look::keycaps(t, format!("{}-keys", answer.key), answer.keys))
-            .child(button.w(t.layout.row_tall * BUTTON_IN_ROWS))
+        slot.child(look::keycaps(
+            t,
+            format!("{}-keys", answer.key),
+            answer.keys,
+        ))
+        .child(button.w(t.layout.row_tall * BUTTON_IN_ROWS))
     }
 }
 
-fn always_link<S: 'static>(t: &Tokens, call: &str, size: SizeClass, busy: bool, send: Dispatch<S>) -> El {
+fn always_link<S: 'static>(
+    t: &Tokens,
+    call: &str,
+    size: SizeClass,
+    busy: bool,
+    send: Dispatch<S>,
+) -> El {
     let pressed = intent(TranscriptIntent::AlwaysAllow, call);
     ButtonProps::new(format!("approval-always-{call}"), strings::ALWAYS)
         .kind(ButtonKind::Secondary)
@@ -262,7 +287,11 @@ pub fn outcome(t: &Tokens, phase: &ApprovalPhase, size: SizeClass) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
     let (tone, glyph, words) = match phase {
-        ApprovalPhase::Decided(decision) => (tone(*decision), glyph(*decision), strings::decided(*decision)),
+        ApprovalPhase::Decided(decision) => (
+            tone(*decision),
+            glyph(*decision),
+            strings::decided(*decision),
+        ),
         ApprovalPhase::DecidedElsewhere { decision, by } => (
             tone(*decision),
             glyph(*decision),

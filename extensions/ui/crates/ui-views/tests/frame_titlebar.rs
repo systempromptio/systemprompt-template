@@ -181,8 +181,14 @@ fn compact_bar_is_the_toggle_the_project_and_the_dot() {
         assert_eq!(stops, ["toggle-sidebar", "project-switcher", "sync"]);
         let dot = find(&rt, "sync");
         assert_eq!(dot.role, "button");
-        assert!(dot.label.as_deref().is_some_and(|l| l.starts_with("Synced")));
-        assert!(height(&dot) >= crate::common::TOUCH - 0.5 && width(&dot) >= crate::common::TOUCH - 0.5);
+        assert!(
+            dot.label
+                .as_deref()
+                .is_some_and(|l| l.starts_with("Synced"))
+        );
+        assert!(
+            height(&dot) >= crate::common::TOUCH - 0.5 && width(&dot) >= crate::common::TOUCH - 0.5
+        );
     }
 }
 

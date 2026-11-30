@@ -173,7 +173,11 @@ pub fn absolute(ms: i64) -> String {
     let month = if mp < 10 { mp + 3 } else { mp - 9 };
     let year = yoe + era * 400 + i64::from(month <= 2);
     let name = MONTHS[usize::try_from(month - 1).unwrap_or_default()];
-    format!("{day} {name} {year}, {:02}:{:02} UTC", minutes / 60, minutes % 60)
+    format!(
+        "{day} {name} {year}, {:02}:{:02} UTC",
+        minutes / 60,
+        minutes % 60
+    )
 }
 
 #[must_use]
