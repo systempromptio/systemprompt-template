@@ -4,17 +4,16 @@
 //! the name and icon everywhere else (GNOME matches a Wayland window to its
 //! entry by app id). A system package that installs the entry wins: then no
 //! user entry or icon is written. The link scheme is claimed only when no
-//! other application handles it.
+//! other application handles it. The entry's text and rules are
+//! `desktop_entry.rs`.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::Command;
 
 use systemprompt_ui_views::components::theme::rune::{App, Titlebar};
 
+use super::desktop_entry::{self, DesktopEntry, HandlerDecision, XDG_MIME};
 use super::{Identity, icon};
-
-const TEMPLATE: &str = include_str!("../../../../../../packaging/harness/linux/harness.desktop.in");
-const XDG_MIME: &str = "xdg-mime";
 
 pub(super) fn icon_resource() {}
 
@@ -55,119 +54,52 @@ fn xdg(var: &str, fallback: &str) -> Option<PathBuf> {
 
 /// `$XDG_STATE_HOME/<app id>/logs`.
 pub(super) fn log_dir(identity: &Identity) -> Option<PathBuf> {
-    xdg("XDG_STATE_HOME", ".local/state").map(|d| d.join(identity.app_id).join("logs"))
-}
-
-fn valid_id(value: &str) -> bool {
-    !value.is_empty() && value.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'))
-}
-
-/// A desktop entry string value: no line breaks.
-fn plain(value: &str) -> String {
-    value.replace(['\n', '\r'], " ")
-}
-
-/// `Exec` quoting: the path in double quotes with the double quote, the
-/// backtick, the dollar sign and the backslash escaped, then `%` doubled so no field code is read.
-fn exec(path: &str) -> String {
-    let mut quoted = String::from('"');
-    for c in path.chars() {
-        if matches!(c, '"' | '`' | '$' | '\\') {
-            quoted.push('\\');
-        }
-        quoted.push(c);
-    }
-    quoted.push('"');
-    quoted.replace('%', "%%")
-}
-
-pub(super) fn render(identity: &Identity, executable: &str) -> String {
-    let body = TEMPLATE
-        .lines()
-        .filter(|line| !line.starts_with('#'))
-        .collect::<Vec<_>>()
-        .join("\n");
-    format!("{body}\n")
-        .replace("@NAME@", &plain(identity.display_name))
-        .replace("@EXEC@", &exec(executable))
-        .replace("@APP_ID@", identity.app_id)
-        .replace("@SCHEME@", identity.scheme)
-}
-
-fn write_if_changed(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
-    if std::fs::read(path).is_ok_and(|old| old == bytes) {
-        return Ok(());
-    }
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)?;
-    }
-    std::fs::write(path, bytes)
-}
-
-fn system_entry(file: &str) -> Option<PathBuf> {
-    let dirs = std::env::var("XDG_DATA_DIRS")
-        .ok()
-        .filter(|d| !d.is_empty())
-        .unwrap_or_else(|| "/usr/local/share:/usr/share".to_owned());
-    std::env::split_paths(&dirs)
-        .map(|d| d.join("applications").join(file))
-        .find(|p| p.exists())
+    xdg("XDG_STATE_HOME", ".local/state").map(|d| d.join(identity.app_id()).join("logs"))
 }
 
 fn register(identity: &Identity) -> Result<(), String> {
-    if !valid_id(identity.app_id) || !valid_id(identity.scheme) {
-        return Err(format!("{:?} or {:?} is not a valid id", identity.app_id, identity.scheme));
-    }
-    let file = format!("{}.desktop", identity.app_id);
-    if let Some(system) = system_entry(&file) {
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let exe = desktop_entry::choose_executable(
+        &exe,
+        std::env::var_os("APPIMAGE").as_deref(),
+        std::env::var_os("APPDIR").as_deref(),
+    )
+    .map_err(|e| e.to_string())?;
+    let exe = exe.to_str().ok_or("the executable path is not UTF-8")?;
+    let entry = DesktopEntry::of(identity, exe);
+    entry.validate().map_err(|e| e.to_string())?;
+    let data = xdg("XDG_DATA_HOME", ".local/share").ok_or("no XDG data directory")?;
+    let dirs = desktop_entry::system_data_dirs(std::env::var_os("XDG_DATA_DIRS").as_deref());
+    if let Some(system) = entry.system_entry(&data, &dirs, std::path::Path::exists) {
         tracing::info!(entry = %system.display(), "a system package provides the desktop entry");
-        claim_scheme(identity, &file);
+        claim_scheme(&entry);
         return Ok(());
     }
-    let data = xdg("XDG_DATA_HOME", ".local/share").ok_or("no XDG data directory")?;
-    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    let exe = exe.to_str().ok_or("the executable path is not UTF-8")?;
-    let icon_path = data.join(format!("icons/hicolor/256x256/apps/{}.png", identity.app_id));
-    write_if_changed(&icon_path, icon::PNG).map_err(|e| e.to_string())?;
-    let entry = data.join("applications").join(&file);
-    write_if_changed(&entry, render(identity, exe).as_bytes()).map_err(|e| e.to_string())?;
-    claim_scheme(identity, &file);
+    desktop_entry::write_if_changed(&entry.icon_path(&data), icon::PNG).map_err(|e| e.to_string())?;
+    desktop_entry::write_if_changed(&entry.entry_path(&data), entry.render().as_bytes())
+        .map_err(|e| e.to_string())?;
+    claim_scheme(&entry);
     Ok(())
 }
 
-// Why: a handler the user or another package chose is theirs; the scheme is
-// claimed only when `xdg-mime` names none. A missing `xdg-mime` is logged,
-// not fatal: the entry alone still gives the launcher and the window match.
-fn claim_scheme(identity: &Identity, file: &str) {
-    let mime = format!("x-scheme-handler/{}", identity.scheme);
-    let current = Command::new(XDG_MIME).args(["query", "default", &mime]).output();
-    match current {
-        Ok(out) if out.status.success() && !String::from_utf8_lossy(&out.stdout).trim().is_empty() => {},
-        Ok(_) => match Command::new(XDG_MIME).args(["default", file, &mime]).status() {
+// Why: a missing `xdg-mime` is logged, not fatal: the entry alone still gives
+// the launcher and the window match.
+fn claim_scheme(entry: &DesktopEntry<'_>) {
+    let answer = match Command::new(XDG_MIME).args(entry.query_arguments()).output() {
+        Ok(out) if out.status.success() => Some(String::from_utf8_lossy(&out.stdout).into_owned()),
+        Ok(_) => Some(String::new()),
+        Err(error) => {
+            tracing::warn!(%error, "xdg-mime did not run");
+            None
+        },
+    };
+    match entry.handler_decision(answer.as_deref()) {
+        HandlerDecision::Claim => match Command::new(XDG_MIME).args(entry.default_arguments()).status() {
             Ok(status) if status.success() => {},
             Ok(status) => tracing::warn!(%status, "xdg-mime did not take the link scheme"),
             Err(error) => tracing::warn!(%error, "xdg-mime did not run"),
         },
-        Err(error) => tracing::warn!(%error, "xdg-mime did not run"),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_entry_names_the_app_by_its_id_and_quotes_the_executable() {
-        let entry = render(&super::super::HARNESS, "/opt/my app/harness");
-        assert!(entry.contains(&format!("Name={}\n", super::super::HARNESS.display_name)));
-        assert!(entry.contains("Exec=\"/opt/my app/harness\" %u\n"));
-        assert!(entry.contains(&format!("StartupWMClass={}\n", super::super::HARNESS.app_id)));
-        assert!(entry.contains(&format!("MimeType=x-scheme-handler/{};", super::super::HARNESS.scheme)));
-        assert!(!entry.contains('@'));
-    }
-
-    #[test]
-    fn exec_escapes_what_a_desktop_entry_reads_specially() {
-        assert_eq!(exec("/a\"$b%"), "\"/a\\\"\\$b%%\"");
+        HandlerDecision::OtherHandler => tracing::info!("another application handles the link scheme"),
+        HandlerDecision::AlreadyHandler | HandlerDecision::Unknown => {},
     }
 }

@@ -23,7 +23,7 @@ pub(super) fn init(identity: &Identity) -> Option<Guard> {
     let appender = super::os::log_dir(identity).and_then(|directory| {
         RollingFileAppender::builder()
             .rotation(Rotation::DAILY)
-            .filename_prefix(identity.scheme)
+            .filename_prefix(identity.scheme())
             .filename_suffix(SUFFIX)
             .max_log_files(KEEP_FILES)
             .build(&directory)
