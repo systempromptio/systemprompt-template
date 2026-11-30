@@ -1,13 +1,14 @@
-//! The empty session: a greeting, the composer centred in the page under it,
-//! and a few suggestions to start from. The composer keeps its matched id
-//! here, so the first send carries it to the dock in one flight.
+//! The empty session, the frame's home: a greeting, the real composer under
+//! it and a few suggestions to start from, which the frame centres in the
+//! page. The composer keeps its matched id here, so the first send carries it
+//! to the dock in one flight.
 
 use systemprompt_ui_components::motion;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row, text};
 
 use super::{ComposerIntent, Dispatch, strings};
-use crate::transcript::{RowRef, reading_column};
+use crate::transcript::RowRef;
 use systemprompt_ui_components::size_class::SizeClass;
 
 fn suggestion<S: 'static>(
@@ -74,18 +75,12 @@ pub fn empty_session<S: 'static>(
                 .enumerate()
                 .map(|(i, words)| suggestion(t, i, words, size, send)),
         );
-    let body = col()
-        .key("empty-body")
+    col()
+        .key("empty-session")
         .w_full()
         .gap(s.lg)
         .items_center()
         .child(greeting)
         .child(composer)
-        .child(chips);
-    col()
-        .key("empty-session")
-        .w_full()
-        .grow(1.0)
-        .justify_center()
-        .child(reading_column(t, size, "empty-column", body))
+        .child(chips)
 }

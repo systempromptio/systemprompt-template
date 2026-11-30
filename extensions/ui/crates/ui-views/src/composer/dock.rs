@@ -1,35 +1,30 @@
 //! The composer's surface and where it sits: docked at the foot of the
-//! reading column above the keyboard and the safe area, or centred in an
-//! empty session. Either way it carries one matched id, so moving between
-//! the two is one flight.
+//! frame's reading column (the frame keeps it above the keyboard and the safe
+//! area), or centred in an empty session. Either way it carries one matched
+//! id, so moving between the two is one flight. Its action row is one line at
+//! control height: attach, the model chip, a spacer, the session's rolling
+//! token count when there is one, and Send.
 
-use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
+use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
 use systemprompt_ui_components::feedback::{Banner, Tone};
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::surface::{self, Elevation, Notch};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, row};
-use systemprompt_ui_components::theme::rune_kit::glyphs;
+use systemprompt_ui_components::theme::rune_kit::{RollingText, glyphs};
 
 use super::{ComposerHost, ComposerIntent, ComposerState, SendPhase, chips, input, strings};
-use crate::transcript::{explain, reading_column};
+use crate::look;
+use crate::transcript::explain;
 use systemprompt_ui_components::size_class::SizeClass;
 
 pub const COMPOSER_KEY: &str = "composer";
 pub const COMPOSER_MATCH: &str = "composer/surface";
 
-/// What the window reserves at its bottom edge: the on-screen keyboard and
-/// the system's safe area, both in points.
-#[derive(Debug, Clone, Copy, Default, PartialEq)]
-pub struct Insets {
-    pub keyboard: f32,
-    pub safe_bottom: f32,
-}
-
 /// Where the composer is drawn.
-#[derive(Debug, Clone, Copy, Default, PartialEq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum Placement {
-    Docked(Insets),
+    Docked,
     #[default]
     Centred,
 }
@@ -53,12 +48,44 @@ fn send_button<S: 'static>(
             composer.is_empty(),
         ),
     };
+    let button_size = if size.is_compact() {
+        ButtonSize::Medium
+    } else {
+        ButtonSize::Small
+    };
+    // Why: a disabled Send is the neutral button in the kit's disabled
+    // state, a quiet box with dimmed dark ink, rather than a faded brand
+    // block with white ink that reads as broken and vanishes on light.
+    let kind = if disabled && !busy {
+        ButtonKind::Secondary
+    } else {
+        ButtonKind::Primary
+    };
     ButtonProps::new("send", label)
-        .kind(ButtonKind::Primary)
+        .kind(kind)
+        .size(button_size)
         .busy(busy)
         .disabled(disabled)
         .view(t, move |state: &mut S| send(state, intent.clone()))
-        .min_h(size.hit_target(t))
+        .min_h(look::control_height(t, size))
+}
+
+fn meter(t: &Tokens, tokens: u64, size: SizeClass) -> El {
+    let k = &t.kit;
+    let words = strings::tokens(tokens, size.is_compact());
+    row()
+        .key("composer-meter")
+        .role("text")
+        .label(strings::tokens_label(tokens))
+        .center_y()
+        .child(
+            RollingText::new("composer-meter-count", words)
+                .font(look::tabular(k.ty.small))
+                .color(k.c.text_muted)
+                .spring(t.motion.control)
+                .build(k)
+                .a11y_hidden(),
+        )
 }
 
 fn surface<S: 'static>(
@@ -95,12 +122,12 @@ fn surface<S: 'static>(
     if !composer.attachments.is_empty() {
         el = el.child(chips::attachments(t, &composer.attachments, size, send));
     }
-    let hit = size.hit_target(t);
+    let height = look::control_height(t, size);
     let attach = IconButtonProps::new("attach", &glyphs::PLUS, strings::ATTACH)
         .kind(IconButtonKind::Ghost)
         .view(t, move |state: &mut S| send(state, ComposerIntent::Attach))
-        .min_w(hit)
-        .min_h(hit);
+        .w(height)
+        .h(height);
     let footer = row()
         .key("composer-footer")
         .w_full()
@@ -109,6 +136,7 @@ fn surface<S: 'static>(
         .child(attach)
         .child(chips::model(t, composer.model.as_deref(), size, send))
         .child(row().grow(1.0))
+        .children(composer.tokens.map(|n| meter(t, n, size)))
         .child(send_button(t, composer, size, host));
     let el = el.child(input::input(t, composer, host)).child(footer);
     surface::shape(t, el, Elevation::Floating, Notch::Medium)
@@ -123,15 +151,10 @@ pub fn composer<S: 'static>(
     size: SizeClass,
     placement: Placement,
 ) -> El {
-    let s = &t.layout.space;
     let body = surface(t, composer, size, host);
+    let el = col().key(COMPOSER_KEY).w_full().child(body);
     match placement {
-        Placement::Docked(insets) => {
-            let lift = insets.keyboard.max(insets.safe_bottom);
-            reading_column(t, size, COMPOSER_KEY, body)
-                .pt(s.xs)
-                .pb(lift + s.md)
-        },
-        Placement::Centred => col().key(COMPOSER_KEY).w_full().child(body),
+        Placement::Docked => el.pt(t.layout.space.xs),
+        Placement::Centred => el,
     }
 }

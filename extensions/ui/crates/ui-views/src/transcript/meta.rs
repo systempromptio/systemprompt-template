@@ -1,5 +1,7 @@
 //! The rows between the voices: day separators, the token count under a
-//! reply that rolls as it climbs, the way to earlier history, the
+//! reply (one muted line in tabular figures that rolls as it climbs, shown
+//! on hover or focus of its reply on a desktop and left to the inspector on
+//! a phone), the way to earlier history, the
 //! compaction notice, and a reply that ended in an error with its way on.
 
 use systemprompt_engine::store::{MessageError, MessageErrorKind};
@@ -11,6 +13,7 @@ use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, icon, row, te
 use systemprompt_ui_components::theme::rune_kit::{RollingText, glyphs};
 
 use super::{Dispatch, RowRef, TranscriptIntent, strings};
+use crate::look;
 use systemprompt_ui_components::size_class::SizeClass;
 
 pub fn day(t: &Tokens, label: &str) -> El {
@@ -22,17 +25,29 @@ pub fn day(t: &Tokens, label: &str) -> El {
         .child(Divider::horizontal().label(label.to_owned()).build(t))
 }
 
-pub fn usage(t: &Tokens, total: u64) -> El {
+pub fn usage(t: &Tokens, message: &str, total: u64, size: SizeClass) -> Option<El> {
+    if size.is_compact() {
+        return None;
+    }
     let k = &t.kit;
     let words = strings::tokens(total);
-    row().role("text").label(words.clone()).w_full().child(
-        RollingText::new("usage-count", words)
-            .font(k.ty.small)
-            .color(k.c.text_muted)
-            .spring(t.motion.control)
-            .build(k)
-            .a11y_hidden(),
-    )
+    let line = row()
+        .key("usage")
+        .role("text")
+        .label(words.clone())
+        .w_full()
+        .hover_group_shared(message.to_owned())
+        .child(
+            RollingText::new("usage-count", words)
+                .font(look::tabular(k.ty.small))
+                .color(k.c.text_muted)
+                .spring(t.motion.control)
+                .build(k)
+                .group_opacity(0.0, 1.0)
+                .group_motion(t.motion.hover, t.motion.hover)
+                .a11y_hidden(),
+        );
+    Some(line)
 }
 
 pub fn earlier<S: 'static>(t: &Tokens, more: usize, size: SizeClass, send: Dispatch<S>) -> El {

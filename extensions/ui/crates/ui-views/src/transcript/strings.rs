@@ -127,6 +127,23 @@ pub fn exit_code(code: i64) -> String {
     format!("Exit {code}")
 }
 
+// Why: what answering yes will do, in one sentence, from the permission
+// core asks for; the exact subject follows it in mono.
+#[must_use]
+pub fn will_happen(permission: &str, many: bool) -> String {
+    let what = match (permission, many) {
+        ("read", false) => "read this file",
+        ("read", true) => "read these files",
+        ("edit" | "write", false) => "change this file",
+        ("edit" | "write", true) => "change these files",
+        ("bash" | "shell", _) => "run this command",
+        ("webfetch", _) => "fetch this address",
+        ("external_directory", _) => "work outside the project, in this folder",
+        _ => return format!("The assistant will use {permission} on what is shown below."),
+    };
+    format!("The assistant will {what}.")
+}
+
 #[must_use]
 pub fn approve_named(title: &str) -> String {
     format!("{APPROVE}: {title}")

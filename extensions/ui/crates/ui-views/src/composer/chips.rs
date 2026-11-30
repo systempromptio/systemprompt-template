@@ -83,7 +83,7 @@ pub fn model<S: 'static>(t: &Tokens, name: Option<&str>, size: SizeClass, send: 
         .role("button")
         .label(label)
         .focusable(true)
-        .min_h(size.hit_target(t))
+        .min_h(crate::look::control_height(t, size))
         .px(s.sm)
         .gap(s.xxs)
         .center_y()
