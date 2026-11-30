@@ -51,6 +51,7 @@ fn question(s: &mut DocksDemo, multiple: bool) {
                 opt("MySQL", ""),
             ],
             multiple,
+            free_text: false,
         }],
         true,
     ));

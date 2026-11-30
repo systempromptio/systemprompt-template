@@ -3,12 +3,12 @@
 
 use std::path::PathBuf;
 
-use systemprompt_screens::store::{DiffSummary, IdClock, SessionId};
+use systemprompt_screens::store::{IdClock, SessionId};
 use systemprompt_screens::frame::{
     FrameModel, MainArea, ProjectEntry, TitleBarModel,
 };
 use systemprompt_screens::governance::{Ago, InstanceName, SyncFailure, SyncLine};
-use systemprompt_screens::session_header::{HeaderState, RunPhase, SessionHeader};
+use systemprompt_screens::session_header::{ChangeSummary, HeaderState, RunPhase, SessionHeader};
 use systemprompt_screens::sidebar::{
     DayBucket, EmptyList, SessionEntry, SidebarModel, SidebarRow,
 };
@@ -164,7 +164,7 @@ impl Host {
             } else {
                 RunPhase::Idle
             },
-            changes: DiffSummary {
+            changes: ChangeSummary {
                 additions: 12,
                 deletions: 3,
                 files: 2,
@@ -192,6 +192,9 @@ impl Host {
                 expanded: i == 0 && self.expanded,
                 selected: self.selected == Some(i),
                 busy: self.busy[i],
+                last_activity: None,
+                notice: None,
+                mode: None,
             }));
         }
         SidebarModel::Rows(rows)
