@@ -97,7 +97,7 @@ pub fn failed<S: 'static>(t: &Tokens, cause: &str, size: SizeClass, send: Dispat
             t,
             size,
             "failed-column",
-            EmptyState::new("failed", strings::UNAVAILABLE)
+            EmptyState::new("load-failed", strings::UNAVAILABLE)
                 .icon(&glyphs::CIRCLE_X)
                 .description(strings::explain(cause, strings::NEXT_LOAD))
                 .action(retry)

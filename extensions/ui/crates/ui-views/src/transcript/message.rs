@@ -12,8 +12,8 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, icon, row, text};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
 
-use super::{Dispatch, RowRef, TranscriptIntent, strings};
-use systemprompt_ui_components::size_class::SizeClass;
+use super::row::Ctx;
+use super::{RowRef, TranscriptIntent, strings};
 
 // Why: a message from the person takes at most this share of the column,
 // so the two voices read apart at a glance.
@@ -109,15 +109,14 @@ pub fn assistant<S: 'static>(t: &Tokens, key: &str, source: &str, streaming: boo
     }
 }
 
-pub fn reasoning<S: 'static>(
-    t: &Tokens,
-    key: &str,
-    source: &str,
-    streaming: bool,
-    open: bool,
-    size: SizeClass,
-    send: Dispatch<S>,
-) -> El {
+pub fn reasoning<S: 'static>(ctx: &Ctx<'_, S>, source: &str, streaming: bool) -> El {
+    let Ctx {
+        t,
+        key,
+        open,
+        size,
+        send,
+    } = *ctx;
     let k = &t.kit;
     let s = &t.layout.space;
     let name = if streaming {

@@ -67,7 +67,7 @@ impl ComposerState {
     }
 }
 
-/// The name a chip shows for an attachment, and the key it keeps.
+// Why: the name a chip shows for an attachment is also the key it keeps.
 #[must_use]
 pub fn attachment_name(input: &AttachmentInput) -> String {
     match input {

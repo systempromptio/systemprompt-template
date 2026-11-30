@@ -107,7 +107,8 @@ pub fn body<S: 'static>(t: &Tokens, key: &str, call: &ToolRow) -> El {
             } else {
                 Tone::Danger
             };
-            output = output.child(Badge::new(strings::exit_code(exit)).tone(tone).build(t));
+            output =
+                output.child(row().child(Badge::new(strings::exit_code(exit)).tone(tone).build(t)));
         }
         el = el.child(section(t, "output", strings::OUTPUT, output));
     }

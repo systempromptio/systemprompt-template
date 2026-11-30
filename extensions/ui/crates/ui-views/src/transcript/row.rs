@@ -10,6 +10,15 @@ use super::rows::RowKind;
 use super::{Dispatch, TranscriptState, approval, column, message, meta, tool};
 use systemprompt_ui_components::size_class::SizeClass;
 
+// Why: what a row that opens in place needs besides its own part.
+pub struct Ctx<'a, S> {
+    pub t: &'a Tokens,
+    pub key: &'a str,
+    pub open: bool,
+    pub size: SizeClass,
+    pub send: Dispatch<S>,
+}
+
 pub fn row<S: 'static>(
     t: &Tokens,
     state: &TranscriptState,
@@ -22,6 +31,13 @@ pub fn row<S: 'static>(
     };
     let s = &t.layout.space;
     let key = entry.key.as_str();
+    let ctx = Ctx {
+        t,
+        key,
+        open: state.is_expanded(key),
+        size,
+        send,
+    };
     let (body, pad) = match &entry.kind {
         RowKind::Earlier { more } => (meta::earlier(t, *more, size, send), s.sm),
         RowKind::Day { label } => (meta::day(t, label), s.xs),
@@ -29,14 +45,10 @@ pub fn row<S: 'static>(
         RowKind::Assistant { text, streaming } => {
             (message::assistant::<S>(t, key, text, *streaming), s.sm)
         },
-        RowKind::Reasoning { text, streaming } => (
-            message::reasoning(t, key, text, *streaming, state.is_expanded(key), size, send),
-            s.xxs,
-        ),
-        RowKind::Tool(call) => (
-            tool::tool(t, key, call, state.is_expanded(key), size, send),
-            s.xxs,
-        ),
+        RowKind::Reasoning { text, streaming } => {
+            (message::reasoning(&ctx, text, *streaming), s.xxs)
+        },
+        RowKind::Tool(call) => (tool::tool(&ctx, call), s.xxs),
         RowKind::Approval { call } => match state.approval(call) {
             Some(pending) => (approval::approval_card(t, pending, size, send), s.sm),
             None => (col(), s.none),

@@ -38,7 +38,7 @@ pub const RULE_TITLE: &str = "Blocked by a rule";
 pub const DENIED_BY_YOU: &str = "You denied this";
 pub const STOPPED: &str = "Stopped";
 
-/// A cause and the next step, joined the one way every message here is.
+// Why: a cause and the next step, joined the one way every message here is.
 #[must_use]
 pub fn explain(cause: impl AsRef<str>, next_step: &str) -> String {
     let cause = cause.as_ref().trim().trim_end_matches('.');
@@ -101,7 +101,7 @@ pub fn tokens(n: u64) -> String {
     let digits = n.to_string();
     let mut out = String::new();
     for (i, c) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i) % 3 == 0 {
+        if i > 0 && (digits.len() - i).is_multiple_of(3) {
             out.push(',');
         }
         out.push(c);

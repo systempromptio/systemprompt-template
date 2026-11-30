@@ -14,7 +14,7 @@ use super::{ComposerIntent, Dispatch, strings};
 use crate::transcript::RowRef;
 use systemprompt_ui_components::size_class::SizeClass;
 
-fn chip<S: 'static>(t: &Tokens, name: String, size: SizeClass, send: Dispatch<S>) -> El {
+fn chip<S: 'static>(t: &Tokens, i: usize, name: String, size: SizeClass, send: Dispatch<S>) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
     let target = RowRef(name.clone());
@@ -26,7 +26,7 @@ fn chip<S: 'static>(t: &Tokens, name: String, size: SizeClass, send: Dispatch<S>
         .min_w(size.hit_target(t))
         .min_h(size.hit_target(t));
     let el = row()
-        .key(format!("chip-{name}"))
+        .key(format!("chip-{i}-{name}"))
         .role("group")
         .label(name.clone())
         .gap(s.xxs)
@@ -68,7 +68,8 @@ pub fn attachments<S: 'static>(
         .children(
             files
                 .iter()
-                .map(|file| chip(t, attachment_name(file), size, send)),
+                .enumerate()
+                .map(|(i, file)| chip(t, i, attachment_name(file), size, send)),
         )
 }
 

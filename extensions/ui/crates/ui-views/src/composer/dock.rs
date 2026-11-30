@@ -27,10 +27,10 @@ pub struct Insets {
 }
 
 /// Where the composer is drawn.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub enum Placement {
+    Docked(Insets),
     #[default]
-    Docked,
     Centred,
 }
 
@@ -121,13 +121,12 @@ pub fn composer<S: 'static>(
     composer: &ComposerState,
     host: ComposerHost<S>,
     size: SizeClass,
-    insets: Insets,
     placement: Placement,
 ) -> El {
     let s = &t.layout.space;
     let body = surface(t, composer, size, host);
     match placement {
-        Placement::Docked => {
+        Placement::Docked(insets) => {
             let lift = insets.keyboard.max(insets.safe_bottom);
             reading_column(t, size, COMPOSER_KEY, body)
                 .pt(s.xs)

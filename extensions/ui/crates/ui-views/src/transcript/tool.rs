@@ -11,9 +11,9 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, icon, row, text};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
 
+use super::row::Ctx;
 use super::rows::ToolRow;
-use super::{Dispatch, RowRef, TranscriptIntent, body, strings};
-use systemprompt_ui_components::size_class::SizeClass;
+use super::{RowRef, TranscriptIntent, body, strings};
 
 // Why: the words and tone of a finished or refused call; every refusal
 // names its cause and what to do next.
@@ -73,14 +73,14 @@ fn mark(t: &Tokens, phase: &Phase) -> El {
     }
 }
 
-pub fn tool<S: 'static>(
-    t: &Tokens,
-    key: &str,
-    call: &ToolRow,
-    open: bool,
-    size: SizeClass,
-    send: Dispatch<S>,
-) -> El {
+pub fn tool<S: 'static>(ctx: &Ctx<'_, S>, call: &ToolRow) -> El {
+    let Ctx {
+        t,
+        key,
+        open,
+        size,
+        send,
+    } = *ctx;
     let k = &t.kit;
     let s = &t.layout.space;
     let summary = &call.summary;
@@ -148,24 +148,24 @@ pub fn tool<S: 'static>(
         .w_full()
         .gap(s.xxs)
         .child(motion::pressable(t, header));
-    if let Some((tone, _, words)) = failure {
-        if !words.is_empty() {
-            let ink = if tone == Tone::Danger {
-                k.c.danger.fg
-            } else {
-                k.c.text_muted
-            };
-            el = el.child(
-                text(words)
-                    .key("tool-cause")
-                    .font(k.ty.small)
-                    .color(ink)
-                    .wrap()
-                    .w_full()
-                    .px(s.sm)
-                    .live_region(LiveRegion::Polite),
-            );
-        }
+    if let Some((tone, _, words)) = failure
+        && !words.is_empty()
+    {
+        let ink = if tone == Tone::Danger {
+            k.c.danger.fg
+        } else {
+            k.c.text_muted
+        };
+        el = el.child(
+            text(words)
+                .key("tool-cause")
+                .font(k.ty.small)
+                .color(ink)
+                .wrap()
+                .w_full()
+                .px(s.sm)
+                .live_region(LiveRegion::Polite),
+        );
     }
     if open {
         el = el.child(body::body::<S>(t, key, call));
