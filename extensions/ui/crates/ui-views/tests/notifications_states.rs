@@ -1,5 +1,6 @@
 // The inbox in each state at every size, brand and scheme: day groups,
-// unread markers and the rolling count, the empty state's action, loading
+// unread markers and the unread count as a label, the empty inbox as one
+// muted line, loading
 // at the rows' height, failed, offline and refused; toasts in a polite live
 // region; and the inbox by keyboard.
 
@@ -92,14 +93,14 @@ fn offline_shows_the_last_notices_with_no_banner_of_its_own() {
 }
 
 #[test]
-fn an_empty_inbox_says_so_and_offers_to_check_again() {
+fn an_empty_inbox_is_one_muted_line() {
     for (size, window) in sizes() {
         let mut app = InboxApp::new(BRAND, false, size);
         app.model.notices.clear();
         app.model.unread = 0;
         app.model.more = false;
         let rt = run(app, view, window, false);
-        assert!(has(&rt, "inbox-empty") && has(&rt, "inbox-check"));
+        assert!(has(&rt, "inbox-empty") && !has(&rt, "inbox-check"));
         assert!(!has(&rt, "mark-all"));
     }
 }
@@ -117,13 +118,13 @@ fn loading_rows_stand_where_the_notices_land() {
                 find(&loading, "inbox-header").rect,
                 find(&ready, "inbox-header").rect
             );
-            let padded = two_line_height(t, size) + t.layout.space.sm * 2.0;
+            let padded = two_line_height(t, size);
             let row = find(&loading, "inbox-loading-row-0").rect;
             assert!((row[3] - padded).abs() < 0.5, "{row:?}");
             let notice = find(&ready, "notice-n3").rect;
             assert!(
                 (notice[3] - padded).abs() < 0.5,
-                "a row keeps a space step above and below: {notice:?}"
+                "a row is a two-line row, no taller: {notice:?}"
             );
         }
     }

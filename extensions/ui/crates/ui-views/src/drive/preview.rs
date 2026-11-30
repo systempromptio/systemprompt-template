@@ -1,6 +1,5 @@
-//! The open document as the inspector shows it: a header whose glyph and
-//! name are the row's, flown here as one matched element and home again on
-//! close; the body the model gives (Markdown, plain text, or a plain word
+//! The open document as the inspector shows it: a header with the row's
+//! glyph and name; the body the model gives (Markdown, plain text, or a plain word
 //! that there is none); the document's details; and its revisions, each
 //! with who made it and when.
 
@@ -32,11 +31,6 @@ const BODY_LINES: usize = 4;
 // body copy, however wide the inspector pane is dragged; the pane needs
 // this plus its gutters to show a line whole.
 pub const MEASURE: f32 = 640.0;
-
-#[must_use]
-pub fn preview_match(id: &str) -> String {
-    format!("drive-doc/{id}")
-}
 
 pub fn drive_preview<S: 'static>(
     t: &Tokens,
@@ -94,7 +88,6 @@ fn header<S: 'static>(
     send: Dispatch<S>,
 ) -> El {
     let s = &t.layout.space;
-    let id = preview.id.as_str();
     let heading = ident(t, &preview.name, preview.kind, (false, true), size)
         .key(PREVIEW_HEADING_KEY)
         .role("heading")
@@ -105,9 +98,7 @@ fn header<S: 'static>(
             systemprompt_ui_components::focus::width(t),
             s.none,
             systemprompt_ui_components::focus::color(t),
-        )
-        .matched(preview_match(id))
-        .matched_motion(t.motion.morph);
+        );
     let open = ButtonProps::new("preview-open", strings::OPEN_IN_BROWSER)
         .kind(ButtonKind::Secondary)
         .view(t, {

@@ -2,6 +2,7 @@
 // once: each part's tests live in their own frame_*.rs file.
 
 mod common;
+mod frame_destinations;
 mod frame_frame;
 mod frame_header;
 mod frame_sidebar;

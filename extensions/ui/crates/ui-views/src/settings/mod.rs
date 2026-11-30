@@ -1,8 +1,6 @@
 //! Settings, opened from the sidebar foot. At Regular and Wide one page in
-//! the main area (the title, the sections as tabs, the open section); at
-//! Compact a list page that pushes each section from the trailing edge,
-//! with an edge swipe back and a shared header whose title flies between
-//! the list row and the page header. Every control saves as it changes,
+//! the main area (the sections as tabs, the open section); at Compact a
+//! list page whose rows open each section at once, with an edge swipe back. Every control saves as it changes,
 //! shows the save in flight and, on a refusal, shows the value it went back
 //! to with the cause.
 
@@ -27,7 +25,7 @@ pub use model::{
     AboutFacts, AccountFacts, ModelChoice, RuleDraft, RuleRow, SaveBook, SaveState, SettingsModel,
 };
 pub use nav::offered;
-pub use page::{SECTION_HEADING, SETTINGS_KEY, section_match, settings};
+pub use page::{SECTION_HEADING, SETTINGS_KEY, settings};
 pub use shortcuts::{ShortcutGroup, ShortcutRow, shortcut_groups};
 
 use systemprompt_engine::config::Action;

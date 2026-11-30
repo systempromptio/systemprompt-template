@@ -15,11 +15,10 @@ use crate::views_support::{assert_state, find, has, matrix, run, sizes, tokens};
 fn with(
     load: PageLoad,
     size: SizeClass,
-    width: f32,
     brand: systemprompt_ui_views::components::theme::Embedded,
     dark: bool,
 ) -> SettingsApp {
-    let mut app = SettingsApp::new(brand, dark, size, width);
+    let mut app = SettingsApp::new(brand, dark, size);
     app.section = Some(SettingsSection::Account);
     app.load = load;
     app
@@ -39,13 +38,13 @@ fn loading_holds_the_final_geometry() {
         for (size, window) in sizes() {
             let t = tokens(brand, dark);
             let loading = run(
-                with(PageLoad::Loading, size, window.0, brand, dark),
+                with(PageLoad::Loading, size, brand, dark),
                 view,
                 window,
                 dark,
             );
             let ready = run(
-                with(PageLoad::Ready, size, window.0, brand, dark),
+                with(PageLoad::Ready, size, brand, dark),
                 view,
                 window,
                 dark,
@@ -80,7 +79,6 @@ fn failed_offline_and_refused_each_say_why_and_what_next() {
                         cause: "The instance did not answer".to_owned(),
                     },
                     size,
-                    window.0,
                     brand,
                     dark,
                 ),
@@ -97,7 +95,7 @@ fn failed_offline_and_refused_each_say_why_and_what_next() {
             );
 
             let offline = run(
-                with(PageLoad::Offline, size, window.0, brand, dark),
+                with(PageLoad::Offline, size, brand, dark),
                 view,
                 window,
                 dark,
@@ -108,7 +106,7 @@ fn failed_offline_and_refused_each_say_why_and_what_next() {
             );
 
             let refused = run(
-                with(PageLoad::Refused(refusal()), size, window.0, brand, dark),
+                with(PageLoad::Refused(refusal()), size, brand, dark),
                 view,
                 window,
                 dark,

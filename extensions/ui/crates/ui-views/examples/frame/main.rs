@@ -23,8 +23,9 @@ use systemprompt_ui_views::components::theme::{Embedded, UiTheme, current, insta
 use systemprompt_ui_views::composer::{ComposerHost, Placement, composer, empty_session};
 use systemprompt_ui_views::frame::{
     Destination, FrameEvents, FrameParts, HeaderParts, SidebarParts, SizeClass, TitleBarStatus,
-    frame, session_header, sidebar, titlebar,
+    admission_reason, frame, session_header, sidebar, titlebar,
 };
+use systemprompt_ui_views::governance::Admission;
 use systemprompt_ui_views::transcript::{TranscriptHost, transcript};
 
 const TITLE: &str = "Frame views";
@@ -150,11 +151,18 @@ fn destinations() -> Vec<Destination> {
         icon,
         count,
         selected: false,
+        unavailable: None,
+    };
+    // Why: the demo instance has no Drive extension, so Drive is shown
+    // muted with its reason rather than hidden (native bar N11).
+    let drive = Destination {
+        unavailable: admission_reason(Admission::NoExtension),
+        ..d("drive", "Drive", &glyphs::FOLDER, None)
     };
     vec![
         d("approvals", "Approvals", &kit_glyphs::SHIELD_CHECK, Some(2)),
         d("inbox", "Inbox", &kit_glyphs::INBOX, Some(5)),
-        d("drive", "Drive", &glyphs::FOLDER, None),
+        drive,
         d("settings", "Settings", &kit_glyphs::GEAR, None),
     ]
 }

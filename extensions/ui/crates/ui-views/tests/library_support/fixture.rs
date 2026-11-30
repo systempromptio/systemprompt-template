@@ -360,20 +360,14 @@ pub fn facts() -> Vec<FactRow> {
 }
 
 pub fn filters() -> Vec<FilterChip> {
-    [
-        ("Confirmed", 4),
-        ("Disputed", 1),
-        ("Pinned", 1),
-        ("Stale", 2),
-    ]
-    .iter()
-    .enumerate()
-    .map(|(i, (label, count))| FilterChip {
-        id: RowRef(label.to_lowercase()),
-        label: (*label).to_owned(),
-        count: *count,
-        on: i == 0,
-    })
+    ["Confirmed", "Disputed", "Pinned", "Stale"]
+        .iter()
+        .enumerate()
+        .map(|(i, label)| FilterChip {
+            id: RowRef(label.to_lowercase()),
+            label: (*label).to_owned(),
+            on: i == 0,
+        })
     .collect()
 }
 
@@ -458,6 +452,7 @@ pub fn destinations(selected: &str) -> Vec<Destination> {
         icon,
         count,
         selected: id == selected,
+        unavailable: None,
     };
     vec![
         d("approvals", "Approvals", &kit_glyphs::SHIELD_CHECK, Some(2)),

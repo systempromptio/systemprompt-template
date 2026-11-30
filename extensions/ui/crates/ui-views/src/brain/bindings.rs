@@ -10,8 +10,8 @@ impl IntoMake<Self> for BrainIntent {
     }
 }
 
-// Why: the card draws these as keycaps beside its buttons, so the table
-// and the card name one binding.
+// Why: the row's Accept and Reject tooltips name these keys, so the table
+// and the row name one binding.
 pub const ACCEPT_KEY: &str = "A";
 pub const REJECT_KEY: &str = "R";
 

@@ -1,19 +1,17 @@
 //! The states the Drive and Brain pages share besides their content:
 //! loading drawn as placeholder rows in the content row's own box (so the
-//! content lands where they stood), empty with its one action, a failed read
+//! content lands where they stood), a failed read
 //! as the kit's callout with its cause, the next step and a retry, offline
 //! as the kit's one connection strip with what was saved and when, a refusal
 //! by policy as a calm callout that names its rule when the model has one,
 //! and the more-to-load footer of a partial list.
 
 use systemprompt_ui_components::button::ButtonProps;
-use systemprompt_ui_components::empty_state::EmptyState;
-use systemprompt_ui_components::motion;
 use systemprompt_ui_components::notice::{Callout, CalloutTone, ConnectionStrip};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::skeleton::Skeleton;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, Icon, LiveRegion, col, el, row};
+use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, el, row};
 
 use crate::look;
 
@@ -29,7 +27,7 @@ pub(crate) fn placeholder_rows(
     n: usize,
     frame: impl Fn(usize) -> El,
 ) -> El {
-    let rows = col()
+    col()
         .key(key.to_owned())
         .role("status")
         .label(label.to_owned())
@@ -40,12 +38,11 @@ pub(crate) fn placeholder_rows(
                 el().w_frac(NAME_SHARE)
                     .child(Skeleton::new(format!("{key}-line-{i}"), label.to_owned()).build(t)),
             )
-        }));
-    motion::reflow(t, rows)
+        }))
 }
 
-// Why: what a state says, in one value: its key, its title, the cause (an
-// empty state's body) and the way forward.
+// Why: what a state says, in one value: its key, its title, the cause and
+// the way forward.
 #[derive(Clone, Copy)]
 pub(crate) struct StateWords<'a> {
     pub key: &'a str,
@@ -63,27 +60,6 @@ pub(crate) fn button<S: 'static>(
     props
         .view(t, press)
         .min_h(look::control_height(t, size).max(super::row::target(t, size)))
-}
-
-pub(crate) fn empty(
-    t: &Tokens,
-    words: &StateWords,
-    glyph: &'static Icon,
-    action: Option<El>,
-) -> El {
-    let key = words.key;
-    let mut state = EmptyState::new(format!("{key}-state"), words.title.to_owned())
-        .icon(glyph)
-        .description(words.cause.to_owned());
-    if let Some(action) = action {
-        state = state.action(action);
-    }
-    col()
-        .key(key.to_owned())
-        .w_full()
-        .grow(1.0)
-        .justify_center()
-        .child(state.build(t))
 }
 
 // Why: a blocking state as the kit's callout: the title, the cause, the

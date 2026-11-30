@@ -1,6 +1,6 @@
 //! The sync as one calm line under the tree: while it runs, its figures
-//! (items, bytes) roll in tabular digits and a bar fills only once the total
-//! is known; at rest, a quiet line. A conflict or a failure gets a row of
+//! (items, bytes) as plain tabular text and a bar that fills only once the
+//! total is known; at rest, a quiet line. A conflict or a failure gets a row of
 //! its own with the cause and the way forward. At Compact those rows fold
 //! into one summary line that opens them, so a phone keeps its tree in view.
 //! Changes are announced politely, so a reader hears a sync start and land
@@ -12,7 +12,6 @@ use systemprompt_ui_components::indicators::ProgressBar;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, el, icon, row, text};
-use systemprompt_ui_components::theme::rune_kit::{RollingText, glyphs};
 use systemprompt_ui_components::typography::TextRole;
 
 use super::marks::chip;
@@ -70,12 +69,11 @@ pub(super) fn sync_line<S: 'static>(
         rest.to_owned()
     };
     let meta = look::tabular(TextRole::Meta.style(t, size));
-    let roll = |key: &str, words: String| {
-        RollingText::new(key, words)
+    let figure = |key: &str, words: String| {
+        text(words)
+            .key(key.to_owned())
             .font(meta)
             .color(k.c.text_muted)
-            .spring(t.motion.control)
-            .build(k)
             .a11y_hidden()
     };
     let mut line = row()
@@ -83,12 +81,7 @@ pub(super) fn sync_line<S: 'static>(
         .w_full()
         .min_h(height(t, size))
         .gap(s.xs)
-        .center_y()
-        .child(
-            icon(&glyphs::FOLDER, t.icons.sm)
-                .color(k.c.icon_muted)
-                .a11y_hidden(),
-        );
+        .center_y();
     line = if running {
         let line = line
             .child(
@@ -97,13 +90,13 @@ pub(super) fn sync_line<S: 'static>(
                     .color(k.c.text_base)
                     .a11y_hidden(),
             )
-            .child(roll("sync-items", items));
+            .child(figure("sync-items", items));
         // Why: a phone's one line keeps the count; the bytes are in the
         // label and the bar.
         if size.is_compact() {
             line
         } else {
-            line.child(roll("sync-bytes", moved))
+            line.child(figure("sync-bytes", moved))
         }
     } else {
         line.child(

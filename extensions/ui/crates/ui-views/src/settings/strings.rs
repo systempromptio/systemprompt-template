@@ -19,15 +19,12 @@ pub const SWITCH: &str = "Switch instance";
 pub const SIGN_OUT: &str = "Sign out";
 
 pub const DEFAULT_MODEL: &str = "Default model";
-pub const NO_MODELS: &str = "No models offered";
-pub const NO_MODELS_NEXT: &str =
-    "The instance offers no models to this account. Ask an administrator to admit one.";
+pub const NO_MODELS: &str =
+    "The instance offers no models to this account; an administrator can admit one.";
 
 pub const RULES: &str = "Rules";
-pub const NO_RULES: &str = "No rules yet";
-pub const NO_RULES_NEXT: &str =
-    "Every tool call asks first. Add a rule below to allow or deny one.";
-pub const REMOVE: &str = "Remove";
+pub const NO_RULES: &str = "No rules yet; every tool call asks first.";
+pub const REMOVE: &str = "Remove rule";
 pub const MANAGED: &str = "Set by policy";
 pub const ADD_TITLE: &str = "New rule";
 pub const PERMISSION: &str = "Permission";
@@ -42,8 +39,7 @@ pub const BRAND: &str = "Brand";
 
 pub const SEARCH: &str = "Search shortcuts";
 pub const SEARCH_HINT: &str = "Filter by action or key";
-pub const NO_MATCH: &str = "No shortcut matches";
-pub const NO_MATCH_NEXT: &str = "Try a shorter word, or clear the search.";
+pub const NO_MATCH: &str = "No shortcut matches.";
 
 pub const VERSION: &str = "Version";
 pub const BUILD: &str = "Build";

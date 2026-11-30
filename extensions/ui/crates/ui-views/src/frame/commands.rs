@@ -77,13 +77,14 @@ fn destination_key(id: &str) -> Option<&'static str> {
         .map(|(_, k)| *k)
 }
 
-// Why: one palette entry per destination the caller admits, in its order, with
+// Why: one palette entry per destination the instance admits, in its order, with
 // the destination's key where it has one. The entry id is
 // `OpenDestination:<id>`.
 #[must_use]
 pub fn destination_entries(destinations: &[super::Destination]) -> Vec<PaletteEntry> {
     destinations
         .iter()
+        .filter(|d| d.unavailable.is_none())
         .map(|d| {
             let entry = PaletteEntry::new(
                 format!("OpenDestination:{}", d.id),

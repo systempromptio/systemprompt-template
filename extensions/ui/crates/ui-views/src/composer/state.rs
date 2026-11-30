@@ -1,5 +1,5 @@
 //! What the host holds for the composer: the draft, the files to send with
-//! it, where sending stands, the model it goes to and the session's rolling
+//! it, where sending stands, the model it goes to and the session's
 //! token total when the model reports one.
 
 use systemprompt_engine::run::AttachmentInput;

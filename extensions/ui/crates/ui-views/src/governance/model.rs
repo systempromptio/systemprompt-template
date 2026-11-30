@@ -70,9 +70,22 @@ pub struct PolicyRefusal {
     pub scope: String,
 }
 
+/// Whether the instance admits a destination (Drive, Brain, Governance).
+/// One it does not admit stays in the sidebar, disabled, and its page says
+/// why in one line.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum Admission {
+    #[default]
+    Admitted,
+    Detached,
+    NoExtension,
+    NotGranted,
+}
+
 /// The inspector's governance detail for the open session.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GovernanceDetail {
+    pub admission: Admission,
     pub load: PageLoad,
     pub line: LiveLine,
     pub applied: Vec<AppliedRule>,

@@ -1,17 +1,15 @@
 //! The settings page's layout. Settings replaces the conversation in the
-//! main area. At Regular and Wide it is one centred column: the page title,
-//! the sections as a row of tabs, then the open section under its title, so
-//! the sidebar stays the only column of navigation. At Compact the list is
-//! a page of its own and a section is pushed over it from the trailing edge;
-//! the row's title and the pushed page's header title share one matched id,
-//! so the title flies between them each way, and a swipe from the leading
-//! edge goes back. A push moves focus to the section's heading; going back
+//! main area. At Regular and Wide it is one centred column: the sections as
+//! a row of tabs, then the open section under its title, so the sidebar
+//! stays the only column of navigation. At Compact the list is a page of
+//! its own and a section replaces it at once; a swipe from the leading edge
+//! goes back. Opening a section moves focus to its heading; going back
 //! returns it to the row the person came from.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, Transition, col};
+use systemprompt_ui_components::theme::rune::{El, col};
 use systemprompt_ui_components::typography;
 
 use super::nav::{list, offered, tabs};
@@ -29,11 +27,6 @@ pub const SETTINGS_KEY: &str = "settings";
 pub const SECTION_HEADING: &str = "settings-heading";
 
 const SKELETON_ROWS: usize = 5;
-
-#[must_use]
-pub fn section_match(section: SettingsSection) -> String {
-    format!("settings-title/{}", section.id())
-}
 
 pub(super) fn row_key(section: SettingsSection) -> String {
     format!("section-{}", section.id())
@@ -125,11 +118,8 @@ pub fn settings<S: 'static>(
             .label(strings::SETTINGS)
     };
     if size.is_compact() {
-        // Why: the list leaves the tree while a section is pushed, so only
-        // the page takes focus and reading order, and the row's title, as
-        // it leaves, hands its matched id to the page header. It fades on
-        // the overlay token under the page sliding over it.
-        let spring = t.motion.overlay;
+        // Why: the list leaves the tree while a section is open, so only
+        // the page takes focus and reading order.
         let open = open_section(model, size);
         let list = open.is_none().then(|| {
             col()
@@ -138,11 +128,8 @@ pub fn settings<S: 'static>(
                 .px(s.md)
                 .py(s.md)
                 .gap(s.md)
-                .transition(Transition::opacity())
-                .token_motion(spring)
-                .transition_motion(spring, spring)
                 .child(title())
-                .child(list(t, model, host))
+                .child(list(t, host))
         });
         let page = open.map(|section| {
             pushed(t, section, model, host).pin(
@@ -167,8 +154,7 @@ pub fn settings<S: 'static>(
         "settings-column",
         col()
             .w_full()
-            .gap(s.lg)
-            .child(title())
+            .gap(s.md)
             .child(tabs(t, section, size, host))
             .child(panel),
     ))

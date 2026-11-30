@@ -1,9 +1,8 @@
-// The Brain drawn to the one kit: filters are pressable chips with their
-// counts, the page has one accent-filled action (the first waiting
-// proposal's Accept, handed on while a decision is in flight), the empty
-// state says how facts arrive and offers nothing to press, the one-key
-// decisions draw as keycaps, Wide sets the queue and the facts side by
-// side, and a fact's meta line is legible.
+// The Brain drawn to the one kit: filters are pressable chips with no raw
+// counts, no decision button wears the accent, the empty state is one line
+// that offers nothing to press, the one-key decisions are icon buttons with
+// no keycaps drawn, Wide sets the queue and the facts side by side, and a
+// fact's meta line is legible.
 
 use systemprompt_harness::client::screen::brain::{Decision, Load};
 use systemprompt_ui_views::brain::{fact_key, proposal_key};
@@ -30,7 +29,7 @@ fn accent_buttons(
 }
 
 #[test]
-fn filters_are_pressable_chips_with_counts() {
+fn filters_are_pressable_chips_without_counts() {
     let rt = run(
         BrainApp::new(BRAND, false, SizeClass::Regular),
         view,
@@ -39,10 +38,7 @@ fn filters_are_pressable_chips_with_counts() {
     );
     let on = find(&rt, "filter-confirmed");
     assert_eq!(on.role, "button");
-    assert!(
-        on.label.unwrap_or_default().contains('4'),
-        "the count is read"
-    );
+    assert_eq!(on.label.as_deref(), Some("Confirmed"), "no count in the chip");
     let pill = |key: &str| {
         let root = find(&rt, key).path;
         rt.elements()
@@ -58,7 +54,7 @@ fn filters_are_pressable_chips_with_counts() {
 }
 
 #[test]
-fn the_page_has_one_accent_fill_and_hands_it_on_in_flight() {
+fn no_decision_wears_the_accent_and_a_held_one_says_so() {
     for (brand, dark) in matrix() {
         let accent = tokens(brand, dark).kit.c.bg_accent;
         let rt = run(
@@ -67,23 +63,17 @@ fn the_page_has_one_accent_fill_and_hands_it_on_in_flight() {
             REGULAR,
             dark,
         );
-        assert_eq!(
-            accent_buttons(&rt, accent),
-            vec![format!("{}-a", proposal_key("p1"))],
-            "{brand:?}"
-        );
+        assert!(accent_buttons(&rt, accent).is_empty(), "{brand:?}");
         let mut app = BrainApp::new(brand, dark, SizeClass::Regular);
         app.page.queue.pending = Some((card("p1"), Decision::Approve));
         let rt = run(app, view, REGULAR, dark);
-        assert_eq!(
-            accent_buttons(&rt, accent),
-            vec![format!("{}-a", proposal_key("p2"))],
-            "{brand:?}: the held card turns neutral"
-        );
-        assert!(
-            has(&rt, "spinner"),
-            "the pressed button carries the spinner"
-        );
+        let words: String = rt
+            .elements()
+            .into_iter()
+            .filter_map(|e| e.text)
+            .collect::<Vec<_>>()
+            .join(" ");
+        assert!(words.contains("Remembering"), "{brand:?}: {words}");
     }
 }
 
@@ -108,26 +98,14 @@ fn no_facts_says_how_they_arrive_and_offers_nothing() {
 }
 
 #[test]
-fn the_decision_keys_draw_as_keycaps() {
-    let rt = run(
-        BrainApp::new(BRAND, false, SizeClass::Regular),
-        view,
-        REGULAR,
-        false,
-    );
-    let cap = find(&rt, "keys-A");
-    let boxed = rt
-        .elements()
-        .into_iter()
-        .any(|e| e.path.starts_with(&cap.path) && e.border_color.is_some() && e.rect[2] > 0.0);
-    assert!(boxed, "A reads as a key");
-    let rt = run(
-        BrainApp::new(BRAND, false, SizeClass::Compact),
-        view,
-        COMPACT,
-        false,
-    );
-    assert!(!has(&rt, "keys-A"), "a phone has no keys to teach");
+fn the_decisions_are_icon_buttons_with_no_keycaps() {
+    for (size, window) in [(SizeClass::Regular, REGULAR), (SizeClass::Compact, COMPACT)] {
+        let rt = run(BrainApp::new(BRAND, false, size), view, window, false);
+        let accept = find(&rt, &format!("{}-a", proposal_key("p1")));
+        assert_eq!(accept.role, "button");
+        assert_eq!(accept.label.as_deref(), Some("Accept"));
+        assert!(!has(&rt, "keys-A"), "{size:?}: no keycap drawn");
+    }
 }
 
 #[test]
@@ -171,10 +149,11 @@ fn a_facts_meta_line_is_legible_and_its_row_is_the_kits() {
             .filter_map(|e| e.text_style.map(|s| s.size))
             .collect();
         assert!(sizes.iter().all(|s| *s >= floor), "{size:?}: {sizes:?}");
+        assert_eq!(find(&rt, &fact_key("f1")).fill, t.colors.interaction_selected);
         let rule = rt
             .elements()
             .into_iter()
             .any(|e| e.path.starts_with(&root) && e.key.as_deref() == Some("selection-rule"));
-        assert!(rule, "a selected fact carries the kit row's rule");
+        assert!(!rule, "a selected fact is its fill alone");
     }
 }

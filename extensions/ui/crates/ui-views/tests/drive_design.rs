@@ -140,14 +140,20 @@ fn the_path_gives_way_by_whole_crumbs() {
 }
 
 #[test]
-fn rows_take_the_kit_rows_heights_and_selection_rule() {
+fn rows_take_the_kit_rows_heights_and_a_selection_fill() {
     let t = tokens(BRAND, false);
     let mut app = DriveApp::new(BRAND, false, SizeClass::Regular);
     app.page.selected = Some(RowRef("msa".to_owned()));
     let rt = run(app, view, REGULAR, false);
     let row = find(&rt, &entry_key("contracts"));
-    assert!((row.rect[3] - t.layout.min_hit_target).abs() < 0.5);
-    assert!(child(&rt, &entry_key("msa"), "selection-rule").rect[2] > 0.0);
+    assert!((row.rect[3] - SizeClass::Regular.row_height(t)).abs() < 0.5);
+    assert_eq!(find(&rt, &entry_key("msa")).fill, t.colors.interaction_selected);
+    assert!(
+        !rt.elements()
+            .iter()
+            .any(|e| e.key.as_deref() == Some("selection-rule")),
+        "a selected row is its fill alone"
+    );
     let rt = run(
         DriveApp::new(BRAND, false, SizeClass::Compact),
         view,

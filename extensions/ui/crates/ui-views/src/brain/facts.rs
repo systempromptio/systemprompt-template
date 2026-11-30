@@ -1,19 +1,19 @@
-//! The facts: a search field, the filters as the kit's pressable chips with
-//! their counts, and the list, each fact the kit list row's two-line
+//! The facts: a search field, the filters as the kit's pressable chips, and
+//! the list, each fact the kit list row's two-line
 //! anatomy: what it says over its kind, subject, source and time in the
-//! meta role. Opening one flies its statement to the detail's heading.
+//! meta role. Opening one shows it in the detail.
 
 use systemprompt_ui_components::chip::{Chip, ChipSize};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, TextEdit, Transition, col, icon, row, text};
+use systemprompt_ui_components::theme::rune::{El, TextEdit, col, icon, row, text};
 use systemprompt_ui_components::theme::rune_kit::{TextInput, glyphs};
 use systemprompt_ui_components::typography::TextRole;
 
-use super::detail::{FACT_HEADING_KEY, fact_match};
+use super::detail::FACT_HEADING_KEY;
 use super::model::{FactRow, FilterChip};
 use super::{BrainHost, BrainIntent, Dispatch, strings};
-use crate::drive::{ago_words, selection_rule, touch_target};
+use crate::drive::{ago_words, touch_target};
 use crate::look;
 
 pub const FACTS_KEY: &str = "brain-facts";
@@ -81,12 +81,11 @@ pub(super) fn search<S: 'static>(
 }
 
 // Why: a filter is the kit's pressable chip: quiet until chosen, then in
-// its subtle fill, with how many facts it holds.
+// its subtle fill.
 fn filter<S: 'static>(t: &Tokens, chip: &FilterChip, size: SizeClass, send: Dispatch<S>) -> El {
     let id = chip.id.clone();
     Chip::new(format!("filter-{}", chip.id.as_str()), chip.label.clone())
         .size(ChipSize::Md)
-        .count(chip.count)
         .selected(chip.on)
         .size_class(size)
         .on_press(move |state: &mut S| send(state, BrainIntent::ToggleFilter(id.clone())))
@@ -128,25 +127,13 @@ fn one<S: 'static>(
     let ago = ago_words(fact.when.ago_ms);
     // Why: a fact is its words, so they wrap to a second line before they
     // are cut.
-    let mut statement = text(fact.statement.clone())
+    let statement = text(fact.statement.clone())
         .font(TextRole::Body.style(t, size))
         .color(k.c.text_base)
         .wrap()
         .max_lines(2)
-        .a11y_hidden();
-    // Why: the statement carries the shared id only while its fact is not
-    // open, so opening one is a single flight to the detail's heading.
-    statement = if selected {
-        statement
-            .key("statement-open")
-            .transition(Transition::opacity())
-            .transition_motion(t.motion.reflow, t.motion.reflow)
-    } else {
-        statement
-            .key("statement")
-            .matched(fact_match(fact.id.as_str()))
-            .matched_motion(t.motion.morph)
-    };
+        .a11y_hidden()
+        .key("statement");
     let meta = format!(
         "{}, {}",
         strings::fact_line(&fact.kind, &fact.subject),
@@ -176,12 +163,9 @@ fn one<S: 'static>(
             strings::from(&fact.source, &fact.when.absolute)
         ))
         .focus_selected(selected)
-        .motion(t.motion.control)
         .child(copy);
     if selected {
-        root = root
-            .fill(t.colors.interaction_selected)
-            .child(selection_rule(t));
+        root = root.fill(t.colors.interaction_selected);
     }
     if fact.pinned {
         root = root.child(

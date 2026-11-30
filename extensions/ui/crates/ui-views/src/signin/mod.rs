@@ -1,9 +1,7 @@
-//! Sign-in as one continuous flow in a single centred notched surface:
-//! welcome with the brand mark, the instance to sign in to, the browser
-//! step with a calm progress line (and the code for a device flow, with
-//! copy), success, and each failure with its cause and next step. Steps
-//! slide horizontally inside the surface while the mark and the surface stay
-//! put; on success the mark flies to the sidebar head as one matched flight.
+//! Sign-in as one flow in a single centred card: welcome with the brand
+//! mark, the instance to sign in to, the browser step with a calm progress
+//! line (and the code for a device flow, with copy), success, and each
+//! failure with its cause and next step. Steps change in place at once.
 //! At Compact the flow is a full page with its primary action above the
 //! keyboard.
 
@@ -18,8 +16,7 @@ pub use bindings::signin_bindings;
 pub use model::{
     AddressProblem, Insets, KnownInstance, SignInModel, SignInProblem, SignInStage, stage_from,
 };
-pub use view::{BRAND_MATCH, SIGNIN_KEY, STEP_HEADING, sign_in};
-pub(crate) use view::{flight, long_travel};
+pub use view::{SIGNIN_KEY, STEP_HEADING, sign_in};
 
 use crate::transcript::RowRef;
 

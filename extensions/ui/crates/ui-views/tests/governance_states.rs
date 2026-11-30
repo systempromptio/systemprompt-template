@@ -9,7 +9,7 @@ use systemprompt_harness::client::screen::governance::{Ago, Fix, SyncLine};
 use systemprompt_ui_views::components::{contrast, skeleton};
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::governance::{
-    GOVERNANCE_KEY, GovernanceIntent, LIVE_LINE_KEY, PageLoad, PolicyRefusal, PolicySource,
+    Admission, GOVERNANCE_KEY, GovernanceIntent, LIVE_LINE_KEY, PageLoad, PolicyRefusal, PolicySource,
     two_line_height,
 };
 use systemprompt_ui_views::transcript::RowRef;
@@ -152,7 +152,7 @@ fn the_live_line_says_every_sync_state_and_offers_the_fix() {
 }
 
 #[test]
-fn the_line_names_policy_scope_and_last_decision_and_is_short_at_compact() {
+fn the_line_draws_the_instance_and_sync_and_labels_the_rest() {
     for (size, window) in sizes() {
         let mut app = GovernanceApp::new(BRAND, false, size);
         app.line_only = true;
@@ -171,8 +171,11 @@ fn the_line_names_policy_scope_and_last_decision_and_is_short_at_compact() {
             line[3] <= two_line_height(tokens(BRAND, false), size),
             "one line"
         );
-        let detail_shown = has(&rt, "governance-policy") && has(&rt, "governance-last");
-        assert_eq!(detail_shown, !size.is_compact(), "{size:?}");
+        assert!(
+            !has(&rt, "governance-policy") && !has(&rt, "governance-last"),
+            "policy, scope and the last decision stay out of the chrome: {size:?}"
+        );
+        assert!(has(&rt, "governance-instance") && has(&rt, "governance-sync"));
     }
 }
 
@@ -226,5 +229,20 @@ fn placeholders_stand_off_the_surfaces_they_sit_on() {
             let ratio = contrast::ratio(skeleton::fill_on(t, surface), surface);
             assert!(ratio >= 1.15, "{brand:?} dark={dark}: {ratio}");
         }
+    }
+}
+
+#[test]
+fn an_unadmitted_instance_says_why_in_one_line() {
+    for (size, window) in sizes() {
+        let mut app = GovernanceApp::new(BRAND, false, size);
+        app.detail.admission = Admission::NoExtension;
+        let rt = run(app, view, window, false);
+        let line = find(&rt, "governance-not-admitted");
+        assert!(
+            line.label.unwrap_or_default().contains("no governance extension"),
+            "{size:?}"
+        );
+        assert!(!has(&rt, "governance-rules") && !has(&rt, "governance-decisions"));
     }
 }

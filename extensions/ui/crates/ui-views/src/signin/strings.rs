@@ -11,7 +11,9 @@ pub const INSTANCE: &str = "Your instance";
 pub const INSTANCE_BODY: &str =
     "Enter the address your administrator gave you, or pick one you used before.";
 pub const ADDRESS: &str = "Instance address";
-pub const ADDRESS_HINT: &str = "For example acme.systemprompt.io";
+pub const ADDRESS_HINT: &str = "acme.systemprompt.io";
+pub const ADDRESS_HELP: &str =
+    "The web address of your organisation's instance, as your administrator gave it.";
 pub const KNOWN: &str = "Used on this device";
 pub const CONTINUE: &str = "Continue";
 pub const CHECKING: &str = "Checking the instance";
@@ -28,6 +30,13 @@ pub const SUCCESS: &str = "Signed in";
 pub const OPEN_APP: &str = "Open Enterprise Demo";
 pub const RETRY: &str = "Try again";
 pub const OTHER: &str = "Use another instance";
+
+// Why: a brand with a default instance offers it as the field's suggestion;
+// one without leaves the field empty with the example above.
+#[must_use]
+pub fn default_hint(address: &str) -> String {
+    address.to_owned()
+}
 
 #[must_use]
 pub fn browser_body(instance: &str) -> String {

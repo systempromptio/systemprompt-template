@@ -8,6 +8,7 @@ use systemprompt_ui_views::drive::{
     DRIVE_KEY, DrivePage, DriveRead, PreviewBody, SYNC_KEY, TREE_KEY, entry_key,
 };
 use systemprompt_ui_views::frame::SizeClass;
+use systemprompt_ui_views::governance::Admission;
 
 use crate::drive_host::{DriveApp, view};
 use crate::library_support::{
@@ -129,7 +130,7 @@ fn the_skeleton_stands_where_the_rows_land() {
 }
 
 #[test]
-fn the_sync_rolls_figures_and_fills_only_on_a_known_total() {
+fn the_sync_says_plain_figures_and_fills_only_on_a_known_total() {
     let app = DriveApp::new(BRAND, false, SizeClass::Regular);
     let rt = run(app, view, REGULAR, false);
     let line = find(&rt, SYNC_KEY);
@@ -159,5 +160,17 @@ fn a_preview_says_plainly_when_there_is_no_body() {
         assert!(has(&rt, "preview-none"));
         assert_state(&rt, size);
         assert_eq!(find(&rt, "drive-preview-heading").role, "heading");
+    }
+}
+
+#[test]
+fn an_unadmitted_drive_says_why_in_one_line() {
+    for (size, window) in sizes() {
+        let mut app = DriveApp::new(BRAND, false, size);
+        app.page.admission = Admission::NoExtension;
+        let rt = run(app, view, window, false);
+        let line = find(&rt, "drive-not-admitted");
+        assert!(line.label.unwrap_or_default().contains("no Drive extension"));
+        assert!(!has(&rt, TREE_KEY) && !has(&rt, SYNC_KEY), "{size:?}");
     }
 }

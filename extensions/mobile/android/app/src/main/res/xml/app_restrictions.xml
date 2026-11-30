@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The managed configuration of the app (AppHolder.managedInstance): an EMM sets
-     instance_address to lock the app to one instance. -->
+<!-- The managed configuration an EMM may hand the app (architecture
+     06-build-and-distribution.md section 6): the instance it opens at, the
+     manifest key that instance must sign with, and whether the person may add
+     any other instance. With instance_address set and other_instances_allowed
+     false the app is locked to that instance (systemprompt-mobile's
+     SignInOptions.locked_instance). -->
 <restrictions xmlns:android="http://schemas.android.com/apk/res/android">
     <restriction
         android:defaultValue=""
@@ -8,4 +12,16 @@
         android:key="instance_address"
         android:restrictionType="string"
         android:title="@string/restriction_instance_title" />
+    <restriction
+        android:defaultValue=""
+        android:description="@string/restriction_manifest_key_description"
+        android:key="manifest_key"
+        android:restrictionType="string"
+        android:title="@string/restriction_manifest_key_title" />
+    <restriction
+        android:defaultValue="true"
+        android:description="@string/restriction_other_instances_description"
+        android:key="other_instances_allowed"
+        android:restrictionType="bool"
+        android:title="@string/restriction_other_instances_title" />
 </restrictions>

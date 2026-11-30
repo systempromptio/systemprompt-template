@@ -1,6 +1,5 @@
 //! The two ways settings lists its sections. At Compact a list of rows,
-//! each pushing its section, the row's title holding the matched id the
-//! pushed page's header takes over. At Regular and Wide a row of tabs under
+//! each opening its section as a page at once. At Regular and Wide a row of tabs under
 //! the page title in the main column, so the sidebar stays the one column of
 //! navigation and settings reads as one page with its sections. The
 //! shortcuts section is not offered at Compact: a phone has no keyboard.
@@ -12,10 +11,9 @@ use systemprompt_ui_components::theme::rune::{El, Tx, col, icon, row};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography;
 
-use super::page::{SECTION_HEADING, row_key, section_match};
-use super::{SettingsHost, SettingsIntent, SettingsModel, SettingsSection, strings};
+use super::page::{SECTION_HEADING, row_key};
+use super::{SettingsHost, SettingsIntent, SettingsSection, strings};
 use crate::governance::touch_height;
-use crate::signin::flight;
 
 #[must_use]
 pub fn offered(size: SizeClass) -> Vec<SettingsSection> {
@@ -28,25 +26,17 @@ pub fn offered(size: SizeClass) -> Vec<SettingsSection> {
 fn list_row<S: 'static>(
     t: &Tokens,
     section: SettingsSection,
-    model: &SettingsModel<'_>,
     host: SettingsHost<S>,
 ) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
     let size = SizeClass::Compact;
     let send = host.send;
-    let mut title = typography::body(t, size, strings::section(section))
+    let title = typography::body(t, size, strings::section(section))
         .key(format!("{}-title", row_key(section)))
         .grow(1.0)
         .truncate()
         .a11y_hidden();
-    // Why: one element holds a section's matched id at a time: the row's
-    // title while the section is not pushed, the header's while it is.
-    if model.section != Some(section) {
-        title = title
-            .matched(section_match(section))
-            .matched_motion(flight(t));
-    }
     let item = row()
         .key(row_key(section))
         .role("link")
@@ -61,7 +51,6 @@ fn list_row<S: 'static>(
         .hover_fill(k.c.hover)
         .on_press_tx(move |st: &mut S, tx: &mut Tx| {
             send(st, SettingsIntent::OpenSection(section));
-            tx.animated();
             tx.focus_when_shown(SECTION_HEADING, true);
         })
         .child(title)
@@ -74,7 +63,7 @@ fn list_row<S: 'static>(
         .focus_ring(s.xxs, s.none, k.c.border_focus)
 }
 
-pub(super) fn list<S: 'static>(t: &Tokens, model: &SettingsModel<'_>, host: SettingsHost<S>) -> El {
+pub(super) fn list<S: 'static>(t: &Tokens, host: SettingsHost<S>) -> El {
     col()
         .key("settings-sections")
         .role("list")
@@ -85,7 +74,7 @@ pub(super) fn list<S: 'static>(t: &Tokens, model: &SettingsModel<'_>, host: Sett
         .children(
             offered(SizeClass::Compact)
                 .into_iter()
-                .map(|section| list_row(t, section, model, host)),
+                .map(|section| list_row(t, section, host)),
         )
 }
 

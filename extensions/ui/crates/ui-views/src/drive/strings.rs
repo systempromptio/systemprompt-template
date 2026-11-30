@@ -1,6 +1,22 @@
 //! Every word the Drive page shows, so the view bodies hold none.
 
 use super::model::{DriveSort, EntryKind, EntrySync};
+use crate::governance::Admission;
+
+// Why: an unadmitted Drive says why in one line, not a page.
+#[must_use]
+pub const fn not_admitted(admission: Admission) -> Option<&'static str> {
+    match admission {
+        Admission::Admitted => None,
+        Admission::Detached => Some("The Drive shows once this app is connected to an instance."),
+        Admission::NoExtension => {
+            Some("This instance has no Drive extension; an administrator can enable it.")
+        },
+        Admission::NotGranted => {
+            Some("Your account may not open the Drive on this instance; ask an administrator.")
+        },
+    }
+}
 
 pub const DRIVE: &str = "Drive";
 pub const PATH: &str = "Folder path";
@@ -9,18 +25,14 @@ pub const TREE: &str = "Documents and folders";
 pub const LOADING: &str = "Loading the Drive";
 pub const SEARCH: &str = "Search documents";
 pub const SEARCH_HINT: &str = "Search";
-pub const CLEAR_SEARCH: &str = "Clear the search";
 pub const SORT: &str = "Sort";
 pub const EXPAND: &str = "Show what is inside";
 pub const COLLAPSE: &str = "Hide what is inside";
 pub const LOAD_MORE: &str = "Load more documents";
 pub const LOADING_MORE: &str = "More documents to load";
-pub const EMPTY_TITLE: &str = "No documents here";
-pub const EMPTY_BODY: &str = "Create a document in the browser, or put a file in the sync folder.";
-pub const OFFLINE_EMPTY_TITLE: &str = "Nothing saved on this device";
-pub const OFFLINE_EMPTY_BODY: &str = "The Drive's documents show here once the connection returns.";
-pub const NO_MATCHES_TITLE: &str = "No matching documents";
-pub const NO_MATCHES_BODY: &str = "Try fewer words, or clear the search to see everything.";
+pub const EMPTY: &str = "No documents here.";
+pub const OFFLINE_EMPTY: &str = "Nothing saved on this device yet.";
+pub const NO_MATCHES: &str = "No matching documents.";
 pub const OPEN_IN_BROWSER: &str = "Open in the browser";
 pub const UNAVAILABLE: &str = "Drive unavailable";
 pub const RETRY: &str = "Try again";

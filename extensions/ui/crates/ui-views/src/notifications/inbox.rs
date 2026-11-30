@@ -1,23 +1,22 @@
-//! The inbox page: a heading with the rolling unread count and Mark all
-//! read, then the notices grouped under their day, newest first. Loading is
-//! skeleton rows at the row's own height; empty, failed, offline and a
-//! refusal by policy each say why and what to do.
+//! The inbox page: a heading with Mark all read as an icon button, then the
+//! notices grouped under their day, newest first. Loading is skeleton rows
+//! at the row's own height; empty is one muted line; failed and a refusal
+//! by policy each say why and what to do.
 
 use systemprompt_harness::client::screen::sidebar::DayBucket;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
-use systemprompt_ui_components::empty_state::EmptyState;
+use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::layout::SectionHeader;
-use systemprompt_ui_components::motion;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, row};
-use systemprompt_ui_components::theme::rune_kit::{RollingText, glyphs};
-use systemprompt_ui_components::typography::{self, TextRole};
+use systemprompt_ui_components::theme::rune_kit::glyphs;
+use systemprompt_ui_components::typography;
 
 use super::row::notice_row;
 use super::{Dispatch, InboxModel, Notice, NotificationIntent, strings};
 use crate::governance::{
-    Failure, PageLoad, failed, refused, skeleton_rows, touch_height, two_line_height,
+    Failure, PageLoad, failed, muted_line, refused, skeleton_rows, touch_height, two_line_height,
 };
 
 pub const INBOX_KEY: &str = "inbox";
@@ -58,11 +57,10 @@ fn button<S: 'static>(
 }
 
 fn header<S: 'static>(t: &Tokens, model: &InboxModel, size: SizeClass, send: Dispatch<S>) -> El {
-    let k = &t.kit;
     let s = &t.layout.space;
-    let count = strings::unread(model.unread, model.capped);
-    // Why: the count and Mark all read speak for a list that has arrived;
-    // while it loads, fails or is refused they would state a guess.
+    // Why: Mark all read speaks for a list that has arrived; while it
+    // loads, fails or is refused it would act on a guess. The unread count
+    // is the bar's label, not a figure drawn in the chrome.
     let known = matches!(model.load, PageLoad::Ready | PageLoad::Offline);
     let mut bar = row()
         .key("inbox-header")
@@ -71,7 +69,7 @@ fn header<S: 'static>(t: &Tokens, model: &InboxModel, size: SizeClass, send: Dis
         .gap(s.sm)
         .center_y()
         .child(
-            typography::page_title(t, size, strings::INBOX)
+            typography::section_title(t, size, strings::INBOX)
                 .key(INBOX_HEADING)
                 .role("heading")
                 .label(strings::INBOX)
@@ -82,26 +80,18 @@ fn header<S: 'static>(t: &Tokens, model: &InboxModel, size: SizeClass, send: Dis
             col()
                 .key("inbox-count")
                 .role("status")
-                .label(count.clone())
+                .label(strings::unread(model.unread, model.capped))
                 .live_region(LiveRegion::Polite)
-                .child(
-                    RollingText::new("inbox-count-words", count)
-                        .font(TextRole::Meta.style(t, size))
-                        .color(k.c.text_muted)
-                        .spring(t.motion.control)
-                        .build(k)
-                        .a11y_hidden(),
-                )
         }))
         .child(row().grow(1.0));
     if known && model.unread > 0 {
-        bar = bar.child(button(
-            Ctx { t, size, send },
-            "mark-all",
-            strings::MARK_ALL,
-            ButtonKind::Ghost,
-            NotificationIntent::MarkAllRead,
-        ));
+        bar = bar.child(
+            IconButtonProps::new("mark-all", &glyphs::CHECK, strings::MARK_ALL)
+                .kind(IconButtonKind::Ghost)
+                .view(t, move |state: &mut S| {
+                    send(state, NotificationIntent::MarkAllRead)
+                }),
+        );
     }
     bar
 }
@@ -141,20 +131,7 @@ fn content<S: 'static>(
     send: Dispatch<S>,
 ) -> Vec<El> {
     if model.notices.is_empty() {
-        let check = button(
-            Ctx { t, size, send },
-            "inbox-check",
-            strings::CHECK,
-            ButtonKind::Primary,
-            NotificationIntent::Refresh,
-        );
-        return vec![
-            EmptyState::new("inbox-empty", strings::EMPTY)
-                .icon(&glyphs::CHECK)
-                .description(strings::EMPTY_NEXT)
-                .action(check)
-                .build(t),
-        ];
+        return vec![muted_line(t, "inbox-empty", strings::EMPTY, size)];
     }
     let mut out = groups(t, &model.notices, size, send);
     if model.more {
@@ -217,14 +194,11 @@ pub fn inbox<S: 'static>(t: &Tokens, model: &InboxModel, size: SizeClass, send: 
         },
         PageLoad::Offline | PageLoad::Ready => body.children(content(t, model, size, send)),
     };
-    // Why: the page fades as it leaves for the subject a row opened, so the
-    // row's title flies over a page that is going rather than a gap.
-    let page = col()
+    col()
         .key(INBOX_KEY)
         .w_full()
         .h_full()
         .py(s.lg)
         .fill(t.kit.c.layer_01)
-        .child(crate::look::column("inbox-column", body));
-    motion::reflow(t, page)
+        .child(crate::look::column("inbox-column", body))
 }
