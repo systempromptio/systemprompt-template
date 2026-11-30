@@ -13,7 +13,6 @@ use systemprompt_ui_views::components::glyphs as kit_glyphs;
 use systemprompt_ui_views::components::theme::rune::Icon;
 use systemprompt_ui_views::components::theme::rune_kit::glyphs;
 use systemprompt_ui_views::frame::{Destination, admission_reason};
-use systemprompt_ui_views::governance::Admission;
 
 const DRIVE: &str = "Drive";
 const BRAIN: &str = "Brain";
@@ -69,16 +68,6 @@ fn face(destination: ExtensionDestination) -> (&'static str, &'static Icon) {
     }
 }
 
-// Why: both reasons say the same to the person: this instance does not
-// offer the destination here.
-const fn admission(reason: NotAdmittedReason) -> Admission {
-    match reason {
-        NotAdmittedReason::HarnessWithheld | NotAdmittedReason::ExtensionNotAdmitted => {
-            Admission::NoExtension
-        },
-    }
-}
-
 /// The sidebar's destinations: only those the instance does not admit,
 /// each disabled with its reason.
 #[must_use]
@@ -87,7 +76,7 @@ pub fn sidebar(model: &DestinationsModel) -> Vec<Destination> {
         .entries
         .iter()
         .filter_map(|entry| match entry.admission {
-            DestinationAdmission::NotAdmitted(reason) => {
+            DestinationAdmission::NotAdmitted(_) => {
                 let (label, icon) = face(entry.destination);
                 Some(Destination {
                     id: entry.destination.extension_id().to_owned(),
@@ -95,7 +84,7 @@ pub fn sidebar(model: &DestinationsModel) -> Vec<Destination> {
                     icon,
                     count: None,
                     selected: false,
-                    unavailable: admission_reason(admission(reason)),
+                    unavailable: admission_reason(entry.admission),
                 })
             },
             DestinationAdmission::Admitted | DestinationAdmission::Unstated => None,
