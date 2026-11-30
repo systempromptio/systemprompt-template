@@ -6,6 +6,11 @@
 //! mounted. While open the panel is a modal: focus is
 //! trapped in it and returns to the opener on close, and Escape or a tap on
 //! the scrim closes it. Under reduced motion it opens and closes at once.
+//!
+//! The phone gives it its own surface ([`Drawer::surface`]), a scrim with
+//! the falloff ([`Drawer::dim`]), the `drawer` spring ([`Drawer::curve`]),
+//! and hears when a drag settles it ([`Drawer::on_settle`]); a release reads
+//! the finger's velocity from the clocked drag ([`DrawerState::drag_to_at`]).
 
 mod state;
 
@@ -15,7 +20,7 @@ use crate::layout::hairline;
 use crate::motion;
 use crate::surface::{self, Elevation};
 use crate::theme::Tokens;
-use crate::theme::rune::{Anim, Drag, El, Phase, Transition, col, el};
+use crate::theme::rune::{Anim, Color, Drag, El, Phase, Transition, col, el};
 
 // Why: the panel's width in body-text ems, about 320 points at the
 // systemprompt brand's body size.
@@ -47,6 +52,10 @@ pub struct Drawer<S> {
     reduced: bool,
     opener: Option<String>,
     access: Option<fn(&mut S) -> &mut DrawerState>,
+    settle: Option<fn(&mut S, bool)>,
+    surface: Option<Color>,
+    dim: Option<Color>,
+    curve: Option<Anim>,
     children: Vec<El>,
 }
 
@@ -60,6 +69,10 @@ impl<S: 'static> Drawer<S> {
             reduced: false,
             opener: None,
             access: None,
+            settle: None,
+            surface: None,
+            dim: None,
+            curve: None,
             children: Vec::new(),
         }
     }
@@ -101,6 +114,38 @@ impl<S: 'static> Drawer<S> {
         self
     }
 
+    // Why: called with the new open state when a drag on the panel lets go
+    // and changes it, so the caller can play the platform's snap.
+    #[must_use]
+    pub const fn on_settle(mut self, settle: fn(&mut S, bool)) -> Self {
+        self.settle = Some(settle);
+        self
+    }
+
+    // Why: a flat panel in this colour, outlined by the hairline only, in
+    // place of the overlay surface and its shadow.
+    #[must_use]
+    pub const fn surface(mut self, fill: Color) -> Self {
+        self.surface = Some(fill);
+        self
+    }
+
+    // Why: the scrim at full strength; its opacity follows the open fraction
+    // with the falloff (`motion::dim_level`) instead of linearly.
+    #[must_use]
+    pub const fn dim(mut self, scrim: Color) -> Self {
+        self.dim = Some(scrim);
+        self
+    }
+
+    // Why: the curve a toggle or a release settles on, in place of the panel
+    // motion; a drag still follows the pointer exactly.
+    #[must_use]
+    pub const fn curve(mut self, curve: Anim) -> Self {
+        self.curve = Some(curve);
+        self
+    }
+
     #[must_use]
     pub fn child(mut self, child: El) -> Self {
         self.children.push(child);
@@ -120,12 +165,19 @@ impl<S: 'static> Drawer<S> {
         let width = self.panel_width(t);
         let f = state.fraction();
         let access = self.access;
+        let settle = self.settle;
+        let lookahead = t.motion.release_lookahead;
+        let exit = if self.reduced {
+            Anim::INSTANT
+        } else {
+            self.curve.unwrap_or_else(|| motion::panel(t, false))
+        };
         // Why: a drag follows the pointer exactly; a toggle or a release
         // moves on the panel motion.
         let curve = if state.is_dragging() {
             Anim::INSTANT
         } else {
-            motion::panel(t, self.reduced)
+            exit
         };
         // Why: the scrim and the panel mount while the drawer is open or
         // dragged and enter and leave as one, on the same curve: the panel
@@ -135,14 +187,17 @@ impl<S: 'static> Drawer<S> {
         if !(state.is_open() || state.is_dragging()) {
             return;
         }
-        let exit = motion::panel(t, self.reduced);
+        let (scrim_fill, scrim_level) = match self.dim {
+            Some(scrim) => (scrim, motion::dim_level(t, f)),
+            None => (k.c.scrim, f),
+        };
         let scrim = el()
             .key(format!("{}-scrim", self.key))
             .absolute(s.none, s.none)
             .w_full()
             .h_full()
-            .fill(k.c.scrim)
-            .opacity(f)
+            .fill(scrim_fill)
+            .opacity(scrim_level)
             .opacity_motion(curve)
             .a11y_hidden();
         let scrim = motion::moving(scrim)
@@ -157,9 +212,14 @@ impl<S: 'static> Drawer<S> {
             .w(width)
             .h_full()
             .padding(s.md)
-            .fill(surface::fill(t, Elevation::Overlay))
+            .fill(
+                self.surface
+                    .unwrap_or_else(|| surface::fill(t, Elevation::Overlay)),
+            )
             .border_sides(edge, k.c.border_base);
-        panel = k.elevate(panel, &k.elevation.overlay);
+        if self.surface.is_none() {
+            panel = k.elevate(panel, &k.elevation.overlay);
+        }
         panel = match self.side {
             DrawerSide::Leading => panel.pin(Some(s.none), Some(s.none), None, Some(s.none)),
             DrawerSide::Trailing => panel.pin(None, Some(s.none), Some(s.none), Some(s.none)),
@@ -179,14 +239,17 @@ impl<S: 'static> Drawer<S> {
             .transition_motion(curve, exit);
         let side = self.side;
         if let Some(access) = access {
-            panel = panel.on_drag(move |st: &mut S, d: &mut Drag, _| {
+            panel = panel.on_drag(move |st: &mut S, d: &mut Drag, tx| {
                 let drawer = access(st);
                 if d.phase == Phase::Down {
                     d.data = drawer.fraction();
                 }
-                drawer.drag_to(d.data - d.dx * side.sign() / width);
-                if d.phase == Phase::Up {
-                    drawer.release();
+                drawer.drag_to_at(d.data - d.dx * side.sign() / width, tx.clock());
+                if d.phase == Phase::Up && drawer.release_after(lookahead) {
+                    let open = drawer.is_open();
+                    if let Some(settle) = settle {
+                        settle(st, open);
+                    }
                 }
             });
         }

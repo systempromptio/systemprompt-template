@@ -7,6 +7,7 @@ mod bind_tests;
 mod chat_tests;
 mod clock_tests;
 mod library_tests;
+mod motion_tests;
 mod runs_tests;
 mod shell_tests;
 mod signin_tests;

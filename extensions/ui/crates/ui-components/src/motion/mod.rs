@@ -8,13 +8,22 @@
 //! | [`panel`] | sidebar, details panel, drawer width or edge | the `panel` spring, no bounce |
 //! | [`disclosure`] | a folding row, a folder | height on the `disclosure` spring, no bounce |
 //!
-//! A running indicator is [`crate::indicators`]' spinner or pulse.
+//! A running indicator is [`crate::indicators`]' spinner or pulse. The
+//! phone's finger-driven motion (a pushed page, the drawer, a sheet, the
+//! keyboard) is in [`finger`] and re-exported here.
 //!
 //! Stillness is structural: a window's root carries `El::instant_changes`
 //! (see [`still_root`]), so nothing inside it moves, enters or leaves on
 //! Rune's default fade. Only the element these helpers name re-enables
 //! motion, with `El::animated_changes`, and that re-enables it for what it
 //! holds too, so its content goes through [`still`] to land at once again.
+
+mod finger;
+
+pub use finger::{
+    Cover, Flick, dim, dim_level, drawer, drift_offset, keyboard, keyboard_spring, nav, nav_offset,
+    push, sheet,
+};
 
 use crate::theme::Tokens;
 use crate::theme::rune::{Anim, Curve, Easing, El, Spring, Transition};

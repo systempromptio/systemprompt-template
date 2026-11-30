@@ -13,7 +13,7 @@ use std::sync::Arc;
 
 use chrono::{DateTime, Utc};
 use systemprompt_ui_components::drawer::DrawerState;
-use systemprompt_ui_components::theme::rune::{TextEdit, Waker};
+use systemprompt_ui_components::theme::rune::{Live, TextEdit, Waker};
 
 use crate::live::Client;
 use crate::model::{
@@ -96,6 +96,12 @@ pub struct PhoneState {
     pub announcements: Vec<String>,
     /// The last call that failed outside any screen's own state, shown once.
     pub notice: Option<String>,
+    /// The keyboard's last animation as the host reported it: its duration
+    /// in seconds and its UIKit curve. None until the host reports one.
+    pub keyboard_motion: Option<(f32, u32)>,
+    /// 1 while the page's content is scrolled under the header, else 0; the
+    /// scroll view sets it as it moves (`view::scrolled_under`).
+    pub scrolled: Live<f32>,
     platform: Arc<dyn DevicePlatform>,
     client: Option<Client>,
 }
@@ -149,6 +155,8 @@ impl PhoneState {
             sent: Vec::new(),
             announcements: Vec::new(),
             notice: None,
+            keyboard_motion: None,
+            scrolled: Live::new(0.0),
             platform,
             client: None,
         }
@@ -180,6 +188,18 @@ impl PhoneState {
 
     pub const fn set_viewport(&mut self, viewport: (f32, f32)) {
         self.viewport = viewport;
+    }
+
+    /// The keyboard's next animation as the host reports it before the
+    /// inset moves: `duration` in seconds and UIKit's `curve` raw value.
+    /// Docked bottoms then follow the keyboard on it.
+    pub fn set_keyboard_motion(&mut self, duration: f32, curve: u32) {
+        let duration = if duration.is_finite() {
+            duration.max(0.0)
+        } else {
+            0.0
+        };
+        self.keyboard_motion = Some((duration, curve));
     }
 
     #[must_use]

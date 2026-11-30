@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use rune::{Color, Spring, TextStyle};
+use rune::{Color, Curve, Easing, Spring, TextStyle};
 use rune_kit::Kit;
 
 use crate::phone::PhoneColors;
@@ -58,6 +58,14 @@ pub struct ExtraColors {
 /// panel's width; `disclosure` and `reflow` a row or folder opening. Views
 /// name one of these; they never build a spring or a duration of their own
 /// (gate G5).
+///
+/// The phone's profile (section 7.1): `nav` a pushed page's slide, `drawer`
+/// the drawer's travel, `sheet` a bottom sheet's, all without bounce and
+/// following the finger while it drags; `keyboard` a docked bottom's lift in
+/// seconds until the host reports the keyboard's own; `release_lookahead`
+/// how far ahead, in seconds, a released drag is projected at its speed;
+/// `drift` the covered page's share of the travel; `dim_falloff` the power
+/// the scrim's progress is raised to.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Motion {
     pub control: Spring,
@@ -72,7 +80,52 @@ pub struct Motion {
     pub landing: Spring,
     pub pulse_period: f32,
     pub toast_timeout: f64,
+    pub nav: Spring,
+    pub drawer: Spring,
+    pub sheet: Spring,
+    pub keyboard: f32,
+    pub release_lookahead: f32,
+    pub drift: f32,
+    pub dim_falloff: f32,
 }
+
+impl Motion {
+    /// The curve a docked bottom follows the keyboard on: the host's
+    /// `duration` and UIKit `curve` when it reported them, else the
+    /// `keyboard` default on the keyboard's own curve.
+    #[must_use]
+    pub fn keyboard_curve(&self, reported: Option<(f32, u32)>) -> Curve {
+        let (duration, curve) = reported.unwrap_or((self.keyboard, KEYBOARD_OWN));
+        let easing = match curve {
+            0 => Easing::EASE_IN_OUT,
+            1 => Easing::EASE_IN,
+            2 => Easing::EASE_OUT,
+            3 => Easing::LINEAR,
+            _ => KEYBOARD_EASING,
+        };
+        Curve::tween(duration.max(0.0), easing)
+    }
+
+    /// The spring a docked bottom's layout follows the keyboard on: Rune's
+    /// layout changes run on springs, so the keyboard's timed curve is met by
+    /// a no-bounce spring of the same duration (the keyboard's own curve is
+    /// itself a spring).
+    #[must_use]
+    pub fn keyboard_spring(&self, reported: Option<(f32, u32)>) -> Spring {
+        let duration = reported.map_or(self.keyboard, |(duration, _)| duration);
+        if duration > 0.0 {
+            Spring::new(duration, 0.0)
+        } else {
+            Spring::NONE
+        }
+    }
+}
+
+// Why: UIKit reports the keyboard's own curve with a raw value outside the
+// four named ones (7 on every iOS since 7); it is an unpublished spring and
+// this Bezier is its usual approximation (hosts/ios keyboard.rs uses the same).
+const KEYBOARD_OWN: u32 = 7;
+const KEYBOARD_EASING: Easing = Easing::cubic(0.38, 0.7, 0.125, 1.0);
 
 /// The four radii (top left, top right, bottom right, bottom left) each
 /// surface that has a corner set of its own draws with.
