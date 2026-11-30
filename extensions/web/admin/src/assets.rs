@@ -248,18 +248,18 @@ fn service_utils_js(storage_js: &Path) -> Vec<AssetDefinition> {
 // registered apart from the general components so each list stays readable.
 fn keyboard_components_js(storage_js: &Path) -> Vec<AssetDefinition> {
     vec![
-    AssetDefinition::js(
-        storage_js.join("components/sp-command-palette.js"),
-        "js/components/sp-command-palette.js",
-    ),
-    AssetDefinition::js(
-        storage_js.join("components/sp-command-palette-view.js"),
-        "js/components/sp-command-palette-view.js",
-    ),
-    AssetDefinition::js(
-        storage_js.join("components/sp-shortcut-sheet.js"),
-        "js/components/sp-shortcut-sheet.js",
-    ),
+        AssetDefinition::js(
+            storage_js.join("components/sp-command-palette.js"),
+            "js/components/sp-command-palette.js",
+        ),
+        AssetDefinition::js(
+            storage_js.join("components/sp-command-palette-view.js"),
+            "js/components/sp-command-palette-view.js",
+        ),
+        AssetDefinition::js(
+            storage_js.join("components/sp-shortcut-sheet.js"),
+            "js/components/sp-shortcut-sheet.js",
+        ),
     ]
 }
 
