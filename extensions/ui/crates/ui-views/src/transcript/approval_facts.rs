@@ -9,7 +9,7 @@ use systemprompt_ui_components::theme::rune::{El, col, icon, row, text};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
 
 use super::approval::{ApprovalDecision, ApprovalPhase, PendingApproval};
-use super::strings;
+use super::{clock, strings};
 use crate::look;
 
 // Why: a fact's label column, as a share of the card, so the values of
@@ -60,6 +60,20 @@ pub fn facts(t: &Tokens, approval: &PendingApproval) -> El {
             rule.clone(),
             false,
         ));
+    }
+    // Why: a settled request shows when it was decided, not what Approve
+    // grants or when it lapses.
+    if approval.phase.is_settled() {
+        if let Some(at) = approval.facts.decided_at_ms {
+            el = el.child(fact(
+                t,
+                "fact-decided",
+                strings::FACT_DECIDED,
+                clock::absolute(at),
+                false,
+            ));
+        }
+        return el;
     }
     el = el.child(fact(
         t,

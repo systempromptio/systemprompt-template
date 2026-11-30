@@ -15,8 +15,10 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, row, text};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
 
+use systemprompt_harness::client::optimistic::ActionKind;
+
 use super::state::{ShapeKind, ShapeRow};
-use super::{Dispatch, TranscriptIntent, TranscriptState, strings};
+use super::{Dispatch, TranscriptIntent, TranscriptState, clock, strings};
 use crate::look;
 use systemprompt_ui_components::size_class::SizeClass;
 
@@ -188,43 +190,52 @@ fn line(t: &Tokens, key: &str, words: String, label: Option<String>) -> El {
     }
 }
 
-// Why: offline is a state of the content, not a failure of the view, so it
-// is a quiet note on the warning tint with no outline: when the content was
-// saved, why the session is out of reach, and what waits to send.
+// Why: the frame's connection strip is the one place that says the
+// instance is out of reach (with its Retry); here the content says what it
+// is: when it was saved and why, and what waits to send. A queued decision
+// is drawn on its own card, where it can lapse.
 pub fn offline_banner(t: &Tokens, state: &TranscriptState) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
-    let tone = Tone::Warning.colors(t);
     let mut note = col()
         .key("offline")
         .role("status")
         .label(strings::OFFLINE_TITLE)
         .live_region(LiveRegion::Polite)
         .w_full()
-        .px(s.md)
-        .py(s.sm)
+        .px(s.sm)
         .gap(s.xxs)
-        .radius(k.radius.md)
-        .fill(tone.bg)
-        .child(
-            text(strings::OFFLINE_TITLE)
-                .key("offline-title")
-                .font(k.ty.ui_medium)
-                .color(tone.fg),
+        .border_sides(
+            [s.none, s.none, s.none, t.icons.stroke],
+            Tone::Warning.colors(t).fg,
         );
     if let Some(saved) = &state.saved {
         let ago = strings::ago(saved.now_ms - saved.at_ms);
         let words = strings::saved(&ago);
-        let label = format!("{words}, {}", strings::absolute(saved.at_ms));
+        let label = format!("{words}, {}", clock::absolute(saved.at_ms));
         note = note
             .child(line(t, "offline-saved", words, Some(label)))
-            .child(line(t, "offline-cause", saved.cause.clone(), None));
+            .child(
+                text(saved.cause.clone())
+                    .key("offline-cause")
+                    .font(k.ty.small)
+                    .color(k.c.text_muted)
+                    .wrap()
+                    .w_full(),
+            );
     }
+    let decision = |k: ActionKind| {
+        matches!(
+            k,
+            ActionKind::Approve | ActionKind::Deny | ActionKind::Widen
+        )
+    };
     match state.queue.as_ref().filter(|q| q.count > 0) {
         Some(queue) => {
             let items: Vec<&str> = queue
                 .items
                 .iter()
+                .filter(|i| !decision(i.kind))
                 .map(|i| strings::action(i.kind))
                 .collect();
             note =
@@ -233,13 +244,21 @@ pub fn offline_banner(t: &Tokens, state: &TranscriptState) -> El {
                         items.into_iter().enumerate().map(|(i, item)| {
                             line(t, &format!("queued-{i}"), item.to_owned(), None)
                         }),
-                    ))
-                    .child(line(
-                        t,
-                        "offline-next",
-                        strings::QUEUE_NEXT.to_owned(),
-                        None,
                     ));
+            if queue.items.iter().any(|i| decision(i.kind)) {
+                note = note.child(line(
+                    t,
+                    "offline-decisions",
+                    strings::DECISIONS_ON_CARDS.to_owned(),
+                    None,
+                ));
+            }
+            note = note.child(line(
+                t,
+                "offline-next",
+                strings::QUEUE_NEXT.to_owned(),
+                None,
+            ));
         },
         None => note = note.child(line(t, "offline-next", strings::OFFLINE.to_owned(), None)),
     }

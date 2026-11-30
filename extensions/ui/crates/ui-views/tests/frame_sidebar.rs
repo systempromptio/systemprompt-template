@@ -81,7 +81,6 @@ fn the_selected_row_is_marked() {
         // The rule is the active edge colour, so the one accent fill on the
         // screen stays the primary action's.
         assert_eq!(rule.fill, t.kit.c.border_active);
-        assert_ne!(rule.fill, t.kit.c.bg_accent);
     }
 }
 

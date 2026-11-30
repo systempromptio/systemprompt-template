@@ -43,6 +43,7 @@ pub enum ApprovalPhase {
     Refused {
         cause: String,
     },
+    Queued(ApprovalDecision),
     Decided(ApprovalDecision),
     DecidedElsewhere {
         decision: ApprovalDecision,
@@ -56,7 +57,7 @@ impl ApprovalPhase {
     pub const fn in_flight(&self) -> bool {
         matches!(
             self,
-            Self::Approving | Self::Denying | Self::ApprovingAlways
+            Self::Approving | Self::Denying | Self::ApprovingAlways | Self::Queued(_)
         )
     }
 
@@ -78,6 +79,7 @@ pub struct ApprovalFacts {
     pub agent: Option<String>,
     pub rule: Option<String>,
     pub lapses_in_ms: Option<i64>,
+    pub decided_at_ms: Option<i64>,
 }
 
 /// A request from core awaiting the person's answer, keyed by its tool call.
@@ -154,6 +156,7 @@ fn status(t: &Tokens, phase: &ApprovalPhase) -> Option<El> {
     let words = match phase {
         ApprovalPhase::Denying => strings::DENYING,
         ApprovalPhase::Approving | ApprovalPhase::ApprovingAlways => strings::APPROVING,
+        ApprovalPhase::Queued(_) => strings::QUEUED_DECISION,
         _ if phase.is_settled() => return None,
         _ => "",
     };
