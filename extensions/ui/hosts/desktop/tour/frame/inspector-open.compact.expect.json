@@ -4,7 +4,7 @@
   "nodes": [
     {
       "key": "inspector-empty",
-      "role": "group",
+      "role": "label",
       "label": "Session details",
       "states": {
         "disabled": false,

@@ -3,9 +3,9 @@
   "purpose": "A failed sync names its cause and offers Retry",
   "nodes": [
     {
-      "key": "sync-fix",
+      "key": "sync",
       "role": "button",
-      "label": "Retry",
+      "label": "Sync failed 2 min ago: the instance had an error",
       "states": {
         "disabled": false,
         "checked": false,
@@ -102,12 +102,12 @@
     {
       "key": "destination-approvals",
       "role": "link",
-      "label": "Approvals"
+      "label": "Approvals, 2"
     },
     {
       "key": "destination-inbox",
       "role": "link",
-      "label": "Inbox"
+      "label": "Inbox, 5"
     },
     {
       "key": "destination-drive",
@@ -120,14 +120,19 @@
       "label": "Settings"
     },
     {
-      "key": "instance-name",
+      "key": "account",
+      "role": "toolbar",
+      "label": "Account and instance"
+    },
+    {
+      "key": "instance",
       "role": "button",
       "label": "Production"
     },
     {
-      "key": "sync",
-      "role": "status",
-      "label": "Sync failed 2 min ago: the instance had an error"
+      "key": "sync-fix",
+      "role": "button",
+      "label": "Retry"
     },
     {
       "key": "main",
@@ -142,6 +147,11 @@
       "key": "project-switcher",
       "role": "button",
       "label": "enterprise-demo"
+    },
+    {
+      "key": "open-palette",
+      "role": "button",
+      "label": "Command palette"
     },
     {
       "key": "greeting",
@@ -202,9 +212,11 @@
     "input",
     "session-ses_00000000000000000000000001",
     "destination-approvals",
-    "instance-name",
+    "instance",
+    "sync",
     "sync-fix",
-    "project-switcher"
+    "project-switcher",
+    "open-palette"
   ],
   "layout": [
     {

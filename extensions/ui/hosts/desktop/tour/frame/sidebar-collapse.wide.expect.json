@@ -32,8 +32,13 @@
     },
     {
       "key": "sync",
-      "role": "status",
+      "role": "button",
       "label": "Synced 5 min ago"
+    },
+    {
+      "key": "open-palette",
+      "role": "button",
+      "label": "Command palette"
     },
     {
       "key": "greeting",
@@ -90,6 +95,8 @@
   ],
   "focus": [
     "project-switcher",
+    "sync",
+    "open-palette",
     "input",
     "attach",
     "model-chip",

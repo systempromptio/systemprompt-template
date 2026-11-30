@@ -105,12 +105,12 @@
     {
       "key": "destination-approvals",
       "role": "link",
-      "label": "Approvals"
+      "label": "Approvals, 2"
     },
     {
       "key": "destination-inbox",
       "role": "link",
-      "label": "Inbox"
+      "label": "Inbox, 5"
     },
     {
       "key": "destination-drive",
@@ -123,13 +123,18 @@
       "label": "Settings"
     },
     {
-      "key": "instance-name",
+      "key": "account",
+      "role": "toolbar",
+      "label": "Account and instance"
+    },
+    {
+      "key": "instance",
       "role": "button",
       "label": "Production"
     },
     {
       "key": "sync",
-      "role": "status",
+      "role": "button",
       "label": "Synced 5 min ago"
     },
     {
@@ -145,11 +150,6 @@
       "key": "project-switcher",
       "role": "button",
       "label": "enterprise-demo"
-    },
-    {
-      "key": "toggle-inspector",
-      "role": "button",
-      "label": "Show details"
     },
     {
       "key": "header-title-ses_00000000000000000000000001",
@@ -168,6 +168,16 @@
       "key": "changes",
       "role": "button",
       "label": "Changes: 2 files, +18 -4"
+    },
+    {
+      "key": "open-palette",
+      "role": "button",
+      "label": "Command palette"
+    },
+    {
+      "key": "toggle-inspector",
+      "role": "button",
+      "label": "Show details"
     },
     {
       "key": "transcript",
@@ -269,16 +279,17 @@
     "input",
     "session-ses_00000000000000000000000001",
     "destination-approvals",
-    "instance-name",
+    "instance",
+    "sync",
     "project-switcher",
-    "toggle-inspector",
     "changes",
+    "open-palette",
+    "toggle-inspector",
     "toggle-prt_00000000000000000000000005",
     "toggle-prt_00000000000000000000000007",
     "toggle-prt_00000000000000000000000008",
     "toggle-prt_00000000000000000000000009",
-    "toggle-prt_00000000000000000000000012",
-    "new-below"
+    "toggle-prt_00000000000000000000000012"
   ],
   "layout": [
     {

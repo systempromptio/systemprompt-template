@@ -3,9 +3,9 @@
   "purpose": "A long project, instance and session title stay in the frame, cut, never overflowing",
   "nodes": [
     {
-      "key": "project-switcher",
-      "role": "button",
-      "label": "enterprise-demo-platform-migration-workstream",
+      "key": "titlebar",
+      "role": "banner",
+      "label": "Title bar",
       "states": {
         "disabled": false,
         "checked": false,
@@ -105,12 +105,12 @@
     {
       "key": "destination-approvals",
       "role": "link",
-      "label": "Approvals"
+      "label": "Approvals, 2"
     },
     {
       "key": "destination-inbox",
       "role": "link",
-      "label": "Inbox"
+      "label": "Inbox, 5"
     },
     {
       "key": "destination-drive",
@@ -123,13 +123,18 @@
       "label": "Settings"
     },
     {
-      "key": "instance-name",
+      "key": "account",
+      "role": "toolbar",
+      "label": "Account and instance"
+    },
+    {
+      "key": "instance",
       "role": "button",
       "label": "Production EU West (governance.eu-west.enterprise.example)"
     },
     {
       "key": "sync",
-      "role": "status",
+      "role": "button",
       "label": "Synced 5 min ago"
     },
     {
@@ -137,14 +142,9 @@
       "role": "main"
     },
     {
-      "key": "titlebar",
-      "role": "banner",
-      "label": "Title bar"
-    },
-    {
-      "key": "toggle-inspector",
+      "key": "project-switcher",
       "role": "button",
-      "label": "Show details"
+      "label": "enterprise-demo-platform-migration-workstream"
     },
     {
       "key": "header-title-ses_00000000000000000000000001",
@@ -155,6 +155,16 @@
       "key": "changes",
       "role": "button",
       "label": "Changes: 2 files, +18 -4"
+    },
+    {
+      "key": "open-palette",
+      "role": "button",
+      "label": "Command palette"
+    },
+    {
+      "key": "toggle-inspector",
+      "role": "button",
+      "label": "Show details"
     },
     {
       "key": "transcript",
@@ -249,10 +259,12 @@
     "input",
     "session-ses_00000000000000000000000001",
     "destination-approvals",
-    "instance-name",
+    "instance",
+    "sync",
     "project-switcher",
-    "toggle-inspector",
     "changes",
+    "open-palette",
+    "toggle-inspector",
     "toggle-prt_00000000000000000000000005",
     "toggle-prt_00000000000000000000000007",
     "toggle-prt_00000000000000000000000008",

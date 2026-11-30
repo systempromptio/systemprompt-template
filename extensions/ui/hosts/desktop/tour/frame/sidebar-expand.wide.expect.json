@@ -94,12 +94,12 @@
     {
       "key": "destination-approvals",
       "role": "link",
-      "label": "Approvals"
+      "label": "Approvals, 2"
     },
     {
       "key": "destination-inbox",
       "role": "link",
-      "label": "Inbox"
+      "label": "Inbox, 5"
     },
     {
       "key": "destination-drive",
@@ -112,8 +112,13 @@
       "label": "Settings"
     },
     {
+      "key": "account",
+      "role": "toolbar",
+      "label": "Account and instance"
+    },
+    {
       "key": "sync",
-      "role": "status",
+      "role": "button",
       "label": "Synced 5 min ago"
     },
     {
@@ -129,6 +134,11 @@
       "key": "project-switcher",
       "role": "button",
       "label": "enterprise-demo"
+    },
+    {
+      "key": "open-palette",
+      "role": "button",
+      "label": "Command palette"
     },
     {
       "key": "greeting",
@@ -188,7 +198,9 @@
     "input",
     "session-ses_00000000000000000000000001",
     "destination-approvals",
-    "project-switcher"
+    "sync",
+    "project-switcher",
+    "open-palette"
   ],
   "layout": [
     {

@@ -3,9 +3,9 @@
   "purpose": "A failed sync names its cause and offers Retry",
   "nodes": [
     {
-      "key": "sync-fix",
+      "key": "sync",
       "role": "button",
-      "label": "Retry",
+      "label": "Sync failed 2 min ago: the instance had an error",
       "states": {
         "disabled": false,
         "checked": false,
@@ -36,14 +36,9 @@
       "label": "enterprise-demo"
     },
     {
-      "key": "sync",
+      "key": "open-palette",
       "role": "button",
-      "label": "Sync failed 2 min ago: the instance had an error"
-    },
-    {
-      "key": "sync-banner",
-      "role": "alert",
-      "label": "Sync issue: The instance had an error."
+      "label": "Command palette"
     },
     {
       "key": "greeting",
@@ -102,7 +97,7 @@
     "toggle-sidebar",
     "project-switcher",
     "sync",
-    "sync-fix",
+    "open-palette",
     "input",
     "attach",
     "model-chip",

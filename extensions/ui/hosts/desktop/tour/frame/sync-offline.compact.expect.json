@@ -3,9 +3,9 @@
   "purpose": "The instance is unreachable: the status says so and offers Retry",
   "nodes": [
     {
-      "key": "sync-fix",
+      "key": "sync",
       "role": "button",
-      "label": "Retry",
+      "label": "Offline since 2 min ago: the instance is unreachable",
       "states": {
         "disabled": false,
         "checked": false,
@@ -36,14 +36,9 @@
       "label": "enterprise-demo"
     },
     {
-      "key": "sync",
+      "key": "open-palette",
       "role": "button",
-      "label": "Offline since 2 min ago: the instance is unreachable"
-    },
-    {
-      "key": "sync-banner",
-      "role": "alert",
-      "label": "Sync issue: The instance is unreachable."
+      "label": "Command palette"
     },
     {
       "key": "greeting",
@@ -102,7 +97,7 @@
     "toggle-sidebar",
     "project-switcher",
     "sync",
-    "sync-fix",
+    "open-palette",
     "input",
     "attach",
     "model-chip",

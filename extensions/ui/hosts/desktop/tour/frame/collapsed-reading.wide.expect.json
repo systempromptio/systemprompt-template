@@ -31,16 +31,6 @@
       "label": "enterprise-demo"
     },
     {
-      "key": "sync",
-      "role": "status",
-      "label": "Synced 5 min ago"
-    },
-    {
-      "key": "toggle-inspector",
-      "role": "button",
-      "label": "Show details"
-    },
-    {
       "key": "header-title-ses_00000000000000000000000001",
       "role": "heading",
       "label": "Fix the login flow"
@@ -49,6 +39,21 @@
       "key": "changes",
       "role": "button",
       "label": "Changes: 2 files, +18 -4"
+    },
+    {
+      "key": "sync",
+      "role": "button",
+      "label": "Synced 5 min ago"
+    },
+    {
+      "key": "open-palette",
+      "role": "button",
+      "label": "Command palette"
+    },
+    {
+      "key": "toggle-inspector",
+      "role": "button",
+      "label": "Show details"
     },
     {
       "key": "transcript",
@@ -140,8 +145,10 @@
   "focus": [
     "toggle-sidebar",
     "project-switcher",
-    "toggle-inspector",
     "changes",
+    "sync",
+    "open-palette",
+    "toggle-inspector",
     "toggle-prt_00000000000000000000000005",
     "toggle-prt_00000000000000000000000007",
     "toggle-prt_00000000000000000000000008",
