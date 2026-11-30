@@ -130,7 +130,16 @@ fn a_saved_route_that_is_not_a_session_restores_nothing() {
 fn a_saved_model_the_instance_no_longer_offers_is_dropped() {
     let mut app = relaunch(Prefs { model: Some("claude-retired".to_owned()), ..Prefs::default() });
     assert_eq!(app.model.as_deref(), Some("claude-retired"));
+    // Why: the empty list before the first sync says nothing about it.
     app.on(Event::Models(Vec::new()));
+    assert_eq!(app.model.as_deref(), Some("claude-retired"));
+    let offered = serde_json::from_value(serde_json::json!({
+        "id": "claude-current",
+        "name": "Claude Current",
+        "protocol": "messages",
+    }))
+    .unwrap_or_else(|e| panic!("{e}"));
+    app.on(Event::Models(vec![offered]));
     assert!(app.model.is_none());
     assert!(app.models_loaded);
 }
