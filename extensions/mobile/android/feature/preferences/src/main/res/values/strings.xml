@@ -2,7 +2,73 @@
 <resources>
     <string name="preferences_title">Settings</string>
     <string name="preferences_back">Back</string>
-    <string name="preferences_placeholder_title">Settings is part of this build</string>
-    <string name="preferences_placeholder_body">Its screens arrive in a later release of the app.</string>
-    <string name="preferences_placeholder_opened">Opened for %1$s. Its screens arrive in a later release of the app.</string>
+    <string name="preferences_error_title">Settings could not load</string>
+    <string name="preferences_save_failed_title">The setting was not saved</string>
+    <string name="preferences_save_failed_body">This device could not keep the change. The setting shown is the one in effect.</string>
+    <string name="preferences_on">On</string>
+    <string name="preferences_off">Off</string>
+
+    <string name="preferences_account">Account</string>
+    <string name="preferences_signed_in_as">Signed in as</string>
+    <string name="preferences_user_unknown">The instance did not name you</string>
+    <string name="preferences_email">Email</string>
+    <string name="preferences_instance">Instance</string>
+    <string name="preferences_address">Address</string>
+
+    <string name="preferences_appearance">Appearance</string>
+    <string name="preferences_theme_system">System</string>
+    <string name="preferences_theme_light">Light</string>
+    <string name="preferences_theme_dark">Dark</string>
+    <string name="preferences_theme_suggested">Your instance suggests: %1$s.</string>
+    <string name="preferences_theme_unsupported">This version of Android has no theme per app. The choice is kept, and the app follows the system\'s theme.</string>
+
+    <string name="preferences_notifications">Notifications</string>
+    <string name="preferences_notifications_toggle">Notifications on this device</string>
+    <string name="preferences_notifications_note">The choice is kept on this device. This version of the app does not receive push notifications yet.</string>
+
+    <plurals name="preferences_features">
+        <item quantity="one">%1$d feature on this instance</item>
+        <item quantity="other">%1$d features on this instance</item>
+    </plurals>
+    <string name="preferences_features_note">The features this build of the app includes and your instance allows.</string>
+    <string name="preferences_feature_chat">Chat</string>
+    <string name="preferences_feature_runs">Runs</string>
+    <string name="preferences_feature_approvals">Approvals</string>
+    <string name="preferences_feature_inbox">Inbox</string>
+    <string name="preferences_feature_documents">Documents</string>
+    <string name="preferences_feature_preferences">Settings</string>
+
+    <string name="preferences_help">Help</string>
+    <string name="preferences_help_docs">Your instance\'s documentation</string>
+    <string name="preferences_help_contact">Email %1$s</string>
+
+    <string name="preferences_diagnostics">Diagnostics</string>
+    <string name="preferences_app_version">App version</string>
+    <string name="preferences_library_version">Library version</string>
+    <string name="preferences_admitted">Features</string>
+    <string name="preferences_diagnostics_note">Copy these facts into a support request. They hold no password or key.</string>
+    <string name="preferences_copy_diagnostics">Copy diagnostics</string>
+    <string name="preferences_copied">Copied to the clipboard.</string>
+
+    <string name="preferences_licences">Licences</string>
+    <string name="preferences_licence_app">This app</string>
+    <string name="preferences_licence_app_value">MIT License</string>
+    <string name="preferences_licence_font">Inter typeface</string>
+    <string name="preferences_licence_font_value">SIL Open Font License 1.1</string>
+
+    <string name="preferences_sign_out">Sign out</string>
+    <string name="preferences_sign_out_title">Sign out of this device?</string>
+    <string name="preferences_sign_out_body">This device removes its sign-in for the instance. Sign in again to come back.</string>
+    <string name="preferences_sign_out_body_named">This device removes its sign-in for %1$s. Sign in again to come back.</string>
+    <string name="preferences_sign_out_confirm">Sign out now</string>
+    <string name="preferences_sign_out_cancel">Stay signed in</string>
+    <string name="preferences_signing_out">Signing out\u2026</string>
+
+    <string name="preferences_fault_credential">The instance no longer accepts this sign-in. Sign in again.</string>
+    <string name="preferences_fault_forbidden">The instance refused this for your account.</string>
+    <string name="preferences_fault_refused">The instance refused this.</string>
+    <string name="preferences_fault_below_minimum">This version of the app is older than the instance accepts. Update the app.</string>
+    <string name="preferences_fault_certificate">The instance\'s certificate was refused, so nothing was sent.</string>
+    <string name="preferences_fault_network">The instance could not be reached. Check the connection and try again.</string>
+    <string name="preferences_fault_protocol">The instance answered in a way this app does not understand.</string>
 </resources>

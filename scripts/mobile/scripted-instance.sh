@@ -17,6 +17,9 @@
 # ../systemprompt-core beside this repository, where CI places it. Its build
 # output goes under this repository's target/, never into the core checkout.
 # The script file and the log live under target/mobile-scripted-instance/.
+# A directory beside the phone script named after it (documents-flow.json's
+# documents-flow.documents/) seeds the Drive listing: each file in it is a
+# document of that name (the binary's --document NAME=FILE).
 # Run by `just mobile-scripted-instance`.
 set -euo pipefail
 source "$(dirname "$0")/../../extensions/mobile/shared/env.sh"
@@ -60,8 +63,15 @@ case "$action" in
         fi
         build
         : > "$log"
+        seeded=()
+        drive="${script%.json}.documents"
+        if [ -d "$drive" ]; then
+            for document in "$drive"/*; do
+                if [ -f "$document" ]; then seeded+=(--document "$(basename "$document")=$document"); fi
+            done
+        fi
         "$binary" --bind "$bind" --port "$port" --public-origin "$origin" \
-            --phone-script "$script" >> "$log" 2>&1 &
+            --phone-script "$script" ${seeded[@]+"${seeded[@]}"} >> "$log" 2>&1 &
         echo "$!" > "$pid_file"
         for _ in $(seq 1 60); do
             if grep -q '"base_url"' "$log" 2> /dev/null; then
