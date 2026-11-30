@@ -23,6 +23,7 @@ object Routes {
     const val APPROVALS = "approvals"
     const val APPROVAL = "approvals/request/{callId}"
     const val INBOX = "inbox"
+    const val NOTIFICATION = "inbox/notification/{notificationId}"
     const val DOCUMENTS = "documents"
     const val DOCUMENT = "documents/document/{documentId}"
     const val PREFERENCES = "preferences"
@@ -39,6 +40,9 @@ object Routes {
     fun approval(callId: String): String = fill(APPROVAL, callId)
 
     fun document(documentId: String): String = fill(DOCUMENT, documentId)
+
+    /** One notification by its id (a push carries only that): the inbox resolves it to where it leads. */
+    fun notification(notificationId: String): String = fill(NOTIFICATION, notificationId)
 
     /** The arguments of [route] when it is an instance of [pattern], else null. */
     fun match(pattern: String, route: String): RouteArguments? {

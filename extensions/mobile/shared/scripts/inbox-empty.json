@@ -1,0 +1,133 @@
+{
+  "sessions": [
+    {
+      "summary": {
+        "context_id": "7f1c2a4e-5b6d-4e8f-9a0b-1c2d3e4f5a6b",
+        "title": "Tidy the docs",
+        "agent": "scripted-agent",
+        "mode": "remote",
+        "provenance": {
+          "kind": "instance"
+        },
+        "state": "running",
+        "pending_approvals": 5,
+        "created_at": "2026-11-28T10:00:00Z",
+        "updated_at": "2026-11-28T10:05:00Z"
+      },
+      "events": [
+        {
+          "turn": 0,
+          "event": {
+            "type": "STEP_STARTED",
+            "timestamp": "2026-11-28T10:00:01Z",
+            "stepName": "plan"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "TOOL_CALL_ARGS",
+            "timestamp": "2026-11-28T10:00:02Z",
+            "toolCallId": "call-1",
+            "delta": "{\"path\":\"README.md\"}"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "MESSAGES_SNAPSHOT",
+            "timestamp": "2026-11-28T10:00:03Z",
+            "messages": [
+              {
+                "id": "m1",
+                "role": "user",
+                "content": "Tidy the docs"
+              },
+              {
+                "id": "m2",
+                "role": "assistant",
+                "content": "The docs are tidy."
+              }
+            ]
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "STEP_FINISHED",
+            "timestamp": "2026-11-28T10:00:04Z",
+            "stepName": "plan"
+          }
+        },
+        {
+          "turn": 0,
+          "event": {
+            "type": "RUN_FINISHED",
+            "timestamp": "2026-11-28T10:00:05Z",
+            "threadId": "7f1c2a4e-5b6d-4e8f-9a0b-1c2d3e4f5a6b",
+            "runId": "5b2e8c1d-3f4a-4b6c-9d7e-8f9a0b1c2d3e"
+          }
+        }
+      ],
+      "hold_open": false
+    }
+  ],
+  "agents": [
+    {
+      "name": "scripted-agent",
+      "description": "Tidies documentation and opens pull requests",
+      "supportedInterfaces": [
+        {
+          "url": "http://127.0.0.1/agent",
+          "protocolBinding": "JSONRPC",
+          "protocolVersion": "1.0.0"
+        }
+      ],
+      "version": "1.0.0",
+      "capabilities": {
+        "streaming": true
+      },
+      "defaultInputModes": [
+        "text/plain"
+      ],
+      "defaultOutputModes": [
+        "text/plain"
+      ]
+    }
+  ],
+  "notifications": [],
+  "pairing_codes": [
+    "INBX-EMPTY-01",
+    "INBX-EMPTY-02",
+    "INBX-EMPTY-03",
+    "INBX-EMPTY-04",
+    "INBX-EMPTY-05",
+    "INBX-EMPTY-06",
+    "INBX-EMPTY-07",
+    "INBX-EMPTY-08",
+    "INBX-EMPTY-09",
+    "INBX-EMPTY-10",
+    "INBX-EMPTY-11",
+    "INBX-EMPTY-12",
+    "INBX-EMPTY-13",
+    "INBX-EMPTY-14",
+    "INBX-EMPTY-15",
+    "INBX-EMPTY-16",
+    "INBX-EMPTY-17",
+    "INBX-EMPTY-18",
+    "INBX-EMPTY-19",
+    "INBX-EMPTY-20"
+  ],
+  "clients": {
+    "android": {
+      "app_id": "io.systemprompt.mobile",
+      "min_version": "0.1.0",
+      "download_path": "/v1/bridge/download/android"
+    }
+  },
+  "member_policy": {
+    "features": {
+      "documents": "disabled"
+    }
+  }
+}

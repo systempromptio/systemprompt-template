@@ -23,6 +23,7 @@ object Screens {
         Routes.APPROVALS to listOf("approvals.recent"),
         Routes.APPROVAL to listOf("approvals.request"),
         Routes.INBOX to listOf("inbox.feed"),
+        Routes.NOTIFICATION to listOf("inbox.notification"),
         Routes.DOCUMENTS to listOf("documents.list"),
         Routes.DOCUMENT to listOf("documents.document"),
         Routes.PREFERENCES to listOf("preferences.settings")
