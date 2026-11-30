@@ -10,11 +10,15 @@
     margin-bottom: var(--sp-space-4);
 }
 
+/* The groups share their line with Apply: when they wrap, the search drops
+   under the chips and Apply stays beside them, instead of taking a third line. */
 .sp-filter-ribbon__groups {
     display: flex;
+    flex: 1 1 0;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--sp-space-2);
+    min-width: 0;
 }
 
 /* Each group's panel is anchored to its own summary and placed in the
