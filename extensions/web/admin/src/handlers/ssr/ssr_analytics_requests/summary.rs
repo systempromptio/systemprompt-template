@@ -62,6 +62,7 @@ pub(super) fn sort_headers(query: &RequestsQuery) -> RequestsSortHeaders {
             } else {
                 "\u{25bc}"
             },
+            priority: None,
         }
     };
     RequestsSortHeaders {

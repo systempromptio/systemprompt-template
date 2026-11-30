@@ -5,7 +5,7 @@
 //! tiles are the same six numbers on the list page and on one server's detail
 //! page, which is what lets a single server be read against the fleet.
 
-use crate::handlers::catalog::sorting::SortColumn;
+use crate::handlers::catalog::sorting::{ColumnPriority, SortColumn};
 use crate::handlers::ssr::format::short_num;
 
 use super::rows::error_rate;
@@ -19,48 +19,56 @@ pub(super) fn columns() -> Vec<SortColumn> {
             label: "Server",
             class: "",
             hint: "The id declared in services/mcp, or the name the runtime used",
+            priority: None,
         },
         SortColumn {
             key: "status",
             label: "Status",
             class: "",
             hint: "Alive when a session has spoken inside the heartbeat window",
+            priority: None,
         },
         SortColumn {
             key: "sessions",
             label: "Sessions",
             class: "sp-table__cell--num",
             hint: "Open sessions, and how many of them are still beating",
+            priority: Some(ColumnPriority::Tertiary),
         },
         SortColumn {
             key: "bound",
             label: "Bound",
             class: "sp-table__cell--num",
             hint: "Live sessions bound to a principal",
+            priority: Some(ColumnPriority::Tertiary),
         },
         SortColumn {
             key: "calls",
             label: "Calls",
             class: "sp-table__cell--num",
             hint: "Tool executions in the last 24 hours, against the 24 before",
+            priority: None,
         },
         SortColumn {
             key: "errors",
             label: "Errors",
             class: "sp-table__cell--num",
             hint: "Failed and timed-out calls as a share of the window",
+            priority: None,
         },
         SortColumn {
             key: "last",
             label: "Last",
             class: "sp-table__cell--date",
             hint: "When this server last executed a tool",
+            priority: Some(ColumnPriority::Secondary),
         },
         SortColumn {
             key: "grants",
             label: "Grants",
             class: "sp-table__cell--num",
             hint: "Access-control rules naming this server",
+            priority: Some(ColumnPriority::Tertiary),
         },
     ]
 }

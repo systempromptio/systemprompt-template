@@ -14,6 +14,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Client } from 'pg';
+import { seedDerived } from './seed/derived';
 import { seedGovernance } from './seed/governance';
 import { seedPrincipals } from './seed/principals';
 import { seedTokens } from './seed/tokens';
@@ -47,6 +48,8 @@ const E2E_REQUEST_IDS = `SELECT id FROM ai_requests WHERE user_id IN (${E2E_USER
 // upserted on every run, so they cannot drift.
 const RESET_STATEMENTS = [
   `DELETE FROM user_api_keys WHERE user_id IN (${E2E_USER_IDS})`,
+  // conversation_skill_facts rows go with their fact row (ON DELETE CASCADE).
+  `DELETE FROM conversation_facts WHERE context_id LIKE 'e2e00000-dc7c-%'`,
   `DELETE FROM ai_request_tool_calls WHERE id LIKE 'e2e-%'`,
   `DELETE FROM ai_safety_findings WHERE id LIKE 'e2e-%'`,
   `DELETE FROM approval_requests WHERE call_id LIKE 'e2e-%'`,
@@ -99,6 +102,7 @@ export async function seed(opts: { reset?: boolean } = {}): Promise<void> {
     await seedTokens(db);
     await seedTraffic(db);
     await seedGovernance(db);
+    await seedDerived(db);
   } finally {
     await db.end();
   }

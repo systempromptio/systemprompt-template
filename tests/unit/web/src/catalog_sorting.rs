@@ -19,12 +19,14 @@ fn columns() -> Vec<SortColumn> {
             label: "Name",
             class: "",
             hint: "the id",
+            priority: None,
         },
         SortColumn {
             key: "calls",
             label: "Calls",
             class: "sp-table__cell--num",
             hint: "call volume",
+            priority: None,
         },
     ]
 }

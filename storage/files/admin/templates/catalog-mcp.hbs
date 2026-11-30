@@ -43,7 +43,7 @@
     {{#if servers}}
     {{#> components/table caption="MCP servers with liveness, traffic and grants" modifier="sp-p-catalog__table"}}
         <thead><tr>
-            {{#each sort_headers}}{{#if (eq this.label "Sessions")}}{{> components/sort-header this priority="3"}}{{else if (eq this.label "Bound")}}{{> components/sort-header this priority="3"}}{{else if (eq this.label "Grants")}}{{> components/sort-header this priority="3"}}{{else if (eq this.label "Last")}}{{> components/sort-header this priority="2"}}{{else}}{{> components/sort-header this}}{{/if}}{{/each}}
+            {{#each sort_headers}}{{> components/sort-header this}}{{/each}}
             <th class="sp-table__cell--actions"><span class="sp-u-sr-only">Actions</span></th>
         </tr></thead>
         <tbody>

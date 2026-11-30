@@ -55,7 +55,7 @@
     {{#if members}}
     {{#> components/table caption="Who holds which roles, one row per person. A coloured role was granted by hand and can be revoked here; a grey one comes from the directory." pagination=pagination modifier="sp-p-roles__table"}}
         <thead><tr>
-            {{#each sort_headers}}{{#if (eq this.label "Requests 30d")}}{{> components/sort-header this priority="3"}}{{else}}{{> components/sort-header this}}{{/if}}{{#if @first}}<th data-priority="3">Email</th>{{/if}}{{/each}}
+            {{#each sort_headers}}{{> components/sort-header this}}{{#if @first}}<th data-priority="3">Email</th>{{/if}}{{/each}}
             <th class="sp-col-status">Status</th>
             <th class="sp-table__cell--actions sp-col-rowactions"><span class="sp-u-sr-only">Actions</span></th>
         </tr></thead>

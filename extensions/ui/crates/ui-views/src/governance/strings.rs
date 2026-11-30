@@ -1,0 +1,163 @@
+//! Every word the governance views show, so the view bodies hold none.
+
+use systemprompt_device::view::SyncErrorKind;
+use systemprompt_engine::config::{Action, Rule};
+use systemprompt_harness::client::screen::governance::{Ago, Fix, InstanceName, SyncLine};
+
+use super::PolicySource;
+
+pub const LINE: &str = "Governance";
+pub const DETAIL: &str = "Governance for this session";
+pub const RULES: &str = "Rules for this session";
+pub const DECISIONS: &str = "Recent decisions";
+pub const NO_RULES: &str = "No rules of your own";
+pub const NO_RULES_NEXT: &str =
+    "The instance default applies. Add a rule in Settings, Permissions.";
+pub const NO_DECISIONS: &str = "No decisions yet";
+pub const NO_DECISIONS_NEXT: &str =
+    "Tool calls in this session and what policy decided appear here.";
+pub const OPEN_RULES: &str = "Open permission rules";
+pub const ASK_ACCESS: &str = "Ask for access";
+pub const LOADING: &str = "Loading";
+pub const RETRY: &str = "Try again";
+pub const UNAVAILABLE: &str = "Governance unavailable";
+pub const NEXT_LOAD: &str = "Check the connection, then try again.";
+pub const OFFLINE_TITLE: &str = "Offline";
+pub const OFFLINE: &str =
+    "Showing what was last synced. Changes wait until the connection is back.";
+pub const REFUSED_TITLE: &str = "Blocked by policy";
+pub const NEXT_ASK: &str = "Ask for access and an administrator sees the rule and the scope.";
+pub const INSTANCE: &str = "Instance";
+
+#[must_use]
+pub fn instance(name: &InstanceName) -> String {
+    match name {
+        InstanceName::Label(label) => label.clone(),
+        InstanceName::Host(host) => host.clone(),
+        InstanceName::LabelAndHost { label, host } => format!("{label} ({host})"),
+    }
+}
+
+#[must_use]
+pub fn ago_words(ago: Ago) -> String {
+    match ago {
+        Ago::JustNow => "just now".to_owned(),
+        Ago::Minutes(n) => format!("{n} min ago"),
+        Ago::Hours(n) => format!("{n} h ago"),
+        Ago::Days(1) => "yesterday".to_owned(),
+        Ago::Days(n) => format!("{n} days ago"),
+    }
+}
+
+#[must_use]
+pub const fn failure(kind: SyncErrorKind) -> &'static str {
+    match kind {
+        SyncErrorKind::Unreachable => "the instance is unreachable",
+        SyncErrorKind::RateLimited => "the instance asked to slow down",
+        SyncErrorKind::Refused => "the instance refused the sign-in",
+        SyncErrorKind::KeyChanged => "the instance's signing key changed",
+        SyncErrorKind::BadSignature => "the policy's signature did not verify",
+        SyncErrorKind::Stale => "the policy is older than the one applied",
+        SyncErrorKind::Invalid => "the policy could not be read",
+        SyncErrorKind::Insecure => "the connection is not secure",
+        SyncErrorKind::Service => "the instance had a problem",
+    }
+}
+
+// Why: the short words the line rolls; the cause of a failure is said in
+// full by the label and the inspector, not squeezed into the line.
+#[must_use]
+pub fn sync(line: SyncLine) -> String {
+    match line {
+        SyncLine::SignedOut => "Signed out".to_owned(),
+        SyncLine::Inactive => "Not active".to_owned(),
+        SyncLine::NoSync => "Sync off".to_owned(),
+        SyncLine::Waiting => "Waiting to sync".to_owned(),
+        SyncLine::Syncing => "Syncing".to_owned(),
+        SyncLine::Synced { ago } => format!("Synced {}", ago_words(ago)),
+        SyncLine::Failed { ago, .. } => format!("Sync failed {}", ago_words(ago)),
+    }
+}
+
+#[must_use]
+pub fn sync_label(line: SyncLine) -> String {
+    match line {
+        SyncLine::Failed { kind, .. } => format!("{}: {}", sync(line), failure(kind)),
+        _ => sync(line),
+    }
+}
+
+#[must_use]
+pub const fn source(source: PolicySource) -> &'static str {
+    match source {
+        PolicySource::Instance => "Instance policy",
+        PolicySource::Organisation => "Organisation policy",
+        PolicySource::User => "Your settings",
+        PolicySource::Project => "Project settings",
+        PolicySource::Default => "Default",
+    }
+}
+
+#[must_use]
+pub const fn action_word(action: Action) -> &'static str {
+    match action {
+        Action::Allow => "Allow",
+        Action::Ask => "Ask",
+        Action::Deny => "Deny",
+    }
+}
+
+#[must_use]
+pub fn scope(rule: &Rule) -> String {
+    if rule.pattern == "*" {
+        format!("every {} call", rule.permission)
+    } else {
+        format!("{} on {}", rule.permission, rule.pattern)
+    }
+}
+
+#[must_use]
+pub fn rule_label(rule: &Rule, source: PolicySource) -> String {
+    format!(
+        "{}: {}, from {}",
+        action_word(rule.action),
+        scope(rule),
+        self::source(source)
+    )
+}
+
+#[must_use]
+pub fn decided(action: Action) -> &'static str {
+    match action {
+        Action::Allow => "Allowed",
+        Action::Ask => "Asked you",
+        Action::Deny => "Denied",
+    }
+}
+
+#[must_use]
+pub fn denial(rule: &Rule, source: PolicySource) -> String {
+    format!(
+        "Denied by the rule {} {}, set in {}",
+        rule.permission,
+        rule.pattern,
+        self::source(source).to_lowercase()
+    )
+}
+
+#[must_use]
+pub const fn fix(fix: Fix) -> &'static str {
+    match fix {
+        Fix::SyncNow | Fix::Wait => "Sync now",
+        Fix::SignIn => "Sign in again",
+        Fix::ReviewKey => "Review the key",
+        Fix::AskAdministrator => "Ask an administrator",
+    }
+}
+
+pub const CMD_FIX: &str = "Fix the sync problem";
+pub const CMD_INSTANCE: &str = "Show the instance";
+pub const CMD_ASK: &str = "Ask for access to the focused decision";
+pub const CMD_RULE: &str = "Open the focused rule";
+pub const CMD_RULES: &str = "Open permission rules";
+pub const CMD_RETRY: &str = "Reload governance";

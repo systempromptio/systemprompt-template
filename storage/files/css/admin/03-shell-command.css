@@ -17,6 +17,11 @@
     transition: border-color var(--sp-duration-fast) var(--sp-ease-in-out), color var(--sp-duration-fast) var(--sp-ease-in-out);
 }
 
+/* The label stays on one line so the pill keeps its height beside the search. */
+.sp-topbar__command-label {
+    white-space: nowrap;
+}
+
 .sp-topbar__command:hover {
     border-color: var(--sp-border-default);
     color: var(--sp-text-primary);

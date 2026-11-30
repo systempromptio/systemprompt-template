@@ -1,7 +1,7 @@
 // One reversible write, drawn before the server answers. Each action moves
 // through four states, written to the element as data-optimistic so CSS and
 // tests can see them: idle, pending (the local change is drawn and marked in
-// flight), confirmed (the server agreed) and rolled-back (the server refused;
+// flight), confirmed (the server agreed) and rolled-back (the server refused,
 // the change is undone in view and a toast names the cause with Retry).
 // A write the server cannot take back waits out an undo window first: the
 // change is drawn at once, the toast offers Undo, and the request leaves only
@@ -39,11 +39,11 @@ export const send = async (path, { method, body, keepalive = false }) => {
   return resp;
 };
 
-// action: { el, apply, revert, commit(keepalive), failed, done?, undo? }
-//   apply and revert draw and undraw the change synchronously;
-//   commit sends it and rejects with the server's reason;
-//   failed names the action in the rollback toast ("Could not remove Ada");
-//   undo, when present, is the message of the Undo toast and opens the window.
+// The action carries el, apply, revert, commit(keepalive), failed and the
+// optional done and undo. Apply and revert draw and undraw the change
+// synchronously, commit sends it and rejects with the server's reason, and
+// failed names the action in the rollback toast, as in "Could not remove Ada".
+// Undo, when present, is the message of the Undo toast and opens the window.
 export const runOptimistic = (action) => {
   const { el, apply, revert, commit, failed, done, undo } = action;
   mark(el, STATE.pending);
