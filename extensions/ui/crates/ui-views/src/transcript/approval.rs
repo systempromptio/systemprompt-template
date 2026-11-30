@@ -173,6 +173,10 @@ pub fn approval_card<S: 'static>(
 ) -> El {
     if size.is_compact() {
         approval_card_in(t, approval, size, send, CardFrame::default())
+    } else if approval.phase == ApprovalPhase::Decided(ApprovalDecision::Denied) {
+        // Why: the tool's own row already says it was denied and what to do
+        // next; a second line would repeat it.
+        col().key(format!("approval-record-{}", approval.call))
     } else if approval.phase.is_settled() {
         record(t, approval, size)
     } else {

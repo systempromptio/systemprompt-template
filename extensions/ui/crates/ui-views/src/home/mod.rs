@@ -158,7 +158,7 @@ fn sessions<S: 'static>(
 ) -> El {
     let s = &t.layout.space;
     let new = ButtonProps::new("home-new-session", strings::NEW_SESSION)
-        .kind(ButtonKind::Secondary)
+        .kind(ButtonKind::Ghost)
         .view(t, move |state: &mut S| send(state, FrameIntent::NewSession))
         .on_press_tx(move |state: &mut S, tx| {
             send(state, FrameIntent::NewSession);

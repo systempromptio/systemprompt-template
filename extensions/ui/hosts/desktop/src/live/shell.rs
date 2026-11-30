@@ -5,7 +5,7 @@
 
 use systemprompt_harness::client::screen::frame::TitleBarModel;
 use systemprompt_ui_views::components::theme::Tokens;
-use systemprompt_ui_views::components::theme::rune::{El, col};
+use systemprompt_ui_views::components::theme::rune::{El, col, row};
 use systemprompt_harness::client::screen::governance::InstanceName;
 use systemprompt_ui_views::composer::{EmptyParts, Placement, composer, empty_session_with};
 use systemprompt_ui_views::docks::{dock, with_composer};
@@ -83,13 +83,33 @@ pub(super) fn tabbed(
         let (main, docked) = reading(app, t, size, &shell);
         // Why: with the title in its tab, the session's header (its state,
         // its model, its changes) heads the conversation instead of the bar.
+        let s = &t.layout.space;
         let main = match header(app, t, size) {
+            // Why: the header is its own band on the ground over the
+            // conversation, and the conversation is cut at its top edge, so
+            // a scrolled reply passes under the band and never through it.
             Some(head) => col()
                 .key("session")
                 .w_full()
                 .h_full()
-                .child(head)
-                .child(col().w_full().grow(1.0).min_h(t.layout.space.none).child(main)),
+                .child(
+                    row()
+                        .key("session-head")
+                        .w_full()
+                        .pt(s.sm)
+                        .pb(s.sm)
+                        .fill(t.kit.c.bg_base)
+                        .child(head),
+                )
+                .child(
+                    col()
+                        .key("session-body")
+                        .w_full()
+                        .grow(1.0)
+                        .min_h(s.none)
+                        .clip_soft(s.none)
+                        .child(main),
+                ),
             None => main,
         };
         let mut parts = FrameParts::tabbed(bar, main);
