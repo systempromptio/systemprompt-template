@@ -5,14 +5,15 @@
 //! with who made it and when.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
-use systemprompt_ui_components::empty_state::EmptyState;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::markdown::Markdown;
+use systemprompt_ui_components::notice::InlineNotice;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::skeleton::Skeleton;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, ScrollSpec, col, el, row, text};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
+use systemprompt_ui_components::typography::{self, TextRole};
 
 use super::model::{DrivePreview, PreviewBody, RevisionLine};
 use super::row::{entry_key, ident, target};
@@ -26,6 +27,11 @@ pub const PREVIEW_HEADING_KEY: &str = "drive-preview-heading";
 // Why: the skeleton's lines stand for the first paragraph a document most
 // often opens on.
 const BODY_LINES: usize = 4;
+
+// Why: a document reads at a prose measure, about seventy characters of
+// body copy, however wide the inspector pane is dragged; the pane needs
+// this plus its gutters to show a line whole.
+pub const MEASURE: f32 = 640.0;
 
 #[must_use]
 pub fn preview_match(id: &str) -> String {
@@ -68,9 +74,16 @@ pub fn drive_preview<S: 'static>(
         .px(s.md)
         .pb(s.md)
         .gap(s.lg)
-        .child(body::<S>(t, &preview.body))
-        .child(details(t, &preview.facts))
-        .child(revisions(t, &preview.revisions));
+        .child(
+            col()
+                .key("preview-measure")
+                .w_full()
+                .max_w(MEASURE)
+                .gap(s.lg)
+                .child(body::<S>(t, &preview.body, size))
+                .child(details(t, &preview.facts, size))
+                .child(revisions(t, &preview.revisions, size)),
+        );
     root.child(body)
 }
 
@@ -80,16 +93,19 @@ fn header<S: 'static>(
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
-    let k = &t.kit;
     let s = &t.layout.space;
     let id = preview.id.as_str();
-    let heading = ident(t, &preview.name, preview.kind, (false, true))
+    let heading = ident(t, &preview.name, preview.kind, (false, true), size)
         .key(PREVIEW_HEADING_KEY)
         .role("heading")
         .level(1)
         .label(preview.name.clone())
         .focusable(true)
-        .focus_ring(s.xxs, s.none, k.c.border_focus)
+        .focus_ring(
+            systemprompt_ui_components::focus::width(t),
+            s.none,
+            systemprompt_ui_components::focus::color(t),
+        )
         .matched(preview_match(id))
         .matched_motion(t.motion.morph);
     let open = ButtonProps::new("preview-open", strings::OPEN_IN_BROWSER)
@@ -127,7 +143,7 @@ fn header<S: 'static>(
         .child(row().w_full().child(open))
 }
 
-fn body<S: 'static>(t: &Tokens, body: &PreviewBody) -> El {
+fn body<S: 'static>(t: &Tokens, body: &PreviewBody, size: SizeClass) -> El {
     let k = &t.kit;
     let slot = col().key("preview-body").w_full();
     match body {
@@ -149,36 +165,33 @@ fn body<S: 'static>(t: &Tokens, body: &PreviewBody) -> El {
                     .view(t, |_: &mut S, _| {}),
             );
             if *truncated {
-                slot = slot.child(muted(t, "preview-truncated", strings::TRUNCATED));
+                slot = slot.child(muted(t, "preview-truncated", strings::TRUNCATED, size));
             }
             slot
         },
         PreviewBody::Text(words) => slot.child(
             text(words.clone())
                 .key("preview-text")
-                .font(k.ty.mono)
+                .font(TextRole::Mono.style(t, size))
                 .color(k.c.text_base)
                 .wrap(),
         ),
-        PreviewBody::None => slot.child(muted(t, "preview-none", strings::NO_BODY)),
+        PreviewBody::None => slot.child(muted(t, "preview-none", strings::NO_BODY, size)),
+        // Why: the preview is one part of the page that failed; the header's
+        // Open in the browser is the way on, so the notice carries no action.
         PreviewBody::Failed { cause } => slot.child(
-            EmptyState::new("preview-failed", strings::PREVIEW)
-                .icon(&glyphs::CIRCLE_X)
-                .description(explain(cause, strings::NEXT_PREVIEW))
+            InlineNotice::new("preview-failed", explain(cause, strings::NEXT_PREVIEW))
+                .size_class(size)
                 .build(t),
         ),
     }
 }
 
-fn muted(t: &Tokens, key: &str, words: &str) -> El {
-    text(words.to_owned())
-        .key(key.to_owned())
-        .font(t.kit.ty.small)
-        .color(t.kit.c.text_muted)
-        .wrap()
+fn muted(t: &Tokens, key: &str, words: &str, size: SizeClass) -> El {
+    typography::meta(t, size, words).key(key.to_owned()).wrap()
 }
 
-fn section(t: &Tokens, key: &str, title: &str) -> El {
+fn section(t: &Tokens, key: &str, title: &str, size: SizeClass) -> El {
     col()
         .key(key.to_owned())
         .role("group")
@@ -186,83 +199,87 @@ fn section(t: &Tokens, key: &str, title: &str) -> El {
         .w_full()
         .gap(t.layout.space.xxs)
         .child(
-            text(title.to_owned())
+            typography::item_title(t, size, title)
                 .role("heading")
-                .level(2)
-                .font(t.kit.ty.small_medium)
-                .color(t.kit.c.text_muted),
+                .level(2),
         )
 }
 
-fn details(t: &Tokens, facts: &[(String, String)]) -> El {
-    let k = &t.kit;
-    let s = &t.layout.space;
-    section(t, "preview-details", strings::DETAILS).children(facts.iter().enumerate().map(
-        |(i, (name, value))| {
-            row()
-                .key(format!("detail-{i}"))
-                .w_full()
-                .gap(s.sm)
-                .child(
-                    text(name.clone())
-                        .font(k.ty.small)
-                        .color(k.c.text_muted)
-                        .w_frac(0.35),
-                )
-                .child(
-                    text(value.clone())
-                        .font(k.ty.small)
-                        .color(k.c.text_base)
-                        .grow(1.0)
-                        .wrap(),
-                )
-        },
-    ))
+// Why: a name and its value in two columns; the value takes the rest and
+// wraps.
+pub(crate) fn pair(t: &Tokens, key: String, (name, value): (&str, &str), size: SizeClass) -> El {
+    row()
+        .key(key)
+        .w_full()
+        .gap(t.layout.space.sm)
+        .child(typography::meta(t, size, name).w_frac(NAME_SHARE))
+        .child(typography::body(t, size, value).grow(1.0).wrap())
 }
 
-fn revisions(t: &Tokens, list: &[RevisionLine]) -> El {
-    let k = &t.kit;
+// Why: the name column's share of a pair's row.
+const NAME_SHARE: f32 = 0.35;
+
+fn details(t: &Tokens, facts: &[(String, String)], size: SizeClass) -> El {
+    section(t, "preview-details", strings::DETAILS, size).children(
+        facts
+            .iter()
+            .enumerate()
+            .map(|(i, (name, value))| pair(t, format!("detail-{i}"), (name, value), size)),
+    )
+}
+
+// Why: one dated line of a history: the change, who made it (giving way
+// in a narrow pane) and when, relative; the label carries the absolute.
+pub(crate) fn dated(
+    t: &Tokens,
+    key: String,
+    label: String,
+    (change, by, ago): (&str, &str, String),
+    size: SizeClass,
+) -> El {
     let s = &t.layout.space;
-    let group = section(t, "preview-revisions", strings::REVISIONS);
+    let meta = look::tabular(TextRole::Meta.style(t, size));
+    row()
+        .key(key)
+        .role("listitem")
+        .label(label)
+        .w_full()
+        .py(s.xxs)
+        .gap(s.sm)
+        .child(typography::body(t, size, change).a11y_hidden())
+        .child(el().grow(1.0))
+        .child(
+            typography::meta(t, size, by)
+                .shrink()
+                .min_w(s.none)
+                .truncate()
+                .a11y_hidden(),
+        )
+        .child(
+            text(ago)
+                .font(meta)
+                .color(TextRole::Meta.ink(t))
+                .a11y_hidden(),
+        )
+}
+
+fn revisions(t: &Tokens, list: &[RevisionLine], size: SizeClass) -> El {
+    let group = section(t, "preview-revisions", strings::REVISIONS, size);
     if list.is_empty() {
-        return group.child(muted(t, "no-revisions", strings::NO_REVISIONS));
+        return group.child(muted(t, "no-revisions", strings::NO_REVISIONS, size));
     }
     let items = col()
         .role("list")
         .label(strings::REVISIONS)
         .w_full()
         .children(list.iter().map(|r| {
-            row()
-                .key(format!("revision-{}", r.id.as_str()))
-                .role("listitem")
-                .label(strings::revision(&r.label, &r.by, &r.when.absolute))
-                .w_full()
-                .py(s.xxs)
-                .gap(s.sm)
-                .child(
-                    text(r.label.clone())
-                        .font(k.ty.ui)
-                        .color(k.c.text_base)
-                        .a11y_hidden(),
-                )
-                .child(el().grow(1.0))
-                .child(
-                    // Why: in a narrow panel the name gives way, not the
-                    // change it made; the spacer before it keeps it right.
-                    text(r.by.clone())
-                        .font(k.ty.small)
-                        .color(k.c.text_muted)
-                        .shrink()
-                        .min_w(s.none)
-                        .truncate()
-                        .a11y_hidden(),
-                )
-                .child(
-                    text(strings::ago(r.when.ago_ms))
-                        .font(look::tabular(k.ty.small))
-                        .color(k.c.text_muted)
-                        .a11y_hidden(),
-                )
+            dated(
+                t,
+                format!("revision-{}", r.id.as_str()),
+                strings::revision(&r.label, &r.by, &r.when.absolute),
+                (&r.label, &r.by, strings::ago(r.when.ago_ms)),
+                size,
+            )
         }));
     group.child(items)
 }

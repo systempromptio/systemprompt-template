@@ -2,11 +2,12 @@
 
 use std::sync::OnceLock;
 
-use systemprompt_engine::store::{IdClock, SessionId};
+
 use systemprompt_ui_views::components::drawer::DrawerState;
 use systemprompt_ui_views::components::feedback::Tone;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::components::toast::{ToastQueue, ToastSpec};
+use systemprompt_ui_views::composer::ComposerState;
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::governance::{GovernanceDetail, PageLoad};
 use systemprompt_ui_views::notifications::InboxModel;
@@ -14,8 +15,10 @@ use systemprompt_ui_views::settings::{
     RuleDraft, SaveBook, SaveState, SettingsSection, ThemeChoice,
 };
 use systemprompt_ui_views::signin::{AddressProblem, SignInProblem, SignInStage};
+use systemprompt_ui_views::transcript::{Load, TranscriptState};
 
 use crate::data;
+use crate::session::Sessions;
 
 pub(crate) static CLASS: OnceLock<SizeClass> = OnceLock::new();
 pub(crate) static WIDTH: OnceLock<f32> = OnceLock::new();
@@ -44,15 +47,18 @@ pub(crate) struct Demo {
     pub(crate) toasts: ToastQueue,
     pub(crate) drawer: DrawerState,
     pub(crate) inspector_drawer: DrawerState,
+    pub(crate) sessions: Sessions,
+    pub(crate) transcript: TranscriptState,
+    pub(crate) composer: ComposerState,
 }
 
 impl Default for Demo {
     fn default() -> Self {
-        let session = SessionId::mint(&IdClock::new());
+        let sessions = Sessions::new();
         let compact = CLASS.get().is_some_and(|c| c.is_compact());
         Self {
             page: Page::SignIn,
-            inbox: data::inbox(PageLoad::Ready, &session),
+            inbox: data::inbox(PageLoad::Ready, sessions.open()),
             stage: SignInStage::Welcome,
             address: TextEdit::default(),
             section: (!compact).then_some(SettingsSection::Account),
@@ -65,6 +71,15 @@ impl Default for Demo {
             toasts: ToastQueue::new(3),
             drawer: DrawerState::default(),
             inspector_drawer: DrawerState::default(),
+            sessions,
+            transcript: TranscriptState {
+                load: Load::Ready,
+                ..TranscriptState::default()
+            },
+            composer: ComposerState {
+                model: Some("Claude Sonnet".to_owned()),
+                ..ComposerState::default()
+            },
         }
     }
 }

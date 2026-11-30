@@ -1,7 +1,8 @@
 // Settings' page states at every size: loading as skeleton rows at the
 // content's row height with the heading where it lands (zero shift), a read
-// that failed with its cause and a retry, offline over the last content,
-// and a refusal by policy with the way to ask for access.
+// that failed with its cause and a retry as a callout, offline as the last
+// content with no banner of its own, and a refusal by policy as a callout
+// with the way to ask for access.
 
 use systemprompt_engine::config::{Action, Rule};
 use systemprompt_ui_views::frame::SizeClass;
@@ -89,10 +90,10 @@ fn failed_offline_and_refused_each_say_why_and_what_next() {
             );
             assert_state(&failed, size);
             assert!(has(&failed, "settings-retry"));
-            let state = find(&failed, "settings-failed-state");
+            let state = find(&failed, "settings-failed");
             assert!(
-                format!("{:?}{:?}", state.label, state.description).contains("did not answer")
-                    || has(&failed, "settings-failed")
+                format!("{:?}", state.description).contains("did not answer"),
+                "the callout says the cause"
             );
 
             let offline = run(
@@ -102,8 +103,8 @@ fn failed_offline_and_refused_each_say_why_and_what_next() {
                 dark,
             );
             assert!(
-                has(&offline, "settings-offline") && has(&offline, "fact-address"),
-                "offline keeps the last content"
+                !has(&offline, "settings-offline") && has(&offline, "fact-address"),
+                "offline keeps the last content and leaves the strip to the frame"
             );
 
             let refused = run(
@@ -113,7 +114,7 @@ fn failed_offline_and_refused_each_say_why_and_what_next() {
                 dark,
             );
             assert_state(&refused, size);
-            assert_eq!(find(&refused, "settings-refused").role, "group");
+            assert_eq!(find(&refused, "settings-refused").role, "status");
             assert!(
                 has(&refused, "settings-ask"),
                 "a refusal offers Ask for access"

@@ -21,12 +21,12 @@ pub fn governance_bindings() -> Vec<Binding<GovernanceIntent>> {
     vec![
         palette(GovernanceIntent::FixSync(FIX), strings::CMD_FIX),
         palette(GovernanceIntent::OpenInstance, strings::CMD_INSTANCE),
-        chord(GovernanceIntent::AskForAccess, "Cmd+Shift+A"),
+        chord(GovernanceIntent::AskForAccess, "Mod+Shift+A"),
         palette(GovernanceIntent::AskForAccess, strings::CMD_ASK),
         chord(GovernanceIntent::OpenRule, "Enter"),
         palette(GovernanceIntent::OpenRule, strings::CMD_RULE),
         palette(GovernanceIntent::OpenRules, strings::CMD_RULES),
-        chord(GovernanceIntent::RetryLoad, "Cmd+R"),
+        chord(GovernanceIntent::RetryLoad, "Mod+R"),
         palette(GovernanceIntent::RetryLoad, strings::CMD_RETRY),
     ]
 }

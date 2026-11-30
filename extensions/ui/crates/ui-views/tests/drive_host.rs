@@ -65,6 +65,7 @@ pub fn apply(app: &mut DriveApp, intent: DriveIntent) {
                 app.page.preview = Some(fixture::preview(id.as_str(), markdown()));
             }
         },
+        DriveIntent::ToggleSyncIssues => app.page.issues_open = !app.page.issues_open,
         DriveIntent::ClosePreview => {
             app.page.selected = None;
             app.page.preview = None;

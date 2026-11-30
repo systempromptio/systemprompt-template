@@ -2,28 +2,17 @@
 //! ask or deny chip, what it covers and where it is set), a Remove on the
 //! rules this app writes, and the editor under the list.
 
-use systemprompt_ui_components::badge::Badge;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
 use systemprompt_ui_components::empty_state::EmptyState;
-use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, col, row, text};
-
-use systemprompt_engine::config::Action;
+use systemprompt_ui_components::theme::rune::{El, col, row};
+use systemprompt_ui_components::typography;
 
 use super::editor::editor;
 use super::save::{in_flight, refusal};
 use super::{RuleRow, SaveState, SettingsHost, SettingsIntent, SettingsModel, strings};
-use crate::governance::{action_word, source_words, touch_height};
-
-const fn tone(action: Action) -> Tone {
-    match action {
-        Action::Allow => Tone::Success,
-        Action::Ask => Tone::Warning,
-        Action::Deny => Tone::Danger,
-    }
-}
+use crate::governance::{action_chip, action_word, source_words, touch_height};
 
 fn scope(row: &RuleRow) -> String {
     format!("{} {}", row.rule.permission, row.rule.pattern)
@@ -39,14 +28,14 @@ const IN_FLIGHT: f32 = 0.6;
 
 fn rule_row<S: 'static>(
     t: &Tokens,
+    model: &SettingsModel<'_>,
     r: &RuleRow,
-    state: &SaveState,
     size: SizeClass,
     host: SettingsHost<S>,
 ) -> El {
-    let k = &t.kit;
     let s = &t.layout.space;
     let key = format!("rule-{}", r.id.as_str());
+    let state = &model.saves.get(&key);
     let send = host.send;
     let words = action_word(r.rule.action);
     let mut line = row()
@@ -55,14 +44,7 @@ fn rule_row<S: 'static>(
         .min_h(touch_height(t, size))
         .gap(s.sm)
         .center_y()
-        .child(
-            Badge::new(words)
-                .tone(tone(r.rule.action))
-                .pill()
-                .build(t)
-                .key(format!("{key}-action"))
-                .a11y_hidden(),
-        )
+        .child(action_chip(t, format!("{key}-action"), r.rule.action, words, size).a11y_hidden())
         .child(
             col()
                 .a11y_hidden()
@@ -70,20 +52,13 @@ fn rule_row<S: 'static>(
                 .shrink()
                 .min_w(s.none)
                 .child(
-                    text(scope(r))
+                    typography::body(t, size, scope(r))
                         .key(format!("{key}-scope"))
-                        .font(k.ty.ui)
-                        .color(k.c.text_base)
                         .truncate(),
                 )
-                .child(
-                    text(source(r))
-                        .key(format!("{key}-source"))
-                        .font(k.ty.small)
-                        .color(k.c.text_muted),
-                ),
+                .child(typography::meta(t, size, source(r)).key(format!("{key}-source"))),
         )
-        .children(in_flight(t, &key, state));
+        .children(in_flight(t, model, &key, state, size));
     if r.editable {
         let id = r.id.clone();
         line = line.child(
@@ -98,10 +73,8 @@ fn rule_row<S: 'static>(
         );
     } else {
         line = line.child(
-            text(strings::MANAGED)
+            typography::meta(t, size, strings::MANAGED)
                 .key(format!("{key}-managed"))
-                .font(k.ty.small)
-                .color(k.c.text_muted)
                 .a11y_hidden(),
         );
     }
@@ -118,7 +91,7 @@ fn rule_row<S: 'static>(
         })
         .motion(t.motion.control)
         .child(line)
-        .children(refusal(t, &key, state))
+        .children(refusal(t, &key, state, size))
 }
 
 pub(super) fn rules<S: 'static>(
@@ -139,10 +112,12 @@ pub(super) fn rules<S: 'static>(
             .label(strings::RULES)
             .w_full()
             .gap(s.xxs)
-            .children(model.rules.iter().map(|r| {
-                let state = model.saves.get(&format!("rule-{}", r.id.as_str()));
-                rule_row(t, r, &state, size, host)
-            }))
+            .children(
+                model
+                    .rules
+                    .iter()
+                    .map(|r| rule_row(t, model, r, size, host)),
+            )
     };
     col()
         .key("rules")

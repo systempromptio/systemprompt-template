@@ -1,8 +1,10 @@
 //! Every dock intent on a key or in the command palette, in the table shape
-//! the transcript's uses. Enter and Escape mean the head request's yes and
-//! no; A starts widening an approval; digits pick a question's options.
+//! the transcript's uses, written in the kit's platform notation. An
+//! approval answers on the approval card's own keys (Mod+Enter, Mod+Backspace,
+//! A, then Escape to back out of widening); digits pick a question's
+//! options and Enter answers it.
 
-use super::DockIntent;
+use super::{DockIntent, strings};
 use crate::transcript::{Binding, IntoMake, Make, chord, palette};
 
 impl IntoMake<Self> for DockIntent {
@@ -11,20 +13,28 @@ impl IntoMake<Self> for DockIntent {
     }
 }
 
+pub const APPROVE_KEYS: &str = "Mod+Enter";
+pub const DENY_KEYS: &str = "Mod+Backspace";
+pub const ALWAYS_KEYS: &str = "A";
+
 #[must_use]
 pub fn dock_bindings() -> Vec<Binding<DockIntent>> {
     vec![
-        chord(DockIntent::Approve, "Enter"),
-        chord(DockIntent::Deny, "Escape"),
-        chord(DockIntent::Widen, "A"),
-        chord(DockIntent::ConfirmWiden, "Enter"),
+        chord(DockIntent::Approve, APPROVE_KEYS),
+        chord(DockIntent::Deny, DENY_KEYS),
+        chord(DockIntent::Widen, ALWAYS_KEYS),
+        chord(DockIntent::ConfirmWiden, APPROVE_KEYS),
         chord(DockIntent::CancelWiden, "Escape"),
         chord(DockIntent::ToggleOption, "1"),
-        chord(DockIntent::Answer, "Cmd+Enter"),
+        chord(DockIntent::Answer, "Enter"),
         chord(DockIntent::Dismiss, "Escape"),
-        chord(DockIntent::FocusDock, "Cmd+Shift+A"),
-        palette(DockIntent::FocusDock, "Go to the waiting request"),
-        palette(DockIntent::Approve, "Approve the waiting request"),
-        palette(DockIntent::Deny, "Deny the waiting request"),
+        chord(DockIntent::Collapse, "Escape"),
+        chord(DockIntent::FocusDock, "Mod+Shift+A"),
+        palette(DockIntent::BringForward, strings::BRING_FORWARD),
+        palette(DockIntent::Collapse, strings::HIDE),
+        palette(DockIntent::Expand, strings::UNHIDE),
+        palette(DockIntent::FocusDock, strings::FOCUS),
+        palette(DockIntent::Approve, strings::APPROVE_HEAD),
+        palette(DockIntent::Deny, strings::DENY_HEAD),
     ]
 }

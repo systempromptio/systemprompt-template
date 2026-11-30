@@ -15,15 +15,15 @@ const SCHEMES: [ThemeChoice; 3] = [ThemeChoice::System, ThemeChoice::Light, Them
 
 // Why: the save's state sits directly under the choices it is about, so
 // Saving and a rollback read with the control at every width.
-fn control(t: &Tokens, key: &str, control: El, model: &SettingsModel<'_>) -> El {
+fn control(t: &Tokens, key: &str, control: El, model: &SettingsModel<'_>, size: SizeClass) -> El {
     let state = model.saves.get(key);
     col()
         .key(format!("{key}-control"))
         .w_full()
         .gap(t.layout.space.xs)
         .child(control)
-        .children(in_flight(t, key, &state))
-        .children(refusal(t, key, &state))
+        .children(in_flight(t, model, key, &state, size))
+        .children(refusal(t, key, &state, size))
 }
 
 pub(super) fn appearance<S: 'static>(
@@ -69,6 +69,6 @@ pub(super) fn appearance<S: 'static>(
         .key("appearance")
         .w_full()
         .gap(t.layout.space.lg)
-        .child(control(t, "scheme", scheme, model))
-        .child(control(t, "brand", brand, model))
+        .child(control(t, "scheme", scheme, model, size))
+        .child(control(t, "brand", brand, model, size))
 }

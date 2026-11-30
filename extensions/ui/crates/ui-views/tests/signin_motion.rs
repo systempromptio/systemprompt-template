@@ -91,16 +91,7 @@ fn cell(
     )
 }
 
-// Why: under reduced motion Rune lands layout at once and keeps only the
-// fade, so the surface takes the new step's height in one frame by design;
-// these rows apply to the reduced cells alone.
 const ALLOW: &[AllowRow] = &[
-    AllowRow::new(
-        "jump",
-        "signin-card",
-        "step-slide-reduced",
-        "reduced motion lands the surface's height at once",
-    ),
     // Why: a flight turned back half way hands the mark's velocity to the
     // return flight, so it carries on a few points before turning: Rune's
     // matched handover keeps velocity by design, and graphite's short morph

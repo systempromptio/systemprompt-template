@@ -76,30 +76,6 @@ pub fn keycaps(t: &Tokens, key: impl Into<String>, binding: &str) -> El {
     systemprompt_ui_components::palette::keycaps(t, binding).key(key)
 }
 
-// Why: the keys that act here, each the kit's keycaps and a word; hidden
-// from the accessibility tree, since each control already names its key.
-#[must_use]
-pub fn key_hints(t: &Tokens, hints: &[(&str, &str)]) -> El {
-    let k = &t.kit;
-    let s = &t.layout.space;
-    row()
-        .key("key-hints")
-        .gap(s.md)
-        .center_y()
-        .a11y_hidden()
-        .children(hints.iter().map(|(key, what)| {
-            row()
-                .gap(s.xxs)
-                .center_y()
-                .child(systemprompt_ui_components::palette::keycaps(t, key))
-                .child(
-                    text((*what).to_owned())
-                        .font(k.ty.small)
-                        .color(k.c.text_muted),
-                )
-        }))
-}
-
 // Why: a page's column: the frame owns the reading measure, so a page in
 // the main area fills the column the frame gives it.
 #[must_use]

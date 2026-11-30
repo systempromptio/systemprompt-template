@@ -1,6 +1,7 @@
 // One test binary for the Drive page: every state at every size, brand
 // and scheme, the tree by keyboard, the 5,000-row scroll and the motion.
 
+mod drive_design;
 mod drive_host;
 mod drive_keys;
 mod drive_motion;

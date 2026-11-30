@@ -81,6 +81,17 @@ fn notices_group_by_day_with_unread_marked_and_counted() {
 }
 
 #[test]
+fn offline_shows_the_last_notices_with_no_banner_of_its_own() {
+    for (size, window) in sizes() {
+        let mut app = InboxApp::new(BRAND, false, size);
+        app.model = model(PageLoad::Offline);
+        let rt = run(app, view, window, false);
+        assert!(!has(&rt, "inbox-offline"), "the frame's strip says offline");
+        assert!(has(&rt, "notice-n1"));
+    }
+}
+
+#[test]
 fn an_empty_inbox_says_so_and_offers_to_check_again() {
     for (size, window) in sizes() {
         let mut app = InboxApp::new(BRAND, false, size);
@@ -106,9 +117,14 @@ fn loading_rows_stand_where_the_notices_land() {
                 find(&loading, "inbox-header").rect,
                 find(&ready, "inbox-header").rect
             );
+            let padded = two_line_height(t, size) + t.layout.space.sm * 2.0;
             let row = find(&loading, "inbox-loading-row-0").rect;
-            assert!((row[3] - two_line_height(t, size)).abs() < 0.5);
-            assert!(find(&ready, "notice-n3").rect[3] + 0.5 >= two_line_height(t, size));
+            assert!((row[3] - padded).abs() < 0.5, "{row:?}");
+            let notice = find(&ready, "notice-n3").rect;
+            assert!(
+                (notice[3] - padded).abs() < 0.5,
+                "a row keeps a space step above and below: {notice:?}"
+            );
         }
     }
 }

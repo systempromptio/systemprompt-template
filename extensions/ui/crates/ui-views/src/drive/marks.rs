@@ -4,7 +4,7 @@
 
 use std::f32::consts::FRAC_PI_2;
 
-use systemprompt_ui_components::badge::Badge;
+use systemprompt_ui_components::chip::{Chip, ChipTone};
 use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::indicators::StatusDot;
 use systemprompt_ui_components::size_class::SizeClass;
@@ -62,8 +62,8 @@ pub(super) fn disclosure<S: 'static>(
 // Why: a row in sync says nothing; one moving shows a breathing dot, and a
 // conflict or a failure says so in words in its tone, since a colour alone
 // is no legend. The row's label carries the state for a screen reader.
-pub(super) fn mark(t: &Tokens, sync: &EntrySync) -> El {
-    let size = t.layout.space.sm;
+pub(super) fn mark(t: &Tokens, sync: &EntrySync, size: SizeClass) -> El {
+    let side = t.layout.space.sm;
     let dot = |tone: Tone, pulse: bool| {
         StatusDot::new("sync", tone, strings::sync(sync))
             .pulse(pulse)
@@ -72,18 +72,20 @@ pub(super) fn mark(t: &Tokens, sync: &EntrySync) -> El {
             .a11y_hidden()
     };
     match sync {
-        EntrySync::Synced | EntrySync::CloudOnly => el().key("sync").size(size, size).a11y_hidden(),
+        EntrySync::Synced | EntrySync::CloudOnly => el().key("sync").size(side, side).a11y_hidden(),
         EntrySync::Syncing => dot(Tone::Info, true),
         EntrySync::Pending => dot(Tone::Neutral, false),
-        EntrySync::Conflict => Badge::new(strings::CONFLICT)
-            .tone(Tone::Warning)
-            .build(t)
-            .key("sync")
-            .a11y_hidden(),
-        EntrySync::Failed { .. } => Badge::new(strings::NOT_SYNCED)
-            .tone(Tone::Danger)
-            .build(t)
-            .key("sync")
-            .a11y_hidden(),
+        EntrySync::Conflict => chip(t, strings::CONFLICT, ChipTone::Warning, size),
+        EntrySync::Failed { .. } => chip(t, strings::NOT_SYNCED, ChipTone::Danger, size),
     }
+}
+
+// Why: a status word on a row is the kit's one chip, in the tone of the
+// state it names.
+pub(super) fn chip(t: &Tokens, words: &str, tone: ChipTone, size: SizeClass) -> El {
+    Chip::new("sync", words)
+        .tone(tone)
+        .size_class(size)
+        .build(t)
+        .a11y_hidden()
 }

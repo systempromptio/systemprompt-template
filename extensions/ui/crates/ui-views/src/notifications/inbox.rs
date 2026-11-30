@@ -10,13 +10,14 @@ use systemprompt_ui_components::layout::SectionHeader;
 use systemprompt_ui_components::motion;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, row, text};
+use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, row};
 use systemprompt_ui_components::theme::rune_kit::{RollingText, glyphs};
+use systemprompt_ui_components::typography::{self, TextRole};
 
 use super::row::notice_row;
 use super::{Dispatch, InboxModel, Notice, NotificationIntent, strings};
 use crate::governance::{
-    PageLoad, failed, offline, refused, skeleton_rows, touch_height, two_line_height,
+    Failure, PageLoad, failed, refused, skeleton_rows, touch_height, two_line_height,
 };
 
 pub const INBOX_KEY: &str = "inbox";
@@ -70,14 +71,12 @@ fn header<S: 'static>(t: &Tokens, model: &InboxModel, size: SizeClass, send: Dis
         .gap(s.sm)
         .center_y()
         .child(
-            text(strings::INBOX)
+            typography::page_title(t, size, strings::INBOX)
                 .key(INBOX_HEADING)
                 .role("heading")
                 .label(strings::INBOX)
                 .level(1)
-                .focusable(true)
-                .font(t.headings.heading)
-                .color(k.c.text_base),
+                .focusable(true),
         )
         .children(known.then(|| {
             col()
@@ -87,7 +86,7 @@ fn header<S: 'static>(t: &Tokens, model: &InboxModel, size: SizeClass, send: Dis
                 .live_region(LiveRegion::Polite)
                 .child(
                     RollingText::new("inbox-count-words", count)
-                        .font(k.ty.small_medium)
+                        .font(TextRole::Meta.style(t, size))
                         .color(k.c.text_muted)
                         .spring(t.motion.control)
                         .build(k)
@@ -184,21 +183,25 @@ pub fn inbox<S: 'static>(t: &Tokens, model: &InboxModel, size: SizeClass, send: 
             t,
             "inbox-loading",
             SKELETON_ROWS,
-            two_line_height(t, size),
+            two_line_height(t, size) + t.layout.space.sm * 2.0,
+            t.kit.c.layer_01,
         )),
         PageLoad::Failed { cause } => {
             let retry = button(
                 Ctx { t, size, send },
                 "inbox-retry",
                 strings::RETRY,
-                ButtonKind::Primary,
+                ButtonKind::Secondary,
                 NotificationIntent::Refresh,
             );
             body.child(failed(
                 t,
-                "inbox-failed",
-                strings::UNAVAILABLE,
-                cause,
+                &Failure {
+                    key: "inbox-failed",
+                    title: strings::UNAVAILABLE,
+                    cause,
+                },
+                size,
                 retry,
             ))
         },
@@ -207,15 +210,12 @@ pub fn inbox<S: 'static>(t: &Tokens, model: &InboxModel, size: SizeClass, send: 
                 Ctx { t, size, send },
                 "inbox-ask",
                 crate::governance::ASK_ACCESS,
-                ButtonKind::Primary,
+                ButtonKind::Secondary,
                 NotificationIntent::AskForAccess,
             );
-            body.child(refused(t, "inbox-refused", refusal, ask))
+            body.child(refused(t, "inbox-refused", refusal, size, ask))
         },
-        PageLoad::Offline => body
-            .child(offline(t, "inbox-offline"))
-            .children(content(t, model, size, send)),
-        PageLoad::Ready => body.children(content(t, model, size, send)),
+        PageLoad::Offline | PageLoad::Ready => body.children(content(t, model, size, send)),
     };
     // Why: the page fades as it leaves for the subject a row opened, so the
     // row's title flies over a page that is going rather than a gap.

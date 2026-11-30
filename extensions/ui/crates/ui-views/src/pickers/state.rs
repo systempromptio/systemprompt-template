@@ -1,7 +1,9 @@
 //! What the host holds for the pickers: which one is open, its query, its
-//! active row, and the element that opened it, which takes focus back when
-//! it closes.
+//! active row, how far its Compact sheet is raised, and the element that
+//! opened it, which takes focus back when it closes and anchors it while
+//! open.
 
+use systemprompt_ui_components::drawer::DrawerState;
 use systemprompt_ui_components::theme::rune::TextEdit;
 
 use super::PickerKind;
@@ -13,6 +15,7 @@ pub struct PickerState {
     search: TextEdit,
     active: usize,
     opener: Option<String>,
+    sheet: DrawerState,
 }
 
 impl PickerState {
@@ -24,12 +27,14 @@ impl PickerState {
         self.search.focused = true;
         self.active = 0;
         self.opener = Some(opener.into());
+        self.sheet.open();
     }
 
     // Why: closes the picker and hands back the opener's key, for focus.
     pub fn close(&mut self) -> Option<String> {
         self.kind = None;
         self.search.focused = false;
+        self.sheet.close();
         self.opener.take()
     }
 
@@ -72,6 +77,14 @@ impl PickerState {
 
     pub(crate) fn search_mut(&mut self) -> &mut TextEdit {
         &mut self.search
+    }
+
+    pub(crate) const fn sheet(&self) -> &DrawerState {
+        &self.sheet
+    }
+
+    pub(crate) fn sheet_mut(&mut self) -> &mut DrawerState {
+        &mut self.sheet
     }
 
     pub(crate) fn set_active(&mut self, at: usize) {

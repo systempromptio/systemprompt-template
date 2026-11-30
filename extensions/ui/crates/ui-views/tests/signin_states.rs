@@ -5,6 +5,7 @@
 
 use systemprompt_harness::client::core::Phase;
 use systemprompt_harness::client::sign_in::{SignInFault, SignInState, SignInStep};
+use systemprompt_ui_views::components::notice::CONNECTION_STRIP_KEY;
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::signin::{
     AddressProblem, Insets, SIGNIN_KEY, STEP_HEADING, SignInProblem, SignInStage, stage_from,
@@ -93,7 +94,7 @@ fn the_mark_and_the_surface_hold_still_while_steps_change() {
             settle(&mut rt);
             let mark = find(&rt, "signin-mark").rect;
             let card = find(&rt, "signin-card").rect;
-            rects.push((mark, [card[0], card[1], card[2]]));
+            rects.push((mark, card));
         }
         for pair in rects.windows(2) {
             assert_eq!(
@@ -110,10 +111,18 @@ fn every_failure_says_its_cause_and_its_next_step() {
         let mut host = SignInHost::new(BRAND, false, SizeClass::Regular);
         host.stage = SignInStage::Problem(problem.clone());
         let rt = run(host, view, REGULAR, false);
-        let alert = find(&rt, "problem");
-        assert_eq!(alert.role, "alert", "{problem:?}");
-        let words = find(&rt, "step-body").text.unwrap_or_default();
-        assert!(words.matches(". ").count() >= 1, "{problem:?}: {words}");
+        if problem == SignInProblem::Offline {
+            assert!(
+                has(&rt, CONNECTION_STRIP_KEY),
+                "offline is the connection strip"
+            );
+            assert!(!has(&rt, "problem"));
+        } else {
+            let alert = find(&rt, "problem");
+            assert_eq!(alert.role, "alert", "{problem:?}");
+            let words = alert.description.unwrap_or_default();
+            assert!(words.matches(". ").count() >= 1, "{problem:?}: {words}");
+        }
         assert!(has(&rt, "retry") && has(&rt, "other-instance"));
     }
 }
@@ -233,5 +242,62 @@ fn core_steps_and_faults_reduce_to_stages() {
             checking: false,
             problem: Some(AddressProblem::NotAnInstance)
         }
+    );
+}
+
+// Why: the primary action is the first slot of the action band; the band
+// holding one rect on every step is the primary holding one position.
+fn band<S: 'static>(rt: &systemprompt_ui_views::components::theme::rune::Runtime<S>) -> [f32; 4] {
+    rt.elements()
+        .into_iter()
+        .find(|e| {
+            !e.exiting
+                && e.key
+                    .as_deref()
+                    .is_some_and(|k| k.starts_with("signin-actions-"))
+        })
+        .map(|e| e.rect)
+        .unwrap_or_else(|| panic!("no action band"))
+}
+
+#[test]
+fn the_primary_action_holds_one_place_across_every_step_at_every_size() {
+    for (brand, dark) in matrix() {
+        for (size, window) in sizes() {
+            let mut bands = Vec::new();
+            for stage in stages() {
+                let mut host = SignInHost::new(brand, dark, size);
+                host.stage = stage.clone();
+                let mut rt = run(host, view, window, dark);
+                settle(&mut rt);
+                bands.push((stage, band(&rt)));
+            }
+            for pair in bands.windows(2) {
+                let (a, b) = (&pair[0], &pair[1]);
+                for i in 0..4 {
+                    assert!(
+                        (a.1[i] - b.1[i]).abs() < 0.5,
+                        "{size:?}: the actions moved from {:?} {:?} to {:?} {:?}",
+                        a.0,
+                        a.1,
+                        b.0,
+                        b.1
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn at_compact_the_actions_follow_the_copy() {
+    let mut host = SignInHost::new(BRAND, false, SizeClass::Compact);
+    host.stage = SignInStage::Welcome;
+    let mut rt = run(host, view, COMPACT, false);
+    settle(&mut rt);
+    let actions = band(&rt);
+    assert!(
+        actions[1] + actions[3] < COMPACT.1 * 0.8,
+        "the actions sit with the copy, not at the foot: {actions:?}"
     );
 }

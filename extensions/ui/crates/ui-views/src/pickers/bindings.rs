@@ -15,9 +15,9 @@ impl IntoMake<Self> for PickerIntent {
 #[must_use]
 pub fn picker_bindings() -> Vec<Binding<PickerIntent>> {
     vec![
-        chord(PickerIntent::Open(PickerKind::Session), "Cmd+P"),
-        chord(PickerIntent::Open(PickerKind::Agent), "Cmd+Shift+G"),
-        chord(PickerIntent::Open(PickerKind::Mode), "Cmd+Shift+O"),
+        chord(PickerIntent::Open(PickerKind::Session), "Mod+P"),
+        chord(PickerIntent::Open(PickerKind::Agent), "Mod+Shift+G"),
+        chord(PickerIntent::Open(PickerKind::Mode), "Mod+Shift+O"),
         chord(PickerIntent::Open(PickerKind::File), "@"),
         chord(PickerIntent::Open(PickerKind::Command), "/"),
         palette(PickerIntent::Open(PickerKind::Session), "Find a session"),

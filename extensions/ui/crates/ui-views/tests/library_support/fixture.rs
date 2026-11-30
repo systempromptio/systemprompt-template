@@ -10,10 +10,13 @@ use systemprompt_ui_views::brain::{
     BrainLink, BrainPage, FactBody, FactOpen, FactRow, FilterChip, ProposalCard, ProposalQueue,
     TimelineLine,
 };
+use systemprompt_ui_views::components::glyphs as kit_glyphs;
+use systemprompt_ui_views::components::theme::rune_kit::glyphs;
 use systemprompt_ui_views::drive::{
     Crumb, DriveEntry, DrivePage, DrivePreview, DriveRead, EntryKind, EntrySync, PreviewBody,
     RevisionLine, SyncIssue, SyncProgress, When,
 };
+use systemprompt_ui_views::frame::Destination;
 use systemprompt_ui_views::transcript::RowRef;
 
 const MIN: i64 = 60_000;
@@ -148,10 +151,30 @@ pub const NODES: &[Node] = &[
     },
 ];
 
-fn when(ago: i64) -> When {
+// The fixture's now: 30 November 2026 at 10:00, so every absolute time
+// is the relative one counted back from it.
+const NOW_MINUTE: i64 = 10 * 60;
+const MONTHS: [(&str, i64); 3] = [("November", 30), ("October", 31), ("September", 30)];
+
+pub fn when(ago: i64) -> When {
+    let total = NOW_MINUTE - ago / MIN;
+    let mut back = -total.div_euclid(24 * 60);
+    let minute = total.rem_euclid(24 * 60);
+    let (mut month, mut day) = (0, 30);
+    while back >= day {
+        back -= day;
+        month += 1;
+        day = MONTHS[month.min(MONTHS.len() - 1)].1;
+    }
+    let (name, _) = MONTHS[month.min(MONTHS.len() - 1)];
     When {
         ago_ms: ago,
-        absolute: "30 November 2026 at 09:12".to_owned(),
+        absolute: format!(
+            "{} {name} 2026 at {:02}:{:02}",
+            day - back,
+            minute / 60,
+            minute % 60
+        ),
     }
 }
 
@@ -215,10 +238,20 @@ pub fn drive(read: DriveRead) -> DrivePage {
     let open = opened(&["contracts"]);
     DrivePage {
         read,
-        path: vec![Crumb {
-            id: RowRef("work".to_owned()),
-            name: "Client work for the enterprise programme".to_owned(),
-        }],
+        path: vec![
+            Crumb {
+                id: RowRef("clients".to_owned()),
+                name: "Clients".to_owned(),
+            },
+            Crumb {
+                id: RowRef("acme".to_owned()),
+                name: "Acme".to_owned(),
+            },
+            Crumb {
+                id: RowRef("work".to_owned()),
+                name: "Enterprise programme".to_owned(),
+            },
+        ],
         entries: entries(&open),
         version: 1,
         sync: sync(),
@@ -237,10 +270,7 @@ pub fn preview(id: &str, body: PreviewBody) -> DrivePreview {
             ("Owner".to_owned(), "Dana Whitfield".to_owned()),
             ("Your access".to_owned(), "Can edit".to_owned()),
             ("Size".to_owned(), "18.4 KB".to_owned()),
-            (
-                "Modified".to_owned(),
-                "30 November 2026 at 09:12".to_owned(),
-            ),
+            ("Modified".to_owned(), when(40 * MIN).absolute),
         ],
         revisions: vec![
             RevisionLine {
@@ -294,7 +324,7 @@ pub fn facts() -> Vec<FactRow> {
             "f1",
             "Acme renews on the enterprise tier each March",
             "Decision",
-            "client:acme",
+            "Acme",
             "the renewal call",
             2 * 60 * MIN,
             true,
@@ -303,7 +333,7 @@ pub fn facts() -> Vec<FactRow> {
             "f2",
             "Invoices go to the finance inbox, never to the account owner",
             "Preference",
-            "client:acme",
+            "Acme",
             "Dana Whitfield",
             26 * 60 * MIN,
             false,
@@ -312,7 +342,7 @@ pub fn facts() -> Vec<FactRow> {
             "f3",
             "The staging cluster is rebuilt every Sunday night",
             "Fact",
-            "project:infra",
+            "Infrastructure",
             "the ops runbook",
             3 * 24 * 60 * MIN,
             false,
@@ -321,7 +351,7 @@ pub fn facts() -> Vec<FactRow> {
             "f4",
             "Release notes are written in plain English with no marketing phrasing",
             "Style",
-            "team:docs",
+            "Docs team",
             "a review in Writing guide.md",
             8 * 24 * 60 * MIN,
             false,
@@ -330,15 +360,21 @@ pub fn facts() -> Vec<FactRow> {
 }
 
 pub fn filters() -> Vec<FilterChip> {
-    ["Confirmed", "Disputed", "Pinned", "Stale"]
-        .iter()
-        .enumerate()
-        .map(|(i, label)| FilterChip {
-            id: RowRef(label.to_lowercase()),
-            label: (*label).to_owned(),
-            on: i == 0,
-        })
-        .collect()
+    [
+        ("Confirmed", 4),
+        ("Disputed", 1),
+        ("Pinned", 1),
+        ("Stale", 2),
+    ]
+    .iter()
+    .enumerate()
+    .map(|(i, (label, count))| FilterChip {
+        id: RowRef(label.to_lowercase()),
+        label: (*label).to_owned(),
+        count: *count,
+        on: i == 0,
+    })
+    .collect()
 }
 
 pub fn cards() -> Vec<ProposalCard> {
@@ -402,7 +438,7 @@ pub fn fact_body() -> FactBody {
         when: when(2 * 60 * MIN),
         fields: vec![
             ("Kind".to_owned(), "Decision".to_owned()),
-            ("Subject".to_owned(), "client:acme".to_owned()),
+            ("Subject".to_owned(), "Acme".to_owned()),
             ("Shared with".to_owned(), "Your organisation".to_owned()),
         ],
         timeline: vec![
@@ -410,4 +446,27 @@ pub fn fact_body() -> FactBody {
             TimelineLine { id: RowRef("t1".to_owned()), change: "Created".to_owned(), by: "Agent".to_owned(), when: when(26 * 60 * MIN) },
         ],
     }
+}
+
+// The sidebar's destinations in the one order every group's example draws:
+// Approvals, Inbox, Schedules, Drive, Brain, Settings, with `selected` the
+// page shown.
+pub fn destinations(selected: &str) -> Vec<Destination> {
+    let d = |id: &str, label: &str, icon, count| Destination {
+        id: id.to_owned(),
+        label: label.to_owned(),
+        icon,
+        count,
+        selected: id == selected,
+    };
+    vec![
+        d("approvals", "Approvals", &kit_glyphs::SHIELD_CHECK, Some(2)),
+        d("inbox", "Inbox", &kit_glyphs::INBOX, Some(5)),
+        // No clock glyph in the kit yet; the star stands in (a kit request
+        // in the hand-off).
+        d("schedules", "Schedules", &glyphs::STAR, None),
+        d("drive", "Drive", &glyphs::FOLDER, None),
+        d("brain", "Brain", &glyphs::SPARKLE, Some(2)),
+        d("settings", "Settings", &kit_glyphs::GEAR, None),
+    ]
 }

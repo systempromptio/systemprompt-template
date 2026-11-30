@@ -44,7 +44,6 @@ pub const SEARCH: &str = "Search shortcuts";
 pub const SEARCH_HINT: &str = "Filter by action or key";
 pub const NO_MATCH: &str = "No shortcut matches";
 pub const NO_MATCH_NEXT: &str = "Try a shorter word, or clear the search.";
-pub const PALETTE_ONLY: &str = "Command palette";
 
 pub const VERSION: &str = "Version";
 pub const BUILD: &str = "Build";
@@ -59,6 +58,19 @@ pub const fn section(section: SettingsSection) -> &'static str {
         SettingsSection::Permissions => "Permission rules",
         SettingsSection::Appearance => "Appearance",
         SettingsSection::Shortcuts => "Keyboard shortcuts",
+        SettingsSection::About => "About",
+    }
+}
+
+// Why: a tab's short name; the section's heading says it in full.
+#[must_use]
+pub const fn tab(section: SettingsSection) -> &'static str {
+    match section {
+        SettingsSection::Account => "Account",
+        SettingsSection::Models => "Models",
+        SettingsSection::Permissions => "Permissions",
+        SettingsSection::Appearance => "Appearance",
+        SettingsSection::Shortcuts => "Shortcuts",
         SettingsSection::About => "About",
     }
 }
