@@ -1,6 +1,7 @@
 //! Views for the native UI: the hello view the desktop host shows, and the
 //! window frame drawn from core's screen models.
 
+pub mod brain;
 pub mod composer;
 pub mod drive;
 pub mod frame;
