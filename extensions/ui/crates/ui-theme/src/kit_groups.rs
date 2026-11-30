@@ -7,7 +7,7 @@ use systemprompt_theme::{
 };
 
 use crate::ext::{DiffColors, ExtraColors, Layout, Shapes, Space, SyntaxColors};
-use crate::fixed::{EDGE_OF_HAIRLINE, SIDEBAR_WIDTH_IN_ROWS};
+use crate::fixed::{EDGE_OF_HAIRLINE, NOTCHED_SURFACES, SIDEBAR_WIDTH_IN_ROWS};
 use crate::reader::Reader;
 
 pub(crate) fn diff(r: &Reader<'_>) -> DiffColors {
@@ -85,19 +85,24 @@ pub(crate) fn layout(r: &Reader<'_>) -> Layout {
     }
 }
 
-// Why: a theme without the shapes group draws every surface with the small
-// radius on all four corners (native bar N5) and the brand mark with its
-// notch: its radius step on three corners and the smallest on the top right.
+// Why: Every surface draws the small radius on all four corners (native bar
+// N5) unless NOTCHED_SURFACES turns the notch back on, when each takes the
+// theme's shape, or the site card's notch for a theme without shapes. The
+// brand mark always keeps its notch.
 pub(crate) fn shapes(r: &Reader<'_>) -> Shapes {
-    let plain = || [r.radius(RadiusStep::Sm); 4];
     let notched = |step| {
         let (main, notch) = (r.radius(step), r.radius(RadiusStep::Xs));
         [main, notch, main, main]
     };
+    let plain = [r.radius(RadiusStep::Sm); 4];
+    let surface = |shape, step| {
+        let declared = r.shape(shape).unwrap_or_else(|| notched(step));
+        if NOTCHED_SURFACES { declared } else { plain }
+    };
     Shapes {
-        card: r.shape(ShapeName::Card).unwrap_or_else(plain),
-        dialog: r.shape(ShapeName::Dialog).unwrap_or_else(plain),
-        control: r.shape(ShapeName::Control).unwrap_or_else(plain),
+        card: surface(ShapeName::Card, RadiusStep::Lg),
+        dialog: surface(ShapeName::Dialog, RadiusStep::Lg),
+        control: surface(ShapeName::Control, RadiusStep::Sm),
         brand_mark: r
             .shape(ShapeName::BrandMark)
             .unwrap_or_else(|| notched(RadiusStep::Md)),

@@ -1,4 +1,5 @@
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
+use systemprompt_ui_components::shortcut::{Platform, format};
 use systemprompt_ui_components::theme::rune::{Cx, El, row};
 
 use super::harness::{Harness, can_click, has_state, name, role, tokens};
@@ -98,7 +99,13 @@ fn the_name_and_the_shortcut_are_the_tooltip_not_part_of_the_button() {
         .into_iter()
         .find(|e| e.key.as_deref() == Some("more"))
         .expect("the more button");
-    assert_eq!(more.help.as_deref(), Some("More actions"));
+    // Why: the tooltip is the name, then the binding in the platform's
+    // notation (native bar N3).
+    let binding = format("Mod+K", Platform::current());
+    assert_eq!(
+        more.help.as_deref(),
+        Some(format!("More actions  {binding}").as_str())
+    );
     let node = h.node("more");
     let shortcut = node.get("shortcut").and_then(|v| v.as_str());
     assert!(shortcut.is_some_and(|s| !s.is_empty()), "{node:#}");

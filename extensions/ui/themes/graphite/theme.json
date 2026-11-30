@@ -272,24 +272,28 @@
     ]
   },
   "corners": {
-    "surface": [3, 3, 3, 3],
     "brand-mark": [4, 2, 4, 4],
     "lg": [8, 2, 8, 8],
     "sm": [4, 2, 4, 4]
   },
-  "shapes": {"card": "surface", "dialog": "surface", "control": "surface", "brand_mark": "brand-mark"},
+  "shapes": {"card": "lg", "dialog": "lg", "control": "sm", "brand_mark": "brand-mark"},
   "motion": {
     "springs": {
       "press": {"duration": 0.0699, "bounce": 0},
       "hover": {"duration": 0.0699, "bounce": 0},
       "control": {"duration": 0.0699, "bounce": 0},
-      "overlay": {"duration": 0.1, "bounce": 0},
-      "disclosure": {"duration": 0.12, "bounce": 0},
-      "reflow": {"duration": 0.12, "bounce": 0},
+      "overlay": {"duration": 0.1099, "bounce": 0},
+      "disclosure": {"duration": 0.1099, "bounce": 0},
+      "reflow": {"duration": 0.1099, "bounce": 0},
       "morph": {"duration": 0.45, "bounce": 0}
     },
     "loops": {"pulse": {"period": 1.6}},
-    "easings": {"linear": "linear"}
+    "easings": {"linear": "linear"},
+    "scenes": {
+      "page_slide": {"duration": 0.35, "bounce": 0},
+      "dock_resolve": {"duration": 0.27, "bounce": 0}
+    },
+    "stagger": {"step_ms": 30, "cap_ms": 200}
   },
   "glyphs": {"set": "systemprompt", "sizes": {"sm": 14, "md": 16, "lg": 20}, "stroke": 1.5},
   "metrics": {"control": {"sm": 24, "md": 28, "lg": 32}, "row": 28, "row_tall": 40, "min_hit_target": 24},

@@ -34,3 +34,11 @@ pub static CHEVRON_LEFT: Icon = Icon {
     view: 16.0,
     body: r#"<path d="M9.5 5L6.5 8L9.5 11" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none"/>"#,
 };
+
+// Why: a retry is the circular arrow, the same work started again; a plain
+// arrow reads as going forward.
+pub static REFRESH: Icon = Icon {
+    name: "sp-refresh",
+    view: 16.0,
+    body: r#"<path d="M13.5 8A5.5 5.5 0 1 1 11.9 4.1" stroke="currentColor" stroke-linecap="round" fill="none"/><path d="M12 1.5V4.25H9.25" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none"/>"#,
+};

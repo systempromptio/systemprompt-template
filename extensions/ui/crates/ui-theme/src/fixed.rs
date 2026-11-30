@@ -2,12 +2,19 @@
 //! Each is named here once and reaches the components as a `Tokens` field,
 //! so a later schema field replaces the constant without touching a view.
 
-// Why: a popup fades out in four fifths of its fade in (native bar section
-// 4: 100 ms in, 80 ms out); the declaration names only the entrance.
-pub(crate) const OVERLAY_OUT_OF_IN: f32 = 0.8;
-// Why: the sidebar and details panel change width over 150 ms with no
-// bounce (native bar section 4); the pinned schema has no panel spring.
+// Why: the native bar's only motion (05-native-feel.md section 4), in
+// seconds. The theme's springs of the same names set the web console's
+// timings, which this must not change, so the native values live here.
+pub(crate) const OVERLAY_IN: f32 = 0.10;
+pub(crate) const OVERLAY_OUT: f32 = 0.08;
+pub(crate) const DISCLOSURE: f32 = 0.12;
+pub(crate) const REFLOW: f32 = 0.12;
 pub(crate) const PANEL_DURATION: f32 = 0.15;
+// Why: decision F-D25, the one switch for the notched corner on surfaces.
+// Off, every card, dialog and control draws the small radius on all four
+// corners (native bar N5) and only the brand mark is notched; on, they take
+// the theme's notched shapes. The web console's corners are not affected.
+pub(crate) const NOTCHED_SURFACES: bool = false;
 // Why: a toast's time on screen in seconds: long enough to read a two-line
 // toast and reach its undo.
 pub(crate) const TOAST_TIMEOUT: f64 = 6.0;

@@ -3,7 +3,7 @@
 //! list belongs to the view's own toolbar.
 
 use crate::theme::Tokens;
-use crate::theme::rune::{El, text};
+use crate::theme::rune::{El, Transition, text};
 
 /// An empty list or view: one line, named by itself.
 pub struct EmptyState {
@@ -24,6 +24,7 @@ impl EmptyState {
         let s = &t.layout.space;
         text(self.line.clone())
             .key(self.key)
+            .transition(Transition::none())
             .role("text")
             .label(self.line)
             .font(k.ty.ui)
@@ -31,6 +32,5 @@ impl EmptyState {
             .wrap()
             .w_full()
             .px(s.md)
-            .py(s.sm)
     }
 }
