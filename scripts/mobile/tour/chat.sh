@@ -87,7 +87,7 @@ tour_chat() {
     capture chat.conversation finished "$t"
 
     chat_route "chat/conversation/$chat_held" chat.conversation.held.chat-held-edit
-    capture chat.conversation held "$t"
+    capture chat.conversation held_scripted "$t"
     tap chat.conversation.held.chat-held-edit.open
     wait_for approvals.request.pending > /dev/null
     sleep 1
@@ -97,7 +97,7 @@ tour_chat() {
     tap chat.conversation.stop
     wait_for chat.conversation.stopped > /dev/null
     sleep 1
-    capture chat.conversation stopped "$t"
+    capture chat.conversation stopped_scripted "$t"
 
     # Its stream closes with nothing new each time; after the library's eight
     # tries (about 32 s) it ends failed, and Try again follows it again.
@@ -194,8 +194,12 @@ notes = [
              "scripted instance (a running session whose stream closes with nothing new until the library's "
              "reconnect budget is spent), and retried the state after Try again"},
     {"screen": "chat.conversation", "state": "held",
-     "note": "a call held for approval, drawn at the tool call it holds; held_opened is the approval request its "
-             "link opens through Routes.approval"},
+     "note": "drawn from a snapshot in both themes; held_scripted is the same state against the scripted "
+             "instance, a call held for approval drawn at the tool call it holds, and held_opened the approval "
+             "request its link opens through Routes.approval"},
+    {"screen": "chat.conversation", "state": "stopped",
+     "note": "drawn from a snapshot in both themes; stopped_scripted is the same state after the tour stops a live "
+             "reply on the scripted instance"},
     {"screen": "chat.history", "state": "list",
      "note": "drawn from a snapshot in both themes; list_scripted is the same state against the scripted instance's "
              "30 sessions, 25 to a page, and last_page the second page loaded"},
