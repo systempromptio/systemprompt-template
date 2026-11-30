@@ -14,7 +14,7 @@ use crate::layout::hairline;
 use crate::motion;
 use crate::surface::{self, Elevation};
 use crate::theme::Tokens;
-use crate::theme::rune::{Anim, Drag, El, Phase, col, el};
+use crate::theme::rune::{Anim, Drag, El, Phase, Transition, col, el};
 
 // Why: the panel's width in body-text ems, about 320 points at the
 // systemprompt brand's body size.
@@ -172,31 +172,37 @@ impl<S: 'static> Drawer<S> {
                 }
             });
         }
-        // Why: the panel and its content stay mounted, parked past the edge, so
-        // the offset is one curve a reversal retargets and a close leaves on
-        // the panel's own exit instead of vanishing mid-flight. Closed, the
-        // content is inert, so nothing in it takes focus. Focus returns to the
-        // opener through a zero-size marker that mounts only while open: its
-        // removal on close returns focus held anywhere in the content.
-        let mut content = col()
-            .key("content")
-            .w_full()
-            .h_full()
-            .gap(s.sm)
-            .children(self.children);
+        // Why: the panel stays mounted, parked past the edge, so its offset
+        // is one curve a reversal retargets. Its content mounts while the
+        // drawer is open or dragged and lands at once inside the moving
+        // panel; on close it leaves on the panel's own curve and unmounts once
+        // that exit ends, so it never vanishes while the panel still shows it
+        // and nothing in a closed drawer takes focus.
+        panel = panel.padding(s.md);
+        if state.is_open() || state.is_dragging() {
+            let content = col()
+                .key("content")
+                .w_full()
+                .h_full()
+                .gap(s.sm)
+                .children(self.children)
+                .instant_changes()
+                .transition(Transition::opacity())
+                .transition_motion(Anim::INSTANT, curve);
+            panel = panel.child(content);
+        }
+        // Why: the content's exit keeps it in the tree while it leaves, so
+        // its own removal cannot return focus; a zero-size marker beside it
+        // that unmounts at once on close returns focus held in the panel.
         if let Some(opener) = self.opener
             && state.is_open()
         {
-            content = content.child(
+            panel = panel.child(motion::still(
                 el().key("focus-return")
                     .absolute(s.none, s.none)
                     .focus_return(opener),
-            );
+            ));
         }
-        if !(state.is_open() || state.is_dragging()) {
-            content = content.inert();
-        }
-        panel = panel.padding(s.md).child(motion::still(content));
         panel = if state.is_open() {
             let panel = panel.role("dialog").label(self.label);
             match access {

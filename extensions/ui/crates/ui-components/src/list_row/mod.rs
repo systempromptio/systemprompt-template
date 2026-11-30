@@ -193,13 +193,13 @@ pub(crate) fn frame(t: &Tokens, key: String, tall: bool) -> El {
     };
     // Why: a list's rows are not in the native bar's motion table (N1): an
     // inserted or removed row and the rows it moves land in one frame,
-    // whatever the window around them animates, and the cut is marked as the
-    // design for the motion gate.
+    // whatever the window around them animates, and the cut and the step
+    // are marked as the design for the motion gate.
     row()
         .key(key)
         .transition(Transition::none())
         .instant_changes()
-        .motion_intent(MotionIntent::CUT)
+        .motion_intent(MotionIntent::CUT | MotionIntent::STEP)
         .w_full()
         .min_h(height)
         .px(s.md)
