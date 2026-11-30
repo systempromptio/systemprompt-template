@@ -12,10 +12,10 @@
     opacity: 0;
     transform: scale(0.98);
     transition:
-        opacity var(--sp-duration-normal) var(--sp-ease-out),
-        transform var(--sp-duration-normal) var(--sp-ease-out),
-        overlay var(--sp-duration-normal) allow-discrete,
-        display var(--sp-duration-normal) allow-discrete;
+        opacity var(--sp-duration-overlay) var(--sp-ease-overlay),
+        transform var(--sp-duration-overlay) var(--sp-ease-overlay),
+        overlay var(--sp-duration-overlay) allow-discrete,
+        display var(--sp-duration-overlay) allow-discrete;
 }
 
 .sp-shortcuts[open] {
