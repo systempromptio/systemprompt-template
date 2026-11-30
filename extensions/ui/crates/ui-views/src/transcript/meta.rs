@@ -37,6 +37,9 @@ pub fn usage(t: &Tokens, message: &str, total: u64, size: SizeClass) -> Option<E
         .role("text")
         .label(words.clone())
         .w_full()
+        // Why: the rolling digits draw a step past their box's leading
+        // edge; the inset keeps them inside the transcript's clip.
+        .pl(t.layout.space.xxs)
         .hover_group_shared(message.to_owned())
         .child(
             RollingText::new("usage-count", words)

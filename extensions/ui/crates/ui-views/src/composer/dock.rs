@@ -60,13 +60,24 @@ fn send_button<S: 'static>(
     } else {
         ButtonKind::Primary
     };
-    ButtonProps::new("send", label)
+    let sending = intent == ComposerIntent::Send;
+    let pressed = intent.clone();
+    let button = ButtonProps::new("send", label)
         .kind(kind)
         .size(button_size)
         .busy(busy)
         .disabled(disabled)
         .view(t, move |state: &mut S| send(state, intent.clone()))
-        .min_h(look::control_height(t, size))
+        .min_h(look::control_height(t, size));
+    if busy || disabled {
+        return button;
+    }
+    button.on_press_tx(move |state: &mut S, tx| {
+        send(state, pressed.clone());
+        if sending {
+            input::keep_focus(tx);
+        }
+    })
 }
 
 fn meter(t: &Tokens, tokens: u64, size: SizeClass) -> El {
@@ -149,7 +160,9 @@ fn surface<S: 'static>(
         .child(row().grow(1.0))
         .children(composer.tokens.map(|n| meter(t, n, size)))
         .child(send_button(t, composer, size, host));
-    let el = el.child(input::input(t, composer, host)).child(footer);
+    let el = el
+        .child(input::input(t, composer, size, host))
+        .child(footer);
     surface::shape(t, el, Elevation::Floating, Notch::Medium)
         .matched(COMPOSER_MATCH)
         .matched_motion(t.motion.dock_resolve)

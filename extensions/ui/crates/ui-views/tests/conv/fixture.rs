@@ -31,6 +31,7 @@ pub struct Convo {
     calls: usize,
     pub messages: Vec<MessageWithParts>,
     pub approvals: Vec<PendingApproval>,
+    pub earlier: usize,
 }
 
 pub struct Reply {
@@ -71,6 +72,7 @@ impl Convo {
             calls: 0,
             messages: Vec::new(),
             approvals: Vec::new(),
+            earlier: 0,
         }
     }
 
@@ -172,7 +174,7 @@ impl Convo {
             messages: &self.messages,
             approvals: &self.approvals,
             now_ms: NOW,
-            earlier: 0,
+            earlier: self.earlier,
         })
     }
 

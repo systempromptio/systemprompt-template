@@ -10,6 +10,7 @@ use systemprompt_ui_components::typography::TextRole;
 use super::approval::{ApprovalPhase, PendingApproval, intent};
 use super::bindings::{APPROVE_KEYS, DENY_KEYS};
 use super::{Dispatch, TranscriptIntent, strings};
+use crate::composer::INPUT_KEY;
 use crate::look::{self, DangerAction};
 use systemprompt_ui_components::size_class::SizeClass;
 
@@ -39,7 +40,9 @@ fn slot<S: 'static>(
     let s = &t.layout.space;
     let height = look::control_height(t, size);
     let pressed = intent(answer.make, answer.call);
+    let again = pressed.clone();
     let on_press = move |state: &mut S| send(state, pressed.clone());
+    let live = !answer.busy && !answer.disabled;
     let button = if danger {
         look::danger_action(
             t,
@@ -61,6 +64,17 @@ fn slot<S: 'static>(
             .view(t, on_press)
             .min_h(height)
             .label(answer.name)
+    };
+    // Why: an answered card leaves the conversation where it was, so focus
+    // goes on to the composer rather than to whatever row is nearest.
+    let button = if live {
+        button.on_press_tx(move |state: &mut S, tx| {
+            send(state, again.clone());
+            let ring = tx.focus_visible();
+            tx.focus_when_shown(INPUT_KEY, ring);
+        })
+    } else {
+        button
     };
     let slot = row()
         .key(format!("{}-slot", answer.key))

@@ -92,8 +92,8 @@ fn compact_is_a_page_under_a_drawer() {
     );
     assert!(drawer.rect[0].abs() < 0.5 && scrim.opacity > 0.99);
     assert!(
-        (width(&main) - PHONE.0).abs() < 0.5,
-        "the page is full bleed"
+        (width(&main) / main.scale.max(0.01) - PHONE.0).abs() < 0.5 && main.scale < 1.0,
+        "the page is full bleed and recedes under the open drawer"
     );
     let mut host = Host::new(BRAND, false);
     host.size = SizeClass::Compact;

@@ -130,10 +130,8 @@ pub fn palette_entries() -> Vec<PaletteEntry> {
         .collect()
 }
 
-// Why: the window-wide chords. The frame's root runs this while focus is
-// inside it, and a host passes it to its window `on_key` for keys that
-// arrive with nothing focused, so both reach the same table.
-pub fn frame_key<S>(state: &mut S, ev: &KeyEvent, send: Dispatch<S>) -> bool {
+// Why: the frame intent a window-wide chord asks for, if `ev` is one.
+pub(super) fn chord_intent(ev: &KeyEvent) -> Option<FrameIntent> {
     let global = [
         FrameIntent::OpenPalette,
         FrameIntent::NewSession,
@@ -141,21 +139,29 @@ pub fn frame_key<S>(state: &mut S, ev: &KeyEvent, send: Dispatch<S>) -> bool {
         FrameIntent::OpenProjectSwitcher,
         FrameIntent::ToggleInspector,
     ];
-    for intent in global {
-        let hit = command(intent.command_id())
-            .and_then(|c| c.keybind)
-            .and_then(|spec| Chord::parse(spec).ok())
-            .is_some_and(|chord| chord.matches(ev));
-        if hit {
-            send(state, intent);
-            return true;
-        }
-    }
-    for (id, spec) in DESTINATION_KEYS {
-        if Chord::parse(spec).is_ok_and(|chord| chord.matches(ev)) {
-            send(state, FrameIntent::OpenDestination((*id).to_owned()));
-            return true;
-        }
-    }
-    false
+    let matches = |spec: &str| Chord::parse(spec).is_ok_and(|chord| chord.matches(ev));
+    global
+        .into_iter()
+        .find(|intent| {
+            command(intent.command_id())
+                .and_then(|c| c.keybind)
+                .is_some_and(matches)
+        })
+        .or_else(|| {
+            DESTINATION_KEYS
+                .iter()
+                .find(|(_, spec)| matches(spec))
+                .map(|(id, _)| FrameIntent::OpenDestination((*id).to_owned()))
+        })
+}
+
+// Why: the window-wide chords. The frame's root previews them, so they act
+// from inside a text field too, and a host passes this to its window
+// `on_key` for keys that arrive with nothing focused, so both reach the
+// same table.
+pub fn frame_key<S>(state: &mut S, ev: &KeyEvent, send: Dispatch<S>) -> bool {
+    chord_intent(ev).is_some_and(|intent| {
+        send(state, intent);
+        true
+    })
 }

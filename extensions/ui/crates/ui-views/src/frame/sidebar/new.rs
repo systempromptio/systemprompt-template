@@ -10,6 +10,7 @@ use systemprompt_ui_components::theme::rune_kit::{Button, ButtonVariant, Control
 
 use super::super::commands::command;
 use super::super::{Dispatch, FrameIntent, SizeClass, hit_target, strings};
+use crate::composer::INPUT_KEY;
 
 pub(super) fn new_session<S: 'static>(t: &Tokens, size: SizeClass, send: Dispatch<S>) -> El {
     let s = &t.layout.space;
@@ -22,6 +23,8 @@ pub(super) fn new_session<S: 'static>(t: &Tokens, size: SizeClass, send: Dispatc
         .variant(ButtonVariant::Neutral)
         .control_size(ControlSize::Regular)
         .icon(&glyphs::PLUS)
+        // Why: the kit makes a pressable button focusable; the frame's own
+        // press below replaces this one to move focus as well.
         .on_press(move |state: &mut S| send(state, FrameIntent::NewSession));
     if let Some(spec) = spec {
         button = button
@@ -48,7 +51,12 @@ pub(super) fn new_session<S: 'static>(t: &Tokens, size: SizeClass, send: Dispatc
         .w_full()
         .px(s.xs)
         .pb(s.xs)
-        .child(pressable(t, built))
+        .child(pressable(t, built).on_press_tx(move |state: &mut S, tx| {
+            send(state, FrameIntent::NewSession);
+            // Why: a new session is for typing in; its composer takes focus.
+            let ring = tx.focus_visible();
+            tx.focus_when_shown(INPUT_KEY, ring);
+        }))
 }
 
 // Why: the label at the leading edge and the kit's keycaps at the trailing
