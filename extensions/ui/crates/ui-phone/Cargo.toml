@@ -1,0 +1,43 @@
+[package]
+name = "systemprompt-ui-phone"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+publish.workspace = true
+# Why: the phone's tests build as two binaries (tests/phone.rs and
+# tests/flows.rs) that share tests/support; auto-discovery would also build
+# each module file alone.
+autotests = false
+
+[lib]
+name = "systemprompt_ui_phone"
+
+# Why: the phone links the components, not ui-views: ui-views also links
+# core's screen models through systemprompt-engine, which do not build for
+# the phone targets (hosts/android/Cargo.toml says the same).
+#
+[dependencies]
+systemprompt-ui-components = { workspace = true }
+# Why: not the workspace entry, which turns on client-screens; that slice
+# links the engine, which does not build for the phone targets.
+systemprompt-harness = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "cfa9e9e69e511f896c600c6a5273b1cad4e8d911", default-features = false, features = ["client"] }
+systemprompt-mobile = { workspace = true, features = ["chat", "runs", "approvals", "inbox", "documents", "preferences"] }
+systemprompt-models = { workspace = true }
+systemprompt-identifiers = { workspace = true }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+serde_json = "1"
+
+[dev-dependencies]
+systemprompt-scripted-instance = { workspace = true }
+systemprompt-client = { workspace = true }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "time"] }
+
+[[test]]
+name = "phone"
+path = "tests/phone.rs"
+
+[[test]]
+name = "flows"
+path = "tests/flows.rs"

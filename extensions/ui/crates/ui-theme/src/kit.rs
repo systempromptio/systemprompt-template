@@ -23,7 +23,7 @@ use crate::reader::{PAGE, Reader};
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Families {
     pub(crate) ui: Family,
-    pub(crate) display: Family,
+    pub(crate) brand: Family,
 }
 
 pub(crate) fn build(r: &Reader<'_>, families: Families, dark: bool) -> Tokens {
@@ -209,9 +209,12 @@ fn type_scale(r: &Reader<'_>, families: Families) -> Type {
     }
 }
 
+// Why: headings draw in the interface face like the rest of the interface
+// (decision 18); the declared display family is the web console's. Only the
+// wordmark keeps the brand face.
 fn headings(r: &Reader<'_>, families: Families) -> Headings {
     r.family(FontRole::Display);
-    let display = |size, weight, leading| style(r, size, weight, leading).family(families.display);
+    let display = |size, weight, leading| style(r, size, weight, leading).family(families.ui);
     Headings {
         title: display(TypeStep::Title, WeightStep::Semibold, LeadingStep::Snug),
         heading: display(TypeStep::Heading, WeightStep::Bold, LeadingStep::Tight),
@@ -220,6 +223,10 @@ fn headings(r: &Reader<'_>, families: Families) -> Headings {
         // (native bar N9); the larger step is the web console's.
         prose: style(r, TypeStep::Body, WeightStep::Normal, LeadingStep::Relaxed)
             .family(families.ui),
+        // Why: the product name beside the brand mark, at the body step and
+        // leading so it centres in the same row as the interface text.
+        wordmark: style(r, TypeStep::Body, WeightStep::Semibold, LeadingStep::Normal)
+            .family(families.brand),
     }
 }
 

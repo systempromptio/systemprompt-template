@@ -4,7 +4,8 @@
 //! default (`still`) with one running indicator while busy (`loops`), N3
 //! chrome recedes (`chrome`), N5 the window is the surface and buttons are
 //! fills (`surface`), N8 popups and rows behave (`popups`), N6 the
-//! embedded type draws (`fonts`), N9 a tool's density by size class
+//! platform's interface face draws and the brand face only the wordmark
+//! (`fonts`), N9 a tool's density by size class
 //! (`metrics`).
 
 use crate::capture::Capture;

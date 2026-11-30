@@ -174,10 +174,9 @@ fn deny_is_the_danger_secondary_and_approve_the_one_filled_action() {
             let rt = cell(brand, dark, |h| h.transcript = phase(ApprovalPhase::Asking));
             let t = systemprompt_ui_views::components::theme::UiTheme::embedded(brand).tokens(dark);
             let deny = find(&rt, "deny-call_4");
-            assert_eq!(
-                deny.border_color,
-                Some(t.kit.c.danger.fg),
-                "{brand:?} {dark}"
+            assert!(
+                deny.border_color.is_none(),
+                "{brand:?} {dark}: no button draws an outline"
             );
             assert_ne!(deny.fill, t.kit.c.danger.icon);
             assert_ne!(deny.fill, find(&rt, "approve-call_4").fill);

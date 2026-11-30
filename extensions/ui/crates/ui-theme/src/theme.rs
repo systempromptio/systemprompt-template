@@ -10,6 +10,7 @@ use systemprompt_theme::{FontRole, ResolvedTheme, ThemeDecl, resolve, validate};
 
 use crate::error::ThemeError;
 use crate::ext::Tokens;
+use crate::fixed::INTERFACE_FAMILIES;
 use crate::fonts::{Embedded, Faces};
 use crate::kit::{self, Families};
 use crate::reader::{Reader, declared};
@@ -25,7 +26,7 @@ pub struct UiTheme {
     resolved: ResolvedTheme,
     fonts: &'static [&'static [u8]],
     ui_family: String,
-    display_family: String,
+    brand_family: String,
     schemes: [rune::Theme; 2],
     tokens: [[OnceLock<Tokens>; 2]; 2],
 }
@@ -79,10 +80,11 @@ impl UiTheme {
         let faces = brand
             .or_else(|| Embedded::from_id(resolved.id.as_str()))
             .map_or_else(Faces::none, Embedded::faces);
+        let brand = faces.css_list(resolved.ty.families.get(FontRole::Ui));
         Ok(Self {
             fonts: faces.files,
-            ui_family: faces.css_list(resolved.ty.families.get(FontRole::Ui)),
-            display_family: faces.css_list(resolved.ty.families.get(FontRole::Display)),
+            ui_family: interface_list(&brand),
+            brand_family: brand,
             schemes: [rune_theme(&resolved, false)?, rune_theme(&resolved, true)?],
             resolved,
             tokens: Default::default(),
@@ -132,8 +134,16 @@ impl UiTheme {
         self.fonts
     }
 
+    /// The sans and mono slots for `AppSpec::families`: the platform's
+    /// interface face, then the brand's own list.
     pub fn families(&self) -> (&str, &str) {
         (&self.ui_family, MONO_SLOT)
+    }
+
+    /// The brand's own family list, drawn only by the wordmark beside the
+    /// brand mark.
+    pub fn brand_family(&self) -> &str {
+        &self.brand_family
     }
 
     pub const fn toolkit_theme(&self, dark: bool) -> &rune::Theme {
@@ -143,7 +153,7 @@ impl UiTheme {
     fn family_slots(&'static self) -> Families {
         Families {
             ui: Family::Named(&self.ui_family),
-            display: Family::Named(&self.display_family),
+            brand: Family::Named(&self.brand_family),
         }
     }
 
@@ -169,4 +179,18 @@ impl UiTheme {
             used,
         }
     }
+}
+
+// Why: the platform's interface face first (decision 18). The brand's list
+// follows it so text still finds a face where none of the platform's is
+// installed (a bare container): the brand's embedded files always resolve.
+fn interface_list(brand: &str) -> String {
+    let mut list: Vec<String> = INTERFACE_FAMILIES
+        .iter()
+        .map(|family| format!("\"{family}\""))
+        .collect();
+    if !brand.is_empty() {
+        list.push(brand.to_owned());
+    }
+    list.join(", ")
 }

@@ -176,7 +176,7 @@ fn top<S: 'static>(t: &Tokens, size: SizeClass, send: Dispatch<S>) -> El {
         .child(
             text(strings::PRODUCT)
                 .key("product-name")
-                .font(TextRole::Body.style(t, size))
+                .font(TextRole::Wordmark.style(t, size))
                 .color(k.c.text_base)
                 .grow(1.0)
                 .shrink()

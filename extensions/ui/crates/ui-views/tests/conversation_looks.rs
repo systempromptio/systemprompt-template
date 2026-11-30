@@ -223,3 +223,65 @@ fn a_streaming_reply_and_a_running_tool_are_still() {
     let loops = transcript_loops(&rt);
     assert!(loops.is_empty(), "looping in the transcript: {loops:?}");
 }
+
+fn bordered_under(rt: &Runtime<SessionHost>, key: &str) -> Vec<String> {
+    let root = find(rt, key);
+    rt.elements()
+        .into_iter()
+        .filter(|e| !e.exiting && e.path.starts_with(&root.path) && e.border_color.is_some())
+        .map(|e| e.path)
+        .collect()
+}
+
+// Deny is the secondary fill with the danger ink and no outline; Approve is
+// the one primary (NF-28).
+#[test]
+fn deny_draws_no_outline() {
+    for size in [PHONE, DESKTOP] {
+        let rt = asking(size, ApprovalPhase::Asking);
+        let outlined = bordered_under(&rt, "deny-call_4");
+        assert!(
+            outlined.is_empty(),
+            "{size:?}: Deny is outlined: {outlined:?}"
+        );
+    }
+}
+
+// The empty session's suggestions are the kit's pressable chip: a fill with
+// no outline (NF-28).
+#[test]
+fn suggestions_are_chips_without_an_outline() {
+    let mut host = SessionHost::new(BRAND, false);
+    host.empty = true;
+    let rt = run_at(host, DESKTOP);
+    for i in 0..3 {
+        let key = format!("suggestion-{i}");
+        assert_eq!(find(&rt, &key).role, "button");
+        let outlined = bordered_under(&rt, &key);
+        assert!(outlined.is_empty(), "{key} is outlined: {outlined:?}");
+    }
+}
+
+// Every placeholder bar in the loading transcript takes the one skeleton
+// tone: the bar in a person's bubble matches the reply's bars.
+#[test]
+fn loading_bars_share_one_tone() {
+    let mut host = SessionHost::new(BRAND, false);
+    host.transcript = TranscriptState::default();
+    let rt = run_at(host, DESKTOP);
+    let fills = |key: &str| -> Vec<_> {
+        let root = find(&rt, key);
+        rt.elements()
+            .into_iter()
+            .filter(|e| e.path.starts_with(&root.path) && e.path != root.path && e.fill.a > 0.0)
+            .map(|e| e.fill)
+            .collect()
+    };
+    let (user, reply) = (fills("skeleton-bubble-line"), fills("skeleton-reply-lines"));
+    assert!(!user.is_empty() && !reply.is_empty(), "both draw bars");
+    assert!(
+        user.iter().all(|c| *c == reply[0]),
+        "the bubble's bar {user:?} is not the reply's tone {:?}",
+        reply[0]
+    );
+}

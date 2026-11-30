@@ -3,7 +3,8 @@
 //! weight, family and ink from the theme's type tokens. Headings and titles
 //! are in the display family at the semibold weight, body copy in the UI
 //! family, code and ids in the system mono, and figures in the display family
-//! with tabular digits. The scale is a tool's: body at the UI step (13 to 14
+//! with tabular digits, and the wordmark beside the brand mark, the one text
+//! in the brand face. The scale is a tool's: body at the UI step (13 to 14
 //! points), a page title one step above it and nothing larger than the
 //! theme's title step inside the app.
 
@@ -23,10 +24,11 @@ pub enum TextRole {
     Meta,
     Caption,
     Mono,
+    Wordmark,
 }
 
 impl TextRole {
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 10] = [
         Self::Figure,
         Self::PageTitle,
         Self::SectionTitle,
@@ -36,6 +38,7 @@ impl TextRole {
         Self::Meta,
         Self::Caption,
         Self::Mono,
+        Self::Wordmark,
     ];
 
     // Why: The role's style at a size class. No role is set under the
@@ -57,6 +60,7 @@ impl TextRole {
             Self::Meta => ty.text_small,
             Self::Caption => ty.text_xsmall,
             Self::Mono => ty.mono,
+            Self::Wordmark => h.wordmark,
         };
         lift(style, floor(size))
     }
@@ -171,4 +175,11 @@ pub fn mono(t: &Tokens, size: SizeClass, copy: impl Into<String>) -> El {
 #[must_use]
 pub fn figure(t: &Tokens, size: SizeClass, copy: impl Into<String>) -> El {
     role(t, size, TextRole::Figure, copy)
+}
+
+// Why: the product name beside the brand mark; decision 18 keeps the brand
+// face for it alone.
+#[must_use]
+pub fn wordmark(t: &Tokens, size: SizeClass, copy: impl Into<String>) -> El {
+    role(t, size, TextRole::Wordmark, copy)
 }

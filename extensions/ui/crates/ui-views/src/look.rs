@@ -7,7 +7,6 @@
 
 use systemprompt_ui_components::button::secondary_fill;
 use systemprompt_ui_components::contrast;
-use systemprompt_ui_components::layout::edge;
 use systemprompt_ui_components::shortcut::{self, Platform};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::surface::{self, Elevation};
@@ -121,8 +120,8 @@ pub fn column(key: &str, body: El) -> El {
 // Why: the dim a disabled action takes, the kit's own disabled weight.
 const DISABLED_OPACITY: f32 = 0.5;
 
-/// The refusing action of a pair: the secondary box with danger ink and a
-/// danger edge, busy with a spinner beside its label while its answer is in
+/// The refusing action of a pair: the secondary fill with danger ink and no
+/// outline (N5), busy with a spinner beside its label while its answer is in
 /// flight.
 pub struct DangerAction {
     pub key: String,
@@ -161,8 +160,6 @@ pub fn danger_action<S: 'static>(
     button
         .build(k)
         .fill(secondary_fill(t))
-        .border(edge(t), ink)
-        .hover_border(ink)
         .key(action.key)
         .label(action.name)
         .busy(busy)

@@ -81,14 +81,15 @@ pub struct Shapes {
     pub brand_mark: [f32; 4],
 }
 
-/// Text styles beyond the kit's type scale: headings in the display family,
-/// and long-form copy at the relaxed leading.
+/// Text styles beyond the kit's type scale: headings, long-form copy at the
+/// relaxed leading, and the wordmark, the one text in the brand face.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Headings {
     pub title: TextStyle,
     pub heading: TextStyle,
     pub display: TextStyle,
     pub prose: TextStyle,
+    pub wordmark: TextStyle,
 }
 
 /// The space scale in points.

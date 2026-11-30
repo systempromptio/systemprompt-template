@@ -2,12 +2,12 @@
 //! composer under it and the suggestions the host has to start from, which
 //! the frame centres in the page. With no suggestions there is no row.
 
+use systemprompt_ui_components::chip::{Chip, ChipSize};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row, text};
 use systemprompt_ui_components::typography::TextRole;
 
 use super::{ComposerIntent, Dispatch, strings};
-use crate::look;
 use crate::transcript::RowRef;
 use systemprompt_ui_components::size_class::SizeClass;
 
@@ -18,27 +18,14 @@ fn suggestion<S: 'static>(
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
-    let k = &t.kit;
-    let s = &t.layout.space;
     let target = RowRef(i.to_string());
-    row()
-        .key(format!("suggestion-{i}"))
-        .role("button")
-        .label(words.to_owned())
-        .focusable(true)
-        .min_h(look::hit(t, size))
-        .px(s.md)
-        .center_y()
-        .radius(t.layout.radius_full)
-        .border(t.layout.hairline, k.c.border_base)
-        .hover_fill(k.c.hover)
+    // Why: a suggestion is a control, the kit's pressable chip as it is: a
+    // fill at the control radius with no outline (N5).
+    Chip::new(format!("suggestion-{i}"), words.to_owned())
+        .size(ChipSize::Md)
+        .size_class(size)
         .on_press(move |state: &mut S| send(state, ComposerIntent::UseSuggestion(target.clone())))
-        .child(
-            text(words.to_owned())
-                .font(TextRole::Meta.style(t, size))
-                .color(k.c.text_muted)
-                .a11y_hidden(),
-        )
+        .build(t)
 }
 
 pub fn empty_session<S: 'static>(

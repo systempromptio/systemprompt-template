@@ -1,0 +1,497 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		5E1A00000000000000001024 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E1A00000000000000001023 /* AppDelegate.swift */; };
+		5E1A00000000000000001026 /* RuneHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E1A00000000000000001025 /* RuneHost.swift */; };
+		5E1A00000000000000001028 /* RuneViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E1A00000000000000001027 /* RuneViewController.swift */; };
+		5E1A0000000000000000102A /* RuneAccessibility.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E1A00000000000000001029 /* RuneAccessibility.swift */; };
+		5E1A0000000000000000102C /* RuneTextField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E1A0000000000000000102B /* RuneTextField.swift */; };
+		5E1A00000000000000001034 /* RuneSpikeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E1A00000000000000001033 /* RuneSpikeTests.swift */; };
+		5E1A00000000000000001036 /* RuneSpikeUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E1A00000000000000001035 /* RuneSpikeUITests.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		5E1A00000000000000001020 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 5E1A00000000000000001000 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5E1A00000000000000001006;
+			remoteInfo = RuneSpike;
+		};
+		5E1A00000000000000001022 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 5E1A00000000000000001000 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5E1A00000000000000001006;
+			remoteInfo = RuneSpike;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		5E1A00000000000000001023 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppDelegate.swift"; sourceTree = "<group>"; };
+		5E1A00000000000000001025 /* RuneHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RuneHost.swift"; sourceTree = "<group>"; };
+		5E1A00000000000000001027 /* RuneViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RuneViewController.swift"; sourceTree = "<group>"; };
+		5E1A00000000000000001029 /* RuneAccessibility.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RuneAccessibility.swift"; sourceTree = "<group>"; };
+		5E1A0000000000000000102B /* RuneTextField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RuneTextField.swift"; sourceTree = "<group>"; };
+		5E1A0000000000000000102D /* RuneHost.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "RuneHost.h"; sourceTree = "<group>"; };
+		5E1A0000000000000000102F /* RuneSpike-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "RuneSpike-Bridging-Header.h"; sourceTree = "<group>"; };
+		5E1A00000000000000001031 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Info.plist"; sourceTree = "<group>"; };
+		5E1A00000000000000001033 /* RuneSpikeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RuneSpikeTests.swift"; sourceTree = "<group>"; };
+		5E1A00000000000000001035 /* RuneSpikeUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RuneSpikeUITests.swift"; sourceTree = "<group>"; };
+		5E1A00000000000000001009 /* RuneSpike.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = RuneSpike.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		5E1A0000000000000000100A /* RuneSpikeTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RuneSpikeTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		5E1A0000000000000000100B /* RuneSpikeUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RuneSpikeUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		5E1A0000000000000000100D /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5E1A00000000000000001010 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5E1A00000000000000001012 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		5E1A00000000000000001001 /* root */ = {
+			isa = PBXGroup;
+			children = (
+				5E1A00000000000000001003,
+				5E1A00000000000000001004,
+				5E1A00000000000000001005,
+				5E1A00000000000000001002,
+			);
+			sourceTree = "<group>";
+		};
+		5E1A00000000000000001003 /* RuneSpike */ = {
+			isa = PBXGroup;
+			children = (
+				5E1A00000000000000001023,
+				5E1A00000000000000001025,
+				5E1A00000000000000001027,
+				5E1A00000000000000001029,
+				5E1A0000000000000000102B,
+				5E1A0000000000000000102D,
+				5E1A0000000000000000102F,
+				5E1A00000000000000001031,
+			);
+			path = RuneSpike;
+			sourceTree = "<group>";
+		};
+		5E1A00000000000000001004 /* RuneSpikeTests */ = {
+			isa = PBXGroup;
+			children = (
+				5E1A00000000000000001033,
+			);
+			path = RuneSpikeTests;
+			sourceTree = "<group>";
+		};
+		5E1A00000000000000001005 /* RuneSpikeUITests */ = {
+			isa = PBXGroup;
+			children = (
+				5E1A00000000000000001035,
+			);
+			path = RuneSpikeUITests;
+			sourceTree = "<group>";
+		};
+		5E1A00000000000000001002 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				5E1A00000000000000001009,
+				5E1A0000000000000000100A,
+				5E1A0000000000000000100B,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		5E1A00000000000000001006 /* RuneSpike */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5E1A00000000000000001016;
+			buildPhases = (
+				5E1A0000000000000000100C,
+				5E1A0000000000000000100D,
+				5E1A0000000000000000100E,
+			);
+			buildRules = (
+			);
+			dependencies = (
+
+			);
+			name = RuneSpike;
+			productName = RuneSpike;
+			productReference = 5E1A00000000000000001009;
+			productType = "com.apple.product-type.application";
+		};
+		5E1A00000000000000001007 /* RuneSpikeTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5E1A00000000000000001019;
+			buildPhases = (
+				5E1A0000000000000000100F,
+				5E1A00000000000000001010,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				5E1A0000000000000000101F,
+			);
+			name = RuneSpikeTests;
+			productName = RuneSpikeTests;
+			productReference = 5E1A0000000000000000100A;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		5E1A00000000000000001008 /* RuneSpikeUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5E1A0000000000000000101C;
+			buildPhases = (
+				5E1A00000000000000001011,
+				5E1A00000000000000001012,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				5E1A00000000000000001021,
+			);
+			name = RuneSpikeUITests;
+			productName = RuneSpikeUITests;
+			productReference = 5E1A0000000000000000100B;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		5E1A00000000000000001000 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2630;
+				LastUpgradeCheck = 2630;
+				TargetAttributes = {
+					5E1A00000000000000001007 = {
+						TestTargetID = 5E1A00000000000000001006;
+					};
+					5E1A00000000000000001008 = {
+						TestTargetID = 5E1A00000000000000001006;
+					};
+				};
+			};
+			buildConfigurationList = 5E1A00000000000000001013;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 5E1A00000000000000001001;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 5E1A00000000000000001002 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				5E1A00000000000000001006,
+				5E1A00000000000000001007,
+				5E1A00000000000000001008,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		5E1A0000000000000000100E /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		5E1A0000000000000000100C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5E1A00000000000000001024 /* AppDelegate.swift in Sources */,
+				5E1A00000000000000001026 /* RuneHost.swift in Sources */,
+				5E1A00000000000000001028 /* RuneViewController.swift in Sources */,
+				5E1A0000000000000000102A /* RuneAccessibility.swift in Sources */,
+				5E1A0000000000000000102C /* RuneTextField.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5E1A0000000000000000100F /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5E1A00000000000000001034 /* RuneSpikeTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5E1A00000000000000001011 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5E1A00000000000000001036 /* RuneSpikeUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		5E1A0000000000000000101F /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 5E1A00000000000000001006 /* RuneSpike */;
+			targetProxy = 5E1A00000000000000001020 /* PBXContainerItemProxy */;
+		};
+		5E1A00000000000000001021 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 5E1A00000000000000001006 /* RuneSpike */;
+			targetProxy = 5E1A00000000000000001022 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		5E1A00000000000000001014 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_IDENTITY = -;
+				CODE_SIGN_STYLE = Manual;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.5;
+				ONLY_ACTIVE_ARCH = YES;
+				RUST_PROFILE = debug;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = -Onone;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		5E1A00000000000000001015 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_IDENTITY = -;
+				CODE_SIGN_STYLE = Manual;
+				DEBUG_INFORMATION_FORMAT = dwarf-with-dsym;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.5;
+				RUST_PROFILE = release;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = -O;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		5E1A00000000000000001017 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ENABLE_DEBUG_DYLIB = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = RuneSpike/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				LIBRARY_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/build/rust/$(PLATFORM_NAME)/$(RUST_PROFILE)",
+				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					-lsystemprompt_ui_ios,
+					-framework,
+					CoreFoundation,
+					-framework,
+					CoreGraphics,
+					-framework,
+					CoreText,
+					-framework,
+					Foundation,
+					-framework,
+					Metal,
+					-framework,
+					QuartzCore,
+					-framework,
+					Security,
+					-framework,
+					UIKit,
+					-liconv,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.systemprompt.ui.spike.ios;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_OBJC_BRIDGING_HEADER = RuneSpike/RuneSpike-Bridging-Header.h;
+			};
+			name = Debug;
+		};
+		5E1A00000000000000001018 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ENABLE_DEBUG_DYLIB = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = RuneSpike/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				LIBRARY_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/build/rust/$(PLATFORM_NAME)/$(RUST_PROFILE)",
+				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					-lsystemprompt_ui_ios,
+					-framework,
+					CoreFoundation,
+					-framework,
+					CoreGraphics,
+					-framework,
+					CoreText,
+					-framework,
+					Foundation,
+					-framework,
+					Metal,
+					-framework,
+					QuartzCore,
+					-framework,
+					Security,
+					-framework,
+					UIKit,
+					-liconv,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.systemprompt.ui.spike.ios;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_OBJC_BRIDGING_HEADER = RuneSpike/RuneSpike-Bridging-Header.h;
+			};
+			name = Release;
+		};
+		5E1A0000000000000000101A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = io.systemprompt.ui.spike.ios.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/RuneSpike.app/RuneSpike";
+			};
+			name = Debug;
+		};
+		5E1A0000000000000000101B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = io.systemprompt.ui.spike.ios.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/RuneSpike.app/RuneSpike";
+			};
+			name = Release;
+		};
+		5E1A0000000000000000101D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = io.systemprompt.ui.spike.ios.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = RuneSpike;
+			};
+			name = Debug;
+		};
+		5E1A0000000000000000101E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = io.systemprompt.ui.spike.ios.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = RuneSpike;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		5E1A00000000000000001013 /* Build configuration list for PBXProject "RuneSpike" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5E1A00000000000000001014 /* Debug */,
+				5E1A00000000000000001015 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		5E1A00000000000000001016 /* Build configuration list for PBXNativeTarget "RuneSpike" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5E1A00000000000000001017 /* Debug */,
+				5E1A00000000000000001018 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		5E1A00000000000000001019 /* Build configuration list for PBXNativeTarget "RuneSpikeTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5E1A0000000000000000101A /* Debug */,
+				5E1A0000000000000000101B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		5E1A0000000000000000101C /* Build configuration list for PBXNativeTarget "RuneSpikeUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5E1A0000000000000000101D /* Debug */,
+				5E1A0000000000000000101E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 5E1A00000000000000001000 /* Project object */;
+}

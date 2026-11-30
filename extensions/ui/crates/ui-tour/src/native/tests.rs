@@ -2,6 +2,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use systemprompt_ui_components::theme::INTERFACE_FAMILIES;
+
 use super::{check, chrome, fonts, loops, metrics, popups, still, surface};
 use crate::capture::Capture;
 use crate::cell::COMPACT;
@@ -203,20 +205,37 @@ fn a_popup_stays_in_the_window_against_its_opener() {
 }
 
 #[test]
-fn a_system_fallback_face_fails_n6() {
+fn interface_text_outside_the_platform_stack_fails_n6() {
     let allowed = fonts::allowed();
-    assert!(fonts::judge("Open Sans", &allowed));
-    assert!(fonts::judge("DejaVu Sans Mono", &allowed));
-    assert!(!fonts::judge("DejaVu Sans", &allowed));
-    assert!(!fonts::judge("Ubuntu", &allowed));
-    let page = vec![
-        d("page", None, "generic", [0.0, 0.0, 800.0, 600.0]),
-        Drawn {
-            family: Some("Ubuntu".to_owned()),
-            ..text("page/greeting", 0, "Hello", [0.0, 0.0, 60.0, 16.0])
-        },
-    ];
-    assert!(check(&capture(page)).is_err_and(|e| e.starts_with("N6")));
+    let platform = INTERFACE_FAMILIES[0];
+    assert!(fonts::judge(platform, false, &allowed));
+    assert!(fonts::judge("DejaVu Sans Mono", false, &allowed));
+    assert!(!fonts::judge("Comic Neue", false, &allowed));
+    // Why: the brand's embedded face is a fallback for interface text and
+    // the face the wordmark is drawn in.
+    assert!(!fonts::judge("Open Sans", false, &allowed));
+    assert!(fonts::judge("Open Sans", true, &allowed));
+    assert!(!fonts::judge("Comic Neue", true, &allowed));
+    let page = |key: &str, family: &str| {
+        vec![
+            d("page", None, "generic", [0.0, 0.0, 800.0, 600.0]),
+            Drawn {
+                family: Some(family.to_owned()),
+                ..text(
+                    &format!("page/{key}"),
+                    0,
+                    "systemprompt",
+                    [0.0, 0.0, 90.0, 16.0],
+                )
+            },
+        ]
+    };
+    assert!(fonts::check(&capture(page("greeting", platform))).is_ok());
+    assert!(check(&capture(page("greeting", "Open Sans"))).is_err_and(|e| e.starts_with("N6")));
+    assert!(fonts::check(&capture(page("product-name", "Open Sans"))).is_ok());
+    assert!(
+        check(&capture(page("product-name", "Comic Neue"))).is_err_and(|e| e.starts_with("N6"))
+    );
 }
 
 fn running(busy: bool, looping: &[&str], reduced: bool) -> Capture {

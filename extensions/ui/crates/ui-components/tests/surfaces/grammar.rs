@@ -11,8 +11,8 @@ use systemprompt_ui_components::notice::{
 };
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::surface::{Notch, corners};
-use systemprompt_ui_components::theme::rune::{Cx, El, Key, col, row};
-use systemprompt_ui_components::theme::{Embedded, Tokens, UiTheme};
+use systemprompt_ui_components::theme::rune::{Cx, El, Family, Key, col, row};
+use systemprompt_ui_components::theme::{Embedded, INTERFACE_FAMILIES, Tokens, UiTheme};
 use systemprompt_ui_components::typography::TextRole;
 
 use crate::{element, field, key, node, runtime, runtime_in, tokens};
@@ -74,10 +74,51 @@ fn titles_are_semibold_in_the_display_family_and_body_is_not() {
             assert_eq!(s.weight, t.headings.title.weight, "{name} {which:?}");
             assert!(s.weight > body.weight, "{name} {which:?}");
         }
-        // House brand only: F-D9 sets its titles in Inter over an OpenSans
-        // body; graphite draws both in the platform face.
-        if name.starts_with("Systemprompt") {
-            assert_ne!(body.family, t.headings.title.family, "{name}: body family");
+        assert_eq!(
+            body.family, t.headings.title.family,
+            "{name}: one interface face"
+        );
+    }
+}
+
+// Decision 18: every interface role leads with the platform's face, mono is
+// the system's monospaced slot, and only the wordmark is in the brand face.
+#[test]
+fn interface_text_is_the_platform_face_and_only_the_wordmark_the_brand() {
+    let first = INTERFACE_FAMILIES[0];
+    for (name, t) in every() {
+        for which in TextRole::ALL {
+            let family = which.style(t, SizeClass::Regular).family;
+            let Family::Named(list) = family else {
+                assert_eq!(which, TextRole::Mono, "{name} {which:?}: {family:?}");
+                assert_eq!(family, Family::SystemMono, "{name}");
+                continue;
+            };
+            let leads = list.trim_start_matches('"').starts_with(first);
+            if which == TextRole::Wordmark {
+                if name.starts_with("Systemprompt") {
+                    assert!(list.starts_with("\"Open Sans\""), "{name}: wordmark {list}");
+                }
+            } else {
+                assert!(leads, "{name} {which:?}: {list}");
+            }
+        }
+    }
+}
+
+// The system face at the body step keeps a desktop row's text at 13 to 14
+// points, and its line box fits the shortest desktop row (28 points).
+#[test]
+fn body_and_wordmark_fit_a_desktop_row() {
+    for (name, t) in every() {
+        for which in [TextRole::Body, TextRole::Wordmark] {
+            let s = which.style(t, SizeClass::Regular);
+            assert!(
+                (13.0..=14.0).contains(&s.size),
+                "{name} {which:?}: {}",
+                s.size
+            );
+            assert!(s.line_height <= 28.0, "{name} {which:?}: {}", s.line_height);
         }
     }
 }
