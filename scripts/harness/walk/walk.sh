@@ -123,6 +123,35 @@ fi
 pwsh -File "$(w "$here/walk.ps1")" -Exe "$(w "$exe")" -DataRoot "$(w "$root/data")" -Login "$instance" \
     || { echo "walk.sh: sign-in failed ($root/data/login.err)" >&2; exit 1; }
 
+# Why: a walk spends real inference on the instance. Every segment that
+# sends picks Haiku itself; after each segment the instance's own request log
+# is read back and the walk stops if anything ran on another model or the
+# walk's spend passes the ceiling (HARNESS_WALK_MAX_USD, default 0.10).
+max_usd="${HARNESS_WALK_MAX_USD:-0.10}"
+since="$(date -u +%s)"
+spend() {
+    local minutes=$(( ($(date -u +%s) - since) / 60 + 1 ))
+    "$server" --json infra logs request list --since "${minutes}m" --limit 500 2>/dev/null | python3 -I -c '
+import json, sys
+text = sys.stdin.read()
+rows = json.loads(text[text.index("{"):]).get("items", [])
+rows = [r for r in rows if r.get("client") == "harness"]
+cost = sum(float(str(r.get("cost") or "0").lstrip("$") or 0) for r in rows)
+other = sorted({r.get("model", "") for r in rows if "haiku" not in r.get("model", "")})
+names = ",".join(other) or "-"
+print("%.4f %d %s" % (cost, len(rows), names))'
+}
+guard() {
+    local cost calls other
+    read -r cost calls other <<<"$(spend)"
+    [ -n "$other" ] || { echo "walk.sh: the instance's request log could not be read; stopping" >&2; exit 3; }
+    echo "    spend so far: \$$cost over $calls call(s); other models: $other"
+    if [ "$other" != "-" ]; then echo "walk.sh: a call ran on $other, not Haiku; stopping" >&2; exit 3; fi
+    if python3 -I -c "import sys; sys.exit(0 if float('$cost') <= float('$max_usd') else 1)"; then return 0; fi
+    echo "walk.sh: the walk spent \$$cost, over the \$$max_usd ceiling; stopping" >&2
+    exit 3
+}
+
 [ -n "$steps" ] || steps="$(cd "$here/steps" && ls *.json | sed 's/\.json$//' | tr '\n' ' ')"
 failed=0
 for step in $steps; do
@@ -140,6 +169,7 @@ for step in $steps; do
     [ -z "$onscreen" ] || args+=("$onscreen")
     pwsh "${args[@]}" || failed=$((failed + 1))
     tr -d '\r' <"$captures/$step/events.txt" 2>/dev/null | sed 's/^/    /' || true
+    guard
 done
 mkdir -p "$captures/log"
 cp "$root"/data/logs/* "$captures/log/" 2>/dev/null || true
