@@ -58,6 +58,8 @@ pub const fn failure(kind: SyncFailure) -> &'static str {
         SyncFailure::Invalid => "the policy could not be read",
         SyncFailure::Insecure => "the connection is not secure",
         SyncFailure::Service => "the instance had a problem",
+        SyncFailure::HarnessHostWithheld => "the instance does not serve the desktop app",
+        SyncFailure::HarnessNotEnabledForUser => "the desktop app is not enabled for this account",
     }
 }
 

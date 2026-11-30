@@ -119,6 +119,8 @@ const fn cause(kind: SyncFailure) -> &'static str {
         SyncFailure::Invalid => "the instance sent data that did not parse",
         SyncFailure::Insecure => "the connection is not secure",
         SyncFailure::Service => "the instance had an error",
+        SyncFailure::HarnessHostWithheld => "the instance does not serve the desktop app",
+        SyncFailure::HarnessNotEnabledForUser => "the desktop app is not enabled for this account",
     }
 }
 
