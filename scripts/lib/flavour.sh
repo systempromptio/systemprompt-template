@@ -18,7 +18,7 @@ flavour_not_image() {
     artefact="$(flavour_get "$1" artefact)"
     case "$artefact" in
         image) return 1 ;;
-        desktop) echo "flavour $1 is a desktop artefact, not an image: the desktop build arrives in stage S1 of the harness programme, so there is nothing to $2 yet" ;;
+        desktop) echo "flavour $1 is a desktop artefact, not an image: the app is built by \`just harness-build-release\`, so this script has nothing to $2" ;;
         mobile) echo "flavour $1 is a mobile artefact, not an image: the phone apps are built from $(flavour_get "$1" workspace) by \`just mobile-android\` and \`just mobile-ios\`, so this script has nothing to $2" ;;
         *) echo "flavour $1 is a $artefact artefact, not an image, so this script has nothing to $2" ;;
     esac

@@ -4,29 +4,31 @@ The desktop app: a native window on Windows, macOS and Linux. It is the one
 flavour that is not a server image, which `artefact: desktop` in
 `flavour.yaml` says; every other flavour is `artefact: image`, the default.
 
-It is built from `extensions/harness`, a cargo workspace separate from the
-root one with its own `Cargo.lock`, so the server images never compile the
-window toolkit and the desktop build never compiles the server closure. It
+It is the `harness` binary of the Rune desktop host
+(`extensions/ui/hosts/desktop`, crate `systemprompt-ui-desktop`), built from
+`extensions/ui`, a cargo workspace separate from the root one with its own
+`Cargo.lock`, so the server images never compile the Rune toolkit and the
+desktop build never compiles the server closure. It
 names no root cargo feature, ships no `services/` subtree and has no profile
 overlay: `flavour.yaml` holds `name`, `description`, `artefact` and
 `workspace`, and `scripts/flavour.py check` refuses the image keys here.
 
 ## What works today
 
-The workspace holds the shell: five crates (brand, theme, shared, views,
-shell) and a second workspace of test crates under
-`extensions/harness/tests`. `extensions/harness/README.md` describes the
-members and their state.
+The UI workspace holds the theme, components, views and the desktop host;
+`extensions/ui/Cargo.toml` lists its members. The product identity per
+brand and channel is the one crate in `extensions/harness`
+(`systemprompt-harness-brand`, which the host depends on by path), with its
+tests in a second workspace under `extensions/harness/tests`.
 
 ```bash
 just flavours                 # lists harness beside the image flavours
-just harness-check            # type-check both workspaces
-just harness-test             # the shell's tests
+just harness-check            # type-check the brand's two workspaces
+just harness-test             # the brand's tests
 just harness-clippy           # warnings as errors
-just harness-build-release    # extensions/harness/target/release/harness
+just harness-build-release    # extensions/ui/target/release/harness
 just harness-e2e              # the headless harness against a real agents-flavour server
-just harness-tour             # the screenshot tour (macOS)
-just harness-evidence         # suites and tour into an untracked evidence folder
+just harness-evidence         # suites and the state tour into an untracked evidence folder
 ```
 
 Packaging exists for two systems: `packaging/harness/windows/package.ps1`
