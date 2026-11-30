@@ -4803,7 +4803,7 @@ dependencies = [
 name = "systemprompt-ui-android"
 version = "0.70.0"
 dependencies = [
- "systemprompt-ui-views",
+ "systemprompt-ui-components",
 ]
 
 [[package]]

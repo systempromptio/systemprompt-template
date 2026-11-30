@@ -13,4 +13,6 @@ name = "systemprompt_ui_android"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-systemprompt-ui-views = { workspace = true }
+# Why: the components, not ui-views: ui-views also links core's screen models
+# (systemprompt-engine), which do not build for target_os = "android".
+systemprompt-ui-components = { workspace = true }
