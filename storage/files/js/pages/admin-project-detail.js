@@ -3,6 +3,7 @@ import { showToast } from '../services/toast.js';
 import { showConfirmDialog } from '../services/confirm.js';
 import { on, initDelegation } from '../services/events.js';
 import { validUntilFrom } from '../services/validity.js';
+import { removeRowWithUndo, runOptimistic, send } from '../services/optimistic.js';
 
 const projectId = () => document.querySelector('[data-project-id]')?.dataset.projectId ?? '';
 
@@ -29,22 +30,12 @@ const addMember = async () => {
   }
 };
 
-const removeMember = (userId) => {
-  showConfirmDialog(
-    'Remove member?',
-    'Removes the manual membership. A directory-sourced membership is written back at the next sign-in.',
-    'Remove',
-    async () => {
-      try {
-        await apiFetch(projectPath('/members/' + encodeURIComponent(userId)), { method: 'DELETE' });
-        showToast('Member removed', 'success');
-        window.location.reload();
-      } catch (err) {
-        showToast(err.message || 'Failed to remove member', 'error');
-      }
-    },
-  );
-};
+const removeMember = (button) =>
+  removeRowWithUndo({
+    button,
+    path: projectPath('/members/' + encodeURIComponent(button.dataset.userId)),
+    noun: button.dataset.userId,
+  });
 
 const addMapping = async () => {
   const adGroup = document.querySelector('[data-field="new-ad-group"]')?.value.trim();
@@ -64,40 +55,34 @@ const addMapping = async () => {
   }
 };
 
-const removeMapping = (adGroup) => {
-  showConfirmDialog(
-    'Remove mapping?',
-    'People attributed by this directory group lose the membership at their next sign-in.',
-    'Remove',
-    async () => {
-      try {
-        await apiFetch(projectPath('/ad-mappings/' + encodeURIComponent(adGroup)), { method: 'DELETE' });
-        showToast('Mapping removed', 'success');
-        window.location.reload();
-      } catch (err) {
-        showToast(err.message || 'Failed to remove mapping', 'error');
-      }
-    },
-  );
-};
+const removeMapping = (button) =>
+  removeRowWithUndo({
+    button,
+    path: projectPath('/ad-mappings/' + encodeURIComponent(button.dataset.adGroup)),
+    noun: `the mapping for ${button.dataset.adGroup}`,
+  });
 
-const saveSettings = async () => {
+// A rename is drawn in the heading at once and taken back if refused.
+const saveSettings = () => {
   const name = document.querySelector('[data-field="project-name"]')?.value.trim();
   if (!name) {
     showToast('A project needs a name', 'error');
     return;
   }
   const description = document.querySelector('[data-field="project-description"]')?.value.trim();
-  try {
-    await apiFetch(projectPath(''), {
-      method: 'PUT',
-      body: JSON.stringify({ name, description: description || null }),
-    });
-    showToast('Project saved', 'success');
-    window.location.reload();
-  } catch (err) {
-    showToast(err.message || 'Failed to save the project', 'error');
-  }
+  const heading = document.querySelector('main .sp-page-header__title');
+  const before = heading?.firstChild?.textContent ?? '';
+  const draw = (text) => {
+    if (heading?.firstChild) heading.firstChild.textContent = text;
+  };
+  runOptimistic({
+    el: heading,
+    apply: () => draw(name),
+    revert: () => draw(before),
+    commit: () => send(projectPath(''), { method: 'PUT', body: { name, description: description || null } }),
+    done: 'Project saved',
+    failed: 'Could not save the project',
+  });
 };
 
 const deleteProject = () => {
@@ -127,9 +112,9 @@ export const init = () => {
     dialog()?.close();
     addMember();
   });
-  on('click', '[data-action="remove-member"]', (e, el) => removeMember(el.dataset.userId));
+  on('click', '[data-action="remove-member"]', (e, el) => removeMember(el));
   on('click', '[data-action="add-mapping"]', () => addMapping());
-  on('click', '[data-action="remove-mapping"]', (e, el) => removeMapping(el.dataset.adGroup));
+  on('click', '[data-action="remove-mapping"]', (e, el) => removeMapping(el));
 };
 
 init();

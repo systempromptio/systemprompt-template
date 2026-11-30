@@ -1,38 +1,22 @@
 import { rawFetch } from '../services/api.js';
-import { showConfirmDialog } from '../services/confirm.js';
+import { removeRowWithUndo } from '../services/optimistic.js';
 import { showToast } from '../services/toast.js';
 import { on } from '../services/events.js';
 import { validUntilFrom } from '../services/validity.js';
 
 const LABELS = { pats: 'access token', certs: 'device certificate' };
 
-const revoke = async (button) => {
-  const kind = button.dataset.revokeKind;
-  const id = button.dataset.revokeId;
-  button.disabled = true;
-  try {
-    await rawFetch(`/api/public/admin/devices/${kind}/${encodeURIComponent(id)}`, {
-      method: 'DELETE',
-    });
-    showToast(`Revoked ${button.dataset.revokeName}.`, 'success');
-    // Why: the reload is deferred so the confirmation is actually seen. Calling
-    // it straight after the toast tears the page down in the same frame, and
-    // the only feedback a destructive action gives is gone before it is painted.
-    window.setTimeout(() => window.location.reload(), 900);
-  } catch (err) {
-    button.disabled = false;
-    showToast(err.message || 'Could not revoke that credential.', 'error');
-  }
-};
-
+// Revocation cannot be taken back by the server, so the row goes at once and
+// the request waits out the undo window.
 on('click', '[data-revoke-id]', (event, button) => {
-  const noun = LABELS[button.dataset.revokeKind] || 'credential';
-  showConfirmDialog(
-    `Revoke this ${noun}?`,
-    `${button.dataset.revokeName} stops working immediately and the machine holding it must enrol again.`,
-    'Revoke',
-    () => revoke(button),
-  );
+  const kind = button.dataset.revokeKind;
+  removeRowWithUndo({
+    button,
+    path: `/devices/${kind}/${encodeURIComponent(button.dataset.revokeId)}`,
+    noun: button.dataset.revokeName || LABELS[kind] || 'the credential',
+    done: 'Revoked',
+    verb: 'revoke',
+  });
 });
 
 const setCertExpiry = async (button) => {
