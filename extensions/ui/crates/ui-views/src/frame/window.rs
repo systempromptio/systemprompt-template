@@ -9,7 +9,7 @@
 //! disclosure token; nothing else in the frame moves. Core models no window
 //! geometry: restoring size and position is the host's.
 
-use systemprompt_harness::client::screen::frame::{FrameModel, MainArea};
+use systemprompt_screens::frame::{FrameModel, MainArea};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, KeyEvent, Tx, col, row};
 
@@ -20,7 +20,7 @@ use systemprompt_ui_components::drawer::DrawerState;
 use super::drawer::{self, Compact, DrawerAccess};
 use super::reading::{phone_gutter, reading};
 use super::sidebar::open_width;
-use super::{Dispatch, FrameIntent, SizeClass, inspector};
+use super::{Dispatch, FrameIntent, FrameOffers, SizeClass, inspector};
 
 /// The frame's parts, each already drawn by its own view. `titlebar` is
 /// the one toolbar row (the session header rides in it), and `main` fills
@@ -34,8 +34,10 @@ use super::{Dispatch, FrameIntent, SizeClass, inspector};
 /// state and reached through [`FrameEvents`]; at Compact the host reads
 /// the sidebar's openness from `drawer`, since Escape and the scrim close
 /// it there. `drawer_edge_drag` lets a caller on a pushed page keep the
-/// leading edge for that page's own return, and `reduced_motion` is
-/// `Cx::is_reduced_motion`.
+/// leading edge for that page's own return, `reduced_motion` is
+/// `Cx::is_reduced_motion`, and `offers` is the title bar's
+/// [`TitleBarStatus::offers`](super::TitleBarStatus::offers), so a chord for
+/// a left-out control does nothing.
 pub struct FrameParts {
     pub titlebar: El,
     pub sidebar: El,
@@ -49,6 +51,7 @@ pub struct FrameParts {
     pub inspector_drawer: DrawerState,
     pub drawer_edge_drag: bool,
     pub reduced_motion: bool,
+    pub offers: FrameOffers,
 }
 
 impl FrameParts {
@@ -67,6 +70,7 @@ impl FrameParts {
             inspector_drawer: DrawerState::default(),
             drawer_edge_drag: true,
             reduced_motion: false,
+            offers: FrameOffers::ALL,
         }
     }
 }
@@ -88,6 +92,7 @@ pub fn frame<K, S: 'static>(
 ) -> El {
     let [top, right, bottom, left] = parts.safe_area;
     let send = events.send;
+    let offers = parts.offers;
     let root = col()
         .key("frame")
         .w_full()
@@ -121,7 +126,7 @@ pub fn frame<K, S: 'static>(
         ))
     };
     root.on_key_preview(move |state: &mut S, ev: &KeyEvent, tx: &mut Tx| {
-        let Some(intent) = chord_intent(ev) else {
+        let Some(intent) = chord_intent(ev, offers) else {
             return false;
         };
         // Why: a new session is for typing in, so its composer takes focus

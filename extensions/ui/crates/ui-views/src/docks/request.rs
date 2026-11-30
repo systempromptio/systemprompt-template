@@ -4,7 +4,7 @@
 
 use std::collections::BTreeSet;
 
-use systemprompt_engine::run::{Question, QuestionAsk};
+use systemprompt_screens::run::{Question, QuestionAsk};
 use systemprompt_ui_components::theme::rune::{Haptic, HapticOutcome, ImpactStrength, TextEdit};
 
 use crate::transcript::{PendingApproval, RowRef};

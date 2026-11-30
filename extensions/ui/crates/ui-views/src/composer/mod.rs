@@ -35,10 +35,46 @@ pub enum ComposerIntent {
 /// How the composer hands an intent to the host's state.
 pub type Dispatch<S> = fn(&mut S, ComposerIntent);
 
-/// The host's lens onto its composer state and its intent handler.
+/// Which of the composer's optional controls the host wires. A control
+/// left out is not drawn, takes no space and is not a tab stop, and its key
+/// does nothing. Suggestions are left out by passing none to
+/// [`empty_session`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ComposerOffers {
+    pub attach: bool,
+    pub edit_last: bool,
+}
+
+impl ComposerOffers {
+    pub const ALL: Self = Self {
+        attach: true,
+        edit_last: true,
+    };
+
+    // Why: the host filters its palette and key table with this, so a
+    // left-out control's command goes with it.
+    #[must_use]
+    pub const fn admits(&self, intent: &ComposerIntent) -> bool {
+        match intent {
+            ComposerIntent::Attach | ComposerIntent::RemoveAttachment(_) => self.attach,
+            ComposerIntent::EditLast => self.edit_last,
+            _ => true,
+        }
+    }
+}
+
+impl Default for ComposerOffers {
+    fn default() -> Self {
+        Self::ALL
+    }
+}
+
+/// The host's lens onto its composer state, its intent handler, and the
+/// optional controls it wires.
 pub struct ComposerHost<S> {
     pub state: fn(&mut S) -> &mut ComposerState,
     pub send: Dispatch<S>,
+    pub offers: ComposerOffers,
 }
 
 impl<S> Clone for ComposerHost<S> {

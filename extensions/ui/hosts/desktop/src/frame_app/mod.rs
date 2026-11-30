@@ -6,6 +6,7 @@
 pub mod history;
 pub mod seed;
 pub mod seed_list;
+pub mod seed_sync;
 pub mod seed_talk;
 pub mod session;
 pub mod talks;
@@ -44,12 +45,14 @@ pub struct Known {
 /// a window leaves them unset and draws with the installed theme at the
 /// width it is given. On a compact window the sidebar is the `drawer`.
 /// `talk` is the open session's conversation, or the home page's composer.
+/// `list_failed` is why the session list did not load, when it did not.
 #[derive(Clone)]
 pub struct FrameApp {
     pub brand: Option<Embedded>,
     pub frame: FrameModel<()>,
     pub titlebar: TitleBarModel,
     pub sidebar: SidebarModel,
+    pub list_failed: Option<String>,
     pub header: HeaderState,
     pub sync: SyncLine,
     pub instance: Option<InstanceName>,
@@ -176,6 +179,10 @@ pub fn apply(app: &mut FrameApp, intent: FrameIntent) {
             app.refresh();
         },
         FrameIntent::ClearSearch => app.sidebar = app.rows(),
+        FrameIntent::RetrySessions => {
+            app.list_failed = None;
+            app.sidebar = app.rows();
+        },
         FrameIntent::SelectSession(id) => {
             app.header = app
                 .sessions

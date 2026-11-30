@@ -3,9 +3,9 @@
 //! composer docked, so governance shows as the inspector of a real session
 //! rather than a page of its own.
 
-use systemprompt_engine::store::{DiffSummary, IdClock, SessionId};
-use systemprompt_harness::client::screen::session_header::{HeaderState, RunPhase, SessionHeader};
-use systemprompt_harness::client::screen::sidebar::{
+use systemprompt_screens::store::{IdClock, SessionId};
+use systemprompt_screens::session_header::{ChangeSummary, HeaderState, RunPhase, SessionHeader};
+use systemprompt_screens::sidebar::{
     DayBucket, SessionEntry, SidebarModel, SidebarRow,
 };
 
@@ -52,6 +52,9 @@ impl Sessions {
                 expanded: false,
                 selected: selected && i == 0,
                 busy: false,
+                last_activity: None,
+                notice: None,
+                mode: None,
             }));
         }
         SidebarModel::Rows(rows)
@@ -62,7 +65,7 @@ pub(crate) fn header() -> HeaderState {
     HeaderState::Ready(SessionHeader {
         title: Some(TITLES[0].to_owned()),
         run: RunPhase::Idle,
-        changes: DiffSummary {
+        changes: ChangeSummary {
             additions: 42,
             deletions: 7,
             files: 3,

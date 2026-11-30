@@ -1,7 +1,7 @@
 //! The example's state and one named scene per state of the Drive and
 //! Brain pages.
 
-use systemprompt_harness::client::screen::brain::{
+use systemprompt_screens::brain::{
     Availability, BrainFailure, Decision, DecisionOutcome, Load,
 };
 use systemprompt_ui_views::brain::{BrainLink, BrainPage};

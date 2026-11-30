@@ -131,19 +131,21 @@ fn surface<S: 'static>(
         el = el.child(chips::attachments(t, &composer.attachments, size, send));
     }
     let height = look::control_height(t, size);
-    let attach = IconButtonProps::new("attach", &glyphs::PLUS, strings::ATTACH)
-        .kind(IconButtonKind::Ghost)
-        .view(t, move |state: &mut S| send(state, ComposerIntent::Attach))
-        .w(height)
-        .h(height)
-        .help(strings::ATTACH);
+    let attach = host.offers.attach.then(|| {
+        IconButtonProps::new("attach", &glyphs::PLUS, strings::ATTACH)
+            .kind(IconButtonKind::Ghost)
+            .view(t, move |state: &mut S| send(state, ComposerIntent::Attach))
+            .w(height)
+            .h(height)
+            .help(strings::ATTACH)
+    });
     let footer = row()
         .key("composer-footer")
         .w_full()
         .gap(s.xs)
         .center_y()
-        .child(attach)
-        .child(chips::model(t, composer.model.as_deref(), size, send))
+        .children(attach)
+        .child(chips::model(t, composer, size, send))
         .child(row().grow(1.0))
         .children(composer.tokens.map(|n| meter(t, n, size)))
         .child(send_button(t, composer, size, host));

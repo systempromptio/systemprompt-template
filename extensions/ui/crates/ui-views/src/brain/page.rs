@@ -4,7 +4,7 @@
 //! Wide the queue and the facts stand in two columns, the queue leading.
 //! Offline, the connection strip leads the page.
 
-use systemprompt_harness::client::screen::brain::{Availability, BrainFailure, Load};
+use systemprompt_screens::brain::{Availability, BrainFailure, Load};
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;

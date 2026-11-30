@@ -4,13 +4,14 @@
 
 use std::path::PathBuf;
 
-use systemprompt_device::view::SyncErrorKind;
-use systemprompt_engine::store::{DiffSummary, SessionId};
+use systemprompt_engine::store::SessionId;
 use systemprompt_harness::client::screen::frame::{
     FrameModel, MainArea, ProjectEntry, TitleBarModel,
 };
 use systemprompt_harness::client::screen::governance::{Ago, InstanceName, SyncLine};
-use systemprompt_harness::client::screen::session_header::{HeaderState, RunPhase, SessionHeader};
+use systemprompt_harness::client::screen::session_header::{
+    ChangeSummary, HeaderState, RunPhase, SessionHeader,
+};
 use systemprompt_harness::client::screen::sidebar::{
     DayBucket, EmptyList, SessionEntry, SidebarModel,
 };
@@ -18,6 +19,7 @@ use systemprompt_ui_views::components::drawer::DrawerState;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::frame::FrameIntent;
 
+pub use super::seed_sync::{sync_failed, sync_offline, sync_refused, syncing};
 use super::{Conversation, FrameApp, Known, apply, tour_cell};
 use systemprompt_ui_views::frame::SizeClass;
 
@@ -33,7 +35,7 @@ fn header(title: &str, run: RunPhase, files: u64, child: bool) -> SessionHeader 
     SessionHeader {
         title: Some(title.to_owned()),
         run,
-        changes: DiffSummary {
+        changes: ChangeSummary {
             additions: files * 9,
             deletions: files * 2,
             files,
@@ -55,6 +57,9 @@ pub fn known(n: u64, title: &str, parent: Option<u64>, day: DayBucket, busy: boo
             expanded: false,
             selected: false,
             busy,
+            last_activity: None,
+            notice: None,
+            mode: None,
         },
         parent: parent.map(session_id),
         day,
@@ -105,6 +110,7 @@ pub fn project() -> FrameApp {
             signed_in: true,
         },
         sidebar: SidebarModel::Empty(EmptyList::Loading),
+        list_failed: None,
         header: HeaderState::Loading,
         sync: SyncLine::Synced {
             ago: Ago::Minutes(5),
@@ -200,35 +206,6 @@ pub fn no_project() -> FrameApp {
     let mut app = empty_project();
     app.titlebar.project = None;
     app
-}
-
-fn with_sync(line: SyncLine) -> FrameApp {
-    let mut app = project();
-    app.sync = line;
-    app
-}
-
-pub fn syncing() -> FrameApp {
-    with_sync(SyncLine::Syncing)
-}
-
-const fn failed(kind: SyncErrorKind) -> SyncLine {
-    SyncLine::Failed {
-        kind,
-        ago: Ago::Minutes(2),
-    }
-}
-
-pub fn sync_failed() -> FrameApp {
-    with_sync(failed(SyncErrorKind::Service))
-}
-
-pub fn sync_offline() -> FrameApp {
-    with_sync(failed(SyncErrorKind::Unreachable))
-}
-
-pub fn sync_refused() -> FrameApp {
-    with_sync(failed(SyncErrorKind::Refused))
 }
 
 pub fn header_loading() -> FrameApp {

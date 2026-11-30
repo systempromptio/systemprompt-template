@@ -3,7 +3,7 @@
 // no-overflow and minimum-size rules hold at all three sizes with a long
 // instance name and the drawer open.
 
-use systemprompt_harness::client::screen::governance::InstanceName;
+use systemprompt_screens::governance::InstanceName;
 use systemprompt_ui_views::components::drawer::DrawerState;
 use systemprompt_ui_views::components::theme::rune::{ElementInfo, Key, KeyEvent, Mods, Runtime};
 use systemprompt_ui_views::frame::SizeClass;

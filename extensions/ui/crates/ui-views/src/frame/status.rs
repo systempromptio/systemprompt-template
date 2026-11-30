@@ -3,7 +3,7 @@
 //! foot's icon row (the instance and the sync dot). The toolbar and the
 //! sidebar foot draw from here; neither spells the state out in chrome.
 
-use systemprompt_harness::client::screen::governance::{Fix, SyncLine, fix};
+use systemprompt_screens::governance::{Fix, SyncLine, fix};
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::glyphs;
@@ -56,6 +56,7 @@ pub(super) fn retry<S: 'static>(
 pub(super) fn status_button<S: 'static>(
     t: &Tokens,
     line: SyncLine,
+    open: bool,
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
@@ -68,6 +69,7 @@ pub(super) fn status_button<S: 'static>(
         .role("button")
         .label(words.clone())
         .description(strings::STATUS_OPEN)
+        .expanded(open)
         .live_region(LiveRegion::Polite)
         .focusable(true)
         .min_w(target)
@@ -112,6 +114,9 @@ pub(super) fn account<S: 'static>(
             .view(t, move |state: &mut S| send(state, FrameIntent::OpenInstance));
         line = line.child(tip(sized(button, t, size), &name, &FrameIntent::OpenInstance));
     }
-    line = line.child(status_button(t, status.sync, size, send));
-    line.children(retry(t, status.sync, size, send))
+    let Some(sync) = status.sync else {
+        return line;
+    };
+    line = line.child(status_button(t, sync, status.status_open, size, send));
+    line.children(retry(t, sync, size, send))
 }

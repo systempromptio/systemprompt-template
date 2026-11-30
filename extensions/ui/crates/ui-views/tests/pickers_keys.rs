@@ -4,8 +4,8 @@
 
 use std::mem::discriminant;
 
-use systemprompt_engine::store::{IdClock, SessionId};
-use systemprompt_harness::client::screen::sidebar::{
+use systemprompt_screens::store::{IdClock, SessionId};
+use systemprompt_screens::sidebar::{
     DayBucket, SessionEntry, SidebarModel, SidebarRow,
 };
 use systemprompt_ui_views::components::theme::rune::{Key, Runtime};
@@ -88,6 +88,9 @@ fn sessions() -> (SidebarModel, Vec<SessionId>) {
             expanded: false,
             selected: i == 0,
             busy: i == 1,
+            last_activity: None,
+            notice: None,
+            mode: None,
         }));
     }
     (SidebarModel::Rows(rows), ids)

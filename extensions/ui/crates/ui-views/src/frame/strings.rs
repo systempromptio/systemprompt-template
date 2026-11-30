@@ -1,8 +1,7 @@
 //! Every word the frame shows, so the view bodies hold none.
 
-use systemprompt_device::view::SyncErrorKind;
-use systemprompt_harness::client::screen::governance::{Ago, Fix, InstanceName, SyncLine};
-use systemprompt_harness::client::screen::sidebar::{DayBucket, EmptyList};
+use systemprompt_screens::governance::{Ago, Fix, InstanceName, SyncFailure, SyncLine};
+use systemprompt_screens::sidebar::{DayBucket, EmptyList};
 
 pub const TITLE_BAR: &str = "Title bar";
 pub const WINDOW_CONTROLS: &str = "Window controls";
@@ -12,7 +11,6 @@ pub const NO_PROJECT: &str = "No project";
 pub const SWITCH_PROJECT: &str = "Switch project";
 pub const OPEN_PROJECT: &str = "Open a folder";
 pub const SIGNED_OUT: &str = "Not signed in";
-pub const INSTANCE: &str = "Instance";
 pub const BACK_TO_SESSION: &str = "Back to the session";
 pub const PRODUCT: &str = "systemprompt";
 
@@ -27,6 +25,14 @@ pub const LOADING_SESSIONS: &str = "Loading sessions";
 pub const NO_SESSIONS: &str = "No sessions yet";
 pub const NO_MATCHES: &str = "No sessions match";
 pub const CLEAR_SEARCH: &str = "Clear search";
+pub const RETRY_SESSIONS: &str = "Reload sessions";
+pub const SESSIONS_FAILED: &str = "Sessions did not load";
+pub const OPEN_PALETTE: &str = "Command palette";
+
+#[must_use]
+pub fn sessions_failed(cause: &str) -> String {
+    format!("{SESSIONS_FAILED}: {cause}")
+}
 
 pub const SESSION_HEADER: &str = "Session header";
 pub const LOADING_SESSION: &str = "Loading session";
@@ -54,6 +60,7 @@ pub const HIDE_DETAILS: &str = "Hide details";
 pub const DETAILS: &str = "Details";
 pub const DESTINATIONS: &str = "Destinations";
 pub const NOT_CONNECTED: &str = "Shows once this app is connected to an instance.";
+pub const NO_HARNESS: &str = "This instance does not serve this app; an administrator can enable it.";
 pub const NO_EXTENSION: &str = "This instance does not offer it; an administrator can enable it.";
 pub const NOT_GRANTED: &str = "Your account may not open it here; ask an administrator.";
 pub const TURNED_OFF: &str = "Turned off on this instance; an administrator can turn it on.";
@@ -101,17 +108,19 @@ fn ago(ago: Ago) -> String {
     }
 }
 
-const fn cause(kind: SyncErrorKind) -> &'static str {
+const fn cause(kind: SyncFailure) -> &'static str {
     match kind {
-        SyncErrorKind::Unreachable => "the instance is unreachable",
-        SyncErrorKind::RateLimited => "the instance is rate limiting",
-        SyncErrorKind::Refused => "the instance refused the sign-in",
-        SyncErrorKind::KeyChanged => "the instance's key changed",
-        SyncErrorKind::BadSignature => "a signature did not verify",
-        SyncErrorKind::Stale => "the instance sent stale data",
-        SyncErrorKind::Invalid => "the instance sent data that did not parse",
-        SyncErrorKind::Insecure => "the connection is not secure",
-        SyncErrorKind::Service => "the instance had an error",
+        SyncFailure::Unreachable => "the instance is unreachable",
+        SyncFailure::RateLimited => "the instance is rate limiting",
+        SyncFailure::Refused => "the instance refused the sign-in",
+        SyncFailure::KeyChanged => "the instance's key changed",
+        SyncFailure::BadSignature => "a signature did not verify",
+        SyncFailure::Stale => "the instance sent stale data",
+        SyncFailure::Invalid => "the instance sent data that did not parse",
+        SyncFailure::Insecure => "the connection is not secure",
+        SyncFailure::Service => "the instance had an error",
+        SyncFailure::HarnessHostWithheld => "the instance does not serve the desktop app",
+        SyncFailure::HarnessNotEnabledForUser => "the desktop app is not enabled for this account",
     }
 }
 
@@ -119,12 +128,12 @@ const fn cause(kind: SyncErrorKind) -> &'static str {
 pub fn sync(line: SyncLine) -> String {
     match line {
         SyncLine::Failed {
-            kind: SyncErrorKind::Unreachable,
+            kind: SyncFailure::Unreachable,
             ago: at,
         } => format!(
             "Offline since {}: {}",
             ago(at),
-            cause(SyncErrorKind::Unreachable)
+            cause(SyncFailure::Unreachable)
         ),
         SyncLine::Failed { kind, ago: at } => format!("Sync failed {}: {}", ago(at), cause(kind)),
         other => sync_short(other),
@@ -144,26 +153,11 @@ pub fn sync_short(line: SyncLine) -> String {
         SyncLine::Syncing => "Syncing".to_owned(),
         SyncLine::Synced { ago: at } => format!("Synced {}", ago(at)),
         SyncLine::Failed {
-            kind: SyncErrorKind::Unreachable,
+            kind: SyncFailure::Unreachable,
             ago: at,
         } => format!("Offline since {}", ago(at)),
         SyncLine::Failed { ago: at, .. } => format!("Sync failed {}", ago(at)),
     }
-}
-
-#[must_use]
-pub fn sync_cause(line: SyncLine) -> Option<String> {
-    match line {
-        SyncLine::Failed { kind, .. } => Some(capitalised(cause(kind))),
-        _ => None,
-    }
-}
-
-fn capitalised(words: &str) -> String {
-    let mut chars = words.chars();
-    chars.next().map_or_else(String::new, |first| {
-        first.to_uppercase().chain(chars).collect::<String>() + "."
-    })
 }
 
 #[must_use]

@@ -3,14 +3,13 @@
 
 use std::path::PathBuf;
 
-use systemprompt_device::view::SyncErrorKind;
-use systemprompt_engine::store::{DiffSummary, IdClock, SessionId};
-use systemprompt_harness::client::screen::frame::{
+use systemprompt_screens::store::{IdClock, SessionId};
+use systemprompt_screens::frame::{
     FrameModel, MainArea, ProjectEntry, TitleBarModel,
 };
-use systemprompt_harness::client::screen::governance::{Ago, InstanceName, SyncLine};
-use systemprompt_harness::client::screen::session_header::{HeaderState, RunPhase, SessionHeader};
-use systemprompt_harness::client::screen::sidebar::{
+use systemprompt_screens::governance::{Ago, InstanceName, SyncFailure, SyncLine};
+use systemprompt_screens::session_header::{ChangeSummary, HeaderState, RunPhase, SessionHeader};
+use systemprompt_screens::sidebar::{
     DayBucket, EmptyList, SessionEntry, SidebarModel, SidebarRow,
 };
 use systemprompt_ui_views::components::drawer::DrawerState;
@@ -20,10 +19,10 @@ use systemprompt_ui_views::components::theme::rune::{
 };
 use systemprompt_ui_views::components::theme::{Embedded, Tokens, UiTheme};
 use systemprompt_ui_views::frame::{
-    Destination, FrameEvents, FrameIntent, FrameParts, HeaderParts, SidebarParts, SizeClass,
-    TitleBarStatus, admission_reason, frame, session_header, sidebar, titlebar,
+    Destination, FrameEvents, FrameIntent, FrameOffers, FrameParts, HeaderParts, SidebarParts,
+    SizeClass, TitleBarStatus, admission_reason, frame, session_header, sidebar, titlebar,
 };
-use systemprompt_ui_views::governance::Admission;
+use systemprompt_screens::destinations::{DestinationAdmission, NotAdmittedReason};
 
 pub use systemprompt_ui_views::components::theme::rune::motion_gate::Run;
 
@@ -66,6 +65,8 @@ pub struct Host {
     pub safe_area: [f32; 4],
     pub children_of_first: bool,
     pub expanded: bool,
+    pub offers: FrameOffers,
+    pub failed: Option<String>,
 }
 
 impl Host {
@@ -105,6 +106,8 @@ impl Host {
             drawer: None,
             inspector_drawer: None,
             edge_drag: true,
+            offers: FrameOffers::ALL,
+            failed: None,
             destinations: vec![
                 Destination {
                     id: "approvals".to_owned(),
@@ -120,7 +123,7 @@ impl Host {
                     icon: &kit_glyphs::INBOX,
                     count: Some(4),
                     selected: false,
-                    unavailable: admission_reason(Admission::NoExtension),
+                    unavailable: admission_reason(DestinationAdmission::NotAdmitted(NotAdmittedReason::ExtensionNotAdmitted)),
                 },
                 Destination {
                     id: "settings".to_owned(),
@@ -161,7 +164,7 @@ impl Host {
             } else {
                 RunPhase::Idle
             },
-            changes: DiffSummary {
+            changes: ChangeSummary {
                 additions: 12,
                 deletions: 3,
                 files: 2,
@@ -189,6 +192,9 @@ impl Host {
                 expanded: i == 0 && self.expanded,
                 selected: self.selected == Some(i),
                 busy: self.busy[i],
+                last_activity: None,
+                notice: None,
+                mode: None,
             }));
         }
         SidebarModel::Rows(rows)
@@ -256,9 +262,13 @@ pub fn apply(host: &mut Host, intent: FrameIntent) {
 }
 
 fn status(host: &Host) -> TitleBarStatus<'_> {
+    let o = host.offers;
     TitleBarStatus {
-        instance: Some(&host.instance),
-        sync: host.sync,
+        instance: o.instance.then_some(&host.instance),
+        sync: o.status.then_some(host.sync),
+        status_open: false,
+        switcher: o.project_switcher.then_some(false),
+        palette: o.palette.then_some(false),
         window_controls: host.tokens().layout.row_tall,
         inspector: (!host.inspector_none).then_some(host.inspector),
     }
@@ -292,6 +302,7 @@ pub fn sidebar_view(host: &Host, _: &mut Cx<Host>) -> El {
         status: status(host),
         signed_in: host.signed_in,
         open: host.open,
+        failed: host.failed.as_deref(),
     };
     sidebar(
         host.tokens(),
@@ -328,6 +339,7 @@ pub fn frame_view(host: &Host, cx: &mut Cx<Host>) -> El {
         .inspector_drawer
         .unwrap_or_else(|| state(host.inspector));
     parts.drawer_edge_drag = host.edge_drag;
+    parts.offers = host.offers;
     parts.composer = Some(
         col()
             .key("composer")
@@ -440,6 +452,6 @@ pub fn assert_still(rt: &Runtime<Host>) {
 }
 
 pub const FAILED: SyncLine = SyncLine::Failed {
-    kind: SyncErrorKind::Unreachable,
+    kind: SyncFailure::Unreachable,
     ago: Ago::JustNow,
 };

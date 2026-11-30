@@ -4,7 +4,7 @@
 # prose (services/ and storage/ skills and content, docs/, demo/, deploy/
 # recipes, examples/, the pdf/ factsheets, vendored crates' READMEs, test
 # fixtures, the scripts/*.txt allowlists), so those trees are allowed and
-# anything else is not. The desktop shell's tests workspace and its evidence
+# anything else is not. The brand's tests workspace (extensions/harness/tests) and the evidence
 # script are test trees like tests/: their case tables, tour lists, step lists
 # and fixtures are allowed there. The font licence texts themegen copies beside
 # the Android font resources ship with the fonts, so they are allowed by name.

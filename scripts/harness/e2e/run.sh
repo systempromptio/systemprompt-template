@@ -3,7 +3,8 @@
 # model upstream is the scripted instance. Spends no inference.
 #
 # Builds (unless --no-build) the scripted instance from a core checkout at the
-# rev extensions/harness/Cargo.toml pins, the harness binary and the agents
+# rev extensions/ui/Cargo.toml pins, the desktop host's harness binary (the
+# Rune host, built in extensions/ui as scripts/ui/cargo.sh does) and the agents
 # flavour server; starts the scripted instance behind a loopback recording
 # proxy (upstream-proxy.py); stages the agents flavour with
 # scripts/flavour-setup.sh and points the STAGED copy of services/ai at the
@@ -24,6 +25,8 @@
 #   scripts/harness/e2e/run.sh [--core DIR] [--http-port N] [--pg-port N] [--root DIR] [--no-build] [--hold FILE]
 #
 # --core defaults to $CORE, else ../systemprompt-core beside the repository.
+# The harness builds into $HARNESS_TARGET_DIR, else $CARGO_TARGET_DIR, else
+# extensions/ui/target.
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -69,7 +72,7 @@ logs="$root/logs"
 mkdir -p "$logs"
 echo "harness e2e: root $root"
 
-pinned_rev="$(sed -nE 's/^systemprompt-harness = .*rev = "([0-9a-f]+)".*/\1/p' "$repo/extensions/harness/Cargo.toml" | head -n 1)"
+pinned_rev="$(sed -nE 's/^systemprompt-harness = .*rev = "([0-9a-f]+)".*/\1/p' "$repo/extensions/ui/Cargo.toml" | head -n 1)"
 core_rev="$(git -C "$core" rev-parse HEAD 2>/dev/null || true)"
 if [ -z "$pinned_rev" ] || [ "$core_rev" != "$pinned_rev" ]; then
     echo "run.sh: core checkout $core is at '${core_rev:-nothing}', the harness pins '$pinned_rev' (--core)" >&2
@@ -77,7 +80,7 @@ if [ -z "$pinned_rev" ] || [ "$core_rev" != "$pinned_rev" ]; then
 fi
 
 core_target="${CORE_TARGET_DIR:-$repo/target-core}"
-harness_target="$repo/extensions/harness/target"
+harness_target="${HARNESS_TARGET_DIR:-${CARGO_TARGET_DIR:-$repo/extensions/ui/target}}"
 server_target="$repo/target/flavour-$flavour"
 profile_dir="$repo/.systemprompt/profiles/$flavour"
 profile_file="$profile_dir/profile.yaml"
@@ -89,9 +92,11 @@ if [ "$build" -eq 1 ]; then
     echo "==> building the scripted instance (core $pinned_rev)"
     (cd "$core/crates/tests" && CARGO_TARGET_DIR="$core_target" nice cargo build -j 8 \
         --manifest-path "$core/crates/tests/Cargo.toml" -p systemprompt-scripted-instance) >"$logs/build-instance.log" 2>&1
-    echo "==> building the harness"
-    (cd "$repo/extensions/harness" && CARGO_TARGET_DIR="$harness_target" nice cargo build -j 8 --locked \
-        -p systemprompt-harness-shell) >"$logs/build-harness.log" 2>&1
+    echo "==> building the harness (the Rune desktop host)"
+    # Why: from inside extensions/ui, as scripts/ui/cargo.sh runs cargo, so
+    # rustup picks that workspace's toolchain.
+    (cd "$repo/extensions/ui" && CARGO_TARGET_DIR="$harness_target" nice cargo build -j 8 --locked \
+        -p systemprompt-ui-desktop --bin harness) >"$logs/build-harness.log" 2>&1
     echo "==> building the $flavour server"
     (cd "$repo" && FLAVOUR="$flavour" CARGO_BUILD_JOBS=8 nice just build) >"$logs/build-server.log" 2>&1
 fi

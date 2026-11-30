@@ -1,12 +1,18 @@
 //! The live reducer without a window or a runtime: the sign-in gate, a
 //! send from the home page, a status change, an approval answered from the
-//! dock, the model picker and what the window saves.
+//! dock, the model picker and what the window saves. `asks` covers the
+//! first run, the question dock, the destinations and the subagent list;
+//! `links` the links into the window and a failed session list.
+
+mod asks;
+mod links;
 
 use systemprompt_device::accounts::{AccountsSnapshot, ProbeResult, ProbedInstance};
 use systemprompt_device::protocol::ids::AccountId;
 use systemprompt_device::view::{AccountStatus, AccountView, SignInOutcome};
 use systemprompt_engine::run::{CallId, EngineEvent, PermissionAsk, PermissionId, Reply, RunStatus};
-use systemprompt_engine::store::{JsonMap, SessionId};
+use systemprompt_engine::store::SessionId;
+use systemprompt_harness::client::screen::destinations::DestinationsModel;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::composer::{ComposerIntent, SendPhase};
 use systemprompt_ui_views::docks::DockIntent;
@@ -17,7 +23,7 @@ use systemprompt_ui_views::transcript::RowRef;
 use super::effect::Loaded;
 use super::{Effect, Event, LiveApp, Start, gate, intents};
 
-fn account(status: AccountStatus) -> AccountsSnapshot {
+pub(super) fn account(status: AccountStatus) -> AccountsSnapshot {
     let id = AccountId::new("acct-1");
     AccountsSnapshot {
         accounts: vec![AccountView {
@@ -37,30 +43,43 @@ fn account(status: AccountStatus) -> AccountsSnapshot {
     }
 }
 
-fn app(accounts: AccountsSnapshot) -> LiveApp {
+pub(super) fn app(accounts: AccountsSnapshot) -> LiveApp {
     LiveApp::new(Start {
         accounts,
         project: "/work/acme".into(),
-        default_instance: "https://systemprompt.io".to_owned(),
+        default_instance: Some("https://systemprompt.io".to_owned()),
         ..Start::default()
     })
 }
 
-fn signed_in() -> LiveApp {
+pub(super) fn signed_in() -> LiveApp {
     let mut app = app(account(AccountStatus::SignedIn));
     app.take_effects();
     app
 }
 
-fn session(n: u64) -> SessionId {
+pub(super) fn session(n: u64) -> SessionId {
     SessionId::parse(&format!("ses_{n:026x}")).unwrap_or_else(|e| panic!("{e}"))
 }
 
+pub(super) fn probed(address: &str) -> ProbedInstance {
+    ProbedInstance {
+        url: address.to_owned(),
+        host: address.trim_start_matches("https://").to_owned(),
+        label: "Acme".to_owned(),
+        version: None,
+        modes: Vec::new(),
+        browser: true,
+        sign_in_hint: None,
+    }
+}
+
 #[test]
-fn a_first_launch_opens_on_the_welcome_with_the_brand_instance() {
+fn a_first_launch_opens_on_the_welcome_with_the_field_empty() {
     let mut app = app(AccountsSnapshot::default());
     assert_eq!(app.gate.as_ref().map(|g| &g.stage), Some(&SignInStage::Welcome));
-    assert_eq!(app.address.text, "https://systemprompt.io");
+    assert!(app.address.text.is_empty());
+    assert_eq!(app.default_instance.as_deref(), Some("https://systemprompt.io"));
     assert!(app.take_effects().is_empty());
 }
 
@@ -77,6 +96,7 @@ fn a_relaunch_signed_in_skips_the_gate_and_reads_the_project() {
 fn signing_in_names_each_failure_and_ends_signed_in() {
     let mut app = app(AccountsSnapshot::default());
     gate::apply(&mut app, SignInIntent::Begin);
+    app.default_instance = None;
     app.address = TextEdit::new("  ");
     gate::apply(&mut app, SignInIntent::SubmitAddress);
     let empty = SignInStage::Instance { checking: false, problem: Some(AddressProblem::Empty) };
@@ -84,21 +104,21 @@ fn signing_in_names_each_failure_and_ends_signed_in() {
     app.address = TextEdit::new("acme.example");
     gate::apply(&mut app, SignInIntent::SubmitAddress);
     assert!(matches!(&app.take_effects()[..], [Effect::Probe(url)] if url == "https://acme.example"));
-    app.on(Event::Probed { address: "https://acme.example".to_owned(), result: ProbeResult::Unreachable });
+    app.on(Event::Probed {
+        address: "https://acme.example".to_owned(),
+        result: ProbeResult::Unreachable,
+        offer: DestinationsModel::unstated(),
+    });
     let unreachable = SignInStage::Problem(SignInProblem::Unreachable { address: "https://acme.example".to_owned() });
     assert_eq!(app.gate.as_ref().map(|g| g.stage.clone()), Some(unreachable));
     gate::apply(&mut app, SignInIntent::SubmitAddress);
     app.take_effects();
-    let found = ProbedInstance {
-        url: "https://acme.example".to_owned(),
-        host: "acme.example".to_owned(),
-        label: "Acme".to_owned(),
-        version: None,
-        modes: Vec::new(),
-        browser: true,
-        sign_in_hint: None,
-    };
-    app.on(Event::Probed { address: found.url.clone(), result: ProbeResult::Instance(found) });
+    let found = probed("https://acme.example");
+    app.on(Event::Probed {
+        address: found.url.clone(),
+        result: ProbeResult::Instance(found),
+        offer: DestinationsModel::unstated(),
+    });
     gate::apply(&mut app, SignInIntent::OpenBrowser);
     assert!(matches!(&app.take_effects()[..], [Effect::SignIn(_)]));
     app.on(Event::SignInEnded(SignInOutcome::Denied));
@@ -154,8 +174,8 @@ fn ask(id: &SessionId) -> PermissionAsk {
         patterns: vec![".env".to_owned()],
         always: Vec::new(),
         title: "Read .env".to_owned(),
-        metadata: JsonMap::new().into(),
-        input: JsonMap::new().into(),
+        metadata: serde_json::Value::Null,
+        input: serde_json::Value::Null,
     }
 }
 
@@ -164,7 +184,13 @@ fn an_approval_waits_in_the_dock_and_its_answer_goes_to_the_engine() {
     let mut app = signed_in();
     intents::frame(&mut app, systemprompt_ui_views::frame::FrameIntent::SelectSession(session(2)));
     assert!(matches!(&app.take_effects()[..], [Effect::Load(_)]));
-    let loaded = Loaded { session: None, messages: Vec::new(), permissions: vec![ask(&session(2))], status: RunStatus::Busy };
+    let loaded = Loaded {
+        session: None,
+        messages: Vec::new(),
+        permissions: vec![ask(&session(2))],
+        questions: Vec::new(),
+        status: RunStatus::Busy,
+    };
     app.on(Event::Loaded { id: session(2), result: Ok(loaded) });
     assert!(app.dock.head().is_some());
     intents::dock(&mut app, DockIntent::Approve(RowRef("call_1".to_owned())));
@@ -197,7 +223,7 @@ fn the_window_saves_the_open_session_and_reopens_it() {
         accounts: account(AccountStatus::SignedIn),
         project: "/work/acme".into(),
         prefs,
-        default_instance: String::new(),
+        default_instance: None,
     });
     assert_eq!(again.restore, Some(session(3)));
 }

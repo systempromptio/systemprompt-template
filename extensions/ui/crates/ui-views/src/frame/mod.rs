@@ -27,8 +27,8 @@ pub use systemprompt_ui_components::size_class::SizeClass;
 pub use titlebar::{TitleBarStatus, titlebar};
 pub use window::{FrameEvents, FrameParts, frame};
 
-use systemprompt_engine::store::SessionId;
-use systemprompt_harness::client::screen::governance::Fix;
+use systemprompt_screens::store::SessionId;
+use systemprompt_screens::governance::Fix;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::El;
 
@@ -47,6 +47,7 @@ pub enum FrameIntent {
     ToggleInspector,
     OpenDestination(String),
     ShowStatus,
+    RetrySessions,
 }
 
 impl FrameIntent {
@@ -66,6 +67,7 @@ impl FrameIntent {
             Self::ToggleInspector => "ToggleInspector",
             Self::OpenDestination(_) => "OpenDestination",
             Self::ShowStatus => "ShowStatus",
+            Self::RetrySessions => "RetrySessions",
         }
     }
 }
@@ -97,6 +99,50 @@ pub(crate) fn row_height(t: &Tokens, size: SizeClass) -> f32 {
 pub(crate) fn tip(el: El, name: &str, intent: &FrameIntent) -> El {
     let keys = commands::command(intent.command_id()).and_then(|c| c.keybind);
     crate::look::tip(el, name, keys)
+}
+
+/// Which of the frame's optional controls the host wires. A control left
+/// out is not drawn, takes no space, is not a tab stop, and neither its
+/// chord nor its palette entry reaches the host. Read from a
+/// [`TitleBarStatus`] with [`TitleBarStatus::offers`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "one flag per optional control, each independent"
+)]
+pub struct FrameOffers {
+    pub project_switcher: bool,
+    pub palette: bool,
+    pub instance: bool,
+    pub status: bool,
+}
+
+impl FrameOffers {
+    pub const ALL: Self = Self {
+        project_switcher: true,
+        palette: true,
+        instance: true,
+        status: true,
+    };
+
+    // Why: whether an intent's control is wired, so a left-out control's
+    // chord and palette entry go with it.
+    #[must_use]
+    pub const fn admits(&self, intent: &FrameIntent) -> bool {
+        match intent {
+            FrameIntent::OpenProjectSwitcher => self.project_switcher,
+            FrameIntent::OpenPalette => self.palette,
+            FrameIntent::OpenInstance => self.instance,
+            FrameIntent::ShowStatus | FrameIntent::FixSync(_) => self.status,
+            _ => true,
+        }
+    }
+}
+
+impl Default for FrameOffers {
+    fn default() -> Self {
+        Self::ALL
+    }
 }
 
 /// How a view hands an intent to the host's state. A plain function so a

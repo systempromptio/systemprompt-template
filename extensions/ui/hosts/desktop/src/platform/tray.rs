@@ -29,10 +29,10 @@ const QUIT_LABEL: &str = "Quit";
 
 fn menu(identity: &Identity) -> Vec<TrayItem> {
     vec![
-        TrayItem::action(SHOW, format!("{SHOW_LABEL} {}", identity.display_name)),
+        TrayItem::action(SHOW, format!("{SHOW_LABEL} {}", identity.display_name())),
         TrayItem::action(NEW_SESSION, NEW_SESSION_LABEL),
         TrayItem::Separator,
-        TrayItem::action(QUIT, format!("{QUIT_LABEL} {}", identity.display_name)),
+        TrayItem::action(QUIT, format!("{QUIT_LABEL} {}", identity.display_name())),
     ]
 }
 
@@ -42,9 +42,9 @@ pub(super) fn install<S: 'static>(
     new_session: fn(&mut S, &mut Tx),
 ) -> Option<Tray> {
     let icon = icon::tray_icon()?;
-    let spec = TraySpec::new(identity.app_id, identity.display_name, icon)
-        .tooltip(identity.display_name)
-        .icon_name(identity.app_id)
+    let spec = TraySpec::new(identity.app_id(), identity.display_name(), icon)
+        .tooltip(identity.display_name())
+        .icon_name(identity.app_id())
         .menu(menu(identity));
     let made = Tray::new(spec, move |event| on_event(&handle, new_session, event));
     match made {
@@ -83,7 +83,7 @@ mod tests {
 
     #[test]
     fn the_menu_offers_show_new_session_and_quit() {
-        let ids: Vec<String> = menu(&super::super::HARNESS)
+        let ids: Vec<String> = menu(systemprompt_harness_brand::identity())
             .into_iter()
             .filter_map(|item| match item {
                 TrayItem::Action { id, .. } => Some(id),

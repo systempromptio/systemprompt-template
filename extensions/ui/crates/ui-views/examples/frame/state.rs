@@ -4,11 +4,11 @@
 use std::path::PathBuf;
 use std::sync::OnceLock;
 
-use systemprompt_engine::store::{DiffSummary, IdClock, SessionId};
-use systemprompt_harness::client::screen::frame::ProjectEntry;
-use systemprompt_harness::client::screen::governance::{Ago, SyncLine};
-use systemprompt_harness::client::screen::session_header::{HeaderState, RunPhase, SessionHeader};
-use systemprompt_harness::client::screen::sidebar::{
+use systemprompt_screens::store::{IdClock, SessionId};
+use systemprompt_screens::frame::ProjectEntry;
+use systemprompt_screens::governance::{Ago, SyncLine};
+use systemprompt_screens::session_header::{ChangeSummary, HeaderState, RunPhase, SessionHeader};
+use systemprompt_screens::sidebar::{
     DayBucket, EmptyList, SessionEntry, SidebarModel, SidebarRow,
 };
 use systemprompt_ui_views::components::drawer::DrawerState;
@@ -100,7 +100,7 @@ impl FrameDemo {
             } else {
                 RunPhase::Idle
             },
-            changes: DiffSummary {
+            changes: ChangeSummary {
                 additions: 42,
                 deletions: 7,
                 files: 3,
@@ -131,6 +131,9 @@ impl FrameDemo {
                 expanded: i == 1,
                 selected: self.selected == Some(i),
                 busy: i == 1,
+                last_activity: None,
+                notice: None,
+                mode: None,
             }));
         }
         SidebarModel::Rows(rows)

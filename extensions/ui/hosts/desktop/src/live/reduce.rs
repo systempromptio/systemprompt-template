@@ -1,7 +1,7 @@
 //! How the live state takes in what the tokio side reports: the accounts
 //! and the sync, the session list, the open session's reads, its store
 //! changes and engine events as the reply streams in, the models, and the
-//! engine's word on a send or an answer.
+//! engine's word on a send or an answer, and what the instance admits.
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -14,8 +14,8 @@ use systemprompt_ui_views::composer::SendPhase;
 use systemprompt_ui_views::signin::SignInStage;
 use systemprompt_ui_views::transcript::{Load, Source, TranscriptRows};
 
-use super::effect::Loaded;
-use super::{Effect, Event, Gate, LiveApp, OpenSession, gate};
+use super::effect::{Listed, Loaded};
+use super::{Admissions, Effect, Event, Gate, LiveApp, OpenSession, gate};
 
 fn now_ms() -> i64 {
     SystemTime::now()
@@ -33,9 +33,15 @@ impl LiveApp {
                 }
                 self.sync = Some(status);
             },
-            Event::Probed { address, result } => gate::probed(self, &address, result),
+            Event::Probed {
+                address,
+                result,
+                offer,
+            } => gate::probed(self, &address, result, &offer),
             Event::SignInEnded(outcome) => gate::ended(self, outcome),
             Event::Trusted(_) => self.trusting = false,
+            Event::Discovered(offer) => self.admissions.offer = offer,
+            Event::Enabled(enabled) => self.admissions.enabled = enabled,
             Event::Sessions(result) => self.listed(result),
             Event::Loaded { id, result } => {
                 if self.current() == Some(&id) {
@@ -65,6 +71,7 @@ impl LiveApp {
             },
             Event::Sent { result: Ok(()), .. } => self.composer.accepted(),
             Event::Replied { call, accepted } => self.replied(&call, accepted),
+            Event::Answered { call, accepted } => self.answered(&call, accepted),
         }
     }
 
@@ -91,6 +98,7 @@ impl LiveApp {
             };
             self.gate = Some(Gate::at(stage));
             self.live = false;
+            self.admissions = Admissions::default();
         } else if !needs && self.gate.is_none() && !self.live {
             self.signed_in();
         }
@@ -102,17 +110,32 @@ impl LiveApp {
 
     pub(super) fn signed_in(&mut self) {
         self.live = true;
-        self.listing = true;
-        self.push(Effect::ListSessions(self.project.clone()));
+        self.list_sessions();
         self.push(Effect::LoadModels);
+        if let Some(account) = self.accounts.active_account() {
+            self.push(Effect::Discover(account.url.clone()));
+        }
     }
 
-    fn listed(&mut self, result: Result<Vec<Session>, String>) {
+    // Why: the list is read again from the open project, its failure
+    // cleared until the read says otherwise.
+    pub(super) fn list_sessions(&mut self) {
+        self.listing = true;
+        self.list_failed = None;
+        self.push(Effect::ListSessions(self.project.clone()));
+    }
+
+    fn listed(&mut self, result: Result<Listed, String>) {
         self.listing = false;
-        let Ok(roots) = result else {
-            return;
+        let Listed { roots, children } = match result {
+            Ok(listed) => listed,
+            Err(cause) => {
+                self.list_failed = Some(cause);
+                return;
+            },
         };
-        self.sessions.replace(roots, Vec::new());
+        self.list_failed = None;
+        self.sessions.replace(roots, children);
         if let Some(id) = self.restore.take().filter(|id| self.sessions.contains(id)) {
             self.select(id);
         }
@@ -126,6 +149,7 @@ impl LiveApp {
             Ok(loaded) => {
                 open.load(loaded);
                 self.dock_pending();
+                self.dock_questions();
                 self.rebuild();
             },
             Err(cause) => self.transcript.load = Load::Failed { cause },
@@ -174,6 +198,17 @@ impl LiveApp {
                         self.decided_elsewhere(&call, reply);
                     }
                 },
+                EngineEvent::QuestionResolved { id, .. } => {
+                    let call = self.open.as_ref().and_then(|o| {
+                        o.questions
+                            .iter()
+                            .find(|a| &a.id == id)
+                            .map(|a| a.call_id.as_str().to_owned())
+                    });
+                    if let Some(call) = call {
+                        self.question_elsewhere(&call);
+                    }
+                },
                 EngineEvent::SessionError { session, error } if self.current() == Some(session) => {
                     self.composer.failed(error.message.clone());
                 },
@@ -185,6 +220,7 @@ impl LiveApp {
             }
         }
         self.dock_pending();
+        self.dock_questions();
         self.settle(effect);
     }
 

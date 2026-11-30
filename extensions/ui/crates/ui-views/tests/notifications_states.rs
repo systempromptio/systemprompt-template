@@ -4,7 +4,7 @@
 // at the rows' height, failed, offline and refused; toasts in a polite live
 // region; and the inbox by keyboard.
 
-use systemprompt_engine::config::{Action, Rule};
+use systemprompt_screens::config::{Action, Rule};
 use systemprompt_ui_views::components::theme::rune::Key;
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::governance::{PageLoad, PolicyRefusal, PolicySource, two_line_height};

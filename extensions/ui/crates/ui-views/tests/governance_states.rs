@@ -3,20 +3,21 @@
 // skeleton at the content's row height and a refusal that says the rule,
 // its scope and how to ask.
 
-use systemprompt_device::view::SyncErrorKind;
-use systemprompt_engine::config::{Action, Rule};
-use systemprompt_harness::client::screen::governance::{Ago, Fix, SyncLine};
+use systemprompt_screens::config::{Action, Rule};
+use systemprompt_screens::governance::{Ago, Fix, SyncFailure, SyncLine};
+use systemprompt_ui_views::components::theme::rune::motion_gate::Run;
 use systemprompt_ui_views::components::{contrast, skeleton};
 use systemprompt_ui_views::frame::SizeClass;
+use systemprompt_screens::destinations::{DestinationAdmission, NotAdmittedReason};
 use systemprompt_ui_views::governance::{
-    Admission, GOVERNANCE_KEY, GovernanceIntent, LIVE_LINE_KEY, PageLoad, PolicyRefusal, PolicySource,
+    GOVERNANCE_KEY, GovernanceIntent, LIVE_LINE_KEY, PageLoad, PolicyRefusal, PolicySource,
     two_line_height,
 };
 use systemprompt_ui_views::transcript::RowRef;
 
 use crate::governance_host::{GovernanceApp, detail, line, view};
 use crate::views_support::{
-    BRAND, REGULAR, Run, assert_state, assert_still, find, has, matrix, read, run, sizes, tokens,
+    BRAND, REGULAR, assert_state, assert_still, find, has, matrix, read, run, sizes, tokens,
 };
 
 fn loads() -> Vec<PageLoad> {
@@ -110,7 +111,7 @@ fn the_live_line_says_every_sync_state_and_offers_the_fix() {
         SyncLine::Syncing,
         SyncLine::Synced { ago: Ago::Hours(2) },
         SyncLine::Failed {
-            kind: SyncErrorKind::Refused,
+            kind: SyncFailure::Refused,
             ago: Ago::JustNow,
         },
     ];
@@ -135,7 +136,7 @@ fn the_live_line_says_every_sync_state_and_offers_the_fix() {
     let mut app = GovernanceApp::new(BRAND, false, SizeClass::Regular);
     app.line_only = true;
     app.detail.line = line(SyncLine::Failed {
-        kind: SyncErrorKind::Refused,
+        kind: SyncFailure::Refused,
         ago: Ago::JustNow,
     });
     let mut rt = run(app, view, REGULAR, false);
@@ -236,7 +237,7 @@ fn placeholders_stand_off_the_surfaces_they_sit_on() {
 fn an_unadmitted_instance_says_why_in_one_line() {
     for (size, window) in sizes() {
         let mut app = GovernanceApp::new(BRAND, false, size);
-        app.detail.admission = Admission::NoExtension;
+        app.detail.admission = DestinationAdmission::NotAdmitted(NotAdmittedReason::ExtensionNotAdmitted);
         let rt = run(app, view, window, false);
         let line = find(&rt, "governance-not-admitted");
         assert!(

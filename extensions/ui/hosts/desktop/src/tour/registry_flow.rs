@@ -8,16 +8,6 @@ use super::{Screen, TourState};
 
 pub const STATES: &[TourState] = &[
     TourState {
-        id: "first-send",
-        group: "flows",
-        screen: "composer",
-        title: "First send from the empty session",
-        subject: "composer-input",
-        purpose: "Typing and Enter in the centred composer open the session; the composer flies once to the dock",
-        script: Screen::Frame(&conversation::FIRST_SEND),
-        ..TALK
-    },
-    TourState {
         id: "approve-by-key",
         group: "flows",
         screen: "transcript",
@@ -77,17 +67,6 @@ pub const STATES: &[TourState] = &[
         subject: "frame",
         purpose: "Tab walks the sidebar, the conversation and the composer in reading order",
         script: Screen::Frame(&conversation::TAB_SESSION),
-        ..TALK
-    },
-    TourState {
-        id: "inspector-return",
-        row: Some("49"),
-        group: "flows",
-        screen: "frame",
-        title: "Inspector opened and closed by key",
-        subject: "composer-input",
-        purpose: "The details chord opens the inspector and closes it; focus returns to the composer",
-        script: Screen::Frame(&conversation::INSPECTOR_RETURN),
         ..TALK
     },
 ];

@@ -2,7 +2,7 @@
 //! output or a shell's exit, the change it made as a diff, and a todo list
 //! as lines. Long output wraps rather than scrolling sideways.
 
-use systemprompt_engine::store::TodoStatus;
+use systemprompt_screens::transcript::{TodoLine, TodoProgress};
 use systemprompt_ui_components::chip::{Chip, ChipTone};
 use systemprompt_ui_components::code::CodeBlock;
 use systemprompt_ui_components::size_class::SizeClass;
@@ -42,12 +42,12 @@ fn todo(
     t: &Tokens,
     size: SizeClass,
     i: usize,
-    line: &systemprompt_harness::client::screen::transcript::TodoLine,
+    line: &TodoLine,
 ) -> El {
     let k = &t.kit;
     let (glyph, ink) = match line.status {
-        TodoStatus::Completed => (&glyphs::CHECK_SMALL, k.c.text_muted),
-        TodoStatus::InProgress => (&glyphs::ARROW_RIGHT, k.c.text_base),
+        TodoProgress::Completed => (&glyphs::CHECK_SMALL, k.c.text_muted),
+        TodoProgress::InProgress => (&glyphs::ARROW_RIGHT, k.c.text_base),
         _ => (&glyphs::DASH, k.c.text_base),
     };
     row()

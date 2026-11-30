@@ -7,7 +7,7 @@
 use systemprompt_ui_views::components::theme::rune::{ElementInfo, Key, KeyEvent, Mods, Runtime};
 use systemprompt_ui_views::composer::INPUT_KEY;
 
-use crate::conv::{BRAND, PHONE, SessionHost, WIDE, at, find, has, matrix, run_at};
+use crate::conv::{BRAND, PHONE, SessionHost, WIDE, find, has, matrix, run_at};
 
 const EPS: f32 = 0.5;
 

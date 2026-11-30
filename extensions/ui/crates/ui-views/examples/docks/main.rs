@@ -21,9 +21,9 @@ mod frame_state;
 mod scenes;
 
 use frame_state::{CLASS, WIDTH};
-use systemprompt_harness::client::screen::frame::{FrameModel, MainArea, TitleBarModel};
-use systemprompt_harness::client::screen::governance::InstanceName;
-use systemprompt_harness::client::screen::session_header::HeaderState;
+use systemprompt_screens::frame::{FrameModel, MainArea, TitleBarModel};
+use systemprompt_screens::governance::InstanceName;
+use systemprompt_screens::session_header::HeaderState;
 use systemprompt_ui_views::components::theme::rune::{App, AppSpec, Cx, El, col};
 use systemprompt_ui_views::components::theme::{Embedded, UiTheme, current, install};
 use systemprompt_ui_views::composer::{
@@ -103,6 +103,7 @@ const T_HOST: TranscriptHost<DocksDemo> = TranscriptHost {
 const C_HOST: ComposerHost<DocksDemo> = ComposerHost {
     state: |s| &mut s.composer,
     send: c_apply,
+    offers: systemprompt_ui_views::composer::ComposerOffers::ALL,
 };
 
 const D_HOST: DockHost<DocksDemo> = DockHost {
@@ -129,7 +130,10 @@ fn view(state: &DocksDemo, cx: &mut Cx<DocksDemo>) -> El {
     let instance = InstanceName::Label("Production".to_owned());
     let status = TitleBarStatus {
         instance: Some(&instance),
-        sync: f.sync,
+        sync: Some(f.sync),
+        status_open: false,
+        switcher: Some(false),
+        palette: Some(false),
         window_controls: cx.titlebar_inset(),
         inspector: None,
     };
@@ -146,6 +150,7 @@ fn view(state: &DocksDemo, cx: &mut Cx<DocksDemo>) -> El {
         status,
         signed_in: true,
         open,
+        failed: None,
     };
     let model = FrameModel::<()> {
         gated: false,

@@ -10,7 +10,7 @@
 )]
 pub mod fixture;
 
-use systemprompt_engine::run::{ModelSpec, Protocol};
+use systemprompt_screens::run::{ModelSpec, Protocol};
 use systemprompt_ui_views::components::size_class::SizeClass;
 use systemprompt_ui_views::components::theme::rune::{
     Cx, El, ElementInfo, Env, Key, KeyEvent, Mods, Runtime, col,
@@ -27,7 +27,6 @@ use systemprompt_ui_views::transcript::{
     TranscriptHost, TranscriptIntent, TranscriptState, transcript,
 };
 
-pub use systemprompt_ui_views::components::theme::rune::motion_gate::Run;
 
 pub const BRAND: Embedded = Embedded::Systemprompt;
 pub const PHONE: (f32, f32) = (390.0, 844.0);
@@ -60,6 +59,7 @@ pub fn models() -> Vec<ModelSpec> {
         context_window: context,
         max_output: output,
         supports: Default::default(),
+        cost: None,
     };
     vec![
         spec("claude-sonnet", "Claude Sonnet", 200_000, 64_000),
@@ -158,6 +158,7 @@ const T_HOST: TranscriptHost<DpHost> = TranscriptHost {
 const C_HOST: ComposerHost<DpHost> = ComposerHost {
     state: |h| &mut h.composer,
     send: apply_c,
+    offers: systemprompt_ui_views::composer::ComposerOffers::ALL,
 };
 
 pub fn dp_view(host: &DpHost, _: &mut Cx<DpHost>) -> El {

@@ -1,10 +1,10 @@
 //! Every word the governance views show, so the view bodies hold none.
 
-use systemprompt_device::view::SyncErrorKind;
-use systemprompt_engine::config::{Action, Rule};
-use systemprompt_harness::client::screen::governance::{Ago, Fix, InstanceName, SyncLine};
+use systemprompt_screens::config::{Action, Rule};
+use systemprompt_screens::governance::{Ago, Fix, InstanceName, SyncFailure, SyncLine};
+use systemprompt_screens::destinations::{DestinationAdmission, NotAdmittedReason};
 
-use super::{Admission, LastDecision, PolicySource};
+use super::{LastDecision, PolicySource};
 
 pub const LINE: &str = "Governance";
 pub const DETAIL: &str = "Governance for this session";
@@ -47,17 +47,19 @@ pub fn ago_words(ago: Ago) -> String {
 }
 
 #[must_use]
-pub const fn failure(kind: SyncErrorKind) -> &'static str {
+pub const fn failure(kind: SyncFailure) -> &'static str {
     match kind {
-        SyncErrorKind::Unreachable => "the instance is unreachable",
-        SyncErrorKind::RateLimited => "the instance asked to slow down",
-        SyncErrorKind::Refused => "the instance refused the sign-in",
-        SyncErrorKind::KeyChanged => "the instance's signing key changed",
-        SyncErrorKind::BadSignature => "the policy's signature did not verify",
-        SyncErrorKind::Stale => "the policy is older than the one applied",
-        SyncErrorKind::Invalid => "the policy could not be read",
-        SyncErrorKind::Insecure => "the connection is not secure",
-        SyncErrorKind::Service => "the instance had a problem",
+        SyncFailure::Unreachable => "the instance is unreachable",
+        SyncFailure::RateLimited => "the instance asked to slow down",
+        SyncFailure::Refused => "the instance refused the sign-in",
+        SyncFailure::KeyChanged => "the instance's signing key changed",
+        SyncFailure::BadSignature => "the policy's signature did not verify",
+        SyncFailure::Stale => "the policy is older than the one applied",
+        SyncFailure::Invalid => "the policy could not be read",
+        SyncFailure::Insecure => "the connection is not secure",
+        SyncFailure::Service => "the instance had a problem",
+        SyncFailure::HarnessHostWithheld => "the instance does not serve the desktop app",
+        SyncFailure::HarnessNotEnabledForUser => "the desktop app is not enabled for this account",
     }
 }
 
@@ -177,15 +179,14 @@ pub const fn fix(fix: Fix) -> &'static str {
 
 // Why: an unadmitted destination says why in one line, not a page.
 #[must_use]
-pub const fn not_admitted(admission: Admission) -> Option<&'static str> {
+pub const fn not_admitted(admission: DestinationAdmission) -> Option<&'static str> {
     match admission {
-        Admission::Admitted => None,
-        Admission::Detached => Some("Governance shows once this app is connected to an instance."),
-        Admission::NoExtension => {
-            Some("This instance has no governance extension; an administrator can enable it.")
+        DestinationAdmission::Admitted | DestinationAdmission::Unstated => None,
+        DestinationAdmission::NotAdmitted(NotAdmittedReason::HarnessWithheld) => {
+            Some("This instance does not serve this app; an administrator can enable it.")
         },
-        Admission::NotGranted => {
-            Some("Your account may not see governance on this instance; ask an administrator.")
+        DestinationAdmission::NotAdmitted(NotAdmittedReason::ExtensionNotAdmitted) => {
+            Some("This instance has no governance extension; an administrator can enable it.")
         },
     }
 }

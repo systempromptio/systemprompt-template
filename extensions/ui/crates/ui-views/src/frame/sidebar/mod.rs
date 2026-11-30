@@ -14,7 +14,7 @@ mod row;
 
 pub use foot::{Destination, admission_reason, availability_reason};
 
-use systemprompt_harness::client::screen::sidebar::{DayBucket, SidebarModel, SidebarRow};
+use systemprompt_screens::sidebar::{DayBucket, SidebarModel, SidebarRow};
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::surface::brand_mark;
 use systemprompt_ui_components::theme::Tokens;
@@ -27,9 +27,11 @@ use super::titlebar::TOGGLE_KEY;
 use super::{Dispatch, FrameIntent, SizeClass, TitleBarStatus, hit_target, strings, tip};
 
 /// What the sidebar shows beside the session list: the destinations at its
-/// foot, the caller's search field and its filter, and the account line's
+/// foot, the caller's search field and its filter, the account row's
 /// instance and sync state (whose `window_controls` also clears the window's
-/// own buttons in the top row).
+/// own buttons in the top row), and `failed`: the cause when the session
+/// list did not load, which replaces the list with one muted line and a
+/// Retry.
 pub struct SidebarParts<'a> {
     pub destinations: &'a [Destination],
     pub search: Option<El>,
@@ -37,6 +39,7 @@ pub struct SidebarParts<'a> {
     pub status: TitleBarStatus<'a>,
     pub signed_in: bool,
     pub open: bool,
+    pub failed: Option<&'a str>,
 }
 
 pub(super) use row::leaf_inset;
@@ -98,7 +101,10 @@ fn content<S: 'static>(
         top(t, &parts.status, size, send),
         new::new_session(t, size, send),
         search(t, parts.search, parts.filter),
-        list(t, model, size, send),
+        match parts.failed {
+            Some(cause) => empty::failed(t, cause, size, send),
+            None => list(t, model, size, send),
+        },
         foot::foot(t, parts.destinations, account, size, send),
     ]
 }

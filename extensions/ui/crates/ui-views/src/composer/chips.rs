@@ -1,7 +1,7 @@
 //! The chips along the composer's top: each attached file, and the model
 //! chip that opens the model picker. Adding or removing one is instant.
 
-use systemprompt_engine::run::AttachmentInput;
+use systemprompt_screens::run::AttachmentInput;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, icon, row, text};
@@ -9,7 +9,7 @@ use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography::TextRole;
 
 use super::state::attachment_name;
-use super::{ComposerIntent, Dispatch, strings};
+use super::{ComposerIntent, ComposerState, Dispatch, strings};
 use crate::look;
 use crate::transcript::RowRef;
 use systemprompt_ui_components::size_class::SizeClass;
@@ -71,12 +71,15 @@ pub fn attachments<S: 'static>(
         )
 }
 
+// Why: the chip opens the model picker, so it is marked expanded while
+// that picker is open, which is what anchors the picker to it.
 pub fn model<S: 'static>(
     t: &Tokens,
-    name: Option<&str>,
+    composer: &ComposerState,
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
+    let name = composer.model.as_deref();
     let k = &t.kit;
     let s = &t.layout.space;
     let shown = name.unwrap_or(strings::NO_MODEL);
@@ -85,6 +88,7 @@ pub fn model<S: 'static>(
         .key("model-chip")
         .role("button")
         .label(label)
+        .expanded(composer.picking_model)
         .focusable(true)
         .min_h(crate::look::control_height(t, size))
         .px(s.sm)

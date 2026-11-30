@@ -107,11 +107,35 @@ check_or_apply Cargo.toml \
     "^version = \"$VERSION\"" \
     "workspace version"
 
-# The desktop shell is a separate workspace and does not inherit the root version.
+# The desktop app is the UI workspace's host (binary `harness`), a separate
+# workspace that does not inherit the root version; the brand crate it depends
+# on by path is a workspace of its own too. Each lockfile names its path
+# packages' versions, so those entries move with the manifests.
+check_or_apply extensions/ui/Cargo.toml \
+    "s|^version = \"[0-9.]*\"|version = \"$VERSION\"|" \
+    "^version = \"$VERSION\"" \
+    "UI workspace version"
+# Why: two calls, not one alternation, because \| in a basic regex is GNU sed only.
+check_or_apply extensions/ui/Cargo.lock \
+    "/^name = \"systemprompt-ui-[a-z-]*\"$/{n;s|^version = \"[0-9.]*\"|version = \"$VERSION\"|;}" \
+    "^version = \"$VERSION\"" \
+    "UI workspace lockfile entries"
+check_or_apply extensions/ui/Cargo.lock \
+    "/^name = \"systemprompt-harness-brand\"$/{n;s|^version = \"[0-9.]*\"|version = \"$VERSION\"|;}" \
+    "^version = \"$VERSION\"" \
+    "UI workspace lockfile brand entry"
 check_or_apply extensions/harness/Cargo.toml \
     "s|^version = \"[0-9.]*\"|version = \"$VERSION\"|" \
     "^version = \"$VERSION\"" \
-    "shell workspace version"
+    "brand workspace version"
+check_or_apply extensions/harness/Cargo.lock \
+    "/^name = \"systemprompt-harness-brand\"$/{n;s|^version = \"[0-9.]*\"|version = \"$VERSION\"|;}" \
+    "^version = \"$VERSION\"" \
+    "brand workspace lockfile entry"
+check_or_apply extensions/harness/tests/Cargo.lock \
+    "/^name = \"systemprompt-harness-brand\"$/{n;s|^version = \"[0-9.]*\"|version = \"$VERSION\"|;}" \
+    "^version = \"$VERSION\"" \
+    "brand tests workspace lockfile entry"
 
 # The phone apps' binding library is a separate workspace too. Its lockfile
 # names its own package's version, so that entry moves with the manifest.

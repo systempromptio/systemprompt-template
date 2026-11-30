@@ -1,15 +1,18 @@
 //! The sign-in gate: the stage ui-views draws, reduced from the accounts,
 //! the probe of the address typed and the browser sign-in's outcome. Every
-//! failure lands on the stage that names it (N11).
+//! failure lands on the stage that names it (N11), and an instance that
+//! serves no harness is named at its address, before any credential.
 
 use systemprompt_device::accounts::{AccountsSnapshot, ProbeResult, ProbedInstance};
 use systemprompt_device::view::{SignInFailure, SignInOutcome};
+use systemprompt_harness::client::screen::destinations::DestinationsModel;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::signin::{
     AddressProblem, KnownInstance, SignInIntent, SignInProblem, SignInStage,
 };
 use systemprompt_ui_views::transcript::RowRef;
 
+use super::destinations::withheld;
 use super::{Effect, LiveApp};
 
 /// Where signing in stands, and the instance the last probe found.
@@ -34,9 +37,10 @@ const fn instance_step(checking: bool, problem: Option<AddressProblem>) -> SignI
 }
 
 // Why: the address the instance step opens with: the account last used on
-// this device, else the brand's default instance.
+// this device, else empty, where the field shows the brand's default
+// instance as its suggestion or, with none, what to enter.
 #[must_use]
-pub fn first_address(accounts: &AccountsSnapshot, default_instance: &str) -> String {
+pub fn first_address(accounts: &AccountsSnapshot) -> String {
     accounts
         .active_account()
         .or_else(|| {
@@ -46,7 +50,7 @@ pub fn first_address(accounts: &AccountsSnapshot, default_instance: &str) -> Str
                 .and_then(|id| accounts.account(id))
         })
         .or_else(|| accounts.accounts.first())
-        .map_or_else(|| default_instance.to_owned(), |a| a.url.clone())
+        .map_or_else(String::new, |a| a.url.clone())
 }
 
 #[must_use]
@@ -77,11 +81,15 @@ pub fn normalise(address: &str) -> Option<String> {
     Some(format!("https://{address}"))
 }
 
+// Why: an empty field takes the brand's default instance, which it offers
+// as its suggestion; with no default it says the address is missing.
 fn submit(app: &mut LiveApp) {
+    let typed = normalise(&app.address.text)
+        .or_else(|| app.default_instance.as_deref().and_then(normalise));
     let Some(gate) = app.gate.as_mut() else {
         return;
     };
-    match normalise(&app.address.text) {
+    match typed {
         None => gate.stage = instance_step(false, Some(AddressProblem::Empty)),
         Some(url) => {
             gate.stage = instance_step(true, None);
@@ -121,13 +129,15 @@ pub fn apply(app: &mut LiveApp, intent: SignInIntent) {
         },
         SignInIntent::OpenBrowser => {
             if let Some(url) = gate.probed.as_ref().map(|p| p.url.clone()) {
-                gate.stage = browser(gate, true);
+                let stage = browser(gate, true);
+                gate.stage = stage;
                 app.push(Effect::SignIn(url));
             }
         },
         SignInIntent::Back => match gate.stage.clone() {
             SignInStage::Browser { waiting: true, .. } => {
-                gate.stage = browser(gate, false);
+                let stage = browser(gate, false);
+                gate.stage = stage;
                 app.push(Effect::CancelSignIn);
             },
             SignInStage::Browser { .. } | SignInStage::Problem(_) => {
@@ -136,7 +146,16 @@ pub fn apply(app: &mut LiveApp, intent: SignInIntent) {
             SignInStage::Instance { .. } => gate.stage = SignInStage::Welcome,
             SignInStage::Welcome | SignInStage::Success { .. } => {},
         },
-        SignInIntent::Retry => gate.stage = browser(gate, false),
+        // Why: a refusal at the address (no harness served) goes back to the
+        // address; any other retries the browser step.
+        SignInIntent::Retry => {
+            let stage = if gate.probed.is_some() {
+                browser(gate, false)
+            } else {
+                instance_step(false, None)
+            };
+            gate.stage = stage;
+        },
         SignInIntent::Continue => {
             if matches!(gate.stage, SignInStage::Success { .. }) {
                 app.gate = None;
@@ -148,14 +167,17 @@ pub fn apply(app: &mut LiveApp, intent: SignInIntent) {
     }
 }
 
-pub fn probed(app: &mut LiveApp, address: &str, result: ProbeResult) {
+pub fn probed(app: &mut LiveApp, address: &str, result: ProbeResult, offer: &DestinationsModel) {
     let Some(gate) = app.gate.as_mut() else {
         return;
     };
     if gate.stage != instance_step(true, None) {
         return;
     }
-    gate.stage = match result {
+    let stage = match result {
+        ProbeResult::Instance(_) if withheld(offer) => {
+            SignInStage::Problem(SignInProblem::NoHarnessHost)
+        },
         ProbeResult::Instance(found) if found.browser => {
             gate.probed = Some(found);
             browser(gate, false)
@@ -168,6 +190,7 @@ pub fn probed(app: &mut LiveApp, address: &str, result: ProbeResult) {
             instance_step(false, Some(AddressProblem::NotAnInstance))
         },
     };
+    gate.stage = stage;
 }
 
 fn failure(failure: SignInFailure, address: String) -> SignInProblem {
@@ -176,9 +199,9 @@ fn failure(failure: SignInFailure, address: String) -> SignInProblem {
         SignInFailure::Refused => SignInProblem::Refused,
         SignInFailure::RateLimited => SignInProblem::RateLimited,
         SignInFailure::Incompatible => SignInProblem::Incompatible,
-        // Why: ui-views has no stage for an instance refused as insecure;
-        // the nearest it names is an instance this build cannot use.
-        SignInFailure::Insecure => SignInProblem::Incompatible,
+        SignInFailure::Insecure => SignInProblem::Insecure,
+        SignInFailure::HarnessHostWithheld => SignInProblem::NoHarnessHost,
+        SignInFailure::HarnessNotEnabledForUser => SignInProblem::NotEnabled,
         SignInFailure::Failed => SignInProblem::Unexpected,
     }
 }
@@ -191,7 +214,7 @@ pub fn ended(app: &mut LiveApp, outcome: SignInOutcome) {
         return;
     }
     let address = gate.probed.as_ref().map(|p| p.url.clone()).unwrap_or_default();
-    gate.stage = match outcome {
+    let stage = match outcome {
         SignInOutcome::SignedIn => SignInStage::Success {
             instance: gate.probed.as_ref().map(|p| p.label.clone()).unwrap_or_default(),
         },
@@ -200,4 +223,5 @@ pub fn ended(app: &mut LiveApp, outcome: SignInOutcome) {
         SignInOutcome::Expired => SignInStage::Problem(SignInProblem::CodeExpired),
         SignInOutcome::Failed(f) => SignInStage::Problem(failure(f, address)),
     };
+    gate.stage = stage;
 }

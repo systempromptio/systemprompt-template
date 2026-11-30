@@ -31,7 +31,7 @@ fn staggered(s: &Toggle, cx: &mut Cx<Toggle>) -> El {
     if s.on {
         list = list.children((0..4_u8).map(|i| {
             el().key(format!("row{i}"))
-                .h(32.0)
+                .h(t.layout.row)
                 .w_full()
                 .fill(t.kit.c.layer_01)
                 .transition(Transition::offset(0.0, 12.0).combined(Transition::opacity()))
@@ -57,13 +57,17 @@ fn flown(s: &Toggle, cx: &mut Cx<Toggle>) -> El {
     let t = current().tokens(cx.system_dark());
     let card = |key: &str| {
         el().key(key.to_owned())
-            .w(120.0)
-            .h(80.0)
+            .w(t.layout.row_tall * 3.0)
+            .h(t.layout.row_tall)
             .fill(t.kit.c.layer_01)
             .matched("card")
     };
-    let mut top = row().key("top").h(200.0).w_full();
-    let mut bottom = row().key("bottom").h(200.0).w_full().justify_end();
+    let mut top = row().key("top").h(t.layout.row_tall * 3.0).w_full();
+    let mut bottom = row()
+        .key("bottom")
+        .h(t.layout.row_tall * 3.0)
+        .w_full()
+        .justify_end();
     if s.on {
         bottom = bottom.child(card("there"));
     } else {

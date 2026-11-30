@@ -22,7 +22,7 @@ pub(super) fn icon_resource() {
 }
 
 pub(super) fn before_window(identity: &Identity) {
-    tracing::debug!(scheme = identity.scheme, "the bundle declares the URL scheme");
+    tracing::debug!(scheme = identity.scheme(), "the bundle declares the URL scheme");
 }
 
 /// The traffic lights over a full-size content view, and the standard menu
@@ -39,5 +39,5 @@ pub(super) fn window<S: 'static>(app: App<S>, titlebar: Option<f32>) -> App<S> {
 /// `~/Library/Logs/<product>`, where Console finds it.
 pub(super) fn log_dir(identity: &Identity) -> Option<PathBuf> {
     let home = std::env::var_os("HOME").map(PathBuf::from)?;
-    Some(home.join("Library/Logs").join(identity.display_name))
+    Some(home.join("Library/Logs").join(identity.display_name()))
 }

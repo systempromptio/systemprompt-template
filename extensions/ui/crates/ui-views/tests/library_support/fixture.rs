@@ -5,7 +5,7 @@
 
 use std::collections::HashSet;
 
-use systemprompt_harness::client::screen::brain::{Availability, Load};
+use systemprompt_screens::brain::{Availability, Load};
 use systemprompt_ui_views::brain::{
     BrainLink, BrainPage, FactBody, FactOpen, FactRow, FilterChip, ProposalCard, ProposalQueue,
     TimelineLine,

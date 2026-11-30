@@ -2,9 +2,11 @@
 //! instance. The sign-in gate until an account is signed in, then the
 //! project's sessions in the sidebar, the open session's transcript kept
 //! current as the reply streams in, the composer, the approval dock and the
-//! model picker. Destinations this host does not drive live (Drive, Brain,
-//! Governance, Settings, Notifications) are absent rather than drawn from
-//! fixtures.
+//! model picker and the question dock. Links into the app (`links`) open
+//! a project, a new or saved session, or the sign-in at an address. Destinations this host does not
+//! drive live (Drive, Brain, Governance, Settings, Notifications) are absent
+//! rather than drawn from fixtures, except that one the instance does not
+//! admit is listed disabled with its reason.
 //!
 //! The state is plain data with a reducer: a press calls an intent handler
 //! (`intents`, `gate`), a result from the tokio side arrives as an
@@ -13,13 +15,16 @@
 //! a runtime, so the reducer is tested on its own.
 
 pub mod approvals;
+pub mod destinations;
 pub mod effect;
 pub mod gate;
 pub mod intents;
 pub mod launch;
+pub mod links;
 pub mod open;
 pub mod paths;
 pub mod prefs;
+pub mod questions;
 pub mod reduce;
 pub mod runner;
 pub mod services;
@@ -43,37 +48,44 @@ use systemprompt_ui_views::docks::DockState;
 use systemprompt_ui_views::pickers::PickerState;
 use systemprompt_ui_views::transcript::TranscriptState;
 
+pub use destinations::Admissions;
 pub use effect::{Effect, Event};
 pub use gate::Gate;
+pub use links::open_link;
 pub use open::OpenSession;
 pub use prefs::Prefs;
 
 /// What the window starts from: the accounts as saved, the project the
-/// sessions belong to, the saved window and the brand's default instance.
+/// sessions belong to, the saved window and the brand's default instance
+/// (none on a release channel, where the gate asks for the address).
 #[derive(Debug, Clone, Default)]
 pub struct Start {
     pub accounts: AccountsSnapshot,
     pub project: PathBuf,
     pub prefs: Prefs,
-    pub default_instance: String,
+    pub default_instance: Option<String>,
 }
 
 pub struct LiveApp {
     pub gate: Option<Gate>,
     pub address: TextEdit,
+    pub default_instance: Option<String>,
+    pub admissions: Admissions,
     pub accounts: AccountsSnapshot,
     pub sync: Option<SyncStatus>,
     pub project: PathBuf,
     pub sessions: SessionList,
     pub listing: bool,
+    // Why: why the session list did not load, drawn in its place with Retry.
+    pub list_failed: Option<String>,
     pub expanded: HashSet<SessionId>,
     pub statuses: HashMap<SessionId, RunStatus>,
     pub open: Option<OpenSession>,
     pub transcript: TranscriptState,
     pub composer: ComposerState,
     pub dock: DockState,
-    // Why: the calls in the dock, and those this window answered and
-    // awaits the engine's word on; the dock keeps no list a host can read.
+    // Why: the calls in the dock (approvals and questions), and those this
+    // window answered and awaits the engine's word on.
     pub docked: HashSet<String>,
     pub answering: HashSet<String>,
     pub picker: PickerState,
@@ -109,14 +121,17 @@ impl LiveApp {
         if window.sidebar.open {
             drawer.open();
         }
-        let address = gate::first_address(&accounts, &default_instance);
+        let address = gate::first_address(&accounts);
         let mut app = Self {
             gate: None,
             address: TextEdit::new(address),
+            default_instance,
+            admissions: Admissions::default(),
             sync: None,
             project,
             sessions: SessionList::default(),
             listing: false,
+            list_failed: None,
             expanded: HashSet::new(),
             statuses: HashMap::new(),
             open: None,

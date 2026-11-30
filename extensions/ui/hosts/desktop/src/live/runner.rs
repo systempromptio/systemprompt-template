@@ -6,17 +6,19 @@
 //! frame, so a streaming reply costs one update per frame, not one per
 //! token.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 use std::time::Duration;
 
+use systemprompt_device::client::SpClient;
 use systemprompt_engine::run::{EngineError, PromptInput};
-use systemprompt_engine::store::SessionId;
+use systemprompt_engine::store::{SessionId, StoreError};
+use systemprompt_harness::client::screen::destinations::{DestinationsModel, destinations_model};
 use systemprompt_ui_views::components::theme::rune::{AppHandle, Tx};
 use tokio::runtime::Handle;
 use tokio::sync::broadcast::{self, error::RecvError, error::TryRecvError};
 
-use super::effect::{Loaded, Outgoing};
+use super::effect::{Listed, Loaded, Outgoing};
 use super::services::Services;
 use super::{Effect, Event, LiveApp};
 
@@ -63,7 +65,38 @@ async fn load(s: &Services, id: &SessionId) -> Result<Loaded, EngineError> {
         session,
         messages,
         permissions: s.engine.pending_permissions(),
+        questions: s.engine.pending_questions(),
         status: s.engine.status(id),
+    })
+}
+
+// Why: the roots the engine lists, and each one's subagent sessions read
+// from the store off the runtime's threads.
+async fn list(s: &Services, directory: &Path) -> Result<Listed, String> {
+    let roots = s.engine.list(directory).await.map_err(|e| e.to_string())?;
+    let store = s.store.clone();
+    let parents: Vec<SessionId> = roots.iter().map(|root| root.id.clone()).collect();
+    let children = tokio::task::spawn_blocking(move || {
+        let mut all = Vec::new();
+        for parent in &parents {
+            all.extend(store.child_sessions(parent)?);
+        }
+        Ok::<_, StoreError>(all)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+    .map_err(|e| e.to_string())?;
+    Ok(Listed { roots, children })
+}
+
+// Why: what an address's discovery says it admits, read as destinations;
+// an address that answers nothing states nothing.
+async fn discover(s: &Services, address: &str) -> DestinationsModel {
+    let Ok(client) = SpClient::new(address, s.http.clone()) else {
+        return DestinationsModel::unstated();
+    };
+    client.probe().await.ok().map_or_else(DestinationsModel::unstated, |found| {
+        destinations_model(found.discovery.harness.as_ref(), None)
     })
 }
 
@@ -97,8 +130,17 @@ impl Link {
         match effect {
             Effect::Probe(address) => self.spawn(async move {
                 let result = s.accounts.probe(&address).await;
-                Event::Probed { address, result }
+                let offer = discover(s, &address).await;
+                Event::Probed {
+                    address,
+                    result,
+                    offer,
+                }
             }),
+            Effect::Discover(address) => {
+                self.spawn(async move { Event::Discovered(discover(s, &address).await) });
+            },
+            Effect::SyncNow => s.sync.sync_now(),
             Effect::SignIn(url) => self.spawn(async move {
                 Event::SignInEnded(s.accounts.sign_in_browser(&url, true).outcome().await)
             }),
@@ -106,9 +148,9 @@ impl Link {
             Effect::Trust { account, key } => self.spawn(async move {
                 Event::Trusted(s.accounts.trust(&account, &key).map_err(|e| e.to_string()))
             }),
-            Effect::ListSessions(directory) => self.spawn(async move {
-                Event::Sessions(s.engine.list(&directory).await.map_err(|e| e.to_string()))
-            }),
+            Effect::ListSessions(directory) => {
+                self.spawn(async move { Event::Sessions(list(s, &directory).await) });
+            },
             Effect::Load(id) => self.spawn(async move {
                 let result = load(s, &id).await.map_err(|e| e.to_string());
                 Event::Loaded { id, result }
@@ -135,19 +177,26 @@ impl Link {
                     result: result.map(drop).map_err(|e| e.to_string()),
                 }
             }),
-            // Why: false only says no run was going; the composer is idle
-            // either way.
             Effect::Abort(id) => {
-                s.engine.abort(&id);
+                // Why: discard-ok: false only says no run was going; the composer is idle either way.
+                let _idle = s.engine.abort(&id);
             },
             Effect::Reply { call, permission, reply } => {
                 let accepted = s.engine.reply_permission(&permission, reply);
                 self.post(Event::Replied { call, accepted });
             },
+            Effect::Answer {
+                call,
+                question,
+                answers,
+            } => {
+                let accepted = s.engine.answer_question(&question, answers);
+                self.post(Event::Answered { call, accepted });
+            },
         }
     }
 
-    // Why: the four feeds the window follows for its whole life.
+    // Why: the five feeds the window follows for its whole life.
     pub fn follow(&'static self) {
         let s = &self.services;
         let mut accounts = s.accounts.subscribe();
@@ -166,6 +215,21 @@ impl Link {
                 let status = sync.borrow_and_update().clone();
                 self.post(Event::Sync(status));
                 if sync.changed().await.is_err() {
+                    break;
+                }
+            }
+        });
+        let mut enabled = s.enablement.subscribe();
+        self.runtime.spawn(async move {
+            loop {
+                let listed: Option<Vec<String>> = {
+                    let current = enabled.borrow_and_update();
+                    current
+                        .as_ref()
+                        .map(|set| set.iter().map(|id| id.as_str().to_owned()).collect())
+                };
+                self.post(Event::Enabled(listed));
+                if enabled.changed().await.is_err() {
                     break;
                 }
             }

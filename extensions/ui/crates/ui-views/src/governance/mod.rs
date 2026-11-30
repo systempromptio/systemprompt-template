@@ -17,8 +17,7 @@ pub use bindings::governance_bindings;
 pub use detail::{GOVERNANCE_KEY, detail};
 pub use line::{LIVE_LINE_KEY, line_label, live_line};
 pub use model::{
-    Admission, AppliedRule, Decision, GovernanceDetail, LastDecision, LiveLine, PolicyRefusal,
-    PolicySource,
+    AppliedRule, Decision, GovernanceDetail, LastDecision, LiveLine, PolicyRefusal, PolicySource,
 };
 pub use rows::{action_chip, action_tone};
 pub use states::{
@@ -26,7 +25,7 @@ pub use states::{
 };
 pub use strings::{ASK_ACCESS, action_word, ago_words, source as source_words};
 
-use systemprompt_harness::client::screen::governance::Fix;
+use systemprompt_screens::governance::Fix;
 
 use crate::transcript::RowRef;
 

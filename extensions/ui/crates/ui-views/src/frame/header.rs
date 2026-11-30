@@ -4,8 +4,8 @@
 //! line; a session that is gone says so in one muted line beside New
 //! session. Every state lands at once.
 
-use systemprompt_engine::store::SessionId;
-use systemprompt_harness::client::screen::session_header::{HeaderState, RunPhase, SessionHeader};
+use systemprompt_screens::store::SessionId;
+use systemprompt_screens::session_header::{HeaderState, RunPhase, SessionHeader};
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::chip::{Chip, ChipTone};
 use systemprompt_ui_components::feedback::Tone;

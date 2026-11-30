@@ -1,7 +1,7 @@
 //! Every governance intent on a key or in the command palette, in the
 //! table shape the transcript's uses.
 
-use systemprompt_harness::client::screen::governance::Fix;
+use systemprompt_screens::governance::Fix;
 
 use super::{GovernanceIntent, strings};
 use crate::transcript::{Binding, IntoMake, Make, chord, palette};

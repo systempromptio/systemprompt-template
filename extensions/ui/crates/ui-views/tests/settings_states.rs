@@ -4,7 +4,7 @@
 // content with no banner of its own, and a refusal by policy as a callout
 // with the way to ask for access.
 
-use systemprompt_engine::config::{Action, Rule};
+use systemprompt_screens::config::{Action, Rule};
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::governance::{PageLoad, PolicyRefusal, PolicySource, touch_height};
 use systemprompt_ui_views::settings::{SECTION_HEADING, SettingsSection};

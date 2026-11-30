@@ -6,7 +6,9 @@
 use systemprompt_engine::run::{Delivery, Reply};
 use systemprompt_engine::store::SessionId;
 use systemprompt_harness::client::screen::governance::Fix;
-use systemprompt_ui_views::composer::{ComposerHost, ComposerIntent, ComposerState, SendPhase};
+use systemprompt_ui_views::composer::{
+    ComposerHost, ComposerIntent, ComposerOffers, ComposerState, SendPhase,
+};
 use systemprompt_ui_views::docks::{DockHost, DockIntent, DockState};
 use systemprompt_ui_views::frame::{FrameIntent, SizeClass};
 use systemprompt_ui_views::pickers::{PickerHost, PickerIntent, PickerKind};
@@ -78,16 +80,33 @@ pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
                 problem: None,
             }));
         },
-        // Why: the inspector, the destinations, the project switcher, the
-        // palette and the governance page are not part of the live app; the
-        // remaining fixes have no action this window can take.
-        FrameIntent::FixSync(_)
-        | FrameIntent::ToggleInspector
+        // Why: waiting out a rate limit or an outage is a retry the person
+        // can ask for now.
+        FrameIntent::FixSync(Fix::SyncNow | Fix::Wait) => app.push(Effect::SyncNow),
+        // Why: the status dot is all the bar shows of the sync while the
+        // sidebar is hidden; the sidebar's account line carries its words
+        // and its fix.
+        // Why: "Details" asks for the failure in full, which the sidebar's
+        // account line gives.
+        FrameIntent::ShowStatus | FrameIntent::FixSync(Fix::AskAdministrator) => {
+            app.set_sidebar(true);
+        },
+        FrameIntent::RetrySessions => app.list_sessions(),
+        // Why: the window has no key review; the button is drawn by
+        // ui-views whenever the sync line names a changed key.
+        FrameIntent::FixSync(Fix::ReviewKey) => {
+            tracing::info!("the sync asks for a key review, which this window does not offer");
+        },
+        // Why: none of these is drawn. The switcher, the instance button and
+        // the palette are left out of the title bar with their chords; the
+        // inspector toggle is left out and has no details to show; the only
+        // destinations listed are ones the instance does not admit, which
+        // take no press, so a destination chord is ignored as the views ask.
+        FrameIntent::ToggleInspector
         | FrameIntent::OpenDestination(_)
         | FrameIntent::OpenProjectSwitcher
         | FrameIntent::OpenInstance
-        | FrameIntent::OpenPalette
-        | FrameIntent::ShowStatus => {},
+        | FrameIntent::OpenPalette => {},
     }
 }
 
@@ -128,8 +147,9 @@ pub fn composer(app: &mut LiveApp, intent: ComposerIntent) {
             app.composer.phase = SendPhase::Idle;
         },
         ComposerIntent::PickModel => app.picker.open(PickerKind::Model, MODEL_CHIP),
-        // Why: attachments, editing the last message and suggestions are not
-        // wired live; the live app offers no suggestions.
+        // Why: none is drawn: attaching and editing the last message are
+        // left out of the composer (C_HOST's offers), so no attachment is
+        // ever held, and the empty session is given no suggestions.
         ComposerIntent::EditLast
         | ComposerIntent::Attach
         | ComposerIntent::RemoveAttachment(_)
@@ -147,8 +167,14 @@ pub fn transcript(app: &mut LiveApp, intent: TranscriptIntent) {
 }
 
 pub fn dock(app: &mut LiveApp, intent: DockIntent) {
-    app.dock.apply(&intent);
+    let changed = app.dock.apply(&intent);
     let (call, reply) = match intent {
+        DockIntent::Answer(RowRef(call)) | DockIntent::Dismiss(RowRef(call)) => {
+            if changed {
+                app.send_answer(&call);
+            }
+            return;
+        },
         DockIntent::Approve(RowRef(call)) => (call, Reply::Once),
         DockIntent::Deny(RowRef(call)) => (call, Reply::Reject { feedback: None }),
         DockIntent::ConfirmWiden(RowRef(call)) => (call, Reply::Always),
@@ -202,6 +228,10 @@ pub const T_HOST: TranscriptHost<LiveApp> = TranscriptHost {
 pub const C_HOST: ComposerHost<LiveApp> = ComposerHost {
     state: |s| &mut s.composer,
     send: composer,
+    offers: ComposerOffers {
+        attach: false,
+        edit_last: false,
+    },
 };
 
 pub const D_HOST: DockHost<LiveApp> = DockHost {

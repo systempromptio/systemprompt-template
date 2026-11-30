@@ -6,7 +6,9 @@ use systemprompt_harness::client::screen::frame::MainArea;
 use systemprompt_harness::client::screen::session_header::{HeaderState, RunPhase};
 use systemprompt_harness::client::screen::sidebar::DayBucket;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
-use systemprompt_ui_views::composer::{ComposerHost, ComposerIntent, ComposerState, SendPhase};
+use systemprompt_ui_views::composer::{
+    ComposerHost, ComposerIntent, ComposerOffers, ComposerState, SendPhase,
+};
 use systemprompt_ui_views::transcript::{
     RowRef, TranscriptHost, TranscriptIntent, TranscriptState,
 };
@@ -120,4 +122,5 @@ pub const T_HOST: TranscriptHost<FrameApp> = TranscriptHost {
 pub const C_HOST: ComposerHost<FrameApp> = ComposerHost {
     state: draft,
     send: apply_c,
+    offers: ComposerOffers::ALL,
 };

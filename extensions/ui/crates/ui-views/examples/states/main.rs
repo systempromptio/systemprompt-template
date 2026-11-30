@@ -10,9 +10,8 @@ mod scenes;
 mod session;
 
 use scenes::{CLASS, Demo, Page, SCENES, WIDTH};
-use systemprompt_device::view::SyncErrorKind;
-use systemprompt_harness::client::screen::frame::{FrameModel, MainArea, TitleBarModel};
-use systemprompt_harness::client::screen::governance::{Ago, InstanceName, SyncLine};
+use systemprompt_screens::frame::{FrameModel, MainArea, TitleBarModel};
+use systemprompt_screens::governance::{Ago, InstanceName, SyncFailure, SyncLine};
 use systemprompt_ui_views::components::glyphs as kit_glyphs;
 use systemprompt_ui_views::components::theme::rune::{App, AppSpec, Cx, El, TextEdit, col};
 use systemprompt_ui_views::components::theme::rune_kit::glyphs;
@@ -49,6 +48,7 @@ const T_HOST: TranscriptHost<Demo> = TranscriptHost {
 const C_HOST: ComposerHost<Demo> = ComposerHost {
     state: |s| &mut s.composer,
     send: composer_send,
+    offers: systemprompt_ui_views::composer::ComposerOffers::ALL,
 };
 
 // Why: the one model name the header and the composer show.
@@ -107,16 +107,19 @@ fn view(state: &Demo, cx: &mut Cx<Demo>) -> El {
     let instance = InstanceName::Label("Production".to_owned());
     let status = TitleBarStatus {
         instance: Some(&instance),
-        sync: if offline(state) {
+        sync: Some(if offline(state) {
             SyncLine::Failed {
                 ago: Ago::Minutes(5),
-                kind: SyncErrorKind::Unreachable,
+                kind: SyncFailure::Unreachable,
             }
         } else {
             SyncLine::Synced {
                 ago: Ago::Minutes(5),
             }
-        },
+        }),
+        status_open: false,
+        switcher: Some(false),
+        palette: Some(false),
         window_controls: if size.is_compact() {
             0.0
         } else {
@@ -142,6 +145,7 @@ fn view(state: &Demo, cx: &mut Cx<Demo>) -> El {
         status,
         signed_in,
         open,
+        failed: None,
     };
     let rows = state.sessions.sidebar(state.page == Page::Governance);
     let saves = state.saves.clone();
@@ -226,6 +230,7 @@ fn view(state: &Demo, cx: &mut Cx<Demo>) -> El {
         ));
         parts.inspector = Some(detail(t, &state.governance, size, governance_send));
     }
+    parts.offers = status.offers();
     parts.drawer = state.drawer;
     parts.inspector_drawer = state.inspector_drawer;
     parts.reduced_motion = cx.is_reduced_motion();

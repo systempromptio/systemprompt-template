@@ -9,8 +9,6 @@
 # listed at path level so unrelated edits do not churn the list. Every entry is a hand-typed colour that the theme source is to own.
 # Later waves move each file onto tokens and delete its line.
 
-extensions/harness/tests/harness-ui-tests/src/color_tests.rs
-extensions/harness/theme/src/toolkit_colors.rs
 extensions/mobile/android/design/src/main/kotlin/io/systemprompt/mobile/design/AppIcons.kt
 extensions/web/admin/src/handlers/ssr/ssr_artifacts/preview.rs
 storage/files/css/admin/10-print.css

@@ -4,7 +4,7 @@
 //! earlier history, the
 //! compaction notice, and a reply that ended in an error with its way on.
 
-use systemprompt_engine::store::{MessageError, MessageErrorKind};
+use systemprompt_screens::store::{MessageError, MessageErrorKind};
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::layout::Divider;
 use systemprompt_ui_components::notice::{Callout, CalloutTone};

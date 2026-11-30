@@ -13,8 +13,6 @@
 # tokens and checks every timing part of a declaration.
 # 2026-11-30: the admin loops run on --sp-ease-linear and left the list.
 
-extensions/harness/shared/src/motion.rs
-extensions/harness/views/src/signin/mod.rs
 extensions/mobile/android/design/src/main/kotlin/io/systemprompt/mobile/design/States.kt
 storage/files/css/blog-background.css
 storage/files/css/blog-base.css

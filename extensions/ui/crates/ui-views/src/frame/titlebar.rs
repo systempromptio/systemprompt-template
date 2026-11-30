@@ -7,8 +7,8 @@
 //! is the drawer toggle, the session's title (or the project's name on the
 //! home page), the sync dot and the details toggle.
 
-use systemprompt_harness::client::screen::frame::TitleBarModel;
-use systemprompt_harness::client::screen::governance::{InstanceName, SyncLine};
+use systemprompt_screens::frame::TitleBarModel;
+use systemprompt_screens::governance::{InstanceName, SyncLine};
 use systemprompt_ui_components::button::ButtonSize;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::theme::Tokens;
@@ -17,19 +17,45 @@ use systemprompt_ui_components::theme::rune_kit::shell;
 use systemprompt_ui_components::typography::TextRole;
 
 use super::status::{retry, status_button};
-use super::{Dispatch, FrameIntent, SizeClass, hit_target, strings, tip};
+use super::{Dispatch, FrameIntent, FrameOffers, SizeClass, hit_target, strings, tip};
 
-/// What the toolbar and the sidebar's foot show beside their models: the
-/// active instance and its sync line (from the governance model), the width
-/// the window's own controls take at the leading edge
-/// (`Cx::titlebar_inset`), and whether the details panel is open: `None`
-/// when the main area has no details to show, which removes the toggle.
+/// What the toolbar and the sidebar's foot show beside their models. Every
+/// optional control is an `Option`: `None` leaves it out (not drawn, no
+/// space, no tab stop, no chord, no palette entry).
+/// - `instance`: the active instance, for the instance control.
+/// - `sync`: the sync line, for the status dot and its Retry.
+/// - `status_open`: whether the host shows the full status (the popup the
+///   dot opens), which marks the dot expanded.
+/// - `switcher`: the project switcher; `Some(open)` while its picker is
+///   open, which marks it expanded.
+/// - `palette`: the palette opener; `Some(open)` while the palette shows.
+/// - `inspector`: the details toggle; `Some(open)` only when the main area
+///   has real details to show.
+/// - `window_controls`: the width the window's own buttons take at the
+///   leading edge (`Cx::titlebar_inset`).
 #[derive(Debug, Clone, Copy)]
 pub struct TitleBarStatus<'a> {
     pub instance: Option<&'a InstanceName>,
-    pub sync: SyncLine,
+    pub sync: Option<SyncLine>,
+    pub status_open: bool,
+    pub switcher: Option<bool>,
+    pub palette: Option<bool>,
     pub window_controls: f32,
     pub inspector: Option<bool>,
+}
+
+impl TitleBarStatus<'_> {
+    // Why: the frame's chords and the palette follow the same choices the
+    // bar draws from.
+    #[must_use]
+    pub const fn offers(&self) -> FrameOffers {
+        FrameOffers {
+            project_switcher: self.switcher.is_some(),
+            palette: self.palette.is_some(),
+            instance: self.instance.is_some(),
+            status: self.sync.is_some(),
+        }
+    }
 }
 
 /// The toolbar row. `header` is the open session's
@@ -70,8 +96,10 @@ pub fn titlebar<S: 'static>(
     }
     // Why: a phone's row has room for one name: the session's when one is
     // open, else the project's.
-    if !(size.is_compact() && header.is_some()) {
-        bar = bar.child(project(t, model, size, send));
+    if let Some(open) = status.switcher
+        && !(size.is_compact() && header.is_some())
+    {
+        bar = bar.child(project(t, model, open, size, send));
     }
     bar = match header {
         Some(header) => bar.child(
@@ -84,16 +112,31 @@ pub fn titlebar<S: 'static>(
         ),
         None => bar.child(col().key("spacer").grow(1.0)),
     };
-    if model.signed_in && hidden {
-        bar = bar.child(status_button(t, status.sync, size, send));
+    if let Some(sync) = status.sync
+        && model.signed_in
+        && hidden
+    {
+        bar = bar.child(status_button(t, sync, status.status_open, size, send));
         if !size.is_compact() {
-            bar = bar.children(retry(t, status.sync, size, send));
+            bar = bar.children(retry(t, sync, size, send));
         }
+    }
+    if let Some(open) = status.palette {
+        bar = bar.child(palette(t, open, size, send));
     }
     if let Some(open) = status.inspector {
         bar = bar.child(details(t, open, size, send));
     }
     bar
+}
+
+fn palette<S: 'static>(t: &Tokens, open: bool, size: SizeClass, send: Dispatch<S>) -> El {
+    let button = IconButtonProps::new("open-palette", t.kit.glyph.search, strings::OPEN_PALETTE)
+        .kind(IconButtonKind::Ghost)
+        .size(control_size(size))
+        .expanded(open)
+        .view(t, move |state: &mut S| send(state, FrameIntent::OpenPalette));
+    tip(sized(button, t, size), strings::OPEN_PALETTE, &FrameIntent::OpenPalette)
 }
 
 fn details<S: 'static>(
@@ -161,6 +204,7 @@ fn toggle<S: 'static>(t: &Tokens, open: bool, size: SizeClass, send: Dispatch<S>
 fn project<S: 'static>(
     t: &Tokens,
     model: &TitleBarModel,
+    open: bool,
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
@@ -175,6 +219,7 @@ fn project<S: 'static>(
         .role("button")
         .label(name)
         .description(label)
+        .expanded(open)
         .min_h(hit_target(t, size))
         .shrink()
         .min_w(s.none)
