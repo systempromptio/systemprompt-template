@@ -3,3 +3,32 @@ hello	loading	-	2026-11-29 the hello view draws a constant greeting and loads no
 hello	empty	-	2026-11-29 the hello view has no data to be empty of
 hello	error	-	2026-11-29 the hello view reads nothing that can fail
 hello	offline	-	2026-11-29 the hello view makes no request
+frame	loading	-	2026-11-29 the frame loads nothing of its own; its parts do (sidebar-loading, header-loading)
+frame	empty	empty-project	
+frame	error	-	2026-11-29 FrameModel has no failure; the title bar carries sync errors (sync-failed)
+frame	offline	-	2026-11-29 FrameModel has no offline state; the title bar shows it (sync-offline)
+sidebar	loading	sidebar-loading	
+sidebar	empty	empty-project	
+sidebar	error	-	2026-11-29 the screen model has no such state; the harness session's lane X-A adds ScreenStates
+sidebar	offline	-	2026-11-29 the screen model has no such state; the harness session's lane X-A adds ScreenStates
+session-header	loading	header-loading	
+session-header	empty	header-missing	
+session-header	error	-	2026-11-29 the screen model has no such state; the harness session's lane X-A adds ScreenStates
+session-header	offline	-	2026-11-29 the screen model has no such state; the harness session's lane X-A adds ScreenStates
+titlebar	loading	titlebar-syncing	
+titlebar	empty	titlebar-no-project	
+titlebar	error	sync-failed	
+titlebar	offline	sync-offline	
+titlebar	refused	sync-refused	
+transcript	loading	talk-loading	
+transcript	empty	talk-empty	
+transcript	error	talk-failed	
+transcript	offline	talk-offline	
+transcript	streaming	talk-streaming	
+transcript	partial	history-backfill	
+transcript	refused	approval-refused	
+composer	loading	-	2026-11-30 the composer loads nothing; the transcript's placeholder rows show the session loading (talk-loading)
+composer	empty	talk-empty	
+composer	error	send-failed	
+composer	offline	-	2026-11-30 the composer has no offline state of its own; it keeps the draft and the transcript's banner says the instance is unreachable (talk-offline)
+composer	streaming	talk-streaming	

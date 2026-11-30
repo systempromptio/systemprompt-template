@@ -1,0 +1,177 @@
+{
+  "story": "titlebar-no-project",
+  "purpose": "The switcher reads No project and offers to open one",
+  "nodes": [
+    {
+      "key": "project-switcher",
+      "role": "button",
+      "label": "No project",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "sidebar",
+      "role": "navigation",
+      "label": "Sidebar",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "toggle-sidebar",
+      "role": "button",
+      "label": "Hide sidebar",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "new-session",
+      "role": "button",
+      "label": "New session"
+    },
+    {
+      "key": "search",
+      "role": "search",
+      "label": "Search"
+    },
+    {
+      "key": "value/input",
+      "role": "text-input",
+      "label": "Search sessions"
+    },
+    {
+      "key": "empty-new-session",
+      "role": "button",
+      "label": "New session"
+    },
+    {
+      "key": "destinations",
+      "role": "list",
+      "label": "Destinations"
+    },
+    {
+      "key": "destination-approvals",
+      "role": "link",
+      "label": "Approvals"
+    },
+    {
+      "key": "destination-inbox",
+      "role": "link",
+      "label": "Inbox"
+    },
+    {
+      "key": "destination-drive",
+      "role": "link",
+      "label": "Drive"
+    },
+    {
+      "key": "destination-settings",
+      "role": "link",
+      "label": "Settings"
+    },
+    {
+      "key": "instance-name",
+      "role": "button",
+      "label": "Production"
+    },
+    {
+      "key": "sync",
+      "role": "status",
+      "label": "Synced 5 min ago"
+    },
+    {
+      "key": "main",
+      "role": "main"
+    },
+    {
+      "key": "titlebar",
+      "role": "banner",
+      "label": "Title bar"
+    },
+    {
+      "key": "greeting",
+      "role": "heading",
+      "label": "What should we work on?"
+    },
+    {
+      "key": "scroll",
+      "role": "scroll-view"
+    },
+    {
+      "key": "scroll/input",
+      "role": "multiline-text-input",
+      "label": "Message"
+    },
+    {
+      "key": "attach",
+      "role": "button",
+      "label": "Attach files"
+    },
+    {
+      "key": "model-chip",
+      "role": "button",
+      "label": "Model: claude-sonnet, change model"
+    },
+    {
+      "key": "send",
+      "role": "button",
+      "label": "Send",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "suggestions",
+      "role": "list",
+      "label": "Suggestions"
+    },
+    {
+      "key": "suggestion-0",
+      "role": "button",
+      "label": "Review the open pull request"
+    },
+    {
+      "key": "suggestion-1",
+      "role": "button",
+      "label": "Explain this project"
+    },
+    {
+      "key": "suggestion-2",
+      "role": "button",
+      "label": "Fix the failing test"
+    }
+  ],
+  "focus": [
+    "toggle-sidebar",
+    "new-session",
+    "input",
+    "empty-new-session",
+    "destination-approvals",
+    "instance-name",
+    "project-switcher"
+  ],
+  "layout": [
+    {
+      "rule": "in_viewport",
+      "node": "project-switcher"
+    },
+    {
+      "rule": "no_overflow"
+    },
+    {
+      "rule": "one_primary"
+    },
+    {
+      "rule": "not_truncated",
+      "within": "empty-session"
+    }
+  ]
+}

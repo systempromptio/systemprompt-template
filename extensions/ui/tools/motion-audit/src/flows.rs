@@ -1,7 +1,8 @@
 //! The flows the audit runs: the hello view the desktop tour checks, a
-//! dialog opened and closed over a page, and the two long lists U4 names, a
+//! dialog opened and closed over a page, the two long lists U4 names, a
 //! 10,000-row transcript and a 5,000-row sidebar, each scrolled a page at a
-//! time.
+//! time, and the frame's and the conversation's flows over the desktop host
+//! (`frame_flows`, `talk_flows`).
 
 use systemprompt_ui_components::dialog::{ActionKind, Dialog, DialogAction};
 use systemprompt_ui_components::theme::rune::{Cx, El, GrowthSpec, ScrollSpec, Tx, col, text};
@@ -11,6 +12,7 @@ use systemprompt_ui_tour::cell::COMPACT;
 use systemprompt_ui_views::hello;
 
 use crate::flow::{Act, Audit, Flow, Reversible};
+use crate::{frame_flows as f, talk_flows as t};
 
 pub const TRANSCRIPT_ROWS: usize = 10_000;
 pub const SIDEBAR_ROWS: usize = 5_000;
@@ -174,6 +176,21 @@ pub static SIDEBAR: Flow<Rows> = Flow {
     transitions: &[],
 };
 
-pub fn all() -> [&'static dyn Audit; 4] {
-    [&HELLO, &DIALOG, &TRANSCRIPT, &SIDEBAR]
+pub fn all() -> Vec<&'static dyn Audit> {
+    vec![
+        &HELLO,
+        &DIALOG,
+        &TRANSCRIPT,
+        &SIDEBAR,
+        &f::SIDEBAR_COLLAPSE,
+        &f::DRAWER,
+        &f::SESSION_SELECT,
+        &f::INSPECTOR_COMPACT,
+        &f::INSPECTOR_REGULAR,
+        &f::INSPECTOR_WIDE,
+        &t::STREAM_REVEAL,
+        &t::TOOL_EXPAND,
+        &t::APPROVAL_RESOLVE,
+        &t::FIRST_SEND,
+    ]
 }

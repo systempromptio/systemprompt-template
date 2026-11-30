@@ -1,0 +1,301 @@
+{
+  "story": "sidebar-density",
+  "purpose": "Seventeen sessions over three days: rows at the dense height, at least fourteen in view",
+  "nodes": [
+    {
+      "key": "session-list",
+      "role": "scroll-view",
+      "label": "Session list",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "sidebar",
+      "role": "navigation",
+      "label": "Sidebar",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "toggle-sidebar",
+      "role": "button",
+      "label": "Hide sidebar",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "new-session",
+      "role": "button",
+      "label": "New session"
+    },
+    {
+      "key": "search",
+      "role": "search",
+      "label": "Search"
+    },
+    {
+      "key": "value/input",
+      "role": "text-input",
+      "label": "Search sessions"
+    },
+    {
+      "key": "session-list-scroll-area",
+      "role": "list-box"
+    },
+    {
+      "key": "day-Today",
+      "role": "heading",
+      "label": "Today"
+    },
+    {
+      "key": "session-ses_00000000000000000000000001",
+      "role": "list-box-option",
+      "label": "Fix the login flow"
+    },
+    {
+      "key": "expander",
+      "role": "button",
+      "label": "Show subtasks"
+    },
+    {
+      "key": "session-ses_00000000000000000000000002",
+      "role": "list-box-option",
+      "label": "Write the release notes"
+    },
+    {
+      "key": "running",
+      "role": "status",
+      "label": "Running",
+      "states": {
+        "busy": true
+      }
+    },
+    {
+      "key": "session-ses_00000000000000000000000003",
+      "role": "list-box-option",
+      "label": "Review the sync errors"
+    },
+    {
+      "key": "session-ses_00000000000000000000000004",
+      "role": "list-box-option",
+      "label": "Plan the phone build"
+    },
+    {
+      "key": "day-Yesterday",
+      "role": "heading",
+      "label": "Yesterday"
+    },
+    {
+      "key": "session-ses_00000000000000000000000005",
+      "role": "list-box-option",
+      "label": "Audit the gateway routes"
+    },
+    {
+      "key": "session-ses_00000000000000000000000006",
+      "role": "list-box-option",
+      "label": "Draft the pricing page"
+    },
+    {
+      "key": "session-ses_00000000000000000000000007",
+      "role": "list-box-option",
+      "label": "Tune the retry policy"
+    },
+    {
+      "key": "session-ses_00000000000000000000000008",
+      "role": "list-box-option",
+      "label": "Migrate the session store"
+    },
+    {
+      "key": "session-ses_00000000000000000000000009",
+      "role": "list-box-option",
+      "label": "Map the approval flow"
+    },
+    {
+      "key": "day-PreviousWeek",
+      "role": "heading",
+      "label": "Previous 7 days"
+    },
+    {
+      "key": "session-ses_0000000000000000000000000a",
+      "role": "list-box-option",
+      "label": "Trim the bundle size"
+    },
+    {
+      "key": "session-ses_0000000000000000000000000b",
+      "role": "list-box-option",
+      "label": "Profile the cold start"
+    },
+    {
+      "key": "session-ses_0000000000000000000000000c",
+      "role": "list-box-option",
+      "label": "Port the theme tokens"
+    },
+    {
+      "key": "session-ses_0000000000000000000000000d",
+      "role": "list-box-option",
+      "label": "Check the contrast ratios"
+    },
+    {
+      "key": "session-ses_0000000000000000000000000e",
+      "role": "list-box-option",
+      "label": "Rename the billing module"
+    },
+    {
+      "key": "session-ses_0000000000000000000000000f",
+      "role": "list-box-option",
+      "label": "Write the upgrade guide"
+    },
+    {
+      "key": "session-ses_00000000000000000000000010",
+      "role": "list-box-option",
+      "label": "Sort the flaky tests"
+    },
+    {
+      "key": "session-ses_00000000000000000000000011",
+      "role": "list-box-option",
+      "label": "Index the audit table"
+    },
+    {
+      "key": "destinations",
+      "role": "list",
+      "label": "Destinations"
+    },
+    {
+      "key": "destination-approvals",
+      "role": "link",
+      "label": "Approvals"
+    },
+    {
+      "key": "destination-inbox",
+      "role": "link",
+      "label": "Inbox"
+    },
+    {
+      "key": "destination-drive",
+      "role": "link",
+      "label": "Drive"
+    },
+    {
+      "key": "destination-settings",
+      "role": "link",
+      "label": "Settings"
+    },
+    {
+      "key": "instance-name",
+      "role": "button",
+      "label": "Production"
+    },
+    {
+      "key": "sync",
+      "role": "status",
+      "label": "Synced 5 min ago"
+    },
+    {
+      "key": "main",
+      "role": "main"
+    },
+    {
+      "key": "titlebar",
+      "role": "banner",
+      "label": "Title bar"
+    },
+    {
+      "key": "project-switcher",
+      "role": "button",
+      "label": "enterprise-demo"
+    },
+    {
+      "key": "greeting",
+      "role": "heading",
+      "label": "What should we work on?"
+    },
+    {
+      "key": "scroll",
+      "role": "scroll-view"
+    },
+    {
+      "key": "scroll/input",
+      "role": "multiline-text-input",
+      "label": "Message"
+    },
+    {
+      "key": "attach",
+      "role": "button",
+      "label": "Attach files"
+    },
+    {
+      "key": "model-chip",
+      "role": "button",
+      "label": "Model: claude-sonnet, change model"
+    },
+    {
+      "key": "send",
+      "role": "button",
+      "label": "Send",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "suggestions",
+      "role": "list",
+      "label": "Suggestions"
+    },
+    {
+      "key": "suggestion-0",
+      "role": "button",
+      "label": "Review the open pull request"
+    },
+    {
+      "key": "suggestion-1",
+      "role": "button",
+      "label": "Explain this project"
+    },
+    {
+      "key": "suggestion-2",
+      "role": "button",
+      "label": "Fix the failing test"
+    }
+  ],
+  "focus": [
+    "toggle-sidebar",
+    "new-session",
+    "input",
+    "session-ses_00000000000000000000000001",
+    "destination-approvals",
+    "instance-name",
+    "project-switcher"
+  ],
+  "layout": [
+    {
+      "rule": "no_overflow"
+    },
+    {
+      "rule": "one_primary"
+    },
+    {
+      "rule": "not_truncated",
+      "within": "empty-session"
+    },
+    {
+      "rule": "row_height",
+      "list": "section-Today/rows",
+      "min": 28,
+      "max": 36
+    },
+    {
+      "rule": "rows_visible",
+      "list": "session-list",
+      "min": 14
+    }
+  ]
+}

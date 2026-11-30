@@ -10,10 +10,12 @@ pub mod error;
 pub mod fixtures;
 pub mod flow;
 pub mod flows;
+pub mod frame_flows;
 pub mod motion;
 pub mod report;
 pub mod reverse;
 pub mod sample;
+pub mod talk_flows;
 pub mod timing;
 
 #[cfg(test)]
