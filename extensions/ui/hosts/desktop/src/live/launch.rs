@@ -92,7 +92,7 @@ pub fn open(theme: &'static UiTheme, rune: Vec<String>) -> Result<(App<LiveApp>,
     let start = Start {
         accounts: services.accounts.snapshot(),
         project: prefs.project.clone().filter(|p| p.is_dir()).unwrap_or(home),
-        default_instance: identity.default_instance().to_owned(),
+        default_instance: identity.default_instance().map(str::to_owned),
         prefs: prefs.clone(),
     };
     START

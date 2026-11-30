@@ -78,16 +78,23 @@ pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
                 problem: None,
             }));
         },
-        // Why: the inspector, the destinations, the project switcher, the
-        // palette and the governance page are not part of the live app; the
-        // remaining fixes have no action this window can take.
-        FrameIntent::FixSync(_)
+        // Why: waiting out a rate limit or an outage is a retry the person
+        // can ask for now.
+        FrameIntent::FixSync(Fix::SyncNow | Fix::Wait) => app.push(Effect::SyncNow),
+        // Why: the status dot is all the bar shows of the sync while the
+        // sidebar is hidden; the sidebar's account line carries its words
+        // and its fix.
+        FrameIntent::ShowStatus => app.set_sidebar(true),
+        // Why: the live app draws only destinations the instance does not
+        // admit, which take no press; the inspector, the project switcher,
+        // the instance page and the palette are not part of it yet, and a
+        // key review or an administrator is no action this window can take.
+        FrameIntent::FixSync(Fix::ReviewKey | Fix::AskAdministrator)
         | FrameIntent::ToggleInspector
         | FrameIntent::OpenDestination(_)
         | FrameIntent::OpenProjectSwitcher
         | FrameIntent::OpenInstance
-        | FrameIntent::OpenPalette
-        | FrameIntent::ShowStatus => {},
+        | FrameIntent::OpenPalette => {},
     }
 }
 
@@ -147,8 +154,14 @@ pub fn transcript(app: &mut LiveApp, intent: TranscriptIntent) {
 }
 
 pub fn dock(app: &mut LiveApp, intent: DockIntent) {
-    app.dock.apply(&intent);
+    let changed = app.dock.apply(&intent);
     let (call, reply) = match intent {
+        DockIntent::Answer(RowRef(call)) | DockIntent::Dismiss(RowRef(call)) => {
+            if changed {
+                app.send_answer(&call);
+            }
+            return;
+        },
         DockIntent::Approve(RowRef(call)) => (call, Reply::Once),
         DockIntent::Deny(RowRef(call)) => (call, Reply::Reject { feedback: None }),
         DockIntent::ConfirmWiden(RowRef(call)) => (call, Reply::Always),
