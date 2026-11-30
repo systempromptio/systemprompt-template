@@ -1,23 +1,27 @@
 //! The review queue: each proposal a card saying what will be remembered,
 //! what kind of change it is and where it came from, with Accept and
 //! Reject on a button and on one key. A decision is drawn in flight at
-//! once (the chosen button busy, the other stepping aside); on success the host
+//! once (the chosen button busy with the kit's spinner in a neutral box, the
+//! other stepping aside); on success the host
 //! drops the card and the queue closes over it on the reflow token while the
 //! count rolls; on refusal the card stays, says why and offers both again.
 //! A decision plays [`DECIDE_HAPTIC`], and the host plays
-//! [`settled_haptic`] when the answer lands.
+//! [`settled_haptic`] when the answer lands. Only the first card's Accept
+//! takes the accent fill: one primary action on the page.
 
 use systemprompt_harness::client::screen::brain::{Decision, DecisionOutcome};
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
-use systemprompt_ui_components::feedback::{Banner, Tone};
 use systemprompt_ui_components::motion;
+use systemprompt_ui_components::notice::{Callout, CalloutTone};
+use systemprompt_ui_components::shortcut::Keycaps;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::surface::{Notch, Surface};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{
-    El, Haptic, HapticOutcome, Key, KeyEvent, LiveRegion, col, row, text,
+    El, Haptic, HapticOutcome, Key, KeyEvent, LiveRegion, col, row,
 };
 use systemprompt_ui_components::theme::rune_kit::RollingText;
+use systemprompt_ui_components::typography::{self, TextRole};
 
 use super::bindings::{ACCEPT_KEY, REJECT_KEY};
 use super::model::{ProposalCard, ProposalQueue};
@@ -54,21 +58,18 @@ pub(super) fn queue<S: 'static>(
     let k = &t.kit;
     let s = &t.layout.space;
     let count = strings::pending(cards.len());
+    // Why: the card whose Accept is the page's one primary: the first one
+    // still waiting, so a decision in flight hands the fill to the next.
+    let waiting = cards.iter().find(|c| queue.pending_on(&c.id).is_none());
     let head = row()
         .key("queue-head")
         .w_full()
         .gap(s.xs)
         .center_y()
-        .child(
-            text(strings::PROPOSALS)
-                .role("heading")
-                .level(2)
-                .font(k.ty.ui_medium)
-                .color(k.c.text_base),
-        )
+        .child(typography::section_title(t, size, strings::PROPOSALS).level(2))
         .child(
             RollingText::new("queue-count", cards.len().to_string())
-                .font(look::tabular(k.ty.small_medium))
+                .font(look::tabular(TextRole::Meta.style(t, size)))
                 .color(k.c.text_muted)
                 .spring(t.motion.control)
                 .build(k)
@@ -81,11 +82,10 @@ pub(super) fn queue<S: 'static>(
         .w_full()
         .gap(s.xs)
         .focus_group()
-        .children(
-            cards
-                .iter()
-                .map(|card| motion::reflow(t, one(t, queue, card, size, send))),
-        );
+        .children(cards.iter().map(|card| {
+            let lead = waiting.is_some_and(|w| w.id == card.id);
+            motion::reflow(t, one(t, queue, (card, lead), size, send))
+        }));
     let result = queue.outcome.as_ref().map(|(_, outcome)| match outcome {
         DecisionOutcome::Done(decision) => strings::decided(*decision).to_owned(),
         DecisionOutcome::Failed(_, failure) => {
@@ -115,52 +115,48 @@ pub(super) fn queue<S: 'static>(
 fn one<S: 'static>(
     t: &Tokens,
     queue: &ProposalQueue,
-    card: &ProposalCard,
+    (card, first): (&ProposalCard, bool),
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
-    let k = &t.kit;
     let s = &t.layout.space;
     let pending = queue.pending_on(&card.id);
     let refused = queue.refused_on(&card.id);
     let mut body = col()
         .w_full()
         .gap(s.xxs)
+        .child(typography::caption(t, size, strings::WILL_REMEMBER).a11y_hidden())
         .child(
-            text(strings::WILL_REMEMBER)
-                .font(k.ty.small_medium)
-                .color(k.c.text_muted)
-                .a11y_hidden(),
-        )
-        .child(
-            text(card.remember.clone())
-                .font(k.ty.ui)
-                .color(k.c.text_base)
+            typography::body(t, size, card.remember.clone())
                 .wrap()
                 .a11y_hidden(),
         )
         .child(
-            text(strings::from(&card.source, &ago_words(card.when.ago_ms)))
-                .font(k.ty.small)
-                .color(k.c.text_muted)
-                .wrap()
-                .a11y_hidden(),
+            typography::meta(
+                t,
+                size,
+                strings::from(&card.source, &ago_words(card.when.ago_ms)),
+            )
+            .wrap()
+            .a11y_hidden(),
         );
     if let Some((_, failure)) = refused {
         body = body.child(
-            Banner::new(
+            Callout::new(
                 "refused",
-                Tone::Danger,
-                explain(strings::failure(failure), strings::NEXT_REFUSED),
+                CalloutTone::Danger,
+                strings::REFUSED_TITLE,
+                strings::failure(failure),
             )
-            .title(strings::REFUSED_TITLE)
+            .next_step(strings::NEXT_REFUSED)
+            .size_class(size)
             .build(t),
         );
     }
-    body = body.child(actions(t, &card.id, pending, size, send));
+    body = body.child(actions(t, (&card.id, first), pending, size, send));
     let id = card.id.clone();
     let held = pending.is_some();
-    let surface = Surface::new(proposal_key(card.id.as_str()))
+    Surface::new(proposal_key(card.id.as_str()))
         .notch(Notch::Small)
         .child(body)
         .build(t)
@@ -170,7 +166,11 @@ fn one<S: 'static>(
         .description(strings::from(&card.source, &card.when.absolute))
         .busy(held)
         .focusable(true)
-        .focus_ring(s.xxs, s.none, k.c.border_focus)
+        .focus_ring(
+            systemprompt_ui_components::focus::width(t),
+            s.none,
+            systemprompt_ui_components::focus::color(t),
+        )
         .on_key(move |state: &mut S, ev: &KeyEvent, tx| {
             let decision = match &ev.key {
                 Key::Text(c) if c.eq_ignore_ascii_case(ACCEPT_KEY) => Decision::Approve,
@@ -182,14 +182,7 @@ fn one<S: 'static>(
                 send(state, intent(decision, id.clone()));
             }
             true
-        });
-    if pending == Some(Decision::Approve) {
-        // Why: an accepted card reads as remembered while the answer is in
-        // flight: the accent rule at its leading edge.
-        surface.border_sides([s.none, s.none, s.none, t.icons.stroke], k.c.bg_accent)
-    } else {
-        surface
-    }
+        })
 }
 
 fn intent(decision: Decision, id: RowRef) -> BrainIntent {
@@ -201,7 +194,7 @@ fn intent(decision: Decision, id: RowRef) -> BrainIntent {
 
 fn actions<S: 'static>(
     t: &Tokens,
-    id: &RowRef,
+    (id, first): (&RowRef, bool),
     pending: Option<Decision>,
     size: SizeClass,
     send: Dispatch<S>,
@@ -231,15 +224,23 @@ fn actions<S: 'static>(
         });
         // Why: keycaps teach the one-key decision where there is a keyboard;
         // a phone has none to teach.
-        let mut pair = row().gap(s.xxs).center_y().child(el);
+        let mut pair = row().gap(s.xs).center_y().child(el);
         if !size.is_compact() {
-            pair = pair.child(look::keycaps(t, format!("keys-{keys}"), keys));
+            pair = pair.child(Keycaps::new(keys).build(t).key(format!("keys-{keys}")));
         }
         pair
     };
+    // Why: the page's one filled action is the first card's Accept while it
+    // waits; in flight it turns neutral with the spinner, and every other
+    // card's Accept is secondary.
+    let accept = if first && pending.is_none() {
+        ButtonKind::Primary
+    } else {
+        ButtonKind::Secondary
+    };
     let mut bar = row().key("decide").w_full().gap(s.sm).center_y();
     if pending.is_none() || pending == Some(Decision::Approve) {
-        bar = bar.child(button(Decision::Approve, ButtonKind::Primary, ACCEPT_KEY));
+        bar = bar.child(button(Decision::Approve, accept, ACCEPT_KEY));
     }
     if pending.is_none() || pending == Some(Decision::Reject) {
         bar = bar.child(button(Decision::Reject, ButtonKind::Secondary, REJECT_KEY));
