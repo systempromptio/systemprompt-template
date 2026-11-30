@@ -60,7 +60,16 @@ pub fn row<S: 'static>(
             text,
             streaming,
         } => (
-            message::assistant::<S>(t, key, id, text, *streaming),
+            message::assistant::<S>(
+                t,
+                size,
+                message::AssistantReply {
+                    key,
+                    message: id,
+                    source: text,
+                    streaming: *streaming,
+                },
+            ),
             s.sm,
             s.sm,
         ),
@@ -81,7 +90,7 @@ pub fn row<S: 'static>(
             Some(pending) => (approval::approval_card(t, pending, size, send), s.sm, s.sm),
             None => (col(), s.none, s.none),
         },
-        RowKind::Compacted => (meta::compacted(t), s.sm, s.sm),
+        RowKind::Compacted => (meta::compacted(t, size), s.sm, s.sm),
         RowKind::Error { message, error } => {
             (meta::error(t, message, error, size, send), s.sm, s.sm)
         },

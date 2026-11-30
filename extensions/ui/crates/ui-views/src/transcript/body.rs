@@ -3,17 +3,18 @@
 //! as lines. Long output wraps rather than scrolling sideways.
 
 use systemprompt_engine::store::TodoStatus;
-use systemprompt_ui_components::badge::Badge;
+use systemprompt_ui_components::chip::{Chip, ChipTone};
 use systemprompt_ui_components::code::CodeBlock;
-use systemprompt_ui_components::feedback::Tone;
+use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, icon, row, text};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
+use systemprompt_ui_components::typography::TextRole;
 
 use super::rows::ToolRow;
 use super::strings;
 
-fn section(t: &Tokens, key: &str, title: &'static str, child: El) -> El {
+fn section(t: &Tokens, size: SizeClass, key: &str, title: &'static str, child: El) -> El {
     let k = &t.kit;
     col()
         .key(key.to_owned())
@@ -24,7 +25,7 @@ fn section(t: &Tokens, key: &str, title: &'static str, child: El) -> El {
                 .key("section-title")
                 .role("heading")
                 .level(4)
-                .font(k.ty.small_medium)
+                .font(TextRole::Meta.style(t, size))
                 .color(k.c.text_muted),
         )
         .child(child)
@@ -39,6 +40,7 @@ fn code<S: 'static>(t: &Tokens, key: String, source: &str, language: &str) -> El
 
 fn todo(
     t: &Tokens,
+    size: SizeClass,
     i: usize,
     line: &systemprompt_harness::client::screen::transcript::TodoLine,
 ) -> El {
@@ -55,13 +57,13 @@ fn todo(
         .child(icon(glyph, t.icons.sm).color(k.c.icon_muted).a11y_hidden())
         .child(
             text(line.content.clone())
-                .font(k.ty.small)
+                .font(TextRole::Meta.style(t, size))
                 .color(ink)
                 .wrap(),
         )
 }
 
-pub fn body<S: 'static>(t: &Tokens, key: &str, call: &ToolRow) -> El {
+pub fn body<S: 'static>(t: &Tokens, size: SizeClass, key: &str, call: &ToolRow) -> El {
     let s = &t.layout.space;
     let mut el = col()
         .key(format!("{key}-body"))
@@ -75,13 +77,14 @@ pub fn body<S: 'static>(t: &Tokens, key: &str, call: &ToolRow) -> El {
                 call.todos
                     .iter()
                     .enumerate()
-                    .map(|(i, line)| todo(t, i, line)),
+                    .map(|(i, line)| todo(t, size, i, line)),
             ),
         );
     }
     if call.input.trim() != "{}" && !call.input.trim().is_empty() {
         el = el.child(section(
             t,
+            size,
             "input",
             strings::INPUT,
             code::<S>(t, format!("{key}-input"), &call.input, "json"),
@@ -90,6 +93,7 @@ pub fn body<S: 'static>(t: &Tokens, key: &str, call: &ToolRow) -> El {
     if let Some(diff) = &call.diff {
         el = el.child(section(
             t,
+            size,
             "diff",
             strings::CHANGES,
             code::<S>(t, format!("{key}-diff"), diff, "diff"),
@@ -103,14 +107,19 @@ pub fn body<S: 'static>(t: &Tokens, key: &str, call: &ToolRow) -> El {
                 .child(code::<S>(t, format!("{key}-output"), out, "text"));
         if let Some(exit) = call.exit {
             let tone = if exit == 0 {
-                Tone::Neutral
+                ChipTone::Neutral
             } else {
-                Tone::Danger
+                ChipTone::Danger
             };
-            output =
-                output.child(row().child(Badge::new(strings::exit_code(exit)).tone(tone).build(t)));
+            output = output.child(
+                row().child(
+                    Chip::new(format!("{key}-exit"), strings::exit_code(exit))
+                        .tone(tone)
+                        .build(t),
+                ),
+            );
         }
-        el = el.child(section(t, "output", strings::OUTPUT, output));
+        el = el.child(section(t, size, "output", strings::OUTPUT, output));
     }
     el
 }

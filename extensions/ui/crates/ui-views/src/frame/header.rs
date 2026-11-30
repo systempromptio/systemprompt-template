@@ -8,14 +8,15 @@
 
 use systemprompt_engine::store::SessionId;
 use systemprompt_harness::client::screen::session_header::{HeaderState, RunPhase, SessionHeader};
-use systemprompt_ui_components::badge::Badge;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
+use systemprompt_ui_components::chip::{Chip, ChipTone};
 use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::indicators::StatusDot;
 use systemprompt_ui_components::skeleton::Skeleton;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Transition, col, el, row, text};
 use systemprompt_ui_components::theme::rune_kit::RollingText;
+use systemprompt_ui_components::typography::TextRole;
 
 use super::motion::shared_title;
 use super::{Dispatch, FrameIntent, SizeClass, hit_target, strings};
@@ -41,8 +42,8 @@ pub fn session_header<S: 'static>(
 ) -> El {
     let s = &t.layout.space;
     let body = match parts.state {
-        HeaderState::Loading => loading(t),
-        HeaderState::Missing => missing(t, send),
+        HeaderState::Loading => loading(t, size),
+        HeaderState::Missing => missing(t, size, send),
         HeaderState::Ready(header) => ready(t, header, parts, size, send),
     };
     let body = body
@@ -87,12 +88,12 @@ fn line(t: &Tokens, key: &'static str) -> El {
         .min_w(s.none)
 }
 
-fn loading(t: &Tokens) -> El {
+fn loading(t: &Tokens, size: SizeClass) -> El {
     let k = &t.kit;
     let chip = |key: &str| {
         el().key(key.to_owned())
             .w(t.layout.row_tall + t.layout.space.lg)
-            .h(k.ty.small.line_height)
+            .h(TextRole::Meta.style(t, size).line_height)
             .radius(t.layout.radius_full)
             .fill(k.c.layer_02)
             .a11y_hidden()
@@ -102,7 +103,7 @@ fn loading(t: &Tokens) -> El {
         .label(strings::LOADING_SESSION)
         .busy(true)
         .child(
-            title_slot(t)
+            title_slot(t, size)
                 .child(
                     col().grow(TITLE_SHARE).child(
                         Skeleton::new("title-skeleton", strings::LOADING_SESSION)
@@ -128,17 +129,17 @@ fn loading(t: &Tokens) -> El {
 
 // Why: the slot the title and its loading line share, one title line tall,
 // so loading and ready put the title in the same box.
-fn title_slot(t: &Tokens) -> El {
+fn title_slot(t: &Tokens, size: SizeClass) -> El {
     row()
         .key("title-slot")
         .grow(1.0)
         .shrink()
         .min_w(t.layout.space.none)
-        .min_h(t.kit.ty.body_medium.line_height)
+        .min_h(TextRole::ItemTitle.style(t, size).line_height)
         .center_y()
 }
 
-fn missing<S: 'static>(t: &Tokens, send: Dispatch<S>) -> El {
+fn missing<S: 'static>(t: &Tokens, size: SizeClass, send: Dispatch<S>) -> El {
     line(t, "header-missing")
         .child(
             col()
@@ -149,14 +150,14 @@ fn missing<S: 'static>(t: &Tokens, send: Dispatch<S>) -> El {
                 .child(
                     text(strings::MISSING)
                         .key("missing-title")
-                        .font(t.kit.ty.ui_medium)
+                        .font(TextRole::BodyStrong.style(t, size))
                         .color(t.kit.c.text_base)
                         .truncate(),
                 )
                 .child(
                     text(strings::MISSING_BODY)
                         .key("missing-body")
-                        .font(t.kit.ty.small)
+                        .font(TextRole::Meta.style(t, size))
                         .color(t.kit.c.text_muted)
                         .wrap()
                         .w_full(),
@@ -191,20 +192,21 @@ fn ready<S: 'static>(
         },
         RunPhase::Retry { attempt, .. } => {
             marks = marks.child(
-                Badge::new(strings::attempt(attempt))
-                    .tone(Tone::Warning)
+                Chip::new("run-retry", strings::attempt(attempt))
+                    .tone(ChipTone::Warning)
+                    .size_class(size)
                     .build(t),
             )
         },
     }
     let flags = [
-        (header.failed, strings::FAILED, Tone::Danger),
-        (header.reverted, strings::REVERTED, Tone::Info),
-        (header.child, strings::SUBAGENT, Tone::Neutral),
+        (header.failed, strings::FAILED, ChipTone::Danger),
+        (header.reverted, strings::REVERTED, ChipTone::Info),
+        (header.child, strings::SUBAGENT, ChipTone::Neutral),
     ];
     for (on, label, tone) in flags {
         if on {
-            marks = marks.child(Badge::new(label).tone(tone).build(t));
+            marks = marks.child(Chip::new(label, label).tone(tone).size_class(size).build(t));
         }
     }
     if header.changes.files > 0 {
@@ -214,7 +216,8 @@ fn ready<S: 'static>(
     // has room for the title and the changes only.
     if let Some(name) = parts.model.filter(|_| !size.is_compact()) {
         marks = marks.child(
-            Badge::new(name.to_owned())
+            Chip::new("header-model", name.to_owned())
+                .size_class(size)
                 .build(t)
                 .key("header-model")
                 .label(strings::model(name)),
@@ -222,13 +225,13 @@ fn ready<S: 'static>(
     }
     line(t, "header-ready")
         .child(
-            title_slot(t).child(
+            title_slot(t, size).child(
                 text(title.to_owned())
                     .key(format!("header-title-{}", session.as_ref()))
                     .role("heading")
                     .level(1)
                     .label(title)
-                    .font(k.ty.body_medium)
+                    .font(TextRole::ItemTitle.style(t, size))
                     .color(k.c.text_base)
                     .shrink()
                     .min_w(t.layout.space.none)
@@ -250,7 +253,7 @@ fn changes<S: 'static>(
     let c = header.changes;
     let roll = |key: &str, words: String, ink| {
         RollingText::new(key, words)
-            .font(k.ty.small_medium)
+            .font(TextRole::Meta.style(t, size))
             .color(ink)
             .spring(t.motion.control)
             .build(k)

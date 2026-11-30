@@ -12,6 +12,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{
     Drag, El, Key, KeyEvent, Phase, SwipeEdge, Transition, Tx, col, row, text,
 };
+use systemprompt_ui_components::typography::TextRole;
 
 use super::drawer::DrawerAccess;
 use super::motion::over_travel;
@@ -151,7 +152,7 @@ fn back_bar<S: 'static>(t: &Tokens, send: Dispatch<S>) -> El {
                 .key("inspector-title")
                 .role("heading")
                 .level(1)
-                .font(k.ty.ui_medium)
+                .font(TextRole::BodyStrong.style(t, size))
                 .color(k.c.text_base)
                 .truncate(),
         )

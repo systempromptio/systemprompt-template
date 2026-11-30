@@ -14,6 +14,7 @@ use systemprompt_ui_components::surface::{self, Elevation, Notch, corners};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, row, text};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
+use systemprompt_ui_components::typography::TextRole;
 
 use systemprompt_harness::client::optimistic::ActionKind;
 
@@ -47,7 +48,7 @@ fn bubble(t: &Tokens, key: &str) -> El {
     )
 }
 
-fn shaped(t: &Tokens, i: usize, shape: ShapeRow) -> El {
+fn shaped(t: &Tokens, size: SizeClass, i: usize, shape: ShapeRow) -> El {
     let s = &t.layout.space;
     let key = format!("skeleton-{i}");
     let body = match shape.kind {
@@ -59,7 +60,7 @@ fn shaped(t: &Tokens, i: usize, shape: ShapeRow) -> El {
                 .corners(corners(t, Notch::Small)),
         ),
         ShapeKind::Reply => {
-            let line = t.kit.ty.ui.line_height;
+            let line = TextRole::Body.style(t, size).line_height;
             let room = shape.height - s.sm * 2.0;
             // Why: the whole lines the row held, to the nearest line, at
             // least one and at most a screenful.
@@ -110,7 +111,7 @@ pub fn loading(t: &Tokens, state: &TranscriptState, size: SizeClass) -> El {
                     .shape
                     .iter()
                     .enumerate()
-                    .map(|(i, row)| shaped(t, i, *row)),
+                    .map(|(i, row)| shaped(t, size, i, *row)),
             );
     }
     let rows = [
@@ -177,10 +178,10 @@ pub fn failed<S: 'static>(t: &Tokens, cause: &str, size: SizeClass, send: Dispat
         )
 }
 
-fn line(t: &Tokens, key: &str, words: String, label: Option<String>) -> El {
+fn line(t: &Tokens, size: SizeClass, key: &str, words: String, label: Option<String>) -> El {
     let el = text(words.clone())
         .key(key.to_owned())
-        .font(t.kit.ty.small)
+        .font(TextRole::Meta.style(t, size))
         .color(t.kit.c.text_base)
         .wrap()
         .w_full();
@@ -194,7 +195,7 @@ fn line(t: &Tokens, key: &str, words: String, label: Option<String>) -> El {
 // instance is out of reach (with its Retry); here the content says what it
 // is: when it was saved and why, and what waits to send. A queued decision
 // is drawn on its own card, where it can lapse.
-pub fn offline_banner(t: &Tokens, state: &TranscriptState) -> El {
+pub fn offline_banner(t: &Tokens, size: SizeClass, state: &TranscriptState) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
     let mut note = col()
@@ -214,11 +215,11 @@ pub fn offline_banner(t: &Tokens, state: &TranscriptState) -> El {
         let words = strings::saved(&ago);
         let label = format!("{words}, {}", clock::absolute(saved.at_ms));
         note = note
-            .child(line(t, "offline-saved", words, Some(label)))
+            .child(line(t, size, "offline-saved", words, Some(label)))
             .child(
                 text(saved.cause.clone())
                     .key("offline-cause")
-                    .font(k.ty.small)
+                    .font(TextRole::Meta.style(t, size))
                     .color(k.c.text_muted)
                     .wrap()
                     .w_full(),
@@ -238,16 +239,23 @@ pub fn offline_banner(t: &Tokens, state: &TranscriptState) -> El {
                 .filter(|i| !decision(i.kind))
                 .map(|i| strings::action(i.kind))
                 .collect();
-            note =
-                note.child(line(t, "offline-queue", strings::queued(queue.count), None))
-                    .child(col().key("offline-queue-items").w_full().pl(s.sm).children(
-                        items.into_iter().enumerate().map(|(i, item)| {
-                            line(t, &format!("queued-{i}"), item.to_owned(), None)
-                        }),
-                    ));
+            note = note
+                .child(line(
+                    t,
+                    size,
+                    "offline-queue",
+                    strings::queued(queue.count),
+                    None,
+                ))
+                .child(col().key("offline-queue-items").w_full().pl(s.sm).children(
+                    items.into_iter().enumerate().map(|(i, item)| {
+                        line(t, size, &format!("queued-{i}"), item.to_owned(), None)
+                    }),
+                ));
             if queue.items.iter().any(|i| decision(i.kind)) {
                 note = note.child(line(
                     t,
+                    size,
                     "offline-decisions",
                     strings::DECISIONS_ON_CARDS.to_owned(),
                     None,
@@ -255,21 +263,30 @@ pub fn offline_banner(t: &Tokens, state: &TranscriptState) -> El {
             }
             note = note.child(line(
                 t,
+                size,
                 "offline-next",
                 strings::QUEUE_NEXT.to_owned(),
                 None,
             ));
         },
-        None => note = note.child(line(t, "offline-next", strings::OFFLINE.to_owned(), None)),
+        None => {
+            note = note.child(line(
+                t,
+                size,
+                "offline-next",
+                strings::OFFLINE.to_owned(),
+                None,
+            ))
+        },
     }
     col().key("offline-column").w_full().py(s.sm).child(note)
 }
 
-pub fn offline_empty(t: &Tokens, state: &TranscriptState) -> El {
+pub fn offline_empty(t: &Tokens, size: SizeClass, state: &TranscriptState) -> El {
     col()
         .key("transcript-offline")
         .w_full()
         .grow(1.0)
         .justify_center()
-        .child(offline_banner(t, state))
+        .child(offline_banner(t, size, state))
 }

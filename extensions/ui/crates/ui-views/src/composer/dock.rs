@@ -6,16 +6,17 @@
 //! token count when there is one, and Send.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
-use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::surface::{self, Elevation, Notch};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, row};
 use systemprompt_ui_components::theme::rune_kit::{RollingText, glyphs};
+use systemprompt_ui_components::typography::TextRole;
 
 use super::{ComposerHost, ComposerIntent, ComposerState, SendPhase, chips, input, strings};
 use crate::look;
 use crate::transcript::explain;
+use systemprompt_ui_components::notice::InlineNotice;
 use systemprompt_ui_components::size_class::SizeClass;
 
 pub const COMPOSER_KEY: &str = "composer";
@@ -78,7 +79,7 @@ fn meter(t: &Tokens, tokens: u64, size: SizeClass) -> El {
         .center_y()
         .child(
             RollingText::new("composer-meter-count", words)
-                .font(look::tabular(k.ty.small))
+                .font(look::tabular(TextRole::Meta.style(t, size)))
                 .color(k.c.text_muted)
                 .spring(t.motion.control)
                 .build(k)
@@ -110,16 +111,16 @@ fn surface<S: 'static>(
         // Why: a failed send is recoverable (the draft stays), so it is the
         // quiet inline alert on the composer, not a heavy banner.
         el = el.child(
-            crate::look::inline_alert(
-                t,
+            InlineNotice::new(
                 "send-failed",
-                Tone::Danger,
                 format!(
                     "{}: {}",
                     strings::NOT_SENT,
                     explain(cause, strings::NEXT_SEND)
                 ),
             )
+            .size_class(size)
+            .build(t)
             .live_region(LiveRegion::Assertive),
         );
     }

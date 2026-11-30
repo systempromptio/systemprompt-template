@@ -5,6 +5,7 @@
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row, text};
+use systemprompt_ui_components::typography::TextRole;
 
 use super::approval::{ApprovalPhase, PendingApproval, intent};
 use super::bindings::{APPROVE_KEYS, DENY_KEYS};
@@ -181,7 +182,7 @@ pub fn widen_confirm<S: 'static>(
         .child(
             text(strings::widens(&approval.request.permission))
                 .key("always-question")
-                .font(k.ty.ui)
+                .font(TextRole::Body.style(t, size))
                 .color(k.c.text_base)
                 .wrap()
                 .w_full(),
@@ -189,7 +190,7 @@ pub fn widen_confirm<S: 'static>(
         .child(
             text(root)
                 .key("always-root")
-                .font(k.ty.mono)
+                .font(TextRole::Mono.style(t, size))
                 .color(k.c.text_base)
                 .wrap()
                 .w_full()

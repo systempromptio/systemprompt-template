@@ -11,6 +11,7 @@ use systemprompt_ui_components::motion::pressable;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, row, text};
 use systemprompt_ui_components::theme::rune_kit::RollingText;
+use systemprompt_ui_components::typography::TextRole;
 
 use super::titlebar::{control_size, sized};
 use super::{Dispatch, FrameIntent, SizeClass, TitleBarStatus, strings};
@@ -83,7 +84,7 @@ pub(super) fn sync(t: &Tokens, line: SyncLine, size: SizeClass) -> El {
     };
     sync = sync.child(
         RollingText::new("sync-line", strings::sync_short(line))
-            .font(k.ty.small)
+            .font(TextRole::Meta.style(t, size))
             .color(ink)
             .spring(t.motion.control)
             .build(k)
@@ -93,7 +94,7 @@ pub(super) fn sync(t: &Tokens, line: SyncLine, size: SizeClass) -> El {
         sync = sync.child(
             text(cause)
                 .key("sync-cause")
-                .font(k.ty.small)
+                .font(TextRole::Meta.style(t, size))
                 .color(k.c.text_muted)
                 .shrink()
                 .min_w(s.none)
@@ -147,13 +148,14 @@ pub(super) fn status_button<S: 'static>(
 // chip and the line stack.
 pub(super) fn account<S: 'static>(
     t: &Tokens,
+    size: SizeClass,
     status: &TitleBarStatus<'_>,
     send: Dispatch<S>,
 ) -> El {
     let s = &t.layout.space;
     let mut top = row().key("account-top").w_full().gap(s.xs).center_y();
     if let Some(name) = status.instance {
-        top = top.child(chip(t, &strings::instance(name), send));
+        top = top.child(chip(t, size, &strings::instance(name), send));
     }
     top = top.child(col().grow(1.0));
     if let Some(button) = retry(t, status.sync, SizeClass::Regular, send) {
@@ -171,7 +173,7 @@ pub(super) fn account<S: 'static>(
 
 // Why: the instance is a chip: a pill on the control fill with a hairline,
 // pressable to open the instance's details.
-fn chip<S: 'static>(t: &Tokens, name: &str, send: Dispatch<S>) -> El {
+fn chip<S: 'static>(t: &Tokens, size: SizeClass, name: &str, send: Dispatch<S>) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
     let chip = row()
@@ -179,7 +181,7 @@ fn chip<S: 'static>(t: &Tokens, name: &str, send: Dispatch<S>) -> El {
         .role("button")
         .label(name.to_owned())
         .description(strings::INSTANCE)
-        .min_h(t.kit.ty.small.line_height + s.xs)
+        .min_h(TextRole::Meta.style(t, size).line_height + s.xs)
         .px(s.sm)
         .center_y()
         .radius(t.layout.radius_full)
@@ -188,7 +190,7 @@ fn chip<S: 'static>(t: &Tokens, name: &str, send: Dispatch<S>) -> El {
         .child(
             text(name.to_owned())
                 .key("instance-label")
-                .font(k.ty.small_medium)
+                .font(TextRole::Meta.style(t, size))
                 .color(k.c.text_base)
                 .truncate()
                 .a11y_hidden(),
@@ -204,6 +206,7 @@ fn chip<S: 'static>(t: &Tokens, name: &str, send: Dispatch<S>) -> El {
 // cause and its action take a line of their own under it.
 pub(super) fn banner<S: 'static>(
     t: &Tokens,
+    size: SizeClass,
     status: &TitleBarStatus<'_>,
     send: Dispatch<S>,
 ) -> Option<El> {
@@ -229,7 +232,7 @@ pub(super) fn banner<S: 'static>(
         .child(
             text(cause)
                 .key("sync-banner-cause")
-                .font(k.ty.small)
+                .font(TextRole::Meta.style(t, size))
                 .color(k.c.text_base)
                 .grow(1.0)
                 .shrink()

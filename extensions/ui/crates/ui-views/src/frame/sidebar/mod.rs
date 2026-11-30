@@ -21,6 +21,7 @@ use systemprompt_ui_components::surface::brand_mark;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, ScrollSpec, Shadow, col, row, text};
 use systemprompt_ui_components::theme::rune_kit::{ScrollBar, ScrollBarStyle, shell};
+use systemprompt_ui_components::typography::TextRole;
 
 use super::motion::over_travel;
 use super::status::account;
@@ -93,7 +94,9 @@ fn content<S: 'static>(
     size: SizeClass,
     send: Dispatch<S>,
 ) -> [El; 5] {
-    let account = parts.signed_in.then(|| account(t, &parts.status, send));
+    let account = parts
+        .signed_in
+        .then(|| account(t, size, &parts.status, send));
     [
         top(t, &parts.status, size, send),
         new::new_session(t, size, send),
@@ -165,7 +168,7 @@ fn top<S: 'static>(
         .child(
             text(strings::PRODUCT)
                 .key("product-name")
-                .font(k.ty.ui_medium)
+                .font(TextRole::BodyStrong.style(t, size))
                 .color(k.c.text_base)
                 .grow(1.0)
                 .shrink()
@@ -242,7 +245,7 @@ fn list<S: 'static>(t: &Tokens, model: &SidebarModel, size: SizeClass, send: Dis
         .children(
             sections
                 .into_iter()
-                .map(|(day, rows)| section(t, day, rows)),
+                .map(|(day, rows)| section(t, size, day, rows)),
         )
         .scroll_bar_styled(style)
         .role("listbox")
@@ -250,7 +253,7 @@ fn list<S: 'static>(t: &Tokens, model: &SidebarModel, size: SizeClass, send: Dis
         .pb(s.sm)
 }
 
-fn section(t: &Tokens, day: DayBucket, rows: Vec<El>) -> El {
+fn section(t: &Tokens, size: SizeClass, day: DayBucket, rows: Vec<El>) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
     let label = strings::day(day);
@@ -273,7 +276,7 @@ fn section(t: &Tokens, day: DayBucket, rows: Vec<El>) -> El {
         .child(
             text(label)
                 .key("label")
-                .font(k.ty.text_xsmall_medium)
+                .font(TextRole::Caption.style(t, size))
                 .color(k.c.text_muted)
                 .truncate()
                 .a11y_hidden(),

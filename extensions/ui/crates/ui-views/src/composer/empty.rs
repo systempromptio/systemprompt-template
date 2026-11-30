@@ -6,6 +6,7 @@
 use systemprompt_ui_components::motion;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row, text};
+use systemprompt_ui_components::typography::TextRole;
 
 use super::{ComposerIntent, Dispatch, strings};
 use crate::look;
@@ -36,7 +37,7 @@ fn suggestion<S: 'static>(
         .on_press(move |state: &mut S| send(state, ComposerIntent::UseSuggestion(target.clone())))
         .child(
             text(words.to_owned())
-                .font(k.ty.small)
+                .font(TextRole::Meta.style(t, size))
                 .color(k.c.text_muted)
                 .a11y_hidden(),
         );
@@ -58,7 +59,7 @@ pub fn empty_session<S: 'static>(
         .key("greeting")
         .role("heading")
         .level(1)
-        .font(t.headings.heading)
+        .font(TextRole::PageTitle.style(t, size))
         .color(k.c.text_base)
         .wrap();
     let chips = row()

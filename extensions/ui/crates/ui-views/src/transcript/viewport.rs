@@ -10,6 +10,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{
     El, GrowthSpec, LiveRegion, ScrollSpec, col, row, text,
 };
+use systemprompt_ui_components::typography::TextRole;
 
 use super::state::Load;
 use super::{TranscriptHost, TranscriptIntent, TranscriptState, row as entry, states, strings};
@@ -38,11 +39,11 @@ pub fn transcript<S: 'static>(
         Load::Failed { cause } if state.rows.is_empty() => {
             states::failed(t, cause, size, host.send)
         },
-        Load::Offline if state.rows.is_empty() => states::offline_empty(t, state),
+        Load::Offline if state.rows.is_empty() => states::offline_empty(t, size, state),
         _ => list(t, state, host, size),
     };
     let pane = if state.load == Load::Offline && !state.rows.is_empty() {
-        pane.child(states::offline_banner(t, state))
+        pane.child(states::offline_banner(t, size, state))
     } else {
         pane
     };
@@ -133,7 +134,7 @@ fn new_below<S: 'static>(
         })
         .child(
             text(words)
-                .font(k.ty.small_medium)
+                .font(TextRole::Meta.style(t, size))
                 .color(k.c.text_base)
                 .a11y_hidden(),
         );

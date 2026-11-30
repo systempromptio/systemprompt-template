@@ -5,7 +5,7 @@
 //! and reasoning folded under a disclosure. A streaming reply grows on the
 //! reflow token.
 
-use systemprompt_ui_components::badge::Badge;
+use systemprompt_ui_components::chip::Chip;
 use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::indicators::StatusDot;
 use systemprompt_ui_components::markdown::Markdown;
@@ -13,6 +13,7 @@ use systemprompt_ui_components::surface::{Notch, corners};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, icon, row, text};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
+use systemprompt_ui_components::typography::TextRole;
 
 use super::row::Ctx;
 use super::{RowRef, TranscriptIntent, strings};
@@ -45,19 +46,20 @@ pub fn user(
         bubble = bubble.child(
             text(text_body.to_owned())
                 .key("user-text")
-                .font(t.headings.prose)
+                .font(TextRole::Body.style(t, size))
                 .color(k.c.text_base)
                 .wrap(),
         );
     }
     if !files.is_empty() {
-        bubble = bubble.child(
-            row().key("user-files").gap(s.xs).flex_wrap().children(
-                files
-                    .iter()
-                    .map(|name| Badge::new(name.clone()).icon(&glyphs::FILE).build(t)),
-            ),
-        );
+        bubble = bubble.child(row().key("user-files").gap(s.xs).flex_wrap().children(
+            files.iter().enumerate().map(|(i, name)| {
+                Chip::new(format!("user-file-{i}"), name.clone())
+                    .glyph(&glyphs::FILE)
+                    .size_class(size)
+                    .build(t)
+            }),
+        ));
     }
     // Why: a phone has no hover, so the time is always there; a desktop
     // shows it while the pointer or keyboard focus is on the message.
@@ -81,26 +83,35 @@ pub fn user(
                 .key("user-ago")
                 .role("text")
                 .label(strings::sent_at(ago, at))
-                .font(look::tabular(k.ty.small))
+                .font(look::tabular(TextRole::Meta.style(t, size)))
                 .color(k.c.text_muted)
                 .group_opacity(reveal, 1.0)
                 .group_motion(t.motion.hover, t.motion.hover),
         )
 }
 
-pub fn assistant<S: 'static>(
-    t: &Tokens,
-    key: &str,
-    message: &str,
-    source: &str,
-    streaming: bool,
-) -> El {
+/// An assistant reply as a row draws it: its key, the message id its hover
+/// group shares, the markdown so far and whether it is still streaming.
+pub struct AssistantReply<'a> {
+    pub key: &'a str,
+    pub message: &'a str,
+    pub source: &'a str,
+    pub streaming: bool,
+}
+
+pub fn assistant<S: 'static>(t: &Tokens, size: SizeClass, reply: AssistantReply<'_>) -> El {
+    let AssistantReply {
+        key,
+        message,
+        source,
+        streaming,
+    } = reply;
     let reply = if source.trim().is_empty() {
         // Why: a reply that has started but has no words yet shows that it
         // is coming, in the space its first line will take.
         row()
             .key("reply-waiting")
-            .h(t.kit.ty.ui.line_height)
+            .h(TextRole::Body.style(t, size).line_height)
             .center_y()
             .child(
                 StatusDot::new("reply-dot", Tone::Info, strings::REASONING_LIVE)
@@ -164,7 +175,7 @@ pub fn reasoning<S: 'static>(ctx: &Ctx<'_, S>, source: &str, streaming: bool) ->
         .child(icon(glyph, t.icons.sm).color(k.c.icon_muted).a11y_hidden())
         .child(
             text(name)
-                .font(k.ty.small_medium)
+                .font(TextRole::Meta.style(t, size))
                 .color(k.c.text_muted)
                 .a11y_hidden(),
         );
@@ -182,7 +193,7 @@ pub fn reasoning<S: 'static>(ctx: &Ctx<'_, S>, source: &str, streaming: bool) ->
         el = el.child(
             text(source.to_owned())
                 .key("reasoning-text")
-                .font(k.ty.small)
+                .font(TextRole::Meta.style(t, size))
                 .color(k.c.text_muted)
                 .wrap()
                 .w_full()
