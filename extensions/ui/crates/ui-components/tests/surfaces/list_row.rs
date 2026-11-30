@@ -1,7 +1,7 @@
 use systemprompt_ui_components::list_row::ListRow;
 use systemprompt_ui_components::theme::rune::{Cx, El, col, text};
 
-use crate::{click, field, focus_order, has, node, runtime, tokens};
+use crate::{click, element, field, focus_order, has, node, runtime, tokens};
 
 #[derive(Default)]
 struct State {
@@ -68,4 +68,21 @@ fn a_press_acts_and_a_disabled_row_does_not() {
     assert_eq!(rt.state.pressed, 1);
     click(&mut rt, "off");
     assert_eq!(rt.state.pressed, 1);
+}
+
+#[test]
+fn a_desktop_row_is_compact_and_a_selected_row_is_only_a_fill() {
+    let rt = runtime(State::default(), view);
+    let t = crate::tokens_static();
+    let plain = element(&rt, "plain").rect[3];
+    assert!((plain - t.layout.row).abs() < 0.5, "{plain} against {}", t.layout.row);
+    let full = element(&rt, "full").rect[3];
+    assert!(full >= t.layout.row_tall - 0.5, "{full}");
+    assert_eq!(element(&rt, "chosen").fill, t.colors.interaction_selected);
+    assert!(
+        rt.elements()
+            .iter()
+            .all(|e| e.key.as_deref() != Some("selection-rule")),
+        "no accent rule on the selected row"
+    );
 }

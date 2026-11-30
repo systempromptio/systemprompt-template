@@ -3,7 +3,9 @@
 //! weight, family and ink from the theme's type tokens. Headings and titles
 //! are in the display family at the semibold weight, body copy in the UI
 //! family, code and ids in the system mono, and figures in the display family
-//! with tabular digits.
+//! with tabular digits. The scale is a tool's: body at the UI step (13 to 14
+//! points), a page title one step above it and nothing larger than the
+//! theme's title step inside the app.
 
 use crate::size_class::SizeClass;
 use crate::theme::Tokens;
@@ -46,10 +48,10 @@ impl TextRole {
         let strong = h.title.weight;
         let display = h.title.family;
         let style = match self {
-            Self::Figure => weighted(h.display, strong).features(TABULAR),
-            Self::PageTitle => weighted(h.heading, strong),
-            Self::SectionTitle => h.title,
-            Self::ItemTitle => weighted(ty.body, strong).family(display),
+            Self::Figure => h.title.features(TABULAR),
+            Self::PageTitle => weighted(ty.body, strong).family(display),
+            Self::SectionTitle => weighted(ty.ui, strong).family(display),
+            Self::ItemTitle => weighted(ty.ui, strong).family(display),
             Self::Body => ty.ui,
             Self::BodyStrong => weighted(ty.ui, strong),
             Self::Meta => ty.text_small,

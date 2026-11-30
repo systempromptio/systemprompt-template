@@ -1,5 +1,6 @@
-//! The notched outline as a vector path, for marks drawn at a known size
-//! (the brand mark), where a box's own corners do not apply.
+//! A rounded outline with per-corner radii as a vector path, for marks drawn
+//! at a known size (the brand mark, whose notch is the brand's), where a
+//! box's own corners do not apply.
 
 use crate::feedback::Tone;
 use crate::theme::Tokens;

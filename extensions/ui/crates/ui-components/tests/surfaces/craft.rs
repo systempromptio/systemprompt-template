@@ -7,7 +7,6 @@ use systemprompt_ui_components::card::Card;
 use systemprompt_ui_components::contrast::{self, ratio};
 use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::skeleton;
-use systemprompt_ui_components::surface::{Notch, corners};
 use systemprompt_ui_components::theme::rune::{Cx, El, col};
 use systemprompt_ui_components::theme::{Embedded, Tokens, UiTheme};
 use systemprompt_ui_components::toast::Toast;
@@ -75,20 +74,6 @@ fn skeleton_bars_stand_off_every_container_they_sit_on() {
         for (name, container) in containers {
             let r = ratio(skeleton::fill_on(t, container), container);
             assert!(r >= contrast::PLACEHOLDER, "{scheme} on {name}: {r}");
-        }
-    }
-}
-
-#[test]
-fn the_notch_reads_at_a_glance() {
-    for (scheme, t) in every() {
-        for (notch, least) in [
-            (Notch::Small, 2.0),
-            (Notch::Medium, 3.0),
-            (Notch::Large, 3.0),
-        ] {
-            let [tl, tr, ..] = corners(t, notch);
-            assert!(tl >= tr * least, "{scheme} {notch:?}: {tl} against {tr}");
         }
     }
 }

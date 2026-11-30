@@ -2,16 +2,12 @@
 //! Each is named here once and reaches the components as a `Tokens` field,
 //! so a later schema field replaces the constant without touching a view.
 
-// Why: the scale a held press shrinks a pressable to, Rune's documented
-// press.
-pub(crate) const PRESS_SCALE: f32 = 0.97;
-// Why: the scale an overlay with no measured width enters from, the value
-// Rune's kit uses for its own overlays.
-pub(crate) const OVERLAY_SCALE: f32 = 0.96;
-// Why: how far an overlay's edge travels on entry, in steps of the space
-// scale's smallest step; two keep a reversal under the motion audit's point
-// a frame.
-pub(crate) const OVERLAY_TRAVEL_IN_XXS: f32 = 2.0;
+// Why: a popup fades out in four fifths of its fade in (native bar section
+// 4: 100 ms in, 80 ms out); the declaration names only the entrance.
+pub(crate) const OVERLAY_OUT_OF_IN: f32 = 0.8;
+// Why: the sidebar and details panel change width over 150 ms with no
+// bounce (native bar section 4); the pinned schema has no panel spring.
+pub(crate) const PANEL_DURATION: f32 = 0.15;
 // Why: a toast's time on screen in seconds: long enough to read a two-line
 // toast and reach its undo.
 pub(crate) const TOAST_TIMEOUT: f64 = 6.0;

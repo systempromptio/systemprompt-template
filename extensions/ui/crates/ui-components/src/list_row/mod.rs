@@ -1,14 +1,15 @@
 //! The one list row anatomy, for the sidebar, pickers, the inbox, Drive,
 //! Brain and settings: a leading glyph slot, a title, an optional subtitle,
 //! then a trailing meta line and a trailing action slot. One line high, or
-//! two with a subtitle (`tall`), both from the theme's row tokens. Selected,
-//! the row fills with the selection colour and carries an accent rule on its
-//! leading edge, set apart from the text by the row's own inset. Composed
-//! from Rune primitives: rune-kit's list items live only inside its own list.
+//! two with a subtitle (`tall`): a desktop row is the theme's compact row
+//! height, a phone row grows to the touch target. Selected, the row fills
+//! with the selection colour and nothing else; hover is a colour change and
+//! nothing moves. Composed from Rune primitives: rune-kit's list items live
+//! only inside its own list.
 
 use crate::size_class::SizeClass;
 use crate::theme::Tokens;
-use crate::theme::rune::{El, col, el, row, text};
+use crate::theme::rune::{El, col, row, text};
 use crate::typography::TextRole;
 
 type Attach<T> = Box<dyn FnOnce(T) -> T>;
@@ -25,6 +26,7 @@ pub struct ListRow {
     selected: bool,
     disabled: bool,
     tall: bool,
+    class: SizeClass,
     press: Option<Attach<El>>,
 }
 
@@ -40,6 +42,7 @@ impl ListRow {
             selected: false,
             disabled: false,
             tall: false,
+            class: SizeClass::Regular,
             press: None,
         }
     }
@@ -89,6 +92,12 @@ impl ListRow {
     }
 
     #[must_use]
+    pub const fn size_class(mut self, class: SizeClass) -> Self {
+        self.class = class;
+        self
+    }
+
+    #[must_use]
     pub fn on_press<S: 'static>(mut self, f: impl Fn(&mut S) + 'static) -> Self {
         self.press = Some(Box::new(move |e: El| e.on_press(f)));
         self
@@ -134,10 +143,11 @@ impl ListRow {
             .description(description)
             .focus_selected(self.selected)
             .disabled(self.disabled);
+        if self.class.is_compact() {
+            root = root.min_h(self.class.hit_target(t));
+        }
         if self.selected {
-            root = root
-                .fill(t.colors.interaction_selected)
-                .child(selection_rule(t));
+            root = root.fill(t.colors.interaction_selected);
         }
         if let Some(leading) = self.leading {
             root = root.child(leading.a11y_hidden());
@@ -156,7 +166,7 @@ impl ListRow {
             root = root.child(trailing);
         }
         if self.disabled {
-            return crate::motion::reflow(t, root);
+            return root;
         }
         // Why: a row's ring sits on its edge rather than off it, so it never
         // overlaps a neighbouring row; width and colour are the kit's one ring.
@@ -165,35 +175,18 @@ impl ListRow {
             s.none,
             crate::focus::color(t),
         );
-        let root = match self.press {
-            Some(press) => crate::motion::pressable(t, press(root)),
+        match self.press {
+            Some(press) => press(root),
             None => root,
-        };
-        crate::motion::reflow(t, root)
+        }
     }
-}
-
-// Why: The selected row's accent rule on its leading edge, inset from the
-// top and bottom; the row's own horizontal inset keeps it off the text.
-fn selection_rule(t: &Tokens) -> El {
-    let s = &t.layout.space;
-    el().key("selection-rule")
-        .pin(Some(s.none), Some(s.xs), None, Some(s.xs))
-        .w(crate::focus::width(t))
-        .radius(t.layout.radius_full)
-        .fill(t.kit.c.bg_accent)
-        .a11y_hidden()
 }
 
 // Why: The box every list row and its skeleton share: the same height, insets,
 // gap and corner, so a skeleton swapped for the real row moves nothing.
 pub(crate) fn frame(t: &Tokens, key: String, tall: bool) -> El {
     let s = &t.layout.space;
-    let height = if tall {
-        t.layout.row_tall
-    } else {
-        t.layout.min_hit_target
-    };
+    let height = if tall { t.layout.row_tall } else { t.layout.row };
     row()
         .key(key)
         .w_full()
@@ -202,7 +195,7 @@ pub(crate) fn frame(t: &Tokens, key: String, tall: bool) -> El {
         .py(s.xxs)
         .gap(s.md)
         .center_y()
-        .radius(t.kit.radius.md)
+        .radius(t.kit.radius.sm)
 }
 
 // Why: The column a row's title and subtitle sit in, shared with the skeleton

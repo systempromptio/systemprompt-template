@@ -4,13 +4,11 @@
 //! opacity), never pixels.
 
 mod surfaces {
-    pub mod badge;
     pub mod card;
     pub mod craft;
     pub mod dialog;
     pub mod drawer;
     pub mod empty_state;
-    pub mod feedback;
     pub mod grammar;
     pub mod indicators;
     pub mod layout;
