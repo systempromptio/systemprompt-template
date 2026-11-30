@@ -64,6 +64,8 @@ pub enum StartError {
 
 pub struct Services {
     pub paths: LivePaths,
+    pub http: HttpClient,
+    pub enablement: Enablement,
     pub store: Store,
     pub engine: Engine,
     pub accounts: Accounts,
@@ -88,7 +90,7 @@ impl Services {
         let user_agent = format!("{HOST}/{}", identity.version());
         let http = HttpClient::new(&user_agent).map_err(|e| StartError::Http(e.to_string()))?;
         let accounts = Accounts::open(AccountsConfig {
-            http,
+            http: http.clone(),
             sealer: systemprompt_device::secure::platform_sealer(identity.app_id()),
             state_file: paths.accounts_file(),
             product: identity.product().to_owned(),
@@ -117,11 +119,14 @@ impl Services {
         })
         .map_err(|e| StartError::Engine(e.to_string()))?;
         // Why: no instance-side extension is linked into this host, so the
-        // sync applies governance and the projection alone.
+        // sync applies governance and the projection alone; the enablement
+        // it publishes is the manifest's extension list, which the sidebar's
+        // destinations follow.
+        let enablement = Enablement::new();
         let sync = SyncEngine::start(SyncDeps {
             accounts: accounts.clone(),
             governance: Arc::clone(&governance),
-            appliers: ManifestAppliers::new(Vec::new(), Enablement::new()),
+            appliers: ManifestAppliers::new(Vec::new(), enablement.clone()),
             applier: Applier::new(paths.engine(), layout),
             state_dir: paths.state.clone(),
             cache_dir: paths.cache.clone(),
@@ -131,6 +136,8 @@ impl Services {
         .map_err(|e| StartError::Sync(e.to_string()))?;
         Ok(Self {
             paths,
+            http,
+            enablement,
             store,
             engine,
             accounts,

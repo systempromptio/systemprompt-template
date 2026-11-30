@@ -3,7 +3,7 @@
 //! Every fold says whether anything visible changed, or that the session
 //! can no longer be trusted and must be read again.
 
-use systemprompt_engine::run::{EngineEvent, PermissionAsk, RunStatus, SessionFailure};
+use systemprompt_engine::run::{EngineEvent, PermissionAsk, QuestionAsk, RunStatus, SessionFailure};
 use systemprompt_engine::store::{Change, MessageWithParts, Session, SessionId};
 use systemprompt_harness::client::screen::session_header::{HeaderState, header_state};
 use systemprompt_harness::client::screen::transcript::{self, ModelEffect, remove_by};
@@ -17,6 +17,7 @@ pub struct OpenSession {
     pub messages: Vec<MessageWithParts>,
     pub status: RunStatus,
     pub permissions: Vec<PermissionAsk>,
+    pub questions: Vec<QuestionAsk>,
     pub error: Option<SessionFailure>,
     pub loaded: bool,
     pub stale: bool,
@@ -31,6 +32,7 @@ impl OpenSession {
             messages: Vec::new(),
             status: RunStatus::Idle,
             permissions: Vec::new(),
+            questions: Vec::new(),
             error: None,
             loaded: false,
             stale: false,
@@ -42,6 +44,7 @@ impl OpenSession {
             session,
             mut messages,
             permissions,
+            questions,
             status,
         } = loaded;
         messages.sort_by(|a, b| a.message.id().cmp(b.message.id()));
@@ -53,6 +56,10 @@ impl OpenSession {
         }
         self.messages = messages;
         self.permissions = permissions
+            .into_iter()
+            .filter(|ask| ask.session == self.id)
+            .collect();
+        self.questions = questions
             .into_iter()
             .filter(|ask| ask.session == self.id)
             .collect();
@@ -101,6 +108,7 @@ impl OpenSession {
                 self.session = None;
                 self.status = RunStatus::Idle;
                 self.permissions.clear();
+                self.questions.clear();
                 ModelEffect::Changed
             },
             Change::MessageUpdated(message) => {
@@ -159,6 +167,16 @@ impl OpenSession {
             EngineEvent::PermissionResolved { id, session, .. } if session == &self.id => {
                 remove_by(&mut self.permissions, |ask| &ask.id == id)
             },
+            EngineEvent::QuestionAsked(ask) if ask.session == self.id => {
+                if self.questions.iter().any(|held| held.id == ask.id) {
+                    return ModelEffect::Unchanged;
+                }
+                self.questions.push(ask.clone());
+                ModelEffect::Changed
+            },
+            EngineEvent::QuestionResolved { id, session, .. } if session == &self.id => {
+                remove_by(&mut self.questions, |ask| &ask.id == id)
+            },
             EngineEvent::SessionError { session, error } if session == &self.id => {
                 self.error = Some(error.clone());
                 ModelEffect::Changed
@@ -170,6 +188,13 @@ impl OpenSession {
     #[must_use]
     pub fn permission(&self, call: &str) -> Option<&PermissionAsk> {
         self.permissions
+            .iter()
+            .find(|ask| ask.call_id.as_str() == call)
+    }
+
+    #[must_use]
+    pub fn question(&self, call: &str) -> Option<&QuestionAsk> {
+        self.questions
             .iter()
             .find(|ask| ask.call_id.as_str() == call)
     }
