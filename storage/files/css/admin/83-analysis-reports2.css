@@ -139,7 +139,7 @@
     width: 35%;
     border-radius: var(--sp-radius-full);
     background: var(--sp-accent);
-    animation: sp-report-sweep 1.4s ease-in-out infinite;
+    animation: sp-report-sweep calc(var(--sp-duration-slow) * 3.5) var(--sp-ease-in-out) infinite;
 }
 
 .sp-report-loading.is-failed .sp-report-loading__bar i {

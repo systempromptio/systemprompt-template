@@ -8,8 +8,17 @@
 }
 
 .sp-skeleton__text {
+    display: block;
     height: var(--sp-space-3);
     margin-block: var(--sp-space-1);
+}
+
+.sp-skeleton__text--short { inline-size: 35%; }
+.sp-skeleton__text--medium { inline-size: 60%; }
+.sp-skeleton__text--long { inline-size: 85%; }
+
+@media (prefers-reduced-motion: reduce) {
+    .sp-skeleton { animation: none; }
 }
 
 

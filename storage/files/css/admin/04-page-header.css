@@ -44,8 +44,11 @@
     font-variant-numeric: tabular-nums;
 }
 
+/* The actions wrap rather than run off the edge: on a phone the header stacks
+   and three buttons in one row pushed "Export" past the viewport. */
 .sp-page-header__actions {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--sp-space-2);
     flex-shrink: 0;

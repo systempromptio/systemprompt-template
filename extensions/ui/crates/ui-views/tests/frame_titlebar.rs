@@ -5,13 +5,15 @@ use systemprompt_ui_views::frame::{FrameIntent, SizeClass};
 
 use crate::common::{
     DESKTOP, FAILED, Host, LONG, PHONE, Run, assert_focus_in_visual_order, assert_labelled,
-    assert_still, find, has, height, matrix, run, titlebar_view, width,
+    assert_still, at, find, has, height, matrix, run, titlebar_view, width,
 };
 
 #[test]
-fn default_names_the_project_instance_and_sync() {
+fn with_the_sidebar_hidden_the_bar_carries_toggle_and_sync() {
     for (brand, dark) in matrix() {
-        let rt = run(Host::new(brand, dark), titlebar_view, DESKTOP);
+        let mut host = Host::new(brand, dark);
+        host.open = false;
+        let rt = run(host, titlebar_view, DESKTOP);
         assert_still(&rt);
         assert_labelled(&rt);
         assert_focus_in_visual_order(&rt);
@@ -20,11 +22,19 @@ fn default_names_the_project_instance_and_sync() {
             find(&rt, "project-switcher").label.as_deref(),
             Some("enterprise-demo")
         );
-        assert_eq!(find(&rt, "toggle-sidebar").expanded, Some(true));
+        assert_eq!(find(&rt, "toggle-sidebar").expanded, Some(false));
         assert_eq!(find(&rt, "sync").label.as_deref(), Some("Synced 5 min ago"));
-        assert!(has(&rt, "instance-name"));
         assert!(!has(&rt, "sync-fix"));
     }
+    let rt = run(
+        Host::new(crate::common::BRAND, false),
+        titlebar_view,
+        DESKTOP,
+    );
+    assert!(
+        !has(&rt, "toggle-sidebar") && !has(&rt, "sync"),
+        "the open sidebar carries them"
+    );
 }
 
 #[test]
@@ -52,6 +62,7 @@ fn sync_failure_names_its_cause_and_a_retry() {
     for (brand, dark) in matrix() {
         let mut host = Host::new(brand, dark);
         host.sync = FAILED;
+        host.open = false;
         let mut rt = run(host, titlebar_view, DESKTOP);
         let sync = find(&rt, "sync");
         assert!(
@@ -62,6 +73,11 @@ fn sync_failure_names_its_cause_and_a_retry() {
             sync.label
         );
         assert_eq!(find(&rt, "sync-fix").label.as_deref(), Some("Retry"));
+        assert!(
+            has(&rt, "sync-cause"),
+            "a regular bar shows the cause in line"
+        );
+        assert!(!has(&rt, "sync-banner"));
         Run::tap(&mut rt, "sync-fix");
         rt.frame(0.0);
         rt.update(|host, _| assert_eq!(host.intents, [FrameIntent::FixSync(Fix::SyncNow)]));
@@ -72,6 +88,7 @@ fn sync_failure_names_its_cause_and_a_retry() {
 fn syncing_pulses_and_is_busy() {
     let mut host = Host::new(crate::common::BRAND, false);
     host.sync = SyncLine::Syncing;
+    host.open = false;
     let rt = run(host, titlebar_view, DESKTOP);
     assert!(find(&rt, "sync-dot").loop_phase.is_some());
 }
@@ -103,6 +120,17 @@ fn compact_meets_the_hit_target() {
         host.sync = FAILED;
         let target = host.tokens().layout.min_hit_target;
         let rt = run(host, titlebar_view, PHONE);
+        assert!(
+            has(&rt, "sync-banner"),
+            "a compact bar puts the cause under it"
+        );
+        assert!(
+            at(&rt, "sync-banner/sync-banner-cause")
+                .text
+                .as_deref()
+                .is_some_and(|c| c.contains("unreachable"))
+        );
+        assert!(!has(&rt, "sync-line") && !has(&rt, "instance-name"));
         for key in ["toggle-sidebar", "project-switcher", "sync-fix"] {
             let e = find(&rt, key);
             assert!(
@@ -118,12 +146,40 @@ fn compact_meets_the_hit_target() {
 
 #[test]
 fn toggle_sends_its_intent() {
-    let mut rt = run(
-        Host::new(crate::common::BRAND, false),
-        titlebar_view,
-        DESKTOP,
-    );
+    let mut host = Host::new(crate::common::BRAND, false);
+    host.open = false;
+    let mut rt = run(host, titlebar_view, DESKTOP);
     Run::tap(&mut rt, "toggle-sidebar");
     rt.frame(0.0);
-    assert_eq!(find(&rt, "toggle-sidebar").expanded, Some(false));
+    rt.update(|host, _| assert_eq!(host.intents, [FrameIntent::ToggleSidebar]));
+}
+
+#[test]
+fn compact_with_a_session_open_goes_back() {
+    let mut host = Host::new(crate::common::BRAND, false);
+    host.size = SizeClass::Compact;
+    host.open = false;
+    let rt = run(host, titlebar_view, PHONE);
+    assert_eq!(
+        find(&rt, "toggle-sidebar").label.as_deref(),
+        Some("Back to sessions")
+    );
+}
+
+#[test]
+fn the_project_name_is_medium_and_the_instance_a_chip() {
+    for (brand, dark) in matrix() {
+        let host = Host::new(brand, dark);
+        let t = host.tokens();
+        let rt = run(host, titlebar_view, DESKTOP);
+        let name = find(&rt, "project-name");
+        let rt = run(Host::new(brand, dark), crate::common::sidebar_view, DESKTOP);
+        assert_eq!(
+            name.text_style.map(|s| s.weight),
+            Some(t.kit.ty.ui_medium.weight)
+        );
+        let chip = find(&rt, "instance-name");
+        assert_eq!(chip.role, "button");
+        assert!(chip.radius >= height(&chip) / 2.0 - 0.5, "a pill");
+    }
 }

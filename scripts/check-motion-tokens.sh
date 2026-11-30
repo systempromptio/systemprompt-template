@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 # Gate G5 (motion tokens, static half): every transition names a motion token.
-# Fails on a CSS transition or animation declaration that names no
-# --sp-motion-* variable, a cubic-bezier() outside the theme source, a spring,
+# A motion token is a --sp-motion-*, --sp-duration-* or --sp-ease-* variable.
+# Fails on a CSS transition or animation declaration whose duration, delay or
+# easing is anything but a motion token (a literal 150ms, a bare ease, a
+# foreign variable; a literal zero is allowed, it is the absence of a delay),
+# the same written inside admin JavaScript (storage/files/js/admin), a
+# cubic-bezier() outside the theme source, a spring,
 # curve or animation constructed in Rust outside extensions/ui/crates/ui-theme,
 # and an inline tween, spring or easing in Kotlin or Swift. The overshoot and
 # stall audit is the other half and lands in F3-Z.
@@ -94,15 +98,54 @@ case_() {
 }
 
 allow='^(storage/files/css/core/(tokens|variables|page-tokens)\.css|storage/files/css/admin/01-tokens-[^/]*\.css|extensions/ui/(themes|generated|crates/ui-theme)/)'
-css_decl='^[[:space:]]*(transition|animation)(-duration|-timing-function|-delay)?[[:space:]]*:'
-css_inert=':[[:space:]]*(none|inherit|initial|unset)[[:space:]]*(!important)?[[:space:]]*;?[[:space:]]*$'
+# Admin JavaScript: a motion declaration written into a style string, a Web
+# Animations option with a literal, or an inline style assignment.
+js_css_decl='(transition|animation)(-duration|-timing-function|-delay)?[[:space:]]*:[^;]*([0-9.]+m?s([^0-9A-Za-z_-]|$)|(^|[^0-9A-Za-z_-])(ease|ease-in|ease-out|ease-in-out|linear)([^0-9A-Za-z_-]|$))'
+js_waapi='(^|[^0-9A-Za-z_])(duration|delay|endDelay|easing)[[:space:]]*:[[:space:]]*([0-9]|["\x27])'
+js_style='\.style\.(transition|animation)[A-Za-z]*[[:space:]]*='
+
+# css_motion_hits LIST ALLOW : path:line:declaration for every CSS transition or
+# animation declaration, joined across lines up to its ';', whose timing is not
+# made of motion tokens.
+css_motion_hits() {
+    local list="$1" allow="$2"
+    grep -E '^storage/files/css/.*\.css$' "$list" | grep -Ev "$allow" | tr '\n' '\0' \
+        | (cd "$root" && xargs -0 awk '
+        function judge(p, ln, d,    v, n, i, t, bad) {
+            v = d
+            sub(/^[^:]*:/, "", v)
+            gsub(/!important/, "", v)
+            gsub(/var\(--sp-(motion|duration|ease)-[0-9A-Za-z-]+\)/, " ", v)
+            if (v ~ /^[[:space:];}]*(none|inherit|initial|unset)[[:space:];}]*$/) return
+            bad = (v ~ /var\(|cubic-bezier\(|steps\(|linear\(/)
+            n = split(v, t, /[[:space:],;(){}]+/)
+            for (i = 1; i <= n && !bad; i++) {
+                if (t[i] ~ /^-?[0-9]*\.?[0-9]+m?s$/ && t[i] !~ /^-?0*\.?0+m?s$/) bad = 1
+                if (t[i] ~ /^(ease|ease-in|ease-out|ease-in-out|linear|step-start|step-end)$/) bad = 1
+            }
+            if (bad) { gsub(/[[:space:]]+/, " ", d); print p ":" ln ":" d }
+        }
+        FNR == 1 { if (open) judge(path, start, acc); open = 0; path = FILENAME }
+        {
+            line = $0
+            if (!open && line ~ /^[[:space:]]*(transition|animation)(-duration|-timing-function|-delay)?[[:space:]]*:/) {
+                open = 1; start = FNR; acc = ""
+            }
+            if (open) {
+                acc = acc " " line
+                if (line ~ /[;}]/) { judge(path, start, acc); open = 0 }
+            }
+        }
+        END { if (open) judge(path, start, acc) }' /dev/null) || true
+}
 
 check() {
     local root="$1" ex="$2" list raw rc=0
     list="$(mktemp)"; raw="$(mktemp)"
-    list_files "$root" storage/files/css extensions > "$list"
+    list_files "$root" storage/files/css storage/files/js/admin extensions > "$list"
     {
-        hits "$list" "$allow" '^storage/files/css/.*\.css$' "$css_decl" | grep -vF 'var(--sp-motion-' | grep -Ev "$css_inert" || true
+        css_motion_hits "$list" "$allow"
+        hits "$list" "$allow" '^storage/files/js/admin/.*\.js$' "$js_css_decl" "$js_waapi" "$js_style"
         hits "$list" "$allow" '^storage/files/css/.*\.css$' 'cubic-bezier\(' 'steps\([0-9]'
         hits "$list" "$allow" '^extensions/.*\.rs$' '(^|[^0-9A-Za-z_])Spring::(new|default)\(' '(^|[^0-9A-Za-z_])Animation::new\(' '\.with_animation\(' '(^|[^0-9A-Za-z_])(cubic_bezier|bezier|ease_in_out|ease_out_quint|ease_in|ease_out)\(' '(^|[^0-9A-Za-z_])pulsating_between\('
         hits "$list" "$allow" '^extensions/mobile/.*\.kt$' '(^|[^0-9A-Za-z_])(tween|spring|keyframes|infiniteRepeatable)\(' 'durationMillis[[:space:]]*='
@@ -132,6 +175,19 @@ self_test() {
     case_ css-animation fail "printf '  animation: spin 1s linear infinite;\n' >> storage/files/css/a.css"
     case_ css-duration-only fail "printf '  transition-duration: 0.2s;\n' >> storage/files/css/a.css"
     case_ css-none pass "printf '  transition: none;\n  animation: none !important;\n' >> storage/files/css/a.css"
+    case_ css-motion-tokens pass "printf '  transition: opacity var(--sp-duration-fast) var(--sp-ease-out);\n  animation: sp-spin var(--sp-duration-slow) var(--sp-ease-linear) infinite;\n' >> storage/files/css/a.css"
+    case_ css-literal-easing fail "printf '  transition: opacity var(--sp-duration-fast) ease;\n' >> storage/files/css/a.css"
+    case_ css-bare-linear fail "printf '  animation: sp-spin var(--sp-duration-slow) linear infinite;\n' >> storage/files/css/a.css"
+    case_ css-multiline fail "printf '  transition:\n    color var(--sp-duration-fast) var(--sp-ease-out),\n    opacity 120ms var(--sp-ease-out);\n' >> storage/files/css/a.css"
+    case_ css-multiline-clean pass "printf '  transition:\n    color var(--sp-duration-fast) var(--sp-ease-out),\n    opacity var(--sp-duration-fast) var(--sp-ease-out);\n' >> storage/files/css/a.css"
+    case_ css-zero-delay pass "printf '  transition-delay: 0s;\n  transition: visibility 0s var(--sp-ease-out) var(--sp-duration-fast);\n' >> storage/files/css/a.css"
+    case_ css-literal-delay fail "printf '  transition-delay: 40ms;\n' >> storage/files/css/a.css"
+    case_ css-foreign-var fail "printf '  transition-duration: var(--chart-speed);\n' >> storage/files/css/a.css"
+    mkdir -p "$base/storage/files/js/admin"
+    case_ js-clean pass "printf 'el.classList.add(1);\n' > storage/files/js/admin/a.js"
+    case_ js-style-string fail "printf '%s\n' 'const css = \".t { transition: opacity 150ms ease; }\";' > storage/files/js/admin/a.js"
+    case_ js-waapi fail "printf '%s\n' 'el.animate(frames, { duration: 200 });' > storage/files/js/admin/a.js"
+    case_ js-inline-style fail "printf '%s\n' 'el.style.transition = x;' > storage/files/js/admin/a.js"
     case_ css-bezier fail "printf '  --x: cubic-bezier(0.2, 0, 0, 1);\n' >> storage/files/css/a.css"
     case_ rust-spring fail "printf 'let s = Spring::new(0.3, 0.1);\n' > extensions/web/src/m.rs"
     case_ rust-animation fail "printf 'el.with_animation(\"a\", Animation::new(d), f)\n' > extensions/web/src/m.rs"

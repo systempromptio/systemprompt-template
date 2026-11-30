@@ -27,11 +27,15 @@
 
 .sp-badge--nodot::before { display: none; }
 
-.sp-badge--ok   { color: var(--sp-success-strong); background: var(--sp-success-dim); }
-.sp-badge--warn { color: var(--sp-warning-strong); background: var(--sp-warning-dim); }
-.sp-badge--err  { color: var(--sp-danger-strong);  background: var(--sp-danger-dim); }
-.sp-badge--info { color: var(--sp-info-strong);    background: color-mix(in oklch, var(--sp-info) 12%, transparent); }
-.sp-badge--accent { color: var(--sp-accent-text);  background: var(--sp-accent-dim); }
+/* The tone fills are opaque mixes over the surface, not translucent washes. A
+   wash stacks on whatever it sits on, so a deny badge inside a danger-tinted
+   attention row came out at 4.49:1 in dark; mixed over the surface a badge reads
+   the same on any row. */
+.sp-badge--ok   { color: var(--sp-success-strong); background: color-mix(in oklch, var(--sp-success) 14%, var(--sp-bg-surface)); }
+.sp-badge--warn { color: var(--sp-warning-strong); background: color-mix(in oklch, var(--sp-warning) 14%, var(--sp-bg-surface)); }
+.sp-badge--err  { color: var(--sp-danger-strong);  background: color-mix(in oklch, var(--sp-danger) 12%, var(--sp-bg-surface)); }
+.sp-badge--info { color: var(--sp-info-strong);    background: color-mix(in oklch, var(--sp-info) 12%, var(--sp-bg-surface)); }
+.sp-badge--accent { color: var(--sp-accent-text);  background: color-mix(in oklch, var(--sp-accent) 10%, var(--sp-bg-surface)); }
 .sp-badge--muted {
     color: var(--sp-text-tertiary);
     background: var(--sp-bg-tertiary);

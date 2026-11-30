@@ -13,12 +13,15 @@ use systemprompt_harness::client::screen::session_header::{HeaderState, RunPhase
 use systemprompt_harness::client::screen::sidebar::{
     DayBucket, EmptyList, SessionEntry, SidebarModel, SidebarRow,
 };
+use systemprompt_ui_views::components::drawer::DrawerState;
 use systemprompt_ui_views::components::theme::rune::{
     Cx, El, ElementInfo, Env, Runtime, col, text,
 };
+use systemprompt_ui_views::components::theme::rune_kit::glyphs;
 use systemprompt_ui_views::components::theme::{Embedded, Tokens, UiTheme};
 use systemprompt_ui_views::frame::{
-    FrameIntent, FrameParts, SizeClass, TitleBarStatus, frame, session_header, sidebar, titlebar,
+    Destination, FrameEvents, FrameIntent, FrameParts, SidebarParts, SizeClass, TitleBarStatus,
+    frame, session_header, sidebar, titlebar,
 };
 
 pub use systemprompt_ui_views::components::theme::rune::motion_gate::Run;
@@ -28,6 +31,9 @@ pub const DESKTOP: (f32, f32) = (1280.0, 800.0);
 pub const PHONE: (f32, f32) = (390.0, 800.0);
 const HOME: &str = "Home";
 const SIGN_IN: &str = "Sign in";
+const INSPECTOR: &str = "Inspector";
+const COMPOSER: &str = "Composer";
+pub const WIDE: (f32, f32) = (1440.0, 900.0);
 pub const LONG: &str =
     "A session title long enough that no sidebar or header could ever show all of it on one line";
 
@@ -48,6 +54,14 @@ pub struct Host {
     pub sync: SyncLine,
     pub instance: InstanceName,
     pub intents: Vec<FrameIntent>,
+    pub inspector: bool,
+    pub drawer: Option<DrawerState>,
+    pub inspector_drawer: Option<DrawerState>,
+    pub edge_drag: bool,
+    pub destinations: Vec<Destination>,
+    pub safe_area: [f32; 4],
+    pub children_of_first: bool,
+    pub expanded: bool,
 }
 
 impl Host {
@@ -82,7 +96,42 @@ impl Host {
             },
             instance: InstanceName::Label("Production".to_owned()),
             intents: Vec::new(),
+            inspector: false,
+            drawer: None,
+            inspector_drawer: None,
+            edge_drag: true,
+            destinations: vec![
+                Destination {
+                    id: "approvals".to_owned(),
+                    label: "Approvals".to_owned(),
+                    icon: &glyphs::CHECK,
+                    count: Some(3),
+                    selected: false,
+                },
+                Destination {
+                    id: "settings".to_owned(),
+                    label: "Settings".to_owned(),
+                    icon: &glyphs::FIT,
+                    count: None,
+                    selected: false,
+                },
+            ],
+            safe_area: [0.0; 4],
+            children_of_first: true,
+            expanded: false,
         }
+    }
+
+    // A project with `n` sessions, every one titled, split across two days.
+    pub fn with_sessions(brand: Embedded, dark: bool, n: usize) -> Self {
+        let mut host = Self::new(brand, dark);
+        let clock = IdClock::new();
+        host.ids = (0..n).map(|_| SessionId::mint(&clock)).collect();
+        host.titles = (0..n)
+            .map(|i| Some(format!("Session number {i}")))
+            .collect();
+        host.busy = (0..n).map(|i| i == 1).collect();
+        host
     }
 
     pub fn tokens(&self) -> &'static Tokens {
@@ -121,8 +170,8 @@ impl Host {
                 id: id.clone(),
                 title: self.titles[i].clone(),
                 depth: 0,
-                has_children: i == 0,
-                expanded: false,
+                has_children: i == 0 && self.children_of_first,
+                expanded: i == 0 && self.expanded,
                 selected: self.selected == Some(i),
                 busy: self.busy[i],
             }));
@@ -142,7 +191,7 @@ impl Host {
     pub fn frame_model(&self) -> FrameModel<()> {
         FrameModel {
             gated: self.gated,
-            sidebar_open: self.open,
+            sidebar_open: self.drawer.map_or(self.open, |d| d.is_open()),
             main: self
                 .selected
                 .map_or(MainArea::Home, |i| MainArea::Session(self.ids[i].clone())),
@@ -150,10 +199,38 @@ impl Host {
     }
 }
 
+fn state(open: bool) -> DrawerState {
+    let mut s = DrawerState::default();
+    if open {
+        s.open();
+    }
+    s
+}
+
+// The drawers start from the host's flags and, once touched, are their own
+// state: Escape and the scrim close them without an intent.
+pub fn drawer(host: &mut Host) -> &mut DrawerState {
+    let open = host.open;
+    host.drawer.get_or_insert_with(|| state(open))
+}
+
+pub fn inspector_drawer(host: &mut Host) -> &mut DrawerState {
+    let open = host.inspector;
+    host.inspector_drawer.get_or_insert_with(|| state(open))
+}
+
 // The host's side of an intent: what the real host does through the harness.
 pub fn apply(host: &mut Host, intent: FrameIntent) {
     match &intent {
-        FrameIntent::ToggleSidebar => host.open = !host.open,
+        FrameIntent::ToggleSidebar => {
+            drawer(host).toggle();
+            host.open = !host.open;
+        },
+        FrameIntent::ToggleExpanded(_) => host.expanded = !host.expanded,
+        FrameIntent::ToggleInspector => {
+            inspector_drawer(host).toggle();
+            host.inspector = !host.inspector;
+        },
         FrameIntent::SelectSession(id) => {
             host.selected = host.ids.iter().position(|known| known == id);
             host.header = host.selected.map(|i| host.ready(i));
@@ -168,6 +245,7 @@ fn status(host: &Host) -> TitleBarStatus<'_> {
         instance: Some(&host.instance),
         sync: host.sync,
         window_controls: host.tokens().layout.row_tall,
+        inspector: Some(host.inspector),
     }
 }
 
@@ -182,10 +260,18 @@ pub fn titlebar_view(host: &Host, _: &mut Cx<Host>) -> El {
 }
 
 pub fn sidebar_view(host: &Host, _: &mut Cx<Host>) -> El {
+    let parts = SidebarParts {
+        destinations: &host.destinations,
+        search: None,
+        filter: None,
+        status: status(host),
+        signed_in: host.signed_in,
+        open: host.open,
+    };
     sidebar(
         host.tokens(),
         &host.sidebar_model(),
-        host.open,
+        parts,
         host.size,
         apply,
     )
@@ -204,19 +290,39 @@ pub fn header_view(host: &Host, _: &mut Cx<Host>) -> El {
 
 pub fn frame_view(host: &Host, cx: &mut Cx<Host>) -> El {
     let t = host.tokens();
-    let main = match (host.selected, &host.header) {
-        (Some(i), Some(state)) => session_header(t, state, &host.ids[i], host.size, apply),
-        _ => col().key("home").child(text(HOME)),
+    let main = col().key("home").child(text(HOME));
+    let mut parts = FrameParts::new(titlebar_view(host, cx), sidebar_view(host, cx), main);
+    if let (Some(i), Some(state)) = (host.selected, &host.header) {
+        parts.header = Some(session_header(t, state, &host.ids[i], host.size, apply));
+    }
+    parts.gate = host
+        .gated
+        .then(|| col().key("sign-in").child(text(SIGN_IN)));
+    parts.safe_area = host.safe_area;
+    parts.width = match host.size {
+        SizeClass::Compact => PHONE.0,
+        _ => DESKTOP.0,
     };
-    let parts = FrameParts {
-        titlebar: titlebar_view(host, cx),
-        sidebar: sidebar_view(host, cx),
-        main,
-        gate: host
-            .gated
-            .then(|| col().key("sign-in").child(text(SIGN_IN))),
+    parts.drawer = host.drawer.unwrap_or_else(|| state(host.open));
+    parts.inspector_drawer = host
+        .inspector_drawer
+        .unwrap_or_else(|| state(host.inspector));
+    parts.drawer_edge_drag = host.edge_drag;
+    parts.composer = Some(
+        col()
+            .key("composer")
+            .min_h(t.layout.row_tall)
+            .child(text(COMPOSER)),
+    );
+    parts.inspector = host
+        .inspector
+        .then(|| col().key("inspector-body").child(text(INSPECTOR)));
+    let events = FrameEvents {
+        send: apply,
+        drawer,
+        inspector: inspector_drawer,
     };
-    frame(t, &host.frame_model(), host.size, parts)
+    frame(t, &host.frame_model(), host.size, parts, events)
 }
 
 pub type View = fn(&Host, &mut Cx<Host>) -> El;

@@ -1,0 +1,24 @@
+// Mounts the command palette and the shortcut sheet on console pages, the
+// ones drawn with the sidebar, and hands both to the key dispatcher.
+import '../components/sp-command-palette.js';
+import '../components/sp-shortcut-sheet.js';
+import { initShortcuts } from './shortcuts.js';
+
+export const initCommands = () => {
+  if (!document.getElementById('sp-admin-sidebar')) return;
+  const palette = document.createElement('sp-command-palette');
+  const sheet = document.createElement('sp-shortcut-sheet');
+  document.body.append(palette, sheet);
+  const openPalette = () => {
+    if (palette.isOpen) {
+      palette.close();
+    } else if (!sheet.isOpen) {
+      palette.open();
+    }
+  };
+  const openSheet = () => {
+    if (palette.isOpen) palette.close();
+    sheet.open();
+  };
+  initShortcuts({ openPalette, openSheet });
+};

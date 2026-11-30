@@ -1,0 +1,174 @@
+@layer components {
+
+/* The palette sits in the top layer as a modal dialog. It opens and closes on
+   the overlay motion token; display and overlay are transitioned discretely
+   so the exit plays before the dialog leaves the top layer. */
+.sp-palette {
+    inline-size: min(40em, calc(100vw - 2 * var(--sp-space-4)));
+    max-block-size: 70vh;
+    margin-block-start: 12vh;
+    padding: 0;
+    border: var(--sp-card-border-width) solid var(--sp-border-default);
+    border-radius: var(--sp-corners-lg);
+    background: var(--sp-bg-surface-overlay);
+    color: var(--sp-text-primary);
+    box-shadow: var(--sp-shadow-float);
+    overflow: hidden;
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--sp-space-2))) scale(0.98);
+    transition:
+        opacity var(--sp-duration-normal) var(--sp-ease-out),
+        transform var(--sp-duration-normal) var(--sp-ease-out),
+        overlay var(--sp-duration-normal) allow-discrete,
+        display var(--sp-duration-normal) allow-discrete;
+}
+
+.sp-palette[open] {
+    display: flex;
+    flex-direction: column;
+    opacity: 1;
+    transform: none;
+}
+
+@starting-style {
+    .sp-palette[open] {
+        opacity: 0;
+        transform: translateY(calc(-1 * var(--sp-space-2))) scale(0.98);
+    }
+}
+
+.sp-palette::backdrop,
+.sp-shortcuts::backdrop {
+    background: color-mix(in oklch, var(--sp-bg-base) 55%, transparent);
+    backdrop-filter: blur(0.5em) saturate(1.2);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    .sp-palette::backdrop,
+    .sp-shortcuts::backdrop {
+        background: var(--sp-overlay-heavy);
+        backdrop-filter: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sp-palette {
+        transition: none;
+        transform: none;
+    }
+}
+
+.sp-palette__field {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-space-3);
+    padding: var(--sp-space-3) var(--sp-space-4);
+    border-block-end: var(--sp-card-border-width) solid var(--sp-border-subtle);
+}
+
+.sp-palette__icon {
+    flex: none;
+    color: var(--sp-text-tertiary);
+}
+
+.sp-palette__input {
+    flex: 1;
+    min-inline-size: 0;
+    border: 0;
+    background: transparent;
+    color: var(--sp-text-primary);
+    font: inherit;
+    font-size: var(--sp-text-md);
+}
+
+.sp-palette__list {
+    flex: 1;
+    overflow-y: auto;
+    padding: var(--sp-space-2);
+    overscroll-behavior: contain;
+}
+
+.sp-palette__group + .sp-palette__group {
+    margin-block-start: var(--sp-space-2);
+}
+
+.sp-palette__heading {
+    padding: var(--sp-space-1) var(--sp-space-2);
+    color: var(--sp-text-tertiary);
+    font-size: var(--sp-text-xs);
+    font-weight: var(--sp-font-semibold);
+}
+
+.sp-palette__option {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-space-3);
+    padding: var(--sp-space-2);
+    border-radius: var(--sp-radius-sm);
+    color: var(--sp-text-secondary);
+    font-size: var(--sp-text-sm);
+    cursor: pointer;
+}
+
+.sp-palette__option[aria-selected="true"] {
+    background: var(--sp-accent-surface);
+    color: var(--sp-text-primary);
+}
+
+.sp-palette__label {
+    flex: 1;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sp-palette__hit {
+    background: none;
+    color: var(--sp-accent-text);
+    font-weight: var(--sp-font-semibold);
+}
+
+.sp-palette__keys {
+    display: inline-flex;
+    flex: none;
+    gap: var(--sp-space-1);
+    margin-inline-start: auto;
+}
+
+.sp-palette__empty {
+    margin: 0;
+    padding: var(--sp-space-6) var(--sp-space-4);
+    color: var(--sp-text-secondary);
+    font-size: var(--sp-text-sm);
+    text-align: center;
+}
+
+.sp-palette__foot {
+    display: flex;
+    gap: var(--sp-space-4);
+    margin: 0;
+    padding: var(--sp-space-2) var(--sp-space-4);
+    border-block-start: var(--sp-card-border-width) solid var(--sp-border-subtle);
+    color: var(--sp-text-tertiary);
+    font-size: var(--sp-text-xs);
+}
+
+.sp-palette__foot span {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-space-1);
+}
+
+@media (max-width: 40em) {
+    .sp-palette {
+        margin-block-start: var(--sp-space-4);
+        max-block-size: calc(100dvh - 2 * var(--sp-space-4));
+    }
+
+    .sp-palette__foot {
+        display: none;
+    }
+}
+
+}
