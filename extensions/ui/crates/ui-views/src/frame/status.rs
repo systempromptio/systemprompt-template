@@ -89,7 +89,7 @@ pub(super) fn status_button<S: 'static>(
         );
     let el = k
         .interactive(el)
-        .focus_ring(s.xxs, s.none, k.c.border_focus);
+        .focus_ring(s.xxs, -s.xxs, k.c.border_focus);
     tip(el, &words, &FrameIntent::ShowStatus)
 }
 

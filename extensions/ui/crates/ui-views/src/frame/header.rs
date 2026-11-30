@@ -38,7 +38,8 @@ pub fn session_header<S: 'static>(
         .gap(s.sm)
         .center_y()
         .shrink()
-        .min_w(s.none);
+        .min_w(s.none)
+        .clip_soft(s.none);
     match parts.state {
         HeaderState::Loading => line
             .role("status")
@@ -102,26 +103,35 @@ fn ready<S: 'static>(
             );
         },
         RunPhase::Retry { attempt, .. } => {
-            line = line.child(
+            line = line.child(yielding(
+                t,
                 Chip::new("run-retry", strings::attempt(attempt))
                     .tone(ChipTone::Warning)
                     .size_class(size)
                     .build(t),
-            );
+            ));
         },
     }
     if header.failed {
-        line = line.child(
+        line = line.child(yielding(
+            t,
             Chip::new("failed", strings::FAILED)
                 .tone(ChipTone::Danger)
                 .size_class(size)
                 .build(t),
-        );
+        ));
     }
     if header.changes.files > 0 {
         line = line.child(changes(t, header, size, send));
     }
     line
+}
+
+// Why: a pill narrows and is cut inside its own box when the row runs out
+// of room, so it never pushes past the toolbar's trailing icons (N8).
+fn yielding(t: &Tokens, pill: El) -> El {
+    let none = t.layout.space.none;
+    pill.shrink().min_w(none).clip_soft(none)
 }
 
 // Why: the change summary is the details panel's opener: the lines added
@@ -169,6 +179,6 @@ fn changes<S: 'static>(
         ));
     let el = k
         .interactive(el)
-        .focus_ring(s.xxs, s.none, k.c.border_focus);
+        .focus_ring(s.xxs, -s.xxs, k.c.border_focus);
     tip(el, &summary, &FrameIntent::ToggleInspector)
 }
