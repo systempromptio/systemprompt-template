@@ -4,6 +4,7 @@
 pub mod composer;
 pub mod frame;
 pub mod hello;
+pub mod pickers;
 pub mod transcript;
 
 pub use systemprompt_ui_components as components;
