@@ -54,9 +54,9 @@
 .sp-t-approvals th:nth-child(4) { inline-size: 11%; }
 .sp-t-approvals th:nth-child(5) { inline-size: 9%; }
 .sp-t-approvals th:nth-child(6) { inline-size: 13%; }
-.sp-t-approvals th:nth-child(7) { inline-size: 14%; }
+.sp-t-approvals th:nth-child(7) { inline-size: 11%; }
 .sp-t-approvals th:nth-child(8) { inline-size: 9%; }
-.sp-t-approvals th:nth-child(9) { inline-size: 15%; }
+.sp-t-approvals th:nth-child(9) { inline-size: 18%; }
 
 .sp-t-hooks th:nth-child(1) { inline-size: 15%; }
 .sp-t-hooks th:nth-child(2) { inline-size: 14%; }
@@ -71,7 +71,8 @@
 
 /* Why: the decision buttons must stay reachable, so this one cell keeps its
    overflow visible rather than clipping. Its column is sized to hold all three
-   controls; if it ever cannot, that shows up as a measured overflow rather
+   controls (Approve, Deny and Trace measured 6px over 15% at 1440px, so the
+   share came from the arguments column); if it ever cannot, that shows up as a measured overflow rather
    than as a button nobody can click. */
 .sp-t-approvals .sp-table__cell--actions {
     overflow: visible;
