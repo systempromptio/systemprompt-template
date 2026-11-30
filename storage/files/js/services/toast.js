@@ -10,6 +10,4 @@ const getToast = () => {
   return toastEl;
 };
 
-export const showToast = (message, type = 'info') => {
-  getToast().show(message, type);
-};
+export const showToast = (message, type = 'info', options = {}) => getToast().show(message, type, options);

@@ -6,29 +6,30 @@ use systemprompt_ui_components::theme::rune_kit::root;
 use crate::{by_role, field, focused, has, key, node, runtime, settle, tokens};
 
 #[derive(Default)]
-pub struct State {
+pub struct DrawerHost {
     pub drawer: DrawerState,
     pub side: DrawerSide,
 }
 
-pub fn view(s: &State, cx: &mut Cx<State>) -> El {
+pub fn view(s: &DrawerHost, cx: &mut Cx<DrawerHost>) -> El {
     let t = tokens(cx);
-    let opener = ButtonProps::new("opener", "Sessions").view(t, |s: &mut State| s.drawer.toggle());
+    let opener =
+        ButtonProps::new("opener", "Sessions").view(t, |s: &mut DrawerHost| s.drawer.toggle());
     let mut layer = Vec::new();
     Drawer::new("sidebar", "Sessions")
         .side(s.side)
-        .bind(|s: &mut State| &mut s.drawer)
+        .bind(|s: &mut DrawerHost| &mut s.drawer)
         .opener("opener")
         .reduced_motion(cx.is_reduced_motion())
         .child(text("Today").key("today"))
-        .child(ButtonProps::new("first", "Refactor the parser").view(t, |_: &mut State| {}))
+        .child(ButtonProps::new("first", "Refactor the parser").view(t, |_: &mut DrawerHost| {}))
         .build(t, &s.drawer, &mut layer);
     root(col().child(opener), layer)
 }
 
 #[test]
 fn a_closed_drawer_is_not_in_the_tree_and_nothing_in_it_takes_focus() {
-    let mut rt = runtime(State::default(), view);
+    let mut rt = runtime(DrawerHost::default(), view);
     assert!(by_role(&rt.accessibility_json(), "dialog").is_none());
     key(&mut rt, Key::Tab);
     key(&mut rt, Key::Tab);
@@ -37,7 +38,7 @@ fn a_closed_drawer_is_not_in_the_tree_and_nothing_in_it_takes_focus() {
 
 #[test]
 fn open_it_traps_focus_and_escape_returns_focus_to_the_opener() {
-    let mut rt = runtime(State::default(), view);
+    let mut rt = runtime(DrawerHost::default(), view);
     key(&mut rt, Key::Tab);
     assert_eq!(focused(&rt).as_deref(), Some("opener"));
     key(&mut rt, Key::Text(" ".into()));
@@ -63,7 +64,7 @@ fn open_it_traps_focus_and_escape_returns_focus_to_the_opener() {
 
 #[test]
 fn a_tap_on_the_scrim_closes_it_and_the_content_goes() {
-    let mut s = State::default();
+    let mut s = DrawerHost::default();
     s.drawer.open();
     let mut rt = runtime(s, view);
     let (x, y) = (crate::SIZE.0 - 8.0, crate::SIZE.1 / 2.0);
@@ -96,9 +97,9 @@ fn a_drag_past_halfway_opens_and_a_flick_back_closes() {
 
 #[test]
 fn the_trailing_drawer_sits_on_the_trailing_edge() {
-    let mut s = State {
+    let mut s = DrawerHost {
         side: DrawerSide::Trailing,
-        ..State::default()
+        ..DrawerHost::default()
     };
     s.drawer.open();
     let rt = runtime(s, view);

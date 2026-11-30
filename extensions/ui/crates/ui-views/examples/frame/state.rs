@@ -42,7 +42,7 @@ pub(crate) static WIDTH: OnceLock<f32> = OnceLock::new();
 pub(crate) const LONG: &str =
     "A session title long enough that neither the sidebar nor the header can show all of it";
 
-pub(crate) struct State {
+pub(crate) struct FrameDemo {
     pub(crate) ids: Vec<SessionId>,
     pub(crate) titles: Vec<Option<String>>,
     pub(crate) selected: Option<usize>,
@@ -58,7 +58,7 @@ pub(crate) struct State {
     pub(crate) search: TextEdit,
 }
 
-impl Default for State {
+impl Default for FrameDemo {
     fn default() -> Self {
         let clock = IdClock::new();
         Self {
@@ -93,7 +93,7 @@ impl Default for State {
     }
 }
 
-impl State {
+impl FrameDemo {
     pub(crate) fn select(&mut self, i: usize) {
         self.selected = Some(i);
         self.header = Some(HeaderState::Ready(SessionHeader {
@@ -140,7 +140,7 @@ impl State {
     }
 }
 
-pub(crate) fn apply(state: &mut State, intent: FrameIntent) {
+pub(crate) fn apply(state: &mut FrameDemo, intent: FrameIntent) {
     match intent {
         FrameIntent::ToggleSidebar => {
             state.open = !state.open;
@@ -164,7 +164,7 @@ pub(crate) fn apply(state: &mut State, intent: FrameIntent) {
 }
 
 
-pub(crate) type Scene = (&'static str, fn(&mut State));
+pub(crate) type Scene = (&'static str, fn(&mut FrameDemo));
 
 pub(crate) const SCENES: &[Scene] = &[
     ("default", |_| {}),

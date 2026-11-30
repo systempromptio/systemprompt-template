@@ -34,6 +34,21 @@ sheet.replaceSync(`
   .toast[data-type="error"] { border-left-color: var(--sp-danger); }
   .toast[data-type="warning"] { border-left-color: var(--sp-warning); }
   .icon { flex-shrink: 0; }
+  .message { flex: 1 1 auto; }
+  .action {
+    flex: none;
+    padding: var(--sp-space-1) var(--sp-space-2);
+    border: 1px solid var(--sp-border-default);
+    border-radius: var(--sp-radius-sm);
+    background: var(--sp-bg-surface-raised);
+    color: var(--sp-text-primary);
+    font: inherit;
+    font-weight: var(--sp-font-semibold);
+    cursor: pointer;
+  }
+  .action:hover { border-color: var(--sp-border-strong); }
+  .action:focus-visible { outline: 2px solid var(--sp-focus-ring); outline-offset: 2px; }
+  .action[hidden] { display: none; }
   .toast[data-type="success"] .icon { color: var(--sp-success); }
   .toast[data-type="error"] .icon { color: var(--sp-danger); }
   .toast[data-type="warning"] .icon { color: var(--sp-warning); }
@@ -55,6 +70,7 @@ template.innerHTML = `
   <div class="toast" role="status">
     <span class="icon" aria-hidden="true"></span>
     <span class="message"></span>
+    <button type="button" class="action" hidden></button>
   </div>
 `;
 
@@ -76,21 +92,36 @@ export class SpToast extends HTMLElement {
     this.#timeouts.clear();
   }
 
-  show(message, type = 'info') {
+  // An action (Undo, Retry) is one button on the toast; pressing it runs the
+  // callback and dismisses the toast. Returns a handle so the caller can take
+  // the toast down when its window closes on its own.
+  show(message, type = 'info', { action, duration = DISMISS_MS } = {}) {
     this.connectedCallback();
     const kind = TYPES.includes(type) ? type : 'info';
     const fragment = template.content.cloneNode(true);
     const el = fragment.querySelector('.toast');
     el.dataset.type = kind;
+    if (kind === 'error') el.setAttribute('role', 'alert');
     fragment.querySelector('.icon').textContent = ICONS[kind];
     fragment.querySelector('.message').textContent = message;
-    this.shadowRoot.append(fragment);
-    const dismiss = setTimeout(() => {
+    const dismiss = () => {
+      if (el.classList.contains('is-leaving')) return;
       el.classList.add('is-leaving');
       const remove = setTimeout(() => el.remove(), LEAVE_MS);
       this.#timeouts.add(remove);
-    }, DISMISS_MS);
-    this.#timeouts.add(dismiss);
+    };
+    if (action) {
+      const button = fragment.querySelector('.action');
+      button.hidden = false;
+      button.textContent = action.label;
+      button.addEventListener('click', () => {
+        dismiss();
+        action.onAction();
+      });
+    }
+    this.shadowRoot.append(fragment);
+    this.#timeouts.add(setTimeout(dismiss, duration));
+    return { dismiss, element: el };
   }
 }
 

@@ -7,7 +7,7 @@
 
 mod state;
 
-use state::{CLASS, SCENES, State, WIDTH, apply};
+use state::{CLASS, FrameDemo, SCENES, WIDTH, apply};
 use systemprompt_harness::client::screen::frame::{FrameModel, MainArea, TitleBarModel};
 use systemprompt_harness::client::screen::governance::InstanceName;
 use systemprompt_harness::client::screen::session_header::HeaderState;
@@ -30,7 +30,7 @@ const SEARCH: &str = "Search sessions";
 const SEARCH_HINT: &str = "Search";
 const COMPOSER_HINT: &str = "Ask, or type / for commands";
 
-fn view(state: &State, cx: &mut Cx<State>) -> El {
+fn view(state: &FrameDemo, cx: &mut Cx<FrameDemo>) -> El {
     let t = current().tokens(cx.system_dark());
     let size = if state.compact {
         SizeClass::Compact
@@ -71,7 +71,7 @@ fn view(state: &State, cx: &mut Cx<State>) -> El {
                 .label(SEARCH)
                 .placeholder(SEARCH_HINT)
                 .width(None)
-                .on_edit(|s: &mut State| &mut s.search)
+                .on_edit(|s: &mut FrameDemo| &mut s.search)
                 .build(&t.kit)
                 .key("search-field"),
         ),
@@ -120,8 +120,8 @@ fn view(state: &State, cx: &mut Cx<State>) -> El {
     }
     let events = FrameEvents {
         send: apply,
-        drawer: |s: &mut State| &mut s.drawer,
-        inspector: |s: &mut State| &mut s.inspector_drawer,
+        drawer: |s: &mut FrameDemo| &mut s.drawer,
+        inspector: |s: &mut FrameDemo| &mut s.inspector_drawer,
     };
     frame(t, &model, size, parts, events)
 }
@@ -182,11 +182,11 @@ fn main() {
     }
     let theme = UiTheme::embedded(brand);
     install(theme);
-    App::new(AppSpec::<State> {
+    App::new(AppSpec::<FrameDemo> {
         scenes: SCENES,
         fonts: theme.fonts(),
         families: theme.families(),
-        ..AppSpec::new(TITLE, SIZE, State::default, view)
+        ..AppSpec::new(TITLE, SIZE, FrameDemo::default, view)
     })
     .args(rest)
     .run();

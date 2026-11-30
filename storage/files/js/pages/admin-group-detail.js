@@ -1,6 +1,6 @@
 import { apiFetch } from '../services/api.js';
 import { showToast } from '../services/toast.js';
-import { showConfirmDialog } from '../services/confirm.js';
+import { removeRowWithUndo } from '../services/optimistic.js';
 import { on, initDelegation } from '../services/events.js';
 import { validUntilFrom } from '../services/validity.js';
 
@@ -32,22 +32,12 @@ const addMember = async () => {
   }
 };
 
-const removeMember = (userId) => {
-  showConfirmDialog(
-    'Remove member?',
-    'Removes the manual membership. A directory-sourced membership is written back at the next sign-in.',
-    'Remove',
-    async () => {
-      try {
-        await apiFetch(groupPath('/members/' + encodeURIComponent(userId)), { method: 'DELETE' });
-        showToast('Member removed', 'success');
-        window.location.reload();
-      } catch (err) {
-        showToast(err.message || 'Failed to remove member', 'error');
-      }
-    },
-  );
-};
+const removeMember = (button) =>
+  removeRowWithUndo({
+    button,
+    path: groupPath('/members/' + encodeURIComponent(button.dataset.userId)),
+    noun: button.dataset.userId,
+  });
 
 const addMapping = async () => {
   const input = document.querySelector('[data-field="new-ad-group"]');
@@ -68,22 +58,12 @@ const addMapping = async () => {
   }
 };
 
-const removeMapping = (adGroup) => {
-  showConfirmDialog(
-    'Remove mapping?',
-    'People placed here by this directory group lose the membership at their next sign-in.',
-    'Remove',
-    async () => {
-      try {
-        await apiFetch(groupPath('/ad-mappings/' + encodeURIComponent(adGroup)), { method: 'DELETE' });
-        showToast('Mapping removed', 'success');
-        window.location.reload();
-      } catch (err) {
-        showToast(err.message || 'Failed to remove mapping', 'error');
-      }
-    },
-  );
-};
+const removeMapping = (button) =>
+  removeRowWithUndo({
+    button,
+    path: groupPath('/ad-mappings/' + encodeURIComponent(button.dataset.adGroup)),
+    noun: `the mapping for ${button.dataset.adGroup}`,
+  });
 
 export const init = () => {
   initDelegation();
@@ -93,9 +73,9 @@ export const init = () => {
     dialog()?.close();
     addMember();
   });
-  on('click', '[data-action="remove-member"]', (e, el) => removeMember(el.dataset.userId));
+  on('click', '[data-action="remove-member"]', (e, el) => removeMember(el));
   on('click', '[data-action="add-mapping"]', () => addMapping());
-  on('click', '[data-action="remove-mapping"]', (e, el) => removeMapping(el.dataset.adGroup));
+  on('click', '[data-action="remove-mapping"]', (e, el) => removeMapping(el));
 };
 
 init();
