@@ -100,7 +100,11 @@ mobile_gradle_resolve() {
 # uniffi.systemprompt_mobile_app, loading lib$MOBILE_LIBRARY.so); and Rune's
 # Kotlin host copied from the checkout cargo resolved for the UI workspace, so
 # the activity and the Rust side come from the same rev.
-# MOBILE_RUST_PROFILE picks the cargo profile: dev (the default) or release.
+# MOBILE_RUST_PROFILE picks the cargo profile: dev (the default) or phone (the
+# UI workspace's small build for the phone, [profile.phone] in
+# extensions/ui/Cargo.toml). cargo-ndk copies each library from the path cargo
+# reports for it (target/<triple>/<profile>/), and the generator reads that
+# copy, so no path here names the profile directory.
 mobile_native_android() {
     local profile="${MOBILE_RUST_PROFILE:-dev}" ndk target manifest rune_src library
     local -a targets=() flags=(--locked -p "$MOBILE_HOST_CRATE")
@@ -116,8 +120,8 @@ mobile_native_android() {
         # driver crashes doing it (docs/ui/android-spike.md); every other crate
         # keeps its debug assertions.
         dev) flags+=(--config 'profile.dev.package.wgpu-types.debug-assertions=false') ;;
-        release) flags+=(--release) ;;
-        *) mobile_fail "MOBILE_RUST_PROFILE is '$profile'; it is dev or release" ;;
+        phone) flags+=(--profile phone) ;;
+        *) mobile_fail "MOBILE_RUST_PROFILE is '$profile'; it is dev or phone" ;;
     esac
     for target in $(printf '%s' "$MOBILE_RUST_TARGETS_ANDROID" | tr ',' ' '); do
         targets+=(--target "$target")
