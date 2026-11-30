@@ -1,0 +1,234 @@
+//! The sign-in, settings, governance and inbox views in each of their
+//! states inside the real frame, for headless pictures:
+//!   cargo run -p systemprompt-ui-views --example states -- [--brand graphite]
+//!       --scene <state> --theme light|dark --snap <png> [--size WxH]
+//! The size class follows the width `--size` gives. Every other flag goes
+//! to Rune's tooling parser, as the desktop host does.
+
+mod data;
+mod scenes;
+
+use scenes::{CLASS, Demo, Page, SCENES, WIDTH};
+use systemprompt_harness::client::screen::frame::{FrameModel, MainArea, TitleBarModel};
+use systemprompt_harness::client::screen::governance::{Ago, InstanceName, SyncLine};
+use systemprompt_ui_views::components::glyphs as kit_glyphs;
+use systemprompt_ui_views::components::theme::rune::{App, AppSpec, Cx, El, TextEdit, col};
+use systemprompt_ui_views::components::theme::rune_kit::glyphs;
+use systemprompt_ui_views::components::theme::{Embedded, UiTheme, current, install};
+use systemprompt_ui_views::composer::Insets;
+use systemprompt_ui_views::frame::{
+    Destination, FrameEvents, FrameIntent, FrameParts, SidebarParts, SizeClass, TitleBarStatus,
+    frame, home, sidebar, titlebar,
+};
+use systemprompt_ui_views::governance::{GovernanceIntent, governance_detail};
+use systemprompt_ui_views::notifications::{NotificationIntent, inbox, toasts};
+use systemprompt_ui_views::settings::{SettingsHost, SettingsIntent, SettingsModel, settings};
+use systemprompt_ui_views::signin::{SignInIntent, SignInModel, sign_in};
+
+const TITLE: &str = "Settings, sign-in, governance and inbox views";
+const SIZE: (f32, f32) = (1280.0, 800.0);
+
+fn frame_send(_: &mut Demo, _: FrameIntent) {}
+fn signin_send(_: &mut Demo, _: SignInIntent) {}
+fn settings_send(_: &mut Demo, _: SettingsIntent) {}
+fn governance_send(_: &mut Demo, _: GovernanceIntent) {}
+fn inbox_send(_: &mut Demo, _: NotificationIntent) {}
+fn open_toast(_: &mut Demo, _: u64) {}
+
+fn destinations(page: Page) -> Vec<Destination> {
+    let d = |id: &str, label: &str, icon, count, selected| Destination {
+        id: id.to_owned(),
+        label: label.to_owned(),
+        icon,
+        count,
+        selected,
+    };
+    vec![
+        d(
+            "approvals",
+            "Approvals",
+            &kit_glyphs::SHIELD_CHECK,
+            Some(1),
+            false,
+        ),
+        d(
+            "inbox",
+            "Inbox",
+            &kit_glyphs::INBOX,
+            Some(3),
+            page == Page::Inbox,
+        ),
+        d("drive", "Drive", &glyphs::FOLDER, None, false),
+        d(
+            "settings",
+            "Settings",
+            &kit_glyphs::GEAR,
+            None,
+            page == Page::Settings,
+        ),
+    ]
+}
+
+fn view(state: &Demo, cx: &mut Cx<Demo>) -> El {
+    let t = current().tokens(cx.system_dark());
+    let size = CLASS.get().copied().unwrap_or_default();
+    let width = WIDTH.get().copied().unwrap_or(SIZE.0);
+    let instance = InstanceName::Label("Production".to_owned());
+    let status = TitleBarStatus {
+        instance: Some(&instance),
+        sync: SyncLine::Synced {
+            ago: Ago::Minutes(5),
+        },
+        window_controls: if size.is_compact() {
+            0.0
+        } else {
+            cx.titlebar_inset()
+        },
+        inspector: (state.page == Page::Governance).then_some(true),
+    };
+    let signed_in = state.page != Page::SignIn;
+    // Why: while signed out the gate is the whole window; the sidebar
+    // holds nothing the person can use yet.
+    let open = !size.is_compact() && signed_in;
+    let bar = TitleBarModel {
+        sidebar_open: open,
+        project: None,
+        projects: 1,
+        signed_in,
+    };
+    let dest = destinations(state.page);
+    let side = SidebarParts {
+        destinations: &dest,
+        search: None,
+        filter: None,
+        status,
+        signed_in,
+        open,
+    };
+    let rows = systemprompt_harness::client::screen::sidebar::SidebarModel::Rows(Vec::new());
+    let saves = state.saves.clone();
+    let main = match state.page {
+        Page::Settings => {
+            let model = SettingsModel {
+                section: state.section,
+                load: state.settings_load.clone(),
+                account: &data::account(),
+                models: &data::models(),
+                default_model: Some(systemprompt_ui_views::transcript::RowRef(
+                    "sonnet".to_owned(),
+                )),
+                rules: &data::rules(),
+                draft: &state.draft,
+                theme: state.theme,
+                brand: Embedded::Systemprompt,
+                about: &data::about(),
+                search: &state.search,
+                saves: &saves,
+                reduced_motion: cx.is_reduced_motion(),
+                width,
+            };
+            let host = SettingsHost {
+                send: settings_send,
+                governance: governance_send,
+                permission: |s: &mut Demo| &mut s.draft.permission,
+                pattern: |s: &mut Demo| &mut s.draft.pattern,
+                search: |s: &mut Demo| &mut s.search,
+            };
+            settings(t, &model, size, host)
+        },
+        Page::Inbox => col()
+            .key("inbox-page")
+            .w_full()
+            .h_full()
+            .child(inbox(t, &state.inbox, size, inbox_send))
+            .child(toasts(
+                t,
+                &state.toasts,
+                |s: &mut Demo| &mut s.toasts,
+                open_toast,
+            )),
+        Page::SignIn | Page::Governance => home(t, size),
+    };
+    let mut parts = FrameParts::new(
+        titlebar(t, &bar, &status, size, frame_send),
+        sidebar(t, &rows, side, size, frame_send),
+        main,
+    );
+    if state.page == Page::SignIn {
+        let model = SignInModel {
+            stage: state.stage.clone(),
+            address: &state.address,
+            known: &data::known(),
+            insets: Insets::default(),
+            reduced_motion: cx.is_reduced_motion(),
+        };
+        parts.gate = Some(sign_in(
+            t,
+            &model,
+            |s: &mut Demo| -> &mut TextEdit { &mut s.address },
+            size,
+            signin_send,
+        ));
+    }
+    if state.page == Page::Governance {
+        parts.inspector = Some(governance_detail(
+            t,
+            &state.governance,
+            size,
+            governance_send,
+        ));
+    }
+    parts.drawer = state.drawer;
+    parts.inspector_drawer = state.inspector_drawer;
+    parts.reduced_motion = cx.is_reduced_motion();
+    parts.safe_area = cx.safe_area();
+    parts.width = width;
+    let model = FrameModel::<()> {
+        gated: state.page == Page::SignIn,
+        sidebar_open: open,
+        main: match state.page {
+            Page::Settings => MainArea::Settings { page: None },
+            _ => MainArea::Home,
+        },
+    };
+    let events = FrameEvents {
+        send: frame_send,
+        drawer: |s: &mut Demo| &mut s.drawer,
+        inspector: |s: &mut Demo| &mut s.inspector_drawer,
+    };
+    frame(t, &model, size, parts, events)
+}
+
+fn main() {
+    let mut brand = Embedded::Systemprompt;
+    let mut rest = Vec::new();
+    let mut args = std::env::args().skip(1);
+    while let Some(arg) = args.next() {
+        if arg == "--size" {
+            let size = args.next().unwrap_or_default();
+            if let Some(width) = size.split('x').next().and_then(|w| w.parse::<f32>().ok()) {
+                CLASS.get_or_init(|| SizeClass::from_width(width));
+                WIDTH.get_or_init(|| width);
+            }
+            rest.push(arg);
+            rest.push(size);
+        } else if arg == "--brand" {
+            brand = args
+                .next()
+                .and_then(|id| Embedded::from_id(&id))
+                .unwrap_or(brand);
+        } else {
+            rest.push(arg);
+        }
+    }
+    let theme = UiTheme::embedded(brand);
+    install(theme);
+    App::new(AppSpec::<Demo> {
+        scenes: SCENES,
+        fonts: theme.fonts(),
+        families: theme.families(),
+        ..AppSpec::new(TITLE, SIZE, Demo::default, view)
+    })
+    .args(rest)
+    .run();
+}
