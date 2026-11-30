@@ -65,4 +65,11 @@
     overflow-x: auto;
 }
 
+
+/* A link inside a sentence is underlined: colour alone does not set it apart
+   from muted prose. */
+.sp-shell__main > p a {
+    text-decoration: underline;
+}
+
 }

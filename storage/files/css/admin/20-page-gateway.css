@@ -40,6 +40,14 @@
     color: var(--sp-text-tertiary);
 }
 
+/* Where the card cannot hold the id beside the name, the id goes: it is
+   the route's key, shown again on the route's own page, not its name. */
+@container sp-table (width < 70em) {
+    .sp-p-gateway__dispatch .sp-p-gateway__sub {
+        display: none;
+    }
+}
+
 .sp-p-gateway__endpoint {
     max-width: 24rem;
     overflow-wrap: anywhere;

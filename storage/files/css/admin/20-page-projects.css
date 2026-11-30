@@ -106,19 +106,21 @@
    without scrolling, before the tiles restate the numbers with tone. */
 .sp-p-report {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--sp-space-6);
 }
 
 .sp-p-report__summary,
 .sp-p-report__section {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--sp-space-3);
     break-inside: avoid;
 }
 
 .sp-p-report__facts {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
     gap: var(--sp-space-3) var(--sp-space-6);
     margin: 0;
     padding: var(--sp-space-4) var(--sp-space-5);

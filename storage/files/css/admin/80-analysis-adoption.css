@@ -13,22 +13,15 @@
 .sp-adopt-table th.sp-table__cell--num { width: 7%; }
 .sp-adopt-table th.sp-col-date { width: 7%; }
 
+/* One line per marketplace: the name, its counts and the version chip share
+   the row, so every cell centres on that line at the shared cell padding. */
 .sp-adopt-table td {
-    vertical-align: top;
-}
-
-.sp-adopt-table td.sp-table__cell--num,
-.sp-adopt-table td.sp-col-date {
-    padding-block-start: var(--sp-space-3);
+    vertical-align: middle;
 }
 
 .sp-adopt-table__col-name .sp-table__link b {
     font-size: var(--sp-text-base);
     font-weight: var(--sp-font-semibold);
-}
-
-.sp-adopt-table__col-track {
-    padding-block-start: var(--sp-space-4);
 }
 
 /* One track, two overlaid fills from the same hue: installed as a wash,
@@ -64,6 +57,18 @@
     .sp-adopt__fill {
         transition: none;
     }
+}
+
+
+/* The version chip sits on the name's line at the line's own height, so the
+   index row stays one line. */
+.sp-adopt-table .sp-hash--chip {
+    line-height: var(--sp-leading-tight);
+    vertical-align: baseline;
+}
+
+.sp-adopt-table td.sp-adopt-table__col-name {
+    white-space: nowrap;
 }
 
 }

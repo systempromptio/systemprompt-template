@@ -9,9 +9,6 @@
 <div class="sp-kpi-grid sp-kpi-grid--compact sp-tools-kpis">
 {{#each kpis}}{{> components/kpi label=label icon=icon value=value note=note tone=tone hint=hint spark=spark}}{{/each}}
 </div>
-<section class="sp-aconv-charts" aria-label="Over time">
-{{#each charts}}<div class="sp-aconv-chart">{{> components/svg-line-chart this}}</div>{{/each}}
-</section>
 {{> components/filter-ribbon ribbon}}
 <section class="sp-section sp-aconv-block" aria-label="Breakdown">
 <header class="sp-tools-block__head">{{> components/icon name="layers"}}<h2 class="sp-tools-block__title">Breakdown</h2>{{> components/tabs tabs=breakdown_tabs nav_label="Breakdown"}}</header>
@@ -22,6 +19,10 @@
 {{else}}<tr class="sp-table__empty"><td colspan="10">{{> components/empty-state heading="Nothing in this window" message="No tool call falls inside the window with these filters. Widen the window or clear a filter."}}</td></tr>{{/each}}
 </tbody>
 {{/components/table}}
+</section>
+{{!-- The charts follow the breakdown: the breakdown is the index this page is read by, and three charts above it kept it below the fold. --}}
+<section class="sp-aconv-charts" aria-label="Over time">
+{{#each charts}}<div class="sp-aconv-chart">{{> components/svg-line-chart this}}</div>{{/each}}
 </section>
 <section class="sp-section sp-aconv-block" aria-label="Tool calls">
 <header class="sp-tools-block__head">{{> components/icon name="wrench"}}<h2 class="sp-tools-block__title">{{count_label}}</h2></header>

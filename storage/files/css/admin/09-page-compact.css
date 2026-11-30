@@ -1,7 +1,7 @@
 @layer components {
 
 /* The page chrome in a mid-width column. At 1024 by 768 the header, KPI strip,
-   tabs and toolbar shared a 700px fold with the table and left it four rows;
+   tabs and toolbar shared the 768-high fold with the table and left it four rows;
    each band keeps its content and gives back the air around it instead. */
 
 @container sp-main (width < 60em) {
