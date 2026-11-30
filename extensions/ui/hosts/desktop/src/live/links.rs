@@ -56,15 +56,15 @@ pub fn apply(app: &mut LiveApp, link: Link, submits: bool) {
 
 // Why: a directory that is not one on this machine opens nothing; the
 // project changes only with a list to read for it.
-fn open_project(app: &mut LiveApp, directory: PathBuf) -> bool {
+pub(super) fn open_project(app: &mut LiveApp, directory: PathBuf) -> bool {
     if !directory.is_dir() {
         tracing::info!(directory = %directory.display(), "a link named a directory that does not exist");
         return false;
     }
-    if directory == app.project {
+    if app.project.as_ref() == Some(&directory) {
         return true;
     }
-    app.project = directory;
+    app.project = Some(directory);
     app.restore = None;
     app.expanded.clear();
     app.sessions = SessionList::default();

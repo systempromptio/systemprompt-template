@@ -26,6 +26,12 @@ use systemprompt_ui_views::transcript::transcript;
 use super::intents::{self, C_HOST, D_HOST, P_HOST, T_HOST};
 use super::{LiveApp, destinations, gate};
 
+/// The height of the bar the view draws as the window's own, which `main`
+/// hands the platform layer. `None` keeps the system's caption, and with it
+/// two header rows (NF-23), until the view's bar marks its drag area and
+/// keeps clear of the caption buttons.
+pub const TITLEBAR: Option<f32> = None;
+
 const SEARCH: &str = "Search sessions";
 const SEARCH_HINT: &str = "Search";
 
@@ -145,25 +151,27 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
         cx.titlebar_inset()
     };
     // Why: only what this window wires is offered: the sync dot and its
-    // fix. The instance page, the project switcher, the palette and the
-    // inspector are not part of the live app, so they are left out, with
-    // their chords and palette entries (N13).
+    // fix, and the project, whose switcher is the system's folder dialog.
+    // The instance page, the palette and the inspector are not part of the
+    // live app, so they are left out, with their chords and palette entries
+    // (N13).
     let status = TitleBarStatus {
         instance: None,
         sync: Some(app.sync_line()),
         status_open: false,
-        switcher: None,
+        switcher: Some(false),
         palette: None,
         window_controls,
         inspector: None,
         key_review: false,
     };
     let needs = app.needs_sign_in();
-    let name = app
-        .project
-        .file_name()
-        .map_or_else(|| app.project.display().to_string(), |n| n.to_string_lossy().into_owned());
-    let bar = TitleBarModel::new(open, Some((name.as_str(), app.project.as_path())), 1, needs);
+    let name = app.project.as_deref().map(|p| {
+        p.file_name()
+            .map_or_else(|| p.display().to_string(), |n| n.to_string_lossy().into_owned())
+    });
+    let project = name.as_deref().zip(app.project.as_deref());
+    let bar = TitleBarModel::new(open, project, usize::from(project.is_some()), needs);
     let search = TextInput::new(&app.search)
         .label(SEARCH)
         .placeholder(SEARCH_HINT)

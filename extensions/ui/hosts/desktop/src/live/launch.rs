@@ -4,6 +4,7 @@
 //! stops the services with [`Stopper::stop`]; the window saves itself as it
 //! closes.
 
+use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 use std::time::Duration;
 
@@ -97,6 +98,16 @@ pub fn launch_request(scheme: &str, rune: Vec<String>) -> (LaunchRequest, Vec<St
     (request, flags)
 }
 
+// Why: the project a launch opens on: the directory it names, else the one
+// the last window had. The home directory is never one: earlier builds
+// saved it as the project, and the engine then read all of it (NF-37).
+#[must_use]
+pub fn first_project(asked: Option<PathBuf>, saved: Option<PathBuf>, home: &Path) -> Option<PathBuf> {
+    asked
+        .filter(|p| p.is_dir())
+        .or_else(|| saved.filter(|p| p.is_dir() && p.as_path() != home))
+}
+
 /// What stops the services once the window has gone.
 pub struct Stopper {
     runtime: Runtime,
@@ -138,11 +149,11 @@ pub fn open(
     let prefs = Prefs::load(&services.paths.window_file());
     let start = Start {
         accounts: services.accounts.snapshot(),
-        project: request
-            .project_directory(identity.scheme())
-            .filter(|p| p.is_dir())
-            .or_else(|| prefs.project.clone().filter(|p| p.is_dir()))
-            .unwrap_or(home),
+        project: first_project(
+            request.project_directory(identity.scheme()),
+            prefs.project.clone(),
+            &home,
+        ),
         default_instance: identity.default_instance().map(str::to_owned),
         prefs: prefs.clone(),
     };

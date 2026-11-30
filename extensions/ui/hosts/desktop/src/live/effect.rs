@@ -52,6 +52,8 @@ pub enum Effect {
     Discover(String),
     SyncNow,
     ListSessions(PathBuf),
+    // Why: the system's folder dialog, for the project the sessions belong to.
+    ChooseProject,
     Load(SessionId),
     LoadModels,
     // Why: a send from the home page creates the session, then sends to it.
@@ -77,6 +79,9 @@ pub enum Event {
     // it; `None` while no manifest states one.
     Enabled(Option<Vec<String>>),
     Sessions(Result<Listed, String>),
+    // Why: the folder dialog's answer: a folder, `None` when the person
+    // closed it, or why no dialog could show.
+    ProjectChosen(Result<Option<PathBuf>, String>),
     Loaded { id: SessionId, result: Result<Loaded, String> },
     Changes(Vec<Change>),
     Engine(Vec<EngineEvent>),
