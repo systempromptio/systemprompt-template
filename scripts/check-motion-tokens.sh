@@ -112,6 +112,9 @@ js_waapi='(^|[^0-9A-Za-z_])(duration|delay|endDelay|easing)[[:space:]]*:[[:space
 js_style='\.style\.(transition|animation)[A-Za-z]*[[:space:]]*='
 # Why: the proof names what it refuses; the palette is where keycaps belong.
 native_allow='^extensions/ui/(crates/ui-tour|tools/motion-audit)/'
+# Why: glass is allowed on overlays only (05-native-feel N5, amended
+# 2026-11-30), and every blur goes through the one glass helper.
+glass_allow='^extensions/ui/crates/ui-views/src/pickers/glass\.rs$'
 keycaps_allow='^extensions/ui/(crates/ui-tour|tools/motion-audit|crates/ui-components/src/palette)/'
 native_motion='((\.|::)(morph|stagger|page_slide|dock_resolve|press_scale|overlay_scale|overlay_travel)|layout\.backdrop_blur)([^0-9A-Za-z_]|$)|\.backdrop_blur\('
 native_flight='\.(matched|matched_motion|matched_crop|matched_in_place|enter_delay)\('
@@ -162,7 +165,7 @@ check() {
         hits "$list" "$allow" '^storage/files/js/admin/.*\.js$' "$js_css_decl" "$js_waapi" "$js_style"
         hits "$list" "$allow" '^storage/files/css/.*\.css$' 'cubic-bezier\(' 'steps\([0-9]'
         hits "$list" "$allow" '^extensions/.*\.rs$' '(^|[^0-9A-Za-z_])Spring::(new|default)\(' '(^|[^0-9A-Za-z_])Animation::new\(' '\.with_animation\(' '(^|[^0-9A-Za-z_])(cubic_bezier|bezier|ease_in_out|ease_out_quint|ease_in|ease_out)\(' '(^|[^0-9A-Za-z_])pulsating_between\('
-        hits "$list" "$native_allow" '^extensions/ui/.*\.rs$' "$native_motion" "$native_flight" "$native_types"
+        hits "$list" "$native_allow|$glass_allow" '^extensions/ui/.*\.rs$' "$native_motion" "$native_flight" "$native_types"
         hits "$list" "$keycaps_allow" '^extensions/ui/.*\.rs$' "$native_keycaps"
         hits "$list" "$allow" '^extensions/mobile/.*\.kt$' '(^|[^0-9A-Za-z_])(tween|spring|keyframes|infiniteRepeatable)\(' 'durationMillis[[:space:]]*='
         hits "$list" "$allow" '^extensions/mobile/.*\.swift$' '\.(easeIn|easeOut|easeInOut|linear|spring|interpolatingSpring|bouncy|snappy|smooth)(\(|([^0-9A-Za-z_-]|$))' 'withAnimation\(\.'

@@ -1,7 +1,8 @@
 //! Section 4's one running indicator: while a run is in flight (the
 //! session header draws its `run` dot, or the composer offers Stop)
 //! exactly one element's own loop is cycling on the last frame; with no run
-//! none is, and under reduced motion none is either. A loading placeholder
+//! none is but the ambient wash of the splash and the empty session page,
+//! and under reduced motion none is either. A loading placeholder
 //! is busy but still by design (N1), so busy alone asks for no loop. A loop
 //! is read from the frames (`witness`), since a loop at rest keeps a phase.
 
@@ -9,6 +10,9 @@ use crate::capture::Capture;
 use crate::drawn::{Drawn, ancestors};
 
 const HEADER: &str = "session-header";
+// Why: the one ambient loop the bar allows (section 4), on the signed-out
+// splash and the empty session page; never while a run is in flight.
+const AMBIENT: &str = "ambient-wash";
 const RUN_DOT: &str = "run";
 // Why: the composer's send button reads Stop while a reply streams and
 // Stopping while it ends (ui-views composer/strings.rs).
@@ -38,8 +42,13 @@ pub(super) fn check(got: &Capture) -> Result<(), String> {
             None => Ok(()),
         };
     }
+    let ambient = |l: &String| l.contains(AMBIENT);
     if !run_in_flight(&got.drawn) {
-        return match loops.first() {
+        let other: Vec<&String> = loops.iter().filter(|l| !ambient(l)).collect();
+        if loops.len() - other.len() > 1 {
+            return Err("more than one ambient wash loops".to_owned());
+        }
+        return match other.first() {
             Some(l) => Err(format!("{l:?} loops while no run is in flight")),
             None => Ok(()),
         };

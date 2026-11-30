@@ -273,6 +273,16 @@ fn one_loop_runs_while_busy_and_none_when_idle() {
     assert!(check(&running(false, &["header/run"], false)).is_err_and(|e| e.starts_with("N1")));
 }
 
+// Why: the ambient wash on the splash and the empty session page is the one
+// loop the bar allows with no run (section 4), and only one of it.
+#[test]
+fn the_ambient_wash_alone_may_loop_with_no_run() {
+    assert!(loops::check(&running(false, &["empty/ambient-wash"], false)).is_ok());
+    assert!(loops::check(&running(false, &["a/ambient-wash", "b/ambient-wash"], false)).is_err());
+    assert!(loops::check(&running(false, &["empty/ambient-wash"], true)).is_err());
+    assert!(loops::check(&running(true, &["header/run", "empty/ambient-wash"], false)).is_err());
+}
+
 #[test]
 fn nothing_loops_under_reduced_motion() {
     assert!(loops::check(&running(true, &[], true)).is_ok());

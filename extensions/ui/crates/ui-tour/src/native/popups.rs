@@ -109,7 +109,11 @@ pub(super) fn popups(all: &[Drawn], viewport: (f32, f32)) -> Result<(), String> 
                 name(p)
             ));
         }
-        if !ANCHORED.contains(&p.role.as_str()) {
+        // Why: a list inside a modal dialog (the model picker at Regular and
+        // Wide, amended N5) belongs to the dialog, which floats free.
+        if !ANCHORED.contains(&p.role.as_str())
+            || ancestors(all, i).any(|(_, a)| a.role == "dialog")
+        {
             continue;
         }
         let opener = all
