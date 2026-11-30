@@ -10,6 +10,7 @@ pub const ROLLED_BACK: &str = "Change not saved";
 pub const NEXT_SAVE: &str =
     "The previous value is back. Try the change again, or ask an administrator.";
 pub const RETRY: &str = "Try again";
+pub const UNAVAILABLE: &str = "Settings unavailable";
 
 pub const ADDRESS: &str = "Address";
 pub const USER: &str = "Signed in as";

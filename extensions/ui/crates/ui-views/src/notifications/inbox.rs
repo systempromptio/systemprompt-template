@@ -61,6 +61,9 @@ fn header<S: 'static>(t: &Tokens, model: &InboxModel, size: SizeClass, send: Dis
     let k = &t.kit;
     let s = &t.layout.space;
     let count = strings::unread(model.unread, model.capped);
+    // Why: the count and Mark all read speak for a list that has arrived;
+    // while it loads, fails or is refused they would state a guess.
+    let known = matches!(model.load, PageLoad::Ready | PageLoad::Offline);
     let mut bar = row()
         .key("inbox-header")
         .w_full()
@@ -77,7 +80,7 @@ fn header<S: 'static>(t: &Tokens, model: &InboxModel, size: SizeClass, send: Dis
                 .font(t.headings.heading)
                 .color(k.c.text_base),
         )
-        .child(
+        .children(known.then(|| {
             col()
                 .key("inbox-count")
                 .role("status")
@@ -90,10 +93,10 @@ fn header<S: 'static>(t: &Tokens, model: &InboxModel, size: SizeClass, send: Dis
                         .spring(t.motion.control)
                         .build(k)
                         .a11y_hidden(),
-                ),
-        )
+                )
+        }))
         .child(row().grow(1.0));
-    if model.unread > 0 {
+    if known && model.unread > 0 {
         bar = bar.child(button(
             Ctx { t, size, send },
             "mark-all",
@@ -192,7 +195,13 @@ pub fn inbox<S: 'static>(t: &Tokens, model: &InboxModel, size: SizeClass, send: 
                 ButtonKind::Primary,
                 NotificationIntent::Refresh,
             );
-            body.child(failed(t, "inbox-failed", cause, retry))
+            body.child(failed(
+                t,
+                "inbox-failed",
+                strings::UNAVAILABLE,
+                cause,
+                retry,
+            ))
         },
         PageLoad::Refused(refusal) => {
             let ask = button(

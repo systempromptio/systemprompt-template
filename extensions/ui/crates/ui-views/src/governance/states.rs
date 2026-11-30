@@ -77,13 +77,13 @@ pub fn skeleton_rows(t: &Tokens, key: &str, n: usize, height: f32) -> El {
     motion::reflow(t, rows)
 }
 
-pub fn failed(t: &Tokens, key: &str, cause: &str, retry: El) -> El {
+pub fn failed(t: &Tokens, key: &str, title: &str, cause: &str, retry: El) -> El {
     col()
         .key(key.to_owned())
         .w_full()
         .live_region(LiveRegion::Assertive)
         .child(
-            EmptyState::new(format!("{key}-state"), strings::UNAVAILABLE)
+            EmptyState::new(format!("{key}-state"), title)
                 .icon(&glyphs::CIRCLE_X)
                 .description(explain(cause, strings::NEXT_LOAD))
                 .action(retry)

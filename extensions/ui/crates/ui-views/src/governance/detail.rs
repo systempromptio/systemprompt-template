@@ -138,7 +138,13 @@ pub fn governance_detail<S: 'static>(
                     send(state, GovernanceIntent::RetryLoad)
                 })
                 .min_h(touch_height(t, size));
-            el.child(failed(t, "governance-failed", cause, retry))
+            el.child(failed(
+                t,
+                "governance-failed",
+                strings::UNAVAILABLE,
+                cause,
+                retry,
+            ))
         },
         PageLoad::Refused(refusal) => {
             let ask = ask_refused(t, &refusal.rule, size, send);

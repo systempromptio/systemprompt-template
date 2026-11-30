@@ -4,7 +4,7 @@
 //! the cause under the control.
 
 use systemprompt_ui_components::size_class::SizeClass;
-use systemprompt_ui_components::theme::rune::{El, col, row};
+use systemprompt_ui_components::theme::rune::{El, col};
 use systemprompt_ui_components::theme::{Embedded, Tokens, UiTheme};
 
 use super::choice::{Choices, choices};
@@ -13,20 +13,16 @@ use super::{SettingsHost, SettingsIntent, SettingsModel, ThemeChoice, strings};
 
 const SCHEMES: [ThemeChoice; 3] = [ThemeChoice::System, ThemeChoice::Light, ThemeChoice::Dark];
 
+// Why: the save's state sits directly under the choices it is about, so
+// Saving and a rollback read with the control at every width.
 fn control(t: &Tokens, key: &str, control: El, model: &SettingsModel<'_>) -> El {
     let state = model.saves.get(key);
     col()
         .key(format!("{key}-control"))
         .w_full()
         .gap(t.layout.space.xs)
-        .child(
-            row()
-                .w_full()
-                .gap(t.layout.space.sm)
-                .center_y()
-                .child(control)
-                .children(in_flight(t, key, &state)),
-        )
+        .child(control)
+        .children(in_flight(t, key, &state))
         .children(refusal(t, key, &state))
 }
 

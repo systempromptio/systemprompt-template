@@ -146,7 +146,9 @@ pub(super) fn body<S: 'static>(
         PageLoad::Loading => {
             skeleton_rows(t, "settings-loading", SKELETON_ROWS, touch_height(t, size))
         },
-        PageLoad::Failed { cause } => failed(t, "settings-failed", cause, retry()),
+        PageLoad::Failed { cause } => {
+            failed(t, "settings-failed", strings::UNAVAILABLE, cause, retry())
+        },
         PageLoad::Refused(refusal) => {
             let ask = governance;
             let id = RowRef(format!(
