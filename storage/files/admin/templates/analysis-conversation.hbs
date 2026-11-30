@@ -4,6 +4,20 @@
 {{#*inline "header_actions"}}<a class="sp-btn sp-btn--sm sp-btn--outline" href="{{context_href}}">Read transcript &rarr;</a> {{#if session_href}}<a class="sp-btn sp-btn--sm sp-btn--outline" href="{{session_href}}">Session</a> {{/if}}<a class="sp-btn sp-btn--sm sp-btn--outline" href="{{back_url}}">&larr; Conversations</a> {{> components/export-button export}}{{/inline}}
 {{/components/page-header}}
 {{> analysis-subnav}}
+<div class="sp-kpi-grid sp-kpi-grid--compact sp-aconvd-kpis">
+{{#each kpis}}{{> components/kpi label=label icon=icon value=value note=note tone=tone hint=hint}}{{/each}}
+</div>
+<section class="sp-section" aria-label="Turn ledger">
+{{#> components/table caption=(concat turn_count " requests in order") modifier="sp-aconvd-turns"}}
+<thead><tr><th scope="col">#</th><th scope="col">Time</th><th data-priority="3" scope="col">Kind</th><th scope="col">Model</th><th scope="col">Status</th><th scope="col" class="sp-table__cell--num">In</th><th scope="col" class="sp-table__cell--num">Out</th><th data-priority="3" scope="col" class="sp-table__cell--num">Cache</th><th data-priority="3" scope="col" class="sp-table__cell--num">Reasoning</th><th scope="col" class="sp-table__cell--num">Cost</th><th data-priority="3" scope="col" class="sp-table__cell--num">Latency</th><th data-priority="3" scope="col" class="sp-table__cell--num">Tools</th><th data-priority="3" scope="col" class="sp-table__cell--num">Safety</th></tr></thead>
+<tbody>
+{{#each turns}}<tr class="{{#unless is_turn}}sp-aconvd-turn--side{{/unless}}">
+<td class="sp-u-num">{{index}}</td><td><a class="sp-table__link" href="{{href}}">{{at}}</a></td><td data-priority="3">{{kind}}{{#if streaming}} <span class="sp-u-text-tertiary" title="streamed">≋</span>{{/if}}</td><td class="sp-aconvd-model">{{model}}{{#if routed}}<div class="sp-aconv-meta" title="Requested model, routed by the gateway">← {{routed}}</div>{{/if}}</td><td>{{> components/badge tone=status_tone text=status}}{{#if finish_reason}}<div class="sp-aconv-meta">{{finish_reason}}</div>{{/if}}{{#if error_message}}<div class="sp-aconv-meta sp-u-text-danger" title="{{error_message}}">{{truncate error_message 80}}</div>{{/if}}</td>
+<td class="sp-table__cell--num sp-u-num">{{input_display}}</td><td class="sp-table__cell--num sp-u-num">{{output_display}}</td><td data-priority="3" class="sp-table__cell--num sp-u-num">{{cache_display}}</td><td data-priority="3" class="sp-table__cell--num sp-u-num">{{reasoning_display}}</td><td class="sp-table__cell--num sp-u-num">{{cost_display}}</td><td data-priority="3" class="sp-table__cell--num sp-u-num"><span class="sp-aconv-num sp-aconv-num--{{latency_tone}}">{{latency_display}}</span></td><td data-priority="3" class="sp-table__cell--num sp-u-num" title="{{tool_names}}">{{tools}}</td><td data-priority="3" class="sp-table__cell--num sp-u-num"><span class="sp-aconv-num sp-aconv-num--{{safety_tone}}">{{safety}}</span></td>
+</tr>{{else}}<tr class="sp-table__empty"><td colspan="13">{{> components/empty-state heading="No requests" message="The gateway has no request rows for this conversation."}}</td></tr>{{/each}}
+</tbody>
+{{/components/table}}
+</section>
 <section class="sp-aconvd-head" aria-label="Record">
 <dl class="sp-aconvd-facts">
 <div><dt>Person</dt><dd><a class="sp-table__link" href="{{user_href}}">{{display_name}}</a></dd></div>
@@ -23,22 +37,8 @@
 </div>
 </aside>
 </section>
-<div class="sp-kpi-grid sp-kpi-grid--compact">
-{{#each kpis}}{{> components/kpi label=label icon=icon value=value note=note tone=tone hint=hint}}{{/each}}
-</div>
 <section class="sp-aconv-charts" aria-label="Per turn">
 {{#each charts}}<div class="sp-aconv-chart">{{> components/svg-line-chart this}}</div>{{/each}}
-</section>
-<section class="sp-section" aria-label="Turn ledger">
-{{#> components/table caption=(concat turn_count " requests in order") modifier="sp-aconvd-turns"}}
-<thead><tr><th scope="col">#</th><th scope="col">Time</th><th scope="col">Kind</th><th scope="col">Model</th><th scope="col">Status</th><th scope="col" class="sp-table__cell--num">In</th><th scope="col" class="sp-table__cell--num">Out</th><th scope="col" class="sp-table__cell--num">Cache</th><th scope="col" class="sp-table__cell--num">Reasoning</th><th scope="col" class="sp-table__cell--num">Cost</th><th scope="col" class="sp-table__cell--num">Latency</th><th scope="col" class="sp-table__cell--num">Tools</th><th scope="col" class="sp-table__cell--num">Safety</th></tr></thead>
-<tbody>
-{{#each turns}}<tr class="{{#unless is_turn}}sp-aconvd-turn--side{{/unless}}">
-<td class="sp-u-num">{{index}}</td><td><a class="sp-table__link" href="{{href}}">{{at}}</a></td><td>{{kind}}{{#if streaming}} <span class="sp-u-text-tertiary" title="streamed">≋</span>{{/if}}</td><td class="sp-aconvd-model">{{model}}{{#if routed}}<div class="sp-aconv-meta" title="Requested model, routed by the gateway">← {{routed}}</div>{{/if}}</td><td>{{> components/badge tone=status_tone text=status}}{{#if finish_reason}}<div class="sp-aconv-meta">{{finish_reason}}</div>{{/if}}{{#if error_message}}<div class="sp-aconv-meta sp-u-text-danger" title="{{error_message}}">{{truncate error_message 80}}</div>{{/if}}</td>
-<td class="sp-table__cell--num sp-u-num">{{input_display}}</td><td class="sp-table__cell--num sp-u-num">{{output_display}}</td><td class="sp-table__cell--num sp-u-num">{{cache_display}}</td><td class="sp-table__cell--num sp-u-num">{{reasoning_display}}</td><td class="sp-table__cell--num sp-u-num">{{cost_display}}</td><td class="sp-table__cell--num sp-u-num"><span class="sp-aconv-num sp-aconv-num--{{latency_tone}}">{{latency_display}}</span></td><td class="sp-table__cell--num sp-u-num" title="{{tool_names}}">{{tools}}</td><td class="sp-table__cell--num sp-u-num"><span class="sp-aconv-num sp-aconv-num--{{safety_tone}}">{{safety}}</span></td>
-</tr>{{else}}<tr class="sp-table__empty"><td colspan="13">{{> components/empty-state heading="No requests" message="The gateway has no request rows for this conversation."}}</td></tr>{{/each}}
-</tbody>
-{{/components/table}}
 </section>
 <div class="sp-aconvd-grid">
 <div class="sp-tabs" role="tablist" data-tabs="aconvd-planes" aria-label="Conversation planes">
