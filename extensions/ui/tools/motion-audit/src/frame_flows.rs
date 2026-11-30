@@ -1,7 +1,7 @@
 //! The frame's flows, over the desktop host's own state and view: the
 //! sidebar collapsing, the compact drawer opening and released after a drag,
-//! a session selected (its title's flight to the header) and the inspector
-//! opening at each size class. Each is reversed part of the way through.
+//! and the inspector opening at each size class. A width change is the only
+//! motion they may show; each is reversed part of the way through.
 
 use systemprompt_ui_desktop::frame_app::{self, FrameApp, TourCell, apply, seed, view};
 use systemprompt_ui_tour::cell::{COMPACT, WIDE};
@@ -65,15 +65,6 @@ fn drag_release(s: &mut FrameApp) {
     s.drawer.release();
 }
 
-fn select(s: &mut FrameApp) {
-    let id = s.id(0);
-    apply(s, FrameIntent::SelectSession(id));
-}
-
-fn home(s: &mut FrameApp) {
-    apply(s, FrameIntent::NewSession);
-}
-
 const fn flow(
     id: &'static str,
     purpose: &'static str,
@@ -96,7 +87,7 @@ pub static SIDEBAR_COLLAPSE: Flow<FrameApp> = Flow {
     acts: &[Act::Intent(toggle_sidebar), Act::Intent(toggle_sidebar)],
     ..flow(
         "frame-sidebar-collapse",
-        "The sidebar collapses and opens again; the reading column moves with it",
+        "The sidebar collapses and opens again: a width change, no bounce",
         desktop,
         DESKTOP,
         &[Reversible {
@@ -133,21 +124,6 @@ pub static DRAWER: Flow<FrameApp> = Flow {
     )
 };
 
-pub static SESSION_SELECT: Flow<FrameApp> = Flow {
-    acts: &[Act::Intent(select), Act::Intent(home)],
-    ..flow(
-        "frame-session-select",
-        "A session is selected: its title flies from the row to the header",
-        desktop,
-        DESKTOP,
-        &[Reversible {
-            name: "session-select",
-            forward: select,
-            back: home,
-        }],
-    )
-};
-
 const INSPECTOR: &[Reversible<FrameApp>] = &[Reversible {
     name: "inspector-open",
     forward: toggle_inspector,
@@ -158,7 +134,7 @@ pub static INSPECTOR_COMPACT: Flow<FrameApp> = Flow {
     acts: &[Act::Intent(toggle_inspector), Act::Intent(toggle_inspector)],
     ..flow(
         "frame-inspector-compact",
-        "At Compact the inspector is pushed as a page and popped again",
+        "At Compact the inspector replaces the session and closes, with no slide",
         opened_compact,
         COMPACT,
         INSPECTOR,
@@ -169,7 +145,7 @@ pub static INSPECTOR_REGULAR: Flow<FrameApp> = Flow {
     acts: &[Act::Intent(toggle_inspector), Act::Intent(toggle_inspector)],
     ..flow(
         "frame-inspector-regular",
-        "At Regular the inspector floats over the session and leaves again",
+        "At Regular the inspector opens over the session and closes again",
         opened_desktop,
         DESKTOP,
         INSPECTOR,
@@ -180,7 +156,7 @@ pub static INSPECTOR_WIDE: Flow<FrameApp> = Flow {
     acts: &[Act::Intent(toggle_inspector), Act::Intent(toggle_inspector)],
     ..flow(
         "frame-inspector-wide",
-        "At Wide the inspector opens as a pane beside the session and closes",
+        "At Wide the inspector opens as a pane beside the session: a width change",
         opened_wide,
         WIDE,
         INSPECTOR,

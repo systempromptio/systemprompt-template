@@ -45,6 +45,8 @@ fn capture(geometry: Vec<Geometry>) -> Capture {
         ],
         cycled: true,
         focused: None,
+        drawn: Vec::new(),
+        witness: crate::witness::Witness::default(),
         history: Vec::new(),
     }
 }

@@ -2,7 +2,8 @@
 //!   systemprompt-ui-motion-audit [--out DIR] [--budgets FILE] [--flow ID]...
 //!       run the flows (all by default), print the table and the measured
 //!       budgets, write report.json and report.txt under DIR, and exit 1
-//!       on a U1 or U2 failure or a measurement over a frozen budget
+//!       on motion outside the allowed table (N1), a U2 failure or a
+//!       measurement over a frozen budget
 //!   systemprompt-ui-motion-audit --self-test
 //!       run the broken fixtures, each of which must fail; exit 1 if one
 //!       passes
@@ -59,13 +60,12 @@ fn self_test() -> ExitCode {
     let mut wrong = 0;
     for flow in fixtures::all() {
         let r = report::run(flow);
-        let failed = !r.u1_pass || !r.u2_pass;
+        let failed = !r.motion_pass;
         println!(
-            "  {}  {} (U1 {}, U2 {})",
+            "  {}  {} (N1 {})",
             if failed { "ok   " } else { "WRONG" },
             r.id,
-            r.u1_pass,
-            r.u2_pass
+            r.motion_pass
         );
         wrong += usize::from(!failed);
     }
