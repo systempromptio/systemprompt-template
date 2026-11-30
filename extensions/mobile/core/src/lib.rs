@@ -7,17 +7,26 @@
 //! Kotlin without changing core. The binding generator reads both from the
 //! built library and writes one Kotlin package and one Swift module for each.
 //!
+//! On Android this crate is linked into the Rune host
+//! (`extensions/ui/hosts/android`), whose shared library is the one the app
+//! loads: the shell and the Kotlin it reaches through this surface then hold
+//! one copy of the shared state. [`phone`] is that meeting point: the
+//! process's one app and sign-in, the platform services the activity
+//! implements (the camera's pairing-code scan, dictation, the push token)
+//! and the events it hands back (a notification's route among them).
+//!
 //! Each of core's feature slices is a Cargo feature of this crate of the same
 //! name (all on by default), so a build that names fewer links less.
-//!
-//! This crate's own surface is [`library_version`]: the version of this
-//! binding library, which is the template's release, as distinct from the
-//! core version `systemprompt_mobile::diagnostics` reports.
+//! [`library_version`] is the version of this binding library, which is the
+//! template's release, as distinct from the core version
+//! `systemprompt_mobile::diagnostics` reports.
 //!
 //! On Android the library defines the JNI start-up entry the app's
 //! `io.systemprompt.mobile.NativeLibrary` object declares
 //! (`initialisePlatform(Context)`), with core's `android_initialiser!`. A fork
 //! that moves that object renames the symbol here.
+
+pub mod phone;
 
 pub use systemprompt_mobile as core;
 

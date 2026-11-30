@@ -3,18 +3,18 @@
 //! Rune at the pin never reads it on Android: its platform preference
 //! (`platform/preferences.rs`) answers `false` for every target but macOS,
 //! Windows and Linux, so `Cx::is_reduced_motion` stays off whatever the
-//! device says. The spike's activity reads
+//! device says. The activity (`io.systemprompt.mobile.MainActivity`) reads
 //! `ValueAnimator.areAnimatorsEnabled()` (off when the animator duration scale
 //! is 0, which "Remove animations" sets) and puts it in the process environment
 //! before the library loads, then sends it on every resume through
-//! `nativeReducedMotion`, which stores it in the app state so the view runs
-//! again and a live change is followed.
+//! `nativeReducedMotion`, which stores it in the shell's state so the view
+//! runs again and a live change is followed.
 
 use std::sync::atomic::{AtomicU8, Ordering};
 
 use systemprompt_ui_components::theme::rune::{AppHandle, Cx};
 
-use crate::spike::State;
+use systemprompt_ui_views::phone::PhoneShell;
 
 pub const ENV: &str = "SYSTEMPROMPT_UI_REDUCED_MOTION";
 
@@ -53,18 +53,18 @@ pub fn follow_host<S: 'static>(cx: &mut Cx<S>, live: Option<bool>) {
 pub struct Live;
 
 thread_local! {
-    static HANDLE: std::cell::RefCell<Option<AppHandle<State>>> = const { std::cell::RefCell::new(None) };
+    static HANDLE: std::cell::RefCell<Option<AppHandle<PhoneShell>>> = const { std::cell::RefCell::new(None) };
 }
 
 impl Live {
-    pub fn install(handle: AppHandle<State>) {
+    pub fn install(handle: AppHandle<PhoneShell>) {
         HANDLE.with(|slot| *slot.borrow_mut() = Some(handle));
     }
 
     pub fn send(reduced: bool) -> bool {
         HANDLE.with(|slot| {
             slot.borrow().as_ref().is_some_and(|handle| {
-                handle.update_if(move |s: &mut State, _| {
+                handle.update_if(move |s: &mut PhoneShell, _| {
                     let changed = s.reduced_motion != Some(reduced);
                     s.reduced_motion = Some(reduced);
                     changed
