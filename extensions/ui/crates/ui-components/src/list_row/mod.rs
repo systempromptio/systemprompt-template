@@ -9,7 +9,7 @@
 
 use crate::size_class::SizeClass;
 use crate::theme::Tokens;
-use crate::theme::rune::{El, Transition, col, row, text};
+use crate::theme::rune::{El, MotionIntent, Transition, col, row, text};
 use crate::typography::TextRole;
 
 type Attach<T> = Box<dyn FnOnce(T) -> T>;
@@ -186,12 +186,20 @@ impl ListRow {
 // gap and corner, so a skeleton swapped for the real row moves nothing.
 pub(crate) fn frame(t: &Tokens, key: String, tall: bool) -> El {
     let s = &t.layout.space;
-    let height = if tall { t.layout.row_tall } else { t.layout.row };
-    // Why: Rune fades every newly mounted element in; a list's rows are not
-    // in the native bar's motion table, so an inserted row lands whole (N1).
+    let height = if tall {
+        t.layout.row_tall
+    } else {
+        t.layout.row
+    };
+    // Why: a list's rows are not in the native bar's motion table (N1): an
+    // inserted or removed row and the rows it moves land in one frame,
+    // whatever the window around them animates, and the cut is marked as the
+    // design for the motion gate.
     row()
         .key(key)
         .transition(Transition::none())
+        .instant_changes()
+        .motion_intent(MotionIntent::CUT)
         .w_full()
         .min_h(height)
         .px(s.md)

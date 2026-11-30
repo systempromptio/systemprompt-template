@@ -11,8 +11,8 @@ mod state;
 pub use state::DrawerState;
 
 use crate::layout::hairline;
-use crate::surface::{self, Elevation};
 use crate::motion;
+use crate::surface::{self, Elevation};
 use crate::theme::Tokens;
 use crate::theme::rune::{Anim, Drag, El, Phase, col, el};
 
@@ -172,23 +172,31 @@ impl<S: 'static> Drawer<S> {
                 }
             });
         }
-        // Why: the panel itself stays mounted, parked past the edge, so its
-        // offset is one spring a reversal retargets. Its content mounts only
-        // while it is open or dragged: a close lets the content fade out as
-        // the panel travels, and nothing in a closed drawer takes focus. The
-        // content itself lands at once inside the moving panel.
-        if state.is_open() || state.is_dragging() {
-            let mut content = col()
-                .key("content")
-                .w_full()
-                .h_full()
-                .gap(s.sm)
-                .children(self.children);
-            if let Some(opener) = self.opener {
-                content = content.focus_return(opener);
-            }
-            panel = panel.padding(s.md).child(motion::still(content));
+        // Why: the panel and its content stay mounted, parked past the edge, so
+        // the offset is one curve a reversal retargets and a close leaves on
+        // the panel's own exit instead of vanishing mid-flight. Closed, the
+        // content is inert, so nothing in it takes focus. Focus returns to the
+        // opener through a zero-size marker that mounts only while open: its
+        // removal on close returns focus held anywhere in the content.
+        let mut content = col()
+            .key("content")
+            .w_full()
+            .h_full()
+            .gap(s.sm)
+            .children(self.children);
+        if let Some(opener) = self.opener
+            && state.is_open()
+        {
+            content = content.child(
+                el().key("focus-return")
+                    .absolute(s.none, s.none)
+                    .focus_return(opener),
+            );
         }
+        if !(state.is_open() || state.is_dragging()) {
+            content = content.inert();
+        }
+        panel = panel.padding(s.md).child(motion::still(content));
         panel = if state.is_open() {
             let panel = panel.role("dialog").label(self.label);
             match access {
