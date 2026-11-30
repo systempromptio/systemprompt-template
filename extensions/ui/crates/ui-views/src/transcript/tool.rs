@@ -84,10 +84,13 @@ pub fn tool<S: 'static>(ctx: &Ctx<'_, S>, call: &ToolRow) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
     let summary = &call.summary;
-    let name = summary
-        .title
-        .clone()
-        .unwrap_or_else(|| summary.name.clone());
+    // Why: the tool's name, then its subject; a title the tool gave is shown
+    // only when it says something the subject does not.
+    let name = match (&summary.title, &summary.subject) {
+        (Some(title), Some(subject)) if title != subject => format!("{} {title}", summary.name),
+        (Some(title), None) => format!("{} {title}", summary.name),
+        _ => summary.name.clone(),
+    };
     let mut line = row()
         .key("tool-line")
         .w_full()
