@@ -132,7 +132,10 @@ class MainActivity : RuneActivity() {
         holder.processScope.launch {
             try {
                 when {
-                    arguments?.instance != null -> signInWith(machine, arguments)
+                    arguments?.instance != null -> {
+                        signInWith(machine, arguments)
+                        if (arguments.trustFirstKey) trustFirstKey(holder.app)
+                    }
                     last != null -> machine.restore(last)
                 }
             } catch (error: MobileException) {

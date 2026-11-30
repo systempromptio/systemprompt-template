@@ -43,6 +43,36 @@ fn back(rt: &mut Runtime<PhoneShell>) {
     settle(rt);
 }
 
+fn label_of(rt: &Runtime<PhoneShell>, key: &str) -> Option<String> {
+    rt.elements()
+        .into_iter()
+        .find(|e| e.key.as_deref() == Some(key) && !e.exiting)
+        .and_then(|e| e.label)
+}
+
+#[test]
+fn the_drawer_control_carries_the_registry_label() {
+    let rt = runtime(false);
+    let drawer = super::registry::entry(super::registry::DRAWER).map(|e| e.label.to_owned());
+    assert!(drawer.is_some());
+    assert_eq!(label_of(&rt, "toggle-sidebar"), drawer);
+}
+
+#[test]
+fn what_the_shell_draws_is_labelled() {
+    let mut rt = runtime(true);
+    rt.state.set_session(PhoneSession {
+        signed_in: true,
+        ..PhoneSession::default()
+    });
+    settle(&mut rt);
+    tap(&mut rt, "toggle-sidebar");
+    for key in ["close-drawer", "sync", "destinations"] {
+        let label = label_of(&rt, key);
+        assert!(label.is_some_and(|l| !l.is_empty()), "{key} has no accessible label");
+    }
+}
+
 #[test]
 fn the_toggle_opens_the_drawer_and_back_closes_it_first() {
     let mut rt = runtime(false);

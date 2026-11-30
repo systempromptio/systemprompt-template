@@ -36,6 +36,26 @@ system photo picker.
 | GPU adapter | `gpu.rs`: Rune's pick, or the adapter the `debug.systemprompt.ui.gpu` property names |
 | Accessibility at launch | The activity asks for the root node after the first frames and has Rune draw again until the tree is built |
 
+## Accessibility is the handle
+
+Rune at its pin sends no element key or resource id to Android, so on the
+device an accessible label is the only way a test, the tour or TalkBack finds
+anything. Everything the shell draws carries one (the drawer toggle, each
+destination row, the sync state; `ui-views/src/phone/tests.rs` holds that),
+and the drawer toggle's label is the `drawer` line of
+`ui-views/src/phone/destinations.tsv`, which the tour taps. Each screen ported
+onto the shell must expose the instance's own data (titles, summaries,
+bodies) as content-desc or text, so the tour can wait for it by its words.
+
+## Debug launch arguments
+
+Debug builds only (`src/debug`'s `readLaunchArguments`; the release reader
+ignores every one, held by `LaunchArgumentsReleaseTest`), passed as `--es`
+string extras: `debug.instance`, `debug.pairing_code`,
+`debug.locked_instance`, `debug.app_version`, `debug.path=pairing`, and
+`debug.trust_first_key=true`, which accepts the first manifest key the
+instance offers (never a changed one) so the tour reaches the shell.
+
 ## Motion
 
 None of the host's own. The drawer is the shared frame's; a pushed page
