@@ -144,7 +144,8 @@
         margin: 0 var(--sp-space-2);
     }
     .sp-topbar__search-hint,
-    .sp-topbar__search-status {
+    .sp-topbar__search-status,
+    .sp-topbar__command {
         display: none;
     }
 }
