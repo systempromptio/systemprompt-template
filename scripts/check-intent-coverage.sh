@@ -60,7 +60,9 @@ check() {
     while IFS="$(printf '\t')" read -r file enum variant; do
         [ -n "$variant" ] || continue
         n=$((n + 1))
-        if ! printf '%s\n' "$keys" | grep -qxF "$enum::$variant"; then
+        # Why: a here-string, not a pipe: under pipefail a grep -q that exits at
+        # its first match can kill the writer and fail the pipeline at random.
+        if ! grep -qxF "$enum::$variant" <<< "$keys"; then
             echo "check-intent-coverage: $file: $enum::$variant has no chord( or palette( entry" >&2
             bad=$((bad + 1))
         fi

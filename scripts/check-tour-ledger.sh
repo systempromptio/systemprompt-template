@@ -124,7 +124,7 @@ EOF
         [ -n "$what" ] || { echo "check-tour-ledger: $known:$n: $expect $rule: says nothing of what fails"; errs=$((errs + 1)); }
         if [ ! -f "$file" ]; then
             echo "check-tour-ledger: $known:$n: stale, no expectation $expect"; errs=$((errs + 1))
-        elif [ "$rule" != focus_order ] && ! rules_of "$file" | grep -qxF "$rule"; then
+        elif [ "$rule" != focus_order ] && ! grep -qxF "$rule" <<< "$(rules_of "$file")"; then
             echo "check-tour-ledger: $known:$n: stale, $expect has no rule $rule"; errs=$((errs + 1))
         fi
     done < "$root/$known"
