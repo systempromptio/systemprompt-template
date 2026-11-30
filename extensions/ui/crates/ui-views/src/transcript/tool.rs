@@ -185,6 +185,7 @@ pub fn tool<S: 'static>(ctx: &Ctx<'_, S>, call: &ToolRow, run: Run, rule: Option
         .min_h(look::hit(t, size))
         .px(s.sm)
         .hover_fill(k.c.hover)
+        .focus_ring(s.xxs, -s.xxs, k.c.border_focus)
         .on_press(move |state: &mut S| send(state, TranscriptIntent::ToggleRow(target.clone())));
     let r = k.radius.md;
     let corners = [

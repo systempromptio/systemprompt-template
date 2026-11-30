@@ -90,6 +90,7 @@ fn meter(t: &Tokens, tokens: u64, size: SizeClass) -> El {
         .help(label)
         .font(look::tabular(TextRole::Meta.style(t, size)))
         .color(t.kit.c.text_muted)
+        .truncate()
 }
 
 fn surface<S: 'static>(

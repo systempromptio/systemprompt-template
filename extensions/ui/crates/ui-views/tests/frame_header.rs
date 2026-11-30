@@ -5,8 +5,8 @@ use systemprompt_screens::session_header::{HeaderState, RunPhase};
 use systemprompt_ui_views::frame::{FrameIntent, SizeClass};
 
 use crate::common::{
-    BRAND, DESKTOP, Host, LONG, PHONE, Run, assert_labelled, assert_still, find, has, header_view,
-    height, matrix, run,
+    BRAND, DESKTOP, Host, LONG, PHONE, Run, assert_labelled, assert_still, find, frame_view, has,
+    header_view, height, matrix, run,
 };
 
 fn title_key(host: &Host) -> String {
@@ -126,4 +126,35 @@ fn long_title_truncates_and_compact_keeps_one_line() {
         (a - b).abs() < 1.0,
         "compact keeps the changes beside the title"
     );
+}
+
+// In a narrow window the header's pills narrow and are cut inside their own
+// boxes rather than running under the toolbar's trailing icons (N8).
+#[test]
+fn the_header_yields_before_the_trailing_icons() {
+    let mut host = Host::new(BRAND, false);
+    host.selected = Some(0);
+    let mut header = host.ready(0);
+    if let HeaderState::Ready(h) = &mut header {
+        h.title = Some(LONG.to_owned());
+        h.run = RunPhase::Retry {
+            attempt: 2,
+            next_ms: 4_000,
+        };
+        h.failed = true;
+    }
+    host.header = Some(header);
+    let rt = run(host, frame_view, (640.0, 800.0));
+    let edge = ["open-palette", "toggle-inspector"]
+        .map(|k| find(&rt, k).rect[0])
+        .into_iter()
+        .fold(f32::INFINITY, f32::min);
+    for key in ["run-retry", "failed", "changes"] {
+        let e = find(&rt, key);
+        let end = e.rect[0] + e.rect[2];
+        assert!(
+            end <= edge + 0.5,
+            "{key} ends at {end}, past the icons at {edge}"
+        );
+    }
 }

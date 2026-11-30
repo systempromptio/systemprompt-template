@@ -159,6 +159,6 @@ fn destination<S: 'static>(t: &Tokens, d: &Destination, size: SizeClass, send: D
         );
     }
     k.interactive(item.focusable(true))
-        .focus_ring(s.xxs, s.none, k.c.border_focus)
+        .focus_ring(s.xxs, -s.xxs, k.c.border_focus)
         .on_press(move |state: &mut S| send(state, FrameIntent::OpenDestination(id.clone())))
 }
