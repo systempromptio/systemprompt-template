@@ -9,7 +9,7 @@ use systemprompt_harness::client::screen::governance::{Ago, Fix, SyncLine};
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::governance::{
     GOVERNANCE_KEY, GovernanceIntent, LIVE_LINE_KEY, PageLoad, PolicyRefusal, PolicySource,
-    touch_height,
+    two_line_height,
 };
 use systemprompt_ui_views::transcript::RowRef;
 
@@ -72,8 +72,8 @@ fn loading_rows_stand_where_the_rules_land() {
                 (skeleton[1] - rule[1]).abs() < 0.5,
                 "the first rule lands on its placeholder"
             );
-            assert!((skeleton[3] - touch_height(t, size)).abs() < 0.5);
-            assert!((rule[3] - touch_height(t, size)).abs() < 0.5);
+            assert!((skeleton[3] - two_line_height(t, size)).abs() < 0.5);
+            assert!((rule[3] - two_line_height(t, size)).abs() < 0.5);
         }
     }
 }

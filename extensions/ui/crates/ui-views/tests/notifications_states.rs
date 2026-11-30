@@ -6,7 +6,7 @@
 use systemprompt_engine::config::{Action, Rule};
 use systemprompt_ui_views::components::theme::rune::Key;
 use systemprompt_ui_views::frame::SizeClass;
-use systemprompt_ui_views::governance::{PageLoad, PolicyRefusal, PolicySource, touch_height};
+use systemprompt_ui_views::governance::{PageLoad, PolicyRefusal, PolicySource, two_line_height};
 use systemprompt_ui_views::notifications::{INBOX_KEY, NotificationIntent, notice_toast};
 use systemprompt_ui_views::transcript::RowRef;
 
@@ -107,8 +107,8 @@ fn loading_rows_stand_where_the_notices_land() {
                 find(&ready, "inbox-header").rect
             );
             let row = find(&loading, "inbox-loading-row-0").rect;
-            assert!((row[3] - touch_height(t, size)).abs() < 0.5);
-            assert!(find(&ready, "notice-n3").rect[3] + 0.5 >= touch_height(t, size));
+            assert!((row[3] - two_line_height(t, size)).abs() < 0.5);
+            assert!(find(&ready, "notice-n3").rect[3] + 0.5 >= two_line_height(t, size));
         }
     }
 }
