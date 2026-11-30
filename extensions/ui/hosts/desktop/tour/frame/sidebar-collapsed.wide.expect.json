@@ -1,0 +1,53 @@
+{
+  "story": "sidebar-collapsed",
+  "purpose": "The collapsed sidebar is out of the tree; the toggle reads Show sidebar",
+  "nodes": [
+    {
+      "key": "toggle-sidebar",
+      "role": "button",
+      "label": "Show sidebar",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "main",
+      "role": "main"
+    },
+    {
+      "key": "titlebar",
+      "role": "banner",
+      "label": "Title bar"
+    },
+    {
+      "key": "project-switcher",
+      "role": "button",
+      "label": "enterprise-demo"
+    },
+    {
+      "key": "sync",
+      "role": "status",
+      "label": "Synced 5 min ago"
+    }
+  ],
+  "focus": [
+    "toggle-sidebar",
+    "project-switcher"
+  ],
+  "layout": [
+    {
+      "rule": "in_viewport",
+      "node": "toggle-sidebar"
+    },
+    {
+      "rule": "in_viewport",
+      "node": "home"
+    }
+  ]
+}

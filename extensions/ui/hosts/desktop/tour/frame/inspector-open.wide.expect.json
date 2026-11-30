@@ -1,0 +1,192 @@
+{
+  "story": "inspector-open",
+  "purpose": "The inspector beside, over or instead of the session, by size class",
+  "nodes": [
+    {
+      "key": "inspector-empty",
+      "role": "group",
+      "label": "Session details",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "sidebar",
+      "role": "navigation",
+      "label": "Sidebar",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "toggle-sidebar",
+      "role": "button",
+      "label": "Hide sidebar",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "new-session",
+      "role": "button",
+      "label": "New session"
+    },
+    {
+      "key": "search",
+      "role": "search",
+      "label": "Search"
+    },
+    {
+      "key": "input",
+      "role": "text-input",
+      "label": "Search sessions"
+    },
+    {
+      "key": "title",
+      "role": "heading",
+      "label": "Sessions"
+    },
+    {
+      "key": "session-list-scroll-area",
+      "role": "list-box"
+    },
+    {
+      "key": "session-list",
+      "role": "scroll-view",
+      "label": "Session list"
+    },
+    {
+      "key": "day-Today",
+      "role": "heading",
+      "label": "Today"
+    },
+    {
+      "key": "session-ses_00000000000000000000000001",
+      "role": "list-box-option",
+      "label": "Fix the login flow",
+      "states": {
+        "selected": true
+      }
+    },
+    {
+      "key": "expander",
+      "role": "button",
+      "label": "Show subtasks"
+    },
+    {
+      "key": "session-ses_00000000000000000000000003",
+      "role": "list-box-option",
+      "label": "Write the release notes"
+    },
+    {
+      "key": "running",
+      "role": "status",
+      "label": "Running",
+      "states": {
+        "busy": true
+      }
+    },
+    {
+      "key": "day-Yesterday",
+      "role": "heading",
+      "label": "Yesterday"
+    },
+    {
+      "key": "session-ses_00000000000000000000000004",
+      "role": "list-box-option",
+      "label": "Draft the migration plan"
+    },
+    {
+      "key": "destinations",
+      "role": "list",
+      "label": "Destinations"
+    },
+    {
+      "key": "destination-approvals",
+      "role": "link",
+      "label": "Approvals"
+    },
+    {
+      "key": "destination-inbox",
+      "role": "link",
+      "label": "Inbox"
+    },
+    {
+      "key": "destination-drive",
+      "role": "link",
+      "label": "Drive"
+    },
+    {
+      "key": "destination-settings",
+      "role": "link",
+      "label": "Settings"
+    },
+    {
+      "key": "instance-name",
+      "role": "button",
+      "label": "Production"
+    },
+    {
+      "key": "sync",
+      "role": "status",
+      "label": "Synced 5 min ago"
+    },
+    {
+      "key": "main",
+      "role": "main"
+    },
+    {
+      "key": "titlebar",
+      "role": "banner",
+      "label": "Title bar"
+    },
+    {
+      "key": "project-switcher",
+      "role": "button",
+      "label": "enterprise-demo"
+    },
+    {
+      "key": "toggle-inspector",
+      "role": "button",
+      "label": "Hide details",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "header-title-ses_00000000000000000000000001",
+      "role": "heading",
+      "label": "Fix the login flow"
+    },
+    {
+      "key": "inspector",
+      "role": "complementary",
+      "label": "Details",
+      "states": {
+        "expanded": true
+      }
+    }
+  ],
+  "focus": [
+    "toggle-sidebar",
+    "new-session",
+    "input",
+    "session-ses_00000000000000000000000001",
+    "destination-approvals",
+    "instance-name",
+    "project-switcher",
+    "toggle-inspector"
+  ],
+  "layout": [
+    {
+      "rule": "in_viewport",
+      "node": "inspector-empty"
+    }
+  ]
+}

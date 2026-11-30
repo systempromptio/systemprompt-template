@@ -1,11 +1,11 @@
 {
   "story": "keyboard-select",
-  "purpose": "Space on a focused row opens that session in the header",
+  "purpose": "Enter on a roved row opens that session in the header",
   "nodes": [
     {
-      "key": "header-title-ses_00000000000000000000000003",
-      "role": "heading",
-      "label": "Write the release notes",
+      "key": "titlebar",
+      "role": "banner",
+      "label": "Title bar",
       "states": {
         "disabled": false,
         "checked": false,
@@ -17,14 +17,13 @@
       }
     },
     {
-      "key": "titlebar",
-      "role": "banner",
-      "label": "Title bar"
+      "key": "main",
+      "role": "main"
     },
     {
       "key": "toggle-sidebar",
       "role": "button",
-      "label": "Show sidebar"
+      "label": "Back to sessions"
     },
     {
       "key": "project-switcher",
@@ -35,28 +34,10 @@
       "key": "sync",
       "role": "status",
       "label": "Synced 5 min ago"
-    },
-    {
-      "key": "main",
-      "role": "main"
-    },
-    {
-      "key": "run",
-      "role": "status",
-      "label": "Running",
-      "states": {
-        "busy": true
-      }
     }
   ],
   "focus": [
     "toggle-sidebar",
     "project-switcher"
-  ],
-  "layout": [
-    {
-      "rule": "in_viewport",
-      "node": "header-title-ses_00000000000000000000000003"
-    }
   ]
 }

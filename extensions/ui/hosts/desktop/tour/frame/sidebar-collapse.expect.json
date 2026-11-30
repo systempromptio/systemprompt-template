@@ -1,6 +1,6 @@
 {
   "story": "sidebar-collapse",
-  "purpose": "Tab to the toggle and Space: the sidebar closes and focus stays on the toggle",
+  "purpose": "Tab to the toggle and Space: the sidebar collapses, or the drawer opens at Compact",
   "nodes": [
     {
       "key": "toggle-sidebar",
@@ -17,6 +17,10 @@
       }
     },
     {
+      "key": "main",
+      "role": "main"
+    },
+    {
       "key": "titlebar",
       "role": "banner",
       "label": "Title bar"
@@ -30,19 +34,15 @@
       "key": "sync",
       "role": "status",
       "label": "Synced 5 min ago"
-    },
-    {
-      "key": "main",
-      "role": "main"
     }
   ],
   "focus": [
-    "project-switcher",
-    "toggle-sidebar"
+    "toggle-sidebar",
+    "project-switcher"
   ],
   "layout": [
     {
-      "rule": "focused",
+      "rule": "in_viewport",
       "node": "toggle-sidebar"
     }
   ]

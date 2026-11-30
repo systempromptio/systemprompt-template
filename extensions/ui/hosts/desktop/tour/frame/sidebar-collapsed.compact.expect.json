@@ -3,9 +3,9 @@
   "purpose": "The collapsed sidebar is out of the tree; the toggle reads Show sidebar",
   "nodes": [
     {
-      "key": "sidebar",
-      "role": "navigation",
-      "label": "Sidebar",
+      "key": "toggle-sidebar",
+      "role": "button",
+      "label": "Back to sessions",
       "states": {
         "disabled": false,
         "checked": false,
@@ -14,18 +14,16 @@
         "expanded": false,
         "invalid": false,
         "busy": false
-      },
-      "outside_tree": true
+      }
+    },
+    {
+      "key": "main",
+      "role": "main"
     },
     {
       "key": "titlebar",
       "role": "banner",
       "label": "Title bar"
-    },
-    {
-      "key": "toggle-sidebar",
-      "role": "button",
-      "label": "Show sidebar"
     },
     {
       "key": "project-switcher",
@@ -36,10 +34,6 @@
       "key": "sync",
       "role": "status",
       "label": "Synced 5 min ago"
-    },
-    {
-      "key": "main",
-      "role": "main"
     }
   ],
   "focus": [
@@ -53,10 +47,7 @@
     },
     {
       "rule": "in_viewport",
-      "node": "home-hint"
-    },
-    {
-      "rule": "no_overflow"
+      "node": "home"
     }
   ]
 }

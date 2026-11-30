@@ -1,0 +1,58 @@
+{
+  "story": "home",
+  "purpose": "No session open: the greeting names the next step over the composer",
+  "nodes": [
+    {
+      "key": "home",
+      "role": "group",
+      "label": "A new session",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "main",
+      "role": "main"
+    },
+    {
+      "key": "titlebar",
+      "role": "banner",
+      "label": "Title bar"
+    },
+    {
+      "key": "toggle-sidebar",
+      "role": "button",
+      "label": "Back to sessions"
+    },
+    {
+      "key": "project-switcher",
+      "role": "button",
+      "label": "enterprise-demo"
+    },
+    {
+      "key": "sync",
+      "role": "status",
+      "label": "Synced 5 min ago"
+    }
+  ],
+  "focus": [
+    "toggle-sidebar",
+    "project-switcher"
+  ],
+  "layout": [
+    {
+      "rule": "in_viewport",
+      "node": "home"
+    },
+    {
+      "rule": "in_viewport",
+      "node": "composer-dock"
+    }
+  ]
+}

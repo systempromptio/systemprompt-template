@@ -17,9 +17,12 @@
       }
     },
     {
-      "key": "titlebar",
-      "role": "banner",
-      "label": "Title bar"
+      "key": "sidebar",
+      "role": "navigation",
+      "label": "Sidebar",
+      "states": {
+        "expanded": true
+      }
     },
     {
       "key": "toggle-sidebar",
@@ -30,32 +33,28 @@
       }
     },
     {
-      "key": "instance-name",
+      "key": "new-session",
       "role": "button",
-      "label": "Production EU West (governance.eu-west.enterprise.example)"
+      "label": "New session"
     },
     {
-      "key": "sync",
-      "role": "status",
-      "label": "Synced 5 min ago"
+      "key": "search",
+      "role": "search",
+      "label": "Search"
     },
     {
-      "key": "sidebar",
-      "role": "navigation",
-      "label": "Sidebar",
-      "states": {
-        "expanded": true
-      }
+      "key": "input",
+      "role": "text-input",
+      "label": "Search sessions"
     },
     {
-      "key": "sessions-heading/title",
+      "key": "title",
       "role": "heading",
       "label": "Sessions"
     },
     {
-      "key": "new-session",
-      "role": "button",
-      "label": "New session"
+      "key": "session-list-scroll-area",
+      "role": "list-box"
     },
     {
       "key": "session-list",
@@ -63,7 +62,7 @@
       "label": "Session list"
     },
     {
-      "key": "day-Today/title",
+      "key": "day-Today",
       "role": "heading",
       "label": "Today"
     },
@@ -86,7 +85,15 @@
       "label": "Write the release notes"
     },
     {
-      "key": "day-Yesterday/title",
+      "key": "running",
+      "role": "status",
+      "label": "Running",
+      "states": {
+        "busy": true
+      }
+    },
+    {
+      "key": "day-Yesterday",
       "role": "heading",
       "label": "Yesterday"
     },
@@ -96,8 +103,53 @@
       "label": "Draft the migration plan"
     },
     {
+      "key": "destinations",
+      "role": "list",
+      "label": "Destinations"
+    },
+    {
+      "key": "destination-approvals",
+      "role": "link",
+      "label": "Approvals"
+    },
+    {
+      "key": "destination-inbox",
+      "role": "link",
+      "label": "Inbox"
+    },
+    {
+      "key": "destination-drive",
+      "role": "link",
+      "label": "Drive"
+    },
+    {
+      "key": "destination-settings",
+      "role": "link",
+      "label": "Settings"
+    },
+    {
+      "key": "instance-name",
+      "role": "button",
+      "label": "Production EU West (governance.eu-west.enterprise.example)"
+    },
+    {
+      "key": "sync",
+      "role": "status",
+      "label": "Synced 5 min ago"
+    },
+    {
       "key": "main",
       "role": "main"
+    },
+    {
+      "key": "titlebar",
+      "role": "banner",
+      "label": "Title bar"
+    },
+    {
+      "key": "toggle-inspector",
+      "role": "button",
+      "label": "Show details"
     },
     {
       "key": "header-title-ses_00000000000000000000000001",
@@ -107,26 +159,22 @@
   ],
   "focus": [
     "toggle-sidebar",
-    "project-switcher",
-    "instance-name",
     "new-session",
+    "input",
     "session-ses_00000000000000000000000001",
-    "expander",
-    "session-ses_00000000000000000000000003",
-    "session-ses_00000000000000000000000004"
+    "destination-approvals",
+    "instance-name",
+    "project-switcher",
+    "toggle-inspector"
   ],
   "layout": [
-    {
-      "rule": "in_viewport",
-      "node": "project-switcher"
-    },
     {
       "rule": "in_viewport",
       "node": "header-title-ses_00000000000000000000000001"
     },
     {
       "rule": "in_viewport",
-      "node": "sync"
+      "node": "project-switcher"
     }
   ]
 }

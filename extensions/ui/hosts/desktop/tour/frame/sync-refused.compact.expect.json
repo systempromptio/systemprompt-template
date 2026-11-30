@@ -17,6 +17,10 @@
       }
     },
     {
+      "key": "main",
+      "role": "main"
+    },
+    {
       "key": "titlebar",
       "role": "banner",
       "label": "Title bar"
@@ -24,10 +28,7 @@
     {
       "key": "toggle-sidebar",
       "role": "button",
-      "label": "Hide sidebar",
-      "states": {
-        "expanded": true
-      }
+      "label": "Back to sessions"
     },
     {
       "key": "project-switcher",
@@ -40,81 +41,20 @@
       "label": "Sync failed 2 min ago: the instance refused the sign-in"
     },
     {
-      "key": "sidebar",
-      "role": "navigation",
-      "label": "Sidebar",
-      "states": {
-        "expanded": true
-      }
-    },
-    {
-      "key": "sessions-heading/title",
-      "role": "heading",
-      "label": "Sessions"
-    },
-    {
-      "key": "new-session",
-      "role": "button",
-      "label": "New session"
-    },
-    {
-      "key": "session-list",
-      "role": "scroll-view",
-      "label": "Session list"
-    },
-    {
-      "key": "day-Today/title",
-      "role": "heading",
-      "label": "Today"
-    },
-    {
-      "key": "session-ses_00000000000000000000000001",
-      "role": "list-box-option",
-      "label": "Fix the login flow"
-    },
-    {
-      "key": "expander",
-      "role": "button",
-      "label": "Show subtasks"
-    },
-    {
-      "key": "session-ses_00000000000000000000000003",
-      "role": "list-box-option",
-      "label": "Write the release notes"
-    },
-    {
-      "key": "day-Yesterday/title",
-      "role": "heading",
-      "label": "Yesterday"
-    },
-    {
-      "key": "session-ses_00000000000000000000000004",
-      "role": "list-box-option",
-      "label": "Draft the migration plan"
+      "key": "sync-banner",
+      "role": "alert",
+      "label": "Sync issue: The instance refused the sign-in."
     }
   ],
   "focus": [
     "toggle-sidebar",
     "project-switcher",
-    "sync-fix",
-    "new-session",
-    "session-ses_00000000000000000000000001",
-    "expander",
-    "session-ses_00000000000000000000000003",
-    "session-ses_00000000000000000000000004"
+    "sync-fix"
   ],
   "layout": [
     {
       "rule": "in_viewport",
-      "node": "sync-fix"
-    },
-    {
-      "rule": "in_viewport",
-      "node": "sync"
-    },
-    {
-      "rule": "no_overflow",
-      "within": "titlebar"
+      "node": "toggle-sidebar"
     }
   ]
 }

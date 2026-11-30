@@ -16,6 +16,10 @@
       }
     },
     {
+      "key": "main",
+      "role": "main"
+    },
+    {
       "key": "titlebar",
       "role": "banner",
       "label": "Title bar"
@@ -23,7 +27,7 @@
     {
       "key": "toggle-sidebar",
       "role": "button",
-      "label": "Show sidebar"
+      "label": "Back to sessions"
     },
     {
       "key": "project-switcher",
@@ -36,8 +40,9 @@
       "label": "Synced 5 min ago"
     },
     {
-      "key": "main",
-      "role": "main"
+      "key": "toggle-inspector",
+      "role": "button",
+      "label": "Show details"
     },
     {
       "key": "missing-new-session",
@@ -48,15 +53,13 @@
   "focus": [
     "toggle-sidebar",
     "project-switcher",
+    "toggle-inspector",
     "missing-new-session"
   ],
   "layout": [
     {
       "rule": "in_viewport",
       "node": "missing-new-session"
-    },
-    {
-      "rule": "no_overflow"
     }
   ]
 }

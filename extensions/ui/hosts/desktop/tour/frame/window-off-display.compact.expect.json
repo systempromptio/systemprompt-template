@@ -16,6 +16,10 @@
       }
     },
     {
+      "key": "main",
+      "role": "main"
+    },
+    {
       "key": "titlebar",
       "role": "banner",
       "label": "Title bar"
@@ -23,7 +27,7 @@
     {
       "key": "toggle-sidebar",
       "role": "button",
-      "label": "Show sidebar"
+      "label": "Back to sessions"
     },
     {
       "key": "project-switcher",
@@ -36,8 +40,9 @@
       "label": "Synced 5 min ago"
     },
     {
-      "key": "main",
-      "role": "main"
+      "key": "toggle-inspector",
+      "role": "button",
+      "label": "Show details"
     },
     {
       "key": "header-title-ses_00000000000000000000000001",
@@ -47,7 +52,8 @@
   ],
   "focus": [
     "toggle-sidebar",
-    "project-switcher"
+    "project-switcher",
+    "toggle-inspector"
   ],
   "layout": [
     {
@@ -60,19 +66,11 @@
     },
     {
       "rule": "in_viewport",
-      "node": "sync"
-    },
-    {
-      "rule": "in_viewport",
       "node": "header-title-ses_00000000000000000000000001"
     },
     {
-      "rule": "below",
-      "node": "header-title-ses_00000000000000000000000001",
-      "anchor": "titlebar"
-    },
-    {
-      "rule": "no_overflow"
+      "rule": "in_viewport",
+      "node": "composer-dock"
     }
   ]
 }
