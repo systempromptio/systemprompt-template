@@ -1,0 +1,192 @@
+// The conversation inside the real frame: one reading column the frame owns,
+// which the transcript and the composer fill to the same two edges at every
+// size; the last row clear of the dock; the empty session as the frame's
+// home; the session header on one line; the composer's action row on one
+// line at control height; and Send's disabled skin.
+
+use systemprompt_ui_views::components::theme::rune::{ElementInfo, Runtime};
+
+use crate::conv::{BRAND, PHONE, SessionHost, WIDE, at, find, has, matrix, run_at};
+
+const EPS: f32 = 0.5;
+
+fn edges(e: &ElementInfo) -> (f32, f32) {
+    (e.rect[0], e.rect[0] + e.rect[2])
+}
+
+fn bottom(e: &ElementInfo) -> f32 {
+    e.rect[1] + e.rect[3]
+}
+
+fn centre_y(e: &ElementInfo) -> f32 {
+    e.rect[1] + e.rect[3] / 2.0
+}
+
+// The rows the list has mounted, each the direct child of the rows column.
+fn rows(rt: &Runtime<SessionHost>) -> Vec<ElementInfo> {
+    rt.elements()
+        .into_iter()
+        .filter(|e| {
+            !e.exiting
+                && e.path
+                    .split_once("transcript-rows/")
+                    .is_some_and(|(_, rest)| !rest.contains('/'))
+        })
+        .collect()
+}
+
+#[test]
+fn transcript_and_composer_share_both_edges_at_every_size() {
+    for (brand, dark, size) in matrix() {
+        let rt = run_at(SessionHost::sized(brand, dark, size), size);
+        let list = edges(&find(&rt, "transcript-rows"));
+        let dock = edges(&find(&rt, "composer-surface"));
+        assert!(
+            (list.0 - dock.0).abs() < EPS && (list.1 - dock.1).abs() < EPS,
+            "{brand:?} {dark} {size:?}: list {list:?}, composer {dock:?}"
+        );
+        for row in rows(&rt) {
+            let r = edges(&row);
+            assert!(
+                (r.0 - list.0).abs() < EPS && (r.1 - list.1).abs() < EPS,
+                "{size:?}: row {:?} at {r:?}, list {list:?}",
+                row.key
+            );
+        }
+    }
+}
+
+#[test]
+fn the_frame_owns_the_one_measure() {
+    let host = SessionHost::sized(BRAND, false, WIDE);
+    let t = host.tokens();
+    let rt = run_at(host, WIDE);
+    let reading = find(&rt, "reading");
+    let list = find(&rt, "transcript-rows");
+    assert!(
+        (list.rect[2] - reading.rect[2]).abs() < EPS,
+        "the list {} is narrower than the frame's column {}",
+        list.rect[2],
+        reading.rect[2]
+    );
+    assert!((reading.rect[2] - t.layout.row_tall * 18.0).abs() < EPS);
+    let host = SessionHost::sized(BRAND, false, PHONE);
+    let gutter = host.tokens().layout.space.md;
+    let rt = run_at(host, PHONE);
+    let list = find(&rt, "transcript-rows");
+    assert!(
+        (list.rect[2] - (PHONE.0 - 2.0 * gutter)).abs() < EPS,
+        "compact list {} wide",
+        list.rect[2]
+    );
+}
+
+#[test]
+fn the_last_row_is_never_under_the_composer() {
+    for (brand, dark, size) in matrix() {
+        let host = SessionHost::sized(brand, dark, size);
+        let step = host.tokens().layout.space.md;
+        let rt = run_at(host, size);
+        let top = find(&rt, "composer-surface").rect[1];
+        let last = rows(&rt).iter().map(bottom).fold(f32::MIN, f32::max);
+        assert!(
+            last + step <= top + EPS,
+            "{size:?}: the last row ends at {last}, the composer starts at {top}"
+        );
+        let first = rows(&rt).iter().map(|e| e.rect[1]).fold(f32::MAX, f32::min);
+        let viewport = find(&rt, "transcript-rows");
+        assert!(first >= viewport.rect[1] + step - EPS);
+    }
+}
+
+#[test]
+fn the_empty_session_is_the_frames_home() {
+    for (brand, dark, size) in matrix() {
+        let mut host = SessionHost::sized(brand, dark, size);
+        host.empty = true;
+        let t = host.tokens();
+        let rt = run_at(host, size);
+        let greeting = find(&rt, "greeting");
+        assert_eq!(greeting.role, "heading");
+        assert!((greeting.text_style.unwrap().size - t.headings.heading.size).abs() < 0.01);
+        let surface = find(&rt, "composer-surface");
+        assert!(surface.path.contains("/reading/"), "{}", surface.path);
+        assert!(!has(&rt, "composer-dock"), "one composer, centred");
+        assert!(has(&rt, "suggestions"));
+        let reading = find(&rt, "reading");
+        let middle = reading.rect[1] + reading.rect[3] / 2.0;
+        let body = find(&rt, "empty-session");
+        assert!(
+            (centre_y(&body) - middle).abs() < reading.rect[3] / 6.0,
+            "{size:?}: the empty session is not centred"
+        );
+    }
+}
+
+#[test]
+fn the_session_header_is_one_line_at_every_size() {
+    for (brand, dark, size) in matrix() {
+        let host = SessionHost::sized(brand, dark, size);
+        let compact = host.size.is_compact();
+        let rt = run_at(host, size);
+        let title = at(&rt, "header-ready/title-slot");
+        let changes = find(&rt, "changes");
+        assert_eq!(changes.role, "button");
+        assert!(changes.focusable);
+        assert!(
+            (centre_y(&title) - centre_y(&changes)).abs() < 1.0,
+            "{size:?}: the title and the changes are on two lines"
+        );
+        assert_eq!(has(&rt, "header-model"), !compact, "{size:?}");
+        if !compact {
+            assert!((centre_y(&find(&rt, "header-model")) - centre_y(&title)).abs() < 1.0);
+        }
+    }
+}
+
+#[test]
+fn the_action_row_is_one_line_at_control_height() {
+    for (brand, dark, size) in matrix() {
+        let host = SessionHost::sized(brand, dark, size);
+        let t = host.tokens();
+        let compact = host.size.is_compact();
+        let rt = run_at(host, size);
+        let send = find(&rt, "send");
+        let line = centre_y(&send);
+        let control = if compact {
+            t.layout.min_hit_target
+        } else {
+            send.rect[3]
+        };
+        for key in ["attach", "model-chip", "composer-meter"] {
+            let e = find(&rt, key);
+            assert!(
+                (centre_y(&e) - line).abs() < 1.0,
+                "{size:?}: {key} is off Send's line"
+            );
+            assert!(
+                e.rect[3] <= control + EPS,
+                "{size:?}: {key} is {} tall",
+                e.rect[3]
+            );
+        }
+        if !compact {
+            assert!(
+                send.rect[3] < t.layout.row_tall,
+                "{size:?}: Send is {} tall, taller than a control",
+                send.rect[3]
+            );
+        }
+    }
+}
+
+#[test]
+fn a_disabled_send_wears_the_quiet_disabled_skin() {
+    for (brand, dark, size) in matrix() {
+        let host = SessionHost::sized(brand, dark, size);
+        let accent = host.tokens().kit.c.bg_accent;
+        let rt = run_at(host, size);
+        let send = find(&rt, "send");
+        assert_ne!(send.fill, accent, "{brand:?} {dark}: a faded brand block");
+    }
+}

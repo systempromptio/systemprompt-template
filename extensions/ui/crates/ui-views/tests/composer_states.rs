@@ -1,13 +1,13 @@
 // The composer's tree in each state, in both brands and schemes at Compact,
 // Regular and Wide: send disabled, ready, sending, stop while streaming, a
 // failed send that keeps the draft, attachments, and the dock lifted over
-// the keyboard and the safe area.
+// the keyboard and the safe area, which the frame takes as its bottom inset.
 
 use std::path::PathBuf;
 
 use systemprompt_engine::run::AttachmentInput;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
-use systemprompt_ui_views::composer::{Insets, SendPhase};
+use systemprompt_ui_views::composer::SendPhase;
 
 use crate::conv::{
     BRAND, DESKTOP, PHONE, SessionHost, assert_labelled, assert_still, assert_targets, find, has,
@@ -101,10 +101,7 @@ fn the_dock_sits_above_the_keyboard_and_the_safe_area() {
     let base = run_at(SessionHost::sized(BRAND, false, PHONE), PHONE);
     let rest = find(&base, "composer-surface").rect;
     let mut host = SessionHost::sized(BRAND, false, PHONE);
-    host.insets = Insets {
-        keyboard: 300.0,
-        safe_bottom: 34.0,
-    };
+    host.safe_area = [0.0, 0.0, 300.0, 0.0];
     let lifted = run_at(host, PHONE);
     let up = find(&lifted, "composer-surface").rect;
     assert!(
@@ -113,10 +110,7 @@ fn the_dock_sits_above_the_keyboard_and_the_safe_area() {
     );
     assert!(up[1] < rest[1]);
     let mut host = SessionHost::sized(BRAND, false, PHONE);
-    host.insets = Insets {
-        keyboard: 0.0,
-        safe_bottom: 34.0,
-    };
+    host.safe_area = [0.0, 0.0, 34.0, 0.0];
     let safe = run_at(host, PHONE);
     let bottom = find(&safe, "composer-surface").rect;
     assert!(bottom[1] + bottom[3] <= PHONE.1 - 34.0 + 0.5);

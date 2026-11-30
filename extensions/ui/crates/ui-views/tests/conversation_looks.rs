@@ -1,0 +1,157 @@
+// The conversation's looks, held where a test can hold them: the person's
+// message on a quiet notched fill with its time revealed on a desktop and
+// always shown on a phone; the token count under a reply revealed on hover
+// and left out on a phone; a run of tool rows as one group with varied
+// durations; and the approval card's sentence, subject, keycaps, in-flight
+// sizes and refusal.
+
+use systemprompt_ui_views::components::theme::rune::{ElementInfo, Runtime};
+use systemprompt_ui_views::transcript::{ApprovalPhase, TranscriptState};
+
+use crate::conv::{BRAND, DESKTOP, PHONE, SessionHost, find, fixture, has, matrix, run_at};
+
+const EPS: f32 = 0.5;
+
+fn keyed(rt: &Runtime<SessionHost>, key: &str) -> Vec<ElementInfo> {
+    rt.elements()
+        .into_iter()
+        .filter(|e| e.key.as_deref() == Some(key) && !e.exiting)
+        .collect()
+}
+
+fn ending(rt: &Runtime<SessionHost>, suffix: &str) -> Vec<ElementInfo> {
+    rt.elements()
+        .into_iter()
+        .filter(|e| e.key.as_deref().is_some_and(|k| k.ends_with(suffix)) && !e.exiting)
+        .collect()
+}
+
+#[test]
+fn the_persons_message_is_a_quiet_notched_fill_at_the_trailing_edge() {
+    for (brand, dark, size) in matrix() {
+        let host = SessionHost::sized(brand, dark, size);
+        let compact = host.size.is_compact();
+        let rt = run_at(host, size);
+        let list = find(&rt, "transcript-rows").rect;
+        for bubble in keyed(&rt, "bubble") {
+            assert_eq!(
+                bubble.border_color, None,
+                "an outlined box reads as an input"
+            );
+            assert!(
+                (bubble.rect[0] + bubble.rect[2] - (list[0] + list[2])).abs() < EPS,
+                "{size:?}: not at the trailing edge"
+            );
+            assert!(bubble.rect[2] <= list[2] * 0.8 + EPS);
+        }
+        for ago in keyed(&rt, "user-ago") {
+            let want = if compact { 1.0 } else { 0.0 };
+            assert!(
+                (ago.opacity - want).abs() < 0.01,
+                "{size:?}: the time's opacity is {}",
+                ago.opacity
+            );
+        }
+    }
+}
+
+#[test]
+fn the_token_count_is_revealed_on_a_desktop_and_left_out_on_a_phone() {
+    for (brand, dark, size) in matrix() {
+        let host = SessionHost::sized(brand, dark, size);
+        let compact = host.size.is_compact();
+        let rt = run_at(host, size);
+        assert_eq!(has(&rt, "usage"), !compact, "{size:?}");
+        for count in keyed(&rt, "usage-count") {
+            assert!(count.opacity < 0.01, "shown at rest: {}", count.opacity);
+        }
+        assert!(has(&rt, "composer-meter"), "the rolling total stays");
+    }
+}
+
+#[test]
+fn a_run_of_tool_rows_reads_as_one_group() {
+    let rt = run_at(SessionHost::sized(BRAND, false, DESKTOP), DESKTOP);
+    let groups = keyed(&rt, "tool-group");
+    assert_eq!(groups.len(), 3, "the fixture's three calls");
+    for pair in groups.windows(2) {
+        let (a, b) = (&pair[0], &pair[1]);
+        assert!(
+            (a.rect[1] + a.rect[3] - b.rect[1]).abs() < EPS,
+            "a gap inside the group"
+        );
+        assert_eq!(a.fill, b.fill);
+        assert!((a.rect[0] - b.rect[0]).abs() < EPS && (a.rect[2] - b.rect[2]).abs() < EPS);
+    }
+    assert!(groups[1].border_color.is_some(), "a hairline between rows");
+    assert!(groups[0].border_color.is_none());
+    let times: Vec<String> = keyed(&rt, "tool-duration")
+        .into_iter()
+        .filter_map(|e| e.text)
+        .collect();
+    assert_eq!(times, ["38 ms", "412 ms", "8.7 s"]);
+    for subject in keyed(&rt, "tool-subject") {
+        assert!(subject.truncate);
+    }
+}
+
+fn asking(size: (f32, f32), phase: ApprovalPhase) -> Runtime<SessionHost> {
+    let mut host = SessionHost::sized(BRAND, false, size);
+    let mut state: TranscriptState = fixture::approval().1;
+    state.approvals[0].phase = phase;
+    host.transcript = state;
+    run_at(host, size)
+}
+
+#[test]
+fn the_approval_card_says_what_will_happen_and_to_what() {
+    for size in [PHONE, DESKTOP] {
+        let rt = asking(size, ApprovalPhase::Asking);
+        let effect = find(&rt, "approval-effect");
+        assert_eq!(
+            effect.text.as_deref(),
+            Some("The assistant will read this file.")
+        );
+        assert_eq!(find(&rt, "approval-patterns").text.as_deref(), Some(".env"));
+        let keycaps = ending(&rt, "-call_4-keys");
+        assert_eq!(keycaps.len(), if size == PHONE { 0 } else { 2 }, "{size:?}");
+    }
+}
+
+#[test]
+fn an_answer_in_flight_keeps_both_buttons_at_their_size() {
+    for (_, _, size) in matrix().take(3) {
+        let rest = asking(size, ApprovalPhase::Asking);
+        for phase in [ApprovalPhase::Approving, ApprovalPhase::Denying] {
+            let busy = asking(size, phase.clone());
+            for key in ["approve-call_4", "deny-call_4"] {
+                let (a, b) = (find(&rest, key).rect, find(&busy, key).rect);
+                assert!(
+                    (a[2] - b[2]).abs() < EPS && (a[3] - b[3]).abs() < EPS,
+                    "{size:?} {phase:?}: {key} went from {a:?} to {b:?}"
+                );
+            }
+            assert!(has(&busy, "spinner"), "{phase:?}: no progress shown");
+        }
+    }
+}
+
+#[test]
+fn a_refused_answer_names_the_cause_and_the_next_step() {
+    let rt = asking(
+        DESKTOP,
+        ApprovalPhase::Refused {
+            cause: "The instance could not record the answer".to_owned(),
+        },
+    );
+    let banner = find(&rt, "approval-refused");
+    let words = rt
+        .elements()
+        .into_iter()
+        .filter(|e| e.path.starts_with(&banner.path))
+        .filter_map(|e| e.text.or(e.label))
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(words.contains("could not record"), "{words}");
+    assert!(words.contains("Approve or deny it again"), "{words}");
+}

@@ -203,7 +203,8 @@ pub fn tool(call: CallId, name: &str, state: ToolState) -> PartBody {
     }
 }
 
-pub fn done(input: JsonMap, output: &str, title: &str, metadata: JsonMap) -> ToolState {
+// Why: each call takes its own time, as real calls do: `ms` from start to end.
+pub fn done(input: JsonMap, output: &str, title: &str, metadata: JsonMap, ms: i64) -> ToolState {
     ToolState::Completed {
         input: input.into(),
         output: output.to_owned(),
@@ -211,7 +212,7 @@ pub fn done(input: JsonMap, output: &str, title: &str, metadata: JsonMap) -> Too
         metadata,
         attachments: Vec::new(),
         started: NOW - 3 * MINUTE,
-        ended: NOW - 3 * MINUTE + 1_240,
+        ended: NOW - 3 * MINUTE + ms,
     }
 }
 
@@ -262,9 +263,9 @@ pub fn convo() -> Convo {
         vec![
             reasoning("The 401 comes from verify(); the token it gets is empty."),
             text(PLAN),
-            tool(read, "read", done(obj(&[("path", "src/auth/login.rs")]), "pub async fn login(req: Request) -> Response {", "src/auth/login.rs", JsonMap::new())),
-            tool(edit, "edit", done(obj(&[("path", "src/auth/login.rs")]), "Edited 1 line", "src/auth/login.rs", obj(&[("diff", DIFF)]))),
-            tool(shell, "shell", done(obj(&[("command", "cargo test -p auth")]), "running 14 tests\ntest result: ok. 14 passed; 0 failed", "cargo test -p auth", exit_ok())),
+            tool(read, "read", done(obj(&[("path", "src/auth/login.rs")]), "pub async fn login(req: Request) -> Response {", "src/auth/login.rs", JsonMap::new(), 38)),
+            tool(edit, "edit", done(obj(&[("path", "src/auth/login.rs")]), "Edited 1 line", "src/auth/login.rs", obj(&[("diff", DIFF)]), 412)),
+            tool(shell, "shell", done(obj(&[("command", "cargo test -p auth")]), "running 14 tests\ntest result: ok. 14 passed; 0 failed", "cargo test -p auth", exit_ok(), 8_730)),
             text("Fixed. The handler now reads the token from the body, and the **14** auth tests pass."),
         ],
         18_420,
@@ -352,19 +353,4 @@ pub fn failed_reply(kind: MessageErrorKind) -> TranscriptState {
         usage: 0,
     });
     c.state()
-}
-
-// A long session: rows prompts and replies, alternating.
-pub fn long(rows: usize) -> Convo {
-    let mut c = Convo::new(NOW - DAY);
-    for i in 0..rows / 2 {
-        c.user(&format!("Question {i}: what does module {i} do?"), &[]);
-        c.reply(Reply::done(
-            vec![text(&format!(
-                "Module {i} parses the config section {i} and checks its keys."
-            ))],
-            0,
-        ));
-    }
-    c
 }
