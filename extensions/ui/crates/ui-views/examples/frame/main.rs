@@ -1,0 +1,193 @@
+//! The frame views in each of their states, for headless pictures:
+//!   cargo run -p systemprompt-ui-views --example frame -- [--brand graphite]
+//!       --scene <state> --theme light|dark --snap <png> [--size WxH]
+//! The size class follows the width `--size` gives (Compact under 600,
+//! Wide from 1280). Every other flag goes to Rune's tooling parser, as the
+//! desktop host does.
+
+mod state;
+
+use state::{CLASS, FrameDemo, SCENES, WIDTH, apply};
+use systemprompt_harness::client::screen::frame::{FrameModel, MainArea, TitleBarModel};
+use systemprompt_harness::client::screen::governance::InstanceName;
+use systemprompt_harness::client::screen::session_header::HeaderState;
+use systemprompt_ui_views::components::empty_state::EmptyState;
+use systemprompt_ui_views::components::glyphs as kit_glyphs;
+use systemprompt_ui_views::components::surface::{Elevation, Surface};
+use systemprompt_ui_views::components::theme::rune::{App, AppSpec, Cx, El, col, text};
+use systemprompt_ui_views::components::theme::rune_kit::{TextInput, glyphs};
+use systemprompt_ui_views::components::theme::{Embedded, Tokens, UiTheme, current, install};
+use systemprompt_ui_views::frame::{
+    Destination, FrameEvents, FrameParts, SidebarParts, SizeClass, TitleBarStatus, frame, home,
+    session_header, sidebar, titlebar,
+};
+
+const TITLE: &str = "Frame views";
+const SIZE: (f32, f32) = (1280.0, 800.0);
+const INSPECTOR: &str = "Session details";
+const INSPECTOR_BODY: &str = "Files, tools and costs for the open session appear here.";
+const SEARCH: &str = "Search sessions";
+const SEARCH_HINT: &str = "Search";
+const COMPOSER_HINT: &str = "Ask, or type / for commands";
+
+fn view(state: &FrameDemo, cx: &mut Cx<FrameDemo>) -> El {
+    let t = current().tokens(cx.system_dark());
+    let size = if state.compact {
+        SizeClass::Compact
+    } else {
+        CLASS.get().copied().unwrap_or_default()
+    };
+    // Why: on a phone the drawer's own state says whether it is open: Escape
+    // and the scrim close it without an intent.
+    let open = if size.is_compact() {
+        state.drawer.is_open()
+    } else {
+        state.open
+    };
+    let instance = InstanceName::Label("Production".to_owned());
+    let status = TitleBarStatus {
+        instance: Some(&instance),
+        sync: state.sync,
+        // Why: a compact picture stands for a phone, which has no window
+        // buttons; a headless run reports the macOS ones at every width.
+        window_controls: if size.is_compact() {
+            0.0
+        } else {
+            cx.titlebar_inset()
+        },
+        inspector: state.selected.map(|_| state.inspector),
+    };
+    let bar = TitleBarModel {
+        sidebar_open: open,
+        project: state.project.clone(),
+        projects: 2,
+        signed_in: true,
+    };
+    let destinations = destinations();
+    let side = SidebarParts {
+        destinations: &destinations,
+        search: Some(
+            TextInput::new(&state.search)
+                .label(SEARCH)
+                .placeholder(SEARCH_HINT)
+                .width(None)
+                .on_edit(|s: &mut FrameDemo| &mut s.search)
+                .build(&t.kit)
+                .key("search-field"),
+        ),
+        filter: None,
+        status,
+        signed_in: true,
+        open,
+    };
+    let model = FrameModel::<()> {
+        gated: false,
+        sidebar_open: open,
+        main: state
+            .selected
+            .map_or(MainArea::Home, |i| MainArea::Session(state.ids[i].clone())),
+    };
+    let main = match state.selected {
+        Some(_) => col().key("transcript-placeholder"),
+        None => home(t, size),
+    };
+    let mut parts = FrameParts::new(
+        titlebar(t, &bar, &status, size, apply),
+        sidebar(t, &state.sidebar(), side, size, apply),
+        main,
+    );
+    if let Some(i) = state.selected {
+        parts.header = Some(session_header(
+            t,
+            state.header.as_ref().unwrap_or(&HeaderState::Loading),
+            &state.ids[i],
+            size,
+            apply,
+        ));
+    }
+    parts.composer = Some(composer(t));
+    parts.drawer = state.drawer;
+    parts.inspector_drawer = state.inspector_drawer;
+    parts.reduced_motion = cx.is_reduced_motion();
+    parts.safe_area = cx.safe_area();
+    parts.width = WIDTH.get().copied().unwrap_or(SIZE.0);
+    if state.inspector {
+        parts.inspector = Some(
+            EmptyState::new("inspector-empty", INSPECTOR)
+                .description(INSPECTOR_BODY)
+                .build(t),
+        );
+    }
+    let events = FrameEvents {
+        send: apply,
+        drawer: |s: &mut FrameDemo| &mut s.drawer,
+        inspector: |s: &mut FrameDemo| &mut s.inspector_drawer,
+    };
+    frame(t, &model, size, parts, events)
+}
+
+// Why: the composer is wave 8's view; this stands in for its dock so the
+// pictures show where it sits and how much room it takes.
+fn composer(t: &Tokens) -> El {
+    Surface::new("composer-placeholder")
+        .elevation(Elevation::Floating)
+        .child(
+            text(COMPOSER_HINT)
+                .font(t.kit.ty.ui)
+                .color(t.kit.c.text_muted),
+        )
+        .build(t)
+        .w_full()
+        .min_h(t.layout.row_tall * 2.0)
+}
+
+fn destinations() -> Vec<Destination> {
+    let d = |id: &str, label: &str, icon, count| Destination {
+        id: id.to_owned(),
+        label: label.to_owned(),
+        icon,
+        count,
+        selected: false,
+    };
+    vec![
+        d("approvals", "Approvals", &kit_glyphs::SHIELD_CHECK, Some(2)),
+        d("inbox", "Inbox", &kit_glyphs::INBOX, Some(5)),
+        d("drive", "Drive", &glyphs::FOLDER, None),
+        d("settings", "Settings", &kit_glyphs::GEAR, None),
+    ]
+}
+
+fn main() {
+    let mut brand = Embedded::Systemprompt;
+    let mut rest = Vec::new();
+    let mut args = std::env::args().skip(1);
+    while let Some(arg) = args.next() {
+        if arg == "--size" {
+            let size = args.next().unwrap_or_default();
+            let width = size.split('x').next().and_then(|w| w.parse::<f32>().ok());
+            if let Some(width) = width {
+                CLASS.get_or_init(|| SizeClass::from_width(width));
+                WIDTH.get_or_init(|| width);
+            }
+            rest.push(arg);
+            rest.push(size);
+        } else if arg == "--brand" {
+            brand = args
+                .next()
+                .and_then(|id| Embedded::from_id(&id))
+                .unwrap_or(brand);
+        } else {
+            rest.push(arg);
+        }
+    }
+    let theme = UiTheme::embedded(brand);
+    install(theme);
+    App::new(AppSpec::<FrameDemo> {
+        scenes: SCENES,
+        fonts: theme.fonts(),
+        families: theme.families(),
+        ..AppSpec::new(TITLE, SIZE, FrameDemo::default, view)
+    })
+    .args(rest)
+    .run();
+}

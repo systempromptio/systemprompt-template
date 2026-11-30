@@ -66,10 +66,7 @@
                     <div class="sp-tab-panel" id="tab-linux" role="tabpanel" aria-labelledby="tab-btn-linux" hidden>
                         <p>One command &mdash; downloads, verifies the checksum, installs to <code>~/.local/bin</code>, and writes the environment.</p>
                         {{#if download_base_url}}
-                        <div class="sp-snippet">
-                            <button type="button" class="sp-btn sp-btn--sm sp-btn--copy" id="linux-copy-btn">Copy</button>
-                            <pre><code id="linux-snippet">{{install_command}}</code></pre>
-                        </div>
+                        <p>The command carries a sign-in code issued to you, so it is shown on <a href="/admin/connect">Connect</a>, which issues the code.</p>
                         <p class="sp-u-text-tertiary sp-u-text-sm">Then run <code>claude</code> — no new shell and nothing to source. The installer merges the gateway settings into <code>~/.claude/settings.json</code>, which Claude Code reads on every run, and registers the systemd user units for sync and the loopback proxy. It also writes <code>~/.config/systemprompt/env.sh</code> for other Anthropic-API clients.</p>
                         {{else}}<p>Desktop client downloads are not configured.</p>{{/if}}
                     </div>

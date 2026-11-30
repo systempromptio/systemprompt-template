@@ -1,17 +1,23 @@
-//! A raised container: a title with an optional icon, a description, actions
-//! and any body, on rune-kit's card.
+//! A raised container on the notched surface: a title with an optional icon,
+//! a label, an optional figure, actions and any body. The figure is the
+//! card's headline, set largest in tabular digits; the title names the card
+//! and the label says what the figure counts.
 
 use crate::feedback::Tone;
+use crate::layout::hairline;
 use crate::surface::{Elevation, Notch};
 use crate::theme::Tokens;
-use crate::theme::rune::{El, Icon};
-use crate::theme::rune_kit::Card as KitCard;
+use crate::theme::rune::{El, Icon, TextStyle, col, el, icon, row, text};
+
+// Why: OpenType tabular figures, so a changing count keeps its width.
+const TABULAR: &str = "'tnum' 1";
 
 /// A raised group with an accessible name from its title.
 pub struct Card {
     key: String,
     title: Option<(String, Option<&'static Icon>)>,
     description: Option<String>,
+    figure: Option<String>,
     tone: Option<Tone>,
     actions: Vec<El>,
     children: Vec<El>,
@@ -23,6 +29,7 @@ impl Card {
             key: key.into(),
             title: None,
             description: None,
+            figure: None,
             tone: None,
             actions: Vec::new(),
             children: Vec::new(),
@@ -38,6 +45,13 @@ impl Card {
     #[must_use]
     pub fn description(mut self, description: impl Into<String>) -> Self {
         self.description = Some(description.into());
+        self
+    }
+
+    // Why: the one number the card exists to show, already formatted.
+    #[must_use]
+    pub fn figure(mut self, figure: impl Into<String>) -> Self {
+        self.figure = Some(figure.into());
         self
     }
 
@@ -61,27 +75,74 @@ impl Card {
 
     pub fn build(self, t: &Tokens) -> El {
         let k = &t.kit;
-        let mut card = KitCard::new();
+        let s = &t.layout.space;
+        let mut card = col()
+            .key(self.key)
+            .role("group")
+            .padding(s.md)
+            .gap(s.xs)
+            .fill(crate::surface::fill(t, Elevation::Raised));
         if let Some(tone) = self.tone {
-            card = card.accent(tone.colors(t).solid);
+            card = card.child(rule(t, tone));
         }
         if let Some((title, glyph)) = self.title {
-            card = card.title(title, glyph);
+            card = card.label(title.clone());
+            let mut head = row().key("head").gap(s.xs).center_y();
+            if let Some(glyph) = glyph {
+                head = head.child(icon(glyph, t.icons.md).color(k.c.icon_muted).a11y_hidden());
+            }
+            card = card.child(
+                head.child(
+                    text(title)
+                        .key("title")
+                        .font(k.ty.ui_medium)
+                        .color(k.c.text_base)
+                        .a11y_hidden(),
+                ),
+            );
         }
         if let Some(description) = self.description {
-            card = card.description(description);
+            card = card.child(
+                text(description)
+                    .key("description")
+                    .font(k.ty.small)
+                    .color(k.c.text_muted),
+            );
         }
-        for action in self.actions {
-            card = card.action(action);
+        if let Some(figure) = self.figure {
+            let font = TextStyle {
+                features: TABULAR,
+                ..t.headings.display
+            };
+            card = card.child(text(figure).key("figure").font(font).color(k.c.text_base));
         }
-        for child in self.children {
-            card = card.child(child);
+        card = card.children(self.children);
+        if !self.actions.is_empty() {
+            card = card.child(
+                row()
+                    .key("actions")
+                    .pt(s.xs)
+                    .gap(s.xs)
+                    .children(self.actions),
+            );
         }
-        crate::surface::shape(
-            t,
-            card.build(k).key(self.key).fill(k.c.surface_raised),
-            Elevation::Raised,
-            Notch::Medium,
-        )
+        crate::surface::shape(t, card, Elevation::Raised, Notch::Medium)
     }
+}
+
+// Why: A tone marks the card with a rule down its leading edge, inside the
+// padding, in the tone's decorative colour (the brand orange for the
+// accent), never a text colour.
+fn rule(t: &Tokens, tone: Tone) -> El {
+    let colour = match tone {
+        Tone::Accent => t.kit.c.icon_accent,
+        other => other.colors(t).solid,
+    };
+    let s = &t.layout.space;
+    el().key("accent-rule")
+        .pin(Some(s.none), Some(s.md), None, Some(s.md))
+        .w(hairline(t))
+        .radius(t.layout.radius_full)
+        .fill(colour)
+        .a11y_hidden()
 }

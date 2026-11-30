@@ -13,9 +13,11 @@ pub const SWITCH_PROJECT: &str = "Switch project";
 pub const OPEN_PROJECT: &str = "Open a folder";
 pub const SIGNED_OUT: &str = "Not signed in";
 pub const INSTANCE: &str = "Instance";
+pub const BACK_TO_SESSION: &str = "Back to the session";
+pub const PRODUCT: &str = "systemprompt";
+pub const SYNC_ISSUE: &str = "Sync issue";
 
 pub const SIDEBAR: &str = "Sidebar";
-pub const SESSIONS: &str = "Sessions";
 pub const SESSION_LIST: &str = "Session list";
 pub const NEW_SESSION: &str = "New session";
 pub const UNTITLED: &str = "Untitled session";
@@ -24,20 +26,62 @@ pub const SHOW_SUBTASKS: &str = "Show subtasks";
 pub const HIDE_SUBTASKS: &str = "Hide subtasks";
 pub const LOADING_SESSIONS: &str = "Loading sessions";
 pub const NO_SESSIONS: &str = "No sessions yet";
-pub const NO_SESSIONS_BODY: &str = "Start one to work in this project.";
+pub const NO_SESSION_OPEN: &str = "A new session";
 pub const NO_MATCHES: &str = "No sessions match your search";
 pub const NO_MATCHES_BODY: &str = "Try other words, or clear the search.";
 pub const CLEAR_SEARCH: &str = "Clear search";
 
 pub const SESSION_HEADER: &str = "Session header";
 pub const LOADING_SESSION: &str = "Loading session";
-pub const MISSING: &str = "This session is no longer here";
-pub const MISSING_BODY: &str = "It was deleted, or it was never in this project.";
+pub const MISSING: &str = "Session not found";
+pub const MISSING_BODY: &str = "It was deleted, or it belongs to another project. Start a new session or pick one from the list.";
 pub const RETRYING: &str = "Retrying";
 pub const FAILED: &str = "Last run failed";
 pub const REVERTED: &str = "Reverted";
 pub const SUBAGENT: &str = "Subagent";
 pub const CHANGES: &str = "Changes";
+
+pub const GROUP_GENERAL: &str = "General";
+pub const GROUP_SESSIONS: &str = "Sessions";
+pub const GROUP_VIEW: &str = "View";
+pub const CMD_PALETTE: &str = "Command palette";
+pub const CMD_TOGGLE_SIDEBAR: &str = "Sidebar visibility";
+pub const CMD_OPEN_SESSION: &str = "Open the focused session";
+pub const CMD_TOGGLE_SUBTASKS: &str = "Subtasks of the focused session";
+pub const CMD_INSTANCE: &str = "Instance details";
+pub const CMD_FIX_SYNC: &str = "Sync retry";
+pub const CMD_INSPECTOR: &str = "Details panel";
+pub const CMD_OPEN_DESTINATION: &str = "Go to a destination";
+pub const GROUP_GO: &str = "Go to";
+pub const SHOW_DETAILS: &str = "Show details";
+pub const HIDE_DETAILS: &str = "Hide details";
+pub const DETAILS: &str = "Details";
+pub const DESTINATIONS: &str = "Destinations";
+pub const ACCOUNT: &str = "Account and instance";
+pub const CLOSE_SIDEBAR: &str = "Close sidebar";
+pub const SEARCH: &str = "Search";
+pub const READING: &str = "Conversation";
+pub const COMPOSER: &str = "Composer";
+
+// Why: the empty states name the key that does what their button does, so
+// a person learns it where they need it.
+#[must_use]
+pub fn no_sessions_body(shortcut: Option<&str>) -> String {
+    match shortcut {
+        Some(keys) => format!("Start one with {keys}, or with the button below."),
+        None => "Start one with the button below.".to_owned(),
+    }
+}
+
+#[must_use]
+pub fn home_body(shortcut: Option<&str>) -> String {
+    match shortcut {
+        Some(keys) => {
+            format!("Ask anything below, pick a session from the list, or start one with {keys}.")
+        },
+        None => "Ask anything below, or pick a session from the list.".to_owned(),
+    }
+}
 
 #[must_use]
 pub const fn day(bucket: DayBucket) -> &'static str {
@@ -54,7 +98,7 @@ pub const fn day(bucket: DayBucket) -> &'static str {
 pub const fn empty(list: EmptyList) -> (&'static str, &'static str) {
     match list {
         EmptyList::Loading => (LOADING_SESSIONS, ""),
-        EmptyList::NoSessions => (NO_SESSIONS, NO_SESSIONS_BODY),
+        EmptyList::NoSessions => (NO_SESSIONS, ""),
         EmptyList::NoMatches => (NO_MATCHES, NO_MATCHES_BODY),
     }
 }
@@ -94,14 +138,40 @@ const fn cause(kind: SyncErrorKind) -> &'static str {
 #[must_use]
 pub fn sync(line: SyncLine) -> String {
     match line {
+        SyncLine::Failed { kind, ago: at } => format!("Sync failed {}: {}", ago(at), cause(kind)),
+        other => sync_short(other),
+    }
+}
+
+// Why: the line beside the dot in the title bar; a failure's cause is a
+// sentence of its own (the banner on a compact width, the bar's tail on a
+// regular one), so the short line says only that it failed and when.
+#[must_use]
+pub fn sync_short(line: SyncLine) -> String {
+    match line {
         SyncLine::SignedOut => SIGNED_OUT.to_owned(),
         SyncLine::Inactive => "Not the active instance".to_owned(),
         SyncLine::NoSync => "Not synced yet".to_owned(),
         SyncLine::Waiting => "Waiting to sync".to_owned(),
         SyncLine::Syncing => "Syncing".to_owned(),
         SyncLine::Synced { ago: at } => format!("Synced {}", ago(at)),
-        SyncLine::Failed { kind, ago: at } => format!("Sync failed {}: {}", ago(at), cause(kind)),
+        SyncLine::Failed { ago: at, .. } => format!("Sync failed {}", ago(at)),
     }
+}
+
+#[must_use]
+pub fn sync_cause(line: SyncLine) -> Option<String> {
+    match line {
+        SyncLine::Failed { kind, .. } => Some(capitalised(cause(kind))),
+        _ => None,
+    }
+}
+
+fn capitalised(words: &str) -> String {
+    let mut chars = words.chars();
+    chars.next().map_or_else(String::new, |first| {
+        first.to_uppercase().chain(chars).collect::<String>() + "."
+    })
 }
 
 #[must_use]

@@ -1,0 +1,40 @@
+{
+  "story": "drawer/trailing",
+  "purpose": "The inspector as an open drawer from the trailing edge over a scrim.",
+  "nodes": [
+    {
+      "key": "inspector-drawer",
+      "role": "dialog",
+      "label": "Details",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "inspector-row-0",
+      "role": "list-box-option",
+      "label": "Model"
+    },
+    {
+      "key": "inspector-row-1",
+      "role": "list-box-option",
+      "label": "Tokens"
+    },
+    {
+      "key": "inspector-row-2",
+      "role": "list-box-option",
+      "label": "Started"
+    }
+  ],
+  "focus": [
+    "inspector-row-1",
+    "inspector-row-2",
+    "inspector-row-0"
+  ]
+}

@@ -48,7 +48,7 @@ a.sp-ai-dot:focus-visible,
 
 .sp-ai-dot--pending {
     border-color: var(--sp-warning-strong);
-    animation: sp-ai-dot-pulse 1.6s ease-in-out infinite;
+    animation: sp-ai-dot-pulse calc(var(--sp-duration-slow) * 4) var(--sp-ease-in-out) infinite;
 }
 
 @keyframes sp-ai-dot-pulse {

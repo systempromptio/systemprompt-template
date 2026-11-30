@@ -30,7 +30,7 @@
     border-radius: var(--sp-radius-sm);
     text-decoration: none;
     color: var(--sp-text-primary);
-    transition: background 0.12s ease;
+    transition: background var(--sp-duration-fast) var(--sp-ease-in-out);
 }
 
 .sp-rel-link:hover {

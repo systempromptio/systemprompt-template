@@ -6,6 +6,7 @@
 //! end, and that reduced motion fades without travel.
 
 mod motion {
+    pub mod drawer;
     pub mod overlays;
     pub mod press;
     pub mod reduced;

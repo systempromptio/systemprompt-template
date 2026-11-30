@@ -135,6 +135,7 @@ fn shared_js_assets(storage_js: &Path) -> Vec<AssetDefinition> {
             storage_js.join("utils/storage-safe.js"),
             "js/utils/storage-safe.js",
         ),
+        AssetDefinition::js(storage_js.join("utils/fuzzy.js"), "js/utils/fuzzy.js"),
     ]);
     v
 }
@@ -144,6 +145,8 @@ fn service_core_js(p: &Path) -> Vec<AssetDefinition> {
         svc_js!(p, "api.js"),
         svc_js!(p, "auth.js"),
         svc_js!(p, "bootstrap.js"),
+        svc_js!(p, "command-sources.js"),
+        svc_js!(p, "commands.js"),
         svc_js!(p, "confirm.js"),
         svc_js!(p, "connector-labels.js"),
         svc_js!(p, "dropdown.js"),
@@ -159,11 +162,15 @@ fn service_core_js(p: &Path) -> Vec<AssetDefinition> {
         svc_js!(p, "header-search-list.js"),
         svc_js!(p, "header-search.js"),
         svc_js!(p, "nav-groups.js"),
+        svc_js!(p, "optimistic.js"),
         svc_js!(p, "scope.js"),
+        svc_js!(p, "shortcut-registry.js"),
+        svc_js!(p, "shortcuts.js"),
         svc_js!(p, "sidebar.js"),
         svc_js!(p, "table-expand.js"),
         svc_js!(p, "toast.js"),
         svc_js!(p, "validity.js"),
+        svc_js!(p, "view-transitions.js"),
     ]
 }
 
@@ -232,6 +239,18 @@ fn service_utils_js(storage_js: &Path) -> Vec<AssetDefinition> {
         AssetDefinition::js(
             storage_js.join("components/sp-report-poll.js"),
             "js/components/sp-report-poll.js",
+        ),
+        AssetDefinition::js(
+            storage_js.join("components/sp-command-palette.js"),
+            "js/components/sp-command-palette.js",
+        ),
+        AssetDefinition::js(
+            storage_js.join("components/sp-command-palette-view.js"),
+            "js/components/sp-command-palette-view.js",
+        ),
+        AssetDefinition::js(
+            storage_js.join("components/sp-shortcut-sheet.js"),
+            "js/components/sp-shortcut-sheet.js",
         ),
     ]
 }

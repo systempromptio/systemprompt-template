@@ -19,6 +19,10 @@
     color: var(--sp-text-secondary);
     cursor: pointer;
     border-radius: var(--sp-radius-sm);
+    padding: 0;
+    border: 0;
+    background: none;
+    font-family: inherit;
 }
 
 .sp-chart__legend-item:focus-visible {

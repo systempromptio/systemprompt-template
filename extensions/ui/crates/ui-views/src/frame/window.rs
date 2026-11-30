@@ -1,48 +1,296 @@
-//! The window frame: the title bar across the top, and under it the sidebar
-//! beside the main area, or the sign-in gate over both. Core models no window
-//! geometry: restoring size and position is the host's, from the platform.
+//! The window frame: one layout on every size. The sidebar on the panel
+//! surface; the main column, with its bar on the app's ground over a raised
+//! surface with the brand's notched corner, inset on the space scale; in the
+//! surface a minimal session header across the top and a centred reading
+//! column with the composer docked at its foot (centred in the page on the
+//! home state). The details panel is a pane at Wide, a floating panel at
+//! Regular and a pushed page at Compact, where the sidebar is a drawer.
+//! Collapsing the sidebar springs its width away and the main column, and
+//! the reading column centred in it, move with it as one motion. Core models
+//! no window geometry: restoring size and position is the host's.
 
-use systemprompt_harness::client::screen::frame::FrameModel;
+use systemprompt_harness::client::screen::frame::{FrameModel, MainArea};
+use systemprompt_ui_components::surface::{Elevation, Notch, Surface};
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, col, row};
+use systemprompt_ui_components::theme::rune::{El, KeyEvent, Tx, col, el, row};
 
-use super::size::SizeClass;
+use super::commands::frame_key;
+use systemprompt_ui_components::drawer::DrawerState;
 
-/// The frame's parts, each already drawn by its own view.
+use super::drawer::{self, Compact, DrawerAccess};
+use super::motion::over_travel;
+use super::sidebar::open_width;
+use super::titlebar::with_details;
+use super::{Dispatch, SizeClass, inspector, strings};
+
+// Why: the reading column's widest line, about 720 pt: 18 of the theme's
+// tall rows, a comfortable measure for the conversation's prose.
+const READING_IN_ROWS: f32 = 18.0;
+
+/// The frame's parts, each already drawn by its own view. `header` runs
+/// across the top of the main surface and `main` fills the reading column
+/// over the `composer` dock. `inspector` is the details panel's content
+/// while it is open. `safe_area` is the host's `Cx::safe_area()` (top,
+/// right, bottom, left) with the keyboard inset added to the bottom, and
+/// `width` the window's width, which sizes the compact drawer and the
+/// pushed page. `drawer` and `inspector_drawer` are the compact sidebar's
+/// and the regular details panel's kit drawer states, held in the host's
+/// state and reached through [`FrameEvents`]; at Compact the host reads
+/// the sidebar's openness from `drawer`, since Escape and the scrim close
+/// it there. `drawer_edge_drag` lets a caller on a pushed page keep the
+/// leading edge for that page's own return, and `reduced_motion` is
+/// `Cx::is_reduced_motion`.
 pub struct FrameParts {
     pub titlebar: El,
     pub sidebar: El,
+    pub header: Option<El>,
     pub main: El,
+    pub composer: Option<El>,
     pub gate: Option<El>,
+    pub inspector: Option<El>,
+    pub safe_area: [f32; 4],
+    pub width: f32,
+    pub drawer: DrawerState,
+    pub inspector_drawer: DrawerState,
+    pub drawer_edge_drag: bool,
+    pub reduced_motion: bool,
 }
 
-pub fn frame<K>(t: &Tokens, model: &FrameModel<K>, size: SizeClass, parts: FrameParts) -> El {
-    let main = col()
+impl FrameParts {
+    #[must_use]
+    pub fn new(titlebar: El, sidebar: El, main: El) -> Self {
+        Self {
+            titlebar,
+            sidebar,
+            header: None,
+            main,
+            composer: None,
+            gate: None,
+            inspector: None,
+            safe_area: [0.0; 4],
+            width: 0.0,
+            drawer: DrawerState::default(),
+            inspector_drawer: DrawerState::default(),
+            drawer_edge_drag: true,
+            reduced_motion: false,
+        }
+    }
+}
+
+/// How the frame reaches the host: `send` takes every intent, `drawer`
+/// and `inspector` reach the two drawer states in the host's state.
+pub struct FrameEvents<S> {
+    pub send: Dispatch<S>,
+    pub drawer: DrawerAccess<S>,
+    pub inspector: DrawerAccess<S>,
+}
+
+pub fn frame<K, S: 'static>(
+    t: &Tokens,
+    model: &FrameModel<K>,
+    size: SizeClass,
+    mut parts: FrameParts,
+    events: FrameEvents<S>,
+) -> El {
+    let [top, right, bottom, left] = parts.safe_area;
+    let send = events.send;
+    let root = col()
+        .key("frame")
+        .w_full()
+        .h_full()
+        .pt(top)
+        .pr(right)
+        .pb(bottom)
+        .pl(left)
+        .fill(t.kit.c.bg_base);
+    let root = if size.is_compact() {
+        compact(t, model, parts, &events, root)
+    } else if size.is_wide() {
+        regular(t, model, size, parts, root)
+    } else {
+        let content = parts.inspector.take();
+        let (state, reduced) = (parts.inspector_drawer, parts.reduced_motion);
+        regular(t, model, size, parts, root).children(inspector::floating(
+            t,
+            content,
+            &state,
+            events.inspector,
+            reduced,
+        ))
+    };
+    root.on_key(move |state: &mut S, ev: &KeyEvent, _: &mut Tx| frame_key(state, ev, send))
+}
+
+fn regular<K>(
+    t: &Tokens,
+    model: &FrameModel<K>,
+    size: SizeClass,
+    parts: FrameParts,
+    root: El,
+) -> El {
+    let s = &t.layout.space;
+    let home = matches!(model.main, MainArea::Home);
+    let spring = over_travel(t, t.motion.disclosure, open_width(t));
+    let FrameParts {
+        titlebar,
+        sidebar,
+        header,
+        main,
+        composer,
+        gate,
+        inspector,
+        ..
+    } = parts;
+    let column = col()
         .key("main")
         .role("main")
         .grow(1.0)
         .shrink()
-        .min_w(t.layout.space.none)
+        .min_w(s.none)
         .h_full()
-        .child(parts.main);
-    let body = row()
+        .motion(spring)
+        .child(titlebar);
+    let column = match (model.gated, gate) {
+        (true, Some(gate)) => column.child(col().key("gate").w_full().grow(1.0).child(gate)),
+        _ => {
+            let surface = Surface::new("main-surface")
+                .elevation(Elevation::Raised)
+                .notch(Notch::Medium)
+                .build(t)
+                .grow(1.0)
+                .w_full()
+                .padding(s.none)
+                .gap(s.none)
+                .clip_soft(s.none)
+                .children(header)
+                .child(reading(t, home, main, composer, s.lg));
+            column.child(
+                col()
+                    .key("main-inset")
+                    .w_full()
+                    .grow(1.0)
+                    .px(s.xs)
+                    .pb(s.xs)
+                    .child(surface),
+            )
+        },
+    };
+    let mut body = row()
         .key("body")
         .w_full()
-        .grow(1.0)
-        .shrink()
-        .min_h(t.layout.space.none);
-    let body = match (model.gated, parts.gate) {
-        (true, Some(gate)) => body.child(col().key("gate").w_full().h_full().child(gate)),
-        // Why: on a compact window an open sidebar takes the whole width, as a
-        // phone's list does over its detail.
-        _ if size.is_compact() && model.sidebar_open => body.child(parts.sidebar),
-        _ => body.child(parts.sidebar).child(main),
+        .h_full()
+        .child(sidebar)
+        .child(column);
+    if size.is_wide() {
+        body = body.child(inspector::pane(t, inspector));
+    }
+    root.child(body)
+}
+
+fn compact<K, S: 'static>(
+    t: &Tokens,
+    model: &FrameModel<K>,
+    parts: FrameParts,
+    events: &FrameEvents<S>,
+    root: El,
+) -> El {
+    let s = &t.layout.space;
+    let home = matches!(model.main, MainArea::Home);
+    let send = events.send;
+    let width = if parts.width > 0.0 {
+        parts.width
+    } else {
+        open_width(t)
     };
-    col()
-        .key("frame")
+    let FrameParts {
+        titlebar,
+        sidebar,
+        header,
+        main,
+        composer,
+        gate,
+        inspector,
+        drawer: state,
+        drawer_edge_drag,
+        reduced_motion,
+        ..
+    } = parts;
+    let page = col()
+        .key("main")
+        .role("main")
         .w_full()
         .h_full()
-        .fill(t.kit.c.page)
-        .child(parts.titlebar)
-        .child(body)
+        .fill(t.kit.c.surface_raised)
+        .child(titlebar);
+    let page = match (model.gated, gate) {
+        (true, Some(gate)) => page.child(col().key("gate").w_full().grow(1.0).child(gate)),
+        _ => page
+            .children(header.map(|h| match model.main {
+                MainArea::Session(_) => with_details(t, h, inspector.is_some(), send),
+                _ => h,
+            }))
+            .child(reading(t, home, main, composer, s.md)),
+    };
+    let d = Compact {
+        state,
+        access: events.drawer,
+        window: width,
+        edge: drawer_edge_drag && inspector.is_none(),
+        reduced: reduced_motion,
+    };
+    let stack = drawer::compact(t, &d, page, sidebar);
+    root.child(stack)
+        .children(inspector.map(|content| inspector::pushed(t, content, width, send)))
+}
+
+// Why: the conversation is a centred column of a reading measure, with the
+// composer docked at its foot; on the home state the greeting and the
+// composer sit together in the middle of the page instead. `gutter` keeps
+// the column off the surface's edges.
+fn reading(t: &Tokens, home: bool, main: El, composer: Option<El>, gutter: f32) -> El {
+    let s = &t.layout.space;
+    let mut column = col()
+        .key("reading")
+        .role("group")
+        .label(strings::READING)
+        .w(t.layout.row_tall * READING_IN_ROWS)
+        .shrink()
+        .min_w(s.none)
+        .h_full()
+        .gap(s.md)
+        .pb(s.md);
+    let dock = composer.map(|c| {
+        col()
+            .key("composer-dock")
+            .label(strings::COMPOSER)
+            .w_full()
+            .child(c)
+    });
+    column = if home {
+        column
+            .child(el().grow(1.0))
+            .child(main)
+            .children(dock)
+            .child(el().grow(1.0))
+    } else {
+        column
+            .child(
+                col()
+                    .key("transcript")
+                    .w_full()
+                    .grow(1.0)
+                    .min_h(s.none)
+                    .child(main),
+            )
+            .children(dock)
+    };
+    row()
+        .key("reading-row")
+        .w_full()
+        .grow(1.0)
+        .min_h(s.none)
+        .px(gutter)
+        .child(el().grow(1.0))
+        .child(column)
+        .child(el().grow(1.0))
 }

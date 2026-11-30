@@ -1,6 +1,8 @@
 //! The session header: the open session's title, run state and change
-//! summary. Loading draws the same row in placeholders, so the reveal does not
-//! move anything; each state crossfades in on the reflow token.
+//! summary, across the top of the main surface over a hairline. Loading
+//! draws the same row in placeholders (a title line about 40 percent wide and
+//! the chips), so the reveal moves nothing; each state crossfades in on the
+//! reflow token.
 
 use systemprompt_engine::store::SessionId;
 use systemprompt_harness::client::screen::session_header::{HeaderState, RunPhase, SessionHeader};
@@ -8,14 +10,18 @@ use systemprompt_ui_components::badge::Badge;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::indicators::StatusDot;
+use systemprompt_ui_components::layout::hairline;
 use systemprompt_ui_components::skeleton::Skeleton;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, Transition, col, row, text};
+use systemprompt_ui_components::theme::rune::{El, Transition, col, el, row, text};
 use systemprompt_ui_components::theme::rune_kit::RollingText;
 
 use super::motion::shared_title;
-use super::size::SizeClass;
-use super::{Dispatch, FrameIntent, strings};
+use super::{Dispatch, FrameIntent, SizeClass, hit_target, strings};
+
+// Why: the share of the title slot the loading line takes, about the length
+// of a typical session title, so the reveal reads as the same line filling.
+const TITLE_SHARE: f32 = 0.4;
 
 // Why: `session` is the id the frame's main area holds (`MainArea::Session`);
 // the header model carries none, and the shared title id is derived from it.
@@ -40,10 +46,11 @@ pub fn session_header<S: 'static>(
         .role("group")
         .label(strings::SESSION_HEADER)
         .w_full()
-        .min_h(t.layout.row_tall.max(size.hit_target(t)))
+        .min_h(t.layout.row_tall.max(hit_target(t, size)))
         .px(s.md)
+        .py(s.xs)
         .center_y()
-        .fill(t.kit.c.page)
+        .border_sides([s.none, s.none, hairline(t), s.none], t.kit.c.border_muted)
         .child(body)
 }
 
@@ -60,17 +67,50 @@ fn line(t: &Tokens, key: &'static str, size: SizeClass) -> El {
 }
 
 fn loading(t: &Tokens, size: SizeClass) -> El {
+    let k = &t.kit;
+    let chip = |key: &str| {
+        el().key(key.to_owned())
+            .w(t.layout.row_tall + t.layout.space.lg)
+            .h(k.ty.small.line_height)
+            .radius(t.layout.radius_full)
+            .fill(k.c.layer_02)
+            .a11y_hidden()
+    };
     line(t, "header-loading", size)
         .role("status")
         .label(strings::LOADING_SESSION)
         .busy(true)
         .child(
-            col().key("title-placeholder").grow(1.0).child(
-                Skeleton::new("title-skeleton", strings::LOADING_SESSION)
-                    .build(t)
-                    .a11y_hidden(),
-            ),
+            title_slot(t)
+                .child(
+                    col().grow(TITLE_SHARE).child(
+                        Skeleton::new("title-skeleton", strings::LOADING_SESSION)
+                            .build(t)
+                            .a11y_hidden(),
+                    ),
+                )
+                .child(el().grow(1.0 - TITLE_SHARE)),
         )
+        .child(
+            row()
+                .key("marks")
+                .gap(t.layout.space.xs)
+                .center_y()
+                .child(chip("chip-0"))
+                .child(chip("chip-1")),
+        )
+}
+
+// Why: the slot the title and its loading line share, one title line tall,
+// so loading and ready put the title in the same box.
+fn title_slot(t: &Tokens) -> El {
+    row()
+        .key("title-slot")
+        .grow(1.0)
+        .shrink()
+        .min_w(t.layout.space.none)
+        .min_h(t.kit.ty.body_medium.line_height)
+        .center_y()
 }
 
 fn missing<S: 'static>(t: &Tokens, size: SizeClass, send: Dispatch<S>) -> El {
@@ -93,7 +133,8 @@ fn missing<S: 'static>(t: &Tokens, size: SizeClass, send: Dispatch<S>) -> El {
                         .key("missing-body")
                         .font(t.kit.ty.small)
                         .color(t.kit.c.text_muted)
-                        .truncate(),
+                        .wrap()
+                        .w_full(),
                 ),
         )
         .child(
@@ -139,25 +180,20 @@ fn ready(t: &Tokens, header: &SessionHeader, session: &SessionId, size: SizeClas
     }
     line(t, "header-ready", size)
         .child(
-            row()
-                .key("title-slot")
-                .grow(1.0)
-                .shrink()
-                .min_w(t.layout.space.none)
-                .child(
-                    text(title.to_owned())
-                        .key(format!("header-title-{}", session.as_ref()))
-                        .role("heading")
-                        .level(1)
-                        .label(title)
-                        .font(k.ty.body_medium)
-                        .color(k.c.text_base)
-                        .shrink()
-                        .min_w(t.layout.space.none)
-                        .truncate()
-                        .matched(shared_title(session))
-                        .matched_motion(t.motion.morph),
-                ),
+            title_slot(t).child(
+                text(title.to_owned())
+                    .key(format!("header-title-{}", session.as_ref()))
+                    .role("heading")
+                    .level(1)
+                    .label(title)
+                    .font(k.ty.body_medium)
+                    .color(k.c.text_base)
+                    .shrink()
+                    .min_w(t.layout.space.none)
+                    .truncate()
+                    .matched(shared_title(session))
+                    .matched_motion(t.motion.morph),
+            ),
         )
         .child(marks)
 }

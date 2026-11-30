@@ -12,7 +12,9 @@
 
 .sp-kpi-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+    /* Seven tiles on one row of a 1024 console. At 9.5rem the strip broke into
+       two rows there and spent 190px of a 768px fold on six numbers. */
+    grid-template-columns: repeat(auto-fit, minmax(6.25rem, 1fr));
     gap: var(--sp-density-gap);
     margin-bottom: var(--sp-density-section);
 }

@@ -7,7 +7,7 @@
         <a class="sp-btn sp-btn--sm sp-btn--outline" href="{{docs_url}}" target="_blank" rel="noopener noreferrer">How it works</a>
         {{#if @root.pages.groups}}<a class="sp-btn sp-btn--sm sp-btn--outline" href="{{@root.pages.groups}}">Group rules</a>{{/if}}
         {{#if can_write}}
-        <button type="button" class="sp-btn sp-btn--sm sp-btn--primary" data-action="new-group">+ New group</button>
+        <button type="button" class="sp-btn sp-btn--sm sp-btn--primary" data-action="new-group" data-command="New group" data-command-primary>+ New group</button>
         {{/if}}
         {{/inline}}
         {{#*inline "header_meta"}}

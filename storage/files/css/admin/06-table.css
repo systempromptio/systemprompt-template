@@ -144,6 +144,44 @@
 .sp-table__row--click,
 .sp-table__row--expand { cursor: pointer; }
 
+/* While a table pans (table-scroll.js sets data-overflow) its first column stays
+   put, so every row keeps the value that says which row it is. The cell needs an
+   opaque fill or the scrolled cells show through it, so the row tints are mixed
+   over the surface here rather than laid over it. */
+.sp-table__scroll[data-overflow] .sp-table__el :is(td, th):first-child {
+    position: sticky;
+    left: 0;
+    z-index: var(--sp-z-sticky);
+    background: var(--sp-bg-surface);
+    box-shadow: inset -1px 0 0 var(--sp-border-subtle);
+}
+
+.sp-table__scroll[data-overflow] .sp-table__el th:first-child {
+    z-index: var(--sp-z-sticky-header);
+    background: var(--sp-bg-card-header);
+}
+
+.sp-table__scroll[data-overflow] .sp-table__el tbody tr:nth-child(even) td:first-child {
+    background: color-mix(in oklch, var(--sp-shadow-color) 2%, var(--sp-bg-surface));
+}
+
+.sp-table__scroll[data-overflow] .sp-table__el tbody tr:hover td:first-child {
+    background: color-mix(in oklch, var(--sp-shadow-color) 4%, var(--sp-bg-surface));
+}
+
+.sp-table__scroll[data-overflow]:focus-visible {
+    outline: 2px solid var(--sp-focus-ring);
+    outline-offset: -2px;
+}
+
+/* An empty state is prose, so it wraps: the data-cell clamp above cut the
+   explanation off at the card edge on the artifact and conversation lists. */
+.sp-table__empty td,
+.sp-table__el td:has(> .sp-empty) {
+    white-space: normal;
+    max-width: none;
+}
+
 .sp-table__empty td {
     padding: var(--sp-space-8) var(--sp-space-4);
     text-align: center;

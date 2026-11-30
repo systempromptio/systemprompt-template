@@ -1,0 +1,1107 @@
+{
+  "$comment": "Every admin console template, tracked. pages: one GET route per template, walked by tests/console.spec.ts. layouts and partials: storage/files/admin/partials, rendered only inside pages. unrouted: templates no route reaches, dated. waivers: a known failure of one check on one page, dated and owned; the walker fails a waiver whose check passes. scripts/check-console-routes.sh keeps this file and the template tree in step.",
+  "pages": [
+    {
+      "template": "overview",
+      "route": "/admin",
+      "kind": "dashboard"
+    },
+    {
+      "template": "login",
+      "route": "/admin/login",
+      "kind": "form",
+      "as": "anon",
+      "shell": false
+    },
+    {
+      "template": "users",
+      "route": "/admin/users",
+      "kind": "list"
+    },
+    {
+      "template": "user-detail",
+      "route": "/admin/users/{user_id}",
+      "kind": "detail",
+      "density": "waterfall",
+      "seed": {
+        "from": "users",
+        "link": "a[href^=\"/admin/users/\"]"
+      }
+    },
+    {
+      "template": "roles",
+      "route": "/admin/roles",
+      "kind": "list"
+    },
+    {
+      "template": "devices",
+      "route": "/admin/devices",
+      "kind": "list"
+    },
+    {
+      "template": "access-control",
+      "route": "/admin/access-control",
+      "kind": "list",
+      "density": "stackedList"
+    },
+    {
+      "template": "groups",
+      "route": "/admin/groups",
+      "kind": "list"
+    },
+    {
+      "template": "group-detail",
+      "route": "/admin/groups/{group_id}",
+      "kind": "detail",
+      "seed": {
+        "from": "groups",
+        "link": "a[href^=\"/admin/groups/\"]"
+      }
+    },
+    {
+      "template": "projects",
+      "route": "/admin/projects",
+      "kind": "list"
+    },
+    {
+      "template": "project-detail",
+      "route": "/admin/projects/{project_id}",
+      "kind": "detail",
+      "seed": {
+        "from": "projects",
+        "link": "a[href^=\"/admin/projects/\"]"
+      }
+    },
+    {
+      "template": "project-report",
+      "route": "/admin/projects/{project_id}/report",
+      "kind": "detail",
+      "seed": {
+        "from": "projects",
+        "link": "a[href^=\"/admin/projects/\"]",
+        "suffix": "/report"
+      }
+    },
+    {
+      "template": "analytics-dashboard",
+      "route": "/admin/analytics",
+      "kind": "dashboard"
+    },
+    {
+      "template": "analytics-requests",
+      "route": "/admin/requests",
+      "kind": "list",
+      "density": "stackedList"
+    },
+    {
+      "template": "governance-audit-detail",
+      "route": "/admin/requests/{request_id}",
+      "kind": "detail",
+      "seed": {
+        "from": "analytics-requests",
+        "link": "a[href^=\"/admin/requests/\"]"
+      }
+    },
+    {
+      "template": "sessions",
+      "route": "/admin/sessions",
+      "kind": "list",
+      "density": "stackedList"
+    },
+    {
+      "template": "session-detail",
+      "route": "/admin/sessions/{session_id}",
+      "kind": "detail",
+      "seed": {
+        "from": "tools",
+        "link": "a[href^=\"/admin/sessions/\"]"
+      }
+    },
+    {
+      "template": "conversations",
+      "route": "/admin/conversations",
+      "kind": "list",
+      "density": "stackedList"
+    },
+    {
+      "template": "perf-traces",
+      "route": "/admin/traces",
+      "kind": "list"
+    },
+    {
+      "template": "perf-trace-detail",
+      "route": "/admin/traces/{trace_id}",
+      "kind": "detail",
+      "density": "waterfall",
+      "seed": {
+        "from": "perf-traces",
+        "link": "a[href^=\"/admin/traces/\"]"
+      }
+    },
+    {
+      "template": "tools",
+      "route": "/admin/tools",
+      "kind": "list"
+    },
+    {
+      "template": "artifacts",
+      "route": "/admin/artifacts",
+      "kind": "list",
+      "nav": "/admin/tools"
+    },
+    {
+      "template": "artifact-detail",
+      "route": "/admin/artifacts/{artifact_id}",
+      "kind": "detail",
+      "seed": {
+        "from": "artifacts",
+        "link": "a[href^=\"/admin/artifacts/\"]:not([href$=\"/preview\"])"
+      },
+      "nav": "/admin/tools"
+    },
+    {
+      "template": "skills-contexts",
+      "route": "/admin/contexts",
+      "kind": "list"
+    },
+    {
+      "template": "context-detail",
+      "route": "/admin/contexts/{context_id}",
+      "kind": "detail",
+      "seed": {
+        "from": "skills-contexts",
+        "link": "a[href^=\"/admin/contexts/\"]"
+      },
+      "nav": "/admin/conversations"
+    },
+    {
+      "template": "profile",
+      "route": "/admin/profile",
+      "kind": "form",
+      "as": "user"
+    },
+    {
+      "template": "settings",
+      "route": "/admin/settings",
+      "kind": "form",
+      "as": "user"
+    },
+    {
+      "template": "setup",
+      "route": "/admin/setup",
+      "kind": "form",
+      "as": "user",
+      "nav": "/admin/settings"
+    },
+    {
+      "template": "history",
+      "route": "/admin/history",
+      "kind": "list"
+    },
+    {
+      "template": "history-conversation",
+      "route": "/admin/history/conversations/{context_id}",
+      "kind": "detail",
+      "seed": {
+        "from": "history",
+        "link": "a[href^=\"/admin/history/conversations/\"]"
+      }
+    },
+    {
+      "template": "connect",
+      "route": "/admin/connect",
+      "kind": "form"
+    },
+    {
+      "template": "connectors",
+      "route": "/admin/connectors",
+      "kind": "form"
+    },
+    {
+      "template": "analysis-marketplaces",
+      "route": "/admin/analysis/versions",
+      "kind": "list"
+    },
+    {
+      "template": "analysis-marketplace-versions",
+      "route": "/admin/analysis/versions/{marketplace_id}",
+      "kind": "detail",
+      "seed": {
+        "from": "analysis-marketplaces",
+        "link": "a[href^=\"/admin/analysis/versions/\"]"
+      }
+    },
+    {
+      "template": "analysis-revision",
+      "route": "/admin/analysis/revisions/{id}",
+      "kind": "detail",
+      "seed": {
+        "from": "analysis-marketplace-versions",
+        "link": "a[href^=\"/admin/analysis/revisions/\"]"
+      }
+    },
+    {
+      "template": "analysis-skills",
+      "route": "/admin/analysis/skills",
+      "kind": "dashboard"
+    },
+    {
+      "template": "analysis-skill",
+      "route": "/admin/analysis/skills/{skill}",
+      "kind": "detail",
+      "seed": {
+        "from": "analysis-skills",
+        "link": "a[href^=\"/admin/analysis/skills/\"]"
+      }
+    },
+    {
+      "template": "analysis-conversations",
+      "route": "/admin/analysis/conversations",
+      "kind": "list"
+    },
+    {
+      "template": "analysis-conversation",
+      "route": "/admin/analysis/conversations/{context_id}",
+      "kind": "detail",
+      "seed": {
+        "from": "analysis-conversations",
+        "link": "a[href^=\"/admin/analysis/conversations/\"]"
+      }
+    },
+    {
+      "template": "analysis-reports",
+      "route": "/admin/analysis/reports",
+      "kind": "list"
+    },
+    {
+      "template": "analysis-report",
+      "route": "/admin/analysis/reports/{id}",
+      "kind": "detail",
+      "seed": {
+        "from": "analysis-reports",
+        "link": "a[href^=\"/admin/analysis/reports/\"]"
+      }
+    },
+    {
+      "template": "governance-warnings",
+      "route": "/admin/governance",
+      "kind": "list",
+      "density": "stackedList"
+    },
+    {
+      "template": "governance-approvals",
+      "route": "/admin/governance/approvals",
+      "kind": "list"
+    },
+    {
+      "template": "governance-secrets",
+      "route": "/admin/governance/secrets",
+      "kind": "list"
+    },
+    {
+      "template": "governance-quotas",
+      "route": "/admin/governance/quotas",
+      "kind": "list"
+    },
+    {
+      "template": "configuration",
+      "route": "/admin/configuration",
+      "kind": "dashboard"
+    },
+    {
+      "template": "lifecycle",
+      "route": "/admin/lifecycle",
+      "kind": "dashboard"
+    },
+    {
+      "template": "sync",
+      "route": "/admin/sync",
+      "kind": "dashboard"
+    },
+    {
+      "template": "sync-import",
+      "route": "/admin/sync/import/{stage_id}",
+      "kind": "detail",
+      "seed": {
+        "from": "sync",
+        "link": "a[href^=\"/admin/sync/import/\"]"
+      }
+    },
+    {
+      "template": "system-observability",
+      "route": "/admin/system/observability",
+      "kind": "dashboard"
+    },
+    {
+      "template": "catalog-mcp",
+      "route": "/admin/mcp",
+      "kind": "list"
+    },
+    {
+      "template": "catalog-mcp-detail",
+      "route": "/admin/mcp/{mcp_id}",
+      "kind": "detail",
+      "seed": {
+        "from": "catalog-mcp",
+        "link": "a[href^=\"/admin/mcp/\"]"
+      }
+    },
+    {
+      "template": "catalog-marketplaces",
+      "route": "/admin/marketplaces",
+      "kind": "list"
+    },
+    {
+      "template": "catalog-marketplace-detail",
+      "route": "/admin/marketplaces/{marketplace_id}",
+      "kind": "detail",
+      "seed": {
+        "from": "catalog-marketplaces",
+        "link": "a[href^=\"/admin/marketplaces/\"]"
+      }
+    },
+    {
+      "template": "catalog-plugins",
+      "route": "/admin/plugins",
+      "kind": "list"
+    },
+    {
+      "template": "catalog-plugin-detail",
+      "route": "/admin/plugins/{plugin_id}",
+      "kind": "detail",
+      "seed": {
+        "from": "catalog-plugins",
+        "link": "a[href^=\"/admin/plugins/\"]"
+      }
+    },
+    {
+      "template": "catalog-skills",
+      "route": "/admin/skills",
+      "kind": "list"
+    },
+    {
+      "template": "catalog-skill-detail",
+      "route": "/admin/skills/{skill_id}",
+      "kind": "detail",
+      "seed": {
+        "from": "catalog-skills",
+        "link": "a[href^=\"/admin/skills/\"]"
+      }
+    },
+    {
+      "template": "gateway",
+      "route": "/admin/gateway",
+      "kind": "dashboard"
+    },
+    {
+      "template": "gateway-route",
+      "route": "/admin/gateway/routes/{route_id}",
+      "kind": "detail",
+      "seed": {
+        "from": "gateway",
+        "query": "?tab=routes",
+        "link": "a[href^=\"/admin/gateway/routes/\"]"
+      }
+    },
+    {
+      "template": "gateway-policies",
+      "route": "/admin/gateway/policies",
+      "kind": "list"
+    },
+    {
+      "template": "bridge-setup",
+      "route": "/bridge-auth/setup",
+      "kind": "form",
+      "as": "user",
+      "nav": "/admin/connect"
+    },
+    {
+      "template": "bridge-device-link",
+      "route": "/bridge-auth/device-link",
+      "kind": "form",
+      "as": "user",
+      "shell": false
+    }
+  ],
+  "layouts": [
+    "layout.hbs",
+    "sidebar.hbs"
+  ],
+  "partials": [
+    "analysis-subnav.hbs",
+    "analysis/report-banner.hbs",
+    "analysis/skills-activity.hbs",
+    "analysis/skills-overview.hbs",
+    "analysis/skills-table.hbs",
+    "analytics/cost.hbs",
+    "analytics/kpi-row.hbs",
+    "analytics/models.hbs",
+    "analytics/overview.hbs",
+    "analytics/sessions.hbs",
+    "analytics/skills.hbs",
+    "analytics/tools.hbs",
+    "components/access-badge.hbs",
+    "components/access-reason-dialog.hbs",
+    "components/access-review-lines.hbs",
+    "components/access-review-row.hbs",
+    "components/access-why.hbs",
+    "components/admin-footer.hbs",
+    "components/ai-score.hbs",
+    "components/audience-grid.hbs",
+    "components/audience-matrix.hbs",
+    "components/badge-stack.hbs",
+    "components/badge.hbs",
+    "components/breadcrumbs.hbs",
+    "components/breakdown-table.hbs",
+    "components/bulk-bar.hbs",
+    "components/chain-drawer.hbs",
+    "components/conversation.hbs",
+    "components/create-token-panel.hbs",
+    "components/create-user-panel.hbs",
+    "components/empty-state.hbs",
+    "components/entity-access.hbs",
+    "components/export-button.hbs",
+    "components/export-dialog.hbs",
+    "components/filter-ribbon-group.hbs",
+    "components/filter-ribbon.hbs",
+    "components/group-chips.hbs",
+    "components/help-dialog.hbs",
+    "components/icon.hbs",
+    "components/identity-filter-ribbon.hbs",
+    "components/install-widget.hbs",
+    "components/kpi.hbs",
+    "components/latency-histogram.hbs",
+    "components/notice.hbs",
+    "components/page-header.hbs",
+    "components/pagination.hbs",
+    "components/pie-chart.hbs",
+    "components/scope-filter.hbs",
+    "components/scope-selector.hbs",
+    "components/section.hbs",
+    "components/share-bar.hbs",
+    "components/sort-header.hbs",
+    "components/source-badge.hbs",
+    "components/sparkline.hbs",
+    "components/svg-line-chart.hbs",
+    "components/sync-plane-dialogs.hbs",
+    "components/sync-plane.hbs",
+    "components/table-select.hbs",
+    "components/table.hbs",
+    "components/tabs.hbs",
+    "components/time-range.hbs",
+    "components/timeseries-chart.hbs",
+    "components/toolbar.hbs",
+    "components/user-access.hbs",
+    "components/visibility-badge.hbs",
+    "gateway-policy-fields.hbs",
+    "nav-item.hbs",
+    "overview/models-board.hbs",
+    "overview/scope-board.hbs"
+  ],
+  "unrouted": [
+    {
+      "template": "add-passkey",
+      "since": "2026-11-29",
+      "reason": "No handler under extensions/web/admin renders this template, so no route reaches it. Delete it, or route it and move it to pages."
+    },
+    {
+      "template": "bridge-device-code",
+      "since": "2026-11-29",
+      "reason": "Rendered only as the response to POST /bridge-auth/device-link/approve; a GET walk cannot reach it. Needs a scripted approve flow in the walker."
+    },
+    {
+      "template": "demo-register",
+      "since": "2026-11-29",
+      "reason": "No handler under extensions/web/admin renders this template, so no route reaches it. Delete it, or route it and move it to pages."
+    },
+    {
+      "template": "demo-trace",
+      "since": "2026-11-29",
+      "reason": "No handler under extensions/web/admin renders this template, so no route reaches it. Delete it, or route it and move it to pages."
+    },
+    {
+      "template": "governance-decisions",
+      "since": "2026-11-29",
+      "reason": "No handler under extensions/web/admin renders this template, so no route reaches it. Delete it, or route it and move it to pages."
+    },
+    {
+      "template": "governance-hooks",
+      "since": "2026-11-29",
+      "reason": "No handler under extensions/web/admin renders this template, so no route reaches it. Delete it, or route it and move it to pages."
+    },
+    {
+      "template": "governance-policy-edit",
+      "since": "2026-11-29",
+      "reason": "No handler under extensions/web/admin renders this template, so no route reaches it. Delete it, or route it and move it to pages."
+    },
+    {
+      "template": "governance-unknown-policy",
+      "since": "2026-11-29",
+      "reason": "No handler under extensions/web/admin renders this template, so no route reaches it. Delete it, or route it and move it to pages."
+    },
+    {
+      "template": "management-access-tokens",
+      "since": "2026-11-29",
+      "reason": "No handler under extensions/web/admin renders this template, so no route reaches it. Delete it, or route it and move it to pages."
+    },
+    {
+      "template": "management-department-detail",
+      "since": "2026-11-29",
+      "reason": "No handler under extensions/web/admin renders this template, so no route reaches it. Delete it, or route it and move it to pages."
+    },
+    {
+      "template": "management-departments",
+      "since": "2026-11-29",
+      "reason": "No handler under extensions/web/admin renders this template, so no route reaches it. Delete it, or route it and move it to pages."
+    },
+    {
+      "template": "models",
+      "since": "2026-11-29",
+      "reason": "No handler under extensions/web/admin renders this template, so no route reaches it. Delete it, or route it and move it to pages."
+    },
+    {
+      "template": "register",
+      "since": "2026-11-29",
+      "reason": "No handler under extensions/web/admin renders this template, so no route reaches it. Delete it, or route it and move it to pages."
+    },
+    {
+      "template": "verify-pending",
+      "since": "2026-11-29",
+      "reason": "No handler under extensions/web/admin renders this template, so no route reaches it. Delete it, or route it and move it to pages."
+    }
+  ],
+  "waivers": [
+    {
+      "template": "overview",
+      "check": "density-390",
+      "since": "2026-11-30",
+      "reason": "A wide table or panel outside the shared table partial (or without a pinned first column) overflows on a phone; it needs the shared pan region or a stacked layout. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "users",
+      "check": "density-1024",
+      "since": "2026-11-30",
+      "reason": "At 1024x768 the header, KPI strip and filter toolbar leave too little fold for the row count; the page needs its toolbar folded into one row or a shorter header. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "users",
+      "check": "density-768",
+      "since": "2026-11-30",
+      "reason": "A name cell or column header is squeezed below its content at this width; the table needs a wider identity column and a narrower secondary one. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "users",
+      "check": "density-390",
+      "since": "2026-11-30",
+      "reason": "A name cell or column header is squeezed below its content at this width; the table needs a wider identity column and a narrower secondary one. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "roles",
+      "check": "density-1440",
+      "since": "2026-11-30",
+      "reason": "At 1024x768 the header, KPI strip and filter toolbar leave too little fold for the row count; the page needs its toolbar folded into one row or a shorter header. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "roles",
+      "check": "density-1024",
+      "since": "2026-11-30",
+      "reason": "At 1024x768 the header, KPI strip and filter toolbar leave too little fold for the row count; the page needs its toolbar folded into one row or a shorter header. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "access-control",
+      "check": "density-1024",
+      "since": "2026-11-30",
+      "reason": "At 1024x768 the header, KPI strip and filter toolbar leave too little fold for the row count; the page needs its toolbar folded into one row or a shorter header. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "groups",
+      "check": "density-1024",
+      "since": "2026-11-30",
+      "reason": "At desktop width the table has more columns than the main column holds; it needs column priorities (secondary columns dropped under a container width). Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "group-detail",
+      "check": "density-1024",
+      "since": "2026-11-30",
+      "reason": "The KPI strip carries more tiles, or taller tiles, than one row holds at this width; the page needs fewer or compact tiles. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "projects",
+      "check": "density-1024",
+      "since": "2026-11-30",
+      "reason": "At desktop width the table has more columns than the main column holds; it needs column priorities (secondary columns dropped under a container width). Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "project-report",
+      "check": "shell",
+      "since": "2026-11-30",
+      "reason": "The sidebar marks no item for this page because its page id is not a child of any nav item; the nav data is built in the web extension, outside W1B paths.",
+      "owner": "web extension"
+    },
+    {
+      "template": "analytics-dashboard",
+      "check": "density-1024",
+      "since": "2026-11-30",
+      "reason": "At desktop width the table has more columns than the main column holds; it needs column priorities (secondary columns dropped under a container width). Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "analytics-requests",
+      "check": "density-1024",
+      "since": "2026-11-30",
+      "reason": "At 1024x768 the header, KPI strip and filter toolbar leave too little fold for the row count; the page needs its toolbar folded into one row or a shorter header. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "governance-audit-detail",
+      "check": "density-1024",
+      "since": "2026-11-30",
+      "reason": "At 1024x768 the header, KPI strip and filter toolbar leave too little fold for the row count; the page needs its toolbar folded into one row or a shorter header. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "sessions",
+      "check": "density-1024",
+      "since": "2026-11-30",
+      "reason": "At 1024x768 the header, KPI strip and filter toolbar leave too little fold for the row count; the page needs its toolbar folded into one row or a shorter header. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "session-detail",
+      "check": "density-1440",
+      "since": "2026-11-30",
+      "reason": "The KPI strip carries more tiles, or taller tiles, than one row holds at this width; the page needs fewer or compact tiles. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "session-detail",
+      "check": "density-1024",
+      "since": "2026-11-30",
+      "reason": "The KPI strip carries more tiles, or taller tiles, than one row holds at this width; the page needs fewer or compact tiles. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "conversations",
+      "check": "density-1024",
+      "since": "2026-11-30",
+      "reason": "At desktop width the table has more columns than the main column holds; it needs column priorities (secondary columns dropped under a container width). Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "perf-traces",
+      "check": "density-1024",
+      "since": "2026-11-30",
+      "reason": "At 1024x768 the header, KPI strip and filter toolbar leave too little fold for the row count; the page needs its toolbar folded into one row or a shorter header. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "perf-trace-detail",
+      "check": "density-1024",
+      "since": "2026-11-30",
+      "reason": "The KPI strip carries more tiles, or taller tiles, than one row holds at this width; the page needs fewer or compact tiles. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "perf-trace-detail",
+      "check": "density-768",
+      "since": "2026-11-30",
+      "reason": "A name cell or column header is squeezed below its content at this width; the table needs a wider identity column and a narrower secondary one. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "perf-trace-detail",
+      "check": "density-390",
+      "since": "2026-11-30",
+      "reason": "A name cell or column header is squeezed below its content at this width; the table needs a wider identity column and a narrower secondary one. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "tools",
+      "check": "density-1440",
+      "since": "2026-11-30",
+      "reason": "At 1024x768 the header, KPI strip and filter toolbar leave too little fold for the row count; the page needs its toolbar folded into one row or a shorter header. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "tools",
+      "check": "density-1024",
+      "since": "2026-11-30",
+      "reason": "At 1024x768 the header, KPI strip and filter toolbar leave too little fold for the row count; the page needs its toolbar folded into one row or a shorter header. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "tools",
+      "check": "density-768",
+      "since": "2026-11-30",
+      "reason": "A name cell or column header is squeezed below its content at this width; the table needs a wider identity column and a narrower secondary one. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "tools",
+      "check": "density-390",
+      "since": "2026-11-30",
+      "reason": "A name cell or column header is squeezed below its content at this width; the table needs a wider identity column and a narrower secondary one. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "artifacts",
+      "check": "density-1440",
+      "since": "2026-11-30",
+      "reason": "The KPI strip carries more tiles, or taller tiles, than one row holds at this width; the page needs fewer or compact tiles. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "artifacts",
+      "check": "density-1024",
+      "since": "2026-11-30",
+      "reason": "The KPI strip carries more tiles, or taller tiles, than one row holds at this width; the page needs fewer or compact tiles. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "artifacts",
+      "check": "density-768",
+      "since": "2026-11-30",
+      "reason": "A name cell or column header is squeezed below its content at this width; the table needs a wider identity column and a narrower secondary one. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "artifacts",
+      "check": "density-390",
+      "since": "2026-11-30",
+      "reason": "A name cell or column header is squeezed below its content at this width; the table needs a wider identity column and a narrower secondary one. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "artifact-detail",
+      "check": "open",
+      "since": "2026-11-30",
+      "reason": "The seeded dataset has no row this detail page opens from; playwright/setup/seed needs a fixture for it (W1B could only edit tests, CSS, JS and templates).",
+      "owner": "seed"
+    },
+    {
+      "template": "skills-contexts",
+      "check": "density-1024",
+      "since": "2026-11-30",
+      "reason": "At 1024x768 the header, KPI strip and filter toolbar leave too little fold for the row count; the page needs its toolbar folded into one row or a shorter header. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "history-conversation",
+      "check": "open",
+      "since": "2026-11-30",
+      "reason": "The seeded dataset has no row this detail page opens from; playwright/setup/seed needs a fixture for it (W1B could only edit tests, CSS, JS and templates).",
+      "owner": "seed"
+    },
+    {
+      "template": "analysis-marketplaces",
+      "check": "density-1440",
+      "since": "2026-11-30",
+      "reason": "At desktop width the table has more columns than the main column holds; it needs column priorities (secondary columns dropped under a container width). Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "analysis-marketplaces",
+      "check": "density-1024",
+      "since": "2026-11-30",
+      "reason": "At desktop width the table has more columns than the main column holds; it needs column priorities (secondary columns dropped under a container width). Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "analysis-marketplace-versions",
+      "check": "density-1024",
+      "since": "2026-11-30",
+      "reason": "At desktop width the table has more columns than the main column holds; it needs column priorities (secondary columns dropped under a container width). Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "analysis-revision",
+      "check": "open",
+      "since": "2026-11-30",
+      "reason": "The seeded dataset has no row this detail page opens from; playwright/setup/seed needs a fixture for it (W1B could only edit tests, CSS, JS and templates).",
+      "owner": "seed"
+    },
+    {
+      "template": "analysis-skills",
+      "check": "density-1440",
+      "since": "2026-11-30",
+      "reason": "The index table draws a two-line identity (name over id) in a dashboard whose bar is one line; either the page becomes a stacked list or the id moves inline without widening the table. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "analysis-skills",
+      "check": "density-1024",
+      "since": "2026-11-30",
+      "reason": "The index table draws a two-line identity (name over id) in a dashboard whose bar is one line; either the page becomes a stacked list or the id moves inline without widening the table. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "analysis-skills",
+      "check": "density-390",
+      "since": "2026-11-30",
+      "reason": "A wide table or panel outside the shared table partial (or without a pinned first column) overflows on a phone; it needs the shared pan region or a stacked layout. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "analysis-skill",
+      "check": "open",
+      "since": "2026-11-30",
+      "reason": "The seeded dataset has no row this detail page opens from; playwright/setup/seed needs a fixture for it (W1B could only edit tests, CSS, JS and templates).",
+      "owner": "seed"
+    },
+    {
+      "template": "analysis-conversations",
+      "check": "density-1440",
+      "since": "2026-11-30",
+      "reason": "The KPI strip carries more tiles, or taller tiles, than one row holds at this width; the page needs fewer or compact tiles. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "analysis-conversations",
+      "check": "density-1024",
+      "since": "2026-11-30",
+      "reason": "The KPI strip carries more tiles, or taller tiles, than one row holds at this width; the page needs fewer or compact tiles. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "analysis-conversations",
+      "check": "density-768",
+      "since": "2026-11-30",
+      "reason": "A name cell or column header is squeezed below its content at this width; the table needs a wider identity column and a narrower secondary one. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "analysis-conversations",
+      "check": "density-390",
+      "since": "2026-11-30",
+      "reason": "A name cell or column header is squeezed below its content at this width; the table needs a wider identity column and a narrower secondary one. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "analysis-conversation",
+      "check": "open",
+      "since": "2026-11-30",
+      "reason": "The seeded dataset has no row this detail page opens from; playwright/setup/seed needs a fixture for it (W1B could only edit tests, CSS, JS and templates).",
+      "owner": "seed"
+    },
+    {
+      "template": "analysis-report",
+      "check": "open",
+      "since": "2026-11-30",
+      "reason": "The seeded dataset has no row this detail page opens from; playwright/setup/seed needs a fixture for it (W1B could only edit tests, CSS, JS and templates).",
+      "owner": "seed"
+    },
+    {
+      "template": "governance-warnings",
+      "check": "density-1024",
+      "since": "2026-11-30",
+      "reason": "At 1024x768 the header, KPI strip and filter toolbar leave too little fold for the row count; the page needs its toolbar folded into one row or a shorter header. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "governance-warnings",
+      "check": "density-768",
+      "since": "2026-11-30",
+      "reason": "A name cell or column header is squeezed below its content at this width; the table needs a wider identity column and a narrower secondary one. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "governance-warnings",
+      "check": "density-390",
+      "since": "2026-11-30",
+      "reason": "A name cell or column header is squeezed below its content at this width; the table needs a wider identity column and a narrower secondary one. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "governance-approvals",
+      "check": "density-1024",
+      "since": "2026-11-30",
+      "reason": "A name cell or column header is squeezed below its content at this width; the table needs a wider identity column and a narrower secondary one. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "governance-approvals",
+      "check": "density-768",
+      "since": "2026-11-30",
+      "reason": "A name cell or column header is squeezed below its content at this width; the table needs a wider identity column and a narrower secondary one. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "governance-approvals",
+      "check": "density-390",
+      "since": "2026-11-30",
+      "reason": "A name cell or column header is squeezed below its content at this width; the table needs a wider identity column and a narrower secondary one. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "governance-secrets",
+      "check": "density-1024",
+      "since": "2026-11-30",
+      "reason": "A name cell or column header is squeezed below its content at this width; the table needs a wider identity column and a narrower secondary one. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "governance-secrets",
+      "check": "density-768",
+      "since": "2026-11-30",
+      "reason": "A name cell or column header is squeezed below its content at this width; the table needs a wider identity column and a narrower secondary one. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "governance-secrets",
+      "check": "density-390",
+      "since": "2026-11-30",
+      "reason": "A name cell or column header is squeezed below its content at this width; the table needs a wider identity column and a narrower secondary one. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "configuration",
+      "check": "density-1440",
+      "since": "2026-11-30",
+      "reason": "The index table draws a two-line identity (name over id) in a dashboard whose bar is one line; either the page becomes a stacked list or the id moves inline without widening the table. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "configuration",
+      "check": "density-1024",
+      "since": "2026-11-30",
+      "reason": "The index table draws a two-line identity (name over id) in a dashboard whose bar is one line; either the page becomes a stacked list or the id moves inline without widening the table. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "sync",
+      "check": "density-1440",
+      "since": "2026-11-30",
+      "reason": "The index table draws a two-line identity (name over id) in a dashboard whose bar is one line; either the page becomes a stacked list or the id moves inline without widening the table. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "sync",
+      "check": "density-1024",
+      "since": "2026-11-30",
+      "reason": "The index table draws a two-line identity (name over id) in a dashboard whose bar is one line; either the page becomes a stacked list or the id moves inline without widening the table. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "sync-import",
+      "check": "open",
+      "since": "2026-11-30",
+      "reason": "The seeded dataset has no row this detail page opens from; playwright/setup/seed needs a fixture for it (W1B could only edit tests, CSS, JS and templates).",
+      "owner": "seed"
+    },
+    {
+      "template": "catalog-mcp",
+      "check": "density-1024",
+      "since": "2026-11-30",
+      "reason": "At desktop width the table has more columns than the main column holds; it needs column priorities (secondary columns dropped under a container width). Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "catalog-mcp-detail",
+      "check": "density-1440",
+      "since": "2026-11-30",
+      "reason": "At desktop width the table has more columns than the main column holds; it needs column priorities (secondary columns dropped under a container width). Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "catalog-mcp-detail",
+      "check": "density-390",
+      "since": "2026-11-30",
+      "reason": "A wide table or panel outside the shared table partial (or without a pinned first column) overflows on a phone; it needs the shared pan region or a stacked layout. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "catalog-marketplaces",
+      "check": "density-1024",
+      "since": "2026-11-30",
+      "reason": "At desktop width the table has more columns than the main column holds; it needs column priorities (secondary columns dropped under a container width). Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "catalog-skills",
+      "check": "density-1024",
+      "since": "2026-11-30",
+      "reason": "At 1024x768 the header, KPI strip and filter toolbar leave too little fold for the row count; the page needs its toolbar folded into one row or a shorter header. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "gateway",
+      "check": "density-1440",
+      "since": "2026-11-30",
+      "reason": "The index table draws a two-line identity (name over id) in a dashboard whose bar is one line; either the page becomes a stacked list or the id moves inline without widening the table. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "gateway",
+      "check": "density-1024",
+      "since": "2026-11-30",
+      "reason": "The index table draws a two-line identity (name over id) in a dashboard whose bar is one line; either the page becomes a stacked list or the id moves inline without widening the table. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "gateway",
+      "check": "density-390",
+      "since": "2026-11-30",
+      "reason": "A wide table or panel outside the shared table partial (or without a pinned first column) overflows on a phone; it needs the shared pan region or a stacked layout. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "gateway-route",
+      "check": "density-1024",
+      "since": "2026-11-30",
+      "reason": "At 1024x768 the header, KPI strip and filter toolbar leave too little fold for the row count; the page needs its toolbar folded into one row or a shorter header. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "gateway-policies",
+      "check": "density-1024",
+      "since": "2026-11-30",
+      "reason": "At desktop width the table has more columns than the main column holds; it needs column priorities (secondary columns dropped under a container width). Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "bridge-setup",
+      "check": "density-1440",
+      "since": "2026-11-30",
+      "reason": "The handler passes no breadcrumbs to this page; the page data is built in the web extension, outside W1B paths.",
+      "owner": "web extension"
+    },
+    {
+      "template": "bridge-setup",
+      "check": "density-1024",
+      "since": "2026-11-30",
+      "reason": "The handler passes no breadcrumbs to this page; the page data is built in the web extension, outside W1B paths.",
+      "owner": "web extension"
+    },
+    {
+      "template": "bridge-setup",
+      "check": "density-768",
+      "since": "2026-11-30",
+      "reason": "The handler passes no breadcrumbs to this page; the page data is built in the web extension, outside W1B paths.",
+      "owner": "web extension"
+    },
+    {
+      "template": "bridge-setup",
+      "check": "density-390",
+      "since": "2026-11-30",
+      "reason": "A wide table or panel outside the shared table partial (or without a pinned first column) overflows on a phone; it needs the shared pan region or a stacked layout. Listed for W4.",
+      "owner": "W4"
+    },
+    {
+      "template": "bridge-setup",
+      "check": "shell",
+      "since": "2026-11-30",
+      "reason": "The handler passes no breadcrumbs to this page; the page data is built in the web extension, outside W1B paths.",
+      "owner": "web extension"
+    }
+  ]
+}

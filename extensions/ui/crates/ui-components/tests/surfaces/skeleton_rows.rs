@@ -83,3 +83,30 @@ fn swapping_skeleton_rows_for_the_loaded_rows_moves_nothing() {
         );
     }
 }
+
+#[test]
+fn the_bars_of_a_row_and_of_neighbouring_rows_never_touch() {
+    let rt = runtime(
+        State {
+            loaded: false,
+            kind: RowKind::Subtitled,
+        },
+        view,
+    );
+    let bars: Vec<[f32; 4]> = rt
+        .elements()
+        .into_iter()
+        .filter(|e| matches!(e.key.as_deref(), Some("title" | "subtitle")))
+        .map(|e| e.rect)
+        .collect();
+    assert_eq!(bars.len(), ROWS * 2);
+    for w in bars.windows(2) {
+        let gap = w[1][1] - (w[0][1] + w[0][3]);
+        assert!(
+            gap >= 1.0,
+            "bars {:?} and {:?} are {gap} pt apart",
+            w[0],
+            w[1]
+        );
+    }
+}

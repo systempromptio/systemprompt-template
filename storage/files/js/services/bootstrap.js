@@ -2,7 +2,7 @@ import { initDelegation, setCloseMenus } from './events.js';
 import { initDropdown, closeAllMenus } from './dropdown.js';
 import { initSidebar } from './sidebar.js';
 import { initNavGroups } from './nav-groups.js';
-import { initTableExpand } from './table-expand.js';
+import { initTableExpand, initTableScroll } from './table-expand.js';
 import { initHeaderActions } from './header-actions.js';
 import { initHeaderSearch } from './header-search.js';
 import { initLogout, initUserDisplay, getUserContext } from './auth.js';
@@ -11,6 +11,7 @@ import { initScope } from './scope.js';
 import { initExport } from './export.js';
 import { showToast } from './toast.js';
 import { initHelp } from '../components/sp-help.js';
+import { initCommands } from './commands.js';
 
 const run = (init) => {
   try {
@@ -31,12 +32,14 @@ for (const init of [
   initSidebar,
   initNavGroups,
   initTableExpand,
+  initTableScroll,
   initHeaderActions,
   initHeaderSearch,
   initFilterRibbon,
   initScope,
   initExport,
   initHelp,
+  initCommands,
   initLogout,
   initUserDisplay,
   getUserContext

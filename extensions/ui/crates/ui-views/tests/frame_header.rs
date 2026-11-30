@@ -5,8 +5,8 @@ use systemprompt_harness::client::screen::session_header::{HeaderState, RunPhase
 use systemprompt_ui_views::frame::{FrameIntent, SizeClass};
 
 use crate::common::{
-    BRAND, DESKTOP, Host, LONG, PHONE, Run, assert_labelled, assert_still, find, has, header_view,
-    height, matrix, run,
+    BRAND, DESKTOP, Host, LONG, PHONE, Run, assert_labelled, assert_still, at, find, has,
+    header_view, height, matrix, run,
 };
 
 fn title_key(host: &Host) -> String {
@@ -83,6 +83,19 @@ fn loading_keeps_the_ready_layout() {
                 height(&a),
                 height(&b)
             );
+            // The title's box: the reveal moves its origin and height by nothing.
+            let (a, b) = (
+                at(&loading, "header-loading/title-slot"),
+                at(&ready, "header-ready/title-slot"),
+            );
+            for i in [0, 1, 3] {
+                assert!(
+                    (a.rect[i] - b.rect[i]).abs() < 0.01,
+                    "title box {i}: {:?} {:?}",
+                    a.rect,
+                    b.rect
+                );
+            }
         }
     }
 }
@@ -93,6 +106,16 @@ fn missing_offers_a_new_session() {
     host.header = Some(HeaderState::Missing);
     let mut rt = run(host, header_view, DESKTOP);
     assert!(has(&rt, "header-missing"));
+    assert_eq!(
+        find(&rt, "missing-title").text.as_deref(),
+        Some("Session not found")
+    );
+    assert!(
+        find(&rt, "missing-body")
+            .text
+            .as_deref()
+            .is_some_and(|b| b.contains("Start a new session"))
+    );
     Run::tap(&mut rt, "missing-new-session");
     rt.frame(0.0);
     rt.update(|host, _| assert_eq!(host.intents, [FrameIntent::NewSession]));

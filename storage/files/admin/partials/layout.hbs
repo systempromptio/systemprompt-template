@@ -7,6 +7,8 @@
     <title>{{default branding.domain "systemprompt"}} Admin - {{title}}</title>
     <link rel="stylesheet" href="/css/core/fonts.css?v={{css_version}}">
     <link rel="stylesheet" href="/css/admin-bundle.css?v={{css_version}}">
+    <link rel="expect" href="#main" blocking="render">
+    <script type="module" src="/js/services/view-transitions.js?v={{css_version}}" blocking="render"></script>
     {{#> head_extra}}{{/head_extra}}
 </head>
 <body>
@@ -44,6 +46,11 @@
                         </li>
                     </template>
                 </form>
+                <button type="button" class="sp-topbar__command" data-action="palette-open" aria-label="Commands" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" title="Search pages and actions">
+                    {{> components/icon name="terminal"}}
+                    <span class="sp-topbar__command-label">Commands</span>
+                    <kbd class="sp-kbd" data-palette-keycap>Ctrl K</kbd>
+                </button>
                 <div class="sp-topbar__spacer"></div>
                 <div class="sp-topbar__actions" id="header-actions">
                     <button class="sp-topbar__actions-toggle" type="button" aria-label="Actions menu" aria-expanded="false" aria-haspopup="true">

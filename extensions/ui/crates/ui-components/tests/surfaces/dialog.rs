@@ -115,3 +115,20 @@ fn while_saving_the_action_is_busy_and_escape_does_not_close() {
     key(&mut rt, Key::Escape);
     assert!(rt.state.open);
 }
+
+#[test]
+fn a_destructive_dialog_opens_on_cancel_and_its_confirm_is_filled() {
+    let rt = runtime(
+        State {
+            open: true,
+            ..State::default()
+        },
+        view,
+    );
+    assert_eq!(focused(&rt).as_deref(), Some("cancel"));
+    let t = crate::tokens_static();
+    assert_eq!(
+        crate::element(&rt, "delete").fill,
+        systemprompt_ui_components::button::danger_fill(t)
+    );
+}

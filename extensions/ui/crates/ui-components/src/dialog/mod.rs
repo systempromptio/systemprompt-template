@@ -1,87 +1,26 @@
-//! A modal dialog on rune-kit's dialog: title, description, body and footer
-//! actions. Rune's modal stack traps focus while it is open, closes it on
-//! Escape and returns focus to where it was; whether it is open is the
-//! caller's.
+//! A modal dialog drawn on the notched surface: title, description, body and
+//! footer actions. Rune's modal stack traps focus while it is open, closes it
+//! on Escape and returns focus to where it was; whether it is open is the
+//! caller's. The panel hugs its content on the space scale. A destructive
+//! confirm is a filled danger button and focus opens on Cancel; any other
+//! dialog opens on its primary action.
 
 use crate::motion;
+use crate::surface::{self, Elevation, Notch};
 use crate::theme::Tokens;
-use crate::theme::rune::{El, col, row};
-use crate::theme::rune_kit::{Button, ButtonVariant, ControlSize, Dialog as KitDialog};
+use crate::theme::rune::{El, col, el, row, text};
+use crate::theme::rune_kit::{ControlSize, IconButton, IconButtonVariant};
+
+mod action;
+
+pub use action::{ActionKind, DialogAction};
 
 type Attach<T> = Box<dyn FnOnce(T) -> T>;
+type Dismiss = Box<dyn FnOnce(El, bool) -> El>;
 
-/// How a footer action reads.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Hash)]
-pub enum ActionKind {
-    #[default]
-    Secondary,
-    Primary,
-    Danger,
-}
-
-/// A footer button of a dialog. `busy` disables it and marks it busy while
-/// the action runs.
-pub struct DialogAction {
-    key: String,
-    label: String,
-    kind: ActionKind,
-    disabled: bool,
-    busy: bool,
-    press: Option<Attach<Button>>,
-}
-
-impl DialogAction {
-    pub fn new(key: impl Into<String>, label: impl Into<String>) -> Self {
-        Self {
-            key: key.into(),
-            label: label.into(),
-            kind: ActionKind::Secondary,
-            disabled: false,
-            busy: false,
-            press: None,
-        }
-    }
-
-    #[must_use]
-    pub const fn kind(mut self, kind: ActionKind) -> Self {
-        self.kind = kind;
-        self
-    }
-
-    #[must_use]
-    pub const fn disabled(mut self, disabled: bool) -> Self {
-        self.disabled = disabled;
-        self
-    }
-
-    #[must_use]
-    pub const fn busy(mut self, busy: bool) -> Self {
-        self.busy = busy;
-        self
-    }
-
-    #[must_use]
-    pub fn on_press<S: 'static>(mut self, f: impl Fn(&mut S) + 'static) -> Self {
-        self.press = Some(Box::new(move |b: Button| b.on_press(f)));
-        self
-    }
-
-    fn build(self, t: &Tokens) -> El {
-        let variant = match self.kind {
-            ActionKind::Primary => ButtonVariant::Submit,
-            ActionKind::Secondary => ButtonVariant::Outline,
-            ActionKind::Danger => ButtonVariant::Danger,
-        };
-        let mut button = Button::new(self.label)
-            .variant(variant)
-            .control_size(ControlSize::Regular)
-            .disabled(self.disabled || self.busy);
-        if let Some(press) = self.press {
-            button = press(button);
-        }
-        button.build(&t.kit).key(self.key).busy(self.busy)
-    }
-}
+// Why: the panel's widest measure, in body-text ems: about sixty
+// characters a line, the measure a confirmation reads in.
+const MEASURE: f32 = 34.0;
 
 /// Everything a dialog shows. Its content mounts in the overlay layer the
 /// caller passes to [`crate::theme::rune_kit::root`].
@@ -95,7 +34,7 @@ pub struct Dialog {
     close_label: Option<String>,
     close_disabled: bool,
     click_outside: bool,
-    close: Option<Attach<KitDialog>>,
+    dismiss: Option<(Dismiss, Attach<El>)>,
 }
 
 impl Dialog {
@@ -110,7 +49,7 @@ impl Dialog {
             close_label: None,
             close_disabled: false,
             click_outside: true,
-            close: None,
+            dismiss: None,
         }
     }
 
@@ -156,70 +95,142 @@ impl Dialog {
         self
     }
 
+    // Why: Escape, the close button and (with `click_outside`) a press on the
+    // scrim all call `f`. Without it the dialog closes only from its own
+    // actions.
     #[must_use]
     pub fn on_close<S: 'static>(mut self, f: impl Fn(&mut S) + Clone + 'static) -> Self {
-        self.close = Some(Box::new(move |d: KitDialog| d.on_close(f)));
+        let button = f.clone();
+        let modal: Dismiss = Box::new(move |panel: El, outside| panel.modal(outside, f));
+        let press: Attach<El> = Box::new(move |b: El| b.on_press(button));
+        self.dismiss = Some((modal, press));
         self
     }
 
-    pub fn build(self, t: &Tokens, layer: &mut Vec<El>) {
+    pub fn build(mut self, t: &Tokens, layer: &mut Vec<El>) {
+        if !self.open {
+            return;
+        }
+        let k = &t.kit;
         let s = &t.layout.space;
-        let footer_key = format!("{}-actions", self.key);
-        let body_key = format!("{}-body", self.key);
-        let mut dialog = KitDialog::new(self.key, self.title)
-            .open(self.open)
-            .fit()
-            .click_outside(self.click_outside)
-            .close_disabled(self.close_disabled);
-        if let Some(description) = self.description {
-            dialog = dialog.description(description);
-        }
-        if let Some(label) = self.close_label {
-            dialog = dialog.close_label(label);
-        }
-        // Why: rune-kit pads the title and description but places children
-        // flush with the dialog's edge, so the body gets the same inset.
+        let width = k.ty.ui.size * MEASURE;
+        let (modal, press) = match self.dismiss.take() {
+            Some((modal, press)) => (Some(modal), Some(press)),
+            None => (None, None),
+        };
+        let mut panel = col()
+            .key(format!("{}-dialog", self.key))
+            .role("dialog")
+            .label(self.title.clone())
+            .description(self.description.clone().unwrap_or_default())
+            .w_full()
+            .max_w(width)
+            .shrink()
+            .min_h(s.none)
+            .padding(s.lg)
+            .gap(s.md)
+            .fill(surface::fill(t, Elevation::Overlay))
+            .child(header(t, &self, press));
         if !self.body.is_empty() {
-            let body = col()
-                .key(body_key)
-                .w_full()
-                .px(s.md)
-                .pb(s.md)
-                .gap(s.sm)
-                .children(self.body);
-            dialog = dialog.child(body);
+            let body = std::mem::take(&mut self.body);
+            panel = panel.child(col().key("body").w_full().gap(s.xs).children(body));
         }
         if !self.actions.is_empty() {
-            let footer = row()
-                .key(footer_key)
-                .w_full()
-                .padding(s.lg)
-                .gap(s.sm)
-                .justify_end()
-                .children(self.actions.into_iter().map(|a| a.build(t)));
-            dialog = dialog.child(footer);
+            panel = panel.child(footer(t, std::mem::take(&mut self.actions)));
         }
-        if let Some(close) = self.close {
-            dialog = close(dialog);
-        }
-        let before = layer.len();
-        dialog.build(&t.kit, layer);
-        // Why: rune-kit mounts the scrim, then the centring layer that holds
-        // the panel; the panel itself carries no presence transition, so
-        // without these the dialog would pop in and vanish on close.
-        if layer.len() == before + 2 {
-            let surface = layer.pop().map(|l| motion::overlay(t, l, motion::centre()));
-            let scrim = layer.pop().map(|s| frost(t, s));
-            layer.extend(scrim);
-            layer.extend(surface);
-        }
+        let panel = surface::shape(t, panel, Elevation::Overlay, Notch::Large);
+        let panel = match (modal, self.close_disabled) {
+            (Some(modal), false) => modal(panel, self.click_outside),
+            _ => panel.modal_trap(),
+        };
+        let scrim = el()
+            .key(format!("{}-scrim", self.key))
+            .absolute(s.none, s.none)
+            .w_full()
+            .h_full()
+            .fill(k.c.scrim)
+            .a11y_hidden();
+        layer.push(motion::backdrop(t, motion::frost(t, scrim)));
+        let centre = col()
+            .key(format!("{}-layer", self.key))
+            .absolute(s.none, s.none)
+            .w_full()
+            .h_full()
+            .padding(s.md)
+            .center()
+            .child(motion::overlay_by(t, panel, width, motion::centre()));
+        layer.push(motion::backdrop(t, centre));
     }
 }
 
-// Why: the scrim blurs the page behind the dialog. Under reduced
-// transparency Rune skips the blur and the scrim's own translucent fill
-// stays, so the page still reads as set back. The theme has no blur token;
-// the space scale's small step stands in (listed in the hand-off).
-fn frost(t: &Tokens, scrim: El) -> El {
-    motion::backdrop(t, scrim.backdrop_blur(t.layout.space.sm))
+fn header(t: &Tokens, d: &Dialog, press: Option<Attach<El>>) -> El {
+    let k = &t.kit;
+    let s = &t.layout.space;
+    let mut copy = col().grow(1.0).shrink().gap(s.xxs).child(
+        text(d.title.clone())
+            .key("title")
+            .font(t.headings.title)
+            .color(k.c.text_base)
+            .a11y_hidden(),
+    );
+    if let Some(description) = &d.description {
+        copy = copy.child(
+            text(description.clone())
+                .key("description")
+                .font(k.ty.ui)
+                .color(k.c.text_muted)
+                .wrap()
+                .w_full()
+                .a11y_hidden(),
+        );
+    }
+    let mut head = row()
+        .key("header")
+        .w_full()
+        .gap(s.sm)
+        .items_start()
+        .child(copy);
+    if let Some(press) = press {
+        let label = d
+            .close_label
+            .clone()
+            .filter(|l| !l.trim().is_empty())
+            .unwrap_or_else(|| crate::theme::rune::labels::label(crate::theme::rune::Label::Close));
+        let close = IconButton::new(k.glyph.close)
+            .variant(IconButtonVariant::Ghost)
+            .control_size(ControlSize::Regular)
+            .label(label)
+            .disabled(d.close_disabled)
+            .build(k)
+            .key("close");
+        head = head.child(if d.close_disabled {
+            close
+        } else {
+            press(close)
+        });
+    }
+    head
+}
+
+// Why: A destructive dialog opens on its first non-destructive action (the
+// Cancel) so Return never confirms by accident; any other opens on its
+// primary action.
+fn footer(t: &Tokens, actions: Vec<DialogAction>) -> El {
+    let destructive = actions.iter().any(|a| a.kind == ActionKind::Danger);
+    let target = if destructive {
+        actions.iter().position(|a| a.kind != ActionKind::Danger)
+    } else {
+        actions.iter().position(|a| a.kind == ActionKind::Primary)
+    };
+    row()
+        .key("actions")
+        .w_full()
+        .gap(t.layout.space.xs)
+        .justify_end()
+        .children(
+            actions
+                .into_iter()
+                .enumerate()
+                .map(|(i, a)| a.build(t, Some(i) == target)),
+        )
 }
