@@ -18,8 +18,8 @@
         overscroll-behavior-x: contain;
         scroll-snap-type: x proximity;
         scrollbar-width: none;
-        padding: var(--sp-space-1);
-        margin-inline: calc(-1 * var(--sp-space-1));
+        padding-block: var(--sp-space-1);
+        margin-block: calc(-1 * var(--sp-space-1)) var(--sp-space-2);
         animation-name: sp-edge-fade;
         animation-fill-mode: both;
         animation-timeline: scroll(self inline);
@@ -75,7 +75,6 @@
     .sp-kpi-grid {
         grid-auto-columns: var(--sp-kpi-tile-min);
         scroll-snap-type: x mandatory;
-        scroll-padding-inline: var(--sp-space-1);
     }
 }
 

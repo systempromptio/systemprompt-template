@@ -77,6 +77,14 @@
         margin-inline-start: auto;
     }
 
+    /* The priority drop still applies inside a card; this rule outranks the
+       card's own cell display above. */
+    .sp-table .sp-table__el > tbody > tr > td[data-priority="2"],
+    .sp-table .sp-table__el > tbody > tr > td[data-priority="3"],
+    .sp-table .sp-table__el > tbody > tr > td[data-priority="4"] {
+        display: none;
+    }
+
     .sp-table__el > tbody > tr > td[data-label]::before {
         content: attr(data-label) " ";
         color: var(--sp-text-tertiary);
