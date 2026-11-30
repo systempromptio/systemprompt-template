@@ -120,6 +120,16 @@
     "metrics": {
       "$ref": "#/$defs/MetricsDecl"
     },
+    "danger_fill": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PerScheme3"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "css": {
       "type": "object",
       "additionalProperties": false,
@@ -1778,7 +1788,7 @@
       ]
     },
     "MetricsDecl": {
-      "description": "Control heights by size, row heights and the minimum hit target, in px.\n\nLayout constants (z-index, widths, density, header height) are not theme\ndata: they do not vary by brand or scheme and stay in hand-written CSS.",
+      "description": "Control heights by size, row heights and the minimum hit target, in px.\n\nThe optional rest is what a toolkit and the web both read: the scale a\nheld press shrinks to, the scale and travel (px) an overlay enters from,\nthe backdrop blur and hairline width (px), a toast's time on screen (ms),\nthe sidebar's open width and the reading column's width (px), and the\nsize-class breakpoints: compact below `compact_below`, wide from\n`wide_from` (px). Layout constants that never vary by brand (z-index,\ndensity, header height) stay in hand-written CSS.",
       "type": "object",
       "properties": {
         "control": {
@@ -1794,6 +1804,76 @@
         },
         "min_hit_target": {
           "type": "number",
+          "format": "double"
+        },
+        "press_scale": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "overlay_scale": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "overlay_travel": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "backdrop_blur": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "hairline": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "toast_timeout_ms": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "sidebar_width": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "reading_width": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "compact_below": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "wide_from": {
+          "type": [
+            "number",
+            "null"
+          ],
           "format": "double"
         }
       },
@@ -1828,9 +1908,32 @@
         "lg"
       ]
     },
+    "PerScheme3": {
+      "description": "One value per scheme for a group both schemes may extend.",
+      "type": "object",
+      "properties": {
+        "light": {
+          "$ref": "#/$defs/ColorValue"
+        },
+        "dark": {
+          "$ref": "#/$defs/ColorValue"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "light",
+        "dark"
+      ]
+    },
     "CssTarget": {
-      "description": "What a `--sp-*` custom property stands for. `spring` is a spring's settle\nduration and `spring_easing` its `linear()` easing.",
+      "description": "What a `--sp-*` custom property stands for.\n\n`spring` is a spring's settle\nduration and `spring_easing` its `linear()` easing; `scene` and\n`scene_easing` the same for a scene spring; `stagger` a list stagger's\nstep or cap in ms; `danger_fill` the declared danger fill. A theme that\ndeclares no scenes, stagger or danger fill refuses an alias to one.",
       "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "danger_fill"
+          ]
+        },
         {
           "type": "object",
           "properties": {
@@ -1996,6 +2099,42 @@
           },
           "required": [
             "spring_easing"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "scene": {
+              "$ref": "#/$defs/SceneName"
+            }
+          },
+          "required": [
+            "scene"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "scene_easing": {
+              "$ref": "#/$defs/SceneName"
+            }
+          },
+          "required": [
+            "scene_easing"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "stagger": {
+              "$ref": "#/$defs/StaggerPart"
+            }
+          },
+          "required": [
+            "stagger"
           ],
           "additionalProperties": false
         },
@@ -2266,6 +2405,21 @@
         "disclosure",
         "reflow",
         "morph"
+      ]
+    },
+    "SceneName": {
+      "type": "string",
+      "enum": [
+        "page_slide",
+        "dock_resolve"
+      ]
+    },
+    "StaggerPart": {
+      "description": "Which number of a list stagger an alias names.",
+      "type": "string",
+      "enum": [
+        "step",
+        "cap"
       ]
     },
     "LoopName": {

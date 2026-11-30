@@ -83,8 +83,9 @@ pub fn sidebar<S: 'static>(
         .w(width)
         .h_full()
         .pin(Some(none), Some(none), None, Some(none));
-    slot.w(width)
-        .child(body.children(content(t, model, parts, size, send)))
+    slot.w(width).child(systemprompt_ui_components::motion::still(
+        body.children(content(t, model, parts, size, send)),
+    ))
 }
 
 fn content<S: 'static>(

@@ -13,7 +13,9 @@ use systemprompt_theme::{
 };
 
 use crate::ext::{Headings, Icons, Motion, Tokens};
-use crate::fixed::{OVERLAY_OUT_OF_IN, PANEL_DURATION, TOAST_TIMEOUT};
+use crate::fixed::{
+    DISCLOSURE, OVERLAY_IN, OVERLAY_OUT, PANEL_DURATION, REFLOW, TOAST_TIMEOUT,
+};
 use crate::kit_groups::{diff, extra_colors, layout, shapes, syntax};
 use crate::kit_metrics::metrics;
 use crate::reader::{PAGE, Reader};
@@ -233,30 +235,30 @@ fn radius(r: &Reader<'_>) -> Radius {
     }
 }
 
-// Why: hover and press are a colour change in one frame (native bar N2);
-// the kit's controls settle a state change on the control spring.
+// Why: hover and press are a colour change in one frame and a control's
+// state lands at once (native bar N1, N2); popups fade and rows open on the
+// native bar's own durations.
 fn kit_motion(r: &Reader<'_>) -> rune_kit::Motion {
     rune_kit::Motion {
-        control: r.spring(SpringName::Control),
-        overlay: r.spring(SpringName::Overlay),
-        disclosure: r.spring(SpringName::Disclosure),
+        control: Spring::NONE,
+        overlay: Spring::new(OVERLAY_IN, 0.0),
+        disclosure: Spring::new(DISCLOSURE, 0.0),
         hover: Some((Anim::INSTANT, Anim::INSTANT)),
         press: Some((Anim::INSTANT, Anim::INSTANT)),
     }
 }
 
 fn motion(r: &Reader<'_>) -> Motion {
-    let overlay_in = r.spring(SpringName::Overlay).duration;
     Motion {
         control: r.spring(SpringName::Control),
         hover: r.spring(SpringName::Hover),
         press: r.spring(SpringName::Press),
-        overlay: r.spring(SpringName::Overlay),
-        overlay_in,
-        overlay_out: overlay_in * OVERLAY_OUT_OF_IN,
+        overlay: Spring::new(OVERLAY_IN, 0.0),
+        overlay_in: OVERLAY_IN,
+        overlay_out: OVERLAY_OUT,
         panel: Spring::new(PANEL_DURATION, 0.0),
-        disclosure: r.spring(SpringName::Disclosure),
-        reflow: r.spring(SpringName::Reflow),
+        disclosure: Spring::new(DISCLOSURE, 0.0),
+        reflow: Spring::new(REFLOW, 0.0),
         pulse_period: r.period(LoopName::Pulse),
         toast_timeout: TOAST_TIMEOUT,
     }

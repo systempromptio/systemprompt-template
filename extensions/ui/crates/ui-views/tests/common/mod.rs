@@ -67,6 +67,7 @@ pub struct Host {
     pub expanded: bool,
     pub offers: FrameOffers,
     pub failed: Option<String>,
+    pub arrives_on_open: Option<Destination>,
 }
 
 impl Host {
@@ -108,6 +109,7 @@ impl Host {
             edge_drag: true,
             offers: FrameOffers::ALL,
             failed: None,
+            arrives_on_open: None,
             destinations: vec![
                 Destination {
                     id: "approvals".to_owned(),
@@ -255,6 +257,11 @@ pub fn apply(host: &mut Host, intent: FrameIntent) {
         FrameIntent::SelectSession(id) => {
             host.selected = host.ids.iter().position(|known| known == id);
             host.header = host.selected.map(|i| host.ready(i));
+        },
+        FrameIntent::OpenDestination(_) => {
+            if let Some(d) = host.arrives_on_open.take() {
+                host.destinations.push(d);
+            }
         },
         _ => {},
     }

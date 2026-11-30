@@ -36,9 +36,17 @@ fn named<K: Display>(group: &str, keys: impl IntoIterator<Item = K>) -> Vec<Stri
 }
 
 // Why: the corner sets are the theme's own names and the shapes an optional
-// group, so what is declared depends on the theme. The morph spring is the
-// web's slowest duration alias only: no native view moves on it (native bar
-// section 4), and the scene and stagger groups are read by no view either.
+// group, so what is declared depends on the theme. The springs in WEB_ONLY
+// and the scene and stagger groups set the web console's timings; the native
+// timings are the native bar's own (fixed.rs), so the mapping reads none of
+// them.
+const WEB_ONLY: [SpringName; 4] = [
+    SpringName::Overlay,
+    SpringName::Disclosure,
+    SpringName::Reflow,
+    SpringName::Morph,
+];
+
 pub(crate) fn declared(theme: &ResolvedTheme) -> BTreeSet<String> {
     let mut all = BTreeSet::new();
     all.extend(named("corners", theme.corners.keys()));
@@ -57,7 +65,7 @@ pub(crate) fn declared(theme: &ResolvedTheme) -> BTreeSet<String> {
         "spring",
         SpringName::ALL
             .iter()
-            .filter(|name| **name != SpringName::Morph),
+            .filter(|name| !WEB_ONLY.contains(*name)),
     ));
     all.extend(named("loop", LoopName::ALL));
     all.extend(named("glyph", GlyphStep::ALL));

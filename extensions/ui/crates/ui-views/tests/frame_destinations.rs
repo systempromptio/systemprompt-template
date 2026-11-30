@@ -20,7 +20,7 @@ fn an_unadmitted_destination_is_present_muted_and_says_why() {
         assert!(!drive.focusable, "skipped by the focus group");
         assert!(!drive.item_selected);
         assert_eq!(
-            find(&rt, "destination-drive/label").text_color,
+            crate::common::at(&rt, "destination-drive/label").text_color,
             Some(faint)
         );
         assert!(

@@ -7,5 +7,6 @@ mod frame_frame;
 mod frame_header;
 mod frame_offers;
 mod frame_sidebar;
+mod frame_still;
 mod frame_titlebar;
 mod frame_tour;

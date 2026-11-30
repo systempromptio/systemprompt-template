@@ -183,7 +183,11 @@ pub fn android_hex(colour: Rgba) -> String {
 
 pub fn colours_xml(theme: &ResolvedTheme, stamp: &Stamp, dark: bool) -> Result<String, Error> {
     let mut out = xml_header(stamp);
-    out.push_str("<resources>\n");
+    // Why: the theme declares every colour role and the app uses a few, as
+    // with every other generated resource file.
+    out.push_str(
+        "<resources xmlns:tools=\"http://schemas.android.com/tools\" tools:ignore=\"UnusedResources\">\n",
+    );
     for (name, source) in ANDROID {
         let colour = source.resolve(theme, dark)?;
         out.push_str(&format!(

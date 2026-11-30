@@ -9,7 +9,7 @@
 
 use crate::size_class::SizeClass;
 use crate::theme::Tokens;
-use crate::theme::rune::{El, col, row, text};
+use crate::theme::rune::{El, Transition, col, row, text};
 use crate::typography::TextRole;
 
 type Attach<T> = Box<dyn FnOnce(T) -> T>;
@@ -187,8 +187,11 @@ impl ListRow {
 pub(crate) fn frame(t: &Tokens, key: String, tall: bool) -> El {
     let s = &t.layout.space;
     let height = if tall { t.layout.row_tall } else { t.layout.row };
+    // Why: Rune fades every newly mounted element in; a list's rows are not
+    // in the native bar's motion table, so an inserted row lands whole (N1).
     row()
         .key(key)
+        .transition(Transition::none())
         .w_full()
         .min_h(height)
         .px(s.md)

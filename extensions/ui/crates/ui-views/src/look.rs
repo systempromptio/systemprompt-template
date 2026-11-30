@@ -11,7 +11,9 @@ use systemprompt_ui_components::shortcut::{self, Platform};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::surface::{self, Elevation};
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{Color, El, TextStyle, col, row, text};
+use systemprompt_ui_components::theme::rune::{
+    Color, El, GrowthSpec, Spring, TextStyle, col, edge, row, text,
+};
 use systemprompt_ui_components::theme::rune_kit::{
     Button, ButtonMetrics, ButtonVariant, ControlSize, Spinner,
 };
@@ -85,6 +87,20 @@ pub fn tip(el: El, name: impl Into<String>, binding: Option<&str>) -> El {
 #[must_use]
 pub fn fade(t: &Tokens, el: El) -> El {
     systemprompt_ui_components::motion::overlay(t, el)
+}
+
+// Why: Rune measures a virtual list only on a growth stack, but the
+// native bar (section 4) wants rows to land at once and streaming text to
+// append with no per-token motion: no feather, no word fade, and a spring
+// shorter than one frame, so a height change has landed by the next frame.
+const LANDS_AT_ONCE: f32 = 0.001;
+
+#[must_use]
+pub fn still_growth() -> GrowthSpec {
+    GrowthSpec {
+        spring: Spring::new(LANDS_AT_ONCE, 0.0),
+        edge: edge::NO_MASK,
+    }
 }
 
 // Why: content that folds and unfolds in place (a tool row, a reasoning

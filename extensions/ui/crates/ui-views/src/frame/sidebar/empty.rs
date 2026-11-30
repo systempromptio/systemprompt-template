@@ -4,10 +4,10 @@
 //! search stay where they always are: the button above and the palette.
 
 use systemprompt_screens::sidebar::EmptyList;
+use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, row, text};
-use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography::TextRole;
 
 use super::super::titlebar::{control_size, sized};
@@ -39,10 +39,15 @@ pub(super) fn empty(t: &Tokens, why: EmptyList, size: SizeClass) -> El {
 
 // Why: a list that failed says so with its cause in one muted line, and
 // the one way on is a Retry icon whose tooltip names it.
-pub(super) fn failed<S: 'static>(t: &Tokens, cause: &str, size: SizeClass, send: Dispatch<S>) -> El {
+pub(super) fn failed<S: 'static>(
+    t: &Tokens,
+    cause: &str,
+    size: SizeClass,
+    send: Dispatch<S>,
+) -> El {
     let s = &t.layout.space;
     let words = strings::sessions_failed(cause);
-    let retry = IconButtonProps::new("retry-sessions", &glyphs::ARROW_RIGHT, strings::RETRY_SESSIONS)
+    let retry = IconButtonProps::new("retry-sessions", &glyphs::REFRESH, strings::RETRY_SESSIONS)
         .kind(IconButtonKind::Ghost)
         .size(control_size(size))
         .view(t, move |state: &mut S| send(state, FrameIntent::RetrySessions));

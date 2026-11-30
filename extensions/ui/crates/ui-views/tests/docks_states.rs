@@ -61,8 +61,14 @@ fn an_approval_sits_above_the_composer_on_the_reading_column() {
             );
             assert!((dock.rect[2] - composer.rect[2]).abs() < 0.5, "same width");
             assert!(
-                has(&rt, &format!("approve-{call}-keys")),
-                "the card's keys shown with a pointer"
+                !has(&rt, &format!("approve-{call}-keys")),
+                "no keycaps drawn in the card"
+            );
+            assert!(
+                find(&rt, &format!("approve-{call}"))
+                    .help
+                    .is_some_and(|h| h.contains("Approve")),
+                "the card's keys are in the button's tooltip"
             );
         }
     }

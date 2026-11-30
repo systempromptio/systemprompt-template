@@ -135,6 +135,7 @@ impl<S: 'static> Drawer<S> {
             .opacity(f)
             .opacity_motion(curve)
             .a11y_hidden();
+        let scrim = motion::moving(scrim);
         let edge = match self.side {
             DrawerSide::Leading => [s.none, hairline(t), s.none, s.none],
             DrawerSide::Trailing => [s.none, s.none, s.none, hairline(t)],
@@ -153,7 +154,7 @@ impl<S: 'static> Drawer<S> {
         // Why: the panel's opacity follows the open fraction on the same
         // curve as its edge, so a closed panel never rests drawn out of view
         // and opening or closing never blinks it on or off in one frame.
-        panel = panel
+        panel = motion::moving(panel)
             .offset((1.0 - f) * width * self.side.sign(), s.none)
             .offset_motion(curve)
             .opacity(f)
@@ -174,7 +175,8 @@ impl<S: 'static> Drawer<S> {
         // Why: the panel itself stays mounted, parked past the edge, so its
         // offset is one spring a reversal retargets. Its content mounts only
         // while it is open or dragged: a close lets the content fade out as
-        // the panel travels, and nothing in a closed drawer takes focus.
+        // the panel travels, and nothing in a closed drawer takes focus. The
+        // content itself lands at once inside the moving panel.
         if state.is_open() || state.is_dragging() {
             let mut content = col()
                 .key("content")
@@ -185,7 +187,7 @@ impl<S: 'static> Drawer<S> {
             if let Some(opener) = self.opener {
                 content = content.focus_return(opener);
             }
-            panel = panel.padding(s.md).child(content);
+            panel = panel.padding(s.md).child(motion::still(content));
         }
         panel = if state.is_open() {
             let panel = panel.role("dialog").label(self.label);

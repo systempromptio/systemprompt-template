@@ -21,6 +21,7 @@ use super::drawer::{self, Compact, DrawerAccess};
 use super::reading::{phone_gutter, reading};
 use super::sidebar::open_width;
 use super::{Dispatch, FrameIntent, FrameOffers, SizeClass, inspector};
+use systemprompt_ui_components::motion::{moving, still};
 
 /// The frame's parts, each already drawn by its own view. `titlebar` is
 /// the one toolbar row (the session header rides in it), and `main` fills
@@ -102,6 +103,9 @@ pub fn frame<K, S: 'static>(
         .pb(bottom)
         .pl(left)
         .fill(t.kit.c.bg_base);
+    // Why: stillness is structural (N1): nothing in the window enters,
+    // leaves or moves unless a kit motion helper re-enables it.
+    let root = systemprompt_ui_components::motion::still_root(root);
     // Why: while the frame is gated (sign-in) the gate is the whole window:
     // no title bar, sidebar or project text behind it.
     if model.gated
@@ -166,7 +170,8 @@ fn regular<K>(
         .shrink()
         .min_w(s.none)
         .h_full()
-        .child(titlebar);
+        .motion(t.motion.panel)
+        .child(still(titlebar));
     let surface = col()
         .key("main-surface")
         .grow(1.0)
@@ -176,7 +181,7 @@ fn regular<K>(
         .border(t.layout.hairline, k.c.border_muted)
         .clip_soft(s.none)
         .child(reading(t, home, main, composer, s.lg));
-    let column = column.child(
+    let column = column.child(still(
         col()
             .key("main-inset")
             .w_full()
@@ -184,8 +189,11 @@ fn regular<K>(
             .px(s.xs)
             .pb(s.xs)
             .child(surface),
-    );
-    let mut body = row()
+    ));
+    // Why: the sidebar's and the details pane's widths move on the panel
+    // token and the main column moves with them as one motion; everything
+    // they hold lands at once (`still`).
+    let mut body = moving(row())
         .key("body")
         .w_full()
         .h_full()

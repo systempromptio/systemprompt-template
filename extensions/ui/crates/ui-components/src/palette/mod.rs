@@ -242,7 +242,7 @@ impl<'a> CommandPalette<'a> {
             .h_full()
             .padding(s.md)
             .center()
-            .child(panel);
+            .child(motion::still(panel));
         layer.push(motion::overlay(t, centre));
     }
 }

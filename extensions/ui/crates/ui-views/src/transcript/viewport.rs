@@ -65,6 +65,7 @@ fn list<S: 'static>(
         .w_full()
         .pt(s.md)
         .pb(s.md)
+        .growth(look::still_growth())
         .virtual_rows(
             state.rows.len(),
             t.layout.row_tall * ESTIMATE_IN_ROWS,

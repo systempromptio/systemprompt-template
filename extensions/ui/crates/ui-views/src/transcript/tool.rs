@@ -10,6 +10,7 @@
 use systemprompt_screens::transcript::{Outcome, Phase};
 use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::indicators::StatusDot;
+use systemprompt_ui_components::motion::still;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, icon, row, text};
@@ -198,7 +199,7 @@ pub fn tool<S: 'static>(ctx: &Ctx<'_, S>, call: &ToolRow, run: Run, rule: Option
         .gap(s.xxs)
         .fill(look::quiet_fill(t))
         .corners(corners)
-        .child(header.corners(corners));
+        .child(still(header.corners(corners)));
     if !run.first {
         el = el.border_sides(
             [t.layout.hairline, s.none, s.none, s.none],
@@ -244,7 +245,7 @@ pub fn tool<S: 'static>(ctx: &Ctx<'_, S>, call: &ToolRow, run: Run, rule: Option
                     .w_full(),
             );
         }
-        el = el.child(
+        el = el.child(still(
             cause.child(
                 text(words)
                     .key("tool-cause-words")
@@ -253,10 +254,11 @@ pub fn tool<S: 'static>(ctx: &Ctx<'_, S>, call: &ToolRow, run: Run, rule: Option
                     .wrap()
                     .w_full(),
             ),
-        );
+        ));
     }
     if open {
-        el = el.child(body::body::<S>(t, ctx.size, key, call));
+        el = el.child(still(body::body::<S>(t, ctx.size, key, call)));
     }
+    // Why: the fold moves the group's height; what it holds lands at once.
     look::fold(t, el.clip_soft(s.none))
 }
