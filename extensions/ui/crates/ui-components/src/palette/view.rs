@@ -59,8 +59,9 @@ fn label(t: &Tokens, entry: &str, matched: &[usize]) -> El {
         }))
 }
 
-// Why: One entry's row, the theme's dense row height (U7). The active row takes the accent's subtle fill and a rule
-// of the brand orange down its leading edge.
+// Why: One entry's row, the theme's dense row height (U7). The active row
+// takes the accent's subtle fill and a rule of the brand orange down its
+// leading edge.
 pub fn option(t: &Tokens, entry: &PaletteEntry, matched: &[usize], active: bool) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
