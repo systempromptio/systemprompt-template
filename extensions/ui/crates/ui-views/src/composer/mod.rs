@@ -13,6 +13,7 @@ mod state;
 mod strings;
 
 pub use bindings::composer_bindings;
+pub use chips::MODEL_CHIP_KEY;
 pub use dock::{COMPOSER_KEY, Placement, composer};
 pub use empty::empty_session;
 pub use input::INPUT_KEY;

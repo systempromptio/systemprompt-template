@@ -28,10 +28,14 @@ use super::{
     PickerHost, PickerIntent, PickerItem, PickerKind, PickerList, PickerState, Ranked, ranked,
     sheet, strings,
 };
+use crate::composer::MODEL_CHIP_KEY;
 
 pub const PICKER_KEY: &str = "picker";
-// Why: the panel's width in body-text ems, the command palette's measure.
+// Why: the panel's width in body-text ems, the command palette's measure;
+// a menu of models is a compact popup of its own, narrower than the
+// composer, so it never runs past the window and flips its alignment.
 const MEASURE: f32 = 46.0;
+const MODEL_MEASURE: f32 = 26.0;
 
 /// What a picker draws from besides its state: the list as the host has
 /// it, the size class, the window's width, and the inset a Compact sheet
@@ -43,11 +47,14 @@ pub struct PickerParts<'a> {
     pub inset: f32,
 }
 
+// Why: focus goes back to the opener with a ring only when the keyboard
+// is in use, so a pointer close leaves no ring at rest (N2).
 fn dismiss<S>(host: PickerHost<S>, state: &mut S, tx: &mut Tx) {
     let opener = (host.state)(state).close();
     (host.send)(state, PickerIntent::Close);
     if let Some(key) = opener {
-        tx.return_focus(key, true);
+        let ring = tx.focus_visible();
+        tx.return_focus(key, ring);
     }
 }
 
@@ -121,14 +128,28 @@ const fn side(kind: PickerKind) -> Side {
     }
 }
 
-fn panel_width(t: &Tokens, parts: &PickerParts<'_>, detail: bool) -> f32 {
+// Why: the model picker hangs from the composer's model chip by the
+// view's own key, so a host that records another opener cannot leave it
+// unplaced; the other anchored pickers hang from their recorded opener.
+fn anchor(kind: PickerKind, opener: Option<&str>) -> Option<&str> {
+    match kind {
+        PickerKind::Model => Some(MODEL_CHIP_KEY),
+        _ => opener,
+    }
+}
+
+fn panel_width(t: &Tokens, parts: &PickerParts<'_>, kind: PickerKind, detail: bool) -> f32 {
     let s = &t.layout.space;
     if parts.size.is_compact() {
         return parts.width;
     }
     let room = (parts.width - s.md * 2.0).max(s.none);
+    let measure = match kind {
+        PickerKind::Model => MODEL_MEASURE,
+        _ => MEASURE,
+    };
     let base = TextRole::Body.style(t, parts.size).size
-        * (MEASURE + if detail { DETAIL_EMS } else { s.none });
+        * (measure + if detail { DETAIL_EMS } else { s.none });
     if room > s.none && room < base {
         room
     } else {
@@ -170,8 +191,10 @@ pub fn picker<S: 'static>(
         PickerList::Ready(_) => body::list(&ctx, items, lines, active, state.query()),
         _ => body::problem(&ctx, parts.list),
     };
-    let detail = current.filter(|i| size.is_wide() && !i.facts.is_empty());
-    let width = panel_width(t, &parts, detail.is_some());
+    // Why: the detail column stays while any row has facts, so moving the
+    // active row never changes the panel's width and its placement.
+    let detail = current.filter(|_| size.is_wide() && items.iter().any(|i| !i.facts.is_empty()));
+    let width = panel_width(t, &parts, kind, detail.is_some());
     let content = match detail {
         Some(item) => row()
             .w_full()
@@ -235,7 +258,7 @@ pub fn picker<S: 'static>(
         let layer = layer.justify_end().pb(parts.inset).child(panel);
         return vec![motion::overlay(t, scrim), motion::overlay(t, layer)];
     }
-    let Some(opener) = state.opener() else {
+    let Some(opener) = anchor(kind, state.opener()) else {
         let layer = layer
             .padding(s.md)
             .align(Align::Center)

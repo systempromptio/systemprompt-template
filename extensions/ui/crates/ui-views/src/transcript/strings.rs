@@ -8,6 +8,7 @@ pub const YOU: &str = "You";
 pub const ASSISTANT: &str = "Assistant";
 pub const REASONING: &str = "Reasoning";
 pub const REASONING_LIVE: &str = "Reasoning now";
+pub const WORKING: &str = "Working";
 pub const SHOW: &str = "Show details";
 pub const HIDE: &str = "Hide details";
 pub const INPUT: &str = "Input";

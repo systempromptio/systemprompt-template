@@ -290,3 +290,68 @@ fn a_drag_down_the_sheet_closes_it_and_gives_focus_back() {
     rt.update(|h, _| assert!(!h.picker.is_open(), "the sheet closed"));
     assert!(!has(&rt, "picker-panel"));
 }
+
+// The model picker hangs from the chip that opened it (NF-30): its bottom
+// edge one small gap above the chip, its leading part over the chip, and
+// inside the window, at every desktop size including a small window.
+#[test]
+fn the_model_picker_touches_its_chip_at_every_desktop_size() {
+    for size in [REGULAR, DESKTOP, WIDE, (820.0, 600.0)] {
+        let host = opened(DpHost::new(BRAND, false, size), ready());
+        let gap = host.tokens().layout.space.xs;
+        let mut rt = run_at(host, size);
+        settle(&mut rt);
+        let (panel, chip) = (find(&rt, "picker-panel").rect, find(&rt, MODEL_CHIP).rect);
+        let below = chip[1] - (panel[1] + panel[3]);
+        assert!(
+            (-0.5..=gap + 0.5).contains(&below),
+            "{size:?}: the panel sits on the chip, {below} apart: {panel:?} {chip:?}"
+        );
+        assert!(
+            panel[0] < chip[0] + chip[2] && chip[0] < panel[0] + panel[2],
+            "{size:?}: the panel is over the chip: {panel:?} {chip:?}"
+        );
+        assert!(
+            panel[0] >= -0.5 && panel[1] >= -0.5 && panel[0] + panel[2] <= size.0 + 0.5,
+            "{size:?}: the panel is inside the window: {panel:?}"
+        );
+    }
+}
+
+// The model picker anchors to the chip by the view's own key, whatever
+// opener the host recorded, so it is never left unplaced or centred.
+#[test]
+fn the_model_picker_ignores_a_stray_opener() {
+    let mut host = DpHost::new(BRAND, false, DESKTOP);
+    host.list = ready();
+    host.picker.open(PickerKind::Model, "no-such-control");
+    let mut rt = run_at(host, DESKTOP);
+    settle(&mut rt);
+    let (panel, chip) = (find(&rt, "picker-panel").rect, find(&rt, MODEL_CHIP).rect);
+    assert!(!has(&rt, "picker-scrim"), "not a centred modal");
+    assert!(
+        panel[1] + panel[3] <= chip[1] + 0.5 && panel[3] > 0.0,
+        "above the chip: {panel:?} {chip:?}"
+    );
+}
+
+// Moving the active row never changes the panel's box at Wide, so the
+// picker does not jump while the keyboard walks it.
+#[test]
+fn walking_the_rows_keeps_the_panel_still() {
+    let mut rt = run_at(opened(DpHost::new(BRAND, false, WIDE), ready()), WIDE);
+    settle(&mut rt);
+    let before = find(&rt, "picker-panel").rect;
+    for _ in 0..4 {
+        crate::dp::press(
+            &mut rt,
+            systemprompt_ui_views::components::theme::rune::Key::Down,
+        );
+        settle(&mut rt);
+        let now = find(&rt, "picker-panel").rect;
+        assert!(
+            before.iter().zip(now).all(|(a, b)| (a - b).abs() < 0.5),
+            "the panel moved from {before:?} to {now:?}"
+        );
+    }
+}

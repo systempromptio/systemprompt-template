@@ -36,15 +36,12 @@ fn send_button<S: 'static>(
     host: ComposerHost<S>,
 ) -> El {
     let send = host.send;
-    let (label, intent, busy, disabled) = match composer.phase {
-        SendPhase::Streaming => (strings::STOP, ComposerIntent::Stop, false, false),
-        SendPhase::Sending => (strings::SENDING, ComposerIntent::Send, true, true),
-        _ => (
-            strings::SEND,
-            ComposerIntent::Send,
-            false,
-            composer.is_empty(),
-        ),
+    // Why: Sending and Stop draw no spinner of their own; the session
+    // header's run dot is the one running indicator in the view.
+    let (label, intent, disabled) = match composer.phase {
+        SendPhase::Streaming => (strings::STOP, ComposerIntent::Stop, false),
+        SendPhase::Sending => (strings::SENDING, ComposerIntent::Send, true),
+        _ => (strings::SEND, ComposerIntent::Send, composer.is_empty()),
     };
     let button_size = if size.is_compact() {
         ButtonSize::Medium
@@ -54,7 +51,7 @@ fn send_button<S: 'static>(
     // Why: a disabled Send is the neutral button in the kit's disabled
     // state, a quiet box with dimmed dark ink, rather than a faded brand
     // block with white ink that reads as broken and vanishes on light.
-    let kind = if disabled && !busy {
+    let kind = if disabled {
         ButtonKind::Secondary
     } else {
         ButtonKind::Primary
@@ -64,11 +61,10 @@ fn send_button<S: 'static>(
     let button = ButtonProps::new("send", label)
         .kind(kind)
         .size(button_size)
-        .busy(busy)
         .disabled(disabled)
         .view(t, move |state: &mut S| send(state, intent.clone()))
         .min_h(look::control_height(t, size));
-    if busy || disabled {
+    if disabled {
         return button;
     }
     button.on_press_tx(move |state: &mut S, tx| {

@@ -71,9 +71,9 @@ fn mark(t: &Tokens, phase: &Phase) -> El {
     let k = &t.kit;
     match phase {
         Phase::Pending => StatusDot::new("tool-state", Tone::Neutral, strings::WAITING).build(t),
-        Phase::Running => StatusDot::new("tool-state", Tone::Info, strings::RUNNING)
-            .pulse(true)
-            .build(t),
+        // Why: still, in the running tone; the header's run dot is the
+        // view's one running indicator.
+        Phase::Running => StatusDot::new("tool-state", Tone::Info, strings::RUNNING).build(t),
         Phase::Done => icon(&glyphs::CHECK_SMALL, t.icons.sm)
             .key("tool-state")
             .role("img")

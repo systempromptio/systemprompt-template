@@ -8,7 +8,7 @@ use systemprompt_screens::governance::Ago;
 use systemprompt_screens::optimistic::QueueView;
 
 use super::approval::{ApprovalPhase, PendingApproval};
-use super::rows::TranscriptRows;
+use super::rows::{RowKind, TranscriptRows};
 use super::{RowRef, TranscriptIntent};
 
 /// Where reading the session stands.
@@ -59,7 +59,8 @@ pub struct ShapeRow {
 
 /// One open transcript's state. `denial_rules` names, by call, the rule
 /// that held a refused call where the host knows it (core's refusal carries
-/// the reason only); `queue` is core's offline outbox as data.
+/// the reason only); `queue` is core's offline outbox as data; `busy` is
+/// true while the session's run is in flight (core's `RunPhase::Busy`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct TranscriptState {
     pub load: Load,
@@ -72,6 +73,7 @@ pub struct TranscriptState {
     pub saved: Option<Saved>,
     pub queue: Option<QueueView>,
     pub shape: Vec<ShapeRow>,
+    pub busy: bool,
 }
 
 impl Default for TranscriptState {
@@ -87,6 +89,7 @@ impl Default for TranscriptState {
             saved: None,
             queue: None,
             shape: Vec::new(),
+            busy: false,
         }
     }
 }
@@ -194,6 +197,20 @@ impl TranscriptState {
     #[must_use]
     pub fn approval(&self, call: &str) -> Option<&PendingApproval> {
         self.approvals.iter().find(|a| a.call == call)
+    }
+
+    // Why: a run is in flight and nothing of its reply has arrived since
+    // the person's last message, so the transcript holds the reply's place.
+    #[must_use]
+    pub fn awaits_reply(&self) -> bool {
+        self.busy
+            && self
+                .rows
+                .rows
+                .iter()
+                .rev()
+                .find(|row| !matches!(row.kind, RowKind::Day { .. } | RowKind::Earlier { .. }))
+                .is_some_and(|row| matches!(row.kind, RowKind::User { .. }))
     }
 
     #[must_use]

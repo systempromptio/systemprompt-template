@@ -177,3 +177,33 @@ fn every_intent_has_a_key_or_a_palette_entry() {
         assert!(kinds.contains(&kind), "{kind:?} cannot be opened");
     }
 }
+
+fn click(rt: &mut Runtime<DpHost>, key: &str) {
+    let e = crate::dp::find(rt, key);
+    let (x, y) = (e.rect[0] + e.rect[2] / 2.0, e.rect[1] + e.rect[3] / 2.0);
+    rt.pointer_down(x, y);
+    rt.frame(1.0 / 60.0);
+    rt.pointer_up(x, y);
+    rt.frame(1.0 / 60.0);
+}
+
+// A model chosen with the pointer hands focus back to the chip without a
+// ring: nothing in the composer shows a focus ring at rest (N2, NF-29).
+#[test]
+fn a_pointer_choice_leaves_no_ring_at_rest() {
+    let mut rt = run_at(DpHost::new(BRAND, false, DESKTOP), DESKTOP);
+    settle(&mut rt);
+    click(&mut rt, MODEL_CHIP);
+    rt.update(|h, _| h.picker.open(PickerKind::Model, MODEL_CHIP));
+    settle(&mut rt);
+    click(&mut rt, "picker-option-claude-haiku");
+    settle(&mut rt);
+    rt.update(|h, _| assert!(!h.picker.is_open(), "the choice closed the picker"));
+    let ringed: Vec<_> = rt
+        .elements()
+        .into_iter()
+        .filter(|e| e.focus_visible && !e.exiting)
+        .map(|e| e.path)
+        .collect();
+    assert!(ringed.is_empty(), "a ring at rest on {ringed:?}");
+}

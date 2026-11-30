@@ -10,7 +10,9 @@ use systemprompt_ui_components::theme::rune::{El, LiveRegion, ScrollSpec, col, r
 use systemprompt_ui_components::typography::TextRole;
 
 use super::state::Load;
-use super::{TranscriptHost, TranscriptIntent, TranscriptState, row as entry, states, strings};
+use super::{
+    TranscriptHost, TranscriptIntent, TranscriptState, message, row as entry, states, strings,
+};
 use crate::governance::stale_line;
 use crate::look;
 use systemprompt_ui_components::size_class::SizeClass;
@@ -93,7 +95,8 @@ fn list<S: 'static>(
         .scroll_edge_fade(s.lg)
         .scroll_margin(s.lg)
         .on_at_bottom(move |s: &mut S, at| write(s).set_following(at))
-        .child(rows);
+        .child(rows)
+        .children(state.awaits_reply().then(|| pending(t, size)));
     // Why: the way back down takes a band of its own between the list and
     // the composer, so it never covers a line of the conversation.
     let mut stack = col()
@@ -106,6 +109,18 @@ fn list<S: 'static>(
         stack = stack.child(new_below(t, state.unseen, size, send));
     }
     stack
+}
+
+// Why: the pending reply sits in the reading column after the last row,
+// with a row's own spacing, so the first part takes its place in line.
+fn pending(t: &Tokens, size: SizeClass) -> El {
+    let s = &t.layout.space;
+    col()
+        .key("reply-pending-row")
+        .w_full()
+        .pt(s.sm)
+        .pb(s.md)
+        .child(message::pending(t, size))
 }
 
 fn new_below<S: 'static>(

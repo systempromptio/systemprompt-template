@@ -167,3 +167,59 @@ fn a_refused_answer_names_the_cause_and_the_next_step() {
     assert!(words.contains("could not record"), "{words}");
     assert!(words.contains("Approve or deny it again"), "{words}");
 }
+
+fn transcript_loops(rt: &Runtime<SessionHost>) -> Vec<String> {
+    rt.elements()
+        .into_iter()
+        .filter(|e| !e.exiting && e.loop_phase.is_some() && e.path.contains("transcript"))
+        .map(|e| e.path)
+        .collect()
+}
+
+fn sent_and_waiting(busy: bool) -> SessionHost {
+    let mut c = fixture::convo();
+    c.user("Run the whole suite and summarise any failures.", &[]);
+    let mut state = c.state();
+    state.busy = busy;
+    let mut host = SessionHost::new(BRAND, false);
+    host.transcript = state;
+    host
+}
+
+// From the moment the run is busy until its first part arrives, the
+// transcript holds the reply's place with a still line (NF-25).
+#[test]
+fn a_busy_run_with_no_reply_yet_shows_a_still_pending_reply() {
+    let mut rt = run_at(sent_and_waiting(true), DESKTOP);
+    rt.frame(0.25);
+    let pending = find(&rt, "reply-pending");
+    assert_eq!(pending.role, "group");
+    assert_eq!(pending.label.as_deref(), Some("Assistant"));
+    assert!(
+        has(&rt, "pending-line"),
+        "the pending reply says it is working"
+    );
+    let loops = transcript_loops(&rt);
+    assert!(loops.is_empty(), "the pending reply loops: {loops:?}");
+    let idle = run_at(sent_and_waiting(false), DESKTOP);
+    assert!(
+        !has(&idle, "reply-pending"),
+        "nothing pends once the run is idle"
+    );
+}
+
+// Once the reply has a part the pending row goes, and a streaming reply
+// and a running tool show their state still: the session header's run dot
+// is the view's one running indicator (NF-24).
+#[test]
+fn a_streaming_reply_and_a_running_tool_are_still() {
+    let (_, mut state) = fixture::streaming();
+    state.busy = true;
+    let mut host = SessionHost::new(BRAND, false);
+    host.transcript = state;
+    let mut rt = run_at(host, DESKTOP);
+    rt.frame(0.25);
+    assert!(!has(&rt, "reply-pending"), "the reply has begun");
+    let loops = transcript_loops(&rt);
+    assert!(loops.is_empty(), "looping in the transcript: {loops:?}");
+}
