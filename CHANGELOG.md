@@ -143,6 +143,14 @@ Conventions (strict — hold every entry to them):
   auditor only.
 
 ### Added
+- The `agents` flavour (and `full`, which includes it) now links core's
+  `Remote` runtime (`systemprompt/remote-runtime`): the `remote_runtime`
+  member provides the role launcher, and `src/main.rs` dispatches
+  `systemprompt headless …` to the headless role the launcher starts. Before,
+  the agents flavour had no launcher and its binary could not run as the role,
+  so `Remote` could never start on it. `Remote` stays off until the
+  profile's `remote:` block switches it on (core's operator opt-in) and the
+  node passes the Linux sandbox checks.
 - `just mobile-bindings-drift` (`scripts/mobile/bindings-drift.sh`, and the
   `bindings-drift` job of the `Mobile` workflow) fails when generated binding
   sources or native libraries are tracked, or when the Android app no longer
