@@ -23,10 +23,10 @@ use super::sidebar::open_width;
 use super::titlebar::with_details;
 use super::{Dispatch, SizeClass, header, inspector, strings};
 
-// Why: the reading column's widest line, about 720 pt: 18 of the theme's
-// rows, a comfortable measure for the conversation's prose. The frame owns
-// the measure; the transcript and the composer fill it edge to edge.
-const READING_IN_ROWS: f32 = 18.0;
+// Why: the reading column's widest line, 720 pt in rows of the theme's
+// 32 pt row, a comfortable measure for the conversation's prose. The frame
+// owns the measure; the transcript and the composer fill it edge to edge.
+const READING_IN_ROWS: f32 = 22.5;
 
 /// The frame's parts, each already drawn by its own view. `header` runs
 /// across the top of the main surface and `main` fills the reading column
