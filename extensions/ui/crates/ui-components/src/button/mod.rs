@@ -5,11 +5,12 @@
 //! that fills on hover and rings on focus, danger is white on a danger fill.
 
 use systemprompt_ui_theme::Tokens;
-use systemprompt_ui_theme::rune::{Color, El, Transition, row, text};
-use systemprompt_ui_theme::rune_kit::{Button, ButtonVariant, ControlSize, Spinner, State};
+use systemprompt_ui_theme::rune::{Color, El, Icon, TextStyle, Transition, el, icon, row, text};
+use systemprompt_ui_theme::rune_kit::{Button, ButtonVariant, ControlSize, State};
 
 use crate::contrast;
 use crate::feedback::Tone;
+use crate::indicators::{Spinner, SpinnerSize};
 
 /// How much a button stands out among its neighbours.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
@@ -50,7 +51,26 @@ pub struct ButtonProps {
     size: ButtonSize,
     disabled: bool,
     busy: bool,
+    glyph: Option<Glyph>,
     shown: State,
+}
+
+/// A button's leading glyph, compared by identity: one static per glyph.
+#[derive(Clone, Copy)]
+pub struct Glyph(&'static Icon);
+
+impl PartialEq for Glyph {
+    fn eq(&self, other: &Self) -> bool {
+        std::ptr::eq(self.0, other.0)
+    }
+}
+
+impl Eq for Glyph {}
+
+impl std::fmt::Debug for Glyph {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.0.name)
+    }
 }
 
 impl ButtonProps {
@@ -62,6 +82,7 @@ impl ButtonProps {
             size: ButtonSize::default(),
             disabled: false,
             busy: false,
+            glyph: None,
             shown: State::Rest,
         }
     }
@@ -86,6 +107,12 @@ impl ButtonProps {
         self
     }
 
+    // Why: a leading glyph; a busy button draws its spinner in this slot.
+    pub const fn glyph(mut self, glyph: &'static Icon) -> Self {
+        self.glyph = Some(Glyph(glyph));
+        self
+    }
+
     // Why: a gallery story forces hover, press or focus; live input drives
     // them otherwise.
     pub const fn shown(mut self, shown: State) -> Self {
@@ -103,24 +130,10 @@ impl ButtonProps {
         let mut button = kit_button(tokens, self.kind, self.label.clone())
             .control_size(self.size.control())
             .state(self.shown);
-        if self.busy {
-            let spinner = Spinner::new()
-                .size(tokens.icons.sm)
-                .build(kit)
-                .key("spinner");
-            let label = self.label.clone();
-            let gap = tokens.layout.space.xs;
-            let own = ink(tokens, self.kind);
-            button = button.label_with(move |font, kit_ink| {
-                row()
-                    .key("busy-label")
-                    .transition(Transition::opacity())
-                    .gap(gap)
-                    .center_y()
-                    .child(spinner)
-                    .child(text(label).font(font).color(own.unwrap_or(kit_ink)))
-            });
-        } else if !self.disabled {
+        if self.busy || self.glyph.is_some() {
+            button = button.label_with(label_row(tokens, self));
+        }
+        if !self.busy && !self.disabled {
             button = button.on_press(on_press);
         }
         let dim = if self.disabled { DISABLED_OPACITY } else { 1.0 };
@@ -130,12 +143,76 @@ impl ButtonProps {
             .disabled(self.disabled)
             .opacity(dim)
             .opacity_motion(tokens.motion.control);
+        // Why: a story's forced focus draws the kit's outline; it takes the
+        // one ring's colour, as live keyboard focus does below.
+        let el = if self.shown == State::Focus {
+            let f = crate::focus::width(tokens);
+            el.outline(f, crate::focus::offset(tokens), crate::focus::color(tokens))
+        } else {
+            el
+        };
         if self.disabled || self.busy {
             return el;
         }
-        crate::motion::pressable(tokens, el)
+        crate::motion::pressable(tokens, crate::focus::ring(tokens, el))
     }
 }
+
+type LabelFn = Box<dyn FnOnce(TextStyle, Color) -> El>;
+
+// Why: The label as a row: the leading glyph's slot, then the words. Busy,
+// the slot holds the spinner in place of the glyph; a button with no glyph
+// keeps its words and lays the spinner over them, so the width never moves.
+fn label_row(t: &Tokens, props: &ButtonProps) -> LabelFn {
+    let label = props.label.clone();
+    let own = ink(t, props.kind);
+    let side = t.icons.sm;
+    let gap = t.layout.space.xs;
+    let busy = props.busy;
+    let glyph = props.glyph;
+    let none = Some(t.layout.space.none);
+    let spinner = Spinner::new()
+        .size(SpinnerSize::Small)
+        .ink(own.unwrap_or_else(|| label_ink(t, props.kind)))
+        .build(t)
+        .key("spinner");
+    Box::new(move |font, kit_ink| {
+        let ink = own.unwrap_or(kit_ink);
+        let words = text(label).font(font).color(ink);
+        let mut row = row()
+            .key("busy-label")
+            .transition(Transition::opacity())
+            .gap(gap)
+            .center_y();
+        match (glyph, busy) {
+            (Some(glyph), false) => {
+                row = row.child(icon(glyph.0, side).key("glyph").color(ink).a11y_hidden());
+            },
+            (Some(_), true) => {
+                row = row.child(el().size(side, side).center().child(spinner));
+            },
+            (None, true) => {
+                let over = el().pin(none, none, none, none).center().child(spinner);
+                return row.child(words.opacity(HIDDEN)).child(over);
+            },
+            (None, false) => {},
+        }
+        row.child(words)
+    })
+}
+
+// Why: the ink the kit sets on a kind's label: the contrast text on the
+// accent fill, the base text on the neutral and ghost kinds.
+fn label_ink(t: &Tokens, kind: ButtonKind) -> Color {
+    match kind {
+        ButtonKind::Primary => Tone::Accent.colors(t).on_solid,
+        ButtonKind::Danger => t.kit.c.white,
+        ButtonKind::Secondary | ButtonKind::Ghost => t.kit.c.text_base,
+    }
+}
+
+// Why: words under a busy spinner keep their width but are not drawn.
+const HIDDEN: f32 = 0.0;
 
 const fn variant(kind: ButtonKind) -> ButtonVariant {
     match kind {

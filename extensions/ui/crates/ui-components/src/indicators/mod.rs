@@ -3,8 +3,8 @@
 
 use crate::feedback::Tone;
 use crate::theme::Tokens;
-use crate::theme::rune::{El, LoopSpec, el};
-use crate::theme::rune_kit::{Progress, Spinner as KitSpinner};
+use crate::theme::rune::{Color, El, Icon, LoopSpec, el, icon, row};
+use crate::theme::rune_kit::Progress;
 
 // Why: the dimmest point of the activity pulse, as a fraction of full
 // opacity; the pulse's period is the theme's `pulse` loop token.
@@ -19,11 +19,40 @@ pub(crate) fn pulse(t: &Tokens) -> LoopSpec {
     )
 }
 
-/// An indeterminate spinner, busy in the tree. Rune holds it still under
-/// reduced motion.
+/// The one indeterminate indicator: a third of a ring turning on the
+/// theme's loop period over a faint full ring. Under reduced motion it is
+/// three still dots, which read as waiting without implying travel. Busy in
+/// the tree either way.
 pub struct Spinner {
     label: Option<String>,
     accent: bool,
+    ink: Option<Color>,
+    size: SpinnerSize,
+    reduced: bool,
+}
+
+/// A spinner's side: small beside a caption or inside a button's label,
+/// medium beside body copy, large on its own in an empty pane.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum SpinnerSize {
+    Small,
+    #[default]
+    Medium,
+    Large,
+}
+
+impl SpinnerSize {
+    // Why: The side in points: the theme's step under its small glyph for a
+    // small spinner (12 in the house brand), its medium glyph (16), and its
+    // large one (20).
+    #[must_use]
+    pub fn side(self, t: &Tokens) -> f32 {
+        match self {
+            Self::Small => t.icons.md - t.layout.space.xxs,
+            Self::Medium => t.icons.md,
+            Self::Large => t.icons.lg,
+        }
+    }
 }
 
 impl Default for Spinner {
@@ -32,11 +61,34 @@ impl Default for Spinner {
     }
 }
 
+// Why: the track is a hint of the ring the arc travels, well under the arc.
+const TRACK_OPACITY: f32 = 0.2;
+// Why: a still dot's diameter and gap as fractions of the spinner's side,
+// so three dots and two gaps fill the middle of the box.
+const DOT_OF_SIDE: f32 = 0.2;
+const DOT_GAP_OF_SIDE: f32 = 0.1;
+
+static RING: Icon = Icon {
+    name: "sp-spinner-ring",
+    view: 16.0,
+    body: r#"<circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="2" fill="none"/>"#,
+};
+
+// Why: a third of the ring from twelve o'clock clockwise, round capped.
+static ARC: Icon = Icon {
+    name: "sp-spinner-arc",
+    view: 16.0,
+    body: r#"<path d="M8 1.5A6.5 6.5 0 0 1 13.63 11.25" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>"#,
+};
+
 impl Spinner {
     pub const fn new() -> Self {
         Self {
             label: None,
             accent: false,
+            ink: None,
+            size: SpinnerSize::Medium,
+            reduced: false,
         }
     }
 
@@ -52,23 +104,77 @@ impl Spinner {
         self
     }
 
+    // Why: the ink of the label a spinner stands in, inside a button.
+    #[must_use]
+    pub const fn ink(mut self, ink: Color) -> Self {
+        self.ink = Some(ink);
+        self
+    }
+
+    #[must_use]
+    pub const fn size(mut self, size: SpinnerSize) -> Self {
+        self.size = size;
+        self
+    }
+
+    // Why: pass `Cx::is_reduced_motion`: the spinner then draws still dots.
+    #[must_use]
+    pub const fn reduced_motion(mut self, reduced: bool) -> Self {
+        self.reduced = reduced;
+        self
+    }
+
     pub fn build(self, t: &Tokens) -> El {
         let k = &t.kit;
-        let ink = if self.accent {
-            k.c.icon_accent
-        } else {
-            k.c.icon_muted
+        let ink = match (self.ink, self.accent) {
+            (Some(ink), _) => ink,
+            (None, true) => k.c.icon_accent,
+            (None, false) => k.c.icon_muted,
         };
-        let e = KitSpinner::new()
-            .size(t.icons.md)
-            .color(ink)
-            .build(k)
-            .busy(true);
+        let side = self.size.side(t);
+        let none = t.layout.space.none;
+        let e = el()
+            .role("progressbar")
+            .size(side, side)
+            .busy(true)
+            .center();
+        let e = if self.reduced {
+            e.child(dots(side, ink))
+        } else {
+            e.child(
+                icon(&RING, side)
+                    .absolute(none, none)
+                    .color(ink)
+                    .opacity(TRACK_OPACITY),
+            )
+            .child(
+                icon(&ARC, side)
+                    .key("arc")
+                    .absolute(none, none)
+                    .color(ink)
+                    .looping(LoopSpec::rotation(f64::from(t.motion.pulse_period))),
+            )
+        };
         match self.label {
             Some(label) => e.label(label),
             None => e,
         }
     }
+}
+
+fn dots(side: f32, ink: Color) -> El {
+    let dot = side * DOT_OF_SIDE;
+    row()
+        .key("dots")
+        .gap(side * DOT_GAP_OF_SIDE)
+        .center_y()
+        .a11y_hidden()
+        .children((0..3).map(|i| {
+            el().key(format!("dot-{i}"))
+                .size(dot, dot)
+                .radius(dot)
+                .fill(ink)
+        }))
 }
 
 /// A thin progress bar: a fraction from 0 to 1, or indeterminate (busy).
