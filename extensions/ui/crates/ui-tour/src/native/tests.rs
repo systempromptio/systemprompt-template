@@ -68,7 +68,7 @@ fn a_still_frame_passes() {
 }
 
 #[test]
-fn a_flight_or_a_stagger_fails_n1() {
+fn a_loose_flight_or_a_long_stagger_fails_n1() {
     let mut got = capture(Vec::new());
     got.witness
         .matched
@@ -77,7 +77,24 @@ fn a_flight_or_a_stagger_fails_n1() {
     let mut got = capture(Vec::new());
     got.witness
         .staggered
-        .push("list enters over 9 frames".to_owned());
+        .push("list enters over 20 frames".to_owned());
+    assert!(check(&got).is_err_and(|e| e.starts_with("N1")));
+    let mut got = capture(Vec::new());
+    got.witness.slow.push("panel took 40 frames to enter".to_owned());
+    assert!(check(&got).is_err_and(|e| e.starts_with("N1")));
+}
+
+#[test]
+fn a_connected_flight_and_a_short_stagger_pass_unless_motion_is_reduced() {
+    let mut got = capture(button_with_caps(false));
+    got.witness
+        .connected
+        .push("row/title to tab/title".to_owned());
+    got.witness
+        .staggers
+        .push("list enters over 8 frames".to_owned());
+    assert!(check(&got).is_ok());
+    got.witness.reduced = true;
     assert!(check(&got).is_err_and(|e| e.starts_with("N1")));
 }
 

@@ -1,7 +1,10 @@
 //! What a state's frames showed while it was reached: `El::matched`
-//! handovers, siblings mounted together that finished entering on
-//! different frames (an `enter_delay` stagger), and the loops still
-//! cycling on the last frame (the running indicator of section 4). A settled
+//! handovers (a connected animation's, onto an element keyed
+//! `session:...`, apart from any other), siblings mounted together that
+//! finished entering on different frames (an `enter_delay` stagger, within
+//! Fluent's bound or past it), entrances that took longer than the longest
+//! motion token, and the loops still cycling on the last frame (the running
+//! indicator of section 4). A settled
 //! capture shows neither, so every frame the tour settles is watched. The watch
 //! lives with the thread, since a cell runs start to capture on one thread and
 //! the callers of `settle` and `press` pass no state of their own.
@@ -16,6 +19,16 @@ use systemprompt_ui_components::theme::rune::Runtime;
 const ENTERED: f32 = 0.99;
 // Why: a frame apart is rounding between siblings; two frames is a delay.
 const STAGGER_FRAMES: usize = 2;
+// Why: Fluent's list stagger is at most 8 rows 20 ms apart, 140 ms from the
+// first to the last, which is 9 frames at the tour's 60 a second; the
+// rounding allowance on top.
+const STAGGER_LIMIT: usize = 9 + STAGGER_FRAMES;
+// Why: the longest entrance a token allows is `emphasis` (333 ms) after
+// the last row of a stagger (140 ms): 29 frames, with the allowance.
+const ENTRANCE_LIMIT: usize = 29 + STAGGER_FRAMES;
+// Why: the key prefix a connected animation's elements carry
+// (ui-components `motion::connected`).
+const CONNECTED: &str = systemprompt_ui_components::motion::CONNECTED;
 
 #[derive(Default)]
 struct Watch {
@@ -25,6 +38,7 @@ struct Watch {
     last: BTreeMap<String, usize>,
     looped: BTreeSet<String>,
     matched: Vec<String>,
+    connected: Vec<String>,
     phase: BTreeMap<String, f64>,
     cycled: BTreeMap<String, usize>,
     reduced: bool,
@@ -32,6 +46,7 @@ struct Watch {
 
 struct Seen {
     path: String,
+    key: Option<String>,
     parent: String,
     opacity: f32,
     looping: bool,
@@ -42,13 +57,18 @@ thread_local! {
     static WATCH: RefCell<Watch> = RefCell::new(Watch::default());
 }
 
-/// What the frames since the cell started showed that N1 forbids, the
-/// elements whose own loop moved on the last frame, and whether the cell
-/// ran under reduced motion.
+/// What the frames since the cell started showed: flights and staggers N1
+/// forbids (`matched`, `staggered`, `slow`), the motion it admits only
+/// when motion is not reduced (`connected`, `staggers`), the elements
+/// whose own loop moved on the last frame, and whether the cell ran under
+/// reduced motion.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Witness {
     pub matched: Vec<String>,
+    pub connected: Vec<String>,
     pub staggered: Vec<String>,
+    pub staggers: Vec<String>,
+    pub slow: Vec<String>,
     pub looping: Vec<String>,
     pub reduced: bool,
 }
@@ -66,6 +86,7 @@ pub fn observe<S: 'static>(rt: &Runtime<S>) {
         .filter(|(_, e)| !e.exiting)
         .map(|(i, e)| Seen {
             path: e.path.clone(),
+            key: e.key.clone(),
             parent: e.parent.map(|p| all[p].path.clone()).unwrap_or_default(),
             opacity: e.opacity,
             looping: std::iter::successors(Some(i), |&j| all[j].parent)
@@ -79,8 +100,13 @@ pub fn observe<S: 'static>(rt: &Runtime<S>) {
         w.reduced = reduced;
         for h in handovers {
             let flight = format!("{} to {}", h.from, h.to);
-            if !w.matched.contains(&flight) {
-                w.matched.push(flight);
+            let onto = seen.iter().find(|e| e.path == h.to);
+            let connected = onto
+                .and_then(|e| e.key.as_deref())
+                .is_some_and(|k| k.starts_with(CONNECTED));
+            let list = if connected { &mut w.connected } else { &mut w.matched };
+            if !list.contains(&flight) {
+                list.push(flight);
             }
         }
         record(&mut w, &seen);
@@ -120,7 +146,9 @@ fn record(w: &mut Watch, seen: &[Seen]) {
     }
 }
 
-fn staggered(w: &Watch) -> Vec<String> {
+// Why: every sibling group that entered apart, with how many frames lay
+// between its first and its last.
+fn spreads(w: &Watch) -> Vec<(String, usize)> {
     let mut groups: BTreeMap<(&str, usize), Vec<usize>> = BTreeMap::new();
     for (path, (mount, parent)) in &w.mounted {
         if w.looped.contains(path) {
@@ -136,11 +164,40 @@ fn staggered(w: &Watch) -> Vec<String> {
             let first = entered.iter().min()?;
             let last = entered.iter().max()?;
             (last - first >= STAGGER_FRAMES).then(|| {
-                format!(
-                    "the children of {parent:?} enter over {} frames",
-                    last - first
+                (
+                    format!("the children of {parent:?} enter over {} frames", last - first),
+                    last - first,
                 )
             })
+        })
+        .collect()
+}
+
+fn staggered(w: &Watch) -> Vec<String> {
+    spreads(w)
+        .into_iter()
+        .filter(|(_, n)| *n > STAGGER_LIMIT)
+        .map(|(what, _)| what)
+        .collect()
+}
+
+fn staggers(w: &Watch) -> Vec<String> {
+    spreads(w)
+        .into_iter()
+        .filter(|(_, n)| *n <= STAGGER_LIMIT)
+        .map(|(what, _)| what)
+        .collect()
+}
+
+// Why: an entrance that took longer than the longest token allows is a
+// duration outside the token set.
+fn slow(w: &Watch) -> Vec<String> {
+    w.mounted
+        .iter()
+        .filter(|(path, _)| !w.looped.contains(*path))
+        .filter_map(|(path, (mount, _))| {
+            let took = w.entered.get(path)?.saturating_sub(*mount);
+            (took > ENTRANCE_LIMIT).then(|| format!("{path:?} took {took} frames to enter"))
         })
         .collect()
 }
@@ -158,7 +215,10 @@ pub fn take() -> Witness {
         let w = w.borrow();
         Witness {
             matched: w.matched.clone(),
+            connected: w.connected.clone(),
             staggered: staggered(&w),
+            staggers: staggers(&w),
+            slow: slow(&w),
             looping: looping(&w),
             reduced: w.reduced,
         }
@@ -172,6 +232,7 @@ mod tests {
     fn seen(path: &str, opacity: f32, looping: bool) -> Seen {
         Seen {
             path: format!("row/{path}"),
+            key: None,
             parent: "row".to_owned(),
             opacity,
             looping,
@@ -237,6 +298,35 @@ mod tests {
             })
             .collect();
         assert_eq!(run(&frames).len(), 1);
+    }
+
+    #[test]
+    fn a_stagger_within_fluents_bound_is_admitted_and_one_past_it_is_not() {
+        let w = |frames: u8| {
+            let mut w = Watch::default();
+            for i in 0..=frames {
+                record(
+                    &mut w,
+                    &[seen("first", 1.0, false), seen("last", f32::from(i) / f32::from(frames), false)],
+                );
+            }
+            w
+        };
+        let near = w(8);
+        assert!(staggered(&near).is_empty());
+        assert_eq!(staggers(&near).len(), 1);
+        let far = w(20);
+        assert_eq!(staggered(&far).len(), 1);
+        assert!(staggers(&far).is_empty());
+    }
+
+    #[test]
+    fn an_entrance_longer_than_the_longest_token_is_slow() {
+        let mut w = Watch::default();
+        for i in 0..=40u8 {
+            record(&mut w, &[seen("panel", f32::from(i) / 40.0, false)]);
+        }
+        assert_eq!(slow(&w).len(), 1);
     }
 
     #[test]

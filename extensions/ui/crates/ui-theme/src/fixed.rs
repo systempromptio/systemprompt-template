@@ -2,14 +2,32 @@
 //! Each is named here once and reaches the components as a `Tokens` field,
 //! so a later schema field replaces the constant without touching a view.
 
-// Why: the native bar's only motion (05-native-feel.md section 4), in
-// seconds. The theme's springs of the same names set the web console's
-// timings, which this must not change, so the native values live here.
-pub(crate) const OVERLAY_IN: f32 = 0.10;
-pub(crate) const OVERLAY_OUT: f32 = 0.08;
-pub(crate) const DISCLOSURE: f32 = 0.12;
-pub(crate) const REFLOW: f32 = 0.12;
-pub(crate) const PANEL_DURATION: f32 = 0.15;
+// Why: the native bar's motion (05-native-feel.md section 4) is Fluent's:
+// the WinUI durations, in seconds. The theme's springs set the web
+// console's timings, which this must not change, so the native values live
+// here.
+pub(crate) const FAST: f32 = 0.083;
+pub(crate) const NORMAL: f32 = 0.167;
+pub(crate) const SLOW: f32 = 0.25;
+pub(crate) const EMPHASIS: f32 = 0.333;
+// Why: a flyout enters on `normal` and leaves on `fast`; a disclosure, a
+// tab's width and a panel move on the critically damped layout spring.
+pub(crate) const OVERLAY_IN: f32 = NORMAL;
+pub(crate) const OVERLAY_OUT: f32 = FAST;
+pub(crate) const LAYOUT: f32 = SLOW;
+// Why: Fluent's decelerate (entering) and accelerate (leaving) curves, as
+// cubic Bezier control points.
+pub(crate) const DECELERATE: [f32; 4] = [0.1, 0.9, 0.2, 1.0];
+pub(crate) const ACCELERATE: [f32; 4] = [0.7, 0.0, 1.0, 0.5];
+// Why: a list's first showing staggers at most this many rows this far
+// apart; the rest land with the last.
+pub(crate) const STAGGER_STEP: f32 = 0.020;
+pub(crate) const STAGGER_MAX: usize = 8;
+// Why: how far a flyout rises and a new message rises as it fades in, and
+// the scale a dialog grows from, in points and as a factor.
+pub(crate) const FLYOUT_RISE: f32 = 8.0;
+pub(crate) const MESSAGE_RISE: f32 = 4.0;
+pub(crate) const DIALOG_FROM: f32 = 0.98;
 // Why: the phone's finger-driven motion (05-native-feel.md section 7.1), in
 // seconds, none with bounce. UIKit's navigation push lasts about 0.35 s; the
 // drawer is a panel spring sized for its longer travel; a sheet takes the

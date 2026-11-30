@@ -52,11 +52,14 @@ pub struct ExtraColors {
     pub info_on_solid: Color,
 }
 
-/// The only motion the native bar allows (`05-native-feel.md` section 4) and
-/// the springs the kit's controls settle on. `overlay_in` and `overlay_out`
-/// are a popup's fade in and out, in seconds; `panel` a sidebar or details
-/// panel's width; `disclosure` and `reflow` a row or folder opening. Views
-/// name one of these; they never build a spring or a duration of their own
+/// The native bar's motion (`05-native-feel.md` section 4), Fluent's: the
+/// WinUI durations `fast`, `normal`, `slow` and `emphasis` in seconds,
+/// the `decelerate` (entering) and `accelerate` (leaving) curves, the
+/// critically damped `layout` spring (a tab's width, a disclosure, a
+/// panel), a first showing's stagger, and the rise and scale an overlay and a
+/// new message travel. `overlay_in` and `overlay_out` are a flyout's in and
+/// out; `panel`, `disclosure` and `reflow` the layout spring. Views name
+/// one of these; they never build a spring or a duration of their own
 /// (gate G5).
 ///
 /// The phone's profile (section 7.1): `nav` a pushed page's slide, `drawer`
@@ -68,6 +71,18 @@ pub struct ExtraColors {
 /// the scrim's progress is raised to.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Motion {
+    pub fast: f32,
+    pub normal: f32,
+    pub slow: f32,
+    pub emphasis: f32,
+    pub decelerate: Easing,
+    pub accelerate: Easing,
+    pub layout: Spring,
+    pub stagger_step: f32,
+    pub stagger_max: usize,
+    pub flyout_rise: f32,
+    pub message_rise: f32,
+    pub dialog_from: f32,
     pub control: Spring,
     pub hover: Spring,
     pub press: Spring,

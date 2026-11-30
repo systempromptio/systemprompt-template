@@ -4,7 +4,7 @@
 //! built-in value through `..X::kit(&kit)`; the fields that have a token are
 //! set from it.
 
-use rune::{Anim, Color, Family, Spring, TextStyle};
+use rune::{Anim, Color, Easing, Family, Spring, TextStyle};
 use rune_kit::{Elevation, Kit, Metrics, Palette, Radius, StateColors, Type, glyphs};
 use systemprompt_theme::{
     AccentRole, BorderRole, ControlRole, ElevationLevel, FontRole, GlyphStep, IconRole,
@@ -14,8 +14,10 @@ use systemprompt_theme::{
 
 use crate::ext::{Headings, Icons, Motion, Tokens};
 use crate::fixed::{
-    CONTROL_RADIUS, DIM_FALLOFF, DISCLOSURE, DRAWER, DRIFT, KEYBOARD, LANDING, NAV, OVERLAY_IN,
-    OVERLAY_OUT, PANEL_DURATION, REFLOW, RELEASE_LOOKAHEAD, SHEET, TOAST_TIMEOUT,
+    ACCELERATE, CONTROL_RADIUS, DECELERATE, DIALOG_FROM, DIM_FALLOFF, DRAWER, DRIFT,
+    EMPHASIS, FAST, FLYOUT_RISE, KEYBOARD, LANDING, LAYOUT, MESSAGE_RISE, NAV, NORMAL, OVERLAY_IN,
+    OVERLAY_OUT, RELEASE_LOOKAHEAD, SHEET, SLOW, STAGGER_MAX, STAGGER_STEP,
+    TOAST_TIMEOUT,
 };
 use crate::kit_groups::{density, diff, extra_colors, layout, shapes, syntax};
 use crate::kit_metrics::metrics;
@@ -245,30 +247,47 @@ fn radius(r: &Reader<'_>) -> Radius {
     }
 }
 
-// Why: hover and press are a colour change in one frame and a control's
-// state lands at once (native bar N1, N2); popups fade and rows open on the
-// native bar's own durations.
+fn curve(p: [f32; 4]) -> Easing {
+    Easing::cubic(p[0], p[1], p[2], p[3])
+}
+
+// Why: hover and press are a colour change over Fluent's `fast` with no
+// movement, and a control's state lands at once (native bar N1, N2);
+// popups and rows open on the native bar's own durations.
 fn kit_motion() -> rune_kit::Motion {
+    let tone = Anim::from(rune::Curve::tween(FAST, curve(DECELERATE)));
     rune_kit::Motion {
         control: Spring::NONE,
         overlay: Spring::new(OVERLAY_IN, 0.0),
-        disclosure: Spring::new(DISCLOSURE, 0.0),
-        hover: Some((Anim::INSTANT, Anim::INSTANT)),
-        press: Some((Anim::INSTANT, Anim::INSTANT)),
+        disclosure: Spring::new(LAYOUT, 0.0),
+        hover: Some((tone, tone)),
+        press: Some((tone, tone)),
     }
 }
 
 fn motion(r: &Reader<'_>) -> Motion {
     Motion {
+        fast: FAST,
+        normal: NORMAL,
+        slow: SLOW,
+        emphasis: EMPHASIS,
+        decelerate: curve(DECELERATE),
+        accelerate: curve(ACCELERATE),
+        layout: Spring::new(LAYOUT, 0.0),
+        stagger_step: STAGGER_STEP,
+        stagger_max: STAGGER_MAX,
+        flyout_rise: FLYOUT_RISE,
+        message_rise: MESSAGE_RISE,
+        dialog_from: DIALOG_FROM,
         control: r.spring(SpringName::Control),
         hover: r.spring(SpringName::Hover),
         press: r.spring(SpringName::Press),
         overlay: Spring::new(OVERLAY_IN, 0.0),
         overlay_in: OVERLAY_IN,
         overlay_out: OVERLAY_OUT,
-        panel: Spring::new(PANEL_DURATION, 0.0),
-        disclosure: Spring::new(DISCLOSURE, 0.0),
-        reflow: Spring::new(REFLOW, 0.0),
+        panel: Spring::new(LAYOUT, 0.0),
+        disclosure: Spring::new(LAYOUT, 0.0),
+        reflow: Spring::new(LAYOUT, 0.0),
         landing: Spring::new(LANDING, 0.0),
         pulse_period: r.period(LoopName::Pulse),
         toast_timeout: TOAST_TIMEOUT,

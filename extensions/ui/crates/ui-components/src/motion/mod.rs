@@ -1,23 +1,29 @@
-//! The only motion the kit allows (native bar, section 4 of
-//! `05-native-feel.md`); every other change of state lands at once.
+//! The kit's motion: Fluent's vocabulary (native bar, section 4 of
+//! `05-native-feel.md`); every change of state not named here lands at once.
 //!
 //! | Helper | Where | Motion |
 //! |---|---|---|
-//! | [`pressable`] | anything pressed or hovered | none: colour changes in one frame |
-//! | [`overlay`] | menu, popover, picker, dialog, palette, toast, scrim | opacity, `overlay_in` in and `overlay_out` out |
-//! | [`panel`] | sidebar, details panel, drawer width or edge | the `panel` spring, no bounce |
-//! | [`disclosure`] | a folding row, a folder | height on the `disclosure` spring, no bounce |
-//! | [`ambient`] | the signed-out splash's and the empty session's wash, nowhere else | a slow drift, stopped while a run is in flight and under reduced motion |
+//! | [`pressable`] | anything pressed or hovered | colour over `fast`; press a deeper tone; no scale |
+//! | [`overlay`] | a scrim | fade, `normal` in and `fast` out |
+//! | [`flyout`] | menu, popover, tooltip, palette, toast | 8 pt rise plus fade, `normal` decelerate in, `fast` accelerate out |
+//! | [`dialog`] | the model picker, the permission request | fade plus scale from 0.98, `slow` in, `fast` out |
+//! | [`panel`] | sidebar, details panel, drawer, a tab's width | the `layout` spring, no bounce |
+//! | [`disclosure`] | a folding row, a folder | height on the `layout` spring |
+//! | [`entrance`] | a new message | 4 pt rise plus fade, `normal`, once |
+//! | [`staggered`] | a list's rows on its first showing | [`entrance`] 20 ms apart, at most 8 |
+//! | [`connected`] | a session's title: Home row, tab, header | a matched flight on `slow` |
+//! | [`ambient`] | the signed-out splash's and the empty session's wash | a slow drift, stopped while a run is in flight and under reduced motion |
 //!
-//! A running indicator is [`crate::indicators`]' spinner or pulse. The
+//! A running indicator is [`crate::indicators`]' shimmer or spinner. The
 //! phone's finger-driven motion (a pushed page, the drawer, a sheet, the
 //! keyboard) is in [`finger`] and re-exported here.
 //!
-//! Stillness is structural: a window's root carries `El::instant_changes`
+//! Motion is structural: a window's root carries `El::instant_changes`
 //! (see [`still_root`]), so nothing inside it moves, enters or leaves on
 //! Rune's default fade. Only the element these helpers name re-enables
 //! motion, with `El::animated_changes`, and that re-enables it for what it
 //! holds too, so its content goes through [`still`] to land at once again.
+//! Under reduced motion Rune lands every one of them at once.
 
 mod finger;
 
@@ -27,30 +33,95 @@ pub use finger::{
 };
 
 use crate::theme::Tokens;
-use crate::theme::rune::{Anim, Beat, Curve, Easing, El, LoopSpec, Sequence, Spring, Transition};
+use crate::theme::rune::{
+    Anim, Beat, Curve, El, LoopSpec, Sequence, Spring, Transition,
+};
 
-// Why: hover and press are a tone change within one frame, never a
-// movement, and the element's own state changes land at once (N1, N2).
-#[must_use]
-pub fn pressable(_t: &Tokens, el: El) -> El {
-    el.token_motion(Spring::NONE)
-        .hover_motion(Anim::INSTANT, Anim::INSTANT)
-        .press_motion(Anim::INSTANT, Anim::INSTANT)
+fn enter(t: &Tokens, seconds: f32) -> Anim {
+    Anim::from(Curve::tween(seconds, t.motion.decelerate))
 }
 
-// Why: an overlay and its scrim only fade: no scale and no travel, in on
-// the theme's overlay-in duration and out on the shorter overlay-out one.
-// Both ease out: an exit that eased in would still be a quarter opaque on
-// its last drawn frame and read as a cut.
+fn leave(t: &Tokens) -> Anim {
+    Anim::from(Curve::tween(t.motion.fast, t.motion.accelerate))
+}
+
+// Why: hover and press are a colour change over Fluent's `fast`, never a
+// movement or a scale, and the element's own state changes land at once
+// (N1, N2).
+#[must_use]
+pub fn pressable(t: &Tokens, el: El) -> El {
+    let tone = enter(t, t.motion.fast);
+    el.token_motion(Spring::NONE)
+        .hover_motion(tone, tone)
+        .press_motion(tone, tone)
+}
+
+// Why: a scrim only fades: in on `normal`, out on `fast`.
 #[must_use]
 pub fn overlay(t: &Tokens, el: El) -> El {
     el.animated_changes()
         .transition(Transition::opacity())
-        .transition_motion(
-            Curve::tween(t.motion.overlay_in, Easing::EASE_OUT),
-            Curve::tween(t.motion.overlay_out, Easing::EASE_OUT),
-        )
+        .transition_motion(enter(t, t.motion.normal), leave(t))
 }
+
+// Why: Fluent's flyout: it rises 8 pt as it fades in on `normal`
+// (decelerate) and fades out on `fast` (accelerate), with no overshoot and
+// no travel on the way out.
+#[must_use]
+pub fn flyout(t: &Tokens, el: El) -> El {
+    let rise = Transition::offset(0.0, t.motion.flyout_rise).combined(Transition::opacity());
+    el.animated_changes()
+        .transition(Transition::asymmetric(rise, Transition::opacity()))
+        .transition_motion(enter(t, t.motion.normal), leave(t))
+}
+
+// Why: Fluent's dialog: it fades in from 0.98 of its size on `slow` and
+// fades out on `fast`.
+#[must_use]
+pub fn dialog(t: &Tokens, el: El) -> El {
+    let grow = Transition::scale(t.motion.dialog_from).combined(Transition::opacity());
+    el.animated_changes()
+        .transition(Transition::asymmetric(grow, Transition::opacity()))
+        .transition_motion(enter(t, t.motion.slow), leave(t))
+}
+
+// Why: a new message (the person's, or a reply's first token) rises 4 pt
+// as it fades in, once; what streams into it afterwards does not move.
+#[must_use]
+pub fn entrance(t: &Tokens, el: El) -> El {
+    let rise = Transition::offset(0.0, t.motion.message_rise).combined(Transition::opacity());
+    el.animated_changes()
+        .transition(Transition::asymmetric(rise, Transition::none()))
+        .transition_motion(enter(t, t.motion.normal), Anim::INSTANT)
+}
+
+// Why: a list's rows on its first showing: each enters as a message does,
+// `stagger_step` after the one before, and rows past `stagger_max` with
+// the last of them, so a long list never trails. The caller keys the rows
+// so a later frame keeps them mounted and nothing enters again.
+#[must_use]
+pub fn staggered(t: &Tokens, el: El, index: usize) -> El {
+    let step = index.min(t.motion.stagger_max.saturating_sub(1));
+    #[expect(clippy::cast_precision_loss, reason = "at most stagger_max, a handful")]
+    let delay = step as f32 * t.motion.stagger_step;
+    entrance(t, el).enter_delay(delay)
+}
+
+// Why: Fluent's connected animation: the element that names a session
+// (its Home row's title, its tab, its header) flies from where it was to
+// where it lands on `slow`. `id` is the session's id, the same on every
+// element that names it; `place` tells the elements apart (`row`, `tab`,
+// `header`), and keys each as `session:<place>:<id>`.
+#[must_use]
+pub fn connected(t: &Tokens, el: El, place: &str, id: &str) -> El {
+    el.key(format!("{CONNECTED}{place}:{id}"))
+        .matched(format!("{CONNECTED}{id}"))
+        .matched_motion(enter(t, t.motion.slow))
+}
+
+/// The key prefix of every element a connected animation flies between;
+/// the tour's motion rule admits a flight only onto one.
+pub const CONNECTED: &str = "session:";
 
 // Why: the element whose width or edge moves on [`panel`]: only it moves
 // inside a still window.
@@ -59,15 +130,16 @@ pub fn moving(el: El) -> El {
     el.animated_changes()
 }
 
-// Why: the one curve a side panel's width or a drawer's edge moves on.
-// Reduce Motion lands layout at once, so it needs no variant of its own;
-// a caller that drives the value itself passes `reduced`.
+// Why: the one curve a side panel's width, a drawer's edge or a tab's
+// width moves on: the critically damped layout spring. Reduce Motion lands
+// layout at once, so it needs no variant of its own; a caller that drives
+// the value itself passes `reduced`.
 #[must_use]
 pub fn panel(t: &Tokens, reduced: bool) -> Anim {
     if reduced {
         Anim::INSTANT
     } else {
-        Anim::from(t.motion.panel)
+        Anim::from(t.motion.layout)
     }
 }
 
@@ -97,7 +169,7 @@ pub fn ambient(el: El, still_now: bool) -> El {
 }
 
 // Why: content that folds and unfolds in place: its height moves on the
-// disclosure spring. It never fades in on mount: the native bar allows a
+// layout spring. It never fades in on mount: the native bar allows a
 // disclosure its height, not an entrance.
 #[must_use]
 pub fn disclosure(t: &Tokens, el: El) -> El {
