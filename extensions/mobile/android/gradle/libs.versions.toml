@@ -13,9 +13,12 @@ targetSdk = "36"
 minSdk = "26"
 buildTools = "36.0.0"
 ndk = "29.0.14206865"
+# The version code is derived from this name (app/build.gradle.kts), so a
+# newer release always installs over an older one.
 appVersionName = "0.70.0"
-appVersionCode = "1"
 
+# The Compose entries below serve only the frozen Compose modules (design/,
+# feature/), which no build includes; they go when those modules are deleted.
 # The newest Compose BOM whose libraries compile against API 36; later ones
 # need compileSdk 37. Move it together with compileSdk.
 composeBom = "2026.06.01"
@@ -45,6 +48,8 @@ ktlintGradle = "14.2.0"
 ktlint = "1.8.0"
 
 [libraries]
+# The Kotlin Gradle plugin, on the build script classpath (build.gradle.kts).
+kotlin-gradle-plugin = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-plugin", version.ref = "kotlin" }
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
 androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
 androidx-compose-ui = { group = "androidx.compose.ui", name = "ui" }

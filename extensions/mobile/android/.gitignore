@@ -15,10 +15,14 @@ captures/
 # Machine-local: the SDK path
 local.properties
 
-# Signing: never tracked. Templates live in packaging/mobile/android/.
+# Signing: never tracked. The release build reads keystore.properties or
+# environment variables; scripts/mobile/release-keystore.sh writes a throwaway
+# keystore under .signing/ and a keystore.properties naming it.
 keystore.properties
+.signing/
 *.jks
 *.keystore
+*.p12
 
 # IDE
 .idea/

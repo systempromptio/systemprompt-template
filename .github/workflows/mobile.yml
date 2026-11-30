@@ -4,16 +4,23 @@ name: Mobile
 # Android app on Linux and the iOS app on macOS. Each job prints the pinned
 # toolchain and fails on pin drift, runs the formatter and linters with every
 # warning an error, and builds the app: a debug APK, and a simulator build.
-# The Android job first builds the shared Rust library (extensions/mobile/core)
-# for every Android ABI from the pinned core and generates its Kotlin, so a
-# binding surface the app no longer compiles against fails here; it also
-# lints that crate and runs the JVM unit tests. The bindings-drift job
-# (scripts/mobile/bindings-drift.sh) fails when generated sources are tracked
-# or the app no longer compiles against bindings regenerated from the pinned
-# core. The instrumented tests need an
-# emulator and run locally (just mobile-android-test), not here. The iOS app
-# does not link the library yet. Both builds are unsigned, no job reads a
-# secret, and no artefact is stored.
+# The Android app is the Rune host: the Android job builds its two native
+# libraries for every Android ABI first (the shared Rust library,
+# extensions/mobile/core, from the pinned core with its generated Kotlin; and
+# the host library, extensions/ui/hosts/android, with Rune's Kotlin at the UI
+# workspace's pin), so a surface the app no longer compiles against fails
+# here; it also lints the binding crate and runs the JVM unit tests. The
+# bindings-drift job (scripts/mobile/bindings-drift.sh) fails when generated
+# sources, native libraries or signing files are tracked, or the app no longer
+# compiles against bindings regenerated from the pinned core. The release job
+# runs only when started by hand and is a dry run of the release path: it
+# builds the release APK with release native code, signed with a throwaway
+# keystore made in the job, and verifies the signature; it reads no secret and
+# uploads nothing, so the path is proven up to the real signing step. The
+# instrumented tests and the release install need an emulator and run locally
+# (just mobile-android-test, scripts/mobile/release-install.sh), not here.
+# The iOS app does not link the library yet. The push builds are unsigned, no
+# job reads a secret, and no artefact is stored.
 
 on:
   push:
@@ -44,7 +51,7 @@ env:
 
 jobs:
   android:
-    name: Android (Rust library, lint, unit tests, debug APK)
+    name: Android (native libraries, lint, unit tests, debug APK)
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -77,14 +84,18 @@ jobs:
         with:
           workspaces: |
             extensions/mobile/core -> target
+            extensions/ui -> target
       - run: bash scripts/mobile/toolchain.sh
         timeout-minutes: 5
       - name: Parity of the screens and states with shared/screens.yaml
         run: python3 scripts/mobile/parity.py
         timeout-minutes: 5
-      - name: Rust library for every Android ABI, and its Kotlin
+      - name: Shared Rust library for every Android ABI, and its Kotlin
         run: bash extensions/mobile/shared/build-android.sh library
         timeout-minutes: 30
+      - name: Host library for every Android ABI, and Rune's Kotlin
+        run: bash extensions/mobile/shared/build-android.sh host
+        timeout-minutes: 45
       - name: Lint and unit tests
         run: bash extensions/mobile/shared/build-android.sh check
         timeout-minutes: 30
@@ -126,9 +137,65 @@ jobs:
         with:
           workspaces: |
             extensions/mobile/core -> target
+            extensions/ui -> target
       - name: Nothing generated is tracked, and the app compiles against regenerated bindings
         run: bash scripts/mobile/bindings-drift.sh
         timeout-minutes: 45
+
+  release:
+    name: Android release (dry run, throwaway signing)
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Gradle caches (wrapper, plugins and dependencies)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('extensions/mobile/android/gradle/libs.versions.toml', 'extensions/mobile/android/gradle/wrapper/gradle-wrapper.properties', 'extensions/mobile/android/**/*.gradle.kts') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+      - name: Install the pinned Android platform, build tools and NDK
+        run: bash scripts/mobile/android-sdk.sh --ndk
+        timeout-minutes: 15
+      - name: Add the Android Rust targets to the pinned toolchains
+        run: bash scripts/mobile/rust-targets.sh android
+        timeout-minutes: 10
+      - uses: taiki-e/install-action@8cca0918f8471c33515202b73f56ab27f2bed283 # v2.87.29
+        with:
+          tool: cargo-ndk@${{ env.CARGO_NDK_VERSION }}
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          workspaces: |
+            extensions/mobile/core -> target
+            extensions/ui -> target
+      - run: bash scripts/mobile/toolchain.sh
+        timeout-minutes: 5
+      - name: A release build with no signing input is refused
+        run: |
+          status=0
+          bash extensions/mobile/shared/build-android.sh release > refused.log 2>&1 || status=$?
+          cat refused.log
+          if [ "$status" -eq 0 ] || ! grep -q "has no signing input" refused.log; then
+            echo "the release build was not refused for its missing signing input" >&2
+            exit 1
+          fi
+        timeout-minutes: 5
+      - name: Throwaway keystore, made here and never stored
+        run: bash scripts/mobile/release-keystore.sh
+        timeout-minutes: 5
+      - name: Signed release APK, release native code, signature verified
+        run: bash extensions/mobile/shared/build-android.sh release
+        timeout-minutes: 60
 
   ios:
     name: iOS (lint, simulator build)

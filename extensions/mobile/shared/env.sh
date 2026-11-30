@@ -2,7 +2,7 @@
 # Sourced by the mobile scripts: loads toolchain.env and finds the Android SDK.
 # Sets MOBILE_ROOT (extensions/mobile), every MOBILE_* pin, and ANDROID_HOME
 # when it is unset and the SDK sits in its default place for this system, and
-# defines the Rust library step of each platform's build. MOBILE_INSTANCE_PORT
+# defines the Rust library steps of each platform's build. MOBILE_INSTANCE_PORT
 # is where the scripted instance (scripts/mobile/scripted-instance.sh) listens;
 # set it to move it.
 MOBILE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -30,6 +30,17 @@ MOBILE_ANDROID_JNILIBS="$MOBILE_ROOT/android/bindings/build/rust/jniLibs"
 MOBILE_ANDROID_BINDINGS="$MOBILE_ROOT/android/bindings/build/generated/uniffi/kotlin"
 MOBILE_INSTANCE_PORT="${MOBILE_INSTANCE_PORT:-8765}"
 
+# The host library: the Rust side of the Rune host (extensions/ui/hosts/android,
+# crate systemprompt-ui-android) in the UI workspace, which Rune's Kotlin
+# activity loads by name, and where the Android build puts it and Rune's
+# Kotlin at the rev that workspace pins. Both under the :bindings module's
+# build/ and never tracked.
+MOBILE_UI="$(cd "$MOBILE_ROOT/../ui" && pwd)"
+MOBILE_HOST_CRATE=systemprompt-ui-android
+MOBILE_HOST_LIBRARY=systemprompt_ui_android
+MOBILE_ANDROID_HOST_JNILIBS="$MOBILE_ROOT/android/bindings/build/rust/hostJniLibs"
+MOBILE_ANDROID_RUNE_KOTLIN="$MOBILE_ROOT/android/bindings/build/rune/kotlin"
+
 # The feature slices the library is built with: "all" (the default), or a
 # comma-separated list of the binding crate's features (chat, runs, approvals,
 # inbox, documents, preferences), such as "runs,approvals" or "chat".
@@ -54,6 +65,18 @@ mobile_feature_flags() {
 mobile_fail() {
     echo "mobile: $1" >&2
     exit 1
+}
+
+# mobile_sha256 FILE: the file's SHA-256 in lower-case hex, with sha256sum
+# (Linux) or shasum (macOS), whichever this machine has.
+mobile_sha256() {
+    if command -v sha256sum > /dev/null; then
+        sha256sum "$1" | cut -d ' ' -f 1
+    elif command -v shasum > /dev/null; then
+        shasum -a 256 "$1" | cut -d ' ' -f 1
+    else
+        mobile_fail "neither sha256sum nor shasum is installed"
+    fi
 }
 
 # mobile_no_stale_jni: refuses native libraries under app/src/main/jniLibs.
@@ -136,6 +159,67 @@ mobile_rust_library_android() {
         echo "mobile: $library ($(wc -c < "$library" | tr -d ' ') bytes, $profile, features $MOBILE_FEATURES)"
     done
     echo "mobile: Kotlin bindings generated into $MOBILE_ANDROID_BINDINGS"
+}
+
+# The host library step of the Android build: the host crate compiled for every
+# ABI in MOBILE_RUST_TARGETS_ANDROID into the :bindings module's host jniLibs,
+# then Rune's Kotlin host copied from the checkout cargo resolved for the UI
+# workspace, so the activity and the Rust side come from the same rev.
+# MOBILE_RUST_PROFILE picks the cargo profile, as for the shared library.
+mobile_host_library_android() {
+    local profile="${MOBILE_RUST_PROFILE:-dev}" ndk target manifest rune_src library
+    local -a targets=() flags=(--locked -p "$MOBILE_HOST_CRATE")
+    [ -n "${ANDROID_HOME:-}" ] || mobile_fail "no Android SDK found: set ANDROID_HOME"
+    ndk="$ANDROID_HOME/ndk/$MOBILE_ANDROID_NDK"
+    [ -d "$ndk" ] || mobile_fail "the NDK $MOBILE_ANDROID_NDK is not installed (just mobile-android-sdk --ndk)"
+    [ "$(cargo ndk --version 2> /dev/null)" = "cargo-ndk $MOBILE_CARGO_NDK" ] \
+        || mobile_fail "cargo-ndk $MOBILE_CARGO_NDK is not installed (cargo install cargo-ndk --version $MOBILE_CARGO_NDK --locked)"
+    command -v python3 > /dev/null || mobile_fail "python3 is needed to find Rune's Kotlin host"
+    case "$profile" in
+        # Why: debug assertions in wgpu-types turn on wgpu's InstanceFlags::DEBUG,
+        # wgpu-hal then names every Vulkan object, and the emulator's Vulkan
+        # driver crashes doing it (docs/ui/android-spike.md); every other crate
+        # keeps its debug assertions.
+        dev) flags+=(--config 'profile.dev.package.wgpu-types.debug-assertions=false') ;;
+        release) flags+=(--release) ;;
+        *) mobile_fail "MOBILE_RUST_PROFILE is '$profile'; it is dev or release" ;;
+    esac
+    for target in $(printf '%s' "$MOBILE_RUST_TARGETS_ANDROID" | tr ',' ' '); do
+        targets+=(--target "$target")
+    done
+    rm -rf "$MOBILE_ANDROID_HOST_JNILIBS" "$MOBILE_ANDROID_RUNE_KOTLIN"
+    (
+        cd "$MOBILE_UI"
+        export CARGO_TARGET_DIR="$MOBILE_UI/target" ANDROID_NDK_HOME="$ndk"
+        cargo ndk "${targets[@]}" --platform "$MOBILE_ANDROID_MIN_SDK" --output-dir "$MOBILE_ANDROID_HOST_JNILIBS" \
+            build "${flags[@]}"
+    )
+    library="$(find "$MOBILE_ANDROID_HOST_JNILIBS" -name "lib$MOBILE_HOST_LIBRARY.so" | sort | head -1)"
+    [ -n "$library" ] || mobile_fail "the build left no lib$MOBILE_HOST_LIBRARY.so under $MOBILE_ANDROID_HOST_JNILIBS"
+    manifest="$(cd "$MOBILE_UI" && cargo metadata --format-version 1 --locked \
+        | python3 -I -c 'import json, sys; print(next(p["manifest_path"] for p in json.load(sys.stdin)["packages"] if p["name"] == "rune"))')" \
+        || mobile_fail "cargo metadata names no rune package in the UI workspace"
+    rune_src="$(dirname "$manifest")/android/src/main/java"
+    [ -d "$rune_src/dev/rune" ] || mobile_fail "Rune's Kotlin host is not at $rune_src/dev/rune"
+    mkdir -p "$MOBILE_ANDROID_RUNE_KOTLIN"
+    cp -R "$rune_src/dev" "$MOBILE_ANDROID_RUNE_KOTLIN/"
+    find "$MOBILE_ANDROID_HOST_JNILIBS" -name "lib$MOBILE_HOST_LIBRARY.so" | sort | while read -r library; do
+        echo "mobile: $library ($(wc -c < "$library" | tr -d ' ') bytes, $profile)"
+    done
+    echo "mobile: Rune's Kotlin host copied from $rune_src into $MOBILE_ANDROID_RUNE_KOTLIN"
+}
+
+# The release signing input the Gradle build reads (app/build.gradle.kts): the
+# four MOBILE_ANDROID_* variables, or android/keystore.properties. Fails
+# naming what to set, before any native build starts.
+mobile_release_signing() {
+    local name missing=()
+    if [ -f "$MOBILE_ROOT/android/keystore.properties" ]; then return 0; fi
+    for name in MOBILE_ANDROID_KEYSTORE MOBILE_ANDROID_KEYSTORE_PASSWORD MOBILE_ANDROID_KEY_ALIAS MOBILE_ANDROID_KEY_PASSWORD; do
+        [ -n "${!name:-}" ] || missing+=("$name")
+    done
+    [ "${#missing[@]}" -eq 0 ] && [ -f "$MOBILE_ANDROID_KEYSTORE" ] && return 0
+    mobile_fail "the release build has no signing input: set MOBILE_ANDROID_KEYSTORE (an existing keystore file), MOBILE_ANDROID_KEYSTORE_PASSWORD, MOBILE_ANDROID_KEY_ALIAS and MOBILE_ANDROID_KEY_PASSWORD, or write extensions/mobile/android/keystore.properties (scripts/mobile/release-keystore.sh makes a throwaway keystore and that file)"
 }
 
 # Formatting and clippy over the binding crate, every warning an error.
