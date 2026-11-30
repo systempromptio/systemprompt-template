@@ -5,15 +5,21 @@
 //! `links` the links into the window and a failed session list; `stream`
 //! a reply as it streams in; `project` the window with no folder chosen;
 //! `window` the live view held to the native bar's tree rules; `tabs` the
-//! open tabs and the page.
+//! open tabs and the page; `drafts` the per-session drafts; `session_menu`
+//! compact, delete with confirmation and copying a message; `settings` the
+//! Settings destination.
 
 mod asks;
 mod docks;
+mod drafts;
 mod links;
+mod notifications;
 mod pickers;
 mod prefs;
 mod project;
+mod session_menu;
 mod sessions;
+mod settings;
 mod stream;
 mod tabs;
 mod window;
@@ -235,6 +241,7 @@ fn the_window_saves_the_open_session_and_reopens_it() {
         project: Some("/work/acme".into()),
         prefs,
         default_instance: None,
+        ..Start::default()
     });
     assert_eq!(again.restore, Some(session(3)));
 }

@@ -13,6 +13,8 @@ use systemprompt_ui_tour::{Capture, Script, native};
 
 use super::super::effect::Listed;
 use super::super::prefs::FIRST_SIZE;
+use super::super::settings::SETTINGS_ID;
+use systemprompt_ui_views::settings::SETTINGS_KEY;
 use super::super::{Event, LiveApp, intents, view};
 use super::sessions::row;
 use super::{session, signed_in};
@@ -63,6 +65,22 @@ fn home_page() -> LiveApp {
     intents::frame(&mut app, systemprompt_ui_views::frame::FrameIntent::OpenHome);
     app
 }
+
+fn settings_page() -> LiveApp {
+    let mut app = home();
+    intents::frame(
+        &mut app,
+        systemprompt_ui_views::frame::FrameIntent::OpenDestination(SETTINGS_ID.to_owned()),
+    );
+    app
+}
+
+const SETTINGS_PAGE: Script<LiveApp> = Script {
+    seed: settings_page,
+    view: view::view,
+    regular: FIRST_SIZE,
+    steps: &[],
+};
 
 const HOME_PAGE: Script<LiveApp> = Script {
     seed: home_page,
@@ -150,4 +168,14 @@ fn the_host_draws_one_header_row() {
         view::title_bar(theme).is_some(),
         "NF-23: the host passes no title bar, so the system caption stays above the app's own"
     );
+}
+
+// Why: NF-27. Settings is a page in the window, held to the same rules,
+// with its sections and Sign out on the account section.
+#[test]
+fn the_settings_page_keeps_the_native_rules() {
+    let got = held("settings", &SETTINGS_PAGE);
+    for part in [SETTINGS_KEY, "settings-sections", "account", "sign-out"] {
+        assert!(within(&got, part) > 0, "the settings page draws no {part}");
+    }
 }

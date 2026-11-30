@@ -12,12 +12,15 @@ use systemprompt_ui_views::composer::{
 use systemprompt_ui_views::docks::{DockHost, DockIntent, DockState};
 use systemprompt_ui_views::frame::{FrameIntent, SizeClass};
 use systemprompt_ui_views::pickers::{PickerHost, PickerIntent, PickerKind};
+use systemprompt_ui_views::settings::SettingsSection;
 use systemprompt_ui_views::signin::SignInStage;
 use systemprompt_ui_views::transcript::{
     RowRef, TranscriptHost, TranscriptIntent, TranscriptState,
 };
 
 use super::approvals::ANSWER_LAPSED;
+use super::destinations::notifications;
+use super::settings::SETTINGS_ID;
 use super::effect::Outgoing;
 use super::{Effect, Gate, LiveApp, OpenSession, Page};
 
@@ -40,10 +43,12 @@ impl LiveApp {
         if self.current() == Some(&id) {
             return;
         }
+        self.stash_draft();
         let mut open = OpenSession::new(id.clone());
         open.reading = true;
         self.open = Some(open);
         self.reset_talk();
+        self.take_draft();
         self.push(Effect::Load(id));
         // Why: on a phone-narrow window the open session replaces the list.
         if self.drawer.is_open() && SizeClass::from_width(self.window.frame.width).is_compact() {
@@ -73,6 +78,15 @@ impl LiveApp {
         }
     }
 
+    // Why: the model sends go to, from the picker or Settings' default,
+    // first among the recent ones.
+    pub(super) fn choose_model(&mut self, id: String) {
+        self.recent_models.retain(|r| r != &id);
+        self.recent_models.insert(0, id.clone());
+        self.recent_models.truncate(RECENT_MODELS);
+        self.model = Some(id);
+    }
+
     pub(super) fn set_sidebar(&mut self, open: bool) {
         self.window.sidebar.open = open;
         if open {
@@ -88,9 +102,11 @@ pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
     match intent {
         FrameIntent::ToggleSidebar => app.set_sidebar(!app.sidebar_open()),
         FrameIntent::NewSession => {
+            app.stash_draft();
             app.open = None;
             app.page = Page::Session;
             app.reset_talk();
+            app.take_draft();
             app.push(Effect::FocusInput);
         },
         FrameIntent::SelectSession(id) | FrameIntent::SelectTab(id) => app.select(id),
@@ -117,11 +133,14 @@ pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
         // line carries its words and its fix.
         // Why: "Details" asks for the failure in full, which the account
         // line gives.
-        // Why: the instance has no page here; its control shows the same
-        // account line.
-        FrameIntent::ShowStatus
-        | FrameIntent::OpenInstance
-        | FrameIntent::FixSync(Fix::AskAdministrator) => app.show_account(),
+        FrameIntent::ShowStatus | FrameIntent::FixSync(Fix::AskAdministrator) => {
+            app.show_account();
+        },
+        // Why: the instance's own page is Settings' account section, with
+        // Switch instance and Sign out (NF-27).
+        FrameIntent::OpenInstance => app.open_settings(Some(SettingsSection::Account)),
+        FrameIntent::OpenDestination(id) if id == SETTINGS_ID => app.open_settings(None),
+        FrameIntent::OpenDestination(id) if id == notifications::ID => notifications::open(app),
         FrameIntent::RetrySessions => app.list_sessions(),
         // Why: the window has no key review and says so (`key_review: false`),
         // so the views neither draw the control nor admit this intent.
@@ -131,11 +150,11 @@ pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
         // Why: the window keeps one project, so its switcher is the system's
         // folder dialog.
         FrameIntent::OpenProjectSwitcher => app.push(Effect::ChooseProject),
-        // Why: none of these is drawn. The instance button and the palette
-        // are left out of the title bar with their chords; the inspector
-        // toggle is left out and has no details to show; the only
-        // destinations listed are ones the instance does not admit, which
-        // take no press, so a destination chord is ignored as the views ask.
+        // Why: none of these is drawn. The palette is left out of the title
+        // bar with its chord; the inspector toggle is left out and has no
+        // details to show; the other destinations listed are ones the
+        // instance does not admit, which take no press, so their chords are
+        // ignored as the views ask.
         FrameIntent::ToggleInspector
         | FrameIntent::OpenDestination(_)
         | FrameIntent::OpenPalette => {},
@@ -260,12 +279,7 @@ pub fn card(app: &mut LiveApp, intent: TranscriptIntent) {
 pub fn picker(app: &mut LiveApp, intent: PickerIntent) {
     pressed("picker", &intent);
     match intent {
-        PickerIntent::Choose(RowRef(id)) => {
-            app.recent_models.retain(|r| r != &id);
-            app.recent_models.insert(0, id.clone());
-            app.recent_models.truncate(RECENT_MODELS);
-            app.model = Some(id);
-        },
+        PickerIntent::Choose(RowRef(id)) => app.choose_model(id),
         PickerIntent::Retry => app.push(Effect::LoadModels),
         PickerIntent::Open(PickerKind::Model) => app.picker.open(PickerKind::Model, MODEL_CHIP),
         PickerIntent::Open(_) | PickerIntent::Close => {},

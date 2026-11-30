@@ -4,7 +4,10 @@
 //! `destinations_model` reads them. The live app opens none of these pages
 //! yet, so an admitted or unstated destination is absent from the sidebar
 //! (N13); one the instance states it does not admit is listed disabled with
-//! its reason (N11).
+//! its reason (N11). Notifications, the one destination this window opens,
+//! is in [`notifications`].
+
+pub mod notifications;
 
 use systemprompt_harness::client::screen::destinations::{
     DestinationAdmission, DestinationsModel, ExtensionDestination, NotAdmittedReason,

@@ -1,13 +1,14 @@
 //! What the live window saves when it quits and reads when it opens: core's
 //! window restore (size, maximised, the sidebar, the open session as its
-//! route), the project the sessions belong to, the model last chosen and
-//! the open tabs.
+//! route), the project the sessions belong to, the model last chosen, the
+//! open tabs and the colour scheme chosen in Settings.
 //! A file that is missing or unreadable opens as a first launch.
 
 use std::io;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
+use systemprompt_ui_views::settings::ThemeChoice;
 use systemprompt_harness::client::screen::window_restore::{
     MIN_HEIGHT, MIN_WIDTH, Rect, SidebarRestore, WindowRestore,
 };
@@ -24,6 +25,39 @@ pub struct Prefs {
     pub recent_models: Vec<String>,
     #[serde(default)]
     pub tabs: Vec<String>,
+    #[serde(default)]
+    pub scheme: Scheme,
+}
+
+/// The colour scheme as the window file writes it; the views' choice type
+/// has no serde form.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Scheme {
+    #[default]
+    System,
+    Light,
+    Dark,
+}
+
+impl From<Scheme> for ThemeChoice {
+    fn from(scheme: Scheme) -> Self {
+        match scheme {
+            Scheme::System => Self::System,
+            Scheme::Light => Self::Light,
+            Scheme::Dark => Self::Dark,
+        }
+    }
+}
+
+impl From<ThemeChoice> for Scheme {
+    fn from(choice: ThemeChoice) -> Self {
+        match choice {
+            ThemeChoice::System => Self::System,
+            ThemeChoice::Light => Self::Light,
+            ThemeChoice::Dark => Self::Dark,
+        }
+    }
 }
 
 #[must_use]

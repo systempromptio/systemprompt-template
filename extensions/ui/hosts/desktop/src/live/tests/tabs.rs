@@ -99,6 +99,7 @@ fn the_tabs_survive_a_relaunch_and_drop_sessions_that_are_gone() {
         project: Some("/work/acme".into()),
         prefs,
         default_instance: None,
+        ..Start::default()
     });
     let restored: Vec<SessionId> = vec![session(1), session(2)];
     assert_eq!(again.tabs, restored);

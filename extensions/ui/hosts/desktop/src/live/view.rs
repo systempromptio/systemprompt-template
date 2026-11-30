@@ -13,7 +13,6 @@ use systemprompt_harness::client::screen::governance::{
 use systemprompt_harness::client::screen::sidebar::{SidebarInput, SidebarModel, sidebar_model};
 use systemprompt_ui_views::components::drawer::DrawerState;
 use systemprompt_ui_views::components::theme::rune::{Cx, El, TextEdit, col};
-use systemprompt_ui_views::components::glyphs as kit_glyphs;
 use systemprompt_ui_views::components::theme::{Tokens, UiTheme, current};
 use systemprompt_ui_views::components::theme::rune_kit::TextInput;
 use systemprompt_ui_views::frame::{
@@ -33,9 +32,6 @@ use super::{LiveApp, destinations, drive, gate};
 pub fn title_bar(theme: &'static UiTheme) -> Option<f32> {
     Some(title_bar_height(theme.tokens(false)))
 }
-
-const SETTINGS: &str = "Settings";
-const SETTINGS_OWED: &str = "Settings are not in this build yet";
 
 const SEARCH: &str = "Search sessions";
 const SEARCH_HINT: &str = "Search";
@@ -111,21 +107,14 @@ impl LiveApp {
     }
 
     // Why: the destinations the instance states it does not admit, drawn
-    // disabled with their reason, and Settings, which this window does not
-    // have yet: listed where a person looks for it, saying so, and taking no
-    // press (N11, N13).
+    // disabled with their reason (N11, N13), and Settings for a signed-in
+    // person (NF-27).
     #[must_use]
     pub fn destinations(&self) -> Vec<Destination> {
         let mut listed = destinations::sidebar(&self.admissions.model());
+        listed.extend(destinations::notifications::entry(self));
         if !self.needs_sign_in() {
-            listed.push(Destination {
-                id: "settings".to_owned(),
-                label: SETTINGS.to_owned(),
-                icon: &kit_glyphs::GEAR,
-                count: None,
-                selected: false,
-                unavailable: Some(SETTINGS_OWED.to_owned()),
-            });
+            listed.push(self.settings_row());
         }
         listed
     }
@@ -162,7 +151,7 @@ fn search(app: &LiveApp, t: &'static Tokens) -> El {
 }
 
 pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
-    let t = current().tokens(cx.system_dark());
+    let t = current().tokens(app.dark(cx.system_dark()));
     let width = cx
         .layout_with("frame", |r| r[2])
         .unwrap_or(app.window.frame.width);

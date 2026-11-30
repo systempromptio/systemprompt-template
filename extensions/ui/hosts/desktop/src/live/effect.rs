@@ -16,6 +16,10 @@ use systemprompt_engine::store::{Change, MessageWithParts, Session, SessionId};
 use systemprompt_harness::client::screen::composer::Submission;
 use systemprompt_harness::client::screen::destinations::DestinationsModel;
 
+use super::destinations::notifications::{NoticeEffect, NoticeEvent};
+
+use super::Prefs;
+
 /// One session as read in one go: its row, its messages, the requests
 /// and questions waiting on the person and whether it runs.
 #[derive(Debug, Clone)]
@@ -44,6 +48,8 @@ pub struct Outgoing {
 
 #[derive(Debug, Clone)]
 pub enum Effect {
+    // Why: the notifications inbox's reads and marks.
+    Notifications(NoticeEffect),
     Probe(String),
     SignIn(String),
     CancelSignIn,
@@ -66,10 +72,20 @@ pub enum Effect {
     Reply { call: String, permission: PermissionId, reply: Reply },
     // Why: `None` dismisses the question; the engine tells the model so.
     Answer { call: String, question: QuestionId, answers: Option<Vec<Vec<String>>> },
+    // Why: the session menu's actions; a delete goes out only once confirmed.
+    Compact(SessionId),
+    Delete(SessionId),
+    // Why: Settings' Sign out, for the active account.
+    SignOut(AccountId),
+    // Why: the window file written as a setting changes, not only at quit.
+    SavePrefs(Prefs),
+    // Why: text for the system clipboard (Settings' Copy diagnostics).
+    Copy(String),
 }
 
 #[derive(Debug, Clone)]
 pub enum Event {
+    Notifications(NoticeEvent),
     Accounts(AccountsSnapshot),
     Sync(SyncStatus),
     // Why: `offer` is the address's discovery read as destinations, so an
@@ -95,4 +111,9 @@ pub enum Event {
     Sent { id: SessionId, result: Result<(), String> },
     Replied { call: String, accepted: bool },
     Answered { call: String, accepted: bool },
+    Compacted { id: SessionId, result: Result<(), String> },
+    // Why: `Ok(false)` when the store held no such session.
+    Deleted { id: SessionId, result: Result<bool, String> },
+    SignedOut(Result<(), String>),
+    PrefsSaved(Result<(), String>),
 }

@@ -18,7 +18,7 @@ use crate::headless::deeplink::{self, LaunchRequest, is_link};
 use super::paths::LivePaths;
 use super::runner::{self, Link, settle};
 use super::services::Services;
-use super::{LiveApp, Prefs, Start, intents, links, view};
+use super::{Drafts, LiveApp, Prefs, Start, intents, links, view};
 
 const RUNTIME_THREAD: &str = "harness-runtime";
 const RUNTIME_DRAIN: Duration = Duration::from_secs(2);
@@ -54,6 +54,11 @@ fn save(app: &mut LiveApp, _: &mut Tx) {
         // Why: discard-ok: a window that cannot be saved opens at its first
         // size next time; nothing else is lost.
         drop(app.prefs().save(&link.services.paths.window_file()));
+        // Why: drafts that cannot be saved are lost with the window, so the
+        // failure is logged rather than dropped.
+        if let Err(error) = app.drafts_to_save().save(&link.services.paths.drafts_file()) {
+            tracing::warn!(%error, "the unsent drafts could not be saved");
+        }
     }
 }
 
@@ -160,6 +165,7 @@ pub fn open(
         ),
         default_instance: identity.default_instance().map(str::to_owned),
         prefs: prefs.clone(),
+        drafts: Drafts::load(&services.paths.drafts_file()),
     };
     START
         .set(start)

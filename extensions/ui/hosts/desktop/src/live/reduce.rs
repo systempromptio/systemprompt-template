@@ -25,6 +25,7 @@ fn now_ms() -> i64 {
 impl LiveApp {
     pub fn on(&mut self, event: Event) {
         match event {
+            Event::Notifications(heard) => self.on_notices(heard),
             Event::Accounts(snapshot) => self.on_accounts(snapshot),
             Event::Sync(status) => {
                 if matches!(status, SyncStatus::Synced { .. }) {
@@ -81,6 +82,10 @@ impl LiveApp {
             Event::Sent { result: Ok(()), .. } => self.composer.accepted(),
             Event::Replied { call, accepted } => self.replied(&call, accepted),
             Event::Answered { call, accepted } => self.answered(&call, accepted),
+            Event::Compacted { id, result } => self.compacted(&id, result),
+            Event::Deleted { id, result } => self.deleted(&id, result),
+            Event::SignedOut(result) => self.signed_out(result),
+            Event::PrefsSaved(result) => self.prefs_saved(result),
         }
         self.follow_busy();
     }
@@ -185,6 +190,7 @@ impl LiveApp {
                 },
                 Change::SessionDeleted { id, .. } => {
                     self.sessions.remove(id);
+                    self.drafts.forget(id);
                 },
                 _ => {},
             }

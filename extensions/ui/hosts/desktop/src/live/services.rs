@@ -1,8 +1,11 @@
 //! The systemprompt side of the live app, built once inside the tokio
 //! runtime: the session store, the accounts (the sign-in and its sealed
-//! credential), governance installed as the engine's governor, the engine,
-//! and the live sync that keeps governance current from the signed-in
-//! instance. Shutdown runs in the reverse order of dependence.
+//! credential), governance installed as the engine's governor, the
+//! instance-side extensions this host wires (governance and notifications)
+//! with their engine halves, the engine, the live sync that hands every
+//! applied instance to the extensions, and the extensions' services while
+//! the instance admits them. Shutdown runs in the reverse order of
+//! dependence.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -13,25 +16,36 @@ use systemprompt_device::protocol::ids::InstallId;
 use systemprompt_engine::config::Layout;
 use systemprompt_engine::llm::HttpTransport;
 use systemprompt_engine::mcp::ClientInfo;
-use systemprompt_engine::run::extension::ExtensionSet;
 use systemprompt_engine::run::{Engine, EngineOptions, Governor};
 use systemprompt_engine::store::Store;
 use systemprompt_harness::extension::{
-    Enablement, ManifestApplier, ManifestAppliers, Resolved, SpExtension as _,
+    Enablement, Handles, HostInfo, SettingsAccess, SpContext, SpExtensionRegistration, SpExtensions,
+    SpPaths,
 };
-use systemprompt_harness::governance::{Governance, GovernanceApplier, GovernanceExtension};
+use systemprompt_harness::governance::{Governance, GovernanceExtension};
+use systemprompt_harness::members::notifications::{NotificationsExtension, NotificationsHandle};
 use systemprompt_harness::projection::Applier;
 use systemprompt_harness::sync::{SyncDeps, SyncEngine};
 use systemprompt_harness_brand::Identity;
-use systemprompt_traits::CancellationToken;
+use systemprompt_traits::{BackgroundTasks, CancellationToken};
 use url::Url;
 
+use super::extension_prefs::ExtensionPrefs;
+use super::extension_services;
 use super::paths::LivePaths;
+
+// Why: only the extensions this window wires end to end. Drive and Brain
+// stay unlinked until their destinations are drawn from real data (N13).
+const WIRED: [SpExtensionRegistration; 2] = [
+    SpExtensionRegistration::of::<GovernanceExtension>(GovernanceExtension::ID),
+    SpExtensionRegistration::of::<NotificationsExtension>(NotificationsExtension::ID),
+];
 
 // Why: the name the engine and the instance know this host by; core's
 // HostKind::Harness, which this crate does not link.
 const HOST: &str = "harness";
 const SHUTDOWN_WAIT: Duration = Duration::from_secs(5);
+const TASKS_DRAIN: Duration = Duration::from_secs(3);
 
 #[derive(Debug, Clone, Copy, Default)]
 struct SystemBrowser;
@@ -58,6 +72,8 @@ pub enum StartError {
     Accounts(String),
     #[error("the model HTTP client could not be built: {0}")]
     Transport(String),
+    #[error("the linked extensions could not be assembled: {0}")]
+    Extensions(String),
     #[error("the engine could not be started: {0}")]
     Engine(String),
     #[error("the live sync could not be started: {0}")]
@@ -72,7 +88,9 @@ pub struct Services {
     pub engine: Engine,
     pub accounts: Accounts,
     pub sync: SyncEngine,
+    pub notifications: NotificationsHandle,
     governance: Arc<Governance>,
+    tasks: BackgroundTasks,
     cancel: CancellationToken,
 }
 
@@ -104,6 +122,40 @@ impl Services {
         let cancel = CancellationToken::new();
         let governance = Governance::new(&cancel);
         let governor: Arc<dyn Governor> = Arc::<Governance>::clone(&governance);
+        // Why: governance is in the shared handles before the extensions
+        // provide theirs, so its extension's halves find it there.
+        let handles = Handles::default();
+        handles.insert(Arc::clone(&governance));
+        let settings: Arc<dyn SettingsAccess> = Arc::new(ExtensionPrefs::open(&paths.state));
+        let context = SpContext {
+            host: HostInfo {
+                product: identity.product(),
+                display_name: identity.display_name(),
+                version: identity.version(),
+            },
+            paths: SpPaths {
+                engine: paths.engine(),
+                layout: layout.clone(),
+                state: paths.state.clone(),
+                cache: paths.cache.clone(),
+                documents: dirs::document_dir(),
+            },
+            accounts: accounts.clone(),
+            http: http.clone(),
+            settings,
+            handles,
+            enablement: Enablement::new(),
+        };
+        let extensions =
+            SpExtensions::from_registrations(&WIRED).map_err(|e| StartError::Extensions(e.to_string()))?;
+        extensions.provide(&context);
+        let notifications = context
+            .handles
+            .get::<NotificationsHandle>()
+            .map(|handle| NotificationsHandle::clone(&handle))
+            .ok_or_else(|| StartError::Extensions("the notifications extension shared no handle".to_owned()))?;
+        let engine_extensions =
+            extensions.engine_set(&context).map_err(|e| StartError::Extensions(e.to_string()))?;
         let transport = HttpTransport::new().map_err(|e| StartError::Transport(e.to_string()))?;
         let mut client_info = ClientInfo::new(HOST, identity.version());
         client_info.title = Some(identity.display_name().to_owned());
@@ -116,28 +168,18 @@ impl Services {
             client_info,
             search_path: std::env::var_os("PATH"),
             path_ext: std::env::var_os("PATHEXT"),
-            extensions: ExtensionSet::default(),
+            extensions: engine_extensions,
             lsp_client_name: Some(HOST.to_owned()),
         })
         .map_err(|e| StartError::Engine(e.to_string()))?;
-        // Why: the sync hands each applied instance to governance through
-        // this applier; without it the engine has no models, no servers and
-        // no one to authorise a call. No other instance-side extension is
-        // linked into this host yet. The enablement the sync publishes is the
-        // manifest's extension list, which the sidebar's destinations follow.
-        let governed: Arc<dyn ManifestApplier> =
-            Arc::new(GovernanceApplier::new(Arc::clone(&governance)));
-        let enablement = Enablement::new();
+        // Why: the sync hands each applied instance to every wired
+        // extension's appliers; the enablement they publish is the
+        // manifest's extension list, which the sidebar's destinations and
+        // the extensions' services follow.
         let sync = SyncEngine::start(SyncDeps {
             accounts: accounts.clone(),
             governance: Arc::clone(&governance),
-            appliers: ManifestAppliers::new(
-                vec![Resolved {
-                    metadata: GovernanceExtension.metadata(),
-                    value: vec![governed],
-                }],
-                enablement.clone(),
-            ),
+            appliers: extensions.appliers(&context),
             applier: Applier::new(paths.engine(), layout),
             state_dir: paths.state.clone(),
             cache_dir: paths.cache.clone(),
@@ -145,15 +187,20 @@ impl Services {
             cancel: cancel.child_token(),
         })
         .map_err(|e| StartError::Sync(e.to_string()))?;
+        context.handles.insert(Arc::new(sync.clone()));
+        let tasks = BackgroundTasks::new();
+        extension_services::spawn_all(&tasks, &extensions, &context);
         Ok(Self {
             paths,
             http,
-            enablement,
+            enablement: context.enablement.clone(),
             store,
             engine,
             accounts,
             sync,
+            notifications,
             governance,
+            tasks,
             cancel,
         })
     }
@@ -161,6 +208,9 @@ impl Services {
     pub async fn shutdown(&self) {
         let stop = async {
             self.sync.shutdown().await;
+            if !self.tasks.shutdown_or_abort(TASKS_DRAIN).await.is_drained() {
+                tracing::warn!("extension services outlived shutdown");
+            }
             self.governance.clear();
             self.engine.shutdown().await;
             self.accounts.shutdown();

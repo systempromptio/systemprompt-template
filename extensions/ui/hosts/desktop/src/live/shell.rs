@@ -1,6 +1,7 @@
 //! The desktop shell at Regular and Wide: the tab strip across the top and,
 //! under it, Home, the open session (its header over the transcript, the
-//! composer docked) or a new empty session. No sidebar: search lives on Home.
+//! composer docked), a new empty session or Settings. No sidebar: search
+//! lives on Home.
 //! At Compact the title bar and the sidebar drawer, as before.
 
 use systemprompt_harness::client::screen::frame::TitleBarModel;
@@ -18,7 +19,8 @@ use systemprompt_ui_views::pickers::PickerKind;
 use systemprompt_ui_views::transcript::transcript;
 
 use super::intents::{self, C_HOST, D_HOST, T_HOST};
-use super::{LiveApp, Page};
+use super::destinations::notifications;
+use super::{LiveApp, Page, settings};
 
 /// What the view hands either shell: the bar's status, the project's name,
 /// the search field, the destinations and whether an account is signed in.
@@ -66,7 +68,16 @@ pub(super) fn tabbed(
         signed_in: shell.signed_in,
     };
     let bar = tab_strip(t, &strip, size, intents::frame, layer);
-    let mut parts = if home {
+    let mut parts = if app.settings_open() {
+        let page = settings::page(app, t, size, shell.reduced_motion);
+        let mut parts = FrameParts::tabbed(bar, page);
+        parts.full_page = true;
+        parts
+    } else if let Some(page) = notifications::page(app, t, size) {
+        let mut parts = FrameParts::tabbed(bar, page);
+        parts.full_page = true;
+        parts
+    } else if home {
         let page = HomeParts {
             search: Some(shell.search),
             project: shell.project,
@@ -159,7 +170,13 @@ fn header(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> Option<El> {
 // and the sidebar as a drawer, with search in the sidebar.
 pub(super) fn drawer_parts(app: &LiveApp, t: &'static Tokens, size: SizeClass, shell: Shell<'_>) -> FrameParts {
     let open = app.drawer.is_open();
-    let (main, docked) = reading(app, t, size, &shell);
+    let (main, docked) = if app.settings_open() {
+        (settings::page(app, t, size, shell.reduced_motion), None)
+    } else if let Some(page) = notifications::page(app, t, size) {
+        (page, None)
+    } else {
+        reading(app, t, size, &shell)
+    };
     let project = shell.project.zip(app.project.as_deref());
     let bar = TitleBarModel::new(open, project, usize::from(project.is_some()), !shell.signed_in);
     let side = SidebarParts {

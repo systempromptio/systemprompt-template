@@ -147,13 +147,13 @@ fn a_question_answered_elsewhere_leaves_the_dock() {
 #[test]
 fn only_destinations_the_instance_does_not_admit_are_listed_disabled() {
     let mut app = signed_in();
-    // Why: Settings is listed for a signed-in person and says it is owed.
+    // Why: Settings is listed for a signed-in person and works.
     let ids = |app: &LiveApp| -> Vec<String> { app.destinations().into_iter().map(|d| d.id).collect() };
     assert_eq!(ids(&app), ["settings"]);
     app.on(Event::Enabled(Some(vec!["drive".to_owned()])));
     let listed = app.destinations();
     assert_eq!(ids(&app), ["brain", "governance", "settings"]);
-    assert!(listed.iter().all(|d| d.unavailable.is_some()));
+    assert!(listed.iter().all(|d| d.unavailable.is_some() == (d.id != "settings")));
     app.on(Event::Enabled(None));
     let drive = DestinationsModel::from_fn(|d| match d {
         ExtensionDestination::Drive => {

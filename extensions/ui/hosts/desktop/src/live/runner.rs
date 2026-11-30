@@ -20,6 +20,7 @@ use systemprompt_ui_views::composer::INPUT_KEY;
 use tokio::runtime::Handle;
 use tokio::sync::broadcast::{self, error::RecvError, error::TryRecvError};
 
+use super::destinations::notifications;
 use super::effect::{Listed, Loaded, Outgoing};
 use super::services::Services;
 use super::{Effect, Event, LiveApp};
@@ -135,6 +136,9 @@ impl Link {
         tracing::debug!(effect = ?std::mem::discriminant(&effect), "an effect leaves the window");
         let s = &self.services;
         match effect {
+            Effect::Notifications(effect) => {
+                self.spawn(notifications::run(s.notifications.clone(), effect));
+            },
             Effect::Probe(address) => self.spawn(async move {
                 let result = s.accounts.probe(&address).await;
                 let offer = discover(s, &address).await;
@@ -215,6 +219,29 @@ impl Link {
                 let accepted = s.engine.answer_question(&question, answers);
                 self.post(Event::Answered { call, accepted });
             },
+            Effect::Compact(id) => self.spawn(async move {
+                let result = s.engine.compact(&id).await.map_err(|e| e.to_string());
+                Event::Compacted { id, result }
+            }),
+            Effect::Delete(id) => self.spawn(async move {
+                let result = s.engine.delete(&id).await.map_err(|e| e.to_string());
+                Event::Deleted { id, result }
+            }),
+            Effect::SignOut(id) => {
+                let result = s.accounts.sign_out(&id).map_err(|e| e.to_string());
+                self.post(Event::SignedOut(result));
+            },
+            Effect::SavePrefs(prefs) => self.spawn(async move {
+                let path = s.paths.window_file();
+                let written = tokio::task::spawn_blocking(move || prefs.save(&path)).await;
+                Event::PrefsSaved(match written {
+                    Ok(result) => result.map_err(|e| e.to_string()),
+                    Err(e) => Err(e.to_string()),
+                })
+            }),
+            Effect::Copy(text) => self.handle.update(move |_: &mut LiveApp, tx: &mut Tx| {
+                tx.copy(text);
+            }),
         }
     }
 
@@ -252,6 +279,16 @@ impl Link {
                 };
                 self.post(Event::Enabled(listed));
                 if enabled.changed().await.is_err() {
+                    break;
+                }
+            }
+        });
+        let mut inbox = s.notifications.subscribe();
+        self.runtime.spawn(async move {
+            loop {
+                let held = inbox.borrow_and_update().clone();
+                self.post(Event::Notifications(notifications::NoticeEvent::Inbox(held)));
+                if inbox.changed().await.is_err() {
                     break;
                 }
             }

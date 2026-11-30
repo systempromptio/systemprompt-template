@@ -3,8 +3,9 @@
 //! project's sessions in the sidebar, the open session's transcript kept
 //! current as the reply streams in, the composer, the approval dock and the
 //! model picker and the question dock. Links into the app (`links`) open
-//! a project, a new or saved session, or the sign-in at an address. Destinations this host does not
-//! drive live (Drive, Brain, Governance, Settings, Notifications) are absent
+//! a project, a new or saved session, or the sign-in at an address.
+//! Settings (`settings`) is a working destination. Destinations this host
+//! does not drive live (Drive, Brain, Governance, Notifications) are absent
 //! rather than drawn from fixtures, except that one the instance does not
 //! admit is listed disabled with its reason.
 //!
@@ -15,9 +16,13 @@
 //! a runtime, so the reducer is tested on its own.
 
 pub mod approvals;
+pub mod clipboard;
 pub mod destinations;
+pub mod drafts;
 pub mod drive;
 pub mod effect;
+pub mod extension_prefs;
+pub mod extension_services;
 pub mod follow;
 pub mod gate;
 pub mod intents;
@@ -30,10 +35,13 @@ pub mod questions;
 pub mod reduce;
 pub mod runner;
 pub mod services;
+pub mod session_menu;
+pub mod settings;
 pub mod shell;
 pub mod tabs;
 #[cfg(test)]
 mod tests;
+pub mod tour;
 pub mod view;
 
 use std::collections::{HashMap, HashSet};
@@ -53,22 +61,26 @@ use systemprompt_ui_views::pickers::PickerState;
 use systemprompt_ui_views::transcript::TranscriptState;
 
 pub use destinations::Admissions;
+pub use drafts::Drafts;
 pub use effect::{Effect, Event};
 pub use gate::Gate;
 pub use links::open_link;
 pub use open::OpenSession;
 pub use prefs::Prefs;
+pub use session_menu::SessionAction;
+pub use settings::SettingsState;
 pub use tabs::Page;
 
 /// What the window starts from: the accounts as saved, the project the
 /// sessions belong to (none until the person chooses a folder), the saved
-/// window and the brand's default instance (none on a release channel, where
-/// the gate asks for the address).
+/// window, the drafts left unsent and the brand's default instance (none on a
+/// release channel, where the gate asks for the address).
 #[derive(Debug, Clone, Default)]
 pub struct Start {
     pub accounts: AccountsSnapshot,
     pub project: Option<PathBuf>,
     pub prefs: Prefs,
+    pub drafts: Drafts,
     pub default_instance: Option<String>,
 }
 
@@ -116,6 +128,16 @@ pub struct LiveApp {
     pub tabs: Vec<SessionId>,
     pub page: Page,
     pub app_menu: bool,
+    // Why: the unsent drafts of every session but the open one, whose draft
+    // is the composer's.
+    pub drafts: Drafts,
+    // Why: the session a delete waits on the person's confirmation for.
+    pub confirm_delete: Option<SessionId>,
+    // Why: the Settings destination's own state (its section, the scheme,
+    // each control's save).
+    pub settings: SettingsState,
+    // Why: the notifications inbox, the one extension destination wired.
+    pub notices: destinations::notifications::Notices,
     outbox: Vec<Effect>,
 }
 
@@ -126,6 +148,7 @@ impl LiveApp {
             accounts,
             project,
             prefs,
+            mut drafts,
             default_instance,
         } = start;
         let window = prefs.window.clone().unwrap_or_else(prefs::first_window);
@@ -156,6 +179,7 @@ impl LiveApp {
             transcript: TranscriptState::default(),
             composer: ComposerState {
                 model: None,
+                draft: TextEdit::new(drafts.take(None)),
                 ..ComposerState::default()
             },
             dock: DockState::default(),
@@ -176,6 +200,10 @@ impl LiveApp {
             tabs,
             page: Page::default(),
             app_menu: false,
+            drafts,
+            confirm_delete: None,
+            settings: SettingsState::new(prefs.scheme.into()),
+            notices: destinations::notifications::Notices::default(),
             outbox: Vec::new(),
             accounts: AccountsSnapshot::default(),
         };
@@ -231,6 +259,7 @@ impl LiveApp {
             model: self.model.clone(),
             recent_models: self.recent_models.clone(),
             tabs: self.tabs.iter().map(|id| id.as_str().to_owned()).collect(),
+            scheme: self.settings.theme.into(),
         }
     }
 }

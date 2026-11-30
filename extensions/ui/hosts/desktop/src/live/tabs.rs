@@ -41,8 +41,10 @@ impl LiveApp {
         match next {
             Some(next) => self.select(next),
             None => {
+                self.stash_draft();
                 self.open = None;
                 self.reset_talk();
+                self.take_draft();
                 self.page = Page::Home;
             },
         }
