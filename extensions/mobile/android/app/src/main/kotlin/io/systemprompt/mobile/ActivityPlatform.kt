@@ -62,7 +62,7 @@ internal object ActivityPlatform {
                     choreographer.postFrameCallback(this)
                     return
                 }
-                val root = runeView.accessibilityNodeProvider?.createAccessibilityNodeInfo(View.NO_ID)
+                val root = runeView.accessibilityNodeProvider.createAccessibilityNodeInfo(View.NO_ID)
                 val children = root?.childCount ?: 0
                 if (children > 0 || frames >= PRIME_GIVE_UP_FRAMES) {
                     val ms = SystemClock.uptimeMillis() - createdAt

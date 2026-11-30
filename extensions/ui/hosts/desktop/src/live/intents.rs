@@ -189,7 +189,11 @@ pub fn dock(app: &mut LiveApp, intent: DockIntent) {
         app.dock.refuse(&call, ANSWER_LAPSED);
         return;
     };
-    app.answering.insert(call.clone());
+    // Why: a second press while the first answer is in flight must not
+    // send the engine a second reply.
+    if !app.answering.insert(call.clone()) {
+        return;
+    }
     app.push(Effect::Reply {
         call,
         permission,

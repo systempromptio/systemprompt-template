@@ -18,6 +18,7 @@
 ;   APP_ICON     file name of the icon in STAGE; without it the installer keeps NSIS's own icon, installs no icon
 ;                file and points the shortcut at the executable
 ;
+; A double-clicked install shows one progress window, closes it and starts the app.
 ; Command line: /S silent, /D=<dir> another install directory, /FILESONLY copies and removes files only (no
 ; shortcut, no registry), which is what package.ps1 -TestInstall uses so a test leaves the machine untouched.
 ;
@@ -66,6 +67,7 @@ SetCompressor /SOLID lzma
 !define SCHEME_COMMAND '"$INSTDIR\${EXE}" "%1"'
 !define SHORTCUT "$SMPROGRAMS\${PRODUCT}.lnk"
 
+!include "MUI2.nsh"
 !include "FileFunc.nsh"
 !include "LogicLib.nsh"
 
@@ -74,9 +76,11 @@ OutFile "${OUTFILE}"
 InstallDir "$LOCALAPPDATA\Programs\${INSTALL_NAME}"
 InstallDirRegKey HKCU "${REG_UNINSTALL}" "InstallLocation"
 !ifdef APP_ICON
-  Icon "${STAGE}\${APP_ICON}"
-  UninstallIcon "${STAGE}\${APP_ICON}"
+  !define MUI_ICON "${STAGE}\${APP_ICON}"
+  !define MUI_UNICON "${STAGE}\${APP_ICON}"
 !endif
+; One quiet step, as per-user desktop apps install: a progress window that closes itself, then the app opens.
+AutoCloseWindow true
 BrandingText "${PRODUCT} ${VERSION}"
 ShowInstDetails nevershow
 ShowUninstDetails nevershow
@@ -84,13 +88,15 @@ ShowUninstDetails nevershow
 VIProductVersion "${VERSION}.0"
 VIAddVersionKey "ProductName" "${PRODUCT}"
 VIAddVersionKey "CompanyName" "${VENDOR}"
+VIAddVersionKey "LegalCopyright" "Copyright (c) 2024-2026 ${VENDOR}"
 VIAddVersionKey "FileDescription" "${PRODUCT} setup"
 VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "ProductVersion" "${VERSION}"
 
-Page instfiles
-UninstPage uninstConfirm
-UninstPage instfiles
+!insertmacro MUI_PAGE_INSTFILES
+!insertmacro MUI_UNPAGE_CONFIRM
+!insertmacro MUI_UNPAGE_INSTFILES
+!insertmacro MUI_LANGUAGE "English"
 
 Var FilesOnly
 
@@ -106,6 +112,17 @@ Var FilesOnly
 
 Function .onInit
   !insertmacro ReadFilesOnly
+FunctionEnd
+
+; A person who ran the installer sees the app open when it finishes; a silent or files-only install starts nothing.
+Function .onInstSuccess
+  ${If} $FilesOnly == 1
+    Return
+  ${EndIf}
+  ${IfNot} ${Silent}
+    SetOutPath "$PROFILE"
+    Exec '"$INSTDIR\${EXE}"'
+  ${EndIf}
 FunctionEnd
 
 Function un.onInit

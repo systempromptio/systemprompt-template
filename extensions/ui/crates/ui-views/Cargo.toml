@@ -58,15 +58,19 @@ path = "tests/brain.rs"
 # models. Off for the desktop, which links no phone state.
 [features]
 default = []
-phone = ["dep:systemprompt-mobile", "dep:chrono"]
+phone = [
+    "dep:systemprompt-mobile",
+    "systemprompt-mobile/chat",
+    "systemprompt-mobile/runs",
+    "systemprompt-mobile/approvals",
+    "systemprompt-mobile/inbox",
+    "systemprompt-mobile/documents",
+    "systemprompt-mobile/preferences",
+    "dep:chrono",
+]
 
 [dependencies]
 systemprompt-ui-components = { workspace = true }
 systemprompt-screens = { workspace = true }
-# Why: the three below go once every import in this crate names
-# systemprompt-screens (theming lane T6); then the crate builds for Android.
-systemprompt-harness = { workspace = true }
-systemprompt-engine = { workspace = true }
-systemprompt-device = { workspace = true }
 systemprompt-mobile = { workspace = true, optional = true }
 chrono = { workspace = true, optional = true }

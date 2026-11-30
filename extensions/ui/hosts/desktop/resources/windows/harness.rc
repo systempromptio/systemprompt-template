@@ -26,7 +26,7 @@ BEGIN
             VALUE "FileDescription", "systemprompt Harness"
             VALUE "FileVersion", HARNESS_TEXT(HARNESS_VERSION)
             VALUE "InternalName", "harness"
-            VALUE "LegalCopyright", "Copyright (c) 2024-2026 Edward Jack Burton"
+            VALUE "LegalCopyright", "Copyright (c) 2024-2026 systemprompt"
             VALUE "OriginalFilename", "harness.exe"
             VALUE "ProductName", "systemprompt Harness"
             VALUE "ProductVersion", HARNESS_TEXT(HARNESS_VERSION)
