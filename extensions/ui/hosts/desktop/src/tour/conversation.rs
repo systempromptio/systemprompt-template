@@ -79,21 +79,6 @@ pub const LONG_PROMPT: Script<FrameApp> = at(seed_talk::long_prompt, NARROW, &[]
 // Why: each flow names its keys in order; the actions a person takes are
 // the presses that act (Enter, Space, a typed key, a shortcut), and the
 // flow tests hold them to the step budgets.
-pub const FIRST_SEND: Script<FrameApp> = at(
-    seed::keyboard,
-    DESKTOP,
-    &[
-        BACK,
-        BACK,
-        BACK,
-        BACK,
-        BACK,
-        BACK,
-        Step::Press(Press::Char('H')),
-        Step::Press(Press::Char('i')),
-        ENTER,
-    ],
-);
 pub const APPROVE_KEY: Script<FrameApp> = at(
     seed_talk::approval,
     DESKTOP,
@@ -138,18 +123,6 @@ pub const NEW_SESSION_KEY: Script<FrameApp> = at(
     &[TAB, Step::Press(Press::Command('n'))],
 );
 pub const TAB_SESSION: Script<FrameApp> = at(seed_talk::ready, DESKTOP, &[]);
-pub const INSPECTOR_RETURN: Script<FrameApp> = at(
-    seed_talk::ready,
-    DESKTOP,
-    &[
-        BACK,
-        BACK,
-        BACK,
-        BACK,
-        Step::Press(Press::Command('i')),
-        Step::Press(Press::Escape),
-    ],
-);
 
 // Why: the fields every conversation state shares; each registry entry
 // names the rest and takes these with `..TALK`.

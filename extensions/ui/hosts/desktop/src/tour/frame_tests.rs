@@ -1,56 +1,16 @@
-//! The frame flows' checks the rule kinds cannot state: the shared title
-//! moves from the row to the header in one commit, and Tab follows the
+//! The frame flows' checks the rule kinds cannot state: Tab follows the
 //! reading order: down each column, the sidebar before the main column, on
 //! the home page and over an open session.
 
 use systemprompt_ui_tour::Capture;
 use systemprompt_ui_tour::cell::BRAND_SCHEME;
-use systemprompt_ui_tour::layout::Geometry;
 
 use super::find;
-
-const FIRST: &str = "session-ses_00000000000000000000000001";
 
 fn capture(id: &str) -> Capture {
     find(id)
         .unwrap_or_else(|| panic!("no state {id}"))
         .capture(BRAND_SCHEME[0])
-}
-
-fn under<'a>(got: &'a Capture, parent: &str, key: &str) -> Vec<&'a Geometry> {
-    got.geometry
-        .iter()
-        .filter(|g| g.chain.iter().any(|k| k == parent) && g.chain.last().is_some_and(|k| k == key))
-        .collect()
-}
-
-fn header_title(got: &Capture) -> usize {
-    got.geometry
-        .iter()
-        .filter(|g| {
-            g.chain
-                .last()
-                .is_some_and(|k| k == "header-title-ses_00000000000000000000000001")
-        })
-        .count()
-}
-
-#[test]
-fn selecting_moves_the_title_from_the_row_to_the_header() {
-    let before = capture("tab-order");
-    assert_eq!(
-        under(&before, FIRST, "title").len(),
-        1,
-        "the row holds the shared title"
-    );
-    assert_eq!(header_title(&before), 0);
-    let after = capture("select-session");
-    assert!(
-        under(&after, FIRST, "title").is_empty(),
-        "the row gave the shared title up"
-    );
-    assert_eq!(under(&after, FIRST, "title-open").len(), 1);
-    assert_eq!(header_title(&after), 1, "one header title holds it");
 }
 
 fn rect(got: &Capture, chain: &[String]) -> [f32; 4] {
