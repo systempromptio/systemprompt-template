@@ -32,6 +32,7 @@ fn fraction(done: u64, total: Option<u64>) -> Option<f32> {
 pub(super) fn sync_line<S: 'static>(
     t: &Tokens,
     sync: &SyncProgress,
+    paused: bool,
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
@@ -39,10 +40,18 @@ pub(super) fn sync_line<S: 'static>(
     let s = &t.layout.space;
     let items = strings::items(sync.items, sync.items_total);
     let moved = strings::moved(sync.bytes, sync.bytes_total);
-    let words = if sync.running {
+    // Why: offline, the sync is waiting rather than done, whatever it last
+    // reported.
+    let running = sync.running && !paused;
+    let rest = if paused {
+        strings::SYNC_PAUSED
+    } else {
+        strings::SYNCED
+    };
+    let words = if running {
         strings::syncing(&items, &moved)
     } else {
-        strings::SYNCED.to_owned()
+        rest.to_owned()
     };
     let roll = |key: &str, words: String| {
         RollingText::new(key, words)
@@ -63,12 +72,18 @@ pub(super) fn sync_line<S: 'static>(
                 .color(k.c.icon_muted)
                 .a11y_hidden(),
         );
-    line = if sync.running {
-        line.child(roll("sync-items", items))
-            .child(roll("sync-bytes", moved))
+    line = if running {
+        line.child(
+            text(strings::SYNCING)
+                .font(k.ty.small_medium)
+                .color(k.c.text_base)
+                .a11y_hidden(),
+        )
+        .child(roll("sync-items", items))
+        .child(roll("sync-bytes", moved))
     } else {
         line.child(
-            text(strings::SYNCED)
+            text(rest)
                 .key("sync-rest")
                 .font(k.ty.small)
                 .color(k.c.text_muted)
@@ -83,7 +98,7 @@ pub(super) fn sync_line<S: 'static>(
         .w_full()
         .gap(s.xxs)
         .child(line);
-    if let Some(f) = fraction(sync.items, sync.items_total).filter(|_| sync.running) {
+    if let Some(f) = fraction(sync.items, sync.items_total).filter(|_| running) {
         root = root.child(
             ProgressBar::new("sync-bar")
                 .fraction(f)

@@ -8,7 +8,7 @@ use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::skeleton::Skeleton;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, ScrollSpec, col, row, text};
+use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, ScrollSpec, col, el, row, text};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
 
 use super::facts::fact_key;
@@ -213,14 +213,18 @@ fn ready(t: &Tokens, body: &FactBody) -> El {
                     text(line.change.clone())
                         .font(k.ty.ui)
                         .color(k.c.text_base)
-                        .grow(1.0)
-                        .truncate()
                         .a11y_hidden(),
                 )
+                .child(el().grow(1.0))
                 .child(
+                    // Why: in a narrow panel the name gives way, not the
+                    // change it made.
                     text(line.by.clone())
                         .font(k.ty.small)
                         .color(k.c.text_muted)
+                        .shrink()
+                        .min_w(s.none)
+                        .truncate()
                         .a11y_hidden(),
                 )
                 .child(

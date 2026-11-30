@@ -11,7 +11,7 @@ use systemprompt_ui_components::markdown::Markdown;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::skeleton::Skeleton;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, ScrollSpec, col, row, text};
+use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, ScrollSpec, col, el, row, text};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
 
 use super::model::{DrivePreview, PreviewBody, RevisionLine};
@@ -83,7 +83,7 @@ fn header<S: 'static>(
     let k = &t.kit;
     let s = &t.layout.space;
     let id = preview.id.as_str();
-    let heading = ident(t, &preview.name, preview.kind, false)
+    let heading = ident(t, &preview.name, preview.kind, (false, true))
         .key(PREVIEW_HEADING_KEY)
         .role("heading")
         .level(1)
@@ -243,14 +243,18 @@ fn revisions(t: &Tokens, list: &[RevisionLine]) -> El {
                     text(r.label.clone())
                         .font(k.ty.ui)
                         .color(k.c.text_base)
-                        .grow(1.0)
-                        .truncate()
                         .a11y_hidden(),
                 )
+                .child(el().grow(1.0))
                 .child(
+                    // Why: in a narrow panel the name gives way, not the
+                    // change it made; the spacer before it keeps it right.
                     text(r.by.clone())
                         .font(k.ty.small)
                         .color(k.c.text_muted)
+                        .shrink()
+                        .min_w(s.none)
+                        .truncate()
                         .a11y_hidden(),
                 )
                 .child(

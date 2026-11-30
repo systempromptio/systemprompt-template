@@ -86,8 +86,21 @@ pub(super) const fn glyph(kind: EntryKind, open: bool) -> &'static Icon {
 // commit as its twin mounts in the preview header.
 // Why: a file name keeps both ends when it is cut, so its extension still
 // reads.
-pub(super) fn ident(t: &Tokens, name: &str, kind: EntryKind, open: bool) -> El {
+// Why: the preview's header wraps the name to a second line in a narrow
+// panel; a row cuts it in the middle.
+pub(super) fn ident(t: &Tokens, name: &str, kind: EntryKind, (open, wrap): (bool, bool)) -> El {
     let k = &t.kit;
+    let words = text(name.to_owned())
+        .font(k.ty.ui)
+        .color(k.c.text_base)
+        .shrink()
+        .min_w(t.layout.space.none)
+        .a11y_hidden();
+    let words = if wrap {
+        words.wrap().max_lines(2)
+    } else {
+        words.truncate_middle()
+    };
     row()
         .gap(t.layout.space.xs)
         .center_y()
@@ -98,15 +111,7 @@ pub(super) fn ident(t: &Tokens, name: &str, kind: EntryKind, open: bool) -> El {
                 .color(k.c.icon_muted)
                 .a11y_hidden(),
         )
-        .child(
-            text(name.to_owned())
-                .font(k.ty.ui)
-                .color(k.c.text_base)
-                .shrink()
-                .min_w(t.layout.space.none)
-                .truncate_middle()
-                .a11y_hidden(),
-        )
+        .child(words)
 }
 
 pub(super) fn entry<S: 'static>(
@@ -135,7 +140,7 @@ pub(super) fn entry<S: 'static>(
     }
     root = root.child(disclosure(t, entry, size, send));
     let open = folder && entry.expanded;
-    let mut name = ident(t, &entry.name, entry.kind, open);
+    let mut name = ident(t, &entry.name, entry.kind, (open, false));
     name = if selected && !folder {
         name.key("ident-open")
             .transition(Transition::opacity())

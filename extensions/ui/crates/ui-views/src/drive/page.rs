@@ -81,7 +81,13 @@ pub fn drive_page<S: 'static>(
             );
             column = column.child(more(t, "drive-partial", strings::LOADING_MORE, load));
         }
-        column = column.child(sync_line(t, &page.sync, size, send));
+        column = column.child(sync_line(
+            t,
+            &page.sync,
+            matches!(page.read, DriveRead::Offline { .. }),
+            size,
+            send,
+        ));
     }
     col()
         .key(DRIVE_KEY)

@@ -178,7 +178,8 @@ fn one<S: 'static>(
             text(meta)
                 .font(look::tabular(k.ty.small))
                 .color(k.c.text_muted)
-                .truncate()
+                .wrap()
+                .max_lines(2)
                 .a11y_hidden(),
         );
     let mut root = frame(t, fact_key(fact.id.as_str()), size)
