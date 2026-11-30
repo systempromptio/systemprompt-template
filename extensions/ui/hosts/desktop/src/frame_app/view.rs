@@ -1,25 +1,29 @@
 //! The frame drawn from the host's state on the frame's layout: the title
 //! bar, the sidebar with its destinations, the session header over the
-//! reading column or the home page, a stand-in composer and the inspector.
+//! transcript with the composer docked under it, or the empty session with
+//! the composer centred, and the inspector.
 
 use systemprompt_harness::client::screen::frame::MainArea;
 use systemprompt_ui_views::components::empty_state::EmptyState;
-use systemprompt_ui_views::components::surface::{Elevation, Surface};
+use systemprompt_ui_views::components::glyphs as kit_glyphs;
 use systemprompt_ui_views::components::theme::Tokens;
-use systemprompt_ui_views::components::theme::rune::{Cx, El, col, text};
+use systemprompt_ui_views::components::theme::rune::{Cx, El};
 use systemprompt_ui_views::components::theme::rune_kit::{TextInput, glyphs};
+use systemprompt_ui_views::composer::{Placement, composer, empty_session};
 use systemprompt_ui_views::frame::{
-    Destination, FrameEvents, FrameParts, SidebarParts, SizeClass, TitleBarStatus, frame, home,
-    session_header, sidebar, titlebar,
+    Destination, FrameEvents, FrameParts, HeaderParts, SidebarParts, SizeClass, TitleBarStatus,
+    frame, session_header, sidebar, titlebar,
 };
+use systemprompt_ui_views::transcript::transcript;
 
+use super::history::MODEL;
+use super::session::{C_HOST, T_HOST, apply_c};
 use super::{FrameApp, apply};
 
 const INSPECTOR: &str = "Session details";
 const INSPECTOR_BODY: &str = "Files, tools and costs for the open session appear here.";
 const SEARCH: &str = "Search sessions";
 const SEARCH_HINT: &str = "Search";
-const COMPOSER_HINT: &str = "Ask, or type / for commands";
 
 fn destinations(app: &FrameApp) -> Vec<Destination> {
     let d = |id: &str, label: &str, icon, count| Destination {
@@ -30,26 +34,32 @@ fn destinations(app: &FrameApp) -> Vec<Destination> {
         selected: app.destination.as_deref() == Some(id),
     };
     vec![
-        d("approvals", "Approvals", &glyphs::CHECK, app.approvals),
-        d("inbox", "Inbox", &glyphs::FILE, app.inbox),
+        d(
+            "approvals",
+            "Approvals",
+            &kit_glyphs::SHIELD_CHECK,
+            app.approvals,
+        ),
+        d("inbox", "Inbox", &kit_glyphs::INBOX, app.inbox),
         d("drive", "Drive", &glyphs::FOLDER, None),
-        d("settings", "Settings", &glyphs::FIT, None),
+        d("settings", "Settings", &kit_glyphs::GEAR, None),
     ]
 }
 
-// Why: the composer is wave 8's view; this stands in for its dock so the
-// states show where it sits and the room it takes.
-fn composer(t: &Tokens) -> El {
-    Surface::new("composer-placeholder")
-        .elevation(Elevation::Floating)
-        .child(
-            text(COMPOSER_HINT)
-                .font(t.kit.ty.ui)
-                .color(t.kit.c.text_muted),
-        )
-        .build(t)
-        .w_full()
-        .min_h(t.layout.row_tall * 2.0)
+// Why: an open session reads its transcript over the docked composer; the
+// home page is the empty session, the same composer centred under the
+// greeting, so the first send is one flight to the dock.
+fn reading(app: &FrameApp, t: &'static Tokens, size: SizeClass) -> (El, Option<El>) {
+    let talk = &app.talk;
+    if matches!(app.frame.main, MainArea::Session(_)) {
+        let docked = composer(t, &talk.composer, C_HOST, size, Placement::Docked);
+        return (transcript(t, &talk.transcript, T_HOST, size), Some(docked));
+    }
+    let centred = composer(t, &talk.composer, C_HOST, size, Placement::Centred);
+    (
+        empty_session(t, &talk.suggestions, centred, size, apply_c),
+        None,
+    )
 }
 
 pub fn view(app: &FrameApp, cx: &mut Cx<FrameApp>) -> El {
@@ -66,11 +76,24 @@ pub fn view(app: &FrameApp, cx: &mut Cx<FrameApp>) -> El {
     } else {
         app.frame.sidebar_open
     };
+    // Why: a compact window stands for a phone, which has no window buttons.
+    let window_controls = if size.is_compact() {
+        0.0
+    } else {
+        cx.titlebar_inset()
+    };
+    // Why: at Regular the inspector is the frame's floating drawer, which
+    // Escape and its scrim close on their own; its state is the truth there.
+    let inspecting = if size.is_compact() || size.is_wide() {
+        app.inspector
+    } else {
+        app.inspector_drawer.is_open()
+    };
     let status = TitleBarStatus {
         instance: app.instance.as_ref(),
         sync: app.sync,
-        window_controls: cx.titlebar_inset(),
-        inspector: app.current().map(|_| app.inspector),
+        window_controls,
+        inspector: app.current().map(|_| inspecting),
     };
     let mut bar = app.titlebar.clone();
     bar.sidebar_open = open;
@@ -92,25 +115,27 @@ pub fn view(app: &FrameApp, cx: &mut Cx<FrameApp>) -> El {
     };
     let mut model = app.frame.clone();
     model.sidebar_open = open;
-    let main = match &app.frame.main {
-        MainArea::Session(_) => col().key("transcript"),
-        _ => home(t),
-    };
+    let (main, docked) = reading(app, t, size);
     let mut parts = FrameParts::new(
         titlebar(t, &bar, &status, size, apply),
         sidebar(t, &app.sidebar, side, size, apply),
         main,
     );
     if let Some(id) = app.current() {
-        parts.header = Some(session_header(t, &app.header, id, size, apply));
+        let head = HeaderParts {
+            state: &app.header,
+            session: id,
+            model: Some(MODEL),
+        };
+        parts.header = Some(session_header(t, &head, size, apply));
     }
-    parts.composer = Some(composer(t));
+    parts.composer = docked;
     parts.drawer = app.drawer;
     parts.inspector_drawer = app.inspector_drawer;
     parts.reduced_motion = cx.is_reduced_motion();
     parts.safe_area = cx.safe_area();
     parts.width = width;
-    if app.inspector {
+    if inspecting {
         parts.inspector = Some(
             EmptyState::new("inspector-empty", INSPECTOR)
                 .description(INSPECTOR_BODY)

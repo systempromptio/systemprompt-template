@@ -4,8 +4,8 @@ use std::path::PathBuf;
 
 use systemprompt_ui_views::components::theme::Embedded;
 
-use crate::tour::run::Mode;
-use crate::tour::{self};
+use systemprompt_ui_desktop::tour::run::Mode;
+use systemprompt_ui_desktop::tour::{self};
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Run {
@@ -22,6 +22,8 @@ pub struct Cli {
     pub state: Option<String>,
     pub out: PathBuf,
     pub expect: PathBuf,
+    pub groups: Vec<String>,
+    pub jobs: usize,
     pub rune: Vec<String>,
 }
 
@@ -40,6 +42,13 @@ fn mode(name: &str) -> Result<Mode, String> {
     }
 }
 
+fn jobs(n: &str) -> Result<usize, String> {
+    n.parse::<usize>()
+        .ok()
+        .filter(|n| *n > 0)
+        .ok_or_else(|| format!("--jobs {n:?}: expected a whole number above 0"))
+}
+
 pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Cli, String> {
     let mut cli = Cli {
         run: Run::Window,
@@ -47,6 +56,8 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Cli, String> {
         state: None,
         out: PathBuf::from("target/tour/states"),
         expect: PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/tour")),
+        groups: Vec::new(),
+        jobs: std::thread::available_parallelism().map_or(1, usize::from),
         rune: Vec::new(),
     };
     let mut args = args.into_iter();
@@ -64,6 +75,8 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Cli, String> {
             "--tour" => cli.run = Run::Tour(mode(&value()?)?),
             "--out" => cli.out = PathBuf::from(value()?),
             "--expect" => cli.expect = PathBuf::from(value()?),
+            "--group" => cli.groups.push(value()?),
+            "--jobs" => cli.jobs = jobs(&value()?)?,
             _ => cli.rune.push(arg),
         }
     }
@@ -108,6 +121,12 @@ mod tests {
             (PathBuf::from("o"), PathBuf::from("e"))
         );
         assert!(parse(args(&["--tour", "maybe"])).is_err());
+        let some = parse(args(&[
+            "--tour", "check", "--group", "frame", "--jobs", "3",
+        ]))
+        .expect("parses");
+        assert_eq!((some.groups, some.jobs), (vec!["frame".to_owned()], 3));
+        assert!(parse(args(&["--jobs", "0"])).is_err());
         assert_eq!(parse(args(&["--list"])).map(|c| c.run), Ok(Run::List));
         let state = parse(args(&["--state", "hello", "--snap", "a.png"])).expect("parses");
         assert_eq!(state.state.as_deref(), Some("hello"));

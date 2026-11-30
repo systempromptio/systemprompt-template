@@ -13,22 +13,21 @@
 //!   --script <json>       replay a timestamped input script
 //!   --scene <name>        start from a named state
 //! The host's own:
-//!   --brand systemprompt|graphite   the embedded theme (default systemprompt)
-//!   --version                       the version and the theme digest (gate G9)
-//!   --state <id>                    open one tour state: its seed, its
-//! intents,                                   and its key presses as an input
-//! script   --list                          every state: id, group, row, size,
-//! screen, title   --tour check|update             walk every state over the
-//! matrix in                                   process (scripts/ui/tour.sh
-//! --states-check)   --out <dir>                     where the tour writes
-//! trees   --expect <dir>                  the expectations (default this
-//! crate's tour/) Rune's window tooling has no reduced-motion flag at this rev,
-//! so a window or snapshot runs with full motion; the in-process tour covers
-//! both.
+//!   --brand systemprompt|graphite  the embedded theme (default systemprompt)
+//!   --version         the version and the theme digest (gate G9)
+//!   --state <id>      open one tour state: its seed, its intents, and its
+//!                     key presses as an input script
+//!   --list            every state: id, group, row, size, screen, title
+//!   --tour check|update  walk every state over the matrix in process
+//!                     (scripts/ui/tour.sh --states-check)
+//!   --group <name>    only that group's states (repeatable)
+//!   --jobs <n>        tour worker threads (default: every core)
+//!   --out <dir>       where the tour writes trees
+//!   --expect <dir>    the expectations (default this crate's tour/)
+//! Rune's window tooling has no reduced-motion flag at this rev, so a window
+//! or snapshot runs with full motion; the in-process tour covers both.
 
 mod cli;
-mod frame_app;
-mod tour;
 
 use std::sync::OnceLock;
 
@@ -37,9 +36,10 @@ use systemprompt_ui_views::components::theme::rune::{App, AppSpec};
 use systemprompt_ui_views::components::theme::{UiTheme, install};
 use systemprompt_ui_views::hello::{self, SIZE, State, TITLE};
 
+use systemprompt_ui_desktop::frame_app::{self, FrameApp};
+use systemprompt_ui_desktop::tour::{self, Screen};
+
 use crate::cli::{Cli, Run};
-use crate::frame_app::FrameApp;
-use crate::tour::Screen;
 
 fn version_line(theme: &UiTheme) -> String {
     format!(
@@ -138,20 +138,27 @@ fn open(mut cli: Cli) -> Result<(), String> {
 }
 
 fn tour_run(cli: &Cli, mode: tour::run::Mode) -> Result<(), String> {
-    let (failures, cells) = tour::run::run(mode, &cli.out, &cli.expect);
+    let plan = tour::run::Plan {
+        mode,
+        out: &cli.out,
+        dir: &cli.expect,
+        groups: &cli.groups,
+        jobs: cli.jobs,
+    };
+    let (failures, cells) = tour::run::run(&plan);
     for failure in &failures {
         eprintln!("ui-tour: FAIL {failure}");
     }
     if !failures.is_empty() {
         return Err(format!(
-            "ui-tour: {} of {cells} state cells failed",
+            "ui-tour: {} failed assertions over {cells} state cells",
             failures.len()
         ));
     }
-    println!(
-        "ui-tour: {} states, {cells} cells, every tree assertion holds",
-        tour::STATES.len()
-    );
+    let states = tour::states()
+        .filter(|s| cli.groups.is_empty() || cli.groups.iter().any(|g| g == s.group))
+        .count();
+    println!("ui-tour: {states} states, {cells} cells, every tree assertion holds");
     Ok(())
 }
 
@@ -167,7 +174,7 @@ fn main() {
             Ok(())
         },
         Run::List => {
-            for s in tour::STATES {
+            for s in tour::states() {
                 let (w, h) = s.regular();
                 let row = s.row.unwrap_or("-");
                 println!(
@@ -205,10 +212,11 @@ mod tests {
 
     #[test]
     fn every_state_is_registered_once_and_runs_somewhere() {
-        let mut ids: Vec<&str> = tour::STATES.iter().map(|s| s.id).collect();
+        let mut ids: Vec<&str> = tour::states().map(|s| s.id).collect();
+        let all = ids.len();
         ids.sort_unstable();
         ids.dedup();
-        assert_eq!(ids.len(), tour::STATES.len());
-        assert!(tour::STATES.iter().all(|s| !s.schemes.is_empty()));
+        assert_eq!(ids.len(), all);
+        assert!(tour::states().all(|s| !s.schemes.is_empty()));
     }
 }

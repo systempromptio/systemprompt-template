@@ -4843,6 +4843,7 @@ dependencies = [
  "serde",
  "serde_json",
  "systemprompt-ui-components",
+ "systemprompt-ui-desktop",
  "systemprompt-ui-tour",
  "systemprompt-ui-views",
  "thiserror 2.0.21",

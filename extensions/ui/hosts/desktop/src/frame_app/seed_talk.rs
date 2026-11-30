@@ -1,0 +1,199 @@
+//! Seeds for the conversation states: the first session open in the frame
+//! with its transcript and composer in each state they can be found in.
+
+use std::path::PathBuf;
+
+use systemprompt_engine::run::AttachmentInput;
+use systemprompt_engine::store::{JsonMap, PartBody};
+use systemprompt_harness::client::screen::session_header::{HeaderState, RunPhase};
+use systemprompt_ui_views::components::theme::rune::TextEdit;
+use systemprompt_ui_views::composer::SendPhase;
+use systemprompt_ui_views::transcript::{ApprovalPhase, Load, TranscriptState};
+
+use super::history::{Answer, done, obj, text, tool};
+use super::seed::{self, session_id};
+use super::{FrameApp, talks};
+
+const REFUSED: &str = "The instance could not record the answer";
+const MARKDOWN: &str = "| Crate | Tests | Time |\n|---|---:|---:|\n| auth | 14 | 8.7 s |\n| store | 52 | 21.4 s |\n\n- The **auth** suite is the slowest per test.\n- `store` runs its migrations first.\n\n```rust\nlet token = req.body().token; // the handler now reads the body, not the query string, so a long line like this one overflows the column\n```\n\nSee [the guide](https://example.com/guide) for the flags.";
+
+pub fn with(transcript: TranscriptState) -> FrameApp {
+    let mut app = seed::opened();
+    app.talk.transcript = transcript;
+    app
+}
+
+fn busy(mut app: FrameApp) -> FrameApp {
+    if let HeaderState::Ready(h) = &mut app.header {
+        h.run = RunPhase::Busy;
+    }
+    app.talk.composer.phase = SendPhase::Streaming;
+    app
+}
+
+pub fn ready() -> FrameApp {
+    with(talks::ready())
+}
+
+pub fn loading() -> FrameApp {
+    with(TranscriptState::default())
+}
+
+pub fn streaming() -> FrameApp {
+    busy(with(talks::streaming()))
+}
+
+pub fn tool_open() -> FrameApp {
+    let mut state = talks::ready();
+    let keys = talks::tool_keys(&state);
+    state.expanded.extend(keys);
+    with(state)
+}
+
+pub fn approval() -> FrameApp {
+    busy(with(talks::approval()))
+}
+
+fn answered(phase: ApprovalPhase) -> FrameApp {
+    let mut state = talks::approval();
+    if let Some(a) = state.approvals.first_mut() {
+        a.phase = phase;
+    }
+    busy(with(state))
+}
+
+pub fn approving() -> FrameApp {
+    answered(ApprovalPhase::Approving)
+}
+
+pub fn approval_refused() -> FrameApp {
+    answered(ApprovalPhase::Refused {
+        cause: REFUSED.to_owned(),
+    })
+}
+
+// Why: the server confirmed the answer, so the request has left the list
+// and the call runs on.
+pub fn approval_confirmed() -> FrameApp {
+    let mut state = talks::approval();
+    let call = talks::approval_call(&state);
+    state.confirm(&call);
+    busy(with(state))
+}
+
+pub fn policy() -> FrameApp {
+    with(talks::policy())
+}
+
+pub fn rule() -> FrameApp {
+    with(talks::rule())
+}
+
+pub fn error() -> FrameApp {
+    with(talks::failed_reply())
+}
+
+pub fn failed() -> FrameApp {
+    with(TranscriptState {
+        load: Load::Failed {
+            cause: "The instance did not answer".to_owned(),
+        },
+        ..TranscriptState::default()
+    })
+}
+
+pub fn offline() -> FrameApp {
+    let mut state = talks::ready();
+    state.load = Load::Offline;
+    with(state)
+}
+
+pub fn partial() -> FrameApp {
+    with(talks::partial())
+}
+
+pub fn compacted() -> FrameApp {
+    with(talks::compacted())
+}
+
+pub fn attachments() -> FrameApp {
+    let mut app = ready();
+    app.talk.composer.draft = TextEdit::new("Review these two files for the token change.");
+    app.talk.composer.attachments = vec![
+        AttachmentInput::Path(PathBuf::from("src/auth/login.rs")),
+        AttachmentInput::Path(PathBuf::from("tests/login.rs")),
+    ];
+    app
+}
+
+pub fn send_failed() -> FrameApp {
+    let mut app = ready();
+    app.talk.composer.draft = TextEdit::new("Add a test for an expired token.");
+    app.talk.composer.failed("The instance did not answer");
+    app
+}
+
+pub fn long_prompt() -> FrameApp {
+    let mut app = ready();
+    let line = "Check every handler under src/auth for the same query string token bug. ";
+    app.talk.composer.draft = TextEdit::new(line.repeat(9));
+    app
+}
+
+pub fn reverted() -> FrameApp {
+    let mut app = ready();
+    if let HeaderState::Ready(h) = &mut app.header {
+        h.reverted = true;
+    }
+    app
+}
+
+// Why: a cold open has to land at the end of a transcript far taller than
+// the window.
+pub fn long() -> FrameApp {
+    with(talks::long().state())
+}
+
+pub fn markdown() -> FrameApp {
+    let mut c = talks::convo();
+    c.user("Which crates have the slowest tests?", &[]);
+    c.reply(Answer::done(vec![text(MARKDOWN)], 4_200));
+    with(c.state())
+}
+
+fn todo(content: &str, status: &str) -> JsonMap {
+    obj(&[("content", content), ("status", status)])
+}
+
+// Why: a todo list as the todo tool stores it on its part, and a subagent's
+// task beside it.
+pub fn plan() -> FrameApp {
+    let mut c = talks::convo();
+    c.user("Plan the session store migration.", &[]);
+    let call = c.call();
+    let mut meta = JsonMap::new();
+    let lines = vec![
+        todo("Read the current store schema", "completed"),
+        todo("Write the migration", "in_progress"),
+        todo("Run the upgrade ladder", "pending"),
+    ];
+    meta.insert("todos".to_owned(), lines.into());
+    c.reply(Answer::done(
+        vec![
+            tool(
+                call,
+                "todowrite",
+                done(JsonMap::new(), "3 todos", "Plan", meta, 12),
+            ),
+            PartBody::Subtask {
+                agent: "explore".to_owned(),
+                prompt: "Find every reader of the session table".to_owned(),
+                description: "Find the session table's readers".to_owned(),
+                child_session: Some(session_id(2)),
+            },
+            text("The plan is in place; a subagent is finding the table's readers."),
+        ],
+        5_100,
+    ));
+    with(c.state())
+}

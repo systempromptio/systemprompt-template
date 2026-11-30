@@ -18,7 +18,8 @@ use systemprompt_ui_views::components::drawer::DrawerState;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::frame::FrameIntent;
 
-use super::{FrameApp, Known, apply, tour_cell};
+use super::{Conversation, FrameApp, Known, apply, tour_cell};
+use systemprompt_ui_views::frame::SizeClass;
 
 const LONG: &str = "Move every billing webhook onto the signed delivery queue and retire the legacy poller before the quarter closes";
 
@@ -43,7 +44,7 @@ fn header(title: &str, run: RunPhase, files: u64, child: bool) -> SessionHeader 
     }
 }
 
-fn known(n: u64, title: &str, parent: Option<u64>, day: DayBucket, busy: bool) -> Known {
+pub fn known(n: u64, title: &str, parent: Option<u64>, day: DayBucket, busy: bool) -> Known {
     let run = if busy { RunPhase::Busy } else { RunPhase::Idle };
     Known {
         entry: SessionEntry {
@@ -110,7 +111,9 @@ pub fn project() -> FrameApp {
         },
         instance: Some(InstanceName::Label("Production".to_owned())),
         sessions,
-        size: cell.map(|c| c.size),
+        // Why: the class follows the width as core's does, so a cell drawn
+        // at 1280 points lays out as the Wide window it is.
+        size: cell.map(|c| SizeClass::from_width(c.width)),
         width: cell.map(|c| c.width),
         drawer: DrawerState::default(),
         inspector: false,
@@ -119,6 +122,7 @@ pub fn project() -> FrameApp {
         destination: None,
         approvals: Some(2),
         inbox: Some(5),
+        talk: Conversation::default(),
     };
     app.sidebar = app.rows();
     // Why: on a phone the session list is a drawer that starts shut.

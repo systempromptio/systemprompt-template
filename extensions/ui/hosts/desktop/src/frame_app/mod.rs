@@ -3,7 +3,12 @@
 //! that applies a [`FrameIntent`] to them as the harness would. The views
 //! only draw it; every press comes back here through [`apply`].
 
+pub mod history;
 pub mod seed;
+pub mod seed_list;
+pub mod seed_talk;
+pub mod session;
+pub mod talks;
 #[cfg(test)]
 mod tests;
 mod view;
@@ -22,6 +27,7 @@ use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::components::theme::{Embedded, Tokens, UiTheme, current};
 use systemprompt_ui_views::frame::{FrameIntent, SizeClass};
 
+pub use session::Conversation;
 pub use view::view;
 
 /// One session the open project holds: its sidebar entry, its parent when it
@@ -37,7 +43,8 @@ pub struct Known {
 /// The frame's state. `brand`, `size` and `width` come from the tour cell;
 /// a window leaves them unset and draws with the installed theme at the
 /// width it is given. On a compact window the sidebar is the `drawer`.
-#[derive(Debug, Clone)]
+/// `talk` is the open session's conversation, or the home page's composer.
+#[derive(Clone)]
 pub struct FrameApp {
     pub brand: Option<Embedded>,
     pub frame: FrameModel<()>,
@@ -56,13 +63,14 @@ pub struct FrameApp {
     pub destination: Option<String>,
     pub approvals: Option<u64>,
     pub inbox: Option<u64>,
+    pub talk: Conversation,
 }
 
-/// What a tour cell tells the seed: its brand, size class and width.
+/// What a tour cell tells the seed: its brand and width; the size class
+/// follows from the width.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct TourCell {
     pub brand: Embedded,
-    pub size: SizeClass,
     pub width: f32,
 }
 
@@ -126,7 +134,7 @@ impl FrameApp {
         SidebarModel::Rows(rows)
     }
 
-    fn refresh(&mut self) {
+    pub(crate) fn refresh(&mut self) {
         if matches!(self.sidebar, SidebarModel::Rows(_)) {
             self.sidebar = self.rows();
         }
@@ -162,6 +170,7 @@ pub fn apply(app: &mut FrameApp, intent: FrameIntent) {
         FrameIntent::FixSync(_) => app.sync = SyncLine::Syncing,
         FrameIntent::NewSession => {
             app.frame.main = MainArea::Home;
+            app.talk = Conversation::default();
             app.refresh();
         },
         FrameIntent::ClearSearch => app.sidebar = app.rows(),
@@ -173,6 +182,8 @@ pub fn apply(app: &mut FrameApp, intent: FrameIntent) {
                 .map_or(HeaderState::Missing, |k| {
                     HeaderState::Ready(k.header.clone())
                 });
+            app.talk.transcript = talks::ready();
+            app.talk.composer = session::idle();
             app.frame.main = MainArea::Session(id);
             // Why: on a phone-narrow window the open session replaces the
             // list, as a phone's detail does.

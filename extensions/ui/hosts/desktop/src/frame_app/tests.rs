@@ -6,9 +6,14 @@ use systemprompt_harness::client::screen::governance::{Fix, SyncLine};
 use systemprompt_harness::client::screen::session_header::HeaderState;
 use systemprompt_harness::client::screen::sidebar::{EmptyList, SidebarModel, SidebarRow};
 use systemprompt_ui_views::components::theme::Embedded;
-use systemprompt_ui_views::frame::{FrameIntent, SizeClass};
+use systemprompt_ui_views::frame::FrameIntent;
+
+use systemprompt_ui_views::components::theme::rune::TextEdit;
+use systemprompt_ui_views::composer::ComposerIntent;
+use systemprompt_ui_views::transcript::RowRef;
 
 use super::seed::{self, session_id};
+use super::session::apply_c;
 use super::{FrameApp, TourCell, apply, with_cell};
 
 fn sessions(app: &FrameApp) -> Vec<String> {
@@ -96,7 +101,6 @@ fn a_seed_takes_the_cell_it_is_drawn_in() {
     assert_eq!(seed::project().brand, None);
     let cell = TourCell {
         brand: Embedded::Graphite,
-        size: SizeClass::Compact,
         width: 390.0,
     };
     let app = with_cell(cell, seed::opened);
@@ -106,4 +110,30 @@ fn a_seed_takes_the_cell_it_is_drawn_in() {
         "a compact cell opens the session with the drawer shut"
     );
     assert_eq!(seed::project().brand, None);
+}
+
+#[test]
+fn the_first_send_opens_a_new_session_with_the_prompt() {
+    let mut app = seed::project();
+    apply_c(
+        &mut app,
+        ComposerIntent::UseSuggestion(RowRef("1".to_owned())),
+    );
+    assert_eq!(app.talk.composer.draft.text, "Explain this project");
+    apply_c(&mut app, ComposerIntent::Send);
+    assert_eq!(app.frame.main, MainArea::Session(session_id(5)));
+    assert!(app.talk.composer.is_empty() && app.talk.composer.is_streaming());
+    assert!(!app.talk.transcript.rows.is_empty());
+    assert_eq!(sessions(&app)[0], session_id(5).as_ref());
+}
+
+#[test]
+fn an_empty_draft_sends_nothing_and_a_new_session_clears_the_composer() {
+    let mut app = seed::opened();
+    apply_c(&mut app, ComposerIntent::Send);
+    assert!(!app.talk.composer.is_streaming());
+    app.talk.composer.draft = TextEdit::new("kept");
+    apply(&mut app, FrameIntent::NewSession);
+    assert_eq!(app.frame.main, MainArea::Home);
+    assert!(app.talk.composer.is_empty());
 }
