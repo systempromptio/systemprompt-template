@@ -114,11 +114,14 @@ wait_for() {
 
 # reveal TAG: scroll the window until TAG is on it and clear of the bottom bar
 # (its bottom edge inside the top 85% of the display); a node off the window is
-# not in the dump, so a missing one is scrolled for too.
+# not in the dump, so a missing one is scrolled for too. Each swipe moves a
+# quarter of the display or more, so 20 swipes clear the longest page the tour
+# draws (chat.history's first page, about two and a half displays) even when a
+# swipe lands without momentum.
 reveal() {
     local height bottom last="" tries=0
     height="$("$adb" shell wm size | sed -n 's/^Physical size: [0-9]*x\([0-9]*\).*/\1/p' | tr -d '\r')"
-    while [ "$tries" -lt 8 ]; do
+    while [ "$tries" -lt 20 ]; do
         bottom="$(node bottom "$1")" || bottom=""
         if [ -n "$bottom" ] && [ "$bottom" -le $((height * 85 / 100)) ]; then return 0; fi
         # Why: a node that did not move under the last swipe is on a screen that does not scroll.

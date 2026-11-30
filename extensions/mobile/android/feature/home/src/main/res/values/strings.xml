@@ -17,6 +17,7 @@
     <string name="home_disabled_body">Your instance has turned off %1$s for this app. Ask your administrator if you need it.</string>
     <string name="home_fault_credential">Your session has ended. Sign in again.</string>
     <string name="home_fault_forbidden">You do not have access to this.</string>
+    <string name="home_fault_policy_denied">The instance\'s policy does not allow this.</string>
     <string name="home_fault_not_found">The instance no longer has this.</string>
     <string name="home_fault_limit">The instance is limiting requests. Try again shortly.</string>
     <string name="home_fault_below_minimum">This version of the app is too old for the instance. Update it.</string>

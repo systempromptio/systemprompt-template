@@ -114,7 +114,6 @@ private fun RunBody(snapshot: RunDetailSnapshot, actions: RunDetailActions, init
     Column(modifier = Modifier.fillMaxSize().imePadding()) {
         StreamRow(
             snapshot.stream,
-            snapshot.events.isNotEmpty(),
             Modifier.padding(horizontal = AppTheme.spacing.x4, vertical = AppTheme.spacing.x2)
         )
         SegmentedTabs(

@@ -15,6 +15,7 @@ runs_awaiting="5b2e1d3f-7c8a-4d9e-8f1b-2c3d4e5f6a71"
 runs_done="6c3f2e4a-8d9b-4eaf-9a2c-3d4e5f6a7b82"
 runs_failed="7d4a3f5b-9eac-4fb0-8b3d-4e5f6a7b8c93"
 runs_nightly="0b6c8a52-3f0e-4c1d-9e2a-7b5d4c3a2f10"
+runs_reconnecting="9f6c5b7d-b0ce-4bd2-8d5f-6a7b8c9daeb5"
 
 # runs_tap TAG: taps TAG, scrolling the screen up (then down) until it is on it;
 # a filter chip's line is scrolled sideways instead.
@@ -68,32 +69,38 @@ runs_back() {
 
 # runs_paused THEME: runs.events--paused. The stream pauses only while the
 # shared library is in the background (App.background()), which adb cannot
-# ask for with the run on screen; RunsFlowTest's paused test draws it and
-# saves the window under the app's external files, from where it is copied
-# with its manifest entry. Without that file the state is listed as unreached.
-runs_pull_paused() {
-    local theme name saved
-    for theme in light dark; do
-        name="runs.events--paused--$theme.png"
-        saved="/sdcard/Android/data/$app_id/files/$name"
-        if "$adb" shell ls "$saved" > /dev/null 2>&1 && "$adb" pull "$saved" "$out/$name" > /dev/null 2>&1; then
-            printf '{"screen": "runs.events", "state": "paused", "theme": "%s", "file": "%s", "commit": "%s", "by": "RunsFlowTest"}\n' \
-                "$theme" "$name" "$commit" >> "$work/captured.jsonl"
-            echo "mobile: $out/$name (from RunsFlowTest)"
-        fi
-    done
-}
+# ask for with the run on screen. RunsFlowTest's paused test draws it and saves
+# the window under the app's external files; it is run here, in this theme,
+# against a fresh instance serving the default phone script (its pairing code
+# PAIR-RUNS-05) and the app cleared first, then pulled with its manifest entry.
+# It needs the test APK (assembleDebugAndroidTest); without it, or when the
+# test fails, the state is listed as unreached.
+runs_test_apk="$MOBILE_ROOT/android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
 runs_paused() {
-    [ -f "$out/runs.events--paused--$1.png" ] \
-        || runs_unreached runs.events paused "the stream pauses only with the library in the background; run RunsFlowTest (aStreamClosedInTheBackgroundIsDrawnPausedAndResumes) in this theme first, which saves the window"
+    local t="$1" name saved
+    name="runs.events--paused--$t.png"
+    saved="/sdcard/Android/data/$app_id/files/$name"
+    if [ ! -f "$runs_test_apk" ]; then
+        runs_unreached runs.events paused "no test APK at $runs_test_apk: gradlew assembleDebugAndroidTest builds it"
+        return
+    fi
+    instance "$default_script" PAIR-RUNS
+    fresh
+    "$adb" install -r -t "$runs_test_apk" > /dev/null
+    "$adb" shell am instrument -w \
+        -e class io.systemprompt.mobile.RunsFlowTest#aStreamClosedInTheBackgroundIsDrawnPausedAndResumes \
+        -e instance "$origin" "$app_id.test/androidx.test.runner.AndroidJUnitRunner" > "$work/runs-paused-$t.txt"
+    if grep -q '^OK ' "$work/runs-paused-$t.txt" && "$adb" pull "$saved" "$out/$name" > /dev/null 2>&1; then
+        printf '{"screen": "runs.events", "state": "paused", "theme": "%s", "file": "%s", "commit": "%s", "by": "RunsFlowTest"}\n' \
+            "$t" "$name" "$commit" >> "$work/captured.jsonl"
+        echo "mobile: $out/$name (from RunsFlowTest)"
+    else
+        runs_unreached runs.events paused "RunsFlowTest's paused test did not save the window in $t: $(tail -n 3 "$work/runs-paused-$t.txt" | tr -d '"\r' | tr '\n' ' ')"
+    fi
 }
 
 runs_unreached_file="$work/runs-unreached.jsonl"
 : > "$runs_unreached_file"
-# Why: every other part's fresh sign-in (pm clear) wipes the app's external
-# files, so RunsFlowTest's captures are pulled when this part is sourced,
-# before any part has run.
-runs_pull_paused
 runs_unreached() {
     printf '{"screen": "%s", "state": "%s", "why": "%s"}\n' "$1" "$2" "$3" >> "$runs_unreached_file"
 }
@@ -154,6 +161,14 @@ tour_runs() {
     capture runs.outputs empty "$t"
     runs_back
 
+    # Its first connection drops after two events and every later one is held
+    # back (reconnect_delay_ms), so the stream stays Reconnecting.
+    runs_tap "runs.list.row.$runs_reconnecting"
+    wait_for runs.events.stream.reconnecting > /dev/null
+    sleep 1
+    capture runs.events reconnecting "$t"
+    runs_back
+
     runs_tap "runs.list.row.$runs_failed"
     wait_for runs.events.stream.finished runs.events.stream.failed > /dev/null
     sleep 1
@@ -205,7 +220,7 @@ tour_runs() {
     # The instance goes away: a change is refused, a refresh leaves the last list stale.
     bash "$scripted_instance" stop > /dev/null 2>&1 || true
     runs_tap "runs.schedules.pause.$runs_nightly"
-    if (wait_seconds=20 wait_for runs.schedules.refused) > /dev/null 2>&1; then
+    if (wait_seconds=20 wait_for "runs.schedules.refused.$runs_nightly") > /dev/null 2>&1; then
         capture runs.schedules refused "$t"
     else
         runs_unreached runs.schedules refused "a change to a schedule while the instance is away did not report Refused within 20 s"
@@ -252,6 +267,5 @@ tour_runs() {
         sleep 2
         capture runs.events large_text "$t"
         "$adb" shell settings put system font_scale "${font_scale:-1.0}"
-        runs_unreached runs.events reconnecting "a dropped stream reconnects within a few milliseconds against the scripted instance, faster than a window can be read"
     fi
 }

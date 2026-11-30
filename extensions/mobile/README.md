@@ -19,34 +19,45 @@ As of 2026-11-29. The Android app has real sign-in, a home screen,
 approvals, runs and chat, drawn from the shared Rust library through
 generated Kotlin.
 
+**The Compose app is the working baseline, not the final front end.** Under
+front-end stage F5 the phone is redrawn in Rune feature by feature, approvals
+first. Until a feature's Rune screens land, its Compose module is what the
+gates, the instrumented tests and the screenshot tour prove the shared library
+against. A Compose module is deleted only after its Rune replacement passes
+the same gates: the parity gate against `shared/screens.yaml`, the flow and
+gallery tests, and the tour. The Compose app gets no further design polish.
+
 - **Built and tested:** one Gradle module per screen group
   (`android/feature/README.md` is the contract); navigation built from the
   features the build includes and the instance admits; the whole of sign-in
   (instance address, browser sign-in, pairing by camera scan or typed code,
   the key-trust prompt and a changed key, first sync, a managed device, every
   refusal the library reports); home; the screen a disabled feature draws.
-- **Built and tested, per feature** (core e8df358a0e, emulator, scripted
-  instance):
-  - approvals: the queue and a request with its decision (policy refusal,
-    widening, offline, stale); 15 JVM tests, ApprovalsFlowTest (10) and
-    ApprovalsGalleryTest (2); 38 captures.
-  - runs: the run list with its filters, a run's events and outputs, starting
-    and cancelling a run, schedules with their cadence in words; 12 JVM tests,
-    RunsFlowTest (5); 54 captures.
-  - chat: the agents, a conversation with its stream and tool activity, the
-    composer with attachments and dictation; 17 JVM tests, ChatFlowTest (7)
-    and ChatGalleryTest (3); 40 captures. Chat has no stop control and no
-    link to a pending approval until core's conversation offers them.
-  Across the app 57 instrumented tests pass (the two flow suites that need
-  their own phone script run on their own), 67 JVM tests pass, and the tour
-  captures 188 states in light and dark.
+- **Built and tested, per feature** (core ddb65cb0bf, emulator, scripted
+  instance): approvals (the queue and a request with its decision);
+  runs (the list with compact filters, a run's events and outputs, starting
+  and cancelling, schedules); chat (agents, a conversation with stop and
+  retry and held calls linked to their approvals, the composer with uploads
+  and dictation, and the history).
+- **Test counts:** 79 JVM tests pass. On the emulator the default run passes
+  43 instrumented tests (23 more skip there: the flow suites that need their
+  own phone script); ApprovalsFlowTest passes 12, RunsFlowTest 5 and
+  ChatFlowTest 11 against their scripts. The tour captures 238
+  screenshots, 120 in light and 118 in dark.
 - **Placeholders:** inbox, documents and preferences each have a module, an
   entry object and routes, and draw a screen saying the feature is part of the
   build.
 - **Absent:** passkey sign-in (the instance has no ceremony for it); a second
   brand; a signed release build, the update prompt and the managed
-  configuration schema; the gate that checks drawn states against
-  `shared/screens.yaml`.
+  configuration schema.
+- **The parity gate:** `scripts/mobile/parity.py` checks the navigation table
+  and the states the tour draws against `shared/screens.yaml` on every
+  `just mobile-android-check` and in the `Mobile` workflow, and a tour's
+  manifest with `parity.py manifest OUT`. `screens.yaml` names every state
+  the app draws, so iOS (and Rune) are held to all of them. The exemptions
+  left (`scripts/mobile/parity-exemptions.txt`) are the three placeholder
+  features and two states the tour cannot reach: a second brand, and the
+  restore at launch, which finishes before the window can be read.
 - **Never run:** the app on a real phone; push delivery.
 
 The iOS app is still the blank, themed screen showing the app name. It does
@@ -174,7 +185,7 @@ just mobile-rust-targets       # add the pinned Android Rust targets to the pinn
 just mobile-android-library    # the shared library for every Android ABI, and its Kotlin (FEATURES: all, runs,approvals, chat, ...)
 just mobile-android-aar        # the same as one AAR
 just mobile-bindings-drift     # nothing generated is tracked; the app compiles against regenerated bindings
-just mobile-android-check      # rustfmt and clippy over core/; Android lint, ktlint, detekt, the JVM unit tests
+just mobile-android-check      # the parity gate; rustfmt and clippy over core/; Android lint, ktlint, detekt, the JVM unit tests
 just mobile-android            # the debug APK
 just mobile-android-install    # install it on the connected device or emulator and launch it
 just mobile-android-emulator   # create and start a headless emulator (stop: just mobile-android-emulator stop)

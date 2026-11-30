@@ -97,7 +97,7 @@ private fun RecentBody(state: ApprovalsSnapshot, actions: RecentActions) {
         )
 
         FeaturePhase.Content, FeaturePhase.Waiting, is FeaturePhase.Stale -> {
-            if (phase is FeaturePhase.Stale) StaleBanner(phase.since, actions.onRefresh)
+            if (phase is FeaturePhase.Stale) StaleBanner(Stale(phase.since, phase.fault), actions.onRefresh)
             if (state.pending.isNotEmpty()) PendingSection(state, actions.onOpen)
             if (state.decided.isNotEmpty()) DecidedSection(state.decided, actions.onOpen)
         }

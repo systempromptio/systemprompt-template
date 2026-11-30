@@ -38,7 +38,7 @@ import uniffi.systemprompt_mobile.FeatureFault
 internal data class DecisionState(val deciding: Boolean, val allowRefused: Boolean = false)
 
 /** Whether [fault], the last decision's, means policy refused an allow. */
-internal fun allowRefusal(fault: FeatureFault?): Boolean = fault is FeatureFault.Forbidden
+internal fun allowRefusal(fault: FeatureFault?): Boolean = fault == FeatureFault.PolicyDenied
 
 /** The three answers. */
 internal enum class Choice { Once, Session, Deny }

@@ -1,12 +1,9 @@
 package io.systemprompt.mobile.feature.chat
 
-import android.text.format.Formatter
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import io.systemprompt.mobile.design.RunStatus
-import uniffi.systemprompt_mobile.AttachmentProgress
 import uniffi.systemprompt_mobile.ChatSendFault
 import uniffi.systemprompt_mobile.FeatureFault
 import uniffi.systemprompt_mobile.Limit
@@ -21,6 +18,8 @@ internal fun faultText(fault: FeatureFault): String = when (fault) {
     FeatureFault.CredentialRefused -> stringResource(R.string.chat_fault_credential)
 
     is FeatureFault.Forbidden -> stringResource(R.string.chat_fault_forbidden)
+
+    FeatureFault.PolicyDenied -> stringResource(R.string.chat_fault_policy_denied)
 
     is FeatureFault.NotFound -> stringResource(R.string.chat_fault_not_found)
 
@@ -47,18 +46,6 @@ internal fun limitText(limit: Limit): String = when (limit) {
     is Limit.Instance -> stringResource(R.string.chat_limit_instance, limit.status.toString())
 }
 
-/** Where an attachment is, as the line under its name. */
-@Composable
-internal fun progressText(progress: AttachmentProgress): String = when (progress) {
-    AttachmentProgress.Opening -> stringResource(R.string.chat_attachment_opening)
-    is AttachmentProgress.Opened -> stringResource(R.string.chat_attachment_opened)
-    is AttachmentProgress.Refused -> limitText(progress.limit)
-    is AttachmentProgress.Failed -> stringResource(R.string.chat_attachment_failed, faultText(progress.fault))
-}
-
-@Composable
-internal fun sizeText(bytes: ULong): String = Formatter.formatShortFileSize(LocalContext.current, bytes.toLong())
-
 /** How the stream's state line is drawn: its colour, its words and the name its tag carries. */
 internal data class StreamStatus(val status: RunStatus, @param:StringRes val label: Int, val name: String)
 
@@ -66,11 +53,16 @@ internal data class StreamStatus(val status: RunStatus, @param:StringRes val lab
 internal fun StreamPhase.status(): StreamStatus? = when (this) {
     StreamPhase.Idle -> null
     StreamPhase.Connecting -> StreamStatus(RunStatus.Waiting, R.string.chat_stream_connecting, "connecting")
+    is StreamPhase.Reconnecting -> StreamStatus(RunStatus.Waiting, R.string.chat_stream_reconnecting, "reconnecting")
     StreamPhase.Live -> StreamStatus(RunStatus.Running, R.string.chat_stream_live, "live")
     StreamPhase.Paused -> StreamStatus(RunStatus.Waiting, R.string.chat_stream_paused, "paused")
     StreamPhase.Finished -> StreamStatus(RunStatus.Succeeded, R.string.chat_stream_finished, "finished")
     is StreamPhase.Failed -> StreamStatus(RunStatus.Failed, R.string.chat_stream_failed, "failed")
 }
+
+/** Whether a reply is being streamed (or is about to be), so Stop is offered. */
+internal fun StreamPhase.streaming(): Boolean =
+    this == StreamPhase.Connecting || this == StreamPhase.Live || this is StreamPhase.Reconnecting
 
 /** Where one tool call is, as the library reports it: arguments still arriving, waiting for its result, done. */
 internal enum class ToolState(val status: RunStatus, @param:StringRes val label: Int, val tagName: String) {
@@ -98,14 +90,17 @@ internal fun MessageRole.label(): Int? = when (this) {
 @StringRes
 internal fun ChatSendFault.message(): Int? = when (this) {
     ChatSendFault.Empty -> R.string.chat_send_empty
-    ChatSendFault.AttachmentsOpening -> R.string.chat_send_attachments_opening
+    ChatSendFault.AttachmentsUploading -> R.string.chat_send_attachments_uploading
+    ChatSendFault.AttachmentsRefused -> R.string.chat_send_attachments_refused
     ChatSendFault.AttachmentsAfterStart -> R.string.chat_send_attachments_after_start
     is ChatSendFault.Refused -> null
 }
 
-@StringRes
-internal fun OpenFailure.message(): Int = when (this) {
-    OpenFailure.NotFound -> R.string.chat_open_not_found
-    OpenFailure.Offline -> R.string.chat_open_offline
-    OpenFailure.Refused -> R.string.chat_open_refused
+/** Why a conversation could not be opened, as one sentence: the instance's typed fault when it gave one. */
+@Composable
+internal fun openFailureText(failure: OpenFailure): String = when (failure) {
+    OpenFailure.NotFound -> stringResource(R.string.chat_open_not_found)
+    OpenFailure.Offline -> stringResource(R.string.chat_open_offline)
+    OpenFailure.Refused -> stringResource(R.string.chat_open_refused)
+    is OpenFailure.Faulted -> faultText(failure.fault)
 }

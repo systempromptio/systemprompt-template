@@ -79,6 +79,9 @@ jobs:
             extensions/mobile/core -> target
       - run: bash scripts/mobile/toolchain.sh
         timeout-minutes: 5
+      - name: Parity of the screens and states with shared/screens.yaml
+        run: python3 scripts/mobile/parity.py
+        timeout-minutes: 5
       - name: Rust library for every Android ABI, and its Kotlin
         run: bash extensions/mobile/shared/build-android.sh library
         timeout-minutes: 30

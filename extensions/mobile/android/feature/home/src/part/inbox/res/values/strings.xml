@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The strings of home's inbox part, compiled only when the inbox feature is in the build. -->
 <resources>
-    <string name="home_unread_none">You are up to date: nothing unread</string>
+    <string name="home_unread_none">Nothing unread</string>
     <plurals name="home_unread">
         <item quantity="one">%1$d unread notification</item>
         <item quantity="other">%1$d unread notifications</item>

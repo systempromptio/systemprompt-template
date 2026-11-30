@@ -1,5 +1,6 @@
 package io.systemprompt.mobile.feature.runs
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,6 +36,8 @@ import io.systemprompt.mobile.design.NoticeTone
 import io.systemprompt.mobile.design.SectionHeader
 import io.systemprompt.mobile.design.SegmentedTabs
 import uniffi.systemprompt_mobile.FeaturePhase
+import uniffi.systemprompt_mobile.ModeAvailability
+import uniffi.systemprompt_mobile.ModeUnavailable
 import uniffi.systemprompt_mobile.RunListSnapshot
 import uniffi.systemprompt_mobile.RunStart
 import uniffi.systemprompt_mobile.StartRemoteSessionRequest
@@ -65,7 +68,7 @@ fun StartRunScreen(
                 .padding(horizontal = AppTheme.spacing.x4, vertical = AppTheme.spacing.x3),
             verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x4)
         ) {
-            when (state.canStart) {
+            when (val availability = state.startAvailability) {
                 null -> if (state.phase == FeaturePhase.Loading) {
                     LoadingSkeleton(rows = 2, modifier = Modifier.testTag(RunsTags.START_LOADING))
                 } else {
@@ -83,14 +86,14 @@ fun StartRunScreen(
                     )
                 }
 
-                false -> Notice(
+                is ModeAvailability.Unavailable -> Notice(
                     tone = NoticeTone.Info,
                     title = stringResource(R.string.runs_start_unavailable_title),
-                    body = stringResource(R.string.runs_start_unavailable_body),
+                    body = stringResource(availability.reason.explanation()),
                     modifier = Modifier.testTag(RunsTags.START_UNAVAILABLE)
                 )
 
-                true -> StartForm(state, refusal, actions)
+                ModeAvailability.Available -> StartForm(state, refusal, actions)
             }
         }
     }
@@ -232,3 +235,13 @@ internal fun WorkspaceFields(draft: WorkspaceDraft, refusal: RequestRefusal?, ta
 }
 
 private const val DEFAULT_REF = "main"
+
+/** Why a Remote run cannot be started from this phone, as the sentence under the start screen's notice. */
+@StringRes
+internal fun ModeUnavailable.explanation(): Int = when (this) {
+    ModeUnavailable.NOT_ON_THIS_SURFACE -> R.string.runs_start_unavailable_surface
+    ModeUnavailable.NOT_ENABLED_ON_THIS_INSTANCE -> R.string.runs_start_unavailable_not_enabled
+    ModeUnavailable.NO_SANDBOX_BACKEND -> R.string.runs_start_unavailable_no_sandbox
+    ModeUnavailable.DISABLED_BY_INSTANCE -> R.string.runs_start_unavailable_by_instance
+    ModeUnavailable.DISABLED_BY_ADMINISTRATOR -> R.string.runs_start_unavailable_by_administrator
+}

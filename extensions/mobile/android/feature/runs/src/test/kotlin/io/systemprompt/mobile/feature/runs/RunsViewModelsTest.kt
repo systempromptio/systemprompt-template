@@ -15,6 +15,7 @@ import org.junit.Before
 import org.junit.Test
 import uniffi.systemprompt_mobile.CreateScheduleRequest
 import uniffi.systemprompt_mobile.ExecutionMode
+import uniffi.systemprompt_mobile.FeatureFault
 import uniffi.systemprompt_mobile.FeaturePhase
 import uniffi.systemprompt_mobile.FeatureWatch
 import uniffi.systemprompt_mobile.MobileException
@@ -34,6 +35,7 @@ import uniffi.systemprompt_mobile.ScheduleCadence
 import uniffi.systemprompt_mobile.SessionState
 import uniffi.systemprompt_mobile.StartRemoteSessionRequest
 import uniffi.systemprompt_mobile.StreamPhase
+import uniffi.systemprompt_mobile.TransportFailure
 import uniffi.systemprompt_mobile.WorkspaceSource
 
 private val noFilter = RunFilter(states = emptyList(), modes = emptyList())
@@ -43,7 +45,7 @@ private fun listSnapshot(phase: FeaturePhase = FeaturePhase.Loading, filter: Run
     filter = filter,
     runs = emptyList(),
     hasNextPage = false,
-    canStart = null,
+    startAvailability = null,
     starting = false,
     started = null,
     refreshedAt = null
@@ -159,7 +161,7 @@ class RunsViewModelsTest {
         val list = FakeList(listSnapshot())
         val model = RunListViewModel(list)
         assertEquals(listOf("refresh"), list.calls)
-        val stale = listSnapshot(FeaturePhase.Stale(Instant.EPOCH))
+        val stale = listSnapshot(FeaturePhase.Stale(Instant.EPOCH, FeatureFault.Network(TransportFailure.Connect)))
         list.listener?.changed(stale)
         assertEquals(stale, model.state.value)
         val filter = RunFilter(states = listOf(SessionState.FAILED), modes = listOf(ExecutionMode.REMOTE))

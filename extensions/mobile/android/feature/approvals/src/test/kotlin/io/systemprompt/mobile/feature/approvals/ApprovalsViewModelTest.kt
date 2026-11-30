@@ -16,7 +16,6 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -65,17 +64,15 @@ class ApprovalsViewModelTest {
     }
 
     @Test
-    fun aCallIsOpenedAfterTheFirstRefreshAndMarkedAnsweredWhenTheLibraryReplies() = test {
+    fun aCallIsOpenedWhenItsScreenIsShownAndClosedWhenItIsLeft() = test {
         val approvals = FakeApprovals()
         val model = model(approvals)
+        runCurrent()
         model.open("call-9")
         runCurrent()
-        assertEquals(listOf("refresh", "open call-9"), approvals.actions.filter { it != "tick" })
-        assertTrue("call-9" in model.opened.value)
-        model.open("call-9")
-        assertFalse("a second open is not answered yet", "call-9" in model.opened.value)
+        model.close()
         runCurrent()
-        assertEquals(2, approvals.actions.count { it == "open call-9" })
+        assertEquals(listOf("refresh", "open call-9", "close"), approvals.actions.filter { it != "tick" })
     }
 
     @Test

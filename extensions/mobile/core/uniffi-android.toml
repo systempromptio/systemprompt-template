@@ -10,3 +10,10 @@
 [defaults.bindings.kotlin]
 android = true
 java_8_compatible = true
+
+# Why: core's Approvals::close() (stop keeping the opened call) generates a
+# suspend close() that clashes with the AutoCloseable.close() every generated
+# object carries, and the Kotlin does not compile; it is named closeRequest
+# in Kotlin until core renames it.
+[defaults.bindings.kotlin.rename]
+"Approvals.close" = "close_request"

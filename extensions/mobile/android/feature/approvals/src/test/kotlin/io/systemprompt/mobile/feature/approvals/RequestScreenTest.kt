@@ -13,16 +13,15 @@ import uniffi.systemprompt_mobile.TransportFailure
 class RequestScreenTest {
     @Test
     fun aPendingCallIsDrawnWithItsFlightAndItsLastFault() {
-        val refused = FeatureFault.Forbidden("forbidden")
+        val refused = FeatureFault.PolicyDenied
         val screen = requestScreen(
             snapshot(
                 FeaturePhase.Waiting,
                 pending = listOf(view()),
                 deciding = listOf("call-1"),
                 fault = "call-1" to refused
-            ),
-            "call-1",
-            opened = true
+            ).copy(opened = "call-1"),
+            "call-1"
         )
         assertEquals(RequestScreen.Pending(view(), deciding = true, fault = refused, stale = null), screen)
     }
@@ -31,8 +30,7 @@ class RequestScreenTest {
     fun aFaultOfAnotherCallIsNotThisOnes() {
         val screen = requestScreen(
             snapshot(pending = listOf(view()), fault = "call-2" to FeatureFault.CredentialRefused),
-            "call-1",
-            opened = true
+            "call-1"
         )
         assertEquals(RequestScreen.Pending(view(), deciding = false, fault = null, stale = null), screen)
     }
@@ -44,8 +42,7 @@ class RequestScreenTest {
                 (
                     requestScreen(
                         snapshot(decided = listOf(decided(recording = it))),
-                        "call-1",
-                        true
+                        "call-1"
                     ) as RequestScreen.Decided
                     ).kind
             }
@@ -56,19 +53,21 @@ class RequestScreenTest {
     }
 
     @Test
-    fun aStaleQueueCarriesItsTime() {
+    fun aStaleQueueCarriesItsTimeAndWhyTheRefreshFailed() {
         val since = Instant.ofEpochSecond(SINCE)
-        val screen = requestScreen(snapshot(FeaturePhase.Stale(since), pending = listOf(view())), "call-1", true)
-        assertEquals(since, (screen as RequestScreen.Pending).stale)
+        val offline = FeatureFault.Network(TransportFailure.Connect)
+        val screen = requestScreen(snapshot(FeaturePhase.Stale(since, offline), pending = listOf(view())), "call-1")
+        assertEquals(Stale(since, offline), (screen as RequestScreen.Pending).stale)
     }
 
     @Test
     fun anUnknownCallIsLoadingUntilItsOpenIsAnsweredThenNotFound() {
-        assertEquals(RequestScreen.Loading, requestScreen(snapshot(), "call-1", opened = false))
-        assertEquals(RequestScreen.NotFound, requestScreen(snapshot(), "call-1", opened = true))
+        assertEquals(RequestScreen.Loading, requestScreen(snapshot(), "call-1"))
+        assertEquals(RequestScreen.Loading, requestScreen(snapshot().copy(opened = "call-2"), "call-1"))
+        assertEquals(RequestScreen.NotFound, requestScreen(snapshot().copy(opened = "call-1"), "call-1"))
         assertEquals(
             RequestScreen.NotFound,
-            requestScreen(snapshot(fault = "call-1" to FeatureFault.NotFound("unscripted")), "call-1", opened = true)
+            requestScreen(snapshot(fault = "call-1" to FeatureFault.NotFound("unscripted")), "call-1")
         )
     }
 
@@ -77,11 +76,11 @@ class RequestScreenTest {
         val offline = FeatureFault.Network(TransportFailure.Connect)
         assertEquals(
             RequestScreen.Failed(offline),
-            requestScreen(snapshot(fault = "call-1" to offline), "call-1", opened = true)
+            requestScreen(snapshot(fault = "call-1" to offline), "call-1")
         )
         assertEquals(
             RequestScreen.Failed(offline),
-            requestScreen(snapshot(FeaturePhase.Error(offline)), "call-1", opened = true)
+            requestScreen(snapshot(FeaturePhase.Error(offline)).copy(opened = "call-1"), "call-1")
         )
     }
 
@@ -101,7 +100,8 @@ class RequestScreenTest {
 
     @Test
     fun onlyAPolicyRefusalTakesTheAllowsAway() {
-        assertEquals(true, allowRefusal(FeatureFault.Forbidden("forbidden")))
+        assertEquals(true, allowRefusal(FeatureFault.PolicyDenied))
+        assertEquals(false, allowRefusal(FeatureFault.Forbidden("forbidden")))
         assertEquals(false, allowRefusal(FeatureFault.CredentialRefused))
         assertEquals(false, allowRefusal(null))
     }

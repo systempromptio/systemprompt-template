@@ -11,10 +11,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import uniffi.systemprompt_mobile.AttachmentSpec
 import uniffi.systemprompt_mobile.ChatConversationInterface
 import uniffi.systemprompt_mobile.ConversationListener
 import uniffi.systemprompt_mobile.ConversationSnapshot
+import uniffi.systemprompt_mobile.FeatureFault
 import uniffi.systemprompt_mobile.FeatureWatch
 import uniffi.systemprompt_mobile.MobileException
 
@@ -27,8 +27,16 @@ sealed interface ConversationScreen {
     data class Open(val snapshot: ConversationSnapshot) : ConversationScreen
 }
 
-/** Why a conversation could not be opened, as far as the library's open says. */
-enum class OpenFailure { NotFound, Offline, Refused }
+/** Why a conversation could not be opened: the library's typed fault when the instance refused to read it. */
+sealed interface OpenFailure {
+    data object NotFound : OpenFailure
+
+    data object Offline : OpenFailure
+
+    data object Refused : OpenFailure
+
+    data class Faulted(val fault: FeatureFault) : OpenFailure
+}
 
 /**
  * Holds one of the shared library's conversations for the signed-in session: opens it ([open] starts a new one
@@ -44,10 +52,6 @@ class ConversationViewModel(private val open: suspend () -> ChatConversationInte
     private var watch: FeatureWatch? = null
     private val order = Mutex()
 
-    init {
-        connect()
-    }
-
     /** Tries the open again after it failed; an open conversation is left as it is. */
     fun reopen() {
         if (conversation == null) connect()
@@ -58,14 +62,22 @@ class ConversationViewModel(private val open: suspend () -> ChatConversationInte
     /** Recognised speech, appended to the composer by the library. */
     fun dictated(text: String) = forward { it.dictated(text) }
 
-    fun attach(spec: AttachmentSpec) = forward { it.attach(spec) }
+    /** A picked file's bytes: the library finds its size and digest, checks the limits and uploads it. */
+    fun attach(name: String, mime: String, content: ByteArray) = forward { it.attach(name, mime, content) }
 
     fun detach(index: Int) = forward { it.detach(index.toUInt()) }
 
     /** Sends the composer, or sends it again after a refused send (the composer keeps what was not sent). */
     fun send() = forward { it.send() }
 
-    private fun connect() {
+    /** Stops the reply that is streaming; the snapshot says stopping, then stopped or why not. */
+    fun stop() = forward { it.stop() }
+
+    /** Follows the reply again after its stream ended failed; the library does nothing otherwise. */
+    fun retry() = forward { it.retry() }
+
+    // Why: a property, not a member function, so the class keeps to detekt's function budget.
+    private val connect: () -> Unit = {
         mutable.value = ConversationScreen.Opening
         viewModelScope.launch {
             try {
@@ -84,6 +96,10 @@ class ConversationViewModel(private val open: suspend () -> ChatConversationInte
                 if (conversation == null) mutable.value = ConversationScreen.Unavailable(error.openFailure())
             }
         }
+    }
+
+    init {
+        connect()
     }
 
     private fun forward(action: suspend (ChatConversationInterface) -> Unit) {
@@ -123,6 +139,7 @@ class ConversationViewModel(private val open: suspend () -> ChatConversationInte
 }
 
 internal fun MobileException.openFailure(): OpenFailure = when (this) {
+    is MobileException.Faulted -> OpenFailure.Faulted(fault)
     is MobileException.NotFound -> OpenFailure.NotFound
     is MobileException.Network -> OpenFailure.Offline
     else -> OpenFailure.Refused

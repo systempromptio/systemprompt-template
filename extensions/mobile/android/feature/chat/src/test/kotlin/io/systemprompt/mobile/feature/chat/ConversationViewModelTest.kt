@@ -17,8 +17,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import uniffi.systemprompt_mobile.AttachmentSpec
 import uniffi.systemprompt_mobile.ChatConversationInterface
+import uniffi.systemprompt_mobile.FeatureFault
 import uniffi.systemprompt_mobile.FeaturePhase
 import uniffi.systemprompt_mobile.MobileException
 import uniffi.systemprompt_mobile.StreamPhase
@@ -81,15 +81,35 @@ class ConversationViewModelTest {
         model.edit("Tidy")
         model.edit("Tidy the docs")
         model.dictated(" now")
-        model.attach(AttachmentSpec(name = "notes.txt", mime = "text/plain", size = 5u, sha256 = "00"))
+        model.attach("notes.txt", "text/plain", "notes".toByteArray())
         model.detach(0)
         model.send()
+        model.stop()
+        model.retry()
         model.send()
         runCurrent()
         assertEquals(
-            listOf("edit Tidy", "edit Tidy the docs", "dictated  now", "attach notes.txt", "detach 0", "send", "send"),
+            listOf(
+                "edit Tidy",
+                "edit Tidy the docs",
+                "dictated  now",
+                "attach notes.txt text/plain 5",
+                "detach 0",
+                "send",
+                "stop",
+                "retry",
+                "send"
+            ),
             library.actions
         )
+    }
+
+    @Test
+    fun anOpenTheInstanceRefusedIsDrawnWithItsTypedFault() = runTest(dispatcher) {
+        val fault = FeatureFault.Forbidden("session_forbidden")
+        val model = model { throw MobileException.Faulted(fault) }
+        runCurrent()
+        assertEquals(ConversationScreen.Unavailable(OpenFailure.Faulted(fault)), model.screen.value)
     }
 
     @Test

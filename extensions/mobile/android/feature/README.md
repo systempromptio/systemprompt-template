@@ -37,7 +37,9 @@ otherwise. Three sets are built and checked: all, `runs,approvals`, and
    `Routes.document(id)`, `Routes.agent(name)` (a new conversation with an
    agent), `Routes.conversation(contextId)` (one the instance holds); an intent carrying
    `Routes.EXTRA_ROUTE` opens it over its tab. A new route is added to
-   `Routes`, never built by hand.
+   `Routes`, never built by hand, and to `Screens` (`api/.../Screens.kt`)
+   with the `screens.yaml` screens it draws: `scripts/mobile/parity.py` and
+   `ScreensTest` fail otherwise.
 3. **Admission.** The shell offers a feature only when the instance admits it
    (`App.featureAdmission()`). A compiled feature the instance disabled keeps
    its place but draws `shell.feature_disabled` instead of its destinations;
@@ -80,13 +82,24 @@ every state of the machine is drawn.
 
 ## Today
 
+These Compose modules are the working baseline. Under front-end stage F5 the
+screens are redrawn in Rune feature by feature, approvals first; a Compose
+module is deleted only after its Rune replacement passes the same gates
+(parity, the flow and gallery tests, the tour). Until then they get fixes,
+not design polish.
+
 `sign-in` draws every sign_in.* screen and `home` draws shell.home and
 shell.feature_disabled. `approvals` draws approvals.request and
 approvals.recent; `runs` draws runs.list, runs.events, runs.outputs,
-runs.start and runs.schedules; `chat` draws chat.agents, chat.conversation and
-chat.composer (dictation through the platform's on-device recogniser, and
-camera, photo and file attachments through its pickers, each described by
-name, type, size and SHA-256 for the library to open the upload). The three
-other opt-in modules (inbox, documents, preferences) are placeholders: one
-entry object, its routes, and a screen that says the feature is part of the
-build. Their lanes replace the placeholder screens and keep the entry object.
+runs.start and runs.schedules; `chat` draws chat.agents, chat.conversation
+(the library's ordered transcript, stop and retry, and each held call linked
+to its approval through `Routes.approval`), chat.composer (dictation through
+the platform's on-device recogniser, and camera, photo and file attachments
+through its pickers, handed to the library as bytes, which it measures and
+uploads) and chat.history. 79 JVM tests cover the modules; on the emulator
+the default run passes 43 instrumented tests, and the three flow suites
+(approvals 12, runs 5, chat 11) pass against their own phone scripts. The
+three other opt-in modules (inbox, documents, preferences) are placeholders:
+one entry object, its routes, and a screen that says the feature is part of
+the build. Their lanes replace the placeholder screens and keep the entry
+object.

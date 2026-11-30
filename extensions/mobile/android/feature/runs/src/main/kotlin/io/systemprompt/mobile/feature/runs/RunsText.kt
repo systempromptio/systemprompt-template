@@ -24,6 +24,8 @@ internal fun faultText(fault: FeatureFault): String = when (fault) {
 
     is FeatureFault.Forbidden -> stringResource(R.string.runs_fault_forbidden)
 
+    FeatureFault.PolicyDenied -> stringResource(R.string.runs_fault_policy_denied)
+
     is FeatureFault.NotFound -> stringResource(R.string.runs_fault_not_found)
 
     is FeatureFault.Limit -> stringResource(R.string.runs_fault_limit)
@@ -90,24 +92,16 @@ internal fun SchedulePauseReason.label(): Int = when (this) {
     SchedulePauseReason.REPEATED_FAILURE -> R.string.runs_schedule_paused_repeated_failure
 }
 
-/** How a followed stream is shown: its colour and its words. [reconnecting] is a connect after events arrived. */
+/** How a followed stream is shown: its colour and its words. */
 internal data class StreamLook(val status: RunStatus, @param:StringRes val label: Int)
 
-internal fun StreamPhase.look(hasEvents: Boolean): StreamLook = when (this) {
+internal fun StreamPhase.look(): StreamLook = when (this) {
     StreamPhase.Idle -> StreamLook(RunStatus.Waiting, R.string.runs_stream_idle)
-
-    StreamPhase.Connecting -> if (hasEvents) {
-        StreamLook(RunStatus.Waiting, R.string.runs_stream_reconnecting)
-    } else {
-        StreamLook(RunStatus.Waiting, R.string.runs_stream_connecting)
-    }
-
+    StreamPhase.Connecting -> StreamLook(RunStatus.Waiting, R.string.runs_stream_connecting)
+    is StreamPhase.Reconnecting -> StreamLook(RunStatus.Waiting, R.string.runs_stream_reconnecting)
     StreamPhase.Live -> StreamLook(RunStatus.Running, R.string.runs_stream_live)
-
     StreamPhase.Paused -> StreamLook(RunStatus.Waiting, R.string.runs_stream_paused)
-
     StreamPhase.Finished -> StreamLook(RunStatus.Succeeded, R.string.runs_stream_finished)
-
     is StreamPhase.Failed -> StreamLook(RunStatus.Failed, R.string.runs_stream_failed)
 }
 

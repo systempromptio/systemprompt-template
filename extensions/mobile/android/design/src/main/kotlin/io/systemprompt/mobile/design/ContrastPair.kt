@@ -40,7 +40,7 @@ data class ContrastWaiver(val pair: String, val foreground: Long, val background
  */
 fun ColourTokens.contrastPairs(): List<ContrastPair> {
     val text = listOf(
-        "onPrimary on primary (filled button)" to (onPrimary to primary),
+        "onPrimary on primary (filled button, brand mark)" to (onPrimary to primary),
         "onPrimaryContainer on primaryContainer (avatar, selected tab)" to (onPrimaryContainer to primaryContainer),
         "onSecondary on secondary" to (onSecondary to secondary),
         "onSecondaryContainer on secondaryContainer (avatar)" to (onSecondaryContainer to secondaryContainer),
@@ -61,8 +61,7 @@ fun ColourTokens.contrastPairs(): List<ContrastPair> {
         "secondary on surface (secondary button)" to (secondary to surface),
         "error on surface (field error)" to (error to surface),
         "error on surfaceContainerLowest" to (error to surfaceContainerLowest),
-        "inverseOnSurface on inverseSurface" to (inverseOnSurface to inverseSurface),
-        "onBrand on brand (brand mark)" to (onBrand to brand)
+        "inverseOnSurface on inverseSurface" to (inverseOnSurface to inverseSurface)
     ).map { (name, colours) -> ContrastPair(name, colours.first, colours.second, CONTRAST_TEXT) }
     val edges = listOf(
         "outline on surface (field and button edge)" to (outline to surface),

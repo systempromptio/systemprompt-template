@@ -54,6 +54,12 @@ fun ChatAgentsScreen(
             navigation = actions.onBack?.let { IconAction(AppIcons.Back, stringResource(R.string.chat_back), it) }
         ) {
             AppIconButton(
+                icon = AppIcons.Schedule,
+                contentDescription = stringResource(R.string.chat_history_open),
+                onClick = actions.onHistory,
+                modifier = Modifier.testTag(ChatTags.OPEN_HISTORY)
+            )
+            AppIconButton(
                 icon = AppIcons.Refresh,
                 contentDescription = stringResource(R.string.chat_refresh),
                 onClick = actions.onRefresh,

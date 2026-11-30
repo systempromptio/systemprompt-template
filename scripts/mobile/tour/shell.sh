@@ -234,7 +234,7 @@ notes = [
              "by sign_in.options.options"},
     {"screen": "sign_in.pairing", "state": "scanning",
      "note": "the camera preview reading the code; camera_rationale, camera_denied and typing are the "
-             "scanner's other states, which screens.yaml does not list"},
+             "scanner's other states"},
     {"screen": "sign_in.sync", "state": "awaiting_key_trust",
      "note": "not distinct: SyncStop.AwaitingKeyTrust comes with KeyTrust.Prompt, drawn as sign_in.key_trust.prompt"},
     {"screen": "sign_in.instance", "state": "keyboard_open",

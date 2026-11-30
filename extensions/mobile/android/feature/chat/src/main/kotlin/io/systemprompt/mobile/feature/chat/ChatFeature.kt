@@ -20,7 +20,8 @@ import uniffi.systemprompt_mobile.MobileException
 
 /**
  * The chat feature's entry: what the shell registers. The agents are its root; an agent's route starts a new
- * conversation with it, and a conversation's route reopens one the instance holds.
+ * conversation with it, a conversation's route reopens one the instance holds, and the history lists those. A held
+ * call opens its approval through [Routes.approval], whichever module draws it.
  */
 object ChatFeature : FeatureEntry {
     override val feature = Feature.CHAT
@@ -29,6 +30,7 @@ object ChatFeature : FeatureEntry {
     override val placement = Placement.Tab
     override val destinations = listOf(
         FeatureDestination(Routes.CHAT) { AgentsDestination(it) },
+        FeatureDestination(Routes.CHAT_HISTORY) { HistoryDestination(it) },
         FeatureDestination(Routes.CHAT_AGENT) { context ->
             context.arguments["agent"]?.let { agent ->
                 ConversationDestination(context, ConversationViewModel.keyForAgent(agent), agent) { it.start(agent) }
@@ -62,6 +64,29 @@ private fun AgentsDestination(context: FeatureContext) {
         actions = AgentsActions(
             onOpen = { host.navigate(Routes.agent(it)) },
             onRefresh = model::refresh,
+            onBack = if (host.canGoBack) host::back else null,
+            onHistory = { host.navigate(Routes.CHAT_HISTORY) }
+        )
+    )
+}
+
+@Composable
+private fun HistoryDestination(context: FeatureContext) {
+    val chat = chatOf(context.host)
+    if (chat == null) {
+        LoadingSkeleton()
+        return
+    }
+    val model: HistoryViewModel =
+        viewModel(key = HistoryViewModel.KEY, factory = HistoryViewModel.factory { chat.history() })
+    val state by model.state.collectAsStateWithLifecycle()
+    val host = context.host
+    ChatHistoryScreen(
+        state = state,
+        actions = HistoryActions(
+            onOpen = { host.navigate(Routes.conversation(it)) },
+            onRefresh = model::refresh,
+            onNextPage = model::nextPage,
             onBack = if (host.canGoBack) host::back else null
         )
     )
@@ -94,10 +119,19 @@ private fun ConversationDestination(
             onDetach = model::detach,
             onSend = model::send,
             dictation = rememberDictation(onHeard = model::dictated),
-            pickers = rememberAttachmentPickers(onPicked = model::attach)
+            pickers = rememberAttachmentPickers(onPicked = { model.attach(it.name, it.mime, it.content) })
+        ),
+        reply = ReplyActions(
+            onStop = model::stop,
+            onRetry = model::retry,
+            onOpenApproval = { host.navigate(Routes.approval(it)) },
+            canOpenApproval = host.canOpen(Routes.approval(HELD_PROBE))
         )
     )
 }
+
+// Why: any call id names the same destination; the probe only asks whether the approval route is drawn here.
+private const val HELD_PROBE = "held"
 
 /**
  * The session's chat slice, or null while the library has none to give (the session is not signed in, or the
