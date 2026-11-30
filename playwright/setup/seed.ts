@@ -40,56 +40,83 @@ export function databaseUrl(): string {
 const E2E_USER_IDS = `SELECT id FROM users WHERE email LIKE '%@e2e.local'`;
 const E2E_REQUEST_IDS = `SELECT id FROM ai_requests WHERE user_id IN (${E2E_USER_IDS})`;
 
-// Children before parents; every predicate is anchored to the e2e prefix.
+// Every predicate is anchored to the e2e prefix; deleteTree clears the rows
+// that reference them first, in the order the foreign keys dictate.
 //
 // The `departments` rows are deliberately NOT deleted: a developer may have
 // hand-assigned a real user to Engineering, and the assignments (all on
 // `e2e-%` profiles) are what this seed actually owns. The department rows are
 // upserted on every run, so they cannot drift.
-const RESET_STATEMENTS = [
-  `DELETE FROM user_api_keys WHERE user_id IN (${E2E_USER_IDS})`,
-  // conversation_skill_facts rows go with their fact row (ON DELETE CASCADE).
-  `DELETE FROM conversation_facts WHERE context_id LIKE 'e2e00000-dc7c-%'`,
-  `DELETE FROM ai_request_tool_calls WHERE id LIKE 'e2e-%'`,
-  `DELETE FROM ai_safety_findings WHERE id LIKE 'e2e-%'`,
-  `DELETE FROM approval_requests WHERE call_id LIKE 'e2e-%'`,
-  `DELETE FROM mcp_tool_executions WHERE mcp_execution_id LIKE 'e2e-%'`,
-  `DELETE FROM mcp_sessions WHERE session_id LIKE 'e2e-%'`,
+const RESET_TARGETS: [table: string, where: string][] = [
+  ['user_api_keys', `user_id IN (${E2E_USER_IDS})`],
+  ['conversation_facts', `context_id LIKE 'e2e00000-dc7c-%'`],
+  ['ai_request_tool_calls', `id LIKE 'e2e-%'`],
+  ['ai_safety_findings', `id LIKE 'e2e-%'`],
+  ['approval_requests', `call_id LIKE 'e2e-%'`],
+  ['mcp_tool_executions', `mcp_execution_id LIKE 'e2e-%'`],
+  ['mcp_sessions', `session_id LIKE 'e2e-%'`],
   // Only rules a spec minted itself. Rules declared in services/ are ingested
   // at boot and never carry an e2e- id, so this cannot revoke a real grant.
-  `DELETE FROM access_control_rules WHERE id LIKE 'e2e-rule-%'`,
-  `DELETE FROM session_analyses WHERE session_id LIKE 'e2e-%'`,
-  `DELETE FROM session_ratings WHERE session_id LIKE 'e2e-%'`,
-  `DELETE FROM session_entity_links WHERE session_id LIKE 'e2e-%'`,
-  `DELETE FROM skill_ratings WHERE id LIKE 'e2e-%'`,
-  `DELETE FROM plugin_usage_daily WHERE id LIKE 'e2e-%'`,
-  `DELETE FROM plugin_session_summaries WHERE id LIKE 'e2e-%'`,
-  `DELETE FROM plugin_usage_events WHERE id LIKE 'e2e-%'`,
-  `DELETE FROM governance_decisions WHERE id LIKE 'e2e-%'`,
-  `DELETE FROM ai_requests WHERE id LIKE 'e2e-%'`,
-  `DELETE FROM ai_request_tool_calls WHERE request_id IN (${E2E_REQUEST_IDS})`,
-  `DELETE FROM ai_request_messages WHERE request_id IN (${E2E_REQUEST_IDS})`,
-  `DELETE FROM ai_request_payloads WHERE ai_request_id IN (${E2E_REQUEST_IDS})`,
-  `DELETE FROM ai_safety_findings WHERE ai_request_id IN (${E2E_REQUEST_IDS})`,
-  `DELETE FROM ai_requests WHERE user_id IN (${E2E_USER_IDS})`,
-  `DELETE FROM user_contexts WHERE context_id LIKE 'e2e00000-dc7c-%' OR user_id IN (${E2E_USER_IDS})`,
-  `DELETE FROM secret_audit_log WHERE id LIKE 'e2e-%'`,
-  `DELETE FROM user_sessions WHERE session_id LIKE 'e2e-%'`,
-  `DELETE FROM user_sessions WHERE user_id IN (${E2E_USER_IDS})`,
-  `DELETE FROM user_profile_ext WHERE user_id IN (${E2E_USER_IDS})`,
-  `DELETE FROM users WHERE email LIKE '%@e2e.local'`,
+  ['access_control_rules', `id LIKE 'e2e-rule-%'`],
+  ['session_analyses', `session_id LIKE 'e2e-%'`],
+  ['session_ratings', `session_id LIKE 'e2e-%'`],
+  ['session_entity_links', `session_id LIKE 'e2e-%'`],
+  ['skill_ratings', `id LIKE 'e2e-%'`],
+  ['plugin_usage_daily', `id LIKE 'e2e-%'`],
+  ['plugin_session_summaries', `id LIKE 'e2e-%'`],
+  ['plugin_usage_events', `id LIKE 'e2e-%'`],
+  ['governance_decisions', `id LIKE 'e2e-%'`],
+  ['ai_requests', `id LIKE 'e2e-%' OR user_id IN (${E2E_USER_IDS})`],
+  ['user_contexts', `context_id LIKE 'e2e00000-dc7c-%' OR user_id IN (${E2E_USER_IDS})`],
+  ['secret_audit_log', `id LIKE 'e2e-%'`],
+  ['user_sessions', `session_id LIKE 'e2e-%' OR user_id IN (${E2E_USER_IDS})`],
+  ['user_profile_ext', `user_id IN (${E2E_USER_IDS})`],
+  ['users', `email LIKE '%@e2e.local'`],
 ];
 
+// Every foreign key that would refuse the delete of a parent row: NO ACTION
+// or RESTRICT. CASCADE, SET NULL and SET DEFAULT keys resolve themselves.
+type Fk = { child: string; childCols: string[]; parentCols: string[] };
+async function blockingFks(db: Client, table: string): Promise<Fk[]> {
+  const { rows } = await db.query<{ child: string; child_cols: string[]; parent_cols: string[] }>(
+    `SELECT c.conrelid::regclass::text AS child,
+            array(SELECT a.attname FROM unnest(c.conkey) WITH ORDINALITY k(n, i)
+                  JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.n ORDER BY k.i)::text[] AS child_cols,
+            array(SELECT a.attname FROM unnest(c.confkey) WITH ORDINALITY k(n, i)
+                  JOIN pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.n ORDER BY k.i)::text[] AS parent_cols
+       FROM pg_constraint c
+      WHERE c.contype = 'f' AND c.confdeltype IN ('a', 'r')
+        AND c.confrelid = to_regclass($1) AND c.conrelid <> c.confrelid`,
+    [table],
+  );
+  return rows.map((r) => ({ child: r.child, childCols: r.child_cols, parentCols: r.parent_cols }));
+}
+
+const cols = (names: string[]) => names.map((n) => `"${n}"`).join(', ');
+
+// Deletes the rows of `table` matching `where`, after first deleting, the same
+// way, every row of any table whose foreign key points at them. The order comes
+// from the catalogue, so a table a core release adds is covered without an
+// edit here, and only rows hanging off e2e rows are touched.
+async function deleteTree(db: Client, table: string, where: string, path: string[] = []): Promise<void> {
+  if (path.includes(table)) return;
+  for (const fk of await blockingFks(db, table)) {
+    await deleteTree(
+      db,
+      fk.child,
+      `(${cols(fk.childCols)}) IN (SELECT ${cols(fk.parentCols)} FROM ${table} WHERE ${where})`,
+      [...path, table],
+    );
+  }
+  await db.query(`DELETE FROM ${table} WHERE ${where}`);
+}
+
 async function reset(db: Client) {
-  for (const stmt of RESET_STATEMENTS) {
-    // A few side tables are optional on an older database (such as secret_audit_log);
-    // a missing table must not abort a reset that has
-    // already deleted rows.
-    try {
-      await db.query(stmt);
-    } catch (e) {
-      if ((e as { code?: string }).code !== '42P01') throw e;
-    }
+  for (const [table, where] of RESET_TARGETS) {
+    // A few side tables are optional on an older database (such as
+    // secret_audit_log); a missing table must not abort the reset.
+    const { rows } = await db.query<{ t: string | null }>('SELECT to_regclass($1)::text AS t', [table]);
+    if (rows[0].t) await deleteTree(db, table, where);
   }
 }
 
