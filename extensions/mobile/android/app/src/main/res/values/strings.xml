@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Enterprise Demo</string>
-    <string name="shell_home">Home</string>
-    <string name="shell_syncing">Getting your instance ready.</string>
+    <string name="pairing_scan_description">Camera view. Point it at the pairing code your instance shows.</string>
     <!-- The managed configuration an EMM can set (res/xml/app_restrictions.xml). -->
     <string name="restriction_instance_title">Instance address</string>
-    <string name="restriction_instance_description">The only instance this app signs in to. When set, the address cannot be changed on the device.</string>
+    <string name="restriction_instance_description">The instance the app opens at. Locked when other instances are not allowed.</string>
+    <string name="restriction_manifest_key_title">Manifest signing key</string>
+    <string name="restriction_manifest_key_description">The key the instance must sign its manifest with.</string>
+    <string name="restriction_other_instances_title">Allow other instances</string>
+    <string name="restriction_other_instances_description">Whether the person may sign in to an instance other than the one set here.</string>
 </resources>

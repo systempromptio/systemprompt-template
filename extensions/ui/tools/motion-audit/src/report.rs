@@ -1,4 +1,5 @@
-//! The audit's report: one entry per flow with its U1, U2 and U4 results,
+//! The audit's report: one entry per flow with its N1 (the only motion
+//! allowed), U2 and U4 results,
 //! written as JSON and as a table a person reads in a workflow log.
 
 use serde::Serialize;
@@ -12,7 +13,7 @@ use crate::timing::Timing;
 pub struct FlowReport {
     pub id: &'static str,
     pub purpose: &'static str,
-    pub u1_pass: bool,
+    pub motion_pass: bool,
     pub u2_pass: bool,
     pub motion: MotionScore,
     pub reversals: Vec<Reversal>,
@@ -33,7 +34,7 @@ pub fn run(flow: &dyn Audit) -> FlowReport {
     FlowReport {
         id: flow.id(),
         purpose: flow.purpose(),
-        u1_pass: motion.pass(),
+        motion_pass: motion.pass(),
         u2_pass: reversals.iter().all(Reversal::pass),
         motion,
         reversals,
@@ -47,7 +48,7 @@ const fn word(pass: bool) -> &'static str {
 
 impl Report {
     pub fn failed(&self) -> bool {
-        let motion = self.flows.iter().any(|f| !f.u1_pass || !f.u2_pass);
+        let motion = self.flows.iter().any(|f| !f.motion_pass || !f.u2_pass);
         motion || (!self.budgets_provisional && !self.over_budget.is_empty())
     }
 
@@ -55,14 +56,14 @@ impl Report {
         let mut out = String::new();
         out.push_str(&format!(
             "{:<20} {:<4} {:<4} {:>7} {:>8} {:>8} {:>7} {:>8}\n",
-            "flow", "U1", "U2", "commits", "p95 ms", "max ms", "mounts", "cold ms"
+            "flow", "N1", "U2", "commits", "p95 ms", "max ms", "mounts", "cold ms"
         ));
         for f in &self.flows {
             let t = &f.timing;
             out.push_str(&format!(
                 "{:<20} {:<4} {:<4} {:>7} {:>8.2} {:>8.2} {:>7} {:>8.1}\n",
                 f.id,
-                word(f.u1_pass),
+                word(f.motion_pass),
                 word(f.u2_pass),
                 t.commits,
                 t.commit_p95_ms,
@@ -72,8 +73,8 @@ impl Report {
             ));
             for i in &f.motion.issues {
                 out.push_str(&format!(
-                    "  U1 {} {} {} @{}: {}\n",
-                    i.class, i.kind, i.element, i.frame, i.detail
+                    "  N1 {} {} @{}: {}\n",
+                    i.kind, i.element, i.frame, i.detail
                 ));
             }
             for r in f.reversals.iter().filter(|r| !r.pass()) {

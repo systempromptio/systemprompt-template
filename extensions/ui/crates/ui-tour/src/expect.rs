@@ -91,8 +91,9 @@ pub struct NodeExpect {
 
 /// What one subject must show to a reader in every cell of the matrix, and
 /// the rules its parts and focus must keep. The rules are written by hand and
-/// an update keeps them. The JSON key `story` holds the subject's id, a
-/// gallery story or a desktop state.
+/// an update keeps them; the native rules (`native`) hold for every subject
+/// and are checked last, unlisted. The JSON key `story` holds the subject's id,
+/// a gallery story or a desktop state.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Expectation {
@@ -269,6 +270,6 @@ impl Expectation {
         for rule in &self.layout {
             rule.check(got)?;
         }
-        Ok(())
+        crate::native::check(got)
     }
 }

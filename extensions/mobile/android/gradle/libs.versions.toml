@@ -69,7 +69,7 @@ jna = { group = "net.java.dev.jna", name = "jna", version.ref = "jna" }
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "kotlinxCoroutines" }
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "kotlinxCoroutines" }
 # No version: it is the version of the rustls-platform-verifier-android crate
-# in ../../core/Cargo.lock, selected in bindings/build.gradle.kts.
+# in ../../../ui/Cargo.lock, selected in bindings/build.gradle.kts.
 rustls-platform-verifier = { group = "org.rustls", name = "rustls-platform-verifier" }
 
 junit = { group = "junit", name = "junit", version.ref = "junit" }

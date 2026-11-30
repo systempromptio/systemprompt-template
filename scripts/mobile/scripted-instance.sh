@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# The scripted instance the Android instrumented tests and the screenshots
-# read: core's systemprompt-scripted-instance binary, serving every phone
-# route from extensions/mobile/shared/phone-script.json.
+# The scripted instance the phone tour reads: core's
+# systemprompt-scripted-instance binary, serving every phone route from
+# extensions/mobile/shared/phone-script.json, or the phone script
+# MOBILE_PHONE_SCRIPT names (each tour part names its own).
 #   scripted-instance.sh start    build it if needed, start it in the background, wait until it serves
 #   scripted-instance.sh stop     stop the one this script started
 #   scripted-instance.sh status   exit 0 and print its origin when one this script started is serving

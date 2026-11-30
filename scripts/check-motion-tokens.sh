@@ -7,8 +7,15 @@
 # the same written inside admin JavaScript (storage/files/js/admin), a
 # cubic-bezier() outside the theme source, a spring,
 # curve or animation constructed in Rust outside extensions/ui/crates/ui-theme,
-# and an inline tween, spring or easing in Kotlin or Swift. The overshoot and
-# stall audit is the other half and lands in F3-Z.
+# and an inline tween, spring or easing in Kotlin or Swift. It also holds the
+# native bar's source half (05-native-feel N1, N3): no Rust under
+# extensions/ui names a removed motion token (morph, stagger, page_slide,
+# dock_resolve, press_scale, overlay_scale, overlay_travel, backdrop_blur),
+# flies a shared element (.matched), holds an entrance back (.enter_delay,
+# Stagger), rolls a figure (RollingText), or draws keycaps (Keycaps, or
+# keycaps() outside the palette). The proof's own tour rules and audit
+# fixtures name them to refuse them and are left out. The allowed-motion
+# audit (extensions/ui/tools/motion-audit) is the other half.
 #   scripts/check-motion-tokens.sh              check the repository
 #   scripts/check-motion-tokens.sh --self-test  run the gate over fixture cases
 set -euo pipefail
@@ -103,6 +110,13 @@ allow='^(storage/files/css/core/(tokens|variables|page-tokens)\.css|storage/file
 js_css_decl='(transition|animation)(-duration|-timing-function|-delay)?[[:space:]]*:[^;]*([0-9.]+m?s([^0-9A-Za-z_-]|$)|(^|[^0-9A-Za-z_-])(ease|ease-in|ease-out|ease-in-out|linear)([^0-9A-Za-z_-]|$))'
 js_waapi='(^|[^0-9A-Za-z_])(duration|delay|endDelay|easing)[[:space:]]*:[[:space:]]*([0-9]|["\x27])'
 js_style='\.style\.(transition|animation)[A-Za-z]*[[:space:]]*='
+# Why: the proof names what it refuses; the palette is where keycaps belong.
+native_allow='^extensions/ui/(crates/ui-tour|tools/motion-audit)/'
+keycaps_allow='^extensions/ui/(crates/ui-tour|tools/motion-audit|crates/ui-components/src/palette)/'
+native_motion='((\.|::)(morph|stagger|page_slide|dock_resolve|press_scale|overlay_scale|overlay_travel)|layout\.backdrop_blur)([^0-9A-Za-z_]|$)|\.backdrop_blur\('
+native_flight='\.(matched|matched_motion|matched_crop|matched_in_place|enter_delay)\('
+native_types='(^|[^0-9A-Za-z_])(Stagger|RollingText|Keycaps)([^0-9A-Za-z_]|$)'
+native_keycaps='(^|[^0-9A-Za-z_])keycaps\('
 
 # css_motion_hits LIST ALLOW : path:line:declaration for every CSS transition or
 # animation declaration, joined across lines up to its ';', whose timing is not
@@ -148,6 +162,8 @@ check() {
         hits "$list" "$allow" '^storage/files/js/admin/.*\.js$' "$js_css_decl" "$js_waapi" "$js_style"
         hits "$list" "$allow" '^storage/files/css/.*\.css$' 'cubic-bezier\(' 'steps\([0-9]'
         hits "$list" "$allow" '^extensions/.*\.rs$' '(^|[^0-9A-Za-z_])Spring::(new|default)\(' '(^|[^0-9A-Za-z_])Animation::new\(' '\.with_animation\(' '(^|[^0-9A-Za-z_])(cubic_bezier|bezier|ease_in_out|ease_out_quint|ease_in|ease_out)\(' '(^|[^0-9A-Za-z_])pulsating_between\('
+        hits "$list" "$native_allow" '^extensions/ui/.*\.rs$' "$native_motion" "$native_flight" "$native_types"
+        hits "$list" "$keycaps_allow" '^extensions/ui/.*\.rs$' "$native_keycaps"
         hits "$list" "$allow" '^extensions/mobile/.*\.kt$' '(^|[^0-9A-Za-z_])(tween|spring|keyframes|infiniteRepeatable)\(' 'durationMillis[[:space:]]*='
         hits "$list" "$allow" '^extensions/mobile/.*\.swift$' '\.(easeIn|easeOut|easeInOut|linear|spring|interpolatingSpring|bouncy|snappy|smooth)(\(|([^0-9A-Za-z_-]|$))' 'withAnimation\(\.'
     } > "$raw"
@@ -193,6 +209,20 @@ self_test() {
     case_ rust-animation fail "printf 'el.with_animation(\"a\", Animation::new(d), f)\n' > extensions/web/src/m.rs"
     case_ rust-token pass "printf 'el.motion(kit.motion.hover)\n' > extensions/web/src/m.rs"
     case_ rust-in-ui-theme pass "printf 'let s = Spring::new(0.3, 0.1);\n' > extensions/ui/crates/ui-theme/src/m.rs"
+    mkdir -p "$base/extensions/ui/crates/ui-views/src" "$base/extensions/ui/crates/ui-components/src/palette" "$base/extensions/ui/crates/ui-tour/src"
+    case_ ui-motion-token pass "printf 'el.motion(t.motion.panel)\n' > extensions/ui/crates/ui-views/src/m.rs"
+    case_ ui-morph fail "printf 'el.motion(t.motion.morph)\n' > extensions/ui/crates/ui-views/src/m.rs"
+    case_ ui-stagger-token fail "printf 'let d = t.motion.stagger;\n' > extensions/ui/crates/ui-views/src/m.rs"
+    case_ ui-page-slide fail "printf 'let s = t.motion.page_slide;\n' > extensions/ui/crates/ui-views/src/m.rs"
+    case_ ui-backdrop-blur fail "printf 'el.backdrop_blur(t.layout.backdrop_blur)\n' > extensions/ui/crates/ui-views/src/m.rs"
+    case_ ui-matched fail "printf 'el.matched(\"title\")\n' > extensions/ui/crates/ui-views/src/m.rs"
+    case_ ui-enter-delay fail "printf 'el.enter_delay(0.06)\n' > extensions/ui/crates/ui-views/src/m.rs"
+    case_ ui-stagger-type fail "printf 'let s = Stagger::new(0.06);\n' > extensions/ui/crates/ui-views/src/m.rs"
+    case_ ui-rolling-text fail "printf 'RollingText::new(\"n\", s)\n' > extensions/ui/crates/ui-views/src/m.rs"
+    case_ ui-keycaps-type fail "printf 'Keycaps::new(\"Ctrl+N\")\n' > extensions/ui/crates/ui-views/src/m.rs"
+    case_ ui-keycaps-in-view fail "printf 'row().child(keycaps(t, \"Ctrl+N\"))\n' > extensions/ui/crates/ui-views/src/m.rs"
+    case_ ui-keycaps-in-palette pass "printf 'row().child(keycaps(t, binding))\n' > extensions/ui/crates/ui-components/src/palette/view.rs"
+    case_ ui-proof-names-them pass "printf 'el.matched(\"card\").enter_delay(0.1) // RollingText\n' > extensions/ui/crates/ui-tour/src/m.rs"
     case_ kotlin-tween fail "printf 'animateFloatAsState(1f, tween(durationMillis = 200))\n' > extensions/mobile/android/a/M.kt"
     case_ swift-ease fail "printf 'withAnimation(.easeInOut(duration: 0.2)) { }\n' > extensions/mobile/ios/M.swift"
 }

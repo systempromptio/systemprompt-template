@@ -1,0 +1,274 @@
+{
+  "part": "chat",
+  "script": "chat-flow.json",
+  "states": [
+    {
+      "screen": "chat.agents",
+      "state": "list",
+      "scenario": 6,
+      "replaces": [
+        "ChatFlowTest",
+        "ChatGalleryTest"
+      ],
+      "steps": [
+        {
+          "open": "chat.agents"
+        }
+      ],
+      "expect": [
+        {
+          "label": "scripted-agent"
+        },
+        {
+          "label": "release-notes"
+        }
+      ]
+    },
+    {
+      "screen": "chat.history",
+      "state": "list",
+      "scenario": 6,
+      "replaces": [
+        "ChatFlowTest"
+      ],
+      "steps": [
+        {
+          "open": "chat.history"
+        }
+      ],
+      "expect": [
+        {
+          "label": "Tidy the README"
+        },
+        {
+          "label": "Release notes for 0.70"
+        }
+      ]
+    },
+    {
+      "screen": "chat.conversation",
+      "state": "streaming",
+      "scenario": 6,
+      "replaces": [
+        "ChatFlowTest"
+      ],
+      "steps": [
+        {
+          "open": "chat.history"
+        },
+        {
+          "tap": "Tidy the README"
+        }
+      ],
+      "expect": [
+        {
+          "label": "Tidy the README and fix any broken links."
+        }
+      ]
+    },
+    {
+      "screen": "chat.conversation",
+      "state": "finished",
+      "scenario": 6,
+      "replaces": [
+        "ChatFlowTest"
+      ],
+      "steps": [
+        {
+          "open": "chat.history"
+        },
+        {
+          "tap": "Release notes for 0.70"
+        }
+      ],
+      "expect": [
+        {
+          "label": "Write the release notes for 0.70."
+        }
+      ]
+    },
+    {
+      "screen": "chat.conversation",
+      "state": "held",
+      "scenario": 11,
+      "replaces": [
+        "ChatFlowTest"
+      ],
+      "steps": [
+        {
+          "open": "chat.history"
+        },
+        {
+          "tap": "Fix the README links"
+        }
+      ],
+      "expect": [
+        {
+          "label": "Edit README.md: replace two broken links"
+        }
+      ]
+    }
+  ],
+  "unreached": [
+    {
+      "screen": "chat.agents",
+      "state": "loading",
+      "why": "a transient state the device cannot hold still for a dump; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
+    },
+    {
+      "screen": "chat.agents",
+      "state": "empty",
+      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of chat.agents"
+    },
+    {
+      "screen": "chat.agents",
+      "state": "error",
+      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of chat.agents"
+    },
+    {
+      "screen": "chat.agents",
+      "state": "stale",
+      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of chat.agents"
+    },
+    {
+      "screen": "chat.conversation",
+      "state": "loading",
+      "why": "a transient state the device cannot hold still for a dump; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
+    },
+    {
+      "screen": "chat.conversation",
+      "state": "empty",
+      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of chat.conversation"
+    },
+    {
+      "screen": "chat.conversation",
+      "state": "sent",
+      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of chat.conversation"
+    },
+    {
+      "screen": "chat.conversation",
+      "state": "held_opened",
+      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of chat.conversation"
+    },
+    {
+      "screen": "chat.conversation",
+      "state": "paused",
+      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of chat.conversation"
+    },
+    {
+      "screen": "chat.conversation",
+      "state": "reconnecting",
+      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of chat.conversation"
+    },
+    {
+      "screen": "chat.conversation",
+      "state": "stream_failed",
+      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of chat.conversation"
+    },
+    {
+      "screen": "chat.conversation",
+      "state": "retried",
+      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of chat.conversation"
+    },
+    {
+      "screen": "chat.conversation",
+      "state": "stopping",
+      "why": "a transient state the device cannot hold still for a dump; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
+    },
+    {
+      "screen": "chat.conversation",
+      "state": "stopped",
+      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of chat.conversation"
+    },
+    {
+      "screen": "chat.conversation",
+      "state": "control_fault",
+      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of chat.conversation"
+    },
+    {
+      "screen": "chat.conversation",
+      "state": "open_failed",
+      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of chat.conversation"
+    },
+    {
+      "screen": "chat.conversation",
+      "state": "open_refused",
+      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of chat.conversation"
+    },
+    {
+      "screen": "chat.conversation",
+      "state": "large_text",
+      "why": "a presentation the driver sets (font_scale, the keyboard, a cutout overlay, a second brand); its expected labels are written with the screen's port, when the shell draws chat.conversation"
+    },
+    {
+      "screen": "chat.composer",
+      "state": "attachments",
+      "why": "needs a platform sheet (camera, picker, notification permission) whose control labels belong to the Rune host; written with the host's port of chat.composer"
+    },
+    {
+      "screen": "chat.composer",
+      "state": "dictating",
+      "why": "a transient state the device cannot hold still for a dump; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
+    },
+    {
+      "screen": "chat.composer",
+      "state": "uploading",
+      "why": "a transient state the device cannot hold still for a dump; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
+    },
+    {
+      "screen": "chat.composer",
+      "state": "upload_failed",
+      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of chat.composer"
+    },
+    {
+      "screen": "chat.composer",
+      "state": "attachment_refused",
+      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of chat.composer"
+    },
+    {
+      "screen": "chat.composer",
+      "state": "send_refused",
+      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of chat.composer"
+    },
+    {
+      "screen": "chat.composer",
+      "state": "keyboard",
+      "why": "a presentation the driver sets (font_scale, the keyboard, a cutout overlay, a second brand); its expected labels are written with the screen's port, when the shell draws chat.composer"
+    },
+    {
+      "screen": "chat.composer",
+      "state": "keyboard_large_text",
+      "why": "a presentation the driver sets (font_scale, the keyboard, a cutout overlay, a second brand); its expected labels are written with the screen's port, when the shell draws chat.composer"
+    },
+    {
+      "screen": "chat.history",
+      "state": "loading",
+      "why": "a transient state the device cannot hold still for a dump; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
+    },
+    {
+      "screen": "chat.history",
+      "state": "empty",
+      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of chat.history"
+    },
+    {
+      "screen": "chat.history",
+      "state": "more",
+      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of chat.history"
+    },
+    {
+      "screen": "chat.history",
+      "state": "last_page",
+      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of chat.history"
+    },
+    {
+      "screen": "chat.history",
+      "state": "error",
+      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of chat.history"
+    },
+    {
+      "screen": "chat.history",
+      "state": "stale",
+      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of chat.history"
+    }
+  ]
+}

@@ -3,11 +3,22 @@
 
     <!-- The shared Rust library talks to the instance; the app itself opens no connection. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- The pairing-code scan. A device without a camera types the code instead. -->
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Dictation: the platform recogniser, asked for the first time dictation starts. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
-    <!-- The browser sign-in opens the instance's page in a Custom Tab: the browsers that offer one. -->
+    <!-- The browser sign-in opens the instance's page in a Custom Tab, and dictation the platform
+         recogniser: the apps that offer either. -->
     <queries>
         <intent>
             <action android:name="android.support.customtabs.action.CustomTabsService" />
+        </intent>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
         </intent>
     </queries>
 
@@ -15,24 +26,33 @@
         android:name=".MobileApplication"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
+        android:enableOnBackInvokedCallback="true"
         android:fullBackupContent="@xml/backup_rules"
+        android:hasCode="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.Mobile"
         android:usesCleartextTraffic="false">
 
-        <!-- The managed configuration an EMM may set: the instance the app is locked to. -->
+        <!-- The managed configuration an EMM may set (res/xml/app_restrictions.xml). -->
         <meta-data
             android:name="android.content.APP_RESTRICTIONS"
             android:resource="@xml/app_restrictions" />
 
-        <!-- singleTask: the browser sheet's redirect comes back to this one activity (onNewIntent). -->
+        <!-- Rune's activity over the one native library. singleTask: the browser sheet's redirect and a
+             notification come back to this one activity (onNewIntent). The keyboard is reported to Rune as an
+             inset (adjustNothing), and a rotation or a change of appearance keeps the activity; a font scale
+             change makes it again, so the new view reads the new scale. -->
         <activity
             android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode|keyboard|keyboardHidden|navigation|density"
             android:exported="true"
             android:launchMode="singleTask"
-            android:windowSoftInputMode="adjustResize">
+            android:windowSoftInputMode="adjustNothing">
+            <meta-data
+                android:name="dev.rune.lib_name"
+                android:value="systemprompt_ui_android" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -47,6 +67,18 @@
                     android:scheme="${applicationId}" />
             </intent-filter>
         </activity>
+
+        <!-- The camera reading a pairing code, opened by the shell through HostServices. -->
+        <activity
+            android:name=".PairingScanActivity"
+            android:exported="false" />
+
+        <!-- Rune's clipboard: image copies are served to the pasting app alone. -->
+        <provider
+            android:name="dev.rune.RuneClipboardProvider"
+            android:authorities="${applicationId}.rune.clipboard"
+            android:exported="false"
+            android:grantUriPermissions="true" />
     </application>
 
 </manifest>

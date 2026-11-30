@@ -24,6 +24,9 @@ fn problems() -> Vec<SignInProblem> {
         SignInProblem::Offline,
         SignInProblem::Incompatible,
         SignInProblem::RateLimited,
+        SignInProblem::Insecure,
+        SignInProblem::NoHarnessHost,
+        SignInProblem::NotEnabled,
         SignInProblem::Unexpected,
     ]
 }

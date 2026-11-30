@@ -2,7 +2,8 @@
 //! dialog opened and closed over a page, the two long lists U4 names, a
 //! 10,000-row transcript and a 5,000-row sidebar, each scrolled a page at a
 //! time, and the frame's and the conversation's flows over the desktop host
-//! (`frame_flows`, `talk_flows`).
+//! (`frame_flows`, `talk_flows`). Every one is held to the only motion
+//! allowed; none exists to show a flight.
 
 use systemprompt_ui_components::dialog::{ActionKind, Dialog, DialogAction};
 use systemprompt_ui_components::theme::rune::{Cx, El, GrowthSpec, ScrollSpec, Tx, col, text};
@@ -75,7 +76,7 @@ fn confirm(s: &Confirm, cx: &mut Cx<Confirm>) -> El {
 
 pub static DIALOG: Flow<Confirm> = Flow {
     id: "dialog",
-    purpose: "A dialog opens over a page and closes again",
+    purpose: "A dialog fades in over a page and out again",
     seed: Confirm::default,
     view: confirm,
     viewport: DESKTOP,
@@ -184,13 +185,11 @@ pub fn all() -> Vec<&'static dyn Audit> {
         &SIDEBAR,
         &f::SIDEBAR_COLLAPSE,
         &f::DRAWER,
-        &f::SESSION_SELECT,
         &f::INSPECTOR_COMPACT,
         &f::INSPECTOR_REGULAR,
         &f::INSPECTOR_WIDE,
         &t::STREAM_REVEAL,
         &t::TOOL_EXPAND,
         &t::APPROVAL_RESOLVE,
-        &t::FIRST_SEND,
     ]
 }

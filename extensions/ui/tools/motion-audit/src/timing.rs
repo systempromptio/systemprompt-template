@@ -37,7 +37,7 @@ pub fn p95(sorted: &[f64]) -> f64 {
 
 pub fn measure<S: 'static>(flow: &Flow<S>) -> Timing {
     let cold = Instant::now();
-    let mut rt = drive::start(flow);
+    let mut rt = drive::start(flow, false);
     rt.frame(0.0);
     let cold_start_ms = ms(cold);
     let mut times = Vec::new();
