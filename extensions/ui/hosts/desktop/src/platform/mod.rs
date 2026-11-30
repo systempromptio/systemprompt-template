@@ -1,0 +1,173 @@
+//! The native host: everything the desktop window needs from the operating
+//! system that is not a view. `cfg(target_os)` appears only in this module
+//! tree; each system has its own file with the same functions.
+//!
+//! Public surface, in the order `main` calls it. A headless run (`--snap`,
+//! `--tree`, `--script`, the in-process tour) calls none of it: ask
+//! [`is_window_run`] first.
+//!
+//! 1. [`is_window_run`]`(rune_args: &[String]) -> bool`: whether these Rune
+//!    flags open a real window. Call before anything below.
+//! 2. [`before_window`]`(identity: &'static Identity) -> Start`: before the
+//!    `App` is built. Picks the display server (Wayland, or X11 when Wayland
+//!    cannot draw pointer shapes or is forced off), installs the log file and
+//!    the rustls crypto provider, names the app to the desktop (app id, icon on
+//!    the window, taskbar, dock and switcher) and claims the single instance.
+//!    `Start::Relaunched(code)`: this process re-ran itself on X11 and must
+//!    exit with `code`. `Start::AlreadyRunning`: another process of the app
+//!    took this launch; exit 0. `Start::Primary(session)`: go on, and keep
+//!    `session` alive until [`run`] returns.
+//! 3. [`window`]`(app: App<S>, theme: &'static UiTheme, titlebar: Option<f32>)
+//!    -> App<S>`: when building the window spec, after `App::new`. Native
+//!    window controls and title-bar behaviour per system, the renderer
+//!    (GPU, or the CPU renderer when no GPU device is found), and the
+//!    first-frame check that the drawn UI family is the theme's embedded one.
+//!    `titlebar` is the height of the bar the view draws itself; pass `None`
+//!    until that bar marks its drag area with `.window_drag()` and keeps clear
+//!    of `Cx::chrome_insets`, and the native frame stays.
+//! 4. [`tray`]`(identity, handle: AppHandle<S>, new_session: fn(&mut S, &mut
+//!    Tx)) -> Option<Tray>`: on the main thread, after [`window`] and before
+//!    [`run`]; keep the returned `Tray` alive until [`run`] returns. The
+//!    tray (Windows, Linux) or menu-bar item (macOS) with Show, New session
+//!    and Quit. `None` when the system has no tray; the reason is logged.
+//! 5. [`run`]`(app: App<S>, session: Session) -> Result<(), String>`: in place
+//!    of `App::run`. A Wayland display that fails at start is retried once
+//!    over X11 in a fresh process.
+//!
+//! Outside the window run: [`info_plist::render`]`(identity) -> String` is
+//! what `harness --info-plist` (`info_plist::FLAG`) prints for the macOS
+//! bundle, and [`HARNESS`] is this build's identity (the `channel-canary`
+//! and `channel-dev` features pick the channel).
+
+mod cursor;
+mod display;
+mod fonts;
+mod icon;
+pub mod info_plist;
+mod logging;
+mod render;
+mod tls;
+mod tray;
+
+#[cfg(target_os = "linux")]
+mod linux;
+#[cfg(target_os = "macos")]
+mod macos;
+#[cfg(target_os = "windows")]
+mod windows;
+
+#[cfg(target_os = "linux")]
+use linux as os;
+#[cfg(target_os = "macos")]
+use macos as os;
+#[cfg(target_os = "windows")]
+use windows as os;
+
+#[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
+compile_error!("the desktop host has no platform module for this operating system");
+
+use systemprompt_ui_views::components::theme::UiTheme;
+use systemprompt_ui_views::components::theme::rune::{self, App, AppHandle, Tx};
+
+pub use display::Relaunch;
+pub use tray::Tray;
+
+/// What names this build to the operating system: the window's app id
+/// (Wayland `app_id`, X11 `WM_CLASS`, the Windows AppUserModelID the
+/// installer registers, the macOS bundle identifier), the name the tray and
+/// the log show, and the link scheme the installer registers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Identity {
+    pub app_id: &'static str,
+    pub display_name: &'static str,
+    pub scheme: &'static str,
+}
+
+/// This build's channel of the systemprompt brand, as
+/// `packaging/harness/windows/package.ps1` and `macos/bundle.sh` name it.
+#[cfg(not(any(feature = "channel-canary", feature = "channel-dev")))]
+pub const HARNESS: Identity = Identity {
+    app_id: "io.systemprompt.harness",
+    display_name: "systemprompt Harness",
+    scheme: "sp-harness",
+};
+#[cfg(feature = "channel-canary")]
+pub const HARNESS: Identity = Identity {
+    app_id: "io.systemprompt.harness.canary",
+    display_name: "systemprompt Harness Canary",
+    scheme: "sp-harness-canary",
+};
+#[cfg(all(feature = "channel-dev", not(feature = "channel-canary")))]
+pub const HARNESS: Identity = Identity {
+    app_id: "io.systemprompt.harness.dev",
+    display_name: "systemprompt Harness Dev",
+    scheme: "sp-harness-dev",
+};
+
+/// What [`before_window`] decided.
+#[derive(Debug)]
+pub enum Start {
+    Primary(Session),
+    AlreadyRunning,
+    Relaunched(i32),
+}
+
+/// What the host holds while the window runs: the log writer, which flushes
+/// when this drops.
+#[derive(Debug)]
+pub struct Session {
+    _log: Option<logging::Guard>,
+}
+
+pub fn is_window_run(rune_args: &[String]) -> bool {
+    !rune::tooling::Args::parse_from(rune_args.to_vec()).headless()
+}
+
+pub fn before_window(identity: &'static Identity) -> Start {
+    if let Some(code) = display::choose() {
+        return Start::Relaunched(code);
+    }
+    let log = logging::init(identity);
+    tls::install_crypto_provider();
+    display::report();
+    cursor::report();
+    rune::set_app_id(identity.app_id);
+    icon::install();
+    os::before_window(identity);
+    if !rune::single_instance(identity.app_id) {
+        tracing::info!("another process of the app took this launch");
+        return Start::AlreadyRunning;
+    }
+    Start::Primary(Session { _log: log })
+}
+
+pub fn window<S: 'static>(app: App<S>, theme: &'static UiTheme, titlebar: Option<f32>) -> App<S> {
+    let app = render::choose(app);
+    let app = os::window(app, titlebar);
+    fonts::check_on_first_frame(app, theme)
+}
+
+pub fn tray<S: 'static>(
+    identity: &'static Identity,
+    handle: AppHandle<S>,
+    new_session: fn(&mut S, &mut Tx),
+) -> Option<Tray> {
+    tray::install(identity, handle, new_session)
+}
+
+pub fn run<S: 'static>(app: App<S>, session: Session) -> Result<(), String> {
+    let result = app.try_run();
+    // Why: a relaunch over X11 claims the single instance itself, so this
+    // process lets go of it first.
+    rune::release_instance();
+    let result = match result {
+        Err(error) => match display::after_failure(&error) {
+            Relaunch::Done(0) => Ok(()),
+            Relaunch::Done(code) => Err(format!("{error}; over X11 the app exited with {code}")),
+            Relaunch::NotTried => Err(error),
+        },
+        Ok(()) => Ok(()),
+    };
+    drop(session);
+    result
+}
