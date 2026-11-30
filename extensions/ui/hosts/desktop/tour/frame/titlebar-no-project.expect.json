@@ -1,0 +1,93 @@
+{
+  "story": "titlebar-no-project",
+  "purpose": "The switcher reads No project and offers to open one",
+  "nodes": [
+    {
+      "key": "project-switcher",
+      "role": "button",
+      "label": "No project",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "titlebar",
+      "role": "banner",
+      "label": "Title bar"
+    },
+    {
+      "key": "toggle-sidebar",
+      "role": "button",
+      "label": "Hide sidebar",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "instance-name",
+      "role": "button",
+      "label": "Production"
+    },
+    {
+      "key": "sync",
+      "role": "status",
+      "label": "Synced 5 min ago"
+    },
+    {
+      "key": "sidebar",
+      "role": "navigation",
+      "label": "Sidebar",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "title",
+      "role": "heading",
+      "label": "Sessions"
+    },
+    {
+      "key": "new-session",
+      "role": "button",
+      "label": "New session"
+    },
+    {
+      "key": "empty-new-session",
+      "role": "button",
+      "label": "New session"
+    },
+    {
+      "key": "main",
+      "role": "main"
+    }
+  ],
+  "focus": [
+    "toggle-sidebar",
+    "project-switcher",
+    "instance-name",
+    "new-session",
+    "empty-new-session"
+  ],
+  "layout": [
+    {
+      "rule": "in_viewport",
+      "node": "project-switcher"
+    },
+    {
+      "rule": "in_viewport",
+      "node": "empty-new-session"
+    },
+    {
+      "rule": "one_primary"
+    },
+    {
+      "rule": "no_overflow"
+    }
+  ]
+}

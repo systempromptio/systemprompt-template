@@ -1,0 +1,85 @@
+{
+  "story": "sidebar-no-matches",
+  "purpose": "The empty list says the search hides every session and offers Clear search",
+  "nodes": [
+    {
+      "key": "sessions-no-matches",
+      "role": "group",
+      "label": "No sessions match your search",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "titlebar",
+      "role": "banner",
+      "label": "Title bar"
+    },
+    {
+      "key": "toggle-sidebar",
+      "role": "button",
+      "label": "Hide sidebar",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "project-switcher",
+      "role": "button",
+      "label": "enterprise-demo"
+    },
+    {
+      "key": "sync",
+      "role": "status",
+      "label": "Synced 5 min ago"
+    },
+    {
+      "key": "sidebar",
+      "role": "navigation",
+      "label": "Sidebar",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "title",
+      "role": "heading",
+      "label": "Sessions"
+    },
+    {
+      "key": "new-session",
+      "role": "button",
+      "label": "New session"
+    },
+    {
+      "key": "clear-search",
+      "role": "button",
+      "label": "Clear search"
+    }
+  ],
+  "focus": [
+    "toggle-sidebar",
+    "project-switcher",
+    "new-session",
+    "clear-search"
+  ],
+  "layout": [
+    {
+      "rule": "in_viewport",
+      "node": "sessions-no-matches"
+    },
+    {
+      "rule": "in_viewport",
+      "node": "clear-search"
+    },
+    {
+      "rule": "no_overflow"
+    }
+  ]
+}

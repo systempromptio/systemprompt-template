@@ -1,0 +1,59 @@
+{
+  "story": "select-session",
+  "purpose": "Selecting a row opens its session; the title leaves the row for the header",
+  "nodes": [
+    {
+      "key": "header-title-ses_00000000000000000000000001",
+      "role": "heading",
+      "label": "Fix the login flow",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "titlebar",
+      "role": "banner",
+      "label": "Title bar"
+    },
+    {
+      "key": "toggle-sidebar",
+      "role": "button",
+      "label": "Show sidebar"
+    },
+    {
+      "key": "project-switcher",
+      "role": "button",
+      "label": "enterprise-demo"
+    },
+    {
+      "key": "sync",
+      "role": "status",
+      "label": "Synced 5 min ago"
+    },
+    {
+      "key": "main",
+      "role": "main"
+    }
+  ],
+  "focus": [
+    "toggle-sidebar",
+    "project-switcher"
+  ],
+  "layout": [
+    {
+      "rule": "in_viewport",
+      "node": "header-title-ses_00000000000000000000000001"
+    },
+    {
+      "rule": "below",
+      "node": "header-title-ses_00000000000000000000000001",
+      "anchor": "titlebar"
+    }
+  ]
+}

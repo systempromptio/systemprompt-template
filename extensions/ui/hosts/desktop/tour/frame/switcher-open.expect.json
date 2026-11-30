@@ -1,0 +1,44 @@
+{
+  "story": "switcher-open",
+  "purpose": "Space on the switcher opens it as a modal that holds focus",
+  "nodes": [
+    {
+      "key": "switcher-dialog",
+      "role": "dialog",
+      "label": "Switch project",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "close",
+      "role": "button",
+      "label": "Close"
+    },
+    {
+      "key": "switcher-cancel",
+      "role": "button",
+      "label": "Cancel"
+    }
+  ],
+  "focus": [
+    "switcher-cancel",
+    "close"
+  ],
+  "layout": [
+    {
+      "rule": "focus_trapped",
+      "within": "switcher-dialog"
+    },
+    {
+      "rule": "in_viewport",
+      "node": "switcher-dialog"
+    }
+  ]
+}

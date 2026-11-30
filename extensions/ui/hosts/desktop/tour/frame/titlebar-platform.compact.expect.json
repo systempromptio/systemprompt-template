@@ -1,0 +1,118 @@
+{
+  "story": "titlebar-platform",
+  "purpose": "Window controls space, sidebar toggle, project switcher, instance and sync in one row",
+  "nodes": [
+    {
+      "key": "titlebar",
+      "role": "banner",
+      "label": "Title bar",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "toggle-sidebar",
+      "role": "button",
+      "label": "Hide sidebar",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "project-switcher",
+      "role": "button",
+      "label": "enterprise-demo"
+    },
+    {
+      "key": "sync",
+      "role": "status",
+      "label": "Synced 5 min ago"
+    },
+    {
+      "key": "sidebar",
+      "role": "navigation",
+      "label": "Sidebar",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "sessions-heading/title",
+      "role": "heading",
+      "label": "Sessions"
+    },
+    {
+      "key": "new-session",
+      "role": "button",
+      "label": "New session"
+    },
+    {
+      "key": "session-list",
+      "role": "scroll-view",
+      "label": "Session list"
+    },
+    {
+      "key": "day-Today/title",
+      "role": "heading",
+      "label": "Today"
+    },
+    {
+      "key": "session-ses_00000000000000000000000001",
+      "role": "list-box-option",
+      "label": "Fix the login flow"
+    },
+    {
+      "key": "expander",
+      "role": "button",
+      "label": "Show subtasks"
+    },
+    {
+      "key": "session-ses_00000000000000000000000003",
+      "role": "list-box-option",
+      "label": "Write the release notes"
+    },
+    {
+      "key": "day-Yesterday/title",
+      "role": "heading",
+      "label": "Yesterday"
+    },
+    {
+      "key": "session-ses_00000000000000000000000004",
+      "role": "list-box-option",
+      "label": "Draft the migration plan"
+    }
+  ],
+  "focus": [
+    "toggle-sidebar",
+    "project-switcher",
+    "new-session",
+    "session-ses_00000000000000000000000001",
+    "expander",
+    "session-ses_00000000000000000000000003",
+    "session-ses_00000000000000000000000004"
+  ],
+  "layout": [
+    {
+      "rule": "in_viewport",
+      "node": "toggle-sidebar"
+    },
+    {
+      "rule": "in_viewport",
+      "node": "project-switcher"
+    },
+    {
+      "rule": "in_viewport",
+      "node": "sync"
+    },
+    {
+      "rule": "no_overflow",
+      "within": "titlebar"
+    }
+  ]
+}

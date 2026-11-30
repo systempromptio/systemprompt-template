@@ -1,0 +1,90 @@
+{
+  "story": "sidebar-loading",
+  "purpose": "Skeleton rows in the final row shape, marked busy",
+  "nodes": [
+    {
+      "key": "sessions-loading",
+      "role": "status",
+      "label": "Loading sessions",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": true
+      }
+    },
+    {
+      "key": "titlebar",
+      "role": "banner",
+      "label": "Title bar"
+    },
+    {
+      "key": "toggle-sidebar",
+      "role": "button",
+      "label": "Hide sidebar",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "project-switcher",
+      "role": "button",
+      "label": "enterprise-demo"
+    },
+    {
+      "key": "instance-name",
+      "role": "button",
+      "label": "Production"
+    },
+    {
+      "key": "sync",
+      "role": "status",
+      "label": "Synced 5 min ago"
+    },
+    {
+      "key": "sidebar",
+      "role": "navigation",
+      "label": "Sidebar",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "title",
+      "role": "heading",
+      "label": "Sessions"
+    },
+    {
+      "key": "new-session",
+      "role": "button",
+      "label": "New session"
+    },
+    {
+      "key": "main",
+      "role": "main"
+    }
+  ],
+  "focus": [
+    "toggle-sidebar",
+    "project-switcher",
+    "instance-name",
+    "new-session"
+  ],
+  "layout": [
+    {
+      "rule": "in_viewport",
+      "node": "sessions-loading"
+    },
+    {
+      "rule": "below",
+      "node": "sessions-loading",
+      "anchor": "titlebar"
+    },
+    {
+      "rule": "no_overflow"
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "story": "header-loading",
+  "purpose": "The header row in placeholders, marked busy",
+  "nodes": [
+    {
+      "key": "header-loading",
+      "role": "status",
+      "label": "Loading session",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": true
+      }
+    },
+    {
+      "key": "titlebar",
+      "role": "banner",
+      "label": "Title bar"
+    },
+    {
+      "key": "toggle-sidebar",
+      "role": "button",
+      "label": "Show sidebar"
+    },
+    {
+      "key": "project-switcher",
+      "role": "button",
+      "label": "enterprise-demo"
+    },
+    {
+      "key": "sync",
+      "role": "status",
+      "label": "Synced 5 min ago"
+    },
+    {
+      "key": "main",
+      "role": "main"
+    }
+  ],
+  "focus": [
+    "toggle-sidebar",
+    "project-switcher"
+  ],
+  "layout": [
+    {
+      "rule": "in_viewport",
+      "node": "header-loading"
+    },
+    {
+      "rule": "no_overflow"
+    }
+  ]
+}
