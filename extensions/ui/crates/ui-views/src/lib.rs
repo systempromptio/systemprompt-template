@@ -14,6 +14,7 @@ pub mod notifications;
 #[cfg(feature = "phone")]
 pub mod phone;
 pub mod pickers;
+pub mod runs;
 pub mod settings;
 pub mod signin;
 pub mod transcript;

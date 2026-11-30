@@ -15,15 +15,19 @@ use systemprompt_mobile_app::core::{
 };
 use systemprompt_mobile_app::phone::{self as bridge, DictationReport, PhoneEvent};
 use systemprompt_screens::governance::Fix;
-use systemprompt_ui_views::components::theme::rune::{AppHandle, Tx};
+use systemprompt_ui_views::components::theme::rune::{
+    AppHandle, FileDialogOptions, FileHandleResult, Tx,
+};
 use systemprompt_ui_views::phone::{
     Dictation, DictationStop, HostAction, PhoneSession, PhoneShell, PushPermission, Route,
-    SignInAsk, approvals, camera_refused, inbox, scanned, session,
+    SignInAsk, approvals, attach, camera_refused, chat_flow, inbox, runs_flow, scanned, session,
 };
 
 use crate::approvals_feed::{call_approvals, follow_approvals, stop_approvals};
+use crate::chat_feed::{call_chat, follow_chat, stop_chat};
 use crate::gate_feed;
 use crate::inbox_feed::{call_inbox, follow_inbox, stop_inbox};
+use crate::runs_feed::{call_runs, follow_runs, stop_runs};
 
 // Why: the sign-in reports SignedIn a moment before the library hands out
 // the session; it is asked for at this pace until it is there.
@@ -146,6 +150,8 @@ impl SignInListener for SignInFeed {
             hold(|w| &mut w.session, None);
             stop_inbox();
             stop_approvals();
+            stop_chat();
+            stop_runs();
             self.handle
                 .update(|s: &mut PhoneShell, _| s.set_session(PhoneSession::default()));
         }
@@ -186,6 +192,8 @@ impl SessionListener for SessionFeed {
         let bound = session(&state, SystemTime::now());
         follow_inbox(&self.handle, bound.admitted.contains(&Feature::Inbox));
         follow_approvals(&self.handle, bound.admitted.contains(&Feature::Approvals));
+        follow_chat(&self.handle, bound.admitted.contains(&Feature::Chat));
+        follow_runs(&self.handle, bound.admitted.contains(&Feature::Runs));
         self.handle
             .update(move |s: &mut PhoneShell, _| s.set_session(bound));
     }
@@ -196,6 +204,8 @@ impl SessionListener for SessionFeed {
 pub fn perform(shell: &mut PhoneShell, _now: f64, tx: &mut Tx) -> bool {
     inbox::follow(shell);
     approvals::follow_route(shell, SystemTime::now());
+    chat_flow::follow(shell);
+    runs_flow::follow(shell);
     for action in shell.take_actions() {
         let services = bridge::services();
         match (action, services) {
@@ -216,10 +226,31 @@ pub fn perform(shell: &mut PhoneShell, _now: f64, tx: &mut Tx) -> bool {
             (HostAction::Inbox(ask), _) => call_inbox(shell, ask),
             (HostAction::SignIn(ask), _) => gate_feed::call(ask, tx),
             (HostAction::Approvals(ask), _) => call_approvals(ask),
+            (HostAction::Chat(ask), _) => call_chat(ask),
+            (HostAction::Runs(ask), _) => call_runs(ask),
+            (HostAction::PickAttachment, _) => pick(tx),
             (other, None) => eprintln!("systemprompt-ui: no platform services for {other:?}"),
         }
     }
     false
+}
+
+// Why: the system's picker hands back the file the person chose; its bytes
+// are read here and attached to the held conversation.
+fn pick(tx: &mut Tx) {
+    tx.pick_file(
+        FileDialogOptions::default(),
+        |s: &mut PhoneShell, picked: FileHandleResult, _: &mut Tx| match picked {
+            Ok(Some(file)) => match file.read_bytes() {
+                Ok(bytes) => attach(s, file.name().to_owned(), bytes),
+                Err(error) => {
+                    eprintln!("systemprompt-ui: the picked file could not be read: {error}")
+                },
+            },
+            Ok(None) => {},
+            Err(error) => eprintln!("systemprompt-ui: the file picker failed: {error:?}"),
+        },
+    );
 }
 
 fn sync() {

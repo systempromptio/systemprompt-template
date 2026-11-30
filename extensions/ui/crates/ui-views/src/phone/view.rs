@@ -6,14 +6,15 @@
 //! bottom one while it is taller, so the focused field stays above it.
 
 use systemprompt_screens::frame::{FrameModel, MainArea, TitleBarModel};
-use systemprompt_screens::sidebar::{EmptyList, SidebarModel};
 use systemprompt_ui_components::theme::current;
 use systemprompt_ui_components::theme::rune::{Cx, El, col};
 
-use super::{PhoneShell, Route, apply, destinations, gate, gate_intents, home};
+use super::{
+    PhoneShell, Route, apply, destinations, gate, gate_intents, home, sessions, sessions_filter,
+};
 use crate::frame::{
-    Destination, FrameEvents, FrameParts, SidebarParts, SizeClass, TitleBarStatus, frame, sidebar,
-    titlebar,
+    Destination, FrameEvents, FrameParts, SidebarParts, SizeClass, TitleBarStatus, frame,
+    sidebar_with, titlebar,
 };
 use crate::signin::Insets;
 
@@ -59,6 +60,7 @@ pub fn view(shell: &PhoneShell, cx: &mut Cx<PhoneShell>) -> El {
     let admitted = destinations::admitted(&session.admitted);
     let entries: Vec<Destination> = destinations::ALL
         .iter()
+        .filter(|d| d.in_drawer())
         .map(|d| Destination {
             id: d.id().to_owned(),
             label: d.label().to_owned(),
@@ -68,21 +70,26 @@ pub fn view(shell: &PhoneShell, cx: &mut Cx<PhoneShell>) -> El {
             unavailable: destinations::unavailable(session, d.feature()),
         })
         .collect();
+    let today = chrono::Utc::now().date_naive();
+    let listed = sessions::drawn(shell, today);
     let side = SidebarParts {
         destinations: &entries,
         search: None,
-        filter: None,
+        filter: sessions_filter::filter(t, shell, size),
         status,
         signed_in: session.signed_in,
         open,
-        failed: None,
+        failed: listed.failed.as_deref(),
     };
-    let page = shell.stack.top().and_then(|route| {
-        admitted
-            .iter()
-            .find(|d| d.id() == route.destination)
-            .map(|d| (route.clone(), d.page(t, shell, route, size)))
+    let top = shell.stack.top().and_then(|route| {
+        Some((
+            route,
+            admitted.iter().find(|d| d.id() == route.destination)?,
+        ))
     });
+    let header = top.and_then(|(route, d)| d.header(t, shell, route, size));
+    let docked = top.and_then(|(route, d)| d.composer(t, shell, route, size));
+    let page = top.map(|(route, d)| (route.clone(), d.page(t, shell, route, size)));
     let (main_area, main): (MainArea<Route>, El) = match page {
         Some((route, page)) => (MainArea::Screen(route), page),
         None => (
@@ -99,12 +106,12 @@ pub fn view(shell: &PhoneShell, cx: &mut Cx<PhoneShell>) -> El {
         sidebar_open: open,
         main: main_area,
     };
-    let sessions = SidebarModel::Empty(EmptyList::NoSessions);
     let mut parts = FrameParts::new(
-        titlebar(t, &bar, &status, None, size, apply),
-        sidebar(t, &sessions, side, size, apply),
+        titlebar(t, &bar, &status, header, size, apply),
+        sidebar_with(t, &listed.model, side, &listed.extras, size, apply),
         main,
     );
+    parts.composer = docked;
     parts.drawer = shell.drawer;
     parts.inspector_drawer = shell.inspector_drawer;
     parts.safe_area = insets(cx.safe_area(), cx.keyboard_inset());

@@ -1,10 +1,13 @@
 # feature
 
-One Gradle module per opt-in feature: `chat`, `runs`,
-`documents`, `preferences`. Approvals and the inbox are drawn by the Rune
-phone shell (`extensions/ui/crates/ui-views/src/phone/approvals.rs` and
+One Gradle module per opt-in feature: `documents`, `preferences`.
+Approvals and the inbox are drawn by the Rune phone shell
+(`extensions/ui/crates/ui-views/src/phone/approvals.rs` and
 `phone/inbox.rs`) and have no module here, as are the sign-in (the gate,
-`phone/gate.rs`) and home (the empty conversation, `phone/home.rs`). `api` is the contract between the
+`phone/gate.rs`), home (the empty conversation, `phone/home.rs`), chat
+(`phone/chat.rs`), runs (`phone/runs.rs`, a run being a row of the
+drawer's session list, `phone/sessions.rs`) and schedules
+(`phone/schedules.rs`). `api` is the contract between the
 shell and a feature module. The iOS project's `Features/` group is the
 counterpart, one directory per group under the same names;
 `../../shared/screens.yaml` lists the screens and states each one draws.
@@ -87,13 +90,7 @@ module is deleted only after its Rune replacement passes the same gates
 (parity, the flow and gallery tests, the tour). Until then they get fixes,
 not design polish.
 
-`runs` draws runs.list, runs.events, runs.outputs,
-runs.start and runs.schedules; `chat` draws chat.agents, chat.conversation
-(the library's ordered transcript, stop and retry, and each held call linked
-to its approval through `Routes.approval`), chat.composer (dictation through
-the platform's on-device recogniser, and camera, photo and file attachments
-through its pickers, handed to the library as bytes, which it measures and
-uploads) and chat.history. The reference build links no push provider, so
+The reference build links no push provider, so
 `PushTokens.source` (in `:app`) is null and the Rune inbox says this build
 cannot receive push; a fork that adds one sets it. `documents` draws documents.list (the listing, searched by
 name, its next page read on request) and documents.document (a document's

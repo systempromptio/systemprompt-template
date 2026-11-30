@@ -5,7 +5,8 @@
 
 use std::f32::consts::FRAC_PI_2;
 
-use systemprompt_screens::sidebar::SessionEntry;
+use systemprompt_screens::sidebar::{RowNotice, SessionEntry};
+use systemprompt_ui_components::chip::{Chip, ChipTone};
 use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::indicators::StatusDot;
 use systemprompt_ui_components::theme::Tokens;
@@ -37,6 +38,7 @@ fn frame(t: &Tokens, key: String, depth: u8, size: SizeClass) -> El {
 pub(super) fn session<S: 'static>(
     t: &Tokens,
     entry: &SessionEntry,
+    pending: u32,
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
@@ -51,7 +53,7 @@ pub(super) fn session<S: 'static>(
     )
     .role("option")
     .label(title)
-    .description(if entry.busy { strings::RUNNING } else { "" })
+    .description(describe(entry, pending))
     .focus_selected(entry.selected);
     if entry.selected {
         // Why: the selected row is the accent's selection tint (the accent at
@@ -89,6 +91,23 @@ pub(super) fn session<S: 'static>(
             .min_w(s.none)
             .child(label),
     );
+    // Why: the mode a session runs in and what it waits on are chips at its
+    // trailing edge, a failure in the danger tone; each shrinks before the
+    // title does not.
+    if let Some(mode) = entry.mode {
+        let words = strings::mode(mode.as_str());
+        root = root.child(chip(t, "mode", words, ChipTone::Neutral, size));
+    }
+    if pending > 0 {
+        root = root.child(
+            chip(t, "pending", pending.to_string(), ChipTone::Warning, size)
+                .help(strings::waiting_approvals(pending)),
+        );
+    }
+    if entry.notice == Some(RowNotice::Failed) {
+        let words = strings::FAILED.to_owned();
+        root = root.child(chip(t, "failed", words, ChipTone::Danger, size));
+    }
     // Why: a running session shows the kit's status dot, the view's one
     // running indicator, which Rune holds still under reduced motion.
     if entry.busy {
@@ -117,6 +136,35 @@ pub(super) fn session<S: 'static>(
             tx.focus_when_shown(INPUT_KEY, ring);
         }
     })
+}
+
+fn chip(t: &Tokens, key: &str, words: String, tone: ChipTone, size: SizeClass) -> El {
+    Chip::new(key.to_owned(), words)
+        .tone(tone)
+        .size_class(size)
+        .build(t)
+        .a11y_hidden()
+        .shrink()
+        .min_w(t.layout.space.none)
+        .clip_soft(t.layout.space.none)
+}
+
+// Why: what the row's chips and dot say, read with its title.
+fn describe(entry: &SessionEntry, pending: u32) -> String {
+    let mut parts: Vec<String> = Vec::new();
+    if let Some(mode) = entry.mode {
+        parts.push(strings::mode(mode.as_str()));
+    }
+    if entry.busy {
+        parts.push(strings::RUNNING.to_owned());
+    }
+    if pending > 0 {
+        parts.push(strings::waiting_approvals(pending));
+    }
+    if entry.notice == Some(RowNotice::Failed) {
+        parts.push(strings::FAILED.to_owned());
+    }
+    parts.join(", ")
 }
 
 // Why: Right opens a closed parent and Left closes an open one, as a tree

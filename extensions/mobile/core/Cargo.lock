@@ -1924,7 +1924,7 @@ dependencies = [
 [[package]]
 name = "systemprompt-client"
 version = "0.87.0"
-source = "git+https://github.com/systempromptio/systemprompt-core?rev=7135dbaa8db158aff816d301b89b096d4816bc47#7135dbaa8db158aff816d301b89b096d4816bc47"
+source = "git+https://github.com/systempromptio/systemprompt-core?rev=cfa9e9e69e511f896c600c6a5273b1cad4e8d911#cfa9e9e69e511f896c600c6a5273b1cad4e8d911"
 dependencies = [
  "chrono",
  "futures",
@@ -1944,7 +1944,7 @@ dependencies = [
 [[package]]
 name = "systemprompt-device"
 version = "0.87.0"
-source = "git+https://github.com/systempromptio/systemprompt-core?rev=7135dbaa8db158aff816d301b89b096d4816bc47#7135dbaa8db158aff816d301b89b096d4816bc47"
+source = "git+https://github.com/systempromptio/systemprompt-core?rev=cfa9e9e69e511f896c600c6a5273b1cad4e8d911#cfa9e9e69e511f896c600c6a5273b1cad4e8d911"
 dependencies = [
  "async-trait",
  "aws-lc-rs",
@@ -1983,7 +1983,7 @@ dependencies = [
 [[package]]
 name = "systemprompt-harness"
 version = "0.87.0"
-source = "git+https://github.com/systempromptio/systemprompt-core?rev=7135dbaa8db158aff816d301b89b096d4816bc47#7135dbaa8db158aff816d301b89b096d4816bc47"
+source = "git+https://github.com/systempromptio/systemprompt-core?rev=cfa9e9e69e511f896c600c6a5273b1cad4e8d911#cfa9e9e69e511f896c600c6a5273b1cad4e8d911"
 dependencies = [
  "async-trait",
  "base64",
@@ -2010,7 +2010,7 @@ dependencies = [
 [[package]]
 name = "systemprompt-identifiers"
 version = "0.87.0"
-source = "git+https://github.com/systempromptio/systemprompt-core?rev=7135dbaa8db158aff816d301b89b096d4816bc47#7135dbaa8db158aff816d301b89b096d4816bc47"
+source = "git+https://github.com/systempromptio/systemprompt-core?rev=cfa9e9e69e511f896c600c6a5273b1cad4e8d911#cfa9e9e69e511f896c600c6a5273b1cad4e8d911"
 dependencies = [
  "chrono",
  "schemars",
@@ -2023,12 +2023,13 @@ dependencies = [
 [[package]]
 name = "systemprompt-mobile"
 version = "0.87.0"
-source = "git+https://github.com/systempromptio/systemprompt-core?rev=7135dbaa8db158aff816d301b89b096d4816bc47#7135dbaa8db158aff816d301b89b096d4816bc47"
+source = "git+https://github.com/systempromptio/systemprompt-core?rev=cfa9e9e69e511f896c600c6a5273b1cad4e8d911#cfa9e9e69e511f896c600c6a5273b1cad4e8d911"
 dependencies = [
  "chrono",
  "jni",
  "paranoid-android",
  "rustls",
+ "security-framework",
  "semver",
  "serde_json",
  "systemprompt-client",
@@ -2057,7 +2058,7 @@ dependencies = [
 [[package]]
 name = "systemprompt-models"
 version = "0.87.0"
-source = "git+https://github.com/systempromptio/systemprompt-core?rev=7135dbaa8db158aff816d301b89b096d4816bc47#7135dbaa8db158aff816d301b89b096d4816bc47"
+source = "git+https://github.com/systempromptio/systemprompt-core?rev=cfa9e9e69e511f896c600c6a5273b1cad4e8d911#cfa9e9e69e511f896c600c6a5273b1cad4e8d911"
 dependencies = [
  "async-trait",
  "base64",
@@ -2087,7 +2088,7 @@ dependencies = [
 [[package]]
 name = "systemprompt-provider-contracts"
 version = "0.87.0"
-source = "git+https://github.com/systempromptio/systemprompt-core?rev=7135dbaa8db158aff816d301b89b096d4816bc47#7135dbaa8db158aff816d301b89b096d4816bc47"
+source = "git+https://github.com/systempromptio/systemprompt-core?rev=cfa9e9e69e511f896c600c6a5273b1cad4e8d911#cfa9e9e69e511f896c600c6a5273b1cad4e8d911"
 dependencies = [
  "async-trait",
  "chrono",
@@ -2104,7 +2105,7 @@ dependencies = [
 [[package]]
 name = "systemprompt-screens"
 version = "0.87.0"
-source = "git+https://github.com/systempromptio/systemprompt-core?rev=7135dbaa8db158aff816d301b89b096d4816bc47#7135dbaa8db158aff816d301b89b096d4816bc47"
+source = "git+https://github.com/systempromptio/systemprompt-core?rev=cfa9e9e69e511f896c600c6a5273b1cad4e8d911#cfa9e9e69e511f896c600c6a5273b1cad4e8d911"
 dependencies = [
  "chrono",
  "serde",
@@ -2117,7 +2118,7 @@ dependencies = [
 [[package]]
 name = "systemprompt-traits"
 version = "0.87.0"
-source = "git+https://github.com/systempromptio/systemprompt-core?rev=7135dbaa8db158aff816d301b89b096d4816bc47#7135dbaa8db158aff816d301b89b096d4816bc47"
+source = "git+https://github.com/systempromptio/systemprompt-core?rev=cfa9e9e69e511f896c600c6a5273b1cad4e8d911#cfa9e9e69e511f896c600c6a5273b1cad4e8d911"
 dependencies = [
  "arc-swap",
  "async-trait",
