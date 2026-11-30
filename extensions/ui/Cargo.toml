@@ -85,6 +85,15 @@ sctk-adwaita = { git = "https://github.com/anomalyco/rune", rev = "7b4354bbbab51
 wgpu-hal = { git = "https://github.com/anomalyco/rune", rev = "7b4354bbbab514357c23e9eee29f9aa67cadac09" }
 winit = { git = "https://github.com/anomalyco/rune", rev = "7b4354bbbab514357c23e9eee29f9aa67cadac09" }
 
+# The tour runner's profile (scripts/ui/tour.sh --states-*): optimised, so
+# the whole state matrix runs in minutes, with debug assertions and overflow
+# checks kept on, so it fails where a debug build would.
+[profile.tour]
+inherits = "release"
+debug-assertions = true
+overflow-checks = true
+incremental = true
+
 # Dated temporary patches, inert. One entry per crate, in this form:
 #   [[workspace.metadata.temporary-rune-patch.entries]]
 #   crate = "winit"
