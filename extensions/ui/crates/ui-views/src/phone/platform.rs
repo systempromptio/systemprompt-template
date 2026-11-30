@@ -7,6 +7,8 @@
 
 use systemprompt_screens::governance::Fix;
 
+use super::inbox::InboxAsk;
+
 /// Why dictation stopped without words.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DictationStop {
@@ -34,7 +36,7 @@ pub struct Platform {
 }
 
 /// What the shell asks the host to do outside the view.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum HostAction {
     /// Carry out the fix a failed sync offers.
     Fix(Fix),
@@ -42,4 +44,6 @@ pub enum HostAction {
     StartDictation,
     StopDictation,
     RequestPushToken,
+    /// Call the library's inbox for a press in the Inbox destination.
+    Inbox(InboxAsk),
 }
