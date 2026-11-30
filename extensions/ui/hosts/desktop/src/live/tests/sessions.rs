@@ -47,6 +47,7 @@ fn reopened(open: &SessionId) -> LiveApp {
         project: Some("/work/acme".into()),
         prefs: Prefs { window: Some(window), ..Prefs::default() },
         default_instance: None,
+        ..Start::default()
     });
     app.take_effects();
     app
@@ -110,15 +111,18 @@ fn selecting_a_session_loads_it_once() {
 }
 
 #[test]
-fn a_new_session_leaves_the_open_one_and_keeps_the_draft() {
+fn a_new_session_leaves_the_open_one_and_keeps_its_draft_for_it() {
     let mut app = signed_in();
     intents::frame(&mut app, FrameIntent::SelectSession(session(1)));
     app.take_effects();
     app.composer.draft = TextEdit::new("Next question");
     intents::frame(&mut app, FrameIntent::NewSession);
     assert!(app.open.is_none());
-    assert_eq!(app.composer.draft.text, "Next question");
+    // Why: drafts are per session; the new session starts with its own.
+    assert_eq!(app.composer.draft.text, "");
     assert!(matches!(&app.take_effects()[..], [Effect::FocusInput]));
+    intents::frame(&mut app, FrameIntent::SelectSession(session(1)));
+    assert_eq!(app.composer.draft.text, "Next question");
 }
 
 #[test]

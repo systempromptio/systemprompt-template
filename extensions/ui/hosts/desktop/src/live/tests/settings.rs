@@ -85,6 +85,7 @@ fn a_scheme_that_could_not_be_written_goes_back_with_its_cause() {
     let mut app = opened();
     apply(&mut app, SettingsIntent::SetTheme(ThemeChoice::Light));
     assert!(!app.dark(true));
+    app.take_effects();
     app.on(Event::PrefsSaved(Err("the disk is full".to_owned())));
     assert_eq!(app.settings.theme, ThemeChoice::System);
     assert!(matches!(app.settings.saves.get(SCHEME_KEY), SaveState::Refused { cause } if cause.contains("full")));
