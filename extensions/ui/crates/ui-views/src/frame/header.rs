@@ -17,7 +17,7 @@ use systemprompt_ui_components::theme::rune::{El, Transition, col, el, row, text
 use systemprompt_ui_components::theme::rune_kit::RollingText;
 
 use super::motion::shared_title;
-use super::{Dispatch, FrameIntent, SizeClass, strings};
+use super::{Dispatch, FrameIntent, SizeClass, hit_target, strings};
 
 // Why: the share of the title slot the loading line takes, about the length
 // of a typical session title, so the reveal reads as the same line filling.
@@ -46,7 +46,7 @@ pub fn session_header<S: 'static>(
         .role("group")
         .label(strings::SESSION_HEADER)
         .w_full()
-        .min_h(t.layout.row_tall.max(size.hit_target(t)))
+        .min_h(t.layout.row_tall.max(hit_target(t, size)))
         .px(s.md)
         .py(s.xs)
         .center_y()
