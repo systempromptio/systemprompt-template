@@ -4,7 +4,8 @@
 // home; the session header on one line; the composer's action row on one
 // line at control height; and Send's disabled skin.
 
-use systemprompt_ui_views::components::theme::rune::{ElementInfo, Runtime};
+use systemprompt_ui_views::components::theme::rune::{ElementInfo, Key, KeyEvent, Mods, Runtime};
+use systemprompt_ui_views::composer::INPUT_KEY;
 
 use crate::conv::{BRAND, PHONE, SessionHost, WIDE, at, find, has, matrix, run_at};
 
@@ -189,4 +190,33 @@ fn a_disabled_send_wears_the_quiet_disabled_skin() {
         let send = find(&rt, "send");
         assert_ne!(send.fill, accent, "{brand:?} {dark}: a faded brand block");
     }
+}
+
+#[test]
+fn picking_a_session_in_the_compact_drawer_moves_focus_to_its_composer() {
+    let mut host = SessionHost::sized(BRAND, false, PHONE);
+    host.drawer.open();
+    let key = format!("session-{}", host.session.as_str());
+    let mut rt = run_at(host, PHONE);
+    for _ in 0..60 {
+        rt.frame(1.0 / 60.0);
+    }
+    rt.update(move |_, tx| tx.focus(key.clone(), true));
+    rt.frame(0.0);
+    rt.key(KeyEvent {
+        key: Key::Enter,
+        mods: Mods::default(),
+    });
+    for _ in 0..60 {
+        rt.frame(1.0 / 60.0);
+    }
+    let focused = rt
+        .elements()
+        .into_iter()
+        .find(|e| e.focused && !e.exiting)
+        .map(|e| e.path);
+    assert!(
+        focused.as_deref().is_some_and(|p| p.contains(INPUT_KEY)),
+        "focus at {focused:?}"
+    );
 }

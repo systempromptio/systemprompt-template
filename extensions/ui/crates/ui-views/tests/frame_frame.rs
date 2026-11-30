@@ -185,15 +185,17 @@ fn size_class_is_the_kits() {
     assert_eq!(SizeClass::from_width(PHONE.0), SizeClass::Compact);
 }
 
-// The kit's Wide starts at 1280 pt; core's SizeClass starts it at 1200. The
-// frame reads the kit's, so a window between the two is Regular here (an
-// overlay inspector) and Wide to core. This holds the kit's edge until the
-// two agree.
+// The kit's size classes read core's breakpoints, so the frame and core
+// agree on every width: Wide from 1200 pt.
 #[test]
-fn wide_starts_at_the_kits_1280_not_cores_1200() {
-    assert_eq!(SizeClass::from_width(1200.0), SizeClass::Regular);
-    assert_eq!(SizeClass::from_width(1279.0), SizeClass::Regular);
-    assert_eq!(SizeClass::from_width(1280.0), SizeClass::Wide);
+fn wide_starts_at_cores_1200() {
+    use systemprompt_harness::client::screen::size_class as core;
+    for width in [599.0, 600.0, 1199.0, 1200.0, 1600.0] {
+        let ours = SizeClass::from_width(width);
+        let theirs = core::SizeClass::from_width(width);
+        assert_eq!(ours.is_compact(), theirs.is_compact(), "{width}");
+        assert_eq!(ours.is_wide(), theirs == core::SizeClass::Wide, "{width}");
+    }
 }
 
 fn index(rt: &Runtime<Host>, key: &str) -> Option<usize> {

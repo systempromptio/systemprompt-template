@@ -113,7 +113,11 @@ pub fn apply_c(host: &mut SessionHost, intent: ComposerIntent) {
     host.c_intents.push(intent);
 }
 
+// The host's side of a pick in the compact drawer: it closes.
 pub fn apply_f(host: &mut SessionHost, intent: FrameIntent) {
+    if matches!(intent, FrameIntent::SelectSession(_)) {
+        host.drawer.close();
+    }
     host.f_intents.push(intent);
 }
 
