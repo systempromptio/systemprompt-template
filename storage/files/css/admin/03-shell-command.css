@@ -1,0 +1,25 @@
+@layer components {
+
+/* The palette's visible door: the same dialog Ctrl or Cmd K opens. */
+.sp-topbar__command {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-space-2);
+    padding: var(--sp-space-2) var(--sp-space-3);
+    border: var(--sp-card-border-width) solid var(--sp-border-subtle);
+    border-radius: var(--sp-radius-full);
+    background: var(--sp-bg-surface-raised);
+    color: var(--sp-text-secondary);
+    font: inherit;
+    font-size: var(--sp-text-sm);
+    cursor: pointer;
+    transition: border-color var(--sp-duration-fast) var(--sp-ease-in-out), color var(--sp-duration-fast) var(--sp-ease-in-out);
+}
+
+.sp-topbar__command:hover {
+    border-color: var(--sp-border-default);
+    color: var(--sp-text-primary);
+}
+
+}

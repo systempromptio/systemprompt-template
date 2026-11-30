@@ -21,4 +21,12 @@ export const initCommands = () => {
     sheet.open();
   };
   initShortcuts({ openPalette, openSheet });
+  for (const button of document.querySelectorAll('[data-action="palette-open"]')) {
+    button.addEventListener('click', () => palette.open());
+  }
+  // Why: the keycap names the modifier this keyboard has; Ctrl K is what the
+  // server draws, so only Apple platforms change it.
+  if (/Mac|iPhone|iPad/.test(navigator.platform)) {
+    for (const cap of document.querySelectorAll('[data-palette-keycap]')) cap.textContent = '⌘ K';
+  }
 };
