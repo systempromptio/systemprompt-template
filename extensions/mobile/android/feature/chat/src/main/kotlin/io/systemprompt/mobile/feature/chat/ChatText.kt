@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import io.systemprompt.mobile.design.RunStatus
+import java.time.Instant
 import uniffi.systemprompt_mobile.ChatSendFault
 import uniffi.systemprompt_mobile.FeatureFault
 import uniffi.systemprompt_mobile.Limit
@@ -11,7 +12,6 @@ import uniffi.systemprompt_mobile.MessageRole
 import uniffi.systemprompt_mobile.StreamPhase
 import uniffi.systemprompt_mobile.ToolActivity
 import uniffi.systemprompt_mobile.TransportFailure
-import java.time.Instant
 
 /** The message a fault is drawn as. */
 @Composable

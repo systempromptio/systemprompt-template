@@ -28,6 +28,7 @@ import io.systemprompt.mobile.design.IconTile
 import io.systemprompt.mobile.design.MessageBubble
 import io.systemprompt.mobile.design.RunStatus
 import io.systemprompt.mobile.design.StatusChip
+import java.time.Instant
 import uniffi.systemprompt_mobile.ChatMessage
 import uniffi.systemprompt_mobile.ConversationSnapshot
 import uniffi.systemprompt_mobile.HeldCall
@@ -35,7 +36,6 @@ import uniffi.systemprompt_mobile.MessageRole
 import uniffi.systemprompt_mobile.SentMessage
 import uniffi.systemprompt_mobile.ToolActivity
 import uniffi.systemprompt_mobile.TranscriptItem
-import java.time.Instant
 
 // Why: the keys name an entry of the library's lists by its position; the library only appends to each list, so a
 // position names the same entry for as long as the conversation is drawn, and two entries can never share a key.

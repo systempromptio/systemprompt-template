@@ -1,6 +1,7 @@
 package io.systemprompt.mobile.feature.chat
 
 import io.systemprompt.mobile.design.RunStatus
+import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -13,7 +14,6 @@ import uniffi.systemprompt_mobile.MobileException
 import uniffi.systemprompt_mobile.StreamPhase
 import uniffi.systemprompt_mobile.ToolActivity
 import uniffi.systemprompt_mobile.TransportFailure
-import java.time.Instant
 
 class ChatTextTest {
     @Test
