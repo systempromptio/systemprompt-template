@@ -14,7 +14,7 @@ use systemprompt_ui_views::components::theme::rune::{ElementInfo, Runtime};
 use systemprompt_ui_views::composer::SendPhase;
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::transcript::{
-    ApprovalFacts, ApprovalPhase, Decision, Load, RowKind, Saved, ShapeKind, ShapeRow,
+    ApprovalDecision, ApprovalFacts, ApprovalPhase, Load, RowKind, Saved, ShapeKind, ShapeRow,
     TranscriptState,
 };
 
@@ -82,11 +82,11 @@ const CELLS: &[Cell] = &[
         h.transcript = phase(ApprovalPhase::ConfirmingAlways)
     }),
     ("decided", |h| {
-        h.transcript = phase(ApprovalPhase::Decided(Decision::Allowed))
+        h.transcript = phase(ApprovalPhase::Decided(ApprovalDecision::Allowed))
     }),
     ("elsewhere", |h| {
         h.transcript = phase(ApprovalPhase::DecidedElsewhere {
-            decision: Decision::Denied,
+            decision: ApprovalDecision::Denied,
             by: Some("Sam".to_owned()),
         });
     }),
@@ -199,6 +199,11 @@ fn deciding_disables_the_other_answer_and_settling_replaces_the_actions() {
         let rt = cell(BRAND, false, *setup);
         assert!(has(&rt, "approval-outcome"), "{name}");
         assert!(!has(&rt, "approve-call_4"), "{name} still offers Approve");
+        for gone in ["fact-grant", "fact-lapses"] {
+            assert!(!has(&rt, gone), "{name} keeps the pending {gone}");
+        }
+        let decided = find(&rt, "fact-decided").label.unwrap_or_default();
+        assert!(decided.contains("UTC"), "{name}: {decided}");
     }
     let rt = cell(BRAND, false, CELLS[7].1);
     assert_eq!(
@@ -265,7 +270,12 @@ fn offline_is_one_truth_with_when_why_and_what_waits() {
             .unwrap_or_default()
             .starts_with('2')
     );
-    assert!(has(&rt, "queued-0") && has(&rt, "queued-1"));
+    assert!(
+        has(&rt, "queued-0") && !has(&rt, "queued-1"),
+        "a decision listed in the queue"
+    );
+    assert!(has(&rt, "offline-decisions"));
+    assert!(!has(&rt, "offline-title"), "a second connection strip");
 }
 
 #[test]
@@ -392,5 +402,21 @@ fn a_long_title_cuts_at_its_end_and_the_changes_keep_their_size() {
     assert!(
         title.truncate && title.text_cut,
         "the long title is not cut"
+    );
+}
+
+#[test]
+fn a_queued_decision_waits_on_its_card_and_says_what_a_lapse_does() {
+    let rt = cell(BRAND, false, |h| {
+        h.transcript = phase(ApprovalPhase::Queued(ApprovalDecision::Allowed));
+    });
+    let words = find(&rt, "approval-sending").text.unwrap_or_default();
+    assert!(
+        words.contains("Queued") && words.contains("lapses"),
+        "{words}"
+    );
+    assert!(
+        find(&rt, "deny-call_4").opacity < 0.99,
+        "the other answer stays live"
     );
 }

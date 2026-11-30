@@ -16,14 +16,15 @@ use systemprompt_ui_components::surface::{Elevation, Notch, Surface};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, row, text};
 
-use super::approval_parts::{actions, facts, outcome, widen_confirm};
+use super::approval_facts::{facts, outcome};
+use super::approval_parts::{actions, widen_confirm};
 use super::{Dispatch, TranscriptIntent, strings};
 use crate::look;
 use systemprompt_ui_components::size_class::SizeClass;
 
 /// How an answer was recorded.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Decision {
+pub enum ApprovalDecision {
     Allowed,
     AllowedForSession,
     AllowedAlways,
@@ -42,9 +43,10 @@ pub enum ApprovalPhase {
     Refused {
         cause: String,
     },
-    Decided(Decision),
+    Queued(ApprovalDecision),
+    Decided(ApprovalDecision),
     DecidedElsewhere {
-        decision: Decision,
+        decision: ApprovalDecision,
         by: Option<String>,
     },
     TimedOut,
@@ -55,7 +57,7 @@ impl ApprovalPhase {
     pub const fn in_flight(&self) -> bool {
         matches!(
             self,
-            Self::Approving | Self::Denying | Self::ApprovingAlways
+            Self::Approving | Self::Denying | Self::ApprovingAlways | Self::Queued(_)
         )
     }
 
@@ -77,6 +79,7 @@ pub struct ApprovalFacts {
     pub agent: Option<String>,
     pub rule: Option<String>,
     pub lapses_in_ms: Option<i64>,
+    pub decided_at_ms: Option<i64>,
 }
 
 /// A request from core awaiting the person's answer, keyed by its tool call.
@@ -153,6 +156,7 @@ fn status(t: &Tokens, phase: &ApprovalPhase) -> Option<El> {
     let words = match phase {
         ApprovalPhase::Denying => strings::DENYING,
         ApprovalPhase::Approving | ApprovalPhase::ApprovingAlways => strings::APPROVING,
+        ApprovalPhase::Queued(_) => strings::QUEUED_DECISION,
         _ if phase.is_settled() => return None,
         _ => "",
     };

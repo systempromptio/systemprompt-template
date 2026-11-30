@@ -37,8 +37,8 @@
     },
     {
       "key": "sync",
-      "role": "status",
-      "label": "Sync failed 2 min ago: the instance is unreachable"
+      "role": "button",
+      "label": "Offline since 2 min ago: the instance is unreachable"
     },
     {
       "key": "sync-banner",
@@ -101,6 +101,7 @@
   "focus": [
     "toggle-sidebar",
     "project-switcher",
+    "sync",
     "sync-fix",
     "input",
     "attach",

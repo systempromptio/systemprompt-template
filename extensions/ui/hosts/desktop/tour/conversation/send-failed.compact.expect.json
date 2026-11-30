@@ -5,7 +5,7 @@
     {
       "key": "send-failed",
       "role": "alert",
-      "label": "Message not sent",
+      "label": "Message not sent: The instance did not answer. Your message is kept here. Send it again when ready.",
       "states": {
         "disabled": false,
         "checked": false,
@@ -37,7 +37,7 @@
     },
     {
       "key": "sync",
-      "role": "status",
+      "role": "button",
       "label": "Synced 5 min ago"
     },
     {
@@ -142,6 +142,7 @@
   "focus": [
     "toggle-sidebar",
     "project-switcher",
+    "sync",
     "changes",
     "toggle-inspector",
     "toggle-prt_00000000000000000000000005",

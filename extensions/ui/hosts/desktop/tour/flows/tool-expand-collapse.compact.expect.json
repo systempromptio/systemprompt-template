@@ -37,7 +37,7 @@
     },
     {
       "key": "sync",
-      "role": "status",
+      "role": "button",
       "label": "Synced 5 min ago"
     },
     {
@@ -144,6 +144,7 @@
     "model-chip",
     "toggle-sidebar",
     "project-switcher",
+    "sync",
     "changes",
     "toggle-inspector",
     "toggle-prt_00000000000000000000000005",

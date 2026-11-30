@@ -9,9 +9,11 @@
 //! the session here; it hands the host a [`TranscriptIntent`].
 
 mod approval;
+mod approval_facts;
 mod approval_parts;
 mod bindings;
 mod body;
+mod clock;
 mod message;
 mod meta;
 mod row;
@@ -23,7 +25,7 @@ mod tool;
 mod viewport;
 
 pub use approval::{
-    ApprovalFacts, ApprovalPhase, CardFrame, Decision, PendingApproval, approval_card,
+    ApprovalDecision, ApprovalFacts, ApprovalPhase, CardFrame, PendingApproval, approval_card,
     approval_card_in, approval_match,
 };
 pub use bindings::{Binding, IntoMake, Make, Reach, chord, palette, transcript_bindings};

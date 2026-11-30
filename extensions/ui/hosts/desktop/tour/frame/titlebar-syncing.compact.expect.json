@@ -4,7 +4,7 @@
   "nodes": [
     {
       "key": "sync",
-      "role": "status",
+      "role": "button",
       "label": "Syncing",
       "states": {
         "disabled": false,
@@ -91,6 +91,7 @@
   "focus": [
     "toggle-sidebar",
     "project-switcher",
+    "sync",
     "input",
     "attach",
     "model-chip",

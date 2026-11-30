@@ -9,7 +9,7 @@
 mod fixture;
 mod scenes;
 
-use scenes::{CLASS, LibraryDemo, Page, SCENES, WIDTH};
+use scenes::{CLASS, LibraryDemo, LibraryPage, SCENES, WIDTH};
 use systemprompt_harness::client::screen::frame::{FrameModel, MainArea, TitleBarModel};
 use systemprompt_harness::client::screen::governance::{Ago, InstanceName, SyncLine};
 use systemprompt_harness::client::screen::sidebar::SidebarModel;
@@ -42,7 +42,7 @@ const BRAIN: BrainHost<LibraryDemo> = BrainHost {
     send: brain_send,
 };
 
-fn destinations(page: Page) -> Vec<Destination> {
+fn destinations(page: LibraryPage) -> Vec<Destination> {
     let d = |id: &str, label: &str, icon, count, selected| Destination {
         id: id.to_owned(),
         label: label.to_owned(),
@@ -58,13 +58,19 @@ fn destinations(page: Page) -> Vec<Destination> {
             Some(1),
             false,
         ),
-        d("drive", "Drive", &glyphs::FOLDER, None, page == Page::Drive),
+        d(
+            "drive",
+            "Drive",
+            &glyphs::FOLDER,
+            None,
+            page == LibraryPage::Drive,
+        ),
         d(
             "brain",
             "Brain",
             &glyphs::SPARKLE,
             Some(2),
-            page == Page::Brain,
+            page == LibraryPage::Brain,
         ),
         d("settings", "Settings", &kit_glyphs::GEAR, None, false),
     ]
@@ -104,7 +110,7 @@ fn view(state: &LibraryDemo, cx: &mut Cx<LibraryDemo>) -> El {
         open,
     };
     let (main, inspector) = match state.page {
-        Page::Drive => (
+        LibraryPage::Drive => (
             drive_page(t, &state.drive, &state.drive_search, DRIVE, size),
             state
                 .drive
@@ -112,7 +118,7 @@ fn view(state: &LibraryDemo, cx: &mut Cx<LibraryDemo>) -> El {
                 .as_ref()
                 .map(|p| drive_preview(t, p, size, drive_send)),
         ),
-        Page::Brain => (
+        LibraryPage::Brain => (
             brain_page(t, &state.brain, &state.brain_search, BRAIN, size),
             state
                 .brain
@@ -136,8 +142,8 @@ fn view(state: &LibraryDemo, cx: &mut Cx<LibraryDemo>) -> El {
         gated: false,
         sidebar_open: open,
         main: MainArea::Screen(match state.page {
-            Page::Drive => "drive",
-            Page::Brain => "brain",
+            LibraryPage::Drive => "drive",
+            LibraryPage::Brain => "brain",
         }),
     };
     let events = FrameEvents {

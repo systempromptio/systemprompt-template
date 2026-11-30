@@ -69,7 +69,7 @@ fn mark(t: &Tokens, phase: &Phase) -> El {
     let k = &t.kit;
     match phase {
         Phase::Pending => StatusDot::new("tool-state", Tone::Neutral, strings::WAITING).build(t),
-        Phase::Running => StatusDot::new("tool-state", Tone::Accent, strings::RUNNING)
+        Phase::Running => StatusDot::new("tool-state", Tone::Info, strings::RUNNING)
             .pulse(true)
             .build(t),
         Phase::Done => icon(&glyphs::CHECK_SMALL, t.icons.sm)

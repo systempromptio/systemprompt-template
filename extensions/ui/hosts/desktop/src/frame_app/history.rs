@@ -9,7 +9,7 @@ use systemprompt_engine::store::{
 };
 use systemprompt_engine::tools::PermissionRequest;
 use systemprompt_ui_views::transcript::{
-    ApprovalPhase, Load, PendingApproval, Source, TranscriptRows, TranscriptState,
+    ApprovalFacts, ApprovalPhase, Load, PendingApproval, Source, TranscriptRows, TranscriptState,
 };
 
 // Why: midday, so a message a day and a half old falls on the day before
@@ -176,6 +176,7 @@ impl History {
                 title: title.to_owned(),
                 metadata: JsonMap::new().into(),
             },
+            facts: ApprovalFacts::default(),
             phase: ApprovalPhase::Asking,
         });
         self

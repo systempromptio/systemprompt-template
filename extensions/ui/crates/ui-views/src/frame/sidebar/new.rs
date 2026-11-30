@@ -23,14 +23,25 @@ pub(super) fn new_session<S: 'static>(t: &Tokens, size: SizeClass, send: Dispatc
         command(FrameIntent::NewSession.command_id()).and_then(FrameCommand::keybind_label)
     };
     let mut button = Button::new(strings::NEW_SESSION)
-        .variant(ButtonVariant::Submit)
+        .variant(ButtonVariant::Neutral)
         .control_size(ControlSize::Regular)
         .icon(&glyphs::PLUS)
         .on_press(move |state: &mut S| send(state, FrameIntent::NewSession));
     if let Some(keys) = keys {
         button = button.shortcut(keys.clone()).label_with(label(t, keys));
     }
-    let mut built = button.build(&t.kit).key("new-session").w_full();
+    // Why: one filled accent action per screen, and that is the composer's
+    // Send: New session is the secondary box, a fill and an edge off the
+    // panel.
+    let mut built = button
+        .build(&t.kit)
+        .fill(systemprompt_ui_components::button::secondary_fill(t))
+        .border(
+            systemprompt_ui_components::layout::edge(t),
+            t.kit.c.border_strong,
+        )
+        .key("new-session")
+        .w_full();
     if size.is_compact() {
         built = built.min_h(hit_target(t, size));
     }

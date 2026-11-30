@@ -8,7 +8,7 @@ use systemprompt_ui_components::theme::rune::TextEdit;
 
 use super::DockIntent;
 use super::request::{AnswerPhase, DockFeel, DockRequest, PendingQuestion, parse_option};
-use crate::transcript::{ApprovalFacts, ApprovalPhase, Decision, PendingApproval, RowRef};
+use crate::transcript::{ApprovalDecision, ApprovalFacts, ApprovalPhase, PendingApproval, RowRef};
 
 /// The docks' state.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -215,9 +215,9 @@ impl DockState {
         match self.requests.remove(at) {
             DockRequest::Approval(mut a) => {
                 let decision = match a.phase {
-                    ApprovalPhase::Denying => Decision::Denied,
-                    _ if widened => Decision::AllowedAlways,
-                    _ => Decision::Allowed,
+                    ApprovalPhase::Denying => ApprovalDecision::Denied,
+                    _ if widened => ApprovalDecision::AllowedAlways,
+                    _ => ApprovalDecision::Allowed,
                 };
                 a.phase = ApprovalPhase::Decided(decision);
                 Some(*a)

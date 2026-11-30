@@ -103,7 +103,7 @@ pub fn assistant<S: 'static>(
             .h(t.kit.ty.ui.line_height)
             .center_y()
             .child(
-                StatusDot::new("reply-dot", Tone::Accent, strings::REASONING_LIVE)
+                StatusDot::new("reply-dot", Tone::Info, strings::REASONING_LIVE)
                     .pulse(true)
                     .build(t),
             )
@@ -170,7 +170,7 @@ pub fn reasoning<S: 'static>(ctx: &Ctx<'_, S>, source: &str, streaming: bool) ->
         );
     if streaming {
         header = header.child(
-            StatusDot::new("reasoning-dot", Tone::Accent, name)
+            StatusDot::new("reasoning-dot", Tone::Info, name)
                 .pulse(true)
                 .build(t),
         );

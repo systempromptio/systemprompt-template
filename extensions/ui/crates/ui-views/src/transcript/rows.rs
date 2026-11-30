@@ -12,7 +12,7 @@ use systemprompt_harness::client::screen::transcript::{
 };
 
 use super::approval::PendingApproval;
-use super::strings;
+use super::{clock, strings};
 
 const DAY_MS: i64 = 86_400_000;
 
@@ -234,7 +234,7 @@ fn user(entry: &MessageWithParts, id: &str, now_ms: i64) -> Row {
             text,
             files,
             ago: strings::ago(now_ms - entry.message.created_at()),
-            at: strings::absolute(entry.message.created_at()),
+            at: clock::absolute(entry.message.created_at()),
         },
     }
 }

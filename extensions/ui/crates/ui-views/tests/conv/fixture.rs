@@ -160,6 +160,7 @@ impl Convo {
                 agent: Some(AGENT.to_owned()),
                 rule: Some(ASK_RULE.to_owned()),
                 lapses_in_ms: Some(4 * MINUTE),
+                decided_at_ms: Some(NOW - MINUTE),
             },
             phase: ApprovalPhase::Asking,
         });
