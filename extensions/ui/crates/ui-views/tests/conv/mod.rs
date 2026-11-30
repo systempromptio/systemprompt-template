@@ -327,13 +327,6 @@ pub fn find(rt: &Runtime<SessionHost>, key: &str) -> ElementInfo {
         .unwrap_or_else(|| panic!("no element keyed {key}"))
 }
 
-pub fn at(rt: &Runtime<SessionHost>, suffix: &str) -> ElementInfo {
-    rt.elements()
-        .into_iter()
-        .find(|e| e.path.ends_with(suffix) && !e.exiting)
-        .unwrap_or_else(|| panic!("no element at {suffix}"))
-}
-
 pub fn has(rt: &Runtime<SessionHost>, key: &str) -> bool {
     rt.elements()
         .iter()
