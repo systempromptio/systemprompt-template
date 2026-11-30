@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use crate::{Brand, CONFIG_DIR_NAME, Channel, VERSION, local_data_base};
+use crate::{Brand, CONFIG_DIR_NAME, Channel, DEV_INSTANCE, VERSION, local_data_base};
 
 /// Everything that names one (brand, channel) build to the user, the OS and an
 /// instance.
@@ -116,9 +116,14 @@ impl Identity {
         self.channel.label()
     }
 
+    /// The instance a first launch opens on, or `None` when the sign-in gate
+    /// must ask for one. A Dev build opens on the local server.
     #[must_use]
-    pub const fn default_instance(&self) -> &'static str {
-        self.brand.default_instance()
+    pub const fn default_instance(&self) -> Option<&'static str> {
+        match self.channel {
+            Channel::Dev => Some(DEV_INSTANCE),
+            Channel::Internal | Channel::Canary => self.brand.default_instance(),
+        }
     }
 
     #[must_use]

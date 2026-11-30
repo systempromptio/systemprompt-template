@@ -28,3 +28,9 @@ gateway:
       linux-x86_64: systemprompt-bridge-x86_64-unknown-linux-gnu
       windows: systemprompt-bridge-x86_64-pc-windows-msvc.exe
     enforce_max: false
+  bridge_instance:
+    device_link_path: /bridge-auth/device-link
+    identity_path: /v1/bridge/whoami
+    branding:
+      display_name: Enterprise Demo
+      sign_in_hint: Sign in with your Enterprise Demo account
