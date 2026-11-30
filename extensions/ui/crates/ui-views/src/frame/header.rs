@@ -184,7 +184,7 @@ fn ready<S: 'static>(
         RunPhase::Idle => {},
         RunPhase::Busy => {
             marks = marks.child(
-                StatusDot::new("run", Tone::Accent, strings::RUNNING)
+                StatusDot::new("run", Tone::Info, strings::RUNNING)
                     .pulse(true)
                     .build(t),
             )

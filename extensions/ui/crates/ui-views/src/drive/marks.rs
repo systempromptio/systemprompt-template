@@ -73,7 +73,7 @@ pub(super) fn mark(t: &Tokens, sync: &EntrySync) -> El {
     };
     match sync {
         EntrySync::Synced | EntrySync::CloudOnly => el().key("sync").size(size, size).a11y_hidden(),
-        EntrySync::Syncing => dot(Tone::Accent, true),
+        EntrySync::Syncing => dot(Tone::Info, true),
         EntrySync::Pending => dot(Tone::Neutral, false),
         EntrySync::Conflict => Badge::new(strings::CONFLICT)
             .tone(Tone::Warning)

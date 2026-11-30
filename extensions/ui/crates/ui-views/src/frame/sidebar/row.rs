@@ -66,7 +66,7 @@ pub(super) fn session<S: 'static>(
                 .w(t.icons.stroke)
                 .pin(Some(s.none), Some(s.xs), None, Some(s.xs))
                 .radius(t.layout.radius_full)
-                .fill(k.c.bg_accent)
+                .fill(k.c.border_active)
                 .a11y_hidden(),
         );
     }
@@ -111,7 +111,7 @@ pub(super) fn session<S: 'static>(
     // reduced motion; the dot is a status labelled Running.
     if entry.busy {
         root = root.child(
-            StatusDot::new("running", Tone::Accent, strings::RUNNING)
+            StatusDot::new("running", Tone::Info, strings::RUNNING)
                 .pulse(true)
                 .build(t),
         );
