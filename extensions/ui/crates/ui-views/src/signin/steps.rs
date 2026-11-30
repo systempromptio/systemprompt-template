@@ -217,5 +217,26 @@ pub(super) fn step<S: 'static>(
             )],
         },
         SignInStage::Problem(p) => problem(c, p),
+        SignInStage::Restoring { instance } => super::hold::restoring(c, instance),
+        SignInStage::Managed { address, checking } => super::paths::managed(c, address, *checking),
+        SignInStage::BelowMinimum {
+            running,
+            floor,
+            update,
+        } => super::hold::below_minimum(c, running, floor, *update),
+        SignInStage::Options {
+            instance,
+            paths,
+            notice,
+        } => super::paths::options(c, instance, paths, *notice),
+        SignInStage::Pairing { step, fault, .. } => {
+            super::paths::pairing(c, model, address, *step, *fault)
+        },
+        SignInStage::KeyTrust {
+            instance,
+            offered,
+            pinned,
+        } => super::hold::key_trust(c, instance, offered, pinned.as_deref()),
+        SignInStage::Sync { instance, hold } => super::hold::sync(c, instance, hold),
     }
 }

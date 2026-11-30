@@ -21,7 +21,7 @@ pub use model::{
 };
 pub use rows::{action_chip, action_tone};
 pub use states::{
-    Failure, PageLoad, failed, icon_hit, icon_size, muted_line, refused, skeleton_rows,
+    Failure, PageLoad, failed, icon_hit, icon_size, muted_line, refused, skeleton_rows, stale_line,
     touch_height, two_line_height,
 };
 pub use strings::{ASK_ACCESS, action_word, ago_words, source as source_words};

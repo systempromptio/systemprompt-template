@@ -62,6 +62,7 @@ class MainActivity : RuneActivity() {
         resumed = true
         holder.attach(this)
         nativeReducedMotion(reduced)
+        services.reportPushPermission()
     }
 
     override fun onPause() {
@@ -77,8 +78,10 @@ class MainActivity : RuneActivity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == HostServices.DICTATION_PERMISSION) {
-            services.dictationPermission(grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED)
+        val granted = grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED
+        when (requestCode) {
+            HostServices.DICTATION_PERMISSION -> services.dictationPermission(granted)
+            HostServices.PUSH_PERMISSION -> services.pushPermission(granted)
         }
     }
 

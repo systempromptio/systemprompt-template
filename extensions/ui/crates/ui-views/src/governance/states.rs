@@ -4,7 +4,9 @@
 //! destination as one muted line, a read that failed and a refusal by
 //! policy. Both failures are the kit's callout: a title, the cause, the next
 //! step and one action. Offline is not drawn here: the frame's one
-//! connection strip says it, and the page shows what was last synced.
+//! connection strip says it, and the page shows what was last synced. A
+//! stale page is its content under one quiet line saying when it was last
+//! fresh and why the refresh after failed.
 
 use systemprompt_ui_components::button::ButtonSize;
 use systemprompt_ui_components::notice::{Callout, CalloutTone};
@@ -13,6 +15,8 @@ use systemprompt_ui_components::skeleton::Skeleton;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{Color, El, LiveRegion, col, row};
 use systemprompt_ui_components::typography::{self, TextRole};
+
+use systemprompt_screens::governance::Ago;
 
 use super::{PolicyRefusal, strings};
 
@@ -27,6 +31,14 @@ pub enum PageLoad {
     },
     Offline,
     Refused(PolicyRefusal),
+    /// The read arrived with nothing in it.
+    Empty,
+    /// The content of the read `since` ago, kept after a later one failed
+    /// for `cause`.
+    Stale {
+        since: Ago,
+        cause: String,
+    },
 }
 
 // Why: touch size classes take max(theme value, 44 pt): a theme's row is a
@@ -112,6 +124,14 @@ pub fn muted_line(t: &Tokens, key: &str, words: &str, size: SizeClass) -> El {
         .wrap()
         .w_full()
         .py(t.layout.space.xs)
+}
+
+// Why: a stale page keeps its content; this one line over it says when it
+// was last fresh and why the refresh after failed, in the muted tone of an
+// empty line, so it informs without alarming.
+#[must_use]
+pub fn stale_line(t: &Tokens, key: &str, since: Ago, cause: &str, size: SizeClass) -> El {
+    muted_line(t, key, &strings::stale(since, cause), size)
 }
 
 // Why: the callout's own action is a press with no key of its own; the

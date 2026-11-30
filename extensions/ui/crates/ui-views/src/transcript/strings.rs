@@ -41,6 +41,9 @@ pub const ALWAYS_TITLE: &str = "Always allow";
 pub const ALWAYS_CONFIRM: &str = "Always allow";
 pub const CANCEL: &str = "Cancel";
 pub const TIMED_OUT: &str = "Timed out before anyone answered; the call did not run";
+pub const NOT_FOUND: &str = "The instance no longer holds this request";
+pub const FEEDBACK: &str = "Reason for denying";
+pub const FEEDBACK_HINT: &str = "Optional. The agent is told why.";
 pub const POLICY_TITLE: &str = "Blocked by policy";
 
 pub const RUNNING: &str = "Running";

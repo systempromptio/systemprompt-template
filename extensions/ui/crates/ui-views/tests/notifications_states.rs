@@ -5,6 +5,7 @@
 // region; and the inbox by keyboard.
 
 use systemprompt_screens::config::{Action, Rule};
+use systemprompt_screens::governance::Ago;
 use systemprompt_ui_views::components::theme::rune::Key;
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::governance::{PageLoad, PolicyRefusal, PolicySource, two_line_height};
@@ -22,6 +23,11 @@ fn loads() -> Vec<PageLoad> {
         PageLoad::Loading,
         PageLoad::Ready,
         PageLoad::Offline,
+        PageLoad::Empty,
+        PageLoad::Stale {
+            since: Ago::Minutes(5),
+            cause: "The instance could not be reached.".to_owned(),
+        },
         PageLoad::Failed {
             cause: "The inbox did not answer".to_owned(),
         },
@@ -47,6 +53,11 @@ fn every_state_draws_at_every_size_brand_and_scheme() {
                 match load {
                     PageLoad::Loading => assert_eq!(find(&rt, "inbox-loading").role, "status"),
                     PageLoad::Ready | PageLoad::Offline => assert!(has(&rt, "notice-n1")),
+                    PageLoad::Empty => assert!(has(&rt, "inbox-empty")),
+                    PageLoad::Stale { .. } => {
+                        assert!(has(&rt, "inbox-stale"));
+                        assert!(has(&rt, "notice-n1"));
+                    },
                     PageLoad::Failed { .. } => assert!(has(&rt, "inbox-retry")),
                     PageLoad::Refused(_) => assert!(has(&rt, "inbox-ask")),
                 }

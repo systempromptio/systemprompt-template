@@ -57,7 +57,9 @@ impl DockIntent {
     pub fn from_card(intent: TranscriptIntent) -> Option<Self> {
         match intent {
             TranscriptIntent::Approve(call) => Some(Self::Approve(call)),
-            TranscriptIntent::Deny(call) => Some(Self::Deny(call)),
+            TranscriptIntent::Deny(call) | TranscriptIntent::DenyWithFeedback(call, _) => {
+                Some(Self::Deny(call))
+            },
             TranscriptIntent::AlwaysAllow(call) => Some(Self::Widen(call)),
             TranscriptIntent::CancelAlways(call) => Some(Self::CancelWiden(call)),
             TranscriptIntent::ApproveAlways(call) => Some(Self::ConfirmWiden(call)),

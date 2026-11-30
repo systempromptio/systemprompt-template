@@ -29,5 +29,14 @@ pub fn signin_bindings() -> Vec<Binding<SignInIntent>> {
         palette(SignInIntent::Retry, strings::CMD_RETRY),
         chord(SignInIntent::Continue, "Enter"),
         palette(SignInIntent::Continue, strings::CMD_CONTINUE),
+        palette(SignInIntent::ChooseBrowser, strings::CMD_CHOOSE_BROWSER),
+        palette(SignInIntent::ChoosePasskey, strings::CMD_CHOOSE_PASSKEY),
+        palette(SignInIntent::ChoosePairing, strings::CMD_CHOOSE_PAIRING),
+        palette(SignInIntent::ScanCode, strings::CMD_SCAN),
+        palette(SignInIntent::TypeCode, strings::CMD_TYPE),
+        palette(SignInIntent::SubmitCode, strings::CMD_SUBMIT_CODE),
+        palette(SignInIntent::TrustKey, strings::CMD_TRUST),
+        palette(SignInIntent::SignOut, strings::CMD_SIGN_OUT),
+        palette(SignInIntent::OpenUpdate, strings::CMD_UPDATE),
     ]
 }

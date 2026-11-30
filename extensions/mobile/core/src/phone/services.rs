@@ -7,14 +7,26 @@
 use std::sync::{Arc, Mutex, PoisonError};
 
 /// What the activity does for the shell: scan a pairing code with the
-/// camera, run the platform recogniser (text only), and fetch a push token
-/// from the provider this build links, if any.
+/// camera, run the platform recogniser (text only), fetch a push token from
+/// the provider this build links, if any, show the system's prompt to allow
+/// notifications, and open the system's notification settings for the app.
 #[uniffi::export(with_foreign)]
 pub trait PhoneServices: Send + Sync {
     fn scan_pairing_code(&self);
     fn start_dictation(&self);
     fn stop_dictation(&self);
     fn request_push_token(&self);
+    fn request_push_permission(&self);
+    fn open_notification_settings(&self);
+}
+
+/// Whether the app may post notifications: allowed, not asked yet, or
+/// refused by the person.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum PushPermission {
+    Granted,
+    NotAsked,
+    Denied,
 }
 
 /// Why dictation stopped without words.
@@ -39,8 +51,10 @@ pub enum DictationReport {
 pub enum PhoneEvent {
     SignInOpened,
     PairingCode(Option<String>),
+    CameraRefused,
     Dictation(DictationReport),
     PushToken(Option<String>),
+    PushPermission(PushPermission),
     OpenRoute(String),
 }
 
@@ -101,6 +115,13 @@ pub fn pairing_code_scanned(code: Option<String>) {
     emit(PhoneEvent::PairingCode(code));
 }
 
+// Why: the person refused the camera, so the pairing code can only be
+// typed; the shell shows that step rather than the scanner's.
+#[uniffi::export]
+pub fn pairing_camera_refused() {
+    emit(PhoneEvent::CameraRefused);
+}
+
 #[uniffi::export]
 pub fn dictation_changed(report: DictationReport) {
     emit(PhoneEvent::Dictation(report));
@@ -111,6 +132,13 @@ pub fn dictation_changed(report: DictationReport) {
 #[uniffi::export]
 pub fn push_token_issued(token: Option<String>) {
     emit(PhoneEvent::PushToken(token));
+}
+
+/// Whether the app may post notifications, reported when the activity
+/// starts, each time it comes back to the front and after the prompt.
+#[uniffi::export]
+pub fn push_permission_changed(permission: PushPermission) {
+    emit(PhoneEvent::PushPermission(permission));
 }
 
 /// The route a notification the person opened names.

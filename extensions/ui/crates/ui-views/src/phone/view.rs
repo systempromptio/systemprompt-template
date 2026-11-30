@@ -10,11 +10,12 @@ use systemprompt_screens::sidebar::{EmptyList, SidebarModel};
 use systemprompt_ui_components::theme::current;
 use systemprompt_ui_components::theme::rune::{Cx, El, col};
 
-use super::{PhoneShell, Route, apply, destinations};
+use super::{PhoneShell, Route, apply, destinations, gate, gate_intents, home};
 use crate::frame::{
     Destination, FrameEvents, FrameParts, SidebarParts, SizeClass, TitleBarStatus, frame, sidebar,
     titlebar,
 };
+use crate::signin::Insets;
 
 pub const HOME_KEY: &str = "phone-home";
 
@@ -84,10 +85,17 @@ pub fn view(shell: &PhoneShell, cx: &mut Cx<PhoneShell>) -> El {
     });
     let (main_area, main): (MainArea<Route>, El) = match page {
         Some((route, page)) => (MainArea::Screen(route), page),
-        None => (MainArea::Home, col().key(HOME_KEY).w_full().grow(1.0)),
+        None => (
+            MainArea::Home,
+            col()
+                .key(HOME_KEY)
+                .w_full()
+                .child(home::page(t, shell, size)),
+        ),
     };
+    let stage = gate::stage(&shell.gate);
     let model = FrameModel {
-        gated: false,
+        gated: stage.is_some(),
         sidebar_open: open,
         main: main_area,
     };
@@ -100,6 +108,17 @@ pub fn view(shell: &PhoneShell, cx: &mut Cx<PhoneShell>) -> El {
     parts.drawer = shell.drawer;
     parts.inspector_drawer = shell.inspector_drawer;
     parts.safe_area = insets(cx.safe_area(), cx.keyboard_inset());
+    // Why: the gate lifts its own actions over the keyboard and the safe
+    // area's foot, so the frame pads only the other three edges under it.
+    if let Some(stage) = stage {
+        let [top, right, bottom, left] = cx.safe_area();
+        let lift = Insets {
+            keyboard: cx.keyboard_inset(),
+            safe_bottom: bottom,
+        };
+        parts.gate = Some(gate_intents::gate(t, shell, stage, lift, size));
+        parts.safe_area = [top, right, 0.0, left];
+    }
     parts.width = width;
     parts.reduced_motion = cx.is_reduced_motion();
     // Why: Android's system back gesture owns the left edge; the drawer opens

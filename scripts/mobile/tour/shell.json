@@ -12,13 +12,10 @@
       ],
       "expect": [
         {
-          "label": "Tidy the docs"
+          "label": "Message composer"
         },
         {
-          "label": "Edit README.md"
-        },
-        {
-          "label": "scripted-agent"
+          "label": "What is waiting for my approval?"
         }
       ]
     },
@@ -35,7 +32,7 @@
       ],
       "expect": [
         {
-          "label": "Tidy the docs"
+          "label": "Message composer"
         }
       ]
     }

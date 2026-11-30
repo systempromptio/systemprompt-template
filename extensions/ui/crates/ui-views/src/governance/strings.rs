@@ -36,6 +36,11 @@ pub fn instance(name: &InstanceName) -> String {
 }
 
 #[must_use]
+pub fn stale(since: Ago, cause: &str) -> String {
+    format!("Last updated {}. {cause}", ago_words(since))
+}
+
+#[must_use]
 pub fn ago_words(ago: Ago) -> String {
     match ago {
         Ago::JustNow => "just now".to_owned(),

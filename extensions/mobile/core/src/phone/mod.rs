@@ -8,8 +8,9 @@
 mod services;
 
 pub use services::{
-    DictationReport, DictationStop, PhoneEvent, PhoneServices, deliver_to, dictation_changed,
-    install_phone_services, pairing_code_scanned, push_token_issued, route_opened, services,
+    DictationReport, DictationStop, PhoneEvent, PhoneServices, PushPermission, deliver_to,
+    dictation_changed, install_phone_services, pairing_camera_refused, pairing_code_scanned,
+    push_permission_changed, push_token_issued, route_opened, services,
 };
 
 use std::sync::{Arc, Mutex, PoisonError};

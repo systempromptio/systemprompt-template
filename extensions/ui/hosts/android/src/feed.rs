@@ -10,16 +10,20 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, SystemTime};
 
 use systemprompt_mobile_app::core::{
-    Feature, FeatureWatch, Inbox, InboxListener, InboxSnapshot, SessionListener, SessionSnapshot,
-    SignInListener, SignInSnapshot, SignInStep, runtime,
+    Feature, FeatureWatch, SessionListener, SessionSnapshot, SignInListener, SignInSnapshot,
+    SignInStep, runtime,
 };
 use systemprompt_mobile_app::phone::{self as bridge, DictationReport, PhoneEvent};
 use systemprompt_screens::governance::Fix;
 use systemprompt_ui_views::components::theme::rune::{AppHandle, Tx};
-use systemprompt_ui_views::phone::inbox::{self, InboxAsk, InboxSlot};
 use systemprompt_ui_views::phone::{
-    Dictation, DictationStop, HostAction, PhoneSession, PhoneShell, Route, session,
+    Dictation, DictationStop, HostAction, PhoneSession, PhoneShell, PushPermission, Route,
+    SignInAsk, approvals, camera_refused, inbox, scanned, session,
 };
+
+use crate::approvals_feed::{call_approvals, follow_approvals, stop_approvals};
+use crate::gate_feed;
+use crate::inbox_feed::{call_inbox, follow_inbox, stop_inbox};
 
 // Why: the sign-in reports SignedIn a moment before the library hands out
 // the session; it is asked for at this pace until it is there.
@@ -30,18 +34,12 @@ const HANDOFF_TRIES: u32 = 50;
 struct Watches {
     sign_in: Option<Arc<FeatureWatch>>,
     session: Option<Arc<FeatureWatch>>,
-    inbox: Option<Arc<FeatureWatch>>,
 }
 
 static WATCHES: Mutex<Watches> = Mutex::new(Watches {
     sign_in: None,
     session: None,
-    inbox: None,
 });
-
-// Why: the inbox the shell's asks are carried out on, held while the
-// session admits it; its watch is held with the others.
-static INBOX: Mutex<Option<Arc<Inbox>>> = Mutex::new(None);
 
 fn hold(
     slot: fn(&mut Watches) -> &mut Option<Arc<FeatureWatch>>,
@@ -65,6 +63,7 @@ fn watching_session() -> bool {
 /// (the activity was created again) takes the feed over.
 pub fn start(handle: &AppHandle<PhoneShell>) {
     let events = handle.clone();
+    gate_feed::adopt(handle);
     bridge::deliver_to(move |event| receive(&events, event));
     watch_sign_in(handle.clone());
 }
@@ -73,14 +72,30 @@ fn receive(handle: &AppHandle<PhoneShell>, event: PhoneEvent) {
     match event {
         PhoneEvent::SignInOpened => watch_sign_in(handle.clone()),
         PhoneEvent::PairingCode(code) => {
-            handle.update(move |s: &mut PhoneShell, _| s.platform.pairing_code = Some(code));
+            handle.update(move |s: &mut PhoneShell, _| {
+                s.platform.pairing_code = Some(code.clone());
+                scanned(s, code);
+            });
         },
+        PhoneEvent::CameraRefused => handle.update(|s: &mut PhoneShell, _| camera_refused(s)),
         PhoneEvent::Dictation(report) => {
             let dictation = dictation(report);
             handle.update(move |s: &mut PhoneShell, _| s.platform.dictation = Some(dictation));
         },
-        PhoneEvent::PushToken(token) => {
-            handle.update(move |s: &mut PhoneShell, _| s.platform.push_token = Some(token));
+        PhoneEvent::PushToken(token) => handle.update(move |s: &mut PhoneShell, _| {
+            s.platform.push_token = Some(token);
+            inbox::token_issued(s);
+        }),
+        PhoneEvent::PushPermission(permission) => {
+            let permission = match permission {
+                bridge::PushPermission::Granted => PushPermission::Granted,
+                bridge::PushPermission::NotAsked => PushPermission::NotAsked,
+                bridge::PushPermission::Denied => PushPermission::Denied,
+            };
+            handle.update(move |s: &mut PhoneShell, _| {
+                s.platform.push_permission = Some(permission);
+                inbox::permission_changed(s);
+            });
         },
         PhoneEvent::OpenRoute(text) => match Route::parse(&text) {
             Some(route) => handle.update(move |s: &mut PhoneShell, _| s.open(route)),
@@ -122,6 +137,7 @@ struct SignInFeed {
 
 impl SignInListener for SignInFeed {
     fn changed(&self, state: SignInSnapshot) {
+        gate_feed::sign_in_changed(&self.handle, state.clone());
         if matches!(state.step, SignInStep::SignedIn) {
             if !watching_session() {
                 watch_session(self.handle.clone());
@@ -129,6 +145,7 @@ impl SignInListener for SignInFeed {
         } else if state.signed_out.is_some() {
             hold(|w| &mut w.session, None);
             stop_inbox();
+            stop_approvals();
             self.handle
                 .update(|s: &mut PhoneShell, _| s.set_session(PhoneSession::default()));
         }
@@ -165,8 +182,10 @@ struct SessionFeed {
 
 impl SessionListener for SessionFeed {
     fn changed(&self, state: SessionSnapshot) {
+        gate_feed::session_changed(&self.handle, &state);
         let bound = session(&state, SystemTime::now());
         follow_inbox(&self.handle, bound.admitted.contains(&Feature::Inbox));
+        follow_approvals(&self.handle, bound.admitted.contains(&Feature::Approvals));
         self.handle
             .update(move |s: &mut PhoneShell, _| s.set_session(bound));
     }
@@ -174,21 +193,29 @@ impl SessionListener for SessionFeed {
 
 /// The shell's `poll`: carries out what it asked since the last frame.
 /// The shell's state the view reads does not change here.
-pub fn perform(shell: &mut PhoneShell, _now: f64, _tx: &mut Tx) -> bool {
+pub fn perform(shell: &mut PhoneShell, _now: f64, tx: &mut Tx) -> bool {
+    inbox::follow(shell);
+    approvals::follow_route(shell, SystemTime::now());
     for action in shell.take_actions() {
         let services = bridge::services();
         match (action, services) {
             (HostAction::Fix(Fix::SyncNow | Fix::Wait), _) => sync(),
+            // Why: a refused credential is fixed by signing in again, which
+            // signing out hands to the gate; a key to review is the gate's
+            // own step, and an administrator's fix is the person's to ask.
+            (HostAction::Fix(Fix::SignIn), _) => gate_feed::call(SignInAsk::SignOut, tx),
             (HostAction::Fix(fix), _) => {
-                eprintln!(
-                    "systemprompt-ui: the fix {fix:?} is the sign-in's, which this build does not draw"
-                );
+                eprintln!("systemprompt-ui: the fix {fix:?} has nothing for the host to do");
             },
             (HostAction::ScanPairingCode, Some(s)) => s.scan_pairing_code(),
             (HostAction::StartDictation, Some(s)) => s.start_dictation(),
             (HostAction::StopDictation, Some(s)) => s.stop_dictation(),
             (HostAction::RequestPushToken, Some(s)) => s.request_push_token(),
+            (HostAction::RequestPushPermission, Some(s)) => s.request_push_permission(),
+            (HostAction::OpenNotificationSettings, Some(s)) => s.open_notification_settings(),
             (HostAction::Inbox(ask), _) => call_inbox(shell, ask),
+            (HostAction::SignIn(ask), _) => gate_feed::call(ask, tx),
+            (HostAction::Approvals(ask), _) => call_approvals(ask),
             (other, None) => eprintln!("systemprompt-ui: no platform services for {other:?}"),
         }
     }
@@ -205,87 +232,6 @@ fn sync() {
     drop(rt.spawn(async move {
         if let Err(error) = session.sync().await {
             eprintln!("systemprompt-ui: the sync could not start: {error}");
-        }
-    }));
-}
-
-fn inbox_client() -> Option<Arc<Inbox>> {
-    INBOX.lock().unwrap_or_else(PoisonError::into_inner).clone()
-}
-
-fn stop_inbox() {
-    hold(|w| &mut w.inbox, None);
-    *INBOX.lock().unwrap_or_else(PoisonError::into_inner) = None;
-}
-
-/// Watches the inbox while the session admits it, once; drops it when not.
-fn follow_inbox(handle: &AppHandle<PhoneShell>, admitted: bool) {
-    if !admitted {
-        stop_inbox();
-        return;
-    }
-    if inbox_client().is_some() {
-        return;
-    }
-    let (Some(app), Ok(rt)) = (bridge::app(), runtime::runtime()) else {
-        return;
-    };
-    let client = match app.inbox() {
-        Ok(client) => client,
-        Err(error) => {
-            eprintln!("systemprompt-ui: the inbox could not be opened: {error}");
-            return;
-        },
-    };
-    *INBOX.lock().unwrap_or_else(PoisonError::into_inner) = Some(Arc::clone(&client));
-    let listener = Arc::new(InboxFeed {
-        handle: handle.clone(),
-    });
-    drop(rt.spawn(async move {
-        match client.watch(listener).await {
-            Ok(watch) => hold(|w| &mut w.inbox, Some(watch)),
-            Err(error) => eprintln!("systemprompt-ui: the inbox could not be watched: {error}"),
-        }
-    }));
-}
-
-struct InboxFeed {
-    handle: AppHandle<PhoneShell>,
-}
-
-impl InboxListener for InboxFeed {
-    fn changed(&self, state: InboxSnapshot) {
-        let slot = InboxSlot::new(state, SystemTime::now());
-        self.handle
-            .update(move |s: &mut PhoneShell, _| s.slots.put(inbox::ID, slot));
-    }
-}
-
-fn call_inbox(shell: &PhoneShell, ask: InboxAsk) {
-    let (Some(client), Ok(rt)) = (inbox_client(), runtime::runtime()) else {
-        eprintln!("systemprompt-ui: no inbox for {ask:?}");
-        return;
-    };
-    let ids: Vec<_> = match (&ask, shell.slots.get::<InboxSlot>(inbox::ID)) {
-        (InboxAsk::MarkRead(row), Some(slot)) => slot
-            .snapshot
-            .notifications
-            .iter()
-            .filter(|n| n.id.as_str() == row.as_str())
-            .map(|n| n.id.clone())
-            .collect(),
-        _ => Vec::new(),
-    };
-    drop(rt.spawn(async move {
-        let done = match &ask {
-            InboxAsk::MarkRead(_) if ids.is_empty() => Ok(()),
-            InboxAsk::MarkRead(_) => client.mark_read(ids).await,
-            InboxAsk::MarkAllRead => client.mark_all_read().await,
-            InboxAsk::Refresh => client.refresh().await,
-            InboxAsk::NextPage => client.next_page().await,
-        };
-        if let Err(error) = done {
-            eprintln!("systemprompt-ui: the inbox could not carry out {ask:?}: {error}");
         }
     }));
 }

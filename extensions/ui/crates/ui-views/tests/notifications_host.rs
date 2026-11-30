@@ -72,6 +72,7 @@ pub fn model(load: PageLoad) -> InboxModel {
         unread: 2,
         capped: false,
         more: true,
+        ..InboxModel::default()
     }
 }
 
