@@ -1,0 +1,82 @@
+//! What the host holds for the composer: the draft, the files to send with
+//! it, where sending stands and the model it goes to.
+
+use systemprompt_engine::run::AttachmentInput;
+use systemprompt_harness::client::screen::composer::Submission;
+use systemprompt_ui_components::theme::rune::TextEdit;
+
+/// Where the last send stands.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub enum SendPhase {
+    #[default]
+    Idle,
+    Sending,
+    Streaming,
+    Failed {
+        cause: String,
+    },
+}
+
+/// The composer's state. The draft stays when a send fails, so nothing the
+/// person wrote is lost.
+#[derive(Clone, Default, PartialEq)]
+pub struct ComposerState {
+    pub draft: TextEdit,
+    pub attachments: Vec<AttachmentInput>,
+    pub phase: SendPhase,
+    pub model: Option<String>,
+}
+
+impl ComposerState {
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.draft.text.trim().is_empty() && self.attachments.is_empty()
+    }
+
+    #[must_use]
+    pub const fn is_streaming(&self) -> bool {
+        matches!(self.phase, SendPhase::Streaming)
+    }
+
+    #[must_use]
+    pub fn can_send(&self) -> bool {
+        !self.is_empty() && !matches!(self.phase, SendPhase::Sending)
+    }
+
+    // Why: the submission core's composer model classifies and routes; the
+    // draft is cleared only once the host says the send was accepted.
+    #[must_use]
+    pub fn submission(&self, delivery: systemprompt_engine::run::Delivery) -> Submission {
+        Submission {
+            text: self.draft.text.clone(),
+            attachments: self.attachments.clone(),
+            delivery,
+        }
+    }
+
+    pub fn accepted(&mut self) {
+        self.draft = TextEdit::default();
+        self.attachments.clear();
+        self.phase = SendPhase::Streaming;
+    }
+
+    pub fn failed(&mut self, cause: impl Into<String>) {
+        self.phase = SendPhase::Failed {
+            cause: cause.into(),
+        };
+    }
+}
+
+// Why: the name a chip shows for an attachment is also the key it keeps.
+#[must_use]
+pub fn attachment_name(input: &AttachmentInput) -> String {
+    match input {
+        AttachmentInput::Path(path) => path.file_name().map_or_else(
+            || path.display().to_string(),
+            |name| name.to_string_lossy().into_owned(),
+        ),
+        AttachmentInput::DataUrl { name, .. } => {
+            name.clone().unwrap_or_else(|| "Pasted file".to_owned())
+        },
+    }
+}

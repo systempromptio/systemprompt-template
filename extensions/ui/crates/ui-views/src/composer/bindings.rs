@@ -1,0 +1,25 @@
+//! Every composer intent on a key or in the command palette, in the table
+//! shape the transcript's uses.
+
+use super::ComposerIntent;
+use crate::transcript::{Binding, IntoMake, Make, chord, palette};
+
+impl IntoMake<Self> for ComposerIntent {
+    fn into_make(self) -> Make<Self> {
+        Make::Plain(self)
+    }
+}
+
+#[must_use]
+pub fn composer_bindings() -> Vec<Binding<ComposerIntent>> {
+    vec![
+        chord(ComposerIntent::Send, "Enter"),
+        chord(ComposerIntent::Stop, "Escape"),
+        chord(ComposerIntent::EditLast, "Up"),
+        chord(ComposerIntent::Attach, "Cmd+U"),
+        chord(ComposerIntent::RemoveAttachment, "Backspace"),
+        chord(ComposerIntent::PickModel, "Cmd+Shift+M"),
+        palette(ComposerIntent::PickModel, "Change model"),
+        palette(ComposerIntent::UseSuggestion, "Use the focused suggestion"),
+    ]
+}
