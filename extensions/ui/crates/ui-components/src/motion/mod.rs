@@ -7,6 +7,7 @@
 //! | [`overlay`] | menu, popover, picker, dialog, palette, toast, scrim | opacity, `overlay_in` in and `overlay_out` out |
 //! | [`panel`] | sidebar, details panel, drawer width or edge | the `panel` spring, no bounce |
 //! | [`disclosure`] | a folding row, a folder | height on the `disclosure` spring, no bounce |
+//! | [`ambient`] | the signed-out splash's and the empty session's wash, nowhere else | a slow drift, stopped while a run is in flight and under reduced motion |
 //!
 //! A running indicator is [`crate::indicators`]' spinner or pulse.
 //!
@@ -17,7 +18,7 @@
 //! holds too, so its content goes through [`still`] to land at once again.
 
 use crate::theme::Tokens;
-use crate::theme::rune::{Anim, Curve, Easing, El, Spring, Transition};
+use crate::theme::rune::{Anim, Beat, Curve, Easing, El, LoopSpec, Sequence, Spring, Transition};
 
 // Why: hover and press are a tone change within one frame, never a
 // movement, and the element's own state changes land at once (N1, N2).
@@ -59,6 +60,31 @@ pub fn panel(t: &Tokens, reduced: bool) -> Anim {
     } else {
         Anim::from(t.motion.panel)
     }
+}
+
+// Why: the ambient wash's drift: a slow wander of a few points out and
+// back, eased at every turn so it never reads as travel, over a period far
+// past the pulse's so the eye cannot follow it (N13's ambient allowance).
+const DRIFT: &[Beat] = &[
+    Beat::new(0.0),
+    Beat::new(9.0).translate(28.0, -18.0).scale(1.04),
+    Beat::new(18.0).translate(-22.0, 14.0).scale(0.98),
+    Beat::new(27.0),
+];
+
+// Why: the one ambient loop (native bar, section 4): a wash drifts behind
+// the signed-out splash or the empty session only. It is still (no loop at
+// all, not a held loop) while a run is in flight, so the run's indicator is
+// the one thing moving, and under reduced motion. The wash re-enables
+// motion for itself alone; it holds no content.
+#[must_use]
+pub fn ambient(el: El, still_now: bool) -> El {
+    if still_now {
+        return el;
+    }
+    el.animated_changes()
+        .transition(Transition::none())
+        .looping(LoopSpec::sequence(Sequence::new(DRIFT).repeating()))
 }
 
 // Why: content that folds and unfolds in place: its height moves on the

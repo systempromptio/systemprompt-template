@@ -5,10 +5,10 @@
 // line at control height; and Send's disabled skin.
 
 use systemprompt_ui_views::components::theme::rune::{ElementInfo, Key, KeyEvent, Mods, Runtime};
-use systemprompt_ui_views::composer::INPUT_KEY;
+use systemprompt_ui_views::composer::{INPUT_KEY, WASH_KEY};
 use systemprompt_ui_views::frame::SizeClass;
 
-use crate::conv::{BRAND, PHONE, SessionHost, WIDE, find, has, matrix, run_at};
+use crate::conv::{BRAND, DESKTOP, PHONE, SessionHost, WIDE, find, has, matrix, run_at};
 
 const EPS: f32 = 0.5;
 
@@ -125,7 +125,34 @@ fn the_empty_session_is_the_frames_home() {
             (centre_y(&body) - middle).abs() < reading.rect[3] / 6.0,
             "{size:?}: the empty session is not centred"
         );
+        let compact = SizeClass::from_width(size.0).is_compact();
+        for key in [
+            WASH_KEY,
+            "watermark",
+            "empty-project",
+            "empty-branch",
+            "empty-hint",
+        ] {
+            assert_eq!(has(&rt, key), !compact, "{size:?}: {key}");
+        }
+        if !compact {
+            assert!(
+                find(&rt, WASH_KEY).loop_phase.is_some(),
+                "{size:?}: the idle wash drifts"
+            );
+            assert!(!has(&rt, "empty-agent"), "no agent known, no agent chip");
+        }
     }
+}
+
+#[test]
+fn the_wash_holds_still_while_a_run_is_in_flight() {
+    let mut host = SessionHost::sized(BRAND, false, DESKTOP);
+    host.empty = true;
+    host.empty_running = true;
+    let rt = run_at(host, DESKTOP);
+    let wash = find(&rt, WASH_KEY);
+    assert!(wash.loop_phase.is_none(), "the wash loops beside a run");
 }
 
 #[test]

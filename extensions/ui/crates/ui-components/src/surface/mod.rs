@@ -8,8 +8,10 @@
 //! toolkit's analytic one, which follows each corner's radius.
 
 mod path;
+mod wordmark;
 
 pub use path::{MARK_SIZES, brand_mark, notch_path};
+pub use wordmark::{WORDMARK_GRID, wordmark};
 
 use crate::theme::Tokens;
 use crate::theme::rune::{Color, El, Shadow, col};
