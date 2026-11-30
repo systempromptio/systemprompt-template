@@ -27,7 +27,6 @@ const PAIRS: &[(&str, &str, f64)] = &[
     ("error", "surface", TEXT),
     ("error", "surface_container_lowest", TEXT),
     ("inverse_on_surface", "inverse_surface", TEXT),
-    ("on_brand", "brand", TEXT),
     ("outline", "surface", EDGE),
     ("outline", "surface_container_lowest", EDGE),
     ("brand", "surface_container_lowest", EDGE),

@@ -13,6 +13,7 @@ use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, Transition, el,
 
 use super::super::motion::shared_title;
 use super::super::{Dispatch, FrameIntent, SizeClass, hit_target, row_height, strings};
+use crate::composer::INPUT_KEY;
 
 // Why: the one edge every leaf title starts at, from the panel's edge; the
 // space scale's small step (12 pt in the systemprompt brand).
@@ -56,9 +57,11 @@ pub(super) fn session<S: 'static>(
     .focus_selected(entry.selected)
     .motion(t.motion.control);
     if entry.selected {
-        // Why: the selected row is the accent's subtle fill with a rule at
-        // its leading edge, so it reads in both schemes without colour alone.
-        root = root.fill(t.colors.accent_subtle).child(
+        // Why: the selected row is the accent's selection tint (the accent at
+        // low alpha over the panel, so it reads as a selection in both schemes
+        // rather than as a solid warning block) with the accent rule at its
+        // leading edge, so it reads without colour alone.
+        root = root.fill(t.colors.interaction_selected).child(
             el().key("selected-rule")
                 .w(t.icons.stroke)
                 .pin(Some(s.none), Some(s.xs), None, Some(s.xs))
@@ -122,7 +125,16 @@ pub(super) fn session<S: 'static>(
         .interactive(root.focusable(true))
         .focus_ring(s.xxs, s.none, k.c.border_focus)
         .on_key(move |state: &mut S, ev: &KeyEvent, _| disclose(state, ev, &keys, send));
-    root.on_press(move |state: &mut S| send(state, FrameIntent::SelectSession(id.clone())))
+    let compact = size.is_compact();
+    root.on_press_tx(move |state: &mut S, tx| {
+        send(state, FrameIntent::SelectSession(id.clone()));
+        // Why: at Compact the drawer closes on a pick, and focus goes on to
+        // the session's composer rather than back to the drawer's toggle.
+        if compact {
+            let ring = tx.focus_visible();
+            tx.focus_when_shown(INPUT_KEY, ring);
+        }
+    })
 }
 
 // Why: Right opens a closed parent and Left closes an open one, as a tree

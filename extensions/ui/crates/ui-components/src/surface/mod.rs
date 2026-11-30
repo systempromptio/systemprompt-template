@@ -43,7 +43,8 @@ impl Elevation {
     }
 }
 
-/// The size of the notched corner set.
+/// Which of the theme's shapes a notched box takes: a control's, a card's
+/// or a dialog's.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum Notch {
     Small,
@@ -53,22 +54,16 @@ pub enum Notch {
 }
 
 // Why: The four radii of a notched box: top left, top right (the notch),
-// bottom right, bottom left. The theme declares the notched sets
-// (corners.sm, .md, .lg) but the token reader does not expose them yet, so
-// each set is composed from the radius scale as the site's card draws it: a
-// large corner on three sides and the radius scale's smallest step on the
-// fourth (`border-radius: lg; border-top-right-radius: xs`). At a ratio of
-// six or more to one the cut corner reads at a glance; the theme's own sets
-// at three to one did not (listed in the hand-off for the theme crate).
+// bottom right, bottom left, from the theme's shapes: a small notch is a
+// control's, a medium one a card's and a large one a dialog's.
 #[must_use]
-pub const fn corners(k: &Kit, notch: Notch) -> [f32; 4] {
-    let r = &k.radius;
-    let main = match notch {
-        Notch::Small => r.md,
-        Notch::Medium => r.lg,
-        Notch::Large => r.xl,
-    };
-    [main, r.xs, main, main]
+pub const fn corners(t: &Tokens, notch: Notch) -> [f32; 4] {
+    let s = &t.shapes;
+    match notch {
+        Notch::Small => s.control,
+        Notch::Medium => s.card,
+        Notch::Large => s.dialog,
+    }
 }
 
 /// A notched box on the elevation scale, holding any children.
@@ -138,7 +133,7 @@ impl Surface {
 #[must_use]
 pub fn shape(t: &Tokens, el: El, elevation: Elevation, notch: Notch) -> El {
     let k = &t.kit;
-    let radii = corners(k, notch);
+    let radii = corners(t, notch);
     let edged = el
         .corners(radii)
         .border(crate::layout::edge(t), k.c.border_base);

@@ -81,7 +81,7 @@
 }
 
 .sp-topbar__search--loading .sp-topbar__search-icon {
-    animation: admin-header-search-spin var(--sp-duration-slower) linear infinite;
+    animation: admin-header-search-spin var(--sp-duration-slower) var(--sp-ease-linear) infinite;
 }
 
 .sp-topbar__search-list {

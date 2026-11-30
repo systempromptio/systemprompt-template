@@ -1,15 +1,13 @@
 // The transcript's tree in each state, in both brands and schemes at Compact,
 // Regular and Wide: roles and labels on every pressable, nothing moving on
-// the first frame, the reading column's measure, and the words each state
-// owes the reader.
+// the first frame, and the words each state owes the reader.
 
 use systemprompt_engine::store::MessageErrorKind;
-use systemprompt_ui_views::components::size_class::SizeClass;
-use systemprompt_ui_views::transcript::{Load, gutter, reading_width};
+use systemprompt_ui_views::transcript::Load;
 
 use crate::conv::{
-    BRAND, PHONE, SessionHost, WIDE, assert_labelled, assert_still, assert_targets, find, fixture,
-    has, matrix, run_at,
+    BRAND, SessionHost, assert_labelled, assert_still, assert_targets, find, fixture, has, matrix,
+    run_at,
 };
 
 fn check(
@@ -76,33 +74,6 @@ fn every_state_draws_in_every_cell() {
 }
 
 #[test]
-fn the_reading_column_is_centred_and_capped() {
-    let host = SessionHost::sized(BRAND, false, WIDE);
-    let t = host.tokens();
-    let rt = run_at(host, WIDE);
-    let column = find(&rt, "composer-surface");
-    assert!(
-        column.rect[2] <= reading_width(t) + 0.5,
-        "column {} wide",
-        column.rect[2]
-    );
-    let centre = column.rect[0] + column.rect[2] / 2.0;
-    assert!(
-        (centre - WIDE.0 / 2.0).abs() < 1.0,
-        "column centred at {centre}"
-    );
-    let host = SessionHost::sized(BRAND, false, PHONE);
-    let rt = run_at(host, PHONE);
-    let column = find(&rt, "composer-surface");
-    let want = PHONE.0 - 2.0 * gutter(t, SizeClass::Compact);
-    assert!(
-        (column.rect[2] - want).abs() < 1.0,
-        "compact column {} wide, want {want}",
-        column.rect[2]
-    );
-}
-
-#[test]
 fn the_persons_message_is_never_on_a_danger_or_brand_fill() {
     for (brand, dark, size) in matrix() {
         let host = SessionHost::sized(brand, dark, size);
@@ -165,8 +136,8 @@ fn loading_holds_the_final_layout() {
             }
         }
         let (a, b) = (
-            crate::conv::at(&loading, "skeleton-user/column").rect,
-            crate::conv::at(&ready, "/column").rect,
+            find(&loading, "skeleton-user").rect,
+            find(&ready, "transcript-rows").rect,
         );
         assert!(
             (a[0] - b[0]).abs() < 0.5 && (a[2] - b[2]).abs() < 0.5,

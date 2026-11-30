@@ -11,7 +11,6 @@
 mod approval;
 mod bindings;
 mod body;
-mod column;
 mod message;
 mod meta;
 mod row;
@@ -24,10 +23,9 @@ mod viewport;
 
 pub use approval::{ApprovalPhase, PendingApproval, approval_card};
 pub use bindings::{Binding, IntoMake, Make, Reach, chord, palette, transcript_bindings};
-pub use column::{READING_WIDTH_IN_ROWS, gutter, reading_column, reading_width};
 pub use rows::{Row, RowKind, Source, ToolRow, TranscriptRows, rows_from};
 pub use state::{Load, TranscriptState};
-pub use strings::explain;
+pub use strings::{explain, tokens as tokens_words};
 pub use viewport::{TRANSCRIPT_KEY, transcript};
 
 /// A row of the transcript by its key, or an approval by its call id.

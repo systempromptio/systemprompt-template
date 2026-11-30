@@ -1369,10 +1369,26 @@ motion: Motion {
         bounce: 0.0,
     },
     morph: Spring {
-        duration: 0.1099,
+        duration: 0.45,
         bounce: 0.0,
     },
     pulse_period: 1.6,
+    page_slide: Spring {
+        duration: 0.35,
+        bounce: 0.0,
+    },
+    dock_resolve: Spring {
+        duration: 0.27,
+        bounce: 0.0,
+    },
+    stagger: Stagger {
+        step: 0.03,
+        cap: 0.2,
+    },
+    press_scale: 0.97,
+    overlay_scale: 0.96,
+    overlay_travel: 4.0,
+    toast_timeout: 6.0,
 }
 headings: Headings {
     title: TextStyle {
@@ -1442,8 +1458,13 @@ layout: Layout {
     },
     radius_none: 0.0,
     radius_full: 9999.0,
+    row: 28.0,
     row_tall: 40.0,
     min_hit_target: 24.0,
+    sidebar_width: 280.0,
+    hairline: 1.5,
+    edge: 0.75,
+    backdrop_blur: 6.0,
 }
 icons: Icons {
     set: "systemprompt",
@@ -1451,4 +1472,50 @@ icons: Icons {
     md: 16.0,
     lg: 20.0,
     stroke: 1.5,
+}
+corners: {
+    "brand-mark": [
+        4.0,
+        2.0,
+        4.0,
+        4.0,
+    ],
+    "lg": [
+        8.0,
+        2.0,
+        8.0,
+        8.0,
+    ],
+    "sm": [
+        4.0,
+        2.0,
+        4.0,
+        4.0,
+    ],
+}
+shapes: Shapes {
+    card: [
+        8.0,
+        2.0,
+        8.0,
+        8.0,
+    ],
+    dialog: [
+        8.0,
+        2.0,
+        8.0,
+        8.0,
+    ],
+    control: [
+        4.0,
+        2.0,
+        4.0,
+        4.0,
+    ],
+    brand_mark: [
+        4.0,
+        2.0,
+        4.0,
+        4.0,
+    ],
 }

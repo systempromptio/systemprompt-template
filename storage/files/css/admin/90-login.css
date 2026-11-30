@@ -50,7 +50,7 @@
     border: 3px solid var(--sp-border-default);
     border-top-color: var(--sp-accent);
     border-radius: var(--sp-radius-full);
-    animation: spin var(--sp-duration-slow) linear infinite;
+    animation: spin var(--sp-duration-slow) var(--sp-ease-linear) infinite;
 }
 
 .sp-login-retry {

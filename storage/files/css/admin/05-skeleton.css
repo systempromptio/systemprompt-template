@@ -3,7 +3,7 @@
 .sp-skeleton {
     background: linear-gradient(90deg, var(--sp-shimmer-from) 25%, var(--sp-shimmer-via) 50%, var(--sp-shimmer-to) 75%);
     background-size: 200% 100%;
-    animation: sp-shimmer var(--sp-duration-slower) linear infinite;
+    animation: sp-shimmer var(--sp-duration-slower) var(--sp-ease-linear) infinite;
     border-radius: var(--sp-radius-sm);
 }
 
@@ -32,7 +32,7 @@
     border: 3px solid var(--sp-border-default);
     border-top-color: var(--sp-accent);
     border-radius: var(--sp-radius-full);
-    animation: sp-spin var(--sp-duration-slow) linear infinite;
+    animation: sp-spin var(--sp-duration-slow) var(--sp-ease-linear) infinite;
 }
 
 @keyframes sp-spin {

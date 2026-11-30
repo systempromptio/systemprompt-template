@@ -7,7 +7,6 @@
 use systemprompt_ui_components::drawer::{Drawer, DrawerSide, DrawerState};
 use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
-use systemprompt_ui_components::layout::hairline;
 use systemprompt_ui_components::surface::{Elevation, Notch, Surface};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{
@@ -79,7 +78,7 @@ pub(super) fn floating<S: 'static>(
 // drag from the leading edge all return to the conversation.
 pub(super) fn pushed<S: 'static>(t: &Tokens, content: El, width: f32, send: Dispatch<S>) -> El {
     let s = &t.layout.space;
-    let spring = over_travel(t, t.motion.disclosure, width);
+    let spring = over_travel(t, t.motion.page_slide, width);
     col()
         .key("inspector")
         .role("complementary")
@@ -133,7 +132,10 @@ fn back_bar<S: 'static>(t: &Tokens, send: Dispatch<S>) -> El {
         .px(s.xs)
         .gap(s.xs)
         .center_y()
-        .border_sides([s.none, s.none, hairline(t), s.none], k.c.border_muted)
+        .border_sides(
+            [s.none, s.none, t.layout.hairline, s.none],
+            k.c.border_muted,
+        )
         .child(sized(back, t, size).autofocus())
         .child(
             text(strings::DETAILS)

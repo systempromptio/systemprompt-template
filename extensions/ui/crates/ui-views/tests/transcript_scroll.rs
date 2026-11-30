@@ -7,7 +7,7 @@ use systemprompt_ui_views::components::theme::rune::Runtime;
 use systemprompt_ui_views::transcript::TRANSCRIPT_KEY;
 
 use crate::conv::fixture::{self, Reply, text};
-use crate::conv::{BRAND, DESKTOP, Run, SessionHost, find, has, run_at};
+use crate::conv::{BRAND, DESKTOP, Run, SessionHost, find, has, long, run_at};
 
 // Why: the most rows the window may hold: Rune keeps about five viewports
 // mounted, and a 768 pt viewport of the shortest rows is under 30.
@@ -40,7 +40,7 @@ fn scroll_up(rt: &mut Runtime<SessionHost>) {
 
 #[test]
 fn ten_thousand_rows_open_at_the_end_with_a_bounded_window() {
-    let convo = fixture::long(10_000);
+    let convo = long(10_000);
     let mut host = SessionHost::new(BRAND, false);
     host.transcript = convo.state();
     assert!(host.transcript.rows.len() >= 10_000);
@@ -53,7 +53,7 @@ fn ten_thousand_rows_open_at_the_end_with_a_bounded_window() {
 
 #[test]
 fn scrolled_up_the_row_in_view_holds_while_rows_arrive() {
-    let mut convo = fixture::long(400);
+    let mut convo = long(400);
     let mut host = SessionHost::new(BRAND, false);
     host.transcript = convo.state();
     let mut rt = run_at(host, DESKTOP);

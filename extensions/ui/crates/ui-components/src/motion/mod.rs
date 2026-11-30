@@ -6,18 +6,12 @@
 use crate::theme::Tokens;
 use crate::theme::rune::{El, Transition, Vec2};
 
-// Why: the theme has no press-scale or overlay-scale token yet (listed in
-// the hand-off for the theme crate); these are the values Rune's kit uses
-// for its own overlays and its documented press, kept in one place.
-const PRESS_SCALE: f32 = 0.97;
-const OVERLAY_SCALE: f32 = 0.96;
-
 // Why: Shrinks a pressable about its centre while a press is held: down on the
 // press token, back on the control token. Layout and hit testing keep the
 // resting size.
 #[must_use]
 pub fn pressable(t: &Tokens, el: El) -> El {
-    el.press_scale(PRESS_SCALE)
+    el.press_scale(t.motion.press_scale)
         .press_motion(t.motion.hover, t.motion.control)
         .hover_motion(t.motion.hover, t.motion.hover)
 }
@@ -29,14 +23,14 @@ pub fn pressable(t: &Tokens, el: El) -> El {
 #[must_use]
 pub fn overlay(t: &Tokens, el: El, origin: Vec2) -> El {
     let spring = t.motion.overlay;
-    el.transition(Transition::scale_anchor(OVERLAY_SCALE, origin))
+    el.transition(Transition::scale_anchor(t.motion.overlay_scale, origin))
         .token_motion(spring)
         .transition_motion(spring, spring)
 }
 
-// Why: An overlay whose widest extent is `width` enters and leaves by a
-// fixed distance (the space scale's smallest step at each edge) rather than
-// a ratio of its size, so a wide panel travels no further than a narrow one.
+// Why: An overlay whose widest extent is `width` enters and leaves by the
+// theme's overlay travel rather than a ratio of its size, so a wide panel
+// travels no further than a narrow one.
 // Rune's presence exit restarts its curve from rest (rune-motion
 // src/scene/phase.rs, `Event::Exit`, which runs `Act::Run { target: 0.0 }`
 // on the exit anim without the entrance's velocity), so a reversal's change
@@ -45,7 +39,7 @@ pub fn overlay(t: &Tokens, el: El, origin: Vec2) -> El {
 #[must_use]
 pub fn overlay_by(t: &Tokens, el: El, width: f32, origin: Vec2) -> El {
     let spring = t.motion.overlay;
-    let travel = t.layout.space.xxs * 2.0;
+    let travel = t.motion.overlay_travel;
     let scale = if width > travel {
         1.0 - travel / width
     } else {
@@ -58,11 +52,10 @@ pub fn overlay_by(t: &Tokens, el: El, width: f32, origin: Vec2) -> El {
 
 // Why: the scrim under a modal overlay blurs the page behind it. Under
 // reduced transparency Rune skips the blur and the scrim's own translucent
-// fill stays, so the page still reads as set back. The theme has no blur
-// token; the space scale's small step stands in (listed in the hand-off).
+// fill stays, so the page still reads as set back.
 #[must_use]
 pub fn frost(t: &Tokens, scrim: El) -> El {
-    scrim.backdrop_blur(t.layout.space.sm)
+    scrim.backdrop_blur(t.layout.backdrop_blur)
 }
 
 // Why: A full-window layer under an overlay (a scrim): it fades in and out on

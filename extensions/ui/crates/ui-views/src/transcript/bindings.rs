@@ -66,12 +66,17 @@ pub fn palette<I>(make: impl IntoMake<I>, title: &'static str) -> Binding<I> {
     }
 }
 
+// Why: the card draws these as keycaps beside its buttons, so the table
+// and the card name one binding.
+pub const APPROVE_KEYS: &str = "Cmd+Enter";
+pub const DENY_KEYS: &str = "Cmd+Backspace";
+
 #[must_use]
 pub fn transcript_bindings() -> Vec<Binding<TranscriptIntent>> {
     vec![
         chord(TranscriptIntent::ToggleRow, "Space"),
-        chord(TranscriptIntent::Approve, "Cmd+Enter"),
-        chord(TranscriptIntent::Deny, "Cmd+Backspace"),
+        chord(TranscriptIntent::Approve, APPROVE_KEYS),
+        chord(TranscriptIntent::Deny, DENY_KEYS),
         chord(TranscriptIntent::Retry, "Cmd+R"),
         chord(TranscriptIntent::JumpToEnd, "Cmd+Down"),
         palette(TranscriptIntent::JumpToEnd, "Jump to the latest message"),

@@ -3,14 +3,14 @@
 // bottom navigation, the wide frame's inspector, and the window's chords.
 
 use systemprompt_ui_views::components::theme::rune::{
-    Cx, El, ElementInfo, Key, KeyEvent, Mods, Runtime, TouchPhase,
+    ElementInfo, Key, KeyEvent, Mods, Runtime, TouchPhase,
 };
 use systemprompt_ui_views::frame::{
-    FrameIntent, SizeClass, frame_commands, frame_key, home, palette_entries,
+    FrameIntent, SizeClass, frame_commands, frame_key, palette_entries,
 };
 
 use crate::common::{
-    BRAND, DESKTOP, Host, PHONE, Run, WIDE, apply, assert_still, at, find, frame_view, has, height,
+    BRAND, DESKTOP, Host, PHONE, Run, WIDE, apply, assert_still, find, frame_view, has, height,
     matrix, run, width,
 };
 
@@ -185,48 +185,16 @@ fn size_class_is_the_kits() {
     assert_eq!(SizeClass::from_width(PHONE.0), SizeClass::Compact);
 }
 
-// The kit's Wide starts at 1280 pt; core's SizeClass starts it at 1200. The
-// frame reads the kit's, so a window between the two is Regular here (an
-// overlay inspector) and Wide to core. This holds the kit's edge until the
-// two agree.
+// The kit's size classes read core's breakpoints, so the frame and core
+// agree on every width: Wide from 1200 pt.
 #[test]
-fn wide_starts_at_the_kits_1280_not_cores_1200() {
-    assert_eq!(SizeClass::from_width(1200.0), SizeClass::Regular);
-    assert_eq!(SizeClass::from_width(1279.0), SizeClass::Regular);
-    assert_eq!(SizeClass::from_width(1280.0), SizeClass::Wide);
-}
-
-fn home_view(host: &Host, _: &mut Cx<Host>) -> El {
-    home(host.tokens(), host.size)
-}
-
-// The greeting is the page's one large moment: the heading step over a
-// muted line, which names the New session key only where there is a
-// keyboard.
-#[test]
-fn the_home_greeting_is_a_heading_and_names_keys_only_on_a_desktop() {
-    for (brand, dark) in matrix() {
-        for (size, window) in [
-            (SizeClass::Compact, PHONE),
-            (SizeClass::Regular, DESKTOP),
-            (SizeClass::Wide, WIDE),
-        ] {
-            let mut host = Host::new(brand, dark);
-            host.size = size;
-            let t = host.tokens();
-            let rt = run(host, home_view, window);
-            let title = at(&rt, "home/title");
-            let line = at(&rt, "home/description");
-            let (big, small) = (title.text_style.unwrap(), line.text_style.unwrap());
-            assert!((big.size - t.headings.heading.size).abs() < 0.01);
-            assert!(big.size > small.size, "the heading leads");
-            assert_eq!(line.text_color, Some(t.kit.c.text_muted));
-            let named = line
-                .text
-                .as_deref()
-                .is_some_and(|l| l.contains('+') || l.contains('\u{2318}'));
-            assert_eq!(named, !size.is_compact(), "{size:?}: {:?}", line.text);
-        }
+fn wide_starts_at_cores_1200() {
+    use systemprompt_harness::client::screen::size_class as core;
+    for width in [599.0, 600.0, 1199.0, 1200.0, 1600.0] {
+        let ours = SizeClass::from_width(width);
+        let theirs = core::SizeClass::from_width(width);
+        assert_eq!(ours.is_compact(), theirs.is_compact(), "{width}");
+        assert_eq!(ours.is_wide(), theirs == core::SizeClass::Wide, "{width}");
     }
 }
 

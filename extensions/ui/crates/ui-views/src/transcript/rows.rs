@@ -43,6 +43,7 @@ pub enum RowKind {
         ago: String,
     },
     Assistant {
+        message: String,
         text: String,
         streaming: bool,
     },
@@ -60,6 +61,7 @@ pub enum RowKind {
         error: MessageError,
     },
     Usage {
+        message: String,
         total: u64,
         streaming: bool,
     },
@@ -175,6 +177,7 @@ pub fn rows_from(source: Source<'_>) -> Vec<Row> {
                     rows.push(Row {
                         key: format!("{id}-usage"),
                         kind: RowKind::Usage {
+                            message: id.clone(),
                             total: reply.usage.total(),
                             streaming: live,
                         },
@@ -254,6 +257,7 @@ fn assistant(
                 text,
                 synthetic: false,
             } if !text.trim().is_empty() || streaming => RowKind::Assistant {
+                message: entry.message.id().as_str().to_owned(),
                 text: text.clone(),
                 streaming,
             },

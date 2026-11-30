@@ -37,11 +37,11 @@ pub fn transcript<S: 'static>(
         Load::Failed { cause } if state.rows.is_empty() => {
             states::failed(t, cause, size, host.send)
         },
-        Load::Offline if state.rows.is_empty() => states::offline_empty(t, size),
+        Load::Offline if state.rows.is_empty() => states::offline_empty(t),
         _ => list(t, state, host, size),
     };
     let pane = if state.load == Load::Offline && !state.rows.is_empty() {
-        pane.child(states::offline_banner(t, size))
+        pane.child(states::offline_banner(t))
     } else {
         pane
     };
@@ -60,9 +60,13 @@ fn list<S: 'static>(
         spring: t.motion.reflow,
         ..GrowthSpec::default()
     };
+    // Why: one space step clear of the header above the first row and of
+    // the docked composer below the last, so text never runs into either;
+    // the viewport's edge fade carries rows out of sight at both ends.
     let rows = col()
         .key("transcript-rows")
         .w_full()
+        .pt(s.md)
         .pb(s.md)
         .growth(growth)
         .virtual_rows(
@@ -83,6 +87,7 @@ fn list<S: 'static>(
         .min_h(s.none)
         .scroll(ScrollSpec::stick_bottom())
         .scroll_edge_fade(s.lg)
+        .scroll_margin(s.lg)
         .on_at_bottom(move |s: &mut S, at| write(s).set_following(at))
         .child(rows);
     let mut stack = col()
@@ -117,10 +122,7 @@ fn new_below<S: 'static>(
         .center_y()
         .radius(t.layout.radius_full)
         .fill(k.c.surface_raised)
-        .border(
-            systemprompt_ui_components::layout::hairline(t),
-            k.c.border_base,
-        )
+        .border(t.layout.hairline, k.c.border_base)
         .live_region(LiveRegion::Polite)
         .on_press_tx(move |state: &mut S, tx| {
             send(state, TranscriptIntent::JumpToEnd);

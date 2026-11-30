@@ -473,12 +473,15 @@
 --sp-duration-moderate
 --sp-duration-slow
 --sp-duration-slower
+--sp-duration-overlay
 --sp-ease-default
 --sp-ease-in
 --sp-ease-out
 --sp-ease-in-out
 --sp-ease-bounce
 --sp-ease-spring
+--sp-ease-overlay
+--sp-ease-linear
 
 [admin/01-tokens-semantic.css]
 --sp-font-family

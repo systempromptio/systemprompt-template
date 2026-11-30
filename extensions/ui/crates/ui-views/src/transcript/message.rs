@@ -1,7 +1,9 @@
 //! The two voices of the conversation and the reasoning between them: the
-//! person's message on a quiet raised surface at the trailing edge, the
-//! assistant's reply as markdown across the column, and reasoning folded
-//! under a disclosure. A streaming reply grows on the reflow token.
+//! person's message on a quiet raised fill with the brand's notched corner at
+//! the trailing edge, its time shown on hover or focus on a desktop and
+//! always on a phone, the assistant's reply as markdown across the column,
+//! and reasoning folded under a disclosure. A streaming reply grows on the
+//! reflow token.
 
 use systemprompt_ui_components::badge::Badge;
 use systemprompt_ui_components::feedback::Tone;
@@ -14,12 +16,14 @@ use systemprompt_ui_components::theme::rune_kit::glyphs;
 
 use super::row::Ctx;
 use super::{RowRef, TranscriptIntent, strings};
+use crate::look;
+use systemprompt_ui_components::size_class::SizeClass;
 
 // Why: a message from the person takes at most this share of the column,
 // so the two voices read apart at a glance.
-const BUBBLE_SHARE: f32 = 0.82;
+const BUBBLE_SHARE: f32 = 0.8;
 
-pub fn user(t: &Tokens, text_body: &str, files: &[String], ago: &str) -> El {
+pub fn user(t: &Tokens, text_body: &str, files: &[String], ago: &str, size: SizeClass) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
     let mut bubble = col()
@@ -29,12 +33,8 @@ pub fn user(t: &Tokens, text_body: &str, files: &[String], ago: &str) -> El {
         .px(s.md)
         .py(s.sm)
         .gap(s.xs)
-        .fill(k.c.surface_raised)
-        .corners(corners(k, Notch::Small))
-        .border(
-            systemprompt_ui_components::layout::hairline(t),
-            k.c.border_muted,
-        );
+        .fill(look::quiet_fill(t))
+        .corners(corners(t, Notch::Small));
     if !text_body.is_empty() {
         bubble = bubble.child(
             text(text_body.to_owned())
@@ -53,12 +53,16 @@ pub fn user(t: &Tokens, text_body: &str, files: &[String], ago: &str) -> El {
             ),
         );
     }
+    // Why: a phone has no hover, so the time is always there; a desktop
+    // shows it while the pointer or keyboard focus is on the message.
+    let reveal = if size.is_compact() { 1.0 } else { 0.0 };
     col()
         .role("group")
         .label(strings::YOU)
         .w_full()
         .items_end()
         .gap(s.xxs)
+        .hover_group()
         .child(
             row()
                 .key("bubble-slot")
@@ -69,12 +73,20 @@ pub fn user(t: &Tokens, text_body: &str, files: &[String], ago: &str) -> El {
         .child(
             text(ago.to_owned())
                 .key("user-ago")
-                .font(k.ty.small)
-                .color(k.c.text_muted),
+                .font(look::tabular(k.ty.small))
+                .color(k.c.text_muted)
+                .group_opacity(reveal, 1.0)
+                .group_motion(t.motion.hover, t.motion.hover),
         )
 }
 
-pub fn assistant<S: 'static>(t: &Tokens, key: &str, source: &str, streaming: bool) -> El {
+pub fn assistant<S: 'static>(
+    t: &Tokens,
+    key: &str,
+    message: &str,
+    source: &str,
+    streaming: bool,
+) -> El {
     let reply = if source.trim().is_empty() {
         // Why: a reply that has started but has no words yet shows that it
         // is coming, in the space its first line will take.
@@ -100,6 +112,7 @@ pub fn assistant<S: 'static>(t: &Tokens, key: &str, source: &str, streaming: boo
         .label(strings::ASSISTANT)
         .w_full()
         .busy(streaming)
+        .hover_group_shared(message.to_owned())
         .token_motion(t.motion.reflow)
         .child(reply);
     if streaming {

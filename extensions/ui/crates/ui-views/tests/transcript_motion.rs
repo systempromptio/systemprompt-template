@@ -122,16 +122,7 @@ fn cell(
     )
 }
 
-// Why: after the tap that opens a tool, the pointer rests over the
-// selectable reply above it and its hover tint blinks on two cells as the
-// row grows under it; the tint is the markdown widget's, not this view's.
-const ALLOW: &[AllowRow] = &[AllowRow::new(
-    "flash",
-    "-md/",
-    "tool-expand",
-    "markdown hover tint under the resting pointer",
-)
-.max(4)];
+const ALLOW: &[AllowRow] = &[];
 
 #[test]
 fn transcript_motion_gate() {

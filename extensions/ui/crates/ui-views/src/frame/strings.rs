@@ -26,7 +26,6 @@ pub const SHOW_SUBTASKS: &str = "Show subtasks";
 pub const HIDE_SUBTASKS: &str = "Hide subtasks";
 pub const LOADING_SESSIONS: &str = "Loading sessions";
 pub const NO_SESSIONS: &str = "No sessions yet";
-pub const NO_SESSION_OPEN: &str = "A new session";
 pub const NO_MATCHES: &str = "No sessions match your search";
 pub const NO_MATCHES_BODY: &str = "Try other words, or clear the search.";
 pub const CLEAR_SEARCH: &str = "Clear search";
@@ -40,6 +39,7 @@ pub const FAILED: &str = "Last run failed";
 pub const REVERTED: &str = "Reverted";
 pub const SUBAGENT: &str = "Subagent";
 pub const CHANGES: &str = "Changes";
+pub const OPEN_CHANGES: &str = "Opens the session details";
 
 pub const GROUP_GENERAL: &str = "General";
 pub const GROUP_SESSIONS: &str = "Sessions";
@@ -74,13 +74,8 @@ pub fn no_sessions_body(shortcut: Option<&str>) -> String {
 }
 
 #[must_use]
-pub fn home_body(shortcut: Option<&str>) -> String {
-    match shortcut {
-        Some(keys) => {
-            format!("Ask anything below, pick a session from the list, or start one with {keys}.")
-        },
-        None => "Ask anything below, or pick a session from the list.".to_owned(),
-    }
+pub fn model(name: &str) -> String {
+    format!("Model: {name}")
 }
 
 #[must_use]

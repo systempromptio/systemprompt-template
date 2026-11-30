@@ -60,7 +60,7 @@ fn flight(brand: Embedded, dark: bool) -> Recording {
 
 fn flight_reversed(brand: Embedded, dark: bool) -> Recording {
     let host = empty_host(brand, dark);
-    let half = f64::from(host.tokens().motion.morph.response()) / 2.0;
+    let half = f64::from(host.tokens().motion.dock_resolve.response()) / 2.0;
     let mut r = start(host);
     r.act("send", |rt| Run::tap(rt, "send"));
     r.play(half);
@@ -87,31 +87,33 @@ fn cell(
     )
 }
 
-// Why: graphite's morph spring is timed for short travel and outruns the
-// first recorded frame of a flight across the page, as the frame's title
-// flight records; the spring is a theme token (reported in the hand-off).
+// Why: rune-kit lands a disabled button's dim at once while the fill's
+// colour springs, so Send's quiet disabled skin turning into the accent
+// reads to the gate as a step out and back. Reversed half way, the
+// systemprompt flight leaves a dock that is still settling about 7 pt as the
+// new session's list mounts above it. Both are reported in the hand-off.
 const ALLOW: &[AllowRow] = &[
+    AllowRow::new(
+        "flash",
+        "composer-footer/send",
+        "attachment",
+        "rune-kit's disabled dim lands at once while the fill springs",
+    )
+    .max(4),
     AllowRow::new(
         "bad-handover",
         "composer-surface",
-        "flight",
-        "graphite's morph spring outruns the first frame",
+        "composer-flight-reversed/systemprompt",
+        "the dock is still settling when the flight reverses",
     )
-    .max(6),
+    .max(2),
     AllowRow::new(
         "pop-out",
         "composer-surface",
-        "flight",
+        "composer-flight-reversed/systemprompt",
         "follows the hand-off above",
     )
-    .max(6),
-    AllowRow::new(
-        "jerk",
-        "composer-surface",
-        "flight",
-        "graphite's morph spring from rest over the page",
-    )
-    .max(4),
+    .max(2),
 ];
 
 #[test]
@@ -142,8 +144,13 @@ fn the_first_send_flies_the_composer_to_the_dock() {
     let flights = rt.matched_handovers();
     assert_eq!(flights.len(), 1, "one flight: {flights:?}");
     assert!(
-        flights[0].to.contains("composer"),
-        "lands on the dock: {}",
+        flights[0].from.contains("/reading/empty-session/"),
+        "leaves the empty session in the frame: {}",
+        flights[0].from
+    );
+    assert!(
+        flights[0].to.contains("/reading/composer-dock/"),
+        "lands on the frame's dock: {}",
         flights[0].to
     );
     let _ = COMPOSER_MATCH;

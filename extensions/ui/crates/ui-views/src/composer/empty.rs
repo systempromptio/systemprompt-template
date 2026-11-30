@@ -1,13 +1,14 @@
-//! The empty session: a greeting, the composer centred in the page under it,
-//! and a few suggestions to start from. The composer keeps its matched id
-//! here, so the first send carries it to the dock in one flight.
+//! The empty session, the frame's home: a greeting, the real composer under
+//! it and a few suggestions to start from, which the frame centres in the
+//! page. The composer keeps its matched id here, so the first send carries it
+//! to the dock in one flight.
 
 use systemprompt_ui_components::motion;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row, text};
 
 use super::{ComposerIntent, Dispatch, strings};
-use crate::transcript::{RowRef, reading_column};
+use crate::transcript::RowRef;
 use systemprompt_ui_components::size_class::SizeClass;
 
 fn suggestion<S: 'static>(
@@ -29,10 +30,7 @@ fn suggestion<S: 'static>(
         .px(s.md)
         .center_y()
         .radius(t.layout.radius_full)
-        .border(
-            systemprompt_ui_components::layout::hairline(t),
-            k.c.border_base,
-        )
+        .border(t.layout.hairline, k.c.border_base)
         .hover_fill(k.c.hover)
         .on_press(move |state: &mut S| send(state, ComposerIntent::UseSuggestion(target.clone())))
         .child(
@@ -41,7 +39,9 @@ fn suggestion<S: 'static>(
                 .color(k.c.text_muted)
                 .a11y_hidden(),
         );
-    motion::pressable(t, el)
+    // Why: the suggestions arrive one after another on the list stagger,
+    // under the greeting and the composer, rather than as one block.
+    motion::pressable(t, el).enter_delay(t.motion.stagger.delay(i))
 }
 
 pub fn empty_session<S: 'static>(
@@ -74,18 +74,12 @@ pub fn empty_session<S: 'static>(
                 .enumerate()
                 .map(|(i, words)| suggestion(t, i, words, size, send)),
         );
-    let body = col()
-        .key("empty-body")
+    col()
+        .key("empty-session")
         .w_full()
         .gap(s.lg)
         .items_center()
         .child(greeting)
         .child(composer)
-        .child(chips);
-    col()
-        .key("empty-session")
-        .w_full()
-        .grow(1.0)
-        .justify_center()
-        .child(reading_column(t, size, "empty-column", body))
+        .child(chips)
 }

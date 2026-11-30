@@ -5,15 +5,17 @@
 //! custom properties for the web and has no meaning to a native view.
 
 use std::cell::RefCell;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Display;
 
 use rune::{Color, Shadow, Spring};
 use systemprompt_theme::{
-    ControlSize, ElevationLevel, FontRole, GlyphStep, LeadingStep, LoopName, RadiusStep,
-    ResolvedTheme, Rgba, Role, SchemeName, SpaceStep, SpringName, SurfaceRole, TypeStep,
-    WeightStep,
+    ControlSize, Corners, ElevationLevel, FontRole, GlyphStep, LeadingStep, LoopName, RadiusStep,
+    ResolvedTheme, Rgba, Role, SceneName, SchemeName, ShapeName, SpaceStep, SpringName,
+    SurfaceRole, TypeStep, WeightStep,
 };
+
+use crate::ext::Stagger;
 
 pub(crate) const PAGE: Role = Role::Surface(SurfaceRole::App);
 
@@ -35,8 +37,20 @@ fn named<K: Display>(group: &str, keys: impl IntoIterator<Item = K>) -> Vec<Stri
         .collect()
 }
 
-pub(crate) fn declared() -> BTreeSet<String> {
+// Why: the corner sets are the theme's own names, and the shapes, scenes and
+// stagger are optional groups, so what is declared depends on the theme.
+pub(crate) fn declared(theme: &ResolvedTheme) -> BTreeSet<String> {
     let mut all = BTreeSet::new();
+    all.extend(named("corners", theme.corners.keys()));
+    if theme.shapes.is_some() {
+        all.extend(named("shape", ShapeName::ALL));
+    }
+    if theme.motion.scenes.is_some() {
+        all.extend(named("scene", SceneName::ALL));
+    }
+    if theme.stagger.is_some() {
+        all.extend(named("stagger", ["step_ms", "cap_ms"]));
+    }
     all.extend(named("color", Role::all()));
     all.extend(named("space", SpaceStep::ALL));
     all.extend(named("radius", RadiusStep::ALL));
@@ -183,6 +197,48 @@ impl<'a> Reader<'a> {
         self.mark("metrics", "min_hit_target");
         self.theme.metrics.min_hit_target as f32
     }
+
+    pub(crate) fn corners(&self) -> BTreeMap<String, [f32; 4]> {
+        self.theme
+            .corners
+            .iter()
+            .map(|(name, set)| {
+                self.mark("corners", name);
+                (name.as_str().to_owned(), quad(*set))
+            })
+            .collect()
+    }
+
+    pub(crate) fn shape(&self, shape: ShapeName) -> Option<[f32; 4]> {
+        let set = self.theme.shapes.as_ref()?;
+        self.mark("shape", shape);
+        Some(quad(*set.get(shape)))
+    }
+
+    pub(crate) fn scene(&self, name: SceneName) -> Option<Spring> {
+        let scene = self.theme.motion.scenes.as_ref()?.get(name);
+        self.mark("scene", name);
+        Some(Spring {
+            duration: scene.duration as f32,
+            bounce: scene.bounce as f32,
+        })
+    }
+
+    // Why: the declaration counts the stagger in milliseconds; a view's
+    // delays are in seconds, as its springs are.
+    pub(crate) fn stagger(&self) -> Option<Stagger> {
+        let stagger = self.theme.stagger?;
+        self.mark("stagger", "step_ms");
+        self.mark("stagger", "cap_ms");
+        Some(Stagger {
+            step: (stagger.step_ms / 1000.0) as f32,
+            cap: (stagger.cap_ms / 1000.0) as f32,
+        })
+    }
+}
+
+fn quad(corners: Corners) -> [f32; 4] {
+    corners.0.map(|radius| radius as f32)
 }
 
 // Why: the hex form is the one Rune parses; it always round-trips, so a

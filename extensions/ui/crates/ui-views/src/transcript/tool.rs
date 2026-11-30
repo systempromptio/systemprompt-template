@@ -1,6 +1,9 @@
-//! A tool call's row: its state, name and salient argument on one line that
-//! opens the call in place, and under it, when the call was refused or
-//! failed, the cause and the next step in words.
+//! A tool call's row: its state glyph, the tool's name, its subject in mono
+//! (a path cut in the middle so both ends stay) and the duration at the
+//! trailing edge in tabular figures, on one line that opens the call in
+//! place; under it, when the call was refused or failed, the cause and the
+//! next step in words. A run of consecutive calls reads as one group: one
+//! quiet fill, rounded at the run's ends, with a hairline between rows.
 
 use systemprompt_harness::client::screen::transcript::{Outcome, Phase};
 use systemprompt_ui_components::badge::Badge;
@@ -14,6 +17,14 @@ use systemprompt_ui_components::theme::rune_kit::glyphs;
 use super::row::Ctx;
 use super::rows::ToolRow;
 use super::{RowRef, TranscriptIntent, body, strings};
+use crate::look;
+
+/// Where a row sits in its run of consecutive tool calls.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Run {
+    pub first: bool,
+    pub last: bool,
+}
 
 // Why: the words and tone of a finished or refused call; every refusal
 // names its cause and what to do next.
@@ -73,7 +84,7 @@ fn mark(t: &Tokens, phase: &Phase) -> El {
     }
 }
 
-pub fn tool<S: 'static>(ctx: &Ctx<'_, S>, call: &ToolRow) -> El {
+pub fn tool<S: 'static>(ctx: &Ctx<'_, S>, call: &ToolRow, run: Run) -> El {
     let Ctx {
         t,
         key,
@@ -110,7 +121,7 @@ pub fn tool<S: 'static>(ctx: &Ctx<'_, S>, call: &ToolRow) -> El {
                 .key("tool-subject")
                 .font(k.ty.mono)
                 .color(k.c.text_muted)
-                .truncate()
+                .truncate_middle()
                 .shrink()
                 .min_w(s.none)
                 .a11y_hidden(),
@@ -124,7 +135,7 @@ pub fn tool<S: 'static>(ctx: &Ctx<'_, S>, call: &ToolRow) -> El {
         line = line.child(
             text(strings::duration(ms))
                 .key("tool-duration")
-                .font(k.ty.small)
+                .font(look::tabular(k.ty.small))
                 .color(k.c.text_muted),
         );
     }
@@ -144,13 +155,28 @@ pub fn tool<S: 'static>(ctx: &Ctx<'_, S>, call: &ToolRow) -> El {
         .focusable(true)
         .min_h(size.hit_target(t))
         .px(s.sm)
-        .radius(k.radius.sm)
         .hover_fill(k.c.hover)
         .on_press(move |state: &mut S| send(state, TranscriptIntent::ToggleRow(target.clone())));
+    let r = k.radius.md;
+    let corners = [
+        if run.first { r } else { s.none },
+        if run.first { r } else { s.none },
+        if run.last { r } else { s.none },
+        if run.last { r } else { s.none },
+    ];
     let mut el = col()
+        .key("tool-group")
         .w_full()
         .gap(s.xxs)
-        .child(motion::pressable(t, header));
+        .fill(look::quiet_fill(t))
+        .corners(corners)
+        .child(motion::pressable(t, header.corners(corners)));
+    if !run.first {
+        el = el.border_sides(
+            [t.layout.hairline, s.none, s.none, s.none],
+            k.c.border_muted,
+        );
+    }
     if let Some((tone, _, words)) = failure
         && !words.is_empty()
     {

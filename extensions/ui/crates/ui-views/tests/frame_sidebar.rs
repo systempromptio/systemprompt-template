@@ -71,7 +71,11 @@ fn the_selected_row_is_marked() {
         let rt = run(host, sidebar_view, DESKTOP);
         let row = find(&rt, &key);
         assert!(row.item_selected);
-        assert_eq!(row.fill, t.colors.accent_subtle);
+        // A tint of the accent over the panel, not a solid block that reads
+        // as an error in the dark scheme.
+        assert_eq!(row.fill, t.colors.interaction_selected);
+        assert!(row.fill.a < 0.5, "a solid selection fill");
+        assert_ne!(row.fill, t.colors.accent_subtle);
         let rule = at(&rt, &format!("{key}/selected-rule"));
         assert!((width(&rule) - t.icons.stroke).abs() < 0.5);
         assert_eq!(rule.fill, t.kit.c.bg_accent);
