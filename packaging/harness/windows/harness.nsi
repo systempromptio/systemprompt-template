@@ -5,7 +5,7 @@
 ; its own uninstall entry, with its own Start menu shortcut and URL scheme, and never replaces another.
 ;
 ; Required defines (makensis /D<name>=<value>):
-;   STAGE        directory holding harness.exe (and the icon when APP_ICON is defined)
+;   STAGE        directory holding harness.exe (the Rune desktop host) and the icon when APP_ICON is defined
 ;   OUTFILE      the installer to write
 ;   VERSION      product version, MAJOR.MINOR.PATCH (sp-brand's VERSION)
 ;   PRODUCT      display name, e.g. "systemprompt Harness Canary"
@@ -24,12 +24,16 @@
 ; User data is not under the install directory: it lives in %LOCALAPPDATA%\<vendor>\<product> (sp-brand
 ; data_root) and the uninstaller never touches it, so a reinstall finds the same accounts, sessions and settings.
 ;
-; Icon pipeline: app.ico, when present, is staged by package.ps1 from extensions/harness/shell/assets/icons/icon.ico,
-; the same file the shell crate embeds as icon resource 1 (window and taskbar), and is the installer's and the
-; uninstaller's own icon (Icon, UninstallIcon). It holds 16, 24, 32, 48, 64, 128 and 256 px images; to change it, run
-; `python3 extensions/harness/shell/assets/icons/generate.py`, which writes it from the site's icon. A
-; per-brand or per-channel tint goes in a sibling file (icon-<brand>-<channel>.ico) that package.ps1 prefers when it
-; exists.
+; Icon pipeline: app.ico is staged by package.ps1 from extensions/ui/hosts/desktop/assets/icons/icon.ico, the same file
+; the desktop host's build.rs embeds as icon resource 1 (window, taskbar, Alt+Tab), and is the installer's and the
+; uninstaller's own icon (Icon, UninstallIcon) and the Start menu shortcut's. It holds 16, 24, 32, 48, 64, 128 and
+; 256 px images; to change it, run `python3 extensions/ui/hosts/desktop/assets/icons/generate.py`, which writes it
+; from the site's icon. A per-brand or per-channel tint goes in a sibling file (icon-<brand>-<channel>.ico) that
+; package.ps1 prefers when it exists.
+;
+; Taskbar: the Start menu shortcut points at the installed harness.exe and carries the brand icon, so "Pin to
+; taskbar" on it (or on the running window) gives one taskbar button with that icon; the running window and the
+; shortcut share the executable path, which is what Windows groups the button by.
 
 Unicode true
 ManifestDPIAware true

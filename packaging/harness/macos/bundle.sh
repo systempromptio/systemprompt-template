@@ -5,15 +5,16 @@
 #   dist/<scheme>-<version>-macos-<arch>.zip        the bundle, zipped with ditto (resource forks and signature kept)
 #   dist/SHA256SUMS                                 the zip's SHA-256, in sha256sum format
 #
-# The cargo build turns on the systemprompt-harness-brand features of the brand and channel, and the built binary
-# prints the bundle's Info.plist (harness --info-plist, extensions/harness/shell/src/app/info_plist.rs): display
+# The binary is the Rune desktop host (crate systemprompt-ui-desktop in the extensions/ui workspace, binary harness).
+# The cargo build turns on the systemprompt-ui-desktop feature of the channel, and the built binary
+# prints the bundle's Info.plist (harness --info-plist, extensions/ui/hosts/desktop/src/platform/info_plist.rs): display
 # name, bundle identifier, version, URL scheme (CFBundleURLTypes, so LaunchServices routes <scheme>:// links to the
 # bundle), icon, minimum system and category all come from the identity compiled into that binary. MIN_MACOS below is
 # the build's MACOSX_DEPLOYMENT_TARGET and equals the plist's LSMinimumSystemVersion.
 #
 # The signature is ad hoc (codesign -s -) with the hardened runtime and harness.entitlements: enough for Apple
 # silicon to run it and for the login keychain to tell builds apart, not a Developer ID; nothing is notarised. The
-# icon is extensions/harness/shell/assets/icons/icon-<brand>-<channel>.icns when present, else icon.icns; a bundle
+# icon is extensions/ui/hosts/desktop/assets/icons/icon-<brand>-<channel>.icns when present, else icon.icns; a bundle
 # without one is refused.
 #
 # Usage:
@@ -59,10 +60,12 @@ case "$channel" in
 esac
 
 root="$(cd "$(dirname "$0")/../../.." && pwd)"
-workspace="$root/extensions/harness"
+workspace="$root/extensions/ui"
 dist="$root/dist"
-release="$workspace/target/release"
-icon_dir="$workspace/shell/assets/icons"
+# Why: scripts/ui/cargo.sh and the workflows may point cargo at another target directory.
+target="${CARGO_TARGET_DIR:-$workspace/target}"
+release="$target/release"
+icon_dir="$workspace/hosts/desktop/assets/icons"
 entitlements="$root/packaging/harness/macos/harness.entitlements"
 
 case "$(uname -m)" in
@@ -84,15 +87,16 @@ if [ "$skip_build" -eq 0 ]; then
     features=()
     for feature in "$brand_feature" "$channel_feature"; do
         if [ -n "$feature" ]; then
-            features+=("systemprompt-harness-brand/$feature")
+            features+=("systemprompt-ui-desktop/$feature")
         fi
     done
-    cargo_args=(build --release --locked -p systemprompt-harness-shell)
+    cargo_args=(build --release --locked -p systemprompt-ui-desktop --bin harness)
     if [ "${#features[@]}" -gt 0 ]; then
         cargo_args+=(--features "$(IFS=,; echo "${features[*]}")")
     fi
     echo "cargo ${cargo_args[*]}"
-    (cd "$workspace" && MACOSX_DEPLOYMENT_TARGET="$MIN_MACOS" cargo "${cargo_args[@]}")
+    # Why: rustup reads the toolchain from the working directory, so cargo runs inside extensions/ui.
+    (cd "$workspace" && CARGO_TARGET_DIR="$target" MACOSX_DEPLOYMENT_TARGET="$MIN_MACOS" cargo "${cargo_args[@]}")
 fi
 
 built="$release/$EXE"
