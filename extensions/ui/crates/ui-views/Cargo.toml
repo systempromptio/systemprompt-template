@@ -30,6 +30,22 @@ path = "tests/docks_main.rs"
 name = "pickers"
 path = "tests/pickers_main.rs"
 
+[[test]]
+name = "signin"
+path = "tests/signin.rs"
+
+[[test]]
+name = "settings"
+path = "tests/settings.rs"
+
+[[test]]
+name = "governance"
+path = "tests/governance.rs"
+
+[[test]]
+name = "notifications"
+path = "tests/notifications.rs"
+
 [dependencies]
 systemprompt-ui-components = { workspace = true }
 systemprompt-harness = { workspace = true }

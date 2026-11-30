@@ -1,0 +1,163 @@
+// The settings test host: everything the page reads, the text it owns, and
+// the intents a press sent. Opening and going back change the section as
+// the real host does through the route.
+
+use systemprompt_engine::config::{Action, Rule};
+use systemprompt_harness::client::screen::governance::{Ago, InstanceName, SyncLine};
+use systemprompt_ui_views::components::theme::rune::{Cx, El, TextEdit};
+use systemprompt_ui_views::components::theme::{Embedded, Tokens};
+use systemprompt_ui_views::frame::SizeClass;
+use systemprompt_ui_views::governance::{GovernanceIntent, LiveLine, PageLoad, PolicySource};
+use systemprompt_ui_views::settings::{
+    AboutFacts, AccountFacts, ModelChoice, RuleDraft, RuleRow, SaveBook, SettingsHost,
+    SettingsIntent, SettingsModel, SettingsSection, ThemeChoice, settings,
+};
+use systemprompt_ui_views::transcript::RowRef;
+
+use crate::views_support::tokens;
+
+pub struct SettingsApp {
+    pub brand: Embedded,
+    pub dark: bool,
+    pub size: SizeClass,
+    pub width: f32,
+    pub section: Option<SettingsSection>,
+    pub load: PageLoad,
+    pub account: AccountFacts,
+    pub models: Vec<ModelChoice>,
+    pub default_model: Option<RowRef>,
+    pub rules: Vec<RuleRow>,
+    pub draft: RuleDraft,
+    pub theme: ThemeChoice,
+    pub about: AboutFacts,
+    pub search: TextEdit,
+    pub saves: SaveBook,
+    pub reduced: bool,
+    pub intents: Vec<SettingsIntent>,
+}
+
+fn rule(id: &str, rule: Rule, source: PolicySource, editable: bool) -> RuleRow {
+    RuleRow {
+        id: RowRef(id.to_owned()),
+        rule,
+        source,
+        editable,
+    }
+}
+
+impl SettingsApp {
+    pub fn new(brand: Embedded, dark: bool, size: SizeClass, width: f32) -> Self {
+        Self {
+            brand,
+            dark,
+            size,
+            width,
+            section: (!size.is_compact()).then_some(SettingsSection::Account),
+            load: PageLoad::Ready,
+            account: AccountFacts {
+                line: LiveLine {
+                    instance: InstanceName::Label("Production".to_owned()),
+                    sync: SyncLine::Synced {
+                        ago: Ago::Minutes(3),
+                    },
+                    policy: PolicySource::Organisation,
+                },
+                host: "acme.systemprompt.io".to_owned(),
+                user: Some("dana@acme.example".to_owned()),
+                organisation: Some("Acme".to_owned()),
+            },
+            models: vec![
+                ModelChoice {
+                    id: RowRef("sonnet".to_owned()),
+                    name: "Claude Sonnet".to_owned(),
+                    provider: "Anthropic".to_owned(),
+                },
+                ModelChoice {
+                    id: RowRef("gpt".to_owned()),
+                    name: "GPT-5".to_owned(),
+                    provider: "OpenAI".to_owned(),
+                },
+            ],
+            default_model: Some(RowRef("sonnet".to_owned())),
+            rules: vec![
+                rule(
+                    "r1",
+                    Rule::new("bash", "git *", Action::Allow),
+                    PolicySource::User,
+                    true,
+                ),
+                rule(
+                    "r2",
+                    Rule::new("bash", "rm -rf *", Action::Deny),
+                    PolicySource::Organisation,
+                    false,
+                ),
+                rule(
+                    "r3",
+                    Rule::new("webfetch", "*", Action::Ask),
+                    PolicySource::Project,
+                    true,
+                ),
+            ],
+            draft: RuleDraft::default(),
+            theme: ThemeChoice::System,
+            about: AboutFacts {
+                version: "0.70.0".to_owned(),
+                build: "2026-11-30 a1b2c3d".to_owned(),
+                core: "0.87.0".to_owned(),
+            },
+            search: TextEdit::default(),
+            saves: SaveBook::default(),
+            reduced: false,
+            intents: Vec::new(),
+        }
+    }
+
+    pub fn tokens(&self) -> &'static Tokens {
+        tokens(self.brand, self.dark)
+    }
+}
+
+pub fn apply(app: &mut SettingsApp, intent: SettingsIntent) {
+    match &intent {
+        SettingsIntent::OpenSection(section) => app.section = Some(*section),
+        SettingsIntent::Back => app.section = None,
+        SettingsIntent::SetDraftAction(action) => app.draft.action = *action,
+        SettingsIntent::AddRule => app.draft.tried = true,
+        _ => {},
+    }
+    app.intents.push(intent);
+}
+
+fn ignore(_: &mut SettingsApp, _: GovernanceIntent) {}
+
+pub fn host() -> SettingsHost<SettingsApp> {
+    SettingsHost {
+        send: apply,
+        governance: ignore,
+        permission: |a| &mut a.draft.permission,
+        pattern: |a| &mut a.draft.pattern,
+        search: |a| &mut a.search,
+    }
+}
+
+pub fn view(app: &SettingsApp, cx: &mut Cx<SettingsApp>) -> El {
+    cx.reduced_motion(app.reduced);
+    let model = SettingsModel {
+        section: app.section,
+        load: app.load.clone(),
+        account: &app.account,
+        models: &app.models,
+        default_model: app.default_model.clone(),
+        rules: &app.rules,
+        draft: &app.draft,
+        theme: app.theme,
+        brand: app.brand,
+        about: &app.about,
+        search: &app.search,
+        saves: &app.saves,
+        reduced_motion: app.reduced,
+        width: app.width,
+    };
+    settings(app.tokens(), &model, app.size, host())
+}

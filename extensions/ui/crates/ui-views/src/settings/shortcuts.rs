@@ -1,0 +1,209 @@
+//! The keyboard shortcuts sheet: every group's binding table as one
+//! searchable list. A chord shows its key; an intent reached only from the
+//! command palette says so. The frame's table names its commands; the other
+//! tables name an intent by its palette title or, failing that, by its
+//! variant in words.
+
+use systemprompt_ui_components::empty_state::EmptyState;
+use systemprompt_ui_components::layout::SectionHeader;
+use systemprompt_ui_components::size_class::SizeClass;
+use systemprompt_ui_components::text_field::TextFieldProps;
+use systemprompt_ui_components::theme::Tokens;
+use systemprompt_ui_components::theme::rune::{Chord, El, col, row, text};
+
+use super::{SettingsHost, SettingsModel, strings};
+use crate::composer::composer_bindings;
+use crate::frame::frame_commands;
+use crate::governance::{governance_bindings, touch_height};
+use crate::notifications::notification_bindings;
+use crate::signin::signin_bindings;
+use crate::transcript::{Binding, Reach, RowRef, transcript_bindings};
+
+/// One action and the key that reaches it, if any.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ShortcutRow {
+    pub action: String,
+    pub keys: Option<String>,
+}
+
+/// A titled group of shortcuts, as the sheet lists it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ShortcutGroup {
+    pub title: &'static str,
+    pub rows: Vec<ShortcutRow>,
+}
+
+fn key_label(spec: &str) -> String {
+    Chord::parse(&spec.to_lowercase().replace("cmd", "mod"))
+        .map_or_else(|_| spec.to_owned(), |c| c.label())
+}
+
+// Why: `ToggleRow(RowRef(""))` reads as "Toggle row": the variant's name,
+// split at its capitals.
+fn variant_words<I: std::fmt::Debug>(intent: &I) -> String {
+    let debug = format!("{intent:?}");
+    let name: String = debug
+        .chars()
+        .take_while(char::is_ascii_alphanumeric)
+        .collect();
+    let mut out = String::new();
+    for (i, c) in name.chars().enumerate() {
+        if c.is_ascii_uppercase() && i > 0 {
+            out.push(' ');
+            out.push(c.to_ascii_lowercase());
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
+fn from_table<I: Clone + std::fmt::Debug>(
+    title: &'static str,
+    table: &[Binding<I>],
+) -> ShortcutGroup {
+    let probe = || Some(RowRef(String::new()));
+    let mut rows: Vec<(String, ShortcutRow)> = Vec::new();
+    for binding in table {
+        let Some(intent) = binding.intent(probe()) else {
+            continue;
+        };
+        let id = variant_words(&intent);
+        let at = rows
+            .iter()
+            .position(|(known, _)| *known == id)
+            .unwrap_or_else(|| {
+                rows.push((
+                    id.clone(),
+                    ShortcutRow {
+                        action: id,
+                        keys: None,
+                    },
+                ));
+                rows.len() - 1
+            });
+        let Some((_, entry)) = rows.get_mut(at) else {
+            continue;
+        };
+        match binding.reach {
+            Reach::Chord(keys) => entry.keys = Some(key_label(keys)),
+            Reach::Palette(words) => words.clone_into(&mut entry.action),
+        }
+    }
+    ShortcutGroup {
+        title,
+        rows: rows.into_iter().map(|(_, row)| row).collect(),
+    }
+}
+
+#[must_use]
+pub fn shortcut_groups() -> Vec<ShortcutGroup> {
+    let frame = ShortcutGroup {
+        title: "Window",
+        rows: frame_commands()
+            .iter()
+            .map(|c| ShortcutRow {
+                action: c.label.to_owned(),
+                keys: c.keybind_label(),
+            })
+            .collect(),
+    };
+    vec![
+        frame,
+        from_table("Conversation", &transcript_bindings()),
+        from_table("Composer", &composer_bindings()),
+        from_table("Governance", &governance_bindings()),
+        from_table("Inbox", &notification_bindings()),
+        from_table("Settings", &super::settings_bindings()),
+        from_table("Sign in", &signin_bindings()),
+    ]
+}
+
+fn matches(row: &ShortcutRow, query: &str) -> bool {
+    query.is_empty()
+        || row.action.to_lowercase().contains(query)
+        || row
+            .keys
+            .as_deref()
+            .is_some_and(|k| k.to_lowercase().contains(query))
+}
+
+fn shortcut(t: &Tokens, key: String, r: &ShortcutRow, size: SizeClass) -> El {
+    let k = &t.kit;
+    let keys = r
+        .keys
+        .clone()
+        .unwrap_or_else(|| strings::PALETTE_ONLY.to_owned());
+    row()
+        .key(key)
+        .role("listitem")
+        .label(format!("{}: {keys}", r.action))
+        .w_full()
+        .min_h(touch_height(t, size))
+        .px(t.layout.space.sm)
+        .gap(t.layout.space.md)
+        .center_y()
+        .child(
+            text(r.action.clone())
+                .font(k.ty.ui)
+                .color(k.c.text_base)
+                .grow(1.0)
+                .shrink()
+                .min_w(t.layout.space.none)
+                .truncate()
+                .a11y_hidden(),
+        )
+        .child(
+            text(keys)
+                .font(k.ty.small_medium)
+                .color(k.c.text_muted)
+                .a11y_hidden(),
+        )
+}
+
+pub(super) fn shortcuts<S: 'static>(
+    t: &Tokens,
+    model: &SettingsModel<'_>,
+    size: SizeClass,
+    host: SettingsHost<S>,
+) -> El {
+    let s = &t.layout.space;
+    let query = model.search.text.trim().to_lowercase();
+    let search = TextFieldProps::new("shortcut-search", strings::SEARCH)
+        .placeholder(strings::SEARCH_HINT)
+        .view(t, model.search, host.search);
+    let mut sheet = col().key("shortcut-sheet").w_full().gap(s.md).child(search);
+    let mut any = false;
+    for (g, group) in shortcut_groups().into_iter().enumerate() {
+        let rows: Vec<El> = group
+            .rows
+            .iter()
+            .enumerate()
+            .filter(|(_, r)| matches(r, &query))
+            .map(|(i, r)| shortcut(t, format!("shortcut-{g}-{i}"), r, size))
+            .collect();
+        if rows.is_empty() {
+            continue;
+        }
+        any = true;
+        sheet = sheet.child(
+            col()
+                .key(format!("shortcut-group-{g}"))
+                .role("list")
+                .label(group.title)
+                .w_full()
+                .child(
+                    SectionHeader::new(format!("shortcut-group-{g}-title"), group.title).build(t),
+                )
+                .children(rows),
+        );
+    }
+    if !any {
+        sheet = sheet.child(
+            EmptyState::new("shortcuts-empty", strings::NO_MATCH)
+                .description(strings::NO_MATCH_NEXT)
+                .build(t),
+        );
+    }
+    sheet
+}

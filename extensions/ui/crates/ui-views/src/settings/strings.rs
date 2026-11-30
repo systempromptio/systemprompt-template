@@ -1,0 +1,102 @@
+//! Every word settings shows, so the view bodies hold none.
+
+use super::{SettingsSection, ThemeChoice};
+
+pub const SETTINGS: &str = "Settings";
+pub const SECTIONS: &str = "Settings sections";
+pub const BACK: &str = "Back to settings";
+pub const SAVING: &str = "Saving";
+pub const ROLLED_BACK: &str = "Change not saved";
+pub const NEXT_SAVE: &str =
+    "The previous value is back. Try the change again, or ask an administrator.";
+pub const RETRY: &str = "Try again";
+pub const UNAVAILABLE: &str = "Settings unavailable";
+
+pub const ADDRESS: &str = "Address";
+pub const USER: &str = "Signed in as";
+pub const ORGANISATION: &str = "Organisation";
+pub const SWITCH: &str = "Switch instance";
+pub const SIGN_OUT: &str = "Sign out";
+
+pub const DEFAULT_MODEL: &str = "Default model";
+pub const NO_MODELS: &str = "No models offered";
+pub const NO_MODELS_NEXT: &str =
+    "The instance offers no models to this account. Ask an administrator to admit one.";
+
+pub const RULES: &str = "Rules";
+pub const NO_RULES: &str = "No rules yet";
+pub const NO_RULES_NEXT: &str =
+    "Every tool call asks first. Add a rule below to allow or deny one.";
+pub const REMOVE: &str = "Remove";
+pub const MANAGED: &str = "Set by policy";
+pub const ADD_TITLE: &str = "New rule";
+pub const PERMISSION: &str = "Permission";
+pub const PERMISSION_HINT: &str = "A tool, such as bash, edit or webfetch";
+pub const PATTERN: &str = "Pattern";
+pub const PATTERN_HINT: &str = "What it applies to, such as git * or * for every call";
+pub const ACTION: &str = "Action";
+pub const ADD: &str = "Add rule";
+
+pub const THEME: &str = "Colour scheme";
+pub const BRAND: &str = "Brand";
+
+pub const SEARCH: &str = "Search shortcuts";
+pub const SEARCH_HINT: &str = "Filter by action or key";
+pub const NO_MATCH: &str = "No shortcut matches";
+pub const NO_MATCH_NEXT: &str = "Try a shorter word, or clear the search.";
+pub const PALETTE_ONLY: &str = "Command palette";
+
+pub const VERSION: &str = "Version";
+pub const BUILD: &str = "Build";
+pub const CORE: &str = "Core";
+pub const COPY: &str = "Copy diagnostics";
+
+#[must_use]
+pub const fn section(section: SettingsSection) -> &'static str {
+    match section {
+        SettingsSection::Account => "Account and instance",
+        SettingsSection::Models => "Models and providers",
+        SettingsSection::Permissions => "Permission rules",
+        SettingsSection::Appearance => "Appearance",
+        SettingsSection::Shortcuts => "Keyboard shortcuts",
+        SettingsSection::About => "About",
+    }
+}
+
+#[must_use]
+pub const fn theme(choice: ThemeChoice) -> &'static str {
+    match choice {
+        ThemeChoice::System => "System",
+        ThemeChoice::Light => "Light",
+        ThemeChoice::Dark => "Dark",
+    }
+}
+
+pub const PERMISSION_EMPTY: &str = "Name the tool the rule is for, such as bash or edit.";
+pub const PERMISSION_SPACES: &str = "A permission is one word; remove the spaces, as in webfetch.";
+pub const PATTERN_EMPTY: &str = "Say what the rule covers, or write * for every call.";
+
+#[must_use]
+pub fn duplicate(permission: &str, pattern: &str) -> String {
+    format!(
+        "A rule for {permission} {pattern} exists already; change its action in the list instead."
+    )
+}
+
+#[must_use]
+pub fn model(name: &str, provider: &str) -> String {
+    format!("{name}, {provider}")
+}
+
+pub const CMD_SWITCH: &str = "Switch instance";
+pub const CMD_SIGN_OUT: &str = "Sign out of this instance";
+pub const CMD_MODEL: &str = "Make the focused model the default";
+pub const CMD_ACTION: &str = "Set the new rule's action";
+pub const CMD_ADD: &str = "Add the permission rule";
+pub const CMD_REMOVE: &str = "Remove the focused rule";
+pub const CMD_THEME: &str = "Change the colour scheme";
+pub const CMD_BRAND: &str = "Change the brand";
+pub const CMD_COPY: &str = "Copy diagnostics";
+pub const CMD_RETRY: &str = "Reload settings";
+pub const CMD_BACK: &str = "Back to the settings list";
+pub const CMD_OPEN: &str = "Open settings";
