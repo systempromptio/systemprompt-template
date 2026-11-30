@@ -6,7 +6,7 @@ use systemprompt_ui_views::components::theme::rune::{
     ElementInfo, Key, KeyEvent, Mods, Runtime, TouchPhase,
 };
 use systemprompt_ui_views::frame::{
-    FrameIntent, SizeClass, frame_commands, frame_key, palette_entries,
+    FrameIntent, FrameOffers, SizeClass, frame_commands, frame_key, palette_entries,
 };
 
 use crate::common::{
@@ -338,13 +338,13 @@ fn window_chords_send_their_intents() {
     for (c, want) in cases {
         let mut host = Host::new(BRAND, false);
         assert!(
-            frame_key(&mut host, &chord(c), apply),
+            frame_key(&mut host, &chord(c), FrameOffers::ALL, apply),
             "mod+{c} is consumed"
         );
         assert_eq!(host.intents, [want]);
     }
     let mut host = Host::new(BRAND, false);
-    assert!(!frame_key(&mut host, &chord('z'), apply));
+    assert!(!frame_key(&mut host, &chord('z'), FrameOffers::ALL, apply));
     assert!(host.intents.is_empty());
 }
 
@@ -377,6 +377,7 @@ fn every_intent_has_a_binding_or_a_palette_entry() {
         FrameIntent::ToggleInspector,
         FrameIntent::OpenDestination("settings".to_owned()),
         FrameIntent::ShowStatus,
+        FrameIntent::RetrySessions,
     ];
     let table = frame_commands();
     for intent in &all {
@@ -396,7 +397,7 @@ fn every_intent_has_a_binding_or_a_palette_entry() {
             assert!(entry.keybind_label().is_some(), "{spec} does not parse");
         }
     }
-    let palette = palette_entries();
+    let palette = palette_entries(FrameOffers::ALL);
     assert!(
         palette
             .iter()

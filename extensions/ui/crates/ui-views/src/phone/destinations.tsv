@@ -1,0 +1,7 @@
+# The phone shell's destination registry: ROUTE<TAB>LABEL<TAB>SCREEN[,SCREEN...].
+# ROUTE is the destination's id, LABEL the accessible label of its entry in
+# the drawer, SCREEN a screen of extensions/mobile/shared/screens.yaml. The
+# shell reads this file (phone/registry.rs); scripts/mobile/parity.py and the
+# tour read the same one. "drawer" is the control that opens the drawer (the
+# frame's own label while the drawer is closed) and draws no screen.
+drawer	Show sidebar	

@@ -4,6 +4,7 @@
 // or conversation_*.rs file.
 
 mod composer_keys;
+mod composer_offers;
 mod composer_states;
 mod conv;
 mod conversation_focus;

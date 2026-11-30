@@ -158,6 +158,7 @@ const T_HOST: TranscriptHost<DpHost> = TranscriptHost {
 const C_HOST: ComposerHost<DpHost> = ComposerHost {
     state: |h| &mut h.composer,
     send: apply_c,
+    offers: systemprompt_ui_views::composer::ComposerOffers::ALL,
 };
 
 pub fn dp_view(host: &DpHost, _: &mut Cx<DpHost>) -> El {

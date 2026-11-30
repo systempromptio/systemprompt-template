@@ -1,11 +1,15 @@
 package io.systemprompt.mobile
 
+import kotlinx.coroutines.delay
+import uniffi.systemprompt_mobile.App
+import uniffi.systemprompt_mobile.KeyTrust
+import uniffi.systemprompt_mobile.MobileException
 import uniffi.systemprompt_mobile.SignInInterface
 import uniffi.systemprompt_mobile.SignInPath
 
 /**
  * What a test or the screenshot tour starts the app with, so it signs in without typing: the instance, a
- * pairing code, a managed lock and a reported version. Only the debug build reads them (src/debug's
+ * pairing code, a managed lock, a reported version, and whether the first manifest key is trusted unasked. Only the debug build reads them (src/debug's
  * [readLaunchArguments]); the release build's reader returns null whatever the intent holds.
  */
 data class LaunchArguments(
@@ -13,7 +17,8 @@ data class LaunchArguments(
     val pairingCode: String? = null,
     val lockedInstance: String? = null,
     val appVersion: String? = null,
-    val pairing: Boolean = false
+    val pairing: Boolean = false,
+    val trustFirstKey: Boolean = false
 ) {
     companion object {
         const val INSTANCE = "debug.instance"
@@ -22,6 +27,7 @@ data class LaunchArguments(
         const val APP_VERSION = "debug.app_version"
         const val PATH = "debug.path"
         const val PATH_PAIRING = "pairing"
+        const val TRUST_FIRST_KEY = "debug.trust_first_key"
 
         /** The arguments [extra] holds, or null when it holds none. */
         fun parse(extra: (String) -> String?): LaunchArguments? {
@@ -30,7 +36,8 @@ data class LaunchArguments(
                 pairingCode = extra(PAIRING_CODE),
                 lockedInstance = extra(LOCKED_INSTANCE),
                 appVersion = extra(APP_VERSION),
-                pairing = extra(PATH) == PATH_PAIRING
+                pairing = extra(PATH) == PATH_PAIRING,
+                trustFirstKey = extra(TRUST_FIRST_KEY) == "true"
             )
             return arguments.takeIf { it != LaunchArguments() }
         }
@@ -47,3 +54,29 @@ suspend fun signInWith(signIn: SignInInterface, arguments: LaunchArguments) {
     if (arguments.pairing || arguments.pairingCode != null) signIn.choosePath(SignInPath.PAIRING_CODE)
     arguments.pairingCode?.let { signIn.pairingCode(it) }
 }
+
+/**
+ * Trusts the key the instance first offers, as a person would on the key-trust prompt, so a tour reaches the
+ * shell. Only a debug build's launch arguments ask for it; a changed key is never trusted here.
+ */
+suspend fun trustFirstKey(app: App) {
+    repeat(TRUST_TRIES) {
+        val session = try {
+            app.session()
+        } catch (_: MobileException.NotSignedIn) {
+            null
+        }
+        val trust = session?.state()?.trust
+        when {
+            session != null && trust is KeyTrust.Prompt -> {
+                session.acceptKey()
+                return
+            }
+            trust is KeyTrust.Trusted || trust is KeyTrust.Changed -> return
+            else -> delay(TRUST_WAIT_MILLIS)
+        }
+    }
+}
+
+private const val TRUST_TRIES = 300
+private const val TRUST_WAIT_MILLIS = 100L

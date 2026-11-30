@@ -13,6 +13,7 @@
 mod bind;
 pub mod destinations;
 mod platform;
+pub mod registry;
 mod stack;
 #[cfg(test)]
 mod tests;

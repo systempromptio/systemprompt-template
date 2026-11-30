@@ -18,7 +18,8 @@ use super::{PhoneSession, PhoneShell, Route};
 use crate::frame::{SizeClass, admission_reason};
 use crate::governance::Admission;
 
-/// One place the drawer opens.
+/// One place the drawer opens. Its `id` and `label` are its line in
+/// `destinations.tsv` (`registry::entry`), which a test holds equal.
 pub trait Destination: Sync {
     fn id(&self) -> &'static str;
     fn feature(&self) -> Feature;

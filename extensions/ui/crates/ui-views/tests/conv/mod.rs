@@ -18,7 +18,8 @@ use systemprompt_ui_views::components::size_class::SizeClass;
 use systemprompt_ui_views::components::theme::rune::{Cx, El, ElementInfo, Env, Runtime};
 use systemprompt_ui_views::components::theme::{Embedded, Tokens, UiTheme};
 use systemprompt_ui_views::composer::{
-    ComposerHost, ComposerIntent, ComposerState, Placement, composer, empty_session,
+    ComposerHost, ComposerIntent, ComposerOffers, ComposerState, Placement, composer,
+    empty_session,
 };
 use systemprompt_ui_views::frame::{
     FrameEvents, FrameIntent, FrameParts, HeaderParts, SidebarParts, TitleBarStatus, frame,
@@ -60,6 +61,7 @@ pub struct SessionHost {
     pub t_intents: Vec<TranscriptIntent>,
     pub c_intents: Vec<ComposerIntent>,
     pub f_intents: Vec<FrameIntent>,
+    pub offers: ComposerOffers,
 }
 
 impl SessionHost {
@@ -92,6 +94,7 @@ impl SessionHost {
             t_intents: Vec::new(),
             c_intents: Vec::new(),
             f_intents: Vec::new(),
+            offers: ComposerOffers::ALL,
         }
     }
 
@@ -156,6 +159,7 @@ pub const T_HOST: TranscriptHost<SessionHost> = TranscriptHost {
 pub const C_HOST: ComposerHost<SessionHost> = ComposerHost {
     state: draft,
     send: apply_c,
+    offers: ComposerOffers::ALL,
 };
 
 fn header(title: &str) -> HeaderState {
@@ -192,13 +196,25 @@ fn side(host: &SessionHost) -> SidebarModel {
     ])
 }
 
+// Why: the composer's optional controls are the host's to leave out, as
+// a live host does for what it does not wire.
+const fn c_host(host: &SessionHost) -> ComposerHost<SessionHost> {
+    ComposerHost {
+        offers: host.offers,
+        ..C_HOST
+    }
+}
+
 pub fn session_view(host: &SessionHost, _: &mut Cx<SessionHost>) -> El {
     let t = host.tokens();
     let open = !host.size.is_compact();
     let sync = host.sync;
     let status = TitleBarStatus {
         instance: None,
-        sync,
+        sync: Some(sync),
+        status_open: false,
+        switcher: Some(false),
+        palette: Some(false),
         window_controls: 0.0,
         inspector: (!host.empty).then_some(host.inspector.is_open()),
     };
@@ -215,6 +231,7 @@ pub fn session_view(host: &SessionHost, _: &mut Cx<SessionHost>) -> El {
         status,
         signed_in: true,
         open,
+        failed: None,
     };
     let model = FrameModel::<()> {
         gated: false,
@@ -226,7 +243,7 @@ pub fn session_view(host: &SessionHost, _: &mut Cx<SessionHost>) -> El {
         },
     };
     let main = if host.empty {
-        let centred = composer(t, &host.composer, C_HOST, host.size, Placement::Centred);
+        let centred = composer(t, &host.composer, c_host(host), host.size, Placement::Centred);
         empty_session(t, &host.suggestions, centred, host.size, apply_c)
     } else {
         transcript(t, &host.transcript, T_HOST, host.size)
@@ -248,7 +265,7 @@ pub fn session_view(host: &SessionHost, _: &mut Cx<SessionHost>) -> El {
         frame_parts.composer = Some(composer(
             t,
             &host.composer,
-            C_HOST,
+            c_host(host),
             host.size,
             Placement::Docked,
         ));

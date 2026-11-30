@@ -1,5 +1,6 @@
 //! What the host holds for the composer: the draft, the files to send with
-//! it, where sending stands, the model it goes to and the session's
+//! it, where sending stands, the model it goes to, whether the model picker
+//! is open (the model chip is then marked expanded) and the session's
 //! token total when the model reports one.
 
 use systemprompt_engine::run::AttachmentInput;
@@ -27,6 +28,7 @@ pub struct ComposerState {
     pub phase: SendPhase,
     pub model: Option<String>,
     pub tokens: Option<u64>,
+    pub picking_model: bool,
 }
 
 impl ComposerState {
