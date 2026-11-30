@@ -4,7 +4,7 @@
    tabs and toolbar shared the 768-high fold with the table and left it four rows;
    each band keeps its content and gives back the air around it instead. */
 
-@container sp-main (width < 60em) {
+@media (width < 70em) {
     .sp-page-header {
         margin-block: var(--sp-space-2);
         padding-bottom: var(--sp-space-2);

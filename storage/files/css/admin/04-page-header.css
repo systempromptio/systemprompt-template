@@ -66,7 +66,7 @@
 
 @layer responsive {
 
-@container sp-main (width < 36em) {
+@media (width < 34em) {
     .sp-page-header {
         flex-direction: column;
         gap: var(--sp-space-3);

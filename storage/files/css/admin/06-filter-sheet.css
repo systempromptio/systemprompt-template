@@ -46,7 +46,7 @@
 
 .sp-filter-sheet:has(select[name="group"] option[selected]:not([value=""])):has(select[name="project"] option[selected]:not([value=""])) .sp-filter-sheet__count::before { content: "2"; }
 
-@container sp-main (width < 60em) {
+@media (width < 70em) {
     .sp-filter-sheet__toggle {
         display: inline-flex;
     }
@@ -77,7 +77,7 @@
     }
 }
 
-@container sp-main (width < 36em) {
+@media (width < 34em) {
     .sp-filter-sheet__panel:popover-open {
         top: auto;
         right: 0;

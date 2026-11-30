@@ -81,7 +81,7 @@
 
 /* In a narrow column the field labels leave the visual row: each select reads
    its own value ("All roles"), and the label still names it for a reader. */
-@container sp-main (width < 60em) {
+@media (width < 70em) {
     .sp-toolbar--fields .sp-toolbar__field-label {
         position: absolute;
         clip-path: inset(50%);

@@ -8,7 +8,7 @@
    table four rows of the fold, which is the trade this page cannot make. In a
    phone column the tiles keep a fixed width and the strip always scrolls. */
 
-@container sp-main (width < 60em) {
+@media (width < 70em) {
     .sp-kpi-grid {
         grid-template-columns: none;
         grid-auto-flow: column;
@@ -71,7 +71,7 @@
     }
 }
 
-@container sp-main (width < 36em) {
+@media (width < 34em) {
     .sp-kpi-grid {
         grid-auto-columns: var(--sp-kpi-tile-min);
         scroll-snap-type: x mandatory;
