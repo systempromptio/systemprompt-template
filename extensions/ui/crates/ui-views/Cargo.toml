@@ -46,6 +46,14 @@ path = "tests/governance.rs"
 name = "notifications"
 path = "tests/notifications.rs"
 
+[[test]]
+name = "drive"
+path = "tests/drive.rs"
+
+[[test]]
+name = "brain"
+path = "tests/brain.rs"
+
 [dependencies]
 systemprompt-ui-components = { workspace = true }
 systemprompt-harness = { workspace = true }

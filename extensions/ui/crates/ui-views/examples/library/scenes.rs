@@ -1,0 +1,190 @@
+//! The example's state and one named scene per state of the Drive and
+//! Brain pages.
+
+use std::sync::OnceLock;
+
+use systemprompt_harness::client::screen::brain::{
+    Availability, BrainFailure, Decision, DecisionOutcome, Load,
+};
+use systemprompt_ui_views::brain::{BrainLink, BrainPage};
+use systemprompt_ui_views::components::drawer::DrawerState;
+use systemprompt_ui_views::components::theme::rune::TextEdit;
+use systemprompt_ui_views::drive::{DrivePage, DriveRead, PreviewBody, SyncProgress};
+use systemprompt_ui_views::frame::SizeClass;
+use systemprompt_ui_views::transcript::RowRef;
+
+use crate::fixture;
+
+pub(crate) static CLASS: OnceLock<SizeClass> = OnceLock::new();
+pub(crate) static WIDTH: OnceLock<f32> = OnceLock::new();
+
+// Why: the example draws one page at a time in the main area.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Page {
+    Drive,
+    Brain,
+}
+
+pub(crate) struct LibraryDemo {
+    pub(crate) page: Page,
+    pub(crate) drive: DrivePage,
+    pub(crate) drive_search: TextEdit,
+    pub(crate) brain: BrainPage,
+    pub(crate) brain_search: TextEdit,
+    pub(crate) drawer: DrawerState,
+    pub(crate) inspector_drawer: DrawerState,
+}
+
+impl Default for LibraryDemo {
+    fn default() -> Self {
+        Self {
+            page: Page::Drive,
+            drive: fixture::drive(DriveRead::Ready),
+            drive_search: TextEdit::default(),
+            brain: fixture::brain(Load::Ready(fixture::facts())),
+            brain_search: TextEdit::default(),
+            drawer: DrawerState::default(),
+            inspector_drawer: DrawerState::default(),
+        }
+    }
+}
+
+fn drive(s: &mut LibraryDemo, read: DriveRead) {
+    s.page = Page::Drive;
+    s.drive = fixture::drive(read);
+}
+
+fn preview(s: &mut LibraryDemo, id: &str, body: PreviewBody) {
+    drive(s, DriveRead::Ready);
+    s.drive.selected = Some(RowRef(id.to_owned()));
+    s.drive.preview = Some(fixture::preview(id, body));
+    s.inspector_drawer.open();
+}
+
+fn brain(s: &mut LibraryDemo, facts: Load<Vec<systemprompt_ui_views::brain::FactRow>>) {
+    s.page = Page::Brain;
+    s.brain = fixture::brain(facts);
+}
+
+fn gate(s: &mut LibraryDemo, availability: Availability) {
+    brain(s, Load::Idle);
+    s.brain.availability = availability;
+}
+
+type Scene = (&'static str, fn(&mut LibraryDemo));
+
+pub(crate) const SCENES: &[Scene] = &[
+    ("drive-ready", |s| drive(s, DriveRead::Ready)),
+    ("drive-loading", |s| drive(s, DriveRead::Loading)),
+    ("drive-empty", |s| {
+        drive(s, DriveRead::Ready);
+        s.drive.entries.clear();
+    }),
+    ("drive-no-matches", |s| {
+        drive(s, DriveRead::Ready);
+        s.drive.entries.clear();
+        s.drive.searching = true;
+        s.drive_search = TextEdit::new("quarterly forecast");
+    }),
+    ("drive-failed", |s| {
+        drive(
+            s,
+            DriveRead::Failed {
+                cause: "The instance did not answer".to_owned(),
+            },
+        );
+    }),
+    ("drive-offline", |s| {
+        drive(s, DriveRead::Offline { saved: None });
+        s.drive.entries.clear();
+    }),
+    ("drive-stale", |s| {
+        drive(
+            s,
+            DriveRead::Offline {
+                saved: Some("today at 08:40".to_owned()),
+            },
+        );
+        s.drive.sync = SyncProgress::default();
+    }),
+    ("drive-denied", |s| {
+        drive(
+            s,
+            DriveRead::Denied {
+                rule: Some("drive.read: deny on unmanaged devices".to_owned()),
+            },
+        );
+    }),
+    ("drive-partial", |s| {
+        drive(s, DriveRead::Ready);
+        s.drive.more = true;
+        s.drive.sync = SyncProgress::default();
+    }),
+    ("drive-sync-counting", |s| {
+        drive(s, DriveRead::Ready);
+        s.drive.sync.items_total = None;
+        s.drive.sync.bytes_total = None;
+        s.drive.sync.conflicts.clear();
+        s.drive.sync.failures.clear();
+    }),
+    ("drive-preview", |s| preview(s, "msa", fixture::markdown())),
+    ("drive-preview-loading", |s| {
+        preview(s, "msa", PreviewBody::Loading)
+    }),
+    ("drive-preview-none", |s| {
+        preview(s, "logo", PreviewBody::None)
+    }),
+    ("brain-ready", |s| brain(s, Load::Ready(fixture::facts()))),
+    ("brain-loading", |s| gate(s, Availability::Checking)),
+    ("brain-withheld", |s| gate(s, Availability::Withheld)),
+    ("brain-detached", |s| gate(s, Availability::Detached)),
+    ("brain-disabled", |s| gate(s, Availability::Disabled)),
+    ("brain-facts-loading", |s| brain(s, Load::Loading)),
+    ("brain-empty", |s| {
+        brain(s, Load::Ready(Vec::new()));
+        s.brain.queue.cards = Load::Ready(Vec::new());
+        for chip in &mut s.brain.filters {
+            chip.on = false;
+        }
+    }),
+    ("brain-failed", |s| {
+        brain(s, Load::Failed(BrainFailure::Unreachable))
+    }),
+    ("brain-offline", |s| {
+        brain(s, Load::Failed(BrainFailure::Unreachable));
+        s.brain.queue.cards = Load::Ready(Vec::new());
+        s.brain.link = BrainLink::Offline { saved: None };
+    }),
+    ("brain-stale", |s| {
+        brain(s, Load::Ready(fixture::facts()));
+        s.brain.link = BrainLink::Offline {
+            saved: Some("today at 08:40".to_owned()),
+        };
+    }),
+    ("brain-denied", |s| {
+        brain(s, Load::Failed(BrainFailure::Forbidden));
+        s.brain.queue.cards = Load::Ready(Vec::new());
+    }),
+    ("brain-partial", |s| {
+        brain(s, Load::Ready(fixture::facts()));
+        s.brain.more = true;
+        s.brain.queue.cards = Load::Ready(Vec::new());
+    }),
+    ("brain-deciding", |s| {
+        brain(s, Load::Ready(fixture::facts()));
+        s.brain.queue.pending = Some((RowRef("p1".to_owned()), Decision::Approve));
+    }),
+    ("brain-refused", |s| {
+        brain(s, Load::Ready(fixture::facts()));
+        s.brain.queue.outcome = Some((
+            RowRef("p1".to_owned()),
+            DecisionOutcome::Failed(Decision::Approve, BrainFailure::Conflict),
+        ));
+    }),
+    ("brain-fact", |s| {
+        brain(s, Load::Ready(fixture::facts()));
+        s.brain.selected = Some(RowRef("f1".to_owned()));
+        s.brain.open = Some(fixture::fact_open("f1", Load::Ready(fixture::fact_body())));
+        s.inspector_drawer.open();
+    }),
+];
