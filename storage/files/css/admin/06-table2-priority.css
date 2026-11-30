@@ -10,9 +10,9 @@
    laid a contained card out at another width for the first frames of a
    streamed page, so the columns flipped while the reader watched: a 0.02 to
    0.05 layout shift on the request and conversation logs. The thresholds
-   below are the card widths that design used (90em, 70em, 45em of 14px text),
+   below are the card widths that design used (90em, 70em, 45em of the table's text),
    converted to the viewport that gives the main column that width beside the
-   220px sidebar. */
+   sidebar. */
 
 @media (width < 95em) {
     .sp-table__el [data-priority="4"] { display: none; }
