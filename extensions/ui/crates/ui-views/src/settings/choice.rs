@@ -20,7 +20,7 @@ fn dot(t: &Tokens, key: String, selected: bool) -> El {
             if selected {
                 k.c.bg_accent
             } else {
-                k.c.border_base
+                k.c.border_strong
             },
         )
         .fill(if selected {

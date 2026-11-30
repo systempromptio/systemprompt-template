@@ -143,7 +143,9 @@ pub(super) fn body<S: 'static>(
         SettingsSection::About => about::about(t, model, size, host),
     };
     match &model.load {
-        PageLoad::Loading => skeleton_rows(t, "settings-loading", SKELETON_ROWS, size),
+        PageLoad::Loading => {
+            skeleton_rows(t, "settings-loading", SKELETON_ROWS, touch_height(t, size))
+        },
         PageLoad::Failed { cause } => failed(t, "settings-failed", cause, retry()),
         PageLoad::Refused(refusal) => {
             let ask = governance;

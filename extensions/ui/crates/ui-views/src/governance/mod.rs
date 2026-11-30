@@ -17,7 +17,9 @@ pub use bindings::governance_bindings;
 pub use detail::{GOVERNANCE_KEY, governance_detail};
 pub use line::{LIVE_LINE_KEY, live_line};
 pub use model::{AppliedRule, Decision, GovernanceDetail, LiveLine, PolicyRefusal, PolicySource};
-pub use states::{PageLoad, failed, offline, refused, skeleton_rows, touch_height};
+pub use states::{
+    PageLoad, failed, offline, refused, skeleton_rows, touch_height, two_line_height,
+};
 pub use strings::{ASK_ACCESS, action_word, ago_words, source as source_words};
 
 use systemprompt_harness::client::screen::governance::Fix;

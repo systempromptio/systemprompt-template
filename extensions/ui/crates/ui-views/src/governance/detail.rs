@@ -12,7 +12,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col};
 
 use super::rows::{decision_row, rule_row};
-use super::states::{failed, offline, refused, skeleton_rows, touch_height};
+use super::states::{failed, offline, refused, skeleton_rows, touch_height, two_line_height};
 use super::{Dispatch, GovernanceDetail, GovernanceIntent, PageLoad, live_line, strings};
 
 pub const GOVERNANCE_KEY: &str = "governance-detail";
@@ -118,13 +118,18 @@ pub fn governance_detail<S: 'static>(
                 t,
                 "governance-rules",
                 strings::RULES,
-                skeleton_rows(t, "rules-loading", SKELETON_RULES, size),
+                skeleton_rows(t, "rules-loading", SKELETON_RULES, two_line_height(t, size)),
             ))
             .child(section(
                 t,
                 "governance-decisions",
                 strings::DECISIONS,
-                skeleton_rows(t, "decisions-loading", SKELETON_DECISIONS, size),
+                skeleton_rows(
+                    t,
+                    "decisions-loading",
+                    SKELETON_DECISIONS,
+                    two_line_height(t, size),
+                ),
             )),
         PageLoad::Failed { cause } => {
             let retry = ButtonProps::new("governance-retry", strings::RETRY)

@@ -10,7 +10,7 @@ use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row, text};
 
-use super::states::touch_height;
+use super::states::{touch_height, two_line_height};
 use super::{AppliedRule, Decision, Dispatch, GovernanceIntent, strings};
 
 const fn tone(action: Action) -> Tone {
@@ -45,7 +45,7 @@ pub(super) fn rule_row<S: 'static>(
         .label(strings::rule_label(&applied.rule, applied.source))
         .focusable(true)
         .w_full()
-        .min_h(touch_height(t, size))
+        .min_h(two_line_height(t, size))
         .px(s.sm)
         .gap(s.sm)
         .center_y()
@@ -61,23 +61,40 @@ pub(super) fn rule_row<S: 'static>(
             )
             .a11y_hidden(),
         )
+        .child(two_lines(
+            t,
+            &key,
+            strings::scope(&applied.rule),
+            strings::source(applied.source).to_owned(),
+        ))
+}
+
+// Why: the inspector is narrow, so what a row is about takes the first line
+// whole and its source or age the quieter second line, rather than both
+// squeezing one line until the subject truncates to a letter.
+fn two_lines(t: &Tokens, key: &str, first: String, second: String) -> El {
+    let k = &t.kit;
+    let s = &t.layout.space;
+    col()
+        .key(format!("{key}-words"))
+        .grow(1.0)
+        .shrink()
+        .min_w(s.none)
+        .py(s.xxs)
+        .a11y_hidden()
         .child(
-            text(strings::scope(&applied.rule))
+            text(first)
                 .key(format!("{key}-scope"))
                 .font(k.ty.ui)
                 .color(k.c.text_base)
-                .grow(1.0)
-                .shrink()
-                .min_w(s.none)
-                .truncate()
-                .a11y_hidden(),
+                .truncate(),
         )
         .child(
-            text(strings::source(applied.source))
+            text(second)
                 .key(format!("{key}-source"))
                 .font(k.ty.small)
                 .color(k.c.text_muted)
-                .a11y_hidden(),
+                .truncate(),
         )
 }
 
@@ -95,7 +112,7 @@ fn ask<S: 'static>(
         .view(t, move |state: &mut S| {
             send(state, GovernanceIntent::AskForAccess(id.clone()));
         })
-        .min_h(touch_height(t, size))
+        .min_h(two_line_height(t, size))
 }
 
 pub(super) fn decision_row<S: 'static>(
@@ -120,22 +137,12 @@ pub(super) fn decision_row<S: 'static>(
             d.rule.action,
             strings::decided(d.rule.action),
         ))
-        .child(
-            text(format!("{} {}", d.tool, d.subject))
-                .key(format!("{key}-tool"))
-                .font(k.ty.ui)
-                .color(k.c.text_base)
-                .grow(1.0)
-                .shrink()
-                .min_w(s.none)
-                .truncate(),
-        )
-        .child(
-            text(when.clone())
-                .key(format!("{key}-when"))
-                .font(k.ty.small)
-                .color(k.c.text_muted),
-        );
+        .child(two_lines(
+            t,
+            &key,
+            format!("{} {}", d.tool, d.subject),
+            when.clone(),
+        ));
     let mut el = col()
         .key(key.clone())
         .role("listitem")

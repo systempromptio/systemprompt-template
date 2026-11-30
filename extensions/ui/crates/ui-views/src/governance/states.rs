@@ -34,6 +34,15 @@ pub enum PageLoad {
 // whatever the brand says.
 const TOUCH: f32 = 44.0;
 
+// Why: a row that reads as two lines (a subject over its source or age)
+// is that tall, and never under a touch target.
+#[must_use]
+pub fn two_line_height(t: &Tokens, size: SizeClass) -> f32 {
+    let k = &t.kit;
+    let lines = k.ty.ui.line_height + k.ty.small.line_height + t.layout.space.xxs * 2.0;
+    lines.max(touch_height(t, size))
+}
+
 #[must_use]
 pub fn touch_height(t: &Tokens, size: SizeClass) -> f32 {
     if size.is_compact() {
@@ -43,8 +52,9 @@ pub fn touch_height(t: &Tokens, size: SizeClass) -> f32 {
     }
 }
 
-// Why: `n` placeholder rows, each the height a content row takes at `size`.
-pub fn skeleton_rows(t: &Tokens, key: &str, n: usize, size: SizeClass) -> El {
+// Why: `n` placeholder rows, each `height` tall: the height the content
+// row they stand for takes, so the content lands where they stood.
+pub fn skeleton_rows(t: &Tokens, key: &str, n: usize, height: f32) -> El {
     let s = &t.layout.space;
     // Why: the placeholders fade out under what replaces them rather than
     // leaving in one frame.
@@ -58,7 +68,7 @@ pub fn skeleton_rows(t: &Tokens, key: &str, n: usize, size: SizeClass) -> El {
             row()
                 .key(format!("{key}-row-{i}"))
                 .w_full()
-                .min_h(touch_height(t, size))
+                .min_h(height)
                 .px(s.sm)
                 .center_y()
                 .a11y_hidden()

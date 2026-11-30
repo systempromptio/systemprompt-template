@@ -7,7 +7,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, el, row, text};
 
 use super::{Dispatch, Notice, NotificationIntent, strings, subject_match};
-use crate::governance::{ago_words, touch_height};
+use crate::governance::{ago_words, two_line_height};
 use crate::signin::flight;
 
 pub(super) fn notice_row<S: 'static>(
@@ -69,9 +69,8 @@ pub(super) fn notice_row<S: 'static>(
         .description(format!("{}, {age}", notice.body))
         .focusable(true)
         .w_full()
-        .min_h(touch_height(t, size))
+        .min_h(two_line_height(t, size))
         .px(s.sm)
-        .py(s.xs)
         .gap(s.sm)
         .center_y()
         .radius(k.radius.md)

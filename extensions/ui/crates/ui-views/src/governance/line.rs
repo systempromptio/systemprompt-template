@@ -11,7 +11,7 @@ use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::indicators::StatusDot;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, LiveRegion, row, text};
+use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, row, text};
 use systemprompt_ui_components::theme::rune_kit::RollingText;
 
 use super::{Dispatch, GovernanceIntent, LiveLine, strings, touch_height};
@@ -74,8 +74,6 @@ pub fn live_line<S: 'static>(
         .focusable(true)
         .min_h(touch_height(t, size))
         .center_y()
-        .shrink()
-        .min_w(s.none)
         .on_press(move |state: &mut S| send(state, GovernanceIntent::OpenInstance))
         .child(
             text(name)
@@ -85,15 +83,11 @@ pub fn live_line<S: 'static>(
                 .truncate()
                 .a11y_hidden(),
         );
-    let mut el = row()
-        .key(LIVE_LINE_KEY)
-        .role("status")
-        .label(label)
-        .live_region(LiveRegion::Polite)
+    let mut top = row()
+        .key("governance-line-top")
         .w_full()
         .gap(s.xs)
         .center_y()
-        .motion(t.motion.control)
         .child(
             StatusDot::new("governance-dot", tone(line.sync), words.clone())
                 .pulse(line.sync.live())
@@ -109,15 +103,8 @@ pub fn live_line<S: 'static>(
                 .build(k)
                 .a11y_hidden(),
         );
-    if !size.is_compact() {
-        el = el.child(quiet(
-            t,
-            "governance-policy",
-            strings::source(line.policy).to_owned(),
-        ));
-    }
     if let Some(remedy) = remedy(line.sync) {
-        el = el.child(row().grow(1.0)).child(
+        top = top.child(row().grow(1.0)).child(
             ButtonProps::new("governance-fix", strings::fix(remedy))
                 .kind(ButtonKind::Secondary)
                 .size(ButtonSize::Small)
@@ -127,5 +114,19 @@ pub fn live_line<S: 'static>(
                 .min_h(touch_height(t, size)),
         );
     }
-    el
+    // Why: where the policy comes from is the quiet second line, so a
+    // narrow sidebar or inspector never truncates the instance to fit it.
+    col()
+        .key(LIVE_LINE_KEY)
+        .role("status")
+        .label(label)
+        .live_region(LiveRegion::Polite)
+        .w_full()
+        .motion(t.motion.control)
+        .child(top)
+        .child(quiet(
+            t,
+            "governance-policy",
+            strings::source(line.policy).to_owned(),
+        ))
 }

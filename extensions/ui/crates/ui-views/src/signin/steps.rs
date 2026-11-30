@@ -2,8 +2,11 @@
 //! its actions, primary first. The view places them; the step decides them.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
+use systemprompt_ui_components::feedback::Tone;
+use systemprompt_ui_components::layout::hairline;
 use systemprompt_ui_components::list_row::ListRow;
 use systemprompt_ui_components::size_class::SizeClass;
+use systemprompt_ui_components::surface::{Notch, corners};
 use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, TextEdit, col, text};
@@ -133,13 +136,20 @@ fn instance<S: 'static>(
 fn problem<S: 'static>(c: StepCx<'_, S>, problem: &SignInProblem) -> Step {
     let t = c.t;
     let (title, cause, next) = strings::problem(problem);
+    // Why: a failure sits on the warning tone's tint, so it reads as a stop
+    // at a glance before a word is read.
+    let tone = Tone::Warning.colors(t);
     let body = col()
         .key("problem")
         .role("alert")
         .label(title)
         .live_region(LiveRegion::Assertive)
         .w_full()
-        .child(words(t, "step-body", explain(cause, next)));
+        .padding(t.layout.space.md)
+        .fill(tone.bg)
+        .border(hairline(t), tone.border)
+        .corners(corners(&t.kit, Notch::Small))
+        .child(words(t, "step-body", explain(cause, next)).color(t.kit.c.text_base));
     Step {
         heading: title.to_owned(),
         body: vec![body],

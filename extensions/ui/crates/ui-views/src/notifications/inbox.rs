@@ -15,7 +15,9 @@ use systemprompt_ui_components::theme::rune_kit::{RollingText, glyphs};
 
 use super::row::notice_row;
 use super::{Dispatch, InboxModel, Notice, NotificationIntent, strings};
-use crate::governance::{PageLoad, failed, offline, refused, skeleton_rows, touch_height};
+use crate::governance::{
+    PageLoad, failed, offline, refused, skeleton_rows, touch_height, two_line_height,
+};
 use crate::transcript::reading_column;
 
 pub const INBOX_KEY: &str = "inbox";
@@ -176,7 +178,12 @@ pub fn inbox<S: 'static>(t: &Tokens, model: &InboxModel, size: SizeClass, send: 
         .gap(s.md)
         .child(header(t, model, size, send));
     body = match &model.load {
-        PageLoad::Loading => body.child(skeleton_rows(t, "inbox-loading", SKELETON_ROWS, size)),
+        PageLoad::Loading => body.child(skeleton_rows(
+            t,
+            "inbox-loading",
+            SKELETON_ROWS,
+            two_line_height(t, size),
+        )),
         PageLoad::Failed { cause } => {
             let retry = button(
                 Ctx { t, size, send },

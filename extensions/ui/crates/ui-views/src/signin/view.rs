@@ -7,7 +7,7 @@
 //! actions sit at the foot above the keyboard and the safe area.
 
 use systemprompt_ui_components::size_class::SizeClass;
-use systemprompt_ui_components::surface::{Elevation, Notch, brand_mark, shape};
+use systemprompt_ui_components::surface::{Elevation, Notch, brand_mark, fill, shape};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Spring, TextEdit, Transition, col, text};
 
@@ -148,6 +148,7 @@ pub fn sign_in<S: 'static>(
     let card = col()
         .key("signin-card")
         .w(card_width)
+        .fill(fill(t, Elevation::Floating))
         .padding(s.xl)
         .gap(s.xl)
         .token_motion(long_travel(t, t.motion.reflow, card_width))
