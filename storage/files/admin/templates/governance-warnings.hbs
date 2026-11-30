@@ -174,8 +174,8 @@
     {{#> components/table caption="Governance decisions" pagination=pagination modifier="sp-t-decisions"}}
       <thead><tr>
         {{#each columns}}
-          {{#if this.url}}{{#if (eq this.label "Target")}}{{> components/sort-header this priority="2"}}{{else if (eq this.label "Reason")}}{{> components/sort-header this priority="3"}}{{else if (eq this.label "Chain")}}{{> components/sort-header this priority="3"}}{{else}}{{> components/sort-header this}}{{/if}}
-          {{else}}<th class="{{this.class}}" aria-sort="{{this.aria_sort}}"{{#if (eq this.label "Target")}} data-priority="2"{{/if}}{{#if (eq this.label "Reason")}} data-priority="3"{{/if}}{{#if (eq this.label "Chain")}} data-priority="3"{{/if}}>{{this.label}}</th>{{/if}}
+          {{#if this.url}}{{> components/sort-header this}}
+          {{else}}<th class="{{this.class}}" aria-sort="{{this.aria_sort}}"{{#if this.priority}} data-priority="{{this.priority}}"{{/if}}>{{this.label}}</th>{{/if}}
         {{/each}}
       </tr></thead>
       <tbody>
