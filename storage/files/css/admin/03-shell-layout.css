@@ -34,6 +34,10 @@
     display: flex;
     flex-direction: column;
     padding-inline: var(--sp-gutter);
+    /* The page column is the container every page component sizes against:
+       the sidebar takes a different share at each width, so the viewport says
+       little about the room a table or a KPI strip actually has. */
+    container: sp-main / inline-size;
 }
 
 .sp-shell__main > * {

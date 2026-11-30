@@ -42,6 +42,14 @@
     font-size: var(--sp-text-2xs);
     color: var(--sp-text-tertiary);
     font-variant-numeric: tabular-nums;
+    min-inline-size: 0;
+}
+
+/* A long identifier in the meta line (a hash, a host) breaks rather than
+   pushing the page sideways in a narrow column. */
+.sp-page-header__meta > * {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
 }
 
 /* The actions wrap rather than run off the edge: on a phone the header stacks
@@ -58,7 +66,7 @@
 
 @layer responsive {
 
-@media (max-width: 40rem) {
+@container sp-main (width < 36em) {
     .sp-page-header {
         flex-direction: column;
         gap: var(--sp-space-3);

@@ -1,0 +1,26 @@
+@layer components {
+
+/* Column priority. A table drops its least important columns as its own box
+   narrows, before anything truncates: data-priority="4" goes first (only a
+   very wide card shows it), then "3", then "2".
+   An unmarked column always stays. The query is on the table card, not the
+   viewport, so a table in a side column drops columns there too. Breakpoints
+   are in em of the card's own text so they follow zoom. */
+
+.sp-table {
+    container: sp-table / inline-size;
+}
+
+@container sp-table (width < 90em) {
+    .sp-table__el [data-priority="4"] { display: none; }
+}
+
+@container sp-table (width < 70em) {
+    .sp-table__el [data-priority="3"] { display: none; }
+}
+
+@container sp-table (width < 45em) {
+    .sp-table__el [data-priority="2"] { display: none; }
+}
+
+}
