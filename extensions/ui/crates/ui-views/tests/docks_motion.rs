@@ -135,24 +135,14 @@ fn cell(
 // (rune 7b4354b, crates/rune/src/runtime/motion/flights.rs:408,
 // match_geometry_scaled), so when the request lands at another width the
 // spring's settle reads, child by child, as a reversal of their presented
-// x and width. The request's own rect travels on one monotonic path. The
-// dock's foot re-enters under the stack's clip when a flight reverses.
-const ALLOW: &[AllowRow] = &[
-    AllowRow::new(
-        "jiggle",
-        "approval-content/",
-        "dock-",
-        "rune flights.rs:408 scales a flight's children with it",
-    )
-    .max(16),
-    AllowRow::new(
-        "lands-unseen",
-        "dock-approval",
-        "dock-resolve-reversed",
-        "the dock's foot re-enters under the stack's clip",
-    )
-    .max(4),
-];
+// x and width. The request's own rect travels on one monotonic path.
+const ALLOW: &[AllowRow] = &[AllowRow::new(
+    "jiggle",
+    "approval-content/",
+    "dock-",
+    "rune flights.rs:408 scales a flight's children with it",
+)
+.max(16)];
 
 #[test]
 fn dock_motion_gate() {

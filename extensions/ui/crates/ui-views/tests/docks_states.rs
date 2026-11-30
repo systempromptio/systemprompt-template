@@ -1,6 +1,8 @@
 // The docks in every state, in both brands and schemes at Compact, Regular
-// and Wide: asking, in flight, refused, refused by policy, offline, a queue,
-// widening and a question; nothing at all when nothing waits.
+// and Wide: asking, in flight, refused, refused by policy, offline, a queue
+// whose rows bring a request forward, widening, lowered and raised by a
+// drag at Compact, and a question; nothing at all when nothing waits. An
+// approval is the transcript's card, whole, with nothing of the dock's own.
 
 use systemprompt_ui_views::components::theme::rune::Haptic;
 use systemprompt_ui_views::docks::{
@@ -9,8 +11,8 @@ use systemprompt_ui_views::docks::{
 use systemprompt_ui_views::transcript::{ApprovalPhase, RowRef};
 
 use crate::dp::{
-    BRAND, DESKTOP, DpHost, PHONE, apply_d, assert_labelled, assert_still, assert_touch, find, has,
-    matrix, run_at, settle,
+    BRAND, DESKTOP, DpHost, PHONE, apply_d, assert_labelled, assert_still, assert_touch, drag_down,
+    find, has, matrix, run_at, settle,
 };
 use crate::requests::{question, request};
 
@@ -36,24 +38,32 @@ fn an_approval_sits_above_the_composer_on_the_reading_column() {
         settle(&mut rt);
         let card = find(&rt, &format!("approval-card-{call}"));
         assert!(card.path.contains("dock-region"), "{}", card.path);
-        assert!(has(&rt, "dock-approval-rule"));
+        assert!(has(&rt, "fact-rule"), "the rule is the card's own fact");
         let dock = find(&rt, DOCK_KEY);
         let composer = find(&rt, "composer");
         assert!(
             dock.rect[1] + dock.rect[3] <= composer.rect[1] + 0.5,
             "the dock is above the composer"
         );
-        assert!(
-            (dock.rect[0] - composer.rect[0]).abs() < 0.5,
-            "same leading edge"
-        );
-        assert!((dock.rect[2] - composer.rect[2]).abs() < 0.5, "same width");
         assert_labelled(&rt);
         if size == PHONE {
             assert_touch(&rt, "dock-region");
             assert!(has(&rt, "dock-grabber"), "a sheet at Compact");
+            assert!(
+                dock.rect[0] < 0.5 && dock.rect[2] > size.0 - 0.5,
+                "the sheet runs edge to edge: {:?}",
+                dock.rect
+            );
         } else {
-            assert!(has(&rt, "key-hints"), "keys shown with a pointer");
+            assert!(
+                (dock.rect[0] - composer.rect[0]).abs() < 0.5,
+                "same leading edge"
+            );
+            assert!((dock.rect[2] - composer.rect[2]).abs() < 0.5, "same width");
+            assert!(
+                has(&rt, &format!("approve-{call}-keys")),
+                "the card's keys shown with a pointer"
+            );
         }
     }
 }
@@ -139,20 +149,29 @@ fn widening_is_a_second_step_that_names_its_scope() {
     let c = call.clone();
     rt.update(move |h, _| apply_d(h, DockIntent::Widen(RowRef(c))));
     settle(&mut rt);
-    let scope = find(&rt, "dock-widen-scope");
+    let scope = find(&rt, "always-root");
     assert!(
         scope.text.unwrap_or_default().contains("*.env"),
-        "the scope is named"
+        "the card's own confirm step names the scope"
     );
     rt.update(|h, _| {
-        assert!(matches!(&h.dock.requests[0], DockRequest::Approval(a) if a.phase == ApprovalPhase::Asking), "nothing widened yet");
+        assert!(matches!(&h.dock.requests[0], DockRequest::Approval(a) if a.phase == ApprovalPhase::ConfirmingAlways), "nothing widened yet");
     });
     let c = call.clone();
     rt.update(move |h, _| apply_d(h, DockIntent::ConfirmWiden(RowRef(c))));
     settle(&mut rt);
-    assert!(!has(&rt, "dock-widen-scope"));
     rt.update(|h, _| {
-        assert!(matches!(&h.dock.requests[0], DockRequest::Approval(a) if a.phase == ApprovalPhase::Approving));
+        assert!(matches!(&h.dock.requests[0], DockRequest::Approval(a) if a.phase == ApprovalPhase::ApprovingAlways));
+    });
+    let c = call.clone();
+    rt.update(move |h, _| {
+        let landed = h.dock.confirm(&c);
+        assert!(matches!(
+            landed.map(|a| a.phase),
+            Some(ApprovalPhase::Decided(
+                systemprompt_ui_views::transcript::ApprovalDecision::AllowedAlways
+            ))
+        ));
     });
 }
 
@@ -217,4 +236,87 @@ fn deciding_confirming_and_refusing_each_raise_a_haptic() {
     );
     assert!(matches!(DockFeel::Success.haptic(), Haptic::Notify(_)));
     assert!(host.dock.take_feels().is_empty());
+}
+
+#[test]
+fn the_dock_draws_the_cards_own_parts_and_none_of_its_own() {
+    for size in [PHONE, DESKTOP] {
+        let (host, call) = DpHost::approval(BRAND, false, size);
+        let mut rt = run_at(host, size);
+        settle(&mut rt);
+        for key in ["approval-facts", "approval-actions", "approval-head"] {
+            assert!(has(&rt, key), "{key} from the card");
+        }
+        assert!(
+            has(&rt, &format!("approval-always-{call}")),
+            "the card's Always allow"
+        );
+        let own: Vec<String> = rt
+            .elements()
+            .into_iter()
+            .filter_map(|e| e.key)
+            .filter(|k| {
+                k.starts_with("dock-widen")
+                    || k.starts_with("dock-approval")
+                    || k.starts_with("widen-")
+            })
+            .collect();
+        assert!(own.is_empty(), "the dock redraws {own:?}");
+    }
+}
+
+#[test]
+fn a_waiting_row_brings_its_request_forward() {
+    for size in [PHONE, DESKTOP] {
+        let (mut host, call) = DpHost::approval(BRAND, false, size);
+        host.dock
+            .push_approval("call_9", request("Edit src/main.rs", "src/main.rs", &[]));
+        let mut rt = run_at(host, size);
+        settle(&mut rt);
+        let row = find(&rt, "dock-next-call_9");
+        assert!(row.focusable, "a waiting request is a row you can press");
+        if size == PHONE {
+            assert!(row.rect[3] >= 43.5, "a touch row");
+        }
+        rt.update(|h, _| apply_d(h, DockIntent::BringForward(RowRef("call_9".to_owned()))));
+        settle(&mut rt);
+        rt.update(|h, _| assert_eq!(h.dock.head().map(DockRequest::call), Some("call_9")));
+        assert!(
+            has(&rt, &format!("dock-next-{call}")),
+            "the old head waits second"
+        );
+    }
+}
+
+#[test]
+fn a_drag_down_the_grabber_lowers_the_sheet() {
+    let (host, call) = DpHost::approval(BRAND, false, PHONE);
+    let mut rt = run_at(host, PHONE);
+    settle(&mut rt);
+    drag_down(&mut rt, "dock-grabber", 400.0);
+    settle(&mut rt);
+    rt.update(|h, _| assert!(h.dock.is_lowered()));
+    assert!(has(&rt, &format!("dock-lowered-{call}")));
+    assert_touch(&rt, "dock-region");
+}
+
+#[test]
+fn a_question_in_flight_holds_skip_and_keeps_its_status_line() {
+    let mut host = DpHost::new(BRAND, false, DESKTOP);
+    host.dock.push_question(question("call_q", false));
+    let mut rt = run_at(host, DESKTOP);
+    settle(&mut rt);
+    let before = find(&rt, "dock-question-sending");
+    rt.update(|h, _| {
+        apply_d(h, DockIntent::ToggleOption(option_ref("call_q", 1)));
+        apply_d(h, DockIntent::Answer(RowRef("call_q".to_owned())));
+    });
+    settle(&mut rt);
+    let after = find(&rt, "dock-question-sending");
+    assert_eq!(
+        before.rect[3], after.rect[3],
+        "the status line keeps its place"
+    );
+    assert_eq!(after.role, "status");
+    assert!(after.text.unwrap_or_default().contains("Sending"));
 }
