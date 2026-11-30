@@ -81,7 +81,7 @@ const ALLOW: &[AllowRow] = &[AllowRow::new(
     "snap",
     "window",
     "detail-arrives",
-    "the end of a fade switches text from layer to direct drawing",
+    "rune 7b4354b render/layers/plan.rs:387 draws a group inline once its opacity reaches 1",
 )
 .max(4)];
 

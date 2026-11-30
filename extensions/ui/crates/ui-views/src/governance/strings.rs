@@ -4,7 +4,7 @@ use systemprompt_device::view::SyncErrorKind;
 use systemprompt_engine::config::{Action, Rule};
 use systemprompt_harness::client::screen::governance::{Ago, Fix, InstanceName, SyncLine};
 
-use super::PolicySource;
+use super::{LastDecision, PolicySource};
 
 pub const LINE: &str = "Governance";
 pub const DETAIL: &str = "Governance for this session";
@@ -22,12 +22,15 @@ pub const LOADING: &str = "Loading";
 pub const RETRY: &str = "Try again";
 pub const UNAVAILABLE: &str = "Governance unavailable";
 pub const NEXT_LOAD: &str = "Check the connection, then try again.";
-pub const OFFLINE_TITLE: &str = "Offline";
-pub const OFFLINE: &str =
-    "Showing what was last synced. Changes wait until the connection is back.";
 pub const REFUSED_TITLE: &str = "Blocked by policy";
 pub const NEXT_ASK: &str = "Ask for access and an administrator sees the rule and the scope.";
+
+#[must_use]
+pub fn covering(scope: &str) -> String {
+    format!("It covers {scope}.")
+}
 pub const INSTANCE: &str = "Instance";
+pub const SEPARATOR: &str = "\u{00B7}";
 
 #[must_use]
 pub fn instance(name: &InstanceName) -> String {
@@ -112,7 +115,7 @@ pub fn scope(rule: &Rule) -> String {
     if rule.pattern == "*" {
         format!("every {} call", rule.permission)
     } else {
-        format!("{} on {}", rule.permission, rule.pattern)
+        format!("{} calls matching {}", rule.permission, rule.pattern)
     }
 }
 
@@ -130,19 +133,42 @@ pub fn rule_label(rule: &Rule, source: PolicySource) -> String {
 pub fn decided(action: Action) -> &'static str {
     match action {
         Action::Allow => "Allowed",
-        Action::Ask => "Asked you",
+        Action::Ask => "Asked",
         Action::Deny => "Denied",
     }
 }
 
+// Why: where a rule is set, as the middle of a sentence.
+#[must_use]
+pub const fn source_phrase(source: PolicySource) -> &'static str {
+    match source {
+        PolicySource::Instance => "the instance policy",
+        PolicySource::Organisation => "the organisation policy",
+        PolicySource::User => "your settings",
+        PolicySource::Project => "the project settings",
+        PolicySource::Default => "the default policy",
+    }
+}
+
+// Why: a denial in plain words: what is blocked and where the rule lives,
+// never the rule's raw permission and pattern.
 #[must_use]
 pub fn denial(rule: &Rule, source: PolicySource) -> String {
     format!(
-        "Denied by the rule {} {}, set in {}",
-        rule.permission,
-        rule.pattern,
-        self::source(source).to_lowercase()
+        "A rule in {} blocks {}.",
+        source_phrase(source),
+        scope(rule)
     )
+}
+
+#[must_use]
+pub fn last_decision(last: &LastDecision) -> String {
+    let verb = match last.action {
+        Action::Allow => "allowed",
+        Action::Ask => "asked first",
+        Action::Deny => "denied",
+    };
+    format!("{} {verb}, {}", last.tool, ago_words(last.ago))
 }
 
 #[must_use]

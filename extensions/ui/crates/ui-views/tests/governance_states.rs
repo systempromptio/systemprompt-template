@@ -6,6 +6,7 @@
 use systemprompt_device::view::SyncErrorKind;
 use systemprompt_engine::config::{Action, Rule};
 use systemprompt_harness::client::screen::governance::{Ago, Fix, SyncLine};
+use systemprompt_ui_views::components::{contrast, skeleton};
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::governance::{
     GOVERNANCE_KEY, GovernanceIntent, LIVE_LINE_KEY, PageLoad, PolicyRefusal, PolicySource,
@@ -148,4 +149,82 @@ fn the_live_line_says_every_sync_state_and_offers_the_fix() {
     assert!(read(&mut rt, |a| a
         .intents
         .contains(&GovernanceIntent::FixSync(Fix::SignIn))));
+}
+
+#[test]
+fn the_line_names_policy_scope_and_last_decision_and_is_short_at_compact() {
+    for (size, window) in sizes() {
+        let mut app = GovernanceApp::new(BRAND, false, size);
+        app.line_only = true;
+        let rt = run(app, view, window, false);
+        let label = find(&rt, LIVE_LINE_KEY).label.unwrap_or_default();
+        for words in [
+            "Organisation policy",
+            "Engineering role",
+            "bash denied",
+            "Synced",
+        ] {
+            assert!(label.contains(words), "{size:?}: {label}");
+        }
+        let line = find(&rt, LIVE_LINE_KEY).rect;
+        assert!(
+            line[3] <= two_line_height(tokens(BRAND, false), size),
+            "one line"
+        );
+        let detail_shown = has(&rt, "governance-policy") && has(&rt, "governance-last");
+        assert_eq!(detail_shown, !size.is_compact(), "{size:?}");
+    }
+}
+
+#[test]
+fn a_denial_is_said_in_plain_words() {
+    let rt = run(
+        GovernanceApp::new(BRAND, false, SizeClass::Regular),
+        view,
+        REGULAR,
+        false,
+    );
+    let why = find(&rt, "decision-d2").description.unwrap_or_default();
+    assert!(!why.contains("Denied by the rule"), "{why}");
+    assert!(why.starts_with("A rule in"), "{why}");
+}
+
+#[test]
+fn action_chips_hold_their_label_inside_the_pill() {
+    for (brand, dark) in matrix() {
+        for (size, window) in sizes() {
+            let rt = run(GovernanceApp::new(brand, dark, size), view, window, dark);
+            for key in ["rule-a1-action", "rule-a2-action", "decision-d2-action"] {
+                let chip = find(&rt, key);
+                let label = rt
+                    .elements()
+                    .into_iter()
+                    .filter(|e| {
+                        e.text.is_some() && e.path.starts_with(&chip.path) && e.path != chip.path
+                    })
+                    .map(|e| e.rect)
+                    .next()
+                    .unwrap_or_else(|| panic!("{key} has no label"));
+                assert!(
+                    label[0] > chip.rect[0] + 0.5,
+                    "{key}: label touches the leading edge"
+                );
+                assert!(
+                    label[0] + label[2] < chip.rect[0] + chip.rect[2] - 0.5,
+                    "{key}: label touches the trailing edge"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn placeholders_stand_off_the_surfaces_they_sit_on() {
+    for (brand, dark) in matrix() {
+        let t = tokens(brand, dark);
+        for surface in [t.kit.c.surface_raised, t.kit.c.layer_01] {
+            let ratio = contrast::ratio(skeleton::fill_on(t, surface), surface);
+            assert!(ratio >= 1.15, "{brand:?} dark={dark}: {ratio}");
+        }
+    }
 }
