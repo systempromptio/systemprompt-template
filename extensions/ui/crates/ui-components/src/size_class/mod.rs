@@ -4,9 +4,12 @@
 
 use crate::theme::Tokens;
 
-// Why: one definition of the breakpoints: core's screen size classes, which
-// the harness screens and these views both lay out by.
-use systemprompt_harness::client::screen::size_class::{COMPACT_BELOW, WIDE_FROM};
+// Why: core's screen size classes (`systemprompt_harness::client::screen::size_class`)
+// sit behind its client-screens feature, which links the engine, and the
+// engine does not build for the phone targets; ui-views' size_class_parity
+// test fails if these drift from core's.
+pub const COMPACT_BELOW: f32 = 600.0;
+pub const WIDE_FROM: f32 = 1200.0;
 
 /// Compact rows and controls meet the theme's minimum hit target; Regular
 /// and Wide use the dense desktop row.

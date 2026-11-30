@@ -1,0 +1,174 @@
+// Sign-in: every step draws one heading and its actions, a refusal is drawn
+// on the step that caused it, the address and code go to the client, the
+// camera scan goes to the device, and the action stays above the keyboard.
+
+use systemprompt_ui_phone::components::theme::rune::TextEdit;
+use systemprompt_ui_phone::model::SignInStage;
+use systemprompt_ui_phone::{Effect, Intent};
+
+use crate::support::{
+    COMPACT, REGULAR, assert_labelled, assert_touch, find, has, phone, run, settle, tap, words,
+};
+
+fn stages() -> Vec<SignInStage> {
+    vec![
+        SignInStage::Address {
+            checking: false,
+            problem: None,
+        },
+        SignInStage::Address {
+            checking: true,
+            problem: None,
+        },
+        SignInStage::Address {
+            checking: false,
+            problem: Some(
+                "No instance answers at that address. Check it and try again.".to_owned(),
+            ),
+        },
+        SignInStage::Options {
+            instance: "Acme".to_owned(),
+            browser: true,
+            pairing: true,
+        },
+        SignInStage::Browser {
+            instance: "Acme".to_owned(),
+        },
+        SignInStage::Pairing {
+            checking: false,
+            problem: None,
+        },
+        SignInStage::Pairing {
+            checking: false,
+            problem: Some("That code has expired or was used.".to_owned()),
+        },
+        SignInStage::Update {
+            floor: "2.0.0".to_owned(),
+            running: "1.0.0".to_owned(),
+        },
+        SignInStage::Trust {
+            fingerprint: "SHA256:ab12".to_owned(),
+            changed: false,
+        },
+        SignInStage::Syncing,
+        SignInStage::Unavailable {
+            cause: "This device has no secure storage the app can keep a sign-in in.".to_owned(),
+        },
+    ]
+}
+
+#[test]
+fn every_step_draws_one_heading_labelled_at_both_sizes() {
+    for (size, touch) in [(COMPACT, true), (REGULAR, false)] {
+        for stage in stages() {
+            let (mut state, _) = phone(size);
+            state.signin = stage.clone();
+            let rt = run(state, size, false);
+            let heading = find(&rt, "signin-heading");
+            assert_eq!(heading.role, "heading", "{stage:?}");
+            assert_eq!(find(&rt, "signin").role, "main");
+            assert!(has(&rt, "signin-mark"));
+            assert_labelled(&rt);
+            if touch {
+                assert_touch(&rt);
+            }
+        }
+    }
+}
+
+#[test]
+fn a_refused_address_is_drawn_on_the_address_step() {
+    let (mut state, _) = phone(COMPACT);
+    state.signin = SignInStage::Address {
+        checking: false,
+        problem: Some("No instance answers at that address. Check it and try again.".to_owned()),
+    };
+    let rt = run(state, COMPACT, false);
+    assert!(words(&rt).contains("No instance answers at that address"));
+    assert!(has(&rt, "address"));
+}
+
+#[test]
+fn the_address_goes_to_the_client() {
+    let (mut state, _) = phone(COMPACT);
+    state.address = TextEdit::new(" acme.example ");
+    let mut rt = run(state, COMPACT, false);
+    tap(&mut rt, "continue");
+    assert_eq!(
+        rt.state.sent,
+        vec![Intent::SubmitAddress("acme.example".to_owned())]
+    );
+}
+
+#[test]
+fn the_options_pick_a_path() {
+    let (mut state, _) = phone(COMPACT);
+    state.signin = SignInStage::Options {
+        instance: "Acme".to_owned(),
+        browser: true,
+        pairing: true,
+    };
+    let mut rt = run(state, COMPACT, false);
+    tap(&mut rt, "browser");
+    tap(&mut rt, "pairing");
+    assert_eq!(
+        rt.state.sent,
+        vec![Intent::ChooseBrowser, Intent::ChoosePairing]
+    );
+}
+
+#[test]
+fn the_code_is_typed_or_scanned() {
+    let (mut state, platform) = phone(COMPACT);
+    state.signin = SignInStage::Pairing {
+        checking: false,
+        problem: None,
+    };
+    state.pairing = TextEdit::new("KQ7-4MZ");
+    let mut rt = run(state, COMPACT, false);
+    tap(&mut rt, "pair");
+    tap(&mut rt, "scan");
+    assert!(
+        rt.state
+            .sent
+            .contains(&Intent::PairingCode("KQ7-4MZ".to_owned()))
+    );
+    assert!(platform.effects().contains(&Effect::PairingScanRequested));
+    rt.update(|s, _| s.pairing_scanned("AB1-2CD".to_owned()));
+    rt.frame(1.0 / 60.0);
+    assert!(
+        rt.state
+            .sent
+            .contains(&Intent::PairingCode("AB1-2CD".to_owned()))
+    );
+}
+
+#[test]
+fn trusting_the_key_goes_to_the_client() {
+    let (mut state, _) = phone(COMPACT);
+    state.signin = SignInStage::Trust {
+        fingerprint: "SHA256:ab12".to_owned(),
+        changed: true,
+    };
+    let mut rt = run(state, COMPACT, false);
+    assert!(words(&rt).contains("The instance's key changed"));
+    tap(&mut rt, "trust");
+    assert_eq!(rt.state.sent, vec![Intent::TrustKey]);
+}
+
+#[test]
+fn the_action_stays_above_the_keyboard() {
+    let (state, _) = phone(COMPACT);
+    let mut rt = run(state, COMPACT, false);
+    rt.set_keyboard_inset(320.0);
+    settle(&mut rt);
+    let keyboard_top = COMPACT.1 - 320.0;
+    for key in ["address", "continue"] {
+        let ([_, y, _, h], _) = rt.presented(key).expect("presented");
+        assert!(
+            y + h <= keyboard_top + 0.5,
+            "{key} ends at {} under {keyboard_top}",
+            y + h
+        );
+    }
+}

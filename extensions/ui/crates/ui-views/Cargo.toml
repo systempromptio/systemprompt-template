@@ -54,8 +54,12 @@ path = "tests/drive.rs"
 name = "brain"
 path = "tests/brain.rs"
 
+[[test]]
+name = "size_class_parity"
+path = "tests/size_class_parity.rs"
+
 [dependencies]
 systemprompt-ui-components = { workspace = true }
-systemprompt-harness = { workspace = true }
+systemprompt-harness = { workspace = true, features = ["client-screens"] }
 systemprompt-engine = { workspace = true }
 systemprompt-device = { workspace = true }

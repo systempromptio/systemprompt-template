@@ -1,0 +1,126 @@
+//! Chat, home, sign-in and the drawer's session list.
+
+use chrono::{DateTime, Utc};
+
+use super::{Connection, ListPhase, Tone};
+use crate::route::Destination;
+
+/// One item of a conversation in the order it happened.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ChatLine {
+    Me { text: String, at: DateTime<Utc> },
+    Agent { text: String, complete: bool },
+    Tool { name: String, finished: bool },
+}
+
+/// A call the conversation holds for a decision, drawn inline.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HeldCard {
+    pub id: String,
+    pub tool: String,
+    pub summary: String,
+    pub expires_at: DateTime<Utc>,
+}
+
+/// One conversation with an agent.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct ChatModel {
+    pub agent: String,
+    pub agents: Vec<String>,
+    pub open: bool,
+    pub phase: ListPhase,
+    pub lines: Vec<ChatLine>,
+    pub held: Vec<HeldCard>,
+    pub streaming: bool,
+    pub sending: bool,
+    pub stopping: bool,
+    pub sent: usize,
+    pub connection: Connection,
+    pub fault: Option<String>,
+}
+
+/// A session in the drawer's list: a run or a past conversation.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SessionRow {
+    pub id: String,
+    pub title: String,
+    pub mode: String,
+    pub tone: Tone,
+    pub run: bool,
+    pub updated_at: DateTime<Utc>,
+}
+
+/// A chip on home, built from an admitted feature.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Suggestion {
+    pub destination: Destination,
+    pub label: String,
+    pub count: u32,
+}
+
+/// Home: the empty conversation with suggestions.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct HomeModel {
+    pub greeting: String,
+    pub suggestions: Vec<Suggestion>,
+    pub phase: ListPhase,
+}
+
+/// The step of the one sign-in card.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SignInStage {
+    Address {
+        checking: bool,
+        problem: Option<String>,
+    },
+    Options {
+        instance: String,
+        browser: bool,
+        pairing: bool,
+    },
+    Browser {
+        instance: String,
+    },
+    Pairing {
+        checking: bool,
+        problem: Option<String>,
+    },
+    Update {
+        floor: String,
+        running: String,
+    },
+    Trust {
+        fingerprint: String,
+        changed: bool,
+    },
+    Syncing,
+    Unavailable {
+        cause: String,
+    },
+}
+
+impl Default for SignInStage {
+    fn default() -> Self {
+        Self::Address {
+            checking: false,
+            problem: None,
+        }
+    }
+}
+
+impl SignInStage {
+    /// A stable id per step, for keys.
+    #[must_use]
+    pub const fn id(&self) -> &'static str {
+        match self {
+            Self::Address { .. } => "address",
+            Self::Options { .. } => "options",
+            Self::Browser { .. } => "browser",
+            Self::Pairing { .. } => "pairing",
+            Self::Update { .. } => "update",
+            Self::Trust { .. } => "trust",
+            Self::Syncing => "syncing",
+            Self::Unavailable { .. } => "unavailable",
+        }
+    }
+}

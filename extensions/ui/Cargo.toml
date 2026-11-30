@@ -44,6 +44,8 @@ members = [
     "crates/ui-gallery",
     "hosts/desktop",
     "hosts/android",
+    "hosts/ios",
+    "crates/ui-phone",
     "tools/themegen",
     "tools/motion-audit",
 ]
@@ -65,10 +67,16 @@ systemprompt-ui-theme = { path = "crates/ui-theme" }
 systemprompt-ui-components = { path = "crates/ui-components" }
 systemprompt-ui-views = { path = "crates/ui-views" }
 systemprompt-ui-tour = { path = "crates/ui-tour" }
+systemprompt-ui-phone = { path = "crates/ui-phone" }
+systemprompt-mobile = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "cb166998bfe0d8e668093914b3ebc396bd849101" }
+systemprompt-models = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "cb166998bfe0d8e668093914b3ebc396bd849101" }
+systemprompt-identifiers = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "cb166998bfe0d8e668093914b3ebc396bd849101" }
+systemprompt-client = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "cb166998bfe0d8e668093914b3ebc396bd849101" }
+systemprompt-scripted-instance = { git = "https://github.com/systempromptio/systemprompt-core", rev = "cb166998bfe0d8e668093914b3ebc396bd849101" }
 
 # Core's screen models, on the rev scripts/core-pin.sh pins for this workspace
 # (its UI group). Only the client-screens slice: the models are plain structs.
-systemprompt-harness = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "cb166998bfe0d8e668093914b3ebc396bd849101", default-features = false, features = ["client-screens"] }
+systemprompt-harness = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "cb166998bfe0d8e668093914b3ebc396bd849101", default-features = false }
 systemprompt-engine = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "cb166998bfe0d8e668093914b3ebc396bd849101", default-features = false }
 systemprompt-device = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "cb166998bfe0d8e668093914b3ebc396bd849101", default-features = false }
 

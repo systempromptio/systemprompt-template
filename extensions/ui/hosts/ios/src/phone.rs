@@ -1,0 +1,145 @@
+//! The phone app on iOS: `sp_ui_phone_create` mounts the phone shell
+//! (`systemprompt-ui-phone`) with a live client over the shared mobile core,
+//! in place of the gate spike's view.
+//!
+//! The device side is [`IosDevice`]: addresses the shell asks to open go out
+//! through `sp_ui_take_urls` with Rune's own URL requests, and secrets are
+//! held in memory until the Keychain-backed vault of the mobile core
+//! replaces them.
+
+use std::collections::BTreeMap;
+use std::ffi::c_char;
+use std::sync::{Arc, Mutex};
+
+use systemprompt_mobile::{App, AppFacts, CleartextPolicy, MobilePlatform, SignInOptions};
+use systemprompt_ui_phone::{Client, DevicePlatform, HapticKind, PhoneState};
+
+use crate::abi::{SpHost, SpHostConfig, text_in};
+
+/// The redirect the instance sends the browser sign-in back to: the app id
+/// as a URL scheme, registered in the app's Info.plist.
+pub const REDIRECT: &str = "io.systemprompt.mobile:/sign-in";
+
+static URLS: Mutex<Vec<String>> = Mutex::new(Vec::new());
+static RETURNS: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+/// The browser sign-in came back to the app's redirect address; the shell
+/// takes it on its next poll. The Swift shell calls this from the scene's
+/// open-URL callback, then wakes the display link.
+///
+/// # Safety
+/// `url` is a NUL-terminated string or null.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn sp_ui_phone_open_url(url: *const c_char) {
+    if let Ok(mut returns) = RETURNS.lock() {
+        returns.push(text_in(url));
+    }
+}
+
+fn poll(state: &mut PhoneState, seconds: f64, tx: &mut systemprompt_ui_components::theme::rune::Tx) -> bool {
+    let returned = RETURNS.lock().map(|mut r| std::mem::take(&mut *r)).unwrap_or_default();
+    let any = !returned.is_empty();
+    for url in returned {
+        state.browser_returned(url);
+    }
+    let spec_poll = systemprompt_ui_phone::spec().poll;
+    spec_poll.is_some_and(|p| p(state, seconds, tx)) || any
+}
+
+/// The addresses the shell asked to open since the last call.
+pub fn take_urls() -> Vec<String> {
+    URLS.lock().map(|mut urls| std::mem::take(&mut *urls)).unwrap_or_default()
+}
+
+/// The iPhone as the phone shell sees it.
+#[derive(Debug, Default)]
+pub struct IosDevice {
+    secrets: Mutex<BTreeMap<String, String>>,
+}
+
+impl DevicePlatform for IosDevice {
+    fn read_secret(&self, key: &str) -> Option<String> {
+        self.secrets.lock().ok()?.get(key).cloned()
+    }
+
+    fn write_secret(&self, key: &str, value: &str) -> bool {
+        self.secrets
+            .lock()
+            .map(|mut secrets| secrets.insert(key.to_owned(), value.to_owned()))
+            .is_ok()
+    }
+
+    fn delete_secret(&self, key: &str) {
+        if let Ok(mut secrets) = self.secrets.lock() {
+            secrets.remove(key);
+        }
+    }
+
+    fn request_push_token(&self) {}
+
+    fn request_pairing_scan(&self) {}
+
+    fn open_url(&self, url: &str) {
+        if let Ok(mut urls) = URLS.lock() {
+            urls.push(url.to_owned());
+        }
+    }
+
+    fn haptic(&self, _kind: HapticKind) {}
+}
+
+fn facts() -> AppFacts {
+    AppFacts {
+        app_id: "io.systemprompt.mobile".to_owned(),
+        app_version: env!("CARGO_PKG_VERSION").to_owned(),
+        platform: MobilePlatform::Ios,
+        os_version: "26".to_owned(),
+        cleartext: CleartextPolicy {
+            allowed_hosts: vec!["127.0.0.1".to_owned(), "localhost".to_owned()],
+        },
+    }
+}
+
+/// Mounts the phone shell on the shell's layer, its data under `data_dir`;
+/// null on failure (`sp_ui_last_error` says why).
+///
+/// # Safety
+/// As `abi::create`: `config` is valid and its layer outlives the host;
+/// `data_dir` is a NUL-terminated path or null.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn sp_ui_phone_create(
+    config: *const SpHostConfig,
+    data_dir: *const c_char,
+) -> *mut SpHost {
+    let mut spec = systemprompt_ui_phone::spec();
+    spec.poll = Some(poll);
+    let dir = std::path::PathBuf::from(text_in(data_dir));
+    let viewport = {
+        // SAFETY: the caller passes a valid config or null.
+        let Some(config) = (unsafe { config.as_ref() }) else {
+            return std::ptr::null_mut();
+        };
+        (config.width, config.height)
+    };
+    let state = match App::with_data_dir(facts(), &dir) {
+        Ok(app) => {
+            let device: Arc<dyn DevicePlatform> = Arc::new(IosDevice::default());
+            let client = Client::new(
+                app,
+                device,
+                SignInOptions {
+                    redirect: REDIRECT.to_owned(),
+                    device_name: Some("iPhone".to_owned()),
+                    locked_instance: None,
+                },
+            );
+            PhoneState::new(viewport, client)
+        },
+        Err(error) => {
+            eprintln!("systemprompt-ui: the mobile core did not open: {error}");
+            PhoneState::offline(viewport, Arc::new(IosDevice::default()))
+        },
+    };
+    // SAFETY: the caller upholds `abi::create`'s contract.
+    unsafe { crate::abi::create(config, &spec, state) }
+}

@@ -1,0 +1,193 @@
+//! What a press does: the local change at once (a push, the drawer, a
+//! confirm step, a haptic) and the intent queued for the client.
+
+use systemprompt_ui_components::theme::rune::TextEdit;
+
+use super::{Intent, PhoneState};
+use crate::model::{SessionRow, ThemeWord};
+use crate::platform::HapticKind;
+use crate::route::{Destination, Screen};
+
+fn take_text(edit: &mut TextEdit) -> Option<String> {
+    let text = edit.text.trim().to_owned();
+    if text.is_empty() { None } else { Some(text) }
+}
+
+impl PhoneState {
+    /// Back: closes the drawer, then a confirm step, then pops a pushed
+    /// page. False when there was nothing to go back from.
+    pub fn back(&mut self) -> bool {
+        if self.drawer.is_open() {
+            self.drawer.close();
+            return true;
+        }
+        if self.confirm_widening.take().is_some() {
+            return true;
+        }
+        if self.confirm_cancel {
+            self.confirm_cancel = false;
+            return true;
+        }
+        let leaving = self.routes.top().clone();
+        if !self.routes.back() {
+            return false;
+        }
+        match leaving {
+            Screen::Approval(_) => self.send(Intent::CloseApproval),
+            Screen::Run(_) => self.send(Intent::CloseRun),
+            _ => {},
+        }
+        true
+    }
+
+    pub fn toggle_drawer(&mut self) {
+        self.drawer.toggle();
+    }
+
+    /// Chooses a destination: the stack starts again from it.
+    pub fn go(&mut self, destination: Destination) {
+        let screen = destination.screen();
+        self.routes.reset(screen.clone());
+        self.drawer.close();
+        self.send(Intent::Refresh(screen));
+    }
+
+    pub fn go_home(&mut self) {
+        self.routes.reset(Screen::Home);
+        self.drawer.close();
+    }
+
+    pub fn new_chat(&mut self) {
+        self.chat.open = false;
+        self.routes.reset(Screen::Chat);
+        self.drawer.close();
+    }
+
+    pub fn open_session(&mut self, row: &SessionRow) {
+        self.drawer.close();
+        if row.run {
+            self.routes.reset(Screen::Runs);
+            self.open_run(row.id.clone());
+        } else {
+            self.routes.reset(Screen::Chat);
+            self.send(Intent::OpenChat(row.id.clone()));
+        }
+    }
+
+    pub fn open_approval(&mut self, id: String) {
+        self.confirm_widening = None;
+        self.routes.push(Screen::Approval(id.clone()));
+        self.send(Intent::OpenApproval(id));
+    }
+
+    /// Allow or deny. An allow that widens the sandbox asks once more, with
+    /// the root it grants named, before it is sent (two actions, X12).
+    pub fn decide(&mut self, id: String, allow: bool) {
+        let widens = self
+            .approvals
+            .pending_row(&id)
+            .is_some_and(|row| row.widening.is_some());
+        if allow && widens && self.confirm_widening.as_deref() != Some(id.as_str()) {
+            self.confirm_widening = Some(id);
+            self.platform.haptic(HapticKind::Snap);
+            return;
+        }
+        self.confirm_widening = None;
+        self.platform.haptic(if allow {
+            HapticKind::Commit
+        } else {
+            HapticKind::Deny
+        });
+        self.send(Intent::Decide { id, allow });
+    }
+
+    pub fn allow_for_session(&mut self, id: String) {
+        self.platform.haptic(HapticKind::Commit);
+        self.send(Intent::AllowForSession(id));
+    }
+
+    pub fn open_run(&mut self, id: String) {
+        self.confirm_cancel = false;
+        self.routes.push(Screen::Run(id.clone()));
+        self.send(Intent::OpenRun(id));
+    }
+
+    /// Cancel asks once, then is sent and shown in flight until the
+    /// instance confirms.
+    pub fn cancel_run(&mut self) {
+        if self.confirm_cancel {
+            self.confirm_cancel = false;
+            self.send(Intent::CancelRun);
+        } else {
+            self.confirm_cancel = true;
+        }
+    }
+
+    pub fn steer_run(&mut self) {
+        if let Some(text) = take_text(&mut self.steer) {
+            self.send(Intent::SteerRun(text));
+        }
+    }
+
+    pub fn start_chat(&mut self, agent: String) {
+        self.routes.reset(Screen::Chat);
+        self.send(Intent::StartChat(agent));
+    }
+
+    /// Sends the composer's text; the draft stays until the instance has
+    /// taken it, so a failed send keeps it.
+    pub fn chat_send(&mut self) {
+        if let Some(text) = take_text(&mut self.composer) {
+            self.send(Intent::ChatSend(text));
+        }
+    }
+
+    /// Home's composer: the first send starts a conversation with the
+    /// first agent and moves to it.
+    pub fn home_send(&mut self) {
+        let Some(agent) = self.chat.agents.first().cloned() else {
+            return;
+        };
+        let Some(text) = take_text(&mut self.composer) else {
+            return;
+        };
+        self.start_chat(agent);
+        self.send(Intent::ChatSend(text));
+    }
+
+    pub fn submit_address(&mut self) {
+        if let Some(address) = take_text(&mut self.address) {
+            self.send(Intent::SubmitAddress(address));
+        }
+    }
+
+    pub fn submit_pairing(&mut self) {
+        if let Some(code) = take_text(&mut self.pairing) {
+            self.send(Intent::PairingCode(code));
+        }
+    }
+
+    pub fn scan_pairing(&mut self) {
+        self.platform.request_pairing_scan();
+    }
+
+    pub fn open_document(&mut self, id: String) {
+        self.routes.push(Screen::Document(id.clone()));
+        self.send(Intent::OpenDocument(id));
+    }
+
+    /// Posts the comment; a refused one keeps its draft.
+    pub fn post_comment(&mut self) {
+        if let Some(body) = take_text(&mut self.comment) {
+            self.send(Intent::Comment(body));
+        }
+    }
+
+    pub fn set_theme(&mut self, theme: ThemeWord) {
+        self.send(Intent::SetTheme(theme));
+    }
+
+    pub fn open_notification(&mut self, id: String) {
+        self.send(Intent::MarkRead(id));
+    }
+}

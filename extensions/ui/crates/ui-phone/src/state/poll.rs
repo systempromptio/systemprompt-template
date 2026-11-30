@@ -1,0 +1,41 @@
+//! The poll at the start of every frame (and after every handler): the
+//! minute turning, the client's snapshots into the models, queued intents to
+//! the client, and announcements to the screen reader.
+
+use std::mem::take;
+
+use chrono::Utc;
+use systemprompt_ui_components::theme::rune::{LiveRegion, Tx};
+
+use super::PhoneState;
+use crate::{bind, clock};
+
+impl PhoneState {
+    /// Returns true when anything the views draw changed.
+    pub fn poll(&mut self, tx: &mut Tx) -> bool {
+        let mut changed = false;
+        if !self.fixed_clock {
+            let now = Utc::now();
+            changed |= !clock::same_minute(now, self.now);
+            self.now = now;
+        }
+        if let Some(client) = self.client.clone() {
+            for update in client.drain() {
+                bind::apply(self, update);
+                changed = true;
+            }
+        }
+        if !self.outbox.is_empty() {
+            let queued = take(&mut self.outbox);
+            match &self.client {
+                Some(client) => queued.into_iter().for_each(|intent| client.act(intent)),
+                None => self.sent.extend(queued),
+            }
+            changed = true;
+        }
+        for words in take(&mut self.announcements) {
+            tx.announce(words, LiveRegion::Polite);
+        }
+        changed
+    }
+}
