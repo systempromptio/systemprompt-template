@@ -1,0 +1,68 @@
+//! What the governance views read: the live line's facts, the rules that
+//! apply to a session with their source, the decisions taken and a refusal
+//! by policy. Core publishes the instance and its sync (`InstanceName`,
+//! `SyncLine`) and the rule shape (`Rule`, `Action`); it has no screen
+//! model yet for a session's applied rules or its decision log, so the host
+//! reduces its audit rows to these.
+
+use systemprompt_engine::config::Rule;
+use systemprompt_harness::client::screen::governance::{Ago, InstanceName, SyncLine};
+
+use super::PageLoad;
+use crate::transcript::RowRef;
+
+/// Where a rule, or the policy as a whole, comes from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum PolicySource {
+    Instance,
+    Organisation,
+    User,
+    Project,
+    Default,
+}
+
+/// The live line's facts.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LiveLine {
+    pub instance: InstanceName,
+    pub sync: SyncLine,
+    pub policy: PolicySource,
+}
+
+/// A rule in force for the session and the file or policy that sets it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AppliedRule {
+    pub id: RowRef,
+    pub rule: Rule,
+    pub source: PolicySource,
+}
+
+/// One decision the governor took for the session: the tool it was asked
+/// about, what it decided, when, and the rule that decided it, if any.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Decision {
+    pub id: RowRef,
+    pub tool: String,
+    pub subject: String,
+    pub rule: Rule,
+    pub source: PolicySource,
+    pub ago: Ago,
+}
+
+/// A refusal by policy: the rule that refused, the scope it covers and
+/// who can change it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PolicyRefusal {
+    pub rule: Rule,
+    pub source: PolicySource,
+    pub scope: String,
+}
+
+/// The inspector's governance detail for the open session.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GovernanceDetail {
+    pub load: PageLoad,
+    pub line: LiveLine,
+    pub applied: Vec<AppliedRule>,
+    pub decisions: Vec<Decision>,
+}
