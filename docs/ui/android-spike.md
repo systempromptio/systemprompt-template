@@ -362,3 +362,97 @@ Native library (`sizes.txt`):
 | No predictive back progress | `crates/rune/android/src/main/java/dev/rune/RuneActivity.kt:76-87`, `RuneView.kt:851` | none possible from the host |
 | Matched flight not drivable by a gesture | `crates/rune/src/runtime/motion/flights.rs:355-361`, `el/tx.rs:380`, `el/handlers.rs:247-274` | drag the page, fly on release |
 | Reduce motion never read on Android | `crates/rune/src/platform/preferences.rs:477-478` | activity reports it, view overrides (launch only) |
+
+### The Android build break: ui-views and core's engine
+
+The phone must depend on `systemprompt-ui-views`, and today ui-views does not
+build for Android. The path (`cargo tree -p systemprompt-ui-views --target
+x86_64-linux-android -i systemprompt-engine -e normal`):
+
+```
+systemprompt-engine v0.87.0 (core rev 1f915d56)
+├── systemprompt-harness v0.87.0
+│   └── systemprompt-ui-views v0.70.0
+└── systemprompt-ui-views v0.70.0
+```
+
+`cargo check -p systemprompt-ui-views --target x86_64-linux-android` fails in
+the engine with 8 errors, all of one kind (log:
+`/var/www/html/lanes/evidence-m/f5-a0/ui-views-android-check.log`):
+
+```
+error[E0433]: cannot find type `Host` in this scope
+  --> crates/domain/engine/src/tools/shell/platform/mod.rs:74:5
+```
+
+Each of the engine's platform modules (`tools/shell/platform`,
+`tools/platform`, `config/permission/platform`, `lsp/platform`,
+`mcp/transport/platform`, `workspace/platform`) picks `Host` with
+`#[cfg(target_os = "linux")]`, `"macos"` or `windows`; Android is
+`target_os = "android"`, so no `Host` exists. ui-views uses only
+`systemprompt_engine::store` and `systemprompt_harness::client`.
+
+What would have to change, smallest first: in core, gate the engine's
+tool, LSP, MCP-transport and workspace modules (everything with a `platform`
+module) behind a feature the UI workspace leaves off, so
+`default-features = false` compiles only the store; or map Android to the
+Linux host in each `platform/mod.rs` (`#[cfg(any(target_os = "linux",
+target_os = "android"))]`), which compiles but ships desktop process and
+shell code to the phone. Until then the spike host links ui-components
+directly (commit 552f1549), which is not enough for a ported screen.
+
+### Follow-ups: keyboard pixels, the stalled transition, live reduce motion
+
+Sessions `s4-followup.sh` and `s5-cause.sh` in the evidence directory.
+
+**Keyboard pixels: not a capture difference, not a Rune z-order problem; this AVD's keyboard draws nothing in any app.**
+- The Compose capture tour (`scripts/mobile/android-screenshots.sh`) calls
+  `hide_keyboard` (KEYCODE_BACK while `mInputShown=true`) before every
+  `exec-out screencap -p`, so its `chat.composer--keyboard--*.png` shots show
+  the composer lifted and no keyboard. Same capture method as here.
+- With the keyboard up over the spike (`s4-b-surfaceflinger.txt`, `s4-b-layers.txt`):
+  the Rune surface is `SurfaceView[...SpikeActivity]` at `z=-2` relative to
+  the app window (below it, the default; Rune's Kotlin sets no
+  `setZOrderOnTop` or `setZOrderMediaOverlay` anywhere under
+  `crates/rune/android/src/main/java/dev/rune/`), and the IME is its own
+  window, `InputMethod#79`, above the app. SurfaceFlinger lists it as
+  "invisible reason=nothing to draw": LatinIME never posted a buffer.
+- The same in Settings' own search `EditText` (`s5-b-settings-ime.txt`):
+  `mInputShown=true`, `InputMethod#72` "nothing to draw". The keyboard does
+  not draw on this AVD in any app, so no screenshot here can show it.
+- Verdict for (b): the layout half is proven (field and button above the
+  keyboard's inset); keyboard and view together in one picture is NOT shown
+  and cannot be on this AVD. Nothing in Rune's surface setup would hide a
+  drawn keyboard (the IME window sits above the app window that holds the
+  SurfaceView). It needs a phone or an AVD whose LatinIME draws.
+
+**The transition does not stall; the emulator presents about one frame a second.**
+- No input after the tap: the screencap sequence (`s4-e-seq-01.png` to
+  `-30.png`, times in `s4-e-seq-times.txt`; and `s5-e-seq-*`) goes from the
+  list through the cross-fade (`s4-e-seq-09.png`) to the settled detail
+  (`s4-e-seq-12.png` onward) and stays there.
+- `dumpsys SurfaceFlinger --latency` on the Rune layer (`s5-e-latency.txt`):
+  7 presents in 6.2 s, 0.7 to 1.4 s apart. Rune kept requesting frames until
+  the motion settled (the frame loop re-arms; it is not waiting for input).
+  `screenrecord` caught 2 frames in 9.5 s (`s4-e-detail.mp4`).
+- Cause: each Rune frame is rendered on the CPU by SwiftShader Vulkan
+  (`-gpu swiftshader_indirect`) at 1080 x 2400 while the host's load average
+  was 12 to 44 on 24 cores (`s5-load.txt`); the time-based motion finishes on
+  time but only one or two of its frames are drawn, so a capture between
+  presents shows a half-faded frame. The earlier "until the next input" was a
+  capture between two slow presents, not a stopped loop.
+- Not a host fault and not a Rune fault found; nothing to fix in the host.
+  A smooth frame sequence needs a GPU-backed emulator or a phone. Not done
+  here: the comparison against a plain spring and the kit's toast and switch
+  under the same load (same renderer, so it would show the same rate); the
+  system-shade recording for comparison failed to finalise
+  (`s5-shade.mp4`, no moov atom).
+
+**Reduce motion on resume: followed live.**
+- `SpikeActivity.onResume` sends `ValueAnimator.areAnimatorsEnabled()` to
+  `nativeReducedMotion` (exported by the host under its JNI name), which
+  updates the app state through Rune's `AppHandle::update_if`, so the view
+  runs again. `s4-logcat.txt`: with the app in the background,
+  `animator_duration_scale 0` then resume gives "resume reported reduced
+  motion true" and "reduced motion: rune false, device Some(true), applied
+  true"; back to 1 then resume gives "applied false". No cold start.
