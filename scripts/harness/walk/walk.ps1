@@ -31,7 +31,10 @@
 #
 #   walk.ps1 -Exe harness.exe -DataRoot DIR -Out DIR -Script steps\10-home.json
 #            [-Workspace DIR] [-Size 1200x800] [-Theme dark|light]
-#            [-Renderer cpu|gpu|auto] [-OnScreen]
+#            [-Renderer cpu|gpu|auto] [-Material mica|micaalt|acrylic|none] [-OnScreen]
+# -OnScreen raises the copy to the front and reads its frames from the
+# screen region it covers: DWM materials (Mica, Acrylic) are drawn only for
+# the foreground window and are not in what PrintWindow returns.
 #   walk.ps1 -Exe harness.exe -DataRoot DIR -Login http://localhost:8080
 #            signs in from DIR\pat.txt (removed afterwards), no window
 param(
@@ -43,6 +46,7 @@ param(
     [string]$Size = "1200x800",
     [string]$Theme = "",
     [string]$Renderer = "",
+    [string]$Material = "",
     [string]$Login = "",
     [switch]$OnScreen
 )
@@ -80,6 +84,7 @@ public class WalkWin {
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
   [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr h);
   [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int hgt, uint flags);
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
   public struct RECT { public int L, T, R, B; }
   static System.Threading.Timer beat;
@@ -109,6 +114,7 @@ $list += @("--data-root", $DataRoot, "--drive", $drive, "--size", $Size)
 if ($Theme) { $list += @("--theme", $Theme) }
 $env:HARNESS_LOG = "debug"
 if ($Renderer) { $env:HARNESS_RENDERER = $Renderer } else { Remove-Item Env:HARNESS_RENDERER -ErrorAction SilentlyContinue }
+if ($Material) { $env:HARNESS_MATERIAL = $Material } else { Remove-Item Env:HARNESS_MATERIAL -ErrorAction SilentlyContinue }
 $started = Get-Date
 $p = Start-Process -FilePath $Exe -ArgumentList $list -RedirectStandardOutput $stdoutFile -RedirectStandardError $stderrFile -PassThru
 function Note([string]$line) {
@@ -138,6 +144,9 @@ $flags = 0x0004 -bor 0x0010   # SWP_NOZORDER, SWP_NOACTIVATE
 if (-not $OnScreen) {
     [WalkWin]::SetWindowPos($hwnd, [IntPtr]1, 0, 0, 0, 0, (0x0010 -bor 0x0001 -bor 0x0002)) | Out-Null
     [WalkWin]::Beat($hwnd)
+} else {
+    $front = [WalkWin]::SetForegroundWindow($hwnd)
+    Note "on screen, foreground=$front"
 }
 $scale = [WalkWin]::GetDpiForWindow($hwnd) / 96.0
 Note "window $hwnd pid $($p.Id) scale $scale"
@@ -148,9 +157,13 @@ function Frame() {
     if ($w -le 0 -or $h -le 0) { return $null }
     $bmp = New-Object System.Drawing.Bitmap $w, $h
     $g = [System.Drawing.Graphics]::FromImage($bmp)
-    $dc = $g.GetHdc()
-    [WalkWin]::PrintWindow($hwnd, $dc, 2) | Out-Null
-    $g.ReleaseHdc($dc)
+    if ($OnScreen) {
+        $g.CopyFromScreen($r.L, $r.T, 0, 0, (New-Object System.Drawing.Size $w, $h))
+    } else {
+        $dc = $g.GetHdc()
+        [WalkWin]::PrintWindow($hwnd, $dc, 2) | Out-Null
+        $g.ReleaseHdc($dc)
+    }
     $g.Dispose()
     return $bmp
 }

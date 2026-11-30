@@ -1,26 +1,32 @@
-//! Sign-in as one flow in a single centred card: welcome with the brand
-//! mark, the instance to sign in to, the browser step with a calm progress
+//! Sign-in as one flow: on a desktop the signed-out splash (the brand
+//! panel beside the step's column), on a phone a single page. Welcome, the
+//! instance to sign in to, the browser step with a calm progress
 //! line (and the code for a device flow, with copy), success, and each
 //! failure with its cause and next step. Steps change in place at once.
 //! At Compact the flow is a full page with its primary action above the
 //! keyboard.
 
 mod bindings;
+mod brand;
 mod browser;
 mod hold;
 mod model;
 mod paths;
+mod splash;
 mod stages;
 mod steps;
 mod strings;
 mod view;
+mod wash;
 
 pub use bindings::signin_bindings;
 pub use model::{
     AddressProblem, Insets, KnownInstance, SignInModel, SignInProblem, SignInStage, stage_from,
 };
 pub use stages::{PairingFault, PairingStep, SignInPath, SignOutNotice, SyncCause, SyncHold};
+pub use splash::COLUMN_KEY;
 pub use view::{SIGNIN_KEY, STEP_HEADING, sign_in};
+pub use wash::AMBIENT_WASH_KEY;
 
 use crate::transcript::RowRef;
 

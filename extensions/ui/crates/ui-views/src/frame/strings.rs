@@ -90,6 +90,15 @@ pub const CLOSE_SIDEBAR: &str = "Close sidebar";
 pub const SEARCH: &str = "Search";
 pub const READING: &str = "Conversation";
 pub const COMPOSER: &str = "Composer";
+pub const HOME: &str = "Home";
+pub const APP_MENU: &str = "Menu";
+pub const TABS: &str = "Open sessions";
+pub const CLOSE_TAB: &str = "Close tab";
+pub const CMD_HOME: &str = "Home";
+pub const CMD_SELECT_TAB: &str = "Open the focused tab";
+pub const CMD_CLOSE_TAB: &str = "Close the open tab";
+pub const CMD_NEXT_TAB: &str = "Next tab";
+pub const CMD_PREVIOUS_TAB: &str = "Previous tab";
 
 #[must_use]
 pub const fn day(bucket: DayBucket) -> &'static str {

@@ -7,7 +7,7 @@
 use systemprompt_ui_components::chip::{Chip, ChipTone};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, row, text};
+use systemprompt_ui_components::theme::rune::{El, el, icon, row, text};
 use systemprompt_ui_components::typography::{self, TextRole};
 
 use super::{PickerItem, strings};
@@ -137,6 +137,62 @@ pub fn item_row(t: &Tokens, item: &PickerItem, matched: &[usize], size: SizeClas
         );
     }
     r
+}
+
+// Why: the model modal's row: the name with its matches, a small tag where
+// the model has one, and a check on the current model in a slot every row
+// keeps, so the names start on one edge and nothing shifts as it moves.
+pub fn model_row(t: &Tokens, item: &PickerItem, matched: &[usize], size: SizeClass) -> El {
+    let k = &t.kit;
+    let s = &t.layout.space;
+    let mark = if item.current {
+        icon(k.glyph.check, t.icons.sm)
+            .key("current")
+            .color(k.c.icon_accent)
+            .a11y_hidden()
+    } else {
+        el().w(t.icons.sm).h(t.icons.sm).a11y_hidden()
+    };
+    let description = if item.current {
+        format!("{}, {}", item.group, strings::CURRENT)
+    } else {
+        item.group.clone()
+    };
+    row()
+        .role("option")
+        .label(item.label.clone())
+        .description(description)
+        .w_full()
+        .h(row_height(t, size))
+        .px(s.sm)
+        .gap(s.sm)
+        .center_y()
+        .radius(t.layout.control_radius)
+        .hover(k.c.hover)
+        .child(label(t, size, &item.label, matched))
+        .children(item.tag.clone().map(|tag| {
+            Chip::new("tag", tag)
+                .tone(ChipTone::Neutral)
+                .size_class(size)
+                .build(t)
+                .a11y_hidden()
+        }))
+        .child(row().grow(1.0))
+        .child(mark)
+}
+
+pub fn option_row(
+    t: &Tokens,
+    item: &PickerItem,
+    matched: &[usize],
+    size: SizeClass,
+    modal: bool,
+) -> El {
+    if modal {
+        model_row(t, item, matched, size)
+    } else {
+        item_row(t, item, matched, size)
+    }
 }
 
 // Why: the one selection style (N5), as the sidebar's selected row: the

@@ -19,6 +19,9 @@ mod section;
 pub use extras::{ListExtras, MoreRows};
 pub use foot::{Destination, admission_reason, availability_reason};
 
+pub(crate) use empty::{empty as empty_line, failed as failed_line};
+pub(crate) use foot::destination as destination_row;
+
 use systemprompt_screens::sidebar::{DayBucket, SidebarModel, SidebarRow};
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::surface::brand_mark;

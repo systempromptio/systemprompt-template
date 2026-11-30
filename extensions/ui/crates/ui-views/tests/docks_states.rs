@@ -1,8 +1,9 @@
 // The docks in every state, in both brands and schemes at Compact, Regular
 // and Wide: asking, in flight, refused, refused by policy, offline, a queue
 // whose rows bring a request forward, widening, lowered and raised by a
-// drag at Compact, and a question; nothing at all when nothing waits. An
-// approval is the transcript's card, whole, with nothing of the dock's own.
+// drag at Compact, and a question; nothing at all when nothing waits. At
+// Compact an approval is the transcript's card, whole; at Regular and Wide
+// it is a glass widget floating over the conversation above the composer.
 
 use systemprompt_ui_views::components::theme::rune::Haptic;
 use systemprompt_ui_views::docks::{
@@ -38,7 +39,6 @@ fn an_approval_sits_above_the_composer_on_the_reading_column() {
         settle(&mut rt);
         let card = find(&rt, &format!("approval-card-{call}"));
         assert!(card.path.contains("dock-region"), "{}", card.path);
-        assert!(has(&rt, "fact-rule"), "the rule is the card's own fact");
         let dock = find(&rt, DOCK_KEY);
         let composer = find(&rt, "composer");
         assert!(
@@ -47,6 +47,7 @@ fn an_approval_sits_above_the_composer_on_the_reading_column() {
         );
         assert_labelled(&rt);
         if size == PHONE {
+            assert!(has(&rt, "fact-rule"), "the rule is the card's own fact");
             assert_touch(&rt, "dock-region");
             assert!(has(&rt, "dock-grabber"), "a sheet at Compact");
             assert!(
@@ -60,6 +61,12 @@ fn an_approval_sits_above_the_composer_on_the_reading_column() {
                 "same leading edge"
             );
             assert!((dock.rect[2] - composer.rect[2]).abs() < 0.5, "same width");
+            assert!(card.backdrop_blur > 0.0, "the widget is glass");
+            assert!(
+                find(&rt, "dock-float").rect[3] < 0.5,
+                "the widget floats out of the composer slot's flow"
+            );
+            assert!(has(&rt, "dock-scrim"), "a soft scrim under the widget");
             assert!(
                 !has(&rt, &format!("approve-{call}-keys")),
                 "no keycaps drawn in the card"
@@ -67,7 +74,7 @@ fn an_approval_sits_above_the_composer_on_the_reading_column() {
             assert!(
                 find(&rt, &format!("approve-{call}"))
                     .help
-                    .is_some_and(|h| h.contains("Approve")),
+                    .is_some_and(|h| h.contains("Allow once")),
                 "the card's keys are in the button's tooltip"
             );
         }
@@ -250,8 +257,13 @@ fn the_dock_draws_the_cards_own_parts_and_none_of_its_own() {
         let (host, call) = DpHost::approval(BRAND, false, size);
         let mut rt = run_at(host, size);
         settle(&mut rt);
-        for key in ["approval-facts", "approval-actions", "approval-head"] {
-            assert!(has(&rt, key), "{key} from the card");
+        let keys: &[&str] = if size == PHONE {
+            &["approval-facts", "approval-actions", "approval-head"]
+        } else {
+            &["approval-patterns", "approval-actions", "approval-head"]
+        };
+        for key in keys {
+            assert!(has(&rt, key), "{key} drawn");
         }
         assert!(
             has(&rt, &format!("approval-always-{call}")),
@@ -327,8 +339,8 @@ fn a_question_in_flight_holds_skip_and_keeps_its_status_line() {
     assert!(after.text.unwrap_or_default().contains("Sending"));
 }
 
-// An idle approval card is its content: the actions follow the facts by
-// the card's own gap, with no line held for an answer not yet sent.
+// An idle approval widget is its content: the actions follow the subject
+// by the widget's own gap, with no line held for an answer not yet sent.
 #[test]
 fn an_idle_card_reserves_no_room_for_a_status() {
     let (host, _) = DpHost::approval(BRAND, false, DESKTOP);
@@ -336,14 +348,14 @@ fn an_idle_card_reserves_no_room_for_a_status() {
     let mut rt = run_at(host, DESKTOP);
     settle(&mut rt);
     assert!(!has(&rt, "approval-sending"), "no empty status line");
-    let (facts, foot) = (
-        find(&rt, "approval-facts").rect,
-        find(&rt, "approval-foot").rect,
+    let (subject, foot) = (
+        find(&rt, "approval-patterns").rect,
+        find(&rt, "approval-actions").rect,
     );
-    let band = foot[1] - (facts[1] + facts[3]);
+    let band = foot[1] - (subject[1] + subject[3]);
     assert!(
         band <= gap + 0.5,
-        "{band} between the facts and the actions"
+        "{band} between the subject and the actions"
     );
 }
 
@@ -364,8 +376,8 @@ fn a_lone_approval_has_one_label() {
     assert!(!doubled, "a second label over the card");
 }
 
-// On a desktop Always allow, Deny and Approve share one row, Always allow
-// leading; at Compact each is a full-width row of its own.
+// On a desktop Deny, Allow always and Allow once share one row at the
+// trailing edge, in that order; at Compact each is a full-width row.
 #[test]
 fn the_actions_share_one_row_on_a_desktop_and_stack_on_a_phone() {
     let (host, call) = DpHost::approval(BRAND, false, DESKTOP);
@@ -384,8 +396,8 @@ fn the_actions_share_one_row_on_a_desktop_and_stack_on_a_phone() {
         "{deny:?} {approve:?}"
     );
     assert!(
-        always[0] < deny[0] && deny[0] < approve[0],
-        "leading, then trailing"
+        deny[0] < always[0] && always[0] < approve[0],
+        "Deny, Allow always, Allow once"
     );
 
     let (host, call) = DpHost::approval(BRAND, false, PHONE);

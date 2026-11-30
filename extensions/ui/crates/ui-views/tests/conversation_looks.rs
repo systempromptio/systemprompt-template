@@ -2,8 +2,10 @@
 // message on a quiet fill with the theme's small radius, its time revealed
 // on a desktop and always shown on a phone; the token count under a reply
 // revealed on hover and left out on a phone; a run of tool rows as one
-// group with varied durations; and the approval card's sentence, subject,
-// keys in tooltips only, in-flight sizes and refusal.
+// group with varied durations; the approval card's sentence, subject,
+// keys in tooltips only, in-flight sizes and refusal at Compact; and at
+// Regular and Wide no pending card (the dock floats over the conversation)
+// and one quiet line once the request is answered.
 
 use systemprompt_ui_views::components::theme::rune::{ElementInfo, Runtime};
 use systemprompt_ui_views::transcript::{ApprovalPhase, TranscriptState};
@@ -114,8 +116,31 @@ fn asking(size: (f32, f32), phase: ApprovalPhase) -> Runtime<SessionHost> {
 }
 
 #[test]
+fn a_pending_request_draws_no_card_in_a_desktop_transcript() {
+    let rt = asking(DESKTOP, ApprovalPhase::Asking);
+    assert!(has(&rt, "approval-pending-call_4"));
+    assert!(!has(&rt, "approval-effect") && !has(&rt, "approve-call_4"));
+}
+
+#[test]
+fn an_answered_request_is_one_quiet_line_on_a_desktop() {
+    let rt = asking(
+        DESKTOP,
+        ApprovalPhase::Decided(systemprompt_ui_views::transcript::ApprovalDecision::Allowed),
+    );
+    let line = find(&rt, "approval-outcome");
+    assert_eq!(line.role, "status");
+    let words = line.label.unwrap_or_default();
+    assert!(
+        words.contains("Approved once") && words.contains(".env"),
+        "{words}"
+    );
+    assert!(!has(&rt, "approval-card-call_4"), "a line, not a card");
+}
+
+#[test]
 fn the_approval_card_says_what_will_happen_and_to_what() {
-    for size in [PHONE, DESKTOP] {
+    for size in [PHONE] {
         let rt = asking(size, ApprovalPhase::Asking);
         let effect = find(&rt, "approval-effect");
         assert_eq!(
@@ -132,7 +157,7 @@ fn the_approval_card_says_what_will_happen_and_to_what() {
 
 #[test]
 fn an_answer_in_flight_keeps_both_buttons_at_their_size() {
-    for (_, _, size) in matrix().take(3) {
+    for size in [PHONE] {
         let rest = asking(size, ApprovalPhase::Asking);
         for phase in [ApprovalPhase::Approving, ApprovalPhase::Denying] {
             let busy = asking(size, phase.clone());
@@ -163,7 +188,7 @@ fn an_answer_in_flight_keeps_both_buttons_at_their_size() {
 #[test]
 fn a_refused_answer_names_the_cause_and_the_next_step() {
     let rt = asking(
-        DESKTOP,
+        PHONE,
         ApprovalPhase::Refused {
             cause: "The instance could not record the answer".to_owned(),
         },
@@ -249,7 +274,7 @@ fn bordered_under(rt: &Runtime<SessionHost>, key: &str) -> Vec<String> {
 // the one primary (NF-28).
 #[test]
 fn deny_draws_no_outline() {
-    for size in [PHONE, DESKTOP] {
+    for size in [PHONE] {
         let rt = asking(size, ApprovalPhase::Asking);
         let outlined = bordered_under(&rt, "deny-call_4");
         assert!(

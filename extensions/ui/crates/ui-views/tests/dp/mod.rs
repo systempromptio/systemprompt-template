@@ -10,7 +10,7 @@
 )]
 pub mod fixture;
 
-use systemprompt_screens::run::{ModelSpec, Protocol};
+use systemprompt_screens::run::{ModelCost, ModelSpec, Protocol};
 use systemprompt_ui_views::components::size_class::SizeClass;
 use systemprompt_ui_views::components::theme::rune::{
     Cx, El, ElementInfo, Env, Key, KeyEvent, Mods, Runtime, col,
@@ -67,6 +67,7 @@ pub fn models() -> Vec<ModelSpec> {
         spec("claude-haiku", "Claude Haiku", 200_000, 8_000),
         ModelSpec {
             protocol: Protocol::ChatCompletions,
+            cost: Some(ModelCost::default()),
             ..spec("local-qwen", "Local Qwen", 32_000, 4_000)
         },
     ]
@@ -301,7 +302,10 @@ pub fn assert_still(rt: &Runtime<DpHost>) {
     let moving: Vec<_> = rt
         .elements()
         .into_iter()
-        .filter(|e| e.moving && e.loop_phase.is_none() && !e.path.contains("/sheen"))
+        .filter(|e| e.moving && e.loop_phase.is_none() && !e.path.contains("/sheen")
+            // The ambient wash of the splash and the empty session drifts
+            // by design (05-native-feel section 4).
+            && !e.path.contains("ambient-wash"))
         .map(|e| e.path)
         .collect();
     assert!(moving.is_empty(), "moving on the first frame: {moving:?}");

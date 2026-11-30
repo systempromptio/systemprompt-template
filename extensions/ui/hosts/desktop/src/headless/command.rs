@@ -26,7 +26,6 @@ use crate::platform;
 const RUNTIME_THREAD: &str = "harness-runtime";
 const RUNTIME_DRAIN: Duration = Duration::from_secs(2);
 
-/// The host a command runs as, over the live app's paths.
 #[must_use]
 pub fn host(
     identity: &'static Identity,
@@ -57,14 +56,12 @@ pub fn host(
     }
 }
 
-/// The live app's paths for this build, as `live::launch::open` makes them.
 #[must_use]
 pub fn live_paths(identity: &Identity) -> LivePaths {
     let home = dirs::home_dir().unwrap_or_else(|| identity.data_root());
     LivePaths::under(identity.data_root(), home)
 }
 
-/// Runs one subcommand (`args` starts with its name) to its end.
 #[must_use]
 pub fn execute(args: Vec<String>) -> ExitStatus {
     let identity = systemprompt_harness_brand::identity();

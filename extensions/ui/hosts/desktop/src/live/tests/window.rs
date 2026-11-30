@@ -1,8 +1,8 @@
 //! The live window as `main` draws it, in the tour's runtime: the view the
 //! installed app runs, over the live state, held to the native bar's tree
-//! rules that until now only the fixture hosts met (NF-39). Two of these
-//! name open rows of the register and stay red until the row is fixed: the
-//! bar the host hands the system (NF-23) and the sidebar's foot (NF-27).
+//! rules (NF-39): the tab strip over a new session, over a session mid-reply
+//! and over Home, which carries the destinations and the account's words
+//! (NF-27), and the one bar the host hands the system (NF-23).
 
 use systemprompt_engine::run::{EngineEvent, RunStatus};
 use systemprompt_engine::store::{
@@ -13,7 +13,9 @@ use systemprompt_ui_tour::{Capture, Script, native};
 
 use super::super::effect::Listed;
 use super::super::prefs::FIRST_SIZE;
-use super::super::{Event, LiveApp, view};
+use super::super::settings::SETTINGS_ID;
+use systemprompt_ui_views::settings::SETTINGS_KEY;
+use super::super::{Event, LiveApp, intents, view};
 use super::sessions::row;
 use super::{session, signed_in};
 
@@ -58,6 +60,35 @@ fn replying() -> LiveApp {
     app
 }
 
+fn home_page() -> LiveApp {
+    let mut app = home();
+    intents::frame(&mut app, systemprompt_ui_views::frame::FrameIntent::OpenHome);
+    app
+}
+
+fn settings_page() -> LiveApp {
+    let mut app = home();
+    intents::frame(
+        &mut app,
+        systemprompt_ui_views::frame::FrameIntent::OpenDestination(SETTINGS_ID.to_owned()),
+    );
+    app
+}
+
+const SETTINGS_PAGE: Script<LiveApp> = Script {
+    seed: settings_page,
+    view: view::view,
+    regular: FIRST_SIZE,
+    steps: &[],
+};
+
+const HOME_PAGE: Script<LiveApp> = Script {
+    seed: home_page,
+    view: view::view,
+    regular: FIRST_SIZE,
+    steps: &[],
+};
+
 const HOME: Script<LiveApp> = Script {
     seed: home,
     view: view::view,
@@ -88,33 +119,44 @@ fn within(got: &Capture, part: &str) -> usize {
 }
 
 #[test]
-fn the_live_home_page_keeps_the_native_rules() {
-    let got = held("home", &HOME);
-    for part in ["titlebar", "sidebar", "composer"] {
+fn a_new_session_under_the_tab_strip_keeps_the_native_rules() {
+    let got = held("new session", &HOME);
+    for part in ["titlebar", "app-menu", "home", "new-session", "composer"] {
         assert!(within(&got, part) > 0, "the live window draws no {part}");
     }
+    assert_eq!(within(&got, "sidebar"), 0, "a desktop window with tabs draws no sidebar");
 }
 
 #[test]
 fn the_live_window_mid_reply_keeps_the_native_rules() {
     let got = held("mid-reply", &REPLYING);
-    for part in ["titlebar", "sidebar", "session-header", "transcript", "composer"] {
+    let tab = format!("tab-{}", session(3).as_str());
+    for part in ["titlebar", tab.as_str(), "session-header", "transcript", "composer"] {
         assert!(within(&got, part) > 0, "the live window draws no {part}");
     }
 }
 
-// Why: NF-27. A foot that is a lone dot names no account and no instance;
-// words are drawn there once the foot takes them.
 #[test]
-fn the_sidebar_foot_says_whose_window_this_is() {
-    let got = HOME.capture(BRAND_SCHEME[0]);
+fn the_home_page_keeps_the_native_rules_and_lists_the_sessions() {
+    let got = held("home page", &HOME_PAGE);
+    for part in ["home-page", "search-field", "home-sessions", "destination-settings"] {
+        assert!(within(&got, part) > 0, "the home page draws no {part}");
+    }
+    assert!(within(&got, &format!("session-{}", session(1).as_str())) > 0);
+}
+
+// Why: NF-27. Home says whose window this is: the account row draws words,
+// not only the sync dot.
+#[test]
+fn the_home_page_says_whose_window_this_is() {
+    let got = HOME_PAGE.capture(BRAND_SCHEME[0]);
     let words = got
         .geometry
         .iter()
-        .filter(|g| g.chain.iter().any(|k| k == "sidebar-foot"))
+        .filter(|g| g.chain.iter().any(|k| k == "account"))
         .filter(|g| g.visible[2] > 0.0 && g.visible[3] > 0.0 && g.text_size.is_some())
         .count();
-    assert!(words > 0, "NF-27: the sidebar's foot draws no words, only its sync dot");
+    assert!(words > 0, "NF-27: Home's account row draws no words, only its sync dot");
 }
 
 // Why: NF-23. Until the host hands the system the height of the view's own
@@ -126,4 +168,14 @@ fn the_host_draws_one_header_row() {
         view::title_bar(theme).is_some(),
         "NF-23: the host passes no title bar, so the system caption stays above the app's own"
     );
+}
+
+// Why: NF-27. Settings is a page in the window, held to the same rules,
+// with its sections and Sign out on the account section.
+#[test]
+fn the_settings_page_keeps_the_native_rules() {
+    let got = held("settings", &SETTINGS_PAGE);
+    for part in [SETTINGS_KEY, "settings-sections", "account", "sign-out"] {
+        assert!(within(&got, part) > 0, "the settings page draws no {part}");
+    }
 }

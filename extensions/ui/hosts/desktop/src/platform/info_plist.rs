@@ -16,8 +16,8 @@ pub const ICON_FILE: &str = "app.icns";
 pub const MINIMUM_SYSTEM_VERSION: &str = "11.0";
 pub const CATEGORY: &str = "public.app-category.developer-tools";
 
-/// Whether the launch asks for the plist: the flag in first place only, so a
-/// value of the same spelling given to another flag is not read as it.
+// Why: Whether the launch asks for the plist: the flag in first place only, so a
+// value of the same spelling given to another flag is not read as it.
 #[must_use]
 pub fn requested(args: &[String]) -> bool {
     args.first().is_some_and(|first| first == FLAG)

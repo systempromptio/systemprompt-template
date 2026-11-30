@@ -102,7 +102,12 @@ pub(super) fn foot<S: 'static>(
     foot
 }
 
-fn destination<S: 'static>(t: &Tokens, d: &Destination, size: SizeClass, send: Dispatch<S>) -> El {
+pub(crate) fn destination<S: 'static>(
+    t: &Tokens,
+    d: &Destination,
+    size: SizeClass,
+    send: Dispatch<S>,
+) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
     let id = d.id.clone();

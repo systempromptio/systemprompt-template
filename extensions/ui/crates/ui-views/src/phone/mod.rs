@@ -167,7 +167,12 @@ pub fn apply(shell: &mut PhoneShell, intent: FrameIntent) {
         | FrameIntent::OpenPalette
         | FrameIntent::ToggleInspector
         | FrameIntent::ClearSearch
-        | FrameIntent::ToggleExpanded(_) => {},
+        | FrameIntent::ToggleExpanded(_)
+        | FrameIntent::OpenHome
+        | FrameIntent::SelectTab(_)
+        | FrameIntent::CloseTab(_)
+        | FrameIntent::NextTab
+        | FrameIntent::PreviousTab => {},
     }
 }
 

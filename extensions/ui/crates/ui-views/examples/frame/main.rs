@@ -21,7 +21,9 @@ use systemprompt_ui_views::components::glyphs as kit_glyphs;
 use systemprompt_ui_views::components::theme::rune::{App, AppSpec, Cx, El};
 use systemprompt_ui_views::components::theme::rune_kit::{TextInput, glyphs};
 use systemprompt_ui_views::components::theme::{Embedded, UiTheme, current, install};
-use systemprompt_ui_views::composer::{ComposerHost, Placement, composer, empty_session};
+use systemprompt_ui_views::composer::{
+    ComposerHost, EmptyParts, Placement, composer, empty_session_with,
+};
 use systemprompt_ui_views::frame::{
     Destination, FrameEvents, FrameParts, HeaderParts, SidebarParts, SizeClass, TitleBarStatus,
     admission_reason, frame, session_header, sidebar, titlebar,
@@ -119,7 +121,14 @@ fn view(demo: &FrameExample, cx: &mut Cx<FrameExample>) -> El {
         None => {
             let centred = composer(t, &demo.composer, C_HOST, size, Placement::Centred);
             let ideas = IDEAS.map(str::to_owned);
-            empty_session(t, &ideas, centred, size, c_apply)
+            let around = EmptyParts {
+                project: Some("workspace".to_owned()),
+                branch: Some("next".to_owned()),
+                agent: Some("developer_agent".to_owned()),
+                hint: Some("Connected to the local instance".to_owned()),
+                ..EmptyParts::default()
+            };
+            empty_session_with(t, &ideas, centred, size, c_apply, &around)
         },
     };
     let head = state.selected.map(|i| {

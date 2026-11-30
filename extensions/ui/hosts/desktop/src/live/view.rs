@@ -1,44 +1,37 @@
 //! The live window, composed only of the theming session's views: the
 //! sign-in gate over the frame until an account is signed in, then the
-//! title bar, the sidebar of the project's sessions, the open session's
-//! header, transcript and composer with the approval or question dock above
-//! it (or the empty session with the composer centred), and the model picker
-//! over all of it. The host builds their models; it draws nothing of its own.
+//! shell (`shell`: the tab strip over Home or a session at Regular and
+//! Wide, the title bar and the sidebar drawer at Compact), and the model
+//! picker and the app menu over all of it. The host builds their models; it
+//! draws nothing of its own.
 
 use chrono::{Local, NaiveDate, TimeZone, Utc};
-use systemprompt_harness::client::screen::frame::{FrameModel, Route, TitleBarModel};
+use systemprompt_harness::client::screen::frame::{FrameModel, Route};
 use systemprompt_harness::client::screen::governance::{
-    Inputs, InstanceModel, InstanceName, SyncLine, instances,
+    Inputs, InstanceModel, SyncLine, instances,
 };
 use systemprompt_harness::client::screen::sidebar::{SidebarInput, SidebarModel, sidebar_model};
 use systemprompt_ui_views::components::drawer::DrawerState;
 use systemprompt_ui_views::components::theme::rune::{Cx, El, TextEdit, col};
-use systemprompt_ui_views::components::glyphs as kit_glyphs;
 use systemprompt_ui_views::components::theme::{Tokens, UiTheme, current};
 use systemprompt_ui_views::components::theme::rune_kit::TextInput;
-use systemprompt_ui_views::composer::{Placement, composer, empty_session};
-use systemprompt_ui_views::docks::{dock, with_composer};
 use systemprompt_ui_views::frame::{
-    Destination, FrameEvents, FrameParts, HeaderParts, SidebarParts, SizeClass, TitleBarStatus, frame,
-    session_header, sidebar, title_bar_height, titlebar,
+    Destination, FrameEvents, FrameParts, SizeClass, TitleBarStatus, frame, title_bar_height,
 };
-use systemprompt_ui_views::pickers::{PickerKind, PickerList, PickerParts, model_items, picker};
+use systemprompt_ui_views::pickers::{PickerList, PickerParts, model_items, picker};
 use systemprompt_ui_views::signin::{Insets, SignInModel, sign_in};
-use systemprompt_ui_views::transcript::transcript;
 
-use super::intents::{self, C_HOST, D_HOST, P_HOST, T_HOST};
+use super::intents::{self, P_HOST};
+use super::shell::{self, Shell, drawer_parts};
 use super::{LiveApp, destinations, drive, gate};
 
-/// The height of the bar the view draws as the window's own, which `main`
-/// hands the platform layer, so the system draws its caption buttons over
-/// that one row and no caption of its own above it (NF-23).
+// Why: the height of the bar the view draws as the window's own, which
+// `main` hands the platform layer, so the system draws its caption buttons
+// over that one row and no caption of its own above it (NF-23).
 #[must_use]
 pub fn title_bar(theme: &'static UiTheme) -> Option<f32> {
     Some(title_bar_height(theme.tokens(false)))
 }
-
-const SETTINGS: &str = "Settings";
-const SETTINGS_OWED: &str = "Settings are not in this build yet";
 
 const SEARCH: &str = "Search sessions";
 const SEARCH_HINT: &str = "Search";
@@ -114,21 +107,14 @@ impl LiveApp {
     }
 
     // Why: the destinations the instance states it does not admit, drawn
-    // disabled with their reason, and Settings, which this window does not
-    // have yet: listed where a person looks for it, saying so, and taking no
-    // press (N11, N13).
+    // disabled with their reason (N11, N13), and Settings for a signed-in
+    // person (NF-27).
     #[must_use]
     pub fn destinations(&self) -> Vec<Destination> {
         let mut listed = destinations::sidebar(&self.admissions.model());
+        listed.extend(destinations::notifications::entry(self));
         if !self.needs_sign_in() {
-            listed.push(Destination {
-                id: "settings".to_owned(),
-                label: SETTINGS.to_owned(),
-                icon: &kit_glyphs::GEAR,
-                count: None,
-                selected: false,
-                unavailable: Some(SETTINGS_OWED.to_owned()),
-            });
+            listed.push(self.settings_row());
         }
         listed
     }
@@ -146,30 +132,30 @@ impl LiveApp {
     }
 }
 
-fn reading(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> (El, Option<El>) {
-    let mut chips = app.composer.clone();
-    chips.model = app.model_name().map(str::to_owned);
-    chips.picking_model = app.picker.kind() == Some(PickerKind::Model);
-    if app.open.is_some() {
-        let docked = composer(t, &chips, C_HOST, size, Placement::Docked);
-        let stacked = with_composer(dock(t, &app.dock, size, D_HOST, false), docked);
-        return (transcript(t, &app.transcript, T_HOST, size), Some(stacked));
-    }
-    let centred = composer(t, &chips, C_HOST, size, Placement::Centred);
-    (empty_session(t, &[], centred, size, intents::composer), None)
+fn project_name(app: &LiveApp) -> Option<String> {
+    app.project.as_deref().map(|p| {
+        p.file_name()
+            .map_or_else(|| p.display().to_string(), |n| n.to_string_lossy().into_owned())
+    })
+}
+
+fn search(app: &LiveApp, t: &'static Tokens) -> El {
+    TextInput::new(&app.search)
+        .label(SEARCH)
+        .placeholder(SEARCH_HINT)
+        .width(None)
+        .leading_icon(t.kit.glyph.search)
+        .on_edit(search_field)
+        .build(&t.kit)
+        .key("search-field")
 }
 
 pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
-    let t = current().tokens(cx.system_dark());
+    let t = current().tokens(app.dark(cx.system_dark()));
     let width = cx
         .layout_with("frame", |r| r[2])
         .unwrap_or(app.window.frame.width);
     let size = SizeClass::from_width(width);
-    let open = if size.is_compact() {
-        app.drawer.is_open()
-    } else {
-        app.sidebar_open()
-    };
     // Why: what the system's own window buttons take at each end of the
     // bar; a compact window stands for a phone, which has none.
     let chrome = cx.chrome_insets();
@@ -179,14 +165,13 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
         (chrome.leading, chrome.trailing)
     };
     let active = app.active_instance();
-    let instance: Option<&InstanceName> = active.as_ref().map(|row| &row.name);
     // Why: only what this window wires is offered: the instance and its
     // sync line with its fix, and the project, whose switcher is the
     // system's folder dialog. The palette and the inspector are not part of
     // the live app, so they are left out, with their chords and palette
     // entries (N13).
     let status = TitleBarStatus {
-        instance,
+        instance: active.as_ref().map(|row| &row.name),
         sync: Some(active.as_ref().map_or(SyncLine::SignedOut, |row| row.sync)),
         status_open: false,
         switcher: Some(false),
@@ -196,70 +181,25 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
         key_review: false,
     };
     let needs = app.needs_sign_in();
-    let name = app.project.as_deref().map(|p| {
-        p.file_name()
-            .map_or_else(|| p.display().to_string(), |n| n.to_string_lossy().into_owned())
-    });
-    let project = name.as_deref().zip(app.project.as_deref());
-    let bar = TitleBarModel::new(open, project, usize::from(project.is_some()), needs);
-    let search = TextInput::new(&app.search)
-        .label(SEARCH)
-        .placeholder(SEARCH_HINT)
-        .width(None)
-        .leading_icon(t.kit.glyph.search)
-        .on_edit(search_field)
-        .build(&t.kit)
-        .key("search-field");
+    let name = project_name(app);
     let listed = app.destinations();
-    let side = SidebarParts {
-        destinations: &listed,
-        search: Some(search),
-        filter: None,
+    let inputs = Shell {
         status,
+        project: name.as_deref(),
+        search: search(app, t),
+        destinations: &listed,
         signed_in: !needs,
-        open,
-        failed: app.list_failed.as_deref(),
+        reduced_motion: cx.is_reduced_motion(),
+    };
+    let mut layer = Vec::new();
+    let (parts, open) = if size.is_compact() {
+        (drawer_parts(app, t, size, inputs), app.drawer.is_open())
+    } else {
+        (shell::tabbed(app, t, size, inputs, &mut layer), app.sidebar_open())
     };
     let model = FrameModel::<()>::new(needs, app.gate.is_some(), open, &Route::Session, app.current());
-    let (main, docked) = reading(app, t, size);
-    let header = app.open.as_ref().map(|o| {
-        let state = o.header();
-        let head = HeaderParts {
-            state: &state,
-            session: &o.id,
-        };
-        session_header(t, &head, size, intents::frame)
-    });
-    let mut parts = FrameParts::new(
-        titlebar(t, &bar, &status, header, size, intents::frame),
-        sidebar(t, &app.sidebar_rows(), side, size, intents::frame),
-        main,
-    );
-    let safe = cx.safe_area();
-    let known = gate::known(&app.accounts);
-    if let Some(g) = &app.gate {
-        let signin = SignInModel {
-            stage: g.stage.clone(),
-            address: &app.address,
-            default_instance: app.default_instance.as_deref(),
-            known: &known,
-            insets: Insets {
-                keyboard: cx.keyboard_inset(),
-                safe_bottom: safe[2],
-            },
-        };
-        parts.gate = Some(sign_in(t, &signin, address, size, gate::apply));
-    }
+    let mut parts = finish(app, cx, t, size, parts, [width, caption_trailing]);
     parts.offers = status.offers();
-    parts.composer = docked;
-    parts.drawer = app.drawer;
-    parts.inspector_drawer = app.inspector_drawer;
-    parts.reduced_motion = cx.is_reduced_motion();
-    // Why: the frame keeps its contents above the keyboard as well as the
-    // system's safe area.
-    parts.safe_area = [safe[0], safe[1], safe[2] + cx.keyboard_inset(), safe[3]];
-    parts.width = width;
-    parts.caption_trailing = caption_trailing;
     let events = FrameEvents {
         send: intents::frame,
         drawer,
@@ -267,6 +207,7 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
     };
     drive::observe(app, cx);
     let list = app.model_list();
+    let safe = cx.safe_area();
     let pick = PickerParts {
         list: &list,
         size,
@@ -279,4 +220,50 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
         .h_full()
         .child(frame(t, &model, size, parts, events))
         .children(picker(t, &app.picker, pick, P_HOST))
+        .children(layer)
+}
+
+// Why: what every shell shares: the sign-in gate over it, the drawers' states, motion, the safe area and the caption.
+// `edges` is the window's width and what its own buttons take at the
+// trailing edge.
+fn finish(
+    app: &LiveApp,
+    cx: &Cx<LiveApp>,
+    t: &'static Tokens,
+    size: SizeClass,
+    mut parts: FrameParts,
+    edges: [f32; 2],
+) -> FrameParts {
+    let [width, caption_trailing] = edges;
+    let safe = cx.safe_area();
+    let known = gate::known(&app.accounts);
+    if let Some(g) = &app.gate {
+        let signin = SignInModel {
+            stage: g.stage.clone(),
+            address: &app.address,
+            default_instance: app.default_instance.as_deref(),
+            known: &known,
+            insets: Insets {
+                keyboard: cx.keyboard_inset(),
+                safe_bottom: safe[2],
+                caption_trailing,
+                reduced_motion: cx.is_reduced_motion(),
+            },
+        };
+        parts.gate = Some(sign_in(t, &signin, address, size, gate::apply));
+    }
+    parts.drawer = app.drawer;
+    parts.inspector_drawer = app.inspector_drawer;
+    parts.reduced_motion = cx.is_reduced_motion();
+    // Why: the frame keeps its contents above the keyboard as well as the
+    // system's safe area.
+    parts.safe_area = [safe[0], safe[1], safe[2] + cx.keyboard_inset(), safe[3]];
+    parts.width = width;
+    parts.caption_trailing = caption_trailing;
+    // Why: spike (HARNESS_MATERIAL): over a live system backdrop the
+    // window clears to transparent and glass asks for the system's Acrylic.
+    let material = cx.window_backdrop().is_active() && !cx.system_reduced_transparency();
+    parts.material = material;
+    systemprompt_ui_views::pickers::glass::set_system_material(material);
+    parts
 }

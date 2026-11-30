@@ -15,7 +15,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, ScrollSpec, Tx, col, row, text};
 use systemprompt_ui_components::typography::{self, TextRole};
 
-use super::row::{activate, header, item_row, option_key, row_height};
+use super::row::{activate, header, option_key, option_row, row_height};
 use super::{PickerHost, PickerIntent, PickerItem, PickerKind, PickerList, Ranked, strings};
 use crate::transcript::{RowRef, explain};
 
@@ -204,6 +204,7 @@ pub fn list<S: 'static>(
     let lines = Rc::new(lines);
     let (keys_of, key_items, key_name) = (lines.clone(), items.clone(), ctx.key.clone());
     let (host, size, name) = (ctx.host, ctx.size, ctx.key.clone());
+    let modal = ctx.kind == PickerKind::Model && !size.is_compact();
     let row_t = t.clone();
     let rows = col()
         .key(format!("{}-rows", ctx.key))
@@ -229,7 +230,7 @@ pub fn list<S: 'static>(
                     let at = positions[i].unwrap_or_default();
                     let id = entry.id.clone();
                     {
-                        let r = item_row(&row_t, entry, matched, size);
+                        let r = option_row(&row_t, entry, matched, size, modal);
                         if at == active { activate(&row_t, r) } else { r }
                     }
                     .key(option_key(&name, &entry.id))

@@ -395,12 +395,17 @@ fn every_intent_has_a_binding_or_a_palette_entry() {
         FrameIntent::NewSession,
         FrameIntent::ClearSearch,
         FrameIntent::SelectSession(id.clone()),
-        FrameIntent::ToggleExpanded(id),
+        FrameIntent::ToggleExpanded(id.clone()),
         FrameIntent::OpenPalette,
         FrameIntent::ToggleInspector,
         FrameIntent::OpenDestination("settings".to_owned()),
         FrameIntent::ShowStatus,
         FrameIntent::RetrySessions,
+        FrameIntent::OpenHome,
+        FrameIntent::SelectTab(id.clone()),
+        FrameIntent::CloseTab(id),
+        FrameIntent::NextTab,
+        FrameIntent::PreviousTab,
     ];
     let table = frame_commands();
     for intent in &all {

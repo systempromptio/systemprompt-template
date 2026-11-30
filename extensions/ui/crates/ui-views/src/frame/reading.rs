@@ -12,6 +12,15 @@ use super::strings;
 // owns the measure; the transcript and the composer fill it edge to edge.
 const READING_IN_ROWS: f32 = 22.5;
 
+// Why: under the tab strip, with no sidebar beside it, the column takes a
+// wider measure, 1080 pt in the theme's 32 pt rows, the width a desktop
+// coding tool sets its conversation in.
+const WIDE_IN_ROWS: f32 = 33.75;
+
+pub(super) fn measure(t: &Tokens, wide: bool) -> f32 {
+    t.layout.row * if wide { WIDE_IN_ROWS } else { READING_IN_ROWS }
+}
+
 // Why: a phone's reading column keeps at least 16 pt from the screen's
 // edges whatever spacing step the brand declares (Graphite's md is 8 pt),
 // so text never runs to the glass.
@@ -25,13 +34,20 @@ pub(super) fn phone_gutter(t: &Tokens) -> f32 {
 // composer docked at its foot; on the home state `main` is the empty
 // session (the greeting, the composer and its suggestions), centred in the
 // page. `gutter` keeps the column off the surface's edges.
-pub(super) fn reading(t: &Tokens, home: bool, main: El, composer: Option<El>, gutter: f32) -> El {
+pub(super) fn reading(
+    t: &Tokens,
+    home: bool,
+    main: El,
+    composer: Option<El>,
+    gutter: f32,
+    width: f32,
+) -> El {
     let s = &t.layout.space;
     let mut column = col()
         .key("reading")
         .role("group")
         .label(strings::READING)
-        .w(t.layout.row * READING_IN_ROWS)
+        .w(width)
         .shrink()
         .min_w(s.none)
         .h_full()

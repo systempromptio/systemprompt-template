@@ -47,7 +47,10 @@ fn chord(rt: &mut Runtime<SessionHost>, key: Key) {
 fn approval_host() -> (SessionHost, String) {
     let (_, state) = fixture::approval();
     let call = state.approvals[0].call.clone();
-    let mut host = SessionHost::new(BRAND, false);
+    // Why: on a desktop a pending request is answered in the dock over
+    // the composer and the transcript holds its place; this host draws
+    // the transcript's card, which a phone width still shows.
+    let mut host = SessionHost::sized(BRAND, false, PHONE);
     host.transcript = state;
     (host, call)
 }
@@ -56,7 +59,7 @@ fn approval_host() -> (SessionHost, String) {
 fn an_answered_approval_hands_focus_to_the_composer() {
     for answer in ["approve", "deny"] {
         let (host, call) = approval_host();
-        let mut rt = run_at(host, DESKTOP);
+        let mut rt = run_at(host, PHONE);
         settle(&mut rt);
         Run::tap(&mut rt, &format!("{answer}-{call}"));
         settle(&mut rt);

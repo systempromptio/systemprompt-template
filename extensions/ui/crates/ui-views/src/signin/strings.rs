@@ -2,6 +2,9 @@
 
 use super::{AddressProblem, PairingFault, SignInProblem, SyncCause};
 
+mod splash;
+pub use splash::{PITCH_HEAD, PITCH_LINES, brand_foot};
+
 pub const FLOW: &str = "Sign in";
 pub const WELCOME: &str = "Welcome to Enterprise Demo";
 pub const WELCOME_BODY: &str =

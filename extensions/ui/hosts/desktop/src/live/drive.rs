@@ -22,6 +22,20 @@ use systemprompt_ui_views::components::theme::rune::{AppHandle, Cx, Key, KeyEven
 
 use super::LiveApp;
 
+#[derive(Debug, thiserror::Error)]
+pub enum DriveError {
+    #[error("--drive {}: {source}", path.display())]
+    Path {
+        path: PathBuf,
+        #[source]
+        source: std::io::Error,
+    },
+    #[error("the driven copy was started twice")]
+    StartedTwice,
+    #[error("the drive thread did not start: {0}")]
+    Thread(#[source] std::io::Error),
+}
+
 const STATE_FILE: &str = "state.json";
 const COMMANDS_FILE: &str = "commands.jsonl";
 const POLL: Duration = Duration::from_millis(40);
@@ -32,6 +46,10 @@ const PARTS: &[&str] = &[
     "window",
     "frame",
     "titlebar",
+    "app-menu",
+    "app-menu-list-menu",
+    "home",
+    "tabs",
     "toggle-sidebar",
     "project-switcher",
     "sidebar",
@@ -39,6 +57,12 @@ const PARTS: &[&str] = &[
     "new-session",
     "sessions-failed",
     "sidebar-foot",
+    "home-page",
+    "home-search",
+    "home-projects",
+    "home-sessions",
+    "home-new-session",
+    "add-project",
     "sync",
     "account",
     "destination-settings",
@@ -55,7 +79,7 @@ const PARTS: &[&str] = &[
     "picker-panel",
     "picker-search",
     "signin",
-    "signin-card",
+    "signin-column",
 ];
 
 struct Drive {
@@ -81,22 +105,33 @@ fn named(name: &str) -> Option<Key> {
     })
 }
 
-/// The keys one command line asks for; a line that is not understood is
-/// logged and asks for none.
+#[derive(Debug, serde::Deserialize)]
+struct DriveCommand {
+    #[serde(default)]
+    text: Option<String>,
+    #[serde(default)]
+    key: Option<String>,
+}
+
+// Why: the keys one command line asks for; a line that is not understood
+// is logged and asks for none.
 #[must_use]
 pub fn keys_of(line: &str) -> Vec<KeyEvent> {
     let press = |key| KeyEvent {
         key,
         mods: Mods::default(),
     };
-    let Ok(value) = serde_json::from_str::<serde_json::Value>(line) else {
-        tracing::warn!(line, "a drive command is not JSON");
-        return Vec::new();
+    let command = match serde_json::from_str::<DriveCommand>(line) {
+        Ok(command) => command,
+        Err(error) => {
+            tracing::warn!(line, %error, "a drive command is not understood");
+            return Vec::new();
+        },
     };
-    if let Some(text) = value.get("text").and_then(|t| t.as_str()) {
+    if let Some(text) = command.text {
         return text.chars().map(|c| press(Key::Text(c.to_string()))).collect();
     }
-    match value.get("key").and_then(|k| k.as_str()).and_then(named) {
+    match command.key.as_deref().and_then(named) {
         Some(key) => vec![press(key)],
         None => {
             tracing::warn!(line, "a drive command names no text and no known key");
@@ -138,27 +173,33 @@ fn follow(commands: &Path, handle: &AppHandle<LiveApp>) {
     }
 }
 
-/// Starts the driven copy: the directory is made, the command file starts
-/// empty and a thread follows it for the life of the process.
-pub fn start(dir: &Path, handle: AppHandle<LiveApp>) -> Result<(), String> {
-    std::fs::create_dir_all(dir).map_err(|e| format!("--drive {}: {e}", dir.display()))?;
+// Why: the driven copy starts with its directory made and its command file
+// empty, and a thread follows that file for the life of the process.
+pub fn start(dir: &Path, handle: AppHandle<LiveApp>) -> Result<(), DriveError> {
+    std::fs::create_dir_all(dir).map_err(|source| DriveError::Path {
+        path: dir.to_path_buf(),
+        source,
+    })?;
     let commands = dir.join(COMMANDS_FILE);
-    std::fs::write(&commands, b"").map_err(|e| format!("--drive {}: {e}", commands.display()))?;
+    std::fs::write(&commands, b"").map_err(|source| DriveError::Path {
+        path: commands.clone(),
+        source,
+    })?;
     DRIVE
         .set(Drive {
             state: dir.join(STATE_FILE),
             last: Mutex::new(String::new()),
         })
-        .map_err(|_| "the driven copy was started twice".to_owned())?;
+        .map_err(|_| DriveError::StartedTwice)?;
     std::thread::Builder::new()
         .name("harness-drive".to_owned())
         .spawn(move || follow(&commands, &handle))
-        .map_err(|e| format!("the drive thread did not start: {e}"))?;
+        .map_err(DriveError::Thread)?;
     Ok(())
 }
 
-/// Called by the view: writes the state when it differs from the last one
-/// written. Without `--drive` it reads nothing and returns at once.
+// Why: the view writes the state only when it differs from the last one
+// written; without `--drive` this reads nothing and returns at once.
 pub fn observe(app: &LiveApp, cx: &Cx<LiveApp>) {
     let Some(drive) = DRIVE.get() else {
         return;
@@ -178,6 +219,10 @@ pub fn observe(app: &LiveApp, cx: &Cx<LiveApp>) {
         read(format!("approve-{call}"));
         read(format!("deny-{call}"));
     }
+    for tab in &app.tabs {
+        read(format!("tab-{}", tab.as_str()));
+        read(format!("tab-close-{}", tab.as_str()));
+    }
     for model in &app.models {
         read(format!("picker-option-{}", model.id));
     }
@@ -185,6 +230,8 @@ pub fn observe(app: &LiveApp, cx: &Cx<LiveApp>) {
         "rects": rects,
         "busy": app.open.as_ref().is_some_and(super::OpenSession::is_busy),
         "open": app.open.is_some(),
+        "page": format!("{:?}", app.page),
+        "tabs": app.tabs.iter().map(|id| id.as_str()).collect::<Vec<_>>(),
         "gate": app.gate.is_some(),
         "picker": app.picker.kind().is_some(),
         "docked": docked,

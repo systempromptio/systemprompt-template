@@ -10,7 +10,8 @@
 # single instance, and is captured by process id.
 #
 #   scripts/harness/walk/walk.sh [--no-build] [--steps "10-home ..."] [--theme dark|light]
-#                                [--renderer cpu|gpu|auto] [--tag NAME] [--on-screen]
+#                                [--renderer cpu|gpu|auto] [--material mica|micaalt|acrylic|none]
+#                                [--tag NAME] [--on-screen]
 # Environment: HARNESS_WALK_WIN (default /mnt/c/Users/ejb50/harness-evidence),
 # HARNESS_WALK_INSTANCE (default http://localhost:8080), HARNESS_WALK_PROFILE
 # (default full), HARNESS_WALK_ADMIN (a user id; default the instance's first admin).
@@ -25,6 +26,7 @@ build=1
 steps=""
 theme=""
 renderer=""
+material=""
 tag=""
 onscreen=""
 while [ "$#" -gt 0 ]; do
@@ -33,6 +35,7 @@ while [ "$#" -gt 0 ]; do
         --steps) steps="$2"; shift 2 ;;
         --theme) theme="$2"; shift 2 ;;
         --renderer) renderer="$2"; shift 2 ;;
+        --material) material="$2"; shift 2 ;;
         --tag) tag="$2"; shift 2 ;;
         --on-screen) onscreen="-OnScreen"; shift ;;
         *) echo "walk.sh: unknown argument '$1'" >&2; exit 2 ;;
@@ -123,6 +126,35 @@ fi
 pwsh -File "$(w "$here/walk.ps1")" -Exe "$(w "$exe")" -DataRoot "$(w "$root/data")" -Login "$instance" \
     || { echo "walk.sh: sign-in failed ($root/data/login.err)" >&2; exit 1; }
 
+# Why: a walk spends real inference on the instance. Every segment that
+# sends picks Haiku itself; after each segment the instance's own request log
+# is read back and the walk stops if anything ran on another model or the
+# walk's spend passes the ceiling (HARNESS_WALK_MAX_USD, default 0.10).
+max_usd="${HARNESS_WALK_MAX_USD:-0.10}"
+since="$(date -u +%s)"
+spend() {
+    local minutes=$(( ($(date -u +%s) - since) / 60 + 1 ))
+    "$server" --json infra logs request list --since "${minutes}m" --limit 500 2>/dev/null | python3 -I -c '
+import json, sys
+text = sys.stdin.read()
+rows = json.loads(text[text.index("{"):]).get("items", [])
+rows = [r for r in rows if r.get("client") == "harness"]
+cost = sum(float(str(r.get("cost") or "0").lstrip("$") or 0) for r in rows)
+other = sorted({r.get("model", "") for r in rows if "haiku" not in r.get("model", "")})
+names = ",".join(other) or "-"
+print("%.4f %d %s" % (cost, len(rows), names))'
+}
+guard() {
+    local cost calls other
+    read -r cost calls other <<<"$(spend)"
+    [ -n "$other" ] || { echo "walk.sh: the instance's request log could not be read; stopping" >&2; exit 3; }
+    echo "    spend so far: \$$cost over $calls call(s); other models: $other"
+    if [ "$other" != "-" ]; then echo "walk.sh: a call ran on $other, not Haiku; stopping" >&2; exit 3; fi
+    if python3 -I -c "import sys; sys.exit(0 if float('$cost') <= float('$max_usd') else 1)"; then return 0; fi
+    echo "walk.sh: the walk spent \$$cost, over the \$$max_usd ceiling; stopping" >&2
+    exit 3
+}
+
 [ -n "$steps" ] || steps="$(cd "$here/steps" && ls *.json | sed 's/\.json$//' | tr '\n' ' ')"
 failed=0
 for step in $steps; do
@@ -137,9 +169,11 @@ for step in $steps; do
     case "$step" in *.fresh) ;; *) args+=(-Workspace "$(w "$root/workspace")") ;; esac
     [ -z "$theme" ] || args+=(-Theme "$theme")
     [ -z "$renderer" ] || args+=(-Renderer "$renderer")
+    [ -z "$material" ] || args+=(-Material "$material")
     [ -z "$onscreen" ] || args+=("$onscreen")
     pwsh "${args[@]}" || failed=$((failed + 1))
     tr -d '\r' <"$captures/$step/events.txt" 2>/dev/null | sed 's/^/    /' || true
+    guard
 done
 mkdir -p "$captures/log"
 cp "$root"/data/logs/* "$captures/log/" 2>/dev/null || true

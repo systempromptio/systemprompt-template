@@ -17,8 +17,8 @@ use super::{Identity, icon};
 
 pub(super) fn icon_resource() {}
 
-/// Registration reads and writes files and may start `xdg-mime`, so it runs
-/// beside the launch instead of in front of the first frame.
+// Why: Registration reads and writes files and may start `xdg-mime`, so it runs
+// beside the launch instead of in front of the first frame.
 pub(super) fn before_window(identity: &'static Identity) {
     let spawned = std::thread::Builder::new()
         .name("harness-desktop-entry".into())
@@ -32,8 +32,8 @@ pub(super) fn before_window(identity: &'static Identity) {
     }
 }
 
-/// The native frame, or with the view's own bar Rune draws the desktop's
-/// caption buttons where the compositor draws no frame (GNOME).
+// Why: The native frame, or with the view's own bar Rune draws the desktop's
+// caption buttons where the compositor draws no frame (GNOME).
 pub(super) fn window<S: 'static>(app: App<S>, titlebar: Option<f32>) -> App<S> {
     match titlebar {
         Some(height) => app.titlebar(Titlebar::new(height)),
@@ -52,7 +52,6 @@ fn xdg(var: &str, fallback: &str) -> Option<PathBuf> {
         .or_else(|| home().map(|h| h.join(fallback)))
 }
 
-/// `$XDG_STATE_HOME/<app id>/logs`.
 pub(super) fn log_dir(identity: &Identity) -> Option<PathBuf> {
     xdg("XDG_STATE_HOME", ".local/state").map(|d| d.join(identity.app_id()).join("logs"))
 }

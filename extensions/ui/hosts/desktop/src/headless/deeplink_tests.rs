@@ -1,3 +1,6 @@
+//! Tests for the link parser: every link form, its rejections and the launch
+//! request it builds.
+
 use std::num::NonZeroUsize;
 use std::path::PathBuf;
 

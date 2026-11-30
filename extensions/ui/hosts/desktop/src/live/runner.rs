@@ -6,37 +6,37 @@
 //! frame, so a streaming reply costs one update per frame, not one per
 //! token.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::OnceLock;
 use std::time::Duration;
 
 use rune::FileDialogOptions;
-use systemprompt_device::client::SpClient;
 use systemprompt_engine::run::{EngineError, PromptInput};
-use systemprompt_engine::store::{SessionId, StoreError};
-use systemprompt_harness::client::screen::destinations::{DestinationsModel, destinations_model};
+use systemprompt_engine::store::SessionId;
 use systemprompt_ui_views::components::theme::rune::{AppHandle, Tx};
 use systemprompt_ui_views::composer::INPUT_KEY;
 use tokio::runtime::Handle;
 use tokio::sync::broadcast::{self, error::RecvError, error::TryRecvError};
 
-use super::effect::{Listed, Loaded, Outgoing};
+use super::destinations::notifications;
+use super::effect::{Loaded, Outgoing};
+use super::listing::{discover, list};
 use super::services::Services;
 use super::{Effect, Event, LiveApp};
 
 const FRAME: Duration = Duration::from_millis(16);
 const CHOOSE_PROJECT: &str = "Choose a folder";
 
-pub struct Link {
+pub struct ServiceLink {
     pub services: Services,
     runtime: Handle,
     handle: AppHandle<LiveApp>,
 }
 
-static LINK: OnceLock<Link> = OnceLock::new();
+static LINK: OnceLock<ServiceLink> = OnceLock::new();
 
-pub fn connect(services: Services, runtime: Handle, handle: AppHandle<LiveApp>) -> Result<&'static Link, String> {
-    LINK.set(Link {
+pub fn connect(services: Services, runtime: Handle, handle: AppHandle<LiveApp>) -> Result<&'static ServiceLink, String> {
+    LINK.set(ServiceLink {
         services,
         runtime,
         handle,
@@ -46,7 +46,7 @@ pub fn connect(services: Services, runtime: Handle, handle: AppHandle<LiveApp>) 
 }
 
 #[must_use]
-pub fn link() -> Option<&'static Link> {
+pub fn link() -> Option<&'static ServiceLink> {
     LINK.get()
 }
 
@@ -73,36 +73,6 @@ async fn load(s: &Services, id: &SessionId) -> Result<Loaded, EngineError> {
     })
 }
 
-// Why: the roots the engine lists, and each one's subagent sessions read
-// from the store off the runtime's threads.
-async fn list(s: &Services, directory: &Path) -> Result<Listed, String> {
-    let roots = s.engine.list(directory).await.map_err(|e| e.to_string())?;
-    let store = s.store.clone();
-    let parents: Vec<SessionId> = roots.iter().map(|root| root.id.clone()).collect();
-    let children = tokio::task::spawn_blocking(move || {
-        let mut all = Vec::new();
-        for parent in &parents {
-            all.extend(store.child_sessions(parent)?);
-        }
-        Ok::<_, StoreError>(all)
-    })
-    .await
-    .map_err(|e| e.to_string())?
-    .map_err(|e| e.to_string())?;
-    Ok(Listed { roots, children })
-}
-
-// Why: what an address's discovery says it admits, read as destinations;
-// an address that answers nothing states nothing.
-async fn discover(s: &Services, address: &str) -> DestinationsModel {
-    let Ok(client) = SpClient::new(address, s.http.clone()) else {
-        return DestinationsModel::unstated();
-    };
-    client.probe().await.ok().map_or_else(DestinationsModel::unstated, |found| {
-        destinations_model(found.discovery.harness.as_ref(), None)
-    })
-}
-
 fn prompt(id: SessionId, directory: PathBuf, outgoing: Outgoing) -> PromptInput {
     let Outgoing { submission, model } = outgoing;
     PromptInput {
@@ -116,7 +86,7 @@ fn prompt(id: SessionId, directory: PathBuf, outgoing: Outgoing) -> PromptInput 
     }
 }
 
-impl Link {
+impl ServiceLink {
     pub fn post(&'static self, event: Event) {
         let kind = std::mem::discriminant(&event);
         tracing::debug!(?kind, "an event is posted to the window");
@@ -135,6 +105,9 @@ impl Link {
         tracing::debug!(effect = ?std::mem::discriminant(&effect), "an effect leaves the window");
         let s = &self.services;
         match effect {
+            Effect::Notifications(effect) => {
+                self.spawn(notifications::run(s.notifications.clone(), effect));
+            },
             Effect::Probe(address) => self.spawn(async move {
                 let result = s.accounts.probe(&address).await;
                 let offer = discover(s, &address).await;
@@ -215,6 +188,29 @@ impl Link {
                 let accepted = s.engine.answer_question(&question, answers);
                 self.post(Event::Answered { call, accepted });
             },
+            Effect::Compact(id) => self.spawn(async move {
+                let result = s.engine.compact(&id).await.map_err(|e| e.to_string());
+                Event::Compacted { id, result }
+            }),
+            Effect::Delete(id) => self.spawn(async move {
+                let result = s.engine.delete(&id).await.map_err(|e| e.to_string());
+                Event::Deleted { id, result }
+            }),
+            Effect::SignOut(id) => {
+                let result = s.accounts.sign_out(&id).map_err(|e| e.to_string());
+                self.post(Event::SignedOut(result));
+            },
+            Effect::SavePrefs(prefs) => self.spawn(async move {
+                let path = s.paths.window_file();
+                let written = tokio::task::spawn_blocking(move || prefs.save(&path)).await;
+                Event::PrefsSaved(match written {
+                    Ok(result) => result.map_err(|e| e.to_string()),
+                    Err(e) => Err(e.to_string()),
+                })
+            }),
+            Effect::Copy(text) => self.handle.update(move |_: &mut LiveApp, tx: &mut Tx| {
+                tx.copy(text);
+            }),
         }
     }
 
@@ -252,6 +248,16 @@ impl Link {
                 };
                 self.post(Event::Enabled(listed));
                 if enabled.changed().await.is_err() {
+                    break;
+                }
+            }
+        });
+        let mut inbox = s.notifications.subscribe();
+        self.runtime.spawn(async move {
+            loop {
+                let held = inbox.borrow_and_update().clone();
+                self.post(Event::Notifications(notifications::NoticeEvent::Inbox(held)));
+                if inbox.changed().await.is_err() {
                     break;
                 }
             }

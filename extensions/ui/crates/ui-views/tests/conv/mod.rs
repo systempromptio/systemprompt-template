@@ -16,7 +16,8 @@ use systemprompt_ui_views::components::size_class::SizeClass;
 use systemprompt_ui_views::components::theme::rune::{Cx, El, ElementInfo, Env, Runtime};
 use systemprompt_ui_views::components::theme::{Embedded, Tokens, UiTheme};
 use systemprompt_ui_views::composer::{
-    ComposerHost, ComposerIntent, ComposerOffers, ComposerState, Placement, composer, empty_session,
+    ComposerHost, ComposerIntent, ComposerOffers, ComposerState, EmptyParts, Placement, composer,
+    empty_session_with,
 };
 use systemprompt_ui_views::frame::{
     FrameEvents, FrameIntent, FrameParts, HeaderParts, SidebarParts, TitleBarStatus, frame,
@@ -49,6 +50,7 @@ pub struct SessionHost {
     pub transcript: TranscriptState,
     pub composer: ComposerState,
     pub empty: bool,
+    pub empty_running: bool,
     pub safe_area: [f32; 4],
     pub drawer: DrawerState,
     pub inspector: DrawerState,
@@ -76,6 +78,7 @@ impl SessionHost {
                 ..ComposerState::default()
             },
             empty: false,
+            empty_running: false,
             safe_area: [0.0; 4],
             drawer: DrawerState::default(),
             inspector: DrawerState::default(),
@@ -251,7 +254,13 @@ pub fn session_view(host: &SessionHost, _: &mut Cx<SessionHost>) -> El {
             host.size,
             Placement::Centred,
         );
-        empty_session(t, &host.suggestions, centred, host.size, apply_c)
+        let around = EmptyParts {
+            project: Some("workspace".to_owned()),
+            hint: Some("Connected to the local instance".to_owned()),
+            running: host.empty_running,
+            ..EmptyParts::default()
+        };
+        empty_session_with(t, &host.suggestions, centred, host.size, apply_c, &around)
     } else {
         transcript(t, &host.transcript, T_HOST, host.size)
     };
@@ -381,7 +390,10 @@ pub fn assert_still(rt: &Runtime<SessionHost>) {
         .elements()
         .into_iter()
         // Why: a skeleton's sheen is its loop, meant to move from the start.
-        .filter(|e| e.moving && e.loop_phase.is_none() && !e.path.contains("/sheen"))
+        .filter(|e| e.moving && e.loop_phase.is_none() && !e.path.contains("/sheen")
+            // The ambient wash of the splash and the empty session drifts
+            // by design (05-native-feel section 4).
+            && !e.path.contains("ambient-wash"))
         .map(|e| e.path)
         .collect();
     assert!(moving.is_empty(), "moving on the first frame: {moving:?}");

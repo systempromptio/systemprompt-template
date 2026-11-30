@@ -3,14 +3,16 @@
 //! area), or centred in an empty session; moving between the two is instant.
 //! Its action row is one line at control height: attach, the model chip, a
 //! spacer, the session's token use in short form (named in full in its
-//! tooltip) when there is one, and Send.
+//! tooltip) when there is one, and Send. On a desktop Send is an arrow-up
+//! icon button until a reply runs, when it is the worded Stop.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::surface::{self, Elevation};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, row, text};
-use systemprompt_ui_components::theme::rune_kit::glyphs;
+use systemprompt_ui_components::glyphs;
+use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
 use systemprompt_ui_components::typography::TextRole;
 
 use super::extras::{self, ComposerExtras};
@@ -63,12 +65,26 @@ fn send_button<S: 'static>(
     };
     let sending = intent == ComposerIntent::Send;
     let pressed = intent.clone();
-    let button = ButtonProps::new("send", label)
-        .kind(kind)
-        .size(button_size)
-        .disabled(disabled)
-        .view(t, move |state: &mut S| send(state, intent.clone()))
-        .min_h(look::control_height(t, size));
+    // Why: a desktop's Send is the arrow icon (its label is the name and the
+    // tooltip); Stop and Stopping stay worded, since an interruption must
+    // say what it does.
+    let button = if sending && !size.is_compact() {
+        let height = look::control_height(t, size);
+        IconButtonProps::new("send", &glyphs::ARROW_UP, label)
+            .kind(if disabled {
+                IconButtonKind::Secondary
+            } else {
+                IconButtonKind::Primary
+            })
+            .disabled(disabled)
+            .view(t, move |state: &mut S| send(state, intent.clone()))
+            .w(height)
+            .h(height)
+    } else {
+        worded(t, label, kind, button_size, disabled, size, move |state: &mut S| {
+            send(state, intent.clone());
+        })
+    };
     if disabled {
         return button;
     }
@@ -78,6 +94,23 @@ fn send_button<S: 'static>(
             input::keep_focus(tx);
         }
     })
+}
+
+fn worded<S: 'static>(
+    t: &Tokens,
+    label: &str,
+    kind: ButtonKind,
+    button_size: ButtonSize,
+    disabled: bool,
+    size: SizeClass,
+    press: impl Fn(&mut S) + 'static,
+) -> El {
+    ButtonProps::new("send", label)
+        .kind(kind)
+        .size(button_size)
+        .disabled(disabled)
+        .view(t, press)
+        .min_h(look::control_height(t, size))
 }
 
 // Why: the words are short and labelled (`24.6k tokens`); the exact
@@ -103,15 +136,22 @@ fn surface<S: 'static>(
 ) -> El {
     let s = &t.layout.space;
     let send = host.send;
+    // Why: a phone keeps its tight card; a desktop's field gets generous
+    // room around it, so the composer reads light rather than boxed.
+    let (top, bottom, gap) = if size.is_compact() {
+        (s.sm, s.xs, s.xs)
+    } else {
+        (s.md, s.sm, s.sm)
+    };
     let mut el = col()
         .key(COMPOSER_SURFACE_KEY)
         .role("group")
         .label(strings::COMPOSER)
         .w_full()
         .px(s.md)
-        .pt(s.sm)
-        .pb(s.xs)
-        .gap(s.xs)
+        .pt(top)
+        .pb(bottom)
+        .gap(gap)
         .fill(surface::fill(t, Elevation::Floating));
     if let SendPhase::Failed { cause } = &composer.phase {
         // Why: a failed send is recoverable (the draft stays), so it is the
@@ -156,7 +196,7 @@ fn surface<S: 'static>(
     }
     let height = look::control_height(t, size);
     let attach = host.offers.attach.then(|| {
-        IconButtonProps::new("attach", &glyphs::PLUS, strings::ATTACH)
+        IconButtonProps::new("attach", &kit_glyphs::PLUS, strings::ATTACH)
             .kind(IconButtonKind::Ghost)
             .view(t, move |state: &mut S| send(state, ComposerIntent::Attach))
             .w(height)

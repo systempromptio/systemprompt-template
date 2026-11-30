@@ -15,6 +15,7 @@
 //! [`DockIntent`], and the host answers the server and reports back with
 //! [`DockState::confirm`] or [`DockState::refuse`].
 
+mod approval;
 mod bindings;
 mod keys;
 mod order;

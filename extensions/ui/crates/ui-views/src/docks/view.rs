@@ -1,5 +1,7 @@
-//! Where the docks sit: the head request on the overlay surface in the
-//! reading column, right above the composer, fading in when it arrives;
+//! Where the docks sit: the head request on a glass surface floating over
+//! the reading column, pinned right above the composer and out of its flow
+//! (so the transcript never jumps), over a soft scrim rising from the
+//! composer, fading in when it arrives;
 //! the requests behind it listed under a count. At Compact the dock is a
 //! bottom sheet, edge to edge above the composer and so above the keyboard,
 //! with a grabber: a drag down or Escape lowers it to one line that raises
@@ -10,13 +12,15 @@ use systemprompt_ui_components::notice::InlineNotice;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::surface::{self, Elevation, Notch};
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, KeyEvent, LiveRegion, Tx, col, row};
+use systemprompt_ui_components::theme::rune::{El, KeyEvent, LiveRegion, Tx, col, el, row};
 use systemprompt_ui_components::typography;
 
+use super::approval::approval_widget;
 use super::keys::on_key;
 use super::question::question_dock;
 use super::queue::{queue, title};
 use super::{DockHost, DockIntent, DockRequest, DockState, strings};
+use crate::pickers::glass::glass;
 use crate::pickers::sheet;
 use crate::transcript::{CardFrame, approval_card_in};
 
@@ -30,6 +34,11 @@ const TRAVEL_ROWS: f32 = 8.0;
 // Why: the frame's phone gutter (at least 16 pt, frame/window.rs), which a
 // Compact sheet spans out over to reach the screen's edges.
 const PHONE_GUTTER: f32 = 16.0;
+
+// Why: how far the scrim rises above the composer, as a share of the
+// dock's travel, and how much of the page colour it holds at its foot.
+const SCRIM_SHARE: f32 = 1.5;
+const SCRIM_OPACITY: f32 = 0.9;
 
 fn travel(t: &Tokens) -> f32 {
     t.layout.row_tall * TRAVEL_ROWS
@@ -127,10 +136,15 @@ fn head_card<S: 'static>(
     let queued = (state.waiting() > 0).then(|| queue(t, state, size, host));
     // Why: an approval's dock IS its card, whole (one frame, one
     // structure); a question keeps the dock's own surface.
-    match head {
+    // Why: at Regular and Wide every request floats on the one glass.
+    let compact = size.is_compact();
+    let card = match head {
+        DockRequest::Approval(a) if !compact => {
+            approval_widget(t, a, size, host, (top, queued.into_iter().collect()))
+        },
         DockRequest::Approval(a) => {
-            // Why: the card is the one raised surface on the ground, with no
-            // shadow and the control radius, wherever it is answered.
+            // Why: the phone's card is the one raised surface on the ground,
+            // with no shadow and the control radius.
             let frame = CardFrame {
                 elevation: Elevation::Raised,
                 notch: Notch::Small,
@@ -138,27 +152,31 @@ fn head_card<S: 'static>(
                 foot: queued.into_iter().collect(),
                 widen: true,
             };
-            let card = approval_card_in(t, a, size, host.card, frame);
-            // Why: with no lead line the card itself announces the arrival.
-            Some(if announced {
-                card
-            } else {
-                card.live_region(LiveRegion::Assertive)
-            })
+            approval_card_in(t, a, size, host.card, frame)
         },
         DockRequest::Question(q) => {
             let inner = col()
                 .w_full()
                 .gap(s.sm)
-                .padding(if size.is_compact() { s.md } else { s.lg })
-                .pt(if size.is_compact() { s.none } else { s.md })
-                .fill(surface::fill(t, Elevation::Overlay))
+                .padding(if compact { s.md } else { s.lg })
+                .pt(if compact { s.none } else { s.md })
                 .children(top)
                 .child(question_dock(t, q, size, host))
                 .children(queued);
-            Some(surface::shape(t, inner, Elevation::Overlay, Notch::Large))
+            let inner = if compact {
+                inner.fill(surface::fill(t, Elevation::Overlay))
+            } else {
+                glass(t, inner, Elevation::Overlay)
+            };
+            return Some(surface::shape(t, inner, Elevation::Overlay, Notch::Large));
         },
-    }
+    };
+    // Why: with no lead line the request itself announces the arrival.
+    Some(if announced {
+        card
+    } else {
+        card.live_region(LiveRegion::Assertive)
+    })
 }
 
 // Why: the docks above the composer, or nothing when nothing waits.
@@ -210,17 +228,52 @@ pub fn dock<S: 'static>(
         .child(body);
     // Why: the frame owns the reading measure and the dock sits in its
     // composer slot; at Compact the sheet reaches out over the gutter to
-    // the screen's edges.
-    let slot = col().key(DOCK_KEY).pt(s.xs).child(root);
+    // the screen's edges, and at Regular and Wide it floats above it.
     Some(if compact {
-        slot.mx(-s.md.max(PHONE_GUTTER))
+        col()
+            .key(DOCK_KEY)
+            .pt(s.xs)
+            .child(root)
+            .mx(-s.md.max(PHONE_GUTTER))
     } else {
-        slot.w_full()
+        float(t, root)
     })
 }
 
+// Why: a zero-height mark in the composer slot's flow that the dock and
+// its scrim hang up from, so a request arriving or leaving moves nothing:
+// the transcript keeps its place and only the widget fades over it. The
+// scrim is a soft rise of the page colour, dimming only the lines under
+// the widget; the conversation stays readable and still.
+fn float(t: &Tokens, root: El) -> El {
+    let s = &t.layout.space;
+    let page = t.kit.c.bg_base;
+    let scrim = el()
+        .key("dock-scrim")
+        .pin(Some(s.none), None, Some(s.none), Some(s.none))
+        .h(travel(t) * SCRIM_SHARE)
+        .linear_gradient(
+            s.none,
+            [
+                (s.none, t.kit.alpha(page, SCRIM_OPACITY)),
+                (1.0, t.kit.alpha(page, s.none)),
+            ],
+        )
+        .a11y_hidden();
+    let slot = col()
+        .key(DOCK_KEY)
+        .pin(Some(s.none), None, Some(s.none), Some(s.xs))
+        .child(root);
+    el().key("dock-float")
+        .w_full()
+        .h(s.none)
+        .child(scrim)
+        .child(slot)
+}
+
 // Why: the composer slot holds the dock and the composer together, so the
-// dock shares the reading column's edges.
+// dock shares the reading column's edges; at Regular and Wide the dock is
+// a zero-height mark whose widget floats above the composer.
 #[must_use]
 pub fn with_composer(dock: Option<El>, composer: El) -> El {
     col()

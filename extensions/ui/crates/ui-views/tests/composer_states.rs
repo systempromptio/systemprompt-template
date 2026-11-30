@@ -14,6 +14,17 @@ use crate::conv::{
     matrix, run_at,
 };
 
+fn send_label(
+    rt: &systemprompt_ui_views::components::theme::rune::Runtime<SessionHost>,
+) -> Option<String> {
+    // Why: the kit's icon button names its pressable part, which may sit
+    // inside the element the key lands on.
+    rt.elements()
+        .into_iter()
+        .filter(|e| e.path.contains("/send") && !e.exiting)
+        .find_map(|e| e.label)
+}
+
 fn send_text(
     rt: &systemprompt_ui_views::components::theme::rune::Runtime<SessionHost>,
 ) -> Option<String> {
@@ -68,7 +79,12 @@ fn every_state_draws_in_every_cell() {
 
 #[test]
 fn send_follows_the_draft_and_the_run() {
+    // Why: a desktop's Send and Sending are the arrow icon, named by its
+    // label; Stop is worded.
     let rt = run_at(SessionHost::new(BRAND, false), DESKTOP);
+    assert_eq!(send_label(&rt).as_deref(), Some("Send"));
+    assert_eq!(send_text(&rt), None, "the desktop's Send is an icon");
+    let rt = run_at(SessionHost::sized(BRAND, false, PHONE), PHONE);
     assert_eq!(send_text(&rt).as_deref(), Some("Send"));
     let mut host = SessionHost::new(BRAND, false);
     host.composer.phase = SendPhase::Streaming;
@@ -78,7 +94,7 @@ fn send_follows_the_draft_and_the_run() {
     host.composer.draft = TextEdit::new("x");
     host.composer.phase = SendPhase::Sending;
     let rt = run_at(host, DESKTOP);
-    assert_eq!(send_text(&rt).as_deref(), Some("Sending"));
+    assert_eq!(send_label(&rt).as_deref(), Some("Sending"));
 }
 
 #[test]

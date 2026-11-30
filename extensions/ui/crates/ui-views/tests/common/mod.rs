@@ -63,6 +63,7 @@ pub struct Host {
     pub caption_trailing: f32,
     pub children_of_first: bool,
     pub expanded: bool,
+    pub menu: bool,
     pub offers: FrameOffers,
     pub failed: Option<String>,
     pub arrives_on_open: Option<Destination>,
@@ -141,6 +142,7 @@ impl Host {
             caption_trailing: 0.0,
             children_of_first: true,
             expanded: false,
+            menu: false,
         }
     }
 
@@ -470,7 +472,8 @@ pub fn assert_still(rt: &Runtime<Host>) {
     let moving: Vec<_> = rt
         .elements()
         .into_iter()
-        .filter(|e| e.moving && e.loop_phase.is_none())
+        // The ambient wash drifts by design (05-native-feel section 4).
+        .filter(|e| e.moving && e.loop_phase.is_none() && !e.path.contains("ambient-wash"))
         .map(|e| e.path)
         .collect();
     assert!(moving.is_empty(), "moving on the first frame: {moving:?}");

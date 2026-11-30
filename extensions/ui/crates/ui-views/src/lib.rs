@@ -9,6 +9,7 @@ pub mod drive;
 pub mod frame;
 pub mod governance;
 pub mod hello;
+pub mod home;
 mod look;
 pub mod notifications;
 #[cfg(feature = "phone")]

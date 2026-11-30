@@ -22,6 +22,24 @@ pub const STOP_DICTATION: &str = "Stop dictating";
 pub const LISTENING: &str = "Listening";
 pub const UPLOAD_OPENING: &str = "Reading";
 pub const UPLOADED: &str = "Ready";
+pub const NO_GIT: &str = "No Git";
+pub const NO_GIT_LABEL: &str = "Not a git repository";
+pub const CONTEXT: &str = "Session context";
+
+#[must_use]
+pub fn project(name: &str) -> String {
+    format!("Project: {name}, switch project")
+}
+
+#[must_use]
+pub fn branch(name: &str) -> String {
+    format!("Branch: {name}")
+}
+
+#[must_use]
+pub fn agent(name: &str) -> String {
+    format!("Agent: {name}")
+}
 
 #[must_use]
 pub fn heard(words: &str) -> String {

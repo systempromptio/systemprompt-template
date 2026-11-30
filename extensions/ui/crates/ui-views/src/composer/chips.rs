@@ -88,6 +88,14 @@ pub fn model<S: 'static>(
     let s = &t.layout.space;
     let shown = name.unwrap_or(strings::NO_MODEL);
     let label = name.map_or_else(|| strings::NO_MODEL.to_owned(), strings::model);
+    // Why: a desktop's chip leads with the model's mark, so the action row
+    // reads as glyph, name, chevron; a phone's row has no room for it.
+    let mark = (!size.is_compact()).then(|| {
+        icon(&glyphs::SPARKLE, t.icons.sm)
+            .key("model-mark")
+            .color(k.c.icon_muted)
+            .a11y_hidden()
+    });
     row()
         .key(MODEL_CHIP_KEY)
         .role("button")
@@ -101,6 +109,7 @@ pub fn model<S: 'static>(
         .radius(t.layout.control_radius)
         .hover_fill(k.c.hover)
         .on_press(move |state: &mut S| send(state, ComposerIntent::PickModel))
+        .children(mark)
         .child(
             text(shown.to_owned())
                 .key("model-name")

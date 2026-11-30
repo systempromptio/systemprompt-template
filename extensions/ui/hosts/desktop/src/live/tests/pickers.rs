@@ -130,6 +130,7 @@ fn the_choice_and_the_recent_list_survive_a_relaunch() {
         project: Some("/work/acme".into()),
         prefs,
         default_instance: None,
+        ..Start::default()
     });
     assert_eq!(again.model.as_deref(), Some("sonnet"));
     assert_eq!(again.recent_models, ["sonnet", "haiku"]);

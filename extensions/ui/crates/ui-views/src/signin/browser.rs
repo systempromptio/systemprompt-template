@@ -7,13 +7,28 @@ use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::indicators::ProgressBar;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, row};
+use systemprompt_ui_components::theme::rune::{El, LiveRegion, TextStyle, col, row};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
-use systemprompt_ui_components::typography;
+use systemprompt_ui_components::typography::{self, TextRole};
 
 use super::steps::{Step, StepCx, button, words};
 use super::{Dispatch, SignInIntent, strings};
 use crate::governance::touch_height;
+
+// Why: on a desktop the code is the step's one figure, set large in the
+// mono face so each character reads apart (0 from O, 1 from l) as it is
+// typed elsewhere; a phone keeps its figure style.
+fn value(t: &Tokens, size: SizeClass, code: &str) -> El {
+    if size.is_compact() {
+        return typography::figure(t, size, code.to_owned());
+    }
+    let title = t.headings.title;
+    typography::mono(t, size, code.to_owned()).font(TextStyle {
+        size: title.size,
+        line_height: title.line_height,
+        ..TextRole::Mono.style(t, size)
+    })
+}
 
 fn code<S: 'static>(t: &Tokens, code: &str, size: SizeClass, send: Dispatch<S>) -> El {
     let s = &t.layout.space;
@@ -34,11 +49,7 @@ fn code<S: 'static>(t: &Tokens, code: &str, size: SizeClass, send: Dispatch<S>) 
                 .w_full()
                 .gap(s.sm)
                 .center_y()
-                .child(
-                    typography::figure(t, size, code.to_owned())
-                        .key("code-value")
-                        .grow(1.0),
-                )
+                .child(value(t, size, code).key("code-value").grow(1.0))
                 .child(copy),
         )
 }

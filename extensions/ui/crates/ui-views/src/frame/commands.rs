@@ -9,6 +9,7 @@ use systemprompt_ui_components::theme::rune::{Chord, KeyEvent};
 
 use super::{Dispatch, FrameIntent, FrameOffers, strings};
 use systemprompt_screens::governance::Fix;
+use systemprompt_screens::store::SessionId;
 
 /// One intent as the palette and the keyboard reach it. `keybind` is a
 /// chord in the kit's neutral notation (`Mod+K`: Cmd on macOS, Ctrl elsewhere);
@@ -62,6 +63,11 @@ const COMMANDS: &[FrameCommand] = commands![
     palette(FrameIntent::OpenDestination, strings::CMD_OPEN_DESTINATION, strings::GROUP_GO),
     palette(FrameIntent::ShowStatus, strings::CMD_STATUS, strings::GROUP_GENERAL),
     palette(FrameIntent::RetrySessions, strings::RETRY_SESSIONS, strings::GROUP_SESSIONS),
+    chord(FrameIntent::OpenHome, strings::CMD_HOME, strings::GROUP_GO, "Mod+Shift+H"),
+    chord(FrameIntent::SelectTab, strings::CMD_SELECT_TAB, strings::GROUP_SESSIONS, "enter"),
+    chord(FrameIntent::CloseTab, strings::CMD_CLOSE_TAB, strings::GROUP_SESSIONS, "Mod+W"),
+    chord(FrameIntent::NextTab, strings::CMD_NEXT_TAB, strings::GROUP_SESSIONS, "Ctrl+Tab"),
+    chord(FrameIntent::PreviousTab, strings::CMD_PREVIOUS_TAB, strings::GROUP_SESSIONS, "Ctrl+Shift+Tab"),
 ];
 
 // Why: the destinations a person opens most have a key of their own; the
@@ -132,7 +138,12 @@ pub fn palette_entries(offers: FrameOffers) -> Vec<PaletteEntry> {
         .filter(|c| {
             !matches!(
                 c.id,
-                "SelectSession" | "ToggleExpanded" | "OpenPalette" | "OpenDestination"
+                "SelectSession"
+                    | "ToggleExpanded"
+                    | "OpenPalette"
+                    | "OpenDestination"
+                    | "SelectTab"
+                    | "CloseTab"
             ) && !left_out(c.id)
         })
         .map(|c| {
@@ -146,15 +157,30 @@ pub fn palette_entries(offers: FrameOffers) -> Vec<PaletteEntry> {
 }
 
 // Why: the frame intent a window-wide chord asks for, if `ev` is one.
-pub(super) fn chord_intent(ev: &KeyEvent, offers: FrameOffers) -> Option<FrameIntent> {
+// `tab` is the open tab, which the close chord acts on; with none it does
+// nothing.
+pub(super) fn chord_intent(
+    ev: &KeyEvent,
+    offers: FrameOffers,
+    tab: Option<&SessionId>,
+) -> Option<FrameIntent> {
     let global = [
         FrameIntent::OpenPalette,
         FrameIntent::NewSession,
         FrameIntent::ToggleSidebar,
         FrameIntent::OpenProjectSwitcher,
         FrameIntent::ToggleInspector,
+        FrameIntent::OpenHome,
+        FrameIntent::PreviousTab,
+        FrameIntent::NextTab,
     ];
     let matches = |spec: &str| Chord::parse(spec).is_ok_and(|chord| chord.matches(ev));
+    let close = command("CloseTab").and_then(|c| c.keybind);
+    if let Some(id) = tab
+        && close.is_some_and(matches)
+    {
+        return Some(FrameIntent::CloseTab(id.clone()));
+    }
     global
         .into_iter()
         .filter(|intent| offers.admits(intent))
@@ -176,7 +202,19 @@ pub(super) fn chord_intent(ev: &KeyEvent, offers: FrameOffers) -> Option<FrameIn
 // `on_key` for keys that arrive with nothing focused, so both reach the
 // same table.
 pub fn frame_key<S>(state: &mut S, ev: &KeyEvent, offers: FrameOffers, send: Dispatch<S>) -> bool {
-    chord_intent(ev, offers).is_some_and(|intent| {
+    frame_key_with(state, ev, offers, None, send)
+}
+
+// Why: as [`frame_key`], for a window with tabs: `tab` is the open tab, so
+// the close chord reaches it with nothing focused.
+pub fn frame_key_with<S>(
+    state: &mut S,
+    ev: &KeyEvent,
+    offers: FrameOffers,
+    tab: Option<&SessionId>,
+    send: Dispatch<S>,
+) -> bool {
+    chord_intent(ev, offers, tab).is_some_and(|intent| {
         send(state, intent);
         true
     })

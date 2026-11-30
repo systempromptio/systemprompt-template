@@ -9,7 +9,7 @@ use systemprompt_ui_views::transcript::{ApprovalDecision, ApprovalPhase};
 
 use super::LiveApp;
 
-// Why: the cause shown on an answer the engine no longer waits for.
+// Why: the cause shown on an answer the engine has stopped waiting for.
 pub const ANSWER_LAPSED: &str = "This request was already answered or has lapsed.";
 
 const fn decision(reply: &Reply) -> ApprovalDecision {

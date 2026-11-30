@@ -10,6 +10,7 @@
 //! geometry: restoring size and position is the host's.
 
 use systemprompt_screens::frame::{FrameModel, MainArea};
+use systemprompt_screens::store::SessionId;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, KeyEvent, Tx, col, el, row};
 
@@ -18,8 +19,9 @@ use crate::composer::INPUT_KEY;
 use systemprompt_ui_components::drawer::DrawerState;
 
 use super::drawer::{self, Compact, DrawerAccess};
-use super::reading::{phone_gutter, reading};
+use super::reading::{measure, phone_gutter, reading};
 use super::sidebar::open_width;
+use super::titlebar::caption;
 use super::{Dispatch, FrameIntent, FrameOffers, SizeClass, inspector};
 use systemprompt_ui_components::motion::{moving, still};
 
@@ -41,7 +43,12 @@ use systemprompt_ui_components::motion::{moving, still};
 /// leading edge for that page's own return, `reduced_motion` is
 /// `Cx::is_reduced_motion`, and `offers` is the title bar's
 /// [`TitleBarStatus::offers`](super::TitleBarStatus::offers), so a chord for
-/// a left-out control does nothing.
+/// a left-out control does nothing. `tabbed` (set by [`FrameParts::tabbed`])
+/// draws no sidebar at Regular and Wide: `titlebar` is then the tab strip,
+/// spanning the window over the content, and the reading column takes the
+/// wide measure. `full_page` sets `main` as a whole page (the Home page)
+/// rather than in the reading column, and `selected_tab` is the open tab, the
+/// one the close chord acts on.
 pub struct FrameParts {
     pub titlebar: El,
     pub sidebar: El,
@@ -57,6 +64,10 @@ pub struct FrameParts {
     pub drawer_edge_drag: bool,
     pub reduced_motion: bool,
     pub offers: FrameOffers,
+    pub tabbed: bool,
+    pub full_page: bool,
+    pub selected_tab: Option<SessionId>,
+    pub material: bool,
 }
 
 impl FrameParts {
@@ -77,7 +88,20 @@ impl FrameParts {
             drawer_edge_drag: true,
             reduced_motion: false,
             offers: FrameOffers::ALL,
+            tabbed: false,
+            full_page: false,
+            selected_tab: None,
+            material: false,
         }
+    }
+
+    // Why: a desktop window's shell with tabs across the top and no sidebar;
+    // a compact window keeps its sidebar drawer and is built with `new`.
+    #[must_use]
+    pub fn tabbed(strip: El, main: El) -> Self {
+        let mut parts = Self::new(strip, el(), main);
+        parts.tabbed = true;
+        parts
     }
 }
 
@@ -99,6 +123,7 @@ pub fn frame<K, S: 'static>(
     let [top, right, bottom, left] = parts.safe_area;
     let send = events.send;
     let offers = parts.offers;
+    let tab = parts.selected_tab.clone();
     let root = col()
         .key("frame")
         .w_full()
@@ -107,7 +132,11 @@ pub fn frame<K, S: 'static>(
         .pr(right)
         .pb(bottom)
         .pl(left)
-        .fill(t.kit.c.bg_base);
+        .fill(if parts.material {
+            systemprompt_ui_components::theme::rune::Color::TRANSPARENT
+        } else {
+            t.kit.c.bg_base
+        });
     // Why: stillness is structural (N1): nothing in the window enters,
     // leaves or moves unless a kit motion helper re-enables it.
     let root = systemprompt_ui_components::motion::still_root(root);
@@ -135,7 +164,7 @@ pub fn frame<K, S: 'static>(
         ))
     };
     root.on_key_preview(move |state: &mut S, ev: &KeyEvent, tx: &mut Tx| {
-        let Some(intent) = chord_intent(ev, offers) else {
+        let Some(intent) = chord_intent(ev, offers, tab.as_ref()) else {
             return false;
         };
         // Why: a new session is for typing in, so its composer takes focus
@@ -166,8 +195,17 @@ fn regular<K>(
         composer,
         inspector,
         caption_trailing,
+        tabbed,
+        full_page,
         ..
     } = parts;
+    // Why: a page (Home) lays itself out over the whole content; a session
+    // sits in the reading column, at the wide measure under the tab strip.
+    let content = if full_page {
+        col().key("page").w_full().h_full().child(main)
+    } else {
+        reading(t, home, main, composer, s.lg, measure(t, tabbed))
+    };
     // Why: the content is the window's ground, not a card set in it (N4,
     // N5): the sidebar's trailing hairline is the one divider.
     let column = col()
@@ -178,7 +216,7 @@ fn regular<K>(
         .min_w(s.none)
         .h_full()
         .motion(t.motion.panel)
-        .child(still(reading(t, home, main, composer, s.lg)));
+        .child(still(content));
     // Why: the sidebar's and the details pane's widths move on the panel
     // token and the main column moves with them as one motion; everything
     // they hold lands at once (`still`).
@@ -187,39 +225,13 @@ fn regular<K>(
         .w_full()
         .grow(1.0)
         .min_h(s.none)
-        .child(sidebar)
+        .children((!tabbed).then_some(sidebar))
         .child(column);
     if size.is_wide() {
         body = body.child(inspector::pane(t, inspector));
     }
     root.child(caption(t, titlebar, caption_trailing))
         .child(body)
-}
-
-// Why: the bar spans the window and is its caption; the window's own buttons
-// at the trailing edge (Windows) are drawn by Rune over a space the bar
-// leaves for them, which moves the window like the bar's other empty parts.
-fn caption(t: &Tokens, titlebar: El, trailing: f32) -> El {
-    let none = t.layout.space.none;
-    let band = row().key("caption").w_full().window_drag().child(
-        col()
-            .key("caption-bar")
-            .grow(1.0)
-            .shrink()
-            .min_w(none)
-            .child(titlebar),
-    );
-    let band = if trailing > none {
-        band.child(
-            el().key("caption-controls")
-                .w(trailing)
-                .h_full()
-                .a11y_hidden(),
-        )
-    } else {
-        band
-    };
-    still(band)
 }
 
 fn compact<K, S: 'static>(
@@ -254,7 +266,14 @@ fn compact<K, S: 'static>(
         .h_full()
         .fill(t.kit.c.bg_base)
         .child(titlebar)
-        .child(reading(t, home, main, composer, phone_gutter(t)));
+        .child(reading(
+            t,
+            home,
+            main,
+            composer,
+            phone_gutter(t),
+            measure(t, false),
+        ));
     let d = Compact {
         state,
         access: events.drawer,

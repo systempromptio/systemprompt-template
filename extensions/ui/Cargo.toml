@@ -158,4 +158,97 @@ incremental = true
 #   reason = "one line: what it fixes and where the upstream change is"
 #   expires = "YYYY-MM-DD"
 [workspace.metadata.temporary-rune-patch]
-entries = []
+
+[[workspace.metadata.temporary-rune-patch.entries]]
+crate = "rune"
+rev = "d0f056a1eaadc96dfd5c1e4514bc3ae521b884a0"
+reason = "a warm frame marks an empty atlas as the first upload, so a CPU-to-GPU hand-over drops every CPU-placed glyph (R8, docs/ui/UPSTREAM-REQUESTS.md)"
+expires = "2027-01-31"
+
+[[workspace.metadata.temporary-rune-patch.entries]]
+crate = "rune-core"
+rev = "d0f056a1eaadc96dfd5c1e4514bc3ae521b884a0"
+reason = "a warm frame marks an empty atlas as the first upload, so a CPU-to-GPU hand-over drops every CPU-placed glyph (R8, docs/ui/UPSTREAM-REQUESTS.md)"
+expires = "2027-01-31"
+
+[[workspace.metadata.temporary-rune-patch.entries]]
+crate = "rune-edit"
+rev = "d0f056a1eaadc96dfd5c1e4514bc3ae521b884a0"
+reason = "a warm frame marks an empty atlas as the first upload, so a CPU-to-GPU hand-over drops every CPU-placed glyph (R8, docs/ui/UPSTREAM-REQUESTS.md)"
+expires = "2027-01-31"
+
+[[workspace.metadata.temporary-rune-patch.entries]]
+crate = "rune-gpu"
+rev = "d0f056a1eaadc96dfd5c1e4514bc3ae521b884a0"
+reason = "a warm frame marks an empty atlas as the first upload, so a CPU-to-GPU hand-over drops every CPU-placed glyph (R8, docs/ui/UPSTREAM-REQUESTS.md)"
+expires = "2027-01-31"
+
+[[workspace.metadata.temporary-rune-patch.entries]]
+crate = "rune-highlights"
+rev = "d0f056a1eaadc96dfd5c1e4514bc3ae521b884a0"
+reason = "a warm frame marks an empty atlas as the first upload, so a CPU-to-GPU hand-over drops every CPU-placed glyph (R8, docs/ui/UPSTREAM-REQUESTS.md)"
+expires = "2027-01-31"
+
+[[workspace.metadata.temporary-rune-patch.entries]]
+crate = "rune-image"
+rev = "d0f056a1eaadc96dfd5c1e4514bc3ae521b884a0"
+reason = "a warm frame marks an empty atlas as the first upload, so a CPU-to-GPU hand-over drops every CPU-placed glyph (R8, docs/ui/UPSTREAM-REQUESTS.md)"
+expires = "2027-01-31"
+
+[[workspace.metadata.temporary-rune-patch.entries]]
+crate = "rune-kit"
+rev = "d0f056a1eaadc96dfd5c1e4514bc3ae521b884a0"
+reason = "a warm frame marks an empty atlas as the first upload, so a CPU-to-GPU hand-over drops every CPU-placed glyph (R8, docs/ui/UPSTREAM-REQUESTS.md)"
+expires = "2027-01-31"
+
+[[workspace.metadata.temporary-rune-patch.entries]]
+crate = "rune-media"
+rev = "d0f056a1eaadc96dfd5c1e4514bc3ae521b884a0"
+reason = "a warm frame marks an empty atlas as the first upload, so a CPU-to-GPU hand-over drops every CPU-placed glyph (R8, docs/ui/UPSTREAM-REQUESTS.md)"
+expires = "2027-01-31"
+
+[[workspace.metadata.temporary-rune-patch.entries]]
+crate = "rune-motion"
+rev = "d0f056a1eaadc96dfd5c1e4514bc3ae521b884a0"
+reason = "a warm frame marks an empty atlas as the first upload, so a CPU-to-GPU hand-over drops every CPU-placed glyph (R8, docs/ui/UPSTREAM-REQUESTS.md)"
+expires = "2027-01-31"
+
+[[workspace.metadata.temporary-rune-patch.entries]]
+crate = "rune-spell"
+rev = "d0f056a1eaadc96dfd5c1e4514bc3ae521b884a0"
+reason = "a warm frame marks an empty atlas as the first upload, so a CPU-to-GPU hand-over drops every CPU-placed glyph (R8, docs/ui/UPSTREAM-REQUESTS.md)"
+expires = "2027-01-31"
+
+[[workspace.metadata.temporary-rune-patch.entries]]
+crate = "rune-staging"
+rev = "d0f056a1eaadc96dfd5c1e4514bc3ae521b884a0"
+reason = "a warm frame marks an empty atlas as the first upload, so a CPU-to-GPU hand-over drops every CPU-placed glyph (R8, docs/ui/UPSTREAM-REQUESTS.md)"
+expires = "2027-01-31"
+
+[[workspace.metadata.temporary-rune-patch.entries]]
+crate = "rune-taffy"
+rev = "d0f056a1eaadc96dfd5c1e4514bc3ae521b884a0"
+reason = "a warm frame marks an empty atlas as the first upload, so a CPU-to-GPU hand-over drops every CPU-placed glyph (R8, docs/ui/UPSTREAM-REQUESTS.md)"
+expires = "2027-01-31"
+
+[[workspace.metadata.temporary-rune-patch.entries]]
+crate = "rune-text"
+rev = "d0f056a1eaadc96dfd5c1e4514bc3ae521b884a0"
+reason = "a warm frame marks an empty atlas as the first upload, so a CPU-to-GPU hand-over drops every CPU-placed glyph (R8, docs/ui/UPSTREAM-REQUESTS.md)"
+expires = "2027-01-31"
+
+# The live patch for the entries above: the fork carries one commit on Rune's pin.
+[patch."https://github.com/anomalyco/rune"]
+rune = { git = "https://github.com/systempromptio/rune", rev = "d0f056a1eaadc96dfd5c1e4514bc3ae521b884a0" }
+rune-core = { git = "https://github.com/systempromptio/rune", rev = "d0f056a1eaadc96dfd5c1e4514bc3ae521b884a0" }
+rune-edit = { git = "https://github.com/systempromptio/rune", rev = "d0f056a1eaadc96dfd5c1e4514bc3ae521b884a0" }
+rune-gpu = { git = "https://github.com/systempromptio/rune", rev = "d0f056a1eaadc96dfd5c1e4514bc3ae521b884a0" }
+rune-highlights = { git = "https://github.com/systempromptio/rune", rev = "d0f056a1eaadc96dfd5c1e4514bc3ae521b884a0" }
+rune-image = { git = "https://github.com/systempromptio/rune", rev = "d0f056a1eaadc96dfd5c1e4514bc3ae521b884a0" }
+rune-kit = { git = "https://github.com/systempromptio/rune", rev = "d0f056a1eaadc96dfd5c1e4514bc3ae521b884a0" }
+rune-media = { git = "https://github.com/systempromptio/rune", rev = "d0f056a1eaadc96dfd5c1e4514bc3ae521b884a0" }
+rune-motion = { git = "https://github.com/systempromptio/rune", rev = "d0f056a1eaadc96dfd5c1e4514bc3ae521b884a0" }
+rune-spell = { git = "https://github.com/systempromptio/rune", rev = "d0f056a1eaadc96dfd5c1e4514bc3ae521b884a0" }
+rune-staging = { git = "https://github.com/systempromptio/rune", rev = "d0f056a1eaadc96dfd5c1e4514bc3ae521b884a0" }
+rune-taffy = { git = "https://github.com/systempromptio/rune", rev = "d0f056a1eaadc96dfd5c1e4514bc3ae521b884a0" }
+rune-text = { git = "https://github.com/systempromptio/rune", rev = "d0f056a1eaadc96dfd5c1e4514bc3ae521b884a0" }

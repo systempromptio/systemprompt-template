@@ -24,7 +24,7 @@ pub(super) enum EntryError {
     DeletedExecutable(PathBuf),
 }
 
-/// What `xdg-mime query default` said about the scheme.
+// Why: What `xdg-mime query default` said about the scheme.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum HandlerDecision {
     Claim,
@@ -33,8 +33,8 @@ pub(super) enum HandlerDecision {
     Unknown,
 }
 
-/// A desktop entry string value: backslash and the control characters the
-/// specification names as escapes.
+// Why: A desktop entry string value: backslash and the control characters the
+// specification names as escapes.
 pub(super) fn escape_string(value: &str) -> String {
     let mut out = String::with_capacity(value.len());
     for c in value.chars() {
@@ -49,9 +49,9 @@ pub(super) fn escape_string(value: &str) -> String {
     out
 }
 
-/// One `Exec` argument: in double quotes with the double quote, the backtick,
-/// the dollar sign and the backslash escaped, and `%` doubled so no field
-/// code is read.
+// Why: One `Exec` argument: in double quotes with the double quote, the backtick,
+// the dollar sign and the backslash escaped, and `%` doubled so no field
+// code is read.
 pub(super) fn quote_argument(argument: &str) -> String {
     let mut quoted = String::from('"');
     for c in argument.chars() {
@@ -86,9 +86,9 @@ pub(super) fn validate_app_id(app_id: &str) -> Result<(), EntryError> {
     }
 }
 
-/// The executable the entry names: the AppImage when this process runs from
-/// its own mount (`APPIMAGE`, with `APPDIR` the mount the executable is
-/// inside), else the executable itself.
+// Why: The executable the entry names: the AppImage when this process runs from
+// its own mount (`APPIMAGE`, with `APPDIR` the mount the executable is
+// inside), else the executable itself.
 pub(super) fn choose_executable(
     current: &Path,
     image: Option<&OsStr>,
@@ -105,7 +105,7 @@ pub(super) fn choose_executable(
     }
 }
 
-/// `XDG_DATA_DIRS`, its default when unset or empty, absolute entries only.
+// Why: `XDG_DATA_DIRS`, its default when unset or empty, absolute entries only.
 pub(super) fn system_data_dirs(value: Option<&OsStr>) -> Vec<PathBuf> {
     let value = value.filter(|v| !v.is_empty()).unwrap_or(OsStr::new("/usr/local/share:/usr/share"));
     std::env::split_paths(value).filter(|p| p.is_absolute()).collect()
@@ -115,7 +115,6 @@ pub(super) fn applications_dir(data: &Path) -> PathBuf {
     data.join("applications")
 }
 
-/// The entry for one identity and executable.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct DesktopEntry<'a> {
     pub(super) name: &'a str,
@@ -189,8 +188,8 @@ impl<'a> DesktopEntry<'a> {
         data.join(format!("icons/hicolor/256x256/apps/{}.png", self.app_id))
     }
 
-    /// A system package's entry of the same name, outside the user's own data
-    /// directory.
+    // Why: A system package's entry of the same name, outside the user's own data
+    // directory.
     pub(super) fn system_entry(&self, data: &Path, dirs: &[PathBuf], exists: impl Fn(&Path) -> bool) -> Option<PathBuf> {
         dirs.iter()
             .filter(|dir| dir.as_path() != data)
@@ -218,7 +217,6 @@ impl<'a> DesktopEntry<'a> {
     }
 }
 
-/// Writes `bytes` unless the file already holds them; true when it wrote.
 pub(super) fn write_if_changed(path: &Path, bytes: &[u8]) -> std::io::Result<bool> {
     if std::fs::read(path).is_ok_and(|old| old == bytes) {
         return Ok(false);

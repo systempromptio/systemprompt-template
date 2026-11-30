@@ -10,10 +10,11 @@
 //! no CPU fallback), `=auto` (CPU first, then the GPU). macOS always has
 //! Metal and ignores it.
 //!
-//! The default is `auto` everywhere but Windows. There the window drew with
-//! letters and icons missing once Rune handed it to the GPU (seen on Windows
-//! 11, 2026-11-30, Rune at the pin) and drew whole on the CPU renderer, so
-//! Windows stays on the CPU renderer until that is fixed upstream.
+//! The default is `auto` on every platform. On Windows the window once drew
+//! with letters and icons missing after Rune handed it to the GPU (NF-35):
+//! the hand-over's warm frame marked an empty atlas as the first upload, so
+//! the masks the CPU renderer had placed never reached the GPU. The Rune
+//! fork the workspace pins until upstream takes it (R8) fixes that.
 
 use systemprompt_ui_views::components::theme::rune::{App, CpuFirst};
 
@@ -28,12 +29,10 @@ pub(super) fn mode(value: Option<&str>) -> CpuFirst {
     }
 }
 
-#[cfg(windows)]
-const DEFAULT: CpuFirst = CpuFirst::Only;
-#[cfg(not(windows))]
 const DEFAULT: CpuFirst = CpuFirst::Auto;
 
 pub(super) fn choose<S: 'static>(app: App<S>) -> App<S> {
+    // Why: discard-ok: an unset or non-UTF-8 override leaves the default mode.
     let value = std::env::var(VAR).ok();
     let mode = mode(value.as_deref());
     tracing::info!(?mode, "the renderer mode");
@@ -45,8 +44,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_cpu_path_is_the_default_and_can_be_pinned() {
-        assert_eq!(mode(None), DEFAULT);
+    fn auto_is_the_default_and_the_cpu_path_can_be_pinned() {
+        assert_eq!(mode(None), CpuFirst::Auto);
         assert_eq!(mode(Some("auto")), CpuFirst::Auto);
         assert_eq!(mode(Some("cpu")), CpuFirst::Only);
         assert_eq!(mode(Some(" GPU ")), CpuFirst::Off);

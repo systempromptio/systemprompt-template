@@ -1,8 +1,10 @@
 //! The pickers: scoped command palettes for a model, a mode, an agent, a
 //! project, a session, a file to mention and a slash command. Each is the
 //! command palette's panel on the overlay elevation, anchored to the
-//! control that opened it (the composer's chip, the search field) at
-//! Regular and Wide and a bottom sheet at Compact, ranked by the
+//! control that opened it (the search field) at Regular and Wide and a
+//! bottom sheet at Compact; the model picker is a centred glass modal over
+//! a scrim at Regular and Wide, with a head, its models grouped and a
+//! detail column beside them, ranked by the
 //! kit's subsequence ranking with the matched characters emphasised,
 //! grouped, the most recent first while the query is empty. It has the
 //! states a list needs: skeleton rows in the final geometry while loading,
@@ -16,6 +18,8 @@
 
 mod bindings;
 mod body;
+pub mod glass;
+mod head;
 mod items;
 mod rank;
 mod row;

@@ -1,6 +1,7 @@
 //! Every file the live app keeps, under the brand's data root: the session
 //! store and the accounts the old shell kept (same names, so a sign-in made
-//! there carries over), and the window this host saves when it quits.
+//! there carries over), and the window and the unsent drafts this host saves
+//! when it quits.
 
 use std::io;
 use std::path::PathBuf;
@@ -8,6 +9,7 @@ use std::path::PathBuf;
 const STORE_FILE: &str = "sessions.db";
 const ACCOUNTS_FILE: &str = "accounts.json";
 const WINDOW_FILE: &str = "desktop-window.json";
+const DRAFTS_FILE: &str = "desktop-drafts.json";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LivePaths {
@@ -66,5 +68,10 @@ impl LivePaths {
     #[must_use]
     pub fn window_file(&self) -> PathBuf {
         self.state.join(WINDOW_FILE)
+    }
+
+    #[must_use]
+    pub fn drafts_file(&self) -> PathBuf {
+        self.state.join(DRAFTS_FILE)
     }
 }
