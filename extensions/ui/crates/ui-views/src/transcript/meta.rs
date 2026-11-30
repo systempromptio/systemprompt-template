@@ -57,7 +57,7 @@ pub fn earlier<S: 'static>(t: &Tokens, more: usize, size: SizeClass, send: Dispa
             .view(t, move |state: &mut S| {
                 send(state, TranscriptIntent::LoadEarlier)
             })
-            .min_h(size.hit_target(t)),
+            .min_h(look::hit(t, size)),
     )
 }
 
@@ -112,7 +112,7 @@ pub fn error<S: 'static>(
                     .view(t, move |state: &mut S| {
                         send(state, TranscriptIntent::Retry(target.clone()));
                     })
-                    .min_h(size.hit_target(t)),
+                    .min_h(look::hit(t, size)),
             ),
         );
     }

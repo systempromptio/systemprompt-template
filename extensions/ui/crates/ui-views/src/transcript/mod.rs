@@ -9,6 +9,7 @@
 //! the session here; it hands the host a [`TranscriptIntent`].
 
 mod approval;
+mod approval_parts;
 mod bindings;
 mod body;
 mod message;
@@ -21,10 +22,13 @@ mod strings;
 mod tool;
 mod viewport;
 
-pub use approval::{ApprovalPhase, PendingApproval, approval_card};
+pub use approval::{
+    ApprovalFacts, ApprovalPhase, CardFrame, Decision, PendingApproval, approval_card,
+    approval_card_in, approval_match,
+};
 pub use bindings::{Binding, IntoMake, Make, Reach, chord, palette, transcript_bindings};
 pub use rows::{Row, RowKind, Source, ToolRow, TranscriptRows, rows_from};
-pub use state::{Load, TranscriptState};
+pub use state::{Load, Saved, ShapeKind, ShapeRow, TranscriptState};
 pub use strings::{explain, tokens as tokens_words};
 pub use viewport::{TRANSCRIPT_KEY, transcript};
 
@@ -45,6 +49,9 @@ pub enum TranscriptIntent {
     ToggleRow(RowRef),
     Approve(RowRef),
     Deny(RowRef),
+    AlwaysAllow(RowRef),
+    CancelAlways(RowRef),
+    ApproveAlways(RowRef),
     Retry(RowRef),
     JumpToEnd,
     LoadEarlier,

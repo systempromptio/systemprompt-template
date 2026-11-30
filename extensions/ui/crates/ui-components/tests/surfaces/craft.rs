@@ -58,6 +58,27 @@ fn skeleton_bars_stand_off_the_page() {
     }
 }
 
+// Every surface a placeholder sits on: the page, a card, a raised and an
+// overlay panel, in every brand and scheme.
+#[test]
+fn skeleton_bars_stand_off_every_container_they_sit_on() {
+    use systemprompt_ui_components::surface::{Elevation, fill};
+    for (scheme, t) in every() {
+        let c = &t.kit.c;
+        let containers = [
+            ("page", c.page),
+            ("layer-01", c.layer_01),
+            ("raised", fill(t, Elevation::Raised)),
+            ("floating", fill(t, Elevation::Floating)),
+            ("overlay", fill(t, Elevation::Overlay)),
+        ];
+        for (name, container) in containers {
+            let r = ratio(skeleton::fill_on(t, container), container);
+            assert!(r >= contrast::PLACEHOLDER, "{scheme} on {name}: {r}");
+        }
+    }
+}
+
 #[test]
 fn the_notch_reads_at_a_glance() {
     for (scheme, t) in every() {

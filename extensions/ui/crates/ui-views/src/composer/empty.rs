@@ -8,6 +8,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row, text};
 
 use super::{ComposerIntent, Dispatch, strings};
+use crate::look;
 use crate::transcript::RowRef;
 use systemprompt_ui_components::size_class::SizeClass;
 
@@ -26,7 +27,7 @@ fn suggestion<S: 'static>(
         .role("button")
         .label(words.to_owned())
         .focusable(true)
-        .min_h(size.hit_target(t))
+        .min_h(look::hit(t, size))
         .px(s.md)
         .center_y()
         .radius(t.layout.radius_full)

@@ -41,6 +41,7 @@ pub enum RowKind {
         text: String,
         files: Vec<String>,
         ago: String,
+        at: String,
     },
     Assistant {
         message: String,
@@ -233,6 +234,7 @@ fn user(entry: &MessageWithParts, id: &str, now_ms: i64) -> Row {
             text,
             files,
             ago: strings::ago(now_ms - entry.message.created_at()),
+            at: strings::absolute(entry.message.created_at()),
         },
     }
 }

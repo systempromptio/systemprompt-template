@@ -148,7 +148,7 @@ fn problem<S: 'static>(c: StepCx<'_, S>, problem: &SignInProblem) -> Step {
         .padding(t.layout.space.md)
         .fill(tone.bg)
         .border(hairline(t), tone.border)
-        .corners(corners(&t.kit, Notch::Small))
+        .corners(corners(t, Notch::Small))
         .child(words(t, "step-body", explain(cause, next)).color(t.kit.c.text_base));
     Step {
         heading: title.to_owned(),

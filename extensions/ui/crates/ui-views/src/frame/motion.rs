@@ -24,7 +24,7 @@ pub fn shared_title(id: &SessionId) -> String {
 // with the square root of the travel over that reference, so a short travel
 // keeps the token as it is and a long one eases in.
 #[must_use]
-pub(super) fn over_travel(t: &Tokens, spring: Spring, travel: f32) -> Spring {
+pub(crate) fn over_travel(t: &Tokens, spring: Spring, travel: f32) -> Spring {
     let reference = t.layout.row_tall.max(1.0);
     let scale = (travel / reference).max(1.0).sqrt();
     spring.with_duration(spring.duration * scale)

@@ -7,6 +7,7 @@
 
 mod motion {
     pub mod drawer;
+    pub mod enable;
     pub mod overlays;
     pub mod press;
     pub mod reduced;

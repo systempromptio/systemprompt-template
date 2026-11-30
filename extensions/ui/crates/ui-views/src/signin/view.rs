@@ -1,10 +1,10 @@
 //! The sign-in surface: the brand mark and the notched surface hold still
 //! while each step's body and its actions slide in from the trailing edge
-//! and out through the leading one on the overlay token (the theme has no
-//! page-slide token yet). The mark carries [`BRAND_MATCH`], so when the
-//! flow leaves on success the sidebar head's mark, carrying the same id,
-//! takes it over as one flight. At Compact the surface is the page and its
-//! actions sit at the foot above the keyboard and the safe area.
+//! and out through the leading one on the page-slide token. The mark carries
+//! [`BRAND_MATCH`], so when the flow leaves on success the sidebar head's mark,
+//! carrying the same id, takes it over as one flight. At Compact the surface is
+//! the page and its actions sit at the foot above the keyboard and the safe
+//! area.
 
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::surface::{Elevation, Notch, brand_mark, fill, shape};
@@ -33,15 +33,10 @@ const TOP_IN_ROWS: f32 = 3.0;
 // to outrun the handover, short enough to land well inside a second.
 const FLIGHT_IN_ROWS: f32 = 4.0;
 
-// Why: a theme spring is timed for a control's travel, the theme's tall
-// row; over a longer travel the same spring starts from rest so hard that
-// its second frame outruns the first. As the frame's pane motion does, the
-// duration grows with the square root of the travel over that reference.
+// Why: a long travel stretches its spring as the frame's panes do.
 #[must_use]
 pub(crate) fn long_travel(t: &Tokens, spring: Spring, travel: f32) -> Spring {
-    let reference = t.layout.row_tall.max(1.0);
-    let scale = (travel / reference).max(1.0).sqrt();
-    spring.with_duration(spring.duration * scale)
+    crate::frame::over_travel(t, spring, travel)
 }
 
 // Why: a step slides a short, fixed distance (the space scale's largest
@@ -67,7 +62,7 @@ fn slide(t: &Tokens, reduced: bool) -> Transition {
 }
 
 fn sliding(t: &Tokens, key: String, el: El, reduced: bool) -> El {
-    let spring = t.motion.overlay;
+    let spring = t.motion.page_slide;
     let travel = slide(t, reduced);
     el.key(key)
         .transition(travel)

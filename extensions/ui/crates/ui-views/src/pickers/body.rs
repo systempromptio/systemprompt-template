@@ -69,6 +69,10 @@ pub fn loading<S>(ctx: &PickerCtx<S>) -> El {
                             format!("{}-skeleton-{i}", ctx.key),
                             strings::loading(ctx.kind),
                         )
+                        .over(systemprompt_ui_components::surface::fill(
+                            t,
+                            systemprompt_ui_components::surface::Elevation::Overlay,
+                        ))
                         .build(t),
                     ),
                 )

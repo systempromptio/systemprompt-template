@@ -15,15 +15,14 @@ use systemprompt_ui_views::components::glyphs as kit_glyphs;
 use systemprompt_ui_views::components::theme::rune::{App, AppSpec, Cx, El, TextEdit, col};
 use systemprompt_ui_views::components::theme::rune_kit::glyphs;
 use systemprompt_ui_views::components::theme::{Embedded, UiTheme, current, install};
-use systemprompt_ui_views::composer::Insets;
 use systemprompt_ui_views::frame::{
     Destination, FrameEvents, FrameIntent, FrameParts, SidebarParts, SizeClass, TitleBarStatus,
-    frame, home, sidebar, titlebar,
+    frame, sidebar, titlebar,
 };
 use systemprompt_ui_views::governance::{GovernanceIntent, governance_detail};
 use systemprompt_ui_views::notifications::{NotificationIntent, inbox, toasts};
 use systemprompt_ui_views::settings::{SettingsHost, SettingsIntent, SettingsModel, settings};
-use systemprompt_ui_views::signin::{SignInIntent, SignInModel, sign_in};
+use systemprompt_ui_views::signin::{Insets, SignInIntent, SignInModel, sign_in};
 
 const TITLE: &str = "Settings, sign-in, governance and inbox views";
 const SIZE: (f32, f32) = (1280.0, 800.0);
@@ -147,7 +146,9 @@ fn view(state: &Demo, cx: &mut Cx<Demo>) -> El {
                 |s: &mut Demo| &mut s.toasts,
                 open_toast,
             )),
-        Page::SignIn | Page::Governance => home(t, size),
+        Page::SignIn | Page::Governance => {
+            systemprompt_ui_views::components::theme::rune::col().key("home")
+        },
     };
     let mut parts = FrameParts::new(
         titlebar(t, &bar, &status, size, frame_send),

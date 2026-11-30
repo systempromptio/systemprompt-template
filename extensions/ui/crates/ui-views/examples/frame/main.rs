@@ -134,7 +134,7 @@ fn view(demo: &Demo, cx: &mut Cx<Demo>) -> El {
     }
     parts.drawer = state.drawer;
     parts.inspector_drawer = state.inspector_drawer;
-    parts.reduced_motion = cx.is_reduced_motion();
+    parts.reduced_motion = cx.is_reduced_motion() || demo.reduced;
     parts.safe_area = cx.safe_area();
     parts.width = WIDTH.get().copied().unwrap_or(SIZE.0);
     if state.inspector {

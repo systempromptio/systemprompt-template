@@ -23,7 +23,13 @@ use systemprompt_ui_components::size_class::SizeClass;
 // so the two voices read apart at a glance.
 const BUBBLE_SHARE: f32 = 0.8;
 
-pub fn user(t: &Tokens, text_body: &str, files: &[String], ago: &str, size: SizeClass) -> El {
+pub fn user(
+    t: &Tokens,
+    text_body: &str,
+    files: &[String],
+    (ago, at): (&str, &str),
+    size: SizeClass,
+) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
     let mut bubble = col()
@@ -73,6 +79,8 @@ pub fn user(t: &Tokens, text_body: &str, files: &[String], ago: &str, size: Size
         .child(
             text(ago.to_owned())
                 .key("user-ago")
+                .role("text")
+                .label(strings::sent_at(ago, at))
                 .font(look::tabular(k.ty.small))
                 .color(k.c.text_muted)
                 .group_opacity(reveal, 1.0)
@@ -149,7 +157,7 @@ pub fn reasoning<S: 'static>(ctx: &Ctx<'_, S>, source: &str, streaming: bool) ->
         .label(strings::toggle(name, open))
         .expanded(open)
         .focusable(true)
-        .min_h(size.hit_target(t))
+        .min_h(look::hit(t, size))
         .gap(s.xs)
         .center_y()
         .on_press(move |state: &mut S| send(state, TranscriptIntent::ToggleRow(target.clone())))

@@ -17,7 +17,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, el, icon, row, text};
 use systemprompt_ui_components::theme::rune_kit::shell;
 
-use super::status::{banner, retry, sync};
+use super::status::{banner, retry, status_button, sync};
 use super::{Dispatch, FrameIntent, SizeClass, hit_target, strings};
 
 /// What the title bar and the sidebar's account line show beside their
@@ -76,7 +76,11 @@ pub fn titlebar<S: 'static>(
                 .color(t.kit.c.text_muted),
         );
     } else if hidden {
-        bar = bar.child(sync(t, status.sync, size));
+        bar = bar.child(if size.is_compact() {
+            status_button(t, status.sync, size, send)
+        } else {
+            sync(t, status.sync, size)
+        });
         let button = (!size.is_compact())
             .then(|| retry(t, status.sync, size, send))
             .flatten();

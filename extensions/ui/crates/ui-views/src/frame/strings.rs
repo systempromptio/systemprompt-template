@@ -49,6 +49,8 @@ pub const CMD_TOGGLE_SIDEBAR: &str = "Sidebar visibility";
 pub const CMD_OPEN_SESSION: &str = "Open the focused session";
 pub const CMD_TOGGLE_SUBTASKS: &str = "Subtasks of the focused session";
 pub const CMD_INSTANCE: &str = "Instance details";
+pub const CMD_STATUS: &str = "Sync and governance status";
+pub const STATUS_OPEN: &str = "Opens the sync and governance line";
 pub const CMD_FIX_SYNC: &str = "Sync retry";
 pub const CMD_INSPECTOR: &str = "Details panel";
 pub const CMD_OPEN_DESTINATION: &str = "Go to a destination";
@@ -133,6 +135,14 @@ const fn cause(kind: SyncErrorKind) -> &'static str {
 #[must_use]
 pub fn sync(line: SyncLine) -> String {
     match line {
+        SyncLine::Failed {
+            kind: SyncErrorKind::Unreachable,
+            ago: at,
+        } => format!(
+            "Offline since {}: {}",
+            ago(at),
+            cause(SyncErrorKind::Unreachable)
+        ),
         SyncLine::Failed { kind, ago: at } => format!("Sync failed {}: {}", ago(at), cause(kind)),
         other => sync_short(other),
     }
@@ -150,6 +160,10 @@ pub fn sync_short(line: SyncLine) -> String {
         SyncLine::Waiting => "Waiting to sync".to_owned(),
         SyncLine::Syncing => "Syncing".to_owned(),
         SyncLine::Synced { ago: at } => format!("Synced {}", ago(at)),
+        SyncLine::Failed {
+            kind: SyncErrorKind::Unreachable,
+            ago: at,
+        } => format!("Offline since {}", ago(at)),
         SyncLine::Failed { ago: at, .. } => format!("Sync failed {}", ago(at)),
     }
 }

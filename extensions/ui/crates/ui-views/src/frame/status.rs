@@ -104,6 +104,44 @@ pub(super) fn sync(t: &Tokens, line: SyncLine, size: SizeClass) -> El {
     sync
 }
 
+// Why: on a compact width the bar has room for the dot alone, so the dot is
+// the line's target: named with the whole state in the tree, a touch target
+// in size, and a press asks the host to open the line as a sheet.
+pub(super) fn status_button<S: 'static>(
+    t: &Tokens,
+    line: SyncLine,
+    size: SizeClass,
+    send: Dispatch<S>,
+) -> El {
+    let k = &t.kit;
+    let s = &t.layout.space;
+    let words = strings::sync(line);
+    let target = super::hit_target(t, size);
+    let el = row()
+        .key("sync")
+        .role("button")
+        .label(words.clone())
+        .description(strings::STATUS_OPEN)
+        .live_region(LiveRegion::Polite)
+        .focusable(true)
+        .min_w(target)
+        .min_h(target)
+        .center()
+        .motion(t.motion.control)
+        .on_press(move |state: &mut S| send(state, FrameIntent::ShowStatus))
+        .child(
+            StatusDot::new("sync-dot", tone(line), words)
+                .pulse(line.live())
+                .build(t)
+                .a11y_hidden(),
+        );
+    pressable(
+        t,
+        k.interactive(el)
+            .focus_ring(s.xxs, s.none, k.c.border_focus),
+    )
+}
+
 // Why: the sidebar foot's governance line: the instance chip over the live
 // sync line and, on a failure, its Retry. The sidebar is narrow, so the
 // chip and the line stack.

@@ -22,7 +22,7 @@ use crate::governance::{
     ASK_ACCESS, GovernanceIntent, PageLoad, failed, offline, refused, skeleton_rows, touch_height,
 };
 use crate::signin::flight;
-use crate::transcript::{RowRef, reading_column};
+use crate::transcript::RowRef;
 
 pub const SETTINGS_KEY: &str = "settings";
 pub const SECTION_HEADING: &str = "settings-heading";
@@ -247,9 +247,7 @@ pub fn settings<S: 'static>(
         .grow(1.0)
         .h_full()
         .py(s.lg)
-        .child(reading_column(
-            t,
-            size,
+        .child(crate::look::column(
             "settings-column",
             col()
                 .w_full()

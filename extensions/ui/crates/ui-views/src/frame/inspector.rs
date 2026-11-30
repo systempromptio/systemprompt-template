@@ -23,9 +23,18 @@ use super::{Dispatch, FrameIntent, SizeClass, hit_target, strings};
 // the platform's own back gesture does.
 const BACK_SHARE: f32 = 0.33;
 
+// Why: the details panel shows subjects (paths, commands, rules) whole, so
+// it is about nine tall rows wide (360 pt on both brands) rather than the
+// sidebar's width.
+const INSPECTOR_IN_ROWS: f32 = 9.0;
+
+fn inspector_width(t: &Tokens) -> f32 {
+    (t.layout.row_tall * INSPECTOR_IN_ROWS).max(open_width(t))
+}
+
 pub(super) fn pane(t: &Tokens, content: Option<El>) -> El {
     let s = &t.layout.space;
-    let w = open_width(t);
+    let w = inspector_width(t);
     let open = content.is_some();
     let slot = col()
         .key("inspector")
@@ -63,7 +72,7 @@ pub(super) fn floating<S: 'static>(
         .side(DrawerSide::Trailing)
         .bind(access)
         .opener("toggle-inspector")
-        .width(open_width(t))
+        .width(inspector_width(t))
         .reduced_motion(reduced);
     if let Some(content) = content {
         drawer = drawer.child(content);

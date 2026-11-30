@@ -65,13 +65,14 @@ fn collapsed_the_sidebar_takes_no_width() {
 }
 
 #[test]
-fn the_gate_covers_everything_under_the_title_bar() {
+fn the_gate_is_the_whole_window() {
     let mut host = Host::new(BRAND, true);
     host.gated = true;
     let rt = run(host, frame_view, DESKTOP);
-    assert!(has(&rt, "gate") && has(&rt, "titlebar"));
-    assert!(has(&rt, "sidebar"), "the sidebar stays the way around");
-    assert!(!has(&rt, "main-surface"));
+    assert!(has(&rt, "gate"));
+    for gone in ["titlebar", "sidebar", "main-surface"] {
+        assert!(!has(&rt, gone), "{gone} shows behind the sign-in surface");
+    }
 }
 
 #[test]
@@ -373,6 +374,7 @@ fn every_intent_has_a_binding_or_a_palette_entry() {
         FrameIntent::OpenPalette,
         FrameIntent::ToggleInspector,
         FrameIntent::OpenDestination("settings".to_owned()),
+        FrameIntent::ShowStatus,
     ];
     let table = frame_commands();
     for intent in &all {

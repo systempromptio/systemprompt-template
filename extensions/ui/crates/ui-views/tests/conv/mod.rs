@@ -38,6 +38,9 @@ pub const DESKTOP: (f32, f32) = (1024.0, 768.0);
 pub const WIDE: (f32, f32) = (1600.0, 960.0);
 pub const TITLE: &str = "Fix the login flow";
 pub const MODEL: &str = "claude-sonnet";
+// The least side of anything pressable on a phone, whatever the brand's
+// density.
+pub const TOUCH: f32 = 44.0;
 
 pub struct SessionHost {
     pub brand: Embedded,
@@ -52,6 +55,8 @@ pub struct SessionHost {
     pub drawer: DrawerState,
     pub inspector: DrawerState,
     pub suggestions: Vec<String>,
+    pub sync: SyncLine,
+    pub title: String,
     pub t_intents: Vec<TranscriptIntent>,
     pub c_intents: Vec<ComposerIntent>,
     pub f_intents: Vec<FrameIntent>,
@@ -80,6 +85,10 @@ impl SessionHost {
                 "Explain this project".to_owned(),
                 "Fix the failing test".to_owned(),
             ],
+            sync: SyncLine::Synced {
+                ago: Ago::Minutes(5),
+            },
+            title: TITLE.to_owned(),
             t_intents: Vec::new(),
             c_intents: Vec::new(),
             f_intents: Vec::new(),
@@ -144,9 +153,9 @@ pub const C_HOST: ComposerHost<SessionHost> = ComposerHost {
     send: apply_c,
 };
 
-fn header() -> HeaderState {
+fn header(title: &str) -> HeaderState {
     HeaderState::Ready(SessionHeader {
-        title: Some(TITLE.to_owned()),
+        title: Some(title.to_owned()),
         run: RunPhase::Idle,
         changes: DiffSummary {
             additions: 42,
@@ -168,7 +177,7 @@ fn side(host: &SessionHost) -> SidebarModel {
         SidebarRow::Header(DayBucket::Today),
         SidebarRow::Session(SessionEntry {
             id: host.session.clone(),
-            title: Some(TITLE.to_owned()),
+            title: Some(host.title.clone()),
             depth: 0,
             has_children: false,
             expanded: false,
@@ -181,9 +190,7 @@ fn side(host: &SessionHost) -> SidebarModel {
 pub fn session_view(host: &SessionHost, _: &mut Cx<SessionHost>) -> El {
     let t = host.tokens();
     let open = !host.size.is_compact();
-    let sync = SyncLine::Synced {
-        ago: Ago::Minutes(5),
-    };
+    let sync = host.sync;
     let status = TitleBarStatus {
         instance: None,
         sync,
@@ -225,7 +232,7 @@ pub fn session_view(host: &SessionHost, _: &mut Cx<SessionHost>) -> El {
         main,
     );
     if !host.empty {
-        let state = header();
+        let state = header(&host.title);
         let head = HeaderParts {
             state: &state,
             session: &host.session,
@@ -321,9 +328,10 @@ pub fn assert_labelled(rt: &Runtime<SessionHost>) {
     }
 }
 
-// On a phone every pressable meets the minimum hit target.
+// On a phone every pressable meets the touch target on both sides, in
+// every brand: a brand's density may shrink the drawing, never the target.
 pub fn assert_targets(rt: &Runtime<SessionHost>, t: &Tokens) {
-    let min = t.layout.min_hit_target - 0.5;
+    let min = t.layout.min_hit_target.max(TOUCH) - 0.5;
     for e in rt
         .elements()
         .into_iter()
@@ -333,10 +341,11 @@ pub fn assert_targets(rt: &Runtime<SessionHost>, t: &Tokens) {
             continue;
         }
         assert!(
-            e.rect[3] >= min,
-            "{:?} at {} is {} tall, under the hit target",
+            e.rect[3] >= min && e.rect[2] >= min,
+            "{:?} at {} is {}x{}, under the hit target",
             e.key,
             e.path,
+            e.rect[2],
             e.rect[3]
         );
     }

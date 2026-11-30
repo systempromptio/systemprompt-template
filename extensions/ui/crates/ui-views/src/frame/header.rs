@@ -51,7 +51,11 @@ pub fn session_header<S: 'static>(
     slot(t, size)
         .role("group")
         .label(strings::SESSION_HEADER)
-        .px(s.md)
+        .px(if size.is_compact() {
+            super::window::phone_gutter(t)
+        } else {
+            s.md
+        })
         .border_sides(
             [s.none, s.none, t.layout.hairline, s.none],
             t.kit.c.border_muted,
@@ -102,6 +106,10 @@ fn loading(t: &Tokens) -> El {
                 .child(
                     col().grow(TITLE_SHARE).child(
                         Skeleton::new("title-skeleton", strings::LOADING_SESSION)
+                            .over(systemprompt_ui_components::surface::fill(
+                                t,
+                                systemprompt_ui_components::surface::Elevation::Raised,
+                            ))
                             .build(t)
                             .a11y_hidden(),
                     ),
@@ -226,7 +234,7 @@ fn ready<S: 'static>(
                     .min_w(t.layout.space.none)
                     .truncate()
                     .matched(shared_title(session))
-                    .matched_motion(t.motion.morph),
+                    .matched_motion(crate::signin::flight(t)),
             ),
         )
         .child(marks)

@@ -38,7 +38,7 @@ fn line(t: &Tokens, key: &str, font: TextStyle, share: f32) -> El {
         .w_full()
         .h(font.line_height)
         .center_y()
-        .child(bar(t, key, font.size).grow(share))
+        .child(bar(t, key, font.size, super::fill(t)).grow(share))
         .child(el().grow(1.0))
 }
 
@@ -53,7 +53,7 @@ pub fn skeleton_row(t: &Tokens, key: impl Into<String>, kind: RowKind, leading: 
     }
     let mut root = frame(t, key.into(), kind.tall()).a11y_hidden();
     if let Some(side) = leading {
-        root = root.child(bar(t, "leading", side).w(side));
+        root = root.child(bar(t, "leading", side, super::fill(t)).w(side));
     }
     root.child(copy)
 }

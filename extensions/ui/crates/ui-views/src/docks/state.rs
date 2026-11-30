@@ -8,7 +8,7 @@ use systemprompt_ui_components::theme::rune::TextEdit;
 
 use super::DockIntent;
 use super::request::{AnswerPhase, DockFeel, DockRequest, PendingQuestion, parse_option};
-use crate::transcript::{ApprovalPhase, PendingApproval, RowRef};
+use crate::transcript::{ApprovalFacts, ApprovalPhase, Decision, PendingApproval, RowRef};
 
 /// The docks' state.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -26,6 +26,7 @@ impl DockState {
         self.push(DockRequest::Approval(Box::new(PendingApproval {
             call: call.into(),
             request,
+            facts: ApprovalFacts::default(),
             phase: ApprovalPhase::Asking,
         })));
     }
@@ -203,14 +204,24 @@ impl DockState {
     pub fn confirm(&mut self, call: &str) -> Option<PendingApproval> {
         let at = self.requests.iter().position(|r| r.call() == call)?;
         self.feels.push(DockFeel::Success);
-        if self.is_widening(call) {
+        let widened = self.is_widening(call);
+        if widened {
             self.widening = None;
         }
         if self.is_returning(call) {
             self.returning = None;
         }
+        // Why: the card lands as what was decided, never still "Approving".
         match self.requests.remove(at) {
-            DockRequest::Approval(a) => Some(*a),
+            DockRequest::Approval(mut a) => {
+                let decision = match a.phase {
+                    ApprovalPhase::Denying => Decision::Denied,
+                    _ if widened => Decision::AllowedAlways,
+                    _ => Decision::Allowed,
+                };
+                a.phase = ApprovalPhase::Decided(decision);
+                Some(*a)
+            },
             DockRequest::Question(_) => None,
         }
     }

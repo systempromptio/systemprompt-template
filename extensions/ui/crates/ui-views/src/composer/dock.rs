@@ -6,7 +6,7 @@
 //! token count when there is one, and Send.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
-use systemprompt_ui_components::feedback::{Banner, Tone};
+use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::surface::{self, Elevation, Notch};
 use systemprompt_ui_components::theme::Tokens;
@@ -37,9 +37,7 @@ fn send_button<S: 'static>(
 ) -> El {
     let send = host.send;
     let (label, intent, busy, disabled) = match composer.phase {
-        SendPhase::Streaming if composer.is_empty() => {
-            (strings::STOP, ComposerIntent::Stop, false, false)
-        },
+        SendPhase::Streaming => (strings::STOP, ComposerIntent::Stop, false, false),
         SendPhase::Sending => (strings::SENDING, ComposerIntent::Send, true, true),
         _ => (
             strings::SEND,
@@ -93,6 +91,7 @@ fn surface<S: 'static>(
     composer: &ComposerState,
     size: SizeClass,
     host: ComposerHost<S>,
+    placement: Placement,
 ) -> El {
     let s = &t.layout.space;
     let send = host.send;
@@ -108,14 +107,19 @@ fn surface<S: 'static>(
         .fill(surface::fill(t, Elevation::Floating))
         .token_motion(t.motion.reflow);
     if let SendPhase::Failed { cause } = &composer.phase {
+        // Why: a failed send is recoverable (the draft stays), so it is the
+        // quiet inline alert on the composer, not a heavy banner.
         el = el.child(
-            Banner::new(
+            crate::look::inline_alert(
+                t,
                 "send-failed",
                 Tone::Danger,
-                explain(cause, strings::NEXT_SEND),
+                format!(
+                    "{}: {}",
+                    strings::NOT_SENT,
+                    explain(cause, strings::NEXT_SEND)
+                ),
             )
-            .title(strings::NOT_SENT)
-            .build(t)
             .live_region(LiveRegion::Assertive),
         );
     }
@@ -134,7 +138,13 @@ fn surface<S: 'static>(
         .gap(s.xs)
         .center_y()
         .child(attach)
-        .child(chips::model(t, composer.model.as_deref(), size, send))
+        .child(chips::model(
+            t,
+            composer.model.as_deref(),
+            size,
+            placement == Placement::Docked,
+            send,
+        ))
         .child(row().grow(1.0))
         .children(composer.tokens.map(|n| meter(t, n, size)))
         .child(send_button(t, composer, size, host));
@@ -151,7 +161,7 @@ pub fn composer<S: 'static>(
     size: SizeClass,
     placement: Placement,
 ) -> El {
-    let body = surface(t, composer, size, host);
+    let body = surface(t, composer, size, host, placement);
     let el = col().key(COMPOSER_KEY).w_full().child(body);
     match placement {
         Placement::Docked => el.pt(t.layout.space.xs),

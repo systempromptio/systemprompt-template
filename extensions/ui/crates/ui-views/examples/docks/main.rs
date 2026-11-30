@@ -27,12 +27,12 @@ use systemprompt_harness::client::screen::session_header::HeaderState;
 use systemprompt_ui_views::components::theme::rune::{App, AppSpec, Cx, El, col};
 use systemprompt_ui_views::components::theme::{Embedded, UiTheme, current, install};
 use systemprompt_ui_views::composer::{
-    ComposerHost, ComposerIntent, ComposerState, Insets, Placement, composer,
+    ComposerHost, ComposerIntent, ComposerState, Placement, composer,
 };
 use systemprompt_ui_views::docks::{DockHost, DockIntent, DockState, dock, with_composer};
 use systemprompt_ui_views::frame::{
-    FrameEvents, FrameIntent, FrameParts, SidebarParts, SizeClass, TitleBarStatus, frame,
-    session_header, sidebar, titlebar,
+    FrameEvents, FrameIntent, FrameParts, HeaderParts, SidebarParts, SizeClass, TitleBarStatus,
+    frame, session_header, sidebar, titlebar,
 };
 use systemprompt_ui_views::pickers::{
     PickerHost, PickerIntent, PickerList, PickerParts, PickerState, picker,
@@ -153,23 +153,18 @@ fn view(state: &DocksDemo, cx: &mut Cx<DocksDemo>) -> El {
         main: MainArea::Session(f.ids[0].clone()),
     };
     let safe = cx.safe_area();
-    let insets = Insets {
-        keyboard: cx.keyboard_inset(),
-        safe_bottom: safe[2],
-    };
     let mut parts = FrameParts::new(
         titlebar(t, &bar, &status, size, frame_apply),
         sidebar(t, &f.sidebar(), side, size, frame_apply),
         transcript(t, &state.transcript, T_HOST, size),
     );
-    parts.header = Some(session_header(
-        t,
-        f.header.as_ref().unwrap_or(&HeaderState::Loading),
-        &f.ids[0],
-        size,
-        frame_apply,
-    ));
-    let docked = composer(t, &state.composer, C_HOST, size, Placement::Docked(insets));
+    let head = HeaderParts {
+        state: f.header.as_ref().unwrap_or(&HeaderState::Loading),
+        session: &f.ids[0],
+        model: None,
+    };
+    parts.header = Some(session_header(t, &head, size, frame_apply));
+    let docked = composer(t, &state.composer, C_HOST, size, Placement::Docked);
     parts.composer = Some(with_composer(
         t,
         dock(t, &state.dock, size, D_HOST, state.offline),

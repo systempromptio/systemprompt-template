@@ -5,7 +5,7 @@
 //! that fills on hover and rings on focus, danger is white on a danger fill.
 
 use systemprompt_ui_theme::Tokens;
-use systemprompt_ui_theme::rune::{Color, El, row, text};
+use systemprompt_ui_theme::rune::{Color, El, Transition, row, text};
 use systemprompt_ui_theme::rune_kit::{Button, ButtonVariant, ControlSize, Spinner, State};
 
 use crate::contrast;
@@ -95,10 +95,14 @@ impl ButtonProps {
 
     pub fn view<S: 'static>(&self, tokens: &Tokens, on_press: impl Fn(&mut S) + 'static) -> El {
         let kit = &tokens.kit;
+        // Why: the dim is drawn here rather than by the kit, which lands its
+        // dim at once as a static layer while the fill springs, so a button
+        // turning from disabled to enabled (Send as a draft appears) steps
+        // out and back. Here the dim and the fill move on the control token,
+        // and one state cross-fades into the other.
         let mut button = kit_button(tokens, self.kind, self.label.clone())
             .control_size(self.size.control())
-            .state(self.shown)
-            .disabled(self.disabled);
+            .state(self.shown);
         if self.busy {
             let spinner = Spinner::new()
                 .size(tokens.icons.sm)
@@ -109,17 +113,23 @@ impl ButtonProps {
             let own = ink(tokens, self.kind);
             button = button.label_with(move |font, kit_ink| {
                 row()
+                    .key("busy-label")
+                    .transition(Transition::opacity())
                     .gap(gap)
                     .center_y()
                     .child(spinner)
                     .child(text(label).font(font).color(own.unwrap_or(kit_ink)))
             });
-        } else {
+        } else if !self.disabled {
             button = button.on_press(on_press);
         }
+        let dim = if self.disabled { DISABLED_OPACITY } else { 1.0 };
         let el = skin(tokens, self.kind, button.build(kit))
             .key(self.key.clone())
-            .busy(self.busy);
+            .busy(self.busy)
+            .disabled(self.disabled)
+            .opacity(dim)
+            .opacity_motion(tokens.motion.control);
         if self.disabled || self.busy {
             return el;
         }
@@ -155,7 +165,10 @@ pub(crate) fn kit_button(t: &Tokens, kind: ButtonKind, label: String) -> Button 
 pub(crate) fn skin(t: &Tokens, kind: ButtonKind, el: El) -> El {
     let c = &t.kit.c;
     match kind {
-        ButtonKind::Primary => el,
+        // Why: a primary carries an edge in its own fill colour, invisible on
+        // it, so a button turning from one kind to the other springs its
+        // edge's colour rather than fading an edge in or out.
+        ButtonKind::Primary => el.border(crate::layout::edge(t), c.bg_accent),
         ButtonKind::Secondary => el
             .fill(secondary_fill(t))
             .border(crate::layout::edge(t), c.border_strong)
@@ -184,6 +197,9 @@ pub fn danger_fill(t: &Tokens) -> Color {
     let fill = contrast::first_reaching(&[solid, c.danger.fg], c.white, contrast::TEXT);
     contrast::deepen(fill, c.white, c.black, contrast::TEXT)
 }
+
+// Why: the dim a disabled button takes, the kit's own for a neutral button.
+const DISABLED_OPACITY: f32 = 0.5;
 
 // Why: the least luminance ratio at which two flat fills read as two
 // surfaces side by side.

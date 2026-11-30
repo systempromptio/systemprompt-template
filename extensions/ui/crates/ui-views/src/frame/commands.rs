@@ -59,6 +59,7 @@ const COMMANDS: &[FrameCommand] = commands![
     palette(FrameIntent::ClearSearch, strings::CLEAR_SEARCH, strings::GROUP_SESSIONS),
     chord(FrameIntent::ToggleInspector, strings::CMD_INSPECTOR, strings::GROUP_VIEW, "mod+i"),
     palette(FrameIntent::OpenDestination, strings::CMD_OPEN_DESTINATION, strings::GROUP_GO),
+    palette(FrameIntent::ShowStatus, strings::CMD_STATUS, strings::GROUP_GENERAL),
 ];
 
 // Why: the destinations a person opens most have a key of their own; the

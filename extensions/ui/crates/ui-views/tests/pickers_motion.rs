@@ -98,41 +98,7 @@ fn cell(
     )
 }
 
-// Why: the composer's own chip changes its words in place (its owner is
-// asked in the hand-off to carry the picker's matched id, which the host's
-// stand-in chip carries here).
-// Graphite's morph token is too short for a flight across the window, as
-// the frame's and the composer's flights find.
-const ALLOW: &[AllowRow] = &[
-    AllowRow::new(
-        "text-swap",
-        "composer-footer/model-chip",
-        "picker-chip-flight",
-        "the composer chip swaps its words in place",
-    )
-    .max(4),
-    AllowRow::new(
-        "bad-handover",
-        "picker-option-claude-opus",
-        "picker-chip-flight/graphite",
-        "graphite's morph token is too short for the flight",
-    )
-    .max(2),
-    AllowRow::new(
-        "pop-out",
-        "picker-option-claude-opus",
-        "picker-chip-flight/graphite",
-        "follows the hand-off above",
-    )
-    .max(2),
-    AllowRow::new(
-        "jerk",
-        "chip-claude-opus",
-        "picker-chip-flight/graphite",
-        "graphite's morph spring from rest across the window",
-    )
-    .max(20),
-];
+const ALLOW: &[AllowRow] = &[];
 
 #[test]
 fn picker_motion_gate() {
@@ -155,14 +121,13 @@ fn choosing_a_model_flies_its_label_to_the_chip() {
     let mut rt = run_at(host, DESKTOP);
     settle(&mut rt);
     press(&mut rt, Key::Enter);
-    let mut handed = rt
-        .matched_handovers()
-        .iter()
-        .any(|m| m.from.contains("picker-option-claude-opus") && m.to.contains("chip-claude-opus"));
+    let mut handed = rt.matched_handovers().iter().any(|m| {
+        m.from.contains("picker-option-claude-opus") && m.to.contains("model-name-claude-opus")
+    });
     for _ in 0..120 {
         rt.frame(1.0 / 60.0);
         handed |= rt.matched_handovers().iter().any(|m| {
-            m.from.contains("picker-option-claude-opus") && m.to.contains("chip-claude-opus")
+            m.from.contains("picker-option-claude-opus") && m.to.contains("model-name-claude-opus")
         });
     }
     rt.update(|h, _| assert_eq!(h.composer.model.as_deref(), Some("claude-opus")));

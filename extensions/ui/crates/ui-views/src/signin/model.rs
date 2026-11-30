@@ -7,8 +7,16 @@ use systemprompt_harness::client::core::Phase;
 use systemprompt_harness::client::sign_in::{SignInFault, SignInState, SignInStep};
 use systemprompt_ui_components::theme::rune::TextEdit;
 
-use crate::composer::Insets;
 use crate::transcript::RowRef;
+
+/// What the window reserves at its bottom edge: the on-screen keyboard and
+/// the system's safe area, both in points. Sign-in sits outside the frame,
+/// so it lifts its own surface clear of them.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Insets {
+    pub keyboard: f32,
+    pub safe_bottom: f32,
+}
 
 /// Why the address the person typed cannot be used.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

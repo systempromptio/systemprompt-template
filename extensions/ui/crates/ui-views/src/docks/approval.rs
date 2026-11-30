@@ -10,8 +10,8 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, row, text};
 
 use super::{DockHost, DockIntent, strings};
-use crate::pickers::key_hints;
-use crate::transcript::{PendingApproval, RowRef, approval_card};
+use crate::look::key_hints;
+use crate::transcript::{PendingApproval, RowRef};
 
 // Why: the card under it already names the request; the dock's own line
 // says which rule asks for it.
@@ -34,7 +34,7 @@ fn widen_button<S: 'static>(
     let call = RowRef(approval.call.clone());
     let send = host.send;
     let el = ButtonProps::new(format!("widen-{}", approval.call), strings::ALWAYS_ASK)
-        .kind(ButtonKind::Ghost)
+        .kind(ButtonKind::Secondary)
         .disabled(approval.phase.in_flight() || approval.request.always.is_empty())
         .view(t, move |state: &mut S| {
             send(state, DockIntent::Widen(call.clone()))
@@ -105,22 +105,18 @@ fn widen_confirm<S: 'static>(
     )
 }
 
+// Why: the dock's lines around the card: the rule that asks above it, and
+// below it Always allow (or its confirm step) with the keys that answer.
 pub fn approval_dock<S: 'static>(
     t: &Tokens,
     approval: &PendingApproval,
     widening: bool,
     size: SizeClass,
     host: DockHost<S>,
-) -> El {
+) -> (El, El) {
     let s = &t.layout.space;
-    let mut body = col()
-        .key(format!("dock-approval-{}", approval.call))
-        .w_full()
-        .gap(s.sm)
-        .child(header(t, approval))
-        .child(approval_card(t, approval, size, host.card));
-    body = if widening {
-        body.child(widen_confirm(t, approval, size, host))
+    let foot = if widening {
+        widen_confirm(t, approval, size, host)
     } else {
         let hints: &[(&str, &str)] = &[
             ("Enter", strings::APPROVE),
@@ -136,7 +132,7 @@ pub fn approval_dock<S: 'static>(
         if !size.is_compact() {
             foot = foot.child(row().grow(1.0)).child(key_hints(t, hints));
         }
-        body.child(foot)
+        foot
     };
-    body
+    (header(t, approval), foot)
 }

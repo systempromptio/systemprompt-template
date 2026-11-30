@@ -2,7 +2,9 @@
 //! rows, the approvals awaiting an answer, the rows the reader opened, and
 //! whether the reader is at the end.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
+
+use systemprompt_harness::client::optimistic::QueueView;
 
 use super::approval::{ApprovalPhase, PendingApproval};
 use super::rows::TranscriptRows;
@@ -20,7 +22,35 @@ pub enum Load {
     Offline,
 }
 
-/// One open transcript's state.
+/// When the content shown offline was saved, the clock it is read against,
+/// and why the live session is out of reach.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Saved {
+    pub at_ms: i64,
+    pub now_ms: i64,
+    pub cause: String,
+}
+
+/// What a row of a saved transcript was, for the loading shape.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ShapeKind {
+    User,
+    Reply,
+    Tool,
+    Other,
+}
+
+/// One row of the last saved transcript: its kind and its measured height,
+/// so loading draws the shape the content will fill.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ShapeRow {
+    pub kind: ShapeKind,
+    pub height: f32,
+}
+
+/// One open transcript's state. `denial_rules` names, by call, the rule
+/// that held a refused call where the host knows it (core's refusal carries
+/// the reason only); `queue` is core's offline outbox as data.
 #[derive(Debug, Clone, PartialEq)]
 pub struct TranscriptState {
     pub load: Load,
@@ -29,6 +59,10 @@ pub struct TranscriptState {
     pub expanded: BTreeSet<String>,
     pub following: bool,
     pub unseen: usize,
+    pub denial_rules: BTreeMap<String, String>,
+    pub saved: Option<Saved>,
+    pub queue: Option<QueueView>,
+    pub shape: Vec<ShapeRow>,
 }
 
 impl Default for TranscriptState {
@@ -40,6 +74,10 @@ impl Default for TranscriptState {
             expanded: BTreeSet::new(),
             following: true,
             unseen: 0,
+            denial_rules: BTreeMap::new(),
+            saved: None,
+            queue: None,
+            shape: Vec::new(),
         }
     }
 }
@@ -58,6 +96,21 @@ impl TranscriptState {
             },
             TranscriptIntent::Approve(RowRef(call)) => self.answer(call, ApprovalPhase::Approving),
             TranscriptIntent::Deny(RowRef(call)) => self.answer(call, ApprovalPhase::Denying),
+            TranscriptIntent::AlwaysAllow(RowRef(call)) => {
+                self.step(call, ApprovalPhase::ConfirmingAlways, |p| {
+                    matches!(p, ApprovalPhase::Asking | ApprovalPhase::Refused { .. })
+                })
+            },
+            TranscriptIntent::CancelAlways(RowRef(call)) => {
+                self.step(call, ApprovalPhase::Asking, |p| {
+                    matches!(p, ApprovalPhase::ConfirmingAlways)
+                })
+            },
+            TranscriptIntent::ApproveAlways(RowRef(call)) => {
+                self.step(call, ApprovalPhase::ApprovingAlways, |p| {
+                    matches!(p, ApprovalPhase::ConfirmingAlways)
+                })
+            },
             TranscriptIntent::JumpToEnd => {
                 self.following = true;
                 self.unseen = 0;
@@ -70,9 +123,17 @@ impl TranscriptState {
     }
 
     fn answer(&mut self, call: &str, phase: ApprovalPhase) -> bool {
+        self.step(call, phase, |p| {
+            matches!(p, ApprovalPhase::Asking | ApprovalPhase::Refused { .. })
+        })
+    }
+
+    // Why: a request moves only from the phases that offer the press, so a
+    // second press on an answer in flight or settled sends nothing new.
+    fn step(&mut self, call: &str, to: ApprovalPhase, from: fn(&ApprovalPhase) -> bool) -> bool {
         match self.approvals.iter_mut().find(|a| a.call == call) {
-            Some(approval) if !approval.phase.in_flight() => {
-                approval.phase = phase;
+            Some(approval) if from(&approval.phase) => {
+                approval.phase = to;
                 true
             },
             _ => false,
@@ -98,6 +159,14 @@ impl TranscriptState {
     // Why: the server confirmed the answer; the request leaves the list.
     pub fn confirm(&mut self, call: &str) {
         self.approvals.retain(|a| a.call != call);
+    }
+
+    // Why: the instance recorded an outcome (here, on another client, or a
+    // timeout); the card stays, settled, until the host drops it.
+    pub fn settle(&mut self, call: &str, phase: ApprovalPhase) {
+        if let Some(approval) = self.approvals.iter_mut().find(|a| a.call == call) {
+            approval.phase = phase;
+        }
     }
 
     // Why: the server refused the answer; the request rolls back to asking,

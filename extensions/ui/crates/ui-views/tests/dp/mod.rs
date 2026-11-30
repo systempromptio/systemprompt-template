@@ -13,16 +13,15 @@ pub mod fixture;
 use systemprompt_engine::run::{ModelSpec, Protocol};
 use systemprompt_ui_views::components::size_class::SizeClass;
 use systemprompt_ui_views::components::theme::rune::{
-    Cx, El, ElementInfo, Env, Key, KeyEvent, Mods, Runtime, col, row, text,
+    Cx, El, ElementInfo, Env, Key, KeyEvent, Mods, Runtime, col,
 };
 use systemprompt_ui_views::components::theme::{Embedded, Tokens, UiTheme};
 use systemprompt_ui_views::composer::{
-    ComposerHost, ComposerIntent, ComposerState, Insets, Placement, composer,
+    ComposerHost, ComposerIntent, ComposerState, Placement, composer,
 };
 use systemprompt_ui_views::docks::{DockHost, DockIntent, DockState, dock, with_composer};
 use systemprompt_ui_views::pickers::{
-    PickerHost, PickerIntent, PickerKind, PickerList, PickerParts, PickerState, chip_match,
-    model_items, picker,
+    PickerHost, PickerIntent, PickerKind, PickerList, PickerParts, PickerState, model_items, picker,
 };
 use systemprompt_ui_views::transcript::{
     TranscriptHost, TranscriptIntent, TranscriptState, transcript,
@@ -161,37 +160,9 @@ const C_HOST: ComposerHost<DpHost> = ComposerHost {
     send: apply_c,
 };
 
-// Why: the composer's chip carries no matched id yet (asked of the
-// composer's owner in the hand-off), so the host draws the chosen model's
-// name with the id the picker row flies to, as the chip will.
-fn chip(host: &DpHost) -> Option<El> {
-    let id = host.composer.model.as_deref()?;
-    let t = host.tokens();
-    let label = text(id.to_owned())
-        .key(format!("chip-{id}"))
-        .font(t.kit.ty.ui)
-        .color(t.kit.c.text_muted);
-    Some(
-        row()
-            .key("chip-stand-in")
-            .child(
-                label
-                    .matched(chip_match(PickerKind::Model, id)?)
-                    .matched_motion(t.motion.morph),
-            )
-            .child(row().grow(1.0)),
-    )
-}
-
 pub fn dp_view(host: &DpHost, _: &mut Cx<DpHost>) -> El {
     let t = host.tokens();
-    let docked = composer(
-        t,
-        &host.composer,
-        C_HOST,
-        host.size,
-        Placement::Docked(Insets::default()),
-    );
+    let docked = composer(t, &host.composer, C_HOST, host.size, Placement::Docked);
     let parts = PickerParts {
         list: &host.list,
         size: host.size,
@@ -203,7 +174,6 @@ pub fn dp_view(host: &DpHost, _: &mut Cx<DpHost>) -> El {
         .h_full()
         .fill(t.kit.c.page)
         .child(transcript(t, &host.transcript, T_HOST, host.size))
-        .children(chip(host))
         .child(with_composer(
             t,
             dock(t, &host.dock, host.size, D_HOST, host.offline),

@@ -77,6 +77,15 @@ pub fn transcript_bindings() -> Vec<Binding<TranscriptIntent>> {
         chord(TranscriptIntent::ToggleRow, "Space"),
         chord(TranscriptIntent::Approve, APPROVE_KEYS),
         chord(TranscriptIntent::Deny, DENY_KEYS),
+        palette(
+            TranscriptIntent::AlwaysAllow,
+            "Always allow requests like this",
+        ),
+        palette(
+            TranscriptIntent::CancelAlways,
+            "Keep asking for requests like this",
+        ),
+        palette(TranscriptIntent::ApproveAlways, "Confirm always allow"),
         chord(TranscriptIntent::Retry, "Cmd+R"),
         chord(TranscriptIntent::JumpToEnd, "Cmd+Down"),
         palette(TranscriptIntent::JumpToEnd, "Jump to the latest message"),

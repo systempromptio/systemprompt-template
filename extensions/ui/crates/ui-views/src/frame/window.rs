@@ -104,6 +104,14 @@ pub fn frame<K, S: 'static>(
         .pb(bottom)
         .pl(left)
         .fill(t.kit.c.bg_base);
+    // Why: while the frame is gated (sign-in) the gate is the whole window:
+    // no title bar, sidebar or project text behind it.
+    if model.gated
+        && let Some(gate) = parts.gate.take()
+    {
+        let gate = col().key("gate").w_full().grow(1.0).child(gate);
+        return root.child(gate);
+    }
     let root = if size.is_compact() {
         compact(t, model, parts, &events, root)
     } else if size.is_wide() {
@@ -138,7 +146,6 @@ fn regular<K>(
         header,
         main,
         composer,
-        gate,
         inspector,
         ..
     } = parts;
@@ -151,31 +158,26 @@ fn regular<K>(
         .h_full()
         .motion(spring)
         .child(titlebar);
-    let column = match (model.gated, gate) {
-        (true, Some(gate)) => column.child(col().key("gate").w_full().grow(1.0).child(gate)),
-        _ => {
-            let surface = Surface::new("main-surface")
-                .elevation(Elevation::Raised)
-                .notch(Notch::Medium)
-                .build(t)
-                .grow(1.0)
-                .w_full()
-                .padding(s.none)
-                .gap(s.none)
-                .clip_soft(s.none)
-                .child(header.unwrap_or_else(|| header::slot(t, size)))
-                .child(reading(t, home, main, composer, s.lg));
-            column.child(
-                col()
-                    .key("main-inset")
-                    .w_full()
-                    .grow(1.0)
-                    .px(s.xs)
-                    .pb(s.xs)
-                    .child(surface),
-            )
-        },
-    };
+    let surface = Surface::new("main-surface")
+        .elevation(Elevation::Raised)
+        .notch(Notch::Medium)
+        .build(t)
+        .grow(1.0)
+        .w_full()
+        .padding(s.none)
+        .gap(s.none)
+        .clip_soft(s.none)
+        .child(header.unwrap_or_else(|| header::slot(t, size)))
+        .child(reading(t, home, main, composer, s.lg));
+    let column = column.child(
+        col()
+            .key("main-inset")
+            .w_full()
+            .grow(1.0)
+            .px(s.xs)
+            .pb(s.xs)
+            .child(surface),
+    );
     let mut body = row()
         .key("body")
         .w_full()
@@ -195,7 +197,6 @@ fn compact<K, S: 'static>(
     events: &FrameEvents<S>,
     root: El,
 ) -> El {
-    let s = &t.layout.space;
     let home = matches!(model.main, MainArea::Home);
     let send = events.send;
     let width = if parts.width > 0.0 {
@@ -209,7 +210,6 @@ fn compact<K, S: 'static>(
         header,
         main,
         composer,
-        gate,
         inspector,
         drawer: state,
         drawer_edge_drag,
@@ -223,19 +223,16 @@ fn compact<K, S: 'static>(
         .h_full()
         .fill(t.kit.c.surface_raised)
         .child(titlebar);
-    let page = match (model.gated, gate) {
-        (true, Some(gate)) => page.child(col().key("gate").w_full().grow(1.0).child(gate)),
-        _ => page
-            .child(match (header, &model.main) {
-                (Some(h), MainArea::Session(_)) => with_details(t, h, inspector.is_some(), send),
-                (Some(h), _) => h,
-                (None, _) => row()
-                    .key("header-row")
-                    .w_full()
-                    .child(header::slot(t, SizeClass::Compact)),
-            })
-            .child(reading(t, home, main, composer, s.md)),
-    };
+    let page = page
+        .child(match (header, &model.main) {
+            (Some(h), MainArea::Session(_)) => with_details(t, h, inspector.is_some(), send),
+            (Some(h), _) => h,
+            (None, _) => row()
+                .key("header-row")
+                .w_full()
+                .child(header::slot(t, SizeClass::Compact)),
+        })
+        .child(reading(t, home, main, composer, phone_gutter(t)));
     let d = Compact {
         state,
         access: events.drawer,
@@ -252,6 +249,15 @@ fn compact<K, S: 'static>(
 // composer docked at its foot; on the home state `main` is the empty
 // session (the greeting, the composer and its suggestions), centred in the
 // page. `gutter` keeps the column off the surface's edges.
+// Why: a phone's reading column keeps at least 16 pt from the screen's
+// edges whatever spacing step the brand declares (Graphite's md is 8 pt),
+// so text never runs to the glass.
+const PHONE_GUTTER: f32 = 16.0;
+
+pub(super) fn phone_gutter(t: &Tokens) -> f32 {
+    t.layout.space.md.max(PHONE_GUTTER)
+}
+
 fn reading(t: &Tokens, home: bool, main: El, composer: Option<El>, gutter: f32) -> El {
     let s = &t.layout.space;
     let mut column = col()

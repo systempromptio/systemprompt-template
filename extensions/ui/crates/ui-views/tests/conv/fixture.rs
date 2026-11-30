@@ -8,13 +8,20 @@ use systemprompt_engine::store::{
 };
 use systemprompt_engine::tools::PermissionRequest;
 use systemprompt_ui_views::transcript::{
-    ApprovalPhase, Load, PendingApproval, Source, TranscriptRows, TranscriptState,
+    ApprovalFacts, ApprovalPhase, Load, PendingApproval, Source, TranscriptRows, TranscriptState,
 };
 
 // Why: midday, so a message a day and a half old falls on the day before
 // yesterday by both the calendar and the clock.
 pub const NOW: i64 = 1_764_504_000_000;
 const MINUTE: i64 = 60_000;
+
+// Why: what core's phone approval view carries (the agent, the expiry) and
+// what a host would hold for the rule, so the pictures show the whole card.
+pub const AGENT: &str = "developer_agent";
+pub const ASK_RULE: &str = "Ask before reading environment files";
+pub const ROOT: &str = "/work/enterprise-demo/**";
+pub const DENY_RULE: &str = "No production secrets for the developer role";
 const DAY: i64 = 86_400_000;
 
 pub struct Convo {
@@ -145,9 +152,14 @@ impl Convo {
             request: PermissionRequest {
                 permission: "read".to_owned(),
                 patterns: vec![pattern.to_owned()],
-                always: Vec::new(),
+                always: vec![ROOT.to_owned()],
                 title: title.to_owned(),
                 metadata: JsonMap::new().into(),
+            },
+            facts: ApprovalFacts {
+                agent: Some(AGENT.to_owned()),
+                rule: Some(ASK_RULE.to_owned()),
+                lapses_in_ms: Some(4 * MINUTE),
             },
             phase: ApprovalPhase::Asking,
         });
@@ -324,7 +336,7 @@ pub fn policy() -> TranscriptState {
     c.reply(Reply::done(
         vec![
             tool(
-                shell,
+                shell.clone(),
                 "shell",
                 policy_denied(
                     obj(&[("command", "cat /etc/secrets/prod.env")]),
@@ -335,7 +347,11 @@ pub fn policy() -> TranscriptState {
         ],
         2_140,
     ));
-    c.state()
+    let mut state = c.state();
+    state
+        .denial_rules
+        .insert(shell.as_str().to_owned(), DENY_RULE.to_owned());
+    state
 }
 
 pub fn failed_reply(kind: MessageErrorKind) -> TranscriptState {

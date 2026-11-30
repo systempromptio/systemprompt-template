@@ -1,12 +1,13 @@
 //! A tool call's row: its state glyph, the tool's name, its subject in mono
-//! (a path cut in the middle so both ends stay) and the duration at the
-//! trailing edge in tabular figures, on one line that opens the call in
-//! place; under it, when the call was refused or failed, the cause and the
-//! next step in words. A run of consecutive calls reads as one group: one
-//! quiet fill, rounded at the run's ends, with a hairline between rows.
+//! (cut at its head when it is long, so the target at its tail stays; a
+//! refused call's subject wraps whole) and the duration at the trailing edge
+//! in tabular figures, on one line that is one target across the column and
+//! opens the call in place; under it, when the call was refused or failed,
+//! the rule that held it, the cause and the next step in words. A run of
+//! consecutive calls reads as one group: one quiet fill, rounded at the run's
+//! ends, with a hairline between rows.
 
 use systemprompt_harness::client::screen::transcript::{Outcome, Phase};
-use systemprompt_ui_components::badge::Badge;
 use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::indicators::StatusDot;
 use systemprompt_ui_components::motion;
@@ -84,7 +85,30 @@ fn mark(t: &Tokens, phase: &Phase) -> El {
     }
 }
 
-pub fn tool<S: 'static>(ctx: &Ctx<'_, S>, call: &ToolRow, run: Run) -> El {
+// Why: a status label in the tone's own tint with no outline, so the
+// warning of a refusal never reads as a focus ring.
+fn tag(t: &Tokens, tone: Tone, words: &'static str) -> El {
+    let c = tone.colors(t);
+    let s = &t.layout.space;
+    row()
+        .key("tool-tag")
+        .role("text")
+        .label(words)
+        .px(s.xs)
+        .radius(t.kit.radius.xs)
+        .fill(c.bg)
+        .shrink()
+        .min_w(s.none)
+        .child(
+            text(words)
+                .font(t.kit.ty.small_medium)
+                .color(c.fg)
+                .truncate()
+                .a11y_hidden(),
+        )
+}
+
+pub fn tool<S: 'static>(ctx: &Ctx<'_, S>, call: &ToolRow, run: Run, rule: Option<&str>) -> El {
     let Ctx {
         t,
         key,
@@ -115,22 +139,25 @@ pub fn tool<S: 'static>(ctx: &Ctx<'_, S>, call: &ToolRow, run: Run) -> El {
                 .color(k.c.text_base)
                 .a11y_hidden(),
         );
-    if let Some(subject) = &summary.subject {
-        line = line.child(
-            text(subject.clone())
-                .key("tool-subject")
-                .font(k.ty.mono)
-                .color(k.c.text_muted)
-                .truncate_middle()
-                .shrink()
-                .min_w(s.none)
-                .a11y_hidden(),
-        );
-    }
-    line = line.child(row().grow(1.0));
     let failure = outcome(&summary.phase);
+    let refused = failure
+        .as_ref()
+        .is_some_and(|(tone, ..)| *tone == Tone::Warning);
+    if let Some(subject) = &summary.subject {
+        let el = text(subject.clone())
+            .key("tool-subject")
+            .font(k.ty.mono)
+            .color(k.c.text_muted)
+            .shrink()
+            .min_w(s.none)
+            .a11y_hidden();
+        if !refused {
+            line = line.child(el.truncate_head());
+        }
+    }
+    line = line.child(row().grow(1.0).min_w(s.none));
     if let Some((tone, title, _)) = &failure {
-        line = line.child(Badge::new(*title).tone(*tone).build(t));
+        line = line.child(tag(t, *tone, title));
     } else if let Some(ms) = summary.duration_ms {
         line = line.child(
             text(strings::duration(ms))
@@ -153,7 +180,7 @@ pub fn tool<S: 'static>(ctx: &Ctx<'_, S>, call: &ToolRow, run: Run) -> El {
         .label(strings::toggle(&format!("{name} {subject}"), open))
         .expanded(open)
         .focusable(true)
-        .min_h(size.hit_target(t))
+        .min_h(look::hit(t, size))
         .px(s.sm)
         .hover_fill(k.c.hover)
         .on_press(move |state: &mut S| send(state, TranscriptIntent::ToggleRow(target.clone())));
@@ -185,15 +212,46 @@ pub fn tool<S: 'static>(ctx: &Ctx<'_, S>, call: &ToolRow, run: Run) -> El {
         } else {
             k.c.text_muted
         };
+        // Why: the cause sits as far from the card's foot as the line sits
+        // from its head, so the words never touch the edge.
+        let mut cause = col()
+            .key("tool-cause")
+            .w_full()
+            .px(s.sm)
+            .pb(s.sm)
+            .gap(s.xxs)
+            .live_region(LiveRegion::Polite);
+        // Why: a refused call's subject is the governed target, so it takes
+        // a line of its own and wraps whole rather than being cut.
+        if refused && let Some(subject) = &summary.subject {
+            cause = cause.child(
+                text(subject.clone())
+                    .key("tool-subject")
+                    .font(k.ty.mono)
+                    .color(k.c.text_base)
+                    .wrap()
+                    .w_full(),
+            );
+        }
+        if let Some(rule) = rule {
+            cause = cause.child(
+                text(strings::held_by(rule))
+                    .key("tool-rule")
+                    .font(k.ty.small_medium)
+                    .color(k.c.text_base)
+                    .wrap()
+                    .w_full(),
+            );
+        }
         el = el.child(
-            text(words)
-                .key("tool-cause")
-                .font(k.ty.small)
-                .color(ink)
-                .wrap()
-                .w_full()
-                .px(s.sm)
-                .live_region(LiveRegion::Polite),
+            cause.child(
+                text(words)
+                    .key("tool-cause-words")
+                    .font(k.ty.small)
+                    .color(ink)
+                    .wrap()
+                    .w_full(),
+            ),
         );
     }
     if open {

@@ -155,7 +155,7 @@ fn the_action_row_is_one_line_at_control_height() {
         let send = find(&rt, "send");
         let line = centre_y(&send);
         let control = if compact {
-            t.layout.min_hit_target
+            t.layout.min_hit_target.max(crate::conv::TOUCH)
         } else {
             send.rect[3]
         };

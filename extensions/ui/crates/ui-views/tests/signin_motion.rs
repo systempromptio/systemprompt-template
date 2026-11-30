@@ -101,12 +101,6 @@ const ALLOW: &[AllowRow] = &[
         "step-slide-reduced",
         "reduced motion lands the surface's height at once",
     ),
-    AllowRow::new(
-        "jump",
-        "signin-top",
-        "step-slide-reduced",
-        "reduced motion lands the step's height at once",
-    ),
     // Why: a flight turned back half way hands the mark's velocity to the
     // return flight, so it carries on a few points before turning: Rune's
     // matched handover keeps velocity by design, and graphite's short morph
@@ -115,23 +109,9 @@ const ALLOW: &[AllowRow] = &[
         "reversal",
         "signin-mark",
         "mark-flight-reversed",
-        "the return flight keeps the outbound velocity",
+        "rune 7b4354b flights.rs:387 hands a reversed flight its outbound velocity",
     )
-    .max(4),
-    AllowRow::new(
-        "bad-handover",
-        "brand-mark",
-        "mark-flight-reversed/graphite",
-        "graphite's morph spring outruns the return's first frame",
-    )
-    .max(2),
-    AllowRow::new(
-        "pop-out",
-        "brand-mark",
-        "mark-flight-reversed/graphite",
-        "follows the handover above",
-    )
-    .max(2),
+    .max(8),
 ];
 
 #[test]

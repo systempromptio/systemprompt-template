@@ -71,6 +71,9 @@ pub(super) fn notice_row<S: 'static>(
         .w_full()
         .min_h(two_line_height(t, size))
         .px(s.sm)
+        // Why: one space step above and below the two lines, so a row reads
+        // as an item in a list rather than as running text.
+        .py(s.xs)
         .gap(s.sm)
         .center_y()
         .radius(k.radius.md)
