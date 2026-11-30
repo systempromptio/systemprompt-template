@@ -11,9 +11,6 @@ use crate::feedback::Tone;
 use crate::theme::Tokens;
 use crate::theme::rune::{El, LiveRegion};
 
-// Why: the theme has no toast timeout token (listed in the hand-off); six
-// seconds leaves time to read a two-line toast and reach its undo.
-const DEFAULT_TIMEOUT: f64 = 6.0;
 const DEFAULT_VISIBLE: usize = 3;
 
 /// What a queued toast says and does.
@@ -33,7 +30,9 @@ impl ToastSpec {
             title: title.into(),
             description: None,
             undo: None,
-            timeout: DEFAULT_TIMEOUT,
+            // Why: the timeout does not vary by scheme, so the light tokens
+            // of the installed theme stand for both.
+            timeout: crate::theme::current().tokens(false).motion.toast_timeout,
         }
     }
 
