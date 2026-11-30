@@ -1,0 +1,199 @@
+//! The live app: the desktop host's default run mode, against a real
+//! instance. The sign-in gate until an account is signed in, then the
+//! project's sessions in the sidebar, the open session's transcript kept
+//! current as the reply streams in, the composer, the approval dock and the
+//! model picker. Destinations this host does not drive live (Drive, Brain,
+//! Governance, Settings, Notifications) are absent rather than drawn from
+//! fixtures.
+//!
+//! The state is plain data with a reducer: a press calls an intent handler
+//! (`intents`, `gate`), a result from the tokio side arrives as an
+//! [`Event`] (`reduce`), and anything that needs the services is queued as
+//! an [`Effect`] that `runner` carries out. Nothing here needs a window or
+//! a runtime, so the reducer is tested on its own.
+
+pub mod approvals;
+pub mod effect;
+pub mod gate;
+pub mod intents;
+pub mod launch;
+pub mod open;
+pub mod paths;
+pub mod prefs;
+pub mod reduce;
+pub mod runner;
+pub mod services;
+#[cfg(test)]
+mod tests;
+pub mod view;
+
+use std::collections::{HashMap, HashSet};
+use std::path::PathBuf;
+
+use systemprompt_device::accounts::AccountsSnapshot;
+use systemprompt_device::view::SyncStatus;
+use systemprompt_engine::run::{ModelSpec, RunStatus};
+use systemprompt_engine::store::SessionId;
+use systemprompt_harness::client::screen::sidebar::SessionList;
+use systemprompt_harness::client::screen::window_restore::WindowRestore;
+use systemprompt_ui_views::components::drawer::DrawerState;
+use systemprompt_ui_views::components::theme::rune::TextEdit;
+use systemprompt_ui_views::composer::ComposerState;
+use systemprompt_ui_views::docks::DockState;
+use systemprompt_ui_views::pickers::PickerState;
+use systemprompt_ui_views::transcript::TranscriptState;
+
+pub use effect::{Effect, Event};
+pub use gate::Gate;
+pub use open::OpenSession;
+pub use prefs::Prefs;
+
+/// What the window starts from: the accounts as saved, the project the
+/// sessions belong to, the saved window and the brand's default instance.
+#[derive(Debug, Clone, Default)]
+pub struct Start {
+    pub accounts: AccountsSnapshot,
+    pub project: PathBuf,
+    pub prefs: Prefs,
+    pub default_instance: String,
+}
+
+pub struct LiveApp {
+    pub gate: Option<Gate>,
+    pub address: TextEdit,
+    pub accounts: AccountsSnapshot,
+    pub sync: Option<SyncStatus>,
+    pub project: PathBuf,
+    pub sessions: SessionList,
+    pub listing: bool,
+    pub expanded: HashSet<SessionId>,
+    pub statuses: HashMap<SessionId, RunStatus>,
+    pub open: Option<OpenSession>,
+    pub transcript: TranscriptState,
+    pub composer: ComposerState,
+    pub dock: DockState,
+    // Why: the calls in the dock, and those this window answered and
+    // awaits the engine's word on; the dock keeps no list a host can read.
+    pub docked: HashSet<String>,
+    pub answering: HashSet<String>,
+    pub picker: PickerState,
+    pub models: Vec<ModelSpec>,
+    pub models_loaded: bool,
+    pub model: Option<String>,
+    pub recent_models: Vec<String>,
+    pub drawer: DrawerState,
+    pub inspector_drawer: DrawerState,
+    pub search: TextEdit,
+    pub window: WindowRestore,
+    pub trusting: bool,
+    // Why: the signed-in work (the list, the models) has started.
+    pub live: bool,
+    // Why: the session the last window had open, selected once the list
+    // that holds it arrives.
+    pub restore: Option<SessionId>,
+    outbox: Vec<Effect>,
+}
+
+impl LiveApp {
+    #[must_use]
+    pub fn new(start: Start) -> Self {
+        let Start {
+            accounts,
+            project,
+            prefs,
+            default_instance,
+        } = start;
+        let window = prefs.window.clone().unwrap_or_else(prefs::first_window);
+        let restore = window.route.as_deref().and_then(|r| SessionId::parse(r).ok());
+        let mut drawer = DrawerState::default();
+        if window.sidebar.open {
+            drawer.open();
+        }
+        let address = gate::first_address(&accounts, &default_instance);
+        let mut app = Self {
+            gate: None,
+            address: TextEdit::new(address),
+            sync: None,
+            project,
+            sessions: SessionList::default(),
+            listing: false,
+            expanded: HashSet::new(),
+            statuses: HashMap::new(),
+            open: None,
+            transcript: TranscriptState::default(),
+            composer: ComposerState {
+                model: None,
+                ..ComposerState::default()
+            },
+            dock: DockState::default(),
+            docked: HashSet::new(),
+            answering: HashSet::new(),
+            picker: PickerState::default(),
+            models: Vec::new(),
+            models_loaded: false,
+            model: prefs.model,
+            recent_models: prefs.recent_models,
+            drawer,
+            inspector_drawer: DrawerState::default(),
+            search: TextEdit::default(),
+            window,
+            trusting: false,
+            live: false,
+            restore,
+            outbox: Vec::new(),
+            accounts: AccountsSnapshot::default(),
+        };
+        app.on_accounts(accounts);
+        app
+    }
+
+    pub fn push(&mut self, effect: Effect) {
+        self.outbox.push(effect);
+    }
+
+    pub fn take_effects(&mut self) -> Vec<Effect> {
+        std::mem::take(&mut self.outbox)
+    }
+
+    #[must_use]
+    pub fn current(&self) -> Option<&SessionId> {
+        self.open.as_ref().map(|open| &open.id)
+    }
+
+    #[must_use]
+    pub const fn sidebar_open(&self) -> bool {
+        self.window.sidebar.open
+    }
+
+    // Why: the model a send goes to, by its display name for the chip and
+    // the header; the session's own model until the person picks one.
+    #[must_use]
+    pub fn model_name(&self) -> Option<&str> {
+        let id = self.model.as_deref().or_else(|| {
+            self.open
+                .as_ref()
+                .and_then(|o| o.session.as_ref())
+                .and_then(|s| s.model.as_deref())
+        })?;
+        Some(
+            self.models
+                .iter()
+                .find(|m| m.id == id)
+                .map_or(id, |m| m.name.as_str()),
+        )
+    }
+
+    // Why: what the window saves: core's window restore with the open
+    // session as its route, and the choices the next launch starts from.
+    #[must_use]
+    pub fn prefs(&self) -> Prefs {
+        let mut window = self.window.clone();
+        window.route = self.current().map(|id| id.as_str().to_owned());
+        Prefs {
+            window: Some(window),
+            project: Some(self.project.clone()),
+            model: self.model.clone(),
+            recent_models: self.recent_models.clone(),
+        }
+    }
+}
