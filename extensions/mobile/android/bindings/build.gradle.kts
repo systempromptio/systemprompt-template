@@ -37,8 +37,11 @@ val rustlsPlatformVerifierVersion = providers.of(RustlsVersion::class.java) {
     parameters.lockFile.set(layout.projectDirectory.file("../../../ui/Cargo.lock"))
 }
 
-/** Rune's Kotlin host, copied from the checkout cargo resolved, as generated source. */
-abstract class RuneKotlinTask : DefaultTask() {
+/**
+ * Kotlin made outside Gradle (Rune's host, copied from the checkout cargo resolved, and the UniFFI
+ * bindings), synced into a task output so it is registered as generated source.
+ */
+abstract class GeneratedKotlinTask : DefaultTask() {
     @get:InputDirectory
     abstract val source: DirectoryProperty
 
@@ -84,7 +87,6 @@ android {
 
     sourceSets {
         getByName("main") {
-            kotlin.directories.add(generatedBindings.get().asFile.path)
             jniLibs.directories.add(nativeLibraries.get().asFile.path)
         }
     }
@@ -126,15 +128,25 @@ tasks.named("preBuild") { dependsOn(bindingsPresent) }
 // Why: Rune's Kotlin is registered as generated source, so the Kotlin compiler
 // builds it while lint, which reads no generated source by default, judges
 // only this repository's code; it is Rune's at the pinned rev.
-val runeKotlin = tasks.register<RuneKotlinTask>("runeKotlin") {
+val runeKotlin = tasks.register<GeneratedKotlinTask>("runeKotlin") {
     dependsOn(bindingsPresent)
     source.set(runeSource)
     outputDirectory.set(layout.buildDirectory.dir("generated/rune/kotlin"))
 }
 
+// Why: the UniFFI bindings are registered the same way, so lint (with
+// checkDependencies and warningsAsErrors in the app) does not judge the
+// generator's code either.
+val uniffiKotlin = tasks.register<GeneratedKotlinTask>("uniffiKotlin") {
+    dependsOn(bindingsPresent)
+    source.set(generatedBindings)
+    outputDirectory.set(layout.buildDirectory.dir("generated/uniffi-sources/kotlin"))
+}
+
 androidComponents {
     onVariants { variant ->
-        variant.sources.kotlin?.addGeneratedSourceDirectory(runeKotlin, RuneKotlinTask::outputDirectory)
+        variant.sources.kotlin?.addGeneratedSourceDirectory(runeKotlin, GeneratedKotlinTask::outputDirectory)
+        variant.sources.kotlin?.addGeneratedSourceDirectory(uniffiKotlin, GeneratedKotlinTask::outputDirectory)
     }
 }
 

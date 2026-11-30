@@ -10,8 +10,9 @@ import uniffi.systemprompt_mobile.SignInPath
 
 /**
  * What a test or the screenshot tour starts the app with, so it signs in without typing: the instance, a
- * pairing code, a managed lock, a reported version, and whether the first manifest key is trusted unasked. Only the debug build reads them (src/debug's
- * [readLaunchArguments]); the release build's reader returns null whatever the intent holds.
+ * pairing code, a managed lock, a reported version, and whether the first manifest key is trusted unasked.
+ * Only the debug build reads them (src/debug's [readLaunchArguments]); the release build's reader returns
+ * null whatever the intent holds.
  */
 data class LaunchArguments(
     val instance: String? = null,
