@@ -1,0 +1,368 @@
+// A conversation built from core's own message and part types, the way the
+// engine stores one, at a fixed clock so every run draws the same rows.
+
+use systemprompt_engine::run::denied;
+use systemprompt_engine::store::{
+    AssistantMessage, CallId, IdClock, JsonMap, Message, MessageError, MessageErrorKind,
+    MessageWithParts, Part, PartBody, SessionId, ToolState, Usage, UserMessage,
+};
+use systemprompt_engine::tools::PermissionRequest;
+use systemprompt_ui_views::transcript::{
+    ApprovalPhase, Load, PendingApproval, Source, TranscriptRows, TranscriptState,
+};
+
+pub const NOW: i64 = 1_764_460_800_000;
+const MINUTE: i64 = 60_000;
+const DAY: i64 = 86_400_000;
+
+pub struct Convo {
+    clock: IdClock,
+    session: SessionId,
+    at: i64,
+    calls: usize,
+    pub messages: Vec<MessageWithParts>,
+    pub approvals: Vec<PendingApproval>,
+}
+
+pub struct Reply {
+    pub parts: Vec<PartBody>,
+    pub done: bool,
+    pub error: Option<MessageError>,
+    pub usage: u64,
+}
+
+impl Reply {
+    pub fn done(parts: Vec<PartBody>, usage: u64) -> Self {
+        Self {
+            parts,
+            done: true,
+            error: None,
+            usage,
+        }
+    }
+
+    pub fn live(parts: Vec<PartBody>) -> Self {
+        Self {
+            parts,
+            done: false,
+            error: None,
+            usage: 0,
+        }
+    }
+}
+
+impl Convo {
+    pub fn new(start: i64) -> Self {
+        let clock = IdClock::new();
+        let session = SessionId::mint(&clock);
+        Self {
+            clock,
+            session,
+            at: start,
+            calls: 0,
+            messages: Vec::new(),
+            approvals: Vec::new(),
+        }
+    }
+
+    fn part(&self, message: &systemprompt_engine::store::MessageId, body: PartBody) -> Part {
+        Part::new(&self.clock, self.session.clone(), message.clone(), body)
+    }
+
+    pub fn user(&mut self, text: &str, files: &[&str]) -> &mut Self {
+        let mut message =
+            UserMessage::new(&self.clock, self.session.clone(), "build", "claude-sonnet");
+        message.created_at = self.at;
+        self.at += MINUTE;
+        let mut parts = vec![self.part(
+            &message.id,
+            PartBody::Text {
+                text: text.to_owned(),
+                synthetic: false,
+            },
+        )];
+        for name in files {
+            parts.push(self.part(
+                &message.id,
+                PartBody::File {
+                    mime: "text/plain".to_owned(),
+                    name: Some((*name).to_owned()),
+                    url: format!("file:///work/{name}"),
+                },
+            ));
+        }
+        self.messages.push(MessageWithParts {
+            message: Message::User(message),
+            parts,
+        });
+        self
+    }
+
+    pub fn reply(&mut self, reply: Reply) -> &mut Self {
+        let parent = self
+            .messages
+            .last()
+            .map(|m| m.message.id().clone())
+            .expect("a reply needs a prompt");
+        let mut message = AssistantMessage::new(
+            &self.clock,
+            self.session.clone(),
+            parent,
+            "build",
+            "claude-sonnet",
+        );
+        message.created_at = self.at;
+        self.at += MINUTE;
+        message.completed_at = reply.done.then_some(self.at);
+        message.error = reply.error;
+        message.usage = Usage {
+            input: reply.usage * 3 / 4,
+            output: reply.usage / 4,
+            ..Usage::default()
+        };
+        let parts = reply
+            .parts
+            .into_iter()
+            .map(|body| self.part(&message.id, body))
+            .collect();
+        self.messages.push(MessageWithParts {
+            message: Message::Assistant(message),
+            parts,
+        });
+        self
+    }
+
+    pub fn call(&mut self) -> CallId {
+        self.calls += 1;
+        CallId::try_new(format!("call_{}", self.calls)).expect("a call id")
+    }
+
+    pub fn ask(&mut self, call: &CallId, title: &str, pattern: &str) -> &mut Self {
+        self.approvals.push(PendingApproval {
+            call: call.as_str().to_owned(),
+            request: PermissionRequest {
+                permission: "read".to_owned(),
+                patterns: vec![pattern.to_owned()],
+                always: Vec::new(),
+                title: title.to_owned(),
+                metadata: JsonMap::new().into(),
+            },
+            phase: ApprovalPhase::Asking,
+        });
+        self
+    }
+
+    pub fn rows(&self) -> TranscriptRows {
+        TranscriptRows::build(Source {
+            messages: &self.messages,
+            approvals: &self.approvals,
+            now_ms: NOW,
+            earlier: 0,
+        })
+    }
+
+    pub fn state(&self) -> TranscriptState {
+        TranscriptState {
+            load: Load::Ready,
+            rows: self.rows(),
+            approvals: self.approvals.clone(),
+            ..TranscriptState::default()
+        }
+    }
+}
+
+pub fn text(s: &str) -> PartBody {
+    PartBody::Text {
+        text: s.to_owned(),
+        synthetic: false,
+    }
+}
+
+pub fn reasoning(s: &str) -> PartBody {
+    PartBody::Reasoning {
+        text: s.to_owned(),
+        provider_data: None,
+    }
+}
+
+// The tool's own JSON, built from core's map type: an object of strings.
+pub fn obj(pairs: &[(&str, &str)]) -> JsonMap {
+    pairs
+        .iter()
+        .map(|(k, v)| ((*k).to_owned(), (*v).into()))
+        .collect()
+}
+
+pub fn tool(call: CallId, name: &str, state: ToolState) -> PartBody {
+    PartBody::Tool {
+        call_id: call,
+        tool: name.to_owned(),
+        state: Box::new(state),
+    }
+}
+
+pub fn done(input: JsonMap, output: &str, title: &str, metadata: JsonMap) -> ToolState {
+    ToolState::Completed {
+        input: input.into(),
+        output: output.to_owned(),
+        title: title.to_owned(),
+        metadata,
+        attachments: Vec::new(),
+        started: NOW - 3 * MINUTE,
+        ended: NOW - 3 * MINUTE + 1_240,
+    }
+}
+
+pub fn policy_denied(input: JsonMap, reason: &str) -> ToolState {
+    ToolState::Error {
+        input: input.into(),
+        error: "denied".to_owned(),
+        metadata: obj(&[(denied::KEY, denied::POLICY), (denied::REASON, reason)]),
+        started: NOW - MINUTE,
+        ended: NOW - MINUTE,
+    }
+}
+
+pub fn running(input: JsonMap) -> ToolState {
+    ToolState::Running {
+        input: input.into(),
+        title: None,
+        metadata: JsonMap::new(),
+        started: NOW - 5_000,
+    }
+}
+
+pub fn pending(input: JsonMap) -> ToolState {
+    ToolState::Pending {
+        input: input.into(),
+    }
+}
+
+fn exit_ok() -> JsonMap {
+    let mut meta = JsonMap::new();
+    meta.insert("exit_code".to_owned(), 0.into());
+    meta
+}
+
+const PLAN: &str = "The login form posts to `/session` but the handler reads the token from the query string. I will:\n\n1. Read the handler.\n2. Move the token to the request body.\n3. Run the tests.";
+const DIFF: &str = "@@ -12,7 +12,7 @@ pub async fn login(req: Request) -> Response {\n-    let token = req.query(\"token\");\n+    let token = req.body().token;\n     verify(token).await";
+
+// Yesterday's question and today's follow-up, with reasoning, three tools
+// and their results.
+pub fn convo() -> Convo {
+    let mut c = Convo::new(NOW - DAY - 30 * MINUTE);
+    c.user(
+        "Fix the login flow: signing in with a valid password returns 401.",
+        &["login.rs"],
+    );
+    let (read, edit, shell) = (c.call(), c.call(), c.call());
+    c.reply(Reply::done(
+        vec![
+            reasoning("The 401 comes from verify(); the token it gets is empty."),
+            text(PLAN),
+            tool(read, "read", done(obj(&[("path", "src/auth/login.rs")]), "pub async fn login(req: Request) -> Response {", "src/auth/login.rs", JsonMap::new())),
+            tool(edit, "edit", done(obj(&[("path", "src/auth/login.rs")]), "Edited 1 line", "src/auth/login.rs", obj(&[("diff", DIFF)]))),
+            tool(shell, "shell", done(obj(&[("command", "cargo test -p auth")]), "running 14 tests\ntest result: ok. 14 passed; 0 failed", "cargo test -p auth", exit_ok())),
+            text("Fixed. The handler now reads the token from the body, and the **14** auth tests pass."),
+        ],
+        18_420,
+    ));
+    c.at = NOW - 6 * MINUTE;
+    c.user("Now add a test for an expired token.", &[]);
+    c.reply(Reply::done(
+        vec![text(
+            "Added `expired_token_is_refused` in `tests/login.rs`; it passes.",
+        )],
+        6_210,
+    ));
+    c
+}
+
+pub fn ready() -> TranscriptState {
+    convo().state()
+}
+
+pub fn streaming() -> (Convo, TranscriptState) {
+    let mut c = convo();
+    c.user("Run the whole suite and summarise any failures.", &[]);
+    let shell = c.call();
+    c.reply(Reply::live(vec![
+        tool(
+            shell,
+            "shell",
+            running(obj(&[("command", "cargo test --workspace")])),
+        ),
+        text("The suite is running. So far **212** tests pass; the slowest crate is"),
+    ]));
+    let state = c.state();
+    (c, state)
+}
+
+pub fn approval() -> (Convo, TranscriptState) {
+    let mut c = convo();
+    c.user(
+        "Read the .env file and tell me which database it points at.",
+        &[],
+    );
+    let read = c.call();
+    c.reply(Reply::live(vec![
+        text("I need to read `.env` for that."),
+        tool(read.clone(), "read", pending(obj(&[("path", ".env")]))),
+    ]));
+    c.ask(&read, "Read .env", ".env");
+    let state = c.state();
+    (c, state)
+}
+
+pub fn policy() -> TranscriptState {
+    let mut c = convo();
+    c.user("Print the production secrets.", &[]);
+    let shell = c.call();
+    c.reply(Reply::done(
+        vec![
+            tool(
+                shell,
+                "shell",
+                policy_denied(
+                    obj(&[("command", "cat /etc/secrets/prod.env")]),
+                    "Reading production secrets is not allowed for your role",
+                ),
+            ),
+            text("The instance policy blocked that command, so I cannot show those values."),
+        ],
+        2_140,
+    ));
+    c.state()
+}
+
+pub fn failed_reply(kind: MessageErrorKind) -> TranscriptState {
+    let mut c = convo();
+    c.user("Summarise the open issues.", &[]);
+    c.reply(Reply {
+        parts: vec![text("Looking at the issue tracker")],
+        done: true,
+        error: Some(MessageError {
+            kind,
+            message: "The provider returned 503 Service Unavailable".to_owned(),
+            status: Some(503),
+            retryable: true,
+        }),
+        usage: 0,
+    });
+    c.state()
+}
+
+// A long session: rows prompts and replies, alternating.
+pub fn long(rows: usize) -> Convo {
+    let mut c = Convo::new(NOW - DAY);
+    for i in 0..rows / 2 {
+        c.user(&format!("Question {i}: what does module {i} do?"), &[]);
+        c.reply(Reply::done(
+            vec![text(&format!(
+                "Module {i} parses the config section {i} and checks its keys."
+            ))],
+            0,
+        ));
+    }
+    c
+}

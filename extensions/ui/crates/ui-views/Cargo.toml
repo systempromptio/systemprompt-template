@@ -18,6 +18,14 @@ path = "tests/hello_tree.rs"
 name = "frame"
 path = "tests/frame.rs"
 
+[[test]]
+name = "transcript"
+path = "tests/transcript.rs"
+
+[[test]]
+name = "composer"
+path = "tests/composer.rs"
+
 [dependencies]
 systemprompt-ui-components = { workspace = true }
 systemprompt-harness = { workspace = true }
