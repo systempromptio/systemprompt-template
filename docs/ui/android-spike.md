@@ -456,3 +456,16 @@ Sessions `s4-followup.sh` and `s5-cause.sh` in the evidence directory.
   `animator_duration_scale 0` then resume gives "resume reported reduced
   motion true" and "reduced motion: rune false, device Some(true), applied
   true"; back to 1 then resume gives "applied false". No cold start.
+
+**Emulator configuration tried for the keyboard (session `s6-gpu.sh`): none makes it draw.**
+- AVD config already has `hw.keyboard=no`; `show_ime_with_hard_keyboard` is 1;
+  LatinIME (AOSP) is the only input method, enabled and default, with the
+  en-US subtype selected. Nothing to change there; there is no other IME to try.
+- The IME window is `HAS_DRAWN` and shown with a 775 px frame, yet its
+  SurfaceFlinger layer stays "nothing to draw".
+- One boot each with `-gpu swangle_indirect`, `swiftshader`, `swangle` and
+  `guest` (through a copy of emu.sh with the flag overridden, not an edit):
+  the same "nothing to draw" every time (`s6-*-ime.txt`); under `swangle` the
+  whole capture is black (`s6-swangle-settings-keyboard.png`).
+- The emulator was restarted with its default (`-gpu swiftshader_indirect`) and
+  the AVD config is unchanged. (b) stays open for a real phone.
