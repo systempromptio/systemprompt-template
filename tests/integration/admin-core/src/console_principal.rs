@@ -70,6 +70,10 @@ impl RequestAuthenticator for TokenTable {
         Err(refused(token))
     }
 
+    fn signed_purpose(&self, _token: &JwtToken) -> Option<String> {
+        None
+    }
+
     async fn load_user(
         &self,
         _user_id: &UserId,
