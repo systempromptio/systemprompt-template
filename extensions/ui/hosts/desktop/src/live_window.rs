@@ -26,6 +26,7 @@ pub(crate) fn live(
     // Why: a copy on its own data root is a second process of the app, so
     // it adds no second tray item beside the installed one's.
     let own_root = data_root.is_some();
+    let frames_root = data_root.clone().unwrap_or_else(|| identity.data_root());
     let (app, stopper) =
         live_app::open(theme, rune, &request, data_root, drive.is_some()).map_err(StartFailure::Data)?;
     if let Some(dir) = &drive {
@@ -34,6 +35,7 @@ pub(crate) fn live(
     }
     let menus = systemprompt_ui_desktop::live::palette::menu_items();
     let app = platform::window(app, theme, title_bar(theme), menus);
+    let app = platform::window_frame::remember(app, &frames_root);
     let tray = if own_root {
         None
     } else {
