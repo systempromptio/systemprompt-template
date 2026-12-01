@@ -27,6 +27,7 @@
  {"sleep":0.8},
  {"shot":"02-one-menu-five-menus"},
  {"tap":"menubar-view"},
+ {"key":"Right"},
  {"until":"menubar","is":"view","timeout":10},
  {"wait":"menu-ZoomIn"},
  {"sleep":0.8},

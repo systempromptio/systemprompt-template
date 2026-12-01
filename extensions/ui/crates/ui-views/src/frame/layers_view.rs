@@ -62,13 +62,19 @@ pub(super) fn layers<S: 'static>(
         .label(label)
         .gap(s.xxs)
         .center_y()
-        .shrink()
-        .min_w(s.none)
         .focus_group()
         .children(
             tabs.into_iter()
                 .map(|one| tab(t, one, key == PANE_LAYERS_KEY, (size, send))),
         );
+    // Why: the tabs scroll sideways inside their zone when it is narrower
+    // than they are, so a tab never draws under the zone's other controls.
+    let tabs = row()
+        .key(format!("{key}-strip"))
+        .shrink()
+        .min_w(s.none)
+        .scroll_x()
+        .child(tabs);
     row()
         .key(key)
         .gap(s.xxs)

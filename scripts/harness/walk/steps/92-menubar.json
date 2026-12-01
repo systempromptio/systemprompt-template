@@ -8,6 +8,7 @@
  {"sleep":0.8},
  {"shot":"01-app-menu"},
  {"tap":"menubar-view"},
+ {"key":"Right"},
  {"until":"menubar","is":"view","timeout":10},
  {"wait":"menu-ZoomIn"},
  {"sleep":0.8},
