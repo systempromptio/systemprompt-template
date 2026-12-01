@@ -27,6 +27,7 @@ pub struct ApprovalRow {
     pub agent: String,
     pub summary: String,
     pub widening: Option<String>,
+    pub rule: Option<String>,
     pub requested_at: DateTime<Utc>,
     pub expires_at: DateTime<Utc>,
     pub deciding: bool,
@@ -131,12 +132,12 @@ pub struct RunsModel {
     pub started: Option<StartOutcome>,
 }
 
-/// The start form on the runs list, as typed. `asked` holds from the press
-/// until the instance answers; `address_fault` is a repository address the
-/// phone refused to send because it carries a credential.
+/// The start form, as typed, kept while its page is backed out of. `asked`
+/// holds from the press until the instance answers; `address_fault` is a
+/// repository address the phone refused to send because it carries a
+/// credential.
 #[derive(Clone)]
 pub struct StartDraft {
-    pub open: bool,
     pub agent: Option<String>,
     pub prompt: TextEdit,
     pub repository: TextEdit,
@@ -148,7 +149,6 @@ pub struct StartDraft {
 impl Default for StartDraft {
     fn default() -> Self {
         Self {
-            open: false,
             agent: None,
             prompt: TextEdit::new(""),
             repository: TextEdit::new(""),
@@ -162,7 +162,6 @@ impl Default for StartDraft {
 impl std::fmt::Debug for StartDraft {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("StartDraft")
-            .field("open", &self.open)
             .field("agent", &self.agent)
             .field("prompt", &self.prompt.text)
             .field("asked", &self.asked)

@@ -20,6 +20,7 @@ use crate::state::{Intent, PhoneState};
 
 mod field;
 mod holds;
+mod key;
 mod steps;
 
 pub const SIGNIN_KEY: &str = "signin";

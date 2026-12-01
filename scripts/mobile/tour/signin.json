@@ -53,19 +53,16 @@
       },
       "steps": [
         {
-          "tap": "Instance address"
-        },
-        {
-          "type": "{origin}"
-        },
-        {
-          "tap": "Continue"
+          "wait": "Continue"
         }
       ],
       "expect": [
         {
-          "label": "Your organisation locks this phone to",
+          "label": "Your organisation manages this phone.",
           "match": "contains"
+        },
+        {
+          "label": "Continue"
         }
       ]
     },
@@ -173,6 +170,15 @@
       "steps": [
         {
           "open": "preferences.settings"
+        },
+        {
+          "tap": "Sign out"
+        },
+        {
+          "wait": {
+            "label": "Sign out of ",
+            "match": "contains"
+          }
         },
         {
           "tap": "Sign out"
@@ -382,9 +388,6 @@
         }
       ],
       "expect": [
-        {
-          "label": "Trust this instance"
-        },
         {
           "label": "Trust"
         }

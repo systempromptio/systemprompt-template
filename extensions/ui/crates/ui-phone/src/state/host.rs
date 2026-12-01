@@ -131,7 +131,11 @@ impl PhoneState {
         let admitted = match &root {
             Screen::Approvals => self.admitted.approvals,
             Screen::Approval(_) => self.admitted.approvals,
-            Screen::Runs | Screen::Run(_) | Screen::Schedules => self.admitted.runs,
+            Screen::Runs
+            | Screen::Run(_)
+            | Screen::StartRun
+            | Screen::Schedules
+            | Screen::NewSchedule => self.admitted.runs,
             Screen::Inbox => self.admitted.inbox,
             Screen::Documents | Screen::Document(_) => self.admitted.documents,
             Screen::Preferences => self.admitted.preferences,

@@ -1,13 +1,11 @@
-//! The steps that hold the sign-in: an update the instance requires, the
-//! instance's key to trust (both fingerprints when it changed), a refusal
-//! no field fixes, the first sync and its failure, and a phone that cannot
-//! sign in at all.
+//! The steps that hold the sign-in: an update the instance requires, a
+//! refusal no field fixes (the key review is in `key`), the first sync and its
+//! failure, and a phone that cannot sign in at all.
 
 use systemprompt_ui_components::button::ButtonKind;
 use systemprompt_ui_components::indicators::Spinner;
 use systemprompt_ui_components::notice::{Callout, CalloutTone};
-use systemprompt_ui_components::theme::rune::{El, col};
-use systemprompt_ui_components::typography::mono;
+use systemprompt_ui_components::theme::rune::El;
 
 use super::{Step, back, button, words};
 use crate::model::{SignInProblem, SignInStage};
@@ -23,25 +21,6 @@ fn sign_out(c: &Ctx<'_>) -> El {
             s.send(Intent::SignOut);
         },
     )
-}
-
-fn fingerprint(c: &Ctx<'_>, key: &str, label: &str, value: &str) -> El {
-    col()
-        .key(format!("{key}-group"))
-        .w_full()
-        .gap(c.t.layout.space.xxs)
-        .label(format!("{label}: {value}"))
-        .child(
-            words(c, label.to_owned())
-                .key(format!("{key}-label"))
-                .a11y_hidden(),
-        )
-        .child(
-            mono(c.t, c.size, value.to_owned())
-                .key(key.to_owned())
-                .wrap()
-                .a11y_hidden(),
-        )
 }
 
 fn update(c: &Ctx<'_>, floor: &str, running: &str, location: Option<&String>) -> Step {
@@ -65,46 +44,6 @@ fn update(c: &Ctx<'_>, floor: &str, running: &str, location: Option<&String>) ->
             ),
         )],
         actions,
-    }
-}
-
-fn trust(c: &Ctx<'_>, offered: &str, pinned: Option<&String>) -> Step {
-    let mut body = Vec::new();
-    let heading = if let Some(pinned) = pinned {
-        body.push(words(
-            c,
-            "The key this instance signs with is not the one this phone trusted. Trust the new one only if your administrator says it changed.".to_owned(),
-        ));
-        body.push(fingerprint(
-            c,
-            "fingerprint-pinned",
-            "Trusted before",
-            pinned,
-        ));
-        body.push(fingerprint(c, "fingerprint", "Offered now", offered));
-        "The instance's key changed"
-    } else {
-        body.push(words(
-            c,
-            "Check that this fingerprint matches the one your administrator gave you.".to_owned(),
-        ));
-        body.push(fingerprint(c, "fingerprint", "Fingerprint", offered));
-        "Trust this instance"
-    };
-    Step {
-        heading: heading.to_owned(),
-        body,
-        actions: vec![
-            button(
-                c,
-                ("trust", "Trust"),
-                ButtonKind::Primary,
-                |s: &mut PhoneState| {
-                    s.send(Intent::TrustKey);
-                },
-            ),
-            sign_out(c),
-        ],
     }
 }
 
@@ -178,7 +117,12 @@ pub(super) fn step(c: &Ctx<'_>, s: &PhoneState) -> Step {
             running,
             update: location,
         } => update(c, floor, running, location.as_ref()),
-        SignInStage::Trust { offered, pinned } => trust(c, offered, pinned.as_ref()),
+        SignInStage::Trust { offered, pinned } => super::key::review(
+            c,
+            s.instance.as_deref().unwrap_or_default(),
+            offered,
+            pinned.as_ref(),
+        ),
         SignInStage::Problem(refused) => problem(c, refused),
         SignInStage::SyncFailed { cause } => Step {
             heading: "Your workspace did not load".to_owned(),

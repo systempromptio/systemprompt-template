@@ -3,8 +3,8 @@
 # ROUTE names a route of route.rs (registry::route maps each Screen to it),
 # LABEL is the accessible label of its entry in the drawer, and SCREEN a
 # screen of extensions/mobile/shared/screens.yaml the route draws. A route
-# with no entry in the drawer (sign-in, a pushed detail opened from its
-# list) has the label "-". The reserved "drawer" line names the control that
+# with no entry in the drawer (sign-in, a pushed detail or form opened from
+# its list) has the label "-". The reserved "drawer" line names the control that
 # opens the drawer and draws no screen; a count may follow its label and a
 # destination's after ", " (view/nav.rs, view/chrome.rs). registry.rs reads
 # this file and tests/registry_tests.rs holds it to the drawn shell;
@@ -16,9 +16,11 @@ chat	New chat	chat.agents,chat.conversation,chat.composer,chat.history
 approvals	Approvals	approvals.recent
 approval	-	approvals.request
 inbox	Inbox	inbox.feed,inbox.notification
-runs	Runs	runs.list,runs.start
+runs	Runs	runs.list
+start_run	-	runs.start
 run	-	runs.events,runs.outputs
 schedules	Schedules	runs.schedules
+new_schedule	-	runs.new_schedule
 documents	Documents	documents.list
 document	-	documents.document
 preferences	Settings	preferences.settings

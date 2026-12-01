@@ -34,7 +34,9 @@ fn title(screen: &Screen, s: &PhoneState) -> String {
         Screen::Approvals => "Approvals".to_owned(),
         Screen::Approval(_) => "Request".to_owned(),
         Screen::Runs => "Runs".to_owned(),
+        Screen::StartRun => "Start a run".to_owned(),
         Screen::Schedules => "Schedules".to_owned(),
+        Screen::NewSchedule => "New schedule".to_owned(),
         Screen::Run(_) => s
             .run
             .header

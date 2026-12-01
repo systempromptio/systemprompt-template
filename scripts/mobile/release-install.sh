@@ -152,6 +152,17 @@ echo "mobile: downloaded $download_path from the instance ($got_size bytes, sha2
 # read it from the Conscrypt module, which each app's mount namespace sees
 # through zygote's).
 "$adb" root > /dev/null 2>&1 || true
+# Why: adb root restarts adbd, which drops a device attached by adb connect
+# (the container emulator's 127.0.0.1: serial); it is attached again.
+case "${ANDROID_SERIAL:-}" in
+    127.0.0.1:*)
+        for _ in $(seq 1 30); do
+            "$adb" connect "$ANDROID_SERIAL" > /dev/null 2>&1 || true
+            [ "$("$adb" get-state 2> /dev/null || true)" = device ] && break
+            sleep 1
+        done
+        ;;
+esac
 "$adb" wait-for-device
 [ "$("$adb" shell id -u | tr -d '\r')" = 0 ] || mobile_fail "adb root is refused on this device, and the release build trusts no authority but the system's; use an emulator system image that allows it"
 hash="$(openssl x509 -in "$work/ca.pem" -noout -subject_hash_old)"
@@ -202,7 +213,7 @@ try:
     device.act("input", "text", code)
     device.tap({"label": "Sign in", "last": True})
     try:
-        device.wait({"label": "Trust this instance"}, 20)
+        device.wait({"label": "Trust"}, 20)
         device.tap({"label": "Trust"})
     except drive.Failed:
         pass

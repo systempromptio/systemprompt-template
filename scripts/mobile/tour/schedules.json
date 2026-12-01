@@ -30,6 +30,14 @@
         },
         {
           "label": "New schedule"
+        },
+        {
+          "label": "runs scripted-agent every day at 02:00 utc",
+          "match": "contains"
+        },
+        {
+          "label": "Paused after repeated failures",
+          "match": "contains"
         }
       ]
     },
@@ -51,7 +59,7 @@
       ]
     },
     {
-      "screen": "runs.schedules",
+      "screen": "runs.new_schedule",
       "state": "create",
       "scenario": 28,
       "steps": [
@@ -174,6 +182,11 @@
       "screen": "runs.schedules",
       "state": "refused",
       "why": "needs the instance to refuse a schedule change; runs-tour.json accepts every create, pause and run-now it is sent"
+    },
+    {
+      "screen": "runs.new_schedule",
+      "state": "refused",
+      "why": "needs the instance to refuse a create; runs-tour.json accepts every create it is sent"
     }
   ]
 }

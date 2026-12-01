@@ -141,6 +141,17 @@ fn facts(c: &Ctx<'_>, item: &ApprovalRow) -> El {
                 .wrap(),
         );
     }
+    if let Some(rule) = &item.rule {
+        let held = format!("Held by {rule}");
+        card = card.child(
+            text(held.clone())
+                .key("request-rule")
+                .label(held)
+                .font(t.kit.ty.text_small)
+                .color(p.text_secondary)
+                .wrap(),
+        );
+    }
     let times = format!(
         "Requested {}. Expires {}.",
         absolute(item.requested_at),

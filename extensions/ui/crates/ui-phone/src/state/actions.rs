@@ -28,12 +28,8 @@ impl PhoneState {
             self.confirm_cancel = false;
             return true;
         }
-        if self.start_draft.open && self.routes.top() == &Screen::Runs {
-            self.close_start();
-            return true;
-        }
-        if self.schedule_draft.open && self.routes.top() == &Screen::Schedules {
-            self.close_schedule_form();
+        if self.confirm_sign_out {
+            self.confirm_sign_out = false;
             return true;
         }
         let leaving = self.routes.top().clone();
@@ -57,6 +53,7 @@ impl PhoneState {
         let screen = destination.screen();
         self.routes.reset(screen.clone());
         self.drawer.close();
+        self.confirm_sign_out = false;
         self.send(Intent::Refresh(screen));
     }
 
@@ -194,6 +191,17 @@ impl PhoneState {
     pub fn post_comment(&mut self) {
         if let Some(body) = take_text(&mut self.comment) {
             self.send(Intent::Comment(body));
+        }
+    }
+
+    // Why: sign out asks once, as cancel does; the second press sends it.
+    pub fn sign_out(&mut self) {
+        if self.confirm_sign_out {
+            self.confirm_sign_out = false;
+            self.send(Intent::SignOut);
+        } else {
+            self.confirm_sign_out = true;
+            self.platform.haptic(HapticKind::Snap);
         }
     }
 

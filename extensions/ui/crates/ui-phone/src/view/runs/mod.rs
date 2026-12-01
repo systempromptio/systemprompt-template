@@ -1,7 +1,8 @@
 //! The runs list on the grouped ground: which runs it shows as one compact
-//! choice of All, Active and Finished, the start form or the press that
-//! opens it (or why a run cannot be started here), and the runs as avatar
-//! rows with their state as a small mark. One run is [`detail`].
+//! choice of All, Active and Finished, the press that pushes the start form
+//! (or why a run cannot be started here) with the last start's outcome, and
+//! the runs as avatar rows with their state in words and as a small mark.
+//! One run is [`detail`]; the start form is [`start`].
 
 mod detail;
 mod form;
@@ -10,19 +11,24 @@ mod start;
 use systemprompt_ui_components::avatar::Avatar;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::grouped::GroupedRow;
-use systemprompt_ui_components::notice::InlineNotice;
+use systemprompt_ui_components::notice::{Callout, CalloutTone, InlineNotice};
 use systemprompt_ui_components::theme::rune::{El, Haptic, TextStyle, col, row, text};
 
 use super::Ctx;
 use super::approvals::tone_mark;
 use super::states::{Empty, carded, grouped_page};
 use crate::clock::{absolute, relative};
-use crate::model::{RunRow, RunScope};
+use crate::model::{RunRow, RunScope, StartOutcome};
 use crate::route::Screen;
 use crate::state::{Intent, PhoneState};
 
 pub use detail::detail;
 pub(super) use form::agents;
+pub use start::start;
+
+// Why: every run started here is Remote, so the row names a mode only
+// when it is another; the run's page says Remote in its header.
+const USUAL_MODE: &str = "Remote";
 
 fn run_row(c: &Ctx<'_>, run: &RunRow) -> El {
     let id = run.id.clone();
@@ -38,7 +44,11 @@ fn run_row(c: &Ctx<'_>, run: &RunRow) -> El {
         words.push_str(&format!(", {} waiting for approval", run.pending));
     }
     let mut entry = GroupedRow::new(format!("run-{}", run.id), run.title.clone())
-        .subtitle(format!("{} · {} · {}", run.state, run.agent, run.mode))
+        .subtitle(if run.mode == USUAL_MODE {
+            format!("{} · {}", run.state, run.agent)
+        } else {
+            format!("{} · {} · {}", run.state, run.agent, run.mode)
+        })
         .leading(Avatar::new(run.agent.clone(), run.agent.clone()).build(c.t))
         .meta(relative(c.now, run.updated_at))
         .label(words);
@@ -114,16 +124,28 @@ fn starting(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
                 .build(c.t),
         ];
     }
-    if s.start_draft.open {
-        return start::start_form(c, s);
+    let mut out = Vec::new();
+    if !s.runs.starting && matches!(s.runs.started, Some(StartOutcome::Started { .. })) {
+        out.push(
+            Callout::new(
+                "start-started",
+                CalloutTone::Info,
+                "The run started",
+                "It runs on the instance; its log streams as it goes.",
+            )
+            .action("Open run", PhoneState::open_started)
+            .size_class(c.size)
+            .build(c.t),
+        );
     }
-    vec![super::touch(
+    out.push(super::touch(
         ButtonProps::new("start-run", "Start a run")
             .size(super::control(c.size))
             .kind(ButtonKind::Secondary)
             .view(c.t, PhoneState::open_start),
         c,
-    )]
+    ));
+    out
 }
 
 fn empty(c: &Ctx<'_>, scope: RunScope) -> Empty {

@@ -139,6 +139,8 @@ pub fn preferences(snapshot: &PreferencesSnapshot) -> PreferencesModel {
         notifications: snapshot.settings.notifications,
         instance: snapshot.support.instance.clone(),
         version: snapshot.support.harness_version.clone(),
+        build: snapshot.support.build.clone(),
+        core_version: snapshot.support.core_version.clone(),
         save_failed: snapshot.save_failed,
         signing_out: snapshot.signing_out,
     }

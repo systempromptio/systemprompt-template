@@ -12,7 +12,8 @@
 //! sync that does not land; `inspector` the details panel; `account_menu`
 //! the sidebar foot's account menu; `toasts` the window's toasts;
 //! `key_trust` the manifest signing key's review; `edits` a session's
-//! changed files, revert and rename; `motion` the reduced-motion override.
+//! changed files, revert and rename; `motion` the reduced-motion override;
+//! `publishing` a local session's record on the instance.
 
 mod account;
 mod account_menu;
@@ -34,6 +35,7 @@ mod pickers;
 mod prefs;
 mod project;
 mod projects;
+mod publishing;
 mod rules;
 mod session_menu;
 mod sessions;

@@ -1,7 +1,8 @@
 //! The route stack and the destinations the drawer's foot offers.
 //!
 //! The root of the stack is a destination (home, a queue, a list); a detail
-//! (an approval, a run, a document) is pushed on it. Back pops a pushed page;
+//! (an approval, a run, a document) or a form (a run to start, a schedule to
+//! create) is pushed on it. Back pops a pushed page;
 //! at the root it does nothing, and the shell opens the drawer instead, so one
 //! gesture always means "toward where I came from".
 //!
@@ -21,7 +22,9 @@ pub enum Screen {
     Approval(String),
     Runs,
     Run(String),
+    StartRun,
     Schedules,
+    NewSchedule,
     Chat,
     Inbox,
     Documents,
@@ -33,7 +36,14 @@ impl Screen {
     // Why: A pushed page: it has a back control and no drawer toggle.
     #[must_use]
     pub const fn is_pushed(&self) -> bool {
-        matches!(self, Self::Approval(_) | Self::Run(_) | Self::Document(_))
+        matches!(
+            self,
+            Self::Approval(_)
+                | Self::Run(_)
+                | Self::StartRun
+                | Self::NewSchedule
+                | Self::Document(_)
+        )
     }
 
     // Why: The key the screen's page carries in the tree.
@@ -46,7 +56,9 @@ impl Screen {
             Self::Approval(_) => "screen-approval",
             Self::Runs => "screen-runs",
             Self::Run(_) => "screen-run",
+            Self::StartRun => "screen-start-run",
             Self::Schedules => "screen-schedules",
+            Self::NewSchedule => "screen-new-schedule",
             Self::Chat => "screen-chat",
             Self::Inbox => "screen-inbox",
             Self::Documents => "screen-documents",

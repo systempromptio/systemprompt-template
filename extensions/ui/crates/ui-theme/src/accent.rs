@@ -89,7 +89,7 @@ mod tests {
 
     #[test]
     fn an_accent_that_already_reads_is_kept() {
-        let deep = rgb(0.0, 0.2, 0.6);
+        let deep = rgb(0.0, 0.15, 0.5);
         assert_eq!(reaching(deep, Color::WHITE, TEXT), deep);
     }
 

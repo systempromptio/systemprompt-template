@@ -52,7 +52,7 @@
       ],
       "absent": [
         {
-          "label": "I will tidy",
+          "label": "Tidy the docs",
           "match": "contains"
         }
       ]
@@ -396,7 +396,7 @@
       ]
     },
     {
-      "screen": "runs.start",
+      "screen": "runs.list",
       "state": "started",
       "scenario": 8,
       "steps": [
@@ -427,7 +427,7 @@
       ]
     },
     {
-      "screen": "runs.start",
+      "screen": "runs.events",
       "state": "cancel",
       "scenario": 10,
       "replaces": [
@@ -455,8 +455,8 @@
       ]
     },
     {
-      "screen": "runs.start",
-      "state": "unavailable",
+      "screen": "runs.list",
+      "state": "start_unavailable",
       "scenario": 8,
       "script": "runs-remote-disabled.json",
       "steps": [

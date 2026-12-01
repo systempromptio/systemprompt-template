@@ -117,6 +117,15 @@ fn preferences_choose_a_scheme_and_sign_out() {
     tap(&mut rt, "theme-dark");
     tap(&mut rt, "notifications");
     tap(&mut rt, "sign-out");
+    assert!(has(&rt, "sign-out-confirm"), "sign out asks once");
+    assert!(!rt.state.sent.contains(&Intent::SignOut));
+    let mut backed = false;
+    rt.update(|s, _| backed = s.back());
+    assert!(backed, "back puts the question away");
+    settle(&mut rt);
+    assert!(!has(&rt, "sign-out-confirm"));
+    tap(&mut rt, "sign-out");
+    tap(&mut rt, "sign-out");
     assert_eq!(
         rt.state.sent,
         vec![
@@ -234,6 +243,23 @@ fn a_document_shows_its_body_and_settles_its_comments() {
     state.document.settling = vec!["c3".to_owned()];
     let mut rt = run(state, COMPACT, false);
     assert!(has(&rt, "doc-body") && words(&rt).contains("First paragraph."));
+    let drawn = rt.elements();
+    let left = |words: &str| {
+        drawn
+            .iter()
+            .find(|e| !e.exiting && e.text.as_deref() == Some(words))
+            .map(|e| e.rect[0])
+            .unwrap_or_else(|| panic!("no text {words}"))
+    };
+    assert!(
+        (left("Resolve") - left("Looks good")).abs() < 0.5,
+        "the action starts at the comment's own text edge"
+    );
+    assert!(has(&rt, "reopen-c2"), "a resolved comment offers Reopen");
+    assert!(
+        has(&rt, "resolve-c3"),
+        "a settling comment keeps its action, in flight"
+    );
     tap(&mut rt, "resolve-c1");
     tap(&mut rt, "reopen-c2");
     tap(&mut rt, "resolve-c3");

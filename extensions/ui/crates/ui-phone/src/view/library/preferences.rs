@@ -1,10 +1,11 @@
 //! The preferences as grouped sections: Appearance as a segmented choice
 //! of System, Light and Dark; Notifications as a switch; About with the
-//! instance and the version; and Sign out as a danger row.
+//! instance, the version, the app build and the core release; and Sign
+//! out as a danger row that asks once before it signs out.
 
 use systemprompt_ui_components::feedback::Tone as Status;
 use systemprompt_ui_components::grouped::{self, GroupedCard, GroupedRow};
-use systemprompt_ui_components::notice::InlineNotice;
+use systemprompt_ui_components::notice::{Callout, CalloutTone, InlineNotice};
 use systemprompt_ui_components::theme::rune::{El, Haptic, TextStyle, col, row, text};
 
 use super::super::Ctx;
@@ -109,6 +110,8 @@ pub fn preferences(c: &Ctx<'_>, s: &PhoneState) -> El {
     }
     let instance = format!("Instance: {}", model.instance);
     let version = format!("Version: {}", model.version);
+    let build = format!("Build: {}", model.build);
+    let core = format!("Core: {}", model.core_version);
     children.push(grouped::section_label(t, "about-heading", "About"));
     children.push(
         GroupedCard::new("about", grouped::inset(t, None))
@@ -121,6 +124,14 @@ pub fn preferences(c: &Ctx<'_>, s: &PhoneState) -> El {
                     .meta(model.version.clone())
                     .label(version)
                     .build(t),
+                GroupedRow::new("about-build", "Build")
+                    .meta(model.build.clone())
+                    .label(build)
+                    .build(t),
+                GroupedRow::new("about-core", "Core")
+                    .meta(model.core_version.clone())
+                    .label(core)
+                    .build(t),
             ])
             .build(t),
     );
@@ -132,7 +143,20 @@ pub fn preferences(c: &Ctx<'_>, s: &PhoneState) -> El {
             "Sign out"
         });
     if !model.signing_out {
-        sign_out = sign_out.on_press(|s: &mut PhoneState| s.send(Intent::SignOut));
+        sign_out = sign_out.on_press(PhoneState::sign_out);
+    }
+    if s.confirm_sign_out && !model.signing_out {
+        children.push(
+            Callout::new(
+                "sign-out-confirm",
+                CalloutTone::Warning,
+                format!("Sign out of {}?", model.instance),
+                "This phone forgets the sign-in; you sign in again to use the instance.",
+            )
+            .next_step("Press Sign out again to sign out, or Back to stay signed in.")
+            .size_class(c.size)
+            .build(t),
+        );
     }
     children.push(
         GroupedCard::new("account-actions", grouped::inset(t, None))

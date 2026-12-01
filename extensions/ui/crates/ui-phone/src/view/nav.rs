@@ -100,26 +100,26 @@ pub fn glyph_box(c: &Ctx<'_>, glyph: &'static Icon) -> El {
         .child(icon(glyph, c.t.icons.lg).color(c.t.phone.text_secondary))
 }
 
-pub fn session_mark(c: &Ctx<'_>, tone: Tone, pulse: bool) -> Option<El> {
-    let t = c.t;
+// Why: the state a session's mark stands for, which its row also says in
+// words, so the state is never the mark's colour alone.
+const fn state_words(tone: Tone) -> Option<&'static str> {
     match tone {
-        Tone::Active => Some(grouped::mark(t, "state", "Running", t.phone.signal, pulse)),
-        Tone::Waiting => Some(grouped::mark(
-            t,
-            "state",
-            "Waiting for you",
-            Status::Warning.colors(t).solid,
-            false,
-        )),
-        Tone::Bad => Some(grouped::mark(
-            t,
-            "state",
-            "Failed",
-            Status::Danger.colors(t).solid,
-            false,
-        )),
+        Tone::Active => Some("Running"),
+        Tone::Waiting => Some("Waiting for you"),
+        Tone::Bad => Some("Failed"),
         Tone::Neutral | Tone::Good => None,
     }
+}
+
+pub fn session_mark(c: &Ctx<'_>, tone: Tone, pulse: bool) -> Option<El> {
+    let t = c.t;
+    let words = state_words(tone)?;
+    let (color, pulse) = match tone {
+        Tone::Waiting => (Status::Warning.colors(t).solid, false),
+        Tone::Bad => (Status::Danger.colors(t).solid, false),
+        _ => (t.phone.signal, pulse),
+    };
+    Some(grouped::mark(t, "state", words, color, pulse))
 }
 
 #[must_use]
@@ -149,8 +149,13 @@ pub fn session_row(c: &Ctx<'_>, s: &PhoneState, prefix: &str, row: SessionRow, p
         .leading(Avatar::new(row.id.clone(), title).build(c.t))
         .selected(is_current(s, &row))
         .label(words);
-    if let Some(agent) = agent {
-        item = item.subtitle(agent);
+    let subtitle = match (state_words(row.tone), agent) {
+        (Some(state), Some(agent)) => Some(format!("{state} · {agent}")),
+        (Some(state), None) => Some(state.to_owned()),
+        (None, agent) => agent.map(str::to_owned),
+    };
+    if let Some(subtitle) = subtitle {
+        item = item.subtitle(subtitle);
     }
     if let Some(mark) = session_mark(c, row.tone, pulse) {
         item = item.trailing(mark);

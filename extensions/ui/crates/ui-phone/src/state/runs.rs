@@ -1,5 +1,5 @@
 //! What a press on the runs list, the start form and the schedules does: a
-//! filter choice, the forms opened, closed and filled, and the start, the
+//! filter choice, the forms pushed and filled, and the start, the
 //! create and each schedule change queued for the client. A start, a create
 //! and a fire are felt as a commit when sent; nothing is drawn as done until
 //! the instance answers.
@@ -7,8 +7,9 @@
 use systemprompt_ui_components::theme::rune::TextEdit;
 
 use super::{Intent, PhoneState};
-use crate::model::{RunScope, ScheduleDraft, StartDraft, StartOutcome};
+use crate::model::{RunScope, StartOutcome};
 use crate::platform::HapticKind;
+use crate::route::Screen;
 
 fn typed(edit: &TextEdit) -> String {
     edit.text.trim().to_owned()
@@ -22,16 +23,12 @@ impl PhoneState {
         }
     }
 
+    // Why: pushes the start form; a draft backed out of earlier is kept.
     pub fn open_start(&mut self) {
-        self.start_draft = StartDraft {
-            open: true,
-            agent: self.chat.agents.first().cloned(),
-            ..StartDraft::default()
-        };
-    }
-
-    pub fn close_start(&mut self) {
-        self.start_draft = StartDraft::default();
+        if self.start_draft.agent.is_none() {
+            self.start_draft.agent = self.chat.agents.first().cloned();
+        }
+        self.routes.push(Screen::StartRun);
     }
 
     pub fn pick_start_agent(&mut self, agent: String) {
@@ -67,21 +64,16 @@ impl PhoneState {
 
     pub fn open_started(&mut self) {
         if let Some(StartOutcome::Started { run }) = self.runs.started.clone() {
-            self.start_draft = StartDraft::default();
             self.open_run(run);
         }
     }
 
+    // Why: pushes the schedule form; a draft backed out of earlier is kept.
     pub fn open_schedule_form(&mut self) {
-        self.schedule_draft = ScheduleDraft {
-            open: true,
-            agent: self.chat.agents.first().cloned(),
-            ..ScheduleDraft::default()
-        };
-    }
-
-    pub fn close_schedule_form(&mut self) {
-        self.schedule_draft = ScheduleDraft::default();
+        if self.schedule_draft.agent.is_none() {
+            self.schedule_draft.agent = self.chat.agents.first().cloned();
+        }
+        self.routes.push(Screen::NewSchedule);
     }
 
     pub fn pick_schedule_agent(&mut self, agent: String) {
@@ -135,7 +127,7 @@ impl PhoneState {
     }
 
     pub fn open_fired(&mut self, run: String) {
-        self.routes.reset(crate::route::Screen::Runs);
+        self.routes.reset(Screen::Runs);
         self.open_run(run);
     }
 }

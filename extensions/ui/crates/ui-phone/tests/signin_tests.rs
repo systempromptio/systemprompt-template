@@ -192,7 +192,7 @@ fn trusting_the_key_goes_to_the_client() {
     let mut rt = run(state, COMPACT, false);
     assert!(words(&rt).contains("The instance's key changed"));
     assert!(has(&rt, "fingerprint-pinned") && has(&rt, "fingerprint"));
-    assert!(words(&rt).contains("SHA256:ab12") && words(&rt).contains("SHA256:cd34"));
+    assert!(words(&rt).contains("SHA256 ab12") && words(&rt).contains("SHA256 cd34"));
     tap(&mut rt, "trust");
     assert_eq!(rt.state.sent, vec![Intent::TrustKey]);
 }

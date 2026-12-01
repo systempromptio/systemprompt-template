@@ -175,6 +175,8 @@ screens:
       - { id: empty_filtered, title: "A filter that matches nothing" }
       - { id: error, title: "A first load that failed" }
       - { id: stale, title: "Runs kept after a failed refresh" }
+      - { id: started, title: "A run just started from runs.start, linked to it" }
+      - { id: start_unavailable, title: "Starting a run the instance does not offer, with why" }
       - { id: large_text, title: "The list at the largest text size", variant: presentation, themes: [light] }
   - id: runs.events
     feature: runs
@@ -187,6 +189,7 @@ screens:
       - { id: run_failed, title: "A run that failed" }
       - { id: paused, title: "The stream paused while the library is in the background" }
       - { id: reconnecting, title: "A dropped stream reconnecting" }
+      - { id: cancel, title: "Cancel a run, asked to confirm" }
       - { id: large_text, title: "The events at the largest text size", variant: presentation, themes: [light] }
   - id: runs.outputs
     feature: runs
@@ -196,24 +199,26 @@ screens:
       - { id: empty, title: "A run with no outputs" }
   - id: runs.start
     feature: runs
-    title: Start or cancel a run
+    title: Start a run, a page pushed over the run list
     states:
       - { id: start, title: "Start a run" }
       - { id: address_fault, title: "A start refused for its workspace address" }
-      - { id: started, title: "A run just started, linked to it" }
-      - { id: cancel, title: "Cancel a run" }
-      - { id: unavailable, title: "Starting a run the instance does not offer" }
   - id: runs.schedules
     feature: runs
-    title: Schedules (create, pause, run now)
+    title: Schedules, each with its cadence in words (pause, run now; a create is the pushed runs.new_schedule)
     states:
       - { id: list, title: "Schedules", tour: 23, themes: [light] }
       - { id: empty, title: "No schedules" }
-      - { id: create, title: "The form that creates a schedule" }
       - { id: saved, title: "A schedule just created" }
       - { id: fired, title: "A schedule just run now" }
       - { id: refused, title: "A schedule change the instance refused" }
       - { id: stale, title: "Schedules kept after a failed refresh" }
+  - id: runs.new_schedule
+    feature: runs
+    title: Create a schedule, a page pushed over the schedules
+    states:
+      - { id: create, title: "The form that creates a schedule" }
+      - { id: refused, title: "A create the instance refused, the draft kept" }
 
   - id: approvals.request
     feature: approvals

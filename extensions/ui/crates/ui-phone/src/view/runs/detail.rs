@@ -1,9 +1,11 @@
 //! One run on the grouped ground: its header, its log in order as it
 //! streams, its outputs (or one muted line when it has none), steering, and
-//! a cancel that asks once and shows in flight until the instance confirms.
+//! apart from it a quiet danger row to cancel, which asks once and shows in
+//! flight until the instance confirms.
 
 use systemprompt_ui_components::avatar::Avatar;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
+use systemprompt_ui_components::feedback::Tone as Status;
 use systemprompt_ui_components::grouped::{self, GroupedCard, GroupedRow};
 use systemprompt_ui_components::notice::{Callout, CalloutTone};
 use systemprompt_ui_components::text_field::TextFieldProps;
@@ -80,6 +82,11 @@ fn controls(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
             .view(c.t, PhoneState::steer_run),
         c,
     ));
+    out.push(grouped::section_label(
+        c.t,
+        "cancel-heading",
+        "Stop the run",
+    ));
     if s.confirm_cancel {
         out.push(
             Callout::new(
@@ -93,16 +100,27 @@ fn controls(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
             .build(c.t),
         );
     }
-    out.push(super::super::touch(
-        ButtonProps::new("cancel-run", "Cancel run")
-            .size(super::super::control(c.size))
-            .kind(ButtonKind::Danger)
-            .busy(model.cancelling)
-            .disabled(model.cancelling)
-            .view(c.t, PhoneState::cancel_run),
-        c,
-    ));
+    out.push(cancel(c, model.cancelling));
     out
+}
+
+// Why: drawn as Sign out is, a danger-inked row in its own card under its
+// own heading, so the destructive action is quiet and apart from Send.
+fn cancel(c: &Ctx<'_>, cancelling: bool) -> El {
+    let t = c.t;
+    let mut entry = GroupedRow::new("cancel-run", "Cancel run")
+        .title_ink(Status::Danger.colors(t).fg)
+        .label(if cancelling {
+            "Cancelling the run"
+        } else {
+            "Cancel run"
+        });
+    if !cancelling {
+        entry = entry.on_press(PhoneState::cancel_run);
+    }
+    GroupedCard::new("cancel-card", grouped::inset(t, None))
+        .rows([entry.build(t).busy(cancelling)])
+        .build(t)
 }
 
 fn header(c: &Ctx<'_>, s: &PhoneState) -> Option<El> {

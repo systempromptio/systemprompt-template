@@ -3,10 +3,10 @@
 //! comment box.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
-use systemprompt_ui_components::grouped;
 use systemprompt_ui_components::notice::{Callout, CalloutTone, InlineNotice};
 use systemprompt_ui_components::text_field::TextFieldProps;
-use systemprompt_ui_components::theme::rune::{El, col, row, text};
+use systemprompt_ui_components::theme::rune::{El, TextStyle, col, row, text};
+use systemprompt_ui_components::{focus, grouped, motion};
 
 use super::super::Ctx;
 use super::super::states::{Empty, carded, grouped_page};
@@ -27,15 +27,8 @@ fn comment(c: &Ctx<'_>, item: &CommentLine, settling: bool) -> El {
         (format!("resolve-{}", item.id), "Resolve")
     };
     let id = item.id.clone();
-    let settle = super::super::touch(
-        ButtonProps::new(key, label)
-            .size(super::super::control(c.size))
-            .kind(ButtonKind::Ghost)
-            .busy(settling)
-            .disabled(settling)
-            .view(t, move |s: &mut PhoneState| s.settle_comment(id.clone())),
-        c,
-    );
+    let settle = settle_action(c, key, label, settling)
+        .on_press(move |s: &mut PhoneState| s.settle_comment(id.clone()));
     col()
         .key(format!("comment-{}", item.id))
         .w_full()
@@ -61,6 +54,36 @@ fn comment(c: &Ctx<'_>, item: &CommentLine, settling: bool) -> El {
                 .a11y_hidden(),
         )
         .child(row().key("comment-actions").w_full().child(settle))
+}
+
+// Why: resolve and reopen read as an action by the weight a chosen
+// segment takes, in the body ink because the signal ink falls under the
+// text contrast floor on the card in light. They start at the comment's
+// own text edge, with the full touch height; while the instance settles it the
+// words dim and it is busy.
+fn settle_action(c: &Ctx<'_>, key: String, label: &str, settling: bool) -> El {
+    let t = c.t;
+    let font = TextStyle {
+        weight: t.headings.title.weight,
+        ..t.kit.ty.ui
+    };
+    let ink = if settling {
+        t.phone.text_tertiary
+    } else {
+        t.phone.text
+    };
+    let action = row()
+        .key(key)
+        .role("button")
+        .label(label)
+        .min_h(c.size.hit_target(t))
+        .min_w(c.size.hit_target(t))
+        .center_y()
+        .focusable(!settling)
+        .disabled(settling)
+        .busy(settling)
+        .child(text(label).font(font).color(ink).a11y_hidden());
+    motion::pressable(t, focus::ring(t, action))
 }
 
 fn body(c: &Ctx<'_>, model: &DocumentModel) -> Vec<El> {
