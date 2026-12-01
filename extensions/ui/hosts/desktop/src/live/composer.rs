@@ -78,10 +78,9 @@ impl LiveApp {
             return;
         };
         let Some(dir) = self.work_directory() else {
-            let cause = Err(NO_PROJECT.to_owned());
             match kind {
-                PickerKind::Command => self.composing.commands = Some(cause),
-                _ => self.composing.files = Some(cause),
+                PickerKind::Command => self.composing.commands = Some(Err(NO_PROJECT.to_owned())),
+                _ => self.composing.files = Some(Err(NO_PROJECT.to_owned())),
             }
             return;
         };

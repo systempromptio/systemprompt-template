@@ -13,7 +13,7 @@ use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::skeleton::Skeleton;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, ScrollSpec, Tx, col, row, text};
-use systemprompt_ui_components::theme::rune_kit::ScrollBarStyle;
+use systemprompt_ui_components::theme::rune_kit::{ScrollBar, ScrollBarStyle};
 use systemprompt_ui_components::typography::TextRole;
 
 use super::row::{activate, header, line_height, option_key, option_row};

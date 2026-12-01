@@ -50,8 +50,9 @@
 //!   --drive <dir>     the live window writes where its named parts are to
 //!                     <dir>/state.json and types what <dir>/commands.jsonl
 //!                     asks for, for a test driver (live/drive.rs)
-//! Rune's window tooling has no reduced-motion flag at this rev, so a window
-//! or snapshot runs with full motion; the in-process tour covers both.
+//! A window runs with reduced motion when started with
+//! `HARNESS_REDUCE_MOTION=1` (`live/motion.rs`, the walk's `--reduce-motion`);
+//! the in-process tour covers both.
 //!
 //! On Windows the binary is a windowed program, so launching it opens no
 //! console beside the window. The headless commands still write to a pipe or
