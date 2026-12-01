@@ -185,11 +185,8 @@ impl LiveApp {
         }
         let session = self.current().cloned();
         self.governance.begin(session.clone());
-        let project = self.project.clone();
-        self.push(Effect::Governance(GovernanceEffect::Read {
-            session,
-            project,
-        }));
+        let effect = super::destinations::governance_intents::read_effect(self, session);
+        self.push(effect);
     }
 }
 

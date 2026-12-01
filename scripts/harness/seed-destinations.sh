@@ -33,7 +33,15 @@
 # HARNESS_SEED_REQUIRE_PROPOSAL (1: no open brain proposal afterwards is a
 # failure), HARNESS_SEED_GOV_SESSIONS (session ids, space separated, the
 # governance calls are made under) and HARNESS_SEED_ONLY (any of drive, brain,
-# governance, inbox, space separated: seeds only those).
+# governance, inbox, space separated: seeds only those), HARNESS_SEED_RUN (a
+# walk's run tag: each run then gets rows of its own, fresh whatever earlier
+# runs left: the documents HARNESS_SEED_RUN_DOCS names ("reply": "Reply
+# <run>.md" carrying one unanswered comment; "proposal": "Proposal <run>.md")
+# in the walk's folder, a brain proposal drafted
+# from filler facts of this run, and three unread notices whose titles end
+# "(walk <run>)") and HARNESS_SEED_VARS (a file: the run's documents are
+# written to it as REPLY_DOCUMENT=, TARGET_DOCUMENT= and TARGET_REVISION=
+# lines, which walk.sh puts in for @REPLY_DOCUMENT@ and the others).
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -42,6 +50,11 @@ instance="${HARNESS_WALK_INSTANCE:-http://localhost:8080}"
 instance="${instance%/}"
 profile="${HARNESS_WALK_PROFILE:-full}"
 session="${HARNESS_SEED_SESSION:-}"
+run="${HARNESS_SEED_RUN:-}"
+vars="${HARNESS_SEED_VARS:-${WALK_VARS:-}}"
+case "$run" in *[!A-Za-z0-9_-]*) echo "seed-destinations.sh: HARNESS_SEED_RUN '$run' holds characters a run tag never has" >&2; exit 2 ;; esac
+# var NAME VALUE: hands a value to the walk's step files.
+var() { [ -z "$vars" ] || printf '%s=%s\n' "$1" "$2" >>"$vars"; }
 only="${HARNESS_SEED_ONLY:-}"
 # wants PART: whether HARNESS_SEED_ONLY names PART (or names nothing).
 wants() {
@@ -234,6 +247,40 @@ ensure_document "Roadmap.md" "$plans" "$folder_name/Plans/Roadmap.md"
 ensure_folder "Archive" "$plans" "$folder_name/Plans/Archive"
 archive="$got"
 ensure_document "Retrospective.md" "$archive" "$folder_name/Plans/Archive/Retrospective.md"
+
+# Drive, this run's own documents: earlier runs' replies and accepted
+# proposals pile up on a shared document, so each run writes on new ones.
+run_docs="${HARNESS_SEED_RUN_DOCS:-}"
+if [ -n "$run" ] && [ -n "$run_docs" ]; then
+    # upload NAME TEXT: a Markdown document in the walk's folder; its id and
+    # head revision land in $made and $made_revision.
+    upload() {
+        printf '%s\n' "$2" >"$work/doc.md"
+        api POST /api/v1/documents \
+            -F "file=@$work/doc.md;type=text/markdown" \
+            --form-string "name=$1" \
+            --form-string "folder_id=$folder"
+        made="$(json 'doc["document"]["id"]')"
+        made_revision="$(json 'doc["document"].get("head_revision_id") or (doc.get("revision") or {}).get("id") or ""')"
+        row seeded "document $folder_name/$1"
+    }
+    case " $run_docs " in *" reply "*)
+    upload "Reply $run.md" "$(printf '# Reply %s\n\nThe launch is planned for the week of the walk.' "$run")"
+    reply_doc="$made"
+    api GET "/api/v1/documents/$reply_doc/read"
+    node="$(json 'doc["lines"][-1].split(":")[0]')"
+    post_json "/api/v1/documents/$reply_doc/comments" \
+        "{\"body\": $(str "$comment_body"), \"anchor\": {\"node\": $(str "$node")}}"
+    row seeded "comment on Reply $run.md"
+    var REPLY_DOCUMENT "$reply_doc"
+    ;; esac
+    case " $run_docs " in *" proposal "*)
+    upload "Proposal $run.md" "$(printf '# Proposal %s\n\nThe agent proposes a line below this one.' "$run")"
+    [ -n "$made_revision" ] || fail "Proposal $run.md came back with no revision"
+    var TARGET_DOCUMENT "$made"
+    var TARGET_REVISION "$made_revision"
+    ;; esac
+fi
 fi
 
 if wants brain; then
@@ -292,20 +339,23 @@ open_proposals() {
     open_count="$(json 'sum(1 for p in (doc if isinstance(doc, list) else doc.get("proposals", [])) if p.get("status") == "open")')"
 }
 bloat_min=50
+# Why: with a run tag the filler is the run's own, so a run after one that
+# accepted the open proposal drafts a new one from facts no analysis saw.
+bloat_stem="harness-walk-bloat-${run:+$run-}"
 # live_filler: how many live filler facts of the kind there are, into $live.
 # Why: each filler has a subject and a text of its own; the store folds a
 # fact that reads like another of the same subject into it as a revision,
 # so fifty numbered texts under one subject left five disputed facts.
 live_filler() {
     api GET "/api/v1/brain/facts?kind=$kind&limit=500"
-    live="$(json 'sum(1 for f in doc["facts"] if f.get("subject", {}).get("id", "").startswith("harness-walk-bloat-") and f.get("status") in ("candidate", "proposed", "confirmed"))')"
+    live="$(json 'sum(1 for f in doc["facts"] if f.get("subject", {}).get("id", "").startswith(arg[0]) and f.get("status") in ("candidate", "proposed", "confirmed"))' "$bloat_stem")"
 }
 no_proposal() {
     if [ "${HARNESS_SEED_REQUIRE_PROPOSAL:-0}" = 1 ]; then fail "$1"; fi
     row skipped "$1"
 }
 open_proposals
-if [ "${open_count:-0}" -gt 0 ]; then
+if [ "${open_count:-0}" -gt 0 ] && [ -z "$run" ]; then
     row found "brain proposal ($open_count open)"
 elif [ -z "$decl" ]; then
     no_proposal "brain proposal: no route or CLI command creates one, and with no all-text kind the seed cannot give brain_analysis facts to draft from"
@@ -320,10 +370,10 @@ decl, user, n = json.loads(sys.argv[1]), sys.argv[2], sys.argv[3]
 text = "Filler " + secrets.token_hex(12)
 print(json.dumps({
     "kind": decl["kind"],
-    "subject": {"kind": decl["subject"], "id": "harness-walk-bloat-" + n},
+    "subject": {"kind": decl["subject"], "id": sys.argv[4] + n},
     "fields": {name: text for name in decl["fields"]},
     "scope": {"level": "user", "key": user},
-}))' "$decl" "$user" "$(date +%s)-$n")"
+}))' "$decl" "$user" "$(date +%s)-$n" "$bloat_stem")"
         post_json /api/v1/brain/facts "$body"
     done
     # Why: facts are written through an outbox; the job counts only the
@@ -335,12 +385,15 @@ print(json.dumps({
         tries=$((tries + 1))
         live_filler
     done
-    row seeded "brain facts for the bloat analysis ($live live of $kind under harness-walk-bloat-*)"
+    row seeded "brain facts for the bloat analysis ($live live of $kind under $bloat_stem*)"
     "$server" --json infra jobs run brain_analysis >"$work/analysis.json" 2>&1 \
         || fail "running brain_analysis failed: $(tail -c 300 "$work/analysis.json")"
+    before="${open_count:-0}"
     open_proposals
-    if [ "${open_count:-0}" -gt 0 ]; then
+    if [ "${open_count:-0}" -gt "$before" ] || { [ -z "$run" ] && [ "${open_count:-0}" -gt 0 ]; }; then
         row seeded "brain proposal ($open_count open, from brain_analysis)"
+    elif [ "${open_count:-0}" -gt 0 ]; then
+        row found "brain proposal (brain_analysis drafted no new one; $open_count still open)"
     else
         no_proposal "brain proposal: brain_analysis drafted none even with $live live facts of $kind (recall injected the kind, or the job ran no bloat analysis); no route or CLI command creates a proposal"
     fi
@@ -451,16 +504,19 @@ notice() {
         "{\"title\": $(str "$title"), \"body\": $(str "$text"), \"subjects\": $subjects, \"attention\": \"$attention\"}"
     row seeded "notice $title"
 }
-notice "Maintenance window on Saturday" "The instance restarts at 06:00 UTC." "[]" "silent"
-notice "New models available" "Haiku and Sonnet are on the gateway." "[]" "human"
+# Why: a run tag makes the titles the run's own, so each run finds them
+# unread whatever an earlier run marked read.
+tail="${run:+ (walk $run)}"
+notice "Maintenance window on Saturday$tail" "The instance restarts at 06:00 UTC." "[]" "silent"
+notice "New models available$tail" "Haiku and Sonnet are on the gateway." "[]" "human"
 case "$session" in
     ses_*)
-        notice "A session needs your review" "The walk's session finished a run." \
+        notice "A session needs your review$tail" "The walk's session finished a run." \
             "[{\"kind\": \"session\", \"id\": $(str "$session")}]" "human"
         ;;
     *)
         echo "no HARNESS_SEED_SESSION (ses_...) set; the session notice is published with no subject"
-        notice "A session needs your review" "The walk's session finished a run." "[]" "human"
+        notice "A session needs your review$tail" "The walk's session finished a run." "[]" "human"
         ;;
 esac
 

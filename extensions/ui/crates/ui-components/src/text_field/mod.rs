@@ -1,19 +1,20 @@
 //! A single-line text field: the kit's own shell around rune-kit's plain
 //! `TextInput`, under rune-kit's `Field` for the visible label, the hint and
 //! the error that replaces it. The shell is what makes a field read as a
-//! field on every ground (NF-49): a control fill and, at rest, a quiet
-//! hairline in the control stroke with a heavier bottom edge, as a Fluent text
-//! box has; the non-text contrast is the focus ring's, drawn just inside the
-//! box in the focus colour while focus is within, in the danger colour while
-//! invalid. Typing, selection and composition are Rune's own
-//! field; the caller owns the `TextEdit` and lends it each frame.
+//! field on every ground (NF-49): the subtle control fill (translucent over
+//! the window's material) and, at rest, a hairline in the subtle stroke with
+//! a heavier bottom edge, as a Fluent text box has. While the field holds
+//! focus its bottom edge is the focus colour, which carries the non-text
+//! contrast (the danger colour while invalid); the focus ring around the box
+//! is drawn for keyboard focus alone. Typing, selection and composition are
+//! Rune's own field; the caller owns the `TextEdit` and lends it each frame.
 
 mod area;
 
 pub use area::{AreaDraft, TextAreaProps};
 
 use systemprompt_ui_theme::Tokens;
-use systemprompt_ui_theme::rune::{Color, El, Icon, TextEdit, row};
+use systemprompt_ui_theme::rune::{Color, El, Icon, TextEdit, col, el, row};
 
 use crate::button::Glyph;
 use systemprompt_ui_theme::rune_kit::{Field, State, TextInput};
@@ -159,16 +160,15 @@ impl TextFieldProps {
         } else {
             input
         };
-        if !self.labelled {
-            return shell(tokens, self.key.clone(), input, invalid, self.shown);
-        }
-        let control = shell(
-            tokens,
-            format!("{}-shell", self.key),
-            input,
+        let look = Look {
             invalid,
-            self.shown,
-        );
+            shown: self.shown,
+            focused: edit.focused,
+        };
+        if !self.labelled {
+            return shell(tokens, self.key.clone(), input, look);
+        }
+        let control = shell(tokens, format!("{}-shell", self.key), input, look);
         let mut field = Field::new().label(self.label.clone()).control(control);
         if let Some(text) = aside {
             field = field.suffix(text.clone());
@@ -177,69 +177,96 @@ impl TextFieldProps {
     }
 }
 
+/// What a field's box shows besides its input: invalid, the forced state a
+/// gallery story asks for, and whether the field holds focus now.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Look {
+    invalid: bool,
+    shown: State,
+    focused: bool,
+}
+
 // Why: the box a field is. rune-kit's boxed input fills with the panel's
 // own colour and its only edge at rest is a 6% shadow, so on a panel it
-// reads as bare text; the plain input sits in this box instead.
-fn shell(t: &Tokens, key: String, input: El, invalid: bool, shown: State) -> El {
+// reads as bare text; the plain input sits in this box instead. Focus,
+// from the pointer or the keyboard, turns the bottom edge into the focus
+// colour (Fluent's text box); the ring is the keyboard's alone (N2).
+fn shell(t: &Tokens, key: String, input: El, look: Look) -> El {
     let l = &t.layout;
     let c = &t.kit.c;
-    let line = if invalid { c.danger.fg } else { edge(t) };
-    let ring = if invalid {
-        c.danger.fg
-    } else {
-        crate::focus::color(t)
-    };
+    let line = if look.invalid { c.danger.fg } else { edge(t) };
     let width = crate::focus::width(t);
-    let boxed = row()
+    let marked = look.invalid || look.focused || look.shown == State::Focus;
+    let bottom = if marked { l.space.none } else { l.hairline };
+    let boxed = col()
         .key(key)
         .w_full()
-        .center_y()
         .fill(fill(t))
         .hover_fill(c.layer_02)
         .radius(l.control_radius)
         .continuous_corners()
-        .border_sides([l.edge, l.edge, l.hairline, l.edge], line)
-        .focus_within_ring(width, -width, ring)
-        .child(input);
-    let boxed = crate::motion::pressable(t, boxed);
-    // Why: a gallery story's forced focus draws the ring live focus draws.
-    if shown == State::Focus {
-        boxed.outline(width, -width, ring)
+        .clip_rounded(l.control_radius)
+        .border_sides([l.edge, l.edge, bottom, l.edge], line)
+        .focus_visible_within_ring(width, -width, crate::focus::color(t))
+        .child(row().key("field-row").w_full().center_y().child(input));
+    let boxed = if marked {
+        let ink = if look.invalid {
+            c.danger.fg
+        } else {
+            indicator(t)
+        };
+        boxed.child(el().key("focus-edge").w_full().h(width).fill(ink))
     } else {
         boxed
-    }
+    };
+    crate::motion::pressable(t, boxed)
 }
 
 /// The field's edge on a container that is one field with more than its
-/// text (the composer: the draft with its toolbar): the edge colour with its
-/// heavier bottom, and the focus ring inside the box while focus is within.
+/// text (the composer: the draft with its toolbar): the subtle hairline
+/// with its heavier bottom, and the focus ring inside the box only while the
+/// keyboard put focus within; a click draws no ring around it.
 #[must_use]
 pub fn field_edge(t: &Tokens, el: El) -> El {
     let l = &t.layout;
     let width = crate::focus::width(t);
     el.border_sides([l.edge, l.edge, l.hairline, l.edge], edge(t))
-        .focus_within_ring(width, -width, crate::focus::color(t))
+        .focus_visible_within_ring(width, -width, crate::focus::color(t))
 }
 
 // Why: a field's fill is the control background, the role a control stands
-// on, not the panel's.
+// on, not the panel's; over a live material it keeps the material surface's
+// opacity, so the field is a translucent control fill on the glass, not an
+// opaque white box.
 #[must_use]
-pub const fn fill(t: &Tokens) -> Color {
-    t.kit.c.surface_base
+pub fn fill(t: &Tokens) -> Color {
+    let base = t.kit.c.surface_base;
+    if crate::environment::get().material {
+        base.alpha(t.material.surface.a)
+    } else {
+        base
+    }
+}
+
+// Why: the focused field's bottom edge, the focus colour, which reaches the
+// non-text contrast on every ground a field sits on.
+#[must_use]
+pub fn indicator(t: &Tokens) -> Color {
+    crate::focus::color(t)
 }
 
 // Why: what a field's edge is read against: the grounds a field sits on
 // (the window, a panel, a raised card) and its own fill.
 #[must_use]
-pub const fn grounds(t: &Tokens) -> [Color; 4] {
+pub fn grounds(t: &Tokens) -> [Color; 4] {
     let c = &t.kit.c;
     [c.page, c.bg_base, c.layer_01, fill(t)]
 }
 
-// Why: the resting edge is the control stroke, a quiet hairline (NF-48);
-// the 3:1 edge is the focus ring's alone, so a field at rest never reads as
-// a heavy dark box on the material.
+// Why: the resting edge is the subtle stroke, a quiet hairline (NF-48);
+// the 3:1 edge is the focus indicator's alone, so a field at rest never
+// reads as a heavy outlined box on the material.
 #[must_use]
 pub const fn edge(t: &Tokens) -> Color {
-    t.kit.c.std_border
+    t.kit.c.border_muted
 }

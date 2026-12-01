@@ -25,6 +25,7 @@
 
 mod account;
 mod account_menu;
+mod approvals_drawn;
 mod asks;
 mod brain;
 mod brain_instance;
@@ -54,6 +55,7 @@ mod navigation_commands;
 mod notice_leads;
 mod notifications;
 mod palette;
+mod pane_drawn;
 mod pickers;
 mod prefs;
 mod project;

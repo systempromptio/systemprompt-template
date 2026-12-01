@@ -113,10 +113,15 @@ pub const fn action_word(action: Action) -> &'static str {
 
 #[must_use]
 pub fn scope(rule: &Rule) -> String {
-    if rule.pattern == "*" {
+    let pattern = rule.pattern.trim();
+    // Why: a decision recorded without a pattern names the tool alone; the
+    // matching clause with nothing after it read as a broken sentence.
+    if pattern.is_empty() {
+        format!("{} calls", rule.permission)
+    } else if pattern == "*" {
         format!("every {} call", rule.permission)
     } else {
-        format!("{} calls matching {}", rule.permission, rule.pattern)
+        format!("{} calls matching {pattern}", rule.permission)
     }
 }
 
@@ -202,3 +207,24 @@ pub const CMD_ASK: &str = "Ask for access to the focused decision";
 pub const CMD_RULE: &str = "Open the focused rule";
 pub const CMD_RULES: &str = "Open permission rules";
 pub const CMD_RETRY: &str = "Reload governance";
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_denial_without_a_pattern_names_the_tool_alone() {
+        let rule = Rule::new("Bash", "", Action::Deny);
+        assert_eq!(
+            denial(&rule, PolicySource::Instance),
+            "A rule in the instance policy blocks Bash calls."
+        );
+        let rule = Rule::new("Bash", "git push*", Action::Deny);
+        assert_eq!(
+            denial(&rule, PolicySource::Instance),
+            "A rule in the instance policy blocks Bash calls matching git push*."
+        );
+        let rule = Rule::new("Read", "*", Action::Deny);
+        assert_eq!(scope(&rule), "every Read call");
+    }
+}

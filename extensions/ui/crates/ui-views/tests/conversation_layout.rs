@@ -358,3 +358,30 @@ fn the_composer_wears_the_field_edge_at_the_surface_radius() {
         );
     }
 }
+
+// A click in the composer focuses its draft and draws no ring around the
+// surface; the ring is the keyboard's alone (owner's ruling, N2).
+#[test]
+fn a_click_in_the_composer_draws_no_ring_around_it() {
+    let mut rt = run_at(SessionHost::sized(BRAND, false, DESKTOP), DESKTOP);
+    let input = find(&rt, INPUT_KEY);
+    let (x, y) = (
+        input.rect[0] + input.rect[2] / 2.0,
+        input.rect[1] + input.rect[3] / 2.0,
+    );
+    rt.pointer_down(x, y);
+    rt.pointer_up(x, y);
+    for _ in 0..30 {
+        rt.frame(1.0 / 60.0);
+    }
+    assert!(
+        rt.elements()
+            .iter()
+            .any(|e| e.focused && e.path.contains(INPUT_KEY)),
+        "the click focused the draft"
+    );
+    assert!(
+        rt.elements().iter().all(|e| !e.focus_visible),
+        "a click drew a ring"
+    );
+}

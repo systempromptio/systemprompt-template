@@ -1,0 +1,14 @@
+[
+ {"wait":"new-session","timeout":30},
+ {"sleep":2},
+ {"wait":"tab-last","timeout":15},
+ {"tap":"tab-last"},
+ {"until":"open","is":true,"timeout":15},
+ {"sleep":1},
+ {"chord":"Mod+Shift+L"},
+ {"wait":"work-pane","timeout":15},
+ {"wait":"governance-detail","timeout":15},
+ {"wait":"decision-*","timeout":20},
+ {"sleep":1.5},
+ {"shot":"01-after-relaunch","group":"Governance","description":"After the app is quit and started again, Governance still lists the denied call for that session."}
+]

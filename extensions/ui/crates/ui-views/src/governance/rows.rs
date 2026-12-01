@@ -48,7 +48,7 @@ pub(super) fn rule_row<S: 'static>(
         .focusable(true)
         .w_full()
         .min_h(two_line_height(t, size))
-        .px(s.sm)
+        .px(s.md)
         .gap(s.sm)
         .center_y()
         .radius(t.layout.control_radius)
@@ -159,7 +159,7 @@ pub(super) fn decision_row<S: 'static>(
             d.subject
         ))
         .w_full()
-        .px(s.sm)
+        .px(s.md)
         .gap(s.xxs)
         .child(head.a11y_hidden());
     if d.rule.action == Action::Deny {

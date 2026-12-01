@@ -9,6 +9,7 @@ mod frame_frame;
 mod frame_header;
 mod frame_menubar;
 mod frame_offers;
+mod frame_pane_tabs;
 mod frame_sidebar;
 mod frame_status;
 mod frame_still;

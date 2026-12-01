@@ -213,6 +213,7 @@ fn widening<S: 'static>(
 fn giving_reason<S: 'static>(t: &Tokens, a: &PendingApproval, host: DockHost<S>, held: &mut Held) {
     let (lens, send) = (host.state, host.send);
     let call = a.call.clone();
+    held.uncapped = true;
     held.body.push(reason(t, a, host));
     held.actions.push(
         FrameAction::new(format!("deny-{call}"), strings::DENY)
@@ -255,7 +256,12 @@ pub(super) fn held<S: 'static>(
 ) -> Held {
     let mut held = Held::new(strings::PERMISSION_TITLE);
     held.busy = a.phase.in_flight();
-    held.body.push(approval_facts_body(t, a, size));
+    // Why: giving a reason, the request's facts already stand in the
+    // transcript row above, so the field alone fills the body and sits in
+    // view (the facts pushed it below the cap, out of the window).
+    if a.phase != ApprovalPhase::GivingReason {
+        held.body.push(approval_facts_body(t, a, size));
+    }
     match &a.phase {
         ApprovalPhase::Widening | ApprovalPhase::ApprovingAlways => {
             widening(t, size, a, host, &mut held)

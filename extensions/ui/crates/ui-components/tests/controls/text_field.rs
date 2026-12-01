@@ -108,3 +108,24 @@ fn tab_follows_the_visual_order_and_skips_the_disabled_field() {
     assert!(!order.contains(&"org".to_owned()), "{order:?}");
     assert!(h.focus_visible("name") || h.focus_within("name"));
 }
+
+fn focus_edge(h: &Harness<Form>, field: &str) -> bool {
+    h.rt.elements().iter().any(|e| {
+        e.key.as_deref() == Some("focus-edge")
+            && e.path.contains(&format!("{field}-shell"))
+            && !e.exiting
+    })
+}
+
+// A click focuses the field the way Fluent's text box shows it: the bottom
+// edge turns the focus colour, and no keyboard ring is drawn around it.
+#[test]
+fn a_click_marks_the_bottom_edge_and_draws_no_ring() {
+    let mut h = Harness::new(form(None), view, false);
+    assert!(!focus_edge(&h, "email"), "a resting field has no focus edge");
+    h.click("email-input");
+    assert!(h.rt.state.email.focused, "the click focused the field");
+    assert!(focus_edge(&h, "email"), "the focused field marks its bottom edge");
+    assert!(!focus_edge(&h, "name"), "only the focused field is marked");
+    assert!(!h.focus_visible("email"), "a click draws no keyboard ring");
+}

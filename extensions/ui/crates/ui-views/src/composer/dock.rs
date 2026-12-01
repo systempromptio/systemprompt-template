@@ -238,10 +238,14 @@ fn surface<S: 'static>(
     let el = el
         .child(input::input(t, composer, size, host))
         .child(footer);
-    // Why: the surface is the one field the draft and its toolbar make: it
-    // wears the kit field's edge and focus ring at the surface radius, and
-    // the draft inside it draws no box of its own.
-    let el = text_field::field_edge(t, el.radius(t.layout.surface_radius));
+    // Why: the surface is the one soft field the draft and its toolbar
+    // make: the content layer's fill over a live material, the kit field's
+    // hairline at the surface radius and the keyboard's ring alone (a click
+    // draws none); the draft inside it draws no box of its own.
+    let el = surface::content(t, el)
+        .radius(t.layout.surface_radius)
+        .continuous_corners();
+    let el = text_field::field_edge(t, el);
     effects::drop_target(t, el, more.dropping)
 }
 

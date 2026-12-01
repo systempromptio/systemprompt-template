@@ -1,13 +1,13 @@
 [
  {"wait":"signin","timeout":30},
  {"sleep":2},
- {"shot":"01-signin"},
+ {"shot":"01-signin","group":"Login","description":"The gate on a fresh profile at the default size."},
  {"size":"800x700"},
  {"sleep":1.2},
- {"shot":"02-signin-narrow"},
+ {"shot":"02-signin-narrow","group":"Login","description":"The gate at 800 by 700."},
  {"size":"1400x900"},
  {"sleep":1.2},
- {"shot":"03-splash-wide"},
+ {"shot":"03-splash-wide","group":"Login","description":"The gate at 1400 by 900."},
  {"if":"begin","timeout":5,"then":[{"tap":"begin"},{"wait":"signin-step-instance","timeout":10}]},
  {"if":"address","timeout":5,"then":[{"tap":"address"},{"sleep":0.5},{"text":"acme.systemprompt.io"},{"sleep":1},{"shot":"04-instance-typed-wide"},{"size":"800x700"},{"sleep":1.2},{"shot":"05-instance-typed"}],"else":[{"shot":"04-instance-not-reached"}]}
 ]

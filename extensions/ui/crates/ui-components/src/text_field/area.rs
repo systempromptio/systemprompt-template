@@ -1,8 +1,8 @@
 //! The multi-line text field: rune-kit's plain `TextArea` in the same shell
 //! as the single-line field, so a draft reads as a field on every ground
 //! (NF-49): the control fill, the quiet resting hairline with its heavier
-//! bottom edge, and the focus ring, which carries the contrast, just inside
-//! the box. It draws no visible label (its place names it); the label still
+//! bottom edge, the focus colour on that edge while it holds focus, and the
+//! keyboard's focus ring just inside the box. It draws no visible label (its place names it); the label still
 //! names it to a reader. The caller owns the `TextEdit` and lends it each
 //! frame.
 
@@ -10,7 +10,7 @@ use systemprompt_ui_theme::Tokens;
 use systemprompt_ui_theme::rune::{El, TextEdit};
 use systemprompt_ui_theme::rune_kit::{Kit, State, TextArea};
 
-use super::shell;
+use super::{Look, shell};
 
 /// The text a multi-line field edits and where the caller's state keeps it.
 pub struct AreaDraft<'e, F> {
@@ -88,6 +88,7 @@ impl TextAreaProps {
     where
         F: for<'a> Fn(&'a mut S) -> &'a mut TextEdit + 'static,
     {
+        let focused = draft.text.focused;
         let area = TextArea::new(draft.text)
             .label(self.label.clone())
             .placeholder(self.placeholder.clone())
@@ -108,8 +109,11 @@ impl TextAreaProps {
             tokens,
             format!("{}-shell", self.key),
             area,
-            false,
-            State::Rest,
+            Look {
+                invalid: false,
+                shown: State::Rest,
+                focused,
+            },
         )
     }
 }

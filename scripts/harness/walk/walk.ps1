@@ -33,6 +33,19 @@
 #                                            admit is drawn as unavailable-ID
 #   {"size": "800x700"}                      resize the window, in points
 #   {"sleep": 1.5}
+#   {"reveal": "KEY", "within": "KEY2"}     scrolls with the wheel over the part (or
+#                                            over KEY2, the list it lies in) until the
+#                                            part lies wholly inside the window (and
+#                                            inside KEY2); fails when it never does
+#   {"scroll": "KEY", "notches": 3}          wheel notches over the part (down when
+#                                            positive)
+#   {"drag": "KEY", "dx": -160, "dy": 0}     presses the part, moves by dx,dy points
+#                                            and lets go (a divider)
+# Every tap reveals its part first and refuses to press a part whose
+# rectangle is not wholly inside the window. KEY* picks, of the parts whose
+# key starts so, the topmost one inside the window (else the topmost).
+# A shot may carry "group" and "description": the proof's WALKTHROUGH.md
+# reads them; the walk ignores them.
 # A step that cannot be done (a part never drawn) fails the segment after a
 # frame named error.png.
 #
@@ -309,7 +322,12 @@ function Part([string]$key) {
     # approval's buttons carry the call's id).
     if ($key.EndsWith("*")) {
         $stem = $key.TrimEnd("*")
-        $found = $s.rects.PSObject.Properties | Where-Object { $_.Name.StartsWith($stem) } | Select-Object -First 1
+        # Why: the state lists parts by key, not by place; a row a step
+        # presses by stem is the topmost one in view, as a person would.
+        $all = @($s.rects.PSObject.Properties | Where-Object { $_.Name.StartsWith($stem) })
+        $seen = @($all | Where-Object { Inside $_.Value $null })
+        $pool = if ($seen.Count -gt 0) { $seen } else { $all }
+        $found = $pool | Sort-Object { [double]$_.Value[1] } | Select-Object -First 1
     } else {
         $found = $s.rects.PSObject.Properties | Where-Object { $_.Name -eq $key } | Select-Object -First 1
     }
@@ -328,13 +346,110 @@ function Post([uint32]$msg, [int]$wparam, [int]$x, [int]$y) {
     $l = ($y -shl 16) -bor ($x -band 0xFFFF)
     [WalkWin]::PostMessage($hwnd, $msg, [IntPtr]$wparam, [IntPtr]$l) | Out-Null
 }
+# The window's size in points.
+function Points() {
+    $r = Rect
+    return @((($r.R - $r.L) / $scale), (($r.B - $r.T) / $scale))
+}
+# Whether a part's rectangle (points) lies wholly inside the window and, when
+# given, inside the rectangle of the list it lies in.
+function Inside($rect, $within) {
+    if ($null -eq $rect) { return $false }
+    $wh = Points
+    $top = 0.0; $bottom = [double]$wh[1]
+    if ($null -ne $within) { $top = [Math]::Max($top, [double]$within[1]); $bottom = [Math]::Min($bottom, [double]$within[1] + [double]$within[3]) }
+    $slack = 1.0
+    # Why: a part taller than the view (a whole list) is in view when its
+    # top is; a press goes to the middle of what shows.
+    if ([double]$rect[3] -gt ($bottom - $top)) {
+        return ([double]$rect[0] -ge -$slack) -and ([double]$rect[1] -ge $top - $slack) -and ([double]$rect[1] -le $bottom - 24)
+    }
+    return ([double]$rect[0] -ge -$slack) -and ([double]$rect[0] + [double]$rect[2] -le [double]$wh[0] + $slack) -and ([double]$rect[1] -ge $top - $slack) -and ([double]$rect[1] + [double]$rect[3] -le $bottom + $slack)
+}
+function Wheel([double]$px, [double]$py, [int]$notches) {
+    $r = Rect
+    $x = [int]($px * $scale); $y = [int]($py * $scale)
+    [WalkWin]::Hold = $true
+    Start-Sleep -Milliseconds 130
+    Post 0x0200 0 $x $y
+    Start-Sleep -Milliseconds 60
+    $delta = if ($notches -gt 0) { -120 } else { 120 }
+    for ($k = 0; $k -lt [Math]::Abs($notches); $k++) {
+        # Why: WM_MOUSEWHEEL carries the delta in the high word of wParam and
+        # the pointer in screen coordinates.
+        Post 0x020A ($delta * 65536) ($r.L + $x) ($r.T + $y)
+        Start-Sleep -Milliseconds 60
+    }
+    [WalkWin]::Hold = $false
+}
+# Scrolls the list a part lies in until the part is wholly in view.
+function Reveal([string]$key, [string]$withinKey) {
+    if (-not (Await { $null -ne (Part $key) } 10)) { return "no part $key is drawn" }
+    $within = $null
+    if ($withinKey) {
+        $within = Part $withinKey
+        if ($null -eq $within) { return "no part $withinKey is drawn to scroll in" }
+    }
+    for ($k = 0; $k -lt 40; $k++) {
+        $rect = Part $key
+        if ($null -eq $rect) { return "part $key went away while it was scrolled to" }
+        if ($withinKey) { $within = Part $withinKey }
+        if (Inside $rect $within) {
+            if ($k -gt 0) { Note ("reveal {0} after {1} notch(es), at {2},{3}" -f $key, $k, $rect[0], $rect[1]) }
+            return ""
+        }
+        $wh = Points
+        $bottom = if ($null -ne $within) { [double]$within[1] + [double]$within[3] } else { [double]$wh[1] }
+        $top = if ($null -ne $within) { [double]$within[1] } else { 0.0 }
+        $down = ([double]$rect[1] + [double]$rect[3]) -gt $bottom
+        $px = if ($null -ne $within) { [double]$within[0] + [double]$within[2] / 2 } else { [Math]::Min([Math]::Max([double]$rect[0] + [double]$rect[2] / 2, 4.0), [double]$wh[0] - 4.0) }
+        $py = ($top + $bottom) / 2
+        Wheel $px $py $(if ($down) { 1 } else { -1 })
+        Start-Sleep -Milliseconds 150
+    }
+    $rect = Part $key
+    return ("part {0} is still outside the window at {1},{2} {3}x{4} after 40 wheel notches" -f $key, $rect[0], $rect[1], $rect[2], $rect[3])
+}
+function Drag([string]$key, [double]$dx, [double]$dy) {
+    if (-not (Await { $null -ne (Part $key) } 10)) { return "no part $key is drawn" }
+    $refusal = InFront "drag $key"
+    if ($refusal) { return $refusal }
+    $rect = Part $key
+    if (-not (Inside $rect $null)) { return "part $key is outside the window" }
+    $x = [int](($rect[0] + $rect[2] / 2) * $scale); $y = [int](($rect[1] + $rect[3] / 2) * $scale)
+    [WalkWin]::Hold = $true
+    Start-Sleep -Milliseconds 130
+    Post 0x0200 0 $x $y
+    Start-Sleep -Milliseconds 60
+    Post 0x0201 1 $x $y
+    Start-Sleep -Milliseconds 80
+    $steps = 12
+    for ($k = 1; $k -le $steps; $k++) {
+        $mx = [int]($x + $dx * $scale * $k / $steps); $my = [int]($y + $dy * $scale * $k / $steps)
+        Post 0x0200 1 $mx $my
+        Start-Sleep -Milliseconds 40
+    }
+    Post 0x0202 0 ([int]($x + $dx * $scale)) ([int]($y + $dy * $scale))
+    Start-Sleep -Milliseconds 60
+    [WalkWin]::Hold = $false
+    $after = Part $key
+    Note ("drag {0} by {1},{2}: from {3},{4} to {5},{6}" -f $key, $dx, $dy, $rect[0], $rect[1], $after[0], $after[1])
+    return ""
+}
 function Tap([string]$key) {
     if (-not (Await { $null -ne (Part $key) } 10)) { return "no part $key is drawn" }
+    $hidden = Reveal $key ""
+    if ($hidden) { return $hidden }
     Start-Sleep -Milliseconds 150
     $refusal = InFront "tap $key"
     if ($refusal) { return $refusal }
     $rect = Part $key
-    $x = [int](($rect[0] + $rect[2] / 2) * $scale); $y = [int](($rect[1] + $rect[3] / 2) * $scale)
+    # Why: a press outside the window lands on nothing, or on whatever the
+    # system clips it to; the step fails instead of pressing blind.
+    if (-not (Inside $rect $null)) { return ("part {0} is outside the window at {1},{2} {3}x{4}" -f $key, $rect[0], $rect[1], $rect[2], $rect[3]) }
+    $wh = Points
+    $low = [Math]::Min([double]$rect[1] + [double]$rect[3], [double]$wh[1])
+    $x = [int](($rect[0] + $rect[2] / 2) * $scale); $y = [int]((([double]$rect[1] + $low) / 2) * $scale)
     $before = Frame; $was = Digest $before; $before.Dispose()
     # Why: the corner move rests while a press is down, so the pointer does
     # not leave the part between its down and its up.
@@ -411,6 +526,21 @@ function Run($list) {
             $wh = $step.size.Split("x")
             [WalkWin]::SetWindowPos($hwnd, [IntPtr]::Zero, 0, 0, [int]([double]$wh[0] * $scale), [int]([double]$wh[1] * $scale), ($flags -bor 0x0002)) | Out-Null
             Note "size $($step.size)"
+        }
+        elseif ($verbs -contains "reveal") {
+            $within = if ($verbs -contains "within") { [string]$step.within } else { "" }
+            $problem = Reveal $step.reveal $within
+            if (-not $problem) { Note "reveal $($step.reveal)" }
+        }
+        elseif ($verbs -contains "scroll") {
+            $rect = Part $step.scroll
+            if ($null -eq $rect) { $problem = "no part $($step.scroll) is drawn to scroll" }
+            else { Wheel ([double]$rect[0] + [double]$rect[2] / 2) ([double]$rect[1] + [double]$rect[3] / 2) ([int]$step.notches); Note "scroll $($step.scroll) $($step.notches)" }
+        }
+        elseif ($verbs -contains "drag") {
+            $dx = if ($verbs -contains "dx") { [double]$step.dx } else { 0.0 }
+            $dy = if ($verbs -contains "dy") { [double]$step.dy } else { 0.0 }
+            $problem = Drag $step.drag $dx $dy
         }
         elseif ($verbs -contains "sleep") { Start-Sleep -Milliseconds ([int]([double]$step.sleep * 1000)) }
         else { $problem = "step $n has no known verb" }

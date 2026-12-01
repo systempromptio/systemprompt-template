@@ -213,3 +213,27 @@ fn the_brand_panel_holds_the_surfaces_figure_between_the_logo_and_the_pitch() {
         "the figure sits between the logo and the pitch"
     );
 }
+
+// The wordmark stays whole inside the brand panel's content at the narrowest
+// Regular window and at 800 wide, where it was cut off by its column.
+#[test]
+fn the_wordmark_fits_inside_the_brand_panel() {
+    for (size, window) in [
+        (SizeClass::Regular, (600.0, 700.0)),
+        (SizeClass::Regular, (800.0, 700.0)),
+        (SizeClass::Regular, REGULAR),
+        (SizeClass::Wide, WIDE),
+    ] {
+        let mut rt = run(SignInHost::new(BRAND, false, size), view, window, false);
+        settle(&mut rt);
+        let content = find(&rt, "brand-content").rect;
+        let mark = find(&rt, "signin-mark").rect;
+        assert!(mark[2] > 0.0, "{window:?}: no wordmark");
+        assert!(
+            mark[0] + mark[2] <= content[0] + content[2] + 0.5,
+            "{window:?}: the wordmark ends at {} past the panel's {}",
+            mark[0] + mark[2],
+            content[0] + content[2]
+        );
+    }
+}

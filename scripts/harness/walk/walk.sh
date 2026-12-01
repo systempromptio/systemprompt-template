@@ -29,6 +29,11 @@
 #       refused: its sends need a scripted model, not a real one.
 #   steps/<segment>.setup.sh    run with the instance, server, user, data root
 #       and captures in the environment; a non-zero exit fails the segment.
+#       WALK_RUN (and HARNESS_SEED_RUN) is the run's tag; NAME=VALUE lines the
+#       setup writes to WALK_VARS become @NAME@ in the segment's steps and
+#       turns, as @RUN@ and @INSTANCE@ do in every segment.
+# Segments run in file order; *.fresh, *.own and *.handoff are explained
+# where the data root is picked below.
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -124,7 +129,11 @@ cp -R "$repo/scripts/harness/e2e/workspace" "$root/workspace"
 printf 'MODE=walk\n' >"$root/workspace/settings.env"
 printf 'REGION=local\n' >"$root/workspace/local.env"
 
-echo "==> signing the copy in at $instance"
+# Why: one tag names this run's tool calls, documents and notices, so a
+# rerun meets fresh rows instead of the ones an earlier run left read,
+# replied to or accepted.
+run_tag="$(date +%s)-$$"
+echo "==> run $run_tag; signing the copy in at $instance"
 server="$repo/target/flavour-$profile/debug/systemprompt"
 export SYSTEMPROMPT_PROFILE="$repo/.systemprompt/profiles/$profile/profile.yaml"
 user="${HARNESS_WALK_ADMIN:-}"
@@ -181,9 +190,24 @@ guard() {
 
 upstream="${HARNESS_WALK_UPSTREAM:-}"
 scripted="${HARNESS_WALK_SCRIPTED_INSTANCE:-$repo/target-core/debug/systemprompt-scripted-instance}"
-run_tag="$(date +%s)-$$"
 model_pid=""
 held=""
+# subst FROM TO [VARS]: FROM with @RUN@ made this run's tag, @INSTANCE@ the
+# instance's address, and each @NAME@
+# made the value a segment's setup wrote as NAME=VALUE into VARS.
+subst() {
+    python3 -I - "$1" "$2" "$run_tag" "${3:-}" "$instance" <<'PY'
+import os, sys
+source, out, tag, varfile, instance = sys.argv[1:6]
+text = open(source, encoding="utf-8").read().replace("@RUN@", tag).replace("@INSTANCE@", instance)
+if varfile and os.path.exists(varfile):
+    for line in open(varfile, encoding="utf-8"):
+        name, sep, value = line.rstrip("\n").partition("=")
+        if sep and name:
+            text = text.replace("@%s@" % name, value)
+open(out, "w", encoding="utf-8").write(text)
+PY
+}
 fifo=""
 # Why: the proxy rereads its target on every request, so a segment's own
 # scripted model is put in front for that segment and the previous target
@@ -196,7 +220,7 @@ model_start() {
         return 1
     fi
     [ -x "$scripted" ] || { echo "walk.sh: no scripted instance at $scripted" >&2; return 1; }
-    sed "s/@RUN@/$run_tag/g" "$turns" >"$root/$step.turns.json"
+    subst "$turns" "$root/$step.turns.json" "$root/$step.vars"
     # Why: the captures root is on a Windows drive, where a fifo cannot be made.
     fifo="$(mktemp -u "${TMPDIR:-/tmp}/walk-model.XXXXXX")"
     mkfifo "$fifo"
@@ -246,56 +270,84 @@ stop_all() {
 trap stop_all EXIT
 setup() {
     local step="$1" data="$2" script="$here/steps/$1.setup.sh"
+    rm -f "$root/$step.vars"
     [ -f "$script" ] || return 0
     HARNESS_WALK_INSTANCE="$instance" HARNESS_WALK_PROFILE="$profile" HARNESS_WALK_ADMIN="$user" \
         WALK_DATA="$data" WALK_CAPTURES="$captures" WALK_SERVER="$server" \
+        WALK_RUN="$run_tag" HARNESS_SEED_RUN="$run_tag" WALK_VARS="$root/$step.vars" \
         bash "$script" >"$root/$step.setup.log" 2>&1 \
         || { echo "walk.sh: the setup of $step failed ($root/$step.setup.log)" >&2; tail -n 5 "$root/$step.setup.log" >&2; return 1; }
     sed 's/^/    setup: /' "$root/$step.setup.log"
 }
 
-[ -n "$steps" ] || steps="$(cd "$here/steps" && ls *.json | grep -v '\.turns\.json$' | sed 's/\.json$//' | tr '\n' ' ')"
+[ -n "$steps" ] || steps="$(cd "$here/steps" && ls *.json | grep -v -e '\.turns\.json$' -e '\.after\.json$' | sed 's/\.json$//' | tr '\n' ' ')"
 failed=0
-for step in $steps; do
-    echo "==> $step"
-    cp "$here/steps/$step.json" "$root/$step.json"
-    # Why: a segment named *.fresh starts from a data root nobody signed in
-    # to and no folder: the first run.
-    # A segment named *.own runs signed in on a data root of its own, so
-    # what it ends (signing out) leaves the other segments signed in.
-    data="$root/data"
-    case "$step" in
-        *.fresh) data="$root/fresh-data"; rm -rf "$data"; mkdir -p "$data" ;;
-        *.own) data="$root/own-$step"; rm -rf "$data"; mkdir -p "$data"; sign_in "$data" "$step" ;;
-    esac
-    args=(-File "$(w "$here/walk.ps1")" -Exe "$(w "$exe")" -DataRoot "$(w "$data")" -Out "$(w "$captures/$step")"
+# window STEP DATA OUT: one window over STEP's steps (already in $root), its
+# captures into OUT.
+window() {
+    local step="$1" data="$2" out="$3"
+    local args=(-File "$(w "$here/walk.ps1")" -Exe "$(w "$exe")" -DataRoot "$(w "$data")" -Out "$(w "$out")"
         -Script "$(w "$root/$step.json")")
-    case "$step" in *.fresh) ;; *) args+=(-Workspace "$(w "$root/workspace")") ;; esac
+    case "$step" in *.fresh | *.handoff) ;; *) args+=(-Workspace "$(w "$root/workspace")") ;; esac
     [ -z "$theme" ] || args+=(-Theme "$theme")
     [ -z "$renderer" ] || args+=(-Renderer "$renderer")
     [ -z "$material" ] || args+=(-Material "$material")
     [ -z "$onscreen" ] || args+=("$onscreen")
     [ -z "$clear" ] || args+=("$clear")
     [ -z "$calm" ] || args+=("$calm")
+    if grep -q '"update-check"' "$root/$step.json"; then args+=(-UpdateFeed "$feed_url"); fi
+    mkdir -p "$out"
+    local rc=0
+    pwsh "${args[@]}" || rc=$?
+    tr -d '\r' <"$out/events.txt" 2>/dev/null | sed 's/^/    /' || true
+    if grep -q ' refused ' "$out/events.txt" 2>/dev/null; then
+        echo "    $step: a capture was refused (window not in front); its PNGs are not evidence"
+    fi
+    return "$rc"
+}
+for step in $steps; do
+    echo "==> $step"
+    # Why: a segment named *.fresh starts from a data root nobody signed in
+    # to and no folder: the first run.
+    # A segment named *.own runs signed in on a data root of its own, so
+    # what it ends (signing out) leaves the other segments signed in.
+    # A segment named *.handoff starts like *.fresh, is then signed in on
+    # that same data root, and runs <segment>.after.json in a second window
+    # (captures <segment>.after/): the gate to the app on one profile.
+    data="$root/data"
+    case "$step" in
+        *.fresh | *.handoff) data="$root/fresh-$step"; rm -rf "$data"; mkdir -p "$data" ;;
+        *.own) data="$root/own-$step"; rm -rf "$data"; mkdir -p "$data"; sign_in "$data" "$step" ;;
+    esac
     mkdir -p "$captures/$step"
     if ! feed_start "$step"; then
         printf '0.000 FAIL setup: the stand-in release feed did not start\n' >"$captures/$step/events.txt"
         failed=$((failed + 1))
         continue
     fi
-    if grep -q '"update-check"' "$here/steps/$step.json"; then args+=(-UpdateFeed "$feed_url"); fi
     if ! setup "$step" "$data" || ! model_start "$step"; then
         model_stop
         printf '0.000 FAIL setup: the segment could not set up what it needs (see the walk log)\n' >"$captures/$step/events.txt"
         failed=$((failed + 1))
         continue
     fi
-    pwsh "${args[@]}" || failed=$((failed + 1))
+    subst "$here/steps/$step.json" "$root/$step.json" "$root/$step.vars"
+    window "$step" "$data" "$captures/$step" || failed=$((failed + 1))
+    case "$step" in
+        *.handoff)
+            after="$step.after"
+            mkdir -p "$captures/$after"
+            if [ ! -f "$here/steps/$after.json" ]; then
+                printf '0.000 FAIL setup: no steps/%s.json\n' "$after" >"$captures/$after/events.txt"
+                failed=$((failed + 1))
+            else
+                sign_in "$data" "$step"
+                subst "$here/steps/$after.json" "$root/$after.json" "$root/$step.vars"
+                window "$after" "$data" "$captures/$after" || failed=$((failed + 1))
+            fi
+            ;;
+    esac
     model_stop
-    tr -d '\r' <"$captures/$step/events.txt" 2>/dev/null | sed 's/^/    /' || true
-    if grep -q ' refused ' "$captures/$step/events.txt" 2>/dev/null; then
-        echo "    $step: a capture was refused (window not in front); its PNGs are not evidence"
-    fi
     guard
 done
 mkdir -p "$captures/log"

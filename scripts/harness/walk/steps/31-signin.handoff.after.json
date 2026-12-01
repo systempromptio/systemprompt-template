@@ -1,0 +1,11 @@
+[
+ {"wait":"new-session","timeout":45},
+ {"size":"1000x750"},
+ {"sleep":2},
+ {"shot":"01-app-1000","group":"Login","description":"The same profile, now signed in (the walk's key stands in for the browser), opens on the app, 1000 wide."},
+ {"size":"860x700"},
+ {"sleep":1.5},
+ {"shot":"02-app-860","group":"Login","description":"The signed-in app at 860 wide."},
+ {"size":"1200x800"},
+ {"sleep":1}
+]

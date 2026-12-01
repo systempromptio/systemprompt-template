@@ -97,12 +97,17 @@ pub fn detail<S: 'static>(
     send: Dispatch<S>,
 ) -> El {
     let s = &t.layout.space;
+    // Why: the pane's standard inset (Drive's and the Brain's gutter), so
+    // this page's headings and rows line up with theirs; the rows inset
+    // their content as far as the section headings do.
+    let gutter = if size.is_compact() { s.md } else { s.lg };
     let mut el = col()
         .key(GOVERNANCE_KEY)
         .role("region")
         .label(strings::DETAIL)
         .w_full()
-        .padding(s.md)
+        .px(gutter)
+        .py(s.md)
         .gap(s.lg);
     if let Some(why) = strings::not_admitted(model.admission) {
         return el.child(muted_line(t, "governance-not-admitted", why, size));

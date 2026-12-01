@@ -20,7 +20,11 @@ use systemprompt_ui_views::docks::{
 };
 use systemprompt_ui_views::transcript::{ApprovalPhase, RowRef};
 
-use crate::dp::{BRAND, DESKTOP, DpHost, PHONE, focus_path, focused, has, press, run_at, settle};
+use systemprompt_ui_views::components::dock_frame::FRAME_KEY;
+
+use crate::dp::{
+    BRAND, DESKTOP, DpHost, PHONE, REGULAR, find, focus_path, focused, has, press, run_at, settle,
+};
 use crate::requests::{question, request};
 
 // The host moves focus to a new request as it arrives (not counted as a
@@ -533,4 +537,32 @@ fn enter_on_a_reviews_write_anyway_never_restores() {
         );
         assert_eq!(h.d_intents, [DockIntent::Collapse]);
     });
+}
+
+fn inside(inner: [f32; 4], outer: [f32; 4]) -> bool {
+    inner[0] >= outer[0] - 0.5
+        && inner[1] >= outer[1] - 0.5
+        && inner[0] + inner[2] <= outer[0] + outer[2] + 0.5
+        && inner[1] + inner[3] <= outer[1] + outer[3] + 0.5
+}
+
+// The reason field stands inside the dock's frame and the window, wholly
+// visible, at Regular and Compact, and holds focus as the stage opens.
+#[test]
+fn the_reason_field_is_inside_the_dock_and_the_window() {
+    for size in [REGULAR, PHONE] {
+        let (host, call) = DpHost::approval(BRAND, false, size);
+        let mut rt = run_at(host, size);
+        arrive(&mut rt);
+        letter(&mut rt, "r");
+        settle(&mut rt);
+        let key = format!("dock-reason-{call}");
+        let field = find(&rt, &key);
+        let frame = find(&rt, FRAME_KEY);
+        let window = [0.0, 0.0, size.0, size.1];
+        assert!(inside(field.rect, frame.rect), "{:?} in {:?}", field.rect, frame.rect);
+        assert!(inside(field.rect, window), "{:?} in {size:?}", field.rect);
+        assert_eq!(field.visible, field.rect, "nothing clips the field");
+        assert!(focus_path(&rt).contains(&key), "the field holds focus");
+    }
 }

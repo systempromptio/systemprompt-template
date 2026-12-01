@@ -13,12 +13,12 @@
  {"wait":"governance-detail","timeout":15},
  {"sleep":1.5},
  {"wait":"decision-*","timeout":15},
- {"shot":"02-decisions"},
+ {"shot":"02-decisions","group":"Governance","description":"Governance in the pane lists the seeded allowed Read and denied Bash for the open session."},
  {"tap":"decision-*"},
  {"wait":"work-chip","timeout":10},
  {"sleep":1},
- {"shot":"03-decision-open"},
+ {"shot":"03-decision-open","group":"Governance","description":"A decision opened in the pane, bound to the conversation."},
  {"tap":"work-back"},
  {"wait":"governance-detail","timeout":10},
- {"if":"rule-*","timeout":3,"then":[{"tap":"rule-*"},{"until":"destination","is":"settings","timeout":15},{"until":"section","is":"permissions","timeout":10},{"wait":"rules"},{"sleep":0.8},{"shot":"04-rule-in-settings"},{"tap":"home"},{"wait":"home-page"}],"else":[{"shot":"04-no-rules-in-this-workspace"},{"tap":"work-close"},{"gone":"work-pane"}]}
+ {"if":"rule-*","timeout":3,"then":[{"tap":"rule-*"},{"until":"destination","is":"settings","timeout":15},{"until":"section","is":"permissions","timeout":10},{"wait":"rules"},{"sleep":0.8},{"shot":"04-rule-in-settings","group":"Governance","description":"A rule pressed from Governance opens it in Settings, Permissions."},{"tap":"home"},{"wait":"home-page"}],"else":[{"shot":"04-no-rules-in-this-workspace"},{"tap":"work-close"},{"gone":"work-pane"}]}
 ]

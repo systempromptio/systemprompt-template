@@ -22,6 +22,7 @@ pub mod drive_run;
 pub mod drive_threads;
 pub mod governance;
 pub mod governance_intents;
+pub mod governance_list;
 pub mod notice_intents;
 pub mod notice_rows;
 pub mod notifications;

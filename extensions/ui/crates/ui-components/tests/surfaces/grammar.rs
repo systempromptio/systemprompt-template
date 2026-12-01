@@ -135,19 +135,24 @@ fn the_focus_ring_reaches_non_text_contrast_on_every_surface() {
     }
 }
 
-// NF-48: a field at rest wears the quiet control stroke, not a heavy edge.
+// NF-48: a field at rest wears the subtle stroke, not a heavy outline.
 #[test]
-fn a_resting_text_fields_edge_is_the_control_stroke() {
+fn a_resting_text_fields_edge_is_the_subtle_stroke() {
     for (name, t) in every() {
-        assert_eq!(text_field::edge(t), t.kit.c.std_border, "{name}");
+        assert_eq!(text_field::edge(t), t.kit.c.border_muted, "{name}");
+        assert!(
+            t.layout.edge <= t.layout.hairline,
+            "{name}: the sides are no heavier than the bottom"
+        );
     }
 }
 
-// NF-49: a focused field reads as a field on every ground it sits on.
+// NF-49: a focused field reads as a field on every ground it sits on: its
+// focus indicator, the bottom edge, reaches 3:1 on each.
 #[test]
-fn a_focused_text_fields_ring_reaches_non_text_contrast_on_every_ground() {
+fn a_focused_text_fields_indicator_reaches_non_text_contrast_on_every_ground() {
     for (name, t) in every() {
-        let ink = focus::color(t);
+        let ink = text_field::indicator(t);
         for ground in text_field::grounds(t) {
             let r = ratio(ink, ground);
             assert!(r >= contrast::NON_TEXT, "{name}: {r}");
