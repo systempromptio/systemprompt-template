@@ -4,8 +4,9 @@
 // home; the session header on one line; the composer's action row on one
 // line at control height; and Send's disabled skin.
 
+use systemprompt_ui_views::components::environment::{self, Environment};
 use systemprompt_ui_views::components::theme::rune::{ElementInfo, Key, KeyEvent, Mods, Runtime};
-use systemprompt_ui_views::composer::{INPUT_KEY, WASH_KEY};
+use systemprompt_ui_views::composer::{INPUT_KEY, STILL_WASH_KEY, WASH_KEY};
 use systemprompt_ui_views::frame::{COMFORTABLE_COLUMN, SizeClass, TimelineWidth};
 
 use crate::conv::{BRAND, DESKTOP, PHONE, SessionHost, WIDE, find, has, matrix, run_at};
@@ -129,7 +130,7 @@ fn the_empty_session_is_the_frames_home() {
         );
         let compact = SizeClass::from_width(size.0).is_compact();
         for key in [
-            WASH_KEY,
+            STILL_WASH_KEY,
             "watermark",
             "empty-project",
             "empty-branch",
@@ -138,23 +139,63 @@ fn the_empty_session_is_the_frames_home() {
             assert_eq!(has(&rt, key), !compact, "{size:?}: {key}");
         }
         if !compact {
+            assert!(!has(&rt, WASH_KEY), "{size:?}: the aurora with effects off");
             assert!(
-                find(&rt, WASH_KEY).loop_phase.is_some(),
-                "{size:?}: the idle wash drifts"
+                rt.elements()
+                    .iter()
+                    .all(|e| e.exiting || e.loop_phase.is_none()),
+                "{size:?}: something loops with effects off"
             );
             assert!(!has(&rt, "empty-agent"), "no agent known, no agent chip");
         }
     }
 }
 
+fn looping(rt: &Runtime<SessionHost>) -> Vec<String> {
+    rt.elements()
+        .into_iter()
+        .filter(|e| !e.exiting && e.loop_phase.is_some())
+        .filter_map(|e| e.key)
+        .collect()
+}
+
+#[test]
+fn where_effects_run_the_aurora_is_the_one_loop() {
+    environment::set(Environment {
+        material: false,
+        translucent: true,
+        effects: true,
+    });
+    let mut host = SessionHost::sized(BRAND, false, DESKTOP);
+    host.empty = true;
+    let rt = run_at(host, DESKTOP);
+    environment::set(Environment::default());
+    assert_eq!(looping(&rt), vec![WASH_KEY.to_owned()]);
+    assert!(!has(&rt, STILL_WASH_KEY), "the still wash under the aurora");
+}
+
 #[test]
 fn the_wash_holds_still_while_a_run_is_in_flight() {
+    environment::set(Environment {
+        material: false,
+        translucent: true,
+        effects: true,
+    });
     let mut host = SessionHost::sized(BRAND, false, DESKTOP);
     host.empty = true;
     host.empty_running = true;
     let rt = run_at(host, DESKTOP);
-    let wash = find(&rt, WASH_KEY);
-    assert!(wash.loop_phase.is_none(), "the wash loops beside a run");
+    environment::set(Environment::default());
+    assert!(!has(&rt, WASH_KEY), "the aurora drifts beside a run");
+    assert!(
+        has(&rt, STILL_WASH_KEY),
+        "the still wash draws beside a run"
+    );
+    assert!(
+        looping(&rt).is_empty(),
+        "{:?} loops beside a run",
+        looping(&rt)
+    );
 }
 
 #[test]
@@ -303,11 +344,11 @@ fn the_timeline_widths_are_named_and_comfortable_by_default() {
 }
 
 #[test]
-fn the_composer_has_a_hairline_edge_at_the_overlay_radius() {
+fn the_composer_has_a_hairline_edge_at_the_control_radius() {
     for (brand, dark, size) in matrix() {
         let host = SessionHost::sized(brand, dark, size);
         let t = host.tokens();
-        let (radius, base) = (t.material.overlay_radius, t.kit.c.border_base);
+        let (radius, base) = (t.layout.control_radius, t.kit.c.border_base);
         let rt = run_at(host, size);
         let surface = find(&rt, "composer-surface");
         assert!(

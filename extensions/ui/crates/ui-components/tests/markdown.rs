@@ -5,6 +5,7 @@
 // tree.
 use serde_json::Value;
 use systemprompt_ui_components::markdown::Markdown;
+use systemprompt_ui_components::pointer;
 use systemprompt_ui_components::theme::rune::{Cx, El, Env, Key, KeyEvent, Runtime, col};
 use systemprompt_ui_components::theme::{Embedded, Tokens, UiTheme};
 
@@ -118,4 +119,43 @@ fn enter_on_a_link_asks_rune_to_open_it() {
     settle(&mut rt);
     assert_eq!(rt.take_url_requests(), ["https://example.com/docs"]);
     assert!(rt.state.failed.is_empty());
+}
+
+fn selectable(_: &State, cx: &mut Cx<State>) -> El {
+    let t = tokens(cx);
+    col().child(
+        Markdown::new(
+            "prose",
+            "A plain paragraph of prose that the reader can select.",
+        )
+        .selectable(true)
+        .view(t, |_: &mut State, _| {}),
+    )
+}
+
+fn cursor_at<S: 'static>(
+    rt: &mut Runtime<S>,
+    key: &str,
+) -> systemprompt_ui_components::theme::rune::Cursor {
+    let (x, y) = rt
+        .find(key)
+        .unwrap_or_else(|| panic!("{key} is not laid out"));
+    rt.pointer_move(x, y);
+    settle(rt);
+    rt.cursor()
+}
+
+#[test]
+fn a_link_shows_the_hand() {
+    let mut rt = runtime(false, State::default(), view);
+    assert_eq!(
+        cursor_at(&mut rt, "https://example.com/docs"),
+        pointer::LINK
+    );
+}
+
+#[test]
+fn selectable_prose_shows_the_i_beam() {
+    let mut rt = runtime(false, State::default(), selectable);
+    assert_eq!(cursor_at(&mut rt, "prose"), pointer::TEXT);
 }
