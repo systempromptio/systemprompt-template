@@ -254,7 +254,9 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
         .w_full()
         .h_full()
         .on_key(|app: &mut LiveApp, ev: &KeyEvent, _| {
-            super::menubar::key(app, ev) || destinations::page_key(app, ev)
+            super::menubar::key(app, ev)
+                || app.escape_status_flyout(&ev.key)
+                || destinations::page_key(app, ev)
         })
         .child(frame(t, &model, size, parts, events))
         .children(picker(t, &app.picker, pick, P_HOST))
