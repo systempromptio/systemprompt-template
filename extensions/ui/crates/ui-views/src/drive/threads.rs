@@ -9,9 +9,9 @@ use systemprompt_ui_components::chip::ChipTone;
 use systemprompt_ui_components::notice::InlineNotice;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::skeleton::Skeleton;
+use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, TextEdit, col, row};
-use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::typography;
 
 use super::marks::chip;

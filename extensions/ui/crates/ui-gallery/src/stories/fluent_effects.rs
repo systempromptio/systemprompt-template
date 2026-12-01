@@ -66,9 +66,7 @@ fn aurora(t: &Tokens, on: bool) -> El {
 // it is the same figure with nothing travelling.
 fn surfaces(t: &Tokens, on: bool) -> El {
     env(on);
-    let splash = col()
-        .key("signin")
-        .child(ambient::surfaces(t, WASH, on));
+    let splash = col().key("signin").child(ambient::surfaces(t, WASH, on));
     page(t, splash)
 }
 

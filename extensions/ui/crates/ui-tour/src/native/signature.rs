@@ -8,8 +8,8 @@
 //! and that only where its wash may lie. With effects on each appears only
 //! where 4.2 lists it: one shimmer, only while a run is in flight; the wash
 //! only on the empty session page and the signed-out splash, and not while
-//! a run is in flight; the arrival glow only on a permission request, and no longer
-//! moving once the capture has settled (it glows once, over `emphasis`);
+//! a run is in flight; the arrival glow only on a permission request, and no
+//! longer moving once the capture has settled (it glows once, over `emphasis`);
 //! the drop glow only on the composer, which draws it only while files
 //! are dragged over the window.
 

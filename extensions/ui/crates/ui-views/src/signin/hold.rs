@@ -6,11 +6,10 @@
 //! sync with each way it can stop.
 
 use systemprompt_ui_components::button::ButtonKind;
-use systemprompt_ui_components::glyphs as marks;
 use systemprompt_ui_components::indicators::ProgressBar;
 use systemprompt_ui_components::notice::{Callout, CalloutTone};
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, icon, row};
-use systemprompt_ui_components::typography;
+use systemprompt_ui_components::{glyphs as marks, typography};
 
 use super::steps::{Step, StepCx, button, words};
 use super::{SignInIntent, SyncHold, strings};
@@ -97,9 +96,7 @@ pub(super) fn below_minimum<S: 'static>(
             SignInIntent::OpenUpdate,
         ));
     } else {
-        body.push(
-            words(t, size, "ask-admin", strings::ASK_ADMIN).live_region(LiveRegion::Polite),
-        );
+        body.push(words(t, size, "ask-admin", strings::ASK_ADMIN).live_region(LiveRegion::Polite));
         actions.push(button(
             c,
             "retry",

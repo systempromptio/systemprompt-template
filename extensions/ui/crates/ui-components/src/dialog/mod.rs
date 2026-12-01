@@ -6,11 +6,11 @@
 //! dialog opens on its primary action.
 
 use crate::motion;
+use crate::size_class::SizeClass;
 use crate::surface::{self, Elevation};
 use crate::theme::Tokens;
 use crate::theme::rune::{El, col, el, row, text};
 use crate::theme::rune_kit::{ControlSize, IconButton, IconButtonVariant};
-use crate::size_class::SizeClass;
 use crate::typography::TextRole;
 
 mod action;

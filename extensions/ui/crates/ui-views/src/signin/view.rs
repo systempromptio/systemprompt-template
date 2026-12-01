@@ -6,12 +6,11 @@
 //! trailing side. Either way a step's body changes in place, the new one
 //! cross-fading over the old on `fast`, with no travel.
 
-use systemprompt_ui_components::motion;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::surface::brand_mark;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, TextEdit, col};
-use systemprompt_ui_components::typography;
+use systemprompt_ui_components::{motion, typography};
 
 use super::steps::{Step, step};
 use super::{Dispatch, SignInModel, strings};

@@ -1,8 +1,8 @@
 //! One window with one text label, drawn with the installed theme in the
 //! scheme the system asks for.
 
-use systemprompt_ui_components::theme::current;
 use systemprompt_ui_components::size_class::SizeClass;
+use systemprompt_ui_components::theme::current;
 use systemprompt_ui_components::theme::rune::{Cx, El, col, text};
 use systemprompt_ui_components::typography::TextRole;
 

@@ -1,11 +1,11 @@
 //! What a state's frames showed while it was reached: `El::matched`
 //! handovers (a connected animation's, onto an element keyed
-//! `session:...` or `instance:...`, apart from any other), siblings mounted together that
-//! finished entering on different frames (an `enter_delay` stagger, within
-//! Fluent's bound or past it), every timed entrance and exit with whether
-//! its duration is one of the motion tokens (`timing`), the loops still
-//! cycling on the last frame (the running indicator of section 4), and the
-//! environment the view was drawn in (material, translucency, effects). A
+//! `session:...` or `instance:...`, apart from any other), siblings mounted
+//! together that finished entering on different frames (an `enter_delay`
+//! stagger, within Fluent's bound or past it), every timed entrance and exit
+//! with whether its duration is one of the motion tokens (`timing`), the loops
+//! still cycling on the last frame (the running indicator of section 4), and
+//! the environment the view was drawn in (material, translucency, effects). A
 //! settled capture shows none of the motion, so every frame the tour
 //! settles is watched. The watch lives with the thread, since a cell runs
 //! start to capture on one thread and the callers of `settle` and `press`

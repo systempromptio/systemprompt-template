@@ -3,9 +3,9 @@
 //! leaves it; the host holds the field and which session is renamed.
 
 use systemprompt_ui_components::dialog::{ActionKind, Dialog, DialogAction};
+use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, TextEdit};
-use systemprompt_ui_components::text_field::TextFieldProps;
 
 use super::{Dispatch, FrameIntent, edit_strings as words, strings};
 
