@@ -15,6 +15,7 @@ pub mod brain_rows;
 pub mod drive;
 pub mod drive_folder;
 pub mod drive_intents;
+pub mod drive_levels;
 pub mod drive_model;
 pub mod drive_preview;
 pub mod drive_run;

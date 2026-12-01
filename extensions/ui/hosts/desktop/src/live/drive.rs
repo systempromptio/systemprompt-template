@@ -26,6 +26,8 @@ mod part_list;
 mod parts;
 
 pub use command::keys_of;
+#[cfg(test)]
+pub(super) use parts::row_keys;
 
 #[derive(Debug, thiserror::Error)]
 pub enum DriveError {

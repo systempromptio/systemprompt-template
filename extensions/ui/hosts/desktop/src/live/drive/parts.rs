@@ -17,7 +17,7 @@ use super::part_list::{MENU_ITEMS, MENUS, PALETTE_ENTRIES, PARTS, SECTIONS};
 
 // Why: the keys of the rows a destination draws from what the window
 // holds, so a step can press the first of them by its stem.
-fn row_keys(app: &LiveApp) -> Vec<String> {
+pub(crate) fn row_keys(app: &LiveApp) -> Vec<String> {
     let mut keys: Vec<String> = Vec::new();
     if let Some(inbox) = &app.notices.inbox {
         keys.extend(
@@ -73,6 +73,15 @@ fn row_keys(app: &LiveApp) -> Vec<String> {
             .map(|id| format!("palette-option-{id}")),
     );
     if let PickerList::Ready(items) = app.project_list() {
+        keys.extend(
+            items
+                .iter()
+                .map(|item| format!("picker-option-{}", item.id)),
+        );
+    }
+    // Why: the session search lists the sessions as the sidebar does, each
+    // keyed by its session id.
+    if let PickerList::Ready(items) = app.session_list() {
         keys.extend(
             items
                 .iter()
