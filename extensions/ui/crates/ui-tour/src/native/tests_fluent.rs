@@ -81,6 +81,24 @@ fn a_pointer_row_is_at_most_36_and_the_model_pickers_row_40() {
     assert!(check(&tall).is_err_and(|e| e.starts_with("N9")));
 }
 
+fn listed(key: &str, height: f32, two: bool) -> Vec<Drawn> {
+    let mut drawn = option(key, height);
+    drawn.push(text("page/row/title", 1, "Title", [8.0, 8.0, 200.0, 18.0]));
+    if two {
+        drawn.push(text("page/row/meta", 1, "Meta", [8.0, 30.0, 200.0, 16.0]));
+    }
+    drawn
+}
+
+#[test]
+fn a_two_line_list_row_is_at_most_68_and_a_one_line_row_36() {
+    assert!(metrics::check(&capture(listed("rule-deny", 40.0, false))).is_err());
+    assert!(metrics::check(&capture(listed("rule-deny", 36.0, false))).is_ok());
+    assert!(metrics::check(&capture(listed("decision-1", 68.0, true))).is_ok());
+    assert!(metrics::check(&capture(listed("decision-1", 69.0, true))).is_err());
+    assert!(metrics::check(&capture(listed("session-row", 68.0, true))).is_err());
+}
+
 fn compact_stop(role: &str, height: f32) -> crate::capture::Capture {
     let mut got = capture(vec![
         d("page", None, "generic", [0.0, 0.0, 390.0, 844.0]),
