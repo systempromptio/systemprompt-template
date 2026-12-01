@@ -248,11 +248,14 @@ fn issues<S: 'static>(
                 .w_full()
                 .gap(s.sm)
                 .center_y()
+                .flex_wrap()
                 .child(
+                    // Why: in the narrow working pane the action wraps under
+                    // the name rather than squeezing it to nothing.
                     col()
                         .grow(1.0)
                         .shrink()
-                        .min_w(s.none)
+                        .min_w(t.layout.row_tall * ACTION_ROWS)
                         .child(
                             row()
                                 .gap(s.xs)

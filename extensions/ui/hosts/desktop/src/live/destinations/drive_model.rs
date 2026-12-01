@@ -132,36 +132,62 @@ pub(super) fn listed(state: &DriveState) -> &[DocumentItem] {
         .map_or(state.held.as_slice(), Vec::as_slice)
 }
 
+fn known(nodes: &[FolderNode], id: &DocumentFolderId) -> bool {
+    nodes
+        .iter()
+        .any(|n| &n.id == id || known(&n.children, id))
+}
+
+// Why: the folder a listed document is drawn under: its own folder when the
+// tree holds it, else the open folder its listing was read for; `None` is
+// the Drive's root. A search lists its matches flat at the root.
+fn home<'a>(
+    state: &'a DriveState,
+    tree: &[FolderNode],
+    item: &'a DocumentItem,
+) -> Option<&'a DocumentFolderId> {
+    if !state.browse.query.trim().is_empty() {
+        return None;
+    }
+    item.folder_id
+        .as_ref()
+        .filter(|id| known(tree, id))
+        .or(state.browse.folder.as_ref())
+}
+
+// Why: folders first, each open one with its documents under it, then the
+// documents at the root; a document in a shut folder is not drawn.
 fn entries(state: &DriveState, now: DateTime<Utc>) -> Vec<DriveEntry> {
     let tree = state.browse.folders.ready().map_or(&[][..], Vec::as_slice);
     let docs = listed(state);
     let mut out = Vec::new();
-    let mut placed = false;
     for row in folder_rows(tree, &state.browse.expanded) {
         let depth = u32::try_from(row.depth).unwrap_or(u32::MAX);
-        let here = state.browse.folder.as_ref() == Some(&row.id);
+        let mut inside = docs
+            .iter()
+            .filter(|d| home(state, tree, d) == Some(&row.id))
+            .peekable();
+        let holds = inside.peek().is_some();
         out.push(DriveEntry {
             id: folder_row(&row.id),
             name: row.name.clone(),
             kind: EntryKind::Folder,
             depth,
-            has_children: row.has_children || here,
+            has_children: row.has_children || holds,
             expanded: row.expanded,
             access: None,
             modified: When::default(),
             sync: EntrySync::Synced,
         });
-        if here && row.expanded {
-            out.extend(
-                docs.iter()
-                    .map(|d| document(d, depth.saturating_add(1), state, now)),
-            );
-            placed = true;
+        if row.expanded {
+            out.extend(inside.map(|d| document(d, depth.saturating_add(1), state, now)));
         }
     }
-    if !placed {
-        out.extend(docs.iter().map(|d| document(d, 0, state, now)));
-    }
+    out.extend(
+        docs.iter()
+            .filter(|d| home(state, tree, d).is_none())
+            .map(|d| document(d, 0, state, now)),
+    );
     out
 }
 

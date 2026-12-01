@@ -1,9 +1,10 @@
 //! One entry of the Drive tree: the disclosure chevron for a folder, the
-//! kind glyph and the name, the access chip where the model has one, the
-//! modified time relative, and the sync state as a small mark. The row and its
+//! kind glyph and the name, the modified time relative, and the sync state
+//! as a small mark. The access is read out with the row and shown under the
+//! name at Compact; the one-line row leaves it out so the name keeps the
+//! working pane's width. The row and its
 //! skeleton share [`frame`], so a skeleton swapped for the row moves nothing.
 
-use systemprompt_ui_components::chip::Chip;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Icon, Key, KeyEvent, col, icon, row, text};
@@ -171,14 +172,6 @@ pub(super) fn entry<S: 'static>(
                 .min_w(s.none)
                 .child(name),
         );
-        if let Some(access) = &entry.access {
-            root = root.child(
-                Chip::new("access", access.clone())
-                    .size_class(size)
-                    .build(t)
-                    .a11y_hidden(),
-            );
-        }
         root = root.child(
             text(ago)
                 .key("modified")

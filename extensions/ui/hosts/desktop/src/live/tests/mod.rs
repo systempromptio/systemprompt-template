@@ -71,6 +71,7 @@ mod window;
 mod work_artifacts;
 mod work_pane;
 mod work_proposals;
+mod work_receipts;
 mod zoom;
 
 use systemprompt_device::accounts::{AccountsSnapshot, ProbeResult, ProbedInstance};
