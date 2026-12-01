@@ -18,6 +18,7 @@
 #   scripts/harness/evidence/proof [--out-root DIR] [--no-tour] [--no-walk]
 #                                  [--walk-captures DIR] [--live-data-root DIR]
 #                                  [--walk-args "..."]
+#   scripts/harness/evidence/proof --finish DIR
 #
 # --walk-captures reads a finished walk's captures (walk.sh writes them under
 # <win root>/captures/<commit>/) instead of running walk.sh; without it the walk
@@ -25,6 +26,18 @@
 # --live-data-root also runs the live window's tour (harness --tour live) on a
 # data root a copy signed in to. A shot a segment takes at its top level is
 # expected; one inside an "if" branch is not, since only one branch runs.
+# Every path given is made absolute first: the live tour refuses a relative
+# data root.
+#
+# A capture the walk refused (its window was not in front: walk.ps1 logs
+# "refused ..." and saves no PNG) makes its segment and its shot red, with the
+# foreground window's title in the row; a shot taken on screen names the
+# foreground window in its row.
+#
+# The contact sheets, the shot rows and results.md need python3, which the
+# pinned container image does not have. Run there, the proof writes every
+# other row and ends asking for --finish DIR on the host, which adds them,
+# writes results.md and index.html, and exits as the proof would have.
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -36,6 +49,7 @@ walk=1
 walk_captures=""
 live_root=""
 walk_args=""
+finish=""
 
 usage() {
     sed -n '/^# Usage:/,/^# --walk-captures/p' "$0" | sed 's/^# \{0,1\}//' >&2
@@ -50,18 +64,43 @@ while [ "$#" -gt 0 ]; do
         --walk-captures) [ "$#" -ge 2 ] || usage; walk_captures="$2"; shift 2 ;;
         --live-data-root) [ "$#" -ge 2 ] || usage; live_root="$2"; shift 2 ;;
         --walk-args) [ "$#" -ge 2 ] || usage; walk_args="$2"; shift 2 ;;
+        --finish) [ "$#" -ge 2 ] || usage; finish="$2"; shift 2 ;;
         -h | --help) usage ;;
         *) echo "proof: unknown argument '$1'" >&2; usage ;;
     esac
 done
 
-started="$(date -u +%Y%m%dT%H%M%SZ)"
-out="$out_root/proof-$started"
+# absolute PATH: PATH from the working directory the proof was started in.
+absolute() {
+    case "$1" in
+        "") printf '' ;;
+        /*) printf '%s' "$1" ;;
+        *) printf '%s/%s' "$(pwd)" "$1" ;;
+    esac
+}
+out_root="$(absolute "$out_root")"
+walk_captures="$(absolute "$walk_captures")"
+live_root="$(absolute "$live_root")"
+finish="$(absolute "$finish")"
+if [ -n "$live_root" ] && [ ! -d "$live_root" ]; then
+    echo "proof: --live-data-root $live_root is not a directory" >&2
+    exit 2
+fi
+
+if [ -n "$finish" ]; then
+    out="$finish"
+    [ -f "$out/results.tsv" ] || { echo "proof: $out has no results.tsv to finish" >&2; exit 2; }
+else
+    started="$(date -u +%Y%m%dT%H%M%SZ)"
+    out="$out_root/proof-$started"
+fi
 mkdir -p "$out/logs" "$out/tour" "$out/walk" "$out/screenshots"
 results="$out/results.tsv"
-printf 'kind\titem\tstatus\tdetail\n' >"$results"
 summary="$out/summary.tsv"
-printf 'step|status|exit|seconds\n' >"$summary"
+if [ -z "$finish" ]; then
+    printf 'kind\titem\tstatus\tdetail\n' >"$results"
+    printf 'step|status|exit|seconds\n' >"$summary"
+fi
 
 # row KIND ITEM STATUS DETAIL
 row() { printf '%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4" >>"$results"; }
@@ -82,12 +121,100 @@ step() {
     return 0
 }
 
+python_here=0
+if command -v python3 >/dev/null 2>&1; then python_here=1; fi
+
+# ---- what python3 makes: the contact sheets, the shot rows and results.md ----
+segments() {
+    local spec
+    for spec in "$root"/scripts/harness/walk/steps/*.json; do
+        case "$spec" in *.turns.json) continue ;; esac
+        basename "$spec" .json
+    done
+}
+tour_sheet() {
+    [ -n "$(ls -A "$out/tour" 2>/dev/null)" ] || return 0
+    python3 "$root/scripts/harness/walk/sheet.py" "$out/tour" "$out/tour-sheet.png" >"$out/logs/tour-sheet.log" 2>&1 \
+        && row sheet tour-sheet.png pass "contact sheet of the tour" \
+        || row sheet tour-sheet.png fail "sheet.py failed (logs/tour-sheet.log)"
+}
+# foreground EVENTS PATTERN: the foreground title on the last line matching PATTERN.
+foreground() {
+    grep -F "$2" "$1" 2>/dev/null | tail -n 1 | sed -n 's/.*(foreground: \(.*\))$/\1/p; s/.* foreground=\(.*\)$/\1/p' | head -n 1
+}
+shot_rows() {
+    local segment to shot title
+    for segment in $(segments); do
+        to="$out/walk/$segment"
+        [ -f "$to/events.txt" ] || continue
+        python3 -I -c '
+import json, sys
+for step in json.load(open(sys.argv[1])):
+    if isinstance(step, dict) and "shot" in step:
+        print(step["shot"])' "$root/scripts/harness/walk/steps/$segment.json" >"$out/logs/shots-$segment.txt"
+        while read -r shot; do
+            if grep -qF " refused shot $shot:" "$to/events.txt"; then
+                title="$(foreground "$to/events.txt" " refused shot $shot:")"
+                row shot "$segment/$shot" fail "refused: window not in front (foreground: ${title:-unknown}); no PNG saved"
+            elif [ -s "$to/$shot.png" ]; then
+                title="$(foreground "$to/events.txt" " shot $shot ")"
+                row shot "$segment/$shot" pass "walk/$segment/$shot.png${title:+ (foreground: $title)}"
+            else
+                row shot "$segment/$shot" fail "missing walk/$segment/$shot.png"
+            fi
+        done <"$out/logs/shots-$segment.txt"
+    done
+}
+walk_sheet() {
+    [ -n "$(ls -A "$out/walk" 2>/dev/null)" ] || return 0
+    python3 "$root/scripts/harness/walk/sheet.py" "$out/walk" "$out/walk-sheet.png" >"$out/logs/walk-sheet.log" 2>&1 \
+        && row sheet walk-sheet.png pass "contact sheet of the walk" \
+        || row sheet walk-sheet.png fail "sheet.py failed (logs/walk-sheet.log)"
+}
+report() {
+    python3 -I - "$results" "$out/results.md" <<'PY'
+import csv, sys
+rows = list(csv.DictReader(open(sys.argv[1]), delimiter="\t"))
+red = [r for r in rows if r["status"] == "fail"]
+with open(sys.argv[2], "w") as md:
+    md.write("# Harness proof\n\n")
+    md.write("%d rows, %d red.\n\n" % (len(rows), len(red)))
+    md.write("| Kind | Item | Status | Detail |\n|---|---|---|---|\n")
+    for r in red + [r for r in rows if r["status"] != "fail"]:
+        mark = "RED fail" if r["status"] == "fail" else r["status"]
+        cells = [r["kind"], r["item"], mark, r["detail"]]
+        md.write("| " + " | ".join(c.replace("|", "/") for c in cells) + " |\n")
+print("%d rows, %d red" % (len(rows), len(red)))
+PY
+    bash "$here/index.sh" "$out"
+    echo "proof: $out (results.md, results.tsv, index.html)"
+    if grep -q "$(printf '\tfail\t')" "$results"; then
+        echo "proof: red rows:" >&2
+        grep "$(printf '\tfail\t')" "$results" >&2
+        exit 1
+    fi
+    echo "proof: every row passed"
+    exit 0
+}
+
+if [ -n "$finish" ]; then
+    [ "$python_here" -eq 1 ] || { echo "proof: --finish needs python3 (run it on the host)" >&2; exit 2; }
+    # Why: a second --finish replaces the rows the first one wrote.
+    awk -F '\t' '$1 != "shot" && $1 != "sheet"' "$results" >"$results.new" && mv "$results.new" "$results"
+    tour_sheet
+    shot_rows
+    walk_sheet
+    echo "finished on the host: $(date -u +%Y%m%dT%H%M%SZ)" >>"$out/meta.txt"
+    report
+fi
+
 {
     echo "host: $(hostname 2>/dev/null || echo unknown)"
     echo "system: $(uname -srm)"
-    echo "commit: $(git -C "$root" rev-parse HEAD)$(git -C "$root" diff --quiet HEAD 2>/dev/null || echo ' (working tree differs)')"
+    echo "commit: $(git -C "$root" rev-parse HEAD 2>/dev/null)$(git -C "$root" diff --quiet HEAD 2>/dev/null || echo ' (working tree differs)')"
     echo "started: $started"
     echo "tour: $([ "$tour" -eq 1 ] && echo yes || echo no); walk: $([ "$walk" -eq 1 ] && echo "${walk_captures:-run}" || echo no)"
+    echo "live data root: ${live_root:-none}"
 } >"$out/meta.txt"
 
 # ---- the state tour: the tree gate, then a picture and an element tree per state ----
@@ -123,9 +250,6 @@ if [ "$tour" -eq 1 ]; then
             done
         done <"$out/logs/states-list.log"
         [ "$n" -gt 0 ] || row tour "state list" fail "the tour binary listed no states (logs/states-list.log)"
-        python3 "$root/scripts/harness/walk/sheet.py" "$out/tour" "$out/tour-sheet.png" >"$out/logs/tour-sheet.log" 2>&1 \
-            && row sheet tour-sheet.png pass "contact sheet of the tour" \
-            || row sheet tour-sheet.png fail "sheet.py failed (logs/tour-sheet.log)"
     else
         row tour "tour binary" fail "no $bin after the tour ran"
     fi
@@ -134,7 +258,7 @@ if [ "$tour" -eq 1 ]; then
     fi
 fi
 
-# ---- the walk: every segment's result, every top-level shot and its element tree ----
+# ---- the walk: every segment's result, its refusals and its element tree ----
 if [ "$walk" -eq 1 ]; then
     captures="$walk_captures"
     if [ -z "$captures" ]; then
@@ -145,8 +269,7 @@ if [ "$walk" -eq 1 ]; then
     if [ -z "$captures" ] || [ ! -d "$captures" ]; then
         row walk captures fail "no walk captures folder ('$captures')"
     else
-        for spec in "$root"/scripts/harness/walk/steps/*.json; do
-            segment="$(basename "$spec" .json)"
+        for segment in $(segments); do
             from="$captures/$segment"
             to="$out/walk/$segment"
             mkdir -p "$to"
@@ -158,53 +281,30 @@ if [ "$walk" -eq 1 ]; then
             tr -d '\r' <"$from/events.txt" >"$to/events.txt"
             [ ! -f "$from/drive/state.json" ] || cp "$from/drive/state.json" "$to/tree.json"
             result="$(grep -E ' (PASS|FAIL)' "$to/events.txt" | tail -n 1 | cut -d' ' -f2-)"
-            case "$result" in
-                PASS*NONE* | PASS*"no effect"*) row walk "$segment" fail "$result" ;;
-                PASS*) row walk "$segment" pass "$result" ;;
-                *) row walk "$segment" fail "${result:-no result line in events.txt}" ;;
-            esac
+            refused="$(grep -c ' refused ' "$to/events.txt" || true)"
+            if [ "${refused:-0}" -gt 0 ]; then
+                title="$(foreground "$to/events.txt" ' refused ')"
+                row walk "$segment" fail "$refused capture(s) refused: window not in front (foreground: ${title:-unknown}); ${result:-no result line}"
+            else
+                case "$result" in
+                    PASS*NONE* | PASS*"no effect"*) row walk "$segment" fail "$result" ;;
+                    PASS*) row walk "$segment" pass "$result" ;;
+                    *) row walk "$segment" fail "${result:-no result line in events.txt}" ;;
+                esac
+            fi
             if [ -f "$to/tree.json" ]; then row tree "$segment" pass "walk/$segment/tree.json"; else row tree "$segment" fail "no element tree (drive/state.json)"; fi
-            python3 -I -c '
-import json, sys
-for step in json.load(open(sys.argv[1])):
-    if isinstance(step, dict) and "shot" in step:
-        print(step["shot"])' "$spec" >"$out/logs/shots-$segment.txt"
-            while read -r shot; do
-                if [ -s "$to/$shot.png" ]; then
-                    row shot "$segment/$shot" pass "walk/$segment/$shot.png"
-                else
-                    row shot "$segment/$shot" fail "missing walk/$segment/$shot.png"
-                fi
-            done <"$out/logs/shots-$segment.txt"
         done
-        python3 "$root/scripts/harness/walk/sheet.py" "$out/walk" "$out/walk-sheet.png" >"$out/logs/walk-sheet.log" 2>&1 \
-            && row sheet walk-sheet.png pass "contact sheet of the walk" \
-            || row sheet walk-sheet.png fail "sheet.py failed (logs/walk-sheet.log)"
     fi
 fi
 
 echo "finished: $(date -u +%Y%m%dT%H%M%SZ)" >>"$out/meta.txt"
 
-python3 -I - "$results" "$out/results.md" <<'PY'
-import csv, sys
-rows = list(csv.DictReader(open(sys.argv[1]), delimiter="\t"))
-red = [r for r in rows if r["status"] == "fail"]
-with open(sys.argv[2], "w") as md:
-    md.write("# Harness proof\n\n")
-    md.write("%d rows, %d red.\n\n" % (len(rows), len(red)))
-    md.write("| Kind | Item | Status | Detail |\n|---|---|---|---|\n")
-    for r in red + [r for r in rows if r["status"] != "fail"]:
-        mark = "RED fail" if r["status"] == "fail" else r["status"]
-        cells = [r["kind"], r["item"], mark, r["detail"]]
-        md.write("| " + " | ".join(c.replace("|", "/") for c in cells) + " |\n")
-print("%d rows, %d red" % (len(rows), len(red)))
-PY
-
-bash "$here/index.sh" "$out"
-echo "proof: $out (results.md, results.tsv, index.html)"
-if grep -q "$(printf '\tfail\t')" "$results"; then
-    echo "proof: red rows:" >&2
-    grep "$(printf '\tfail\t')" "$results" >&2
-    exit 1
+if [ "$python_here" -eq 0 ]; then
+    bash "$here/index.sh" "$out"
+    echo "proof: no python3 here (the pinned image has none); the contact sheets, the shot rows and results.md" >&2
+    echo "proof: are made on the host: scripts/harness/evidence/proof --finish $out" >&2
+    exit 3
 fi
-echo "proof: every row passed"
+[ "$tour" -eq 1 ] && tour_sheet
+[ "$walk" -eq 1 ] && shot_rows && walk_sheet
+report

@@ -15,7 +15,20 @@
 #                                [--reduce-motion]
 # Environment: HARNESS_WALK_WIN (default /mnt/c/Users/ejb50/harness-evidence),
 # HARNESS_WALK_INSTANCE (default http://localhost:8080), HARNESS_WALK_PROFILE
-# (default full), HARNESS_WALK_ADMIN (a user id; default the instance's first admin).
+# (default full), HARNESS_WALK_ADMIN (a user id; default the instance's first admin),
+# HARNESS_WALK_UPSTREAM (the upstream-target.json of a server whose model is
+# the scripted instance, as e2e/run.sh --hold prints it) and
+# HARNESS_WALK_SCRIPTED_INSTANCE (that instance's binary; default
+# target-core/debug/systemprompt-scripted-instance).
+#
+# A segment sets up what it needs itself, before its window starts:
+#   steps/<segment>.turns.json  the model turns it sends, served by a scripted
+#       instance started for that segment alone (HARNESS_WALK_UPSTREAM is
+#       repointed at it and back); @RUN@ becomes this run's tag, so tool call
+#       ids are new each run. Without HARNESS_WALK_UPSTREAM the segment is
+#       refused: its sends need a scripted model, not a real one.
+#   steps/<segment>.setup.sh    run with the instance, server, user, data root
+#       and captures in the environment; a non-zero exit fails the segment.
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -166,7 +179,60 @@ guard() {
     exit 3
 }
 
-[ -n "$steps" ] || steps="$(cd "$here/steps" && ls *.json | sed 's/\.json$//' | tr '\n' ' ')"
+upstream="${HARNESS_WALK_UPSTREAM:-}"
+scripted="${HARNESS_WALK_SCRIPTED_INSTANCE:-$repo/target-core/debug/systemprompt-scripted-instance}"
+run_tag="$(date +%s)-$"
+model_pid=""
+held=""
+# Why: the proxy rereads its target on every request, so a segment's own
+# scripted model is put in front for that segment and the previous target
+# is put back after it.
+model_start() {
+    local step="$1" turns="$here/steps/$1.turns.json" line url key
+    [ -f "$turns" ] || return 0
+    if [ -z "$upstream" ]; then
+        echo "walk.sh: $step sends to the model and needs a scripted one (HARNESS_WALK_UPSTREAM); refused" >&2
+        return 1
+    fi
+    [ -x "$scripted" ] || { echo "walk.sh: no scripted instance at $scripted" >&2; return 1; }
+    sed "s/@RUN@/$run_tag/g" "$turns" >"$root/$step.turns.json"
+    rm -f "$root/.model-out"
+    mkfifo "$root/.model-out"
+    "$scripted" --port 0 --script "$root/$step.turns.json" --messages-model claude-e2e-scripted \
+        --title-reply "harness walk" >"$root/.model-out" 2>"$root/$step.model.log" &
+    model_pid=$!
+    exec 5<"$root/.model-out"
+    read -r line <&5 || { echo "walk.sh: the scripted instance for $step printed nothing ($root/$step.model.log)" >&2; return 1; }
+    url="$(printf '%s' "$line" | sed -nE 's/.*"base_url":"([^"]+)".*/\1/p')"
+    key="$(printf '%s' "$line" | sed -nE 's/.*"pat":"([^"]+)".*/\1/p')"
+    [ -n "$url" ] && [ -n "$key" ] || { echo "walk.sh: the scripted instance for $step named no origin" >&2; return 1; }
+    held="$root/$step.upstream-was.json"
+    cp "$upstream" "$held" 2>/dev/null || : >"$held"
+    printf '{"url": "%s", "key": "%s"}\n' "$url" "$key" >"$upstream.new"
+    mv "$upstream.new" "$upstream"
+    echo "    scripted model for $step at $url ($(grep -c '"respond"' "$root/$step.turns.json") turns)"
+}
+model_stop() {
+    if [ -n "$model_pid" ]; then kill "$model_pid" 2>/dev/null || true; wait "$model_pid" 2>/dev/null || true; fi
+    exec 5<&- 2>/dev/null || true
+    model_pid=""
+    if [ -n "$held" ]; then
+        if [ -s "$held" ]; then mv "$held" "$upstream"; else rm -f "$held"; fi
+        held=""
+    fi
+}
+trap model_stop EXIT
+setup() {
+    local step="$1" data="$2" script="$here/steps/$1.setup.sh"
+    [ -f "$script" ] || return 0
+    HARNESS_WALK_INSTANCE="$instance" HARNESS_WALK_PROFILE="$profile" HARNESS_WALK_ADMIN="$user" \
+        WALK_DATA="$data" WALK_CAPTURES="$captures" WALK_SERVER="$server" \
+        bash "$script" >"$root/$step.setup.log" 2>&1 \
+        || { echo "walk.sh: the setup of $step failed ($root/$step.setup.log)" >&2; tail -n 5 "$root/$step.setup.log" >&2; return 1; }
+    sed 's/^/    setup: /' "$root/$step.setup.log"
+}
+
+[ -n "$steps" ] || steps="$(cd "$here/steps" && ls *.json | grep -v '\.turns\.json$' | sed 's/\.json$//' | tr '\n' ' ')"
 failed=0
 for step in $steps; do
     echo "==> $step"
@@ -189,8 +255,19 @@ for step in $steps; do
     [ -z "$onscreen" ] || args+=("$onscreen")
     [ -z "$clear" ] || args+=("$clear")
     [ -z "$calm" ] || args+=("$calm")
+    mkdir -p "$captures/$step"
+    if ! setup "$step" "$data" || ! model_start "$step"; then
+        model_stop
+        printf '0.000 FAIL setup: the segment could not set up what it needs (see the walk log)\n' >"$captures/$step/events.txt"
+        failed=$((failed + 1))
+        continue
+    fi
     pwsh "${args[@]}" || failed=$((failed + 1))
+    model_stop
     tr -d '\r' <"$captures/$step/events.txt" 2>/dev/null | sed 's/^/    /' || true
+    if grep -q ' refused ' "$captures/$step/events.txt" 2>/dev/null; then
+        echo "    $step: a capture was refused (window not in front); its PNGs are not evidence"
+    fi
     guard
 done
 mkdir -p "$captures/log"

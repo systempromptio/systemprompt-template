@@ -491,6 +491,9 @@ echo "harness e2e: $failures failed; summary $summary"
 # exists, so the window can be opened on what the run left.
 if [ -n "$hold" ]; then
     echo "harness e2e: holding at $base until $hold exists"
+    # Why: this run's script is spent; the walk serves each segment's own
+    # turns by repointing the proxy's target file (walk/walk.sh).
+    echo "harness e2e: walk it with HARNESS_WALK_INSTANCE=$base HARNESS_WALK_PROFILE=$flavour HARNESS_WALK_UPSTREAM=$target_file"
     while [ ! -e "$hold" ]; do sleep 1; done
 fi
 [ "$failures" -eq 0 ]

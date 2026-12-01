@@ -9,9 +9,15 @@
 # carrying a comment and a reply, and a tree under it (Plans/Roadmap.md,
 # Plans/Archive/Retrospective.md). Brain: four facts of the first fact kind
 # declared under services/brain/kinds/ whose fields are all text, and an open
-# proposal (the brain_analysis job runs when none is open). Governance: an
-# allowed and a denied tool call through the govern hook. Inbox: three notices
-# on the "instance-updates" stream, one about a session.
+# proposal. No route or CLI command creates a brain proposal: only the
+# brain_analysis job drafts them, from what the instance holds. So when none is
+# open the seed gives that job something it always drafts from: the bloat
+# analysis proposes retiring a kind holding 50 or more live facts that recall
+# never injected, so it enters that many facts of the walk's kind under a
+# subject of their own and runs the job. Governance: an allowed and a denied
+# tool call through the govern hook, under one session id, or under each of
+# HARNESS_SEED_GOV_SESSIONS. Inbox: three notices on the "instance-updates"
+# stream, one about a session.
 #
 # Every row is looked up by its title or name first, so a second run seeds
 # nothing it already finds. Brain facts and notices are written through an
@@ -23,7 +29,11 @@
 # HARNESS_SEED_SESSION (a harness session id, ses_..., for the notice about a
 # session; without it that notice is published with no subject),
 # HARNESS_SEED_PLUGIN (the govern hook's plugin_id, default enterprise-demo) and
-# HARNESS_SEED_REQUIRE_DENY (1: the denied call must answer deny, not warn).
+# HARNESS_SEED_REQUIRE_DENY (1: the denied call must answer deny, not warn),
+# HARNESS_SEED_REQUIRE_PROPOSAL (1: no open brain proposal afterwards is a
+# failure), HARNESS_SEED_GOV_SESSIONS (session ids, space separated, the
+# governance calls are made under) and HARNESS_SEED_ONLY (any of drive, brain,
+# governance, inbox, space separated: seeds only those).
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -32,6 +42,13 @@ instance="${HARNESS_WALK_INSTANCE:-http://localhost:8080}"
 instance="${instance%/}"
 profile="${HARNESS_WALK_PROFILE:-full}"
 session="${HARNESS_SEED_SESSION:-}"
+only="${HARNESS_SEED_ONLY:-}"
+# wants PART: whether HARNESS_SEED_ONLY names PART (or names nothing).
+wants() {
+    [ -z "$only" ] && return 0
+    case " $only " in *" $1 "*) return 0 ;; esac
+    return 1
+}
 
 fail() { echo "seed-destinations.sh: $*" >&2; exit 1; }
 
@@ -118,7 +135,7 @@ str() { python3 -I -c 'import json, sys; print(json.dumps(sys.argv[1]))' "$1"; }
 
 echo "==> seeding $instance as $user"
 
-# Drive
+if wants drive; then
 folder_name="Harness walk"
 api GET /api/v1/documents
 folder="$(json 'next((f["id"] for f in doc["folders"] if f["name"] == arg[0]), None)' "$folder_name")"
@@ -217,8 +234,9 @@ ensure_document "Roadmap.md" "$plans" "$folder_name/Plans/Roadmap.md"
 ensure_folder "Archive" "$plans" "$folder_name/Plans/Archive"
 archive="$got"
 ensure_document "Retrospective.md" "$archive" "$folder_name/Plans/Archive/Retrospective.md"
+fi
 
-# Brain
+if wants brain; then
 api GET "/api/v1/brain/facts?limit=1"
 kinds_dir="$repo/services/brain/kinds"
 decl=""
@@ -266,33 +284,71 @@ print(json.dumps({
         row seeded "fact $text"
     done
 fi
-# Brain proposals: only the brain's analyses create one, so the analysis job
-# runs once when none is open, and the queue is read again.
-# Why: the read runs in this shell, not in a substitution, so a refused read
-# ends the run instead of reading as an empty queue.
+# Brain proposals: see the header for why the bloat analysis is the one
+# deterministic source. The read runs in this shell, not in a substitution,
+# so a refused read ends the run instead of reading as an empty queue.
 open_proposals() {
     api GET "/api/v1/brain/proposals?limit=100"
     open_count="$(json 'sum(1 for p in (doc if isinstance(doc, list) else doc.get("proposals", [])) if p.get("status") == "open")')"
 }
+bloat_min=50
+# live_filler: how many live facts the bloat subject holds, into $live.
+live_filler() {
+    api GET "/api/v1/brain/facts?kind=$kind&subject=$subject_kind:harness-walk-bloat&limit=100"
+    live="$(json 'sum(1 for f in doc["facts"] if f.get("status") in ("candidate", "proposed", "confirmed"))')"
+}
+no_proposal() {
+    if [ "${HARNESS_SEED_REQUIRE_PROPOSAL:-0}" = 1 ]; then fail "$1"; fi
+    row skipped "$1"
+}
 open_proposals
 if [ "${open_count:-0}" -gt 0 ]; then
     row found "brain proposal ($open_count open)"
+elif [ -z "$decl" ]; then
+    no_proposal "brain proposal: no route or CLI command creates one, and with no all-text kind the seed cannot give brain_analysis facts to draft from"
 else
+    live_filler
+    n="${live:-0}"
+    while [ "$n" -lt "$bloat_min" ]; do
+        n=$((n + 1))
+        body="$(python3 -I -c '
+import json, sys
+decl, user, text = json.loads(sys.argv[1]), sys.argv[2], sys.argv[3]
+print(json.dumps({
+    "kind": decl["kind"],
+    "subject": {"kind": decl["subject"], "id": "harness-walk-bloat"},
+    "fields": {name: text for name in decl["fields"]},
+    "scope": {"level": "user", "key": user},
+}))' "$decl" "$user" "Harness walk filler fact $n")"
+        post_json /api/v1/brain/facts "$body"
+    done
+    # Why: facts are written through an outbox; the job counts only the
+    # facts already in the store.
+    tries=0
+    live_filler
+    while [ "${live:-0}" -lt "$bloat_min" ] && [ "$tries" -lt 30 ]; do
+        sleep 2
+        tries=$((tries + 1))
+        live_filler
+    done
+    row seeded "brain facts for the bloat analysis ($live live of $kind under harness-walk-bloat)"
     "$server" --json infra jobs run brain_analysis >"$work/analysis.json" 2>&1 \
         || fail "running brain_analysis failed: $(tail -c 300 "$work/analysis.json")"
     open_proposals
     if [ "${open_count:-0}" -gt 0 ]; then
         row seeded "brain proposal ($open_count open, from brain_analysis)"
     else
-        row skipped "brain proposal: brain_analysis drafted none from this instance's history"
+        no_proposal "brain proposal: brain_analysis drafted none even with $live live facts of $kind (recall injected the kind, or the job ran no bloat analysis); no route or CLI command creates a proposal"
     fi
+fi
 fi
 
 # Governance: one allowed call and one carrying an AWS key signature, sent to
 # the govern hook the harness itself calls, under one session id so a second
 # run finds them. The second is a deny when secret_scan enforces and a warn in
 # the shipped warn mode; HARNESS_SEED_REQUIRE_DENY=1 makes a warn a failure.
-gov_session="harness-walk-governance"
+if wants governance; then
+gov_sessions="${HARNESS_SEED_GOV_SESSIONS:-harness-walk-governance}"
 plugin="${HARNESS_SEED_PLUGIN:-enterprise-demo}"
 decisions() {
     "$server" --json infra db query \
@@ -328,7 +384,7 @@ govern() {
     esac
     status="$(curl -sS -o "$work/body" -w '%{http_code}' -X POST \
         -H "Authorization: Bearer $hook_token" -H 'Content-Type: application/json' \
-        --data-binary "{\"hook_event_name\": \"PreToolUse\", \"tool_name\": $(str "$tool"), \"tool_use_id\": \"toolu_seed_$tool\", \"agent_id\": \"harness\", \"session_id\": \"$gov_session\", \"cwd\": $(str "$repo"), \"tool_input\": $input}" \
+        --data-binary "{\"hook_event_name\": \"PreToolUse\", \"tool_name\": $(str "$tool"), \"tool_use_id\": \"toolu_seed_${tool}_${gov_session}\", \"agent_id\": \"harness\", \"session_id\": \"$gov_session\", \"cwd\": $(str "$repo"), \"tool_input\": $input}" \
         "$instance/api/public/hooks/govern?plugin_id=$plugin")" || fail "the govern hook did not answer"
     case "$status" in 2??) ;; *) fail "the govern hook answered $status: $(head -c 300 "$work/body")" ;; esac
     answer="$(json '(doc.get("hookSpecificOutput") or {}).get("permissionDecision") or ""')"
@@ -342,10 +398,14 @@ govern() {
         *) fail "the govern hook answered '$answer' for $label, not $want: $(head -c 400 "$work/body")" ;;
     esac
 }
-govern Read '{"file_path": "README.md"}' "allowed Read" allow
-govern Bash '{"command": "echo AKIAIOSFODNN7EXAMPLE"}' "denied Bash with an AWS key" deny
+for gov_session in $gov_sessions; do
+    case "$gov_session" in *[!A-Za-z0-9_-]*) fail "session id '$gov_session' holds characters a session id never has" ;; esac
+    govern Read '{"file_path": "README.md"}' "allowed Read in $gov_session" allow
+    govern Bash '{"command": "echo AKIAIOSFODNN7EXAMPLE"}' "denied Bash with an AWS key in $gov_session" deny
+done
+fi
 
-# Inbox
+if wants inbox; then
 api GET "/api/v1/notifications?limit=200"
 cp "$work/body" "$work/feed.json"
 
@@ -399,5 +459,7 @@ case "$session" in
         notice "A session needs your review" "The walk's session finished a run." "[]" "human"
         ;;
 esac
+
+fi
 
 echo "==> $seeded seeded, $found found, $skipped skipped"

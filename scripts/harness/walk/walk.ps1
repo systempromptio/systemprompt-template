@@ -46,7 +46,12 @@
 # window reads once at start and holds over the system's Reduce Motion.
 # -OnScreen raises the copy to the front and reads its frames from the
 # screen region it covers: DWM materials (Mica, Acrylic) are drawn only for
-# the foreground window and are not in what PrintWindow returns.
+# the foreground window and are not in what PrintWindow returns. Before
+# every capture and press it checks that the copy is the foreground window,
+# wholly on the desktop, the owner of the pixels in its rectangle, and that
+# its element tree (drive\state.json) answers; it raises the copy once when
+# not, and then refuses the capture: no PNG, the step fails "window not in
+# front", and events.txt names the foreground window ("refused ...").
 #   walk.ps1 -Exe harness.exe -DataRoot DIR -Login http://localhost:8080
 #            signs in from DIR\pat.txt (removed afterwards), no window
 param(
@@ -109,6 +114,40 @@ public class WalkWin {
     beat = new System.Threading.Timer(delegate { if (!Hold) { PostMessage(h, 0x0200, IntPtr.Zero, (IntPtr)((2 << 16) | 2)); } }, null, 0, 120);
   }
   public static void Rest() { if (beat != null) { beat.Dispose(); beat = null; } }
+  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, IntPtr pid);
+  [DllImport("user32.dll")] static extern bool AttachThreadInput(uint a, uint b, bool attach);
+  [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+  [DllImport("user32.dll")] static extern bool BringWindowToTop(IntPtr h);
+  [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int cmd);
+  [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
+  [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(POINT p);
+  [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h, uint flags);
+  [DllImport("user32.dll")] public static extern int GetSystemMetrics(int index);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, System.Text.StringBuilder s, int max);
+  public struct POINT { public int X, Y; }
+  public static string Title(IntPtr h) {
+    if (h == IntPtr.Zero) { return "(none)"; }
+    var s = new System.Text.StringBuilder(256);
+    GetWindowText(h, s, 256);
+    return s.Length > 0 ? s.ToString() : "(untitled " + h + ")";
+  }
+  // The top-level window that owns the pixel at x,y on the screen.
+  public static IntPtr RootAt(int x, int y) {
+    POINT p; p.X = x; p.Y = y;
+    return GetAncestor(WindowFromPoint(p), 2);
+  }
+  // Asks for the foreground the way a program the user is in may hand it on:
+  // this thread joins the foreground thread's input for the call.
+  public static void Raise(IntPtr h) {
+    uint mine = GetCurrentThreadId();
+    uint front = GetWindowThreadProcessId(GetForegroundWindow(), IntPtr.Zero);
+    bool joined = front != 0 && front != mine && AttachThreadInput(mine, front, true);
+    if (IsIconic(h)) { ShowWindow(h, 9); }
+    BringWindowToTop(h);
+    SetForegroundWindow(h);
+    if (joined) { AttachThreadInput(mine, front, false); }
+  }
 }
 "@
 [WalkWin]::SetProcessDPIAware() | Out-Null
@@ -161,8 +200,9 @@ if (-not $OnScreen) {
     [WalkWin]::SetWindowPos($hwnd, [IntPtr]1, 0, 0, 0, 0, (0x0010 -bor 0x0001 -bor 0x0002)) | Out-Null
     [WalkWin]::Beat($hwnd)
 } else {
-    $front = [WalkWin]::SetForegroundWindow($hwnd)
-    Note "on screen, foreground=$front"
+    [WalkWin]::Raise($hwnd)
+    Start-Sleep -Milliseconds 400
+    Note "on screen, foreground=$([WalkWin]::GetForegroundWindow() -eq $hwnd) ($([WalkWin]::Title([WalkWin]::GetForegroundWindow())))"
 }
 $scale = [WalkWin]::GetDpiForWindow($hwnd) / 96.0
 Note "window $hwnd pid $($p.Id) scale $scale"
@@ -191,12 +231,60 @@ function Digest($bmp) {
     $ms.Dispose(); $md5.Dispose()
     return $hash
 }
+# Why: a frame read from the screen is whatever lies over the window's
+# rectangle. Before each one the window must be the foreground window, wholly
+# on the desktop, the owner of every sampled pixel in its rectangle, and its
+# element tree must answer; otherwise it is raised once and checked again, and
+# a second miss refuses the capture: no PNG is saved and the step fails.
+function Covered() {
+    $front = [WalkWin]::GetForegroundWindow()
+    $script:foreground = [WalkWin]::Title($front)
+    if ($p.HasExited) { return "the app exited" }
+    if ($front -ne $hwnd) { return "another window is the foreground window" }
+    if ([WalkWin]::IsIconic($hwnd)) { return "the window is minimised" }
+    $r = Rect
+    $vx = [WalkWin]::GetSystemMetrics(76); $vy = [WalkWin]::GetSystemMetrics(77)
+    $vw = [WalkWin]::GetSystemMetrics(78); $vh = [WalkWin]::GetSystemMetrics(79)
+    $slack = 16
+    if ($r.L -lt ($vx - $slack) -or $r.T -lt ($vy - $slack) -or $r.R -gt ($vx + $vw + $slack) -or $r.B -gt ($vy + $vh + $slack)) {
+        return "the window's rectangle $($r.L),$($r.T),$($r.R),$($r.B) is not on the desktop"
+    }
+    foreach ($fx in @(0.25, 0.5, 0.75)) {
+        foreach ($fy in @(0.25, 0.5, 0.75)) {
+            $x = [int]($r.L + ($r.R - $r.L) * $fx); $y = [int]($r.T + ($r.B - $r.T) * $fy)
+            $owner = [WalkWin]::RootAt($x, $y)
+            if ($owner -ne $hwnd) { return "the pixel at $x,$y belongs to '$([WalkWin]::Title($owner))'" }
+        }
+    }
+    $p.Refresh()
+    if (-not $p.Responding) { return "the window does not answer" }
+    $s = State
+    if ($null -eq $s -or $null -eq $s.rects -or $null -eq $s.rects.frame) { return "the app's element tree did not answer" }
+    return ""
+}
+function InFront([string]$what) {
+    if (-not $OnScreen) { return "" }
+    $why = Covered
+    if (-not $why) { return "" }
+    Note "${what}: $why (foreground: $script:foreground); raising the window once"
+    [WalkWin]::Raise($hwnd)
+    Start-Sleep -Milliseconds 500
+    $why = Covered
+    if (-not $why) { return "" }
+    Note "refused ${what}: window not in front, $why (foreground: $script:foreground)"
+    $script:refused += 1
+    return "window not in front for $what ($why; foreground: $script:foreground)"
+}
 function Shot([string]$name) {
+    $refusal = InFront "shot $name"
+    if ($refusal) { return $refusal }
     $bmp = Frame
-    if ($null -eq $bmp) { Note "shot $name skipped: no size"; return }
+    if ($null -eq $bmp) { Note "shot $name skipped: no size"; return "" }
     $bmp.Save((Join-Path $Out "$name.png"), [System.Drawing.Imaging.ImageFormat]::Png)
-    Note ("shot {0} {1}x{2}" -f $name, $bmp.Width, $bmp.Height)
+    $front = if ($OnScreen) { " foreground=$([WalkWin]::Title([WalkWin]::GetForegroundWindow()))" } else { "" }
+    Note ("shot {0} {1}x{2}{3}" -f $name, $bmp.Width, $bmp.Height, $front)
     $bmp.Dispose()
+    return ""
 }
 function State() {
     for ($k = 0; $k -lt 10; $k++) {
@@ -233,6 +321,8 @@ function Post([uint32]$msg, [int]$wparam, [int]$x, [int]$y) {
 function Tap([string]$key) {
     if (-not (Await { $null -ne (Part $key) } 10)) { return "no part $key is drawn" }
     Start-Sleep -Milliseconds 150
+    $refusal = InFront "tap $key"
+    if ($refusal) { return $refusal }
     $rect = Part $key
     $x = [int](($rect[0] + $rect[2] / 2) * $scale); $y = [int](($rect[1] + $rect[3] / 2) * $scale)
     $before = Frame; $was = Digest $before; $before.Dispose()
@@ -278,9 +368,9 @@ function Run($list) {
         if ($p.HasExited) { return "FAIL the app exited at step $n, code $($p.ExitCode)" }
         $verbs = $step.PSObject.Properties.Name
         $problem = ""
-        if ($verbs -contains "shot") { Start-Sleep -Milliseconds 350; Shot $step.shot }
+        if ($verbs -contains "shot") { Start-Sleep -Milliseconds 350; $problem = Shot $step.shot }
         elseif ($verbs -contains "burst") {
-            for ($k = 0; $k -lt [int]$step.count; $k++) { Shot ("{0}-{1:00}" -f $step.burst, $k); Start-Sleep -Milliseconds ([int]$step.ms) }
+            for ($k = 0; $k -lt [int]$step.count -and -not $problem; $k++) { $problem = Shot ("{0}-{1:00}" -f $step.burst, $k); Start-Sleep -Milliseconds ([int]$step.ms) }
         }
         elseif ($verbs -contains "if") {
             $key = $step.if
@@ -314,18 +404,21 @@ function Run($list) {
         }
         elseif ($verbs -contains "sleep") { Start-Sleep -Milliseconds ([int]([double]$step.sleep * 1000)) }
         else { $problem = "step $n has no known verb" }
-        if ($problem) { Note "step $n failed: $problem"; Shot "error"; return "FAIL step $n, $problem" }
+        if ($problem) { Note "step $n failed: $problem"; Shot "error" | Out-Null; return "FAIL step $n, $problem" }
     }
     return ""
 }
 
 $stalls = 0
+$refused = 0
+$foreground = ""
 $n = 0
 $result = "PASS"
 $code = 0
 if (-not $Script) {
     Start-Sleep -Seconds 4
-    Shot "window"
+    $refusal = Shot "window"
+    if ($refusal) { $result = "FAIL $refusal"; $code = 1 }
 } else {
     $steps = Get-Content -Raw -Encoding UTF8 $Script | ConvertFrom-Json
     $outcome = Run $steps
@@ -337,6 +430,7 @@ if (-not $p.HasExited) {
     if (-not $p.WaitForExit(6000)) { $p.Kill(); Note "killed after close" }
 }
 if ($stalls -gt 0) { $result = "$result; $stalls press(es) with no effect" }
+if ($refused -gt 0) { $result = "$result; $refused capture(s) refused: window not in front" }
 Note $result
 $result
 exit $code
