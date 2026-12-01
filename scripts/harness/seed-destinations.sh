@@ -292,10 +292,13 @@ open_proposals() {
     open_count="$(json 'sum(1 for p in (doc if isinstance(doc, list) else doc.get("proposals", [])) if p.get("status") == "open")')"
 }
 bloat_min=50
-# live_filler: how many live facts the bloat subject holds, into $live.
+# live_filler: how many live filler facts of the kind there are, into $live.
+# Why: each filler has a subject and a text of its own; the store folds a
+# fact that reads like another of the same subject into it as a revision,
+# so fifty numbered texts under one subject left five disputed facts.
 live_filler() {
-    api GET "/api/v1/brain/facts?kind=$kind&subject=$subject_kind:harness-walk-bloat&limit=100"
-    live="$(json 'sum(1 for f in doc["facts"] if f.get("status") in ("candidate", "proposed", "confirmed"))')"
+    api GET "/api/v1/brain/facts?kind=$kind&limit=500"
+    live="$(json 'sum(1 for f in doc["facts"] if f.get("subject", {}).get("id", "").startswith("harness-walk-bloat-") and f.get("status") in ("candidate", "proposed", "confirmed"))')"
 }
 no_proposal() {
     if [ "${HARNESS_SEED_REQUIRE_PROPOSAL:-0}" = 1 ]; then fail "$1"; fi
@@ -312,14 +315,15 @@ else
     while [ "$n" -lt "$bloat_min" ]; do
         n=$((n + 1))
         body="$(python3 -I -c '
-import json, sys
-decl, user, text = json.loads(sys.argv[1]), sys.argv[2], sys.argv[3]
+import json, secrets, sys
+decl, user, n = json.loads(sys.argv[1]), sys.argv[2], sys.argv[3]
+text = "Filler " + secrets.token_hex(12)
 print(json.dumps({
     "kind": decl["kind"],
-    "subject": {"kind": decl["subject"], "id": "harness-walk-bloat"},
+    "subject": {"kind": decl["subject"], "id": "harness-walk-bloat-" + n},
     "fields": {name: text for name in decl["fields"]},
     "scope": {"level": "user", "key": user},
-}))' "$decl" "$user" "Harness walk filler fact $n")"
+}))' "$decl" "$user" "$(date +%s)-$n")"
         post_json /api/v1/brain/facts "$body"
     done
     # Why: facts are written through an outbox; the job counts only the
@@ -331,7 +335,7 @@ print(json.dumps({
         tries=$((tries + 1))
         live_filler
     done
-    row seeded "brain facts for the bloat analysis ($live live of $kind under harness-walk-bloat)"
+    row seeded "brain facts for the bloat analysis ($live live of $kind under harness-walk-bloat-*)"
     "$server" --json infra jobs run brain_analysis >"$work/analysis.json" 2>&1 \
         || fail "running brain_analysis failed: $(tail -c 300 "$work/analysis.json")"
     open_proposals
