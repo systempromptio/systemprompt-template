@@ -15,7 +15,6 @@ use crate::model::ThemeWord;
 use crate::route::Screen;
 use crate::state::Intent;
 
-/// Runs queued intents until none is left.
 pub(super) async fn work(inner: Arc<Inner>) {
     loop {
         let next = {

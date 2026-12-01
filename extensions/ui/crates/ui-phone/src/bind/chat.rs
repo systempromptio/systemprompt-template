@@ -83,7 +83,6 @@ fn send_fault(fault: &ChatSendFault) -> Option<String> {
     }
 }
 
-/// The conversation as the chat screen draws it.
 #[must_use]
 pub fn conversation(snapshot: &ConversationSnapshot, agents: &[String]) -> ChatModel {
     ChatModel {

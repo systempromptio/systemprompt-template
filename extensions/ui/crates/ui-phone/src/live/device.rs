@@ -9,7 +9,7 @@ use systemprompt_mobile::{BrowserLauncher, SettingsStore, SettingsStoreError};
 
 use crate::platform::DevicePlatform;
 
-/// The key the last instance address is kept under, for a restore.
+// Why: the key the last instance address is kept under, for a restore.
 pub(crate) const INSTANCE_KEY: &str = "systemprompt.instance";
 const SETTINGS_KEY: &str = "systemprompt.settings";
 

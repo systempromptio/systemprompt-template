@@ -1,5 +1,7 @@
 //! The approvals queue and the runs.
 
+// JSON: a session event's body is the AG-UI payload as the instance sent it;
+// its shape varies by event type, so the line's text is searched for by field.
 use serde_json::Value;
 use systemprompt_harness::client::approvals::{DecidedApproval, Recording};
 use systemprompt_mobile::{
