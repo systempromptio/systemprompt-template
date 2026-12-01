@@ -67,6 +67,7 @@ pub mod tabs;
 mod tests;
 pub mod toasts;
 pub mod tour;
+pub mod update;
 pub mod tour_pages;
 pub mod tour_reading;
 pub mod view;
@@ -181,6 +182,8 @@ pub struct LiveApp {
     // tabs closed lately for Reopen closed tab.
     pub history: history::RouteHistory,
     pub closed_tabs: closed_tabs::ClosedTabs,
+    // Why: the desktop update, its flyout and What's New.
+    pub update: update::UpdateState,
     outbox: Vec<Effect>,
 }
 
@@ -193,6 +196,7 @@ impl LiveApp {
             prefs,
             mut drafts,
             default_instance,
+            update,
         } = start;
         let window = prefs.window.clone().unwrap_or_else(prefs::first_window);
         let work = work::WorkState::restore(&prefs);
@@ -265,6 +269,7 @@ impl LiveApp {
             publishing: publishing::Published::default(),
             history: history::RouteHistory::default(),
             closed_tabs: closed_tabs::ClosedTabs::default(),
+            update: update::UpdateState::new(update, prefs.update),
             outbox: Vec::new(),
             accounts: AccountsSnapshot::default(),
         };

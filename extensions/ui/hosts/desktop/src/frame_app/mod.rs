@@ -233,7 +233,13 @@ pub fn apply(app: &mut FrameApp, intent: FrameIntent) {
         | FrameIntent::Quit
         | FrameIntent::ZoomIn
         | FrameIntent::ZoomOut
-        | FrameIntent::ZoomReset => {},
+        | FrameIntent::ZoomReset
+        | FrameIntent::CheckForUpdates
+        | FrameIntent::UpdateDownload
+        | FrameIntent::UpdateCancel
+        | FrameIntent::UpdateRestart
+        | FrameIntent::UpdateLater
+        | FrameIntent::ShowReleaseNotes => {},
         FrameIntent::FixSync(_) => app.sync = SyncLine::Syncing,
         FrameIntent::NewSession => open::home(app),
         FrameIntent::ClearSearch => app.sidebar = app.rows(),

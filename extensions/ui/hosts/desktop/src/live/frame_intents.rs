@@ -67,13 +67,11 @@ pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
         // Why: waiting out a rate limit or an outage is a retry the person
         // can ask for now.
         FrameIntent::FixSync(Fix::SyncNow | Fix::Wait) => app.retry_sync(),
-        // Why: the status dot is all the bar shows of the sync; the account
-        // line carries its words and its fix.
-        // Why: "Details" asks for the failure in full, which the account
+        // Why: the status control opens the flyout with the sync and the
+        // update; "Details" asks for the failure in full, which the account
         // line gives.
-        FrameIntent::ShowStatus | FrameIntent::FixSync(Fix::AskAdministrator) => {
-            app.show_account();
-        },
+        FrameIntent::ShowStatus => app.toggle_status_flyout(),
+        FrameIntent::FixSync(Fix::AskAdministrator) => app.show_account(),
         // Why: the instance's own page is Settings' account section, with
         // Switch instance and Sign out (NF-27).
         FrameIntent::OpenInstance => app.open_settings(Some(SettingsSection::Account)),
@@ -104,6 +102,12 @@ pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
         FrameIntent::ZoomIn => app.zoom_in(),
         FrameIntent::ZoomOut => app.zoom_out(),
         FrameIntent::ZoomReset => app.zoom_reset(),
+        FrameIntent::CheckForUpdates
+        | FrameIntent::UpdateDownload
+        | FrameIntent::UpdateCancel
+        | FrameIntent::UpdateRestart
+        | FrameIntent::UpdateLater
+        | FrameIntent::ShowReleaseNotes => app.update_intent(&intent),
     }
     // Why: the route an intent reached is recorded at once, so back and
     // forward hold it before the next frame.

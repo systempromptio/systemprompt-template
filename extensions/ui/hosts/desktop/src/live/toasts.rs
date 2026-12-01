@@ -18,6 +18,7 @@ use systemprompt_ui_views::components::feedback::Tone;
 use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::El;
 use systemprompt_ui_views::components::toast::{ToastQueue, ToastSpec};
+use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::frame::work::DestinationView;
 use systemprompt_ui_views::notifications::{NotificationIntent, Subject, notice_toast, toasts};
 use systemprompt_ui_views::settings::SettingsSection;
@@ -51,6 +52,34 @@ pub enum ToastSubject {
     Session(SessionId),
     Settings(SettingsSection),
     DriveIssues,
+    Update(UpdateAction),
+}
+
+/// What an update toast's action does: restart into the ready update,
+/// download the one found, or check again.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UpdateAction {
+    Restart,
+    Download,
+    Retry,
+}
+
+impl UpdateAction {
+    const fn intent(self) -> FrameIntent {
+        match self {
+            Self::Restart => FrameIntent::UpdateRestart,
+            Self::Download => FrameIntent::UpdateDownload,
+            Self::Retry => FrameIntent::CheckForUpdates,
+        }
+    }
+
+    const fn label(self) -> &'static str {
+        match self {
+            Self::Restart => super::update::strings::RESTART,
+            Self::Download => super::update::strings::DOWNLOAD,
+            Self::Retry => super::update::strings::TRY_AGAIN,
+        }
+    }
 }
 
 /// The queue the region draws, and each toast's subject by its id.
@@ -111,6 +140,14 @@ impl LiveApp {
             spec = spec.undo(OPEN);
         }
         self.toast_at(spec, subject, now_s());
+    }
+
+    pub(super) fn toast_update(&mut self, spec: ToastSpec, action: Option<UpdateAction>) {
+        let spec = match action {
+            Some(action) => spec.undo(action.label()),
+            None => spec,
+        };
+        self.toast_at(spec, action.map(ToastSubject::Update), now_s());
     }
 
     pub(super) fn toasts_due_at(&mut self, now: f64) {
@@ -226,6 +263,7 @@ pub fn open(app: &mut LiveApp, id: u64) {
             app.drive.issues_open = true;
             work::open_destination(app, DestinationView::Drive);
         },
+        Some(ToastSubject::Update(action)) => super::intents::frame(app, action.intent()),
         None => {},
     }
 }

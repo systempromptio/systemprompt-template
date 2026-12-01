@@ -7,6 +7,7 @@ mod settings_panes;
 mod settings_prefs;
 mod settings_sections;
 mod settings_states;
+mod settings_updates;
 #[allow(
     dead_code,
     reason = "shared with the other view test binaries, which use the rest"

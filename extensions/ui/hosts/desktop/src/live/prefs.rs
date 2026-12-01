@@ -3,7 +3,7 @@
 //! route), the project the sessions belong to and those opened lately, the
 //! model last chosen, the open sessions, the colour scheme chosen in Settings,
 //! the two sides of the conversation (open, and how wide), the layout
-//! (`layout`) and the look (`look`).
+//! (`layout`), the look (`look`) and the update's choices (`update`).
 //! A file that is missing or unreadable opens as a first launch.
 
 use std::io;
@@ -18,6 +18,7 @@ use systemprompt_ui_views::settings::ThemeChoice;
 use super::LiveApp;
 use super::layout::SavedLayout;
 use super::look::SavedLook;
+use super::update::SavedUpdate;
 use super::work::WorkRestore;
 
 pub const FIRST_SIZE: (f32, f32) = (1280.0, 800.0);
@@ -46,6 +47,8 @@ pub struct Prefs {
     pub layout: SavedLayout,
     #[serde(default)]
     pub look: SavedLook,
+    #[serde(default)]
+    pub update: SavedUpdate,
 }
 
 /// The colour scheme as the window file writes it; the views' choice type
@@ -150,6 +153,7 @@ impl LiveApp {
             inspector: false,
             layout: self.settings.layout.into(),
             look: self.settings.look.into(),
+            update: self.update.saved.clone(),
         }
     }
 }

@@ -10,6 +10,7 @@ mod frame_header;
 mod frame_menubar;
 mod frame_offers;
 mod frame_sidebar;
+mod frame_status;
 mod frame_still;
 mod frame_three_columns;
 mod frame_titlebar;

@@ -24,6 +24,7 @@ mod save;
 mod servers;
 mod shortcuts;
 mod strings;
+mod updates;
 
 pub use bindings::settings_bindings;
 pub use catalog::{AgentRow, CatalogSource, ServerRow, ServerState, SettingsCatalog, SkillRow};
@@ -39,6 +40,7 @@ pub use prefs::{
     Pref, PrefSet, Prefs, PrefsAccess, SettingsExtras, ZOOM_STEPS,
 };
 pub use shortcuts::{ShortcutGroup, ShortcutRow, shortcut_groups};
+pub use updates::UpdatesAccess;
 
 use systemprompt_screens::config::Action;
 use systemprompt_ui_components::theme::Embedded;
@@ -56,11 +58,12 @@ pub enum SettingsSection {
     Permissions,
     Appearance,
     Shortcuts,
+    Updates,
     About,
 }
 
 impl SettingsSection {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::Account,
         Self::Models,
         Self::Agents,
@@ -68,6 +71,7 @@ impl SettingsSection {
         Self::Permissions,
         Self::Appearance,
         Self::Shortcuts,
+        Self::Updates,
         Self::About,
     ];
 
@@ -81,6 +85,7 @@ impl SettingsSection {
             Self::Permissions => "permissions",
             Self::Appearance => "appearance",
             Self::Shortcuts => "shortcuts",
+            Self::Updates => "updates",
             Self::About => "about",
         }
     }

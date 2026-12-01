@@ -146,6 +146,7 @@ pub const fn section(section: SettingsSection) -> &'static str {
         SettingsSection::Permissions => "Permission rules",
         SettingsSection::Appearance => "Appearance",
         SettingsSection::Shortcuts => "Keyboard shortcuts",
+        SettingsSection::Updates => "Updates",
         SettingsSection::About => "About",
     }
 }
@@ -161,6 +162,7 @@ pub const fn tab(section: SettingsSection) -> &'static str {
         SettingsSection::Permissions => "Permissions",
         SettingsSection::Appearance => "Appearance",
         SettingsSection::Shortcuts => "Shortcuts",
+        SettingsSection::Updates => "Updates",
         SettingsSection::About => "About",
     }
 }

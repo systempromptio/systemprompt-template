@@ -200,11 +200,11 @@ pub fn probed(app: &mut LiveApp, address: &str, result: ProbeResult, offer: &Des
         ProbeResult::Instance(_) if withheld(offer) => {
             SignInStage::Problem(SignInProblem::NoHarnessHost)
         },
-        ProbeResult::Instance(found) if found.browser => {
+        ProbeResult::Instance(found) => {
             gate.probed = Some(found);
             browser(gate, false)
         },
-        ProbeResult::Instance(_) => SignInStage::Problem(SignInProblem::Incompatible),
+        ProbeResult::HarnessHostWithheld => SignInStage::Problem(SignInProblem::NoHarnessHost),
         ProbeResult::Unreachable => SignInStage::Problem(SignInProblem::Unreachable {
             address: address.to_owned(),
         }),

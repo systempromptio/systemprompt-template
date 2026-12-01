@@ -42,6 +42,11 @@ mod status;
 pub(crate) mod strings;
 mod titlebar;
 mod titlebar_controls;
+mod update;
+pub(crate) mod update_strings;
+mod status_bar;
+mod status_flyout;
+mod whats_new;
 mod window;
 pub mod work;
 
@@ -72,7 +77,10 @@ pub use sidebar::{
     availability_reason, sidebar, sidebar_layered, sidebar_with,
 };
 pub use systemprompt_ui_components::size_class::SizeClass;
-pub use titlebar::{TitleBarStatus, title_bar_height, titlebar, titlebar_with};
+pub use status_bar::{UpdateBar, titlebar_updating};
+pub use titlebar::{BarExtras, TitleBarStatus, title_bar_height, titlebar, titlebar_with};
+pub use update::{StatusMark, UpdateLine, UpdateView};
+pub use whats_new::{WhatsNew, WhatsNewHost, whats_new_dialog};
 
 pub(crate) use account_menu::account_with_menu;
 pub(crate) use badge::badge;
@@ -145,6 +153,14 @@ pub enum FrameIntent {
     ZoomIn,
     ZoomOut,
     ZoomReset,
+    // Why: the desktop update: a check, the download and its cancel, the
+    // restart into a ready update or Later, and the release notes.
+    CheckForUpdates,
+    UpdateDownload,
+    UpdateCancel,
+    UpdateRestart,
+    UpdateLater,
+    ShowReleaseNotes,
 }
 
 impl FrameIntent {
@@ -201,6 +217,12 @@ impl FrameIntent {
             Self::ZoomIn => "ZoomIn",
             Self::ZoomOut => "ZoomOut",
             Self::ZoomReset => "ZoomReset",
+            Self::CheckForUpdates => "CheckForUpdates",
+            Self::UpdateDownload => "UpdateDownload",
+            Self::UpdateCancel => "UpdateCancel",
+            Self::UpdateRestart => "UpdateRestart",
+            Self::UpdateLater => "UpdateLater",
+            Self::ShowReleaseNotes => "ShowReleaseNotes",
         }
     }
 }

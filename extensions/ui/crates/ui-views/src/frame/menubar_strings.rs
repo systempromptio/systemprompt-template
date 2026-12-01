@@ -11,6 +11,7 @@ pub const MENU_WINDOW: &str = "Window";
 pub const MENU_HELP: &str = "Help";
 
 pub const ABOUT: &str = "About";
+pub const CHECK_FOR_UPDATES: &str = "Check for updates";
 pub const EXPORT_LOGS: &str = "Export logs";
 pub const QUIT: &str = "Quit";
 

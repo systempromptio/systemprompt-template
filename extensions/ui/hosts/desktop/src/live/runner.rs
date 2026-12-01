@@ -121,6 +121,7 @@ impl ServiceLink {
             Effect::Catalog(effect) => self.spawn(async move {
                 settings_agents::run(s.engine.clone(), &s.layout, &s.paths.engine(), effect).await
             }),
+            Effect::Update(effect) => super::update::run::run(self, effect),
             Effect::SyncWait(round) => self.spawn(async move {
                 tokio::time::sleep(sync_wait::BOUND).await;
                 Event::SyncWaitElapsed(round)

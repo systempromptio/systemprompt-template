@@ -16,7 +16,7 @@ use super::nav::{list, offered_in, tabs};
 use super::push::{heading, pushed};
 use super::{
     SettingsExtras, SettingsHost, SettingsIntent, SettingsModel, SettingsSection, about, account,
-    agents, appearance, rules, servers, shortcuts, strings,
+    agents, appearance, rules, servers, shortcuts, strings, updates,
 };
 use crate::governance::{
     ASK_ACCESS, Failure, GovernanceIntent, PageLoad, failed, refused, skeleton_rows, stale_line,
@@ -51,6 +51,7 @@ pub(super) fn body<S: 'static>(
         SettingsSection::Permissions => rules::rules(t, model, size, host),
         SettingsSection::Appearance => appearance::appearance_with(t, model, size, host, extras),
         SettingsSection::Shortcuts => shortcuts::shortcuts(t, model, size, host),
+        SettingsSection::Updates => updates::updates(t, size, extras),
         SettingsSection::About => about::about(t, model, size, host),
     };
     match &model.load {

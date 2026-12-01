@@ -20,6 +20,7 @@ use systemprompt_ui_components::theme::rune::{El, col, el, row};
 
 use super::menubar_view::{WindowMenuBar, menu_bar};
 use super::status::{retry, status_button};
+use super::status_bar::{UpdateBar, slot};
 use super::titlebar_controls::{palette, project};
 use super::work::{WorkIntent, pane_toggle, sidebar_toggle};
 use super::{Dispatch, FrameIntent, FrameOffers, SizeClass, hit_target, strings};
@@ -98,6 +99,15 @@ pub fn titlebar<S: 'static>(
     titlebar_with(t, model, status, header, None, size, send)
 }
 
+/// What the bar adds beside its models: the menu bar's titles, the update
+/// beside the sync, and the window's layer their menus and the status
+/// flyout open into.
+pub struct BarExtras<'a, 'l, S> {
+    pub menus: Option<&'a WindowMenuBar<S>>,
+    pub update: Option<&'a UpdateBar<'a, S>>,
+    pub layer: &'l mut Vec<El>,
+}
+
 // Why: as [`titlebar`], with the menu bar: where it draws its titles they
 // sit right after the sidebar's toggle and their menus open into `layer`.
 pub fn titlebar_with<S: 'static>(
@@ -106,6 +116,28 @@ pub fn titlebar_with<S: 'static>(
     status: &TitleBarStatus<'_>,
     header: Option<El>,
     menus: Option<(&WindowMenuBar<S>, &mut Vec<El>)>,
+    size: SizeClass,
+    send: Dispatch<S>,
+) -> El {
+    let mut no_layer = Vec::new();
+    let (menus, layer) = match menus {
+        Some((menus, layer)) => (Some(menus), layer),
+        None => (None, &mut no_layer),
+    };
+    let extras = BarExtras {
+        menus,
+        update: None,
+        layer,
+    };
+    compose(t, model, status, header, extras, size, send)
+}
+
+pub(super) fn compose<S: 'static>(
+    t: &Tokens,
+    model: &TitleBarModel,
+    status: &TitleBarStatus<'_>,
+    header: Option<El>,
+    extras: BarExtras<'_, '_, S>,
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
@@ -144,8 +176,8 @@ pub fn titlebar_with<S: 'static>(
     // Why: the sidebar's toggle leads the bar on every size, where it docks
     // the sidebar or, at Compact, opens the drawer.
     bar = bar.child(sidebar_toggle(t, model.sidebar_open, size, work));
-    if let Some((menus, layer)) = menus.filter(|(m, _)| m.titles && !compact) {
-        bar = bar.child(menu_bar(t, menus, size, send, layer));
+    if let Some(menus) = extras.menus.filter(|m| m.titles && !compact) {
+        bar = bar.child(menu_bar(t, menus, size, send, extras.layer));
     }
     // Why: a phone's row has room for one name: the session's when one is
     // open, else the project's.
@@ -165,7 +197,12 @@ pub fn titlebar_with<S: 'static>(
         ),
         None => bar.child(col().key("spacer").grow(1.0)),
     };
-    if let Some(sync) = status.sync
+    if let Some(update) = extras.update.filter(|_| model.signed_in) {
+        bar = bar.child(slot(t, status, update, hidden, size, send, extras.layer));
+        if let Some(sync) = status.sync.filter(|_| hidden && !compact) {
+            bar = bar.children(retry(t, sync, status.key_review, size, send));
+        }
+    } else if let Some(sync) = status.sync
         && model.signed_in
         && hidden
     {

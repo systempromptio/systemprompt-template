@@ -233,6 +233,7 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
     palette::layer(app, t, &entries, &mut layer);
     super::session_menu::delete_confirmation(app, t, &mut layer);
     super::edits::view::dialogs(app, t, &mut layer);
+    super::update::view::layer(app, t, &mut layer);
     layer.extend(super::toasts::region(app, t));
     let events = FrameEvents {
         send: intents::frame,

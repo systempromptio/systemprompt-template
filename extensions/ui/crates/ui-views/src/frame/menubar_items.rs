@@ -49,6 +49,7 @@ fn unit(id: &str) -> Option<FrameIntent> {
         "ReopenClosedTab" => FrameIntent::ReopenClosedTab,
         "ToggleFullscreen" => FrameIntent::ToggleFullscreen,
         "About" => FrameIntent::About,
+        "CheckForUpdates" => FrameIntent::CheckForUpdates,
         "ExportLogs" => FrameIntent::ExportLogs,
         "Quit" => FrameIntent::Quit,
         "ZoomIn" => FrameIntent::ZoomIn,

@@ -109,3 +109,44 @@ Get-Content "$env:LOCALAPPDATA\systemprompt\systemprompt Harness\update-result.j
 
 Run it while the app is open and keep it open past 60 s to see the locked path: exit code 2 and `"ok": false`.
 `crates/tests/scripted-instance-tests/src/release_tests.rs` in core drives the same feed from the update crate.
+
+## The window's side, and walking it
+
+The window checks the feed shortly after sign-in and every ten minutes, downloads a newer release by itself
+(Settings > Updates, "Download updates automatically", on by default), and keeps a verified download ready
+across a restart. The title bar's status control turns into an **Update** pill once it is ready; its flyout
+(and the pill) offer Restart to update, Later and the release notes. Restart starts the Windows installer
+and quits, or replaces the app and relaunches it on macOS and Linux. Before installing, the window writes
+`update-pending.json` (the version and its notes) into the data root; the next launch reads it and the
+installer's `update-result.json` once, says "Updated to X.Y.Z" and shows What's New when release notes are
+on.
+
+A build updates itself only when it runs from its package (beside `uninstall.exe` on Windows, inside an
+`.app` on macOS, beside the `.desktop` file of the Linux tarball); a debug build or a copy run from
+`target/` shows "Updates unavailable" with the reason. Two variables override that for tests and the walk:
+
+- `SYSTEMPROMPT_HARNESS_UPDATE=1` turns the updater on for any build (`0` turns it off).
+- `SYSTEMPROMPT_HARNESS_UPDATE_FEED=http://host:port` asks that feed instead of the signed-in instance's.
+
+The walk's segment `scripts/harness/walk/steps/94-update.json` opens the flyout, checks, waits for the
+download to be ready, shoots the flyout and the pill, then presses Later. It needs a feed that serves a newer
+version; `scripts/harness/walk/fake-feed.py` serves one with a dummy artifact and its real SHA-256:
+
+```bash
+python3 scripts/harness/walk/fake-feed.py --port 8899 --version 99.0.0
+```
+
+The walk's window inherits the environment `walk.ps1` runs in, so set both variables in that PowerShell
+session (WSL's address as the feed, reachable from Windows) and run the segment alone:
+
+```powershell
+$env:SYSTEMPROMPT_HARNESS_UPDATE = "1"
+$env:SYSTEMPROMPT_HARNESS_UPDATE_FEED = "http://<wsl-ip>:8899"
+```
+
+```bash
+scripts/harness/walk/walk.sh --steps "94-update"
+```
+
+The segment taps `sync`, `update-check`, `update-pill` and `update-later` and waits on `status-update` and
+`update-restart`, so those keys must be in the walk's part list (`hosts/desktop/src/live/drive/part_list.rs`).

@@ -163,9 +163,10 @@ impl MenuBarModel {
 }
 
 // Why: OpenCode's desktop menu, less what this app has no command for
-// (the updater, restart, documentation, support and feedback). On a Mac
-// the application menu holds About and Settings, and the system's own
-// Quit; elsewhere Settings and Quit are File's and About is Help's. The Edit
+// (restart, documentation, support and feedback). On a Mac the application
+// menu holds About, Check for updates and Settings, and the system's own
+// Quit; elsewhere Settings and Quit are File's, and Check for updates and
+// About are Help's. The Edit
 // menu is left out: the Mac's standard one is the system's, and Rune gives a
 // host no edit command to send to the focused field elsewhere. Minimise and
 // Maximise are the system's too.
@@ -174,6 +175,7 @@ fn rows(menu: MenuId, mac: bool) -> Vec<MenuRow> {
     match menu {
         MenuId::App if mac => vec![
             Cmd("About", words::ABOUT),
+            Cmd("CheckForUpdates", words::CHECK_FOR_UPDATES),
             Sep,
             Settings,
             Sep,
@@ -228,6 +230,7 @@ fn rows(menu: MenuId, mac: bool) -> Vec<MenuRow> {
         MenuId::Help => vec![
             Cmd("ExportLogs", words::EXPORT_LOGS),
             Sep,
+            Cmd("CheckForUpdates", words::CHECK_FOR_UPDATES),
             Cmd("About", words::ABOUT),
         ],
     }

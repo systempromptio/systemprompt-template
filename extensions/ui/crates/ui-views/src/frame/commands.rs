@@ -3,7 +3,10 @@
 //! intent-coverage gate reads its `chord(` and `palette(` lines, so there is
 //! one place that says how each intent is reached without a pointer.
 
-use super::{FrameIntent, FrameOffers, edit_strings as edits, nav_strings as nav, strings};
+use super::{
+    FrameIntent, FrameOffers, edit_strings as edits, nav_strings as nav, strings,
+    update_strings as updates,
+};
 use systemprompt_screens::governance::Fix;
 use systemprompt_ui_components::palette::PaletteEntry;
 use systemprompt_ui_components::shortcut::{self, Platform};
@@ -105,6 +108,12 @@ const COMMANDS: &[FrameCommand] = commands![
     chord(FrameIntent::ZoomIn, nav::CMD_ZOOM_IN, strings::GROUP_VIEW, "Mod+="),
     chord(FrameIntent::ZoomOut, nav::CMD_ZOOM_OUT, strings::GROUP_VIEW, "Mod+-"),
     chord(FrameIntent::ZoomReset, nav::CMD_ZOOM_RESET, strings::GROUP_VIEW, "Mod+0"),
+    palette(FrameIntent::CheckForUpdates, updates::CMD_CHECK, updates::GROUP_UPDATES),
+    palette(FrameIntent::UpdateDownload, updates::CMD_DOWNLOAD, updates::GROUP_UPDATES),
+    palette(FrameIntent::UpdateCancel, updates::CMD_CANCEL, updates::GROUP_UPDATES),
+    palette(FrameIntent::UpdateRestart, updates::CMD_RESTART, updates::GROUP_UPDATES),
+    palette(FrameIntent::UpdateLater, updates::CMD_LATER, updates::GROUP_UPDATES),
+    palette(FrameIntent::ShowReleaseNotes, updates::CMD_NOTES, updates::GROUP_UPDATES),
 ];
 
 // Why: one table, in the order the palette lists it.
@@ -121,7 +130,8 @@ pub(super) fn command(id: &str) -> Option<&'static FrameCommand> {
 // session is opened or unfolded from the list, not from the palette) and
 // whose control the host wires. A menu choice, a confirmation's answer and
 // a diff's controls act where focus is; sign-out is listed by the host,
-// which alone knows whether anyone is signed in.
+// which alone knows whether anyone is signed in, and so are the update's
+// steps, which only its phase allows.
 #[must_use]
 pub fn palette_entries(offers: FrameOffers) -> Vec<PaletteEntry> {
     let left_out = |id: &str| {
@@ -159,6 +169,10 @@ pub fn palette_entries(offers: FrameOffers) -> Vec<PaletteEntry> {
                     | "Unrevert"
                     | "ConfirmRename"
                     | "CancelRename"
+                    | "UpdateDownload"
+                    | "UpdateCancel"
+                    | "UpdateRestart"
+                    | "UpdateLater"
             ) && !left_out(c.id)
         })
         .map(|c| {

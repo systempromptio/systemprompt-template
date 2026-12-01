@@ -57,6 +57,7 @@ pub fn page(app: &LiveApp, t: &'static Tokens, size: SizeClass, reduced_motion: 
     // them and hands each change to the same method the palette uses; a
     // choice the window cannot apply is withheld, so not drawn.
     let look = app.settings.look;
+    let update = app.update_view();
     let extras = SettingsExtras {
         prefs: Some(PrefsAccess {
             prefs: ViewPrefs {
@@ -72,6 +73,7 @@ pub fn page(app: &LiveApp, t: &'static Tokens, size: SizeClass, reduced_motion: 
             set: super::layout::set_pref,
             withheld: &WITHHELD,
         }),
+        updates: Some(super::update::view::settings_access(app, &update)),
     };
     settings_with(t, &model, size, S_HOST, &extras)
 }

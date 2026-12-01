@@ -15,13 +15,13 @@ use systemprompt_ui_views::docks::slot_view;
 use systemprompt_ui_views::frame::{
     AccountMenu, AppMenu, Destination, FrameParts, HeaderExtras, HeaderParts, ListExtras,
     SidebarParts, SizeClass, TitleBarStatus, session_header, session_header_with, sidebar_layered,
-    titlebar_with,
 };
 use systemprompt_ui_views::home::{HomeParts, home_page};
 use systemprompt_ui_views::pickers::PickerKind;
 use systemprompt_ui_views::transcript::transcript;
 
 use super::intents::{self, C_HOST, D_HOST, T_HOST};
+use super::update::view::BarParts;
 use super::{LiveApp, Page, session_menu, settings, work};
 
 /// What the view hands the shell: the bar's status, the project's name, the
@@ -288,16 +288,16 @@ pub(super) fn parts(
     let status = shell.status;
     let width = shell.width;
     let menus = super::menubar::window_bar(app, shell.destinations, status.offers(), size);
+    let reduced_motion = shell.reduced_motion;
     let drawn = sidebar(app, t, size, shell, open, layer);
-    let top = titlebar_with(
-        t,
-        &bar,
-        &status,
-        head,
-        menus.as_ref().zip(Some(&mut *layer)),
-        size,
-        intents::frame,
-    );
+    let parts = BarParts {
+        model: &bar,
+        status: &status,
+        header: head,
+        menus: menus.as_ref(),
+        reduced_motion,
+    };
+    let top = super::update::view::titlebar(app, t, parts, size, layer);
     let mut parts = FrameParts::new(top, drawn, main);
     parts.composer = composer;
     parts.full_page = whole;
