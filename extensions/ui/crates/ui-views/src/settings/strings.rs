@@ -187,7 +187,8 @@ pub const fn about_section(section: SettingsSection) -> &'static str {
     }
 }
 
-// Why: a page's short name in the settings sidebar; its heading says it in full.
+// Why: a page's short name in the settings sidebar; its heading says it in
+// full.
 #[must_use]
 pub const fn tab(section: SettingsSection) -> &'static str {
     match section {

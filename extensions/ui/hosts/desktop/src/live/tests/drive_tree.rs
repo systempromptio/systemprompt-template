@@ -97,7 +97,9 @@ fn answer(app: &mut LiveApp, id: &str, folders: Vec<DriveFolder>, documents: Vec
 // "Archive", and "Archive" opened to show its document.
 fn three_levels() -> LiveApp {
     let mut app = signed_in();
-    app.on(Event::Enabled(Some([ID].iter().map(|id| (*id).to_owned()).collect())));
+    app.on(Event::Enabled(Some(
+        [ID].iter().map(|id| (*id).to_owned()).collect(),
+    )));
     intents::frame(&mut app, FrameIntent::OpenDestination(ID.to_owned()));
     app.take_effects();
     app.on(Event::Drive(DriveEvent::Folders(Ok(vec![folder(
@@ -105,7 +107,12 @@ fn three_levels() -> LiveApp {
     )]))));
     drive::intent(&mut app, DriveIntent::Open(row(PLANS)));
     assert_eq!(levels_asked(&app.take_effects()), vec![PLANS.to_owned()]);
-    answer(&mut app, PLANS, vec![folder(ARCHIVE, Some(PLANS), "Archive")], Vec::new());
+    answer(
+        &mut app,
+        PLANS,
+        vec![folder(ARCHIVE, Some(PLANS), "Archive")],
+        Vec::new(),
+    );
     drive::intent(&mut app, DriveIntent::Open(row(ARCHIVE)));
     assert_eq!(levels_asked(&app.take_effects()), vec![ARCHIVE.to_owned()]);
     answer(&mut app, ARCHIVE, Vec::new(), vec![retrospective()]);
@@ -131,7 +138,10 @@ fn a_subfolder_shuts_and_opens_again_with_its_document() {
     drive::intent(&mut app, DriveIntent::ToggleFolder(row(ARCHIVE)));
     assert_eq!(
         rows(&app),
-        vec![("Plans".to_owned(), 0, true), ("Archive".to_owned(), 1, false)]
+        vec![
+            ("Plans".to_owned(), 0, true),
+            ("Archive".to_owned(), 1, false)
+        ]
     );
     assert!(app.drive.page.entries.iter().all(|e| e.has_children));
     drive::intent(&mut app, DriveIntent::ToggleFolder(row(PLANS)));
@@ -167,7 +177,12 @@ fn a_reload_reads_every_open_folder_and_keeps_them_open() {
         PLANS, None, "Plans",
     )]))));
     assert_eq!(rows(&app), before);
-    answer(&mut app, PLANS, vec![folder(ARCHIVE, Some(PLANS), "Archive")], Vec::new());
+    answer(
+        &mut app,
+        PLANS,
+        vec![folder(ARCHIVE, Some(PLANS), "Archive")],
+        Vec::new(),
+    );
     answer(&mut app, ARCHIVE, Vec::new(), vec![retrospective()]);
     assert_eq!(rows(&app), before);
 }

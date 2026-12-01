@@ -3,10 +3,10 @@
 //! for reads and links, and the local folder sync.
 
 use chrono::Utc;
-use systemprompt_drive::{ListQuery, ReadView};
 use systemprompt_drive::client::DriveClient;
 use systemprompt_drive::error::DriveError;
 use systemprompt_drive::view::DocumentItem;
+use systemprompt_drive::{ListQuery, ReadView};
 use systemprompt_harness::client::screen::drive::{
     DriveFailure, DriveLoad, PreviewText, comment_threads, web_link,
 };
@@ -170,7 +170,8 @@ async fn level(handle: &DriveHandle, folder: &DocumentFolderId) -> LevelRead {
         limit: Some(LEVEL_PAGE),
         ..ListQuery::default()
     };
-    let (folders, listing) = tokio::join!(drive.folders(Some(folder)), drive.list_documents(&query));
+    let (folders, listing) =
+        tokio::join!(drive.folders(Some(folder)), drive.list_documents(&query));
     LevelRead {
         folders: folders.map_err(|e| problem(&e)),
         documents: listing

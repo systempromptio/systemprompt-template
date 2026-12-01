@@ -17,11 +17,7 @@ use super::{Dispatch, FrameIntent, SizeClass, tip};
 // selected draws its glyph alone and names itself in its tooltip.
 pub(super) const PANE_LAYERS_KEY: &str = "pane-layers";
 
-fn tab<S: 'static>(
-    t: &Tokens,
-    tab: LayerTab,
-    (size, send): (SizeClass, Dispatch<S>),
-) -> El {
+fn tab<S: 'static>(t: &Tokens, tab: LayerTab, (size, send): (SizeClass, Dispatch<S>)) -> El {
     let key = tab.key.clone();
     let intent = FrameIntent::SelectLayer(tab.key.clone());
     let label = tab.label.clone();
@@ -63,10 +59,7 @@ pub(super) fn layers<S: 'static>(
         .gap(s.xxs)
         .center_y()
         .focus_group()
-        .children(
-            tabs.into_iter()
-                .map(|one| tab(t, one, (size, send))),
-        );
+        .children(tabs.into_iter().map(|one| tab(t, one, (size, send))));
     // Why: the tabs scroll sideways inside their zone when it is narrower
     // than they are, so a tab never draws under the zone's other controls.
     let tabs = row()

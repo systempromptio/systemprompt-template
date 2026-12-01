@@ -90,7 +90,10 @@ impl LiveApp {
     pub(in super::super) fn on_level(&mut self, folder: DocumentFolderId, read: LevelRead) {
         match read.folders {
             Ok(folders) => {
-                self.drive.levels.folders.insert(Some(folder.clone()), folders);
+                self.drive
+                    .levels
+                    .folders
+                    .insert(Some(folder.clone()), folders);
             },
             Err(problem) => {
                 tracing::warn!(?problem, "a Drive folder's subfolders could not be read");

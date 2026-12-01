@@ -9,7 +9,7 @@ use systemprompt_ui_views::frame::work::WorkIntent;
 use systemprompt_ui_views::pickers::PickerList;
 
 use super::super::effect::Listed;
-use super::super::{Event, Page, drive, intents, work};
+use super::super::{Event, Page, drive, intents};
 use super::{session, signed_in};
 
 #[test]
@@ -20,7 +20,10 @@ fn the_pane_toggle_opens_and_closes_the_pane_on_an_empty_session() {
     assert_eq!(app.page, Page::Session);
     assert!(!app.work.side.open);
     intents::frame(&mut app, FrameIntent::Work(WorkIntent::TogglePane));
-    assert!(app.work.side.open, "the press opens the pane with no subject");
+    assert!(
+        app.work.side.open,
+        "the press opens the pane with no subject"
+    );
     assert!(app.work.pane.is_empty(), "there is no session to detail");
     intents::frame(&mut app, FrameIntent::Work(WorkIntent::TogglePane));
     assert!(!app.work.side.open);

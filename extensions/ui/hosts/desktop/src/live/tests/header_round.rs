@@ -97,4 +97,3 @@ fn details_draws_its_own_glyph_not_the_pane_toggle_s() {
     assert!(details.is_some(), "Details has a glyph");
     assert_ne!(details, Some(kit_shell::INSPECTOR.name));
 }
-
