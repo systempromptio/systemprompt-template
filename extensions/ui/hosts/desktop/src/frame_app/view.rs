@@ -10,13 +10,14 @@ use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::{Cx, El};
 use systemprompt_ui_views::components::theme::rune_kit::{TextInput, glyphs};
 use systemprompt_ui_views::composer::{Placement, composer, empty_session};
+use systemprompt_ui_views::docks::slot_view;
 use systemprompt_ui_views::frame::{
     Destination, FrameEvents, FrameParts, HeaderParts, SidebarParts, SizeClass, TitleBarStatus,
     frame, session_header, sidebar, titlebar,
 };
 use systemprompt_ui_views::transcript::transcript;
 
-use super::session::{C_HOST, T_HOST, apply_c};
+use super::session::{C_HOST, D_HOST, T_HOST, apply_c};
 use super::{FrameApp, apply};
 
 const INSPECTOR: &str = "Session details";
@@ -45,14 +46,16 @@ fn destinations(app: &FrameApp) -> Vec<Destination> {
     ]
 }
 
-// Why: an open session reads its transcript over the docked composer; the
-// home page is the empty session, the same composer centred under the
-// greeting, so the first send is one flight to the dock.
+// Why: an open session reads its transcript over the composer's place,
+// the composer or the request held there, drawn by the same slot view as
+// the live host; the home page is the empty session, the same composer
+// centred under the greeting, so the first send is one flight to the dock.
 fn reading(app: &FrameApp, t: &'static Tokens, size: SizeClass) -> (El, Option<El>) {
     let talk = &app.talk;
     if matches!(app.frame.main, MainArea::Session(_)) {
         let docked = composer(t, &talk.composer, C_HOST, size, Placement::Docked);
-        return (transcript(t, &talk.transcript, T_HOST, size), Some(docked));
+        let slot = slot_view(t, &talk.dock, size, D_HOST, docked);
+        return (transcript(t, &talk.transcript, T_HOST, size), Some(slot));
     }
     let centred = composer(t, &talk.composer, C_HOST, size, Placement::Centred);
     (

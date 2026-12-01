@@ -8,10 +8,12 @@ use systemprompt_engine::store::{JsonMap, PartBody};
 use systemprompt_harness::client::screen::session_header::{HeaderState, RunPhase};
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::composer::SendPhase;
-use systemprompt_ui_views::transcript::{ApprovalPhase, Load, TranscriptState};
+use systemprompt_ui_views::docks::{Attempt, DockIntent, DockNotice, DockRequest};
+use systemprompt_ui_views::transcript::{Load, RowRef, TranscriptState};
 
-use super::history::{Answer, done, obj, text, tool};
+use super::history::{Answer, History, done, minutes_ago, obj, text, tool};
 use super::seed::{self, session_id};
+use super::session::{Conversation, apply_d};
 use super::{FrameApp, talks};
 
 const REFUSED: &str = "The instance could not record the answer";
@@ -23,7 +25,15 @@ pub fn with(transcript: TranscriptState) -> FrameApp {
     app
 }
 
-fn busy(mut app: FrameApp) -> FrameApp {
+// Why: a session opened from its stored messages, with the docks holding
+// what waits on the person.
+pub fn open(history: &History) -> FrameApp {
+    let mut app = seed::opened();
+    app.talk = Conversation::open(history);
+    app
+}
+
+pub(super) fn busy(mut app: FrameApp) -> FrameApp {
     if let HeaderState::Ready(h) = &mut app.header {
         h.run = RunPhase::Busy;
     }
@@ -51,34 +61,36 @@ pub fn tool_open() -> FrameApp {
 }
 
 pub fn approval() -> FrameApp {
-    busy(with(talks::approval()))
+    busy(open(&talks::approval()))
 }
 
-fn answered(phase: ApprovalPhase) -> FrameApp {
-    let mut state = talks::approval();
-    if let Some(a) = state.approvals.first_mut() {
-        a.phase = phase;
+// Why: a press on the held request, as the dock's own key would send it.
+pub(super) fn press(mut app: FrameApp, intent: fn(RowRef) -> DockIntent) -> FrameApp {
+    if let Some(row) = app.talk.dock.head().map(DockRequest::row) {
+        apply_d(&mut app, intent(row));
     }
-    busy(with(state))
+    app
 }
 
 pub fn approving() -> FrameApp {
-    answered(ApprovalPhase::Approving)
+    press(approval(), DockIntent::Approve)
 }
 
+// Why: the server refused the answer sent, so it rolls back with the cause.
 pub fn approval_refused() -> FrameApp {
-    answered(ApprovalPhase::Refused {
-        cause: REFUSED.to_owned(),
-    })
+    let mut app = approving();
+    if let Some(id) = app.talk.dock.head().map(|h| h.id().to_owned()) {
+        app.talk.dock.refuse(&id, REFUSED);
+    }
+    app
 }
 
-// Why: the server confirmed the answer, so the request has left the list
-// and the call runs on.
+// Why: the server confirmed the answer, so the request has left the docks
+// for its record and the call runs on.
 pub fn approval_confirmed() -> FrameApp {
-    let mut state = talks::approval();
-    let call = talks::approval_call(&state);
-    state.confirm(&call);
-    busy(with(state))
+    let mut app = approving();
+    app.talk.confirm();
+    app
 }
 
 pub fn policy() -> FrameApp {
@@ -102,10 +114,19 @@ pub fn failed() -> FrameApp {
     })
 }
 
+// Why: the history stays readable and the notice takes the composer's
+// place, saying what is saved and what waits to send.
 pub fn offline() -> FrameApp {
     let mut state = talks::ready();
     state.load = Load::Offline;
-    with(state)
+    let mut app = with(state);
+    app.talk.dock.set_notice(DockNotice::Offline {
+        saved_at_ms: Some(minutes_ago(2)),
+        queued: 2,
+        attempt: Attempt::Idle,
+    });
+    app.talk.sync();
+    app
 }
 
 pub fn partial() -> FrameApp {

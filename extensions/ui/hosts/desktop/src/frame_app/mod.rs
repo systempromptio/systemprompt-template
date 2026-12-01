@@ -5,6 +5,7 @@
 
 pub mod history;
 pub mod seed;
+pub mod seed_dock;
 pub mod seed_list;
 pub mod seed_sync;
 pub mod seed_talk;
@@ -209,8 +210,10 @@ pub fn apply(app: &mut FrameApp, intent: FrameIntent) {
                 .map_or(HeaderState::Missing, |k| {
                     HeaderState::Ready(k.header.clone())
                 });
-            app.talk.transcript = talks::ready();
-            app.talk.composer = session::idle();
+            app.talk = Conversation {
+                transcript: talks::ready(),
+                ..Conversation::default()
+            };
             app.frame.main = MainArea::Session(id);
             // Why: on a phone-narrow window the open session replaces the
             // list, as a phone's detail does.

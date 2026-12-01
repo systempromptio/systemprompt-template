@@ -26,9 +26,13 @@ transcript	error	talk-failed
 transcript	offline	talk-offline	
 transcript	streaming	talk-streaming	
 transcript	partial	history-backfill	
-transcript	refused	approval-refused	
 composer	loading	-	2026-11-30 the composer loads nothing; the transcript's placeholder rows show the session loading (talk-loading)
 composer	empty	talk-empty	
 composer	error	send-failed	
-composer	offline	-	2026-11-30 the composer has no offline state of its own; it keeps the draft and the transcript's banner says the instance is unreachable (talk-offline)
+composer	offline	-	2026-12-01 the composer has no offline state of its own; the offline notice takes its place and lowers to a line over it (notice-offline, notice-offline-lowered)
 composer	streaming	talk-streaming	
+dock	loading	-	2026-12-01 the composer's place loads nothing; a request arrives whole from the session
+dock	empty	-	2026-12-01 with nothing held the composer's place is the composer (talk-ready)
+dock	error	notice-send-failed	
+dock	offline	notice-offline	
+dock	refused	approval-refused	

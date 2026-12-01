@@ -7,10 +7,10 @@ use systemprompt_ui_tour::{Press, Script, Step};
 use super::{Scheme, Screen, TourState};
 use crate::frame_app::{FrameApp, seed, seed_talk, talks, view};
 
-const DESKTOP: (f32, f32) = (1120.0, 720.0);
+pub(super) const DESKTOP: (f32, f32) = (1120.0, 720.0);
 const NARROW: (f32, f32) = (640.0, 600.0);
 
-const fn at(
+pub(super) const fn at(
     seed: fn() -> FrameApp,
     regular: (f32, f32),
     steps: &'static [Step<FrameApp>],
@@ -23,16 +23,15 @@ const fn at(
     }
 }
 
-const TAB: Step<FrameApp> = Step::Press(Press::Tab);
-const BACK: Step<FrameApp> = Step::Press(Press::BackTab);
-const ENTER: Step<FrameApp> = Step::Press(Press::Enter);
+pub(super) const TAB: Step<FrameApp> = Step::Press(Press::Tab);
+pub(super) const BACK: Step<FrameApp> = Step::Press(Press::BackTab);
+pub(super) const ENTER: Step<FrameApp> = Step::Press(Press::Enter);
 const SPACE: Step<FrameApp> = Step::Press(Press::Space);
 
 // Why: the server's side of an answer, which no key reaches: it confirms,
-// and the request leaves the list.
-fn confirm(app: &mut FrameApp) {
-    let call = talks::approval_call(&app.talk.transcript);
-    app.talk.transcript.confirm(&call);
+// the request leaves the docks and its record joins the transcript.
+pub(super) fn confirm(app: &mut FrameApp) {
+    app.talk.confirm();
 }
 
 // Why: a script has no wheel; the viewport reports the reader leaving the
@@ -78,7 +77,9 @@ pub const LONG_PROMPT: Script<FrameApp> = at(seed_talk::long_prompt, NARROW, &[]
 
 // Why: each flow names its keys in order; the actions a person takes are
 // the presses that act (Enter, Space, a typed key, a shortcut), and the
-// flow tests hold them to the step budgets.
+// flow tests hold them to the step budgets. The request stands where the
+// composer was, last in the Tab order: five Shift+Tabs pass its three
+// actions and its expand toggle to the region, whose keys answer it.
 pub const APPROVE_KEY: Script<FrameApp> = at(
     seed_talk::approval,
     DESKTOP,
@@ -93,8 +94,7 @@ pub const DENY_KEY: Script<FrameApp> = at(
         BACK,
         BACK,
         BACK,
-        BACK,
-        ENTER,
+        Step::Press(Press::Char('d')),
         Step::Intent(confirm),
     ],
 );

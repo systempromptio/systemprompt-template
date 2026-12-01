@@ -4,8 +4,9 @@
 //! approval, calls the policy or a rule denied, a reply that failed and an
 //! earlier part of the history not yet loaded.
 
-use systemprompt_engine::run::denied;
-use systemprompt_engine::store::{JsonMap, MessageErrorKind, PartBody};
+use systemprompt_engine::run::{Question, QuestionOption, denied};
+use systemprompt_engine::store::{CallId, JsonMap, MessageErrorKind, PartBody};
+use systemprompt_ui_views::docks::PendingQuestion;
 use systemprompt_ui_views::transcript::{RowKind, TranscriptState};
 
 use super::history::{
@@ -89,7 +90,9 @@ pub fn long() -> History {
     c
 }
 
-pub fn approval() -> TranscriptState {
+// Why: the request waits in the docks, not in the rows; `always` names
+// the root an Always answer would widen to, none for a plain ask.
+fn asked(always: &[&str]) -> History {
     let mut c = convo();
     c.user(
         "Read the .env file and tell me which database it points at.",
@@ -100,16 +103,63 @@ pub fn approval() -> TranscriptState {
         text("I need to read `.env` for that."),
         tool(read.clone(), "read", pending(obj(&[("path", ".env")]))),
     ]));
-    c.ask(&read, "Read .env", ".env");
-    c.state()
+    c.ask(&read, "Read .env", ".env", always);
+    c
 }
 
-pub fn approval_call(state: &TranscriptState) -> String {
-    state
-        .approvals
-        .first()
-        .map(|a| a.call.clone())
-        .unwrap_or_default()
+pub fn approval() -> History {
+    asked(&[])
+}
+
+pub fn approval_widenable() -> History {
+    asked(&[".env", "*.env"])
+}
+
+fn database(call: &CallId) -> PendingQuestion {
+    let option = |label: &str, description: &str| QuestionOption {
+        label: label.to_owned(),
+        description: description.to_owned(),
+    };
+    let ask = Question {
+        question: "Which database should the service use?".to_owned(),
+        header: "Database".to_owned(),
+        options: vec![
+            option("PostgreSQL", "The instance already runs one"),
+            option("SQLite", "A file beside the service"),
+        ],
+        multiple: false,
+        free_text: false,
+    };
+    PendingQuestion::new(call.as_str(), vec![ask], true)
+}
+
+// Why: a turn waiting on the person three times over: two reads to allow
+// and a question, so the composer's place holds one of three.
+pub fn queue() -> History {
+    let mut c = convo();
+    c.user("Read both env files, then ask me which database to use.", &[]);
+    let (env, local, ask) = (c.call(), c.call(), c.call());
+    c.reply(Answer::live(vec![
+        tool(env.clone(), "read", pending(obj(&[("path", ".env")]))),
+        tool(local.clone(), "read", pending(obj(&[("path", ".env.local")]))),
+        tool(ask.clone(), "question", pending(JsonMap::new())),
+    ]));
+    c.ask(&env, "Read .env", ".env", &[]);
+    c.ask(&local, "Read .env.local", ".env.local", &[]);
+    c.dock.push_question(database(&ask));
+    c
+}
+
+pub fn question() -> History {
+    let mut c = convo();
+    c.user("Set up the service's storage.", &[]);
+    let ask = c.call();
+    c.reply(Answer::live(vec![
+        text("Before I start, one choice is yours."),
+        tool(ask.clone(), "question", pending(JsonMap::new())),
+    ]));
+    c.dock.push_question(database(&ask));
+    c
 }
 
 fn denied(by: &str, command: &str, reason: &str, after: &str) -> TranscriptState {

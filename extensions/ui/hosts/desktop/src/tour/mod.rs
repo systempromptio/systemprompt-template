@@ -4,11 +4,15 @@
 //! `tour/<group>/<id>.expect.json` (gate G7 for screens).
 
 mod conversation;
+mod dock;
+#[cfg(test)]
+mod dock_tests;
 mod frame;
 #[cfg(test)]
 mod frame_tests;
 mod known;
 mod registry;
+mod registry_dock;
 mod registry_flow;
 mod registry_frame;
 mod registry_talk;
@@ -23,12 +27,14 @@ use systemprompt_ui_views::hello::{self, SIZE, State};
 use crate::frame_app::{self, FrameApp, TourCell};
 
 // Why: one list in registry order (the hello view and the frame's states,
-// then the conversation's, then the flows), so every run reports alike.
+// then the conversation's, the composer's place, then the flows), so every
+// run reports alike.
 pub fn states() -> impl Iterator<Item = &'static TourState> {
     registry::STATES
         .iter()
         .chain(registry_frame::STATES)
         .chain(registry_talk::STATES)
+        .chain(registry_dock::STATES)
         .chain(registry_flow::STATES)
 }
 

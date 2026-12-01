@@ -2,7 +2,9 @@
 //! streamed reply's rows appended, a tool row disclosed and a held call's
 //! request answered. Each is reversed part of the way through.
 
-use systemprompt_ui_desktop::frame_app::{FrameApp, seed_talk, talks, view};
+use systemprompt_ui_desktop::frame_app::session::apply_d;
+use systemprompt_ui_desktop::frame_app::{Conversation, FrameApp, seed_talk, talks, view};
+use systemprompt_ui_views::docks::{DockIntent, DockRequest};
 use systemprompt_ui_views::transcript::{RowRef, TranscriptIntent};
 
 use crate::flow::{Act, Flow, Reversible};
@@ -38,16 +40,17 @@ fn toggle_tool(s: &mut FrameApp) {
         .apply(&TranscriptIntent::ToggleRow(RowRef(key)));
 }
 
-// Why: the server's confirmation: the docks let the request go, so the
-// call's waiting line leaves the transcript.
+// Why: the request allowed and the server's confirmation: the docks let
+// it go, so the call's waiting line leaves the transcript for its record.
 fn resolve(s: &mut FrameApp) {
-    s.talk
-        .transcript
-        .set_held(std::collections::BTreeSet::new());
+    if let Some(row) = s.talk.dock.head().map(DockRequest::row) {
+        apply_d(s, DockIntent::Approve(row));
+    }
+    s.talk.confirm();
 }
 
 fn ask_again(s: &mut FrameApp) {
-    s.talk.transcript = talks::approval();
+    s.talk = Conversation::open(&talks::approval());
 }
 
 const fn flow(

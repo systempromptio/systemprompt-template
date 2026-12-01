@@ -10,11 +10,14 @@ use systemprompt_ui_views::frame::FrameIntent;
 
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::composer::ComposerIntent;
-use systemprompt_ui_views::transcript::RowRef;
+use systemprompt_ui_views::docks::{ComposerSlot, DockIntent, composer_slot};
+use systemprompt_ui_views::transcript::{
+    ApprovalDecision, ApprovalPhase, ApprovalRecord, RowKind, RowRef, TranscriptIntent,
+};
 
 use super::seed::{self, session_id};
-use super::session::apply_c;
-use super::{FrameApp, TourCell, apply, with_cell};
+use super::session::{apply_c, apply_d, apply_t, held_calls};
+use super::{FrameApp, TourCell, apply, seed_dock, seed_talk, with_cell};
 
 fn sessions(app: &FrameApp) -> Vec<String> {
     match &app.sidebar {
@@ -136,4 +139,124 @@ fn an_empty_draft_sends_nothing_and_a_new_session_clears_the_composer() {
     apply(&mut app, FrameIntent::NewSession);
     assert_eq!(app.frame.main, MainArea::Home);
     assert!(app.talk.composer.is_empty());
+}
+
+fn head(app: &FrameApp) -> String {
+    app.talk
+        .dock
+        .head()
+        .map(|h| h.id().to_owned())
+        .unwrap_or_default()
+}
+
+fn decision(app: &FrameApp, call: &str) -> Option<ApprovalDecision> {
+    app.talk
+        .transcript
+        .record(call)
+        .and_then(ApprovalRecord::decision)
+}
+
+#[test]
+fn the_transcript_never_holds_an_asking_approval() {
+    let seeds = [
+        seed_talk::approval(),
+        seed_talk::approving(),
+        seed_talk::approval_refused(),
+        seed_dock::widening(),
+        seed_dock::reason(),
+        seed_dock::queue(),
+        seed_dock::expanded(),
+        seed_dock::question(),
+    ];
+    for app in seeds {
+        let held = held_calls(&app.talk.dock);
+        assert!(!held.is_empty(), "the docks hold the request");
+        assert_eq!(app.talk.transcript.held, held);
+        for row in &app.talk.transcript.rows.rows {
+            if let RowKind::Approval { call } = &row.kind {
+                assert!(!held.contains(call), "the rows draw held call {call} as decided");
+            }
+        }
+        assert!(
+            app.talk
+                .transcript
+                .records
+                .iter()
+                .all(|r| !held.contains(&r.call))
+        );
+    }
+}
+
+#[test]
+fn an_approval_confirmed_leaves_for_its_record_and_the_composer_returns() {
+    let mut app = seed_talk::approval();
+    let call = head(&app);
+    apply_d(&mut app, DockIntent::Approve(RowRef(call.clone())));
+    assert!(app.talk.transcript.is_held(&call), "held until the server takes it");
+    app.talk.confirm();
+    assert!(matches!(composer_slot(&app.talk.dock), ComposerSlot::Composer));
+    assert!(app.talk.transcript.held.is_empty());
+    assert_eq!(decision(&app, &call), Some(ApprovalDecision::Allowed));
+    assert!(
+        app.talk
+            .transcript
+            .rows
+            .rows
+            .iter()
+            .any(|r| matches!(&r.kind, RowKind::Approval { call: c } if *c == call))
+    );
+}
+
+#[test]
+fn a_reason_typed_goes_with_the_deny() {
+    let mut app = seed_dock::reason();
+    let call = head(&app);
+    apply_d(&mut app, DockIntent::deny(RowRef(call.clone())));
+    let phase = app.talk.dock.approval(&call).map(|a| a.phase.clone());
+    let feedback = Some(seed_dock::REASON.to_owned());
+    assert_eq!(phase, Some(ApprovalPhase::Denying { feedback }));
+    app.talk.confirm();
+    assert_eq!(decision(&app, &call), Some(ApprovalDecision::Denied));
+    assert!(matches!(composer_slot(&app.talk.dock), ComposerSlot::Composer));
+}
+
+#[test]
+fn always_allow_is_previewed_then_confirmed() {
+    let mut app = seed_dock::widening();
+    let call = head(&app);
+    let phase = app.talk.dock.approval(&call).map(|a| a.phase.clone());
+    assert_eq!(phase, Some(ApprovalPhase::Widening));
+    apply_d(&mut app, DockIntent::ConfirmWiden(RowRef(call.clone())));
+    app.talk.confirm();
+    assert_eq!(decision(&app, &call), Some(ApprovalDecision::AllowedAlways));
+}
+
+#[test]
+fn the_queue_steps_and_a_waiting_line_brings_its_request_forward() {
+    let mut app = seed_dock::queue();
+    let ids: Vec<String> = app
+        .talk
+        .dock
+        .requests()
+        .iter()
+        .map(|r| r.id().to_owned())
+        .collect();
+    assert_eq!(ids.len(), 3);
+    assert_eq!(head(&app), ids[0]);
+    apply_d(&mut app, DockIntent::Next);
+    assert_eq!(head(&app), ids[1]);
+    apply_d(&mut app, DockIntent::Previous);
+    assert_eq!(head(&app), ids[0]);
+    apply_t(&mut app, TranscriptIntent::FocusHeld(RowRef(ids[2].clone())));
+    assert_eq!(head(&app), ids[2]);
+    apply_d(&mut app, DockIntent::ToggleExpand);
+    assert!(app.talk.dock.is_expanded());
+}
+
+#[test]
+fn a_new_session_holds_nothing() {
+    let mut app = seed_dock::queue();
+    apply(&mut app, FrameIntent::NewSession);
+    assert!(app.talk.dock.head().is_none());
+    assert!(app.talk.transcript.held.is_empty());
 }
