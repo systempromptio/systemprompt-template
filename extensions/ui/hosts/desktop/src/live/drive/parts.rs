@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use systemprompt_models::brain::FactStatus;
 use systemprompt_ui_views::brain::fact_key;
 use systemprompt_ui_views::components::theme::rune::Cx;
-use systemprompt_ui_views::drive::entry_key;
+use systemprompt_ui_views::drive::{EntryKind, entry_key};
 use systemprompt_ui_views::pickers::PickerList;
 
 use super::super::{LiveApp, OpenSession, Page};
@@ -77,6 +77,7 @@ const PARTS: &[&str] = &[
     "shortcut-sheet",
     "about",
     "inbox",
+    "inbox-button",
     "inbox-heading",
     "inbox-body",
     "inbox-failed",
@@ -194,6 +195,18 @@ pub fn drive_rects(app: &LiveApp, cx: &Cx<LiveApp>, off: &[String]) -> BTreeMap<
         if let Some(rect) = rects.get(&format!("destination-{id}")).copied() {
             rects.insert(format!("unavailable-{id}"), rect);
         }
+    }
+    // Why: a tree's first row is a folder wherever there is one, so the
+    // first document is reported again under a name a step can press.
+    let document = app
+        .drive
+        .page
+        .entries
+        .iter()
+        .find(|e| e.kind != EntryKind::Folder)
+        .and_then(|e| rects.get(&entry_key(e.id.as_str())).copied());
+    if let Some(rect) = document {
+        rects.insert("document-first".to_owned(), rect);
     }
     // Why: the strip keeps tabs in the order they were opened, so the last
     // is the session the latest segment worked in.
