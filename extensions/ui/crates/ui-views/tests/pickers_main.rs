@@ -2,5 +2,8 @@
 // once: each part's tests live in their own pickers_*.rs file.
 
 mod dp;
+mod pickers_composer;
+#[path = "dp/pickers_groups.rs"]
+mod pickers_groups;
 mod pickers_keys;
 mod pickers_states;

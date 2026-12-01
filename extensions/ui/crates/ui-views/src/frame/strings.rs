@@ -99,6 +99,25 @@ pub const CMD_SELECT_TAB: &str = "Open the focused tab";
 pub const CMD_CLOSE_TAB: &str = "Close the open tab";
 pub const CMD_NEXT_TAB: &str = "Next tab";
 pub const CMD_PREVIOUS_TAB: &str = "Previous tab";
+pub const ACCOUNT_MENU: &str = "Account";
+pub const MENU_SETTINGS: &str = "Settings";
+pub const MENU_SWITCH_INSTANCE: &str = "Switch instance";
+pub const MENU_SIGN_OUT: &str = "Sign out";
+pub const FACT_PROJECT: &str = "Project";
+pub const FACT_MODEL: &str = "Model";
+pub const FACT_MODE: &str = "Mode";
+pub const FACT_TOKENS: &str = "Tokens";
+pub const FACT_COST: &str = "Cost";
+pub const FACT_GOVERNANCE: &str = "Governance";
+pub const FACT_TODOS: &str = "Todos";
+pub const NO_TODOS: &str = "No todos in this session";
+pub const SESSION_MENU: &str = "Session actions";
+pub const MENU_COMPACT: &str = "Compact";
+pub const MENU_DELETE: &str = "Delete";
+pub const MENU_CLOSE: &str = "Close";
+pub const MENU_CLOSE_OTHERS: &str = "Close others";
+pub const CANCEL: &str = "Cancel";
+pub const DELETE_SESSION_BODY: &str = "Its messages are deleted from this device. This cannot be undone.";
 
 #[must_use]
 pub const fn day(bucket: DayBucket) -> &'static str {
@@ -201,6 +220,16 @@ pub const fn fix(fix: Fix) -> &'static str {
 }
 
 #[must_use]
+pub fn delete_session(title: &str) -> String {
+    format!("Delete “{title}”?")
+}
+
+#[must_use]
+pub fn todo_progress(done: usize, total: usize) -> String {
+    format!("{done} of {total}")
+}
+
+#[must_use]
 pub fn attempt(attempt: u32) -> String {
     format!("{RETRYING}, attempt {attempt}")
 }
@@ -228,6 +257,29 @@ pub fn changes(files_changed: u64, added_lines: u64, removed_lines: u64) -> Stri
 #[must_use]
 pub fn count(label: &str, n: u64) -> String {
     format!("{label}, {n}")
+}
+
+// Why: a token figure grouped in thousands, so a long run reads at a glance.
+#[must_use]
+pub fn tokens(n: u64) -> String {
+    let digits = n.to_string();
+    let mut grouped = String::new();
+    for (i, c) in digits.chars().enumerate() {
+        if i > 0 && (digits.len() - i) % 3 == 0 {
+            grouped.push(',');
+        }
+        grouped.push(c);
+    }
+    grouped
+}
+
+// Why: the store prices in millionths of a dollar; four places keep a
+// cheap run from reading as nothing.
+#[must_use]
+pub fn cost(microdollars: i64) -> String {
+    let sign = if microdollars < 0 { "-" } else { "" };
+    let n = microdollars.unsigned_abs();
+    format!("{sign}${}.{:04}", n / 1_000_000, (n % 1_000_000) / 100)
 }
 
 #[must_use]

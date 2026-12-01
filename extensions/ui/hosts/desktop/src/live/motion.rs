@@ -1,0 +1,51 @@
+//! What this frame can afford (native bar N5, section 4.2), and the walk's
+//! reduced-motion override. `HARNESS_REDUCE_MOTION=1` (the walk's
+//! `--reduce-motion`) is read once, logged as the renderer choice is, and
+//! held over the system's Reduce Motion through Rune's per-commit
+//! `Cx::reduced_motion`, so every view and the environment read it.
+
+use std::sync::OnceLock;
+
+use systemprompt_ui_views::components::environment::{self, Environment};
+use systemprompt_ui_views::components::theme::rune::{Cx, RendererKind};
+
+use super::LiveApp;
+
+const VAR: &str = "HARNESS_REDUCE_MOTION";
+
+static FORCED: OnceLock<bool> = OnceLock::new();
+
+#[must_use]
+pub fn forced(value: Option<&str>) -> bool {
+    value
+        .map(str::trim)
+        .is_some_and(|v| v == "1" || v.eq_ignore_ascii_case("true"))
+}
+
+#[must_use]
+pub fn reduce_motion() -> bool {
+    *FORCED.get_or_init(|| {
+        // Why: discard-ok: an unset or non-UTF-8 override leaves the system's preference.
+        let value = std::env::var(VAR).ok();
+        let on = forced(value.as_deref());
+        tracing::info!(forced = on, "the reduced-motion override");
+        on
+    })
+}
+
+// Why: the window material only while Windows draws it (the backdrop
+// accepted and the window focused) and nothing asks for less; the signature
+// moments only off reduced motion, reduced transparency and the CPU
+// renderer. Rune reports no battery saver, so that switch waits on it.
+pub(super) fn environment(cx: &mut Cx<LiveApp>) {
+    if reduce_motion() {
+        cx.reduced_motion(true);
+    }
+    environment::set(Environment::from_system(
+        cx.window_backdrop().is_active(),
+        crate::platform::window_focused(),
+        cx.is_reduced_motion(),
+        cx.system_reduced_transparency(),
+        cx.renderer_kind() == RendererKind::Cpu,
+    ));
+}

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# A headless Android emulator for the instrumented tests and the screenshots: a
+# A headless Android emulator for the device proofs (app/src/androidTest: the
+# Keystore sealer, the TLS policy, the scripted-instance proof) and the tour: a
 # phone-class AVD (the Pixel profile, screen size and density toolchain.env pins).
 #   android-emulator.sh start    create the AVD if it is missing, start it in the background, wait for it to boot
 #   android-emulator.sh run      the same, in the foreground until interrupted (no wait)

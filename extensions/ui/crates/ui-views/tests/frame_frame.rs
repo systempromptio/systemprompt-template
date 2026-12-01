@@ -437,3 +437,11 @@ fn every_intent_has_a_binding_or_a_palette_entry() {
             .any(|e| e.id == "OpenInstance" && e.keybind.is_none())
     );
 }
+
+#[test]
+fn layout_prefs_default_to_top_tabs_and_the_comfortable_column() {
+    use systemprompt_ui_views::frame::{LayoutPrefs, TabLayout, TimelineWidth};
+    let prefs = LayoutPrefs::default();
+    assert_eq!(prefs.tabs, TabLayout::TopTabs);
+    assert_eq!(prefs.timeline, TimelineWidth::Comfortable);
+}

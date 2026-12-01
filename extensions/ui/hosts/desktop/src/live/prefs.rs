@@ -1,7 +1,8 @@
 //! What the live window saves when it quits and reads when it opens: core's
 //! window restore (size, maximised, the sidebar, the open session as its
-//! route), the project the sessions belong to, the model last chosen, the
-//! open tabs and the colour scheme chosen in Settings.
+//! route), the project the sessions belong to and those opened lately, the
+//! model last chosen, the open tabs, the colour scheme chosen in Settings and
+//! whether the details panel is open.
 //! A file that is missing or unreadable opens as a first launch.
 
 use std::io;
@@ -12,6 +13,8 @@ use systemprompt_ui_views::settings::ThemeChoice;
 use systemprompt_harness::client::screen::window_restore::{
     MIN_HEIGHT, MIN_WIDTH, Rect, SidebarRestore, WindowRestore,
 };
+
+use super::LiveApp;
 
 pub const FIRST_SIZE: (f32, f32) = (1280.0, 800.0);
 const SIDEBAR_WIDTH: f32 = 280.0;
@@ -24,9 +27,13 @@ pub struct Prefs {
     #[serde(default)]
     pub recent_models: Vec<String>,
     #[serde(default)]
+    pub recent_projects: Vec<PathBuf>,
+    #[serde(default)]
     pub tabs: Vec<String>,
     #[serde(default)]
     pub scheme: SavedScheme,
+    #[serde(default)]
+    pub inspector: bool,
 }
 
 /// The colour scheme as the window file writes it; the views' choice type
@@ -109,5 +116,25 @@ impl Prefs {
         let temporary = path.with_extension(format!("{}.tmp", std::process::id()));
         std::fs::write(&temporary, bytes)?;
         std::fs::rename(&temporary, path)
+    }
+}
+
+impl LiveApp {
+    // Why: what the window saves: core's window restore with the open
+    // session as its route, and the choices the next launch starts from.
+    #[must_use]
+    pub fn prefs(&self) -> Prefs {
+        let mut window = self.window.clone();
+        window.route = self.current().map(|id| id.as_str().to_owned());
+        Prefs {
+            window: Some(window),
+            project: self.project.clone(),
+            model: self.model.clone(),
+            recent_models: self.recent_models.clone(),
+            recent_projects: self.recent_projects.clone(),
+            tabs: self.tabs.iter().map(|id| id.as_str().to_owned()).collect(),
+            scheme: self.settings.theme.into(),
+            inspector: self.inspector,
+        }
     }
 }

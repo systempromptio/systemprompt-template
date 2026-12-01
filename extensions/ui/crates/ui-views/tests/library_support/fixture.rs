@@ -14,7 +14,7 @@ use systemprompt_ui_views::components::glyphs as kit_glyphs;
 use systemprompt_ui_views::components::theme::rune_kit::glyphs;
 use systemprompt_ui_views::drive::{
     Crumb, DriveEntry, DrivePage, DrivePreview, DriveRead, EntryKind, EntrySync, PreviewBody,
-    RevisionLine, SyncIssue, SyncProgress, When,
+    PreviewThreads, RevisionLine, SyncIssue, SyncProgress, When,
 };
 use systemprompt_ui_views::frame::Destination;
 use systemprompt_ui_views::transcript::RowRef;
@@ -266,6 +266,7 @@ pub fn preview(id: &str, body: PreviewBody) -> DrivePreview {
         name: node.name.to_owned(),
         kind: node.kind,
         body,
+        threads: PreviewThreads::default(),
         facts: vec![
             ("Owner".to_owned(), "Dana Whitfield".to_owned()),
             ("Your access".to_owned(), "Can edit".to_owned()),

@@ -19,10 +19,10 @@ use crate::composer::INPUT_KEY;
 use systemprompt_ui_components::drawer::DrawerState;
 
 use super::drawer::{self, Compact, DrawerAccess};
-use super::reading::{measure, phone_gutter, reading};
+use super::reading::{head, headed, measure, phone_gutter, reading};
 use super::sidebar::open_width;
 use super::titlebar::caption;
-use super::{Dispatch, FrameIntent, FrameOffers, SizeClass, inspector};
+use super::{Dispatch, FrameIntent, FrameOffers, LayoutPrefs, SizeClass, inspector};
 use systemprompt_ui_components::motion::{moving, still};
 
 /// The frame's parts, each already drawn by its own view. `titlebar` is
@@ -45,10 +45,13 @@ use systemprompt_ui_components::motion::{moving, still};
 /// [`TitleBarStatus::offers`](super::TitleBarStatus::offers), so a chord for
 /// a left-out control does nothing. `tabbed` (set by [`FrameParts::tabbed`])
 /// draws no sidebar at Regular and Wide: `titlebar` is then the tab strip,
-/// spanning the window over the content, and the reading column takes the
-/// wide measure. `full_page` sets `main` as a whole page (the Home page)
-/// rather than in the reading column, and `selected_tab` is the open tab, the
-/// one the close chord acts on.
+/// spanning the window over the content. `full_page` sets `main` as a whole
+/// page (the Home page), not in the reading column; `selected_tab` is the
+/// open tab, the one the close chord acts on. `layer` holds the overlays the
+/// parts opened (the sidebar's account menu), drawn over the whole frame.
+/// `head`, the
+/// session header set over the conversation, sits on the ground over the
+/// column with a hairline under it; `layout` sets the column's width.
 pub struct FrameParts {
     pub titlebar: El,
     pub sidebar: El,
@@ -67,6 +70,9 @@ pub struct FrameParts {
     pub tabbed: bool,
     pub full_page: bool,
     pub selected_tab: Option<SessionId>,
+    pub layer: Vec<El>,
+    pub head: Option<El>,
+    pub layout: LayoutPrefs,
 }
 
 impl FrameParts {
@@ -90,6 +96,9 @@ impl FrameParts {
             tabbed: false,
             full_page: false,
             selected_tab: None,
+            layer: Vec::new(),
+            head: None,
+            layout: LayoutPrefs::default(),
         }
     }
 
@@ -122,6 +131,7 @@ pub fn frame<K, S: 'static>(
     let send = events.send;
     let offers = parts.offers;
     let tab = parts.selected_tab.clone();
+    let layer = std::mem::take(&mut parts.layer);
     let root = col()
         .key("frame")
         .w_full()
@@ -157,20 +167,21 @@ pub fn frame<K, S: 'static>(
             reduced,
         ))
     };
-    root.on_key_preview(move |state: &mut S, ev: &KeyEvent, tx: &mut Tx| {
-        let Some(intent) = chord_intent(ev, offers, tab.as_ref()) else {
-            return false;
-        };
-        // Why: a new session is for typing in, so its composer takes focus
-        // wherever the chord was pressed.
-        let new = intent == FrameIntent::NewSession;
-        send(state, intent);
-        if new {
-            let ring = tx.focus_visible();
-            tx.focus_when_shown(INPUT_KEY, ring);
-        }
-        true
-    })
+    root.children(layer)
+        .on_key_preview(move |state: &mut S, ev: &KeyEvent, tx: &mut Tx| {
+            let Some(intent) = chord_intent(ev, offers, tab.as_ref()) else {
+                return false;
+            };
+            // Why: a new session is for typing in, so its composer takes focus
+            // wherever the chord was pressed.
+            let new = intent == FrameIntent::NewSession;
+            send(state, intent);
+            if new {
+                let ring = tx.focus_visible();
+                tx.focus_when_shown(INPUT_KEY, ring);
+            }
+            true
+        })
 }
 
 fn regular<K>(
@@ -191,18 +202,21 @@ fn regular<K>(
         caption_trailing,
         tabbed,
         full_page,
+        head: session_head,
+        layout,
         ..
     } = parts;
-    // Why: a page (Home) lays itself out over the whole content; a session
-    // sits in the reading column, at the wide measure under the tab strip.
-    // Why: over the window's material the conversation is one layer with a
+    let width = measure(size, layout.timeline);
+    // Why: a session sits in the reading column at the person's width;
+    // over the window's material the conversation is one layer with a
     // faintly tinted fill (Terminal, Settings); Home sits on the material.
     let content = if full_page {
         col().key("page").w_full().h_full().child(main)
     } else {
+        let column = reading(t, home, main, composer, s.lg, width);
         systemprompt_ui_components::surface::content(
             t,
-            reading(t, home, main, composer, s.lg, measure(t, tabbed)),
+            headed(t, session_head, column, s.lg, width),
         )
     };
     // Why: the content is the window's ground, not a card set in it (N4,
@@ -256,8 +270,10 @@ fn compact<K, S: 'static>(
         drawer: state,
         drawer_edge_drag,
         reduced_motion,
+        head: session_head,
         ..
     } = parts;
+    let gutter = phone_gutter(t);
     let page = col()
         .key("main")
         .role("main")
@@ -265,14 +281,8 @@ fn compact<K, S: 'static>(
         .h_full()
         .fill(t.kit.c.bg_base)
         .child(titlebar)
-        .child(reading(
-            t,
-            home,
-            main,
-            composer,
-            phone_gutter(t),
-            measure(t, false),
-        ));
+        .children(session_head.map(|h| head(t, h, gutter, None)))
+        .child(reading(t, home, main, composer, gutter, None));
     let d = Compact {
         state,
         access: events.drawer,

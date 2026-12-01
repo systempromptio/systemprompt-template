@@ -64,6 +64,7 @@ pub struct Host {
     pub children_of_first: bool,
     pub expanded: bool,
     pub menu: bool,
+    pub session_menu: Option<String>,
     pub offers: FrameOffers,
     pub failed: Option<String>,
     pub arrives_on_open: Option<Destination>,
@@ -143,6 +144,7 @@ impl Host {
             children_of_first: true,
             expanded: false,
             menu: false,
+            session_menu: None,
         }
     }
 

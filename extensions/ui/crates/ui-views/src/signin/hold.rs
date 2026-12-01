@@ -100,7 +100,7 @@ pub(super) fn below_minimum<S: 'static>(
 }
 
 fn fingerprint<S>(c: StepCx<'_, S>, key: &str, which: &str, value: &str) -> El {
-    typography::meta(c.t, c.size, strings::key_line(which, value))
+    typography::mono(c.t, c.size, strings::key_line(which, value))
         .key(key.to_owned())
         .wrap()
         .w_full()
@@ -114,13 +114,20 @@ pub(super) fn key_trust<S: 'static>(
 ) -> Step {
     let (t, size) = (c.t, c.size);
     let offered_line = fingerprint(c, "offered-key", strings::OFFERED, offered);
-    let (body, trust) = match pinned {
+    let (body, trust, leave) = match pinned {
         None => (
             vec![
                 words(t, size, "step-body", strings::key_body(instance)),
                 offered_line,
             ],
             strings::TRUST,
+            button(
+                c,
+                "cancel-key",
+                strings::CANCEL,
+                ButtonKind::Ghost,
+                SignInIntent::SignOut,
+            ),
         ),
         Some(pinned) => (
             vec![
@@ -135,6 +142,7 @@ pub(super) fn key_trust<S: 'static>(
                 offered_line,
             ],
             strings::TRUST_NEW,
+            sign_out(c, ButtonKind::Ghost),
         ),
     };
     Step {
@@ -148,7 +156,7 @@ pub(super) fn key_trust<S: 'static>(
                 ButtonKind::Primary,
                 SignInIntent::TrustKey,
             ),
-            sign_out(c, ButtonKind::Ghost),
+            leave,
         ],
     }
 }

@@ -3,6 +3,7 @@
 // shortcut sheet and the keyboard path.
 
 mod settings_host;
+mod settings_panes;
 mod settings_sections;
 mod settings_states;
 #[allow(

@@ -9,9 +9,9 @@
 #    signing file (the throwaway keystore's .signing/, keystore.properties).
 # 2. Rebuilds the one native library (the Rune host, which links the binding
 #    crate) and regenerates its Kotlin from scratch (shared/build-android.sh
-#    library), then compiles the :bindings module
-#    and every Kotlin source set of the app against them: main, the JVM unit
-#    tests and the instrumented tests. A surface the app no longer compiles
+#    library), then compiles the :bindings module and every Kotlin source
+#    set of the app against them: main, the JVM unit tests and the device
+#    proofs under app/src/androidTest. A surface the app no longer compiles
 #    against fails here.
 # It prints which core the binding crate resolved, so a local core patch is
 # visible in the log. Run by `just mobile-bindings-drift`.

@@ -151,6 +151,51 @@ pub struct RevisionLine {
     pub when: When,
 }
 
+/// One comment in a thread: who wrote it, what, and when.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CommentLine {
+    pub id: RowRef,
+    pub author: String,
+    pub body: String,
+    pub when: When,
+}
+
+/// Where a press on a thread stands: nothing sent, one in flight, or one
+/// the instance refused, with why.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub enum ThreadAct {
+    #[default]
+    Idle,
+    Sending,
+    Refused {
+        cause: String,
+    },
+}
+
+/// One comment thread: its first comment and the replies under it, in
+/// order, and where a reply or a resolve on it stands. `replying` opens
+/// the reply field under it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ThreadLine {
+    pub id: RowRef,
+    pub comments: Vec<CommentLine>,
+    pub resolved: bool,
+    pub replying: bool,
+    pub reply: ThreadAct,
+    pub resolve: ThreadAct,
+}
+
+/// The open document's comment threads as the read stands.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub enum PreviewThreads {
+    #[default]
+    Loading,
+    Ready(Vec<ThreadLine>),
+    Failed {
+        cause: String,
+    },
+}
+
 /// The open document.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DrivePreview {
@@ -160,6 +205,17 @@ pub struct DrivePreview {
     pub body: PreviewBody,
     pub facts: Vec<(String, String)>,
     pub revisions: Vec<RevisionLine>,
+    pub threads: PreviewThreads,
+}
+
+/// The folder the sync keeps the Drive in on this device: `path` once the
+/// person chose one, `choosing` while the system's folder dialog is open
+/// or the choice is being saved, and why the last choice did not hold.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct SyncFolder {
+    pub path: Option<String>,
+    pub choosing: bool,
+    pub problem: Option<String>,
 }
 
 /// Everything the Drive page draws. `admission` is the instance's
@@ -178,6 +234,7 @@ pub struct DrivePage {
     pub sync: SyncProgress,
     pub issues_open: bool,
     pub preview: Option<DrivePreview>,
+    pub folder: SyncFolder,
 }
 
 // Why: an instance that has said nothing yet opens the Drive as before.
@@ -196,6 +253,7 @@ impl Default for DrivePage {
             sync: SyncProgress::default(),
             issues_open: false,
             preview: None,
+            folder: SyncFolder::default(),
         }
     }
 }

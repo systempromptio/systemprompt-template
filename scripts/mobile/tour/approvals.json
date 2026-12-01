@@ -17,15 +17,67 @@
       ],
       "expect": [
         {
-          "label": "Edit README.md"
+          "label": "Edit README.md",
+          "match": "contains"
         },
         {
-          "label": "Push the branch docs-tidy to origin"
+          "label": "Push the branch docs-tidy to origin",
+          "match": "contains"
         }
       ],
       "absent": [
         {
-          "label": "Delete the branch docs-tidy"
+          "label": "Delete the branch docs-tidy",
+          "match": "contains"
+        }
+      ]
+    },
+    {
+      "screen": "approvals.recent",
+      "state": "empty",
+      "scenario": 11,
+      "script": "approvals-empty.json",
+      "steps": [
+        {
+          "open": "approvals.recent"
+        }
+      ],
+      "expect": [
+        {
+          "label": "Nothing is waiting for you.",
+          "match": "contains"
+        }
+      ]
+    },
+    {
+      "screen": "approvals.recent",
+      "state": "stale",
+      "scenario": 11,
+      "steps": [
+        {
+          "open": "approvals.recent"
+        },
+        {
+          "wait": {
+            "label": "Edit README.md",
+            "match": "contains"
+          }
+        },
+        {
+          "stop_instance": true
+        },
+        {
+          "open": "approvals.recent"
+        }
+      ],
+      "expect": [
+        {
+          "label": "Shown from",
+          "match": "contains"
+        },
+        {
+          "label": "Edit README.md",
+          "match": "contains"
         }
       ]
     },
@@ -41,15 +93,22 @@
           "open": "approvals.recent"
         },
         {
-          "tap": "Edit README.md"
+          "tap": {
+            "label": "Edit README.md",
+            "match": "contains"
+          }
         }
       ],
       "expect": [
         {
-          "label": "Edit README.md"
+          "label": "Edit README.md",
+          "match": "contains"
         },
         {
-          "label": "edit"
+          "label": "Allow for this session"
+        },
+        {
+          "label": "Deny"
         }
       ]
     },
@@ -65,12 +124,72 @@
           "open": "approvals.recent"
         },
         {
-          "tap": "Write the release notes to docs/CHANGELOG.md"
+          "tap": {
+            "label": "Write the release notes to docs/CHANGELOG.md",
+            "match": "contains"
+          }
         }
       ],
       "expect": [
         {
-          "label": "/workspace/docs"
+          "label": "/workspace/docs",
+          "match": "contains"
+        }
+      ],
+      "absent": [
+        {
+          "label": "Allow for this session"
+        }
+      ]
+    },
+    {
+      "screen": "approvals.request",
+      "state": "confirm_allow",
+      "scenario": 11,
+      "steps": [
+        {
+          "open": "approvals.recent"
+        },
+        {
+          "tap": {
+            "label": "Write the release notes to docs/CHANGELOG.md",
+            "match": "contains"
+          }
+        },
+        {
+          "tap": {
+            "label": "Allow"
+          }
+        }
+      ],
+      "expect": [
+        {
+          "label": "This widens the sandbox",
+          "match": "contains"
+        }
+      ]
+    },
+    {
+      "screen": "approvals.request",
+      "state": "large_text",
+      "scenario": 11,
+      "steps": [
+        {
+          "font_scale": "2.0"
+        },
+        {
+          "open": "approvals.recent"
+        },
+        {
+          "tap": {
+            "label": "Edit README.md",
+            "match": "contains"
+          }
+        }
+      ],
+      "expect": [
+        {
+          "label": "Deny"
         }
       ]
     }
@@ -79,87 +198,67 @@
     {
       "screen": "approvals.request",
       "state": "loading",
-      "why": "a transient state the device cannot hold still for a dump; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
-    },
-    {
-      "screen": "approvals.request",
-      "state": "confirm_allow",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of approvals.request"
+      "why": "a transient state the device cannot hold still for a dump at a frame every 1.5 to 3 seconds; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
     },
     {
       "screen": "approvals.request",
       "state": "deciding",
-      "why": "a transient state the device cannot hold still for a dump; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
-    },
-    {
-      "screen": "approvals.request",
-      "state": "decided",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of approvals.request"
-    },
-    {
-      "screen": "approvals.request",
-      "state": "decided_elsewhere",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of approvals.request"
-    },
-    {
-      "screen": "approvals.request",
-      "state": "timed_out",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of approvals.request"
-    },
-    {
-      "screen": "approvals.request",
-      "state": "not_found",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of approvals.request"
-    },
-    {
-      "screen": "approvals.request",
-      "state": "refused_by_policy",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of approvals.request"
-    },
-    {
-      "screen": "approvals.request",
-      "state": "decision_dropped",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of approvals.request"
-    },
-    {
-      "screen": "approvals.request",
-      "state": "decision_offline",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of approvals.request"
-    },
-    {
-      "screen": "approvals.request",
-      "state": "error",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of approvals.request"
-    },
-    {
-      "screen": "approvals.request",
-      "state": "stale",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of approvals.request"
-    },
-    {
-      "screen": "approvals.request",
-      "state": "large_text",
-      "why": "a presentation the driver sets (font_scale, the keyboard, a cutout overlay, a second brand); its expected labels are written with the screen's port, when the shell draws approvals.request"
+      "why": "a transient state the device cannot hold still for a dump at a frame every 1.5 to 3 seconds; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
     },
     {
       "screen": "approvals.recent",
       "state": "loading",
-      "why": "a transient state the device cannot hold still for a dump; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
+      "why": "a transient state the device cannot hold still for a dump at a frame every 1.5 to 3 seconds; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
     },
     {
-      "screen": "approvals.recent",
-      "state": "empty",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of approvals.recent"
+      "screen": "approvals.request",
+      "state": "decided",
+      "why": "the words that tell it apart are the instance's answer to a decision taken on the device, which no tour run has yet observed to fix them as labels"
+    },
+    {
+      "screen": "approvals.request",
+      "state": "decided_elsewhere",
+      "why": "needs the call decided on another device while the card is open; a phone script cannot decide a call on its own mid-run"
+    },
+    {
+      "screen": "approvals.request",
+      "state": "timed_out",
+      "why": "needs a call to expire while its card is open; the calls of approvals-flow.json expire 30 minutes or more after the run starts"
+    },
+    {
+      "screen": "approvals.request",
+      "state": "not_found",
+      "why": "needs a request to fail in a way other than the instance being gone (a refusal or a protocol error) after the screen has loaded, which no phone script of this part serves"
+    },
+    {
+      "screen": "approvals.request",
+      "state": "refused_by_policy",
+      "why": "needs a request to fail in a way other than the instance being gone (a refusal or a protocol error) after the screen has loaded, which no phone script of this part serves"
+    },
+    {
+      "screen": "approvals.request",
+      "state": "decision_dropped",
+      "why": "needs a request to fail in a way other than the instance being gone (a refusal or a protocol error) after the screen has loaded, which no phone script of this part serves"
+    },
+    {
+      "screen": "approvals.request",
+      "state": "decision_offline",
+      "why": "needs the instance gone between the card loading and the press of Allow or Deny; the tour stops the instance only between steps, and the press then reads as the stale card, not as this state"
+    },
+    {
+      "screen": "approvals.request",
+      "state": "error",
+      "why": "a first load that fails other than by the network: stopping the scripted instance gives the offline state, and no phone script of this part refuses the load"
+    },
+    {
+      "screen": "approvals.request",
+      "state": "stale",
+      "why": "the phone shell refreshes a request only when the list is opened again, which leaves the card; the list's stale state is captured instead"
     },
     {
       "screen": "approvals.recent",
       "state": "error",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of approvals.recent"
-    },
-    {
-      "screen": "approvals.recent",
-      "state": "stale",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of approvals.recent"
+      "why": "a first load that fails other than by the network: stopping the scripted instance gives the offline state, and no phone script of this part refuses the load"
     }
   ]
 }

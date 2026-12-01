@@ -1,47 +1,58 @@
-//! The live app: the desktop host's default run mode, against a real
-//! instance. The sign-in gate until an account is signed in, then the
-//! project's sessions in the sidebar, the open session's transcript kept
-//! current as the reply streams in, the composer, the approval dock and the
-//! model picker and the question dock. Links into the app (`links`) open
-//! a project, a new or saved session, or the sign-in at an address.
-//! Settings (`settings`) is a working destination. Destinations this host
-//! does not drive live (Drive, Governance) are absent
-//! rather than drawn from fixtures, except that one the instance does not
-//! admit is listed disabled with its reason.
+//! The live app: the desktop host's default run mode against a real
+//! instance: the sign-in gate, then the project's sessions, the open
+//! session's transcript as the reply streams in, the composer, the docks,
+//! the pickers and the destinations the instance admits (one it does not is
+//! listed disabled with its reason). Links into the app are `links`.
 //!
 //! The state is plain data with a reducer: a press calls an intent handler
 //! (`intents`, `gate`), a result from the tokio side arrives as an
-//! [`Event`] (`reduce`), and anything that needs the services is queued as
-//! an [`Effect`] that `runner` carries out. Nothing here needs a window or
-//! a runtime, so the reducer is tested on its own.
+//! [`Event`] (`reduce`), anything that needs the services is queued as an
+//! [`Effect`] that `runner` carries out, so the reducer is tested alone.
 
+pub mod account;
 pub mod approvals;
+pub mod attachments;
 pub mod clipboard;
+pub mod composer;
 pub mod destinations;
 pub mod drafts;
 pub mod drive;
+pub mod edits;
 pub mod effect;
 pub mod extension_prefs;
 pub mod extension_services;
+pub mod feeds;
 pub mod follow;
 pub mod gate;
+pub mod inspector;
 pub mod intents;
+pub mod key_trust;
 pub mod launch;
 pub mod links;
 pub mod navigation;
+pub mod offers;
 pub mod listing;
+pub mod motion;
 pub mod open;
+pub mod palette;
 pub mod paths;
 pub mod prefs;
+pub mod projects;
 pub mod questions;
 pub mod reduce;
+pub mod rules;
 pub mod runner;
 pub mod services;
 pub mod session_menu;
 pub mod settings;
+pub mod settings_agents;
 pub mod settings_intents;
+pub mod settings_servers;
 pub mod shell;
+pub mod stream;
+pub mod sync_wait;
 pub mod tabs;
+pub mod toasts;
 #[cfg(test)]
 mod tests;
 pub mod tour;
@@ -58,6 +69,7 @@ use systemprompt_engine::store::SessionId;
 use systemprompt_harness::client::screen::sidebar::SessionList;
 use systemprompt_harness::client::screen::window_restore::WindowRestore;
 use systemprompt_ui_views::components::drawer::DrawerState;
+use systemprompt_ui_views::components::palette::PaletteState;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::composer::ComposerState;
 use systemprompt_ui_views::docks::DockState;
@@ -95,6 +107,8 @@ pub struct LiveApp {
     pub admissions: Admissions,
     pub accounts: AccountsSnapshot,
     pub sync: Option<SyncStatus>,
+    // Why: the bounded wait for the first applied sync after sign-in.
+    pub sync_wait: sync_wait::SyncWait,
     // Why: no folder stands in for a project the person has not chosen: the
     // engine reads the whole of the directory a session opens in (NF-37).
     pub project: Option<PathBuf>,
@@ -144,6 +158,24 @@ pub struct LiveApp {
     pub notices: destinations::notifications::Notices,
     // Why: the Brain's facts, review queue and open fact.
     pub brain: destinations::brain::BrainState,
+    // Why: the open session's rules in force and the governor's decisions.
+    pub governance: destinations::governance::GovernanceState,
+    // Why: the Drive's browse, open document and sync status.
+    pub drive: destinations::drive::DriveState,
+    // Why: the command palette, and the folders opened lately (most recent
+    // first) that the project switcher lists.
+    pub palette: PaletteState,
+    pub recent_projects: Vec<PathBuf>,
+    // Why: the details panel (saved), the account menu and the toasts.
+    pub inspector: bool,
+    pub account_menu: bool,
+    // Why: the key of the session menu that is open (a row's, the
+    // header's or a tab's), one at a time.
+    pub session_menu: Option<String>,
+    pub toasts: toasts::Toasts,
+    // Why: the composer's lists, the drag over the window, waiting files.
+    pub composing: composer::Composing,
+    pub edits: edits::Edits,
     outbox: Vec<Effect>,
 }
 
@@ -175,6 +207,7 @@ impl LiveApp {
             default_instance,
             admissions: Admissions::default(),
             sync: None,
+            sync_wait: sync_wait::SyncWait::default(),
             project,
             sessions: SessionList::default(),
             listing: false,
@@ -182,7 +215,7 @@ impl LiveApp {
             expanded: HashSet::new(),
             statuses: HashMap::new(),
             open: None,
-            transcript: TranscriptState::default(),
+            transcript: navigation::fresh_transcript(),
             composer: ComposerState {
                 model: None,
                 draft: TextEdit::new(drafts.take(None)),
@@ -211,6 +244,16 @@ impl LiveApp {
             settings: SettingsState::new(prefs.scheme.into()),
             notices: destinations::notifications::Notices::default(),
             brain: destinations::brain::BrainState::default(),
+            governance: destinations::governance::GovernanceState::default(),
+            drive: destinations::drive::DriveState::default(),
+            palette: PaletteState::default(),
+            recent_projects: prefs.recent_projects,
+            inspector: prefs.inspector,
+            account_menu: false,
+            session_menu: None,
+            toasts: toasts::Toasts::default(),
+            composing: composer::Composing::default(),
+            edits: edits::Edits::default(),
             outbox: Vec::new(),
             accounts: AccountsSnapshot::default(),
         };
@@ -252,21 +295,5 @@ impl LiveApp {
                 .find(|m| m.id == id)
                 .map_or(id, |m| m.name.as_str()),
         )
-    }
-
-    // Why: what the window saves: core's window restore with the open
-    // session as its route, and the choices the next launch starts from.
-    #[must_use]
-    pub fn prefs(&self) -> Prefs {
-        let mut window = self.window.clone();
-        window.route = self.current().map(|id| id.as_str().to_owned());
-        Prefs {
-            window: Some(window),
-            project: self.project.clone(),
-            model: self.model.clone(),
-            recent_models: self.recent_models.clone(),
-            tabs: self.tabs.iter().map(|id| id.as_str().to_owned()).collect(),
-            scheme: self.settings.theme.into(),
-        }
     }
 }

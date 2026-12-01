@@ -14,6 +14,7 @@ mod extras;
 mod foot;
 mod new;
 mod row;
+mod search;
 mod section;
 
 pub use extras::{ListExtras, MoreRows};
@@ -30,6 +31,7 @@ use systemprompt_ui_components::theme::rune::{El, ScrollSpec, col, row, text};
 use systemprompt_ui_components::theme::rune_kit::{ScrollBar, ScrollBarStyle, shell};
 use systemprompt_ui_components::typography::TextRole;
 
+use super::account_menu::{AccountMenu, account_with_menu};
 use super::status::account;
 use super::{Dispatch, FrameIntent, SizeClass, TitleBarStatus, hit_target, strings, tip};
 
@@ -72,6 +74,32 @@ pub fn sidebar_with<S: 'static>(
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
+    drawn(t, model, parts, more, size, send, None)
+}
+
+// Why: the sidebar with the overlay layer its account menu opens into;
+// the menu is drawn only here, where the popup has a layer to go to.
+pub fn sidebar_layered<S: 'static>(
+    t: &Tokens,
+    model: &SidebarModel,
+    parts: SidebarParts<'_>,
+    more: &ListExtras<S>,
+    size: SizeClass,
+    send: Dispatch<S>,
+    layer: &mut Vec<El>,
+) -> El {
+    drawn(t, model, parts, more, size, send, Some(layer))
+}
+
+fn drawn<S: 'static>(
+    t: &Tokens,
+    model: &SidebarModel,
+    parts: SidebarParts<'_>,
+    more: &ListExtras<S>,
+    size: SizeClass,
+    send: Dispatch<S>,
+    layer: Option<&mut Vec<El>>,
+) -> El {
     let open = parts.open;
     let none = t.layout.space.none;
     let width = open_width(t);
@@ -87,7 +115,7 @@ pub fn sidebar_with<S: 'static>(
     if size.is_compact() {
         return slot
             .w_full()
-            .children(content(t, model, parts, more, size, send));
+            .children(content(t, model, parts, more, size, send, layer));
     }
     // Why: the hairline at the trailing edge separates the panel from the
     // main surface where the panel and the ground are close in tone.
@@ -105,7 +133,7 @@ pub fn sidebar_with<S: 'static>(
             .pin(Some(none), Some(none), None, Some(none));
     slot.w(width)
         .child(systemprompt_ui_components::motion::still(
-            body.children(content(t, model, parts, more, size, send)),
+            body.children(content(t, model, parts, more, size, send, layer)),
         ))
 }
 
@@ -116,10 +144,18 @@ fn content<S: 'static>(
     more: &ListExtras<S>,
     size: SizeClass,
     send: Dispatch<S>,
+    layer: Option<&mut Vec<El>>,
 ) -> Vec<El> {
-    let account = parts
-        .signed_in
-        .then(|| account(t, size, &parts.status, send));
+    let account = parts.signed_in.then(|| match (&more.account_menu, layer) {
+        (Some(menu), Some(layer)) => {
+            let menu = AccountMenu {
+                open: menu.open,
+                access: menu.access,
+            };
+            account_with_menu(t, size, &parts.status, menu, send, layer)
+        },
+        _ => account(t, size, &parts.status, send),
+    });
     // Why: on a desktop window the brand and the toggle are the title bar's
     // (one row across the window); the compact drawer has no bar over it,
     // so it heads itself with the brand and its close.
@@ -137,7 +173,7 @@ fn content<S: 'static>(
     head.into_iter()
         .chain([
             new::new_session(t, size, send),
-            search(t, parts.search, parts.filter),
+            search::search(t, parts.search, parts.filter),
             // Why: the list's slot takes the free height whatever it holds,
             // so the destinations and the account row stay at the foot and
             // nothing moves when sessions arrive.
@@ -187,35 +223,6 @@ fn top<S: 'static>(t: &Tokens, size: SizeClass, send: Dispatch<S>) -> El {
                 .a11y_hidden(),
         )
         .child(toggle)
-}
-
-// Why: the field and its filter are the caller's (their state is the
-// host's); the sidebar only places them.
-fn search(t: &Tokens, field: Option<El>, filter: Option<El>) -> El {
-    let s = &t.layout.space;
-    let mut slot = row()
-        .key("search")
-        .role("search")
-        .label(strings::SEARCH)
-        .w_full()
-        .px(s.xs)
-        .pt(s.xxs)
-        .gap(s.xs)
-        .center_y();
-    if let Some(field) = field {
-        slot = slot.child(
-            col()
-                .key("search-field")
-                .grow(1.0)
-                .shrink()
-                .min_w(s.none)
-                .child(field),
-        );
-    }
-    if let Some(filter) = filter {
-        slot = slot.child(filter);
-    }
-    slot
 }
 
 fn list<S: 'static>(

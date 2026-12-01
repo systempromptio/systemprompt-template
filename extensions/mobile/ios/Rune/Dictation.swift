@@ -1,10 +1,20 @@
 // Dictation into the composer: SFSpeechRecognizer over the microphone through
-// AVAudioEngine, reporting the words heard so far as they firm up, and once
-// more, final, when it stops. Speech recognition and the microphone are asked
-// for on first use; a refusal, or a device that cannot listen, is said once.
+// AVAudioEngine, reporting the words heard so far as they firm up and the
+// words it settled on when it stops. Speech recognition and the microphone
+// are asked for on first use; a refusal, or a device that cannot listen, is
+// reported as the stop's reason, and the phone says it.
 
 import AVFoundation
 import Speech
+
+/// What the recognizer reports, as `sp_ui_phone_dictation` takes it.
+enum DictationReport: UInt8 {
+    case listening = 0
+    case heard
+    case nothingHeard
+    case notAvailable
+    case noPermission
+}
 
 private func speechAllowed() async -> Bool {
     await withCheckedContinuation { done in
@@ -32,48 +42,43 @@ struct DictationUnavailable: Error {}
 
 @MainActor
 final class Dictation {
-    typealias Heard = @MainActor (String, Bool) -> Void
+    typealias Report = @MainActor (DictationReport, String) -> Void
 
-    private let heard: Heard
-    private let refused: @MainActor (String) -> Void
+    private let report: Report
     private let engine = AVAudioEngine()
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var task: SFSpeechRecognitionTask?
     private var last = ""
 
-    init(heard: @escaping Heard, refused: @escaping @MainActor (String) -> Void) {
-        self.heard = heard
-        self.refused = refused
+    init(report: @escaping Report) {
+        self.report = report
     }
 
-    /// Starts listening, or stops: the recognizer then reports its final
-    /// words and the composer keeps them.
-    func toggle() {
-        if task != nil {
-            stopListening()
-            return
-        }
-        Task { await start() }
+    func start() {
+        guard task == nil else { return }
+        Task { await begin() }
     }
 
-    private func start() async {
-        guard await speechAllowed() else {
-            refused("Allow speech recognition in Settings to dictate a message.")
-            return
-        }
-        guard await AVAudioApplication.requestRecordPermission() else {
-            refused("Allow the microphone in Settings to dictate a message.")
+    /// Stops listening: the recognizer then reports the words it settled on.
+    func stop() {
+        guard task != nil else { return }
+        stopListening()
+    }
+
+    private func begin() async {
+        guard await speechAllowed(), await AVAudioApplication.requestRecordPermission() else {
+            report(.noPermission, "")
             return
         }
         do {
-            try begin()
+            try listen()
         } catch {
             finish()
-            refused("Dictation is not available on this device right now.")
+            report(.notAvailable, "")
         }
     }
 
-    private func begin() throws {
+    private func listen() throws {
         guard let recognizer = SFSpeechRecognizer(), recognizer.isAvailable else { throw DictationUnavailable() }
         let session = AVAudioSession.sharedInstance()
         try session.setCategory(.record, mode: .measurement, options: .duckOthers)
@@ -91,20 +96,22 @@ final class Dictation {
         task = recognizer.recognitionTask(
             with: request,
             resultHandler: reporting { [weak self] text, done in
-                Task { @MainActor in self?.report(text, done: done) }
+                Task { @MainActor in self?.heard(text, done: done) }
             }
         )
     }
 
-    private func report(_ text: String, done: Bool) {
+    private func heard(_ text: String, done: Bool) {
         guard task != nil else { return }
         if !text.isEmpty {
             last = text
         }
-        heard(last, done)
-        if done {
-            finish()
+        guard done else {
+            report(.listening, last)
+            return
         }
+        report(last.isEmpty ? .nothingHeard : .heard, last)
+        finish()
     }
 
     private func stopListening() {

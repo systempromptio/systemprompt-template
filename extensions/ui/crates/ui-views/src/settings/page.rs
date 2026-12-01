@@ -12,11 +12,11 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col};
 use systemprompt_ui_components::typography;
 
-use super::nav::{list, offered, tabs};
+use super::nav::{list, offered_in, tabs};
 use super::push::{heading, pushed};
 use super::{
-    SettingsHost, SettingsIntent, SettingsModel, SettingsSection, about, account, appearance,
-    rules, shortcuts, strings,
+    SettingsHost, SettingsIntent, SettingsModel, SettingsSection, about, account, agents,
+    appearance, rules, servers, shortcuts, strings,
 };
 use crate::governance::{
     ASK_ACCESS, Failure, GovernanceIntent, PageLoad, failed, refused, skeleton_rows, stale_line,
@@ -45,6 +45,8 @@ pub(super) fn body<S: 'static>(
     let content = || match section {
         SettingsSection::Account => account::account(t, model, size, host),
         SettingsSection::Models => account::models(t, model, size, host),
+        SettingsSection::Agents => agents::agents(t, model, size, host),
+        SettingsSection::Servers => servers::servers(t, model, size),
         SettingsSection::Permissions => rules::rules(t, model, size, host),
         SettingsSection::Appearance => appearance::appearance(t, model, size, host),
         SettingsSection::Shortcuts => shortcuts::shortcuts(t, model, size, host),
@@ -97,10 +99,12 @@ pub(super) fn body<S: 'static>(
     }
 }
 
-// Why: the section the page shows: the one asked for when this size offers
-// it, else the first.
+// Why: the section the page shows: the one asked for when the host and this
+// size offer it, else none.
 fn open_section(model: &SettingsModel<'_>, size: SizeClass) -> Option<SettingsSection> {
-    model.section.filter(|s| offered(size).contains(s))
+    model
+        .section
+        .filter(|s| offered_in(&model.offers, size).contains(s))
 }
 
 pub fn settings<S: 'static>(
@@ -136,7 +140,7 @@ pub fn settings<S: 'static>(
                 .py(s.md)
                 .gap(s.md)
                 .child(title())
-                .child(list(t, host))
+                .child(list(t, &model.offers, host))
         });
         let page = open.map(|section| {
             pushed(t, section, model, host).pin(
@@ -148,7 +152,9 @@ pub fn settings<S: 'static>(
         });
         return root.children(list).children(page);
     }
-    let section = open_section(model, size).unwrap_or(SettingsSection::Account);
+    let section = open_section(model, size)
+        .or_else(|| offered_in(&model.offers, size).first().copied())
+        .unwrap_or(SettingsSection::Account);
     let panel = col()
         .key("settings-section")
         .role("tabpanel")
@@ -162,7 +168,7 @@ pub fn settings<S: 'static>(
         col()
             .w_full()
             .gap(s.md)
-            .child(tabs(t, section, size, host))
+            .child(tabs(t, section, &model.offers, size, host))
             .child(panel),
     ))
 }

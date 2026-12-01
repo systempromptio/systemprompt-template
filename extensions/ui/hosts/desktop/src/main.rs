@@ -61,6 +61,9 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 mod cli;
+mod live_window;
+mod start_failure;
+mod tours;
 
 use std::sync::OnceLock;
 
@@ -71,13 +74,11 @@ use systemprompt_ui_views::hello::{self, SIZE, State, TITLE};
 
 use systemprompt_ui_desktop::frame_app::{self, FrameApp, TourCell};
 use systemprompt_ui_desktop::headless::{self, Invocation, version};
-use systemprompt_ui_desktop::live::launch as live_app;
-use systemprompt_ui_desktop::live::tour as live_tour;
-use systemprompt_ui_desktop::live::view::title_bar;
 use systemprompt_ui_desktop::platform;
 use systemprompt_ui_desktop::tour::{self, Screen};
 
 use crate::cli::{Cli, Run};
+use crate::start_failure::{HEADLESS, StartFailure, explained};
 
 static HELLO: OnceLock<&'static Script<State>> = OnceLock::new();
 static FRAME: OnceLock<&'static Script<FrameApp>> = OnceLock::new();
@@ -141,46 +142,11 @@ fn launch<S: 'static>(theme: &'static UiTheme, rune: Vec<String>, spec: AppSpec<
     .run();
 }
 
-// Why: the platform layer wraps the live app: the display server, the log,
-// the TLS provider and the single instance before anything starts, the
-// native window and renderer, the tray, and the run with its X11 retry.
-fn live(
-    theme: &'static UiTheme,
-    rune: Vec<String>,
-    data_root: Option<std::path::PathBuf>,
-    drive: Option<std::path::PathBuf>,
-) -> Result<(), String> {
-    let identity = systemprompt_harness_brand::identity();
-    let session = match platform::before_window(identity, data_root.as_deref()) {
-        platform::WindowStart::Relaunched(code) => std::process::exit(code),
-        platform::WindowStart::AlreadyRunning => return Ok(()),
-        platform::WindowStart::Primary(session) => session,
-    };
-    let (request, rune) = live_app::launch_request(identity.scheme(), rune);
-    // Why: a copy on its own data root is a second process of the app, so
-    // it adds no second tray item beside the installed one's.
-    let own_root = data_root.is_some();
-    let (app, stopper) = live_app::open(theme, rune, &request, data_root, drive.is_some())?;
-    if let Some(dir) = &drive {
-        systemprompt_ui_desktop::live::drive::start(dir, app.handle()).map_err(|e| e.to_string())?;
-    }
-    let app = platform::window(app, theme, title_bar(theme));
-    let tray = if own_root {
-        None
-    } else {
-        platform::tray(identity, app.handle(), live_app::new_session)
-    };
-    let ran = platform::run(app, session);
-    drop(tray);
-    stopper.stop();
-    ran
-}
-
-fn open(mut cli: Cli) -> Result<(), String> {
+fn open(mut cli: Cli) -> Result<(), StartFailure> {
     let theme = UiTheme::embedded(cli.brand);
     install(theme);
     if cli.live() {
-        return live(theme, cli.rune, cli.data_root, cli.drive);
+        return live_window::live(theme, cli.rune, cli.data_root, cli.drive);
     }
     let Some(state) = cli.state.as_deref().and_then(tour::find) else {
         let spec = AppSpec::new(TITLE, SIZE, hello_init, hello::view);
@@ -197,8 +163,8 @@ fn open(mut cli: Cli) -> Result<(), String> {
     let size = state.regular();
     match state.script {
         Screen::Hello(script) => {
-            presses(state.id, script, &mut cli.rune)?;
-            HELLO.set(script).map_err(|_| "launched twice".to_owned())?;
+            presses(state.id, script, &mut cli.rune).map_err(StartFailure::Arguments)?;
+            HELLO.set(script).map_err(|_| StartFailure::Arguments("launched twice".to_owned()))?;
             let spec = AppSpec::new(TITLE, size, hello_init, hello::view);
             launch(
                 theme,
@@ -210,13 +176,13 @@ fn open(mut cli: Cli) -> Result<(), String> {
             );
         },
         Screen::Frame(script) => {
-            presses(state.id, script, &mut cli.rune)?;
-            FRAME.set(script).map_err(|_| "launched twice".to_owned())?;
+            presses(state.id, script, &mut cli.rune).map_err(StartFailure::Arguments)?;
+            FRAME.set(script).map_err(|_| StartFailure::Arguments("launched twice".to_owned()))?;
             let cell = TourCell {
                 brand: cli.brand,
                 width: window_width(&cli.rune, size.0),
             };
-            CELL.set(cell).map_err(|_| "launched twice".to_owned())?;
+            CELL.set(cell).map_err(|_| StartFailure::Arguments("launched twice".to_owned()))?;
             launch(
                 theme,
                 cli.rune,
@@ -224,55 +190,6 @@ fn open(mut cli: Cli) -> Result<(), String> {
             );
         },
     }
-    Ok(())
-}
-
-fn tour_run(cli: &Cli, mode: tour::run::Mode) -> Result<(), String> {
-    let plan = tour::run::Plan {
-        mode,
-        out: &cli.out,
-        dir: &cli.expect,
-        groups: &cli.groups,
-        jobs: cli.jobs,
-    };
-    let (failures, cells) = tour::run::run(&plan);
-    for failure in &failures {
-        eprintln!("ui-tour: FAIL {failure}");
-    }
-    if !failures.is_empty() {
-        return Err(format!(
-            "ui-tour: {} failed assertions over {cells} state cells",
-            failures.len()
-        ));
-    }
-    let states = tour::states()
-        .filter(|s| cli.groups.is_empty() || cli.groups.iter().any(|g| g == s.group))
-        .count();
-    println!("ui-tour: {states} states, {cells} cells, every tree assertion holds");
-    Ok(())
-}
-
-// Why: a violation exits 1, apart from a run that could not start (2).
-fn tour_live(cli: &Cli) -> Result<(), String> {
-    let root = cli
-        .data_root
-        .as_deref()
-        .ok_or_else(|| "--tour live needs --data-root <dir>".to_owned())?;
-    install(UiTheme::embedded(cli.brand));
-    let observed = live_tour::observe(root)?;
-    let broken = live_tour::hold(&observed, cli.brand);
-    for violation in &broken {
-        eprintln!("ui-tour live: FAIL {violation}");
-    }
-    if !broken.is_empty() {
-        eprintln!("ui-tour live: {} violations of the native bar", broken.len());
-        std::process::exit(1);
-    }
-    println!(
-        "ui-tour live: {} scenes, {} cells each, the native bar holds",
-        live_tour::SCENES.len(),
-        live_tour::cells(cli.brand).len()
-    );
     Ok(())
 }
 
@@ -298,7 +215,17 @@ fn main() {
         },
         Invocation::Window => {},
     }
-    let cli = cli::parse(args).unwrap_or_else(|e| fail(e));
+    let headless = args.iter().any(|a| HEADLESS.contains(&a.as_str()));
+    let cli = match cli::parse(args) {
+        Ok(cli) => cli,
+        Err(e) if headless => fail(e),
+        Err(e) => {
+            let _log = platform::before_command(systemprompt_harness_brand::identity());
+            explained(&StartFailure::Arguments(e), None)
+        },
+    };
+    let window_run = !headless && platform::is_window_run(&cli.rune);
+    let own_root = cli.data_root.clone();
     let done = match cli.run {
         Run::List => {
             for s in tour::states() {
@@ -311,9 +238,13 @@ fn main() {
             }
             Ok(())
         },
-        Run::Tour(mode) => tour_run(&cli, mode),
-        Run::TourLive => tour_live(&cli),
-        Run::Window => open(cli),
+        Run::Tour(mode) => tours::tour_run(&cli, mode),
+        Run::TourLive => tours::tour_live(&cli),
+        Run::Window if window_run => match open(cli) {
+            Err(failure) => explained(&failure, own_root.as_deref()),
+            Ok(()) => Ok(()),
+        },
+        Run::Window => open(cli).map_err(|failure| failure.to_string()),
     };
     if let Err(e) = done {
         fail(e);

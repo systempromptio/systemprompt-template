@@ -67,6 +67,34 @@ pub const FOLDED: &str = "\u{2026}";
 pub const NEXT_CONFLICT: &str = "Choose which copy to keep.";
 pub const NEXT_SYNC: &str = "The sync tries again on its own, or sync now.";
 
+pub const SYNC_FOLDER: &str = "Sync folder";
+pub const NO_FOLDER: &str = "Choose a folder to keep the Drive on this device.";
+pub const CHOOSE_FOLDER: &str = "Choose folder";
+pub const CHANGE_FOLDER: &str = "Change folder";
+pub const STOP_SYNC: &str = "Stop syncing";
+pub const NEXT_FOLDER: &str = "Choose the folder again.";
+
+pub const COMMENTS: &str = "Comments";
+pub const NO_COMMENTS: &str = "No comments on this document.";
+pub const COMMENTS_LOADING: &str = "Loading the comments";
+pub const RESOLVED: &str = "Resolved";
+pub const REPLY: &str = "Reply";
+pub const REPLY_FIELD: &str = "Your reply";
+pub const SEND_REPLY: &str = "Send";
+pub const CANCEL_REPLY: &str = "Cancel";
+pub const RESOLVE_THREAD: &str = "Resolve";
+pub const NEXT_THREAD: &str = "Try again, or open the document in the browser.";
+
+#[must_use]
+pub fn syncs_to(path: &str) -> String {
+    format!("Syncs to {path}")
+}
+
+#[must_use]
+pub fn comment_label(author: &str, body: &str, ago: &str) -> String {
+    format!("{author}, {ago}: {body}")
+}
+
 pub const fn sort(sort: DriveSort) -> &'static str {
     match sort {
         DriveSort::Updated => "Last updated",

@@ -10,6 +10,7 @@ mod library_tests;
 mod look_tests;
 mod motion_tests;
 mod pictures;
+mod registry_tests;
 mod runs_tests;
 mod scenes;
 mod schedules_tests;

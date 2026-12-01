@@ -2,11 +2,12 @@
 // Regular and Wide: ready with the recent first, filtered with the matched
 // characters kept, loading in the list's own geometry, an empty list, an
 // empty search, failed, offline and refused by policy, and the detail
-// column beside the model list at Regular and Wide. At Compact the picker
+// card beside the model list at Regular and Wide. At Compact the picker
 // is a bottom sheet edge to edge on the keyboard inset; at Regular and Wide
 // the model picker is a centred glass modal over a scrim, with a head and a
-// close button. A file's path leads its row, the current model carries a
-// check, a free model a tag, and a failed list is one line with a retry.
+// quiet close button, its models grouped by provider. A file's path leads
+// its row, the current model carries a check, a model's tags come from its
+// fields, and a failed list is one line with a retry.
 
 use std::path::PathBuf;
 
@@ -362,24 +363,4 @@ fn the_model_list_is_whole_rows_tall() {
             "{size:?}: {list} is not whole rows of {row}"
         );
     }
-}
-
-// The current model carries a check and a free model a small tag, each
-// from the model's own data.
-#[test]
-fn the_current_model_is_checked_and_a_free_one_tagged() {
-    let mut rt = run_at(opened(DpHost::new(BRAND, false, DESKTOP), ready()), DESKTOP);
-    settle(&mut rt);
-    let check = find(&rt, "current");
-    assert!(
-        check.path.contains("picker-option-claude-sonnet"),
-        "{}",
-        check.path
-    );
-    let tag = find(&rt, "tag");
-    assert!(
-        tag.path.contains("picker-option-local-qwen"),
-        "{}",
-        tag.path
-    );
 }

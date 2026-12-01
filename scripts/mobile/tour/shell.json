@@ -5,23 +5,37 @@
     {
       "screen": "shell.home",
       "state": "populated",
-      "scenario": 6,
+      "scenario": 29,
       "replaces": [
-        "ShellNavigationTest.theAdmittedFeaturesAreTheTabsAndHomeTapsThrough",
+        "ShellNavigationTest",
         "LaunchTest"
       ],
       "expect": [
         {
-          "label": "Message composer"
+          "label": "Message"
         },
         {
-          "label": "What is waiting for my approval?"
+          "label": "Open navigation",
+          "match": "counted"
+        }
+      ]
+    },
+    {
+      "screen": "shell.home",
+      "state": "empty",
+      "scenario": 29,
+      "script": "empty-home.json",
+      "expect": [
+        {
+          "label": "No agent is available to talk to yet.",
+          "match": "contains"
         }
       ]
     },
     {
       "screen": "shell.home",
       "state": "large_text",
+      "scenario": 29,
       "replaces": [
         "InsetsTest"
       ],
@@ -32,156 +46,39 @@
       ],
       "expect": [
         {
-          "label": "Message composer"
+          "label": "Message"
+        }
+      ]
+    },
+    {
+      "screen": "shell.home",
+      "state": "cutout",
+      "scenario": 29,
+      "replaces": [
+        "InsetsTest"
+      ],
+      "steps": [
+        {
+          "cutout": true
+        }
+      ],
+      "expect": [
+        {
+          "label": "Message"
         }
       ]
     }
   ],
   "unreached": [
     {
-      "screen": "sign_in.instance",
-      "state": "empty",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of sign_in.instance"
-    },
-    {
-      "screen": "sign_in.instance",
-      "state": "managed_lock",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of sign_in.instance"
-    },
-    {
-      "screen": "sign_in.instance",
-      "state": "invalid_address",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of sign_in.instance"
-    },
-    {
-      "screen": "sign_in.instance",
-      "state": "unreachable",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of sign_in.instance"
-    },
-    {
-      "screen": "sign_in.instance",
-      "state": "cleartext_refused",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of sign_in.instance"
-    },
-    {
-      "screen": "sign_in.instance",
-      "state": "certificate_refused",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of sign_in.instance"
-    },
-    {
-      "screen": "sign_in.instance",
-      "state": "below_minimum_version",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of sign_in.instance"
-    },
-    {
-      "screen": "sign_in.instance",
-      "state": "cutout",
-      "why": "a presentation the driver sets (font_scale, the keyboard, a cutout overlay, a second brand); its expected labels are written with the screen's port, when the shell draws sign_in.instance"
-    },
-    {
-      "screen": "sign_in.restore",
-      "state": "restoring",
-      "why": "a transient state the device cannot hold still for a dump; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
-    },
-    {
-      "screen": "sign_in.options",
-      "state": "options",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of sign_in.options"
-    },
-    {
-      "screen": "sign_in.options",
-      "state": "signed_out",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of sign_in.options"
-    },
-    {
-      "screen": "sign_in.options",
-      "state": "refused_credential",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of sign_in.options"
-    },
-    {
-      "screen": "sign_in.pairing",
-      "state": "camera_rationale",
-      "why": "needs a platform sheet (camera, picker, notification permission) whose control labels belong to the Rune host; written with the host's port of sign_in.pairing"
-    },
-    {
-      "screen": "sign_in.pairing",
-      "state": "camera_denied",
-      "why": "needs a platform sheet (camera, picker, notification permission) whose control labels belong to the Rune host; written with the host's port of sign_in.pairing"
-    },
-    {
-      "screen": "sign_in.pairing",
-      "state": "typing",
-      "why": "needs a platform sheet (camera, picker, notification permission) whose control labels belong to the Rune host; written with the host's port of sign_in.pairing"
-    },
-    {
-      "screen": "sign_in.pairing",
-      "state": "scanning",
-      "why": "needs a platform sheet (camera, picker, notification permission) whose control labels belong to the Rune host; written with the host's port of sign_in.pairing"
-    },
-    {
-      "screen": "sign_in.pairing",
-      "state": "wrong_code",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of sign_in.pairing"
-    },
-    {
-      "screen": "sign_in.pairing",
-      "state": "expired",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of sign_in.pairing"
-    },
-    {
-      "screen": "sign_in.pairing",
-      "state": "rate_limited",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of sign_in.pairing"
-    },
-    {
-      "screen": "sign_in.key_trust",
-      "state": "prompt",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of sign_in.key_trust"
-    },
-    {
-      "screen": "sign_in.key_trust",
-      "state": "changed_key",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of sign_in.key_trust"
-    },
-    {
-      "screen": "sign_in.sync",
-      "state": "syncing",
-      "why": "a transient state the device cannot hold still for a dump; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
-    },
-    {
-      "screen": "sign_in.sync",
-      "state": "error",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of sign_in.sync"
-    },
-    {
-      "screen": "sign_in.sync",
-      "state": "pin_unwritable",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of sign_in.sync"
-    },
-    {
-      "screen": "sign_in.sync",
-      "state": "build_refused",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of sign_in.sync"
-    },
-    {
-      "screen": "shell.home",
-      "state": "empty",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of shell.home"
-    },
-    {
       "screen": "shell.home",
       "state": "second_brand",
-      "why": "a presentation the driver sets (font_scale, the keyboard, a cutout overlay, a second brand); its expected labels are written with the screen's port, when the shell draws shell.home"
-    },
-    {
-      "screen": "shell.home",
-      "state": "cutout",
-      "why": "a presentation the driver sets (font_scale, the keyboard, a cutout overlay, a second brand); its expected labels are written with the screen's port, when the shell draws shell.home"
+      "why": "the phone shell draws the one embedded theme (entry::install_theme installs Embedded::Systemprompt) and applies no instance brand, so no second brand can be drawn whatever the instance serves"
     },
     {
       "screen": "shell.feature_disabled",
       "state": "disabled",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of shell.feature_disabled"
+      "why": "the phone shell draws no disabled-feature page: a feature the instance does not admit is left out of the drawer (view/nav.rs, Admitted::destinations), so there is nothing to open"
     }
   ]
 }

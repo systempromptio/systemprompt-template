@@ -3,9 +3,7 @@
 use std::sync::Arc;
 
 use systemprompt_harness::client::preferences::ThemeChoice;
-use systemprompt_identifiers::{
-    AgentName, CallId, ContextId, DocumentFolderId, DocumentId, NotificationId,
-};
+use systemprompt_identifiers::{AgentName, CallId, ContextId, DocumentId, NotificationId};
 use systemprompt_mobile::{KeyTrust, MobileError, MobilePlatform, SignInPath};
 use systemprompt_models::documents::client::CommentRequest;
 use systemprompt_models::notifications::PushProvider;
@@ -53,9 +51,14 @@ pub(super) fn id<T, E>(parsed: Result<T, E>) -> Result<T, MobileError> {
 async fn run(inner: &Arc<Inner>, intent: Intent) -> Result<(), MobileError> {
     match intent {
         Intent::SubmitAddress(address) => {
-            surface(inner, |s| s.sign_in.as_ref())?
-                .enter_address(address)
-                .await
+            let sign_in = surface(inner, |s| s.sign_in.as_ref())?;
+            match sign_in.enter_address(address.clone()).await {
+                Err(MobileError::CleartextRefused) => {
+                    inner.push(Update::CleartextRefused(address));
+                    Ok(())
+                },
+                done => done,
+            }
         },
         Intent::ChooseBrowser => {
             surface(inner, |s| s.sign_in.as_ref())?
@@ -142,6 +145,12 @@ async fn run(inner: &Arc<Inner>, intent: Intent) -> Result<(), MobileError> {
         },
         Intent::ChatStop => surface(inner, |s| s.conversation.as_ref())?.stop().await,
         Intent::ChatRetry => surface(inner, |s| s.conversation.as_ref())?.retry().await,
+        intent @ (Intent::FilterRuns(_)
+        | Intent::StartRun { .. }
+        | Intent::CreateSchedule { .. }
+        | Intent::PauseSchedule(_)
+        | Intent::ResumeSchedule(_)
+        | Intent::RunScheduleNow(_)) => super::runs::act(inner, intent).await,
         intent => library(inner, intent).await,
     }
 }
@@ -155,12 +164,6 @@ async fn library(inner: &Arc<Inner>, intent: Intent) -> Result<(), MobileError> 
                 .await
         },
         Intent::MarkAllRead => surface(inner, |s| s.inbox.as_ref())?.mark_all_read().await,
-        Intent::OpenFolder(folder) => {
-            let folder = folder.map(DocumentFolderId::try_new).transpose();
-            surface(inner, |s| s.document_list.as_ref())?
-                .open_folder(id(folder)?)
-                .await
-        },
         Intent::OpenDocument(document) => {
             let document = id(DocumentId::try_new(document))?;
             let view = surface(inner, |s| s.documents.as_ref())?.open(document)?;
@@ -209,7 +212,7 @@ async fn library(inner: &Arc<Inner>, intent: Intent) -> Result<(), MobileError> 
                 .await
         },
         Intent::SignOut => sign_out(inner).await,
-        intent => super::schedules::run(inner, intent).await,
+        intent => super::browse::run(inner, intent).await,
     }
 }
 

@@ -73,6 +73,7 @@ extension RuneViewController {
 
     @objc private func willEnterForeground() {
         inBackground = false
+        Task { await PushRegistration.reportPermission() }
         noteInput()
     }
 }

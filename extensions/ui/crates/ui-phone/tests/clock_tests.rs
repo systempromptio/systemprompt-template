@@ -1,8 +1,7 @@
-// Time in words: relative in lists, absolute on detail and in labels, and a
-// schedule's cadence.
+// Time in words: relative in lists, absolute on detail and in labels.
 
 use chrono::TimeDelta;
-use systemprompt_ui_phone::clock::{absolute, cadence, relative, same_minute};
+use systemprompt_ui_phone::clock::{absolute, relative, same_minute};
 
 use crate::support::now;
 
@@ -24,17 +23,4 @@ fn absolute_time_names_the_day_and_the_zone() {
     assert_eq!(absolute(now()), "30 Nov 2026, 09:00 UTC");
     assert!(same_minute(now(), now() + TimeDelta::seconds(59)));
     assert!(!same_minute(now(), now() + TimeDelta::seconds(60)));
-}
-
-#[test]
-fn a_cadence_reads_in_words_with_or_without_seconds() {
-    assert_eq!(cadence("0 0 9 * * *"), "Every day at 09:00 UTC");
-    assert_eq!(cadence("30 8 * * 1-5"), "Weekdays at 08:30 UTC");
-    assert_eq!(cadence("0 0 9 * * 1"), "Every Monday at 09:00 UTC");
-    assert_eq!(cadence("0 0 * * * *"), "Every hour");
-    assert_eq!(cadence("0 */15 * * * *"), "Every 15 minutes");
-    assert_eq!(cadence("0 0 */6 * * *"), "Every 6 hours");
-    assert_eq!(cadence("0 0 7 1 * *"), "Monthly on day 1 at 07:00 UTC");
-    assert_eq!(cadence("0 0 9 * 6 *"), "On the schedule 0 0 9 * 6 *");
-    assert_eq!(cadence("nonsense"), "On the schedule nonsense");
 }

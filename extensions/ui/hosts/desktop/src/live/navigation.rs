@@ -1,6 +1,7 @@
 //! Where the window is: the session it opens, the page it shows, the
 //! sidebar's state and the model it sends to, each set on the live state.
 
+use systemprompt_engine::run::RunStatus;
 use systemprompt_engine::store::SessionId;
 use systemprompt_ui_views::composer::ComposerState;
 use systemprompt_ui_views::docks::DockState;
@@ -8,8 +9,17 @@ use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::transcript::TranscriptState;
 
 use super::{Effect, LiveApp, OpenSession, Page};
+use crate::platform::TrayStatus;
 
 const RECENT_MODELS: usize = 5;
+
+// Why: the live window offers each message's actions (Copy).
+pub(super) fn fresh_transcript() -> TranscriptState {
+    TranscriptState {
+        message_actions: true,
+        ..TranscriptState::default()
+    }
+}
 
 impl LiveApp {
     pub(super) fn select(&mut self, id: SessionId) {
@@ -32,7 +42,7 @@ impl LiveApp {
     }
 
     pub(super) fn reset_talk(&mut self) {
-        self.transcript = TranscriptState::default();
+        self.transcript = fresh_transcript();
         self.dock = DockState::default();
         self.docked.clear();
         self.answering.clear();
@@ -60,6 +70,21 @@ impl LiveApp {
         self.recent_models.insert(0, id.clone());
         self.recent_models.truncate(RECENT_MODELS);
         self.model = Some(id);
+    }
+
+    // Why: what the tray says is under way: the sessions the engine reports
+    // running, the open session's approvals waiting, the unread notices.
+    #[must_use]
+    pub fn tray_status(&self) -> TrayStatus {
+        TrayStatus {
+            running: self
+                .statuses
+                .values()
+                .filter(|status| !matches!(status, RunStatus::Idle))
+                .count(),
+            awaiting_approval: self.open.as_ref().is_some_and(|o| !o.permissions.is_empty()),
+            unread: self.notices.unread(),
+        }
     }
 
     pub(super) fn set_sidebar(&mut self, open: bool) {

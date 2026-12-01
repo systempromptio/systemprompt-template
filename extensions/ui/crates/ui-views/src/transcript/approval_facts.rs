@@ -10,7 +10,7 @@ use systemprompt_ui_components::theme::rune::{Color, El, Icon, col, icon, row, t
 use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography::TextRole;
 
-use super::approval::{ApprovalDecision, ApprovalPhase, PendingApproval};
+use super::approval_model::{ApprovalDecision, ApprovalPhase, PendingApproval};
 use super::{clock, strings};
 use crate::look;
 

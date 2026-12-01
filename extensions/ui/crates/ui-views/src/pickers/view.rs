@@ -5,8 +5,9 @@
 //! away from that control's context (below a search field), flipping when
 //! it does not fit, with no scrim; opened with no control in view (the
 //! palette) it is centred over a plain scrim. The model picker is that
-//! centred Fluent dialog on Acrylic, with a head (its title and a close button), its
-//! models grouped, and the detail column at Regular as at Wide. At
+//! centred Fluent dialog on Acrylic, with a head (its title and a quiet
+//! close button), its models grouped by provider, and a detail card beside
+//! the active row where the window has room for it. At
 //! Compact it is a bottom sheet, edge to edge on the keyboard inset, with a
 //! grabber and touch-sized rows: a drag down or Escape (system Back) closes
 //! it. The search field drives it: typing filters at once, Up and Down move
@@ -22,11 +23,11 @@ use systemprompt_ui_components::surface::{self, Elevation, Material, Notch};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{Align, El, Key, KeyEvent, Side, Tx, col, el, row};
 use systemprompt_ui_components::theme::rune_kit::TextInput;
-use systemprompt_ui_components::typography::TextRole;
 
-use super::body::{self, DETAIL_EMS, PickerCtx, choose};
+use super::body::{self, PickerCtx, choose};
+use super::detail::{self, panel_width};
 use super::head::head;
-use super::row::{option_key, row_height};
+use super::row::{line_height, option_key};
 use super::{
     PickerHost, PickerIntent, PickerItem, PickerKind, PickerList, PickerState, Ranked, ranked,
     sheet, strings,
@@ -36,11 +37,6 @@ use super::{
 const SCRIM_SHARE: f32 = 0.5;
 
 pub const PICKER_KEY: &str = "picker";
-// Why: the panel's width in body-text ems, the command palette's measure;
-// the model modal's list is narrower, since its detail column sits beside
-// it and the two together stay near the palette's width.
-const MEASURE: f32 = 46.0;
-const MODEL_MEASURE: f32 = 30.0;
 
 /// What a picker draws from besides its state: the list as the host has
 /// it, the size class, the window's width, and the inset a Compact sheet
@@ -143,25 +139,6 @@ const fn anchor(kind: PickerKind, opener: Option<&str>) -> Option<&str> {
     }
 }
 
-fn panel_width(t: &Tokens, parts: &PickerParts<'_>, kind: PickerKind, detail: bool) -> f32 {
-    let s = &t.layout.space;
-    if parts.size.is_compact() {
-        return parts.width;
-    }
-    let room = (parts.width - s.md * 2.0).max(s.none);
-    let measure = match kind {
-        PickerKind::Model => MODEL_MEASURE,
-        _ => MEASURE,
-    };
-    let base = TextRole::Body.style(t, parts.size).size
-        * (measure + if detail { DETAIL_EMS } else { s.none });
-    if room > s.none && room < base {
-        room
-    } else {
-        base
-    }
-}
-
 // Why: what leads the panel: the modal's head, a Compact sheet's
 // grabber, or the plain overlay fill of an anchored popup.
 fn skin<S: 'static>(ctx: &PickerCtx<S>, panel: El, modal: bool, travel: f32) -> El {
@@ -203,11 +180,13 @@ pub fn picker<S: 'static>(
     let s = &t.layout.space;
     let size = parts.size;
     let compact = size.is_compact();
+    let modal = kind == PickerKind::Model && !compact;
     let ctx = PickerCtx {
         t: Rc::new(t.clone()),
         key: PICKER_KEY.to_owned(),
         kind,
         size,
+        modal,
         host,
     };
     let (items, lines): (&[PickerItem], Vec<Ranked>) = match parts.list {
@@ -223,20 +202,23 @@ pub fn picker<S: 'static>(
         PickerList::Ready(_) => body::list(&ctx, items, lines, active, state.query()),
         _ => body::problem(&ctx, parts.list),
     };
-    // Why: the detail column stays while any row has facts, so moving the
-    // active row never changes the panel's width and its placement.
-    let modal = kind == PickerKind::Model && !compact;
-    let detail =
-        current.filter(|_| (modal || size.is_wide()) && items.iter().any(|i| !i.facts.is_empty()));
-    let width = panel_width(t, &parts, kind, detail.is_some());
-    let content = match detail {
+    // Why: an anchored picker's detail column stays while any row has
+    // facts, so moving the active row never changes the panel's width; the
+    // modal's detail is a card beside it, which leaves its width alone.
+    let facts = items.iter().any(|i| !i.facts.is_empty());
+    let column = current.filter(|_| !modal && size.is_wide() && facts);
+    let width = panel_width(t, &parts, kind, column.is_some());
+    let card = current
+        .filter(|i| modal && !i.facts.is_empty() && detail::card_fits(t, &parts, width))
+        .map(|item| detail::card(t, item, size, PICKER_KEY));
+    let content = match column {
         Some(item) => row()
             .w_full()
             .child(col().grow(1.0).shrink().min_w(s.none).child(content))
-            .child(body::detail(t, item, size)),
+            .child(detail::column(t, item, size)),
         None => content,
     };
-    let travel = row_height(t, size) * body::VISIBLE as f32;
+    let travel = line_height(t, size, modal) * body::VISIBLE as f32;
     let mut panel = col()
         .key(format!("{PICKER_KEY}-panel"))
         .role("dialog")
@@ -247,15 +229,18 @@ pub fn picker<S: 'static>(
     panel = skin(&ctx, panel, modal, travel);
     // Why: the panel fades as one; what it holds (the field, the rows as a
     // query filters them) lands at once inside it.
-    panel = panel
-        .child(motion::still(field(&ctx, state, ids)))
-        .child(
+    panel = panel.child(motion::still(field(&ctx, state, ids)));
+    // Why: the modal's search field sits on the dialog's material with no
+    // rule under it; an anchored popup and the sheet keep the hairline.
+    if !modal {
+        panel = panel.child(
             el().w_full()
                 .h(hairline(t))
                 .fill(t.kit.c.border_base)
                 .a11y_hidden(),
-        )
-        .child(motion::still(content));
+        );
+    }
+    panel = panel.child(motion::still(content));
     // Why: Fluent's materials: a Compact sheet is the opaque overlay
     // surface; on a desktop the modal is a dialog and the anchored popup a
     // flyout, each frosted over what lies behind (surface::material).
@@ -266,8 +251,7 @@ pub fn picker<S: 'static>(
     } else {
         surface::material(t, panel, Material::Flyout)
     };
-    let panel = panel
-        .modal_tx(true, move |st: &mut S, tx: &mut Tx| dismiss(host, st, tx));
+    let panel = panel.modal_tx(true, move |st: &mut S, tx: &mut Tx| dismiss(host, st, tx));
     let scrim = el()
         .key(format!("{PICKER_KEY}-scrim"))
         .absolute(s.none, s.none)
@@ -292,7 +276,8 @@ pub fn picker<S: 'static>(
             .padding(s.md)
             .align(Align::Center)
             .center()
-            .child(panel);
+            .child(panel)
+            .children(card);
         return vec![motion::overlay(t, scrim), motion::dialog(t, layer)];
     };
     // Why: a picker anchored to its opener is a popup, not a modal page:

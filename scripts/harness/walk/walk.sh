@@ -11,7 +11,8 @@
 #
 #   scripts/harness/walk/walk.sh [--no-build] [--steps "10-home ..."] [--theme dark|light]
 #                                [--renderer cpu|gpu|auto] [--material mica|micaalt|acrylic|none]
-#                                [--tag NAME] [--on-screen]
+#                                [--tag NAME] [--on-screen] [--reduce-transparency]
+#                                [--reduce-motion]
 # Environment: HARNESS_WALK_WIN (default /mnt/c/Users/ejb50/harness-evidence),
 # HARNESS_WALK_INSTANCE (default http://localhost:8080), HARNESS_WALK_PROFILE
 # (default full), HARNESS_WALK_ADMIN (a user id; default the instance's first admin).
@@ -29,6 +30,8 @@ renderer=""
 material=""
 tag=""
 onscreen=""
+clear=""
+calm=""
 while [ "$#" -gt 0 ]; do
     case "$1" in
         --no-build) build=0; shift ;;
@@ -38,6 +41,8 @@ while [ "$#" -gt 0 ]; do
         --material) material="$2"; shift 2 ;;
         --tag) tag="$2"; shift 2 ;;
         --on-screen) onscreen="-OnScreen"; shift ;;
+        --reduce-transparency) clear="-ReduceTransparency"; shift ;;
+        --reduce-motion) calm="-ReduceMotion"; shift ;;
         *) echo "walk.sh: unknown argument '$1'" >&2; exit 2 ;;
     esac
 done
@@ -120,11 +125,17 @@ print((admins or rows)[0]["id"])')"
 fi
 "$server" --json admin bridge enable-harness --user-id "$user" >"$root/enable-harness.json" 2>&1 \
     || { echo "walk.sh: enabling the harness host failed ($root/enable-harness.json)" >&2; exit 1; }
-"$server" --json admin users api-key issue --user "$user" --name "harness-walk-$(date +%s)" \
-    --secret-file "$root/data/pat.txt" >"$root/pat.json" 2>&1 \
-    || { echo "walk.sh: PAT issue failed ($root/pat.json)" >&2; exit 1; }
-pwsh -File "$(w "$here/walk.ps1")" -Exe "$(w "$exe")" -DataRoot "$(w "$root/data")" -Login "$instance" \
-    || { echo "walk.sh: sign-in failed ($root/data/login.err)" >&2; exit 1; }
+# Why: each signed-in data root has its own key, so a segment that signs
+# out ends its own session and no other.
+sign_in() {
+    local data="$1" name="$2"
+    "$server" --json admin users api-key issue --user "$user" --name "harness-walk-$name-$(date +%s)" \
+        --secret-file "$data/pat.txt" >"$root/pat-$name.json" 2>&1 \
+        || { echo "walk.sh: PAT issue failed ($root/pat-$name.json)" >&2; exit 1; }
+    pwsh -File "$(w "$here/walk.ps1")" -Exe "$(w "$exe")" -DataRoot "$(w "$data")" -Login "$instance" \
+        || { echo "walk.sh: sign-in failed ($data/login.err)" >&2; exit 1; }
+}
+sign_in "$root/data" walk
 
 # Why: a walk spends real inference on the instance. Every segment that
 # sends picks Haiku itself; after each segment the instance's own request log
@@ -162,8 +173,13 @@ for step in $steps; do
     cp "$here/steps/$step.json" "$root/$step.json"
     # Why: a segment named *.fresh starts from a data root nobody signed in
     # to and no folder: the first run.
+    # A segment named *.own runs signed in on a data root of its own, so
+    # what it ends (signing out) leaves the other segments signed in.
     data="$root/data"
-    case "$step" in *.fresh) data="$root/fresh-data"; rm -rf "$data"; mkdir -p "$data" ;; esac
+    case "$step" in
+        *.fresh) data="$root/fresh-data"; rm -rf "$data"; mkdir -p "$data" ;;
+        *.own) data="$root/own-$step"; rm -rf "$data"; mkdir -p "$data"; sign_in "$data" "$step" ;;
+    esac
     args=(-File "$(w "$here/walk.ps1")" -Exe "$(w "$exe")" -DataRoot "$(w "$data")" -Out "$(w "$captures/$step")"
         -Script "$(w "$root/$step.json")")
     case "$step" in *.fresh) ;; *) args+=(-Workspace "$(w "$root/workspace")") ;; esac
@@ -171,6 +187,8 @@ for step in $steps; do
     [ -z "$renderer" ] || args+=(-Renderer "$renderer")
     [ -z "$material" ] || args+=(-Material "$material")
     [ -z "$onscreen" ] || args+=("$onscreen")
+    [ -z "$clear" ] || args+=("$clear")
+    [ -z "$calm" ] || args+=("$calm")
     pwsh "${args[@]}" || failed=$((failed + 1))
     tr -d '\r' <"$captures/$step/events.txt" 2>/dev/null | sed 's/^/    /' || true
     guard

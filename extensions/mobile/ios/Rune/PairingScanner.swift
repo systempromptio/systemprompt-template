@@ -1,7 +1,7 @@
 // The camera reading a pairing code for the sign-in's pairing step: a
 // full-screen preview that takes the first QR code it sees and closes. A
-// device without a camera (the simulator) or a refused camera is told so in
-// an alert, and the code can still be typed.
+// device without a camera (the simulator) or a refused camera answers with
+// no code, and the phone's pairing step says the code is typed instead.
 
 import AVFoundation
 import UIKit
@@ -17,7 +17,7 @@ private final class Capture: @unchecked Sendable {
 }
 
 final class PairingScanner: UIViewController, AVCaptureMetadataOutputObjectsDelegate {
-    typealias Found = @MainActor @Sendable (String) -> Void
+    typealias Found = @MainActor @Sendable (String?) -> Void
 
     private let capture = Capture()
     private let found: Found
@@ -26,12 +26,7 @@ final class PairingScanner: UIViewController, AVCaptureMetadataOutputObjectsDele
 
     static func present(from controller: UIViewController, found: @escaping Found) {
         guard AVCaptureDevice.default(for: .video) != nil else {
-            RunePlatform.tell(
-                controller,
-                title: "No camera",
-                message: "This device has no camera to scan with. Type the pairing code instead.",
-                settings: false
-            )
+            found(nil)
             return
         }
         switch AVCaptureDevice.authorizationStatus(for: .video) {
@@ -42,11 +37,11 @@ final class PairingScanner: UIViewController, AVCaptureMetadataOutputObjectsDele
                 if await AVCaptureDevice.requestAccess(for: .video) {
                     show(from: controller, found: found)
                 } else {
-                    refused(controller)
+                    found(nil)
                 }
             }
         default:
-            refused(controller)
+            found(nil)
         }
     }
 
@@ -54,15 +49,6 @@ final class PairingScanner: UIViewController, AVCaptureMetadataOutputObjectsDele
         let scanner = PairingScanner(found: found)
         scanner.modalPresentationStyle = .fullScreen
         controller.present(scanner, animated: true)
-    }
-
-    private static func refused(_ controller: UIViewController) {
-        RunePlatform.tell(
-            controller,
-            title: "Camera access is off",
-            message: "Allow the camera in Settings to scan a pairing code, or type the code instead.",
-            settings: true
-        )
     }
 
     private init(found: @escaping Found) {

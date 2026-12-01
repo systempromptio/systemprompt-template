@@ -17,10 +17,80 @@
       ],
       "expect": [
         {
-          "label": "Release plan"
+          "label": "Release plan",
+          "match": "contains"
         },
         {
-          "label": "Meeting notes"
+          "label": "Meeting notes",
+          "match": "contains"
+        }
+      ]
+    },
+    {
+      "screen": "documents.list",
+      "state": "empty",
+      "scenario": 19,
+      "script": "documents-empty.json",
+      "steps": [
+        {
+          "open": "documents.list"
+        }
+      ],
+      "expect": [
+        {
+          "label": "No documents yet.",
+          "match": "contains"
+        }
+      ]
+    },
+    {
+      "screen": "documents.list",
+      "state": "stale",
+      "scenario": 19,
+      "steps": [
+        {
+          "open": "documents.list"
+        },
+        {
+          "wait": {
+            "label": "Release plan",
+            "match": "contains"
+          }
+        },
+        {
+          "stop_instance": true
+        },
+        {
+          "open": "documents.list"
+        }
+      ],
+      "expect": [
+        {
+          "label": "Shown from",
+          "match": "contains"
+        },
+        {
+          "label": "Release plan",
+          "match": "contains"
+        }
+      ]
+    },
+    {
+      "screen": "documents.list",
+      "state": "large_text",
+      "scenario": 19,
+      "steps": [
+        {
+          "font_scale": "2.0"
+        },
+        {
+          "open": "documents.list"
+        }
+      ],
+      "expect": [
+        {
+          "label": "Release plan",
+          "match": "contains"
         }
       ]
     },
@@ -36,15 +106,20 @@
           "open": "documents.list"
         },
         {
-          "tap": "Release plan"
+          "tap": {
+            "label": "Release plan",
+            "match": "contains"
+          }
         }
       ],
       "expect": [
         {
-          "label": "Is this the first step, or does the freeze come before it?"
+          "label": "Is this the first step, or does the freeze come before it?",
+          "match": "contains"
         },
         {
-          "label": "The freeze comes first. I moved it up."
+          "label": "The freeze comes first. I moved it up.",
+          "match": "contains"
         }
       ]
     },
@@ -60,12 +135,43 @@
           "open": "documents.list"
         },
         {
-          "tap": "Meeting notes"
+          "tap": {
+            "label": "Meeting notes",
+            "match": "contains"
+          }
         }
       ],
       "expect": [
         {
-          "label": "Meeting notes"
+          "label": "No comments yet.",
+          "match": "contains"
+        }
+      ]
+    },
+    {
+      "screen": "documents.document",
+      "state": "large_text",
+      "scenario": 19,
+      "steps": [
+        {
+          "font_scale": "2.0"
+        },
+        {
+          "open": "documents.list"
+        },
+        {
+          "tap": {
+            "label": "Release plan",
+            "match": "contains"
+          }
+        }
+      ],
+      "expect": [
+        {
+          "label": "Comment"
+        },
+        {
+          "label": "Post"
         }
       ]
     }
@@ -74,82 +180,62 @@
     {
       "screen": "documents.list",
       "state": "loading",
-      "why": "a transient state the device cannot hold still for a dump; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
+      "why": "a transient state the device cannot hold still for a dump at a frame every 1.5 to 3 seconds; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
     },
     {
       "screen": "documents.list",
-      "state": "empty",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of documents.list"
+      "state": "error",
+      "why": "a first load that fails other than by the network: stopping the scripted instance gives the offline state, and no phone script of this part refuses the load"
     },
     {
       "screen": "documents.list",
       "state": "search",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of documents.list"
+      "why": "the phone shell's document list (view/library/mod.rs documents) draws no search field"
     },
     {
       "screen": "documents.list",
       "state": "search_empty",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of documents.list"
-    },
-    {
-      "screen": "documents.list",
-      "state": "error",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of documents.list"
-    },
-    {
-      "screen": "documents.list",
-      "state": "stale",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of documents.list"
+      "why": "the phone shell's document list (view/library/mod.rs documents) draws no search field"
     },
     {
       "screen": "documents.list",
       "state": "more",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of documents.list"
-    },
-    {
-      "screen": "documents.list",
-      "state": "large_text",
-      "why": "a presentation the driver sets (font_scale, the keyboard, a cutout overlay, a second brand); its expected labels are written with the screen's port, when the shell draws documents.list"
+      "why": "the phone shell's document list draws folders as rows that open nothing and no further page"
     },
     {
       "screen": "documents.document",
       "state": "replying",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of documents.document"
+      "why": "the phone shell's document (view/library/mod.rs document) draws comments as lines with no reply control"
     },
     {
       "screen": "documents.document",
       "state": "commenting",
-      "why": "a transient state the device cannot hold still for a dump; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
+      "why": "a transient state the device cannot hold still for a dump at a frame every 1.5 to 3 seconds; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
     },
     {
       "screen": "documents.document",
       "state": "comment_refused",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of documents.document"
+      "why": "needs a request to fail in a way other than the instance being gone (a refusal or a protocol error) after the screen has loaded, which no phone script of this part serves"
     },
     {
       "screen": "documents.document",
       "state": "loading",
-      "why": "a transient state the device cannot hold still for a dump; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
+      "why": "a transient state the device cannot hold still for a dump at a frame every 1.5 to 3 seconds; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
     },
     {
       "screen": "documents.document",
       "state": "error",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of documents.document"
+      "why": "a first load that fails other than by the network: stopping the scripted instance gives the offline state, and no phone script of this part refuses the load"
     },
     {
       "screen": "documents.document",
       "state": "not_found",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of documents.document"
+      "why": "needs a request to fail in a way other than the instance being gone (a refusal or a protocol error) after the screen has loaded, which no phone script of this part serves"
     },
     {
       "screen": "documents.document",
       "state": "stale",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of documents.document"
-    },
-    {
-      "screen": "documents.document",
-      "state": "large_text",
-      "why": "a presentation the driver sets (font_scale, the keyboard, a cutout overlay, a second brand); its expected labels are written with the screen's port, when the shell draws documents.document"
+      "why": "the phone shell refreshes a document only when it is opened again from the list, after which the list's stale state is what is drawn"
     }
   ]
 }

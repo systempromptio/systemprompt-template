@@ -2,11 +2,17 @@
 
 > **Superseded.** The spike's view and its activity are gone. The Android
 > host is now the real app: the Rust side is `extensions/ui/hosts/android`
-> (the phone shell of `extensions/ui/crates/ui-views/src/phone` behind
-> Rune's Android entry) and the Kotlin side is the `:app` module of
+> behind Rune's Android entry, and the Kotlin side is the `:app` module of
 > `extensions/mobile/android` (`io.systemprompt.mobile.MainActivity` over
 > `dev.rune.RuneActivity`). See `extensions/ui/hosts/android/README.md`.
-> What follows is the spike's record as it was run.
+> The host draws the one phone shell, `extensions/ui/crates/ui-phone`, which
+> the iOS host draws too; its move off the older shell in
+> `extensions/ui/crates/ui-views/src/phone` is in progress and not yet run
+> on a device. Compose is gone from the app (the `design` and `feature`
+> modules are deleted), the APK carries `arm64-v8a` and `x86_64` only
+> (`armeabi-v7a` is dropped), and device captures come from the tour in
+> `scripts/mobile/tour`. What follows is the spike's record as it was run;
+> paths and scripts it names may no longer exist.
 
 Stage F5 asks whether Android screens can be drawn by Rune. This spike answers
 the entry question only: can a Rune-drawn surface live in a Gradle Android app

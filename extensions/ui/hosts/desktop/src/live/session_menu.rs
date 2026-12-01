@@ -1,25 +1,64 @@
-//! The session menu's actions, carried through the engine: compact a
-//! session's history, and delete a session, which waits for the person's
+//! The session menu's actions, carried through the engine: rename a
+//! session (`edits`), compact its history, and delete a session, which waits for the person's
 //! confirmation first. A deleted session leaves the list, its tab, its draft
 //! and the window if it was open. A failure on the open session is named in
-//! the composer; one on another session is logged.
-//!
-//! The views offer no session menu yet, so nothing presses these; the
-//! request for its intents is in the lane report.
+//! the composer; one on another session is a toast that opens it.
+//! The menu is the views' (a Home row, the session header, a tab); which
+//! one is open is `session_menu`, and the confirmation is drawn from
+//! `confirm_delete` by [`delete_confirmation`].
 
 use systemprompt_engine::store::SessionId;
+use systemprompt_ui_views::components::theme::Tokens;
+use systemprompt_ui_views::components::theme::rune::El;
+use systemprompt_ui_views::frame::{SessionMenu, SessionMenuAction, delete_dialog};
 
-use super::{Effect, LiveApp, Page};
+use super::{Effect, LiveApp, Page, intents};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SessionAction {
+    Rename,
     Compact,
     Delete,
+}
+
+impl From<SessionMenuAction> for SessionAction {
+    fn from(action: SessionMenuAction) -> Self {
+        match action {
+            SessionMenuAction::Rename => Self::Rename,
+            SessionMenuAction::Compact => Self::Compact,
+            SessionMenuAction::Delete => Self::Delete,
+        }
+    }
+}
+
+fn menu_slot(app: &mut LiveApp) -> &mut Option<String> {
+    &mut app.session_menu
+}
+
+// Why: the one lens every session menu in the window shares, so one opens
+// at a time.
+#[must_use]
+pub fn menu_lens(app: &LiveApp) -> SessionMenu<'_, LiveApp> {
+    SessionMenu {
+        open: app.session_menu.as_deref(),
+        access: menu_slot,
+    }
+}
+
+// Why: the confirmation names the session as the list holds it.
+pub fn delete_confirmation(app: &LiveApp, t: &Tokens, layer: &mut Vec<El>) {
+    let title = app
+        .confirm_delete
+        .as_ref()
+        .and_then(|id| app.sessions.get(id))
+        .map(|s| s.title.as_str());
+    delete_dialog(t, app.confirm_delete.is_some(), title, intents::frame, layer);
 }
 
 impl LiveApp {
     pub fn session_action(&mut self, id: SessionId, action: SessionAction) {
         match action {
+            SessionAction::Rename => self.start_rename(id),
             SessionAction::Compact => self.push(Effect::Compact(id)),
             // Why: deleting cannot be undone, so it only asks; the effect goes
             // out from `confirm_delete`.
@@ -39,14 +78,14 @@ impl LiveApp {
 
     pub(super) fn compacted(&mut self, id: &SessionId, result: Result<(), String>) {
         if let Err(cause) = result {
-            self.session_failed(id, cause);
+            self.session_failed(id, super::toasts::COMPACT_FAILED, cause);
         }
     }
 
     pub(super) fn deleted(&mut self, id: &SessionId, result: Result<bool, String>) {
         match result {
             Ok(_) => self.forget_session(id),
-            Err(cause) => self.session_failed(id, cause),
+            Err(cause) => self.session_failed(id, super::toasts::DELETE_FAILED, cause),
         }
     }
 
@@ -66,11 +105,13 @@ impl LiveApp {
         self.drafts.forget(id);
     }
 
-    fn session_failed(&mut self, id: &SessionId, cause: String) {
+    pub(super) fn session_failed(&mut self, id: &SessionId, title: &str, cause: String) {
         if self.current() == Some(id) {
             self.composer.failed(cause);
         } else {
             tracing::warn!(%cause, "a session menu action failed on a session that is not open");
+            let subject = super::toasts::ToastSubject::Session(id.clone());
+            self.toast_failure(title, cause, Some(subject));
         }
     }
 }

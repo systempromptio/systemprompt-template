@@ -59,6 +59,14 @@ impl Embedded {
         }
     }
 
+    // Why: whether the brand takes the system's accent for its primary
+    // action and focus ring. Graphite is a neutral brand and follows it;
+    // systemprompt keeps its own orange. Interim until the declaration
+    // carries the flag (core's ThemeDecl refuses unknown keys).
+    pub const fn follows_system_accent(self) -> bool {
+        matches!(self, Self::Graphite)
+    }
+
     pub(crate) const fn faces(self) -> &'static Faces {
         match self {
             Self::Systemprompt => &SYSTEMPROMPT,

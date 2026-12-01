@@ -123,15 +123,7 @@ pub(crate) fn account<S: 'static>(
     status: &TitleBarStatus<'_>,
     send: Dispatch<S>,
 ) -> El {
-    let s = &t.layout.space;
-    let mut line = row()
-        .key("account")
-        .role("toolbar")
-        .label(strings::ACCOUNT)
-        .w_full()
-        .gap(s.xxs)
-        .center_y();
-    if let Some(name) = status.instance {
+    let instance = status.instance.map(|name| {
         let name = strings::instance(name);
         let button = IconButtonProps::new("instance", &glyphs::SHIELD_CHECK, name.clone())
             .kind(IconButtonKind::Ghost)
@@ -139,12 +131,29 @@ pub(crate) fn account<S: 'static>(
             .view(t, move |state: &mut S| {
                 send(state, FrameIntent::OpenInstance)
             });
-        line = line.child(tip(
-            sized(button, t, size),
-            &name,
-            &FrameIntent::OpenInstance,
-        ));
-    }
+        tip(sized(button, t, size), &name, &FrameIntent::OpenInstance)
+    });
+    account_row(t, size, status, instance, send)
+}
+
+// Why: the account row around the control that leads it: the instance's
+// own button, or the account menu's trigger where the host wires the menu.
+pub(super) fn account_row<S: 'static>(
+    t: &Tokens,
+    size: SizeClass,
+    status: &TitleBarStatus<'_>,
+    instance: Option<El>,
+    send: Dispatch<S>,
+) -> El {
+    let s = &t.layout.space;
+    let mut line = row()
+        .key("account")
+        .role("toolbar")
+        .label(strings::ACCOUNT)
+        .w_full()
+        .gap(s.xxs)
+        .center_y()
+        .children(instance);
     let Some(sync) = status.sync else {
         return line;
     };

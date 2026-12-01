@@ -32,7 +32,7 @@ fn screen_view(c: &Ctx<'_>, s: &PhoneState, screen: &Screen) -> El {
         Screen::Approval(id) => approvals::card(c, s, id),
         Screen::Runs => runs::list(c, s),
         Screen::Run(_) => runs::detail(c, s),
-        Screen::Schedules => schedules::list(c, s),
+        Screen::Schedules => schedules::page(c, s),
         Screen::Chat => chat::chat(c, s),
         Screen::Inbox => library::inbox(c, s),
         Screen::Documents => library::documents(c, s),

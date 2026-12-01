@@ -3,21 +3,17 @@
 
 #![allow(dead_code, reason = "each test module uses its own part")]
 
-mod schedule;
-
 use chrono::TimeDelta;
 use systemprompt_ui_phone::components::theme::rune::TextEdit;
 use systemprompt_ui_phone::model::{
     ChatLine, CommentLine, DecidedRow, DocRow, EventLine, HeldCard, InboxRow, ListPhase,
-    SessionRow, Suggestion, Tone,
+    ScheduleNote, ScheduleRow, SessionRow, Suggestion, Tone,
 };
 use systemprompt_ui_phone::{Destination, PhoneState, Screen};
 
 use crate::support::{
     COMPACT, approval, minutes_ago, now, phone, run_row, signed_in, with_approvals,
 };
-
-pub use schedule::{schedule_form, schedules};
 
 const REPLY: &str = "The stream drops because `stream.ts` only reconnects on an **error** event.\n\n```ts\nconst QUIET_MS = 25_000\n```\n\nTreat silence as failure and reconnect with backoff.";
 
@@ -189,6 +185,45 @@ pub fn run() -> PhoneState {
     state
 }
 
+pub fn start() -> PhoneState {
+    let mut state = runs();
+    state.open_start();
+    state.start_draft.prompt = TextEdit::new("Upgrade the lockfile and run the tests");
+    state
+}
+
+pub fn schedule_row(id: &str, name: &str, paused: Option<&str>) -> ScheduleRow {
+    ScheduleRow {
+        id: id.to_owned(),
+        name: name.to_owned(),
+        agent: "builder".to_owned(),
+        cadence: "0 6 * * *".to_owned(),
+        paused: paused.map(str::to_owned),
+        next_at: Some(now() + TimeDelta::hours(21)),
+        last_at: Some(minutes_ago(60 * 3)),
+        changing: false,
+    }
+}
+
+pub fn schedules() -> PhoneState {
+    let mut state = home();
+    state.routes.reset(Screen::Schedules);
+    state.schedules.phase = ListPhase::Content;
+    state.schedules.rows = vec![
+        schedule_row("s1", "Nightly dependency check", None),
+        schedule_row(
+            "s2",
+            "Weekly report",
+            Some("Paused after repeated failures"),
+        ),
+    ];
+    state.schedules.note = Some(ScheduleNote::Fired {
+        name: "Nightly dependency check".to_owned(),
+        run: "r1".to_owned(),
+    });
+    state
+}
+
 pub fn inbox() -> PhoneState {
     let mut state = home();
     state.routes.reset(Screen::Inbox);
@@ -278,8 +313,8 @@ pub const ALL: &[(&str, Scene)] = &[
     ("approval", request),
     ("runs", runs),
     ("run", run),
+    ("start", start),
     ("schedules", schedules),
-    ("schedule-new", schedule_form),
     ("inbox", inbox),
     ("documents", documents),
     ("document", document),

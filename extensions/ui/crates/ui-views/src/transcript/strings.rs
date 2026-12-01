@@ -6,6 +6,9 @@ pub const TRANSCRIPT: &str = "Conversation";
 pub const LOADING: &str = "Loading the conversation";
 pub const YOU: &str = "You";
 pub const ASSISTANT: &str = "Assistant";
+pub const COPY: &str = "Copy";
+pub const COPIED: &str = "Copied";
+pub const MESSAGE_ACTIONS: &str = "Message actions";
 pub const REASONING: &str = "Reasoning";
 pub const REASONING_LIVE: &str = "Reasoning now";
 pub const WORKING: &str = "Working";
@@ -215,6 +218,10 @@ pub fn ago(ms: i64) -> String {
     }
 }
 
+#[must_use]
+pub fn thousands_of_tokens(n: u64) -> String {
+    format!("{}k tokens", n / 1_000)
+}
 #[must_use]
 pub fn tokens(n: u64) -> String {
     let digits = n.to_string();

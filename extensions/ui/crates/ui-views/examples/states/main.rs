@@ -23,7 +23,9 @@ use systemprompt_ui_views::frame::{
 };
 use systemprompt_ui_views::governance::{GovernanceIntent, PageLoad, detail};
 use systemprompt_ui_views::notifications::{NotificationIntent, inbox, toasts};
-use systemprompt_ui_views::settings::{SettingsHost, SettingsIntent, SettingsModel, settings};
+use systemprompt_ui_views::settings::{
+    SettingsHost, SettingsIntent, SettingsModel, SettingsOffers, settings,
+};
 use systemprompt_ui_views::signin::{Insets, SignInIntent, SignInModel, sign_in};
 use systemprompt_ui_views::transcript::{TranscriptHost, TranscriptIntent, transcript};
 
@@ -153,6 +155,7 @@ fn view(state: &Demo, cx: &mut Cx<Demo>) -> El {
     let main = match state.page {
         Page::Settings => {
             let model = SettingsModel {
+                offers: SettingsOffers::default(),
                 section: state.section,
                 load: state.settings_load.clone(),
                 account: &data::account(),
@@ -161,6 +164,7 @@ fn view(state: &Demo, cx: &mut Cx<Demo>) -> El {
                     "sonnet".to_owned(),
                 )),
                 rules: &data::rules(),
+                catalog: &systemprompt_ui_views::settings::SettingsCatalog::default(),
                 draft: &state.draft,
                 theme: state.theme,
                 brand: Embedded::Systemprompt,

@@ -12,7 +12,10 @@ import UIKit
 enum PhoneRequest {
     static let pushToken: UInt32 = 1
     static let pairingScan: UInt32 = 1 << 1
-    static let dictation: UInt32 = 1 << 2
+    static let startDictation: UInt32 = 1 << 2
+    static let stopDictation: UInt32 = 1 << 3
+    static let pushPermission: UInt32 = 1 << 4
+    static let notificationSettings: UInt32 = 1 << 5
 }
 
 // Why: ASWebAuthenticationSession may call its completion handler off the
@@ -33,10 +36,7 @@ final class RunePlatform: NSObject, ASWebAuthenticationPresentationContextProvid
 
     private weak var controller: RuneViewController?
     private var browser: ASWebAuthenticationSession?
-    private lazy var dictation = Dictation(
-        heard: { [weak self] text, done in self?.heard(text, done: done) },
-        refused: { [weak self] message in self?.tell(title: "Dictation", message: message, settings: true) }
-    )
+    private lazy var dictation = Dictation { [weak self] report, text in self?.dictated(report, text) }
 
     init(controller: RuneViewController) {
         self.controller = controller
@@ -50,13 +50,22 @@ final class RunePlatform: NSObject, ASWebAuthenticationPresentationContextProvid
         }
         let asked = sp_ui_phone_take_requests()
         if asked & PhoneRequest.pushToken != 0 {
-            PushRegistration.request()
+            PushRegistration.registerForToken()
+        }
+        if asked & PhoneRequest.pushPermission != 0 {
+            PushRegistration.askPermission()
+        }
+        if asked & PhoneRequest.notificationSettings != 0 {
+            PushRegistration.openSettings()
         }
         if asked & PhoneRequest.pairingScan != 0, let controller {
             PairingScanner.present(from: controller) { [weak self] code in self?.scanned(code) }
         }
-        if asked & PhoneRequest.dictation != 0 {
-            dictation.toggle()
+        if asked & PhoneRequest.startDictation != 0 {
+            dictation.start()
+        }
+        if asked & PhoneRequest.stopDictation != 0 {
+            dictation.stop()
         }
         followTheme()
     }
@@ -97,13 +106,18 @@ final class RunePlatform: NSObject, ASWebAuthenticationPresentationContextProvid
         controller?.view.window ?? ASPresentationAnchor()
     }
 
-    private func scanned(_ code: String) {
-        code.withCString { sp_ui_phone_pairing_scanned($0) }
+    /// A scanned code, or nil when the camera was refused or there is none.
+    private func scanned(_ code: String?) {
+        if let code {
+            code.withCString { sp_ui_phone_pairing_scanned($0) }
+        } else {
+            sp_ui_phone_pairing_scanned(nil)
+        }
         controller?.wake()
     }
 
-    private func heard(_ text: String, done: Bool) {
-        text.withCString { sp_ui_phone_dictated($0, done) }
+    private func dictated(_ report: DictationReport, _ text: String) {
+        text.withCString { sp_ui_phone_dictation(report.rawValue, $0) }
         controller?.wake()
     }
 
@@ -120,20 +134,4 @@ final class RunePlatform: NSObject, ASWebAuthenticationPresentationContextProvid
         controller.setNeedsStatusBarAppearanceUpdate()
     }
 
-    /// One alert over the phone; `settings` adds a way to the app's settings,
-    /// where a refused permission is turned back on.
-    func tell(title: String, message: String, settings: Bool) {
-        guard let controller else { return }
-        Self.tell(controller, title: title, message: message, settings: settings)
-    }
-
-    static func tell(_ controller: UIViewController, title: String, message: String, settings: Bool) {
-        let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
-        if settings, let url = URL(string: UIApplication.openSettingsURLString) {
-            let open = UIAlertAction(title: "Open Settings", style: .default) { _ in UIApplication.shared.open(url) }
-            alert.addAction(open)
-        }
-        alert.addAction(UIAlertAction(title: "OK", style: .cancel))
-        (controller.presentedViewController ?? controller).present(alert, animated: true)
-    }
 }

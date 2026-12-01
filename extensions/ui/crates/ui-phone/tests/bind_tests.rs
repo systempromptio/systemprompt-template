@@ -9,14 +9,17 @@ use systemprompt_identifiers::{AgentName, CallId, ContextId};
 use systemprompt_mobile::{
     ApprovalsSnapshot, DecisionFault, FeatureFault, FeaturePhase, InstanceFacts, RunDetailSnapshot,
     SessionEvent, SignInFault, SignInPath, SignInPhase, SignInSnapshot, SignInStep, StreamPhase,
-    VersionFloors,
+    UpdateOffer, VersionFloors,
 };
 use systemprompt_models::agui::AgUiEventType;
 use systemprompt_models::sessions::{
     ApprovalView, ExecutionMode, SessionProvenance, SessionState, SessionSummary,
 };
 use systemprompt_ui_phone::bind::{approvals, phase, run, sign_in_stage};
-use systemprompt_ui_phone::model::{Connection, ListPhase, SignInStage};
+use systemprompt_ui_phone::model::{
+    Connection, ListPhase, PushLine, PushRegistration, SignInProblem, SignInStage,
+};
+use systemprompt_ui_phone::{PushPermission, Screen, parse_route};
 
 use crate::support::now;
 
@@ -135,6 +138,104 @@ fn sign_in_steps_become_the_card_stages() {
     assert_eq!(
         sign_in_stage(&snapshot(SignInStep::SignedIn, SignInPhase::Content)),
         SignInStage::Syncing
+    );
+    assert_eq!(
+        sign_in_stage(&snapshot(
+            SignInStep::Exchanging { path: None },
+            SignInPhase::Waiting
+        )),
+        SignInStage::Restoring {
+            instance: "Acme".to_owned()
+        }
+    );
+    let mut locked = snapshot(SignInStep::EnterAddress, SignInPhase::Empty);
+    locked.locked_instance = Some("https://acme.example".to_owned());
+    assert!(matches!(
+        sign_in_stage(&locked),
+        SignInStage::Managed { ref address, checking: false, .. } if address == "https://acme.example"
+    ));
+    let incompatible = sign_in_stage(&snapshot(
+        SignInStep::EnterAddress,
+        SignInPhase::Error {
+            fault: SignInFault::Incompatible,
+        },
+    ));
+    assert_eq!(
+        incompatible,
+        SignInStage::Problem(SignInProblem::Incompatible {
+            missing: Vec::new()
+        })
+    );
+    let update = sign_in_stage(&snapshot(
+        SignInStep::BelowMinimumVersion {
+            floor: "2.0.0".to_owned(),
+            running: "1.0.0".to_owned(),
+            update: Some(UpdateOffer {
+                app_id: "io.systemprompt".to_owned(),
+                location: "https://apps.example/systemprompt".to_owned(),
+            }),
+        },
+        SignInPhase::Content,
+    ));
+    assert!(matches!(
+        update,
+        SignInStage::Update { update: Some(ref at), .. } if at == "https://apps.example/systemprompt"
+    ));
+}
+
+#[test]
+fn a_route_names_a_destination_and_the_page_over_it() {
+    assert_eq!(parse_route("inbox"), Some((Screen::Inbox, None)));
+    assert_eq!(
+        parse_route("approvals/request/call-1"),
+        Some((
+            Screen::Approvals,
+            Some(Screen::Approval("call-1".to_owned()))
+        ))
+    );
+    assert_eq!(
+        parse_route("runs/ctx-1"),
+        Some((Screen::Runs, Some(Screen::Run("ctx-1".to_owned()))))
+    );
+    assert_eq!(
+        parse_route("inbox/notification/n1"),
+        Some((Screen::Inbox, None))
+    );
+    for nothing in ["", "/x", "approvals/", "nowhere", "home/x"] {
+        assert_eq!(parse_route(nothing), None, "{nothing}");
+    }
+}
+
+#[test]
+fn the_push_line_follows_the_permission_and_the_registration() {
+    assert_eq!(PushLine::of(None, &PushRegistration::Unregistered), None);
+    assert_eq!(
+        PushLine::of(
+            Some(PushPermission::NotAsked),
+            &PushRegistration::Registered
+        ),
+        Some(PushLine::Ask)
+    );
+    assert_eq!(
+        PushLine::of(
+            Some(PushPermission::Denied),
+            &PushRegistration::Unregistered
+        ),
+        Some(PushLine::Denied)
+    );
+    assert_eq!(
+        PushLine::of(
+            Some(PushPermission::Granted),
+            &PushRegistration::Unregistered
+        ),
+        None
+    );
+    assert_eq!(
+        PushLine::of(
+            Some(PushPermission::Granted),
+            &PushRegistration::Registering
+        ),
+        Some(PushLine::Registering)
     );
 }
 

@@ -9,7 +9,7 @@ use systemprompt_ui_components::theme::rune::{El, col};
 
 use super::rows::RowKind;
 use super::tool::Run;
-use super::{Dispatch, TranscriptState, approval, message, meta, tool};
+use super::{Dispatch, TranscriptState, actions, approval, message, meta, tool};
 use systemprompt_ui_components::size_class::SizeClass;
 
 // Why: what a row that opens in place needs besides its own part.
@@ -24,6 +24,29 @@ pub struct Ctx<'a, S> {
 fn is_tool(state: &TranscriptState, i: Option<usize>) -> bool {
     i.and_then(|i| state.rows.rows.get(i))
         .is_some_and(|row| matches!(row.kind, RowKind::Tool(_)))
+}
+
+// Why: a message's actions sit inside its hover group, so they show with
+// the message, once under it: a reply's under its last text. A streaming
+// reply has nothing settled to act on yet. A user message can be reverted
+// to while no run is going, which the engine refuses otherwise.
+fn with_actions<S: 'static>(
+    t: &Tokens,
+    state: &TranscriptState,
+    (i, message, user): (usize, &str, bool),
+    streaming: bool,
+    body: El,
+    send: Dispatch<S>,
+) -> El {
+    let later = state.rows.rows.iter().skip(i + 1).any(|r| {
+        matches!(&r.kind, RowKind::Assistant { message: m, .. } if m == message)
+    });
+    if !state.message_actions || streaming || later {
+        return body;
+    }
+    let copied = state.copied.as_deref() == Some(message);
+    let revertible = user && !state.busy;
+    body.child(actions::message_actions(t, message, (copied, revertible), send))
 }
 
 pub fn row<S: 'static>(
@@ -53,13 +76,17 @@ pub fn row<S: 'static>(
             files,
             ago,
             at,
-        } => (message::user(t, text, files, (ago, at), size), s.md, s.md),
+        } => {
+            let user = message::user(t, text, files, (ago, at), size);
+            let blank = text.trim().is_empty();
+            (with_actions(t, state, (i, key, true), blank, user, send), s.md, s.md)
+        },
         RowKind::Assistant {
             message: id,
             text,
             streaming,
-        } => (
-            message::assistant::<S>(
+        } => {
+            let reply = message::assistant::<S>(
                 t,
                 size,
                 message::AssistantReply {
@@ -68,10 +95,9 @@ pub fn row<S: 'static>(
                     source: text,
                     streaming: *streaming,
                 },
-            ),
-            s.sm,
-            s.sm,
-        ),
+            );
+            (with_actions(t, state, (i, id, false), *streaming, reply, send), s.sm, s.sm)
+        },
         RowKind::Reasoning { text, streaming } => {
             (message::reasoning(&ctx, text, *streaming), s.xxs, s.xxs)
         },

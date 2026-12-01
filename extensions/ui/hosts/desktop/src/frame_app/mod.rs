@@ -176,7 +176,20 @@ pub fn apply(app: &mut FrameApp, intent: FrameIntent) {
         | FrameIntent::SelectTab(_)
         | FrameIntent::CloseTab(_)
         | FrameIntent::NextTab
-        | FrameIntent::PreviousTab => {},
+        | FrameIntent::PreviousTab
+        | FrameIntent::SignOut
+        | FrameIntent::CloseOtherTabs(_)
+        | FrameIntent::SessionAction(..)
+        | FrameIntent::ConfirmDelete
+        | FrameIntent::CancelDelete
+        | FrameIntent::OpenChange(_)
+        | FrameIntent::CloseChange
+        | FrameIntent::ExpandFold(_)
+        | FrameIntent::ConfirmRevert
+        | FrameIntent::CancelRevert
+        | FrameIntent::Unrevert
+        | FrameIntent::ConfirmRename
+        | FrameIntent::CancelRename => {},
         FrameIntent::FixSync(_) => app.sync = SyncLine::Syncing,
         FrameIntent::NewSession => {
             app.frame.main = MainArea::Home;

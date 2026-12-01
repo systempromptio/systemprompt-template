@@ -20,19 +20,23 @@
 //!    exit with `code`. `WindowStart::AlreadyRunning`: another process of the app
 //!    took this launch; exit 0. `WindowStart::Primary(session)`: go on, and keep
 //!    `session` alive until [`run`] returns.
-//! 3. [`window`]`(app: App<S>, theme: &'static UiTheme, titlebar: Option<f32>)
-//!    -> App<S>`: when building the window spec, after `App::new`. Native
+//! 3. [`window`]`(app: App<S>, theme: &'static UiTheme, titlebar: Option<f32>,
+//!    menus: Vec<MenuItem<S>>) -> App<S>`: when building the window spec, after `App::new`. Native
 //!    window controls and title-bar behaviour per system, the renderer
 //!    (GPU, or the CPU renderer when no GPU device is found), and the
 //!    first-frame check that the drawn UI family is the theme's embedded one.
 //!    `titlebar` is the height of the bar the view draws itself; pass `None`
 //!    until that bar marks its drag area with `.window_drag()` and keeps clear
-//!    of `Cx::chrome_insets`, and the native frame stays.
+//!    of `Cx::chrome_insets`, and the native frame stays. `menus` are the
+//!    app's commands for the macOS menu bar; other systems reach them from
+//!    the window's own chords and palette.
 //! 4. [`tray`]`(identity, handle: AppHandle<S>, new_session: fn(&mut S, &mut
-//!    Tx)) -> Option<Tray>`: on the main thread, after [`window`] and before
-//!    [`run`]; keep the returned `Tray` alive until [`run`] returns. The
-//!    tray (Windows, Linux) or menu-bar item (macOS) with Show, New session
-//!    and Quit. `None` when the system has no tray; the reason is logged.
+//!    Tx)) -> Option<TrayGuard>`: on the main thread, after [`window`] and
+//!    before [`run`]; keep the returned guard alive until [`run`] returns.
+//!    The tray (Windows, Linux) or menu-bar item (macOS) with Show, New
+//!    session and Quit. `None` when the system has no tray; the reason is
+//!    logged. [`show_tray`]`(TrayStatus)` from the window's view keeps its
+//!    tooltip and status line current.
 //! 5. [`run`]`(app: App<S>, session: Session) -> Result<(), String>`: in place
 //!    of `App::run`. A Wayland display that fails at start is retried once
 //!    over X11 in a fresh process.
@@ -75,13 +79,14 @@ use windows as os;
 #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
 compile_error!("the desktop host has no platform module for this operating system");
 
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use systemprompt_ui_views::components::theme::UiTheme;
-use systemprompt_ui_views::components::theme::rune::{self, App, AppHandle, Tx};
+use systemprompt_ui_views::components::theme::rune::{self, App, AppHandle, MenuItem, Tx};
 
 pub use display::Relaunch;
-pub use tray::Tray;
+pub use tray::{Tray, TrayGuard, TrayStatus, show as show_tray};
 
 // Why: What names this build to the operating system: the brand crate's
 // identity, one table for every (brand, channel) build. The window's app id
@@ -133,6 +138,27 @@ pub fn before_window(identity: &'static Identity, own_root: Option<&std::path::P
     WindowStart::Primary(Session { _log: log })
 }
 
+// Why: where the log file is written, as `before_window` places it, so a
+// start that fails can name it.
+#[must_use]
+pub fn log_folder(identity: &'static Identity, own_root: Option<&Path>) -> Option<PathBuf> {
+    own_root.map(|root| root.join("logs")).or_else(|| os::log_dir(identity))
+}
+
+// Why: a failure of the event loop itself leaves no way to draw a Rune
+// window (an event loop is made once per process), so Windows, where a
+// windowed program has no console, shows the system's message box.
+#[cfg(target_os = "windows")]
+pub fn native_failure(title: &str, text: &str) {
+    // Why: discard-ok: the box has one button; its answer says nothing.
+    let _closed = rfd::MessageDialog::new()
+        .set_level(rfd::MessageLevel::Error)
+        .set_title(title)
+        .set_description(text)
+        .set_buttons(rfd::MessageButtons::Ok)
+        .show();
+}
+
 // Why: a headless command shares the window's log and TLS provider but
 // claims no single instance, so it runs beside an open window.
 pub fn before_command(identity: &'static Identity) -> Session {
@@ -141,11 +167,20 @@ pub fn before_command(identity: &'static Identity) -> Session {
     Session { _log: log }
 }
 
-pub fn window<S: 'static>(app: App<S>, theme: &'static UiTheme, titlebar: Option<f32>) -> App<S> {
+pub fn window<S: 'static>(
+    app: App<S>,
+    theme: &'static UiTheme,
+    titlebar: Option<f32>,
+    menus: Vec<MenuItem<S>>,
+) -> App<S> {
     let app = render::choose(app)
         .on_focus(focus_changed::<S>)
         .compositor(fx::Effects::default());
     let app = os::window(app, titlebar);
+    #[cfg(target_os = "macos")]
+    let app = os::menus(app, menus);
+    #[cfg(not(target_os = "macos"))]
+    drop(menus);
     fonts::check_on_first_frame(app, theme)
 }
 
@@ -167,7 +202,7 @@ pub fn tray<S: 'static>(
     identity: &'static Identity,
     handle: AppHandle<S>,
     new_session: fn(&mut S, &mut Tx),
-) -> Option<Tray> {
+) -> Option<TrayGuard> {
     tray::install(identity, handle, new_session)
 }
 

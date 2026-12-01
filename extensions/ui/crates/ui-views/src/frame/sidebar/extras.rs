@@ -1,8 +1,9 @@
 //! What a session list shows beyond core's rows: the approvals each
 //! session waits on (drawn on its row), a list kept after a failed refresh
 //! (one quiet line over it, saying when and why), and a last row that loads
-//! the next page, busy while it loads. The default shows none of them, so a
-//! host that passes it draws the list it always did.
+//! the next page, busy while it loads, and the account menu on the foot's
+//! instance control. The default shows none of them, so a host that passes
+//! it draws the list it always did.
 
 use std::collections::BTreeMap;
 
@@ -12,6 +13,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, row, text};
 use systemprompt_ui_components::typography::TextRole;
 
+use super::super::account_menu::AccountMenu;
 use super::super::{SizeClass, row_height, strings};
 use super::leaf_inset;
 use crate::governance::stale_line;
@@ -24,12 +26,15 @@ pub enum MoreRows {
 }
 
 /// What the list shows beyond core's rows; see the module. `load_more` is
-/// what the last row's press asks of the host.
+/// what the last row's press asks of the host. `account_menu` turns the
+/// foot's instance control into the account menu's trigger; it is drawn by
+/// [`sidebar_layered`](super::sidebar_layered), which has the overlay layer.
 pub struct ListExtras<S> {
     pub pending: BTreeMap<SessionId, u32>,
     pub stale: Option<(Ago, String)>,
     pub more: Option<MoreRows>,
     pub load_more: Option<fn(&mut S)>,
+    pub account_menu: Option<AccountMenu<S>>,
 }
 
 impl<S> Default for ListExtras<S> {
@@ -39,6 +44,7 @@ impl<S> Default for ListExtras<S> {
             stale: None,
             more: None,
             load_more: None,
+            account_menu: None,
         }
     }
 }

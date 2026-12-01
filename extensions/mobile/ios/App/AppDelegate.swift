@@ -19,6 +19,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     ) -> Bool {
         LaunchReset.applyIfAsked()
         UNUserNotificationCenter.current().delegate = self
+        Task { await PushRegistration.reportPermission() }
         let backend = UserDefaults.standard.string(forKey: "RuneGpuBackend") ?? "metal"
         RuneHost.prewarm(metal: backend != "wgpu")
         return true

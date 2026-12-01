@@ -4,6 +4,7 @@
 //! tested without a runtime or a window.
 
 use std::path::PathBuf;
+use std::time::Duration;
 
 use systemprompt_device::accounts::{AccountsSnapshot, ProbeResult};
 use systemprompt_device::protocol::ids::AccountId;
@@ -17,7 +18,14 @@ use systemprompt_harness::client::screen::composer::Submission;
 use systemprompt_harness::client::screen::destinations::DestinationsModel;
 
 use super::destinations::brain::{BrainEffect, BrainEvent};
+use super::destinations::drive::{DriveEffect, DriveEvent};
+use super::destinations::governance::{GovernanceEffect, GovernanceEvent};
 use super::destinations::notifications::{NoticeEffect, NoticeEvent};
+use super::rules::{RulesEffect, RulesEvent};
+use super::settings_agents::{CatalogEffect, CatalogEvent};
+use super::settings_servers::{ServersEffect, ServersEvent};
+use super::attachments::{ComposerEffect, ComposerEvent};
+use super::edits::{EditsEffect, EditsEvent};
 
 use super::Prefs;
 
@@ -49,10 +57,26 @@ pub struct Outgoing {
 
 #[derive(Debug, Clone)]
 pub enum Effect {
+    // Why: the open session's changed files, revert, restore and rename.
+    Edits(EditsEffect),
+    // Why: the composer's files, paste and lists.
+    Composer(ComposerEffect),
     // Why: the notifications inbox's reads and marks.
     Notifications(NoticeEffect),
     // Why: the Brain page's reads and decisions.
     Brain(BrainEffect),
+    // Why: the Governance page's read of the rules and decisions.
+    Governance(GovernanceEffect),
+    // Why: the Drive page's reads, links and sync.
+    Drive(DriveEffect),
+    // Why: Settings' read and writes of the permission rules.
+    Rules(RulesEffect),
+    // Why: Settings' read of the MCP servers the engine runs.
+    Servers(ServersEffect),
+    // Why: Settings' read of the agents and skills and its default agent's save.
+    Catalog(CatalogEffect),
+    // Why: the bound on the first sync after sign-in, by its round.
+    SyncWait(u64),
     Probe(String),
     SignIn(String),
     CancelSignIn,
@@ -63,6 +87,8 @@ pub enum Effect {
     ListSessions(PathBuf),
     // Why: the system's folder dialog, for the project the sessions belong to.
     ChooseProject,
+    // Why: the system's folder dialog, for the folder the Drive syncs into.
+    ChooseDriveFolder,
     // Why: focus goes to the composer's input, with no ring, when the window
     // opens and on an empty session (NF-29).
     FocusInput,
@@ -84,12 +110,29 @@ pub enum Effect {
     SavePrefs(Prefs),
     // Why: text for the system clipboard (Settings' Copy diagnostics).
     Copy(String),
+    // Why: the palette's Quit, which ends the app as its menu would.
+    Quit,
+    // Why: the toast queue keeps no clock; the window is woken when the
+    // next shown toast's time is up.
+    WakeToasts(Duration),
+    // Why: a message's Copy reads Copied for a moment; the window is woken
+    // to clear it.
+    ForgetCopied(String),
 }
 
 #[derive(Debug, Clone)]
 pub enum Event {
+    Edits(EditsEvent),
+    Composer(ComposerEvent),
     Notifications(NoticeEvent),
     Brain(BrainEvent),
+    Governance(GovernanceEvent),
+    Drive(DriveEvent),
+    Rules(RulesEvent),
+    Servers(ServersEvent),
+    Catalog(CatalogEvent),
+    // Why: the bound of that round of the first-sync wait has passed.
+    SyncWaitElapsed(u64),
     Accounts(AccountsSnapshot),
     Sync(SyncStatus),
     // Why: `offer` is the address's discovery read as destinations, so an
@@ -120,4 +163,6 @@ pub enum Event {
     Deleted { id: SessionId, result: Result<bool, String> },
     SignedOut(Result<(), String>),
     PrefsSaved(Result<(), String>),
+    ToastsDue,
+    CopiedElapsed(String),
 }

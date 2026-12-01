@@ -20,8 +20,8 @@ use systemprompt_ui_components::typography::TextRole;
 
 use crate::composer::INPUT_KEY;
 use crate::frame::{
-    Destination, Dispatch, FrameIntent, SizeClass, TitleBarStatus, account, badge,
-    destination_row, empty_line, failed_line, row_height, tip,
+    AccountMenu, Destination, Dispatch, FrameIntent, SessionMenu, SizeClass, TitleBarStatus,
+    account, account_with_menu, badge, destination_row, empty_line, failed_line, row_height, tip,
 };
 
 // Why: the page's measure and its narrow column, in the theme's 32 pt rows:
@@ -31,25 +31,30 @@ const SIDE_IN_ROWS: f32 = 7.5;
 
 /// What the Home page shows beside the session rows: the caller's search
 /// field, the open project's name, the destinations, the account row's
-/// instance and sync, and `failed`: why the session list did not load.
-pub struct HomeParts<'a> {
+/// instance and sync, `failed`: why the session list did not load, and the
+/// account menu where the host wires it (its popup goes to the layer).
+pub struct HomeParts<'a, S> {
     pub search: Option<El>,
     pub project: Option<&'a str>,
     pub destinations: &'a [Destination],
     pub status: TitleBarStatus<'a>,
     pub signed_in: bool,
     pub failed: Option<&'a str>,
+    pub account_menu: Option<AccountMenu<S>>,
+    pub session_menu: Option<SessionMenu<'a, S>>,
 }
 
 pub fn home_page<S: 'static>(
     t: &Tokens,
     model: &SidebarModel,
-    mut parts: HomeParts<'_>,
+    mut parts: HomeParts<'_, S>,
     size: SizeClass,
     send: Dispatch<S>,
+    layer: &mut Vec<El>,
 ) -> El {
     let s = &t.layout.space;
     let field = parts.search.take();
+    let menu = parts.account_menu.take();
     let search = row()
         .key("home-search")
         .role("search")
@@ -62,8 +67,8 @@ pub fn home_page<S: 'static>(
         .grow(1.0)
         .min_h(s.none)
         .gap(s.xl)
-        .child(side(t, &parts, size, send))
-        .child(sessions(t, model, &parts, size, send));
+        .child(side(t, &parts, menu, size, send, layer))
+        .child(sessions(t, model, &parts, size, send, layer));
     let page = col()
         .key("home-column")
         .w(t.layout.row * PAGE_IN_ROWS)
@@ -99,9 +104,11 @@ fn heading(t: &Tokens, key: &str, words: &'static str, size: SizeClass) -> El {
 
 fn side<S: 'static>(
     t: &Tokens,
-    parts: &HomeParts<'_>,
+    parts: &HomeParts<'_, S>,
+    menu: Option<AccountMenu<S>>,
     size: SizeClass,
     send: Dispatch<S>,
+    layer: &mut Vec<El>,
 ) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
@@ -137,7 +144,10 @@ fn side<S: 'static>(
         .w_full()
         .focus_group()
         .children(parts.destinations.iter().map(|d| destination_row(t, d, size, send)));
-    let account = parts.signed_in.then(|| account(t, size, &parts.status, send));
+    let account = parts.signed_in.then(|| match menu {
+        Some(menu) => account_with_menu(t, size, &parts.status, menu, send, layer),
+        None => account(t, size, &parts.status, send),
+    });
     col()
         .key("home-projects")
         .w(t.layout.row * SIDE_IN_ROWS)
@@ -153,9 +163,10 @@ fn side<S: 'static>(
 fn sessions<S: 'static>(
     t: &Tokens,
     model: &SidebarModel,
-    parts: &HomeParts<'_>,
+    parts: &HomeParts<'_, S>,
     size: SizeClass,
     send: Dispatch<S>,
+    layer: &mut Vec<El>,
 ) -> El {
     let s = &t.layout.space;
     let new = ButtonProps::new("home-new-session", strings::NEW_SESSION)
@@ -178,7 +189,10 @@ fn sessions<S: 'static>(
     let body = match (parts.failed, model) {
         (Some(cause), _) => failed_line(t, cause, size, send),
         (None, SidebarModel::Empty(why)) => empty_line(t, *why, size),
-        (None, SidebarModel::Rows(rows)) => list(t, rows, parts.project, size, send),
+        (None, SidebarModel::Rows(rows)) => {
+            let at = Listing { project: parts.project, menu: parts.session_menu };
+            list(t, rows, at, size, send, layer)
+        },
     };
     col()
         .key("home-sessions")
@@ -191,12 +205,19 @@ fn sessions<S: 'static>(
         .child(body)
 }
 
+// Why: what each row of the list shares: the project and the session menu.
+struct Listing<'a, S> {
+    project: Option<&'a str>,
+    menu: Option<SessionMenu<'a, S>>,
+}
+
 fn list<S: 'static>(
     t: &Tokens,
     rows: &[SidebarRow],
-    project: Option<&str>,
+    at: Listing<'_, S>,
     size: SizeClass,
     send: Dispatch<S>,
+    layer: &mut Vec<El>,
 ) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
@@ -209,7 +230,8 @@ fn list<S: 'static>(
         match entry {
             SidebarRow::Header(day) => days.push((*day, Vec::new())),
             SidebarRow::Session(session) if session.depth == 0 => {
-                let el = motion::staggered(t, row::session(t, session, project, size, send), index);
+                let drawn = row::session(t, session, at.project, size, send, at.menu, layer);
+                let el = motion::staggered(t, drawn, index);
                 index += 1;
                 match days.last_mut() {
                     Some((_, list)) => list.push(el),

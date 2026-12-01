@@ -9,5 +9,5 @@
 # States the tour cannot put the app in on this machine. The manifest mode
 # honours these and fails on one captured in every theme it needs (the entry
 # is then stale).
-unreached shell.home second_brand: the app does not apply an instance's brand yet (the design module has one token set), so no second brand can be drawn whatever the instance serves
-unreached sign_in.restore restoring: on the pinned emulator the restore finishes before a uiautomator dump can read the window; the instrumented restore test asserts no sign-in screen is drawn during it
+unreached shell.home second_brand: the phone shell draws the one embedded theme (ui-phone entry::install_theme installs Embedded::Systemprompt) and applies no instance brand, so no second brand can be drawn whatever the instance serves
+unreached sign_in.restore restoring: on the pinned emulator the restore finishes before a uiautomator dump can read the window; the device proof KeystoreSealerTest restores a sealed sign-in in a new process, and core mobile-feature-tests runs the restore on the host

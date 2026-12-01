@@ -1,5 +1,6 @@
 //! The rows between the voices: day separators, the token count under a
-//! reply (one muted line in tabular figures, shown on hover or focus of its
+//! reply (one muted line in tabular figures, short with the exact count in
+//! its tooltip, shown on hover or focus of its
 //! reply on a desktop and left to the inspector on a phone), the way to
 //! earlier history, the
 //! compaction notice, and a reply that ended in an error with its way on.
@@ -31,15 +32,23 @@ pub fn usage(t: &Tokens, message: &str, total: u64, size: SizeClass) -> Option<E
         return None;
     }
     let k = &t.kit;
-    let words = strings::tokens(total);
+    // Why: the line is short (`20k tokens`); the exact count is its name and
+    // its tooltip.
+    let exact = strings::tokens(total);
+    let short = if total < THOUSAND {
+        exact.clone()
+    } else {
+        strings::thousands_of_tokens(total)
+    };
     let line = row()
         .key("usage")
         .role("text")
-        .label(words.clone())
+        .label(exact.clone())
+        .help(exact)
         .w_full()
         .hover_group_shared(message.to_owned())
         .child(
-            text(words)
+            text(short)
                 .key("usage-count")
                 .font(look::tabular(TextRole::Meta.style(t, size)))
                 .color(k.c.text_muted)
@@ -122,3 +131,6 @@ pub fn error<S: 'static>(
     }
     el
 }
+
+// Why: under a thousand the exact count is already short.
+const THOUSAND: u64 = 1_000;

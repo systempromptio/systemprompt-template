@@ -1,24 +1,53 @@
-// Push on iOS: the device token APNs issues reaches the phone (and through it
-// the instance's push registration) as lowercase hexadecimal. The instance
-// sends a background push carrying only `notification_id` and `category`;
-// the app shows its own line for the category, and a tap on it opens the
-// matching destination in the phone.
+// Push on iOS: whether the app may post notifications reaches the phone at
+// launch, on return to the foreground and after the phone asks; the device
+// token APNs issues reaches it (and through it the instance's push
+// registration) as lowercase hexadecimal. The instance sends a background
+// push carrying only `notification_id` and `category`; the app shows its own
+// line for the category, and a tap on it opens the route it names in the
+// phone (`approvals`, or `inbox/notification/<id>`).
 
 import UIKit
 import UserNotifications
 
+private func authorization() async -> UNAuthorizationStatus {
+    await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+}
+
 @MainActor
 enum PushRegistration {
-    /// Registers for remote notifications, which a background push needs
-    /// without any permission, and asks once to show the app's own lines.
-    static func request() {
+    /// Registers for remote notifications; the phone asks once the app may
+    /// post them, and a background push needs no permission at all.
+    static func registerForToken() {
         UIApplication.shared.registerForRemoteNotifications()
+    }
+
+    /// Asks once whether the app may post notifications, then reports it.
+    static func askPermission() {
         Task {
             do {
                 _ = try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound])
             } catch {
                 NSLog("Mobile: notification permission was not asked: %@", "\(error)")
             }
+            await reportPermission()
+        }
+    }
+
+    /// Tells the phone whether the app may post notifications now.
+    static func reportPermission() async {
+        let code: UInt8 =
+            switch await authorization() {
+            case .authorized, .provisional, .ephemeral: 0
+            case .notDetermined: 1
+            default: 2
+            }
+        sp_ui_phone_push_permission(code)
+        PhoneShell.wake()
+    }
+
+    static func openSettings() {
+        if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+            UIApplication.shared.open(url)
         }
     }
 }
@@ -40,10 +69,14 @@ enum PhoneShell {
         controller?.wake()
     }
 
-    static func notificationOpened(id: String, category: String) {
-        id.withCString { id in
-            category.withCString { sp_ui_phone_notification_opened(id, $0) }
-        }
+    /// The route a tapped notification names: its own `route` when it
+    /// carries one, else Approvals for an approval and the notification in
+    /// the inbox for anything else.
+    static func notificationOpened(route: String?, id: String, category: String) {
+        let named =
+            route
+            ?? (category == "approval" ? "approvals" : (id.isEmpty ? "inbox" : "inbox/notification/\(id)"))
+        named.withCString { sp_ui_phone_open_route($0) }
         wake()
     }
 }
@@ -91,8 +124,9 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
         didReceive response: UNNotificationResponse
     ) async {
         let info = response.notification.request.content.userInfo
+        let route = info["route"] as? String
         let id = info["notification_id"] as? String ?? ""
         let category = info["category"] as? String ?? "notification"
-        await PhoneShell.notificationOpened(id: id, category: category)
+        await PhoneShell.notificationOpened(route: route, id: id, category: category)
     }
 }

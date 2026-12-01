@@ -24,6 +24,13 @@
 #   {"gone": "KEY", "timeout": 15}           until it is not
 #   {"until": "busy", "is": false, "timeout": 120}  until a state field has a value
 #   {"text": "..."}  {"key": "Enter"}        typed into the focused field
+#   {"chord": "Mod+K"}                       a key with its modifiers (Mod is Ctrl
+#                                            here, Command on macOS), to the window
+#   {"if": "KEY", "timeout": 5, "then": [...], "else": [...]}
+#                                            runs one list by whether the part is
+#                                            drawn (within timeout, default now);
+#                                            a destination the instance does not
+#                                            admit is drawn as unavailable-ID
 #   {"size": "800x700"}                      resize the window, in points
 #   {"sleep": 1.5}
 # A step that cannot be done (a part never drawn) fails the segment after a
@@ -32,6 +39,11 @@
 #   walk.ps1 -Exe harness.exe -DataRoot DIR -Out DIR -Script steps\10-home.json
 #            [-Workspace DIR] [-Size 1200x800] [-Theme dark|light]
 #            [-Renderer cpu|gpu|auto] [-Material mica|micaalt|acrylic|none] [-OnScreen]
+#            [-ReduceTransparency] [-ReduceMotion]
+# -ReduceTransparency starts the copy with RUNE_REDUCE_TRANSPARENCY=1, which
+# Rune reads as the system's Reduce Transparency for that process alone.
+# -ReduceMotion starts the copy with HARNESS_REDUCE_MOTION=1, which the
+# window reads once at start and holds over the system's Reduce Motion.
 # -OnScreen raises the copy to the front and reads its frames from the
 # screen region it covers: DWM materials (Mica, Acrylic) are drawn only for
 # the foreground window and are not in what PrintWindow returns.
@@ -48,7 +60,9 @@ param(
     [string]$Renderer = "",
     [string]$Material = "",
     [string]$Login = "",
-    [switch]$OnScreen
+    [switch]$OnScreen,
+    [switch]$ReduceTransparency,
+    [switch]$ReduceMotion
 )
 $ErrorActionPreference = "Stop"
 
@@ -115,6 +129,8 @@ if ($Theme) { $list += @("--theme", $Theme) }
 $env:HARNESS_LOG = "debug"
 if ($Renderer) { $env:HARNESS_RENDERER = $Renderer } else { Remove-Item Env:HARNESS_RENDERER -ErrorAction SilentlyContinue }
 if ($Material) { $env:HARNESS_MATERIAL = $Material } else { Remove-Item Env:HARNESS_MATERIAL -ErrorAction SilentlyContinue }
+if ($ReduceTransparency) { $env:RUNE_REDUCE_TRANSPARENCY = "1" } else { Remove-Item Env:RUNE_REDUCE_TRANSPARENCY -ErrorAction SilentlyContinue }
+if ($ReduceMotion) { $env:HARNESS_REDUCE_MOTION = "1" } else { Remove-Item Env:HARNESS_REDUCE_MOTION -ErrorAction SilentlyContinue }
 $started = Get-Date
 $p = Start-Process -FilePath $Exe -ArgumentList $list -RedirectStandardOutput $stdoutFile -RedirectStandardError $stderrFile -PassThru
 function Note([string]$line) {
@@ -248,28 +264,37 @@ function Command($object) {
 }
 function Limit($step, [double]$default) { if ($step.PSObject.Properties.Name -contains "timeout") { return [double]$step.timeout } else { return $default } }
 
-$stalls = 0
-$result = "PASS"
-$code = 0
-if (-not $Script) {
-    Start-Sleep -Seconds 4
-    Shot "window"
-} else {
-    $steps = Get-Content -Raw -Encoding UTF8 $Script | ConvertFrom-Json
-    $n = 0
-    foreach ($step in $steps) {
-        $n += 1
-        if ($p.HasExited) { $result = "FAIL the app exited at step $n, code $($p.ExitCode)"; $code = 1; break }
+function Drawn([string]$key, [double]$timeout) {
+    if ($timeout -le 0) { return ($null -ne (Part $key)) }
+    return (Await { $null -ne (Part $key) } $timeout)
+}
+# Why: a step list runs in order and stops at the first step that cannot be
+# done; "if" runs one of two lists by whether a part is drawn, so a segment
+# passes over a destination the instance does not admit instead of failing.
+function Run($list) {
+    foreach ($step in $list) {
+        $script:n += 1
+        $n = $script:n
+        if ($p.HasExited) { return "FAIL the app exited at step $n, code $($p.ExitCode)" }
         $verbs = $step.PSObject.Properties.Name
         $problem = ""
         if ($verbs -contains "shot") { Start-Sleep -Milliseconds 350; Shot $step.shot }
         elseif ($verbs -contains "burst") {
             for ($k = 0; $k -lt [int]$step.count; $k++) { Shot ("{0}-{1:00}" -f $step.burst, $k); Start-Sleep -Milliseconds ([int]$step.ms) }
         }
+        elseif ($verbs -contains "if") {
+            $key = $step.if
+            $branch = if (Drawn $key (Limit $step 0)) { "then" } else { "else" }
+            Note "if ${key}: $branch"
+            if ($verbs -contains $branch) {
+                $inner = Run $step.$branch
+                if ($inner) { return $inner }
+            }
+        }
         elseif ($verbs -contains "tap") { $problem = Tap $step.tap }
         elseif ($verbs -contains "wait") {
             $key = $step.wait
-            if (-not (Await { $null -ne (Part $key) } (Limit $step 15))) { $problem = "part $key was not drawn in time" } else { Note "wait $key" }
+            if (-not (Drawn $key (Limit $step 15))) { $problem = "part $key was not drawn in time" } else { Note "wait $key" }
         }
         elseif ($verbs -contains "gone") {
             $key = $step.gone
@@ -281,6 +306,7 @@ if (-not $Script) {
         }
         elseif ($verbs -contains "text") { Command @{ text = $step.text }; Note "text ($($step.text.Length) characters)" }
         elseif ($verbs -contains "key") { Command @{ key = $step.key }; Note "key $($step.key)" }
+        elseif ($verbs -contains "chord") { Command @{ chord = $step.chord }; Note "chord $($step.chord)" }
         elseif ($verbs -contains "size") {
             $wh = $step.size.Split("x")
             [WalkWin]::SetWindowPos($hwnd, [IntPtr]::Zero, 0, 0, [int]([double]$wh[0] * $scale), [int]([double]$wh[1] * $scale), ($flags -bor 0x0002)) | Out-Null
@@ -288,8 +314,22 @@ if (-not $Script) {
         }
         elseif ($verbs -contains "sleep") { Start-Sleep -Milliseconds ([int]([double]$step.sleep * 1000)) }
         else { $problem = "step $n has no known verb" }
-        if ($problem) { Note "step $n failed: $problem"; Shot "error"; $result = "FAIL step $n, $problem"; $code = 1; break }
+        if ($problem) { Note "step $n failed: $problem"; Shot "error"; return "FAIL step $n, $problem" }
     }
+    return ""
+}
+
+$stalls = 0
+$n = 0
+$result = "PASS"
+$code = 0
+if (-not $Script) {
+    Start-Sleep -Seconds 4
+    Shot "window"
+} else {
+    $steps = Get-Content -Raw -Encoding UTF8 $Script | ConvertFrom-Json
+    $outcome = Run $steps
+    if ($outcome) { $result = $outcome; $code = 1 }
 }
 [WalkWin]::Rest()
 if (-not $p.HasExited) {

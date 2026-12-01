@@ -8,7 +8,7 @@ use systemprompt_models::agui::{AgUiEvent, MessageRole};
 
 use super::queue::stream_connection;
 use super::words::{fault_words, phase};
-use crate::model::{ChatLine, ChatModel, HeldCard, SessionRow, Tone};
+use crate::model::{ChatLine, ChatModel, HeldCard, HistoryModel, SessionRow, Tone};
 use crate::state::PhoneState;
 
 const fn status_tone(status: &ConversationStatus) -> Tone {
@@ -24,6 +24,11 @@ const fn status_tone(status: &ConversationStatus) -> Tone {
 }
 
 pub(super) fn history(s: &mut PhoneState, snapshot: &ChatHistorySnapshot) {
+    s.history = HistoryModel {
+        phase: phase(&snapshot.phase),
+        agent: snapshot.agent.as_ref().map(ToString::to_string),
+        more: snapshot.has_more,
+    };
     s.sessions = snapshot
         .conversations
         .iter()

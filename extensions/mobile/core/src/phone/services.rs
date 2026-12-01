@@ -82,8 +82,8 @@ pub(super) fn emit(event: PhoneEvent) {
     sink(event);
 }
 
-/// Routes every event to `sink` from now on, the ones waiting first.
-/// A later call replaces the sink (the activity was created again).
+// Why: events raised before the activity exists wait in the hub; a later
+// call replaces the sink because the activity was created again.
 pub fn deliver_to(sink: impl Fn(PhoneEvent) + Send + Sync + 'static) {
     let sink: Sink = Arc::new(sink);
     let waiting = {
@@ -109,7 +109,6 @@ pub fn install_phone_services(services: Arc<dyn PhoneServices>) {
     *SERVICES.lock().unwrap_or_else(PoisonError::into_inner) = Some(services);
 }
 
-/// The code the camera read, or none when the scan ended without one.
 #[uniffi::export]
 pub fn pairing_code_scanned(code: Option<String>) {
     emit(PhoneEvent::PairingCode(code));
@@ -127,21 +126,20 @@ pub fn dictation_changed(report: DictationReport) {
     emit(PhoneEvent::Dictation(report));
 }
 
-/// The provider's token (FCM on Android), or none when this build links no
-/// provider or the provider gave none.
+// Why: none is a real answer: this build links no push provider, or the
+// provider gave no token.
 #[uniffi::export]
 pub fn push_token_issued(token: Option<String>) {
     emit(PhoneEvent::PushToken(token));
 }
 
-/// Whether the app may post notifications, reported when the activity
-/// starts, each time it comes back to the front and after the prompt.
+// Why: reported on start, on every return to the front and after the
+// prompt, because the person can change it in system settings meanwhile.
 #[uniffi::export]
 pub fn push_permission_changed(permission: PushPermission) {
     emit(PhoneEvent::PushPermission(permission));
 }
 
-/// The route a notification the person opened names.
 #[uniffi::export]
 pub fn route_opened(route: String) {
     emit(PhoneEvent::OpenRoute(route));

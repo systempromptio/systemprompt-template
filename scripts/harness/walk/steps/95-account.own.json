@@ -1,0 +1,15 @@
+[
+ {"wait":"new-session","timeout":30},
+ {"sleep":2},
+ {"chord":"Mod+K"},
+ {"until":"palette","is":true,"timeout":10},
+ {"wait":"palette-search"},
+ {"text":"sign out"},
+ {"sleep":0.8},
+ {"shot":"01-palette-sign-out"},
+ {"tap":"palette-option-SignOut"},
+ {"until":"gate","is":true,"timeout":30},
+ {"wait":"signin","timeout":30},
+ {"sleep":1.5},
+ {"shot":"02-gate"}
+]

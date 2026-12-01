@@ -9,7 +9,7 @@ use systemprompt_screens::config::{Action, Rule};
 use systemprompt_ui_components::theme::Embedded;
 use systemprompt_ui_components::theme::rune::TextEdit;
 
-use super::{SettingsSection, ThemeChoice};
+use super::{SettingsCatalog, SettingsSection, ThemeChoice};
 use crate::governance::{LiveLine, PageLoad, PolicySource};
 use crate::transcript::RowRef;
 
@@ -105,14 +105,34 @@ pub struct AboutFacts {
     pub core: String,
 }
 
+/// What the host offers: the sections it lists, in the view's order, and
+/// whether the brand can be chosen (not when the brand is fixed per
+/// process). The default offers every section and the brand chooser.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SettingsOffers<'a> {
+    pub sections: &'a [SettingsSection],
+    pub brand: bool,
+}
+
+impl Default for SettingsOffers<'_> {
+    fn default() -> Self {
+        Self {
+            sections: &SettingsSection::ALL,
+            brand: true,
+        }
+    }
+}
+
 /// Everything the settings page draws from.
 pub struct SettingsModel<'a> {
+    pub offers: SettingsOffers<'a>,
     pub section: Option<SettingsSection>,
     pub load: PageLoad,
     pub account: &'a AccountFacts,
     pub models: &'a [ModelChoice],
     pub default_model: Option<RowRef>,
     pub rules: &'a [RuleRow],
+    pub catalog: &'a SettingsCatalog,
     pub draft: &'a RuleDraft,
     pub theme: ThemeChoice,
     pub brand: Embedded,

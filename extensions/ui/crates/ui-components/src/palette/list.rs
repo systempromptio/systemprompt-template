@@ -22,6 +22,7 @@ pub struct Ctx<S> {
     pub label: String,
     pub access: fn(&mut S) -> &mut PaletteState,
     pub intent: Rc<OnIntent<S>>,
+    pub on_close: fn(&mut S),
 }
 
 // Why: The search field, focused when the palette opens. Up and Down move
@@ -34,6 +35,7 @@ pub fn field<S: 'static>(
 ) -> El {
     let t = &ctx.t;
     let (access, intent, key) = (ctx.access, ctx.intent.clone(), ctx.key.clone());
+    let on_close = ctx.on_close;
     let input = TextInput::new(&state.search)
         .plain()
         .leading_icon(t.kit.glyph.search)
@@ -47,7 +49,10 @@ pub fn field<S: 'static>(
             let p = access(s);
             let n = ids.len();
             match ev.key {
-                Key::Escape => p.close(),
+                Key::Escape => {
+                    p.close();
+                    on_close(s);
+                },
                 Key::Down if n > 0 => {
                     p.active = (p.active + 1) % n;
                     tx.scroll_into_view(option_key(&key, &ids[p.active]));

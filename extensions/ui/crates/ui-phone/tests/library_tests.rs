@@ -1,8 +1,10 @@
 // The inbox, the documents and the preferences.
 
 use systemprompt_ui_phone::components::theme::rune::TextEdit;
-use systemprompt_ui_phone::model::{CommentLine, DocRow, InboxRow, ListPhase, ThemeWord};
-use systemprompt_ui_phone::{Intent, Screen};
+use systemprompt_ui_phone::model::{
+    CommentLine, DocRow, InboxRow, ListPhase, PushRegistration, ThemeWord,
+};
+use systemprompt_ui_phone::{Effect, Intent, PushPermission, Screen};
 
 use crate::support::{COMPACT, find, has, minutes_ago, run, settle, signed_in, tap, words};
 
@@ -63,14 +65,6 @@ fn a_document_opens_and_a_refused_comment_keeps_its_draft() {
         },
     ];
     let mut rt = run(state, COMPACT, false);
-    let folder = find(&rt, "doc-f1");
-    assert_eq!(folder.role, "button", "a folder opens like a document");
-    tap(&mut rt, "doc-f1");
-    assert!(
-        rt.state
-            .sent
-            .contains(&Intent::OpenFolder(Some("f1".to_owned())))
-    );
     tap(&mut rt, "doc-d1");
     settle(&mut rt);
     assert_eq!(rt.state.routes.top(), &Screen::Document("d1".to_owned()));
@@ -128,20 +122,121 @@ fn preferences_choose_a_scheme_and_sign_out() {
 }
 
 #[test]
-fn inside_a_folder_a_row_leads_back_to_all_documents() {
+fn the_inbox_asks_for_notifications_and_shows_where_they_stand() {
+    let (mut state, platform) = signed_in(COMPACT);
+    state.routes.reset(Screen::Inbox);
+    state.inbox.phase = ListPhase::Empty;
+    let mut rt = run(state, COMPACT, false);
+    assert!(!has(&rt, "push-ask"), "no line before the device says");
+    rt.update(|s, _| s.push_permission(PushPermission::NotAsked));
+    rt.frame(1.0 / 60.0);
+    tap(&mut rt, "action");
+    assert!(
+        platform
+            .effects()
+            .contains(&Effect::PushPermissionRequested)
+    );
+    rt.update(|s, _| s.push_permission(PushPermission::Denied));
+    rt.frame(1.0 / 60.0);
+    tap(&mut rt, "action");
+    assert!(
+        platform
+            .effects()
+            .contains(&Effect::NotificationSettingsOpened)
+    );
+    rt.update(|s, _| {
+        s.push_permission(PushPermission::Granted);
+        s.inbox.push = PushRegistration::Failed {
+            cause: "The instance could not be reached.".to_owned(),
+        };
+    });
+    rt.frame(1.0 / 60.0);
+    assert!(platform.effects().contains(&Effect::PushTokenRequested));
+    assert!(has(&rt, "push-failed"));
+    rt.update(|s, _| s.inbox.push = PushRegistration::Registered);
+    rt.frame(1.0 / 60.0);
+    assert!(has(&rt, "push-registered"));
+}
+
+#[test]
+fn a_row_being_marked_says_so() {
+    let (mut state, _) = signed_in(COMPACT);
+    state.routes.reset(Screen::Inbox);
+    state.inbox.phase = ListPhase::Content;
+    state.inbox.rows = vec![InboxRow {
+        id: "n1".to_owned(),
+        title: "Run finished".to_owned(),
+        body: "Fix the build finished".to_owned(),
+        at: minutes_ago(3),
+        unread: true,
+    }];
+    state.inbox.marking = vec!["n1".to_owned()];
+    let rt = run(state, COMPACT, false);
+    assert!(has(&rt, "marking") && !has(&rt, "new"));
+}
+
+#[test]
+fn folders_open_and_go_back_and_more_documents_follow() {
     let (mut state, _) = signed_in(COMPACT);
     state.routes.reset(Screen::Documents);
     state.documents.phase = ListPhase::Content;
-    state.documents.folder = Some("f1".to_owned());
+    state.documents.more = true;
     state.documents.rows = vec![DocRow {
-        id: "d2".to_owned(),
-        name: "Q3 plan".to_owned(),
-        folder: false,
+        id: "f1".to_owned(),
+        name: "Plans".to_owned(),
+        folder: true,
         updated_at: None,
     }];
     let mut rt = run(state, COMPACT, false);
-    tap(&mut rt, "documents-top");
-    assert_eq!(rt.state.sent, vec![Intent::OpenFolder(None)]);
+    tap(&mut rt, "doc-f1");
+    tap(&mut rt, "more-documents");
+    assert!(has(&rt, "folder-up"));
+    assert!(words(&rt).contains("Plans"));
+    tap(&mut rt, "folder-up");
+    assert_eq!(
+        rt.state.sent,
+        vec![
+            Intent::OpenFolder(Some("f1".to_owned())),
+            Intent::MoreDocuments,
+            Intent::OpenFolder(None)
+        ]
+    );
+    assert!(rt.state.folders.is_empty());
+}
+
+#[test]
+fn a_document_shows_its_body_and_settles_its_comments() {
+    let (mut state, _) = signed_in(COMPACT);
+    state.routes.reset(Screen::Documents);
+    state.routes.push(Screen::Document("d1".to_owned()));
+    state.document.id = "d1".to_owned();
+    state.document.phase = ListPhase::Content;
+    state.document.body = vec!["First paragraph.".to_owned(), "Second.".to_owned()];
+    let comment = |id: &str, resolved: bool| CommentLine {
+        id: id.to_owned(),
+        author: "ada".to_owned(),
+        body: "Looks good".to_owned(),
+        at: Some(minutes_ago(5)),
+        resolved,
+    };
+    state.document.comments = vec![
+        comment("c1", false),
+        comment("c2", true),
+        comment("c3", false),
+    ];
+    state.document.settling = vec!["c3".to_owned()];
+    let mut rt = run(state, COMPACT, false);
+    assert!(has(&rt, "doc-body") && words(&rt).contains("First paragraph."));
+    tap(&mut rt, "resolve-c1");
+    tap(&mut rt, "reopen-c2");
+    tap(&mut rt, "resolve-c3");
+    assert_eq!(
+        rt.state.sent,
+        vec![
+            Intent::ResolveComment("c1".to_owned()),
+            Intent::ReopenComment("c2".to_owned())
+        ]
+    );
 }
 
 #[test]

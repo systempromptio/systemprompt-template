@@ -1,247 +1,202 @@
-// The schedules: rows with their cadence in words, the next run and the
-// pause; pause, resume and run now sent once and held in flight; the create
-// form; the list's loading, empty and failed states; and the bindings from
-// the client's snapshot.
+// The schedules destination: in the drawer after Runs, its rows with the
+// next run and a paused mark, pause, resume and run now each sent once, the
+// form that creates one, what the last change came to, an empty list as
+// one line, stale rows with when they are from, and the binding from the
+// client.
 
 use chrono::TimeDelta;
 use systemprompt_identifiers::{AgentName, ScheduledJobId};
-use systemprompt_mobile::{FeatureFault, FeaturePhase, RunSchedulesSnapshot, ScheduleOutcome};
-use systemprompt_models::sessions::{
-    ScheduleCadence, SchedulePauseReason, ScheduleState, ScheduleSummary, WorkspaceSource,
+use systemprompt_mobile::{
+    FeatureFault, FeaturePhase, RunSchedulesSnapshot, ScheduleOutcome, SchedulePauseReason,
+    ScheduleState, ScheduleSummary, WorkspaceSource,
 };
+use systemprompt_models::sessions::ScheduleCadence;
+use systemprompt_ui_phone::bind::schedules;
 use systemprompt_ui_phone::components::theme::rune::TextEdit;
-use systemprompt_ui_phone::live::Update;
-use systemprompt_ui_phone::model::{Cadence, ListPhase, NewSchedule};
-use systemprompt_ui_phone::{Destination, HapticKind, Intent, Screen, bind};
+use systemprompt_ui_phone::model::{ListPhase, ScheduleNote};
+use systemprompt_ui_phone::view::TOGGLE_KEY;
+use systemprompt_ui_phone::{Destination, HapticKind, Intent, Screen};
 
 use crate::scenes;
-
-// Tall enough that the whole open form is on screen to be tapped.
-const TALL: (f32, f32) = (390.0, 2400.0);
-const S1: &str = "0b6f2b8e-3c1d-4e5f-8a9b-0c1d2e3f4a5b";
-const S2: &str = "1c7a3d9f-4e2b-4f60-9b0c-1d2e3f4a5b6c";
-const S3: &str = "2d8b4eaf-5f3c-4071-8c1d-2e3f4a5b6c7d";
 use crate::support::{
-    COMPACT, assert_labelled, assert_touch, find, has, now, run, settle, signed_in, tap, words,
+    COMPACT, assert_labelled, assert_touch, find, has, minutes_ago, now, run, settle, signed_in,
+    tap, words,
 };
 
-#[test]
-fn rows_read_their_cadence_next_run_and_pause() {
-    let rt = run(scenes::schedules(), COMPACT, false);
-    let label = find(&rt, "schedule-s1").label.unwrap_or_default();
-    assert!(
-        label.contains("Weekdays at 09:00 UTC")
-            && label.contains("builder")
-            && label.contains("next run 30 Nov 2026, 12:00 UTC"),
-        "{label}"
-    );
-    assert!(words(&rt).contains("in 3 h"));
-    let paused = find(&rt, "schedule-s2").label.unwrap_or_default();
-    assert!(paused.contains("Paused"), "{paused}");
-    assert!(has(&rt, "pause-s1") && has(&rt, "resume-s2") && has(&rt, "run-now-s1"));
-}
+const ID: &str = "8b1f3c52-6a4e-4c2b-9f0d-2e7a5b9c1d34";
 
 #[test]
-fn pause_resume_and_run_now_are_sent() {
-    let mut rt = run(scenes::schedules(), COMPACT, false);
-    tap(&mut rt, "pause-s1");
-    tap(&mut rt, "resume-s2");
-    tap(&mut rt, "run-now-s1");
-    assert_eq!(
-        rt.state.sent,
-        vec![
-            Intent::PauseSchedule("s1".to_owned()),
-            Intent::ResumeSchedule("s2".to_owned()),
-            Intent::RunSchedule("s1".to_owned()),
-        ]
-    );
-}
-
-#[test]
-fn a_change_in_flight_is_not_sent_again() {
-    let mut state = scenes::schedules();
-    state.schedules.rows[0].changing = true;
+fn schedules_sit_in_the_drawer_after_runs_and_open_with_a_refresh() {
+    let all = Destination::ALL;
+    let runs = all.iter().position(|d| *d == Destination::Runs);
+    let schedules = all.iter().position(|d| *d == Destination::Schedules);
+    assert_eq!(schedules, runs.map(|at| at + 1));
+    assert_eq!(Screen::Schedules.key(), "screen-schedules");
+    assert_eq!(Destination::Schedules.key(), "nav-schedules");
+    let (state, _) = signed_in(COMPACT);
     let mut rt = run(state, COMPACT, false);
-    tap(&mut rt, "pause-s1");
-    tap(&mut rt, "run-now-s1");
-    assert!(rt.state.sent.is_empty(), "{:?}", rt.state.sent);
-}
-
-#[test]
-fn the_form_creates_a_schedule_with_what_was_chosen() {
-    let mut rt = run(scenes::schedules(), TALL, false);
-    assert!(!has(&rt, "schedule-name"));
-    tap(&mut rt, "schedule-new");
+    tap(&mut rt, TOGGLE_KEY);
     settle(&mut rt);
-    assert!(has(&rt, "schedule-name") && has(&rt, "schedule-prompt"));
-    assert!(!find(&rt, "schedule-create").focusable, "nothing typed yet");
-    rt.update(|s, _| {
-        s.schedule_form.name = TextEdit::new("Weekly report");
-        s.schedule_form.prompt = TextEdit::new("Summarise the week");
-    });
-    rt.frame(1.0 / 60.0);
-    tap(&mut rt, "schedule-agent-writer");
-    tap(&mut rt, "cadence-weekly");
-    assert_eq!(find(&rt, "cadence-weekly").role, "radio");
-    assert_eq!(rt.state.schedule_form.cadence, Cadence::Weekly);
-    tap(&mut rt, "schedule-create");
-    assert_eq!(
-        rt.state.sent,
-        vec![Intent::CreateSchedule(NewSchedule {
-            name: "Weekly report".to_owned(),
-            agent: "writer".to_owned(),
-            prompt: "Summarise the week".to_owned(),
-            cron: "0 0 9 * * 1".to_owned(),
-        })]
-    );
+    let label = find(&rt, "nav-schedules").label.unwrap_or_default();
+    assert!(label.contains("Schedules"), "{label}");
+    tap(&mut rt, "nav-schedules");
+    settle(&mut rt);
+    assert_eq!(rt.state.routes.root(), &Screen::Schedules);
+    assert!(rt.state.sent.contains(&Intent::Refresh(Screen::Schedules)));
+}
+
+#[test]
+fn rows_show_the_cadence_the_next_run_and_a_paused_mark() {
+    let rt = run(scenes::schedules(), COMPACT, false);
+    let first = find(&rt, "schedule-s1").label.unwrap_or_default();
     assert!(
-        rt.state.schedule_form.open,
-        "the form waits for the instance"
+        first.contains("0 6 * * *") && first.contains("next run 1 Dec 2026, 06:00 UTC"),
+        "{first}"
+    );
+    assert!(words(&rt).contains("in 21 h"));
+    let second = find(&rt, "schedule-s2").label.unwrap_or_default();
+    assert!(
+        second.contains("Paused after repeated failures"),
+        "{second}"
+    );
+    assert!(has(&rt, "schedule-s1-pause") && has(&rt, "schedule-s2-resume"));
+    assert_labelled(&rt);
+    assert_touch(&rt);
+}
+
+#[test]
+fn pause_resume_and_run_now_are_sent_once_and_run_now_is_felt() {
+    let (mut state, platform) = signed_in(COMPACT);
+    let scene = scenes::schedules();
+    state.routes.reset(Screen::Schedules);
+    state.schedules = scene.schedules;
+    let mut rt = run(state, COMPACT, false);
+    tap(&mut rt, "schedule-s1-pause");
+    tap(&mut rt, "schedule-s2-resume");
+    tap(&mut rt, "schedule-s1-run");
+    let sent = &rt.state.sent;
+    assert!(sent.contains(&Intent::PauseSchedule("s1".to_owned())));
+    assert!(sent.contains(&Intent::ResumeSchedule("s2".to_owned())));
+    assert!(sent.contains(&Intent::RunScheduleNow("s1".to_owned())));
+    assert_eq!(platform.haptics(), vec![HapticKind::Commit]);
+    rt.update(|s, _| s.schedules.rows[0].changing = true);
+    rt.frame(1.0 / 60.0);
+    let before = rt.state.sent.len();
+    tap(&mut rt, "schedule-s1-run");
+    assert_eq!(
+        rt.state.sent.len(),
+        before,
+        "a change in flight is not sent again"
     );
 }
 
 #[test]
-fn back_closes_the_form_first() {
-    let mut state = scenes::schedule_form();
-    assert!(state.back());
-    assert!(!state.schedule_form.open);
-    assert_eq!(state.schedule_form.name.text, "");
-}
-
-#[test]
-fn choosing_schedules_reads_them_and_the_states_draw() {
-    let (mut state, _) = signed_in(COMPACT);
-    state.go(Destination::Schedules);
-    assert_eq!(state.routes.top(), &Screen::Schedules);
-    assert_eq!(state.outbox, vec![Intent::Refresh(Screen::Schedules)]);
-    let rt = run(state, COMPACT, false);
-    assert!(has(&rt, "skeleton"), "loading draws the skeleton");
-    let (mut state, _) = signed_in(COMPACT);
+fn the_form_creates_a_schedule_once_and_is_felt() {
+    let (mut state, platform) = signed_in(COMPACT);
+    state.chat.agents = vec!["builder".to_owned(), "writer".to_owned()];
     state.routes.reset(Screen::Schedules);
     state.schedules.phase = ListPhase::Empty;
-    let rt = run(state, COMPACT, false);
-    assert!(words(&rt).contains("No schedules yet."));
-    assert!(
-        has(&rt, "schedule-new"),
-        "an empty list still offers a new one"
-    );
-    let (mut state, _) = signed_in(COMPACT);
-    state.routes.reset(Screen::Schedules);
-    state.schedules.phase = ListPhase::Error {
-        cause: "The instance answered with an error (500). Try again.".to_owned(),
-        offline: false,
+    let mut rt = run(state, COMPACT, false);
+    assert!(has(&rt, "empty"), "an empty list is one line");
+    tap(&mut rt, "new-schedule");
+    assert!(has(&rt, "schedule-create") && has(&rt, "schedule-agent-writer"));
+    tap(&mut rt, "schedule-agent-writer");
+    rt.update(|s, _| {
+        s.schedule_draft.name = TextEdit::new("Nightly check");
+        s.schedule_draft.prompt = TextEdit::new("Check the dependencies");
+        s.schedule_draft.cron = TextEdit::new("0 6 * * *");
+    });
+    rt.frame(1.0 / 60.0);
+    tap(&mut rt, "schedule-create");
+    let create = Intent::CreateSchedule {
+        name: "Nightly check".to_owned(),
+        agent: "writer".to_owned(),
+        prompt: "Check the dependencies".to_owned(),
+        cron: "0 6 * * *".to_owned(),
     };
-    let rt = run(state, COMPACT, false);
-    assert!(has(&rt, "error") && !has(&rt, "schedule-new"));
+    assert!(rt.state.sent.contains(&create));
+    assert_eq!(platform.haptics(), vec![HapticKind::Commit]);
+    let before = rt.state.sent.len();
+    tap(&mut rt, "schedule-create");
+    assert_eq!(
+        rt.state.sent.len(),
+        before,
+        "a create in flight is not sent again"
+    );
+    assert!(rt.state.back(), "back puts the form away");
+    assert!(!rt.state.schedule_draft.open);
 }
 
 #[test]
-fn every_schedules_control_is_labelled_and_touch_sized() {
-    for dark in [false, true] {
-        for scene in [scenes::schedules, scenes::schedule_form] {
-            let mut rt = run(scene(), COMPACT, dark);
-            settle(&mut rt);
-            assert_labelled(&rt);
-            assert_touch(&rt);
-        }
-    }
+fn what_the_last_change_came_to_is_shown() {
+    let mut rt = run(scenes::schedules(), COMPACT, false);
+    assert!(has(&rt, "schedule-fired"));
+    rt.update(|s, _| {
+        s.schedules.note = Some(ScheduleNote::Saved {
+            name: "Weekly report".to_owned(),
+        });
+    });
+    rt.frame(1.0 / 60.0);
+    assert!(words(&rt).contains("Weekly report is saved."));
+    rt.update(|s, _| {
+        s.schedules.note = Some(ScheduleNote::Refused {
+            why: "A limit of the instance refused this.".to_owned(),
+        });
+    });
+    rt.frame(1.0 / 60.0);
+    assert!(has(&rt, "schedule-refused"));
 }
 
-fn summary(id: &str, state: ScheduleState) -> ScheduleSummary {
+#[test]
+fn stale_schedules_keep_their_rows_with_a_refresh() {
+    let mut state = scenes::schedules();
+    state.schedules.phase = ListPhase::Stale {
+        since: minutes_ago(10),
+        why: "The instance could not be reached.".to_owned(),
+    };
+    let rt = run(state, COMPACT, false);
+    assert!(has(&rt, "stale") && has(&rt, "schedule-s1"));
+    let stale = words(&rt);
+    assert!(stale.contains("Shown from 10 min ago"), "{stale}");
+}
+
+fn summary(state: ScheduleState) -> ScheduleSummary {
     ScheduleSummary {
-        id: ScheduledJobId::try_new(id).expect("a schedule id"),
-        name: "Morning triage".to_owned(),
+        id: ScheduledJobId::try_new(ID).expect("a schedule id"),
+        name: "Nightly check".to_owned(),
         agent: AgentName::try_new("builder").expect("an agent name"),
         workspace: WorkspaceSource::None,
         cadence: ScheduleCadence {
-            cron: "0 30 8 * * 1-5".to_owned(),
+            cron: "0 6 * * *".to_owned(),
         },
         state,
-        next_fire_at: Some(now() + TimeDelta::hours(1)),
+        next_fire_at: Some(now() + TimeDelta::hours(21)),
         last_fired_at: None,
-        created_at: now(),
-    }
-}
-
-fn snapshot(
-    changing: Vec<Option<ScheduledJobId>>,
-    last: Option<ScheduleOutcome>,
-) -> RunSchedulesSnapshot {
-    RunSchedulesSnapshot {
-        phase: FeaturePhase::Content,
-        schedules: vec![
-            summary(S1, ScheduleState::Active),
-            summary(
-                S2,
-                ScheduleState::Paused {
-                    reason: SchedulePauseReason::RepeatedFailure,
-                },
-            ),
-        ],
-        changing,
-        last_change: last,
-        refreshed_at: None,
+        created_at: minutes_ago(60),
     }
 }
 
 #[test]
-fn a_snapshot_reads_as_rows_in_words() {
-    let s1 = ScheduledJobId::try_new(S1).expect("a schedule id");
-    let model = bind::schedules(&snapshot(
-        vec![Some(s1.clone()), None],
-        Some(ScheduleOutcome::Refused {
-            schedule: Some(s1),
+fn the_binding_reads_state_changes_in_flight_and_the_last_change() {
+    let id = ScheduledJobId::try_new(ID).expect("a schedule id");
+    let snapshot = RunSchedulesSnapshot {
+        phase: FeaturePhase::Content,
+        schedules: vec![summary(ScheduleState::Paused {
+            reason: SchedulePauseReason::ByOwner,
+        })],
+        changing: vec![Some(id.clone()), None],
+        last_change: Some(ScheduleOutcome::Refused {
+            schedule: Some(id),
             fault: FeatureFault::PolicyDenied,
         }),
-    ));
+        refreshed_at: None,
+    };
+    let model = schedules(&snapshot);
     assert_eq!(model.phase, ListPhase::Content);
-    assert_eq!(model.rows[0].cadence, "Weekdays at 08:30 UTC");
-    assert!(model.rows[0].changing && !model.rows[1].changing);
-    assert_eq!(
-        model.rows[1].paused.as_deref(),
-        Some("Paused after failing repeatedly")
-    );
     assert!(model.creating, "a None in changing is a create in flight");
-    assert!(
-        model
-            .fault
-            .as_deref()
-            .is_some_and(|why| why.contains("policy"))
-    );
-}
-
-#[test]
-fn a_saved_create_closes_the_form() {
-    let mut state = scenes::schedule_form();
-    state.schedules.creating = true;
-    let saved = ScheduleOutcome::Saved {
-        schedule: ScheduledJobId::try_new(S3).expect("a schedule id"),
-    };
-    bind::apply(
-        &mut state,
-        Update::Schedules(snapshot(Vec::new(), Some(saved))),
-    );
-    assert!(!state.schedule_form.open);
-    assert!(
-        state
-            .announcements
-            .contains(&"Schedule created.".to_owned())
-    );
-}
-
-#[test]
-fn a_refusal_plays_the_refused_haptic_once() {
-    let (mut state, platform) = signed_in(COMPACT);
-    let refused = || {
-        Update::Schedules(snapshot(
-            Vec::new(),
-            Some(ScheduleOutcome::Refused {
-                schedule: None,
-                fault: FeatureFault::PolicyDenied,
-            }),
-        ))
-    };
-    bind::apply(&mut state, refused());
-    bind::apply(&mut state, refused());
-    assert_eq!(platform.haptics(), vec![HapticKind::Refused]);
+    let row = &model.rows[0];
+    assert!(row.changing);
+    assert_eq!(row.paused.as_deref(), Some("Paused"));
+    assert_eq!(row.agent, "builder");
+    assert!(matches!(model.note, Some(ScheduleNote::Refused { .. })));
 }

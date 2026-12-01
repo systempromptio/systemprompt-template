@@ -1,12 +1,11 @@
-//! The schedules: each in words, with what is in flight and what the last
-//! change did.
+//! The schedules: rows with their cadence and state, what the last change
+//! came to, and the form cleared once a create is saved.
 
-use systemprompt_mobile::{RunSchedulesSnapshot, ScheduleOutcome};
+use systemprompt_mobile::{RunSchedulesSnapshot, ScheduleOutcome, ScheduledJobId};
 use systemprompt_models::sessions::{SchedulePauseReason, ScheduleState, ScheduleSummary};
 
 use super::words::{fault_words, phase};
-use crate::clock::cadence;
-use crate::model::{ScheduleRow, SchedulesModel};
+use crate::model::{ScheduleDraft, ScheduleNote, ScheduleRow, SchedulesModel};
 use crate::platform::HapticKind;
 use crate::state::PhoneState;
 
@@ -18,42 +17,52 @@ const fn paused_words(state: &ScheduleState) -> Option<&'static str> {
         } => Some("Paused"),
         ScheduleState::Paused {
             reason: SchedulePauseReason::RepeatedFailure,
-        } => Some("Paused after failing repeatedly"),
+        } => Some("Paused after repeated failures"),
     }
 }
 
 fn row(summary: &ScheduleSummary, snapshot: &RunSchedulesSnapshot) -> ScheduleRow {
     ScheduleRow {
-        id: summary.id.to_string(),
+        id: summary.id.as_str().to_owned(),
         name: summary.name.clone(),
         agent: summary.agent.to_string(),
-        cadence: cadence(&summary.cadence.cron),
-        next_at: summary.next_fire_at,
+        cadence: summary.cadence.cron.clone(),
         paused: paused_words(&summary.state).map(str::to_owned),
+        next_at: summary.next_fire_at,
+        last_at: summary.last_fired_at,
         changing: snapshot
             .changing
             .iter()
-            .any(|changing| changing.as_ref() == Some(&summary.id)),
+            .flatten()
+            .any(|id| *id == summary.id),
+    }
+}
+
+fn name_of(snapshot: &RunSchedulesSnapshot, schedule: &ScheduledJobId) -> String {
+    snapshot
+        .schedules
+        .iter()
+        .find(|summary| summary.id == *schedule)
+        .map_or_else(|| "The schedule".to_owned(), |summary| summary.name.clone())
+}
+
+fn note(snapshot: &RunSchedulesSnapshot, outcome: &ScheduleOutcome) -> ScheduleNote {
+    match outcome {
+        ScheduleOutcome::Saved { schedule } => ScheduleNote::Saved {
+            name: name_of(snapshot, schedule),
+        },
+        ScheduleOutcome::Fired { schedule, run } => ScheduleNote::Fired {
+            name: name_of(snapshot, schedule),
+            run: run.context_id.to_string(),
+        },
+        ScheduleOutcome::Refused { fault, .. } => ScheduleNote::Refused {
+            why: fault_words(fault),
+        },
     }
 }
 
 #[must_use]
 pub fn schedules(snapshot: &RunSchedulesSnapshot) -> SchedulesModel {
-    let name_of = |schedule: &systemprompt_identifiers::ScheduledJobId| {
-        snapshot
-            .schedules
-            .iter()
-            .find(|summary| summary.id == *schedule)
-            .map_or_else(|| "the schedule".to_owned(), |summary| summary.name.clone())
-    };
-    let (fault, started) = match &snapshot.last_change {
-        Some(ScheduleOutcome::Refused { fault, .. }) => (Some(fault_words(fault)), None),
-        Some(ScheduleOutcome::Fired { schedule, .. }) => (
-            None,
-            Some(format!("Started a run from {}.", name_of(schedule))),
-        ),
-        Some(ScheduleOutcome::Saved { .. }) | None => (None, None),
-    };
     SchedulesModel {
         phase: phase(&snapshot.phase),
         rows: snapshot
@@ -61,35 +70,40 @@ pub fn schedules(snapshot: &RunSchedulesSnapshot) -> SchedulesModel {
             .iter()
             .map(|summary| row(summary, snapshot))
             .collect(),
+        note: snapshot
+            .last_change
+            .as_ref()
+            .map(|outcome| note(snapshot, outcome)),
         creating: snapshot.changing.iter().any(Option::is_none),
-        fault,
-        started,
     }
 }
 
-/// Applies a schedules snapshot: a create the instance saved closes the
-/// form, and a refusal or a fired run is announced once.
-pub(super) fn apply(s: &mut PhoneState, snapshot: &RunSchedulesSnapshot) {
+fn said(note: &ScheduleNote) -> String {
+    match note {
+        ScheduleNote::Saved { name } => format!("{name} is saved."),
+        ScheduleNote::Fired { name, .. } => format!("{name} started a run."),
+        ScheduleNote::Refused { why } => why.clone(),
+    }
+}
+
+// Why: a changed outcome is said (and a refusal felt), and a create the
+// form sent clears the form once saved, or hands it back once refused.
+pub(crate) fn changed(s: &mut PhoneState, snapshot: &RunSchedulesSnapshot) {
     let next = schedules(snapshot);
-    let saved = matches!(snapshot.last_change, Some(ScheduleOutcome::Saved { .. }));
-    if s.schedules.creating && !next.creating && saved {
-        s.close_schedule_form();
-        s.announcements.push("Schedule created.".to_owned());
-    }
-    if let Some(why) = next
-        .fault
-        .as_ref()
-        .filter(|why| s.schedules.fault.as_ref() != Some(*why))
+    if next.note != s.schedules.note
+        && let Some(note) = &next.note
     {
-        s.platform().haptic(HapticKind::Refused);
-        s.announcements.push(why.clone());
+        if matches!(note, ScheduleNote::Refused { .. }) {
+            s.platform().haptic(HapticKind::Refused);
+        }
+        s.announcements.push(said(note));
     }
-    if let Some(words) = next
-        .started
-        .as_ref()
-        .filter(|words| s.schedules.started.as_ref() != Some(*words))
-    {
-        s.announcements.push(words.clone());
+    if s.schedule_draft.sent && !next.creating {
+        if matches!(next.note, Some(ScheduleNote::Saved { .. })) {
+            s.schedule_draft = ScheduleDraft::default();
+        } else {
+            s.schedule_draft.sent = false;
+        }
     }
     s.schedules = next;
 }

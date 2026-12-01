@@ -3,6 +3,7 @@
 
 mod common;
 mod frame_destinations;
+mod frame_edits;
 mod frame_frame;
 mod frame_header;
 mod frame_offers;

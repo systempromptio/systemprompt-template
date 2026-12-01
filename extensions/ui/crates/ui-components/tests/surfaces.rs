@@ -8,6 +8,7 @@ mod surfaces {
     pub mod craft;
     pub mod dialog;
     pub mod drawer;
+    pub mod effects;
     pub mod empty_state;
     pub mod grammar;
     pub mod indicators;

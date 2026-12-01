@@ -172,7 +172,20 @@ pub fn apply(shell: &mut PhoneShell, intent: FrameIntent) {
         | FrameIntent::SelectTab(_)
         | FrameIntent::CloseTab(_)
         | FrameIntent::NextTab
-        | FrameIntent::PreviousTab => {},
+        | FrameIntent::PreviousTab
+        | FrameIntent::SignOut
+        | FrameIntent::CloseOtherTabs(_)
+        | FrameIntent::SessionAction(..)
+        | FrameIntent::ConfirmDelete
+        | FrameIntent::CancelDelete
+        | FrameIntent::OpenChange(_)
+        | FrameIntent::CloseChange
+        | FrameIntent::ExpandFold(_)
+        | FrameIntent::ConfirmRevert
+        | FrameIntent::CancelRevert
+        | FrameIntent::Unrevert
+        | FrameIntent::ConfirmRename
+        | FrameIntent::CancelRename => {},
     }
 }
 

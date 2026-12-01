@@ -55,14 +55,20 @@ SpHost *sp_ui_phone_create(const SpHostConfig *config, const char *data_dir);
 void sp_ui_phone_open_url(const char *url);
 
 // What the phone asked of the device since the last call: 1 the push token,
-// 2 a pairing scan, 4 dictation (start, or stop when listening).
+// 2 a pairing scan, 4 start dictation, 8 stop dictation, 16 the notification
+// permission, 32 the system's notification settings.
 uint32_t sp_ui_phone_take_requests(void);
 // The theme the phone draws in: -1 follows the system, 0 light, 1 dark.
 int8_t sp_ui_phone_theme(void);
 void sp_ui_phone_push_token(const char *hex);
+// A scanned code, or null when the camera was refused or there is none.
 void sp_ui_phone_pairing_scanned(const char *code);
-void sp_ui_phone_dictated(const char *text, bool done);
-void sp_ui_phone_notification_opened(const char *notification_id, const char *category);
+// kind: 0 words so far, 1 settled words, 2 nothing heard, 3 not available,
+// 4 no permission.
+void sp_ui_phone_dictation(uint8_t kind, const char *text);
+// 0 granted, 1 not asked yet, 2 denied.
+void sp_ui_phone_push_permission(uint8_t permission);
+void sp_ui_phone_open_route(const char *route);
 char *sp_ui_last_error(void);
 void sp_ui_string_free(char *text);
 void sp_ui_host_free(SpHost *host);

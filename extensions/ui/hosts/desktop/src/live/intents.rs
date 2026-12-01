@@ -5,7 +5,8 @@
 
 use systemprompt_engine::run::{Delivery, Reply};
 use systemprompt_harness::client::screen::governance::Fix;
-use systemprompt_ui_views::composer::{ComposerHost, ComposerIntent, ComposerOffers, SendPhase};
+use systemprompt_ui_views::components::palette::open as open_palette;
+use systemprompt_ui_views::composer::{ComposerHost, ComposerIntent, SendPhase};
 use systemprompt_ui_views::docks::{DockHost, DockIntent};
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::pickers::{PickerHost, PickerIntent, PickerKind};
@@ -14,7 +15,8 @@ use systemprompt_ui_views::signin::SignInStage;
 use systemprompt_ui_views::transcript::{RowRef, TranscriptHost, TranscriptIntent};
 
 use super::approvals::ANSWER_LAPSED;
-use super::destinations::{brain, notifications};
+use super::attachments::ComposerEffect;
+use super::destinations::{brain, drive, governance, notifications};
 use super::settings::SETTINGS_ID;
 use super::effect::Outgoing;
 use super::{Effect, Gate, LiveApp, Page};
@@ -44,6 +46,18 @@ pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
         },
         FrameIntent::SelectSession(id) | FrameIntent::SelectTab(id) => app.select(id),
         FrameIntent::CloseTab(id) => app.close_tab(&id),
+        FrameIntent::CloseOtherTabs(id) => app.close_other_tabs(&id),
+        FrameIntent::SessionAction(id, action) => app.session_action(id, action.into()),
+        FrameIntent::ConfirmDelete => app.confirm_delete(),
+        FrameIntent::CancelDelete => app.cancel_delete(),
+        FrameIntent::OpenChange(path) => app.open_change(&path),
+        FrameIntent::CloseChange => app.close_change(),
+        FrameIntent::ExpandFold(fold) => app.expand_fold(fold),
+        FrameIntent::ConfirmRevert => app.confirm_revert(),
+        FrameIntent::CancelRevert => app.cancel_revert(),
+        FrameIntent::Unrevert => app.unrevert(),
+        FrameIntent::ConfirmRename => app.confirm_rename(),
+        FrameIntent::CancelRename => app.cancel_rename(),
         FrameIntent::NextTab => app.step_tab(true),
         FrameIntent::PreviousTab => app.step_tab(false),
         FrameIntent::OpenHome => app.page = Page::Home,
@@ -61,7 +75,7 @@ pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
         },
         // Why: waiting out a rate limit or an outage is a retry the person
         // can ask for now.
-        FrameIntent::FixSync(Fix::SyncNow | Fix::Wait) => app.push(Effect::SyncNow),
+        FrameIntent::FixSync(Fix::SyncNow | Fix::Wait) => app.retry_sync(),
         // Why: the status dot is all the bar shows of the sync; the account
         // line carries its words and its fix.
         // Why: "Details" asks for the failure in full, which the account
@@ -75,23 +89,19 @@ pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
         FrameIntent::OpenDestination(id) if id == SETTINGS_ID => app.open_settings(None),
         FrameIntent::OpenDestination(id) if id == notifications::ID => notifications::open(app),
         FrameIntent::OpenDestination(id) if id == brain::ID => brain::open(app),
+        FrameIntent::OpenDestination(id) if id == governance::ID => governance::open(app),
+        FrameIntent::OpenDestination(id) if id == drive::ID => drive::open(app),
         FrameIntent::RetrySessions => app.list_sessions(),
-        // Why: the window has no key review and says so (`key_review: false`),
-        // so the views neither draw the control nor admit this intent.
-        FrameIntent::FixSync(Fix::ReviewKey) => {
-            tracing::info!("the sync asks for a key review, which this window does not offer");
-        },
-        // Why: the window keeps one project, so its switcher is the system's
-        // folder dialog.
-        FrameIntent::OpenProjectSwitcher => app.push(Effect::ChooseProject),
-        // Why: none of these is drawn. The palette is left out of the title
-        // bar with its chord; the inspector toggle is left out and has no
-        // details to show; the other destinations listed are ones the
-        // instance does not admit, which take no press, so their chords are
-        // ignored as the views ask.
-        FrameIntent::ToggleInspector
-        | FrameIntent::OpenDestination(_)
-        | FrameIntent::OpenPalette => {},
+        FrameIntent::FixSync(Fix::ReviewKey) => app.review_key(),
+        // Why: the folders opened lately, with Choose folder for another.
+        FrameIntent::OpenProjectSwitcher => app.open_project_switcher(),
+        FrameIntent::OpenPalette => open_palette(&mut app.palette),
+        FrameIntent::SignOut => app.sign_out(),
+        FrameIntent::ToggleInspector => app.toggle_inspector(),
+        // Why: the other destinations listed are ones the instance does not
+        // admit, which take no press, so their chords are ignored as the
+        // views ask.
+        FrameIntent::OpenDestination(_) => {},
     }
 }
 
@@ -145,20 +155,37 @@ pub fn composer(app: &mut LiveApp, intent: ComposerIntent) {
             app.composer.phase = SendPhase::Idle;
         },
         ComposerIntent::PickModel => app.picker.open(PickerKind::Model, MODEL_CHIP),
-        // Why: none is drawn: attaching and editing the last message are
-        // left out of the composer (C_HOST's offers), so no attachment is
-        // ever held, and the empty session is given no suggestions.
-        ComposerIntent::EditLast
-        | ComposerIntent::Attach
-        | ComposerIntent::RemoveAttachment(_)
-        | ComposerIntent::UseSuggestion(_)
-        | ComposerIntent::Dictate => {},
+        ComposerIntent::Attach => app.push(Effect::Composer(ComposerEffect::Choose)),
+        ComposerIntent::PasteImage => app.push(Effect::Composer(ComposerEffect::Paste)),
+        ComposerIntent::RemoveAttachment(RowRef(name)) => app.remove_attachment(&name),
+        ComposerIntent::Commands => app.open_suggestions(PickerKind::Command),
+        ComposerIntent::Mentions => app.open_suggestions(PickerKind::File),
+        ComposerIntent::Command(RowRef(name)) => app.use_command(&name),
+        ComposerIntent::Mention(RowRef(path)) => app.use_mention(&path),
+        ComposerIntent::EditLast => app.edit_last(),
+        // Why: the empty session is given no suggestions and the window has
+        // no dictation, so neither is drawn.
+        ComposerIntent::UseSuggestion(_) | ComposerIntent::Dictate => {},
     }
 }
 
 pub fn transcript(app: &mut LiveApp, intent: TranscriptIntent) {
     pressed("transcript", &intent);
-    app.transcript.apply(&intent);
+    let changed = app.transcript.apply(&intent);
+    if let TranscriptIntent::CopyMessage(RowRef(message)) = &intent
+        && changed
+    {
+        match super::clipboard::message_text(app, message) {
+            Some(text) => {
+                app.push(Effect::Copy(text));
+                app.push(Effect::ForgetCopied(message.clone()));
+            },
+            None => app.transcript.copied = None,
+        }
+    }
+    if let TranscriptIntent::RevertTo(RowRef(message)) = &intent {
+        app.ask_revert(message);
+    }
     if intent == TranscriptIntent::RetryLoad
         && let Some(id) = app.current().cloned()
     {
@@ -213,10 +240,17 @@ pub fn card(app: &mut LiveApp, intent: TranscriptIntent) {
 pub fn picker(app: &mut LiveApp, intent: PickerIntent) {
     pressed("picker", &intent);
     match intent {
+        // Why: the picker has closed by the time its choice arrives; a
+        // project's id is a folder the switcher listed.
+        PickerIntent::Choose(RowRef(id)) if app.suggests(&id) => app.chose_suggestion(&id),
+        PickerIntent::Choose(RowRef(id)) if app.lists_project(&id) => app.choose_project(&id),
         PickerIntent::Choose(RowRef(id)) => app.choose_model(id),
+        PickerIntent::Retry if app.composing.suggesting.is_some() => app.reread_suggestions(),
         PickerIntent::Retry => app.push(Effect::LoadModels),
         PickerIntent::Open(PickerKind::Model) => app.picker.open(PickerKind::Model, MODEL_CHIP),
-        PickerIntent::Open(_) | PickerIntent::Close => {},
+        PickerIntent::Open(PickerKind::Project) => app.open_project_switcher(),
+        PickerIntent::Close => app.composing.suggesting = None,
+        PickerIntent::Open(_) => {},
     }
 }
 
@@ -229,10 +263,7 @@ pub const T_HOST: TranscriptHost<LiveApp> = TranscriptHost {
 pub const C_HOST: ComposerHost<LiveApp> = ComposerHost {
     state: |s| &mut s.composer,
     send: composer,
-    offers: ComposerOffers {
-        attach: false,
-        edit_last: false,
-    },
+    offers: super::offers::OFFERS,
 };
 
 pub const D_HOST: DockHost<LiveApp> = DockHost {

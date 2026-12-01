@@ -145,17 +145,20 @@ pub fn apply(app: &mut LiveApp, intent: SignInIntent) {
             },
             SignInStage::Instance { .. } => gate.stage = SignInStage::Welcome,
             SignInStage::Welcome | SignInStage::Success { .. } => {},
+            // Why: a key review is answered by trusting the key or signing
+            // out, never stepped back from (`key_trust`).
+            SignInStage::KeyTrust { .. } | SignInStage::Sync { .. } => {},
             // Why: the phone's steps; the desktop's gate never holds one.
             SignInStage::Restoring { .. }
             | SignInStage::Managed { .. }
             | SignInStage::BelowMinimum { .. }
             | SignInStage::Options { .. }
-            | SignInStage::Pairing { .. }
-            | SignInStage::KeyTrust { .. }
-            | SignInStage::Sync { .. } => {},
+            | SignInStage::Pairing { .. } => {},
         },
-        // Why: a refusal at the address (no harness served) goes back to the
-        // address; any other retries the browser step.
+        // Why: a key that could not be kept is asked for again from its
+        // review; a refusal at the address (no harness served) goes back to
+        // the address; any other retries the browser step.
+        SignInIntent::Retry if matches!(gate.stage, SignInStage::Sync { .. }) => app.review_key(),
         SignInIntent::Retry => {
             let stage = if gate.probed.is_some() {
                 browser(gate, false)
@@ -168,10 +171,13 @@ pub fn apply(app: &mut LiveApp, intent: SignInIntent) {
             if matches!(gate.stage, SignInStage::Success { .. }) {
                 app.gate = None;
                 app.signed_in();
+                app.follow_key_offer();
             }
         },
         // Why: the browser sign-in shows no code to copy.
         SignInIntent::CopyCode => {},
+        SignInIntent::SignOut => app.sign_out(),
+        SignInIntent::TrustKey => app.trust_key(),
         // Why: the phone's intents; the desktop draws none of their steps.
         SignInIntent::ChooseBrowser
         | SignInIntent::ChoosePasskey
@@ -179,8 +185,6 @@ pub fn apply(app: &mut LiveApp, intent: SignInIntent) {
         | SignInIntent::ScanCode
         | SignInIntent::TypeCode
         | SignInIntent::SubmitCode
-        | SignInIntent::TrustKey
-        | SignInIntent::SignOut
         | SignInIntent::OpenUpdate => {},
     }
 }

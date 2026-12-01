@@ -1,6 +1,7 @@
 //! Every word settings shows, so the view bodies hold none.
 
-use super::{SettingsSection, ThemeChoice};
+use super::{CatalogSource, ServerState, SettingsSection, ThemeChoice};
+use crate::governance::PolicySource;
 
 pub const SETTINGS: &str = "Settings";
 pub const SECTIONS: &str = "Settings sections";
@@ -25,7 +26,6 @@ pub const NO_MODELS: &str =
 pub const RULES: &str = "Rules";
 pub const NO_RULES: &str = "No rules yet; every tool call asks first.";
 pub const REMOVE: &str = "Remove rule";
-pub const MANAGED: &str = "Set by policy";
 pub const ADD_TITLE: &str = "New rule";
 pub const PERMISSION: &str = "Permission";
 pub const PERMISSION_HINT: &str = "A tool, such as bash, edit or webfetch";
@@ -51,6 +51,8 @@ pub const fn section(section: SettingsSection) -> &'static str {
     match section {
         SettingsSection::Account => "Account and instance",
         SettingsSection::Models => "Models and providers",
+        SettingsSection::Agents => "Agents and skills",
+        SettingsSection::Servers => "MCP servers",
         SettingsSection::Permissions => "Permission rules",
         SettingsSection::Appearance => "Appearance",
         SettingsSection::Shortcuts => "Keyboard shortcuts",
@@ -64,6 +66,8 @@ pub const fn tab(section: SettingsSection) -> &'static str {
     match section {
         SettingsSection::Account => "Account",
         SettingsSection::Models => "Models",
+        SettingsSection::Agents => "Agents",
+        SettingsSection::Servers => "Servers",
         SettingsSection::Permissions => "Permissions",
         SettingsSection::Appearance => "Appearance",
         SettingsSection::Shortcuts => "Shortcuts",
@@ -91,6 +95,42 @@ pub fn duplicate(permission: &str, pattern: &str) -> String {
     )
 }
 
+pub const SERVERS: &str = "MCP servers";
+pub const NO_SERVERS: &str = "No MCP servers are configured for this project.";
+pub const AGENTS: &str = "Agents";
+pub const DEFAULT_AGENT: &str = "Default agent";
+pub const SUBAGENTS: &str = "Subagents";
+pub const NO_AGENTS: &str = "No agents are available in this project.";
+pub const SKILLS: &str = "Skills";
+pub const NO_SKILLS: &str = "No skills are installed.";
+pub const NO_DESCRIPTION: &str = "No description";
+
+#[must_use]
+pub const fn source_word(source: CatalogSource) -> &'static str {
+    match source {
+        CatalogSource::Instance => "Instance",
+        CatalogSource::Project => "Project",
+        CatalogSource::BuiltIn => "Built in",
+    }
+}
+
+#[must_use]
+pub fn server_state(state: &ServerState) -> String {
+    match state {
+        ServerState::Connecting => "Connecting".to_owned(),
+        ServerState::Connected { tools: 1 } => "Connected, 1 tool".to_owned(),
+        ServerState::Connected { tools } => format!("Connected, {tools} tools"),
+        ServerState::Failed { .. } => "Failed".to_owned(),
+        ServerState::NeedsSignIn => "Needs sign-in".to_owned(),
+        ServerState::Disabled => "Turned off".to_owned(),
+    }
+}
+
+#[must_use]
+pub fn listed(name: &str, source: CatalogSource, what: &str) -> String {
+    format!("{name}, {}, {what}", source_word(source))
+}
+
 #[must_use]
 pub fn model(name: &str, provider: &str) -> String {
     format!("{name}, {provider}")
@@ -99,6 +139,7 @@ pub fn model(name: &str, provider: &str) -> String {
 pub const CMD_SWITCH: &str = "Switch instance";
 pub const CMD_SIGN_OUT: &str = "Sign out of this instance";
 pub const CMD_MODEL: &str = "Make the focused model the default";
+pub const CMD_AGENT: &str = "Make the focused agent the default";
 pub const CMD_ACTION: &str = "Set the new rule's action";
 pub const CMD_ADD: &str = "Add the permission rule";
 pub const CMD_REMOVE: &str = "Remove the focused rule";
@@ -108,3 +149,17 @@ pub const CMD_COPY: &str = "Copy diagnostics";
 pub const CMD_RETRY: &str = "Reload settings";
 pub const CMD_BACK: &str = "Back to the settings list";
 pub const CMD_OPEN: &str = "Open settings";
+
+// Why: a rule this window cannot remove says where it is set, which is
+// why, and where it is changed instead.
+#[must_use]
+pub const fn managed(source: PolicySource) -> &'static str {
+    match source {
+        PolicySource::Instance | PolicySource::Organisation => {
+            "Set by the instance's policy, so it cannot be removed here"
+        },
+        PolicySource::Project => "Set in the project's settings file; change it there",
+        PolicySource::User => "Written as a list in your settings file; change it there",
+        PolicySource::Default => "Built in, so it cannot be removed",
+    }
+}

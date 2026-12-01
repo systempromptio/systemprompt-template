@@ -4,7 +4,8 @@
 //!
 //! The device side is [`IosDevice`]: addresses the shell asks to open go out
 //! through `sp_ui_take_urls` with Rune's own URL requests, the push token,
-//! pairing scan and dictation requests through `crate::bridge`, and the
+//! pairing scan, dictation and notification requests through
+//! `crate::bridge`, and the
 //! instance address and preferences are kept in a JSON file in the app's
 //! container; the credential itself is in the mobile core's Keychain vault.
 
@@ -152,8 +153,20 @@ impl DevicePlatform for IosDevice {
         crate::bridge::request(crate::bridge::REQUEST_PAIRING_SCAN);
     }
 
-    fn request_dictation(&self) {
-        crate::bridge::request(crate::bridge::REQUEST_DICTATION);
+    fn start_dictation(&self) {
+        crate::bridge::request(crate::bridge::REQUEST_DICTATION_START);
+    }
+
+    fn stop_dictation(&self) {
+        crate::bridge::request(crate::bridge::REQUEST_DICTATION_STOP);
+    }
+
+    fn request_push_permission(&self) {
+        crate::bridge::request(crate::bridge::REQUEST_PUSH_PERMISSION);
+    }
+
+    fn open_notification_settings(&self) {
+        crate::bridge::request(crate::bridge::REQUEST_NOTIFICATION_SETTINGS);
     }
 
     fn open_url(&self, url: &str) {

@@ -6,32 +6,32 @@
 //! frame, so a streaming reply costs one update per frame, not one per
 //! token.
 
-use std::path::PathBuf;
 use std::sync::OnceLock;
 use std::time::Duration;
 
 use rune::FileDialogOptions;
-use systemprompt_engine::run::{EngineError, PromptInput};
+use systemprompt_engine::run::EngineError;
 use systemprompt_engine::store::SessionId;
 use systemprompt_ui_views::components::theme::rune::{AppHandle, Tx};
 use systemprompt_ui_views::composer::INPUT_KEY;
 use tokio::runtime::Handle;
-use tokio::sync::broadcast::{self, error::RecvError, error::TryRecvError};
-use tokio::sync::watch;
 
-use super::destinations::{brain, notifications};
-use super::effect::{Loaded, Outgoing};
+use super::destinations::{brain, drive, governance, notifications};
+use super::{rules, settings_agents, settings_servers, sync_wait};
+use super::composer::deliver;
+use super::effect::Loaded;
 use super::listing::{discover, list};
 use super::services::Services;
 use super::{Effect, Event, LiveApp};
 
-const FRAME: Duration = Duration::from_millis(16);
 const CHOOSE_PROJECT: &str = "Choose a folder";
+// Why: how long a message's Copy reads Copied.
+const COPIED_FOR: Duration = Duration::from_millis(1500);
 
 pub struct ServiceLink {
     pub services: Services,
-    runtime: Handle,
-    handle: AppHandle<LiveApp>,
+    pub(super) runtime: Handle,
+    pub(super) handle: AppHandle<LiveApp>,
 }
 
 static LINK: OnceLock<ServiceLink> = OnceLock::new();
@@ -74,19 +74,6 @@ async fn load(s: &Services, id: &SessionId) -> Result<Loaded, EngineError> {
     })
 }
 
-fn prompt(id: SessionId, directory: PathBuf, outgoing: Outgoing) -> PromptInput {
-    let Outgoing { submission, model } = outgoing;
-    PromptInput {
-        session_id: id,
-        directory,
-        text: submission.text,
-        attachments: submission.attachments,
-        agent: None,
-        model,
-        delivery: submission.delivery,
-    }
-}
-
 impl ServiceLink {
     pub fn post(&'static self, event: Event) {
         let kind = std::mem::discriminant(&event);
@@ -110,6 +97,22 @@ impl ServiceLink {
                 self.spawn(notifications::run(s.notifications.clone(), effect));
             },
             Effect::Brain(effect) => self.spawn(brain::run(s.brain.clone(), effect)),
+            Effect::Governance(effect) => self.spawn(async move {
+                governance::run(&s.governance, &s.layout, &s.paths.engine(), effect)
+            }),
+            Effect::Drive(effect) => self.spawn(drive::run(s.drive.clone(), s.drive_settings.clone(), effect)),
+            Effect::Rules(effect) => self.spawn(async move { rules::run(&s.layout, &s.paths.engine(), effect) }),
+            Effect::Servers(effect) => {
+                let offered = settings_servers::offered_names(s.governance.as_ref());
+                self.spawn(settings_servers::run(s.engine.clone(), offered, effect));
+            },
+            Effect::Catalog(effect) => self.spawn(async move {
+                settings_agents::run(s.engine.clone(), &s.layout, &s.paths.engine(), effect).await
+            }),
+            Effect::SyncWait(round) => self.spawn(async move {
+                tokio::time::sleep(sync_wait::BOUND).await;
+                Event::SyncWaitElapsed(round)
+            }),
             Effect::Probe(address) => self.spawn(async move {
                 let result = s.accounts.probe(&address).await;
                 let offer = discover(s, &address).await;
@@ -137,6 +140,8 @@ impl ServiceLink {
                 let result = load(s, &id).await.map_err(|e| e.to_string());
                 Event::Loaded { id, result }
             }),
+            Effect::Composer(effect) => super::attachments::run(self, effect),
+            Effect::Edits(effect) => self.spawn(super::edits::run::run(s, effect)),
             // Why: a dialog is asked for through the window's own `Tx`, and
             // its answer comes back as an event like any other.
             Effect::ChooseProject => self.handle.update(|_: &mut LiveApp, tx: &mut Tx| {
@@ -146,6 +151,16 @@ impl ServiceLink {
                 };
                 tx.open_folder(options, |app: &mut LiveApp, result, _: &mut Tx| {
                     app.on(Event::ProjectChosen(result.map_err(|e| e.to_string())));
+                    settle(app);
+                });
+            }),
+            Effect::ChooseDriveFolder => self.handle.update(|_: &mut LiveApp, tx: &mut Tx| {
+                let options = FileDialogOptions {
+                    title: drive::CHOOSE_FOLDER.to_owned(),
+                    ..FileDialogOptions::default()
+                };
+                tx.open_folder(options, |app: &mut LiveApp, result, _: &mut Tx| {
+                    app.on(Event::Drive(drive::DriveEvent::FolderChosen(drive::folder_chosen(result))));
                     settle(app);
                 });
             }),
@@ -161,18 +176,12 @@ impl ServiceLink {
                 let id = session.id.clone();
                 let directory = session.directory.clone();
                 self.post(Event::Started(Ok(session)));
-                let result = s.engine.prompt(prompt(id.clone(), directory, outgoing)).await;
-                Event::Sent {
-                    id,
-                    result: result.map(drop).map_err(|e| e.to_string()),
-                }
+                let result = deliver(s, id.clone(), directory, outgoing).await;
+                Event::Sent { id, result }
             }),
             Effect::Send { id, directory, outgoing } => self.spawn(async move {
-                let result = s.engine.prompt(prompt(id.clone(), directory, outgoing)).await;
-                Event::Sent {
-                    id,
-                    result: result.map(drop).map_err(|e| e.to_string()),
-                }
+                let result = deliver(s, id.clone(), directory, outgoing).await;
+                Event::Sent { id, result }
             }),
             Effect::Abort(id) => {
                 // Why: discard-ok: false only says no run was going; the composer is idle either way.
@@ -213,88 +222,12 @@ impl ServiceLink {
             Effect::Copy(text) => self.handle.update(move |_: &mut LiveApp, tx: &mut Tx| {
                 tx.copy(text);
             }),
+            Effect::Quit => self.handle.update(|_: &mut LiveApp, tx: &mut Tx| tx.quit()),
+            Effect::WakeToasts(after) => self.spawn(super::toasts::wake(after)),
+            Effect::ForgetCopied(key) => self.spawn(async move {
+                tokio::time::sleep(COPIED_FOR).await;
+                Event::CopiedElapsed(key)
+            }),
         }
-    }
-
-    // Why: the five feeds the window follows for its whole life.
-    pub fn follow(&'static self) {
-        let s = &self.services;
-        let mut accounts = s.accounts.subscribe();
-        self.runtime.spawn(async move {
-            loop {
-                let snapshot = accounts.borrow_and_update().clone();
-                self.post(Event::Accounts(snapshot));
-                if accounts.changed().await.is_err() {
-                    break;
-                }
-            }
-        });
-        let mut sync = s.sync.subscribe();
-        self.runtime.spawn(async move {
-            loop {
-                let status = sync.borrow_and_update().clone();
-                self.post(Event::Sync(status));
-                if sync.changed().await.is_err() {
-                    break;
-                }
-            }
-        });
-        let mut enabled = s.enablement.subscribe();
-        self.runtime.spawn(async move {
-            loop {
-                let listed: Option<Vec<String>> = {
-                    let current = enabled.borrow_and_update();
-                    current
-                        .as_ref()
-                        .map(|set| set.iter().map(|id| id.as_str().to_owned()).collect())
-                };
-                self.post(Event::Enabled(listed));
-                if enabled.changed().await.is_err() {
-                    break;
-                }
-            }
-        });
-        self.watched(s.notifications.subscribe(), |held| {
-            Event::Notifications(notifications::NoticeEvent::Inbox(held))
-        });
-        self.watched(s.brain.subscribe(), |held| Event::Brain(brain::BrainEvent::Feed(held)));
-        self.batched(s.store.subscribe(), Event::Changes);
-        self.batched(s.engine.subscribe(), Event::Engine);
-    }
-
-    fn watched<T: Clone + Send + Sync + 'static>(&'static self, mut feed: watch::Receiver<T>, wrap: fn(T) -> Event) {
-        self.runtime.spawn(async move {
-            loop {
-                self.post(wrap(feed.borrow_and_update().clone()));
-                if feed.changed().await.is_err() {
-                    break;
-                }
-            }
-        });
-    }
-
-    fn batched<T: Clone + Send + 'static>(&'static self, mut feed: broadcast::Receiver<T>, wrap: fn(Vec<T>) -> Event) {
-        self.runtime.spawn(async move {
-            loop {
-                let first = match feed.recv().await {
-                    Ok(item) => item,
-                    Err(RecvError::Lagged(_)) => {
-                        self.post(Event::Lagged);
-                        continue;
-                    },
-                    Err(RecvError::Closed) => break,
-                };
-                let mut batch = vec![first];
-                loop {
-                    match feed.try_recv() {
-                        Ok(item) => batch.push(item),
-                        Err(TryRecvError::Lagged(_)) => self.post(Event::Lagged),
-                        Err(TryRecvError::Empty | TryRecvError::Closed) => break,
-                    }
-                }
-                self.post(wrap(batch));
-                tokio::time::sleep(FRAME).await;
-            }
-        });
     }
 }

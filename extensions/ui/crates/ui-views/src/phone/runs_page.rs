@@ -41,6 +41,8 @@ const STEER: ComposerHost<PhoneShell> = ComposerHost {
     offers: ComposerOffers {
         attach: false,
         edit_last: false,
+        commands: false,
+        mentions: false,
     },
 };
 
@@ -64,7 +66,9 @@ fn on_transcript(shell: &mut PhoneShell, intent: TranscriptIntent) {
         | TranscriptIntent::AlwaysAllow(_)
         | TranscriptIntent::CancelAlways(_)
         | TranscriptIntent::ApproveAlways(_)
-        | TranscriptIntent::LoadEarlier => {},
+        | TranscriptIntent::LoadEarlier
+        | TranscriptIntent::CopyMessage(_)
+        | TranscriptIntent::RevertTo(_) => {},
     }
 }
 
@@ -84,7 +88,12 @@ fn on_steer(shell: &mut PhoneShell, intent: ComposerIntent) {
         | ComposerIntent::RemoveAttachment(_)
         | ComposerIntent::PickModel
         | ComposerIntent::UseSuggestion(_)
-        | ComposerIntent::Dictate => {},
+        | ComposerIntent::Dictate
+        | ComposerIntent::Commands
+        | ComposerIntent::Mentions
+        | ComposerIntent::Command(_)
+        | ComposerIntent::Mention(_)
+        | ComposerIntent::PasteImage => {},
     }
 }
 

@@ -7,22 +7,43 @@
 //! `window` the live view held to the native bar's tree rules; `tabs` the
 //! open tabs and the page; `drafts` the per-session drafts; `session_menu`
 //! compact, delete with confirmation and copying a message; `settings` the
-//! Settings destination.
+//! Settings destination; `rules` its permission rules; `settings_servers`
+//! and `settings_agents` its MCP servers and its agents and skills; `sync_wait` a first
+//! sync that does not land; `inspector` the details panel; `account_menu`
+//! the sidebar foot's account menu; `toasts` the window's toasts;
+//! `key_trust` the manifest signing key's review; `edits` a session's
+//! changed files, revert and rename; `motion` the reduced-motion override.
 
+mod account;
+mod account_menu;
 mod asks;
 mod brain;
+mod composer;
 mod docks;
 mod drafts;
+mod drive;
+mod edits;
+mod governance;
+mod inspector;
+mod key_trust;
 mod links;
+mod motion;
 mod notifications;
+mod palette;
 mod pickers;
 mod prefs;
 mod project;
+mod projects;
+mod rules;
 mod session_menu;
 mod sessions;
 mod settings;
+mod settings_agents;
+mod settings_servers;
 mod stream;
+mod sync_wait;
 mod tabs;
+mod toasts;
 mod window;
 
 use systemprompt_device::accounts::{AccountsSnapshot, ProbeResult, ProbedInstance};

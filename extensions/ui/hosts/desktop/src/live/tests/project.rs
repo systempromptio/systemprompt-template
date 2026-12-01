@@ -8,9 +8,11 @@ use systemprompt_device::view::AccountStatus;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::composer::{ComposerIntent, SendPhase};
 use systemprompt_ui_views::frame::FrameIntent;
+use systemprompt_ui_views::pickers::{PickerIntent, PickerKind};
+use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::launch::first_project;
-use super::super::{Effect, Event, LiveApp, Start, intents};
+use super::super::{Effect, Event, LiveApp, Start, intents, projects};
 use super::account;
 
 fn unchosen() -> LiveApp {
@@ -59,6 +61,8 @@ fn the_switcher_opens_the_folder_dialog_and_a_dialog_that_cannot_show_says_so() 
     let mut app = unchosen();
     app.take_effects();
     intents::frame(&mut app, FrameIntent::OpenProjectSwitcher);
+    assert_eq!(app.picker.kind(), Some(PickerKind::Project));
+    intents::picker(&mut app, PickerIntent::Choose(RowRef(projects::CHOOSE_FOLDER.to_owned())));
     assert!(matches!(&app.take_effects()[..], [Effect::ChooseProject]));
     app.on(Event::ProjectChosen(Err("no dialog could show".to_owned())));
     assert!(matches!(&app.composer.phase, SendPhase::Failed { cause } if cause.contains("no dialog")));

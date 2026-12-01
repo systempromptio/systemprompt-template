@@ -131,6 +131,7 @@ fn palette_view(t: &Tokens, g: &Gallery) -> El {
             PaletteEvents {
                 access: |g: &mut Gallery| &mut g.palette,
                 intent: Box::new(|_: &mut Gallery, _: &str| {}),
+                on_close: |_| {},
             },
             &mut layer,
         );

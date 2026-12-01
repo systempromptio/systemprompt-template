@@ -28,7 +28,11 @@ impl PhoneState {
             self.confirm_cancel = false;
             return true;
         }
-        if self.schedule_form.open {
+        if self.start_draft.open && self.routes.top() == &Screen::Runs {
+            self.close_start();
+            return true;
+        }
+        if self.schedule_draft.open && self.routes.top() == &Screen::Schedules {
             self.close_schedule_form();
             return true;
         }
@@ -177,15 +181,6 @@ impl PhoneState {
         if let Some(code) = take_text(&mut self.pairing) {
             self.send(Intent::PairingCode(code));
         }
-    }
-
-    pub fn scan_pairing(&mut self) {
-        self.platform.request_pairing_scan();
-    }
-
-    /// Opens a folder of the documents listing in place; `None` is the top.
-    pub fn open_folder(&mut self, id: Option<String>) {
-        self.send(Intent::OpenFolder(id));
     }
 
     pub fn open_document(&mut self, id: String) {

@@ -5,7 +5,11 @@
 
 use systemprompt_screens::composer::Submission;
 use systemprompt_screens::run::AttachmentInput;
+use std::collections::BTreeMap;
+
 use systemprompt_ui_components::theme::rune::TextEdit;
+
+use super::held::{AttachmentDetail, Refusal};
 
 /// Where the last send stands.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -28,6 +32,10 @@ pub enum SendPhase {
 pub struct ComposerState {
     pub draft: TextEdit,
     pub attachments: Vec<AttachmentInput>,
+    // Why: each attachment's kind and size by its name, once the host has
+    // read them, and the files it could not take, which are never sent.
+    pub details: BTreeMap<String, AttachmentDetail>,
+    pub refused: Vec<Refusal>,
     pub phase: SendPhase,
     pub model: Option<String>,
     pub tokens: Option<u64>,
@@ -64,6 +72,8 @@ impl ComposerState {
     pub fn accepted(&mut self) {
         self.draft = TextEdit::default();
         self.attachments.clear();
+        self.details.clear();
+        self.refused.clear();
         self.phase = SendPhase::Streaming;
     }
 

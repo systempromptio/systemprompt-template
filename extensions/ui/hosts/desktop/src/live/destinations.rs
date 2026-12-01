@@ -1,14 +1,22 @@
 //! The extension destinations (Drive, Brain, Governance) as the instance
 //! admits them: the discovery offer, overridden by the manifest's extension
 //! list for this host once a sync applies one, as core's
-//! `destinations_model` reads them. The live app opens none of these pages
-//! yet, so an admitted or unstated destination is absent from the sidebar
-//! (N13); one the instance states it does not admit is listed disabled with
-//! its reason (N11). Notifications, the one destination this window opens,
-//! is in [`notifications`].
+//! `destinations_model` reads them. One the instance states it does not
+//! admit is listed here disabled with its reason (N11); one it admits is
+//! listed by its own page ([`drive`], [`brain`], [`governance`]), and an
+//! unstated one is absent (N13). Notifications, which the manifest alone
+//! admits, is in [`notifications`].
 
 pub mod brain;
 pub mod brain_intents;
+pub mod drive;
+pub mod drive_folder;
+pub mod drive_intents;
+pub mod drive_model;
+pub mod drive_run;
+pub mod drive_threads;
+pub mod governance;
+pub mod governance_intents;
 pub mod notice_intents;
 pub mod notifications;
 

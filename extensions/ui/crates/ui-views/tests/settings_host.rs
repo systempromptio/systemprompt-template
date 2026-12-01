@@ -9,8 +9,9 @@ use systemprompt_ui_views::components::theme::{Embedded, Tokens};
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::governance::{GovernanceIntent, LiveLine, PageLoad, PolicySource};
 use systemprompt_ui_views::settings::{
-    AboutFacts, AccountFacts, ModelChoice, RuleDraft, RuleRow, SaveBook, SettingsHost,
-    SettingsIntent, SettingsModel, SettingsSection, ThemeChoice, settings,
+    AboutFacts, AccountFacts, AgentRow, CatalogSource, ModelChoice, RuleDraft, RuleRow, SaveBook,
+    ServerRow, ServerState, SettingsCatalog, SettingsHost, SettingsIntent, SettingsModel,
+    SettingsOffers, SettingsSection, SkillRow, ThemeChoice, settings,
 };
 use systemprompt_ui_views::transcript::RowRef;
 
@@ -20,12 +21,15 @@ pub struct SettingsApp {
     pub brand: Embedded,
     pub dark: bool,
     pub size: SizeClass,
+    pub sections: Vec<SettingsSection>,
+    pub offer_brand: bool,
     pub section: Option<SettingsSection>,
     pub load: PageLoad,
     pub account: AccountFacts,
     pub models: Vec<ModelChoice>,
     pub default_model: Option<RowRef>,
     pub rules: Vec<RuleRow>,
+    pub catalog: SettingsCatalog,
     pub draft: RuleDraft,
     pub theme: ThemeChoice,
     pub about: AboutFacts,
@@ -44,12 +48,62 @@ fn rule(id: &str, rule: Rule, source: PolicySource, editable: bool) -> RuleRow {
     }
 }
 
+fn server(name: &str, source: CatalogSource, state: ServerState) -> ServerRow {
+    ServerRow {
+        id: RowRef(name.to_owned()),
+        name: name.to_owned(),
+        source,
+        state,
+    }
+}
+
+fn agent(name: &str, source: CatalogSource, primary: bool) -> AgentRow {
+    AgentRow {
+        id: RowRef(name.to_owned()),
+        name: name.to_owned(),
+        source,
+        description: Some(format!("The {name} agent")),
+        primary,
+    }
+}
+
+pub fn catalog() -> SettingsCatalog {
+    SettingsCatalog {
+        servers: vec![
+            server("docs", CatalogSource::Instance, ServerState::Connected { tools: 4 }),
+            server("tickets", CatalogSource::Instance, ServerState::NeedsSignIn),
+            server(
+                "local",
+                CatalogSource::Project,
+                ServerState::Failed {
+                    cause: "the command npx was not found".to_owned(),
+                },
+            ),
+            server("search", CatalogSource::Project, ServerState::Connecting),
+        ],
+        agents: vec![
+            agent("build", CatalogSource::BuiltIn, true),
+            agent("reviewer", CatalogSource::Instance, true),
+            agent("explore", CatalogSource::Project, false),
+        ],
+        skills: vec![SkillRow {
+            id: RowRef("release".to_owned()),
+            name: "release".to_owned(),
+            source: CatalogSource::Instance,
+            description: "Cut a release the way this team does".to_owned(),
+        }],
+        default_agent: Some(RowRef("build".to_owned())),
+    }
+}
+
 impl SettingsApp {
     pub fn new(brand: Embedded, dark: bool, size: SizeClass) -> Self {
         Self {
             brand,
             dark,
             size,
+            sections: SettingsSection::ALL.to_vec(),
+            offer_brand: true,
             section: (!size.is_compact()).then_some(SettingsSection::Account),
             load: PageLoad::Ready,
             account: AccountFacts {
@@ -99,6 +153,7 @@ impl SettingsApp {
                     true,
                 ),
             ],
+            catalog: catalog(),
             draft: RuleDraft::default(),
             theme: ThemeChoice::System,
             about: AboutFacts {
@@ -144,12 +199,17 @@ pub fn host() -> SettingsHost<SettingsApp> {
 pub fn view(app: &SettingsApp, cx: &mut Cx<SettingsApp>) -> El {
     cx.reduced_motion(app.reduced);
     let model = SettingsModel {
+        offers: SettingsOffers {
+            sections: &app.sections,
+            brand: app.offer_brand,
+        },
         section: app.section,
         load: app.load.clone(),
         account: &app.account,
         models: &app.models,
         default_model: app.default_model.clone(),
         rules: &app.rules,
+        catalog: &app.catalog,
         draft: &app.draft,
         theme: app.theme,
         brand: app.brand,

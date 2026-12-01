@@ -10,9 +10,8 @@ use systemprompt_mobile::{
     ChatHistoryListener, ChatHistorySnapshot, ConversationListener, ConversationSnapshot,
     DocumentListListener, DocumentListSnapshot, DocumentListener, DocumentSnapshot, HomeListener,
     HomeSnapshot, InboxListener, InboxSnapshot, PreferencesListener, PreferencesSnapshot,
-    RunDetailListener, RunDetailSnapshot, RunListListener, RunListSnapshot, RunSchedulesListener,
-    RunSchedulesSnapshot, SessionListener, SessionSnapshot, SignInListener, SignInSnapshot,
-    SignInStep,
+    RunDetailListener, RunDetailSnapshot, RunListListener, RunListSnapshot, SessionListener,
+    SessionSnapshot, SignInListener, SignInSnapshot, SignInStep,
 };
 
 use super::{Inner, Update, open, spawn};
@@ -78,8 +77,8 @@ impl RunDetailListener for Sink {
     }
 }
 
-impl RunSchedulesListener for Sink {
-    fn changed(&self, state: RunSchedulesSnapshot) {
+impl systemprompt_mobile::RunSchedulesListener for Sink {
+    fn changed(&self, state: systemprompt_mobile::RunSchedulesSnapshot) {
         self.push(Update::Schedules(state));
     }
 }

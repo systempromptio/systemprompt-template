@@ -1,8 +1,8 @@
 //! The systemprompt side of the live app, built once inside the tokio
 //! runtime: the session store, the accounts (the sign-in and its sealed
 //! credential), governance installed as the engine's governor, the
-//! instance-side extensions this host wires (governance, notifications and
-//! the brain)
+//! instance-side extensions this host wires (governance, notifications,
+//! the brain and the Drive)
 //! with their engine halves, the engine, the live sync that hands every
 //! applied instance to the extensions, and the extensions' services while
 //! the instance admits them. Shutdown runs in the reverse order of
@@ -20,11 +20,12 @@ use systemprompt_engine::mcp::ClientInfo;
 use systemprompt_engine::run::{Engine, EngineOptions, Governor};
 use systemprompt_engine::store::Store;
 use systemprompt_harness::extension::{
-    Enablement, Handles, HostInfo, SettingsAccess, SpContext, SpExtensionRegistration, SpExtensions,
-    SpPaths,
+    Enablement, ExtensionSettings, Handles, HostInfo, SettingsAccess, SpContext,
+    SpExtensionRegistration, SpExtensions, SpPaths,
 };
 use systemprompt_harness::governance::{Governance, GovernanceExtension};
 use systemprompt_harness::members::brain::{BRAIN_EXTENSION, BrainExtension, BrainService};
+use systemprompt_harness::members::drive::{DriveExtension, DriveHandle};
 use systemprompt_harness::members::notifications::{NotificationsExtension, NotificationsHandle};
 use systemprompt_harness::projection::Applier;
 use systemprompt_harness::sync::{SyncDeps, SyncEngine};
@@ -36,12 +37,12 @@ use super::extension_prefs::ExtensionPrefs;
 use super::extension_services;
 use super::paths::LivePaths;
 
-// Why: only the extensions this window wires end to end. Drive stays
-// unlinked until its destination is drawn from real data (N13).
-const WIRED: [SpExtensionRegistration; 3] = [
+// Why: only the extensions this window wires end to end (N13).
+const WIRED: [SpExtensionRegistration; 4] = [
     SpExtensionRegistration::of::<GovernanceExtension>(GovernanceExtension::ID),
     SpExtensionRegistration::of::<NotificationsExtension>(NotificationsExtension::ID),
     SpExtensionRegistration::of::<BrainExtension>(BRAIN_EXTENSION),
+    SpExtensionRegistration::of::<DriveExtension>(DriveExtension::ID),
 ];
 
 // Why: the name the engine and the instance know this host by; core's
@@ -93,7 +94,10 @@ pub struct Services {
     pub sync: SyncEngine,
     pub notifications: NotificationsHandle,
     pub brain: BrainService,
-    governance: Arc<Governance>,
+    pub drive: DriveHandle,
+    pub drive_settings: ExtensionSettings,
+    pub layout: Layout,
+    pub governance: Arc<Governance>,
     tasks: BackgroundTasks,
     cancel: CancellationToken,
 }
@@ -142,7 +146,10 @@ impl Services {
                 layout: layout.clone(),
                 state: paths.state.clone(),
                 cache: paths.cache.clone(),
-                documents: dirs::document_dir(),
+                // Why: the Drive's sync falls back to a folder under
+                // Documents; with none offered it runs only in a folder the
+                // person chose for it, never on its own.
+                documents: None,
             },
             accounts: accounts.clone(),
             http: http.clone(),
@@ -163,6 +170,12 @@ impl Services {
             .get::<BrainService>()
             .map(|service| BrainService::clone(&service))
             .ok_or_else(|| StartError::Extensions("the brain extension shared no service".to_owned()))?;
+        let drive = context
+            .handles
+            .get::<DriveHandle>()
+            .map(|handle| DriveHandle::clone(&handle))
+            .ok_or_else(|| StartError::Extensions("the Drive extension shared no handle".to_owned()))?;
+        let drive_settings = context.settings_for(&DriveExtension::ID);
         let engine_extensions =
             extensions.engine_set(&context).map_err(|e| StartError::Extensions(e.to_string()))?;
         let transport = HttpTransport::new().map_err(|e| StartError::Transport(e.to_string()))?;
@@ -189,7 +202,7 @@ impl Services {
             accounts: accounts.clone(),
             governance: Arc::clone(&governance),
             appliers: extensions.appliers(&context),
-            applier: Applier::new(paths.engine(), layout),
+            applier: Applier::new(paths.engine(), layout.clone()),
             state_dir: paths.state.clone(),
             cache_dir: paths.cache.clone(),
             release_version: identity.version().to_owned(),
@@ -209,6 +222,9 @@ impl Services {
             sync,
             notifications,
             brain,
+            drive,
+            drive_settings,
+            layout,
             governance,
             tasks,
             cancel,

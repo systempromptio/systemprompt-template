@@ -1,24 +1,26 @@
 //! Sign-in as one card whose content changes by step, the brand mark its
 //! one hero surface and each field on the raised surface with a hairline: the
-//! instance address, the ways to sign in, the browser, the pairing code (typed
-//! or scanned), an update the instance requires, the instance's key to trust,
+//! instance address (or the one a managed phone is locked to), the ways to
+//! sign in, the browser, a kept sign-in being restored, the pairing code
+//! (typed, or scanned once the camera's reason is shown), an update the
+//! instance requires, the instance's key to trust, a refusal no field fixes,
 //! and the first sync. Every refusal is drawn on the step that caused it. At
 //! Compact the card is the page and its actions sit at the foot above the
 //! keyboard; at Regular it is a centred card.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
-use systemprompt_ui_components::indicators::Spinner;
-use systemprompt_ui_components::notice::{Callout, CalloutTone, InlineNotice};
+use systemprompt_ui_components::notice::InlineNotice;
 use systemprompt_ui_components::surface::{Elevation, Notch, brand_mark, shape};
 use systemprompt_ui_components::theme::rune::{El, col};
-use systemprompt_ui_components::typography::{body, mono, page_title};
+use systemprompt_ui_components::typography::{body, page_title};
 
 use super::Ctx;
 use crate::model::SignInStage;
 use crate::state::{Intent, PhoneState};
-use field::Field;
 
 mod field;
+mod holds;
+mod steps;
 
 pub const SIGNIN_KEY: &str = "signin";
 pub const HEADING_KEY: &str = "signin-heading";
@@ -26,155 +28,60 @@ pub const HEADING_KEY: &str = "signin-heading";
 // and its error each fit one line.
 const CARD_IN_ROWS: f32 = 11.0;
 
+// Why: one step's heading, what it shows and its actions.
 struct Step {
     heading: String,
     body: Vec<El>,
     actions: Vec<El>,
 }
 
-fn back(c: &Ctx<'_>, words: &str) -> El {
+fn words(c: &Ctx<'_>, copy: String) -> El {
+    body(c.t, c.size, copy)
+        .key("step-body")
+        .color(c.t.phone.text_secondary)
+        .wrap()
+}
+
+fn button(
+    c: &Ctx<'_>,
+    (key, label): (&str, &str),
+    kind: ButtonKind,
+    press: impl Fn(&mut PhoneState) + 'static,
+) -> El {
     super::touch(
-        ButtonProps::new("signin-back", words)
+        ButtonProps::new(key, label)
             .size(super::control(c.size))
-            .kind(ButtonKind::Ghost)
-            .view(c.t, |s: &mut PhoneState| s.send(Intent::SignInBack)),
+            .kind(kind)
+            .view(c.t, press),
         c,
     )
 }
 
+fn back(c: &Ctx<'_>, label: &str) -> El {
+    button(
+        c,
+        ("signin-back", label),
+        ButtonKind::Ghost,
+        |s: &mut PhoneState| {
+            s.send(Intent::SignInBack);
+        },
+    )
+}
+
 fn step(c: &Ctx<'_>, s: &PhoneState) -> Step {
-    let t = c.t;
-    let words = |copy: String| {
-        body(t, c.size, copy)
-            .key("step-body")
-            .color(t.phone.text_secondary)
-            .wrap()
-    };
     match &s.signin {
-        SignInStage::Address { checking, problem } => Step {
-            heading: "Sign in".to_owned(),
-            body: vec![
-                words("Type the address of your organisation's instance.".to_owned()),
-                Field::new("address", "Instance address")
-                    .placeholder("acme.systemprompt.io")
-                    .problem(problem.clone())
-                    .view(c, &s.address, |s: &mut PhoneState| &mut s.address),
-            ],
-            actions: vec![
-                super::touch(ButtonProps::new("continue", "Continue")
-            .size(super::control(c.size))
-                    .kind(ButtonKind::Primary)
-                    .busy(*checking)
-                    .disabled(*checking)
-                    .view(t, PhoneState::submit_address), c),
-            ],
-        },
-        SignInStage::Options { instance, browser, pairing } => {
-            let mut actions = Vec::new();
-            if *browser {
-                actions.push(
-                    super::touch(ButtonProps::new("browser", "Continue in the browser")
-            .size(super::control(c.size))
-                        .kind(ButtonKind::Primary)
-                        .view(t, |s: &mut PhoneState| s.send(Intent::ChooseBrowser)), c),
-                );
-            }
-            if *pairing {
-                actions.push(
-                    super::touch(ButtonProps::new("pairing", "Use a pairing code")
-            .size(super::control(c.size))
-                        .view(t, |s: &mut PhoneState| s.send(Intent::ChoosePairing)), c),
-                );
-            }
-            actions.push(back(c, "Use another instance"));
-            Step {
-                heading: format!("Sign in to {instance}"),
-                body: vec![words("Choose how to sign in.".to_owned())],
-                actions,
-            }
-        },
-        SignInStage::Browser { instance } => Step {
-            heading: "Finish in the browser".to_owned(),
-            body: vec![
-                words(format!(
-                    "Sign in to {instance} in the browser sheet. This screen goes on when it returns."
-                )),
-                Spinner::new().label("Waiting for the browser").reduced_motion(c.reduced).build(t),
-            ],
-            actions: vec![
-                super::touch(ButtonProps::new("browser-again", "Open the browser again")
-            .size(super::control(c.size))
-                    .view(t, |s: &mut PhoneState| s.send(Intent::ChooseBrowser)), c),
-                back(c, "Back"),
-            ],
-        },
-        SignInStage::Pairing { checking, problem } => Step {
-            heading: "Enter the pairing code".to_owned(),
-            body: vec![
-                words("On your computer, open Devices on the instance, then type or scan the code it shows.".to_owned()),
-                Field::new("pairing-code", "Pairing code")
-                    .placeholder("KQ7-4MZ")
-                    .problem(problem.clone())
-                    .view(c, &s.pairing, |s: &mut PhoneState| &mut s.pairing),
-            ],
-            actions: vec![
-                super::touch(ButtonProps::new("pair", "Sign in")
-            .size(super::control(c.size))
-                    .kind(ButtonKind::Primary)
-                    .busy(*checking)
-                    .disabled(*checking)
-                    .view(t, PhoneState::submit_pairing), c),
-                super::touch(ButtonProps::new("scan", "Scan the code")
-            .size(super::control(c.size)).view(t, PhoneState::scan_pairing), c),
-                back(c, "Back"),
-            ],
-        },
-        SignInStage::Update { floor, running } => Step {
-            heading: "Update the app".to_owned(),
-            body: vec![words(format!(
-                "This instance needs version {floor} or later. This phone has {running}. Update the app, then sign in."
-            ))],
-            actions: vec![back(c, "Use another instance")],
-        },
-        SignInStage::Trust { fingerprint, changed } => Step {
-            heading: if *changed {
-                "The instance's key changed".to_owned()
-            } else {
-                "Trust this instance".to_owned()
-            },
-            body: vec![
-                words("Check that this fingerprint matches the one your administrator gave you.".to_owned()),
-                mono(t, c.size, fingerprint.clone()).key("fingerprint").wrap(),
-            ],
-            actions: vec![
-                super::touch(ButtonProps::new("trust", "Trust")
-            .size(super::control(c.size))
-                    .kind(ButtonKind::Primary)
-                    .view(t, |s: &mut PhoneState| s.send(Intent::TrustKey)), c),
-                super::touch(ButtonProps::new("signin-out", "Sign out")
-            .size(super::control(c.size))
-                    .kind(ButtonKind::Ghost)
-                    .view(t, |s: &mut PhoneState| s.send(Intent::SignOut)), c),
-            ],
-        },
-        SignInStage::Syncing => Step {
-            heading: "Getting your workspace".to_owned(),
-            body: vec![
-                words("Reading what this instance lets you do on the phone.".to_owned()),
-                Spinner::new().label("Syncing").reduced_motion(c.reduced).build(t),
-            ],
-            actions: Vec::new(),
-        },
-        SignInStage::Unavailable { cause } => Step {
-            heading: "Sign-in is not available".to_owned(),
-            body: vec![
-                Callout::new("problem", CalloutTone::Danger, "This phone cannot sign in", cause.clone())
-                    .next_step("Ask your administrator, or use a supported device.")
-                    .size_class(c.size)
-                    .build(t),
-            ],
-            actions: Vec::new(),
-        },
+        SignInStage::Address { .. }
+        | SignInStage::Managed { .. }
+        | SignInStage::Options { .. }
+        | SignInStage::Browser { .. }
+        | SignInStage::Restoring { .. }
+        | SignInStage::Pairing { .. } => steps::step(c, s),
+        SignInStage::Update { .. }
+        | SignInStage::Trust { .. }
+        | SignInStage::Problem(_)
+        | SignInStage::Syncing
+        | SignInStage::SyncFailed { .. }
+        | SignInStage::Unavailable { .. } => holds::step(c, s),
     }
 }
 

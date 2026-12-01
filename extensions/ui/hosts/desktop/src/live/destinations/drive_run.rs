@@ -1,0 +1,155 @@
+//! The Drive's answers applied to the live state, and each effect carried
+//! out on the Drive extension's handle: the applied instance's Drive client
+//! for reads and links, and the local folder sync.
+
+use chrono::Utc;
+use systemprompt_drive::ReadView;
+use systemprompt_drive::client::DriveClient;
+use systemprompt_drive::error::DriveError;
+use systemprompt_drive::view::DocumentItem;
+use systemprompt_harness::client::screen::drive::{
+    DriveFailure, DriveLoad, PreviewText, comment_threads, folder_tree, web_link,
+};
+use systemprompt_harness::extension::ExtensionSettings;
+use systemprompt_harness::members::drive::{DriveHandle, DriveWithheld};
+use systemprompt_models::documents::client::CommentRequest;
+
+use super::super::{Event, LiveApp};
+use super::drive::{DriveEffect, DriveEvent, DriveProblem, PreviewRead};
+use super::drive_folder::save_folder;
+use super::drive_threads::ThreadTarget;
+
+const fn failure_of(problem: DriveProblem) -> DriveFailure {
+    match problem {
+        DriveProblem::Failed(failure) => failure,
+        DriveProblem::Withheld | DriveProblem::NoOpener | DriveProblem::Unsaved => DriveFailure::Failed,
+    }
+}
+
+impl LiveApp {
+    pub(in super::super) fn on_drive(&mut self, event: DriveEvent) {
+        match event {
+            DriveEvent::Folders(Ok(folders)) => self.drive.browse.folders = DriveLoad::Ready(folder_tree(&folders)),
+            DriveEvent::Folders(Err(problem)) => {
+                self.drive.browse.folders = DriveLoad::Failed(failure_of(problem));
+                self.drive.problem = Some(problem);
+            },
+            DriveEvent::Documents { generation, result: Ok(listing) } => {
+                let items: Vec<DocumentItem> = listing.documents.iter().map(DocumentItem::from).collect();
+                if self.drive.browse.apply_page(generation, items, listing.next_cursor) {
+                    self.drive.held = self.drive.browse.documents.ready().cloned().unwrap_or_default();
+                    self.drive.saved = Some(Utc::now());
+                    self.drive.problem = None;
+                }
+            },
+            DriveEvent::Documents { generation, result: Err(problem) } => {
+                if self.drive.browse.fail_page(generation, failure_of(problem)) {
+                    self.drive.problem = Some(problem);
+                }
+            },
+            DriveEvent::Preview { id, read } => {
+                if let Some(open) = self.drive.open.as_mut().filter(|o| o.id == id) {
+                    open.read = Some(*read);
+                }
+            },
+            DriveEvent::Sync(status) => self.drive.sync = status,
+            // Why: an opened link needs nothing more from the window.
+            DriveEvent::Opened(Ok(())) => {},
+            DriveEvent::Opened(Err(problem)) => {
+                tracing::warn!(?problem, "a Drive link could not be opened");
+            },
+            DriveEvent::FolderChosen(result) => self.on_folder_chosen(result),
+            DriveEvent::FolderSet(result) => self.on_folder_set(result),
+            DriveEvent::Replied { target, result } => self.on_thread_answer(target, false, result),
+            DriveEvent::Resolved { target, result } => self.on_thread_answer(target, true, result),
+        }
+        self.rebuild_drive();
+    }
+}
+
+fn client(handle: &DriveHandle) -> Result<DriveClient, DriveProblem> {
+    handle.client().map_err(|DriveWithheld| DriveProblem::Withheld)
+}
+
+fn problem(error: &DriveError) -> DriveProblem {
+    DriveProblem::Failed(DriveFailure::from(error))
+}
+
+async fn preview(client: &DriveClient, id: &systemprompt_identifiers::DocumentId) -> PreviewRead {
+    let (detail, outline, revisions, comments) = tokio::join!(
+        client.document(id),
+        client.read(id, ReadView::Outline),
+        client.revisions(id),
+        client.comments(id),
+    );
+    PreviewRead {
+        detail: detail.map_err(|e| problem(&e)),
+        text: outline.map(|o| PreviewText::from_outline(&o)).map_err(|e| problem(&e)),
+        revisions: revisions.map_err(|e| problem(&e)),
+        threads: comments.map(comment_threads).map_err(|e| problem(&e)),
+    }
+}
+
+async fn post_reply(handle: &DriveHandle, target: &ThreadTarget, body: String) -> Result<(), DriveProblem> {
+    let request = CommentRequest { body, anchor: None, parent_id: Some(target.thread.clone()), mention_options: Vec::new() };
+    let drive = client(handle)?;
+    drive.create_comment(&target.document, &request, None).await.map(drop).map_err(|e| problem(&e))
+}
+
+async fn post_resolve(handle: &DriveHandle, target: &ThreadTarget) -> Result<(), DriveProblem> {
+    let drive = client(handle)?;
+    drive.resolve_comment(&target.document, &target.thread).await.map(drop).map_err(|e| problem(&e))
+}
+
+fn reveal(target: &str) -> Result<(), DriveProblem> {
+    open::that_detached(target).map_err(|error| {
+        tracing::warn!(%error, "the system could not open a Drive link");
+        DriveProblem::NoOpener
+    })
+}
+
+pub async fn run(handle: DriveHandle, settings: ExtensionSettings, effect: DriveEffect) -> Event {
+    let heard = match effect {
+        DriveEffect::Folders => DriveEvent::Folders(match client(&handle) {
+            Ok(drive) => drive.folders(None).await.map_err(|e| problem(&e)),
+            Err(withheld) => Err(withheld),
+        }),
+        DriveEffect::Documents { generation, query } => {
+            let result = match client(&handle) {
+                Ok(drive) => drive.list_documents(&query).await.map_err(|e| problem(&e)),
+                Err(withheld) => Err(withheld),
+            };
+            DriveEvent::Documents { generation, result }
+        },
+        DriveEffect::Preview(id) => {
+            let read = match client(&handle) {
+                Ok(drive) => preview(&drive, &id).await,
+                Err(withheld) => PreviewRead {
+                    detail: Err(withheld),
+                    text: Err(withheld),
+                    revisions: Err(withheld),
+                    threads: Err(withheld),
+                },
+            };
+            DriveEvent::Preview { id, read: Box::new(read) }
+        },
+        DriveEffect::OpenInBrowser(id) => {
+            DriveEvent::Opened(client(&handle).and_then(|drive| reveal(&web_link(drive.base(), id.as_ref()))))
+        },
+        DriveEffect::Reveal(folder) => DriveEvent::Opened(reveal(&folder.to_string_lossy())),
+        DriveEffect::SyncNow => {
+            handle.sync().sync_now();
+            DriveEvent::Sync(handle.sync().status())
+        },
+        DriveEffect::SetFolder(folder) => DriveEvent::FolderSet(save_folder(&settings, folder)),
+        DriveEffect::Reply { target, body } => {
+            let result = post_reply(&handle, &target, body).await;
+            DriveEvent::Replied { target, result }
+        },
+        DriveEffect::ResolveThread(target) => {
+            let result = post_resolve(&handle, &target).await;
+            DriveEvent::Resolved { target, result }
+        },
+    };
+    Event::Drive(heard)
+}

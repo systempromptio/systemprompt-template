@@ -12,7 +12,7 @@ use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography;
 
 use super::page::{SECTION_HEADING, row_key};
-use super::{SettingsHost, SettingsIntent, SettingsSection, strings};
+use super::{SettingsHost, SettingsIntent, SettingsOffers, SettingsSection, strings};
 use crate::governance::touch_height;
 
 #[must_use]
@@ -20,6 +20,14 @@ pub fn offered(size: SizeClass) -> Vec<SettingsSection> {
     SettingsSection::ALL
         .into_iter()
         .filter(|s| !(size.is_compact() && *s == SettingsSection::Shortcuts))
+        .collect()
+}
+
+#[must_use]
+pub fn offered_in(offers: &SettingsOffers<'_>, size: SizeClass) -> Vec<SettingsSection> {
+    offered(size)
+        .into_iter()
+        .filter(|s| offers.sections.contains(s))
         .collect()
 }
 
@@ -59,7 +67,11 @@ fn list_row<S: 'static>(t: &Tokens, section: SettingsSection, host: SettingsHost
         .focus_ring(s.xxs, s.none, k.c.border_focus)
 }
 
-pub(super) fn list<S: 'static>(t: &Tokens, host: SettingsHost<S>) -> El {
+pub(super) fn list<S: 'static>(
+    t: &Tokens,
+    offers: &SettingsOffers<'_>,
+    host: SettingsHost<S>,
+) -> El {
     col()
         .key("settings-sections")
         .role("list")
@@ -68,7 +80,7 @@ pub(super) fn list<S: 'static>(t: &Tokens, host: SettingsHost<S>) -> El {
         .gap(t.layout.space.xxs)
         .focus_group()
         .children(
-            offered(SizeClass::Compact)
+            offered_in(offers, SizeClass::Compact)
                 .into_iter()
                 .map(|section| list_row(t, section, host)),
         )
@@ -77,6 +89,7 @@ pub(super) fn list<S: 'static>(t: &Tokens, host: SettingsHost<S>) -> El {
 pub(super) fn tabs<S: 'static>(
     t: &Tokens,
     current: SettingsSection,
+    offers: &SettingsOffers<'_>,
     size: SizeClass,
     host: SettingsHost<S>,
 ) -> El {
@@ -88,7 +101,7 @@ pub(super) fn tabs<S: 'static>(
         .w_full()
         .gap(t.layout.space.xs)
         .focus_group()
-        .children(offered(size).into_iter().map(|section| {
+        .children(offered_in(offers, size).into_iter().map(|section| {
             let selected = section == current;
             Chip::new(row_key(section), strings::tab(section))
                 .selected(selected)

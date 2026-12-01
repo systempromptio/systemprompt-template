@@ -145,14 +145,33 @@ const KEYBOARD_EASING: Easing = Easing::cubic(0.38, 0.7, 0.125, 1.0);
 /// Fluent's materials for one scheme (native bar N5): `ground` is what the
 /// window clears to over Mica Alt (transparent), `surface` the conversation
 /// layer's translucent fill over it, `overlay_tint` how much of a
-/// transient surface's fill stays over the blur behind it, and
-/// `overlay_radius` a flyout's and a dialog's corner.
+/// transient surface's fill stays over the blur behind it, `overlay_blur`
+/// that blur's sigma in points, and `overlay_radius` a flyout's and a
+/// dialog's corner.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Materials {
     pub ground: Color,
     pub surface: Color,
     pub overlay_tint: f32,
+    pub overlay_blur: f32,
     pub overlay_radius: f32,
+}
+
+/// The signature moments for one scheme (native bar section 4.2): the
+/// thinking shimmer's sheen colour, strength, period in seconds and band in
+/// points; the ambient wash's three colours and its strength at a light's
+/// centre; the arrival glow's colour, strength and reach in points.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Effects {
+    pub sheen: Color,
+    pub sheen_strength: f32,
+    pub sheen_period: f32,
+    pub sheen_band: f32,
+    pub wash: [Color; 3],
+    pub wash_strength: f32,
+    pub glow: Color,
+    pub glow_strength: f32,
+    pub glow_reach: f32,
 }
 
 /// The four radii (top left, top right, bottom right, bottom left) each
@@ -243,6 +262,7 @@ pub struct Icons {
 pub struct Tokens {
     pub kit: Kit,
     pub material: Materials,
+    pub effects: Effects,
     pub diff: DiffColors,
     pub syntax: SyntaxColors,
     pub colors: ExtraColors,
