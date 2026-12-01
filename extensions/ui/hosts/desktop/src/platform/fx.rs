@@ -103,7 +103,11 @@ impl<S: 'static> Compositor<S> for Effects {
             .as_ref()
             .is_none_or(|c| c.device_key != device_key || c.format != f.format)
         {
-            let fx = FxRenderer::new(device, f.format, FxOptions { dither: true });
+            let mut fx = FxRenderer::new(device, f.format, FxOptions { dither: true });
+            // Why: a slot inside a fading (isolated) layer, as the arrival
+            // glow is while its dialog fades in, draws into Rune's
+            // half-float layer target rather than the window's.
+            fx.add_format(device, wgpu::TextureFormat::Rgba16Float);
             self.cache = Some(Cache {
                 device_key,
                 format: f.format,
