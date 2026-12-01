@@ -1512,6 +1512,7 @@ layout: Layout {
     min_hit_target: 24.0,
     sidebar_width: 280.0,
     control_radius: 4.0,
+    surface_radius: 8.0,
     hairline: 1.5,
     edge: 0.75,
 }

@@ -75,6 +75,16 @@ pub(crate) const GLOW_REACH: f32 = 5.0;
 // Why: Fluent's overlay radius (flyouts, dialogs, the picker), in points;
 // controls keep `CONTROL_RADIUS`.
 pub(crate) const OVERLAY_RADIUS: f32 = 8.0;
+// Why: Fluent's card radius, in points: a surface that holds content (the
+// composer, a message, a card) rounds at 8 where a control rounds at 4, so
+// the two read as different things at a glance.
+pub(crate) const SURFACE_RADIUS: f32 = 8.0;
+// Why: the glow behind the wordmark, the accent's opacity at its centre. It
+// is tight and this strong on purpose: the CPU renderer draws a gradient in
+// 8-bit steps with no dither, and a weak glow over a wide radius shows each
+// step as a ring; a steep one keeps every step a few points wide.
+pub(crate) const HALO_LIGHT: f32 = 0.16;
+pub(crate) const HALO_DARK: f32 = 0.14;
 // Why: Rune measures a virtual list only on a growth stack, but the native
 // bar wants rows to land at once, so the growth spring is shorter than one
 // frame and a height change has landed by the next frame.

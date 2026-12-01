@@ -9,7 +9,7 @@ use systemprompt_theme::{
 use crate::ext::{Density, DiffColors, ExtraColors, Layout, Rows, Shapes, Space, SyntaxColors};
 use crate::fixed::{
     CONTROL_RADIUS, DESKTOP_ROW_MAX, DESKTOP_ROW_MIN, EDGE_OF_HAIRLINE, NOTCHED_SURFACES,
-    SIDEBAR_WIDTH_IN_ROWS, TOUCH_MIN,
+    SIDEBAR_WIDTH_IN_ROWS, SURFACE_RADIUS, TOUCH_MIN,
 };
 use crate::reader::Reader;
 
@@ -82,6 +82,7 @@ pub(crate) fn layout(r: &Reader<'_>) -> Layout {
         min_hit_target: r.min_hit_target(),
         sidebar_width: r.row_tall() * SIDEBAR_WIDTH_IN_ROWS,
         control_radius: CONTROL_RADIUS,
+        surface_radius: SURFACE_RADIUS,
         // Why: the declaration has no rule width; the icon stroke is the
         // thinnest line it names.
         hairline: r.stroke(),
