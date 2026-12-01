@@ -210,12 +210,14 @@ fn with_the_sidebar_hidden_the_control_carries_each_phase() {
     let mut rt = shown(false, line(ready()), false);
     assert!(has(&rt, "update-pill") && !has(&rt, "sync"));
     Run::tap(&mut rt, "update-pill");
+    rt.frame(0.0);
     assert_eq!(sent(&mut rt), [FrameIntent::ShowStatus]);
     let installing = UpdateLine::Installing {
         version: "0.87.1".to_owned(),
     };
     let mut rt = shown(false, line(installing), false);
     Run::tap(&mut rt, "update-pill");
+    rt.frame(0.0);
     assert!(sent(&mut rt).is_empty(), "the busy pill takes no press");
     let rt = shown(false, line(UpdateLine::Failed("offline".to_owned())), false);
     assert_eq!(find(&rt, "sync").label.as_deref(), Some("offline"));
@@ -246,7 +248,7 @@ fn pressing_the_pill_opens_the_flyout_with_both_sections() {
     rt.frame(0.0);
     assert!(has(&rt, "status-sync") && has(&rt, "status-update"));
     assert_eq!(
-        find(&rt, "status-sync-line").label.as_deref(),
+        find(&rt, "status-sync-line").text.as_deref(),
         Some("Synced 5 min ago")
     );
     for key in ["update-restart", "update-later", "update-notes"] {
@@ -298,7 +300,7 @@ fn the_flyout_offers_each_phase_its_controls() {
         true,
     );
     assert_eq!(
-        find(&rt, "update-line").label.as_deref(),
+        find(&rt, "update-line").text.as_deref(),
         Some("a development build")
     );
     assert!(

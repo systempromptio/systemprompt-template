@@ -26,10 +26,11 @@ const MOMENTS: [&str; 4] = [SHIMMER, AMBIENT, ARRIVAL, DROP];
 // composer/empty.rs) and the signed-out splash, whose every part is keyed
 // `signin...` (ui-views signin).
 const WASH_PAGES: &[&str] = &["empty-session", "signin"];
-// Why: a permission request is the dock's held frame, keyed
-// `dock-held-<id>` (ui-views docks/view.rs), or the transcript's approval,
-// whose parts are keyed `approval...`.
-const REQUESTS: &[&str] = &["dock-held-", "approval"];
+// Why: a permission request is drawn in the composer's place by the dock's
+// frame, keyed `dock-frame` (ui-components dock_frame), whose surface
+// carries the glow beside the held request, or by the transcript's
+// approval, whose parts are keyed `approval...`.
+const REQUESTS: &[&str] = &["dock-frame", "approval"];
 // Why: every part of the composer is keyed `composer...`.
 const COMPOSER: &str = "composer";
 
