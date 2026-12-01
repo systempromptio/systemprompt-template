@@ -12,6 +12,8 @@ mod button;
 mod checkbox;
 #[path = "controls/icon_button.rs"]
 mod icon_button;
+#[path = "controls/pointer.rs"]
+mod pointer;
 #[path = "controls/radio.rs"]
 mod radio;
 #[path = "controls/select.rs"]

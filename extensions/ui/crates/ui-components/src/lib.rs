@@ -27,6 +27,7 @@ pub mod menu;
 pub mod motion;
 pub mod notice;
 pub mod palette;
+pub mod pointer;
 pub mod popover;
 pub mod radio;
 pub mod scroll;
