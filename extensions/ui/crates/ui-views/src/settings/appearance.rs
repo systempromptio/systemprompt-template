@@ -39,21 +39,8 @@ pub(super) fn control(
         .children(refusal(t, key, &state, size))
 }
 
-pub(super) fn group(t: &Tokens, key: &str, title: &str, size: SizeClass, rows: Vec<El>) -> El {
-    col()
-        .key(format!("group-{key}"))
-        .role("group")
-        .label(title.to_owned())
-        .w_full()
-        .gap(t.layout.space.sm)
-        .child(
-            typography::section_title(t, size, title.to_owned())
-                .key(format!("group-{key}-title"))
-                .role("heading")
-                .level(3)
-                .label(title.to_owned()),
-        )
-        .children(rows)
+pub(super) fn group(t: &Tokens, key: &str, title: &str, _size: SizeClass, rows: Vec<El>) -> El {
+    super::layout::card(t, key, Some(title), rows)
 }
 
 fn swatch(t: &Tokens, key: &str, theme: &ColourTheme) -> El {
@@ -178,9 +165,11 @@ pub(super) fn appearance_with<S: 'static>(
 ) -> El {
     let page = col().key("appearance").w_full().gap(t.layout.space.lg);
     let Some(access) = &extras.prefs else {
-        return page
-            .child(scheme(t, model, size, host))
-            .children(model.offers.brand.then(|| brand(t, model, size, host)));
+        let mut theme = vec![scheme(t, model, size, host)];
+        if model.offers.brand {
+            theme.push(brand(t, model, size, host));
+        }
+        return page.child(group(t, "theme", strings::GROUP_THEME, size, theme));
     };
     let mut theme = vec![scheme(t, model, size, host)];
     if !access.themes.is_empty() {

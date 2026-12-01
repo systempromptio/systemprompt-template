@@ -53,6 +53,7 @@ fn title(screen: &Screen, s: &PhoneState) -> String {
         Screen::Documents => "Documents".to_owned(),
         Screen::Document(_) => s.document.name.clone(),
         Screen::Preferences => "Settings".to_owned(),
+        Screen::Setting(section) => section.title().to_owned(),
     }
 }
 

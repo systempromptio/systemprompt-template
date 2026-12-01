@@ -1,10 +1,6 @@
 //! The header row's fix round: the pane toggle opens the pane on Home, a
 //! whole page that still has the pane beside it, while Settings keeps none;
-//! Details draws its own glyph, not the pane toggle's; and Settings'
-//! sections each carry a distinct glyph, so a tab that is not selected can
-//! draw its glyph alone and every section fits in the centre zone.
-
-use std::collections::HashSet;
+//! and Details draws its own glyph, not the pane toggle's.
 
 use systemprompt_harness::client::screen::governance::SyncLine;
 use systemprompt_ui_views::components::theme::current;
@@ -102,24 +98,3 @@ fn details_draws_its_own_glyph_not_the_pane_toggle_s() {
     assert_ne!(details, Some(kit_shell::INSPECTOR.name));
 }
 
-#[test]
-fn every_settings_section_tab_has_a_glyph_of_its_own() {
-    let mut app = open_session();
-    intents::frame(
-        &mut app,
-        FrameIntent::OpenDestination(SETTINGS_ID.to_owned()),
-    );
-    let t = current().tokens(false);
-    let Some(layer) = layers::centre(&app, t, SizeClass::Regular) else {
-        panic!("Settings has a centre layer at Regular");
-    };
-    let names: Vec<_> = layer
-        .tabs
-        .iter()
-        .filter_map(|tab| tab.glyph.map(|glyph| glyph.name))
-        .collect();
-    assert_eq!(names.len(), layer.tabs.len(), "every tab has a glyph");
-    let distinct: HashSet<_> = names.iter().collect();
-    assert_eq!(distinct.len(), names.len(), "no two sections share a glyph");
-    assert_eq!(layer.tabs.iter().filter(|tab| tab.selected).count(), 1);
-}

@@ -40,6 +40,7 @@ fn screen_view(c: &Ctx<'_>, s: &PhoneState, screen: &Screen) -> El {
         Screen::Documents => library::documents(c, s),
         Screen::Document(_) => library::document(c, s),
         Screen::Preferences => library::preferences(c, s),
+        Screen::Setting(section) => library::setting(c, s, *section),
     }
 }
 

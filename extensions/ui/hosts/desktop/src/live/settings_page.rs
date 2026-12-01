@@ -74,6 +74,7 @@ pub fn page(app: &LiveApp, t: &'static Tokens, size: SizeClass, reduced_motion: 
             withheld: &WITHHELD,
         }),
         updates: Some(super::update::view::settings_access(app, &update)),
+        ..SettingsExtras::default()
     };
     settings_with(t, &model, size, S_HOST, &extras)
 }

@@ -18,6 +18,7 @@ use systemprompt_ui_phone::bind::{apply, approvals, preferences};
 use systemprompt_ui_phone::live::Update;
 use systemprompt_ui_phone::model::{ListPhase, SignInStage};
 use systemprompt_ui_phone::{Intent, Screen};
+use systemprompt_ui_views::settings::SettingsSection;
 
 use crate::support::{
     COMPACT, approval, find, has, now, phone, run, signed_in, tap, with_approvals, words,
@@ -104,15 +105,16 @@ fn about_carries_the_build_and_the_core_release() {
     assert_eq!(model.core_version, "0.87.0");
     let (mut state, _) = signed_in(COMPACT);
     state.routes.reset(Screen::Preferences);
+    state.routes.push(Screen::Setting(SettingsSection::About));
     state.preferences = model;
     state.preferences.phase = ListPhase::Content;
     let rt = run(state, COMPACT, false);
     assert_eq!(
-        find(&rt, "about-build").label.as_deref(),
+        find(&rt, "fact-build").label.as_deref(),
         Some("Build: 1.4.0 (212)")
     );
     assert_eq!(
-        find(&rt, "about-core").label.as_deref(),
+        find(&rt, "fact-core").label.as_deref(),
         Some("Core: 0.87.0")
     );
 }

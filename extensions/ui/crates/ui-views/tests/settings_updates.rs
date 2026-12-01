@@ -71,6 +71,7 @@ fn view(s: &Updates, _: &mut Cx<Updates>) -> El {
             set_auto_download: |s, on| s.auto = on,
             set_release_notes: |s, on| s.notes = on,
         }),
+        ..SettingsExtras::default()
     };
     settings_with(a.tokens(), &model, a.size, host, &extras)
 }

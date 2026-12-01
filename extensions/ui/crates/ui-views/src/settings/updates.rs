@@ -13,6 +13,7 @@ use systemprompt_ui_components::typography;
 
 use super::SettingsExtras;
 use super::account::fact;
+use super::layout::card;
 use crate::frame::{Dispatch, FrameIntent, UpdateLine, UpdateView, update_strings as words};
 
 /// What the section reads and how its controls reach the host: the update
@@ -96,7 +97,8 @@ pub(super) fn updates<S: 'static>(
     let s = &t.layout.space;
     let section = col().key("updates").w_full().gap(s.md);
     let Some(access) = &extras.updates else {
-        return section.child(typography::body(t, size, words::NOT_UPDATING).key("updates-off"));
+        let off = typography::body(t, size, words::NOT_UPDATING).key("updates-off");
+        return section.child(card(t, "updates", None, vec![off]));
     };
     let view = access.view;
     let why = match &view.line {
@@ -108,26 +110,27 @@ pub(super) fn updates<S: 'static>(
             .key("updates-why")
             .live_region(LiveRegion::Polite)
     });
+    let [auto, notes] = switches(t, access);
+    let rows = vec![
+        fact(
+            t,
+            "fact-update-version",
+            words::SETTINGS_VERSION,
+            &view.current,
+            size,
+        ),
+        fact(
+            t,
+            "fact-update-channel",
+            words::SETTINGS_CHANNEL,
+            &view.channel,
+            size,
+        ),
+        auto,
+        notes,
+    ];
     section
-        .child(
-            col()
-                .w_full()
-                .child(fact(
-                    t,
-                    "fact-update-version",
-                    words::SETTINGS_VERSION,
-                    &view.current,
-                    size,
-                ))
-                .child(fact(
-                    t,
-                    "fact-update-channel",
-                    words::SETTINGS_CHANNEL,
-                    &view.channel,
-                    size,
-                )),
-        )
-        .children(switches(t, access))
+        .child(card(t, "updates", None, rows))
         .child(button(t, access))
         .children(why)
 }

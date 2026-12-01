@@ -1,12 +1,11 @@
-//! The header's page layers as the live window fills them. The centre
-//! layer is Settings' sections while Settings is the route at Regular and
-//! Wide; Compact keeps them in the page. The pane layer, while the working
-//! pane is open, is a tab for each destination the instance admits (the
+//! The header's page layer as the live window fills it. Settings keeps its
+//! pages in its own sidebar, so the header has no centre layer. The pane
+//! layer, while the working pane is open, is a tab for each destination the instance admits (the
 //! inbox carrying its unread count) and Details for the open session, the
 //! current subject's tab selected, led by Back and Forward and trailed by
 //! "Ask about this" and Close. A tab's press comes back as a key that
-//! [`select`] resolves through the paths the settings nav and the sidebar's
-//! destinations already take.
+//! [`select`] resolves through the path the sidebar's destinations already
+//! take.
 
 use systemprompt_ui_views::components::glyphs as kit_glyphs;
 use systemprompt_ui_views::components::theme::Tokens;
@@ -16,14 +15,10 @@ use systemprompt_ui_views::frame::work::{
     DestinationView, PANE_DESTINATIONS, WorkIntent, WorkSubject, ask_control, back_control,
     close_control, forward_control,
 };
-use systemprompt_ui_views::frame::{
-    HeaderLayers, LayerTab, PANE_DETAILS, PANE_LAYER, SETTINGS_LAYER, SizeClass,
-};
-use systemprompt_ui_views::settings::{SettingsIntent, SettingsSection, layer_tabs};
+use systemprompt_ui_views::frame::{HeaderLayers, LayerTab, PANE_DETAILS, PANE_LAYER, SizeClass};
 
 use super::LiveApp;
 use super::destinations::{brain, drive, governance, notifications, unread_count};
-use super::settings::{OFFERS, apply};
 use super::work::{self, destination_of, id_of, open_destination, strings, view_of};
 
 fn admits(app: &LiveApp, view: DestinationView) -> bool {
@@ -52,18 +47,6 @@ fn glyph(view: DestinationView) -> &'static Icon {
         DestinationView::Governance => &kit_glyphs::SHIELD_CHECK,
         DestinationView::Inbox => &kit_glyphs::INBOX,
     }
-}
-
-#[must_use]
-pub fn centre(app: &LiveApp, _t: &Tokens, size: SizeClass) -> Option<HeaderLayers> {
-    if size.is_compact() || !app.settings_open() {
-        return None;
-    }
-    Some(HeaderLayers {
-        tabs: layer_tabs(app.settings.section, &OFFERS, size),
-        lead: Vec::new(),
-        trail: Vec::new(),
-    })
 }
 
 fn pane_tabs(app: &LiveApp) -> Vec<LayerTab> {
@@ -110,15 +93,9 @@ pub fn pane(app: &LiveApp, t: &Tokens, size: SizeClass) -> Option<HeaderLayers> 
     })
 }
 
-// Why: a Settings tab is the settings nav's own press; a pane tab is the
-// sidebar's destination press, and Details the session's details.
+// Why: a pane tab is the sidebar's destination press, and Details the
+// session's details.
 pub fn select(app: &mut LiveApp, key: &str) {
-    if let Some(id) = key.strip_prefix(SETTINGS_LAYER) {
-        if let Some(section) = SettingsSection::ALL.into_iter().find(|s| s.id() == id) {
-            apply(app, SettingsIntent::OpenSection(section));
-        }
-        return;
-    }
     if key == PANE_DETAILS {
         if let Some(session) = app.current().cloned() {
             work::work(

@@ -12,6 +12,7 @@
 //! release reads the finger's velocity from.
 
 use systemprompt_ui_components::motion::Flick;
+use systemprompt_ui_views::settings::SettingsSection;
 
 /// One screen of the phone.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -30,6 +31,8 @@ pub enum Screen {
     Documents,
     Document(String),
     Preferences,
+    // Why: one page of Settings, pushed over the list as any page is.
+    Setting(SettingsSection),
 }
 
 impl Screen {
@@ -43,6 +46,7 @@ impl Screen {
                 | Self::StartRun
                 | Self::NewSchedule
                 | Self::Document(_)
+                | Self::Setting(_)
         )
     }
 
@@ -64,6 +68,7 @@ impl Screen {
             Self::Documents => "screen-documents",
             Self::Document(_) => "screen-document",
             Self::Preferences => "screen-preferences",
+            Self::Setting(_) => "screen-setting",
         }
     }
 }

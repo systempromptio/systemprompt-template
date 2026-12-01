@@ -8,7 +8,7 @@ mod preferences;
 mod push;
 
 pub use document::document;
-pub use preferences::preferences;
+pub use preferences::{preferences, setting};
 
 use systemprompt_ui_components::avatar::Avatar;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};

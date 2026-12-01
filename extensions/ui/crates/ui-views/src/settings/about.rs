@@ -8,6 +8,7 @@ use systemprompt_ui_components::theme::rune::{El, col};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
 
 use super::account::fact;
+use super::layout::card;
 use super::{SettingsHost, SettingsIntent, SettingsModel, strings};
 use crate::governance::{icon_hit, icon_size};
 
@@ -23,13 +24,16 @@ pub(super) fn about<S: 'static>(
         .key("about")
         .w_full()
         .gap(t.layout.space.md)
-        .child(
-            col()
-                .w_full()
-                .child(fact(t, "fact-version", strings::VERSION, &a.version, size))
-                .child(fact(t, "fact-build", strings::BUILD, &a.build, size))
-                .child(fact(t, "fact-core", strings::CORE, &a.core, size)),
-        )
+        .child(card(
+            t,
+            "about",
+            None,
+            vec![
+                fact(t, "fact-version", strings::VERSION, &a.version, size),
+                fact(t, "fact-build", strings::BUILD, &a.build, size),
+                fact(t, "fact-core", strings::CORE, &a.core, size),
+            ],
+        ))
         .child(
             IconButtonProps::new("copy-diagnostics", &glyphs::COPY, strings::COPY)
                 .kind(IconButtonKind::Ghost)

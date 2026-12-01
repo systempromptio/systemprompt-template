@@ -138,7 +138,7 @@ impl PhoneState {
             | Screen::NewSchedule => self.admitted.runs,
             Screen::Inbox => self.admitted.inbox,
             Screen::Documents | Screen::Document(_) => self.admitted.documents,
-            Screen::Preferences => self.admitted.preferences,
+            Screen::Preferences | Screen::Setting(_) => self.admitted.preferences,
             Screen::Chat => self.admitted.chat,
             Screen::Home => true,
             Screen::SignIn => false,

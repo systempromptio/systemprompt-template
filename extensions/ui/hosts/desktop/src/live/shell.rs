@@ -258,7 +258,7 @@ pub(super) fn parts(
         status: &status,
         header: head,
         menu: lead.as_ref(),
-        centre: super::layers::centre(app, t, size),
+        centre: None,
         pane: super::layers::pane(app, t, size),
         fit: (!compact).then(|| bar_fit(fit, !pane_beside)),
         drag: app.work.columns,

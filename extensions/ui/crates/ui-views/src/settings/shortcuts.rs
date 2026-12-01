@@ -6,7 +6,6 @@
 //! failing that, by its variant in words. A phone has no keyboard to learn,
 //! so the section is not offered at Compact.
 
-use systemprompt_ui_components::layout::SectionHeader;
 use systemprompt_ui_components::shortcut::{Platform, format};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::text_field::TextFieldProps;
@@ -201,17 +200,22 @@ pub(super) fn shortcuts<S: 'static>(
             continue;
         }
         any = true;
-        sheet = sheet.child(
-            col()
-                .key(format!("shortcut-group-{g}"))
-                .role("list")
-                .label(group.title)
-                .w_full()
-                .child(
-                    SectionHeader::new(format!("shortcut-group-{g}-title"), group.title).build(t),
-                )
-                .children(rows),
-        );
+        let list = col()
+            .key(format!("shortcut-group-{g}"))
+            .role("list")
+            .label(group.title)
+            .w_full()
+            .children(super::layout::divided(
+                t,
+                &format!("shortcut-group-{g}"),
+                rows,
+            ));
+        sheet = sheet.child(super::layout::card(
+            t,
+            &format!("shortcuts-{g}"),
+            Some(group.title),
+            vec![list],
+        ));
     }
     if !any {
         sheet = sheet.child(muted_line(t, "shortcuts-empty", strings::NO_MATCH, size));
