@@ -1,7 +1,7 @@
 // Where focus lands after the moves the keyboard tour measured: the
 // waiting line on a held call takes focus and asks for its request; the
 // new-session chord and the first send leave it in the composer; Escape on the
-// Regular details panel hands it back to its toggle; the details chord works
+// floating working pane hands it back to its toggle; the pane's chord works
 // from inside the composer; a streaming reply opens at its end at Wide in every
 // brand; and the phone's small controls and the composer's field are touch
 // targets.
@@ -10,6 +10,7 @@ use systemprompt_ui_views::components::theme::Embedded;
 use systemprompt_ui_views::components::theme::rune::{Key, KeyEvent, Mods, Runtime, TextEdit};
 use systemprompt_ui_views::composer::INPUT_KEY;
 use systemprompt_ui_views::frame::FrameIntent;
+use systemprompt_ui_views::frame::work::WorkIntent;
 use systemprompt_ui_views::transcript::{Load, RowRef, TRANSCRIPT_KEY, TranscriptIntent};
 
 use crate::conv::{
@@ -104,28 +105,32 @@ fn the_first_send_keeps_focus_in_the_composer() {
     assert!(in_composer(&rt), "focus at {:?}", focused(&rt));
 }
 
+// A window too narrow to dock the pane beside the conversation floats it
+// over the conversation; Escape hides it and focus returns to its toggle.
 #[test]
-fn escape_on_the_regular_details_panel_returns_focus_to_its_toggle() {
-    let mut rt = run_at(SessionHost::new(BRAND, false), DESKTOP);
+fn escape_on_the_floating_pane_returns_focus_to_its_toggle() {
+    let narrow = (700.0, DESKTOP.1);
+    let mut rt = run_at(SessionHost::sized(BRAND, false, narrow), narrow);
     settle(&mut rt);
-    Run::tap(&mut rt, "toggle-inspector");
+    Run::tap(&mut rt, "toggle-pane");
     settle(&mut rt);
-    rt.update(|h, _| assert!(h.inspector.is_open()));
+    rt.update(|h, _| assert!(h.pane));
+    assert_eq!(find(&rt, "column-pane").role, "dialog", "the pane floats");
     rt.key(KeyEvent {
         key: Key::Escape,
         mods: Mods::default(),
     });
     settle(&mut rt);
-    rt.update(|h, _| assert!(!h.inspector.is_open(), "Escape closed the panel"));
+    rt.update(|h, _| assert!(!h.pane, "Escape hid the pane"));
     assert!(
-        focused(&rt).is_some_and(|p| p.ends_with("toggle-inspector")),
+        focused(&rt).is_some_and(|p| p.ends_with("toggle-pane")),
         "focus at {:?}",
         focused(&rt)
     );
 }
 
 #[test]
-fn the_details_chord_works_from_the_composer() {
+fn the_pane_chord_works_from_the_composer() {
     let mut rt = run_at(SessionHost::new(BRAND, false), DESKTOP);
     settle(&mut rt);
     Run::tap(&mut rt, INPUT_KEY);
@@ -134,7 +139,7 @@ fn the_details_chord_works_from_the_composer() {
     settle(&mut rt);
     rt.update(|h, _| {
         assert!(
-            h.f_intents.contains(&FrameIntent::ToggleInspector),
+            h.f_intents.contains(&FrameIntent::Work(WorkIntent::TogglePane)),
             "intents {:?}",
             h.f_intents
         );

@@ -7,6 +7,8 @@ use systemprompt_ui_components::palette::PaletteEntry;
 use systemprompt_ui_components::shortcut::{self, Platform};
 use systemprompt_ui_components::theme::rune::{Chord, KeyEvent};
 
+use super::destination_keys::destination_keys;
+use super::work::{self, WorkIntent};
 use super::{Dispatch, FrameIntent, FrameOffers, edit_strings as edits, strings};
 use systemprompt_screens::governance::Fix;
 use systemprompt_screens::store::SessionId;
@@ -34,17 +36,25 @@ impl FrameCommand {
 }
 
 // Why: each line names its intent as `FrameIntent::Variant` so the gate can
-// read it, and the macro takes the variant's name as the command id; a test
-// holds the ids to `FrameIntent::command_id` both ways.
+// read it, and the macro takes the variant's name as the command id, or the
+// id in brackets after it where one variant carries several commands (the
+// side toggles under `Work`); a test holds the ids to
+// `FrameIntent::command_id` both ways.
 macro_rules! commands {
-    ($($kind:ident(FrameIntent::$variant:ident, $label:expr, $group:expr $(, $key:expr)?)),* $(,)?) => {
-        &[$(commands!(@entry $kind, $variant, $label, $group $(, $key)?)),*]
+    ($($kind:ident(FrameIntent::$variant:ident $([$id:ident])?, $label:expr, $group:expr $(, $key:expr)?)),* $(,)?) => {
+        &[$(commands!(@entry $kind, [$variant $(, $id)?], $label, $group $(, $key)?)),*]
     };
-    (@entry chord, $variant:ident, $label:expr, $group:expr, $key:expr) => {
-        FrameCommand { id: stringify!($variant), label: $label, group: $group, keybind: Some($key) }
+    (@id [$variant:ident]) => {
+        stringify!($variant)
     };
-    (@entry palette, $variant:ident, $label:expr, $group:expr) => {
-        FrameCommand { id: stringify!($variant), label: $label, group: $group, keybind: None }
+    (@id [$variant:ident, $id:ident]) => {
+        stringify!($id)
+    };
+    (@entry chord, $ids:tt, $label:expr, $group:expr, $key:expr) => {
+        FrameCommand { id: commands!(@id $ids), label: $label, group: $group, keybind: Some($key) }
+    };
+    (@entry palette, $ids:tt, $label:expr, $group:expr) => {
+        FrameCommand { id: commands!(@id $ids), label: $label, group: $group, keybind: None }
     };
 }
 
@@ -52,14 +62,14 @@ macro_rules! commands {
 const COMMANDS: &[FrameCommand] = commands![
     chord(FrameIntent::OpenPalette, strings::CMD_PALETTE, strings::GROUP_GENERAL, "Mod+K"),
     chord(FrameIntent::NewSession, strings::NEW_SESSION, strings::GROUP_SESSIONS, "Mod+N"),
-    chord(FrameIntent::ToggleSidebar, strings::CMD_TOGGLE_SIDEBAR, strings::GROUP_VIEW, "Mod+B"),
+    chord(FrameIntent::Work[ToggleSidebar], strings::CMD_TOGGLE_SIDEBAR, strings::GROUP_VIEW, work::SIDEBAR_CHORD),
     chord(FrameIntent::OpenProjectSwitcher, strings::SWITCH_PROJECT, strings::GROUP_GENERAL, "Mod+O"),
     chord(FrameIntent::SelectSession, strings::CMD_OPEN_SESSION, strings::GROUP_SESSIONS, "enter"),
     chord(FrameIntent::ToggleExpanded, strings::CMD_TOGGLE_SUBTASKS, strings::GROUP_SESSIONS, "right"),
     palette(FrameIntent::OpenInstance, strings::CMD_INSTANCE, strings::GROUP_GENERAL),
     palette(FrameIntent::FixSync, strings::CMD_FIX_SYNC, strings::GROUP_GENERAL),
     palette(FrameIntent::ClearSearch, strings::CLEAR_SEARCH, strings::GROUP_SESSIONS),
-    chord(FrameIntent::ToggleInspector, strings::CMD_INSPECTOR, strings::GROUP_VIEW, "Mod+I"),
+    chord(FrameIntent::Work[ToggleInspector], work::strings::CMD_TOGGLE_PANE, strings::GROUP_VIEW, work::PANE_CHORD),
     palette(FrameIntent::OpenDestination, strings::CMD_OPEN_DESTINATION, strings::GROUP_GO),
     palette(FrameIntent::ShowStatus, strings::CMD_STATUS, strings::GROUP_GENERAL),
     palette(FrameIntent::RetrySessions, strings::RETRY_SESSIONS, strings::GROUP_SESSIONS),
@@ -83,89 +93,6 @@ const COMMANDS: &[FrameCommand] = commands![
     chord(FrameIntent::CancelRename, edits::CMD_CANCEL_RENAME, strings::GROUP_SESSIONS, "Escape"),
 ];
 
-// Why: the inbox's page id, which the tab strip's inbox button opens.
-pub(super) const INBOX_ID: &str = "notifications";
-
-/// A destination's own key: the destination's id as the host names its
-/// page, the words the shortcuts sheet lists it under, and the chord.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct DestinationKey {
-    pub id: &'static str,
-    pub label: &'static str,
-    pub keybind: &'static str,
-}
-
-// Why: every optional destination has a key of its own, chosen against the
-// whole key table. The window previews these before any row, so
-// Mod+Shift+A would take the dock's Always allow from it, and Mod+Shift+G
-// is the pickers'; Governance takes L. A destination the instance refuses keeps its key, which then
-// does nothing, as its row takes no press.
-const DESTINATION_KEYS: &[DestinationKey] = &[
-    DestinationKey {
-        id: INBOX_ID,
-        label: strings::CMD_GO_INBOX,
-        keybind: "Mod+Shift+I",
-    },
-    DestinationKey {
-        id: "drive",
-        label: strings::CMD_GO_DRIVE,
-        keybind: "Mod+Shift+D",
-    },
-    DestinationKey {
-        id: "brain",
-        label: strings::CMD_GO_BRAIN,
-        keybind: "Mod+Shift+B",
-    },
-    DestinationKey {
-        id: "governance",
-        label: strings::CMD_GO_GOVERNANCE,
-        keybind: "Mod+Shift+L",
-    },
-    DestinationKey {
-        id: "settings",
-        label: strings::CMD_GO_SETTINGS,
-        keybind: "Mod+,",
-    },
-];
-
-// Why: the destinations' keys, for the shortcuts sheet.
-#[must_use]
-pub const fn destination_keys() -> &'static [DestinationKey] {
-    DESTINATION_KEYS
-}
-
-pub(super) fn destination_key(id: &str) -> Option<&'static str> {
-    DESTINATION_KEYS
-        .iter()
-        .find(|d| d.id == id)
-        .map(|d| d.keybind)
-}
-
-// Why: one palette entry per destination listed, in its order, with the
-// destination's key where it has one; one the instance refuses is listed
-// with its reason and takes no choice (N11). The entry id is
-// `OpenDestination:<id>`.
-#[must_use]
-pub fn destination_entries(destinations: &[super::Destination]) -> Vec<PaletteEntry> {
-    destinations
-        .iter()
-        .map(|d| {
-            let mut entry = PaletteEntry::new(
-                format!("OpenDestination:{}", d.id),
-                d.label.clone(),
-                strings::GROUP_GO,
-            );
-            if let Some(spec) = destination_key(&d.id) {
-                entry = entry.keybind(shortcut::format(spec, Platform::current()));
-            }
-            match &d.unavailable {
-                Some(why) => entry.unavailable(why.clone()),
-                None => entry,
-            }
-        })
-        .collect()
-}
-
 // Why: one table, in the order the palette lists it.
 #[must_use]
 pub const fn frame_commands() -> &'static [FrameCommand] {
@@ -187,7 +114,7 @@ pub fn palette_entries(offers: FrameOffers) -> Vec<PaletteEntry> {
         [
             FrameIntent::OpenProjectSwitcher,
             FrameIntent::OpenInstance,
-            FrameIntent::ToggleInspector,
+            FrameIntent::Work(WorkIntent::TogglePane),
             FrameIntent::ShowStatus,
             FrameIntent::FixSync(Fix::SyncNow),
         ]
@@ -230,9 +157,15 @@ pub fn palette_entries(offers: FrameOffers) -> Vec<PaletteEntry> {
         .collect()
 }
 
+// Why: the side a window-wide chord toggles, if `ev` is one and the
+// side's control is wired. The window asks this before [`chord_intent`].
+pub(super) fn work_chord(ev: &KeyEvent, offers: FrameOffers) -> Option<WorkIntent> {
+    work::chord_for(ev).filter(|intent| offers.admits(&FrameIntent::Work(intent.clone())))
+}
+
 // Why: the frame intent a window-wide chord asks for, if `ev` is one.
-// `tab` is the open tab, which the close chord acts on; with none it does
-// nothing.
+// `tab` is the open session, which the close chord acts on; with none it
+// does nothing.
 pub(super) fn chord_intent(
     ev: &KeyEvent,
     offers: FrameOffers,
@@ -241,9 +174,7 @@ pub(super) fn chord_intent(
     let global = [
         FrameIntent::OpenPalette,
         FrameIntent::NewSession,
-        FrameIntent::ToggleSidebar,
         FrameIntent::OpenProjectSwitcher,
-        FrameIntent::ToggleInspector,
         FrameIntent::OpenHome,
         FrameIntent::PreviousTab,
         FrameIntent::NextTab,
@@ -264,7 +195,7 @@ pub(super) fn chord_intent(
                 .is_some_and(matches)
         })
         .or_else(|| {
-            DESTINATION_KEYS
+            destination_keys()
                 .iter()
                 .find(|d| matches(d.keybind))
                 .map(|d| FrameIntent::OpenDestination(d.id.to_owned()))
@@ -279,8 +210,9 @@ pub fn frame_key<S>(state: &mut S, ev: &KeyEvent, offers: FrameOffers, send: Dis
     frame_key_with(state, ev, offers, None, send)
 }
 
-// Why: as [`frame_key`], for a window with tabs: `tab` is the open tab, so
-// the close chord reaches it with nothing focused.
+// Why: as [`frame_key`], with the open session: `tab` is the one the close
+// chord reaches with nothing focused. A side's chord arrives as
+// `FrameIntent::Work`.
 pub fn frame_key_with<S>(
     state: &mut S,
     ev: &KeyEvent,
@@ -288,7 +220,10 @@ pub fn frame_key_with<S>(
     tab: Option<&SessionId>,
     send: Dispatch<S>,
 ) -> bool {
-    chord_intent(ev, offers, tab).is_some_and(|intent| {
+    let intent = work_chord(ev, offers)
+        .map(FrameIntent::Work)
+        .or_else(|| chord_intent(ev, offers, tab));
+    intent.is_some_and(|intent| {
         send(state, intent);
         true
     })

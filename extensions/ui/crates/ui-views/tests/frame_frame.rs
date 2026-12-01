@@ -1,11 +1,12 @@
 // The window frame's layout: one bar across the top, the panel and the
 // content on the window's ground, the gate over both, the compact frame's
-// single column with its bottom navigation, the wide frame's inspector, and the
+// single column under its drawer, the working pane docked or pushed, and the
 // window's chords.
 
 use systemprompt_ui_views::components::theme::rune::{
     ElementInfo, Key, KeyEvent, Mods, Runtime, TouchPhase,
 };
+use systemprompt_ui_views::frame::work::WorkIntent;
 use systemprompt_ui_views::frame::{
     FrameIntent, FrameOffers, SessionMenuAction, SizeClass, frame_commands, frame_key,
     palette_entries,
@@ -22,7 +23,7 @@ fn right(e: &ElementInfo) -> f32 {
 
 // One bar across the window's top, then the sidebar on the panel and the
 // content on the window's own ground: no card, no inset, no outline; the
-// sidebar's trailing hairline is the one divider.
+// sidebar's column divider is the one rule between them.
 #[test]
 fn the_bar_spans_the_window_and_the_content_is_the_ground() {
     for (brand, dark) in matrix() {
@@ -45,12 +46,14 @@ fn the_bar_spans_the_window_and_the_content_is_the_ground() {
         );
         assert!(main.fill.a < 0.01, "the content is the window's ground");
         assert!(main.border_color.is_none() && main.radius < 0.5);
-        assert!((main.rect[0] - right(&panel)).abs() < 0.5, "no inset");
+        let divider = find(&rt, "divider-sidebar");
+        assert!((divider.rect[0] - right(&panel)).abs() < 0.5);
+        assert!((main.rect[0] - right(&divider)).abs() < 0.5, "no inset");
         assert!((right(&main) - DESKTOP.0).abs() < 0.5);
         for gone in ["main-surface", "main-inset"] {
             assert!(!has(&rt, gone), "{gone}: a card in the window");
         }
-        assert_eq!(panel.border_color, Some(t.kit.c.border_muted));
+        assert!(panel.border_color.is_none(), "the divider draws the rule");
     }
 }
 
@@ -89,7 +92,7 @@ fn collapsed_the_sidebar_takes_no_width() {
     let mut host = Host::new(BRAND, false);
     host.open = false;
     let rt = run(host, frame_view, DESKTOP);
-    assert!(width(&find(&rt, "sidebar")) < 0.5);
+    assert!(!has(&rt, "sidebar") && !has(&rt, "divider-sidebar"));
     assert!((width(&find(&rt, "main")) - DESKTOP.0).abs() < 0.5);
 }
 
@@ -166,37 +169,28 @@ fn compact_pads_clear_of_the_safe_area() {
     assert!(find(&rt, "titlebar").rect[1] >= 24.0 - 0.5);
 }
 
+// At Regular and Wide the working pane docks after the conversation; at
+// Compact it is a page pushed over it.
 #[test]
-fn wide_adds_the_inspector_after_the_main_area() {
-    for (brand, dark) in matrix() {
-        let mut host = Host::new(brand, dark);
-        host.size = SizeClass::Wide;
-        host.inspector = true;
-        let rt = run(host, frame_view, WIDE);
-        let (main, inspector) = (find(&rt, "main"), find(&rt, "inspector"));
-        assert_eq!(inspector.role, "complementary");
-        assert!(inspector.rect[0] >= right(&main) - 0.5);
-        assert!(right(&inspector) <= WIDE.0 + 0.5);
+fn the_pane_docks_after_the_conversation_and_is_pushed_at_compact() {
+    for (size, window) in [(SizeClass::Regular, DESKTOP), (SizeClass::Wide, WIDE)] {
+        for (brand, dark) in matrix() {
+            let mut host = Host::new(brand, dark);
+            host.size = size;
+            host.pane = true;
+            let rt = run(host, frame_view, window);
+            let (main, pane) = (find(&rt, "main"), find(&rt, "column-pane"));
+            assert!(pane.rect[0] >= right(&main) - 0.5, "{size:?}");
+            assert!(right(&pane) <= window.0 + 0.5, "{size:?}");
+            assert!(has(&rt, "pane-body") && has(&rt, "divider-pane"));
+        }
     }
     let mut host = Host::new(BRAND, false);
-    host.inspector = true;
-    let rt = run(host, frame_view, DESKTOP);
-    let (main, panel) = (find(&rt, "main"), find(&rt, "inspector-drawer"));
-    assert_eq!(panel.role, "dialog");
-    assert!(
-        panel.rect[0] < right(&main),
-        "a regular window floats it over the main column"
-    );
-    assert!(
-        (width(&main) - (DESKTOP.0 - width(&find(&rt, "sidebar")))).abs() < 0.5,
-        "and keeps the column's width"
-    );
-    let mut host = Host::new(BRAND, false);
-    host.inspector = true;
+    host.pane = true;
     host.size = SizeClass::Compact;
     host.open = false;
     let rt = run(host, frame_view, PHONE);
-    let page = find(&rt, "inspector");
+    let page = find(&rt, "pane-page");
     assert!(
         (width(&page) - PHONE.0).abs() < 0.5,
         "a compact window pushes it as a page"
@@ -229,49 +223,42 @@ fn index(rt: &Runtime<Host>, key: &str) -> Option<usize> {
         .position(|e| e.key.as_deref() == Some(key) && !e.exiting)
 }
 
-// A screen reader meets the sidebar, then the main column, then the details,
-// at every size; at Compact the pushed details page leaves the page under it
-// inert, and the open drawer does the same.
+// A screen reader meets the sidebar, then the conversation, then the
+// working pane, at every size; at Compact the pushed pane leaves the page
+// under it inert, and the open drawer does the same.
 #[test]
-fn screen_reader_order_is_sidebar_main_inspector_at_every_size() {
-    // The details are the kit's trailing drawer at Regular and a pane at Wide.
-    for (size, window, panel) in [
-        (SizeClass::Regular, DESKTOP, "inspector-drawer"),
-        (SizeClass::Wide, WIDE, "inspector"),
-    ] {
+fn screen_reader_order_is_sidebar_main_pane_at_every_size() {
+    for (size, window) in [(SizeClass::Regular, DESKTOP), (SizeClass::Wide, WIDE)] {
         let mut host = Host::new(BRAND, false);
         host.size = size;
         host.selected = Some(0);
         host.header = Some(host.ready(0));
-        host.inspector = true;
+        host.pane = true;
         let rt = run(host, frame_view, window);
-        let (side, main, details) = (
+        let (side, main, pane) = (
             index(&rt, "sidebar").unwrap(),
             index(&rt, "main").unwrap(),
-            index(&rt, panel).unwrap(),
+            index(&rt, "column-pane").unwrap(),
         );
-        assert!(
-            side < main && main < details,
-            "{size:?}: {side} {main} {details}"
-        );
+        assert!(side < main && main < pane, "{size:?}: {side} {main} {pane}");
     }
     let mut host = Host::new(BRAND, false);
     host.size = SizeClass::Compact;
     host.open = false;
     host.selected = Some(0);
     host.header = Some(host.ready(0));
-    host.inspector = true;
+    host.pane = true;
     let rt = run(host, frame_view, PHONE);
-    let (main, details) = (
+    let (main, pane) = (
         index(&rt, "main").unwrap(),
-        index(&rt, "inspector").unwrap(),
+        index(&rt, "pane-page").unwrap(),
     );
-    assert!(main < details);
+    assert!(main < pane);
     assert!(
         find(&rt, "toggle-sidebar").inert,
-        "the page under the details is inert"
+        "the page under the pane is inert"
     );
-    assert!(!find(&rt, "inspector-back").inert);
+    assert!(!find(&rt, "pane-back").inert);
     let mut host = Host::new(BRAND, false);
     host.size = SizeClass::Compact;
     let rt = run(host, frame_view, PHONE);
@@ -289,7 +276,7 @@ fn pushed(rt_key: Option<Key>) -> Runtime<Host> {
     host.open = false;
     host.selected = Some(0);
     host.header = Some(host.ready(0));
-    host.inspector = true;
+    host.pane = true;
     let mut rt = run(host, frame_view, PHONE);
     rt.frame(0.0);
     if let Some(key) = rt_key {
@@ -302,40 +289,40 @@ fn pushed(rt_key: Option<Key>) -> Runtime<Host> {
     rt
 }
 
-// The pushed details page leads with a way back that takes focus, and
-// Escape, the system Back key and that button each return to the session.
+// The pushed pane leads with a way back that takes focus, and Escape, the
+// system Back key and that button each return to the conversation.
 #[test]
-fn the_pushed_details_page_goes_back_on_escape_back_and_its_button() {
+fn the_pushed_pane_goes_back_on_escape_back_and_its_button() {
     let rt = pushed(None);
-    let back = find(&rt, "inspector-back");
-    assert_eq!(back.label.as_deref(), Some("Back to the session"));
+    let back = find(&rt, "pane-back");
+    assert_eq!(back.label.as_deref(), Some("Back to the conversation"));
     assert!(back.focused, "the way back takes focus on open");
-    assert!(!has(&rt, "toggle-inspector") || find(&rt, "toggle-inspector").inert);
+    assert!(!has(&rt, "toggle-pane") || find(&rt, "toggle-pane").inert);
     for key in [Key::Escape, Key::BrowserBack] {
         let name = format!("{key:?}");
         let mut rt = pushed(Some(key));
         rt.update(|host, _| {
-            assert!(!host.inspector, "{name} closes the details");
-            assert_eq!(host.intents, [FrameIntent::ToggleInspector]);
+            assert!(!host.pane, "{name} hides the pane");
+            assert_eq!(host.intents, [FrameIntent::Work(WorkIntent::TogglePane)]);
         });
     }
     let mut rt = pushed(None);
-    Run::tap(&mut rt, "inspector-back");
+    Run::tap(&mut rt, "pane-back");
     rt.frame(0.0);
-    rt.update(|host, _| assert!(!host.inspector));
+    rt.update(|host, _| assert!(!host.pane));
 }
 
-// At Compact the details toggle is in the one toolbar row, beside the
+// At Compact the pane toggle is in the one toolbar row, beside the
 // session's title.
 #[test]
-fn compact_details_toggle_is_in_the_toolbar_row() {
+fn compact_pane_toggle_is_in_the_toolbar_row() {
     let mut host = Host::new(BRAND, false);
     host.size = SizeClass::Compact;
     host.open = false;
     host.selected = Some(0);
     host.header = Some(host.ready(0));
     let rt = run(host, frame_view, PHONE);
-    let toggle = find(&rt, "toggle-inspector");
+    let toggle = find(&rt, "toggle-pane");
     assert!(toggle.path.contains("titlebar"), "{}", toggle.path);
     assert!(find(&rt, "session-header").path.contains("titlebar"));
 }
@@ -356,7 +343,8 @@ fn window_chords_send_their_intents() {
     let cases = [
         ('k', FrameIntent::OpenPalette),
         ('n', FrameIntent::NewSession),
-        ('b', FrameIntent::ToggleSidebar),
+        ('b', FrameIntent::Work(WorkIntent::ToggleSidebar)),
+        ('i', FrameIntent::Work(WorkIntent::TogglePane)),
         ('o', FrameIntent::OpenProjectSwitcher),
     ];
     for (c, want) in cases {
@@ -389,7 +377,8 @@ fn every_intent_has_a_binding_or_a_palette_entry() {
     let host = Host::new(BRAND, false);
     let id = host.ids[0].clone();
     let all = [
-        FrameIntent::ToggleSidebar,
+        FrameIntent::Work(WorkIntent::ToggleSidebar),
+        FrameIntent::Work(WorkIntent::TogglePane),
         FrameIntent::OpenProjectSwitcher,
         FrameIntent::OpenInstance,
         FrameIntent::FixSync(systemprompt_screens::governance::Fix::SyncNow),
@@ -398,7 +387,6 @@ fn every_intent_has_a_binding_or_a_palette_entry() {
         FrameIntent::SelectSession(id.clone()),
         FrameIntent::ToggleExpanded(id.clone()),
         FrameIntent::OpenPalette,
-        FrameIntent::ToggleInspector,
         FrameIntent::OpenDestination("settings".to_owned()),
         FrameIntent::ShowStatus,
         FrameIntent::RetrySessions,
@@ -453,10 +441,9 @@ fn every_intent_has_a_binding_or_a_palette_entry() {
 }
 
 #[test]
-fn layout_prefs_default_to_top_tabs_and_the_comfortable_column() {
-    use systemprompt_ui_views::frame::{LayoutPrefs, TabLayout, TimelineWidth};
+fn layout_prefs_default_to_the_comfortable_column() {
+    use systemprompt_ui_views::frame::{LayoutPrefs, TimelineWidth};
     let prefs = LayoutPrefs::default();
-    assert_eq!(prefs.tabs, TabLayout::TopTabs);
     assert_eq!(prefs.timeline, TimelineWidth::Comfortable);
-    assert!(prefs.side_open, "the side strip opens by default");
+    assert!(prefs.collapse_long_messages && prefs.wrap_code && prefs.show_agent);
 }

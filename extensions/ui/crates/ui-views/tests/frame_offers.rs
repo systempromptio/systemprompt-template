@@ -5,6 +5,7 @@
 
 use systemprompt_screens::governance::{Ago, Fix, SyncFailure, SyncLine};
 use systemprompt_ui_views::components::theme::rune::{Key, KeyEvent, Mods};
+use systemprompt_ui_views::frame::work::WorkIntent;
 use systemprompt_ui_views::frame::{
     FrameIntent, FrameOffers, SizeClass, TitleBarStatus, frame_key, palette_entries,
 };
@@ -92,7 +93,7 @@ fn a_left_out_control_has_no_chord_and_no_palette_entry() {
         palette: false,
         instance: false,
         status: false,
-        inspector: true,
+        pane: true,
         key_review: true,
     };
     let ids: Vec<String> = palette_entries(offers).into_iter().map(|e| e.id).collect();
@@ -123,10 +124,10 @@ fn a_left_out_control_has_no_chord_and_no_palette_entry() {
     ));
 }
 
-// The details toggle left out (`inspector: None`) takes its chord and its
+// The working pane's toggle left out (`pane: None`) takes its chord and its
 // palette entry with it.
 #[test]
-fn a_left_out_details_toggle_has_no_chord_and_no_palette_entry() {
+fn a_left_out_pane_toggle_has_no_chord_and_no_palette_entry() {
     let status = TitleBarStatus {
         instance: None,
         sync: None,
@@ -134,16 +135,16 @@ fn a_left_out_details_toggle_has_no_chord_and_no_palette_entry() {
         switcher: None,
         palette: None,
         window_controls: 0.0,
-        inspector: None,
+        pane: None,
         key_review: true,
     };
     let offers = status.offers();
-    assert!(!offers.inspector, "inspector: None leaves the toggle out");
+    assert!(!offers.pane, "pane: None leaves the toggle out");
     let has_entry = |o: FrameOffers| palette_entries(o).iter().any(|e| e.id == "ToggleInspector");
     assert!(has_entry(FrameOffers::ALL));
     assert!(!has_entry(offers));
     let mut host = Host::new(BRAND, false);
-    host.inspector_none = true;
+    host.pane_none = true;
     assert!(!frame_key(
         &mut host,
         &chord('i'),
@@ -157,7 +158,7 @@ fn a_left_out_details_toggle_has_no_chord_and_no_palette_entry() {
         FrameOffers::ALL,
         crate::common::apply
     ));
-    assert_eq!(host.intents, [FrameIntent::ToggleInspector]);
+    assert_eq!(host.intents, [FrameIntent::Work(WorkIntent::TogglePane)]);
 }
 
 // A host without key review shows a changed key's failure (the dot) but

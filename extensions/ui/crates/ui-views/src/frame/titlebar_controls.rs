@@ -1,13 +1,12 @@
-//! The toolbar's controls: the palette opener, the details and sidebar
-//! toggles, the project switcher, and the size and focus ring every bar
-//! control shares.
+//! The toolbar's controls: the palette opener, the project switcher, and
+//! the size and focus ring every bar control shares. The side toggles are
+//! the working pane's (`work::sidebar_toggle`, `work::pane_toggle`).
 
 use systemprompt_screens::frame::TitleBarModel;
 use systemprompt_ui_components::button::ButtonSize;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, icon, row, text};
-use systemprompt_ui_components::theme::rune_kit::shell;
 use systemprompt_ui_components::typography::TextRole;
 
 use super::{Dispatch, FrameIntent, SizeClass, hit_target, strings, tip};
@@ -32,30 +31,6 @@ pub(super) fn palette<S: 'static>(
     )
 }
 
-pub(super) fn details<S: 'static>(
-    t: &Tokens,
-    open: bool,
-    size: SizeClass,
-    send: Dispatch<S>,
-) -> El {
-    let label = if open {
-        strings::HIDE_DETAILS
-    } else {
-        strings::SHOW_DETAILS
-    };
-    let button = IconButtonProps::new("toggle-inspector", &shell::INSPECTOR, label)
-        .kind(IconButtonKind::Ghost)
-        .size(control_size(size))
-        .view(t, move |state: &mut S| {
-            send(state, FrameIntent::ToggleInspector)
-        });
-    tip(
-        sized(button, t, size).expanded(open),
-        label,
-        &FrameIntent::ToggleInspector,
-    )
-}
-
 pub(super) const fn control_size(size: SizeClass) -> ButtonSize {
     match size {
         SizeClass::Compact => ButtonSize::Large,
@@ -71,40 +46,6 @@ pub(super) fn sized(e: El, t: &Tokens, size: SizeClass) -> El {
     e.min_w(hit)
         .min_h(hit)
         .focus_ring(ring, -ring, t.kit.c.border_focus)
-}
-
-// Why: the bar's leading control is always the sidebar toggle, at Compact
-// too, where it opens the drawer: the main column is the root page there,
-// and only a pushed page (the details) leads with a way back.
-const TOGGLE_KEY: &str = "toggle-sidebar";
-
-pub(super) fn toggle<S: 'static>(t: &Tokens, open: bool, size: SizeClass, send: Dispatch<S>) -> El {
-    let label = if open {
-        strings::HIDE_SIDEBAR
-    } else {
-        strings::SHOW_SIDEBAR
-    };
-    // Why: the open state is the element's, not the button's look: a ghost
-    // button drawn expanded is a filled tile, which reads as pressed.
-    let button = IconButtonProps::new(TOGGLE_KEY, &shell::SIDEBAR, label)
-        .kind(IconButtonKind::Ghost)
-        .size(control_size(size))
-        .view(t, move |state: &mut S| {
-            send(state, FrameIntent::ToggleSidebar)
-        })
-        .on_press_tx(move |state: &mut S, tx| {
-            send(state, FrameIntent::ToggleSidebar);
-            // Why: the toggle is drawn at the brand slot's end while the
-            // sidebar shows and at the bar's leading edge while it does not,
-            // so a press remounts it; focus follows it to where it lands.
-            let ring = tx.focus_visible();
-            tx.focus_when_shown(TOGGLE_KEY, ring);
-        });
-    tip(
-        sized(button, t, size).expanded(open),
-        label,
-        &FrameIntent::ToggleSidebar,
-    )
 }
 
 pub(super) fn project<S: 'static>(

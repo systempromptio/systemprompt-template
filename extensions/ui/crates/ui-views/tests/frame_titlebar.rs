@@ -3,6 +3,7 @@
 // keys are in tooltips.
 
 use systemprompt_screens::governance::{Fix, SyncLine};
+use systemprompt_ui_views::frame::work::WorkIntent;
 use systemprompt_ui_views::frame::{FrameIntent, SizeClass, title_bar_height};
 
 use crate::common::{
@@ -37,13 +38,7 @@ fn with_the_sidebar_hidden_the_bar_carries_toggle_and_sync() {
         !has(&rt, "sync"),
         "the open sidebar's foot carries the sync state"
     );
-    let toggle = find(&rt, "toggle-sidebar");
-    assert_eq!(toggle.expanded, Some(true));
-    assert!(
-        toggle.path.contains("titlebar-brand"),
-        "over the sidebar the toggle is in the bar's brand slot: {}",
-        toggle.path
-    );
+    assert_eq!(find(&rt, "toggle-sidebar").expanded, Some(true));
 }
 
 // One row of the caption's height on a desktop window, whose controls are a
@@ -79,42 +74,37 @@ fn the_desktop_bar_is_one_compact_row() {
     }
 }
 
-// Over the sidebar's column the bar carries the brand mark, the product's
-// name and the toggle, a step clear of the window's leading buttons; with
-// the sidebar hidden the slot takes no width and the toggle leads the row.
+// The sidebar's toggle leads the bar, a step clear of the window's leading
+// buttons, open or closed; the working pane's toggle ends it. The brand is
+// the sidebar's head, not the bar's.
 #[test]
-fn the_brand_rides_the_bar_over_the_sidebar() {
+fn the_side_toggles_lead_and_end_the_bar() {
     for (brand, dark) in matrix() {
-        let host = Host::new(brand, dark);
-        let t = host.tokens();
-        let rt = run(host, titlebar_view, DESKTOP);
-        let slot = find(&rt, "titlebar-brand");
-        assert!((width(&slot) - t.layout.sidebar_width).abs() < 0.5);
-        assert_eq!(slot.fill, t.kit.c.layer_01, "the sidebar's panel");
-        let mark = find(&rt, "brand-mark");
-        let lead = t.layout.row_tall + t.layout.space.sm;
-        assert!((mark.rect[0] - lead).abs() < 0.5, "mark at {:?}", mark.rect);
-        assert_eq!(
-            find(&rt, "product-name").text.as_deref(),
-            Some("systemprompt")
-        );
-        let toggle = find(&rt, "toggle-sidebar");
-        assert!(toggle.rect[0] + width(&toggle) <= slot.rect[0] + width(&slot) + 0.5);
-        assert!(find(&rt, "project-switcher").rect[0] >= slot.rect[0] + width(&slot) - 0.5);
-        let mut host = Host::new(brand, dark);
-        host.open = false;
-        let rt = run(host, titlebar_view, DESKTOP);
-        assert!(width(&find(&rt, "titlebar-brand")) < 0.5);
-        assert!(!has(&rt, "brand-mark"));
-        assert!(find(&rt, "toggle-sidebar").rect[0] >= t.layout.row_tall - 0.5);
+        for open in [true, false] {
+            let mut host = Host::new(brand, dark);
+            host.open = open;
+            let t = host.tokens();
+            let rt = run(host, titlebar_view, DESKTOP);
+            assert!(!has(&rt, "titlebar-brand") && !has(&rt, "brand-mark"));
+            let toggle = find(&rt, "toggle-sidebar");
+            assert!(toggle.rect[0] >= t.layout.row_tall - 0.5, "{:?}", toggle.rect);
+            assert!(find(&rt, "project-switcher").rect[0] >= toggle.rect[0] + width(&toggle) - 0.5);
+            let stops: Vec<_> = rt
+                .elements()
+                .into_iter()
+                .filter(|e| e.focusable && !e.exiting)
+                .filter_map(|e| e.key)
+                .collect();
+            assert_eq!(stops.first().map(String::as_str), Some("toggle-sidebar"));
+            assert_eq!(stops.last().map(String::as_str), Some("toggle-pane"));
+        }
     }
-    let mut host = Host::new(crate::common::BRAND, false);
-    host.size = SizeClass::Compact;
-    let rt = run(host, titlebar_view, PHONE);
-    assert!(
-        !has(&rt, "titlebar-brand"),
-        "a phone's drawer carries the brand"
+    let rt = run(Host::new(crate::common::BRAND, false), crate::common::sidebar_view, DESKTOP);
+    assert_eq!(
+        find(&rt, "product-name").text.as_deref(),
+        Some("systemprompt")
     );
+    assert!(has(&rt, "brand-mark"), "the sidebar's head carries the brand");
 }
 
 #[test]
@@ -205,7 +195,7 @@ fn controls_carry_their_name_and_keys_in_a_tooltip() {
     let rt = run(host, titlebar_view, DESKTOP);
     for (key, name) in [
         ("toggle-sidebar", "Show sidebar"),
-        ("toggle-inspector", "Show details"),
+        ("toggle-pane", "Show the working pane"),
     ] {
         let e = find(&rt, key);
         assert!(
@@ -249,7 +239,17 @@ fn toggle_sends_its_intent() {
     let mut rt = run(host, titlebar_view, DESKTOP);
     Run::tap(&mut rt, "toggle-sidebar");
     rt.frame(0.0);
-    rt.update(|host, _| assert_eq!(host.intents, [FrameIntent::ToggleSidebar]));
+    Run::tap(&mut rt, "toggle-pane");
+    rt.frame(0.0);
+    rt.update(|host, _| {
+        assert_eq!(
+            host.intents,
+            [
+                FrameIntent::Work(WorkIntent::ToggleSidebar),
+                FrameIntent::Work(WorkIntent::TogglePane),
+            ]
+        );
+    });
 }
 
 // The Compact bar keeps 44 pt; the desktop bar does not.
@@ -263,7 +263,7 @@ fn only_compact_takes_the_touch_minimum() {
 }
 
 // At Compact the home bar is the drawer toggle, the project, the sync dot
-// and the palette opener: no way back at the root, no details to open, no
+// and the palette opener: no way back at the root, no pane to open, no
 // sync words.
 #[test]
 fn compact_bar_is_the_toggle_the_project_and_the_dot() {
@@ -271,14 +271,14 @@ fn compact_bar_is_the_toggle_the_project_and_the_dot() {
         let mut host = Host::new(crate::common::BRAND, false);
         host.size = SizeClass::Compact;
         host.open = false;
-        host.inspector_none = true;
+        host.pane_none = true;
         let rt = run(host, titlebar_view, PHONE);
         assert_eq!(
             find(&rt, "toggle-sidebar").label.as_deref(),
             Some("Show sidebar")
         );
         assert!(has(&rt, "project-switcher") && has(&rt, "sync-dot"));
-        for gone in ["toggle-inspector", "sync-line", "project-directory"] {
+        for gone in ["toggle-pane", "sync-line", "project-directory"] {
             assert!(!has(&rt, gone), "{gone} is in the compact bar");
         }
         let stops: Vec<_> = rt

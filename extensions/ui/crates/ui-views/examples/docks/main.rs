@@ -30,6 +30,9 @@ use systemprompt_ui_views::composer::{
     ComposerHost, ComposerIntent, ComposerState, Placement, composer,
 };
 use systemprompt_ui_views::docks::{DockHost, DockIntent, DockState, slot_view};
+use systemprompt_ui_views::frame::work::{
+    PANE_DEFAULT, Side, SideWant, WorkIntent, fit, sidebar_default,
+};
 use systemprompt_ui_views::frame::{
     FrameEvents, FrameIntent, FrameParts, HeaderParts, SidebarParts, SizeClass, TitleBarStatus,
     frame, session_header, sidebar, titlebar,
@@ -126,7 +129,7 @@ fn view(state: &DocksDemo, cx: &mut Cx<DocksDemo>) -> El {
         switcher: Some(false),
         palette: Some(false),
         window_controls: cx.titlebar_inset(),
-        inspector: None,
+        pane: None,
         key_review: true,
     };
     let bar = TitleBarModel {
@@ -163,14 +166,24 @@ fn view(state: &DocksDemo, cx: &mut Cx<DocksDemo>) -> El {
     let docked = composer(t, &state.composer, C_HOST, size, Placement::Docked);
     parts.composer = Some(slot_view(t, &state.dock, size, D_HOST, docked));
     parts.drawer = f.drawer;
-    parts.inspector_drawer = f.inspector_drawer;
     parts.reduced_motion = cx.is_reduced_motion();
     parts.safe_area = safe;
     parts.width = width;
+    let sidebar_want = SideWant {
+        open,
+        width: sidebar_default(t),
+    };
+    let pane_want = SideWant {
+        open: false,
+        width: PANE_DEFAULT,
+    };
+    parts.fit = fit(width, sidebar_want, pane_want, Side::Pane);
+    parts.columns = f.columns;
     let events = FrameEvents {
         send: frame_apply,
         drawer: |s: &mut DocksDemo| &mut s.frame.drawer,
-        inspector: |s: &mut DocksDemo| &mut s.frame.inspector_drawer,
+        work: |s: &mut DocksDemo, intent: WorkIntent| frame_apply(s, FrameIntent::Work(intent)),
+        columns: |s: &mut DocksDemo| &mut s.frame.columns,
     };
     let pick = PickerParts {
         list: &state.list,

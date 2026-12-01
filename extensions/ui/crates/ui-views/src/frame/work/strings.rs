@@ -10,6 +10,15 @@ pub const EMPTY: &str =
     "Open a document, a fact, a decision or a change and it shows here beside the conversation.";
 pub const WORKING_ON: &str = "Working on";
 pub const SHOW_IN_PANE: &str = "Shows it in the working pane";
+pub const BACK_TO_CONVERSATION: &str = "Back to the conversation";
+
+pub const SHOW_SIDEBAR: &str = "Show sidebar";
+pub const HIDE_SIDEBAR: &str = "Hide sidebar";
+pub const SHOW_PANE: &str = "Show the working pane";
+pub const HIDE_PANE: &str = "Hide the working pane";
+pub const RESIZE_SIDEBAR: &str = "Resize the sidebar";
+pub const RESIZE_PANE: &str = "Resize the working pane";
+pub const CMD_TOGGLE_PANE: &str = "Working pane visibility";
 
 pub const INBOX: &str = "Inbox";
 pub const DRIVE: &str = "Drive";

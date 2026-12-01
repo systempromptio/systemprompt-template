@@ -25,6 +25,10 @@ use systemprompt_ui_views::brain::{BrainHost, BrainIntent, brain_page, fact_deta
 use systemprompt_ui_views::components::theme::rune::{App, AppSpec, Cx, El};
 use systemprompt_ui_views::components::theme::{Embedded, UiTheme, current, install};
 use systemprompt_ui_views::drive::{DriveHost, DriveIntent, drive_page, drive_preview};
+use systemprompt_ui_views::frame::work::{
+    DestinationView, PANE_DEFAULT, Side, SideWant, WorkIntent, WorkPane, WorkSubject, fit,
+    sidebar_default, work_pane,
+};
 use systemprompt_ui_views::frame::{
     FrameEvents, FrameIntent, FrameParts, SidebarParts, SizeClass, TitleBarStatus, frame, sidebar,
     titlebar,
@@ -34,6 +38,7 @@ const TITLE: &str = "Drive and Brain views";
 const SIZE: (f32, f32) = (1280.0, 800.0);
 
 fn frame_send(_: &mut LibraryDemo, _: FrameIntent) {}
+fn work_send(_: &mut LibraryDemo, _: WorkIntent) {}
 fn drive_send(_: &mut LibraryDemo, _: DriveIntent) {}
 fn brain_send(_: &mut LibraryDemo, _: BrainIntent) {}
 
@@ -66,7 +71,7 @@ fn view(state: &LibraryDemo, cx: &mut Cx<LibraryDemo>) -> El {
         } else {
             cx.titlebar_inset()
         },
-        inspector: None,
+        pane: Some(state.pane),
         key_review: true,
     };
     let open = !size.is_compact();
@@ -94,7 +99,7 @@ fn view(state: &LibraryDemo, cx: &mut Cx<LibraryDemo>) -> El {
         open,
         failed: None,
     };
-    let (main, inspector) = match state.page {
+    let (main, body) = match state.page {
         LibraryPage::Drive => (
             drive_page(t, &state.drive, &state.drive_search, DRIVE, size),
             state
@@ -117,13 +122,30 @@ fn view(state: &LibraryDemo, cx: &mut Cx<LibraryDemo>) -> El {
         sidebar(t, &state.frame.sidebar(), side, size, frame_send),
         main,
     );
-    parts.inspector = inspector;
+    let mut held = WorkPane::new();
+    held.open(WorkSubject::Destination(match state.page {
+        LibraryPage::Drive => DestinationView::Drive,
+        LibraryPage::Brain => DestinationView::Brain,
+    }));
+    let shown = state.pane && body.is_some();
+    parts.pane = body
+        .filter(|_| shown)
+        .map(|body| work_pane(t, &held, body, size, work_send));
     parts.offers = status.offers();
     parts.drawer = state.drawer;
-    parts.inspector_drawer = state.inspector_drawer;
     parts.reduced_motion = cx.is_reduced_motion();
     parts.safe_area = cx.safe_area();
     parts.width = width;
+    let sidebar_want = SideWant {
+        open,
+        width: sidebar_default(t),
+    };
+    let pane_want = SideWant {
+        open: shown,
+        width: PANE_DEFAULT,
+    };
+    parts.fit = fit(width, sidebar_want, pane_want, Side::Pane);
+    parts.columns = state.columns;
     let model = FrameModel::<&'static str> {
         gated: false,
         sidebar_open: open,
@@ -135,7 +157,8 @@ fn view(state: &LibraryDemo, cx: &mut Cx<LibraryDemo>) -> El {
     let events = FrameEvents {
         send: frame_send,
         drawer: |s: &mut LibraryDemo| &mut s.drawer,
-        inspector: |s: &mut LibraryDemo| &mut s.inspector_drawer,
+        work: work_send,
+        columns: |s: &mut LibraryDemo| &mut s.columns,
     };
     frame(t, &model, size, parts, events)
 }

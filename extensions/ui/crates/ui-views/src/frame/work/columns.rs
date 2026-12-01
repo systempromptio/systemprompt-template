@@ -18,7 +18,7 @@ use systemprompt_ui_components::theme::rune::{
 };
 
 use super::super::sidebar::open_width;
-use super::toggles::{RESIZE_PANE, RESIZE_SIDEBAR, TOGGLE_PANE, resize, toggle};
+use super::toggles::{TOGGLE_PANE, resize, toggle};
 use super::{
     CHAT_MIN, Fit, HAIRLINE, PANE_MIN, SIDEBAR_MAX, SIDEBAR_MIN, Shown, Side, WorkDispatch,
     WorkIntent, pane_max, strings,
@@ -203,8 +203,8 @@ fn divider<S: 'static>(
     let k = &t.kit;
     let s = &t.layout.space;
     let (key, label, sign) = match side {
-        Side::Sidebar => ("divider-sidebar", RESIZE_SIDEBAR, 1.0),
-        Side::Pane => ("divider-pane", RESIZE_PANE, -1.0),
+        Side::Sidebar => ("divider-sidebar", strings::RESIZE_SIDEBAR, 1.0),
+        Side::Pane => ("divider-pane", strings::RESIZE_PANE, -1.0),
     };
     let line = el()
         .w(HAIRLINE)

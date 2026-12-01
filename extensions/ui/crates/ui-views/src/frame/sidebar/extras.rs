@@ -1,8 +1,9 @@
 //! What a session list shows beyond core's rows: the approvals each
 //! session waits on (drawn on its row), a list kept after a failed refresh
 //! (one quiet line over it, saying when and why), and a last row that loads
-//! the next page, busy while it loads, and the account menu on the foot's
-//! instance control. The default shows none of them, so a host that passes
+//! the next page, busy while it loads, the account menu on the foot's
+//! instance control, the open sessions at the list's head with their menus,
+//! and whether Home is the page. The default shows none of them, so a host that passes
 //! it draws the list it always did.
 
 use std::collections::BTreeMap;
@@ -16,6 +17,7 @@ use systemprompt_ui_components::typography::TextRole;
 use super::super::account_menu::AccountMenu;
 use super::super::{SizeClass, row_height, strings};
 use super::leaf_inset;
+use super::open::{OpenMenu, OpenSession};
 use crate::governance::stale_line;
 
 /// Whether more of the list can be read, and whether it is being read.
@@ -27,14 +29,20 @@ pub enum MoreRows {
 
 /// What the list shows beyond core's rows; see the module. `load_more` is
 /// what the last row's press asks of the host. `account_menu` turns the
-/// foot's instance control into the account menu's trigger; it is drawn by
+/// foot's instance control into the account menu's trigger, and `open_menu`
+/// gives each open session its session menu; both are drawn by
 /// [`sidebar_layered`](super::sidebar_layered), which has the overlay layer.
+/// `open` is the open sessions in the order the host walks them, and
+/// `home` draws Home selected while it is the page.
 pub struct ListExtras<S> {
     pub pending: BTreeMap<SessionId, u32>,
     pub stale: Option<(Ago, String)>,
     pub more: Option<MoreRows>,
     pub load_more: Option<fn(&mut S)>,
     pub account_menu: Option<AccountMenu<S>>,
+    pub open: Vec<OpenSession>,
+    pub open_menu: Option<OpenMenu<S>>,
+    pub home: bool,
 }
 
 impl<S> Default for ListExtras<S> {
@@ -45,6 +53,9 @@ impl<S> Default for ListExtras<S> {
             more: None,
             load_more: None,
             account_menu: None,
+            open: Vec::new(),
+            open_menu: None,
+            home: false,
         }
     }
 }

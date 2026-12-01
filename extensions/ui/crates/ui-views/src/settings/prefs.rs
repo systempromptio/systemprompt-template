@@ -5,7 +5,7 @@
 
 use systemprompt_ui_components::theme::rune::{Color, TextEdit};
 
-use crate::frame::{LayoutPrefs, TabLayout, TimelineWidth};
+use crate::frame::{LayoutPrefs, TimelineWidth};
 
 pub const DEFAULT_COLOUR_THEME: &str = "systemprompt";
 pub const DEFAULT_ZOOM: u16 = 100;
@@ -54,7 +54,6 @@ pub struct ColourTheme {
 /// One preference as it changes.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Pref {
-    Tabs(TabLayout),
     Timeline(TimelineWidth),
     CollapseLong(bool),
     WrapCode(bool),
@@ -72,7 +71,6 @@ impl Pref {
     #[must_use]
     pub const fn key(&self) -> &'static str {
         match self {
-            Self::Tabs(_) => "tabs",
             Self::Timeline(_) => "timeline",
             Self::CollapseLong(_) => "collapse-long",
             Self::WrapCode(_) => "wrap-code",
@@ -119,7 +117,6 @@ impl Default for Prefs {
 impl Prefs {
     pub fn apply(&mut self, pref: Pref) {
         match pref {
-            Pref::Tabs(v) => self.layout.tabs = v,
             Pref::Timeline(v) => self.layout.timeline = v,
             Pref::CollapseLong(v) => self.layout.collapse_long_messages = v,
             Pref::WrapCode(v) => self.layout.wrap_code = v,

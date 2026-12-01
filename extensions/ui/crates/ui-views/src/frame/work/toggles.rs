@@ -1,7 +1,9 @@
 //! The title bar's two side toggles: the sidebar's at its leading edge and
 //! the working pane's at its trailing edge, each showing whether its side is
 //! open and naming its chord, plus the chords themselves, so the window's
-//! key handler asks one place which side a chord toggles.
+//! key handler asks one place which side a chord toggles. A toggle hands its
+//! intent to any function of the host's state, so the title bar, which
+//! speaks in frame intents, raises it through the frame's own dispatch.
 
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::theme::Tokens;
@@ -9,15 +11,11 @@ use systemprompt_ui_components::theme::rune::{Chord, El, Icon, KeyEvent};
 use systemprompt_ui_components::theme::rune_kit::shell;
 
 use super::super::titlebar::{control_size, sized};
-use super::super::{SizeClass, strings as frame_strings};
-use super::{Side, WorkDispatch, WorkIntent};
+use super::super::SizeClass;
+use super::{Side, WorkIntent, strings};
 
 pub(super) const TOGGLE_SIDEBAR: &str = "toggle-sidebar";
 pub(super) const TOGGLE_PANE: &str = "toggle-pane";
-pub(super) const SHOW_PANE: &str = "Show the working pane";
-pub(super) const HIDE_PANE: &str = "Hide the working pane";
-pub(super) const RESIZE_SIDEBAR: &str = "Resize the sidebar";
-pub(super) const RESIZE_PANE: &str = "Resize the working pane";
 
 // Why: the kit's neutral notation, as the frame's command table writes it.
 pub const SIDEBAR_CHORD: &str = "Mod+B";
@@ -53,7 +51,7 @@ fn control<S: 'static>(
     c: Toggle,
     open: bool,
     size: SizeClass,
-    send: WorkDispatch<S>,
+    send: impl Fn(&mut S, WorkIntent) + Copy + 'static,
 ) -> El {
     let label = if open { c.hide } else { c.show };
     let intent = c.intent;
@@ -69,13 +67,13 @@ pub fn sidebar_toggle<S: 'static>(
     t: &Tokens,
     open: bool,
     size: SizeClass,
-    send: WorkDispatch<S>,
+    send: impl Fn(&mut S, WorkIntent) + Copy + 'static,
 ) -> El {
     let c = Toggle {
         key: TOGGLE_SIDEBAR,
         glyph: &shell::SIDEBAR,
-        show: frame_strings::SHOW_SIDEBAR,
-        hide: frame_strings::HIDE_SIDEBAR,
+        show: strings::SHOW_SIDEBAR,
+        hide: strings::HIDE_SIDEBAR,
         chord: SIDEBAR_CHORD,
         intent: WorkIntent::ToggleSidebar,
     };
@@ -83,12 +81,17 @@ pub fn sidebar_toggle<S: 'static>(
 }
 
 #[must_use]
-pub fn pane_toggle<S: 'static>(t: &Tokens, open: bool, size: SizeClass, send: WorkDispatch<S>) -> El {
+pub fn pane_toggle<S: 'static>(
+    t: &Tokens,
+    open: bool,
+    size: SizeClass,
+    send: impl Fn(&mut S, WorkIntent) + Copy + 'static,
+) -> El {
     let c = Toggle {
         key: TOGGLE_PANE,
         glyph: &shell::INSPECTOR,
-        show: SHOW_PANE,
-        hide: HIDE_PANE,
+        show: strings::SHOW_PANE,
+        hide: strings::HIDE_PANE,
         chord: PANE_CHORD,
         intent: WorkIntent::TogglePane,
     };

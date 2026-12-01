@@ -239,15 +239,20 @@ fn an_empty_list_is_one_muted_line() {
     }
 }
 
+// A closed sidebar's column is not drawn, so nothing in it takes focus.
 #[test]
 fn collapsed_holds_nothing_focusable() {
     for (brand, dark) in matrix() {
         let mut host = Host::new(brand, dark);
         host.open = false;
-        let rt = run(host, sidebar_view, DESKTOP);
-        assert_eq!(find(&rt, "sidebar").expanded, Some(false));
-        assert!(!has(&rt, "sidebar-body"));
-        assert!(rt.elements().iter().all(|e| !e.focusable));
+        let rt = run(host, crate::common::frame_view, DESKTOP);
+        assert!(!has(&rt, "sidebar") && !has(&rt, "column-sidebar"));
+        assert!(
+            rt.elements()
+                .iter()
+                .all(|e| !(e.focusable && e.path.contains("sidebar/"))),
+            "a closed sidebar holds a tab stop"
+        );
     }
 }
 
@@ -302,18 +307,16 @@ fn compact_takes_the_touch_target_over_a_dense_theme() {
     }
 }
 
-// On a desktop window the sidebar has no head row: the brand and the
-// toggle are the title bar's. The compact drawer heads itself with the mark
-// at the leading inset, the product name and its close at the trailing edge.
+// The sidebar heads itself with the brand mark and the product's name on
+// every size; its toggle is the title bar's on a desktop window, and the
+// compact drawer ends its head with its close at the trailing edge.
 #[test]
-fn only_the_drawer_has_a_head_row() {
+fn the_head_row_carries_the_brand_and_only_the_drawer_a_close() {
     let rt = run(Host::new(BRAND, false), sidebar_view, DESKTOP);
-    for gone in [
-        "sidebar-top",
-        "brand-mark",
-        "product-name",
-        "toggle-sidebar",
-    ] {
+    for key in ["sidebar-top", "brand-mark", "product-name"] {
+        assert!(has(&rt, key), "{key} missing from the desktop sidebar");
+    }
+    for gone in ["close-drawer", "toggle-sidebar"] {
         assert!(!has(&rt, gone), "{gone} in the desktop sidebar");
     }
     let mut host = Host::new(BRAND, false);

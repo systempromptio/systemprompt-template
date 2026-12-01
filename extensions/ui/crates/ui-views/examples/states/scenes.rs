@@ -9,6 +9,7 @@ use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::components::toast::{ToastQueue, ToastSpec};
 use systemprompt_ui_views::composer::ComposerState;
 use systemprompt_ui_views::frame::SizeClass;
+use systemprompt_ui_views::frame::work::ColumnDrag;
 use systemprompt_ui_views::governance::{GovernanceDetail, PageLoad};
 use systemprompt_ui_views::notifications::InboxModel;
 use systemprompt_ui_views::settings::{
@@ -46,7 +47,7 @@ pub(crate) struct Demo {
     pub(crate) inbox: InboxModel,
     pub(crate) toasts: ToastQueue,
     pub(crate) drawer: DrawerState,
-    pub(crate) inspector_drawer: DrawerState,
+    pub(crate) columns: ColumnDrag,
     pub(crate) sessions: Sessions,
     pub(crate) transcript: TranscriptState,
     pub(crate) composer: ComposerState,
@@ -70,7 +71,7 @@ impl Default for Demo {
             governance: data::governance(PageLoad::Ready),
             toasts: ToastQueue::new(3),
             drawer: DrawerState::default(),
-            inspector_drawer: DrawerState::default(),
+            columns: ColumnDrag::default(),
             sessions,
             transcript: TranscriptState {
                 load: Load::Ready,
@@ -106,7 +107,6 @@ fn inbox(s: &mut Demo, load: PageLoad) {
 fn governance(s: &mut Demo, load: PageLoad) {
     s.page = Page::Governance;
     s.governance.load = load;
-    s.inspector_drawer.open();
 }
 
 pub(crate) type Scene = (&'static str, fn(&mut Demo));

@@ -8,7 +8,8 @@
 //! conversation and the pane, [`pane`] the pane's chrome around a body the
 //! caller draws, and [`subject_chip`] the line above the composer that
 //! names the bound subject. [`columns`] lays the three out side by side at
-//! Regular and Wide, with dividers that resize the sides, and [`toggles`]
+//! Regular and Wide, with dividers that resize the sides, [`pushed`] shows
+//! the pane as a page over the conversation at Compact, and [`toggles`]
 //! draws the title bar's side toggles and maps their chords. A press never
 //! changes state here: it hands the host a [`WorkIntent`] through the
 //! [`WorkDispatch`] function it passes in.
@@ -17,6 +18,7 @@ mod columns;
 mod fit;
 mod model;
 mod pane;
+mod pushed;
 pub(crate) mod strings;
 mod subject_chip;
 mod toggles;
@@ -32,6 +34,7 @@ pub use fit::{
 pub use model::{DestinationView, WorkPane, WorkSubject};
 pub use pane::work_pane;
 pub use subject_chip::{subject_chip, subject_icon};
+pub(super) use pushed::pushed;
 pub use toggles::{PANE_CHORD, SIDEBAR_CHORD, chord, chord_for, pane_toggle, sidebar_toggle};
 
 /// What a press in the working pane, its chip or a proposal asks the host

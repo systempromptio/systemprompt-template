@@ -119,7 +119,7 @@ fn long_title_truncates_and_compact_keeps_one_line() {
     );
     assert!(
         !has(&rt, "changes"),
-        "at Compact the details toggle opens the changes"
+        "at Compact the pane toggle opens the changes"
     );
 }
 
@@ -140,7 +140,7 @@ fn the_header_yields_before_the_trailing_icons() {
     }
     host.header = Some(header);
     let rt = run(host, frame_view, (640.0, 800.0));
-    let edge = ["open-palette", "toggle-inspector"]
+    let edge = ["open-palette", "toggle-pane"]
         .map(|k| find(&rt, k).rect[0])
         .into_iter()
         .fold(f32::INFINITY, f32::min);
