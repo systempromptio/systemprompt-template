@@ -310,7 +310,15 @@ fn the_composer_has_a_hairline_edge_at_the_overlay_radius() {
         let (radius, base) = (t.material.overlay_radius, t.kit.c.border_base);
         let rt = run_at(host, size);
         let surface = find(&rt, "composer-surface");
-        assert!((surface.radius - radius).abs() < EPS, "{size:?}: {}", surface.radius);
-        assert_eq!(surface.border_color, Some(base), "{size:?}: focus colour at rest");
+        assert!(
+            (surface.radius - radius).abs() < EPS,
+            "{size:?}: {}",
+            surface.radius
+        );
+        assert_eq!(
+            surface.border_color,
+            Some(base),
+            "{size:?}: focus colour at rest"
+        );
     }
 }

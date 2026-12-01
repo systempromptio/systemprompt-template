@@ -167,20 +167,21 @@ pub fn frame<K, S: 'static>(
             reduced,
         ))
     };
-    root.children(layer).on_key_preview(move |state: &mut S, ev: &KeyEvent, tx: &mut Tx| {
-        let Some(intent) = chord_intent(ev, offers, tab.as_ref()) else {
-            return false;
-        };
-        // Why: a new session is for typing in, so its composer takes focus
-        // wherever the chord was pressed.
-        let new = intent == FrameIntent::NewSession;
-        send(state, intent);
-        if new {
-            let ring = tx.focus_visible();
-            tx.focus_when_shown(INPUT_KEY, ring);
-        }
-        true
-    })
+    root.children(layer)
+        .on_key_preview(move |state: &mut S, ev: &KeyEvent, tx: &mut Tx| {
+            let Some(intent) = chord_intent(ev, offers, tab.as_ref()) else {
+                return false;
+            };
+            // Why: a new session is for typing in, so its composer takes focus
+            // wherever the chord was pressed.
+            let new = intent == FrameIntent::NewSession;
+            send(state, intent);
+            if new {
+                let ring = tx.focus_visible();
+                tx.focus_when_shown(INPUT_KEY, ring);
+            }
+            true
+        })
 }
 
 fn regular<K>(

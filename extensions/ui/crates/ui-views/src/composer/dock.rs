@@ -7,12 +7,12 @@
 //! icon button until a reply runs, when it is the worded Stop.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
+use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::effects;
 use systemprompt_ui_components::surface::{self, Elevation};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, row, text};
-use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
 use systemprompt_ui_components::typography::TextRole;
 
@@ -82,9 +82,17 @@ fn send_button<S: 'static>(
             .w(height)
             .h(height)
     } else {
-        worded(t, label, kind, button_size, disabled, size, move |state: &mut S| {
-            send(state, intent.clone());
-        })
+        worded(
+            t,
+            label,
+            kind,
+            button_size,
+            disabled,
+            size,
+            move |state: &mut S| {
+                send(state, intent.clone());
+            },
+        )
     };
     if disabled {
         return button;
