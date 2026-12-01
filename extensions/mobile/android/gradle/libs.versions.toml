@@ -17,13 +17,7 @@ ndk = "29.0.14206865"
 # newer release always installs over an older one.
 appVersionName = "0.70.0"
 
-# The Compose entries below serve only the frozen Compose modules (design/,
-# feature/), which no build includes; they go when those modules are deleted.
-# The newest Compose BOM whose libraries compile against API 36; later ones
-# need compileSdk 37. Move it together with compileSdk.
-composeBom = "2026.06.01"
-activityCompose = "1.13.0"
-# The lifecycle release activity-compose resolves; the view models use it.
+# The process lifecycle the app holder observes.
 lifecycle = "2.10.0"
 # The browser sheet the browser sign-in opens (a Custom Tab).
 androidxBrowser = "1.10.0"
@@ -50,13 +44,6 @@ ktlint = "1.8.0"
 [libraries]
 # The Kotlin Gradle plugin, on the build script classpath (build.gradle.kts).
 kotlin-gradle-plugin = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-plugin", version.ref = "kotlin" }
-androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
-androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
-androidx-compose-ui = { group = "androidx.compose.ui", name = "ui" }
-androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3" }
-androidx-lifecycle-viewmodel = { group = "androidx.lifecycle", name = "lifecycle-viewmodel", version.ref = "lifecycle" }
-androidx-lifecycle-viewmodel-compose = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-compose", version.ref = "lifecycle" }
-androidx-lifecycle-runtime-compose = { group = "androidx.lifecycle", name = "lifecycle-runtime-compose", version.ref = "lifecycle" }
 # The process lifecycle the app holder drives App.foreground() and background() from.
 androidx-lifecycle-process = { group = "androidx.lifecycle", name = "lifecycle-process", version.ref = "lifecycle" }
 androidx-browser = { group = "androidx.browser", name = "browser", version.ref = "androidxBrowser" }
@@ -78,12 +65,9 @@ androidx-test-runner = { group = "androidx.test", name = "runner", version.ref =
 # ActivityScenario: the instrumented tests start the activity with launch arguments.
 androidx-test-core = { group = "androidx.test", name = "core", version = "1.7.0" }
 androidx-test-orchestrator = { group = "androidx.test", name = "orchestrator", version.ref = "androidxTestOrchestrator" }
-androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
-androidx-compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
-kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
 ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlintGradle" }

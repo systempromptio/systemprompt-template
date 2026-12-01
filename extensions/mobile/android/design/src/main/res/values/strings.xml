@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- Read aloud for a loading skeleton (States.kt). -->
-    <string name="design_loading">Loading</string>
-</resources>

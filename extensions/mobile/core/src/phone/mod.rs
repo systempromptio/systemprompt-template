@@ -20,8 +20,8 @@ use systemprompt_mobile::{App, AppFacts, BrowserLauncher, MobileError, SignIn, S
 static APP: Mutex<Option<Arc<App>>> = Mutex::new(None);
 static SIGN_IN: Mutex<Option<Arc<SignIn>>> = Mutex::new(None);
 
-/// The process's one app, built from `facts` the first time; later calls
-/// hand out the same one and ignore their facts.
+// Why: the process has one app; later calls hand out the first one and
+// ignore their facts, so a recreated activity cannot fork the state.
 #[uniffi::export]
 pub fn open_app(facts: AppFacts) -> Result<Arc<App>, MobileError> {
     let mut slot = APP.lock().unwrap_or_else(PoisonError::into_inner);
@@ -34,7 +34,8 @@ pub fn open_app(facts: AppFacts) -> Result<Arc<App>, MobileError> {
     Ok(app)
 }
 
-/// The process's one sign-in, opened on [`open_app`]'s app the first time.
+// Why: one sign-in per process, opened on `open_app`'s app, so a recreated
+// activity resumes the flow in progress instead of starting another.
 #[uniffi::export]
 pub fn open_sign_in(
     options: SignInOptions,
