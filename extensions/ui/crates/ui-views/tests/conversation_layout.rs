@@ -336,11 +336,14 @@ fn the_timeline_widths_are_named_and_comfortable_by_default() {
 }
 
 #[test]
-fn the_composer_has_a_hairline_edge_at_the_surface_radius() {
+fn the_composer_wears_the_field_edge_at_the_surface_radius() {
     for (brand, dark, size) in matrix() {
         let host = SessionHost::sized(brand, dark, size);
         let t = host.tokens();
-        let (radius, base) = (t.layout.surface_radius, t.kit.c.border_base);
+        let (radius, base) = (
+            t.layout.surface_radius,
+            systemprompt_ui_views::components::text_field::edge(t),
+        );
         let rt = run_at(host, size);
         let surface = find(&rt, "composer-surface");
         assert!(
