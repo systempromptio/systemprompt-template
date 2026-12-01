@@ -11,9 +11,10 @@
 # it starts the installed app by its package name (the launcher activity the
 # package manager resolves), finds every control and fact by its accessible
 # label in a uiautomator dump, and navigates through the destinations of the
-# phone shell's registry (extensions/ui/crates/ui-views/src/phone/
-# destinations.tsv). tour/drive.py is the driver; its header gives the part
-# format. Signing in uses the debug build's launch arguments (debug.instance,
+# phone shell's registry (extensions/ui/crates/ui-phone/src/destinations.tsv).
+# The driver switches the system animations off for the run and waits 6 s
+# after every action: the emulator draws a frame in 1.5 to 3 s.
+# tour/drive.py is the driver; its header gives the part format. Signing in uses the debug build's launch arguments (debug.instance,
 # debug.pairing_code, debug.trust_first_key).
 # The scripted instance (scripts/mobile/scripted-instance.sh, port
 # MOBILE_INSTANCE_PORT) serves each part's phone script, read over adb reverse
@@ -58,6 +59,6 @@ trap cleanup EXIT
 
 "$adb" install -r "$apk" > /dev/null
 "$adb" shell setprop debug.hwui.drawing_enabled 1
-parts="$(printf '%s' "${MOBILE_TOURS:-shell approvals chat runs inbox documents preferences}" | tr ' ' ',')"
+parts="$(printf '%s' "${MOBILE_TOURS:-signin shell approvals chat runs schedules inbox documents preferences}" | tr ' ' ',')"
 python3 "$driver" --adb "$adb" --app-id "$app_id" --origin "$origin" --out "$out" \
     --commit "$commit" --parts "$parts"

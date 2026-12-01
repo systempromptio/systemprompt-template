@@ -11,17 +11,20 @@ Every finding is reported, never only the first; the exit status is 1 on any.
 
 The navigation table
 --------------------
-The Android app is a thin host over the Rune phone shell, so its navigation
-table is the shell's destination registry,
-extensions/ui/crates/ui-views/src/phone/destinations.tsv, which the shell
-reads with include_str! (a registry no phone source includes is a finding:
-nothing proves the shell draws from it). One destination per line, three
-tab-separated fields:
+The Android app is a thin host over the Rune phone shell
+(extensions/ui/crates/ui-phone, the one shell both hosts draw), so its
+navigation table is the shell's destination registry,
+extensions/ui/crates/ui-phone/src/destinations.tsv, which the shell reads with
+include_str! in registry.rs (a registry no phone source includes is a finding:
+nothing proves the shell draws from it), and whose agreement with the shell's
+routes and drawn labels the phone's own tests (tests/registry_tests.rs) hold.
+One route per line, three tab-separated fields:
 
   ROUTE<TAB>LABEL<TAB>SCREEN[,SCREEN...]
 
-ROUTE is the destination's id ([a-z_]+), LABEL the accessible label of its
-entry in the navigation surface (what the tour taps), SCREEN a screens.yaml
+ROUTE is the route's id ([a-z_]+), LABEL the accessible label of its entry in
+the navigation surface (what the tour taps), or "-" for a route with no entry
+there (sign-in, a pushed detail opened from its list), SCREEN a screens.yaml
 screen it draws. Two routes are reserved: "drawer", whose LABEL is the
 control that opens the navigation surface and which draws no screen, and
 "sign_in", the screens the sign-in draws before the shell has destinations.
@@ -70,10 +73,11 @@ REPO = os.path.normpath(os.path.join(HERE, "..", ".."))
 THEMES = ("light", "dark")
 MOBILE = "extensions/mobile"
 SCREENS_YAML = MOBILE + "/shared/screens.yaml"
-PHONE_DIR = "extensions/ui/crates/ui-views/src/phone"
+PHONE_DIR = "extensions/ui/crates/ui-phone/src"
 REGISTRY = PHONE_DIR + "/destinations.tsv"
 INCLUDE = 'include_str!("destinations.tsv")'
 RESERVED = ("drawer", "sign_in")
+NO_ENTRY = "-"
 TOUR_DIR = "scripts/mobile/tour"
 EXEMPTIONS = "scripts/mobile/parity-exemptions.txt"
 KINDS = {"unnamed-screen": 1, "unnamed": 2, "not-drawn": 2, "unreached": 2}
@@ -484,7 +488,7 @@ screens:
 """,
     REGISTRY: """# route\tlabel\tscreens
 drawer\tNavigation\t
-sign_in\tSign in\tsign_in.instance
+sign_in\t-\tsign_in.instance
 home\tHome\tshell.home
 runs\tRuns\truns.list
 """,

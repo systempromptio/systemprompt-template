@@ -33,15 +33,38 @@
       ],
       "steps": [
         {
-          "open": "chat.history"
+          "drawer": true
         }
       ],
       "expect": [
         {
-          "label": "Tidy the README"
+          "label": "Tidy the README",
+          "match": "contains"
         },
         {
-          "label": "Release notes for 0.70"
+          "label": "Release notes for 0.70",
+          "match": "contains"
+        }
+      ]
+    },
+    {
+      "screen": "chat.conversation",
+      "state": "empty",
+      "scenario": 6,
+      "steps": [
+        {
+          "open": "chat.agents"
+        },
+        {
+          "tap": "scripted-agent"
+        }
+      ],
+      "expect": [
+        {
+          "label": "Message"
+        },
+        {
+          "label": "Conversation"
         }
       ]
     },
@@ -54,15 +77,19 @@
       ],
       "steps": [
         {
-          "open": "chat.history"
+          "drawer": true
         },
         {
-          "tap": "Tidy the README"
+          "tap": {
+            "label": "Tidy the README",
+            "match": "contains"
+          }
         }
       ],
       "expect": [
         {
-          "label": "Tidy the README and fix any broken links."
+          "label": "Tidy the README and fix any broken links.",
+          "match": "contains"
         }
       ]
     },
@@ -75,15 +102,19 @@
       ],
       "steps": [
         {
-          "open": "chat.history"
+          "drawer": true
         },
         {
-          "tap": "Release notes for 0.70"
+          "tap": {
+            "label": "Release notes for 0.70",
+            "match": "contains"
+          }
         }
       ],
       "expect": [
         {
-          "label": "Write the release notes for 0.70."
+          "label": "Write the release notes for 0.70.",
+          "match": "contains"
         }
       ]
     },
@@ -96,15 +127,98 @@
       ],
       "steps": [
         {
-          "open": "chat.history"
+          "drawer": true
         },
         {
-          "tap": "Fix the README links"
+          "tap": {
+            "label": "Fix the README links",
+            "match": "contains"
+          }
         }
       ],
       "expect": [
         {
-          "label": "Edit README.md: replace two broken links"
+          "label": "Edit README.md: replace two broken links",
+          "match": "contains"
+        },
+        {
+          "label": "Allow"
+        }
+      ]
+    },
+    {
+      "screen": "chat.conversation",
+      "state": "large_text",
+      "scenario": 6,
+      "steps": [
+        {
+          "font_scale": "2.0"
+        },
+        {
+          "drawer": true
+        },
+        {
+          "tap": {
+            "label": "Release notes for 0.70",
+            "match": "contains"
+          }
+        }
+      ],
+      "expect": [
+        {
+          "label": "Write the release notes for 0.70.",
+          "match": "contains"
+        }
+      ]
+    },
+    {
+      "screen": "chat.composer",
+      "state": "keyboard",
+      "scenario": 6,
+      "steps": [
+        {
+          "drawer": true
+        },
+        {
+          "tap": {
+            "label": "Release notes for 0.70",
+            "match": "contains"
+          }
+        },
+        {
+          "tap": "Message"
+        }
+      ],
+      "expect": [
+        {
+          "label": "Message"
+        }
+      ]
+    },
+    {
+      "screen": "chat.composer",
+      "state": "keyboard_large_text",
+      "scenario": 6,
+      "steps": [
+        {
+          "font_scale": "2.0"
+        },
+        {
+          "drawer": true
+        },
+        {
+          "tap": {
+            "label": "Release notes for 0.70",
+            "match": "contains"
+          }
+        },
+        {
+          "tap": "Message"
+        }
+      ],
+      "expect": [
+        {
+          "label": "Message"
         }
       ]
     }
@@ -113,162 +227,142 @@
     {
       "screen": "chat.agents",
       "state": "loading",
-      "why": "a transient state the device cannot hold still for a dump; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
+      "why": "the agent list (view/chat/mod.rs agents) draws only its rows or its empty line, never a skeleton, an error or a stale notice"
     },
     {
       "screen": "chat.agents",
       "state": "empty",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of chat.agents"
+      "why": "the agent list draws its empty line only with the chat slice admitted and no agents served; no phone script of this tour is known to serve that pairing"
     },
     {
       "screen": "chat.agents",
       "state": "error",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of chat.agents"
+      "why": "the agent list (view/chat/mod.rs agents) draws only its rows or its empty line, never a skeleton, an error or a stale notice"
     },
     {
       "screen": "chat.agents",
       "state": "stale",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of chat.agents"
+      "why": "the agent list (view/chat/mod.rs agents) draws only its rows or its empty line, never a skeleton, an error or a stale notice"
     },
     {
       "screen": "chat.conversation",
       "state": "loading",
-      "why": "a transient state the device cannot hold still for a dump; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
-    },
-    {
-      "screen": "chat.conversation",
-      "state": "empty",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of chat.conversation"
+      "why": "a transient state the device cannot hold still for a dump at a frame every 1.5 to 3 seconds; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
     },
     {
       "screen": "chat.conversation",
       "state": "sent",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of chat.conversation"
+      "why": "a transient state the device cannot hold still for a dump at a frame every 1.5 to 3 seconds; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
     },
     {
       "screen": "chat.conversation",
       "state": "held_opened",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of chat.conversation"
+      "why": "the phone shell decides a held call in place on its card in the transcript (view/chat/mod.rs held); nothing opens"
     },
     {
       "screen": "chat.conversation",
       "state": "paused",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of chat.conversation"
+      "why": "the stream pauses only while the app is in the background, when nothing of it is on the screen to capture"
     },
     {
       "screen": "chat.conversation",
       "state": "reconnecting",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of chat.conversation"
+      "why": "a transient state the device cannot hold still for a dump at a frame every 1.5 to 3 seconds; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
     },
     {
       "screen": "chat.conversation",
       "state": "stream_failed",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of chat.conversation"
+      "why": "needs a request to fail in a way other than the instance being gone (a refusal or a protocol error) after the screen has loaded, which no phone script of this part serves"
     },
     {
       "screen": "chat.conversation",
       "state": "retried",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of chat.conversation"
+      "why": "needs a request to fail in a way other than the instance being gone (a refusal or a protocol error) after the screen has loaded, which no phone script of this part serves"
     },
     {
       "screen": "chat.conversation",
       "state": "stopping",
-      "why": "a transient state the device cannot hold still for a dump; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
+      "why": "a transient state the device cannot hold still for a dump at a frame every 1.5 to 3 seconds; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
     },
     {
       "screen": "chat.conversation",
       "state": "stopped",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of chat.conversation"
+      "why": "needs Stop pressed while a reply still streams, a moment the tour cannot time against a software-rendered frame of 1.5 to 3 seconds and the settle after each tap"
     },
     {
       "screen": "chat.conversation",
       "state": "control_fault",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of chat.conversation"
+      "why": "needs a request to fail in a way other than the instance being gone (a refusal or a protocol error) after the screen has loaded, which no phone script of this part serves"
     },
     {
       "screen": "chat.conversation",
       "state": "open_failed",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of chat.conversation"
+      "why": "needs a request to fail in a way other than the instance being gone (a refusal or a protocol error) after the screen has loaded, which no phone script of this part serves"
     },
     {
       "screen": "chat.conversation",
       "state": "open_refused",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of chat.conversation"
-    },
-    {
-      "screen": "chat.conversation",
-      "state": "large_text",
-      "why": "a presentation the driver sets (font_scale, the keyboard, a cutout overlay, a second brand); its expected labels are written with the screen's port, when the shell draws chat.conversation"
+      "why": "needs a request to fail in a way other than the instance being gone (a refusal or a protocol error) after the screen has loaded, which no phone script of this part serves"
     },
     {
       "screen": "chat.composer",
       "state": "attachments",
-      "why": "needs a platform sheet (camera, picker, notification permission) whose control labels belong to the Rune host; written with the host's port of chat.composer"
+      "why": "the phone shell's composer (ui-components composer, docked by view/chat) draws no attach control"
     },
     {
       "screen": "chat.composer",
       "state": "dictating",
-      "why": "a transient state the device cannot hold still for a dump; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
+      "why": "the phone shell's composer draws no dictation control"
     },
     {
       "screen": "chat.composer",
       "state": "uploading",
-      "why": "a transient state the device cannot hold still for a dump; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
+      "why": "the phone shell's composer draws no attach control, so nothing uploads"
     },
     {
       "screen": "chat.composer",
       "state": "upload_failed",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of chat.composer"
+      "why": "the phone shell's composer draws no attach control, so nothing uploads"
     },
     {
       "screen": "chat.composer",
       "state": "attachment_refused",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of chat.composer"
+      "why": "the phone shell's composer draws no attach control, so nothing is attached"
     },
     {
       "screen": "chat.composer",
       "state": "send_refused",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of chat.composer"
-    },
-    {
-      "screen": "chat.composer",
-      "state": "keyboard",
-      "why": "a presentation the driver sets (font_scale, the keyboard, a cutout overlay, a second brand); its expected labels are written with the screen's port, when the shell draws chat.composer"
-    },
-    {
-      "screen": "chat.composer",
-      "state": "keyboard_large_text",
-      "why": "a presentation the driver sets (font_scale, the keyboard, a cutout overlay, a second brand); its expected labels are written with the screen's port, when the shell draws chat.composer"
+      "why": "needs a request to fail in a way other than the instance being gone (a refusal or a protocol error) after the screen has loaded, which no phone script of this part serves"
     },
     {
       "screen": "chat.history",
       "state": "loading",
-      "why": "a transient state the device cannot hold still for a dump; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
+      "why": "the drawer's session list (view/nav.rs nav) draws its rows and nothing else: no empty line, no skeleton, no error, no stale notice and no further page"
     },
     {
       "screen": "chat.history",
       "state": "empty",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of chat.history"
+      "why": "the drawer's session list (view/nav.rs nav) draws its rows and nothing else: no empty line, no skeleton, no error, no stale notice and no further page"
     },
     {
       "screen": "chat.history",
       "state": "more",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of chat.history"
+      "why": "the drawer's session list (view/nav.rs nav) draws its rows and nothing else: no empty line, no skeleton, no error, no stale notice and no further page"
     },
     {
       "screen": "chat.history",
       "state": "last_page",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of chat.history"
+      "why": "the drawer's session list (view/nav.rs nav) draws its rows and nothing else: no empty line, no skeleton, no error, no stale notice and no further page"
     },
     {
       "screen": "chat.history",
       "state": "error",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of chat.history"
+      "why": "the drawer's session list (view/nav.rs nav) draws its rows and nothing else: no empty line, no skeleton, no error, no stale notice and no further page"
     },
     {
       "screen": "chat.history",
       "state": "stale",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of chat.history"
+      "why": "the drawer's session list (view/nav.rs nav) draws its rows and nothing else: no empty line, no skeleton, no error, no stale notice and no further page"
     }
   ]
 }

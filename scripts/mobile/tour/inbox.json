@@ -17,13 +17,127 @@
       ],
       "expect": [
         {
-          "label": "An approval is waiting"
+          "label": "An approval is waiting",
+          "match": "contains"
         },
         {
-          "label": "Tidy the docs finished"
+          "label": "Tidy the docs finished",
+          "match": "contains"
         },
         {
-          "label": "Ada mentioned you on Plan"
+          "label": "Ada mentioned you on Plan",
+          "match": "contains"
+        }
+      ]
+    },
+    {
+      "screen": "inbox.feed",
+      "state": "empty",
+      "scenario": 18,
+      "script": "inbox-empty.json",
+      "steps": [
+        {
+          "open": "inbox.feed"
+        }
+      ],
+      "expect": [
+        {
+          "label": "You are all caught up.",
+          "match": "contains"
+        }
+      ]
+    },
+    {
+      "screen": "inbox.feed",
+      "state": "offline",
+      "scenario": 18,
+      "steps": [
+        {
+          "stop_instance": true
+        },
+        {
+          "open": "inbox.feed"
+        }
+      ],
+      "expect": [
+        {
+          "label": "You are offline",
+          "match": "contains"
+        }
+      ]
+    },
+    {
+      "screen": "inbox.feed",
+      "state": "stale",
+      "scenario": 18,
+      "steps": [
+        {
+          "open": "inbox.feed"
+        },
+        {
+          "wait": {
+            "label": "An approval is waiting",
+            "match": "contains"
+          }
+        },
+        {
+          "stop_instance": true
+        },
+        {
+          "open": "inbox.feed"
+        }
+      ],
+      "expect": [
+        {
+          "label": "Shown from",
+          "match": "contains"
+        },
+        {
+          "label": "An approval is waiting",
+          "match": "contains"
+        }
+      ]
+    },
+    {
+      "screen": "inbox.feed",
+      "state": "all_read",
+      "scenario": 18,
+      "steps": [
+        {
+          "open": "inbox.feed"
+        },
+        {
+          "tap": "Mark all as read"
+        }
+      ],
+      "expect": [
+        {
+          "label": "An approval is waiting",
+          "match": "contains"
+        }
+      ],
+      "absent": [
+        {
+          "label": "Mark all as read"
+        }
+      ]
+    },
+    {
+      "screen": "inbox.feed",
+      "state": "large_text",
+      "scenario": 18,
+      "steps": [
+        {
+          "font_scale": "2.0"
+        },
+        {
+          "open": "inbox.feed"
+        }
+      ],
+      "expect": [
+        {
+          "label": "An approval is waiting",
+          "match": "contains"
         }
       ]
     }
@@ -32,107 +146,82 @@
     {
       "screen": "inbox.feed",
       "state": "loading",
-      "why": "a transient state the device cannot hold still for a dump; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
-    },
-    {
-      "screen": "inbox.feed",
-      "state": "empty",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of inbox.feed"
+      "why": "a transient state the device cannot hold still for a dump at a frame every 1.5 to 3 seconds; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
     },
     {
       "screen": "inbox.feed",
       "state": "error",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of inbox.feed"
-    },
-    {
-      "screen": "inbox.feed",
-      "state": "stale",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of inbox.feed"
-    },
-    {
-      "screen": "inbox.feed",
-      "state": "offline",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of inbox.feed"
-    },
-    {
-      "screen": "inbox.feed",
-      "state": "all_read",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of inbox.feed"
+      "why": "a first load that fails other than by the network: stopping the scripted instance gives the offline state, and no phone script of this part refuses the load"
     },
     {
       "screen": "inbox.feed",
       "state": "next_page",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of inbox.feed"
+      "why": "the phone shell's feed (view/library/mod.rs inbox) draws no further page"
     },
     {
       "screen": "inbox.feed",
       "state": "action_failed",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of inbox.feed"
-    },
-    {
-      "screen": "inbox.feed",
-      "state": "large_text",
-      "why": "a presentation the driver sets (font_scale, the keyboard, a cutout overlay, a second brand); its expected labels are written with the screen's port, when the shell draws inbox.feed"
+      "why": "needs a request to fail in a way other than the instance being gone (a refusal or a protocol error) after the screen has loaded, which no phone script of this part serves"
     },
     {
       "screen": "inbox.feed",
       "state": "push_prompt",
-      "why": "needs a platform sheet (camera, picker, notification permission) whose control labels belong to the Rune host; written with the host's port of inbox.feed"
+      "why": "the permission prompt is a system dialog; with no push provider linked (PushTokens.kt) the reference build has nothing to ask permission for"
     },
     {
       "screen": "inbox.feed",
       "state": "push_denied",
-      "why": "needs a platform sheet (camera, picker, notification permission) whose control labels belong to the Rune host; written with the host's port of inbox.feed"
+      "why": "the permission prompt is a system dialog; with no push provider linked (PushTokens.kt) the reference build never raises it to be refused"
     },
     {
       "screen": "inbox.feed",
       "state": "push_unavailable",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of inbox.feed"
+      "why": "the phone shell's feed (view/library/mod.rs inbox) draws no words of its own for a build without push, so no label tells this state from the list"
     },
     {
       "screen": "inbox.feed",
       "state": "push_registering",
-      "why": "a transient state the device cannot hold still for a dump; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
+      "why": "a transient state the device cannot hold still for a dump at a frame every 1.5 to 3 seconds; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
     },
     {
       "screen": "inbox.feed",
       "state": "push_registered",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of inbox.feed"
+      "why": "the reference build links no push provider (PushTokens.source is null, android/app PushTokens.kt), so no token is issued; nothing registers"
     },
     {
       "screen": "inbox.feed",
       "state": "push_revoked",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of inbox.feed"
+      "why": "the reference build links no push provider (PushTokens.source is null, android/app PushTokens.kt), so no token is issued; nothing registers"
     },
     {
       "screen": "inbox.feed",
       "state": "push_failed",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of inbox.feed"
+      "why": "the reference build links no push provider (PushTokens.source is null, android/app PushTokens.kt), so no token is issued; nothing registers"
     },
     {
       "screen": "inbox.feed",
       "state": "push_refused",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of inbox.feed"
+      "why": "the reference build links no push provider (PushTokens.source is null, android/app PushTokens.kt), so no token is issued; nothing registers"
     },
     {
       "screen": "inbox.notification",
       "state": "resolving",
-      "why": "a transient state the device cannot hold still for a dump; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
+      "why": "a transient state the device cannot hold still for a dump at a frame every 1.5 to 3 seconds; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
     },
     {
       "screen": "inbox.notification",
       "state": "unknown",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of inbox.notification"
+      "why": "a notification is opened by its id from a delivered push, and the reference build links no push provider (PushTokens.source is null, android/app PushTokens.kt), so no token is issued"
     },
     {
       "screen": "inbox.notification",
       "state": "unavailable",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of inbox.notification"
+      "why": "a notification is opened by its id from a delivered push, and the reference build links no push provider (PushTokens.source is null, android/app PushTokens.kt), so no token is issued"
     },
     {
       "screen": "inbox.notification",
       "state": "failed",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of inbox.notification"
+      "why": "a notification is opened by its id from a delivered push, and the reference build links no push provider (PushTokens.source is null, android/app PushTokens.kt), so no token is issued"
     }
   ]
 }

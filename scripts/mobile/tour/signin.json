@@ -1,0 +1,484 @@
+{
+  "part": "signin",
+  "script": "phone-script.json",
+  "states": [
+    {
+      "screen": "sign_in.instance",
+      "state": "empty",
+      "scenario": 1,
+      "sign_in": "none",
+      "steps": [
+        {
+          "wait": "Instance address"
+        }
+      ],
+      "expect": [
+        {
+          "label": "Instance address"
+        },
+        {
+          "label": "Continue"
+        }
+      ]
+    },
+    {
+      "screen": "sign_in.instance",
+      "state": "cutout",
+      "scenario": 1,
+      "sign_in": "none",
+      "steps": [
+        {
+          "cutout": true
+        },
+        {
+          "wait": "Instance address"
+        }
+      ],
+      "expect": [
+        {
+          "label": "Instance address"
+        },
+        {
+          "label": "Continue"
+        }
+      ]
+    },
+    {
+      "screen": "sign_in.instance",
+      "state": "managed_lock",
+      "scenario": 24,
+      "sign_in": "none",
+      "launch": {
+        "debug.locked_instance": "http://127.0.0.1:9"
+      },
+      "steps": [
+        {
+          "tap": "Instance address"
+        },
+        {
+          "type": "{origin}"
+        },
+        {
+          "tap": "Continue"
+        }
+      ],
+      "expect": [
+        {
+          "label": "Your organisation locks this phone to",
+          "match": "contains"
+        }
+      ]
+    },
+    {
+      "screen": "sign_in.instance",
+      "state": "invalid_address",
+      "scenario": 1,
+      "sign_in": "none",
+      "steps": [
+        {
+          "tap": "Instance address"
+        },
+        {
+          "type": "not an address"
+        },
+        {
+          "tap": "Continue"
+        }
+      ],
+      "expect": [
+        {
+          "label": "That is not an address.",
+          "match": "contains"
+        }
+      ]
+    },
+    {
+      "screen": "sign_in.instance",
+      "state": "unreachable",
+      "scenario": 1,
+      "sign_in": "none",
+      "steps": [
+        {
+          "tap": "Instance address"
+        },
+        {
+          "type": "http://127.0.0.1:9"
+        },
+        {
+          "tap": "Continue"
+        }
+      ],
+      "expect": [
+        {
+          "label": "could not be reached",
+          "match": "contains"
+        }
+      ]
+    },
+    {
+      "screen": "sign_in.instance",
+      "state": "below_minimum_version",
+      "scenario": 21,
+      "sign_in": "none",
+      "launch": {
+        "debug.app_version": "0.0.1"
+      },
+      "steps": [
+        {
+          "tap": "Instance address"
+        },
+        {
+          "type": "{origin}"
+        },
+        {
+          "tap": "Continue"
+        }
+      ],
+      "expect": [
+        {
+          "label": "Update the app"
+        }
+      ]
+    },
+    {
+      "screen": "sign_in.options",
+      "state": "options",
+      "scenario": 3,
+      "sign_in": "none",
+      "steps": [
+        {
+          "tap": "Instance address"
+        },
+        {
+          "type": "{origin}"
+        },
+        {
+          "tap": "Continue"
+        }
+      ],
+      "expect": [
+        {
+          "label": "Sign in to ",
+          "match": "contains"
+        },
+        {
+          "label": "Use a pairing code"
+        }
+      ]
+    },
+    {
+      "screen": "sign_in.options",
+      "state": "signed_out",
+      "scenario": 22,
+      "steps": [
+        {
+          "open": "preferences.settings"
+        },
+        {
+          "tap": "Sign out"
+        }
+      ],
+      "expect": [
+        {
+          "label": "Sign in to ",
+          "match": "contains"
+        }
+      ]
+    },
+    {
+      "screen": "sign_in.options",
+      "state": "refused_credential",
+      "scenario": 23,
+      "script": "refused-credential.json",
+      "steps": [
+        {
+          "open": "documents.list"
+        }
+      ],
+      "expect": [
+        {
+          "label": "Sign in to ",
+          "match": "contains"
+        }
+      ]
+    },
+    {
+      "screen": "sign_in.pairing",
+      "state": "typing",
+      "scenario": 3,
+      "sign_in": "none",
+      "steps": [
+        {
+          "tap": "Instance address"
+        },
+        {
+          "type": "{origin}"
+        },
+        {
+          "tap": "Continue"
+        },
+        {
+          "tap": "Use a pairing code"
+        },
+        {
+          "tap": "Pairing code"
+        },
+        {
+          "type": "{code}"
+        }
+      ],
+      "expect": [
+        {
+          "label": "Enter the pairing code"
+        },
+        {
+          "label": "Scan the code"
+        }
+      ]
+    },
+    {
+      "screen": "sign_in.pairing",
+      "state": "wrong_code",
+      "scenario": 3,
+      "sign_in": "none",
+      "steps": [
+        {
+          "tap": "Instance address"
+        },
+        {
+          "type": "{origin}"
+        },
+        {
+          "tap": "Continue"
+        },
+        {
+          "tap": "Use a pairing code"
+        },
+        {
+          "tap": "Pairing code"
+        },
+        {
+          "type": "NEVER-ISSUED"
+        },
+        {
+          "tap": {
+            "label": "Sign in",
+            "last": true
+          }
+        }
+      ],
+      "expect": [
+        {
+          "label": "That code was never issued.",
+          "match": "contains"
+        }
+      ]
+    },
+    {
+      "screen": "sign_in.pairing",
+      "state": "expired",
+      "scenario": 3,
+      "sign_in": "none",
+      "steps": [
+        {
+          "tap": "Instance address"
+        },
+        {
+          "type": "{origin}"
+        },
+        {
+          "tap": "Continue"
+        },
+        {
+          "tap": "Use a pairing code"
+        },
+        {
+          "tap": "Pairing code"
+        },
+        {
+          "type": "PAIR-EXPIRED"
+        },
+        {
+          "tap": {
+            "label": "Sign in",
+            "last": true
+          }
+        }
+      ],
+      "expect": [
+        {
+          "label": "That code has expired or was used.",
+          "match": "contains"
+        }
+      ]
+    },
+    {
+      "screen": "sign_in.pairing",
+      "state": "rate_limited",
+      "scenario": 3,
+      "sign_in": "none",
+      "steps": [
+        {
+          "tap": "Instance address"
+        },
+        {
+          "type": "{origin}"
+        },
+        {
+          "tap": "Continue"
+        },
+        {
+          "tap": "Use a pairing code"
+        },
+        {
+          "tap": "Pairing code"
+        },
+        {
+          "type": "PAIR-LIMITED"
+        },
+        {
+          "tap": {
+            "label": "Sign in",
+            "last": true
+          }
+        }
+      ],
+      "expect": [
+        {
+          "label": "Too many tries.",
+          "match": "contains"
+        }
+      ]
+    },
+    {
+      "screen": "sign_in.key_trust",
+      "state": "prompt",
+      "scenario": 4,
+      "sign_in": "none",
+      "steps": [
+        {
+          "tap": "Instance address"
+        },
+        {
+          "type": "{origin}"
+        },
+        {
+          "tap": "Continue"
+        },
+        {
+          "tap": "Use a pairing code"
+        },
+        {
+          "tap": "Pairing code"
+        },
+        {
+          "type": "{code}"
+        },
+        {
+          "tap": {
+            "label": "Sign in",
+            "last": true
+          }
+        }
+      ],
+      "expect": [
+        {
+          "label": "Trust this instance"
+        },
+        {
+          "label": "Trust"
+        }
+      ]
+    },
+    {
+      "screen": "sign_in.sync",
+      "state": "syncing",
+      "scenario": 4,
+      "script": "delayed-sync.json",
+      "sign_in": "none",
+      "steps": [
+        {
+          "tap": "Instance address"
+        },
+        {
+          "type": "{origin}"
+        },
+        {
+          "tap": "Continue"
+        },
+        {
+          "tap": "Use a pairing code"
+        },
+        {
+          "tap": "Pairing code"
+        },
+        {
+          "type": "{code}"
+        },
+        {
+          "tap": {
+            "label": "Sign in",
+            "last": true
+          }
+        }
+      ],
+      "expect": [
+        {
+          "label": "Getting your workspace"
+        }
+      ]
+    }
+  ],
+  "unreached": [
+    {
+      "screen": "sign_in.instance",
+      "state": "cleartext_refused",
+      "why": "the phone shell has no words of its own for a plain-HTTP refusal (bind/words.rs sign_in_fault_words names none), so no label tells the state apart from another refusal; core client-phone-tests and the device's TlsPolicyTest prove the refusal itself"
+    },
+    {
+      "screen": "sign_in.instance",
+      "state": "certificate_refused",
+      "why": "needs an HTTPS origin with a refused certificate; the tour serves only the scripted instance over plain HTTP on the device's loopback"
+    },
+    {
+      "screen": "sign_in.restore",
+      "state": "restoring",
+      "why": "a transient state the device cannot hold still for a dump at a frame every 1.5 to 3 seconds; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
+    },
+    {
+      "screen": "sign_in.pairing",
+      "state": "camera_rationale",
+      "why": "Scan the code hands off to the host's pairing scanner and the system camera permission, whose controls the phone shell does not draw"
+    },
+    {
+      "screen": "sign_in.pairing",
+      "state": "camera_denied",
+      "why": "Scan the code hands off to the host's pairing scanner and the system camera permission, whose controls the phone shell does not draw"
+    },
+    {
+      "screen": "sign_in.pairing",
+      "state": "scanning",
+      "why": "Scan the code hands off to the host's pairing scanner, a camera view the phone shell does not draw and the emulator's camera does not feed"
+    },
+    {
+      "screen": "sign_in.key_trust",
+      "state": "changed_key",
+      "why": "needs the instance to serve a second manifest key after the first was trusted; a phone script serves one key for the whole run"
+    },
+    {
+      "screen": "sign_in.sync",
+      "state": "error",
+      "why": "needs a request to fail in a way other than the instance being gone (a refusal or a protocol error) after the screen has loaded, which no phone script of this part serves"
+    },
+    {
+      "screen": "sign_in.sync",
+      "state": "pin_unwritable",
+      "why": "needs the device's secure storage to refuse the trusted key, a fault of the host's keystore that the tour cannot cause"
+    },
+    {
+      "screen": "sign_in.sync",
+      "state": "build_refused",
+      "why": "the tour's debug build composes every feature, so no phone script refuses it for its features"
+    }
+  ]
+}
