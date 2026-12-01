@@ -16,7 +16,6 @@ pub use plot::Plot;
 pub use ticks::{Ticks, nice};
 
 use crate::empty_state::EmptyState;
-use crate::feedback::Tone;
 use crate::size_class::SizeClass;
 use crate::table::figure;
 use crate::theme::Tokens;
@@ -62,13 +61,11 @@ pub struct Chart {
     empty: String,
 }
 
-// Why: the series colours, in order, from the theme's status tones until the
-// theme declares chart colours of its own; one function, so that swap is
-// one edit.
+// Why: the colour of series `i`: the theme's chart palette in order,
+// repeating from the first past the last.
 #[must_use]
 pub fn series_color(t: &Tokens, i: usize) -> Color {
-    const ORDER: [Tone; 5] = [Tone::Accent, Tone::Success, Tone::Warning, Tone::Danger, Tone::Info];
-    ORDER[i % ORDER.len()].colors(t).solid
+    t.chart.at(i)
 }
 
 impl Chart {

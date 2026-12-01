@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 use rune::{Color, Curve, Easing, Spring, TextStyle};
 use rune_kit::Kit;
 
+use crate::chart::ChartColors;
 use crate::phone::PhoneColors;
 
 /// The diff view's colours.
@@ -265,6 +266,7 @@ pub struct Tokens {
     pub effects: Effects,
     pub diff: DiffColors,
     pub syntax: SyntaxColors,
+    pub chart: ChartColors,
     pub colors: ExtraColors,
     pub motion: Motion,
     pub headings: Headings,

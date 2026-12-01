@@ -1,14 +1,15 @@
 //! Tests for the working pane's renderers that need no window: the chart's
-//! round-number ticks and pie wedges, the table's figures, and the form
+//! round-number ticks, pie wedges and series colours, the table's figures, and the form
 //! draft's validation into typed values.
 
 use std::f32::consts::{FRAC_PI_2, TAU};
 
 use systemprompt_ui_components::chart::{
-    Chart, ChartKind, ChartPoint, ChartSeries, nice, pie_angles,
+    Chart, ChartKind, ChartPoint, ChartSeries, nice, pie_angles, series_color,
 };
 use systemprompt_ui_components::form::{FieldKind, FieldValue, FormDraft, FormField, FormWords};
 use systemprompt_ui_components::table::figure;
+use systemprompt_ui_components::theme::{CHART_SERIES, Embedded, UiTheme};
 
 fn words() -> FormWords {
     FormWords {
@@ -122,4 +123,15 @@ fn a_valid_draft_gives_typed_values_in_field_order() {
         ]
     );
     assert!(draft.errors().is_empty());
+}
+
+#[test]
+fn series_take_the_themes_chart_palette_in_order_and_repeat() {
+    for dark in [false, true] {
+        let t = UiTheme::embedded(Embedded::Systemprompt).tokens(dark);
+        for i in 0..CHART_SERIES {
+            assert_eq!(series_color(t, i), t.chart.series[i]);
+        }
+        assert_eq!(series_color(t, CHART_SERIES + 1), t.chart.series[1]);
+    }
 }
