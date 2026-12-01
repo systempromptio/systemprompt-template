@@ -118,6 +118,8 @@ pub struct PhoneState {
     pub schedule_draft: crate::model::ScheduleDraft,
     pub chat: ChatModel,
     pub composer: TextEdit,
+    // Why: the recogniser is listening for the composer (the mic reads Stop).
+    pub listening: bool,
     pub inbox: InboxModel,
     pub documents: DocumentsModel,
     // Why: the folders opened from the top, each id with its name, the
@@ -190,6 +192,7 @@ impl PhoneState {
             schedule_draft: crate::model::ScheduleDraft::default(),
             chat: ChatModel::default(),
             composer: TextEdit::new(""),
+            listening: false,
             inbox: InboxModel::default(),
             documents: DocumentsModel::default(),
             folders: Vec::new(),

@@ -204,6 +204,12 @@ class Device:
         self.settle()
 
 
+def device_quoted(text):
+    """One word for the device's shell, which adb hands the joined arguments to:
+    a cron's "*" or a "&" in typed text stays as typed."""
+    return "'" + text.replace("'", "'\\''") + "'"
+
+
 def parse_bounds(text):
     numbers = [int(n) for n in text.replace("][", ",").strip("[]").split(",") if n.strip().lstrip("-").isdigit()]
     return tuple(numbers) if len(numbers) == 4 else (0, 0, 0, 0)
@@ -298,7 +304,7 @@ class Tour:
             text = step["type"].replace("{origin}", self.origin)
             if "{code}" in text:
                 text = text.replace("{code}", self.code())
-            device.act("input", "text", text.replace(" ", "%s"))
+            device.act("input", "text", device_quoted(text.replace(" ", "%s")))
         elif "back" in step:
             device.act("input", "keyevent", "KEYCODE_BACK")
         elif "wait" in step:

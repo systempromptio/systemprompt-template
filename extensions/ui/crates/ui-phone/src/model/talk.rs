@@ -8,8 +8,8 @@ use crate::route::Destination;
 /// One item of a conversation in the order it happened.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ChatLine {
-    /// `at` is absent for a line the session's own record holds that this
-    /// device did not send.
+    // Why: `at` is absent for a line the session's own record holds that
+    // this device did not send.
     Me {
         text: String,
         at: Option<DateTime<Utc>>,
@@ -48,7 +48,7 @@ pub struct ChatModel {
     pub sent: usize,
     pub connection: Connection,
     pub fault: Option<String>,
-    /// Why the session stopped, once its log says it did not finish.
+    // Why: set once the session's log says it stopped without finishing.
     pub ended: Option<String>,
     pub tools_open: Vec<usize>,
     pub session: Option<String>,

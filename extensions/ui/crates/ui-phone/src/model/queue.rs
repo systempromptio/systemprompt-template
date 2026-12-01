@@ -27,6 +27,7 @@ pub struct ApprovalRow {
     pub agent: String,
     pub summary: String,
     pub widening: Option<String>,
+    pub rule: Option<String>,
     pub requested_at: DateTime<Utc>,
     pub expires_at: DateTime<Utc>,
     pub deciding: bool,

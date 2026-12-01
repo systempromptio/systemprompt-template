@@ -149,6 +149,7 @@ impl PhoneState {
     // taken it, so a failed send keeps it.
     pub fn chat_send(&mut self) {
         if let Some(text) = take_text(&mut self.composer) {
+            self.end_dictation();
             self.platform.haptic(HapticKind::Commit);
             self.send(Intent::ChatSend(text));
         }
@@ -163,6 +164,7 @@ impl PhoneState {
         let Some(text) = take_text(&mut self.composer) else {
             return;
         };
+        self.end_dictation();
         self.platform.haptic(HapticKind::Commit);
         self.start_chat(agent);
         self.send(Intent::ChatSend(text));

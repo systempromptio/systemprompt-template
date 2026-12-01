@@ -152,6 +152,8 @@ pub struct PreferencesModel {
     pub notifications: bool,
     pub instance: String,
     pub version: String,
+    pub build: String,
+    pub core_version: String,
     pub save_failed: bool,
     pub signing_out: bool,
 }
