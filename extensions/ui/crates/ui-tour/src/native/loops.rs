@@ -1,23 +1,24 @@
 //! Section 4's one running indicator: while a run is in flight (the
-//! session header draws its `run` dot, or the composer offers Stop)
-//! exactly one element's own loop is cycling on the last frame; with no run
-//! none is but the ambient wash of the splash and the empty session page,
+//! session header draws its `run` dot or its shimmer, or the composer
+//! offers Stop) exactly one element's own loop is cycling on the last frame,
+//! and the session header holds exactly one of the shimmer and the run dot
+//! (NF-43): the shimmer where effects run, the dot where they do not; with no
+//! run none is but the ambient wash of the splash and the empty session page,
 //! and under reduced motion none is either. A loading placeholder
 //! is busy but still by design (N1), so busy alone asks for no loop. A loop
 //! is read from the frames (`witness`), since a loop at rest keeps a phase.
 
+// Why: the one ambient loop the bar allows (section 4), on the signed-out
+// splash and the empty session page; never while a run is in flight. Where
+// the signature moments run, the running indicator is the thinking shimmer
+// (S1), an effect slot the compositor animates rather than an element's own
+// loop. Where each may be drawn is `signature`'s.
+use super::signature::{AMBIENT, SHIMMER};
 use crate::capture::Capture;
 use crate::drawn::{Drawn, ancestors};
 
 const HEADER: &str = "session-header";
-// Why: the one ambient loop the bar allows (section 4), on the signed-out
-// splash and the empty session page; never while a run is in flight.
-const AMBIENT: &str = "ambient-wash";
 const RUN_DOT: &str = "run";
-// Why: where the signature moments run, the running indicator is the
-// thinking shimmer (S1), an effect slot the compositor animates rather than
-// an element's own loop.
-const SHIMMER: &str = "shimmer";
 // Why: the composer's send button reads Stop while a reply streams and
 // Stopping while it ends (ui-views composer/strings.rs).
 const STOP_LABELS: &[&str] = &["Stop", "Stopping"];
@@ -26,19 +27,50 @@ fn keyed(d: &Drawn, key: &str) -> bool {
     d.key.as_deref() == Some(key)
 }
 
+fn in_header(all: &[Drawn], key: &str) -> bool {
+    all.iter()
+        .enumerate()
+        .any(|(i, d)| keyed(d, key) && ancestors(all, i).any(|(_, a)| keyed(a, HEADER)))
+}
+
 pub(super) fn run_in_flight(all: &[Drawn]) -> bool {
+    if in_header(all, RUN_DOT) || in_header(all, SHIMMER) {
+        return true;
+    }
     all.iter().enumerate().any(|(i, d)| {
-        let dot = keyed(d, RUN_DOT) && ancestors(all, i).any(|(_, a)| keyed(a, HEADER));
         let stop = d
             .text
             .as_deref()
             .is_some_and(|t| STOP_LABELS.contains(&t.trim()))
             && ancestors(all, i).any(|(_, a)| a.role == "button");
-        dot || stop
+        stop
     })
 }
 
+// Why: NF-43, one running indicator in the header: the shimmer replaces
+// the dot where effects run, and the dot stands where they do not.
+pub(super) fn indicator(got: &Capture) -> Result<(), String> {
+    let all = &got.drawn;
+    let header = all.iter().any(|d| keyed(d, HEADER));
+    if !header || !run_in_flight(all) {
+        return Ok(());
+    }
+    let effects = got.witness.effects && !got.witness.reduced;
+    let wrong = match (in_header(all, SHIMMER), in_header(all, RUN_DOT)) {
+        (true, true) => Some("draws the shimmer and the run dot; one indicator runs"),
+        (false, false) => Some("shows no indicator while a run is in flight"),
+        (true, false) if !effects => Some("shimmers with effects off, where the dot stands"),
+        (false, true) if effects => Some("draws the run dot where the shimmer runs"),
+        _ => None,
+    };
+    match wrong {
+        Some(why) => Err(format!("the session header {why}")),
+        None => Ok(()),
+    }
+}
+
 pub(super) fn check(got: &Capture) -> Result<(), String> {
+    indicator(got)?;
     let loops = &got.witness.looping;
     if got.witness.reduced {
         return match loops.first() {
