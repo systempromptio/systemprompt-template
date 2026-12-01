@@ -8,7 +8,7 @@
 //! web member's group, project, connector and organization providers), and the
 //! member cipher is issued by core's `MemberCiphers` from a fixed test key. The
 //! request authenticator refuses every request unless a suite supplies its own
-//! through `EnvFixture::with_authenticator`.
+//! through `EnvFixture::with_services_and_authenticator`.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -20,23 +20,20 @@ use systemprompt::governance::authz::{
     SubjectAttributeProvider, SubjectProviderEntry, SubjectProviderSet, SubjectSourceCell,
     TrafficProvider,
 };
-use systemprompt::identifiers::{ExtensionId, JwtToken, UserId};
+use systemprompt::identifiers::ExtensionId;
 use systemprompt::manifest::ConfigView;
 use systemprompt::manifest::paths::PathResolution;
 use systemprompt::manifest::profile::{Profile, ProfileView};
 use systemprompt::manifest::services::root::{ActiveServicesRoot, ServicesProvenance};
 use systemprompt::manifest::services::{InstallServicesView, ServicesConfig};
-use systemprompt::models::auth::{
-    DynRequestAuthenticator, JwtAudience, JwtUserContext, RequestAuthenticator,
-};
-use systemprompt::models::execution::context::{ContextExtractionError, RequestContext};
+use systemprompt::models::auth::DynRequestAuthenticator;
 use systemprompt::security::at_rest::MasterKey;
 use systemprompt::security::conferred::{MemberCiphers, MemberShareTokens};
 use systemprompt::traits::{
-    AuthUser, BrokerCallRefused, BrokerCallVerifier, ConferralIssuer, DeclaredSecrets,
-    ExtensionSecret, GitSourceSync, GitSourceSyncError, GitSourceSyncRequest, GitSourceSynced,
-    MemberCipher, MemberGrant, ReloadOutcome, SecretReferences, SecretStore, SecretStoreError,
-    SecretsStatus, ShareTokenSigner,
+    BrokerCallRefused, BrokerCallVerifier, ConferralIssuer, DeclaredSecrets, ExtensionSecret,
+    GitSourceSync, GitSourceSyncError, GitSourceSyncRequest, GitSourceSynced, MemberCipher,
+    MemberGrant, ReloadOutcome, SecretReferences, SecretStore, SecretStoreError, SecretsStatus,
+    ShareTokenSigner,
 };
 use systemprompt_web_admin::authz::connector::ConnectorAttributeProvider;
 use systemprompt_web_admin::authz::group::GroupAttributeProvider;
@@ -44,6 +41,7 @@ use systemprompt_web_admin::authz::organization::OrganizationAttributeProvider;
 use systemprompt_web_admin::authz::project::ProjectAttributeProvider;
 use systemprompt_web_admin::env::{AdminEnv, AdminEnvParts};
 
+use crate::auth::StubAuthenticator;
 use crate::paths::repo_root;
 
 const PROFILE: &str = include_str!("../fixtures/profile.yaml");
@@ -89,7 +87,10 @@ pub fn install_services(
 
 #[must_use]
 pub fn member_cipher() -> Arc<dyn MemberCipher> {
-    let master = MasterKey::from_store(&FixtureMasterKey).expect("the fixture store holds a key");
+    let master = MasterKey::from_store(&FixtureStore {
+        master_key: Some(MEMBER_KEY),
+    })
+    .expect("the fixture store holds a key");
     MemberCiphers::from_master_key(&master)
         .expect("the test member key is valid")
         .issue(&web_grant())
@@ -185,7 +186,9 @@ pub fn subject_cell(pool: &Arc<PgPool>, services: &InstallServicesView) -> Subje
 }
 
 #[derive(Debug)]
-struct NoSecrets;
+struct FixtureStore {
+    master_key: Option<[u8; 32]>,
+}
 
 #[derive(Debug, thiserror::Error)]
 #[error("the test environment holds no secrets")]
@@ -196,7 +199,7 @@ fn no_store() -> SecretStoreError {
 }
 
 #[async_trait::async_trait]
-impl SecretStore for NoSecrets {
+impl SecretStore for FixtureStore {
     fn secret(&self, _name: &str) -> Option<ExtensionSecret> {
         None
     }
@@ -214,7 +217,7 @@ impl SecretStore for NoSecrets {
     }
 
     fn encryption_master_key(&self) -> Result<[u8; 32], SecretStoreError> {
-        Err(no_store())
+        self.master_key.ok_or_else(no_store)
     }
 
     fn status(&self) -> SecretsStatus {
@@ -235,50 +238,6 @@ impl SecretStore for NoSecrets {
         Err(no_store())
     }
 }
-
-#[async_trait::async_trait]
-impl SecretStore for FixtureMasterKey {
-    fn secret(&self, _name: &str) -> Option<ExtensionSecret> {
-        None
-    }
-
-    fn secret_exact(&self, _name: &str) -> Option<ExtensionSecret> {
-        None
-    }
-
-    fn key_names(&self) -> Result<Vec<String>, SecretStoreError> {
-        Ok(Vec::new())
-    }
-
-    fn manifest_signing_secret_seed(&self) -> Result<[u8; 32], SecretStoreError> {
-        Err(no_store())
-    }
-
-    fn encryption_master_key(&self) -> Result<[u8; 32], SecretStoreError> {
-        Ok(MEMBER_KEY)
-    }
-
-    fn status(&self) -> SecretsStatus {
-        SecretsStatus {
-            source: "test".to_owned(),
-            generation: 0,
-            initialised_at: chrono::Utc::now(),
-            last_reload_at: None,
-            last_error: None,
-        }
-    }
-
-    fn refresh_interval(&self) -> Option<std::time::Duration> {
-        None
-    }
-
-    async fn reload(&self) -> Result<ReloadOutcome, SecretStoreError> {
-        Err(no_store())
-    }
-}
-
-#[derive(Debug)]
-struct FixtureMasterKey;
 
 #[derive(Debug)]
 struct NoReferences;
@@ -286,51 +245,6 @@ struct NoReferences;
 impl SecretReferences for NoReferences {
     fn references(&self, _name: &str) -> bool {
         false
-    }
-}
-
-#[derive(Debug)]
-struct RefusingAuthenticator;
-
-fn refused() -> ContextExtractionError {
-    ContextExtractionError::MissingAuthHeader
-}
-
-#[async_trait::async_trait]
-impl RequestAuthenticator for RefusingAuthenticator {
-    async fn authenticate(
-        &self,
-        _headers: &http::HeaderMap,
-        _audiences: &[JwtAudience],
-    ) -> Result<RequestContext, ContextExtractionError> {
-        Err(refused())
-    }
-
-    async fn decode_for_audiences(
-        &self,
-        _token: &JwtToken,
-        _audiences: &[JwtAudience],
-    ) -> Result<(JwtUserContext, AuthUser), ContextExtractionError> {
-        Err(refused())
-    }
-
-    async fn decode_for_gateway(
-        &self,
-        _token: &JwtToken,
-    ) -> Result<(JwtUserContext, AuthUser), ContextExtractionError> {
-        Err(refused())
-    }
-
-    fn signed_purpose(&self, _token: &JwtToken) -> Option<String> {
-        None
-    }
-
-    async fn load_user(
-        &self,
-        _user_id: &UserId,
-        _route_context: &str,
-    ) -> Result<AuthUser, ContextExtractionError> {
-        Err(refused())
     }
 }
 
@@ -385,6 +299,10 @@ fn config_view(profile: &Profile, services_root: &Path) -> ConfigView {
         allow_registration: profile.security.allow_registration,
         allow_dynamic_client_registration: profile.security.allow_dynamic_client_registration,
         api_key_max_lifetime_days: profile.security.api_keys.max_lifetime_days,
+        api_key_issuable_purposes: systemprompt::models::auth::IssuablePurposes::from_patterns(
+            &profile.security.api_keys.issuable_purposes,
+        )
+        .expect("the fixture profile's issuable purposes parse"),
         login_page_url: profile.security.login_page_url.clone(),
         ui_session: profile.security.ui_session,
         authorize: profile.security.authorize,
@@ -403,39 +321,11 @@ pub struct EnvFixture {
 impl EnvFixture {
     #[must_use]
     pub fn new(pool: &Arc<PgPool>, services: ServicesConfig, services_root: &Path) -> Self {
-        Self::build(
+        Self::with_services_and_authenticator(
             pool,
             services,
             services_root,
-            member_cipher(),
-            Arc::new(RefusingAuthenticator),
-        )
-    }
-
-    #[must_use]
-    pub fn with_authenticator(pool: &Arc<PgPool>, authenticator: DynRequestAuthenticator) -> Self {
-        Self::build(
-            pool,
-            ServicesConfig::default(),
-            &repo_root().join("services"),
-            member_cipher(),
-            authenticator,
-        )
-    }
-
-    #[must_use]
-    pub fn with_services_and_authenticator(
-        pool: &Arc<PgPool>,
-        services: ServicesConfig,
-        services_root: &Path,
-        authenticator: DynRequestAuthenticator,
-    ) -> Self {
-        Self::build(
-            pool,
-            services,
-            services_root,
-            member_cipher(),
-            authenticator,
+            Arc::new(StubAuthenticator::default()),
         )
     }
 
@@ -448,11 +338,11 @@ impl EnvFixture {
         )
     }
 
-    fn build(
+    #[must_use]
+    pub fn with_services_and_authenticator(
         pool: &Arc<PgPool>,
         services: ServicesConfig,
         services_root: &Path,
-        cipher: Arc<dyn MemberCipher>,
         authenticator: DynRequestAuthenticator,
     ) -> Self {
         let profile = fixture_profile();
@@ -468,10 +358,10 @@ impl EnvFixture {
             services: view,
             authenticator,
             subjects,
-            cipher,
+            cipher: member_cipher(),
             share_tokens: share_tokens(),
             secrets: DeclaredSecrets::over(
-                Arc::new(NoSecrets),
+                Arc::new(FixtureStore { master_key: None }),
                 Arc::from(grants.clone()),
                 Arc::from(grants),
                 Arc::new(NoReferences),
