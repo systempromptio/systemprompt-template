@@ -73,24 +73,24 @@ systemprompt-ui-phone = { path = "crates/ui-phone" }
 # The view crates take the client-screens slice only: the models are plain
 # structs. The desktop host adds `composition` in its own manifest, since it
 # runs the engine and the harness client behind the window.
-systemprompt-harness = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "6f3bc8bd4b9bb149cd0686763fc343786accde16", default-features = false, features = ["client-screens"] }
-systemprompt-engine = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "6f3bc8bd4b9bb149cd0686763fc343786accde16", default-features = false }
-systemprompt-device = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "6f3bc8bd4b9bb149cd0686763fc343786accde16", default-features = false }
-systemprompt-drive = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "6f3bc8bd4b9bb149cd0686763fc343786accde16", default-features = false }
-systemprompt-traits = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "6f3bc8bd4b9bb149cd0686763fc343786accde16" }
+systemprompt-harness = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "b38ffc612d9f40f8c5d14ecdf4dee90bec1eec3c", default-features = false, features = ["client-screens"] }
+systemprompt-engine = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "b38ffc612d9f40f8c5d14ecdf4dee90bec1eec3c", default-features = false }
+systemprompt-device = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "b38ffc612d9f40f8c5d14ecdf4dee90bec1eec3c", default-features = false }
+systemprompt-drive = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "b38ffc612d9f40f8c5d14ecdf4dee90bec1eec3c", default-features = false }
+systemprompt-traits = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "b38ffc612d9f40f8c5d14ecdf4dee90bec1eec3c" }
 # The plain screen models every view reads: the one core crate the views are
 # moving onto (blocker B1), so they build for a phone.
-systemprompt-screens = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "6f3bc8bd4b9bb149cd0686763fc343786accde16" }
+systemprompt-screens = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "b38ffc612d9f40f8c5d14ecdf4dee90bec1eec3c" }
 # The phone's shared state, behind ui-views' `phone` feature and the Android
 # host. The same rev as extensions/mobile/core, or two copies of it link.
-systemprompt-mobile = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "6f3bc8bd4b9bb149cd0686763fc343786accde16" }
-systemprompt-scripted-instance = { git = "https://github.com/systempromptio/systemprompt-core", rev = "6f3bc8bd4b9bb149cd0686763fc343786accde16" }
-systemprompt-client = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "6f3bc8bd4b9bb149cd0686763fc343786accde16" }
-systemprompt-identifiers = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "6f3bc8bd4b9bb149cd0686763fc343786accde16" }
-systemprompt-models = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "6f3bc8bd4b9bb149cd0686763fc343786accde16" }
+systemprompt-mobile = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "b38ffc612d9f40f8c5d14ecdf4dee90bec1eec3c" }
+systemprompt-scripted-instance = { git = "https://github.com/systempromptio/systemprompt-core", rev = "b38ffc612d9f40f8c5d14ecdf4dee90bec1eec3c" }
+systemprompt-client = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "b38ffc612d9f40f8c5d14ecdf4dee90bec1eec3c" }
+systemprompt-identifiers = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "b38ffc612d9f40f8c5d14ecdf4dee90bec1eec3c" }
+systemprompt-models = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "b38ffc612d9f40f8c5d14ecdf4dee90bec1eec3c" }
 # The desktop app's self-update: the harness release feed, the verified
 # download, the install and the relaunch.
-systemprompt-update = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "6f3bc8bd4b9bb149cd0686763fc343786accde16" }
+systemprompt-update = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "b38ffc612d9f40f8c5d14ecdf4dee90bec1eec3c" }
 
 # The brand and channel identity the desktop host is built as. The crate
 # lives in the extensions/harness workspace and inherits its package fields
@@ -131,27 +131,6 @@ parley_engine = { git = "https://github.com/anomalyco/rune", rev = "7b4354bbbab5
 sctk-adwaita = { git = "https://github.com/anomalyco/rune", rev = "7b4354bbbab514357c23e9eee29f9aa67cadac09" }
 wgpu-hal = { git = "https://github.com/anomalyco/rune", rev = "7b4354bbbab514357c23e9eee29f9aa67cadac09" }
 winit = { git = "https://github.com/anomalyco/rune", rev = "7b4354bbbab514357c23e9eee29f9aa67cadac09" }
-
-# TEMPORARY: core's checkout beside this one, until the pin above moves to a
-# core rev that carries systemprompt-update. Every core crate the lockfile
-# names is patched, so no crate is linked twice. Remove this table with the
-# pin bump.
-[patch."https://github.com/systempromptio/systemprompt-core"]
-systemprompt-client = { path = "/var/www/html/core-future/crates/shared/client" }
-systemprompt-device = { path = "/var/www/html/core-future/crates/infra/device" }
-systemprompt-drive = { path = "/var/www/html/core-future/crates/domain/drive" }
-systemprompt-engine = { path = "/var/www/html/core-future/crates/domain/engine" }
-systemprompt-harness = { path = "/var/www/html/core-future/crates/app/harness" }
-systemprompt-identifiers = { path = "/var/www/html/core-future/crates/shared/identifiers" }
-systemprompt-mobile = { path = "/var/www/html/core-future/crates/app/mobile" }
-systemprompt-models = { path = "/var/www/html/core-future/crates/shared/models" }
-systemprompt-provider-contracts = { path = "/var/www/html/core-future/crates/shared/provider-contracts" }
-systemprompt-screens = { path = "/var/www/html/core-future/crates/shared/screens" }
-systemprompt-scripted-instance = { path = "/var/www/html/core-future/crates/tests/scripted-instance" }
-systemprompt-theme = { path = "/var/www/html/core-future/crates/shared/theme" }
-systemprompt-traits = { path = "/var/www/html/core-future/crates/shared/traits" }
-systemprompt-update = { path = "/var/www/html/core-future/crates/infra/update" }
-systemprompt-wire = { path = "/var/www/html/core-future/crates/shared/wire" }
 
 # What ships. The desktop app (`harness`, hosts/desktop) is built with this
 # profile as it is. Only debug information is stripped: the phone's binding
