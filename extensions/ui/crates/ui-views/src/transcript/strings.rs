@@ -219,6 +219,10 @@ pub fn ago(ms: i64) -> String {
 }
 
 #[must_use]
+pub fn thousands_of_tokens(n: u64) -> String {
+    format!("{}k tokens", n / 1_000)
+}
+#[must_use]
 pub fn tokens(n: u64) -> String {
     let digits = n.to_string();
     let mut out = String::new();

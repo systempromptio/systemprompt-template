@@ -1,5 +1,5 @@
 //! The two voices of the conversation and the reasoning between them: the
-//! person's message on a quiet raised fill with the theme's small radius,
+//! person's message on one quiet fill at the control radius,
 //! its time shown on hover or focus on a desktop and always on a phone, the
 //! assistant's reply as markdown across the column, and reasoning folded
 //! under a disclosure. A streaming reply takes its words as they arrive,
@@ -39,8 +39,8 @@ pub fn user(
         .px(s.md)
         .py(s.sm)
         .gap(s.xs)
-        .fill(look::quiet_fill(t))
-        .radius(k.radius.md);
+        .fill(k.c.layer_02)
+        .radius(t.layout.control_radius);
     if !text_body.is_empty() {
         bubble = bubble.child(
             text(text_body.to_owned())

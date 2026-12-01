@@ -33,9 +33,13 @@ fn the_persons_message_is_a_quiet_fill_at_the_trailing_edge() {
     for (brand, dark, size) in matrix() {
         let host = SessionHost::sized(brand, dark, size);
         let compact = host.size.is_compact();
+        let t = host.tokens();
+        let (radius, quiet) = (t.layout.control_radius, t.kit.c.layer_02);
         let rt = run_at(host, size);
         let list = find(&rt, "transcript-rows").rect;
         for bubble in keyed(&rt, "bubble") {
+            assert!((bubble.radius - radius).abs() < EPS, "control radius");
+            assert_eq!(bubble.fill, quiet, "{dark}: one quiet fill role");
             assert_eq!(
                 bubble.border_color, None,
                 "an outlined box reads as an input"
@@ -66,6 +70,14 @@ fn the_token_count_is_revealed_on_a_desktop_and_left_out_on_a_phone() {
         assert_eq!(has(&rt, "usage"), !compact, "{size:?}");
         for count in keyed(&rt, "usage-count") {
             assert!(count.opacity < 0.01, "shown at rest: {}", count.opacity);
+            assert!(
+                count.text.as_deref().is_some_and(|w| !w.contains(',')),
+                "the line is the short form: {:?}",
+                count.text
+            );
+        }
+        for usage in keyed(&rt, "usage") {
+            assert!(usage.help.is_some(), "the exact count is in its tooltip");
         }
         if compact {
             assert!(!has(&rt, "composer-meter"), "a phone leaves the figure out");
