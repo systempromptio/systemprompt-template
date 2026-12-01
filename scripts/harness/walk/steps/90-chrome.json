@@ -1,6 +1,7 @@
 [
  {"wait":"new-session","timeout":30},
  {"sleep":2},
+ {"if":"work-pane","timeout":2,"then":[{"tap":"work-close"},{"gone":"work-pane","timeout":10}]},
  {"shot":"01-start"},
  {"chord":"Mod+K"},
  {"until":"palette","is":true,"timeout":10},

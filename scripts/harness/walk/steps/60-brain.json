@@ -18,7 +18,7 @@
  {"wait":"fact-header","timeout":10},
  {"sleep":1},
  {"shot":"03-fact","group":"Brain","description":"One fact opened: its fields and its timeline."},
- {"tap":"work-back"},
+ {"if":"work-back","timeout":1,"then":[{"tap":"work-back"}],"else":[{"chord":"Mod+K"},{"until":"palette","is":true,"timeout":10},{"text":"Working pane: Back"},{"tap":"palette-option-Work:Back"},{"gone":"palette-panel"}]},
  {"wait":"brain","timeout":10},
  {"wait":"queue-cards","timeout":20},
  {"reveal":"queue-cards"},

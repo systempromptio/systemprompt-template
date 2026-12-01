@@ -140,6 +140,10 @@ pub const PARTS: &[&str] = &[
     "preview-body",
     "signin",
     "signin-column",
+    "begin",
+    "address",
+    "submit-address",
+    "device-code",
     "app-menu",
     "app-menu-list-menu",
     "app-menu-search-sessions",
@@ -174,8 +178,10 @@ pub const SECTIONS: [&str; 8] = [
 
 // Why: the palette entries a walk runs, by the ids the palette lists them
 // under.
-pub const PALETTE_ENTRIES: [&str; 8] = [
+pub const PALETTE_ENTRIES: [&str; 10] = [
     "NewSession",
+    "Work:Back",
+    "Work:Forward",
     "ToggleSidebar",
     "ToggleInspector",
     "OpenProjectSwitcher",

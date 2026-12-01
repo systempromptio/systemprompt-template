@@ -93,7 +93,7 @@ pub(crate) fn row_keys(app: &LiveApp) -> Vec<String> {
     }
     for menu in MENUS {
         keys.push(format!("menubar-{menu}"));
-        keys.push(format!("menubar-{menu}-list-menu"));
+        keys.push(format!("menubar-{menu}-sub-menu"));
     }
     keys.extend(MENU_ITEMS.iter().map(|item| (*item).to_owned()));
     keys

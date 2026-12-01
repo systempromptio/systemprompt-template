@@ -56,12 +56,12 @@ systemprompt-kit-export = { path = "../extensions/cli/kit-export" }
 # The contract crate additionally enables `full`, which links the core
 # extension crates whose `register_extension!` registrations carry the
 # migrations the admin schema needs.
-systemprompt = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "b38ffc612d9f40f8c5d14ecdf4dee90bec1eec3c", default-features = false, features = ["core", "database"] }
-systemprompt-security = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "b38ffc612d9f40f8c5d14ecdf4dee90bec1eec3c" }
-systemprompt-users = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "b38ffc612d9f40f8c5d14ecdf4dee90bec1eec3c" }
-systemprompt-content = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "b38ffc612d9f40f8c5d14ecdf4dee90bec1eec3c" }
-systemprompt-marketplace = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "b38ffc612d9f40f8c5d14ecdf4dee90bec1eec3c" }
-systemprompt-api = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "b38ffc612d9f40f8c5d14ecdf4dee90bec1eec3c" }
+systemprompt = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "9ffb66d28c346a23438f68f8746a32907a58f3fe", default-features = false, features = ["core", "database"] }
+systemprompt-security = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "9ffb66d28c346a23438f68f8746a32907a58f3fe" }
+systemprompt-users = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "9ffb66d28c346a23438f68f8746a32907a58f3fe" }
+systemprompt-content = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "9ffb66d28c346a23438f68f8746a32907a58f3fe" }
+systemprompt-marketplace = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "9ffb66d28c346a23438f68f8746a32907a58f3fe" }
+systemprompt-api = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "9ffb66d28c346a23438f68f8746a32907a58f3fe" }
 
 # HTTP contract harness — drives the real admin router in-process.
 axum = "0.8"
