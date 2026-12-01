@@ -172,9 +172,13 @@ impl OpenSession {
                 ..
             } => transcript::append_delta(&mut self.messages, message_id, part_id, delta)
                 .unwrap_or_else(|| self.read_again()),
+            // Why: an artifact is the working pane's, which follows it in
+            // `work::on_change`; the transcript is not changed by it.
             Change::TodosUpdated { .. }
             | Change::ProjectUpdated(_)
-            | Change::ProjectDeleted { .. } => ModelEffect::Unchanged,
+            | Change::ProjectDeleted { .. }
+            | Change::ArtifactUpdated(_)
+            | Change::ArtifactRemoved { .. } => ModelEffect::Unchanged,
         }
     }
 

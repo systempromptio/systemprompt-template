@@ -38,6 +38,7 @@ pub enum GovernanceIntent {
     OpenInstance,
     AskForAccess(RowRef),
     OpenRule(RowRef),
+    OpenDecision(RowRef),
     OpenRules,
     RetryLoad,
 }

@@ -11,124 +11,7 @@ use systemprompt_ui_views::drive::{EntryKind, entry_key};
 use systemprompt_ui_views::pickers::PickerList;
 
 use super::super::{LiveApp, OpenSession, Page, work};
-
-// Why: the parts a walk presses or waits for, by the keys the views give
-// them. A part that is not drawn is left out of the state.
-const PARTS: &[&str] = &[
-    "window",
-    "frame",
-    "titlebar",
-    "home",
-    "open-sessions",
-    "toggle-sidebar",
-    "project-switcher",
-    "open-palette",
-    "toggle-pane",
-    "frame-columns",
-    "column-sidebar",
-    "column-chat",
-    "column-pane",
-    "divider-sidebar",
-    "divider-pane",
-    "pane-scrim",
-    "work-pane",
-    "pane-page",
-    "pane-back",
-    "work-bar",
-    "work-back",
-    "work-forward",
-    "work-close",
-    "work-ask",
-    "work-title",
-    "work-body",
-    "work-chip",
-    "work-chip-clear",
-    "proposals",
-    "proposal-accept-all",
-    "artifact",
-    "artifact-submit",
-    "artifact-version",
-    "sidebar",
-    "search-field",
-    "new-session",
-    "sessions-failed",
-    "sidebar-foot",
-    "destination-settings",
-    "destinations",
-    "instance",
-    "account-menu",
-    "account-settings",
-    "account-switch",
-    "account-sign-out",
-    "home-page",
-    "home-search",
-    "home-projects",
-    "home-sessions",
-    "home-new-session",
-    "add-project",
-    "sync",
-    "account",
-    "session-header",
-    "transcript",
-    "reply-pending",
-    "new-below",
-    "empty-session",
-    "composer",
-    "composer-input",
-    "model-chip",
-    "send",
-    "dock",
-    "picker-panel",
-    "picker-search",
-    "palette-panel",
-    "palette-search",
-    "palette-empty",
-    "details",
-    "settings-title",
-    "settings-sections",
-    "settings-heading",
-    "models",
-    "rules",
-    "rules-list",
-    "appearance",
-    "scheme-0",
-    "scheme-1",
-    "scheme-2",
-    "shortcut-sheet",
-    "about",
-    "inbox",
-    "inbox-heading",
-    "inbox-body",
-    "inbox-failed",
-    "mark-all",
-    "brain",
-    "brain-title",
-    "brain-search",
-    "brain-filters",
-    "brain-facts",
-    "brain-queue",
-    "governance-detail",
-    "governance-line",
-    "drive",
-    "drive-title",
-    "drive-search",
-    "drive-tree",
-    "drive-sync",
-    "drive-sync-folder",
-    "sync-folder-line",
-    "drive-preview-heading",
-    "preview-body",
-    "signin",
-    "signin-column",
-];
-
-const SECTIONS: [&str; 8] = [
-    "account", "models", "agents", "servers", "permissions", "appearance", "shortcuts", "about",
-];
-
-// Why: the palette entries a walk runs, by the ids the palette lists them
-// under.
-const PALETTE_ENTRIES: [&str; 5] = ["NewSession", "ToggleInspector", "OpenProjectSwitcher", "OpenHome", "SignOut"];
+use super::part_list::{PALETTE_ENTRIES, PARTS, SECTIONS};
 
 // Why: the keys of the rows a destination draws from what the window
 // holds, so a step can press the first of them by its stem.
@@ -177,7 +60,7 @@ pub fn unavailable(app: &LiveApp) -> Vec<String> {
 // Why: a destination drawn disabled is reported twice: as its own part and
 // as `unavailable-<id>`, which a segment waits on to capture the reason
 // and pass instead of pressing a control that takes no press; the newest
-// tab is reported again as `tab-last`.
+// open session is reported again as `tab-last`.
 pub fn drive_rects(app: &LiveApp, cx: &Cx<LiveApp>, off: &[String]) -> BTreeMap<String, [f32; 4]> {
     let mut rects: BTreeMap<String, [f32; 4]> = BTreeMap::new();
     let mut read = |key: String| {
@@ -196,12 +79,19 @@ pub fn drive_rects(app: &LiveApp, cx: &Cx<LiveApp>, off: &[String]) -> BTreeMap<
     }
     // Why: the calls the docks hold, as the transcript is told them.
     for call in &app.transcript.held {
-        read(format!("approve-{call}"));
-        read(format!("deny-{call}"));
+        for stem in ["approve", "deny", "dock-reason", "deny-reason", "dock-held"] {
+            read(format!("{stem}-{call}"));
+        }
     }
     for tab in &app.tabs {
-        read(format!("tab-{}", tab.as_str()));
-        read(format!("tab-close-{}", tab.as_str()));
+        read(format!("open-{}", tab.as_str()));
+    }
+    // Why: a proposal's buttons carry its id, which a step presses by stem.
+    for held in app.work.proposals.values() {
+        for card in &held.cards {
+            read(format!("proposal-accept-{}", card.id));
+            read(format!("proposal-reject-{}", card.id));
+        }
     }
     for model in &app.models {
         read(format!("picker-option-{}", model.id));

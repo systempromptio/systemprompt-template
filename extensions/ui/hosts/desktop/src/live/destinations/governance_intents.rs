@@ -10,11 +10,15 @@ use systemprompt_harness::client::screen::governance::PolicySource;
 use systemprompt_harness::client::screen::settings::parse_file;
 use systemprompt_harness::governance::Governance;
 use systemprompt_ui_views::frame::FrameIntent;
+use systemprompt_ui_views::frame::work::{WorkIntent, WorkSubject};
 use systemprompt_ui_views::governance::GovernanceIntent;
 use systemprompt_ui_views::settings::SettingsSection;
+use systemprompt_ui_views::transcript::RowRef;
 
-use super::super::{Effect, Event, LiveApp, intents};
-use super::governance::{GovernanceEffect, GovernanceEvent, GovernanceRead, ReadFailure, admitted, is_open};
+use super::super::{Effect, Event, LiveApp, intents, work};
+use super::governance::{
+    GovernanceEffect, GovernanceEvent, GovernanceRead, ReadFailure, admission, admitted, is_open, line,
+};
 
 fn reread(app: &mut LiveApp) {
     let session = app.current().cloned();
@@ -46,6 +50,7 @@ pub fn intent(app: &mut LiveApp, intent: GovernanceIntent) {
         GovernanceIntent::FixSync(fix) => intents::frame(app, FrameIntent::FixSync(fix)),
         GovernanceIntent::OpenInstance => app.open_settings(Some(SettingsSection::Account)),
         GovernanceIntent::RetryLoad => reread(app),
+        GovernanceIntent::OpenDecision(id) => open_decision(app, &id),
         // Why: a rule is written where Settings lists the permission rules.
         GovernanceIntent::OpenRule(_) | GovernanceIntent::OpenRules => {
             app.open_settings(Some(SettingsSection::Permissions));
@@ -54,6 +59,16 @@ pub fn intent(app: &mut LiveApp, intent: GovernanceIntent) {
         // draws no Ask for access and no key reaches it (N13).
         GovernanceIntent::AskForAccess(_) => {},
     }
+}
+
+// Why: a decision row opens that decision in the working pane, titled by
+// the tool and what it was asked to do, as the row names it.
+pub fn open_decision(app: &mut LiveApp, id: &RowRef) {
+    let model = app.governance.model(admission(app), line(app), Utc::now());
+    let Some(title) = model.decisions.iter().find(|d| &d.id == id).map(|d| format!("{} {}", d.tool, d.subject)) else {
+        return;
+    };
+    work::work(app, WorkIntent::Open(WorkSubject::Decision { id: id.0.clone(), title }));
 }
 
 impl LiveApp {

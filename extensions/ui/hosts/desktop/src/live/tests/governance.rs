@@ -10,6 +10,7 @@ use systemprompt_harness::client::screen::governance::{
     DecisionRecord, InstanceName, PolicySource, Ruling, SyncLine,
 };
 use systemprompt_ui_views::frame::FrameIntent;
+use systemprompt_ui_views::frame::work::WorkSubject;
 use systemprompt_ui_views::governance::{self as views, GovernanceIntent, LiveLine, PageLoad};
 use systemprompt_ui_views::transcript::RowRef;
 
@@ -144,4 +145,32 @@ fn the_governance_keys_act_while_its_page_is_open() {
     }
     assert!(page_key(&mut app, &KeyEvent { key: Key::Text("r".to_owned()), mods }));
     assert!(matches!(&app.take_effects()[..], [Effect::Governance(GovernanceEffect::Read { .. })]));
+}
+
+#[test]
+fn a_decision_row_opens_that_decision_in_the_working_pane() {
+    let mut app = signed_in();
+    app.on(enabled(&[ID]));
+    intents::frame(&mut app, FrameIntent::OpenDestination(ID.to_owned()));
+    app.take_effects();
+    let open = session(1);
+    let denied = DecisionRecord {
+        session: open.clone(),
+        call: CallId::try_new("call_1".to_owned()).unwrap_or_else(|e| panic!("{e}")),
+        tool: "bash".to_owned(),
+        subject: "rm -rf /".to_owned(),
+        ruling: Ruling::Deny { reason: "blocked".to_owned() },
+        at: Utc::now(),
+    };
+    app.governance.begin(Some(open.clone()));
+    app.governance.settle(Some(open), Ok(read(Vec::new(), vec![denied])));
+    let model = app.governance.model(DestinationAdmission::Admitted, line(), Utc::now());
+    let id = model.decisions[0].id.clone();
+    governance::intent(&mut app, GovernanceIntent::OpenDecision(id.clone()));
+    assert_eq!(
+        app.work.pane.current(),
+        Some(&WorkSubject::Decision { id: id.0, title: "bash rm -rf /".to_owned() })
+    );
+    governance::intent(&mut app, GovernanceIntent::OpenDecision(RowRef("absent".to_owned())));
+    assert!(matches!(app.work.pane.current(), Some(WorkSubject::Decision { .. })));
 }
