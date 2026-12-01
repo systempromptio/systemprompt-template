@@ -23,6 +23,10 @@ pub const SEARCH_KEY: &str = "drive-search";
 // builds only the rows near the view, as a large folder needs.
 const VIRTUAL_FROM: usize = 200;
 
+// Why: the narrowest the search field gets, in tall rows, before the sort
+// wraps under it rather than squeezing it at pane width.
+const SEARCH_ROWS: f32 = 6.0;
+
 pub(super) fn toolbar<S: 'static>(
     t: &Tokens,
     page: &DrivePage,
@@ -39,6 +43,7 @@ pub(super) fn toolbar<S: 'static>(
             input.on_submit(move |state: &mut S, _| send(state, DriveIntent::Search))
         })
         .grow(1.0)
+        .min_w(t.layout.row_tall * SEARCH_ROWS)
         .min_h(entry::height(t, size));
     let sort = ButtonProps::new("drive-sort", strings::sort_label(page.sort))
         .kind(ButtonKind::Ghost)
@@ -51,6 +56,7 @@ pub(super) fn toolbar<S: 'static>(
         .w_full()
         .gap(s.xs)
         .center_y()
+        .flex_wrap()
         .child(field)
         .child(sort)
 }

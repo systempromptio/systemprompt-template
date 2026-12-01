@@ -45,19 +45,24 @@ pub(super) fn folder_line<S: 'static>(
         || (strings::NO_FOLDER.to_owned(), strings::CHOOSE_FOLDER),
         |path| (strings::syncs_to(path), strings::CHANGE_FOLDER),
     );
+    let words = typography::meta(t, size, &words)
+        .key("sync-folder-path")
+        .grow(1.0)
+        .shrink()
+        .min_w(s.none);
+    // Why: a path keeps both ends when cut; the sentence asking for a
+    // folder wraps rather than stopping mid-word at pane width.
+    let words = if folder.path.is_some() {
+        words.truncate_middle()
+    } else {
+        words.wrap()
+    };
     let mut line = row()
         .key("sync-folder-line")
         .w_full()
         .gap(s.xs)
         .center_y()
-        .child(
-            typography::meta(t, size, &words)
-                .key("sync-folder-path")
-                .grow(1.0)
-                .shrink()
-                .min_w(s.none)
-                .truncate_middle(),
-        )
+        .child(words)
         .child(folder_button(
             t,
             ("sync-folder-choose", choose, ButtonKind::Secondary),

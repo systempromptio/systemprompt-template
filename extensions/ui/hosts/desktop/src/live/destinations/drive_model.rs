@@ -144,7 +144,7 @@ fn home<'a>(
     tree: &[FolderNode],
     item: &'a DocumentItem,
 ) -> Option<&'a DocumentFolderId> {
-    if !state.browse.query.trim().is_empty() {
+    if searching(state) {
         return None;
     }
     item.folder_id
@@ -153,19 +153,40 @@ fn home<'a>(
         .or(state.browse.folder.as_ref())
 }
 
+fn searching(state: &DriveState) -> bool {
+    !state.browse.query.trim().is_empty()
+}
+
+// Why: a folder's documents from the listing when it holds them, else from
+// the folder's own level read, so every open folder shows its documents
+// whichever one the listing was read for.
+fn inside<'a>(
+    state: &'a DriveState,
+    tree: &[FolderNode],
+    folder: &DocumentFolderId,
+) -> Vec<&'a DocumentItem> {
+    let read: Vec<&DocumentItem> = listed(state)
+        .iter()
+        .filter(|d| home(state, tree, d) == Some(folder))
+        .collect();
+    if !read.is_empty() || searching(state) {
+        return read;
+    }
+    state.levels.documents_in(folder).iter().collect()
+}
+
 // Why: folders first, each open one with its documents under it, then the
-// documents at the root; a document in a shut folder is not drawn.
+// documents at the root; a document in a shut folder is not drawn, nor one
+// whose folder the tree has not read yet. A folder not yet read may hold
+// more, so it can open.
 fn entries(state: &DriveState, now: DateTime<Utc>) -> Vec<DriveEntry> {
     let tree = state.browse.folders.ready().map_or(&[][..], Vec::as_slice);
     let docs = listed(state);
     let mut out = Vec::new();
     for row in folder_rows(tree, &state.browse.expanded) {
         let depth = u32::try_from(row.depth).unwrap_or(u32::MAX);
-        let mut inside = docs
-            .iter()
-            .filter(|d| home(state, tree, d) == Some(&row.id))
-            .peekable();
-        let holds = inside.peek().is_some();
+        let inside = inside(state, tree, &row.id);
+        let holds = !inside.is_empty() || !state.levels.loaded(&row.id);
         out.push(DriveEntry {
             id: folder_row(&row.id),
             name: row.name.clone(),
@@ -178,12 +199,17 @@ fn entries(state: &DriveState, now: DateTime<Utc>) -> Vec<DriveEntry> {
             sync: EntrySync::Synced,
         });
         if row.expanded {
-            out.extend(inside.map(|d| document(d, depth.saturating_add(1), state, now)));
+            out.extend(
+                inside
+                    .into_iter()
+                    .map(|d| document(d, depth.saturating_add(1), state, now)),
+            );
         }
     }
     out.extend(
         docs.iter()
             .filter(|d| home(state, tree, d).is_none())
+            .filter(|d| d.folder_id.is_none() || searching(state))
             .map(|d| document(d, 0, state, now)),
     );
     out

@@ -15,6 +15,7 @@ use systemprompt_ui_views::transcript::RowRef;
 use super::super::{Effect, LiveApp, work};
 use super::drive::{DriveEffect, admission, admitted, is_open, key_of, sort_of};
 use super::drive_folder::{choose_folder, stop_sync};
+use super::drive_levels::{read_level, read_open_levels};
 use super::drive_model::{Picked, build, picked};
 use super::drive_threads::{cancel_reply, reply_to, resolve_thread, send_reply};
 use super::governance_intents::follow_admission;
@@ -52,6 +53,7 @@ pub fn read(app: &mut LiveApp) {
         return;
     }
     app.push(Effect::Drive(DriveEffect::Folders));
+    read_open_levels(app);
     reload(app);
     app.rebuild_drive();
 }
@@ -97,6 +99,7 @@ fn enter(app: &mut LiveApp, row: &RowRef) {
                 return;
             };
             app.drive.browse.expanded.insert(id.clone());
+            read_level(app, &id);
             app.drive.browse.folder = Some(id);
             reload(app);
         },
@@ -123,6 +126,7 @@ fn toggle(app: &mut LiveApp, row: &RowRef) {
     };
     app.drive.browse.toggle_folder(&id);
     if app.drive.browse.expanded.contains(&id) {
+        read_level(app, &id);
         app.drive.browse.folder = Some(id);
         reload(app);
     } else if app.drive.browse.folder.as_ref() == Some(&id) {
@@ -142,6 +146,7 @@ fn more(app: &mut LiveApp) {
 
 fn retry(app: &mut LiveApp) {
     app.push(Effect::Drive(DriveEffect::Folders));
+    read_open_levels(app);
     reload(app);
     if let Some(open) = app.drive.open.as_mut() {
         open.read = None;
