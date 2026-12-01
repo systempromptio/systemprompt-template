@@ -14,6 +14,58 @@ needs stays inline in `harness.just`.
 | `walk/walk.sh` | the scripted walk of the real Windows window, run from WSL with no person in it: bundles HEAD to the Windows checkout and builds it there, signs a copy of the app in on its own data root (`harness --data-root`, a token minted on the local instance), runs each `walk/steps/*.json` against the window through `walk/walk.ps1` (pointer presses posted to that one window, typed keys and part positions through `harness --drive`), and writes the frames and `sheet.png` (`walk/sheet.py`) under `captures/<commit>/` on the Windows side. A segment named `*.fresh` starts signed out. The installed app is never touched |
 | `evidence/run`, `evidence/run.ps1` | the evidence run on macOS and Windows: the steps in `evidence/steps.txt` into an untracked `evidence/<host>-<timestamp>/` folder, `evidence/index.sh` writes its page |
 
+## The walk's segments
+
+`walk/walk.sh` runs every `walk/steps/*.json` in name order (`--steps "40-settings 90-chrome"`
+runs some). Each starts a fresh copy of the app on the walk's data root, so a segment ends
+where the next can start: the prefs it touched put back, on Home or a session. The step
+verbs are listed at the top of `walk/walk.ps1`; the part keys and state fields a step names
+are those `extensions/ui/hosts/desktop/src/live/drive/parts.rs` reports in `state.json`.
+
+| Segment | Walks |
+|---|---|
+| `10-home` | the model picker, a typed send on Haiku and its reply streaming, Home, a tab, a new session, a narrow and a wide frame |
+| `20-approvals` | a tool call approved and a second denied from the dock |
+| `30-signin.fresh` | the sign-in gate on a data root nobody signed in to |
+| `40-settings` | Settings from the sidebar foot, each section in turn, Appearance switched to Dark and back to System, About |
+| `50-notifications` | the inbox, its rows or its one-line empty state, Mark all read when a row is unread |
+| `60-brain` | the Brain's facts or its empty state, a status filter on and off |
+| `70-governance` | the newest tab (the session 20-approvals ran a tool in), Governance with its rules and decisions, a rule opened into Settings, Permissions |
+| `80-drive` | the tree, the sync folder line (captured, never pressed: it opens a system dialog), the first entry opened: a folder disclosed or a document's preview |
+| `90-chrome` | the palette by Mod+K and by its bar control, a query, New session run from it; the project switcher's list; the details panel on and off; a narrow and a wide frame |
+| `95-account.own` | Sign out from the palette and the gate it returns to |
+
+A destination the instance does not admit is drawn disabled with its reason and reported
+as `unavailable-<id>`: its segment captures it and passes. One the instance has said
+nothing about is not listed, and the segment captures that and passes.
+
+A segment named `*.fresh` starts signed out with no folder. One named `*.own` is signed in
+on a data root of its own with its own key, so what it ends (signing out) leaves the walk's
+session alone.
+
+| Flag | Does |
+|---|---|
+| `--no-build` | walks the build already on the Windows side |
+| `--steps "A B"` | runs only the named segments |
+| `--theme dark\|light` | starts each copy in that scheme |
+| `--renderer cpu\|gpu\|auto` | `HARNESS_RENDERER`; `cpu` walks the CPU renderer |
+| `--material mica\|micaalt\|acrylic\|none` | `HARNESS_MATERIAL`, the window's backdrop |
+| `--reduce-transparency` | `RUNE_REDUCE_TRANSPARENCY=1` for the copy alone, read by Rune as the system's Reduce Transparency |
+| `--on-screen` | raises the copy and reads the screen, where DWM materials are drawn |
+| `--tag NAME` | captures under `captures/<commit>-NAME` so variants sit side by side |
+
+The accessibility variants of Home, each beside the plain walk:
+
+```
+scripts/harness/walk/walk.sh --no-build --steps 10-home --renderer cpu --tag cpu
+scripts/harness/walk/walk.sh --no-build --steps 10-home --reduce-transparency --on-screen --tag clear
+```
+
+Reduced motion has no variant: neither Rune nor the host reads an override for it, only the
+system's own setting.
+
+`walk/sheet.py` lays the captures out one band per segment, headed by its name and result.
+
 The check, tests, clippy and UI gates of the app itself run through the
 `ui-*` recipes (`ui.just`, `scripts/ui/cargo.sh`).
 

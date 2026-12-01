@@ -1,0 +1,8 @@
+[
+ {"wait":"new-session","timeout":30},
+ {"sleep":2},
+ {"if":"tab-last","then":[{"tap":"tab-last"},{"until":"page","is":"Session","timeout":10},{"wait":"composer-input"}]},
+ {"sleep":1},
+ {"shot":"01-session"},
+ {"if":"unavailable-governance","then":[{"shot":"02-unavailable"}],"else":[{"if":"destination-governance","then":[{"tap":"destination-governance"},{"until":"destination","is":"governance","timeout":15},{"wait":"governance-detail"},{"sleep":1.5},{"shot":"02-governance"},{"if":"decision-*","timeout":5,"then":[{"shot":"03-decisions"}]},{"if":"rule-*","timeout":5,"then":[{"tap":"rule-*"},{"until":"destination","is":"settings","timeout":15},{"until":"section","is":"permissions","timeout":10},{"wait":"rules"},{"sleep":0.8},{"shot":"04-rule-in-settings"}],"else":[{"shot":"04-no-rules"}]},{"tap":"home"},{"wait":"home-page"}],"else":[{"shot":"02-not-listed"}]}]}
+]
