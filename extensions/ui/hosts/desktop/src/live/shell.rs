@@ -8,7 +8,6 @@
 //! pushed page over the conversation.
 
 use systemprompt_harness::client::screen::frame::TitleBarModel;
-use systemprompt_harness::client::screen::governance::InstanceName;
 use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::{El, col};
 use systemprompt_ui_views::composer::{EmptyParts, Placement, composer_with, empty_session_with};
@@ -39,13 +38,6 @@ pub struct Shell<'a> {
 
 fn switch_project(s: &mut LiveApp) {
     intents::frame(s, systemprompt_ui_views::frame::FrameIntent::OpenProjectSwitcher);
-}
-
-fn strings_instance(name: &InstanceName) -> String {
-    match name {
-        InstanceName::Label(label) | InstanceName::Host(label) => label.clone(),
-        InstanceName::LabelAndHost { label, host } => format!("{label} ({host})"),
-    }
 }
 
 fn account_menu(s: &mut LiveApp) -> &mut bool {
@@ -87,14 +79,9 @@ fn reading(app: &LiveApp, t: &'static Tokens, size: SizeClass, shell: &Shell<'_>
         return (transcript(t, &app.transcript, T_HOST, size), Some(place));
     }
     let centred = composer_with(t, &chips, C_HOST, size, Placement::Centred, &app.composer_extras());
-    // Why: the empty page names where a send would go: the project, and the
-    // instance in the foot line; the wash behind it stills under reduced
-    // motion and while a run starts.
+    // Why: the empty page names where a send would go: the project.
     let parts = EmptyParts {
         project: shell.project.map(str::to_owned),
-        hint: app.active_instance().map(|row| strings_instance(&row.name)),
-        running: app.composer.is_streaming(),
-        reduced_motion: shell.reduced_motion,
         switch_project: Some(switch_project),
         ..EmptyParts::default()
     };

@@ -128,7 +128,6 @@ fn view(demo: &FrameExample, cx: &mut Cx<FrameExample>) -> El {
                 project: Some("workspace".to_owned()),
                 branch: Some("next".to_owned()),
                 agent: Some("developer_agent".to_owned()),
-                hint: Some("Connected to the local instance".to_owned()),
                 ..EmptyParts::default()
             };
             empty_session_with(t, &ideas, centred, size, c_apply, &around)

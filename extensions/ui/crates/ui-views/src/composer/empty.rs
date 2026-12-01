@@ -1,10 +1,10 @@
 //! The empty session, the frame's home. On a phone: one quiet line of
 //! greeting, the real composer under it and the suggestions the host has to
-//! start from. On a desktop the same, set under the product's wordmark drawn
-//! large and very faint, over a slow ambient wash, with a quiet row of
-//! context under the composer (project, branch, agent) and the host's one
-//! line of provider or instance hint at the foot. The frame centres it in
-//! the page. With no suggestions there is no row.
+//! start from. On a desktop the product's wordmark over its one still glow,
+//! the composer under it, and a quiet row of context under that (project,
+//! branch, agent); no greeting and no foot line, the mark and the field say
+//! it. The frame centres it in the page. With no suggestions there is no
+//! row.
 
 use systemprompt_ui_components::chip::{Chip, ChipSize};
 use systemprompt_ui_components::theme::Tokens;
@@ -18,15 +18,11 @@ use systemprompt_ui_components::size_class::SizeClass;
 /// What the desktop's empty session shows around its composer, each part
 /// drawn only when the host knows it. `branch` is `None` for a project that
 /// is not a git repository (drawn as `No Git`); `switch_project` makes the
-/// project chip a button that opens the project switcher. `running` and
-/// `reduced_motion` (`Cx::is_reduced_motion`) hold the ambient wash still.
+/// project chip a button that opens the project switcher.
 pub struct EmptyParts<S> {
     pub project: Option<String>,
     pub branch: Option<String>,
     pub agent: Option<String>,
-    pub hint: Option<String>,
-    pub running: bool,
-    pub reduced_motion: bool,
     pub switch_project: Option<fn(&mut S)>,
 }
 
@@ -36,9 +32,6 @@ impl<S> Default for EmptyParts<S> {
             project: None,
             branch: None,
             agent: None,
-            hint: None,
-            running: false,
-            reduced_motion: false,
             switch_project: None,
         }
     }
@@ -98,9 +91,9 @@ pub fn empty_session<S: 'static>(
     empty_session_with(t, suggestions, composer, size, send, &EmptyParts::default())
 }
 
-// Why: a phone keeps its greeting, composer and suggestions; the
-// wordmark, the wash and the context row are a desktop's, where the page has
-// the room for them.
+// Why: a phone keeps its greeting, composer and suggestions; a desktop has
+// the room for the wordmark, which stands in for the greeting, and for the
+// context row.
 pub fn empty_session_with<S: 'static>(
     t: &Tokens,
     ideas: &[String],
@@ -109,49 +102,24 @@ pub fn empty_session_with<S: 'static>(
     send: Dispatch<S>,
     parts: &EmptyParts<S>,
 ) -> El {
-    let k = &t.kit;
     let s = &t.layout.space;
-    let compact = size.is_compact();
-    let role = if compact {
-        TextRole::SectionTitle
-    } else {
-        TextRole::Body
-    };
-    let greeting = text(strings::GREETING)
-        .key("greeting")
-        .role("heading")
-        .level(1)
-        .font(role.style(t, size))
-        .color(k.c.text_muted)
-        .wrap();
     let page = col().key("empty-session").w_full().items_center();
-    if compact {
+    if size.is_compact() {
+        let greeting = text(strings::GREETING)
+            .key("greeting")
+            .role("heading")
+            .level(1)
+            .font(TextRole::SectionTitle.style(t, size))
+            .color(t.kit.c.text_muted)
+            .wrap();
         return page
             .gap(s.md)
             .child(greeting)
             .child(composer)
             .children(suggestions(t, ideas, size, send));
     }
-    let still_now = parts.running || parts.reduced_motion;
-    let hint = parts.hint.as_deref().map(|words| {
-        text(words.to_owned())
-            .key("empty-hint")
-            .role("text")
-            .font(TextRole::Caption.style(t, size))
-            .color(k.c.text_faint)
-            .wrap()
-            .pt(s.xl)
-    });
-    page.gap(s.lg)
-        .child(ambient::wash(t, still_now))
-        .child(
-            col()
-                .key("empty-head")
-                .gap(s.sm)
-                .items_center()
-                .child(ambient::watermark(t))
-                .child(greeting),
-        )
+    page.gap(s.xl)
+        .child(ambient::watermark(t))
         .child(
             col()
                 .key("empty-body")
@@ -162,5 +130,4 @@ pub fn empty_session_with<S: 'static>(
                 .children(context::context(t, parts, size)),
         )
         .children(suggestions(t, ideas, size, send))
-        .children(hint)
 }

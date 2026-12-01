@@ -97,7 +97,7 @@ pub const STATES: &[TourState] = &[
         id: "home",
         title: "Home",
         subject: "empty-session",
-        purpose: "No session open: the empty session, its greeting over the real composer and the suggestions, centred in the reading column",
+        purpose: "No session open: the empty session, the wordmark over the real composer and the suggestions, centred in the reading column",
         script: Screen::Frame(&frame::HOME),
         ..FRAME
     },

@@ -31,11 +31,11 @@ fn the_persons_message_is_a_quiet_fill_at_the_trailing_edge() {
         let host = SessionHost::sized(brand, dark, size);
         let compact = host.size.is_compact();
         let t = host.tokens();
-        let (radius, quiet) = (t.layout.control_radius, t.kit.c.layer_02);
+        let (radius, quiet) = (t.layout.surface_radius, t.kit.c.layer_02);
         let rt = run_at(host, size);
         let list = find(&rt, "transcript-rows").rect;
         for bubble in keyed(&rt, "bubble") {
-            assert!((bubble.radius - radius).abs() < EPS, "control radius");
+            assert!((bubble.radius - radius).abs() < EPS, "surface radius");
             assert_eq!(bubble.fill, quiet, "{dark}: one quiet fill role");
             assert_eq!(
                 bubble.border_color, None,

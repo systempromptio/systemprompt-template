@@ -53,7 +53,6 @@ pub struct SessionHost {
     pub transcript: TranscriptState,
     pub composer: ComposerState,
     pub empty: bool,
-    pub empty_running: bool,
     pub safe_area: [f32; 4],
     pub drawer: DrawerState,
     pub pane: bool,
@@ -82,7 +81,6 @@ impl SessionHost {
                 ..ComposerState::default()
             },
             empty: false,
-            empty_running: false,
             safe_area: [0.0; 4],
             drawer: DrawerState::default(),
             pane: false,
@@ -261,8 +259,6 @@ pub fn session_view(host: &SessionHost, _: &mut Cx<SessionHost>) -> El {
         );
         let around = EmptyParts {
             project: Some("workspace".to_owned()),
-            hint: Some("Connected to the local instance".to_owned()),
-            running: host.empty_running,
             ..EmptyParts::default()
         };
         empty_session_with(t, &host.suggestions, centred, host.size, apply_c, &around)
