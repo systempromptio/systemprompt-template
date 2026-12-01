@@ -14,7 +14,7 @@ use systemprompt_ui_components::theme::rune::{El, col, el, row};
 
 use super::app_menu::{AppMenu, app_menu};
 use super::layers::HeaderLayers;
-use super::layers_view::layers;
+use super::layers_view::{PANE_LAYERS_KEY, layers};
 use super::status::{retry, status_button};
 use super::status_bar::{UpdateBar, slot};
 use super::titlebar::TitleBarStatus;
@@ -188,7 +188,7 @@ pub(super) fn trail<S: 'static>(
     if let Some(pane) = pane {
         trail = trail.child(layers(
             t,
-            "pane-layers",
+            PANE_LAYERS_KEY,
             words::PANE_LAYERS,
             pane,
             (size, send),
