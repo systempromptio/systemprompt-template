@@ -199,6 +199,57 @@ impl Client {
         spawn(&self.inner, work);
     }
 
+    // Why: the launch sign-in sends its first step only once the sign-in
+    // exists, or the step races the start task and fails.
+    #[must_use]
+    pub fn sign_in_open(&self) -> bool {
+        self.inner.surfaces().sign_in.is_some()
+    }
+
+    // Why: a state made again around this client (the activity recreated)
+    // starts empty; every surface's current state is queued as its watch
+    // would have, sign-in before session so the later one wins.
+    pub fn replay(&self) {
+        let updates = {
+            let s = self.inner.surfaces();
+            let mut updates = Vec::new();
+            updates.extend(s.sign_in.as_ref().map(|v| Update::SignIn(v.state())));
+            updates.extend(s.session.as_ref().map(|v| Update::Session(v.state())));
+            updates.extend(s.home.as_ref().map(|v| Update::Home(v.state())));
+            updates.extend(s.approvals.as_ref().map(|v| Update::Approvals(v.state())));
+            updates.extend(s.run_list.as_ref().map(|v| Update::Runs(v.state())));
+            updates.extend(s.run.as_ref().map(|v| Update::Run(v.state())));
+            updates.extend(s.schedules.as_ref().map(|v| Update::Schedules(v.state())));
+            updates.extend(s.history.as_ref().map(|v| Update::History(v.state())));
+            updates.extend(s.agents.as_ref().map(|v| Update::Agents(v.state())));
+            updates.extend(
+                s.conversation
+                    .as_ref()
+                    .map(|v| Update::Conversation(v.state())),
+            );
+            updates.extend(s.inbox.as_ref().map(|v| Update::Inbox(v.state())));
+            updates.extend(
+                s.document_list
+                    .as_ref()
+                    .map(|v| Update::Documents(v.state())),
+            );
+            updates.extend(
+                s.document
+                    .as_ref()
+                    .map(|v| Update::Document(Box::new(v.state()))),
+            );
+            updates.extend(
+                s.preferences
+                    .as_ref()
+                    .map(|v| Update::Preferences(v.state())),
+            );
+            updates
+        };
+        updates
+            .into_iter()
+            .for_each(|update| self.inner.push(update));
+    }
+
     // Why: queues `intent` behind those already sent and starts the worker when
     // none runs.
     pub fn act(&self, intent: crate::state::Intent) {

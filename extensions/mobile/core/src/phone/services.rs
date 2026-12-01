@@ -11,7 +11,8 @@ use std::sync::{Arc, Mutex, PoisonError};
 /// What the activity does for the shell: scan a pairing code with the
 /// camera, run the platform recogniser (text only), fetch a push token from
 /// the provider this build links, if any, show the system's prompt to allow
-/// notifications, and open the system's notification settings for the app.
+/// notifications, open the system's notification settings for the app, and
+/// open an address (the browser sign-in) in a Custom Tab.
 #[uniffi::export(with_foreign)]
 pub trait PhoneServices: Send + Sync {
     fn scan_pairing_code(&self);
@@ -20,6 +21,7 @@ pub trait PhoneServices: Send + Sync {
     fn request_push_token(&self);
     fn request_push_permission(&self);
     fn open_notification_settings(&self);
+    fn open_url(&self, url: String);
 }
 
 /// Whether the app may post notifications: allowed, not asked yet, or

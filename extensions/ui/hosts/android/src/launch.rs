@@ -9,7 +9,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use systemprompt_ui_phone::model::SignInStage;
 use systemprompt_ui_phone::{Intent, PhoneState};
 
-/// The step the launch sign-in answers next.
+// Why: the step the launch sign-in answers next.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Step {
     Address,
@@ -17,7 +17,7 @@ enum Step {
     Code,
 }
 
-/// A launch sign-in in progress.
+// Why: a launch sign-in in progress, kept across polls.
 #[derive(Debug)]
 struct Launch {
     instance: String,
@@ -69,7 +69,12 @@ pub fn advance(state: &mut PhoneState) -> bool {
                 },
             )
     );
-    if !ready {
+    // Why: the stage alone can show before the client's start task has made
+    // the sign-in, and a step sent then fails; it waits for a later poll.
+    let open = state
+        .client()
+        .is_some_and(systemprompt_ui_phone::Client::sign_in_open);
+    if !ready || !open {
         return false;
     }
     match launch.next {
