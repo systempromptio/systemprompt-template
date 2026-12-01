@@ -6,8 +6,13 @@
 # the segments already captured), through the govern hook the harness calls.
 set -euo pipefail
 captures="${WALK_CAPTURES:?the walk names its captures folder}"
-state="$(ls -t "$captures"/*/drive/state.json 2>/dev/null | head -n 1 || true)"
-[ -n "$state" ] || { echo "70-governance.setup.sh: no segment before this one left a drive/state.json under $captures" >&2; exit 1; }
+# Why: a segment that ends on a page with no session (the inbox, sign-in)
+# leaves no tab, so the newest state that names a session is the one read.
+state=""
+for candidate in $(ls -t "$captures"/*/drive/state.json 2>/dev/null); do
+    if grep -q '"ses_' "$candidate"; then state="$candidate"; break; fi
+done
+[ -n "$state" ] || { echo "70-governance.setup.sh: no segment before this one left a drive/state.json naming a session under $captures" >&2; exit 1; }
 # Why: the app reads a session's decisions under its native id, the v5 UUID
 # of the local id in the device protocol's session namespace
 # (systemprompt_device::protocol::names::native_session_id), as its own
