@@ -163,7 +163,7 @@ fn compact_controls<S: 'static>(
         .child(back_control(t, pane, size, send))
         .child(forward_control(t, pane, size, send))
         .child(el().grow(1.0).a11y_hidden())
-        .children(ask_control(t, pane, send))
+        .children(ask_control(t, pane, send).map(|ask| ask.min_h(hit_target(t, size))))
         .child(close_control(t, size, send))
 }
 
