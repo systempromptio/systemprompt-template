@@ -47,15 +47,17 @@ fn a_held_press_neither_shrinks_nor_moves_the_pressable() {
     }
 }
 
-// Why: hover is a colour change within one frame (N2): the frame after
-// the pointer arrives the highlight is whole.
+// Why: hover is a colour change over Fluent's `fast` (N2): within six
+// frames (83 ms and a frame) of the pointer arriving the highlight is whole.
 #[test]
-fn hover_lands_in_one_frame() {
+fn hover_lands_within_fast() {
     for key in ["save", "row"] {
         let mut rt = runtime(State::default(), view);
         let (x, y) = rt.find(key).expect("laid out");
         rt.pointer_move(x, y);
-        rt.frame(STEP);
+        for _ in 0..6 {
+            rt.frame(STEP);
+        }
         let root = info(&rt, key).expect("shown").path;
         let lit: Vec<f32> = rt
             .elements()

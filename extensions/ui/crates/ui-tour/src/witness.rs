@@ -104,7 +104,11 @@ pub fn observe<S: 'static>(rt: &Runtime<S>) {
             let connected = onto
                 .and_then(|e| e.key.as_deref())
                 .is_some_and(|k| k.starts_with(CONNECTED));
-            let list = if connected { &mut w.connected } else { &mut w.matched };
+            let list = if connected {
+                &mut w.connected
+            } else {
+                &mut w.matched
+            };
             if !list.contains(&flight) {
                 list.push(flight);
             }
@@ -165,7 +169,10 @@ fn spreads(w: &Watch) -> Vec<(String, usize)> {
             let last = entered.iter().max()?;
             (last - first >= STAGGER_FRAMES).then(|| {
                 (
-                    format!("the children of {parent:?} enter over {} frames", last - first),
+                    format!(
+                        "the children of {parent:?} enter over {} frames",
+                        last - first
+                    ),
                     last - first,
                 )
             })
@@ -288,12 +295,12 @@ mod tests {
     }
 
     #[test]
-    fn siblings_that_finish_entering_apart_are_a_stagger() {
-        let frames: Vec<Vec<Seen>> = (0..10u8)
+    fn siblings_that_finish_entering_apart_past_the_bound_are_a_stagger() {
+        let frames: Vec<Vec<Seen>> = (0..20u8)
             .map(|i| {
                 vec![
                     seen("title", 1.0, false),
-                    seen("meta", f32::from(i) / 9.0, false),
+                    seen("meta", f32::from(i) / 19.0, false),
                 ]
             })
             .collect();
@@ -307,7 +314,10 @@ mod tests {
             for i in 0..=frames {
                 record(
                     &mut w,
-                    &[seen("first", 1.0, false), seen("last", f32::from(i) / f32::from(frames), false)],
+                    &[
+                        seen("first", 1.0, false),
+                        seen("last", f32::from(i) / f32::from(frames), false),
+                    ],
                 );
             }
             w

@@ -83,19 +83,31 @@ fn ready<S: 'static>(
     let title = header.title.as_deref().unwrap_or(strings::UNTITLED);
     // Why: the title arrives from the Home row that opened it (Fluent's
     // connected animation, section 4.1).
+    // Why: while a run is in flight the title carries the thinking shimmer
+    // (S1) where the signature moments run: the one running indicator.
+    let busy = matches!(header.run, RunPhase::Busy);
+    let named = |el: El| {
+        if busy {
+            systemprompt_ui_components::effects::shimmer(t, el)
+        } else {
+            el
+        }
+    };
     let mut line = line.child(systemprompt_ui_components::motion::connected(
         t,
-        text(title.to_owned())
-            .key(format!("header-title-{}", session.as_ref()))
-            .role("heading")
-            .level(1)
-            .label(title)
-            .font(TextRole::BodyStrong.style(t, size))
-            .color(k.c.text_base)
-            .shrink()
-            .min_w(t.layout.space.none)
-            .truncate()
-            .help_when_truncated(title),
+        named(
+            text(title.to_owned())
+                .key(format!("header-title-{}", session.as_ref()))
+                .role("heading")
+                .level(1)
+                .label(title)
+                .font(TextRole::BodyStrong.style(t, size))
+                .color(k.c.text_base)
+                .shrink()
+                .min_w(t.layout.space.none)
+                .truncate()
+                .help_when_truncated(title),
+        ),
         "header",
         session.as_ref(),
     ));

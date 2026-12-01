@@ -879,7 +879,7 @@ kit.ty: Type {
 }
 kit.radius: Radius {
     xs: 2.0,
-    sm: 6.0,
+    sm: 4.0,
     md: 4.0,
     lg: 6.0,
     xl: 8.0,
@@ -890,24 +890,44 @@ kit.motion: Motion {
         bounce: 0.0,
     },
     overlay: Spring {
-        duration: 0.1,
+        duration: 0.167,
         bounce: 0.0,
     },
     disclosure: Spring {
-        duration: 0.12,
+        duration: 0.25,
         bounce: 0.0,
     },
     hover: Some(
         (
             Anim {
-                curve: Instant,
+                curve: Tween {
+                    duration: 0.083,
+                    easing: CubicBezier(
+                        CubicBezier {
+                            x1: 0.1,
+                            y1: 0.9,
+                            x2: 0.2,
+                            y2: 1.0,
+                        },
+                    ),
+                },
                 delay: 0.0,
                 blend: Auto,
                 velocity: Inherit,
                 token: 0,
             },
             Anim {
-                curve: Instant,
+                curve: Tween {
+                    duration: 0.083,
+                    easing: CubicBezier(
+                        CubicBezier {
+                            x1: 0.1,
+                            y1: 0.9,
+                            x2: 0.2,
+                            y2: 1.0,
+                        },
+                    ),
+                },
                 delay: 0.0,
                 blend: Auto,
                 velocity: Inherit,
@@ -918,14 +938,34 @@ kit.motion: Motion {
     press: Some(
         (
             Anim {
-                curve: Instant,
+                curve: Tween {
+                    duration: 0.083,
+                    easing: CubicBezier(
+                        CubicBezier {
+                            x1: 0.1,
+                            y1: 0.9,
+                            x2: 0.2,
+                            y2: 1.0,
+                        },
+                    ),
+                },
                 delay: 0.0,
                 blend: Auto,
                 velocity: Inherit,
                 token: 0,
             },
             Anim {
-                curve: Instant,
+                curve: Tween {
+                    duration: 0.083,
+                    easing: CubicBezier(
+                        CubicBezier {
+                            x1: 0.1,
+                            y1: 0.9,
+                            x2: 0.2,
+                            y2: 1.0,
+                        },
+                    ),
+                },
                 delay: 0.0,
                 blend: Auto,
                 velocity: Inherit,
@@ -951,31 +991,31 @@ kit.metrics: Metrics {
             mini: ButtonMetrics {
                 height: 22.0,
                 padding_x: 6.0,
-                radius: 6.0,
+                radius: 4.0,
                 icon: 14.0,
             },
             small: ButtonMetrics {
                 height: 24.0,
                 padding_x: 6.0,
-                radius: 6.0,
+                radius: 4.0,
                 icon: 14.0,
             },
             regular: ButtonMetrics {
                 height: 28.0,
                 padding_x: 8.0,
-                radius: 6.0,
+                radius: 4.0,
                 icon: 16.0,
             },
             large: ButtonMetrics {
                 height: 28.0,
                 padding_x: 8.0,
-                radius: 6.0,
+                radius: 4.0,
                 icon: 16.0,
             },
             extra_large: ButtonMetrics {
                 height: 30.0,
                 padding_x: 12.0,
-                radius: 6.0,
+                radius: 4.0,
                 icon: 20.0,
             },
         },
@@ -984,27 +1024,27 @@ kit.metrics: Metrics {
         BySize {
             mini: IconButtonMetrics {
                 size: 22.0,
-                radius: 6.0,
+                radius: 4.0,
                 icon: 14.0,
             },
             small: IconButtonMetrics {
                 size: 24.0,
-                radius: 6.0,
+                radius: 4.0,
                 icon: 14.0,
             },
             regular: IconButtonMetrics {
                 size: 28.0,
-                radius: 6.0,
+                radius: 4.0,
                 icon: 16.0,
             },
             large: IconButtonMetrics {
                 size: 28.0,
-                radius: 6.0,
+                radius: 4.0,
                 icon: 16.0,
             },
             extra_large: IconButtonMetrics {
                 size: 30.0,
-                radius: 6.0,
+                radius: 4.0,
                 icon: 20.0,
             },
         },
@@ -1016,7 +1056,7 @@ kit.metrics: Metrics {
             height: 28.0,
             large_height: 32.0,
             padding_x: 4.0,
-            radius: 6.0,
+            radius: 4.0,
             focus_width: 1.0,
             focus_offset: -1.0,
         },
@@ -1065,7 +1105,7 @@ kit.metrics: Metrics {
         SegmentedMetrics {
             height: 28.0,
             padding_x: 6.0,
-            radius: 6.0,
+            radius: 4.0,
             inset: 0.0,
             gap: 0.0,
         },
@@ -1120,7 +1160,7 @@ kit.metrics: Metrics {
     popup_row: Some(
         PopupRowMetrics {
             height: 28.0,
-            radius: 6.0,
+            radius: 4.0,
         },
     ),
     select: Some(
@@ -1324,6 +1364,35 @@ colors: ExtraColors {
     },
 }
 motion: Motion {
+    fast: 0.083,
+    normal: 0.167,
+    slow: 0.25,
+    emphasis: 0.333,
+    decelerate: CubicBezier(
+        CubicBezier {
+            x1: 0.1,
+            y1: 0.9,
+            x2: 0.2,
+            y2: 1.0,
+        },
+    ),
+    accelerate: CubicBezier(
+        CubicBezier {
+            x1: 0.7,
+            y1: 0.0,
+            x2: 1.0,
+            y2: 0.5,
+        },
+    ),
+    layout: Spring {
+        duration: 0.25,
+        bounce: 0.0,
+    },
+    stagger_step: 0.02,
+    stagger_max: 8,
+    flyout_rise: 8.0,
+    message_rise: 4.0,
+    dialog_from: 0.98,
     control: Spring {
         duration: 0.0699,
         bounce: 0.0,
@@ -1337,21 +1406,21 @@ motion: Motion {
         bounce: 0.0,
     },
     overlay: Spring {
-        duration: 0.1,
+        duration: 0.167,
         bounce: 0.0,
     },
-    overlay_in: 0.1,
-    overlay_out: 0.08,
+    overlay_in: 0.167,
+    overlay_out: 0.083,
     panel: Spring {
-        duration: 0.15,
+        duration: 0.25,
         bounce: 0.0,
     },
     disclosure: Spring {
-        duration: 0.12,
+        duration: 0.25,
         bounce: 0.0,
     },
     reflow: Spring {
-        duration: 0.12,
+        duration: 0.25,
         bounce: 0.0,
     },
     landing: Spring {
@@ -1446,7 +1515,7 @@ layout: Layout {
     row_tall: 40.0,
     min_hit_target: 24.0,
     sidebar_width: 280.0,
-    control_radius: 6.0,
+    control_radius: 4.0,
     hairline: 1.5,
     edge: 0.75,
 }
@@ -1479,22 +1548,22 @@ corners: {
 }
 shapes: Shapes {
     card: [
-        6.0,
-        6.0,
-        6.0,
-        6.0,
+        4.0,
+        4.0,
+        4.0,
+        4.0,
     ],
     dialog: [
-        6.0,
-        6.0,
-        6.0,
-        6.0,
+        4.0,
+        4.0,
+        4.0,
+        4.0,
     ],
     control: [
-        6.0,
-        6.0,
-        6.0,
-        6.0,
+        4.0,
+        4.0,
+        4.0,
+        4.0,
     ],
     brand_mark: [
         4.0,

@@ -133,24 +133,19 @@ pub fn assistant<S: 'static>(t: &Tokens, size: SizeClass, reply: AssistantReply<
 
 // Why: the muted line a reply shows before its first word, still: the
 // header's run dot is the view's one running indicator.
-// Why: the waiting line carries the thinking shimmer (S1) where the
-// signature moments run; elsewhere it is still and the header's dot pulses.
 fn working(t: &Tokens, size: SizeClass, key: &'static str) -> El {
-    systemprompt_ui_components::effects::shimmer(
-        t,
-        row()
-            .key(key)
-            .role("status")
-            .label(strings::WORKING)
-            .h(TextRole::Body.style(t, size).line_height)
-            .center_y()
-            .child(
-                text(strings::WORKING)
-                    .font(TextRole::Body.style(t, size))
-                    .color(t.kit.c.text_muted)
-                    .a11y_hidden(),
-            ),
-    )
+    row()
+        .key(key)
+        .role("status")
+        .label(strings::WORKING)
+        .h(TextRole::Body.style(t, size).line_height)
+        .center_y()
+        .child(
+            text(strings::WORKING)
+                .font(TextRole::Body.style(t, size))
+                .color(t.kit.c.text_muted)
+                .a11y_hidden(),
+        )
 }
 
 // Why: The assistant's place in the transcript from the moment a run is busy

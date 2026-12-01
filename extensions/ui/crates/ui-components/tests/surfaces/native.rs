@@ -79,7 +79,7 @@ fn draft() -> Draft {
 fn every_control_metric_draws_the_one_control_radius() {
     for (scheme, t) in every() {
         let r = t.layout.control_radius;
-        assert!((r - 6.0).abs() < f32::EPSILON, "{scheme}: {r}");
+        assert!((r - 4.0).abs() < f32::EPSILON, "{scheme}: {r}");
         assert!(
             (t.kit.radius.sm - r).abs() < f32::EPSILON,
             "{scheme}: kit sm"

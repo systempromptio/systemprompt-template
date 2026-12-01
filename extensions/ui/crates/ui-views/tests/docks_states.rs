@@ -32,6 +32,14 @@ fn nothing_waits_and_no_dock_is_drawn() {
 
 #[test]
 fn an_approval_sits_above_the_composer_on_the_reading_column() {
+    // Why: a window that can afford translucency, as the desktop on the GPU.
+    systemprompt_ui_components::environment::set(
+        systemprompt_ui_components::environment::Environment {
+            material: false,
+            translucent: true,
+            effects: false,
+        },
+    );
     for (brand, dark, size) in matrix() {
         let (host, call) = DpHost::approval(brand, dark, size);
         let mut rt = run_at(host, size);
@@ -61,7 +69,7 @@ fn an_approval_sits_above_the_composer_on_the_reading_column() {
                 "same leading edge"
             );
             assert!((dock.rect[2] - composer.rect[2]).abs() < 0.5, "same width");
-            assert!(card.backdrop_blur > 0.0, "the widget is glass");
+            assert!(card.backdrop_blur > 0.0, "the widget is Acrylic");
             assert!(
                 find(&rt, "dock-float").rect[3] < 0.5,
                 "the widget floats out of the composer slot's flow"

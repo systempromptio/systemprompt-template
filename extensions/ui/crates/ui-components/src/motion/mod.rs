@@ -33,16 +33,17 @@ pub use finger::{
 };
 
 use crate::theme::Tokens;
-use crate::theme::rune::{
-    Anim, Beat, Curve, El, LoopSpec, Sequence, Spring, Transition, row,
-};
+use crate::theme::rune::{Anim, Beat, Curve, El, LoopSpec, Sequence, Spring, Transition, row};
 
 fn enter(t: &Tokens, seconds: f32) -> Anim {
     Anim::from(Curve::tween(seconds, t.motion.decelerate))
 }
 
+// Why: a fade out eases out over `fast`: on Fluent's accelerate curve a
+// fade is still two thirds opaque on its last drawn frame and reads as a
+// cut, so `accelerate` is kept for travel out, which no surface uses.
 fn leave(t: &Tokens) -> Anim {
-    Anim::from(Curve::tween(t.motion.fast, t.motion.accelerate))
+    Anim::from(Curve::tween(t.motion.fast, t.motion.decelerate))
 }
 
 // Why: hover and press are a colour change over Fluent's `fast`, never a

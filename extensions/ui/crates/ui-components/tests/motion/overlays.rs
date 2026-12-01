@@ -142,17 +142,19 @@ fn kit_own() -> impl Iterator<Item = (Which, &'static str, &'static str)> {
         .filter(|(which, ..)| *which != Which::Tooltip)
 }
 
-// Why: section 4 of the native bar: an overlay leaves within its 80 ms
-// fade (five frames at 60 Hz) and a frame either side.
+// Why: section 4.1 of the native bar: an overlay leaves within its `fast`
+// fade (83 ms, five frames at 60 Hz) and a frame either side.
 const EXIT_FRAMES: usize = 7;
-// Why: and arrives within its 100 ms fade (six frames) and a frame either
-// side.
-const ENTER_FRAMES: usize = 8;
-// Why: the most an overlay may travel while it fades.
-const TRAVEL: f32 = 4.0;
+// Why: and arrives within `slow` (250 ms, a dialog's; a flyout takes
+// `normal`, 167 ms), fifteen frames, and a frame either side.
+const ENTER_FRAMES: usize = 17;
+// Why: the most an overlay travels while it fades: a flyout's 8 pt rise.
+const TRAVEL: f32 = 8.0;
+// Why: the smallest scale a dialog grows from.
+const DIALOG_FROM: f32 = 0.98;
 
 #[test]
-fn an_exit_fades_to_the_end_within_80_ms() {
+fn an_exit_fades_to_the_end_within_fast() {
     for (which, name, surface) in kit_own() {
         let mut rt = runtime(State { which, open: false }, view);
         tap(&mut rt, opener(which));
@@ -178,7 +180,7 @@ fn an_exit_fades_to_the_end_within_80_ms() {
 }
 
 #[test]
-fn an_overlay_fades_in_within_100_ms_without_scale_or_travel() {
+fn an_overlay_enters_on_fluent_timing_rising_at_most_8_pt() {
     for (which, name, surface) in kit_own() {
         let mut rt = runtime(State { which, open: false }, view);
         tap(&mut rt, opener(which));
@@ -186,7 +188,11 @@ fn an_overlay_fades_in_within_100_ms_without_scale_or_travel() {
         for _ in 0..30 {
             rt.frame(crate::STEP);
             if let Some(e) = info(&rt, surface) {
-                assert!((e.scale - 1.0).abs() < 1e-3, "{name} scaled: {}", e.scale);
+                assert!(
+                    e.scale >= DIALOG_FROM - 1e-3 && e.scale <= 1.0 + 1e-3,
+                    "{name} scaled past a dialog's: {}",
+                    e.scale
+                );
                 frames.push((e.rect, e.opacity));
             }
         }

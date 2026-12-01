@@ -36,6 +36,14 @@ fn ready() -> PickerList {
 
 #[test]
 fn ready_lists_every_model_in_a_dialog() {
+    // Why: a window that can afford translucency, as the desktop on the GPU.
+    systemprompt_ui_components::environment::set(
+        systemprompt_ui_components::environment::Environment {
+            material: false,
+            translucent: true,
+            effects: false,
+        },
+    );
     for (brand, dark, size) in matrix() {
         let mut rt = run_at(opened(DpHost::new(brand, dark, size), ready()), size);
         assert_still(&rt);
@@ -67,7 +75,7 @@ fn ready_lists_every_model_in_a_dialog() {
             assert!(has(&rt, "picker-scrim"), "the modal dims the window");
             assert!(has(&rt, "picker-head") && has(&rt, "picker-close"));
             assert_eq!(find(&rt, "picker-close").role, "button");
-            assert!(panel.backdrop_blur > 0.0, "the panel is glass");
+            assert!(panel.backdrop_blur > 0.0, "the panel is Acrylic");
         }
         assert_eq!(
             has(&rt, "picker-detail"),

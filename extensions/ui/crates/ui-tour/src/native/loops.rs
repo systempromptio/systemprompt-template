@@ -14,6 +14,10 @@ const HEADER: &str = "session-header";
 // splash and the empty session page; never while a run is in flight.
 const AMBIENT: &str = "ambient-wash";
 const RUN_DOT: &str = "run";
+// Why: where the signature moments run, the running indicator is the
+// thinking shimmer (S1), an effect slot the compositor animates rather than
+// an element's own loop.
+const SHIMMER: &str = "shimmer";
 // Why: the composer's send button reads Stop while a reply streams and
 // Stopping while it ends (ui-views composer/strings.rs).
 const STOP_LABELS: &[&str] = &["Stop", "Stopping"];
@@ -53,10 +57,20 @@ pub(super) fn check(got: &Capture) -> Result<(), String> {
             None => Ok(()),
         };
     }
-    match loops.as_slice() {
-        [_] => Ok(()),
-        [] => Err("a run is in flight and nothing moves; one running indicator loops".to_owned()),
-        many => Err(format!(
+    let shimmers = got.drawn.iter().filter(|d| keyed(d, SHIMMER)).count();
+    match (loops.as_slice(), shimmers) {
+        ([], 1) | ([_], 0) => Ok(()),
+        (_, n) if n > 1 => Err(format!(
+            "{n} shimmers run at once; one running indicator moves"
+        )),
+        ([_, ..], 1) => Err(format!(
+            "{} loops beside the shimmer; only one running indicator moves",
+            loops.join(", ")
+        )),
+        ([], _) => {
+            Err("a run is in flight and nothing moves; one running indicator loops".to_owned())
+        },
+        (many, _) => Err(format!(
             "{} elements loop while a run is in flight ({}); only one running indicator moves",
             many.len(),
             many.join(", ")
