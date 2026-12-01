@@ -11,8 +11,7 @@ use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::layout::hairline;
 use systemprompt_ui_components::notice::CONNECTION_STRIP_KEY;
 use systemprompt_ui_components::theme::rune::{Color, El, col, el, row, text};
-use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
-use systemprompt_ui_components::theme::rune_kit::shell as kit_shell;
+use systemprompt_ui_components::theme::rune_kit::{glyphs as kit_glyphs, shell as kit_shell};
 use systemprompt_ui_components::typography::{TextRole, role};
 
 use super::Ctx;
