@@ -8,6 +8,7 @@
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
+use systemprompt_ui_components::effects;
 use systemprompt_ui_components::surface::{self, Elevation};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, row, text};
@@ -185,8 +186,8 @@ fn surface<S: 'static>(
                 .live_region(LiveRegion::Polite),
         );
     }
-    if !composer.attachments.is_empty() {
-        el = el.child(chips::attachments(t, &composer.attachments, size, send));
+    if !composer.attachments.is_empty() || !composer.refused.is_empty() {
+        el = el.child(chips::attachments(t, composer, size, send));
     }
     if !more.uploads.is_empty() {
         el = el.child(extras::uploads(t, &more.uploads, size, send));
@@ -230,8 +231,10 @@ fn surface<S: 'static>(
     let el = el
         .child(input::input(t, composer, size, host))
         .child(footer);
-    el.radius(t.layout.control_radius)
-        .border(t.layout.hairline, t.kit.c.border_base)
+    let el = el
+        .radius(t.layout.control_radius)
+        .border(t.layout.hairline, t.kit.c.border_base);
+    effects::drop_target(t, el, more.dropping)
 }
 
 pub fn composer<S: 'static>(

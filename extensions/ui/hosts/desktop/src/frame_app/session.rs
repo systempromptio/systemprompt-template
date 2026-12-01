@@ -110,7 +110,12 @@ pub fn apply_c(app: &mut FrameApp, intent: ComposerIntent) {
         | ComposerIntent::Attach
         | ComposerIntent::RemoveAttachment(_)
         | ComposerIntent::PickModel
-        | ComposerIntent::Dictate => {},
+        | ComposerIntent::Dictate
+        | ComposerIntent::Commands
+        | ComposerIntent::Mentions
+        | ComposerIntent::Command(_)
+        | ComposerIntent::Mention(_)
+        | ComposerIntent::PasteImage => {},
     }
 }
 

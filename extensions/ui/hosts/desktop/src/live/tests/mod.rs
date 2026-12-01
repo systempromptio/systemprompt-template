@@ -9,17 +9,20 @@
 //! compact, delete with confirmation and copying a message; `settings` the
 //! Settings destination; `rules` its permission rules; `sync_wait` a first
 //! sync that does not land; `inspector` the details panel; `account_menu`
-//! the sidebar foot's account menu; `toasts` the window's toasts.
+//! the sidebar foot's account menu; `toasts` the window's toasts;
+//! `key_trust` the manifest signing key's review.
 
 mod account;
 mod account_menu;
 mod asks;
 mod brain;
+mod composer;
 mod docks;
 mod drafts;
 mod drive;
 mod governance;
 mod inspector;
+mod key_trust;
 mod links;
 mod notifications;
 mod palette;

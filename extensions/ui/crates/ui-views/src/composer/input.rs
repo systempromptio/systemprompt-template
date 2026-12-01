@@ -1,13 +1,16 @@
 //! The draft field: several lines that grow to a cap and then scroll, Enter
 //! to send, Shift Enter for a new line, Up on an empty draft to edit the last
-//! message, and Escape to stop a running reply. Composition (IME) and
-//! selection are Rune's own field.
+//! message, and Escape to stop a running reply. Typing "/" to open the draft
+//! or "@" before a word asks the host for its command or file list, and a
+//! paste asks it for a copied image. Composition (IME) and selection are
+//! Rune's own field.
 
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, TextStyle, Tx};
 use systemprompt_ui_components::theme::rune_kit::{Kit, TextArea, TextAreaMetrics};
 
+use super::suggest::{Trigger, trigger};
 use super::{ComposerHost, ComposerIntent, ComposerState, strings};
 use crate::frame::hit_target;
 
@@ -30,6 +33,14 @@ fn on_key<S: 'static>(host: ComposerHost<S>, state: &mut S, ev: &KeyEvent, tx: &
             ComposerIntent::EditLast
         },
         Key::Escape if composer.is_streaming() => ComposerIntent::Stop,
+        Key::Text(ref typed) if ev.mods.cmd && typed.eq_ignore_ascii_case("u") && host.offers.attach => {
+            ComposerIntent::Attach
+        },
+        // Why: the field pastes the text itself; the host takes an image.
+        Key::Text(ref typed) if ev.mods.cmd && typed.eq_ignore_ascii_case("v") && host.offers.attach => {
+            (host.send)(state, ComposerIntent::PasteImage);
+            return false;
+        },
         _ => return false,
     };
     let sending = intent == ComposerIntent::Send;
@@ -38,6 +49,16 @@ fn on_key<S: 'static>(host: ComposerHost<S>, state: &mut S, ev: &KeyEvent, tx: &
         keep_focus(tx);
     }
     true
+}
+
+// Why: "/" or "@" just typed asks for its list, when the host offers it.
+fn on_change<S: 'static>(host: ComposerHost<S>, state: &mut S) {
+    let intent = match trigger(&(host.state)(state).draft.text) {
+        Some(Trigger::Command(_)) if host.offers.commands => ComposerIntent::Commands,
+        Some(Trigger::Mention(_)) if host.offers.mentions => ComposerIntent::Mentions,
+        _ => return,
+    };
+    (host.send)(state, intent);
 }
 
 // Why: the first send moves the composer from the centred home to the dock,
@@ -94,6 +115,7 @@ pub fn input<S: 'static>(
         .auto_grow(rows, MAX_LINES)
         .on_edit(move |state: &mut S| &mut lens(state).draft)
         .on_key(move |state: &mut S, ev: &KeyEvent, tx: &mut Tx| on_key(host, state, ev, tx))
+        .on_change(move |state: &mut S, _: &mut Tx| on_change(host, state))
         .build(&kit)
         .key(INPUT_KEY)
         .w_full()

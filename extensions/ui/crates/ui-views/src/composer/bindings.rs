@@ -22,5 +22,10 @@ pub fn composer_bindings() -> Vec<Binding<ComposerIntent>> {
         palette(ComposerIntent::PickModel, "Change model"),
         palette(ComposerIntent::UseSuggestion, "Use the focused suggestion"),
         palette(ComposerIntent::Dictate, "Start or stop dictation"),
+        palette(ComposerIntent::Commands, "Run a command"),
+        palette(ComposerIntent::Mentions, "Mention a file"),
+        palette(ComposerIntent::Command, "Run the focused command"),
+        palette(ComposerIntent::Mention, "Mention the focused file"),
+        palette(ComposerIntent::PasteImage, "Attach the copied image"),
     ]
 }

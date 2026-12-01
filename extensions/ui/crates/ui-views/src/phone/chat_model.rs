@@ -205,6 +205,7 @@ pub fn extras(shell: &PhoneShell) -> ComposerExtras {
         control_fault: snapshot
             .and_then(|s| s.control_fault.as_ref())
             .map(|fault| cause(fault).to_owned()),
+        dropping: false,
     }
 }
 

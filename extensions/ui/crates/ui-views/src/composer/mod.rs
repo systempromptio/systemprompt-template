@@ -12,9 +12,11 @@ mod context;
 mod dock;
 mod empty;
 mod extras;
+mod held;
 mod input;
 mod state;
 mod strings;
+mod suggest;
 
 pub use bindings::composer_bindings;
 pub use chips::MODEL_CHIP_KEY;
@@ -22,8 +24,10 @@ pub use dock::{COMPOSER_KEY, COMPOSER_SURFACE_KEY, Placement, composer, composer
 pub use ambient::WASH_KEY;
 pub use empty::{EmptyParts, empty_session, empty_session_with};
 pub use extras::{ComposerExtras, Dictating, Upload, UploadPhase};
+pub use held::{AttachmentDetail, AttachmentKind, Refusal, attachment_size};
 pub use input::INPUT_KEY;
 pub use state::{ComposerState, SendPhase, attachment_name};
+pub use suggest::{Trigger, trigger, with_command, with_mention};
 
 use crate::transcript::RowRef;
 
@@ -38,6 +42,14 @@ pub enum ComposerIntent {
     PickModel,
     UseSuggestion(RowRef),
     Dictate,
+    // Why: "/" at the start of the draft and "@" before a word open the
+    // command and file lists; the host reads what follows from the draft.
+    Commands,
+    Mentions,
+    Command(RowRef),
+    Mention(RowRef),
+    // Why: a paste in the draft; the host reads the clipboard for an image.
+    PasteImage,
 }
 
 /// How the composer hands an intent to the host's state.
@@ -51,12 +63,16 @@ pub type Dispatch<S> = fn(&mut S, ComposerIntent);
 pub struct ComposerOffers {
     pub attach: bool,
     pub edit_last: bool,
+    pub commands: bool,
+    pub mentions: bool,
 }
 
 impl ComposerOffers {
     pub const ALL: Self = Self {
         attach: true,
         edit_last: true,
+        commands: true,
+        mentions: true,
     };
 
     // Why: the host filters its palette and key table with this, so a
@@ -64,8 +80,12 @@ impl ComposerOffers {
     #[must_use]
     pub const fn admits(&self, intent: &ComposerIntent) -> bool {
         match intent {
-            ComposerIntent::Attach | ComposerIntent::RemoveAttachment(_) => self.attach,
+            ComposerIntent::Attach
+            | ComposerIntent::RemoveAttachment(_)
+            | ComposerIntent::PasteImage => self.attach,
             ComposerIntent::EditLast => self.edit_last,
+            ComposerIntent::Commands | ComposerIntent::Command(_) => self.commands,
+            ComposerIntent::Mentions | ComposerIntent::Mention(_) => self.mentions,
             _ => true,
         }
     }
