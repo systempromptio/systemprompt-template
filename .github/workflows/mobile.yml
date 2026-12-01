@@ -19,10 +19,14 @@ name: Mobile
 # uploads nothing, so the path is proven up to the real signing step. The
 # instrumented tests and the release install need an emulator and run locally
 # (just mobile-android-test, scripts/mobile/release-install.sh), not here.
-# The iOS job builds the app with the Rune host library linked and lints it;
-# its tests need the scripted instance and run locally (just mobile-ios-test).
+# The iOS job builds the app with the Rune host library linked, lints it, and
+# runs its unit and UI tests on a simulator against core's scripted instance
+# (core checked out at bridge/CORE_REF): every drawer destination signed in
+# with a pairing code, and the result bundle's screenshots uploaded when a
+# test fails.
 # The push builds are unsigned, no
-# job reads a secret, and no artefact is stored.
+# job reads a secret, and the only artefact stored is a failed iOS test run's
+# screenshots, kept for a week.
 
 on:
   push:
@@ -30,6 +34,8 @@ on:
   pull_request:
     paths:
       - "extensions/mobile/**"
+      - "extensions/ui/hosts/ios/**"
+      - "extensions/ui/crates/ui-phone/**"
       - "flavours/mobile/**"
       - "packaging/mobile/**"
       - "scripts/mobile/**"
@@ -197,15 +203,23 @@ jobs:
         timeout-minutes: 60
 
   ios:
-    name: iOS (lint, simulator build)
+    name: iOS (lint, simulator build, unit and UI tests)
     runs-on: macos-latest
-    timeout-minutes: 30
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: ./.github/actions/core-checkout
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          workspaces: |
+            extensions/ui -> target
       - run: bash scripts/mobile/toolchain.sh
         timeout-minutes: 5
+      - name: Add the iOS Rust targets to the pinned toolchain
+        run: bash scripts/mobile/rust-targets.sh ios
+        timeout-minutes: 10
       - name: Install the pinned linter
         run: bash scripts/mobile/ios-tools.sh
         timeout-minutes: 5
@@ -215,3 +229,17 @@ jobs:
       - name: Lint
         run: bash extensions/mobile/shared/build-ios.sh check
         timeout-minutes: 10
+      - name: Unit and UI tests against the scripted instance
+        run: bash extensions/mobile/shared/build-ios.sh test
+        env:
+          MOBILE_IOS_DESTINATION: "platform=iOS Simulator,name=iPhone 17 Pro"
+          SP_INSTANCE: "http://127.0.0.1:8765"
+        # The step builds core's scripted instance before the tests run.
+        timeout-minutes: 60
+      - name: Result bundle screenshots
+        if: failure()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: ios-test-attachments
+          path: extensions/mobile/ios/build/attachments
+          retention-days: 7
