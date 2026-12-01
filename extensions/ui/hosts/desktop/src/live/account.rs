@@ -47,7 +47,7 @@ impl LiveApp {
         self.sessions = SessionList::default();
         self.statuses.clear();
         self.expanded.clear();
-        self.tabs.clear();
+        self.opened.retain(|_| false);
         self.models.clear();
         self.models_loaded = false;
         self.palette.close();

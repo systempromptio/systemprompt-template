@@ -76,12 +76,11 @@ const COMMANDS: &[FrameCommand] = commands![
     palette(FrameIntent::ShowStatus, strings::CMD_STATUS, strings::GROUP_GENERAL),
     palette(FrameIntent::RetrySessions, strings::RETRY_SESSIONS, strings::GROUP_SESSIONS),
     chord(FrameIntent::OpenHome, strings::CMD_HOME, strings::GROUP_GO, "Mod+Shift+H"),
-    chord(FrameIntent::SelectTab, strings::CMD_SELECT_TAB, strings::GROUP_SESSIONS, "enter"),
-    chord(FrameIntent::CloseTab, strings::CMD_CLOSE_TAB, strings::GROUP_SESSIONS, "Mod+W"),
-    chord(FrameIntent::NextTab, strings::CMD_NEXT_TAB, strings::GROUP_SESSIONS, "Ctrl+Tab"),
-    chord(FrameIntent::PreviousTab, strings::CMD_PREVIOUS_TAB, strings::GROUP_SESSIONS, "Ctrl+Shift+Tab"),
+    chord(FrameIntent::CloseSession, strings::CMD_CLOSE_TAB, strings::GROUP_SESSIONS, "Mod+W"),
+    chord(FrameIntent::NextOpenSession, strings::CMD_NEXT_TAB, strings::GROUP_SESSIONS, "Ctrl+Tab"),
+    chord(FrameIntent::PrevOpenSession, strings::CMD_PREVIOUS_TAB, strings::GROUP_SESSIONS, "Ctrl+Shift+Tab"),
     palette(FrameIntent::SignOut, edits::CMD_SIGN_OUT, strings::GROUP_GENERAL),
-    chord(FrameIntent::CloseOtherTabs, edits::CMD_CLOSE_OTHER_TABS, strings::GROUP_SESSIONS, "enter"),
+    chord(FrameIntent::CloseOtherSessions, edits::CMD_CLOSE_OTHER_TABS, strings::GROUP_SESSIONS, "enter"),
     chord(FrameIntent::SessionAction, edits::CMD_SESSION_ACTION, strings::GROUP_SESSIONS, "enter"),
     chord(FrameIntent::ConfirmDelete, edits::CMD_CONFIRM_DELETE, strings::GROUP_SESSIONS, "enter"),
     chord(FrameIntent::CancelDelete, edits::CMD_CANCEL_DELETE, strings::GROUP_SESSIONS, "Escape"),
@@ -100,7 +99,7 @@ const COMMANDS: &[FrameCommand] = commands![
     chord(FrameIntent::PrevUnseen, nav::CMD_PREVIOUS_UNSEEN, strings::GROUP_SESSIONS, "Alt+Shift+Up"),
     chord(FrameIntent::NextUnseen, nav::CMD_NEXT_UNSEEN, strings::GROUP_SESSIONS, "Alt+Shift+Down"),
     chord(FrameIntent::SearchSessions, nav::CMD_SEARCH_SESSIONS, strings::GROUP_SESSIONS, "Mod+Shift+F"),
-    chord(FrameIntent::ReopenClosedTab, nav::CMD_REOPEN_TAB, strings::GROUP_SESSIONS, "Mod+Shift+T"),
+    chord(FrameIntent::ReopenClosedSession, nav::CMD_REOPEN_TAB, strings::GROUP_SESSIONS, "Mod+Shift+T"),
     chord(FrameIntent::ToggleFullscreen, nav::CMD_FULL_SCREEN, strings::GROUP_VIEW, "F11"),
     palette(FrameIntent::About, nav::CMD_ABOUT, strings::GROUP_GENERAL),
     palette(FrameIntent::ExportLogs, nav::CMD_LOGS, strings::GROUP_GENERAL),
@@ -155,10 +154,9 @@ pub fn palette_entries(offers: FrameOffers) -> Vec<PaletteEntry> {
                     | "ToggleExpanded"
                     | "OpenPalette"
                     | "OpenDestination"
-                    | "SelectTab"
-                    | "CloseTab"
+                    | "CloseSession"
                     | "SignOut"
-                    | "CloseOtherTabs"
+                    | "CloseOtherSessions"
                     | "SessionAction"
                     | "ConfirmDelete"
                     | "CancelDelete"

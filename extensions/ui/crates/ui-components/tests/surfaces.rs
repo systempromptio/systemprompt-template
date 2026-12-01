@@ -32,13 +32,10 @@ mod surfaces {
 use serde_json::Value;
 use systemprompt_ui_components::theme::rune::{Cx, El, ElementInfo, Env, Key, KeyEvent, Runtime};
 use systemprompt_ui_components::theme::{Embedded, Tokens, UiTheme};
+pub use systemprompt_ui_tour::probe::{field, has_state, keyed_node, scheme_tokens};
 
 pub const SIZE: (f32, f32) = (720.0, 540.0);
 pub const STEP: f64 = 1.0 / 60.0;
-
-pub fn tokens<S: 'static>(cx: &Cx<S>) -> &'static Tokens {
-    UiTheme::embedded(Embedded::Systemprompt).tokens(cx.system_dark())
-}
 
 pub fn tokens_static() -> &'static Tokens {
     UiTheme::embedded(Embedded::Systemprompt).tokens(false)
@@ -116,18 +113,8 @@ pub fn focused<S: 'static>(rt: &Runtime<S>) -> Option<String> {
         .and_then(|e| e.key)
 }
 
-pub fn find<'a>(v: &'a Value, key: &str) -> Option<&'a Value> {
-    if v.get("key").and_then(Value::as_str) == Some(key) {
-        return Some(v);
-    }
-    v.get("children")?
-        .as_array()?
-        .iter()
-        .find_map(|c| find(c, key))
-}
-
 pub fn node<'a>(v: &'a Value, key: &str) -> &'a Value {
-    find(v, key).unwrap_or_else(|| panic!("no node {key} in {v:#}"))
+    keyed_node(v, key).unwrap_or_else(|| panic!("no node {key} in {v:#}"))
 }
 
 pub fn by_role<'a>(v: &'a Value, role: &str) -> Option<&'a Value> {
@@ -148,16 +135,6 @@ pub fn by_name<'a>(v: &'a Value, name: &str) -> Option<&'a Value> {
         .as_array()?
         .iter()
         .find_map(|c| by_name(c, name))
-}
-
-pub fn field<'a>(n: &'a Value, name: &str) -> Option<&'a str> {
-    n.get(name).and_then(Value::as_str)
-}
-
-pub fn has(n: &Value, state: &str) -> bool {
-    n.get("states")
-        .and_then(Value::as_array)
-        .is_some_and(|a| a.iter().any(|s| s == state))
 }
 
 pub fn busy<S: 'static>(rt: &Runtime<S>, key: &str) -> bool {

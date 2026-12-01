@@ -4,7 +4,7 @@
 use chrono::{DateTime, Local, Utc};
 use systemprompt_harness::client::screen::brain::Load;
 use systemprompt_models::brain::{BrainFact, BrainProposal, FactRevision, ProposalKind};
-use systemprompt_ui_views::brain::{FactBody, FactRow, ProposalCard, TimelineLine};
+use systemprompt_ui_views::brain::{FactBody, FactRow, MemoryProposal, TimelineLine};
 use systemprompt_ui_views::drive::When;
 
 use super::brain::row;
@@ -50,8 +50,8 @@ const fn proposal_kind(kind: ProposalKind) -> &'static str {
     }
 }
 
-pub(super) fn card(proposal: &BrainProposal, now: DateTime<Utc>) -> ProposalCard {
-    ProposalCard {
+pub(super) fn card(proposal: &BrainProposal, now: DateTime<Utc>) -> MemoryProposal {
+    MemoryProposal {
         id: row(proposal.id.as_str()),
         remember: proposal.summary.clone(),
         kind: proposal_kind(proposal.kind).to_owned(),

@@ -3,6 +3,8 @@
 // conversation fixture the transcript tests use, and the checks every state
 // runs.
 
+#![allow(unused_imports, reason = "each test binary uses its own part")]
+
 #[path = "../conv/fixture.rs"]
 #[allow(
     dead_code,
@@ -11,6 +13,7 @@
 pub mod fixture;
 
 use systemprompt_screens::run::{ModelCost, ModelProvider, ModelSpec, Protocol, Supports};
+pub use systemprompt_ui_tour::probe::{assert_labelled, assert_still, find, has};
 use systemprompt_ui_views::components::size_class::SizeClass;
 use systemprompt_ui_views::components::theme::rune::{
     Cx, El, ElementInfo, Env, Key, KeyEvent, Mods, Runtime, col,
@@ -26,7 +29,6 @@ use systemprompt_ui_views::pickers::{
 use systemprompt_ui_views::transcript::{
     TranscriptHost, TranscriptIntent, TranscriptState, transcript,
 };
-
 
 pub const BRAND: Embedded = Embedded::Systemprompt;
 pub const PHONE: (f32, f32) = (390.0, 844.0);
@@ -264,19 +266,6 @@ pub fn drag_down(rt: &mut Runtime<DpHost>, key: &str, dy: f32) {
     rt.frame(1.0 / 60.0);
 }
 
-pub fn find(rt: &Runtime<DpHost>, key: &str) -> ElementInfo {
-    rt.elements()
-        .into_iter()
-        .find(|e| e.key.as_deref() == Some(key) && !e.exiting)
-        .unwrap_or_else(|| panic!("no element keyed {key}"))
-}
-
-pub fn has(rt: &Runtime<DpHost>, key: &str) -> bool {
-    rt.elements()
-        .iter()
-        .any(|e| e.key.as_deref() == Some(key) && !e.exiting)
-}
-
 // The tree path of the focused element: a text field's focus sits on its
 // inner input, under the key the view gave the field.
 pub fn focus_path(rt: &Runtime<DpHost>) -> String {
@@ -289,22 +278,6 @@ pub fn focus_path(rt: &Runtime<DpHost>) -> String {
 
 pub fn focused(rt: &Runtime<DpHost>) -> Option<String> {
     rt.presented_focus_key().map(str::to_owned)
-}
-
-pub fn assert_labelled(rt: &Runtime<DpHost>) {
-    for e in rt
-        .elements()
-        .into_iter()
-        .filter(|e| e.focusable && !e.exiting)
-    {
-        assert!(!e.role.is_empty(), "{:?} has no role", e.key);
-        assert!(
-            e.label.as_deref().is_some_and(|l| !l.is_empty()),
-            "{:?} at {} has no label",
-            e.key,
-            e.path
-        );
-    }
 }
 
 // On a phone every pressable inside `within` meets the 44 pt target.
@@ -325,19 +298,4 @@ pub fn assert_touch(rt: &Runtime<DpHost>, within: &str) {
             e.rect[3]
         );
     }
-}
-
-pub fn assert_still(rt: &Runtime<DpHost>) {
-    let moving: Vec<_> = rt
-        .elements()
-        .into_iter()
-        .filter(|e| {
-            e.moving && e.loop_phase.is_none() && !e.path.contains("/sheen")
-            // The ambient wash of the splash and the empty session drifts
-            // by design (05-native-feel section 4).
-            && !e.path.contains("ambient-wash")
-        })
-        .map(|e| e.path)
-        .collect();
-    assert!(moving.is_empty(), "moving on the first frame: {moving:?}");
 }

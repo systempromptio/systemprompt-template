@@ -26,7 +26,7 @@ pub trait PhoneServices: Send + Sync {
 
 /// Whether the app may post notifications: allowed, not asked yet, or
 /// refused by the person.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, uniffi::Enum)]
 pub enum PushPermission {
     Granted,
     NotAsked,
@@ -34,7 +34,7 @@ pub enum PushPermission {
 }
 
 /// Why dictation stopped without words.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, uniffi::Enum)]
 pub enum DictationStop {
     NothingHeard,
     NotAvailable,

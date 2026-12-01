@@ -13,8 +13,6 @@ pub mod hello;
 pub mod home;
 mod look;
 pub mod notifications;
-#[cfg(feature = "phone")]
-pub mod phone;
 pub mod pickers;
 pub mod runs;
 pub mod settings;

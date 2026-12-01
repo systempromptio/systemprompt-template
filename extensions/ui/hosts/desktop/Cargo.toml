@@ -24,7 +24,6 @@ channel-canary = ["systemprompt-harness-brand/channel-canary"]
 channel-dev = ["systemprompt-harness-brand/channel-dev"]
 
 [dependencies]
-systemprompt-ui-tour = { workspace = true }
 systemprompt-ui-views = { workspace = true }
 systemprompt-harness = { workspace = true, features = ["composition", "client-screens"] }
 systemprompt-engine = { workspace = true }
@@ -73,9 +72,13 @@ systemprompt-device = { workspace = true, features = ["secret-service"] }
 # test runs the window's check, download and restart over a real server.
 [dev-dependencies]
 systemprompt-scripted-instance = { workspace = true }
+systemprompt-ui-tour = { workspace = true }
 
 [target.'cfg(target_os = "windows")'.dependencies]
 rfd = { version = "0.17", default-features = false }
 
 [build-dependencies]
 embed-resource = { workspace = true }
+
+[lints]
+workspace = true

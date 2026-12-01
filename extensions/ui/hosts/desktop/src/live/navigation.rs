@@ -23,7 +23,7 @@ pub(super) fn fresh_transcript() -> TranscriptState {
 
 impl LiveApp {
     pub(super) fn select(&mut self, id: SessionId) {
-        self.open_tab(&id);
+        self.opened.select(&id);
         self.page = Page::Session;
         if self.current() == Some(&id) {
             return;

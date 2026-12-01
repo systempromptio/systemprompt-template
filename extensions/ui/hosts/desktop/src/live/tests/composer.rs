@@ -18,7 +18,7 @@ use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::pickers::{PickerIntent, PickerKind, PickerList};
 use systemprompt_ui_views::transcript::RowRef;
 
-use super::super::attachments::{Checked, ComposerEffect, ComposerEvent, check_attachment};
+use super::super::attachments::{CheckedFile, ComposerEffect, ComposerEvent, check_attachment};
 use super::super::effect::{Listed, Loaded};
 use super::super::offers::{MAX_FILES, project_files};
 use super::super::{Effect, Event, LiveApp, intents};
@@ -31,8 +31,8 @@ fn scratch(name: &str) -> PathBuf {
     dir
 }
 
-fn checked(path: &str, kind: AttachmentKind, bytes: u64) -> Result<Checked, Refusal> {
-    Ok(Checked {
+fn checked(path: &str, kind: AttachmentKind, bytes: u64) -> Result<CheckedFile, Refusal> {
+    Ok(CheckedFile {
         path: PathBuf::from(path),
         detail: AttachmentDetail { kind, bytes },
     })

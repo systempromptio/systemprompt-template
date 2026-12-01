@@ -1,10 +1,10 @@
 use systemprompt_ui_components::empty_state::EmptyState;
 use systemprompt_ui_components::theme::rune::{Cx, El, col};
 
-use crate::{element, field, node, runtime, tokens};
+use crate::{element, field, node, runtime, scheme_tokens};
 
 fn view(_: &(), cx: &mut Cx<()>) -> El {
-    let t = tokens(cx);
+    let t = scheme_tokens(cx);
     col().child(EmptyState::new("empty", "No sessions yet").build(t))
 }
 

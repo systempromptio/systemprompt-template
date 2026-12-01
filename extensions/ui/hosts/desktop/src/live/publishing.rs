@@ -121,7 +121,7 @@ impl LiveApp {
         if !self.publishing.admitted {
             return;
         }
-        let mut wanted: HashSet<SessionId> = self.tabs.iter().cloned().collect();
+        let mut wanted: HashSet<SessionId> = self.opened.ids().iter().cloned().collect();
         wanted.extend(self.current().cloned());
         wanted.extend(
             self.statuses

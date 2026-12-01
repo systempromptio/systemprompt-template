@@ -22,3 +22,6 @@ systemprompt-mobile = { workspace = true, features = ["chat", "runs", "approvals
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "std"] }
+
+[lints]
+workspace = true

@@ -115,7 +115,7 @@ fn opening_a_session_adds_its_tab_once_and_shows_it() {
     open(&mut app, 1);
     open(&mut app, 2);
     open(&mut app, 1);
-    assert_eq!(app.tabs, vec![session(1), session(2)]);
+    assert_eq!(app.opened.ids(), [session(1), session(2)]);
     assert_eq!(app.current(), Some(&session(1)));
     assert_eq!(app.page, Page::Session);
 }
@@ -127,7 +127,7 @@ fn home_shows_over_the_open_tab_and_selecting_a_tab_returns_to_it() {
     intents::frame(&mut app, FrameIntent::OpenHome);
     assert_eq!(app.page, Page::Home);
     assert_eq!(app.current(), Some(&session(1)));
-    intents::frame(&mut app, FrameIntent::SelectTab(session(1)));
+    intents::frame(&mut app, FrameIntent::SelectSession(session(1)));
     assert_eq!(app.page, Page::Session);
 }
 
@@ -138,13 +138,13 @@ fn closing_the_open_tab_moves_to_its_neighbour_then_home() {
     open(&mut app, 2);
     open(&mut app, 3);
     open(&mut app, 2);
-    intents::frame(&mut app, FrameIntent::CloseTab(session(2)));
-    assert_eq!(app.tabs, vec![session(1), session(3)]);
+    intents::frame(&mut app, FrameIntent::CloseSession(session(2)));
+    assert_eq!(app.opened.ids(), [session(1), session(3)]);
     assert_eq!(app.current(), Some(&session(3)));
-    intents::frame(&mut app, FrameIntent::CloseTab(session(1)));
+    intents::frame(&mut app, FrameIntent::CloseSession(session(1)));
     assert_eq!(app.current(), Some(&session(3)));
-    intents::frame(&mut app, FrameIntent::CloseTab(session(3)));
-    assert!(app.tabs.is_empty());
+    intents::frame(&mut app, FrameIntent::CloseSession(session(3)));
+    assert!(app.opened.ids().is_empty());
     assert!(app.open.is_none());
     assert_eq!(app.page, Page::Home);
 }
@@ -172,9 +172,9 @@ fn the_tab_chords_step_through_the_tabs_and_wrap() {
     let mut app = listed();
     open(&mut app, 1);
     open(&mut app, 2);
-    intents::frame(&mut app, FrameIntent::NextTab);
+    intents::frame(&mut app, FrameIntent::NextOpenSession);
     assert_eq!(app.current(), Some(&session(1)));
-    intents::frame(&mut app, FrameIntent::PreviousTab);
+    intents::frame(&mut app, FrameIntent::PrevOpenSession);
     assert_eq!(app.current(), Some(&session(2)));
 }
 
@@ -182,10 +182,10 @@ fn the_tab_chords_step_through_the_tabs_and_wrap() {
 fn a_new_session_has_no_tab_until_it_starts() {
     let mut app = listed();
     intents::frame(&mut app, FrameIntent::NewSession);
-    assert!(app.tabs.is_empty());
+    assert!(app.opened.ids().is_empty());
     assert_eq!(app.page, Page::Session);
     app.on(Event::Started(Ok(row(4, 40))));
-    assert_eq!(app.tabs, vec![session(4)]);
+    assert_eq!(app.opened.ids(), [session(4)]);
     assert_eq!(app.current(), Some(&session(4)));
 }
 
@@ -210,10 +210,10 @@ fn the_tabs_survive_a_relaunch_and_drop_sessions_that_are_gone() {
         ..Start::default()
     });
     let restored: Vec<SessionId> = vec![session(1), session(2)];
-    assert_eq!(again.tabs, restored);
+    assert_eq!(again.opened.ids(), restored);
     again.on(Event::Sessions(Ok(Listed {
         roots: vec![row(2, 20)],
         children: Vec::new(),
     })));
-    assert_eq!(again.tabs, vec![session(2)]);
+    assert_eq!(again.opened.ids(), [session(2)]);
 }

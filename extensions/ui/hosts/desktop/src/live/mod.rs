@@ -14,7 +14,6 @@ pub mod app_commands;
 pub mod approvals;
 pub mod attachments;
 pub mod clipboard;
-pub mod closed_tabs;
 pub mod composer;
 pub mod destinations;
 pub mod drafts;
@@ -69,13 +68,6 @@ pub mod tabs;
 #[cfg(test)]
 mod tests;
 pub mod toasts;
-pub mod tour;
-mod tour_hold;
-pub mod tour_pages;
-pub mod tour_reading;
-pub mod tour_states;
-mod tour_states_inbox;
-mod tour_states_session;
 pub mod update;
 pub mod view;
 pub mod work;
@@ -94,6 +86,7 @@ use systemprompt_ui_views::components::palette::PaletteState;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::composer::ComposerState;
 use systemprompt_ui_views::docks::DockState;
+use systemprompt_ui_views::frame::OpenSessions;
 use systemprompt_ui_views::pickers::PickerState;
 use systemprompt_ui_views::transcript::TranscriptState;
 
@@ -146,8 +139,9 @@ pub struct LiveApp {
     // that holds it arrives.
     pub restore: Option<SessionId>,
     // Why: the open sessions in the order Ctrl+Tab walks them (the
-    // sidebar's head lists them), and the page the centre shows.
-    pub tabs: Vec<SessionId>,
+    // sidebar's head lists them) with those closed lately, and the page the
+    // centre shows.
+    pub opened: OpenSessions,
     pub page: Page,
     pub app_menu: bool,
     // Why: the key of the in-app menu bar's open menu (`file`, `view`, ...).
@@ -185,10 +179,8 @@ pub struct LiveApp {
     pub edits: edits::Edits,
     // Why: the open and running sessions this device publishes.
     pub publishing: publishing::Published,
-    // Why: the routes behind and ahead for Go back and Go forward, and the
-    // tabs closed lately for Reopen closed tab.
+    // Why: the routes behind and ahead for Go back and Go forward.
     pub history: history::RouteHistory,
-    pub closed_tabs: closed_tabs::ClosedTabs,
     // Why: the desktop update, its flyout and What's New.
     pub update: update::UpdateState,
     outbox: Vec<Effect>,
@@ -216,7 +208,7 @@ impl LiveApp {
             drawer.open();
         }
         let address = gate::first_address(&accounts);
-        let tabs = prefs
+        let opened = prefs
             .tabs
             .iter()
             .filter_map(|id| SessionId::parse(id).ok())
@@ -253,7 +245,7 @@ impl LiveApp {
             trusting: false,
             live: false,
             restore,
-            tabs,
+            opened,
             page: Page::default(),
             app_menu: false,
             menubar: None,
@@ -275,7 +267,6 @@ impl LiveApp {
             edits: edits::Edits::default(),
             publishing: publishing::Published::default(),
             history: history::RouteHistory::default(),
-            closed_tabs: closed_tabs::ClosedTabs::default(),
             update: update::UpdateState::new(update, prefs.update),
             outbox: Vec::new(),
             accounts: AccountsSnapshot::default(),

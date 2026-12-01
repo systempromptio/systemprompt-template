@@ -1,7 +1,6 @@
 //! The phone's sign-in steps beyond the browser: the ways an instance
 //! offers to sign in, the pairing code, the manifest key and the first
-//! sync. Each is a plain value the step builders draw; the phone's binding
-//! (`phone::gate`) reduces the library's snapshots to them.
+//! sync. Each is a plain value the step builders draw.
 
 /// One of the ways the instance offers to sign in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

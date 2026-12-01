@@ -12,7 +12,7 @@ use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::transcript::RowRef;
 
 use crate::brain_host::{BrainApp, card, settle_decision, view};
-use crate::library_support::{BRAND, REGULAR, focused, press, read, run, settle};
+use crate::views_support::{BRAND, REGULAR, focused, press, read, run, settle};
 
 fn focus(rt: &mut Runtime<BrainApp>, key: &str) {
     rt.update(|_, tx| tx.focus(key.to_owned(), true));

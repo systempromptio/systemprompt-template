@@ -1,0 +1,14 @@
+# Temporary: the violations present when this gate landed (standards pass,
+# 2026-12). Fix one and delete its line; a line no hit uses fails the gate.
+src/headless/command.rs  # debt: a profile or config field, or a sanctioned boot variable or platform probe named here
+src/live/motion.rs  # debt: a profile or config field, or a sanctioned boot variable or platform probe named here
+src/live/services.rs  # debt: a profile or config field, or a sanctioned boot variable or platform probe named here
+src/live/update/policy.rs  # debt: a profile or config field, or a sanctioned boot variable or platform probe named here
+src/live/update/run.rs  # debt: a profile or config field, or a sanctioned boot variable or platform probe named here
+src/platform/cursor.rs  # debt: a profile or config field, or a sanctioned boot variable or platform probe named here
+src/platform/display.rs  # debt: a profile or config field, or a sanctioned boot variable or platform probe named here
+src/platform/linux.rs  # debt: a profile or config field, or a sanctioned boot variable or platform probe named here
+src/platform/logging.rs  # debt: a profile or config field, or a sanctioned boot variable or platform probe named here
+src/platform/macos.rs  # debt: a profile or config field, or a sanctioned boot variable or platform probe named here
+src/platform/render.rs  # debt: a profile or config field, or a sanctioned boot variable or platform probe named here
+src/platform/windows.rs  # debt: a profile or config field, or a sanctioned boot variable or platform probe named here

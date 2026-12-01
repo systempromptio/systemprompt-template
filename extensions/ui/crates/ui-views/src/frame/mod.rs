@@ -28,6 +28,7 @@ mod edit_strings;
 mod header;
 mod header_extras;
 mod header_strings;
+mod intent_ids;
 mod layers;
 mod layers_view;
 mod layout;
@@ -36,6 +37,7 @@ mod menubar_items;
 mod menubar_strings;
 mod menubar_view;
 mod nav_strings;
+mod open_sessions;
 mod reading;
 mod rename;
 mod revert;
@@ -72,6 +74,7 @@ pub use menubar::{
     menu_bar_model,
 };
 pub use menubar_view::{MenuBarAccess, WindowMenuBar};
+pub use open_sessions::{Landing, OpenSessions};
 pub use rename::rename_dialog;
 pub use revert::{revert_dialog, reverted_strip};
 pub use session_menu::{
@@ -119,12 +122,11 @@ pub enum FrameIntent {
     ShowStatus,
     RetrySessions,
     OpenHome,
-    SelectTab(SessionId),
-    CloseTab(SessionId),
-    NextTab,
-    PreviousTab,
+    CloseSession(SessionId),
+    NextOpenSession,
+    PrevOpenSession,
     SignOut,
-    CloseOtherTabs(SessionId),
+    CloseOtherSessions(SessionId),
     SessionAction(SessionId, SessionMenuAction),
     ConfirmDelete,
     CancelDelete,
@@ -148,7 +150,7 @@ pub enum FrameIntent {
     PrevUnseen,
     NextUnseen,
     SearchSessions,
-    ReopenClosedTab,
+    ReopenClosedSession,
     ToggleFullscreen,
     About,
     ExportLogs,
@@ -169,71 +171,6 @@ pub enum FrameIntent {
     // Why: a tab of a header layer (a Settings section, a working pane
     // destination) by its key.
     SelectLayer(String),
-}
-
-impl FrameIntent {
-    // Why: the intent's id in the command table is the variant's name; the
-    // two side toggles keep the ids Settings > Shortcuts and the palette
-    // have always listed them under.
-    #[must_use]
-    pub const fn command_id(&self) -> &'static str {
-        match self {
-            Self::Work(WorkIntent::ToggleSidebar) => "ToggleSidebar",
-            Self::Work(WorkIntent::TogglePane) => "ToggleInspector",
-            Self::Work(_) => "Work",
-            Self::OpenProjectSwitcher => "OpenProjectSwitcher",
-            Self::OpenInstance => "OpenInstance",
-            Self::FixSync(_) => "FixSync",
-            Self::NewSession => "NewSession",
-            Self::ClearSearch => "ClearSearch",
-            Self::SelectSession(_) => "SelectSession",
-            Self::ToggleExpanded(_) => "ToggleExpanded",
-            Self::OpenPalette => "OpenPalette",
-            Self::OpenDestination(_) => "OpenDestination",
-            Self::ShowStatus => "ShowStatus",
-            Self::RetrySessions => "RetrySessions",
-            Self::OpenHome => "OpenHome",
-            Self::SelectTab(_) => "SelectTab",
-            Self::CloseTab(_) => "CloseTab",
-            Self::NextTab => "NextTab",
-            Self::PreviousTab => "PreviousTab",
-            Self::SignOut => "SignOut",
-            Self::CloseOtherTabs(_) => "CloseOtherTabs",
-            Self::SessionAction(..) => "SessionAction",
-            Self::ConfirmDelete => "ConfirmDelete",
-            Self::CancelDelete => "CancelDelete",
-            Self::OpenChange(_) => "OpenChange",
-            Self::CloseChange => "CloseChange",
-            Self::ExpandFold(_) => "ExpandFold",
-            Self::ConfirmRevert => "ConfirmRevert",
-            Self::CancelRevert => "CancelRevert",
-            Self::Unrevert => "Unrevert",
-            Self::ConfirmRename => "ConfirmRename",
-            Self::CancelRename => "CancelRename",
-            Self::GoBack => "GoBack",
-            Self::GoForward => "GoForward",
-            Self::PrevSession => "PrevSession",
-            Self::NextSession => "NextSession",
-            Self::PrevUnseen => "PrevUnseen",
-            Self::NextUnseen => "NextUnseen",
-            Self::SearchSessions => "SearchSessions",
-            Self::ReopenClosedTab => "ReopenClosedTab",
-            Self::ToggleFullscreen => "ToggleFullscreen",
-            Self::About => "About",
-            Self::ExportLogs => "ExportLogs",
-            Self::Quit => "Quit",
-            Self::ZoomIn => "ZoomIn",
-            Self::ZoomOut => "ZoomOut",
-            Self::ZoomReset => "ZoomReset",
-            Self::CheckForUpdates => "CheckForUpdates",
-            Self::UpdateDownload => "UpdateDownload",
-            Self::UpdateCancel => "UpdateCancel",
-            Self::UpdateRestart => "UpdateRestart",
-            Self::UpdateLater => "UpdateLater",
-            Self::ShowReleaseNotes => "ShowReleaseNotes",
-            Self::SelectLayer(_) => "SelectLayer",
-        }
-    }
 }
 
 // Why: one metrics source: the size class's density (a pointer's 28 to

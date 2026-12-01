@@ -8,13 +8,13 @@
 
 use systemprompt_screens::governance::{Ago, SyncFailure, SyncLine};
 use systemprompt_ui_views::components::feedback::Tone;
-use systemprompt_ui_views::components::theme::rune::{Cx, El, ElementInfo, Env, Runtime, col};
+use systemprompt_ui_views::components::theme::rune::{Cx, El, Env, Runtime, col};
 use systemprompt_ui_views::frame::work::ColumnDrag;
 use systemprompt_ui_views::frame::{
     BarExtras, FrameIntent, StatusMark, UpdateBar, UpdateLine, UpdateView, titlebar_updating,
 };
 
-use crate::common::{BRAND, DESKTOP, Host, Run, matrix, status};
+use crate::common::{BRAND, DESKTOP, Host, Run, find, has, matrix, status};
 
 struct Bar {
     host: Host,
@@ -95,19 +95,6 @@ fn shown(sidebar: bool, view: UpdateView, flyout: bool) -> Runtime<Bar> {
 
 const fn view_fn() -> fn(&Bar, &mut Cx<Bar>) -> El {
     view
-}
-
-fn find(rt: &Runtime<Bar>, key: &str) -> ElementInfo {
-    rt.elements()
-        .into_iter()
-        .find(|e| e.key.as_deref() == Some(key) && !e.exiting)
-        .unwrap_or_else(|| panic!("no element keyed {key}"))
-}
-
-fn has(rt: &Runtime<Bar>, key: &str) -> bool {
-    rt.elements()
-        .iter()
-        .any(|e| e.key.as_deref() == Some(key) && !e.exiting)
 }
 
 fn sent(rt: &mut Runtime<Bar>) -> Vec<FrameIntent> {

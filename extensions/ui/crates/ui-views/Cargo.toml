@@ -74,26 +74,13 @@ path = "tests/drive.rs"
 name = "brain"
 path = "tests/brain.rs"
 
-# The phone shell (src/phone): binds the phone's shared state to the screen
-# models. Off for the desktop, which links no phone state.
-[features]
-default = []
-phone = [
-    "dep:systemprompt-mobile",
-    "systemprompt-mobile/chat",
-    "systemprompt-mobile/runs",
-    "systemprompt-mobile/approvals",
-    "systemprompt-mobile/inbox",
-    "systemprompt-mobile/documents",
-    "systemprompt-mobile/preferences",
-    "dep:chrono",
-]
-
 [dependencies]
 systemprompt-ui-components = { workspace = true }
 systemprompt-screens = { workspace = true }
-systemprompt-mobile = { workspace = true, optional = true }
-chrono = { workspace = true, optional = true }
 
 [dev-dependencies]
 serde_json = { workspace = true }
+systemprompt-ui-tour = { workspace = true }
+
+[lints]
+workspace = true

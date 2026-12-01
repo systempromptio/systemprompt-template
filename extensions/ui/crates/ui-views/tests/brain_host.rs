@@ -9,7 +9,7 @@ use systemprompt_ui_views::components::theme::{Embedded, Tokens};
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::transcript::RowRef;
 
-use crate::library_support::{fixture, tokens};
+use crate::views_support::{fixture, tokens};
 
 pub struct BrainApp {
     pub brand: Embedded,

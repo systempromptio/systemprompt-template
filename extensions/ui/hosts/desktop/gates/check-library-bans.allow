@@ -1,0 +1,7 @@
+# Temporary: the violations present when this gate landed (standards pass,
+# 2026-12). Fix one and delete its line; a line no hit uses fails the gate.
+src/headless/command.rs
+src/platform/display.rs
+src/platform/fonts.rs
+src/platform/logging.rs
+src/start_failure.rs

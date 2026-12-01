@@ -16,6 +16,8 @@
 use std::collections::BTreeMap;
 use std::sync::{Mutex, PoisonError};
 
+pub use systemprompt_mobile_app::phone::{DictationReport, DictationStop, PushPermission};
+
 /// The feel of a moment, played by the host's feedback generator.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum HapticKind {
@@ -23,31 +25,6 @@ pub enum HapticKind {
     Deny,
     Snap,
     Refused,
-}
-
-/// Why dictation stopped without words.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum DictationStop {
-    NothingHeard,
-    NotAvailable,
-    NoPermission,
-}
-
-/// What the device's recogniser reports: the words so far, the words it
-/// settled on, or why it stopped.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum DictationReport {
-    Listening { heard: String },
-    Heard { words: String },
-    Stopped { reason: DictationStop },
-}
-
-/// Whether the app may post notifications, as the device last said.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum PushPermission {
-    Granted,
-    NotAsked,
-    Denied,
 }
 
 /// The device services the phone shell calls.

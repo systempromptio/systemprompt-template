@@ -5,12 +5,11 @@
 //! once. The shortcuts page is not offered at Compact: a phone has no
 //! keyboard.
 
-use systemprompt_ui_components::glyphs as kit_glyphs;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Icon, Tx, col, icon, row};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
-use systemprompt_ui_components::typography;
+use systemprompt_ui_components::{glyphs as kit_glyphs, typography};
 
 use super::layout::divided;
 use super::page::{SECTION_HEADING, row_key};

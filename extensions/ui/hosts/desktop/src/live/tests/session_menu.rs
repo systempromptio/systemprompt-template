@@ -61,7 +61,7 @@ fn a_deleted_open_session_leaves_the_list_its_tab_and_the_window() {
         result: Ok(true),
     });
     assert!(!app.sessions.contains(&session(2)));
-    assert!(!app.tabs.contains(&session(2)));
+    assert!(!app.opened.contains(&session(2)));
     assert_eq!(app.current(), Some(&session(1)));
     assert_eq!(app.drafts.get(Some(&session(2))), "");
     app.on(Event::Deleted {
@@ -176,8 +176,8 @@ fn the_confirmation_is_drawn_only_while_a_delete_waits() {
 #[test]
 fn close_others_keeps_the_tab_it_was_asked_from_and_opens_it() {
     let mut app = listed_and_open();
-    intents::frame(&mut app, FrameIntent::CloseOtherTabs(session(1)));
-    assert_eq!(app.tabs, vec![session(1)]);
+    intents::frame(&mut app, FrameIntent::CloseOtherSessions(session(1)));
+    assert_eq!(app.opened.ids(), [session(1)]);
     assert_eq!(app.current(), Some(&session(1)));
     assert_eq!(app.page, Page::Session);
 }

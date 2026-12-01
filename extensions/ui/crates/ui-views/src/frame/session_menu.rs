@@ -189,7 +189,7 @@ pub(crate) fn open_menu<S: 'static>(
     let mut lead = vec![menu_choice(
         format!("{key}-close"),
         strings::MENU_CLOSE,
-        FrameIntent::CloseTab(id.clone()),
+        FrameIntent::CloseSession(id.clone()),
         access,
         send,
     )];
@@ -197,7 +197,7 @@ pub(crate) fn open_menu<S: 'static>(
         lead.push(menu_choice(
             format!("{key}-close-others"),
             strings::MENU_CLOSE_OTHERS,
-            FrameIntent::CloseOtherTabs(id.clone()),
+            FrameIntent::CloseOtherSessions(id.clone()),
             access,
             send,
         ));

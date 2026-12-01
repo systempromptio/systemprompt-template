@@ -19,3 +19,6 @@ systemprompt-mobile = { workspace = true, features = ["chat", "runs", "approvals
 # Why: the binding library is linked in as a Rust library, so the UniFFI
 # surface the Kotlin calls and the shell share one copy of the shared state.
 systemprompt-mobile-app = { path = "../../../mobile/core" }
+
+[lints]
+workspace = true

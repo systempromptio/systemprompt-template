@@ -19,7 +19,7 @@ use systemprompt_ui_desktop::platform;
 
 // Why: flags that make a run headless, so its failure is read on standard
 // error, not in a window.
-pub const HEADLESS: [&str; 5] = ["--tour", "--list", "--snap", "--tree", "--script"];
+pub const HEADLESS: [&str; 3] = ["--snap", "--tree", "--script"];
 
 const SIZE: (f32, f32) = (460.0, 220.0);
 const OPEN_LOG: &str = "Open log folder";

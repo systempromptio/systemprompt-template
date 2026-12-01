@@ -11,7 +11,7 @@ use systemprompt_ui_views::brain::{
 use systemprompt_ui_views::frame::SizeClass;
 
 use crate::brain_host::{BrainApp, card, view};
-use crate::library_support::{
+use crate::views_support::{
     BRAND, REGULAR, assert_state, assert_still, find, fixture, has, matrix, run, sizes,
 };
 

@@ -1,0 +1,7 @@
+# Temporary: the violations present when this gate landed (standards pass,
+# 2026-12). Fix one and delete its line; a line no hit uses fails the gate.
+src/capture.rs
+src/expect.rs
+src/files.rs
+src/probe.rs
+src/tree.rs

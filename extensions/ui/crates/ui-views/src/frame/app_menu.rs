@@ -86,7 +86,7 @@ pub(super) fn app_menu<S: 'static>(
     if menu.reopen_closed {
         list = list.item(item(
             ("app-menu-reopen-tab", nav::CMD_REOPEN_TAB, &glyphs::REFRESH),
-            FrameIntent::ReopenClosedTab,
+            FrameIntent::ReopenClosedSession,
             access,
             send,
         ));

@@ -9,7 +9,7 @@ use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::transcript::RowRef;
 
 use crate::drive_host::{DriveApp, view};
-use crate::library_support::{
+use crate::views_support::{
     BRAND, COMPACT, REGULAR, WIDE, find, fixture, has, keys_with, run, tokens,
 };
 

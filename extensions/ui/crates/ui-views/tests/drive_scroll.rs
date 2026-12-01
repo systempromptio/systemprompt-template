@@ -9,7 +9,7 @@ use crate::drive_host::{DriveApp, view};
 use systemprompt_ui_views::drive::{DriveEntry, DrivePage, DriveRead, EntryKind, EntrySync, When};
 use systemprompt_ui_views::transcript::RowRef;
 
-use crate::library_support::{BRAND, REGULAR, find, has, run, settle};
+use crate::views_support::{BRAND, REGULAR, find, has, run, settle};
 
 // Why: Rune keeps a few viewports of rows mounted; a 800 pt window of the
 // densest rows is under 40, so a few hundred is the ceiling.

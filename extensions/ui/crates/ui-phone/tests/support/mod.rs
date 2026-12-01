@@ -2,19 +2,23 @@
 // device in memory, a runtime that polls like the host's, element lookups,
 // taps, and the checks every state takes (labels, touch targets).
 
-#![allow(dead_code, reason = "each test module uses its own part")]
+#![allow(
+    dead_code,
+    unused_imports,
+    reason = "each test module uses its own part"
+)]
 
 use std::sync::Arc;
 
 use chrono::{DateTime, TimeDelta, TimeZone, Utc};
-use systemprompt_ui_phone::components::theme::rune::{ElementInfo, Env, Runtime};
+use systemprompt_ui_phone::components::theme::rune::{Env, Runtime};
 use systemprompt_ui_phone::entry::install_theme;
 use systemprompt_ui_phone::model::{Admitted, ApprovalRow, ListPhase, RunRow, Tone};
 use systemprompt_ui_phone::{MemoryPlatform, PhoneState, Screen, view};
+pub use systemprompt_ui_tour::probe::{TOUCH, assert_labelled, assert_touch, find, has};
 
 pub const COMPACT: (f32, f32) = (390.0, 844.0);
 pub const REGULAR: (f32, f32) = (1024.0, 768.0);
-pub const TOUCH: f32 = 44.0;
 const HZ: f64 = 120.0;
 const SETTLE: f64 = 2.0;
 
@@ -58,19 +62,6 @@ pub fn settle(rt: &mut Runtime<PhoneState>) {
     }
 }
 
-pub fn find(rt: &Runtime<PhoneState>, key: &str) -> ElementInfo {
-    rt.elements()
-        .into_iter()
-        .find(|e| e.key.as_deref() == Some(key) && !e.exiting)
-        .unwrap_or_else(|| panic!("no element keyed {key}"))
-}
-
-pub fn has(rt: &Runtime<PhoneState>, key: &str) -> bool {
-    rt.elements()
-        .iter()
-        .any(|e| e.key.as_deref() == Some(key) && !e.exiting)
-}
-
 // Every text and label in the tree, joined, for word checks.
 pub fn words(rt: &Runtime<PhoneState>) -> String {
     rt.elements()
@@ -89,43 +80,6 @@ pub fn tap(rt: &mut Runtime<PhoneState>, key: &str) {
     rt.pointer_down(x, y);
     rt.pointer_up(x, y);
     rt.frame(1.0 / 60.0);
-}
-
-// Every focusable element has a role and a label.
-pub fn assert_labelled(rt: &Runtime<PhoneState>) {
-    for e in rt
-        .elements()
-        .into_iter()
-        .filter(|e| e.focusable && !e.exiting)
-    {
-        assert!(!e.role.is_empty(), "{:?} has no role", e.key);
-        assert!(
-            e.label.as_deref().is_some_and(|l| !l.is_empty()),
-            "{:?} ({}) has no label",
-            e.key,
-            e.role
-        );
-    }
-}
-
-// At Compact every focusable control is at least 44 pt tall.
-pub fn assert_touch(rt: &Runtime<PhoneState>) {
-    for e in rt
-        .elements()
-        .into_iter()
-        .filter(|e| e.focusable && !e.exiting)
-    {
-        if e.role == "textbox" || e.role == "heading" || e.rect[3] == 0.0 {
-            continue;
-        }
-        assert!(
-            e.rect[3] + 0.5 >= TOUCH,
-            "{:?} ({}) is {} tall",
-            e.key,
-            e.role,
-            e.rect[3]
-        );
-    }
 }
 
 pub fn approval(id: &str, minutes: i64) -> ApprovalRow {

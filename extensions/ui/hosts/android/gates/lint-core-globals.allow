@@ -1,0 +1,10 @@
+# Temporary: the violations present when this gate landed (standards pass,
+# 2026-12). Fix one and delete its line; a line no hit uses fails the gate.
+src/device.rs:HAPTICS — debt: move onto an owner built at the composition root
+src/device.rs:URLS — debt: move onto an owner built at the composition root
+src/launch.rs:LAUNCH — debt: move onto an owner built at the composition root
+src/lib.rs:SHELL — debt: move onto an owner built at the composition root
+src/live.rs:CLIENT — debt: move onto an owner built at the composition root
+src/live.rs:EVENTS — debt: move onto an owner built at the composition root
+src/live.rs:WAKER — debt: move onto an owner built at the composition root
+src/motion.rs:HANDLE — debt: move onto an owner built at the composition root

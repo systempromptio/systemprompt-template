@@ -118,7 +118,7 @@ impl BrainState {
             .map(|f| f.id.clone())
     }
 
-    pub(in super::super) fn proposal_id(&self, at: &RowRef) -> Option<BrainProposalId> {
+    pub fn proposal_id(&self, at: &RowRef) -> Option<BrainProposalId> {
         self.inbox
             .open()
             .find(|p| p.id.as_str() == at.0)

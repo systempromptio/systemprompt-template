@@ -11,7 +11,7 @@ use systemprompt_ui_views::components::theme::rune::Runtime;
 use systemprompt_ui_views::frame::SizeClass;
 
 use crate::brain_host::{BrainApp, card, view};
-use crate::library_support::{BRAND, COMPACT, REGULAR, WIDE, find, has, matrix, run, tokens};
+use crate::views_support::{BRAND, COMPACT, REGULAR, WIDE, find, has, matrix, run, tokens};
 
 // Why: the decision buttons wearing the accent fill anywhere in their box.
 fn accent_buttons(

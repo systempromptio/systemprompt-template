@@ -2,10 +2,10 @@ use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::indicators::{ProgressBar, Spinner, StatusDot};
 use systemprompt_ui_components::theme::rune::{Cx, El, col};
 
-use crate::{busy, field, node, opacity, runtime, settle, still, tokens};
+use crate::{busy, field, node, opacity, runtime, scheme_tokens, settle, still};
 
 fn view(_: &(), cx: &mut Cx<()>) -> El {
-    let t = tokens(cx);
+    let t = scheme_tokens(cx);
     col()
         .child(
             Spinner::new()

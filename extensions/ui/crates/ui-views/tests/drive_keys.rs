@@ -9,7 +9,7 @@ use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::transcript::RowRef;
 
 use crate::drive_host::{DriveApp, view};
-use crate::library_support::{BRAND, REGULAR, focused, has, press, read, run, settle};
+use crate::views_support::{BRAND, REGULAR, focused, has, press, read, run, settle};
 
 fn focus(rt: &mut systemprompt_ui_views::components::theme::rune::Runtime<DriveApp>, key: &str) {
     rt.update(|_, tx| tx.focus(key.to_owned(), true));

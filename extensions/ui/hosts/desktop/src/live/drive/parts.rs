@@ -147,7 +147,7 @@ pub fn drive_rects(app: &LiveApp, cx: &Cx<LiveApp>, off: &[String]) -> BTreeMap<
             read(format!("{stem}-{call}"));
         }
     }
-    for tab in &app.tabs {
+    for tab in app.opened.ids() {
         read(format!("open-{}", tab.as_str()));
     }
     // Why: a proposal's buttons carry its id, which a step presses by stem.
@@ -190,7 +190,8 @@ pub fn drive_rects(app: &LiveApp, cx: &Cx<LiveApp>, off: &[String]) -> BTreeMap<
     // Why: the sidebar lists the open sessions in the order they were
     // opened, so the last is the session the latest segment worked in.
     let last = app
-        .tabs
+        .opened
+        .ids()
         .last()
         .and_then(|tab| rects.get(&format!("open-{}", tab.as_str())).copied());
     if let Some(rect) = last {
@@ -221,7 +222,7 @@ pub fn drive_facts(
         "destination": destination,
         "section": app.settings.section.map(|s| s.id()),
         "theme": format!("{:?}", app.settings.theme),
-        "tabs": app.tabs.iter().map(|id| id.as_str()).collect::<Vec<_>>(),
+        "tabs": app.opened.ids().iter().map(|id| id.as_str()).collect::<Vec<_>>(),
         "gate": app.gate.is_some(),
         "picker": app.picker.kind().is_some(),
         "overlay": app.picker.kind().map(|kind| format!("{kind:?}")),

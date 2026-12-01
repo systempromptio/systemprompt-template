@@ -88,7 +88,6 @@ pub const HOME: &str = "Home";
 pub const OPEN_SESSIONS: &str = "Open sessions";
 pub const CLOSE_SESSION: &str = "Close session";
 pub const CMD_HOME: &str = "Home";
-pub const CMD_SELECT_TAB: &str = "Show the focused open session";
 pub const CMD_CLOSE_TAB: &str = "Close the session in view";
 pub const CMD_NEXT_TAB: &str = "Next open session";
 pub const CMD_PREVIOUS_TAB: &str = "Previous open session";

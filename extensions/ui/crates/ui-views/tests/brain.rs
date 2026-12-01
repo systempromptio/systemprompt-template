@@ -7,6 +7,6 @@ mod brain_keys;
 mod brain_states;
 #[allow(
     dead_code,
-    reason = "shared with the Drive test binary, which uses the rest"
+    reason = "shared with the other view test binaries, which use the rest"
 )]
-mod library_support;
+mod views_support;

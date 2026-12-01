@@ -1,9 +1,10 @@
-//! Desktop host. With no tour or capture flag it is the live app: the
+//! Desktop host. With no scene or capture flag it is the live app: the
 //! sign-in gate, then the signed-in instance's sessions, the conversation
 //! streamed as it arrives, approvals and the model picker, restoring the
-//! signed-in state and the window at the next launch. With --state or
-//! --scene, or a headless capture flag, it draws the hello view or one state
-//! of the tour from fixtures, in a brand's theme.
+//! signed-in state and the window at the next launch. With --scene or a
+//! headless capture flag it draws the hello view in a brand's theme. The
+//! fixture states and the tours are the `harness-tour` binary
+//! (hosts/desktop-tour).
 //!
 //! Headless rendering is the main development and test path. The host reads
 //! its own flags and hands the rest to Rune's tooling parser, so Rune's flags
@@ -27,21 +28,6 @@
 //!                     usage error exits 64)
 //! The host's own:
 //!   --brand systemprompt|graphite  the embedded theme (default systemprompt)
-//!   --state <id>      open one tour state: its seed, its intents, and its
-//!                     key presses as an input script
-//!   --list            every state: id, group, row, size, screen, title
-//!   --tour check|update  walk every state over the matrix in process
-//!                     (scripts/ui/tour.sh --states-check)
-//!   --tour live       with --data-root: start the live services on that
-//!                     signed-in root with no window, tray or single
-//!                     instance, and hold the live view's home, a session
-//!                     mid-reply, the model picker, an approval and the
-//!                     sign-in to the native bar; exits 1 on a violation
-//!                     (just harness-tour-live)
-//!   --group <name>    only that group's states (repeatable)
-//!   --jobs <n>        tour worker threads (default: every core)
-//!   --out <dir>       where the tour writes trees
-//!   --expect <dir>    the expectations (default this crate's tour/)
 //!   --data-root <dir> the live window keeps its sessions, accounts, window
 //!                     and log under <dir> and runs beside any other process
 //!                     of the app (no single instance, no tray): a scripted
@@ -51,8 +37,7 @@
 //!                     <dir>/state.json and types what <dir>/commands.jsonl
 //!                     asks for, for a test driver (live/drive.rs)
 //! A window runs with reduced motion when started with
-//! `HARNESS_REDUCE_MOTION=1` (`live/motion.rs`, the walk's `--reduce-motion`);
-//! the in-process tour covers both.
+//! `HARNESS_REDUCE_MOTION=1` (`live/motion.rs`, the walk's `--reduce-motion`).
 //!
 //! On Windows the binary is a windowed program, so launching it opens no
 //! console beside the window. The headless commands still write to a pipe or
@@ -64,138 +49,31 @@
 mod cli;
 mod live_window;
 mod start_failure;
-mod tours;
 
-use std::sync::OnceLock;
-
-use systemprompt_ui_tour::Script;
 use systemprompt_ui_views::components::theme::rune::{App, AppSpec};
 use systemprompt_ui_views::components::theme::{UiTheme, install};
 use systemprompt_ui_views::hello::{self, SIZE, State, TITLE};
 
-use systemprompt_ui_desktop::frame_app::{self, FrameApp, TourCell};
 use systemprompt_ui_desktop::headless::{self, Invocation, version};
 use systemprompt_ui_desktop::platform;
-use systemprompt_ui_desktop::tour::{self, Screen};
 
-use crate::cli::{Cli, Run};
+use crate::cli::Cli;
 use crate::start_failure::{HEADLESS, StartFailure, explained};
 
-static HELLO: OnceLock<&'static Script<State>> = OnceLock::new();
-static FRAME: OnceLock<&'static Script<FrameApp>> = OnceLock::new();
-
-fn hello_init() -> State {
-    HELLO.get().map_or_else(State::default, |s| s.start())
-}
-
-// Why: a seed reads the cell it is drawn in (the drawer starts shut on a
-// compact window), so a window names its brand and width as a tour cell does.
-static CELL: OnceLock<TourCell> = OnceLock::new();
-
-fn frame_init() -> FrameApp {
-    let start = || {
-        FRAME
-            .get()
-            .map_or_else(frame_app::seed::project, |s| s.start())
-    };
-    CELL.get()
-        .map_or_else(start, |cell| frame_app::with_cell(*cell, start))
-}
-
-// Why: Rune's --size names the window in points; without it the state's
-// own regular size is the window.
-fn window_width(rune: &[String], regular: f32) -> f32 {
-    rune.iter()
-        .position(|a| a == "--size")
-        .and_then(|i| rune.get(i + 1))
-        .and_then(|size| size.split('x').next())
-        .and_then(|w| w.parse().ok())
-        .unwrap_or(regular)
-}
-
-// Why: a state's key presses reach a window as a Rune input script, so the
-// PNG shows what the in-process tour checked; its intents ran in init.
-fn presses<S>(id: &str, script: &Script<S>, rune: &mut Vec<String>) -> Result<(), String> {
-    if !script.window_ready() {
-        return Err(format!(
-            "--state {id:?}: an intent follows a key press, so only the in-process tour reaches it"
-        ));
-    }
-    if !script.has_presses() || rune.iter().any(|a| a == "--script") {
-        return Ok(());
-    }
-    let path = std::env::temp_dir().join(format!(
-        "systemprompt-ui-desktop-{id}-{}.json",
-        std::process::id()
-    ));
-    script.write_presses(&path).map_err(|e| e.to_string())?;
-    rune.extend(["--script".to_owned(), path.display().to_string()]);
-    Ok(())
-}
-
-fn launch<S: 'static>(theme: &'static UiTheme, rune: Vec<String>, spec: AppSpec<S>) {
-    App::new(AppSpec {
-        fonts: theme.fonts(),
-        families: theme.families(),
-        ..spec
-    })
-    .args(rune)
-    .run();
-}
-
-fn open(mut cli: Cli) -> Result<(), StartFailure> {
+fn open(cli: Cli) -> Result<(), StartFailure> {
     let theme = UiTheme::embedded(cli.brand);
     install(theme);
     if cli.live() {
         return live_window::live(theme, cli.rune, cli.data_root, cli.drive);
     }
-    let Some(state) = cli.state.as_deref().and_then(tour::find) else {
-        let spec = AppSpec::new(TITLE, SIZE, hello_init, hello::view);
-        launch(
-            theme,
-            cli.rune,
-            AppSpec {
-                scenes: hello::SCENES,
-                ..spec
-            },
-        );
-        return Ok(());
-    };
-    let size = state.regular();
-    match state.script {
-        Screen::Hello(script) => {
-            presses(state.id, script, &mut cli.rune).map_err(StartFailure::Arguments)?;
-            HELLO
-                .set(script)
-                .map_err(|_| StartFailure::Arguments("launched twice".to_owned()))?;
-            let spec = AppSpec::new(TITLE, size, hello_init, hello::view);
-            launch(
-                theme,
-                cli.rune,
-                AppSpec {
-                    scenes: hello::SCENES,
-                    ..spec
-                },
-            );
-        },
-        Screen::Frame(script) => {
-            presses(state.id, script, &mut cli.rune).map_err(StartFailure::Arguments)?;
-            FRAME
-                .set(script)
-                .map_err(|_| StartFailure::Arguments("launched twice".to_owned()))?;
-            let cell = TourCell {
-                brand: cli.brand,
-                width: window_width(&cli.rune, size.0),
-            };
-            CELL.set(cell)
-                .map_err(|_| StartFailure::Arguments("launched twice".to_owned()))?;
-            launch(
-                theme,
-                cli.rune,
-                AppSpec::new(TITLE, size, frame_init, frame_app::view),
-            );
-        },
-    }
+    App::new(AppSpec {
+        fonts: theme.fonts(),
+        families: theme.families(),
+        scenes: hello::SCENES,
+        ..AppSpec::new(TITLE, SIZE, State::default, hello::view)
+    })
+    .args(cli.rune)
+    .run();
     Ok(())
 }
 
@@ -238,49 +116,11 @@ fn main() {
     };
     let window_run = !headless && platform::is_window_run(&cli.rune);
     let own_root = cli.data_root.clone();
-    let done = match cli.run {
-        Run::List => {
-            for s in tour::states() {
-                let (w, h) = s.regular();
-                let row = s.row.unwrap_or("-");
-                println!(
-                    "{}\t{}\t{row}\t{w}x{h}\t{}\t{}",
-                    s.id, s.group, s.screen, s.title
-                );
-            }
-            Ok(())
-        },
-        Run::Tour(mode) => tours::tour_run(&cli, mode),
-        Run::TourLive => tours::tour_live(&cli),
-        Run::Window if window_run => match open(cli) {
-            Err(failure) => explained(&failure, own_root.as_deref()),
-            Ok(()) => Ok(()),
-        },
-        Run::Window => open(cli).map_err(|failure| failure.to_string()),
+    let done = match open(cli) {
+        Err(failure) if window_run => explained(&failure, own_root.as_deref()),
+        done => done.map_err(|failure| failure.to_string()),
     };
     if let Err(e) = done {
         fail(e);
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_window_takes_its_width_from_rune_size() {
-        let rune = |a: &[&str]| a.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
-        assert!((window_width(&rune(&["--size", "390x844"]), 1120.0) - 390.0).abs() < f32::EPSILON);
-        assert!((window_width(&rune(&["--theme", "dark"]), 1120.0) - 1120.0).abs() < f32::EPSILON);
-    }
-
-    #[test]
-    fn every_state_is_registered_once_and_runs_somewhere() {
-        let mut ids: Vec<&str> = tour::states().map(|s| s.id).collect();
-        let all = ids.len();
-        ids.sort_unstable();
-        ids.dedup();
-        assert_eq!(ids.len(), all);
-        assert!(tour::states().all(|s| !s.schemes.is_empty()));
     }
 }

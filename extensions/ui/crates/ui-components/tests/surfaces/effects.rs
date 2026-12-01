@@ -1,7 +1,7 @@
 //! The signature moments (native bar section 4.2) and Fluent's transient
-//! material, from the tokens in every brand and scheme and from the element
-//! list: the wash is soft lights and one loop, gone under a scrim and with
-//! effects off; the arrival glow is gone after `emphasis`; the sheen is
+//! material, from the scheme_tokens in every brand and scheme and from the
+//! element list: the wash is soft lights and one loop, gone under a scrim and
+//! with effects off; the arrival glow is gone after `emphasis`; the sheen is
 //! faint in dark; a flyout's material leaves nothing behind it legible.
 
 use systemprompt_ui_components::effects::{self, Extras};
@@ -9,7 +9,7 @@ use systemprompt_ui_components::environment::{self, Environment};
 use systemprompt_ui_components::theme::rune::{Cx, El, col};
 use systemprompt_ui_components::theme::{Embedded, Tokens, UiTheme};
 
-use crate::{element, opacity, runtime, settle, tokens, tokens_static};
+use crate::{element, opacity, runtime, scheme_tokens, settle, tokens_static};
 
 const WASH: &str = "ambient-wash";
 // Why: past these a transient surface lets the page's text read through.
@@ -64,7 +64,7 @@ fn the_wash_is_dimmer_in_dark_and_a_whisper_in_light() {
 
 fn wash_view(_: &(), cx: &mut Cx<()>) -> El {
     effects_on();
-    let t = tokens(cx);
+    let t = scheme_tokens(cx);
     col()
         .key("page")
         .child(effects::aurora(t, WASH).unwrap_or_else(|| col().key(WASH)))
@@ -88,7 +88,7 @@ fn the_wash_is_three_lights_and_lays_no_aurora_slot() {
 
 fn arrival_view(_: &(), cx: &mut Cx<()>) -> El {
     effects_on();
-    let t = tokens(cx);
+    let t = scheme_tokens(cx);
     effects::arrival(t, col().key("card"))
 }
 

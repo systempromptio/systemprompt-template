@@ -3,7 +3,7 @@ use systemprompt_ui_components::list_row::ListRow;
 use systemprompt_ui_components::theme::rune::motion_gate::{self, AllowRow, Job, Run};
 use systemprompt_ui_components::theme::rune::{Cx, El, col};
 
-use crate::{STEP, info, record, runtime, tap, tokens};
+use crate::{STEP, info, record, runtime, scheme_tokens, tap};
 
 const SOURCE: &str = "fn main() { let greeting = \"a line long enough to wrap inside a narrow block of code\"; println!(\"{greeting}\"); }";
 
@@ -25,7 +25,7 @@ impl State {
 }
 
 fn view(s: &State, cx: &mut Cx<State>) -> El {
-    let t = tokens(cx);
+    let t = scheme_tokens(cx);
     let add = ListRow::new("add", "Add a row")
         .on_press(|s: &mut State| {
             s.rows.insert(0, s.next);

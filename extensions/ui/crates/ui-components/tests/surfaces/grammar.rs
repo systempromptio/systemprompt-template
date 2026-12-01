@@ -15,7 +15,7 @@ use systemprompt_ui_components::theme::{Embedded, INTERFACE_FAMILIES, Tokens, Ui
 use systemprompt_ui_components::typography::TextRole;
 use systemprompt_ui_components::{focus, text_field};
 
-use crate::{element, field, key, node, runtime, runtime_in, tokens};
+use crate::{element, field, key, node, runtime, runtime_in, scheme_tokens};
 
 fn every() -> Vec<(String, &'static Tokens)> {
     let mut all = Vec::new();
@@ -163,7 +163,7 @@ fn every_surface_takes_one_small_radius_in_every_theme() {
 }
 
 fn chips(_: &(), cx: &mut Cx<()>) -> El {
-    let t = tokens(cx);
+    let t = scheme_tokens(cx);
     let mut line = row();
     for (i, tone) in ChipTone::ALL.into_iter().enumerate() {
         line = line.child(
@@ -219,7 +219,7 @@ fn a_selected_chip_never_takes_the_accent_fill() {
 }
 
 fn notices(_: &(), cx: &mut Cx<()>) -> El {
-    let t = tokens(cx);
+    let t = scheme_tokens(cx);
     col()
         .child(
             ConnectionStrip::new("Offline")
@@ -258,7 +258,7 @@ fn notices_speak_at_their_weight() {
 }
 
 fn spinners(reduced: &bool, cx: &mut Cx<bool>) -> El {
-    let t = tokens(cx);
+    let t = scheme_tokens(cx);
     let mut line = row();
     for (i, size) in [SpinnerSize::Small, SpinnerSize::Medium, SpinnerSize::Large]
         .into_iter()
@@ -310,7 +310,7 @@ fn spinners_are_12_16_and_20_and_still_dots_under_reduced_motion() {
 }
 
 fn buttons(_: &(), cx: &mut Cx<()>) -> El {
-    let t = tokens(cx);
+    let t = scheme_tokens(cx);
     let pair = |key: &str, busy: bool, glyph: bool| {
         let mut p = ButtonProps::new(key.to_owned(), "Approve")
             .kind(ButtonKind::Primary)

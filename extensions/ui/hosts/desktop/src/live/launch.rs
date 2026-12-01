@@ -27,7 +27,7 @@ const RUNTIME_DRAIN: Duration = Duration::from_secs(2);
 #[error("the async runtime did not start: {0}")]
 pub struct RuntimeStartError(#[from] std::io::Error);
 
-pub(super) fn start_runtime(thread_name: &str) -> Result<Runtime, RuntimeStartError> {
+pub fn start_runtime(thread_name: &str) -> Result<Runtime, RuntimeStartError> {
     Ok(tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .thread_name(thread_name)

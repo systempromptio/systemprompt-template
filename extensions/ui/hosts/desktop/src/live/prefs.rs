@@ -147,7 +147,12 @@ impl LiveApp {
             model: self.model.clone(),
             recent_models: self.recent_models.clone(),
             recent_projects: self.recent_projects.clone(),
-            tabs: self.tabs.iter().map(|id| id.as_str().to_owned()).collect(),
+            tabs: self
+                .opened
+                .ids()
+                .iter()
+                .map(|id| id.as_str().to_owned())
+                .collect(),
             scheme: self.settings.theme.into(),
             work: Some(self.work.save()),
             inspector: false,

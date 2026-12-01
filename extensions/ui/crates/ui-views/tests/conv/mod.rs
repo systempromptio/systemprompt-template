@@ -4,6 +4,8 @@
 // the views where they live; a fixture conversation built from core's
 // models; and the checks every state runs.
 
+#![allow(unused_imports, reason = "each test module uses its own part")]
+
 pub mod fixture;
 
 use systemprompt_screens::frame::{FrameModel, MainArea, TitleBarModel};
@@ -32,6 +34,7 @@ use systemprompt_ui_views::transcript::{
 
 use fixture::{Convo, Reply, text};
 
+pub use systemprompt_ui_tour::probe::{TOUCH, assert_labelled, assert_still, find, has};
 pub use systemprompt_ui_views::components::theme::rune::motion_gate::Run;
 
 pub const BRAND: Embedded = Embedded::Systemprompt;
@@ -40,9 +43,6 @@ pub const DESKTOP: (f32, f32) = (1024.0, 768.0);
 pub const WIDE: (f32, f32) = (1600.0, 960.0);
 pub const TITLE: &str = "Fix the login flow";
 pub const MODEL: &str = "claude-sonnet";
-// The least side of anything pressable on a phone, whatever the brand's
-// density.
-pub const TOUCH: f32 = 44.0;
 
 pub struct SessionHost {
     pub brand: Embedded,
@@ -348,35 +348,6 @@ pub fn long(rows: usize) -> Convo {
     c
 }
 
-pub fn find(rt: &Runtime<SessionHost>, key: &str) -> ElementInfo {
-    rt.elements()
-        .into_iter()
-        .find(|e| e.key.as_deref() == Some(key) && !e.exiting)
-        .unwrap_or_else(|| panic!("no element keyed {key}"))
-}
-
-pub fn has(rt: &Runtime<SessionHost>, key: &str) -> bool {
-    rt.elements()
-        .iter()
-        .any(|e| e.key.as_deref() == Some(key) && !e.exiting)
-}
-
-pub fn assert_labelled(rt: &Runtime<SessionHost>) {
-    for e in rt
-        .elements()
-        .into_iter()
-        .filter(|e| e.focusable && !e.exiting)
-    {
-        assert!(!e.role.is_empty(), "{:?} has no role", e.key);
-        assert!(
-            e.label.as_deref().is_some_and(|l| !l.is_empty()),
-            "{:?} at {} has no label",
-            e.key,
-            e.path
-        );
-    }
-}
-
 // On a phone every pressable meets the touch target on both sides, in
 // every brand: a brand's density may shrink the drawing, never the target.
 pub fn assert_targets(rt: &Runtime<SessionHost>, t: &Tokens) {
@@ -398,20 +369,4 @@ pub fn assert_targets(rt: &Runtime<SessionHost>, t: &Tokens) {
             e.rect[3]
         );
     }
-}
-
-pub fn assert_still(rt: &Runtime<SessionHost>) {
-    let moving: Vec<_> = rt
-        .elements()
-        .into_iter()
-        // Why: a skeleton's sheen is its loop, meant to move from the start.
-        .filter(|e| {
-            e.moving && e.loop_phase.is_none() && !e.path.contains("/sheen")
-            // The ambient wash of the splash and the empty session drifts
-            // by design (05-native-feel section 4).
-            && !e.path.contains("ambient-wash")
-        })
-        .map(|e| e.path)
-        .collect();
-    assert!(moving.is_empty(), "moving on the first frame: {moving:?}");
 }

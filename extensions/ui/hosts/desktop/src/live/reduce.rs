@@ -182,7 +182,7 @@ impl LiveApp {
         };
         self.list_failed = None;
         self.sessions.replace(roots, children);
-        self.tabs.retain(|id| self.sessions.contains(id));
+        self.opened.retain(|id| self.sessions.contains(id));
         if let Some(id) = self.restore.take().filter(|id| self.sessions.contains(id)) {
             self.select(id);
         }

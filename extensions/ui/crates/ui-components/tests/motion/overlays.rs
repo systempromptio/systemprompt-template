@@ -8,7 +8,7 @@ use systemprompt_ui_components::theme::rune::{Cx, El, Key, col, text};
 use systemprompt_ui_components::theme::rune_kit::root;
 use systemprompt_ui_components::tooltip::Tooltip;
 
-use crate::{edge_step, info, press_key, record, runtime, tap, tokens, track};
+use crate::{edge_step, info, press_key, record, runtime, scheme_tokens, tap, track};
 
 #[derive(Default, Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Which {
@@ -35,7 +35,7 @@ pub const ALL: [(Which, &str, &str); 5] = [
 ];
 
 pub fn view(s: &State, cx: &mut Cx<State>) -> El {
-    let t = tokens(cx);
+    let t = scheme_tokens(cx);
     let trigger = ButtonProps::new("opener", "Open").view(t, |s: &mut State| s.open = !s.open);
     let mut layer = Vec::new();
     let el = match s.which {

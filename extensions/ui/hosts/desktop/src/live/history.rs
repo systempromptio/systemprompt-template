@@ -117,7 +117,7 @@ impl LiveApp {
 
     fn shows(&self, route: &Route) -> bool {
         match route {
-            Route::Session(Some(id)) => self.sessions.contains(id) || self.tabs.contains(id),
+            Route::Session(Some(id)) => self.sessions.contains(id) || self.opened.contains(id),
             Route::Destination(id) => self
                 .destinations()
                 .iter()

@@ -9,8 +9,8 @@ use systemprompt_ui_views::drive::{
 };
 use systemprompt_ui_views::frame::SizeClass;
 
-use crate::library_support::fixture::{self, entries, markdown, opened};
-use crate::library_support::tokens;
+use crate::views_support::fixture::{self, entries, markdown, opened};
+use crate::views_support::tokens;
 
 pub struct DriveApp {
     pub brand: Embedded,

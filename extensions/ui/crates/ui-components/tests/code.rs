@@ -8,14 +8,10 @@ use systemprompt_ui_components::code::CodeBlock;
 use systemprompt_ui_components::theme::rune::{
     Cx, El, Env, Key, KeyEvent, Runtime, clipboard, col,
 };
-use systemprompt_ui_components::theme::{Embedded, Tokens, UiTheme};
+use systemprompt_ui_tour::probe::{field, has_state, scheme_tokens, walk};
 
 const SIZE: (f32, f32) = (720.0, 540.0);
 const STEP: f64 = 1.0 / 60.0;
-
-fn tokens<S: 'static>(cx: &Cx<S>) -> &'static Tokens {
-    UiTheme::embedded(Embedded::Systemprompt).tokens(cx.system_dark())
-}
 
 fn runtime<S: 'static>(dark: bool, state: S, view: fn(&S, &mut Cx<S>) -> El) -> Runtime<S> {
     let mut rt = Runtime::new(state, view, SIZE, Env::new(dark, 2.0));
@@ -37,26 +33,6 @@ fn tab<S: 'static>(rt: &mut Runtime<S>) -> Option<String> {
         .into_iter()
         .find(|e| e.focused)
         .and_then(|e| e.key)
-}
-
-fn walk<'a>(v: &'a Value, hit: &dyn Fn(&Value) -> bool) -> Option<&'a Value> {
-    if hit(v) {
-        return Some(v);
-    }
-    v.get("children")?
-        .as_array()?
-        .iter()
-        .find_map(|c| walk(c, hit))
-}
-
-fn field<'a>(n: &'a Value, name: &str) -> Option<&'a str> {
-    n.get(name).and_then(Value::as_str)
-}
-
-fn has(n: &Value, state: &str) -> bool {
-    n.get("states")
-        .and_then(Value::as_array)
-        .is_some_and(|a| a.iter().any(|s| s == state))
 }
 
 fn named<'a>(v: &'a Value, name: &str) -> &'a Value {
@@ -90,7 +66,7 @@ struct State {
 }
 
 fn view(s: &State, cx: &mut Cx<State>) -> El {
-    let t = tokens(cx);
+    let t = scheme_tokens(cx);
     let mark = |s: &mut State| {
         s.copied = true;
         s.copies += 1;
@@ -138,9 +114,9 @@ fn the_copy_button_exposes_rest_copied_and_disabled() {
     let copy = walk(&tree, &|n| field(n, "key") == Some("rust-copy")).expect("copy button");
     assert_eq!(field(copy, "role"), Some("button"));
     assert_eq!(field(copy, "name"), Some("Copy code"));
-    assert!(has(copy, "unchecked"));
+    assert!(has_state(copy, "unchecked"));
     let off = walk(&tree, &|n| field(n, "key") == Some("plain-copy")).expect("disabled copy");
-    assert!(has(off, "disabled"), "{off:#}");
+    assert!(has_state(off, "disabled"), "{off:#}");
 
     let board = clipboard::memory();
     rt.use_clipboard(&board);
@@ -152,7 +128,7 @@ fn the_copy_button_exposes_rest_copied_and_disabled() {
     );
     let tree = rt.accessibility_json();
     let done = named(&tree, "Copied");
-    assert!(has(done, "checked"), "{done:#}");
+    assert!(has_state(done, "checked"), "{done:#}");
 }
 
 #[test]
@@ -174,7 +150,7 @@ fn a_disabled_copy_does_nothing_and_is_not_a_tab_stop() {
 const LONG: &str = "let a_rather_long_name = some_function(with_many, arguments, that_run, well_past, the_width, of_the_block, at_this_size, and_more, and_more_again);";
 
 fn wraps(_: &(), cx: &mut Cx<()>) -> El {
-    let t = tokens(cx);
+    let t = scheme_tokens(cx);
     col()
         .child(
             CodeBlock::new("wrapped", LONG)

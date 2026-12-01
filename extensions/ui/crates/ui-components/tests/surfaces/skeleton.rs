@@ -1,13 +1,13 @@
 use systemprompt_ui_components::skeleton::Skeleton;
 use systemprompt_ui_components::theme::rune::{Cx, El, col};
 
-use crate::{busy, field, node, runtime, settle, tokens};
+use crate::{busy, field, node, runtime, scheme_tokens, settle};
 
 fn view(_: &(), cx: &mut Cx<()>) -> El {
     col().child(
         Skeleton::new("loading", "Loading sessions")
             .lines(3)
-            .build(tokens(cx)),
+            .build(scheme_tokens(cx)),
     )
 }
 
@@ -20,7 +20,7 @@ fn a_skeleton_is_a_busy_named_status_with_hidden_lines() {
     assert_eq!(field(loading, "name"), Some("Loading sessions"));
     assert!(busy(&rt, "loading"));
     assert!(
-        crate::find(&tree, "line-0").is_none(),
+        crate::keyed_node(&tree, "line-0").is_none(),
         "the lines are not read out"
     );
     assert_eq!(

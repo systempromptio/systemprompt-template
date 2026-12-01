@@ -3,10 +3,10 @@ use systemprompt_ui_components::surface::{
 };
 use systemprompt_ui_components::theme::rune::{Cx, El, col, text};
 
-use crate::{field, node, runtime, tokens};
+use crate::{field, node, runtime, scheme_tokens};
 
 fn view(_: &(), cx: &mut Cx<()>) -> El {
-    let t = tokens(cx);
+    let t = scheme_tokens(cx);
     col()
         .gap(t.layout.space.md)
         .child(
@@ -27,7 +27,7 @@ fn a_labelled_surface_is_a_named_group_and_the_mark_is_decoration() {
     assert_eq!(field(panel, "role"), Some("group"), "{panel:#}");
     assert_eq!(field(panel, "name"), Some("Usage"));
     assert!(
-        crate::find(&tree, "mark").is_none(),
+        crate::keyed_node(&tree, "mark").is_none(),
         "the brand mark is hidden from readers"
     );
 }

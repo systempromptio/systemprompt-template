@@ -3,7 +3,7 @@ use systemprompt_ui_components::theme::rune::motion_gate::{self, AllowRow, Job, 
 use systemprompt_ui_components::theme::rune::{Cx, El, col, text};
 use systemprompt_ui_components::theme::rune_kit::root;
 
-use crate::{info, record, runtime, tokens, track};
+use crate::{info, record, runtime, scheme_tokens, track};
 
 #[derive(Default)]
 struct State {
@@ -11,7 +11,7 @@ struct State {
 }
 
 fn view(s: &State, cx: &mut Cx<State>) -> El {
-    let t = tokens(cx);
+    let t = scheme_tokens(cx);
     let mut layer = Vec::new();
     Drawer::new("sidebar", "Sessions")
         .bind(|s: &mut State| &mut s.drawer)

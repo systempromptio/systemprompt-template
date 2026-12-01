@@ -32,13 +32,13 @@ fn a_chosen_item_runs_its_intent_and_closes_the_bar() {
 #[test]
 fn close_tab_acts_on_the_open_tab_and_waits_without_one() {
     let mut app = signed_in();
-    let tabs = app.tabs.clone();
-    menubar::choose(&mut app, "menu-CloseTab");
-    assert_eq!(app.tabs, tabs, "with no tab open the item does nothing");
+    let tabs = app.opened.clone();
+    menubar::choose(&mut app, "menu-CloseSession");
+    assert_eq!(app.opened, tabs, "with no tab open the item does nothing");
     intents::frame(&mut app, FrameIntent::SelectSession(session(4)));
-    assert!(app.tabs.contains(&session(4)));
-    menubar::choose(&mut app, "menu-CloseTab");
-    assert!(!app.tabs.contains(&session(4)));
+    assert!(app.opened.contains(&session(4)));
+    menubar::choose(&mut app, "menu-CloseSession");
+    assert!(!app.opened.contains(&session(4)));
 }
 
 #[test]

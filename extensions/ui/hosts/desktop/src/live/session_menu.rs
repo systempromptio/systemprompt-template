@@ -110,7 +110,7 @@ impl LiveApp {
         self.sessions.remove(id);
         self.statuses.remove(id);
         self.expanded.remove(id);
-        self.close_tab(id);
+        self.close_session(id);
         if self.current() == Some(id) {
             self.open = None;
             self.reset_talk();

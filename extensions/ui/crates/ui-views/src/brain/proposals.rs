@@ -20,7 +20,7 @@ use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography;
 
 use super::bindings::{ACCEPT_KEY, REJECT_KEY};
-use super::model::{ProposalCard, ProposalQueue};
+use super::model::{MemoryProposal, ProposalQueue};
 use super::{BrainIntent, Dispatch, strings};
 use crate::drive::{ago_words, touch_target};
 use crate::transcript::{RowRef, explain};
@@ -91,7 +91,7 @@ pub(super) fn queue<S: 'static>(
 fn one<S: 'static>(
     t: &Tokens,
     queue: &ProposalQueue,
-    card: &ProposalCard,
+    card: &MemoryProposal,
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {

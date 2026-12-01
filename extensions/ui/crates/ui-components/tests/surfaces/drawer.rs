@@ -3,7 +3,7 @@ use systemprompt_ui_components::drawer::{Drawer, DrawerSide, DrawerState};
 use systemprompt_ui_components::theme::rune::{Cx, El, Key, col, text};
 use systemprompt_ui_components::theme::rune_kit::root;
 
-use crate::{by_role, field, focused, has, key, node, runtime, settle, tokens};
+use crate::{by_role, field, focused, has_state, key, node, runtime, scheme_tokens, settle};
 
 #[derive(Default)]
 pub struct DrawerHost {
@@ -12,7 +12,7 @@ pub struct DrawerHost {
 }
 
 pub fn view(s: &DrawerHost, cx: &mut Cx<DrawerHost>) -> El {
-    let t = tokens(cx);
+    let t = scheme_tokens(cx);
     let opener =
         ButtonProps::new("opener", "Sessions").view(t, |s: &mut DrawerHost| s.drawer.toggle());
     let mut layer = Vec::new();
@@ -47,7 +47,7 @@ fn open_it_traps_focus_and_escape_returns_focus_to_the_opener() {
     let d = node(&tree, "sidebar-drawer");
     assert_eq!(field(d, "role"), Some("dialog"));
     assert_eq!(field(d, "name"), Some("Sessions"));
-    assert!(has(d, "modal"), "{d:#}");
+    assert!(has_state(d, "modal"), "{d:#}");
     for _ in 0..4 {
         key(&mut rt, Key::Tab);
         assert_eq!(

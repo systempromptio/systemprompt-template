@@ -9,9 +9,9 @@ use systemprompt_ui_views::frame::{FrameIntent, PANE_DETAILS, SizeClass};
 
 use super::super::destinations::notifications::NoticeEvent;
 use super::super::destinations::{brain, drive, notifications, unread_count};
-use super::super::tour_states_inbox::{inbox_of, notice};
 use super::super::work::shows;
 use super::super::{Event, LiveApp, intents, layers};
+use super::inbox::{fed, inbox_of};
 use super::work_pane::open_session;
 
 fn admitting() -> LiveApp {
@@ -115,17 +115,11 @@ fn inbox_badge(app: &LiveApp) -> Option<Option<usize>> {
 fn the_inbox_tab_badge_is_the_unread_count_and_absent_at_zero() {
     let mut app = admitting();
     intents::frame(&mut app, FrameIntent::OpenDestination(drive::ID.to_owned()));
-    let two = vec![
-        notice(1, false).unwrap_or_else(|e| panic!("{e}")),
-        notice(2, false).unwrap_or_else(|e| panic!("{e}")),
-    ];
+    let two = vec![fed(1, false), fed(2, false)];
     app.on(Event::Notifications(NoticeEvent::Inbox(inbox_of(two))));
     assert_eq!(unread_count(&app), 2);
     assert_eq!(inbox_badge(&app), Some(Some(2)));
-    let read = vec![
-        notice(1, true).unwrap_or_else(|e| panic!("{e}")),
-        notice(2, true).unwrap_or_else(|e| panic!("{e}")),
-    ];
+    let read = vec![fed(1, true), fed(2, true)];
     app.on(Event::Notifications(NoticeEvent::Inbox(inbox_of(read))));
     assert_eq!(inbox_badge(&app), Some(None));
 }

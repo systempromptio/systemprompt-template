@@ -25,7 +25,7 @@ fn state<'a>(app: &'a LiveApp, destinations: &'a [Destination]) -> MenuBarState<
         history: frame::History {
             back: app.history.behind() > 0,
             forward: app.history.ahead() > 0,
-            reopen: app.can_reopen_tab(),
+            reopen: app.can_reopen(),
         },
         panels: Panels {
             sidebar: app.work.sidebar.open,

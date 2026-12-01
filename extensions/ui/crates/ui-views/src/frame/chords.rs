@@ -29,8 +29,8 @@ pub(super) fn chord_intent(
         FrameIntent::NewSession,
         FrameIntent::OpenProjectSwitcher,
         FrameIntent::OpenHome,
-        FrameIntent::PreviousTab,
-        FrameIntent::NextTab,
+        FrameIntent::PrevOpenSession,
+        FrameIntent::NextOpenSession,
         FrameIntent::GoBack,
         FrameIntent::GoForward,
         FrameIntent::PrevSession,
@@ -38,18 +38,18 @@ pub(super) fn chord_intent(
         FrameIntent::PrevUnseen,
         FrameIntent::NextUnseen,
         FrameIntent::SearchSessions,
-        FrameIntent::ReopenClosedTab,
+        FrameIntent::ReopenClosedSession,
         FrameIntent::ToggleFullscreen,
         FrameIntent::ZoomIn,
         FrameIntent::ZoomOut,
         FrameIntent::ZoomReset,
     ];
     let matches = |spec: &str| Chord::parse(spec).is_ok_and(|chord| chord.matches(ev));
-    let close = command("CloseTab").and_then(|c| c.keybind);
+    let close = command("CloseSession").and_then(|c| c.keybind);
     if let Some(id) = tab
         && close.is_some_and(matches)
     {
-        return Some(FrameIntent::CloseTab(id.clone()));
+        return Some(FrameIntent::CloseSession(id.clone()));
     }
     global
         .into_iter()

@@ -1,0 +1,5 @@
+# Temporary: the violations present when this gate landed (standards pass,
+# 2026-12). Fix one and delete its line; a line no hit uses fails the gate.
+src/live/update/policy.rs
+src/platform/desktop_entry_tests.rs
+src/platform/mod.rs

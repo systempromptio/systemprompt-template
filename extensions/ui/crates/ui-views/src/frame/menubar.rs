@@ -185,13 +185,13 @@ fn rows(menu: MenuId, mac: bool) -> Vec<MenuRow> {
         MenuId::File if mac => vec![
             Cmd("NewSession", words::NEW_SESSION),
             Sep,
-            Cmd("CloseTab", words::CLOSE_TAB),
+            Cmd("CloseSession", words::CLOSE_TAB),
         ],
         MenuId::File => vec![
             Cmd("NewSession", words::NEW_SESSION),
             Settings,
             Sep,
-            Cmd("CloseTab", words::CLOSE_TAB),
+            Cmd("CloseSession", words::CLOSE_TAB),
             Sep,
             Cmd("Quit", words::QUIT),
         ],
@@ -221,10 +221,10 @@ fn rows(menu: MenuId, mac: bool) -> Vec<MenuRow> {
             Destinations,
         ],
         MenuId::Window => vec![
-            Cmd("NextTab", words::NEXT_TAB),
-            Cmd("PreviousTab", words::PREVIOUS_TAB),
+            Cmd("NextOpenSession", words::NEXT_TAB),
+            Cmd("PrevOpenSession", words::PREVIOUS_TAB),
             Sep,
-            Cmd("ReopenClosedTab", words::REOPEN_CLOSED_TAB),
+            Cmd("ReopenClosedSession", words::REOPEN_CLOSED_TAB),
         ],
         MenuId::Help if mac => Vec::new(),
         MenuId::Help => vec![

@@ -1,0 +1,28 @@
+# Temporary: the violations present when this gate landed (standards pass,
+# 2026-12). Fix one and delete its line; a line no hit uses fails the gate.
+src/cli.rs
+src/live/account.rs
+src/live/app_commands.rs
+src/live/attachments.rs
+src/live/composer.rs
+src/live/destinations/notice_intents.rs
+src/live/destinations/notifications.rs
+src/live/edits/run.rs
+src/live/effect.rs
+src/live/extension_prefs.rs
+src/live/key_trust.rs
+src/live/launch.rs
+src/live/layout.rs
+src/live/listing.rs
+src/live/offers.rs
+src/live/reduce.rs
+src/live/runner.rs
+src/live/services.rs
+src/live/session_menu.rs
+src/live/update/run.rs
+src/live/work/effects.rs
+src/live_window.rs
+src/main.rs
+src/platform/linux.rs
+src/platform/mod.rs
+src/start_failure.rs

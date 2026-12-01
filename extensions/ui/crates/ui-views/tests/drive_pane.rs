@@ -7,7 +7,7 @@ use systemprompt_ui_views::drive::{drive_page, entry_key};
 use systemprompt_ui_views::frame::SizeClass;
 
 use crate::drive_host::{DriveApp, HOST};
-use crate::library_support::{BRAND, find, run};
+use crate::views_support::{BRAND, find, run};
 
 const PANE: f32 = 320.0;
 

@@ -12,6 +12,7 @@ pub mod expect;
 pub mod files;
 pub mod layout;
 pub mod native;
+pub mod probe;
 pub mod rules;
 pub mod script;
 pub mod tree;

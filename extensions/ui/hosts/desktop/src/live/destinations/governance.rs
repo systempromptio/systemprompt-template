@@ -217,7 +217,7 @@ impl GovernanceState {
     }
 }
 
-pub(crate) fn admission(app: &LiveApp) -> DestinationAdmission {
+pub fn admission(app: &LiveApp) -> DestinationAdmission {
     app.admissions
         .model()
         .entries
@@ -254,7 +254,7 @@ pub fn entry(app: &LiveApp) -> Option<Destination> {
     })
 }
 
-pub(crate) fn line(app: &LiveApp) -> LiveLine {
+pub fn line(app: &LiveApp) -> LiveLine {
     let active = app.active_instance();
     let scope = app.project.as_deref().map_or_else(
         || NO_PROJECT.to_owned(),

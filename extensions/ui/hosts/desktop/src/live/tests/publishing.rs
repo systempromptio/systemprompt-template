@@ -83,7 +83,7 @@ fn closing_the_last_tab_of_an_idle_session_drops_it() {
     let mut app = admitted();
     intents::frame(&mut app, FrameIntent::SelectSession(session(3)));
     app.take_effects();
-    app.close_tab(&session(3));
+    app.close_session(&session(3));
     assert_eq!(
         publishing(&app.take_effects()),
         vec![PublishingEffect::Detach(session(3))]
@@ -97,7 +97,7 @@ fn a_running_session_stays_published_after_its_tab_closes() {
     intents::frame(&mut app, FrameIntent::SelectSession(session(4)));
     app.take_effects();
     app.statuses.insert(session(4), RunStatus::Busy);
-    app.close_tab(&session(4));
+    app.close_session(&session(4));
     assert!(publishing(&app.take_effects()).is_empty());
     app.statuses.insert(session(4), RunStatus::Idle);
     assert_eq!(

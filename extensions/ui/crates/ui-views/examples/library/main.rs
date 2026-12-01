@@ -5,7 +5,7 @@
 //! The size class follows the width `--size` gives. Every other flag goes
 //! to Rune's tooling parser, as the desktop host does.
 
-#[path = "../../tests/library_support/fixture.rs"]
+#[path = "../../tests/views_support/fixture.rs"]
 mod fixture;
 // Why: the frame example's state is the one sidebar fixture every group's
 // example draws; this one reads only its sessions and size statics.

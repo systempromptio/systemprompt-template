@@ -2,7 +2,7 @@ use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::theme::rune::motion_gate::{self, AllowRow, Job, Run};
 use systemprompt_ui_components::theme::rune::{Cx, El, col};
 
-use crate::{record, tokens};
+use crate::{record, scheme_tokens};
 
 // A send action that is the quiet disabled box with no draft and the filled
 // primary with one, as a composer draws it.
@@ -12,7 +12,7 @@ struct Draft {
 }
 
 fn view(s: &Draft, cx: &mut Cx<Draft>) -> El {
-    let t = tokens(cx);
+    let t = scheme_tokens(cx);
     let kind = if s.ready {
         ButtonKind::Primary
     } else {

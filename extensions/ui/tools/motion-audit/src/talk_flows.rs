@@ -2,8 +2,8 @@
 //! streamed reply's rows appended, a tool row disclosed and a held call's
 //! request answered. Each is reversed part of the way through.
 
-use systemprompt_ui_desktop::frame_app::session::apply_d;
-use systemprompt_ui_desktop::frame_app::{Conversation, FrameApp, seed_talk, talks, view};
+use systemprompt_ui_desktop_tour::frame_app::session::apply_d;
+use systemprompt_ui_desktop_tour::frame_app::{Conversation, FrameApp, seed_talk, talks, view};
 use systemprompt_ui_views::docks::{DockIntent, DockRequest};
 use systemprompt_ui_views::transcript::{RowRef, TranscriptIntent};
 

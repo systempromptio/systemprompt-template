@@ -1,6 +1,8 @@
 // Shared by the frame tests: a small host that holds the core models, applies
 // the intents a press sends, and draws one part of the frame or all of it.
 
+#![allow(unused_imports, reason = "each frame test uses its own part")]
+
 use std::path::PathBuf;
 
 use systemprompt_screens::destinations::{DestinationAdmission, NotAdmittedReason};
@@ -23,6 +25,10 @@ use systemprompt_ui_views::frame::{
     SizeClass, TitleBarStatus, admission_reason, frame, session_header, sidebar, titlebar,
 };
 
+pub use systemprompt_ui_tour::probe::{
+    TOUCH, assert_focus_in_visual_order, assert_labelled, assert_still, find, has, matrix,
+};
+use systemprompt_ui_tour::probe::{has_state, keyed_node};
 pub use systemprompt_ui_views::components::theme::rune::motion_gate::Run;
 
 pub const BRAND: Embedded = Embedded::Systemprompt;
@@ -33,8 +39,6 @@ const SIGN_IN: &str = "Sign in";
 const PANE: &str = "Working pane";
 const COMPOSER: &str = "Composer";
 pub const WIDE: (f32, f32) = (1440.0, 900.0);
-// The touch target a compact width takes whatever the theme declares.
-pub const TOUCH: f32 = 44.0;
 pub const LONG: &str =
     "A session title long enough that no sidebar or header could ever show all of it on one line";
 
@@ -436,33 +440,12 @@ pub fn run(host: Host, view: View, size: (f32, f32)) -> Runtime<Host> {
     rt
 }
 
-// Every brand in light and dark.
-pub fn matrix() -> impl Iterator<Item = (Embedded, bool)> {
-    Embedded::ALL
-        .into_iter()
-        .flat_map(|brand| [(brand, false), (brand, true)])
-}
-
-pub fn find(rt: &Runtime<Host>, key: &str) -> ElementInfo {
-    let all = rt.elements();
-    all.iter()
-        .find(|e| e.key.as_deref() == Some(key) && !e.exiting)
-        .cloned()
-        .unwrap_or_else(|| panic!("no element keyed {key}"))
-}
-
 // The element whose tree path ends with `suffix`, for keys that repeat.
 pub fn at(rt: &Runtime<Host>, suffix: &str) -> ElementInfo {
     rt.elements()
         .into_iter()
         .find(|e| e.path.ends_with(suffix) && !e.exiting)
         .unwrap_or_else(|| panic!("no element at {suffix}"))
-}
-
-pub fn has(rt: &Runtime<Host>, key: &str) -> bool {
-    rt.elements()
-        .iter()
-        .any(|e| e.key.as_deref() == Some(key) && !e.exiting)
 }
 
 pub fn height(e: &ElementInfo) -> f32 {
@@ -473,55 +456,6 @@ pub fn width(e: &ElementInfo) -> f32 {
     e.rect[2]
 }
 
-// Every focusable element in tree order must also be in reading order: top
-// to bottom, then leading to trailing within a line.
-pub fn assert_focus_in_visual_order(rt: &Runtime<Host>) {
-    let stops: Vec<ElementInfo> = rt
-        .elements()
-        .into_iter()
-        .filter(|e| e.focusable && !e.exiting)
-        .collect();
-    for pair in stops.windows(2) {
-        let (a, b) = (&pair[0], &pair[1]);
-        let same_line = (a.rect[1] - b.rect[1]).abs() < height(a).min(height(b)) / 2.0;
-        let in_order = if same_line {
-            a.rect[0] <= b.rect[0]
-        } else {
-            a.rect[1] < b.rect[1]
-        };
-        assert!(
-            in_order,
-            "focus goes from {:?} to {:?} against the reading order",
-            a.key, b.key
-        );
-    }
-}
-
-// Every interactive element has a role and a label.
-pub fn assert_labelled(rt: &Runtime<Host>) {
-    for e in rt.elements().into_iter().filter(|e| e.focusable) {
-        assert!(!e.role.is_empty(), "{:?} has no role", e.key);
-        assert!(
-            e.label.as_deref().is_some_and(|l| !l.is_empty()),
-            "{:?} has no label",
-            e.key
-        );
-    }
-}
-
-// Nothing animates on the first frame.
-pub fn assert_still(rt: &Runtime<Host>) {
-    // Loops (the running pulse) are meant to move from the start.
-    let moving: Vec<_> = rt
-        .elements()
-        .into_iter()
-        // The ambient wash drifts by design (05-native-feel section 4).
-        .filter(|e| e.moving && e.loop_phase.is_none() && !e.path.contains("ambient-wash"))
-        .map(|e| e.path)
-        .collect();
-    assert!(moving.is_empty(), "moving on the first frame: {moving:?}");
-}
-
 pub const FAILED: SyncLine = SyncLine::Failed {
     kind: SyncFailure::Unreachable,
     ago: Ago::JustNow,
@@ -530,26 +464,11 @@ pub const FAILED: SyncLine = SyncLine::Failed {
 // Whether the node keyed `key` in the accessibility tree is checked:
 // `None` when it carries neither state.
 pub fn checked(rt: &Runtime<Host>, key: &str) -> Option<bool> {
-    fn node<'a>(v: &'a serde_json::Value, key: &str) -> Option<&'a serde_json::Value> {
-        if v.get("key").and_then(serde_json::Value::as_str) == Some(key) {
-            return Some(v);
-        }
-        v.get("children")?
-            .as_array()?
-            .iter()
-            .find_map(|c| node(c, key))
-    }
     let tree = rt.accessibility_json();
-    let states = node(&tree, key)
-        .unwrap_or_else(|| panic!("no node keyed {key}"))
-        .get("states")
-        .and_then(serde_json::Value::as_array)
-        .cloned()
-        .unwrap_or_default();
-    let has = |s: &str| states.iter().any(|v| v.as_str() == Some(s));
-    if has("checked") {
+    let node = keyed_node(&tree, key).unwrap_or_else(|| panic!("no node keyed {key}"));
+    if has_state(node, "checked") {
         Some(true)
-    } else if has("unchecked") {
+    } else if has_state(node, "unchecked") {
         Some(false)
     } else {
         None

@@ -5,7 +5,7 @@
 //! a side column resized. A width change is the only motion they may show;
 //! each is reversed part of the way through.
 
-use systemprompt_ui_desktop::frame_app::{self, FrameApp, TourCell, apply, seed, view};
+use systemprompt_ui_desktop_tour::frame_app::{self, FrameApp, TourCell, apply, seed, view};
 use systemprompt_ui_tour::cell::{COMPACT, WIDE};
 use systemprompt_ui_views::components::theme::{Embedded, UiTheme};
 use systemprompt_ui_views::frame::FrameIntent;

@@ -1,0 +1,29 @@
+# Temporary: the violations present when this gate landed (standards pass,
+# 2026-12). Fix one and delete its line; a line no hit uses fails the gate.
+src/expect.rs
+src/layout.rs
+src/native/chrome.rs
+src/native/fonts.rs
+src/native/loops.rs
+src/native/measure.rs
+src/native/metrics.rs
+src/native/mod.rs
+src/native/popups.rs
+src/native/signature.rs
+src/native/still.rs
+src/native/surface.rs
+src/rules/aligned_start.rs
+src/rules/below.rs
+src/rules/focus_restored.rs
+src/rules/focus_trapped.rs
+src/rules/focused.rs
+src/rules/in_viewport.rs
+src/rules/inset.rs
+src/rules/larger_text.rs
+src/rules/min_size.rs
+src/rules/mod.rs
+src/rules/no_overflow.rs
+src/rules/not_truncated.rs
+src/rules/one_primary.rs
+src/rules/row_height.rs
+src/rules/rows_visible.rs
