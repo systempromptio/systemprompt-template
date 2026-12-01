@@ -1,5 +1,8 @@
 [
  {"wait":"new-session","timeout":30},
  {"sleep":2},
- {"if":"unavailable-notifications","then":[{"shot":"01-unavailable"}],"else":[{"if":"destination-notifications","then":[{"tap":"destination-notifications"},{"until":"destination","is":"notifications","timeout":15},{"wait":"inbox"},{"sleep":1.5},{"if":"notice-*","timeout":5,"then":[{"shot":"02-inbox"},{"if":"mark-all","then":[{"tap":"mark-all"},{"sleep":1.2},{"shot":"03-marked-read"}]}],"else":[{"shot":"02-inbox-empty"}]},{"tap":"home"},{"wait":"home-page"}],"else":[{"shot":"01-not-listed"}]}]}
+ {"tap":"home"},
+ {"wait":"home-page"},
+ {"sleep":0.8},
+ {"if":"destination-notifications","timeout":5,"then":[{"if":"unavailable-notifications","then":[{"shot":"01-unavailable"}],"else":[{"tap":"destination-notifications"},{"until":"destination","is":"notifications","timeout":15},{"wait":"inbox"},{"sleep":1.5},{"if":"notice-*","timeout":5,"then":[{"shot":"02-inbox"},{"if":"mark-all","then":[{"tap":"mark-all"},{"sleep":1.2},{"shot":"03-marked-read"}]}],"else":[{"shot":"02-inbox-empty"}]},{"tap":"home"},{"wait":"home-page"}]}],"else":[{"wait":"destination-notifications","timeout":1}]}
 ]

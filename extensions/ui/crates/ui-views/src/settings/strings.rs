@@ -219,7 +219,7 @@ pub fn server_state(state: &ServerState) -> String {
         ServerState::Connecting => "Connecting".to_owned(),
         ServerState::Connected { tools: 1 } => "Connected, 1 tool".to_owned(),
         ServerState::Connected { tools } => format!("Connected, {tools} tools"),
-        ServerState::Failed { .. } => "Failed".to_owned(),
+        ServerState::Failed { .. } => "Could not start".to_owned(),
         ServerState::NeedsSignIn => "Needs sign-in".to_owned(),
         ServerState::Disabled => "Turned off".to_owned(),
     }

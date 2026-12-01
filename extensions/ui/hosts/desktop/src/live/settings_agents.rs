@@ -9,6 +9,8 @@
 
 use std::path::{Path, PathBuf};
 
+// JSON: the engine's settings writer takes the file's own JSON value, so
+// the default agent's name crosses that boundary as one.
 use serde_json::Value;
 use systemprompt_engine::config::{AgentDef, Layout, Loaded, Origin, Paths, Skill, update_global_setting};
 use systemprompt_engine::run::Engine;

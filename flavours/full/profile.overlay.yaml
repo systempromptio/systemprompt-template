@@ -1,3 +1,6 @@
 # Profile keys this flavour sets on top of what `admin setup` writes.
-# `full` runs the profile exactly as setup authors it, so it sets none.
-{}
+# full is the flavour the desktop harness signs in to, and core refuses every
+# device-reported session upload unless the profile admits them, so full turns
+# device session publishing on.
+device_sessions:
+  admit: true

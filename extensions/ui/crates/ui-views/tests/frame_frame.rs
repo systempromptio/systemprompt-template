@@ -7,7 +7,8 @@ use systemprompt_ui_views::components::theme::rune::{
     ElementInfo, Key, KeyEvent, Mods, Runtime, TouchPhase,
 };
 use systemprompt_ui_views::frame::{
-    FrameIntent, FrameOffers, SizeClass, frame_commands, frame_key, palette_entries,
+    FrameIntent, FrameOffers, SessionMenuAction, SizeClass, frame_commands, frame_key,
+    palette_entries,
 };
 
 use crate::common::{
@@ -403,9 +404,22 @@ fn every_intent_has_a_binding_or_a_palette_entry() {
         FrameIntent::RetrySessions,
         FrameIntent::OpenHome,
         FrameIntent::SelectTab(id.clone()),
-        FrameIntent::CloseTab(id),
+        FrameIntent::CloseTab(id.clone()),
         FrameIntent::NextTab,
         FrameIntent::PreviousTab,
+        FrameIntent::SignOut,
+        FrameIntent::CloseOtherTabs(id.clone()),
+        FrameIntent::SessionAction(id, SessionMenuAction::Rename),
+        FrameIntent::ConfirmDelete,
+        FrameIntent::CancelDelete,
+        FrameIntent::OpenChange("src/main.rs".to_owned()),
+        FrameIntent::CloseChange,
+        FrameIntent::ExpandFold(0),
+        FrameIntent::ConfirmRevert,
+        FrameIntent::CancelRevert,
+        FrameIntent::Unrevert,
+        FrameIntent::ConfirmRename,
+        FrameIntent::CancelRename,
     ];
     let table = frame_commands();
     for intent in &all {

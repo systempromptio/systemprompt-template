@@ -1,5 +1,8 @@
 [
  {"wait":"new-session","timeout":30},
  {"sleep":2},
- {"if":"unavailable-brain","then":[{"shot":"01-unavailable"}],"else":[{"if":"destination-brain","then":[{"tap":"destination-brain"},{"until":"destination","is":"brain","timeout":15},{"wait":"brain"},{"sleep":1.5},{"if":"fact-*","timeout":5,"then":[{"shot":"02-facts"}],"else":[{"shot":"02-facts-empty"}]},{"tap":"filter-candidate"},{"sleep":1.2},{"shot":"03-filtered"},{"tap":"filter-candidate"},{"sleep":1.2},{"shot":"04-unfiltered"},{"tap":"home"},{"wait":"home-page"}],"else":[{"shot":"01-not-listed"}]}]}
+ {"tap":"home"},
+ {"wait":"home-page"},
+ {"sleep":0.8},
+ {"if":"destination-brain","timeout":5,"then":[{"if":"unavailable-brain","then":[{"shot":"01-unavailable"}],"else":[{"tap":"destination-brain"},{"until":"destination","is":"brain","timeout":15},{"wait":"brain"},{"sleep":1.5},{"if":"fact-*","timeout":5,"then":[{"shot":"02-facts"}],"else":[{"shot":"02-facts-empty"}]},{"tap":"filter-candidate"},{"sleep":1.2},{"shot":"03-filtered"},{"tap":"filter-candidate"},{"sleep":1.2},{"shot":"04-unfiltered"},{"tap":"home"},{"wait":"home-page"}]}],"else":[{"wait":"destination-brain","timeout":1}]}
 ]

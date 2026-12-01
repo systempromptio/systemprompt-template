@@ -60,7 +60,6 @@ pub fn log_line(folder: Option<&PathBuf>) -> String {
     )
 }
 
-/// What the failure window shows, and whether Quit was pressed.
 #[derive(Debug, Clone, Default)]
 struct Shown {
     sentence: String,
