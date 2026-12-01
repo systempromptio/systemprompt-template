@@ -76,6 +76,7 @@ systemprompt-ui-phone = { path = "crates/ui-phone" }
 systemprompt-harness = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "649e3c1a3438400660e37f938c33098ba1ec6d51", default-features = false, features = ["client-screens"] }
 systemprompt-engine = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "649e3c1a3438400660e37f938c33098ba1ec6d51", default-features = false }
 systemprompt-device = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "649e3c1a3438400660e37f938c33098ba1ec6d51", default-features = false }
+systemprompt-drive = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "649e3c1a3438400660e37f938c33098ba1ec6d51", default-features = false }
 systemprompt-traits = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "649e3c1a3438400660e37f938c33098ba1ec6d51" }
 # The plain screen models every view reads: the one core crate the views are
 # moving onto (blocker B1), so they build for a phone.
