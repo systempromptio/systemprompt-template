@@ -278,7 +278,9 @@ fn kit_motion() -> rune_kit::Motion {
         overlay: Spring::new(OVERLAY_IN, 0.0),
         disclosure: Spring::new(LAYOUT, 0.0),
         hover: Some((tone, tone)),
-        press: Some((tone, tone)),
+        // Why: a press is a deeper tone at once, on the desktop as on the
+        // phone (Material's touch feedback lands in a frame).
+        press: Some((Anim::INSTANT, Anim::INSTANT)),
     }
 }
 

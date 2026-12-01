@@ -54,7 +54,7 @@ pub fn pressable(t: &Tokens, el: El) -> El {
     let tone = enter(t, t.motion.fast);
     el.token_motion(Spring::NONE)
         .hover_motion(tone, tone)
-        .press_motion(tone, tone)
+        .press_motion(Anim::INSTANT, Anim::INSTANT)
 }
 
 // Why: a scrim only fades: in on `normal`, out on `fast`.
