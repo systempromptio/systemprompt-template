@@ -152,7 +152,6 @@ fn ended(snapshot: &ConversationSnapshot, lines: &[ChatLine]) -> Option<String> 
         .then(|| "The session ended without a reply.".to_owned())
 }
 
-/// The conversation as the chat screen draws it.
 #[must_use]
 pub fn conversation(snapshot: &ConversationSnapshot, agents: &[String]) -> ChatModel {
     let lines = lines(snapshot);
