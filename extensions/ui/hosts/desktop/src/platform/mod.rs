@@ -59,6 +59,7 @@ mod logging;
 mod render;
 mod tls;
 mod tray;
+pub mod window_frame;
 
 #[cfg(target_os = "linux")]
 mod desktop_entry;
