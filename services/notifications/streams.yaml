@@ -1,0 +1,17 @@
+# Notification streams. Core reads this directory itself
+# (notifications/{streams,rules,subscriptions}.yaml under the services root),
+# so these files are not listed in config/config.yaml's includes.
+#
+# A stream names who reads it (audience) and who may publish to it. An admin
+# publishes with POST /api/v1/notifications/streams/<id>/publish; every signed-in
+# device of an audience member receives the notice in its inbox.
+
+streams:
+  - id: instance-updates
+    name: "Instance updates"
+    description: "Notices from this instance's operators to everyone signed in to it."
+    audience: [everyone]
+    publishers: [role:admin]
+    attention:
+      default: human
+    retention_days: 30

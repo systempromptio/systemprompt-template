@@ -7,8 +7,9 @@
 # names it carries a `min_bridge_version` of at least 0.88.0. Turn it on for
 # a user with `systemprompt admin bridge enable-harness --user-id <user>`.
 #
-# `extensions` admits the harness's optional extensions: Drive, Brain and
-# Governance appear in the harness only when listed here. The discovery
+# `extensions` admits the harness's optional extensions: Drive, Brain,
+# Governance and the notifications inbox appear in the harness only when
+# listed here. The discovery
 # document and the signed manifest both carry this list.
 
 external_agents:
@@ -23,3 +24,4 @@ external_agents:
       - drive
       - brain
       - governance
+      - notifications

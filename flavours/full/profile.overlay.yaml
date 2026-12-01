@@ -1,6 +1,10 @@
 # Profile keys this flavour sets on top of what `admin setup` writes.
 # full is the flavour the desktop harness signs in to, and core refuses every
 # device-reported session upload unless the profile admits them, so full turns
-# device session publishing on.
+# device session publishing on. Brain is off unless the profile enables it and
+# its routes answer 404 while it is off, so full turns it on for the harness's
+# Brain page.
 device_sessions:
   admit: true
+brain:
+  enabled: true

@@ -1,0 +1,4 @@
+# Notification rules: adjust delivery when a match holds. None ship; a fork adds
+# its own. Shape: core's RuleDecl (id, name, priority, match, action).
+
+rules: []

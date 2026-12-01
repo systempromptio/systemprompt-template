@@ -1,0 +1,6 @@
+# Declared subscriptions: who follows which stream without asking.
+
+subscriptions:
+  - subject: everyone
+    target:
+      stream: instance-updates

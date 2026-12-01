@@ -20,6 +20,7 @@ services:
   - hooks
   - marketplaces
   - mcp
+  - notifications
   - plugins
   - scheduler
   - skills
