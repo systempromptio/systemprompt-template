@@ -72,10 +72,15 @@ pub fn intent(app: &mut LiveApp, intent: NotificationIntent) {
     tracing::debug!(surface = "notifications", intent = ?std::mem::discriminant(&intent), "a press reaches the host");
     match intent {
         NotificationIntent::Open(row) => {
-            let target = app.notices.find(&row).map(|n| subject(n, &app.sessions));
+            let notice = app.notices.find(&row);
+            // Why: a notice about nothing has nowhere to lead; pressing it
+            // marks it read and the inbox stays.
+            let plain = notice.is_some_and(|n| n.subjects.is_empty());
+            let target = notice.map(|n| subject(n, &app.sessions));
             mark(app, &row);
             match target {
                 Some(Subject::Session(id)) => app.select(id),
+                Some(Subject::Feed) if plain => {},
                 Some(Subject::Approval(_) | Subject::Document(_) | Subject::Feed) => app.notices.opening = Some(row),
                 None => {},
             }

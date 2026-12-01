@@ -30,6 +30,7 @@
  {"until":"section","is":"permissions","timeout":10},
  {"sleep":0.8},
  {"shot":"06-permissions"},
+ {"if":"rule-permission","timeout":3,"then":[{"tap":"rule-permission"},{"text":"bash"},{"tap":"rule-pattern"},{"text":"git status*"},{"sleep":0.5},{"shot":"06b-rule-typed"},{"tap":"rule-add"},{"sleep":2},{"shot":"06c-rule-added"}]},
  {"tap":"section-appearance"},
  {"until":"section","is":"appearance","timeout":10},
  {"wait":"scheme-2"},
