@@ -16,6 +16,7 @@ use super::{session, signed_in};
 
 const WINDOW: (f32, f32) = (1000.0, 800.0);
 const FIELD: &str = "dock-reason-call_1";
+const INPUT: &str = "dock-reason-call_1-input";
 
 fn giving_reason() -> Runtime<LiveApp> {
     let mut app = signed_in();
@@ -43,9 +44,20 @@ fn giving_reason() -> Runtime<LiveApp> {
             status: RunStatus::Busy,
         }),
     });
-    intents::dock(&mut app, DockIntent::OpenReason(RowRef("call_1".to_owned())));
-    app.take_effects();
+    intents::dock(
+        &mut app,
+        DockIntent::OpenReason(RowRef("call_1".to_owned())),
+    );
+    let effects = app.take_effects();
+    assert!(
+        effects
+            .iter()
+            .any(|e| matches!(e, Effect::FocusReason(key) if key == INPUT)),
+        "opening the stage asks for the field's focus: {effects:?}"
+    );
     let mut rt = capture::start(app, view::view, BRAND_SCHEME[0], WINDOW);
+    // Why: what the runner does with Effect::FocusReason.
+    rt.update(|_, tx| tx.focus_when_shown(INPUT, true));
     settle(&mut rt);
     rt
 }
@@ -93,7 +105,12 @@ fn the_reason_field_is_in_the_window_and_holds_focus() {
 #[test]
 fn enter_in_the_field_sends_the_denial_with_the_reason() {
     let mut rt = giving_reason();
-    rt.update(|app, _| *app.dock.text_mut("call_1") = TextEdit::new("Read .env.example instead"));
+    rt.update(|app, _| {
+        let edit = app.dock.text_mut("call_1");
+        let focused = edit.focused;
+        *edit = TextEdit::new("Read .env.example instead");
+        edit.focused = focused;
+    });
     rt.frame(1.0 / 60.0);
     key(&mut rt, Key::Enter);
     rt.update(|app, _| {

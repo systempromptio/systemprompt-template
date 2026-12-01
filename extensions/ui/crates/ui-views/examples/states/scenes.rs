@@ -2,7 +2,6 @@
 
 use std::sync::OnceLock;
 
-
 use systemprompt_ui_views::components::drawer::DrawerState;
 use systemprompt_ui_views::components::feedback::Tone;
 use systemprompt_ui_views::components::theme::rune::TextEdit;

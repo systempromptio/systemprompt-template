@@ -122,10 +122,16 @@ fn focus_edge(h: &Harness<Form>, field: &str) -> bool {
 #[test]
 fn a_click_marks_the_bottom_edge_and_draws_no_ring() {
     let mut h = Harness::new(form(None), view, false);
-    assert!(!focus_edge(&h, "email"), "a resting field has no focus edge");
+    assert!(
+        !focus_edge(&h, "email"),
+        "a resting field has no focus edge"
+    );
     h.click("email-input");
     assert!(h.rt.state.email.focused, "the click focused the field");
-    assert!(focus_edge(&h, "email"), "the focused field marks its bottom edge");
+    assert!(
+        focus_edge(&h, "email"),
+        "the focused field marks its bottom edge"
+    );
     assert!(!focus_edge(&h, "name"), "only the focused field is marked");
     assert!(!h.focus_visible("email"), "a click draws no keyboard ring");
 }

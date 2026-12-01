@@ -168,7 +168,7 @@ pub(super) fn decision_row<S: 'static>(
             .child(
                 typography::meta(t, size, strings::denial(&d.rule, d.source))
                     .key(format!("{key}-why"))
-                    .wrap()
+                    .truncate()
                     .w_full()
                     .a11y_hidden(),
             )

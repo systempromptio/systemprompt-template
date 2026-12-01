@@ -126,6 +126,9 @@ pub fn dock(app: &mut LiveApp, intent: DockIntent) {
     pressed("dock", &intent);
     let changed = app.dock.apply(&intent);
     match intent {
+        DockIntent::OpenReason(RowRef(call)) if changed => {
+            app.push(Effect::FocusReason(format!("dock-reason-{call}-input")));
+        },
         DockIntent::Answer(RowRef(call)) | DockIntent::Dismiss(RowRef(call)) if changed => {
             app.send_answer(&call);
         },

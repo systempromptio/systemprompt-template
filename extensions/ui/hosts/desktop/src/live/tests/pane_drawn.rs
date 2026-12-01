@@ -5,8 +5,8 @@
 
 use systemprompt_ui_tour::capture;
 use systemprompt_ui_tour::cell::BRAND_SCHEME;
-use systemprompt_ui_views::components::theme::rune::Runtime;
 use systemprompt_ui_views::components::theme::rune::motion_gate::Run;
+use systemprompt_ui_views::components::theme::rune::{Key, KeyEvent, Mods, Runtime};
 use systemprompt_ui_views::frame::FrameIntent;
 
 use super::super::{LiveApp, intents, view};
@@ -40,7 +40,10 @@ fn pressed_open(intent: FrameIntent) -> Runtime<LiveApp> {
     let mut rt = capture::start(app, view::view, BRAND_SCHEME[0], WINDOW);
     settle(&mut rt);
     assert!(!open(&mut rt), "the pane starts closed");
-    assert!(drawn(&rt, "column-pane").is_none(), "a closed pane draws no column");
+    assert!(
+        drawn(&rt, "column-pane").is_none(),
+        "a closed pane draws no column"
+    );
     Run::tap(&mut rt, "toggle-pane");
     settle(&mut rt);
     rt
@@ -71,5 +74,28 @@ fn the_pane_toggle_draws_the_pane_column_on_an_empty_session() {
 #[test]
 fn the_pane_toggle_draws_the_pane_column_beside_home() {
     let mut rt = pressed_open(FrameIntent::OpenHome);
+    assert_column(&mut rt);
+}
+
+// Why: the walk's 90-chrome opens the project switcher, closes it with
+// Escape and then presses the pane toggle; that press must still open it.
+#[test]
+fn the_pane_toggle_opens_the_pane_after_a_picker_closed_with_escape() {
+    let mut app = signed_in();
+    intents::frame(&mut app, FrameIntent::NewSession);
+    app.take_effects();
+    let mut rt = capture::start(app, view::view, BRAND_SCHEME[0], WINDOW);
+    settle(&mut rt);
+    Run::tap(&mut rt, "project-switcher");
+    settle(&mut rt);
+    assert!(drawn(&rt, "picker-panel").is_some(), "the switcher opens");
+    rt.key(KeyEvent {
+        key: Key::Escape,
+        mods: Mods::default(),
+    });
+    settle(&mut rt);
+    assert!(drawn(&rt, "picker-panel").is_none(), "Escape closes it");
+    Run::tap(&mut rt, "toggle-pane");
+    settle(&mut rt);
     assert_column(&mut rt);
 }

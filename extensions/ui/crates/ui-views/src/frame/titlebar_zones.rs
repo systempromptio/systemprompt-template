@@ -231,9 +231,8 @@ pub(super) fn trail<S: 'static>(
         (None, None) => trail,
     };
     let controls = status_controls(t, (model, status), update, (size, send), layer);
-    let fixed = controls.len()
-        + usize::from(status.palette.is_some())
-        + usize::from(status.pane.is_some());
+    let fixed =
+        controls.len() + usize::from(status.palette.is_some()) + usize::from(status.pane.is_some());
     if let Some(pane) = pane {
         let fit = pane_fit(t, &pane, (fixed, widths.pane), size);
         trail = trail.child(layers(

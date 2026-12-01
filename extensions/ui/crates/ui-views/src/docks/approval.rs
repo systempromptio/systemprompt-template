@@ -61,7 +61,7 @@ fn preview(t: &Tokens, size: SizeClass, a: &PendingApproval) -> El {
 // out of the stage. A held Enter never decides.
 fn reason<S: 'static>(t: &Tokens, a: &PendingApproval, host: DockHost<S>) -> El {
     let (lens, send) = (host.state, host.send);
-    let (edit_call, key_call) = (a.call.clone(), a.call.clone());
+    let (edit_call, key_call, submit_call) = (a.call.clone(), a.call.clone(), a.call.clone());
     TextFieldProps::new(format!("dock-reason-{}", a.call), strings::REASON)
         .labelless()
         .autofocus()
@@ -72,21 +72,34 @@ fn reason<S: 'static>(t: &Tokens, a: &PendingApproval, host: DockHost<S>) -> El 
             &a.reason,
             move |state: &mut S| lens(state).text_mut(&edit_call),
             move |input| {
-                input.on_key(move |state: &mut S, ev: &KeyEvent, tx: &mut Tx| {
-                    let row = RowRef(key_call.clone());
-                    match ev.key {
-                        Key::Escape => send(state, DockIntent::CancelReason(row)),
-                        Key::Enter if tx.key_repeat() => {},
-                        Key::Enter => {
-                            let feedback = lens(state)
-                                .approval(&key_call)
-                                .and_then(PendingApproval::feedback);
-                            send(state, DockIntent::Deny { row, feedback });
-                        },
-                        _ => return false,
-                    }
-                    true
-                })
+                input
+                    .on_key(move |state: &mut S, ev: &KeyEvent, tx: &mut Tx| {
+                        let row = RowRef(key_call.clone());
+                        match ev.key {
+                            Key::Escape => send(state, DockIntent::CancelReason(row)),
+                            Key::Enter if tx.key_repeat() => {},
+                            Key::Enter => {
+                                let feedback = lens(state)
+                                    .approval(&key_call)
+                                    .and_then(PendingApproval::feedback);
+                                send(state, DockIntent::Deny { row, feedback });
+                            },
+                            _ => return false,
+                        }
+                        true
+                    })
+                    // Why: a single-line field takes Return as its submit, so the
+                    // key handler never sees it; the submit sends the denial.
+                    .on_submit(move |state: &mut S, tx: &mut Tx| {
+                        if tx.key_repeat() {
+                            return;
+                        }
+                        let feedback = lens(state)
+                            .approval(&submit_call)
+                            .and_then(PendingApproval::feedback);
+                        let row = RowRef(submit_call.clone());
+                        send(state, DockIntent::Deny { row, feedback });
+                    })
             },
         )
 }

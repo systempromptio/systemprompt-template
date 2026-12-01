@@ -94,14 +94,14 @@ pub fn session_header_with<S: 'static>(
         let key = MenuPlace::Header.key(parts.session);
         let trigger = menu_trigger(t, &key, menu, size, false);
         line = line.child(session_menu_at(
-                t,
-                (MenuPlace::Header, parts.session),
-                trigger,
-                Vec::new(),
-                menu,
-                send,
-                layer,
-            ));
+            t,
+            (MenuPlace::Header, parts.session),
+            trigger,
+            Vec::new(),
+            menu,
+            send,
+            layer,
+        ));
     }
     line
 }

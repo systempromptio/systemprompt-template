@@ -6,7 +6,7 @@
 use std::collections::BTreeMap;
 
 use systemprompt_models::brain::FactStatus;
-use systemprompt_ui_views::brain::fact_key;
+use systemprompt_ui_views::brain::{fact_key, proposal_key};
 use systemprompt_ui_views::components::theme::rune::Cx;
 use systemprompt_ui_views::drive::{EntryKind, PreviewThreads, entry_key};
 use systemprompt_ui_views::frame::{PANE_DETAILS, PANE_LAYER};
@@ -34,6 +34,9 @@ pub(crate) fn row_keys(app: &LiveApp) -> Vec<String> {
     );
     if let Some(facts) = app.brain.listing.facts.ready() {
         keys.extend(facts.iter().map(|f| fact_key(f.id.as_str())));
+    }
+    if let Some(proposals) = app.brain.inbox.proposals.ready() {
+        keys.extend(proposals.iter().map(|p| proposal_key(p.id.as_str())));
     }
     if let Some(read) = &app.governance.read {
         for (layer, (_, rules)) in read.layers.iter().enumerate() {

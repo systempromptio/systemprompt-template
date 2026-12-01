@@ -560,7 +560,12 @@ fn the_reason_field_is_inside_the_dock_and_the_window() {
         let field = find(&rt, &key);
         let frame = find(&rt, FRAME_KEY);
         let window = [0.0, 0.0, size.0, size.1];
-        assert!(inside(field.rect, frame.rect), "{:?} in {:?}", field.rect, frame.rect);
+        assert!(
+            inside(field.rect, frame.rect),
+            "{:?} in {:?}",
+            field.rect,
+            frame.rect
+        );
         assert!(inside(field.rect, window), "{:?} in {size:?}", field.rect);
         assert_eq!(field.visible, field.rect, "nothing clips the field");
         assert!(focus_path(&rt).contains(&key), "the field holds focus");

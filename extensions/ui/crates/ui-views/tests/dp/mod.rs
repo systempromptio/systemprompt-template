@@ -27,7 +27,6 @@ use systemprompt_ui_views::transcript::{
     TranscriptHost, TranscriptIntent, TranscriptState, transcript,
 };
 
-
 pub const BRAND: Embedded = Embedded::Systemprompt;
 pub const PHONE: (f32, f32) = (390.0, 844.0);
 pub const DESKTOP: (f32, f32) = (1280.0, 800.0);

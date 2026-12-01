@@ -186,6 +186,9 @@ impl ServiceLink {
             Effect::FocusDock => self.handle.update(|_: &mut LiveApp, tx: &mut Tx| {
                 tx.focus_when_shown(DOCK_FOCUS, false);
             }),
+            Effect::FocusReason(key) => self.handle.update(move |_: &mut LiveApp, tx: &mut Tx| {
+                tx.focus_when_shown(key.clone(), true);
+            }),
             Effect::LoadModels => self.spawn(async move { Event::Models(s.engine.models()) }),
             Effect::Start {
                 directory,

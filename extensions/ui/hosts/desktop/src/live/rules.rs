@@ -17,7 +17,6 @@ use systemprompt_ui_views::governance::PolicySource;
 use systemprompt_ui_views::settings::{RuleRow, SaveState, validate};
 use systemprompt_ui_views::transcript::RowRef;
 
-use super::destinations::governance::GovernanceEffect;
 use super::settings::RULE_KEY;
 use super::{Effect, Event, LiveApp};
 

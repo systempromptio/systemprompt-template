@@ -50,7 +50,6 @@ pub(super) fn times(events: &[SessionEvent]) -> Times {
     times
 }
 
-
 // Why: a result is shown as the text it is, or as its JSON when it is not
 // text.
 pub(super) fn shown(result: &ToolCallResultPayload) -> String {

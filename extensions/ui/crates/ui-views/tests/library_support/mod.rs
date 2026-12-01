@@ -11,7 +11,6 @@ use systemprompt_ui_views::components::theme::rune::{
 use systemprompt_ui_views::components::theme::{Embedded, Tokens, UiTheme};
 use systemprompt_ui_views::frame::SizeClass;
 
-
 pub const BRAND: Embedded = Embedded::Systemprompt;
 pub const COMPACT: (f32, f32) = (390.0, 844.0);
 pub const REGULAR: (f32, f32) = (1280.0, 800.0);

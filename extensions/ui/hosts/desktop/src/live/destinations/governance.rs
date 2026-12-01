@@ -28,8 +28,8 @@ use systemprompt_ui_views::governance::{
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::{LiveApp, work};
-use super::governance_list::listed;
 pub use super::governance_intents::{follow_decided, intent, merged, read, run, show_decision};
+use super::governance_list::listed;
 
 pub const ID: &str = "governance";
 const LABEL: &str = "Governance";

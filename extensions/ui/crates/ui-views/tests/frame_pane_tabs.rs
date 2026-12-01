@@ -142,7 +142,10 @@ fn check(view: fn(&Host, &mut Cx<Host>) -> El, pane: f32) {
             .iter()
             .map(|key| FrameIntent::SelectLayer((*key).to_owned()))
             .collect();
-        assert_eq!(host.intents, want, "each press selects its tab at pane {pane}");
+        assert_eq!(
+            host.intents, want,
+            "each press selects its tab at pane {pane}"
+        );
     });
 }
 
