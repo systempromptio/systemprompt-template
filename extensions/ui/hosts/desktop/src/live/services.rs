@@ -41,8 +41,9 @@ use super::extension_services;
 use super::paths::LivePaths;
 use super::publishing_run::DevicePublishing;
 
-// Why: only the extensions this window wires end to end (N13).
-const WIRED: [SpExtensionRegistration; 5] = [
+// Why: only the extensions this window wires end to end (N13); a headless
+// command links the same set, so a run offers the tools the window does.
+pub(crate) const WIRED: [SpExtensionRegistration; 5] = [
     SpExtensionRegistration::of::<GovernanceExtension>(GovernanceExtension::ID),
     SpExtensionRegistration::of::<NotificationsExtension>(NotificationsExtension::ID),
     SpExtensionRegistration::of::<BrainExtension>(BRAIN_EXTENSION),
