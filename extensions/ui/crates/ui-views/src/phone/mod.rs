@@ -11,6 +11,7 @@
 //! stack, and at home the key goes unhandled so the system leaves the app.
 
 pub mod approvals;
+mod approvals_answers;
 mod approvals_card;
 mod approvals_model;
 #[cfg(test)]

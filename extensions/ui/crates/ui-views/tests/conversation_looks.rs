@@ -2,16 +2,16 @@
 // message on a quiet fill with the theme's small radius, its time revealed
 // on a desktop and always shown on a phone; the token count under a reply
 // revealed on hover and left out on a phone; a run of tool rows as one
-// group with varied durations; the approval card's sentence, subject,
-// keys in tooltips only, in-flight sizes and refusal at Compact; and at
-// Regular and Wide no pending card (the dock floats over the conversation)
-// and one quiet line once the request is answered. The reader's switches:
+// group with varied durations; a pending request never drawn under the
+// rows (it takes the composer's place) and one quiet line once it is
+// answered. The reader's switches:
 // a long message folds under Show more, and the agent's name sits over a
 // reply, each only while its switch is on.
 
 use systemprompt_ui_views::components::theme::rune::{ElementInfo, Runtime};
 use systemprompt_ui_views::transcript::{
-    ApprovalPhase, Reading, RowRef, TranscriptIntent, TranscriptState, set_reading,
+    ApprovalDecision, ApprovalOutcome, Reading, RowRef, TranscriptIntent, TranscriptState,
+    set_reading,
 };
 
 use crate::conv::{BRAND, DESKTOP, PHONE, SessionHost, find, fixture, has, matrix, run_at};
@@ -22,13 +22,6 @@ fn keyed(rt: &Runtime<SessionHost>, key: &str) -> Vec<ElementInfo> {
     rt.elements()
         .into_iter()
         .filter(|e| e.key.as_deref() == Some(key) && !e.exiting)
-        .collect()
-}
-
-fn ending(rt: &Runtime<SessionHost>, suffix: &str) -> Vec<ElementInfo> {
-    rt.elements()
-        .into_iter()
-        .filter(|e| e.key.as_deref().is_some_and(|k| k.ends_with(suffix)) && !e.exiting)
         .collect()
 }
 
@@ -123,102 +116,47 @@ fn a_run_of_tool_rows_reads_as_one_group() {
     }
 }
 
-fn asking(size: (f32, f32), phase: ApprovalPhase) -> Runtime<SessionHost> {
-    let mut host = SessionHost::sized(BRAND, false, size);
-    let mut state: TranscriptState = fixture::approval().1;
-    state.approvals[0].phase = phase;
-    host.transcript = state;
-    run_at(host, size)
-}
-
+// A request waiting on the person never renders under the rows, at any
+// size: the docks hold it in the composer's place, and its call carries a
+// quiet waiting line instead.
 #[test]
-fn a_pending_request_draws_no_card_in_a_desktop_transcript() {
-    let rt = asking(DESKTOP, ApprovalPhase::Asking);
-    assert!(has(&rt, "approval-pending-call_4"));
-    assert!(!has(&rt, "approval-effect") && !has(&rt, "approve-call_4"));
-}
-
-#[test]
-fn an_answered_request_is_one_quiet_line_on_a_desktop() {
-    let rt = asking(
-        DESKTOP,
-        ApprovalPhase::Decided(systemprompt_ui_views::transcript::ApprovalDecision::Allowed),
-    );
-    let line = find(&rt, "approval-outcome");
-    assert_eq!(line.role, "status");
-    let words = line.label.unwrap_or_default();
-    assert!(
-        words.contains("Approved once") && words.contains(".env"),
-        "{words}"
-    );
-    assert!(!has(&rt, "approval-card-call_4"), "a line, not a card");
-}
-
-#[test]
-fn the_approval_card_says_what_will_happen_and_to_what() {
-    for size in [PHONE] {
-        let rt = asking(size, ApprovalPhase::Asking);
-        let effect = find(&rt, "approval-effect");
-        assert_eq!(
-            effect.text.as_deref(),
-            Some("The assistant will read this file.")
-        );
-        assert_eq!(find(&rt, "approval-patterns").text.as_deref(), Some(".env"));
-        assert!(
-            ending(&rt, "-call_4-keys").is_empty(),
-            "{size:?}: keys belong in tooltips, not in the card"
-        );
-    }
-}
-
-#[test]
-fn an_answer_in_flight_keeps_both_buttons_at_their_size() {
-    for size in [PHONE] {
-        let rest = asking(size, ApprovalPhase::Asking);
-        for phase in [ApprovalPhase::Approving, ApprovalPhase::Denying] {
-            let busy = asking(size, phase.clone());
-            for key in ["approve-call_4", "deny-call_4"] {
-                let (a, b) = (find(&rest, key).rect, find(&busy, key).rect);
-                assert!(
-                    (a[2] - b[2]).abs() < EPS && (a[3] - b[3]).abs() < EPS,
-                    "{size:?} {phase:?}: {key} went from {a:?} to {b:?}"
-                );
-            }
-            assert!(
-                !has(&busy, "spinner"),
-                "{phase:?}: a second loop in the card"
-            );
-            let (key, words) = match phase {
-                ApprovalPhase::Approving => ("approve-call_4", "Approving"),
-                _ => ("deny-call_4", "Denying"),
-            };
-            let shown = busy
-                .elements()
-                .into_iter()
-                .any(|e| e.path.contains(key) && e.text.as_deref() == Some(words));
-            assert!(shown, "{phase:?}: the button does not say {words}");
+fn a_pending_request_never_renders_under_the_rows() {
+    for size in [PHONE, DESKTOP] {
+        let mut host = SessionHost::sized(BRAND, false, size);
+        host.transcript = fixture::approval().1;
+        let rt = run_at(host, size);
+        for gone in [
+            "approval-card-call_4",
+            "approval-effect",
+            "approve-call_4",
+            "deny-call_4",
+        ] {
+            assert!(!has(&rt, gone), "{size:?}: {gone} drawn in the transcript");
         }
+        let marker = find(&rt, "held-marker-call_4");
+        assert!(marker.path.contains("transcript-rows/"), "{}", marker.path);
     }
 }
 
 #[test]
-fn a_refused_answer_names_the_cause_and_the_next_step() {
-    let rt = asking(
-        PHONE,
-        ApprovalPhase::Refused {
-            cause: "The instance could not record the answer".to_owned(),
-        },
-    );
-    let banner = find(&rt, "approval-refused");
-    let words = rt
-        .elements()
-        .into_iter()
-        .filter(|e| e.path.starts_with(&banner.path))
-        .filter_map(|e| e.text.or(e.label))
-        .collect::<Vec<_>>()
-        .join(" ");
-    assert!(words.contains("could not record"), "{words}");
-    assert!(words.contains("Approve or deny it again"), "{words}");
+fn an_answered_request_is_one_quiet_line() {
+    for size in [PHONE, DESKTOP] {
+        let mut host = SessionHost::sized(BRAND, false, size);
+        host.transcript = fixture::settled(ApprovalOutcome::Decided(ApprovalDecision::Allowed));
+        let rt = run_at(host, size);
+        let line = find(&rt, "approval-outcome");
+        assert_eq!(line.role, "status");
+        let words = line.label.unwrap_or_default();
+        assert!(
+            words.contains("Approved once") && words.contains(".env"),
+            "{words}"
+        );
+        assert!(!has(&rt, "approval-card-call_4"), "a line, not a card");
+        assert!(
+            !has(&rt, "held-marker-call_4"),
+            "a settled call still waits"
+        );
+    }
 }
 
 fn transcript_loops(rt: &Runtime<SessionHost>) -> Vec<String> {
@@ -275,29 +213,6 @@ fn a_streaming_reply_and_a_running_tool_are_still() {
     assert!(!has(&rt, "reply-pending"), "the reply has begun");
     let loops = transcript_loops(&rt);
     assert!(loops.is_empty(), "looping in the transcript: {loops:?}");
-}
-
-fn bordered_under(rt: &Runtime<SessionHost>, key: &str) -> Vec<String> {
-    let root = find(rt, key);
-    rt.elements()
-        .into_iter()
-        .filter(|e| !e.exiting && e.path.starts_with(&root.path) && e.border_color.is_some())
-        .map(|e| e.path)
-        .collect()
-}
-
-// Deny is the secondary fill with the danger ink and no outline; Approve is
-// the one primary (NF-28).
-#[test]
-fn deny_draws_no_outline() {
-    for size in [PHONE] {
-        let rt = asking(size, ApprovalPhase::Asking);
-        let outlined = bordered_under(&rt, "deny-call_4");
-        assert!(
-            outlined.is_empty(),
-            "{size:?}: Deny is outlined: {outlined:?}"
-        );
-    }
 }
 
 // The empty session's suggestions are the kit's pressable chip: a fill with

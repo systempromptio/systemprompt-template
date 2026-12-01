@@ -43,7 +43,7 @@ fn every_state_draws_in_every_cell() {
         (
             "approval",
             |h| h.transcript = fixture::approval().1,
-            "approval-actions",
+            "held-marker-call_4",
         ),
         ("policy", |h| h.transcript = fixture::policy(), "tool-cause"),
         (
@@ -61,21 +61,20 @@ fn every_state_draws_in_every_cell() {
             },
             "retry-load",
         ),
-        ("offline", |h| h.transcript.load = Load::Offline, "offline"),
+        (
+            "offline",
+            |h| {
+                h.transcript.rows = Default::default();
+                h.transcript.load = Load::Offline;
+            },
+            "offline",
+        ),
     ];
     for (brand, dark, size) in matrix() {
         for (name, make, key) in &states {
             let mut host = SessionHost::sized(brand, dark, size);
             make(&mut host);
-            let compact = host.size.is_compact();
             let rt = check(host, size);
-            // Why: at Regular and Wide a pending request is answered in the
-            // dock, so the transcript holds only its empty place.
-            let key = if *name == "approval" && !compact {
-                "approval-pending-call_4"
-            } else {
-                *key
-            };
             assert!(has(&rt, key), "{name} at {size:?}: no {key}");
         }
     }

@@ -1,15 +1,16 @@
-// Where focus lands after the moves the keyboard tour measured: an answered
-// approval, the new-session chord and the first send all leave it in the
-// composer; Escape on the Regular details panel hands it back to its
-// toggle; the details chord works from inside the composer; a streaming
-// reply opens at its end at Wide in every brand; and the phone's small
-// controls and the composer's field are touch targets.
+// Where focus lands after the moves the keyboard tour measured: the
+// waiting line on a held call takes focus and asks for its request; the
+// new-session chord and the first send leave it in the composer; Escape on the
+// Regular details panel hands it back to its toggle; the details chord works
+// from inside the composer; a streaming reply opens at its end at Wide in every
+// brand; and the phone's small controls and the composer's field are touch
+// targets.
 
 use systemprompt_ui_views::components::theme::Embedded;
 use systemprompt_ui_views::components::theme::rune::{Key, KeyEvent, Mods, Runtime, TextEdit};
 use systemprompt_ui_views::composer::INPUT_KEY;
 use systemprompt_ui_views::frame::FrameIntent;
-use systemprompt_ui_views::transcript::{Load, TRANSCRIPT_KEY};
+use systemprompt_ui_views::transcript::{Load, RowRef, TRANSCRIPT_KEY, TranscriptIntent};
 
 use crate::conv::{
     BRAND, DESKTOP, PHONE, Run, SessionHost, TOUCH, WIDE, find, fixture, long, run_at,
@@ -44,27 +45,33 @@ fn chord(rt: &mut Runtime<SessionHost>, key: Key) {
     rt.frame(1.0 / 60.0);
 }
 
-fn approval_host() -> (SessionHost, String) {
-    let (_, state) = fixture::approval();
-    let call = state.approvals[0].call.clone();
-    // Why: on a desktop a pending request is answered in the dock over
-    // the composer and the transcript holds its place; this host draws
-    // the transcript's card, which a phone width still shows.
-    let mut host = SessionHost::sized(BRAND, false, PHONE);
-    host.transcript = state;
-    (host, call)
-}
-
+// The waiting line on a held call is a target the keyboard reaches: focus
+// lands on it, and Enter asks the host for the request, by its call.
 #[test]
-fn an_answered_approval_hands_focus_to_the_composer() {
-    for answer in ["approve", "deny"] {
-        let (host, call) = approval_host();
-        let mut rt = run_at(host, PHONE);
-        settle(&mut rt);
-        Run::tap(&mut rt, &format!("{answer}-{call}"));
-        settle(&mut rt);
-        assert!(in_composer(&rt), "{answer}: focus at {:?}", focused(&rt));
-    }
+fn the_waiting_line_takes_focus_and_enter_asks_for_the_request() {
+    let (_, state) = fixture::approval();
+    let mut host = SessionHost::sized(BRAND, false, DESKTOP);
+    host.transcript = state;
+    let mut rt = run_at(host, DESKTOP);
+    settle(&mut rt);
+    rt.update(|_, tx| tx.focus("held-marker-call_4", true));
+    rt.frame(0.0);
+    assert!(
+        focused(&rt).is_some_and(|p| p.ends_with("held-marker-call_4")),
+        "focus at {:?}",
+        focused(&rt)
+    );
+    rt.key(KeyEvent {
+        key: Key::Enter,
+        mods: Mods::default(),
+    });
+    rt.frame(1.0 / 60.0);
+    rt.update(|h, _| {
+        assert_eq!(
+            h.t_intents,
+            [TranscriptIntent::FocusHeld(RowRef("call_4".to_owned()))]
+        );
+    });
 }
 
 #[test]

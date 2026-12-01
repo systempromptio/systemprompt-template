@@ -29,31 +29,19 @@ pub const LOAD_EARLIER: &str = "Load earlier messages";
 pub const RETRY: &str = "Retry";
 pub const RETRY_LOAD: &str = "Try again";
 pub const APPROVAL: &str = "Approval request";
-pub const APPROVE: &str = "Approve";
-pub const DENY: &str = "Deny";
-pub const APPROVING: &str = "Approving";
-pub const DENYING: &str = "Denying";
 pub const COMPACTED: &str = "Earlier turns were summarised to save space";
 pub const UNAVAILABLE: &str = "Conversation unavailable";
 pub const OFFLINE_TITLE: &str = "Offline";
 pub const OFFLINE: &str = "New messages arrive when the connection returns.";
-pub const QUEUE_NEXT: &str = "They send in order when the connection returns.";
 pub const FACT_RULE: &str = "Held by";
 pub const FACT_GRANT: &str = "Approve allows";
 pub const GRANT_ONCE: &str = "This call, once";
 pub const FACT_LAPSES: &str = "Lapses";
 pub const FACT_DECIDED: &str = "Decided";
-pub const QUEUED_DECISION: &str = "Queued, not sent: it sends when the connection returns. If the request lapses first, the call does not run.";
-pub const DECISIONS_ON_CARDS: &str = "Decisions wait on their own cards.";
-pub const ALWAYS: &str = "Always allow…";
-pub const ALWAYS_NAMED: &str = "Always allow requests like this";
-pub const ALWAYS_TITLE: &str = "Always allow";
-pub const ALWAYS_CONFIRM: &str = "Always allow";
-pub const CANCEL: &str = "Cancel";
 pub const TIMED_OUT: &str = "Timed out before anyone answered; the call did not run";
+pub const WAITING_DECISION: &str = "Waiting for your decision";
+pub const GO_TO_REQUEST: &str = "Go to the request in the composer's place";
 pub const NOT_FOUND: &str = "The instance no longer holds this request";
-pub const FEEDBACK: &str = "Reason for denying";
-pub const FEEDBACK_HINT: &str = "Optional. The agent is told why.";
 pub const POLICY_TITLE: &str = "Blocked by policy";
 
 pub const RUNNING: &str = "Running";
@@ -121,16 +109,6 @@ pub fn lapses(ms: i64) -> String {
 }
 
 #[must_use]
-pub fn widens(permission: &str) -> String {
-    format!("Allow every {permission} request under this root from now on, without asking?")
-}
-
-#[must_use]
-pub fn always_named(root: &str) -> String {
-    format!("Always allow under {root}")
-}
-
-#[must_use]
 pub const fn decision(decision: super::ApprovalDecision) -> &'static str {
     match decision {
         super::ApprovalDecision::Allowed => "Approved once",
@@ -150,35 +128,6 @@ pub fn decided_elsewhere(d: super::ApprovalDecision, by: Option<&str>) -> String
     match by {
         Some(who) => format!("{} by {who} on another device", decision(d)),
         None => format!("{} on another device", decision(d)),
-    }
-}
-
-#[must_use]
-pub fn saved(ago_words: &str) -> String {
-    format!("Showing what was saved {ago_words}")
-}
-
-#[must_use]
-pub fn queued(n: usize) -> String {
-    if n == 1 {
-        "1 action waits to send".to_owned()
-    } else {
-        format!("{n} actions wait to send")
-    }
-}
-
-#[must_use]
-pub const fn action(kind: systemprompt_screens::optimistic::ActionKind) -> &'static str {
-    use systemprompt_screens::optimistic::ActionKind as A;
-    match kind {
-        A::Approve => "Approve",
-        A::Deny => "Deny",
-        A::Widen => "Always allow",
-        A::Steer => "Steer the reply",
-        A::Cancel => "Stop the reply",
-        A::Send => "Send a message",
-        A::MarkRead => "Mark as read",
-        A::ModeSwitch => "Switch mode",
     }
 }
 
@@ -252,16 +201,6 @@ pub fn will_happen(permission: &str, many: bool) -> String {
         _ => return format!("The assistant will use {permission} on what is shown below."),
     };
     format!("The assistant will {what}.")
-}
-
-#[must_use]
-pub fn approve_named(title: &str) -> String {
-    format!("{APPROVE}: {title}")
-}
-
-#[must_use]
-pub fn deny_named(title: &str) -> String {
-    format!("{DENY}: {title}")
 }
 
 #[must_use]

@@ -19,7 +19,7 @@ use systemprompt_ui_views::components::theme::{Embedded, Tokens, UiTheme};
 use systemprompt_ui_views::composer::{
     ComposerHost, ComposerIntent, ComposerState, Placement, composer,
 };
-use systemprompt_ui_views::docks::{DockHost, DockIntent, DockState, dock, with_composer};
+use systemprompt_ui_views::docks::{DockHost, DockIntent, DockRequest, DockState, slot_view};
 use systemprompt_ui_views::pickers::{
     PickerHost, PickerIntent, PickerKind, PickerList, PickerParts, PickerState, model_items, picker,
 };
@@ -45,7 +45,6 @@ pub struct DpHost {
     pub dock: DockState,
     pub picker: PickerState,
     pub list: PickerList,
-    pub offline: bool,
     pub d_intents: Vec<DockIntent>,
     pub p_intents: Vec<PickerIntent>,
     pub c_intents: Vec<ComposerIntent>,
@@ -114,7 +113,6 @@ impl DpHost {
                 Some("claude-sonnet"),
                 &["claude-opus".to_owned()],
             )),
-            offline: false,
             d_intents: Vec::new(),
             p_intents: Vec::new(),
             c_intents: Vec::new(),
@@ -126,18 +124,35 @@ impl DpHost {
     }
 }
 
+// The host's side of a dock intent: the docks draw it, and the
+// transcript's held set is written again from them, never kept apart.
 pub fn apply_d(host: &mut DpHost, intent: DockIntent) {
     host.dock.apply(&intent);
     host.d_intents.push(intent);
+    sync_held(host);
 }
 
-fn card(host: &mut DpHost, intent: TranscriptIntent) {
-    if let Some(intent) = DockIntent::from_card(intent) {
-        apply_d(host, intent);
-    }
+pub fn sync_held(host: &mut DpHost) {
+    let held = host
+        .dock
+        .requests()
+        .iter()
+        .filter_map(|r| match r {
+            DockRequest::Approval(a) => Some(a.call.clone()),
+            DockRequest::Question(q) => Some(q.call.clone()),
+            DockRequest::Review(_) | DockRequest::Notice(_) => None,
+        })
+        .collect();
+    host.transcript.set_held(held);
 }
 
+// The waiting line on a held call brings its request forward in the
+// composer's place and focuses it.
 fn apply_t(host: &mut DpHost, intent: TranscriptIntent) {
+    if let TranscriptIntent::FocusHeld(row) = &intent {
+        apply_d(host, DockIntent::BringForward(row.clone()));
+        apply_d(host, DockIntent::FocusDock);
+    }
     host.transcript.apply(&intent);
 }
 
@@ -164,7 +179,6 @@ fn apply_c(host: &mut DpHost, intent: ComposerIntent) {
 pub const D_HOST: DockHost<DpHost> = DockHost {
     state: |h| &mut h.dock,
     send: apply_d,
-    card,
 };
 
 pub const P_HOST: PickerHost<DpHost> = PickerHost {
@@ -199,10 +213,7 @@ pub fn dp_view(host: &DpHost, _: &mut Cx<DpHost>) -> El {
         .h_full()
         .fill(t.kit.c.page)
         .child(transcript(t, &host.transcript, T_HOST, host.size))
-        .child(with_composer(
-            dock(t, &host.dock, host.size, D_HOST, host.offline),
-            docked,
-        ))
+        .child(slot_view(t, &host.dock, host.size, D_HOST, docked))
         .children(picker(t, &host.picker, parts, P_HOST))
 }
 
@@ -296,17 +307,13 @@ pub fn assert_labelled(rt: &Runtime<DpHost>) {
     }
 }
 
-// On a phone every pressable inside `within` meets the 44 pt target. The
-// reused approval card's own buttons take the theme's hit target instead
-// (reported to its owner in the hand-off), so they are left out here.
+// On a phone every pressable inside `within` meets the 44 pt target.
 pub fn assert_touch(rt: &Runtime<DpHost>, within: &str) {
-    for e in rt.elements().into_iter().filter(|e| {
-        e.focusable
-            && !e.exiting
-            && e.role != "textbox"
-            && e.path.contains(within)
-            && !e.path.contains("approval-actions")
-    }) {
+    for e in rt
+        .elements()
+        .into_iter()
+        .filter(|e| e.focusable && !e.exiting && e.role != "textbox" && e.path.contains(within))
+    {
         if e.rect[2] < 0.5 || e.role == "region" || e.role == "listbox" {
             continue;
         }

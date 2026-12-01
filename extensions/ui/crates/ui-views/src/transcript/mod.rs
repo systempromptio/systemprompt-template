@@ -1,7 +1,9 @@
 //! The transcript drawn from core's session model: the conversation in a
 //! centred reading column, streamed replies, reasoning, tool calls that open
-//! in place, approvals resolved inline, errors with their way forward, and
-//! the loading, failed and offline states.
+//! in place, errors with their way forward, and the loading, failed and
+//! offline states. A request waiting on the person is never drawn here: it
+//! takes the composer's place (see `crate::docks`), its call carries a quiet
+//! waiting line that leads to it, and once settled the call keeps a record.
 //!
 //! The host owns a [`TranscriptState`] (core's rows plus what the reader has
 //! opened) and lends the view a [`TranscriptHost`]: how to read it, how to
@@ -11,15 +13,14 @@
 mod actions;
 mod approval;
 mod approval_facts;
-mod approval_frame;
 mod approval_model;
-mod approval_parts;
+mod approval_record;
 mod bindings;
 mod body;
 mod clock;
+mod held;
 mod message;
 mod meta;
-mod offline;
 mod row;
 mod rows;
 mod state;
@@ -29,17 +30,19 @@ mod strings;
 mod tool;
 mod viewport;
 
-pub use approval::{approval_card, approval_card_in, approval_card_with};
-pub use approval_model::{ApprovalDecision, ApprovalFacts, ApprovalPhase, PendingApproval};
-pub use approval_frame::{CardFrame, DenyFeedback};
+pub use approval::{approval_facts_body, approval_record_body};
+pub use approval_model::{
+    ApprovalDecision, ApprovalFacts, ApprovalOutcome, ApprovalPhase, ApprovalRecord,
+    PendingApproval,
+};
 pub use bindings::{Binding, IntoMake, Make, Reach, chord, palette, transcript_bindings};
 pub use row::{Reading, reading, set_reading};
 pub use rows::{Row, RowKind, Source, ToolRow, TranscriptRows, rows_from};
-pub use state::{Load, Saved, ShapeKind, ShapeRow, TranscriptState};
+pub use state::{Load, ShapeKind, ShapeRow, TranscriptState};
 pub use strings::{explain, tokens as tokens_words};
 pub use viewport::{TRANSCRIPT_KEY, transcript};
 
-/// A row of the transcript by its key, or an approval by its call id.
+/// A row of the transcript by its key, or a held call by its id.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct RowRef(pub String);
 
@@ -54,13 +57,10 @@ impl RowRef {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TranscriptIntent {
     ToggleRow(RowRef),
-    Approve(RowRef),
-    Deny(RowRef),
-    // Why: Deny with the reason typed on a phone's card; `None` when blank.
-    DenyWithFeedback(RowRef, Option<String>),
-    AlwaysAllow(RowRef),
-    CancelAlways(RowRef),
-    ApproveAlways(RowRef),
+    // Why: the waiting line on a held call was pressed, by the call's id;
+    // the host brings that request forward in the composer's place and
+    // focuses it.
+    FocusHeld(RowRef),
     Retry(RowRef),
     JumpToEnd,
     LoadEarlier,

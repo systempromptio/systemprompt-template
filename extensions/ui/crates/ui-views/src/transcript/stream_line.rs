@@ -3,6 +3,9 @@
 //! while the app is in the background, and one that ended failed (with its
 //! cause and Try again). A session the instance refused to open says so in
 //! the info tone with no retry, since a retry would be refused the same way.
+//! A session read offline with nothing kept says only that it is offline:
+//! what was saved and what waits to send is the offline notice's, in the
+//! composer's place.
 
 use systemprompt_ui_components::notice::{Callout, CalloutTone, InlineNotice};
 use systemprompt_ui_components::size_class::SizeClass;
@@ -68,4 +71,18 @@ pub(super) fn refused(t: &Tokens, cause: &str, size: SizeClass) -> El {
         .justify_center()
         .px(t.layout.space.sm)
         .child(callout)
+}
+
+pub(super) fn offline(t: &Tokens, size: SizeClass) -> El {
+    let words = strings::explain(strings::OFFLINE_TITLE, strings::OFFLINE);
+    col()
+        .key("transcript-offline")
+        .w_full()
+        .grow(1.0)
+        .justify_center()
+        .child(column(
+            t,
+            "transcript-offline-column",
+            muted_line(t, "offline", &words, size).live_region(LiveRegion::Polite),
+        ))
 }

@@ -60,12 +60,7 @@ fn on_transcript(shell: &mut PhoneShell, intent: TranscriptIntent) {
         },
         // Why: a run's approvals are answered on the Approvals page its
         // line opens; its transcript holds no cards and nothing earlier.
-        TranscriptIntent::Approve(_)
-        | TranscriptIntent::Deny(_)
-        | TranscriptIntent::DenyWithFeedback(..)
-        | TranscriptIntent::AlwaysAllow(_)
-        | TranscriptIntent::CancelAlways(_)
-        | TranscriptIntent::ApproveAlways(_)
+        TranscriptIntent::FocusHeld(_)
         | TranscriptIntent::LoadEarlier
         | TranscriptIntent::CopyMessage(_)
         | TranscriptIntent::RevertTo(_) => {},

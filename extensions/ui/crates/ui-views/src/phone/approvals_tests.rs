@@ -8,14 +8,14 @@ use systemprompt_mobile::{ApprovalsSnapshot, CallId, DecisionFault, FeatureFault
 use systemprompt_screens::governance::Ago;
 
 use super::approvals::{
-    ApprovalsAsk, ApprovalsSlot, Decision, REASON, answer, follow_route, receive, request_of,
-    request_route,
+    ApprovalsAsk, ApprovalsSlot, CardIntent, Decision, REASON, answer, follow_route, receive,
+    request_of, request_route,
 };
 use super::approvals_card::{CardPage, card};
 use super::approvals_model::{cause, load};
 use super::{HostAction, PhoneShell, Route};
 use crate::governance::PageLoad;
-use crate::transcript::{ApprovalPhase, RowRef, TranscriptIntent};
+use crate::transcript::ApprovalOutcome as RecordOutcome;
 
 const CALL: &str = "call-1";
 
@@ -100,7 +100,7 @@ fn a_request_not_yet_read_is_loading_then_not_found_or_failed() {
     );
     assert!(matches!(
         card(&gone, CALL),
-        CardPage::Card(held) if held.phase == ApprovalPhase::NotFound
+        CardPage::Settled(held) if held.outcome == RecordOutcome::NotFound
     ));
     let fault = FeatureFault::Protocol { status: Some(500) };
     let failed = ApprovalsSlot::new(faulted(fault.clone()), SystemTime::UNIX_EPOCH);
@@ -139,18 +139,20 @@ fn opening_a_request_holds_it_and_leaving_releases_it() {
 #[test]
 fn a_denial_carries_its_reason_and_an_allow_for_the_session_is_confirmed_first() {
     let mut shell = shell_with(snapshot(FeaturePhase::Content));
-    let call = || RowRef(CALL.to_owned());
     answer(
         &mut shell,
-        TranscriptIntent::DenyWithFeedback(call(), Some("too broad".to_owned())),
+        CardIntent::Deny {
+            call: CALL.to_owned(),
+            feedback: Some("too broad".to_owned()),
+        },
     );
-    answer(&mut shell, TranscriptIntent::AlwaysAllow(call()));
+    answer(&mut shell, CardIntent::Widen(CALL.to_owned()));
     let confirming = shell
         .slots
         .get::<ApprovalsSlot>("approvals")
         .and_then(|slot| slot.confirming.clone());
     assert_eq!(confirming.as_deref(), Some(CALL));
-    answer(&mut shell, TranscriptIntent::ApproveAlways(call()));
+    answer(&mut shell, CardIntent::ConfirmWiden(CALL.to_owned()));
     assert_eq!(
         asks(&mut shell),
         [
