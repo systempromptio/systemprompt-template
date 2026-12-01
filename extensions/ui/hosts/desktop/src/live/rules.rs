@@ -48,7 +48,7 @@ pub enum RulesFailure {
 
 /// One listed rule: the row the view draws and where it sits in its file.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Listed {
+pub struct ListedRule {
     pub row: RuleRow,
     pub entry: Entry,
 }
@@ -58,7 +58,7 @@ pub struct Listed {
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct HeldRules {
     pub user: FileRules,
-    pub listed: Vec<Listed>,
+    pub listed: Vec<ListedRule>,
 }
 
 #[derive(Debug, Clone)]
@@ -197,12 +197,12 @@ fn file(path: &Path, home: &Path) -> Result<FileRules, RulesFailure> {
     })
 }
 
-fn listed(layer: &str, source: PolicySource, rules: &FileRules, writable: bool) -> Vec<Listed> {
+fn listed(layer: &str, source: PolicySource, rules: &FileRules, writable: bool) -> Vec<ListedRule> {
     rules
         .entries
         .iter()
         .enumerate()
-        .map(|(index, entry)| Listed {
+        .map(|(index, entry)| ListedRule {
             row: RuleRow {
                 id: RowRef(format!("{layer}.{index}")),
                 rule: entry.rule.clone(),

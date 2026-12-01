@@ -205,6 +205,8 @@ pub fn drive_rects(app: &LiveApp, cx: &Cx<LiveApp>, off: &[String]) -> BTreeMap<
 }
 
 // Why: the facts a step waits on beside the parts.
+// JSON: the state file is read by key from the walk's script, which has no
+// Rust type to share.
 #[must_use]
 pub fn drive_facts(app: &LiveApp, off: &[String], rects: &BTreeMap<String, [f32; 4]>) -> serde_json::Value {
     let mut docked: Vec<&String> = app.docked.iter().collect();

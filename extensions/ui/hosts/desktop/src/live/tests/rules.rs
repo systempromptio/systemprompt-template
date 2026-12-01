@@ -12,7 +12,7 @@ use systemprompt_ui_views::settings::{RuleRow, SaveState, SettingsIntent};
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::destinations::governance::{GovernanceEffect, GovernanceRead};
-use super::super::rules::{HeldRules, Listed, RulesEffect, RulesEvent, RulesFailure, row_key};
+use super::super::rules::{HeldRules, ListedRule, RulesEffect, RulesEvent, RulesFailure, row_key};
 use super::super::settings::{RULE_KEY, SETTINGS_ID, apply};
 use super::super::{Effect, Event, LiveApp, intents};
 use super::signed_in;
@@ -24,7 +24,7 @@ fn entry(permission: &str, pattern: &str, key: Option<Vec<String>>) -> Entry {
 fn held() -> HeldRules {
     let mine = entry("bash", "git *", Some(vec!["bash".to_owned(), "git *".to_owned()]));
     let theirs = entry("edit", "*", Some(vec!["edit".to_owned(), "*".to_owned()]));
-    let listed = |id: &str, e: &Entry, source, editable| Listed {
+    let listed = |id: &str, e: &Entry, source, editable| ListedRule {
         row: RuleRow { id: RowRef(id.to_owned()), rule: e.rule.clone(), source, editable },
         entry: e.clone(),
     };

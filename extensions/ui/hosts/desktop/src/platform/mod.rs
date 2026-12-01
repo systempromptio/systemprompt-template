@@ -193,7 +193,6 @@ fn focus_changed<S>(_: &mut S, focused: bool, _: &mut Tx) {
     FOCUSED.store(focused, Ordering::Relaxed);
 }
 
-/// Whether the window is the foreground window, as the system last said.
 pub fn window_focused() -> bool {
     FOCUSED.load(Ordering::Relaxed)
 }

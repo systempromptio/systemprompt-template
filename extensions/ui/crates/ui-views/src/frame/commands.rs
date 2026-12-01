@@ -7,7 +7,7 @@ use systemprompt_ui_components::palette::PaletteEntry;
 use systemprompt_ui_components::shortcut::{self, Platform};
 use systemprompt_ui_components::theme::rune::{Chord, KeyEvent};
 
-use super::{Dispatch, FrameIntent, FrameOffers, strings};
+use super::{Dispatch, FrameIntent, FrameOffers, edit_strings as edits, strings};
 use systemprompt_screens::governance::Fix;
 use systemprompt_screens::store::SessionId;
 
@@ -68,6 +68,19 @@ const COMMANDS: &[FrameCommand] = commands![
     chord(FrameIntent::CloseTab, strings::CMD_CLOSE_TAB, strings::GROUP_SESSIONS, "Mod+W"),
     chord(FrameIntent::NextTab, strings::CMD_NEXT_TAB, strings::GROUP_SESSIONS, "Ctrl+Tab"),
     chord(FrameIntent::PreviousTab, strings::CMD_PREVIOUS_TAB, strings::GROUP_SESSIONS, "Ctrl+Shift+Tab"),
+    palette(FrameIntent::SignOut, edits::CMD_SIGN_OUT, strings::GROUP_GENERAL),
+    chord(FrameIntent::CloseOtherTabs, edits::CMD_CLOSE_OTHER_TABS, strings::GROUP_SESSIONS, "enter"),
+    chord(FrameIntent::SessionAction, edits::CMD_SESSION_ACTION, strings::GROUP_SESSIONS, "enter"),
+    chord(FrameIntent::ConfirmDelete, edits::CMD_CONFIRM_DELETE, strings::GROUP_SESSIONS, "enter"),
+    chord(FrameIntent::CancelDelete, edits::CMD_CANCEL_DELETE, strings::GROUP_SESSIONS, "Escape"),
+    chord(FrameIntent::OpenChange, edits::CMD_OPEN_CHANGE, strings::GROUP_SESSIONS, "enter"),
+    chord(FrameIntent::CloseChange, edits::CMD_CLOSE_CHANGE, strings::GROUP_SESSIONS, "enter"),
+    chord(FrameIntent::ExpandFold, edits::CMD_EXPAND_FOLD, strings::GROUP_SESSIONS, "enter"),
+    chord(FrameIntent::ConfirmRevert, edits::CMD_CONFIRM_REVERT, strings::GROUP_SESSIONS, "enter"),
+    chord(FrameIntent::CancelRevert, edits::CMD_CANCEL_REVERT, strings::GROUP_SESSIONS, "Escape"),
+    chord(FrameIntent::Unrevert, edits::CMD_UNREVERT, strings::GROUP_SESSIONS, "enter"),
+    chord(FrameIntent::ConfirmRename, edits::CMD_CONFIRM_RENAME, strings::GROUP_SESSIONS, "enter"),
+    chord(FrameIntent::CancelRename, edits::CMD_CANCEL_RENAME, strings::GROUP_SESSIONS, "Escape"),
 ];
 
 // Why: the destinations a person opens most have a key of their own; the
@@ -119,7 +132,9 @@ pub(super) fn command(id: &str) -> Option<&'static FrameCommand> {
 
 // Why: the palette lists the commands that need no focused row (a
 // session is opened or unfolded from the list, not from the palette) and
-// whose control the host wires.
+// whose control the host wires. A menu choice, a confirmation's answer and
+// a diff's controls act where focus is; sign-out is listed by the host,
+// which alone knows whether anyone is signed in.
 #[must_use]
 pub fn palette_entries(offers: FrameOffers) -> Vec<PaletteEntry> {
     let left_out = |id: &str| {
@@ -144,6 +159,19 @@ pub fn palette_entries(offers: FrameOffers) -> Vec<PaletteEntry> {
                     | "OpenDestination"
                     | "SelectTab"
                     | "CloseTab"
+                    | "SignOut"
+                    | "CloseOtherTabs"
+                    | "SessionAction"
+                    | "ConfirmDelete"
+                    | "CancelDelete"
+                    | "OpenChange"
+                    | "CloseChange"
+                    | "ExpandFold"
+                    | "ConfirmRevert"
+                    | "CancelRevert"
+                    | "Unrevert"
+                    | "ConfirmRename"
+                    | "CancelRename"
             ) && !left_out(c.id)
         })
         .map(|c| {

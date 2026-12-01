@@ -244,7 +244,7 @@ impl LiveApp {
     }
 
     // Why: an open diff follows its file as the session changes it, and
-    // closes when the file no longer differs.
+    // closes once the file matches its base again.
     fn refresh_diff(&mut self, id: &SessionId, files: &[FileDiff]) {
         let Some(path) = self
             .edits

@@ -178,9 +178,8 @@ pub(crate) fn tab_menu<S: 'static>(
     session_menu_at(t, (MenuPlace::Tab, id), tab, lead, menu, send, layer)
 }
 
-/// The confirmation a delete waits on, drawn while `asking`: the session's
-/// title (`None` reads as untitled). Cancel takes focus first, as a
-/// destructive confirm's does.
+// Why: Cancel takes focus first, as a destructive confirm's does, so a
+// stray Enter keeps the session; an absent or blank title reads as untitled.
 pub fn delete_dialog<S: 'static>(
     t: &Tokens,
     asking: bool,

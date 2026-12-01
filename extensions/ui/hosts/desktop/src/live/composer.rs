@@ -28,7 +28,8 @@ use super::offers::NO_PROJECT;
 use super::services::Services;
 use super::{Effect, LiveApp, clipboard};
 
-/// The attachments of a draft that waits while another session is open.
+// Why: a draft's attachments wait here while another session is open, so
+// switching back finds them as they were left.
 #[derive(Debug, Clone, Default)]
 struct Parked {
     attachments: Vec<AttachmentInput>,

@@ -19,7 +19,7 @@ pub struct HeaderExtras<'a, S> {
     pub menu: Option<SessionMenu<'a, S>>,
 }
 
-// Why: a cancelled item is no longer part of the plan, so it counts toward
+// Why: a cancelled item is out of the plan, so it counts toward
 // neither side of "n of m".
 fn todo_progress_line(t: &Tokens, todos: &[TodoLine], size: SizeClass) -> Option<El> {
     let planned = todos
