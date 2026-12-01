@@ -26,7 +26,7 @@ url=https://github.com/systempromptio/systemprompt-core
 ref_file=bridge/CORE_REF
 manifests=(Cargo.toml tests/Cargo.toml extensions/mobile/core/Cargo.toml)
 locks=(Cargo.lock tests/Cargo.lock extensions/mobile/core/Cargo.lock)
-ui_manifests=(extensions/ui/Cargo.toml extensions/ui/crates/ui-theme/Cargo.toml extensions/ui/tools/themegen/Cargo.toml)
+ui_manifests=(extensions/ui/Cargo.toml extensions/ui/crates/ui-theme/Cargo.toml extensions/ui/crates/ui-phone/Cargo.toml extensions/ui/tools/themegen/Cargo.toml)
 ui_locks=(extensions/ui/Cargo.lock)
 
 core_entries() {
