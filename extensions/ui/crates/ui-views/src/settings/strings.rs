@@ -197,7 +197,6 @@ pub fn duplicate(permission: &str, pattern: &str) -> String {
 
 pub const SERVERS: &str = "MCP servers";
 pub const NO_SERVERS: &str = "No MCP servers are configured for this project.";
-pub const AGENTS: &str = "Agents";
 pub const DEFAULT_AGENT: &str = "Default agent";
 pub const SUBAGENTS: &str = "Subagents";
 pub const NO_AGENTS: &str = "No agents are available in this project.";
