@@ -104,16 +104,25 @@ fn the_side_chords_raise_the_working_pane_intents() {
     }
 }
 
+// Why: the host decides whether a whole page has a pane (Home keeps it,
+// Settings hands none), so the frame draws exactly what it is handed.
 #[test]
-fn a_whole_page_keeps_the_sidebar_and_drops_the_pane() {
+fn a_whole_page_keeps_the_sidebar_and_draws_the_pane_only_when_handed_one() {
     for (size, window) in SIZES {
-        let mut host = host(size, true, true);
-        host.full_page = true;
-        let rt = run(host, frame_view, window);
+        let mut bare = host(size, true, false);
+        bare.full_page = true;
+        let rt = run(bare, frame_view, window);
         assert!(has(&rt, "column-sidebar") && has(&rt, "page"), "{size:?}");
         for gone in ["column-pane", "divider-pane", "pane-body"] {
-            assert!(!has(&rt, gone), "{size:?}: {gone} beside a whole page");
+            assert!(!has(&rt, gone), "{size:?}: {gone} with no pane handed");
         }
+        let mut home = host(size, true, true);
+        home.full_page = true;
+        let rt = run(home, frame_view, window);
+        assert!(
+            has(&rt, "page") && has(&rt, "column-pane"),
+            "{size:?}: Home's pane"
+        );
     }
 }
 
