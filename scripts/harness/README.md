@@ -21,9 +21,12 @@ needs stays inline in `harness.just`.
 they are captured with rows in them. It runs against the local instance only (`localhost` or
 `127.0.0.1`), reads the walk's `HARNESS_WALK_INSTANCE`, `HARNESS_WALK_PROFILE` and
 `HARNESS_WALK_ADMIN`, and mints its key the way the walk does, so the rows belong to the user
-the walk signs in as. It seeds a folder "Harness walk" with three documents (the first with a
-comment and a reply), four brain facts of the first all-text kind under `services/brain/kinds/`,
-and three notices on `instance-updates`. `HARNESS_SEED_SESSION=ses_...` makes one notice about
+the walk signs in as. It seeds a folder "Harness walk" with three Markdown documents (the first with a
+comment and a reply, anchored to its last line), four brain facts of the first all-text kind under `services/brain/kinds/`,
+and three notices on `instance-updates`. Nobody is told of their own notice, so the notices are
+published by a second account, `harness-announcer`, which holds the admin role only while the
+script runs. The API takes a session token, so each key is exchanged for one at
+`/v1/auth/bridge/pat`, as a signed-in device does. `HARNESS_SEED_SESSION=ses_...` makes one notice about
 that session. A row it already finds by title or name is not seeded again. Brain proposals are
 not seeded: only the brain's analyses create them. A route that answers an error ends the run
 naming it; a 404 from `/api/v1/brain` means the profile has the brain off.

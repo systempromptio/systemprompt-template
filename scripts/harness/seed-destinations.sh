@@ -57,7 +57,14 @@ fi
 "$server" --json admin users api-key issue --user "$user" --name "harness-seed-$(date +%s)" \
     --secret-file "$work/pat.txt" >"$work/pat.json" 2>&1 \
     || fail "PAT issue failed: $(cat "$work/pat.json")"
-token="$(tr -d '\r\n' <"$work/pat.txt")"
+pat="$(tr -d '\r\n' <"$work/pat.txt")"
+# Why: the API takes a session token, not the key itself; the key is
+# exchanged for one the way a signed-in device does it.
+status="$(curl -sS -o "$work/session.json" -w '%{http_code}' -X POST \
+    -H "Authorization: Bearer $pat" -H 'Content-Type: application/json' --data-binary '{}' \
+    "$instance/v1/auth/bridge/pat")" || fail "POST /v1/auth/bridge/pat did not answer"
+[ "$status" = 200 ] || fail "POST /v1/auth/bridge/pat answered $status: $(head -c 300 "$work/session.json")"
+token="$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["token"])' "$work/session.json")"
 
 seeded=0
 found=0
@@ -121,13 +128,15 @@ fi
 api GET "/api/v1/documents?folder=$folder&limit=200"
 cp "$work/body" "$work/listing.json"
 first=""
-for name in "Launch plan" "Weekly notes" "Onboarding checklist"; do
+# Why: the name's extension picks the format, and only a Markdown document
+# has the lines a comment anchors to.
+for name in "Launch plan.md" "Weekly notes.md" "Onboarding checklist.md"; do
     cp "$work/listing.json" "$work/body"
     doc="$(json 'next((d["id"] for d in doc["documents"] if d["name"] == arg[0]), None)' "$name")"
     if [ -n "$doc" ]; then
         row found "document $name"
     else
-        printf '# %s\n\nSeeded for the harness walk.\n' "$name" >"$work/doc.md"
+        printf '# %s\n\nSeeded for the harness walk.\n' "${name%.md}" >"$work/doc.md"
         api POST /api/v1/documents \
             -F "file=@$work/doc.md;type=text/markdown" \
             --form-string "name=$name" \
@@ -146,7 +155,10 @@ comment="$(json 'next((c["id"] for c in doc["comments"] if c["body"] == arg[0] a
 if [ -n "$comment" ]; then
     row found "comment on Launch plan"
 else
-    post_json "/api/v1/documents/$first/comments" "{\"body\": $(str "$comment_body")}"
+    api GET "/api/v1/documents/$first/read"
+    node="$(json 'doc["lines"][-1].split(":")[0]')"
+    post_json "/api/v1/documents/$first/comments" \
+        "{\"body\": $(str "$comment_body"), \"anchor\": {\"node\": $(str "$node")}}"
     comment="$(json 'doc["id"]')"
     row seeded "comment on Launch plan"
 fi
@@ -212,8 +224,36 @@ fi
 row skipped "brain proposals: only the brain's analyses create them, and no route does"
 
 # Inbox
-api GET "/api/v1/notifications/?limit=200"
+api GET "/api/v1/notifications?limit=200"
 cp "$work/body" "$work/feed.json"
+
+# Why: nobody is told of their own notice, so the walk's user cannot publish
+# the notices they are to receive. A second account publishes them: it holds
+# the admin role (the stream's publishers) only while this script runs.
+announcer_email="announcer@harness.invalid"
+"$server" --json admin users create --name harness-announcer --email "$announcer_email" \
+    --display-name "Instance operator" --if-not-exists >"$work/announcer.json" 2>&1 \
+    || fail "creating the announcer account failed: $(tail -c 300 "$work/announcer.json")"
+announcer="$("$server" --json admin users list 2>/dev/null | python3 -I -c '
+import json, sys
+text = sys.stdin.read()
+rows = json.loads(text[text.index("{"):])["items"]
+print(next(r["id"] for r in rows if r["email"] == sys.argv[1]))' "$announcer_email")" \
+    || fail "the announcer account is not listed"
+demote() { "$server" --json admin users role demote "$announcer" -y >/dev/null 2>&1 || true; }
+trap 'demote; rm -rf "$work"' EXIT
+"$server" --json admin users role promote "$announcer" -y >"$work/promote.json" 2>&1 \
+    || fail "promoting the announcer failed: $(tail -c 300 "$work/promote.json")"
+"$server" --json admin users api-key issue --user "$announcer" --name "harness-seed-$(date +%s)" \
+    --secret-file "$work/announcer-pat.txt" >"$work/pat.json" 2>&1 \
+    || fail "PAT issue failed: $(cat "$work/pat.json")"
+status="$(curl -sS -o "$work/session.json" -w '%{http_code}' -X POST \
+    -H "Authorization: Bearer $(tr -d '\r\n' <"$work/announcer-pat.txt")" \
+    -H 'Content-Type: application/json' --data-binary '{}' \
+    "$instance/v1/auth/bridge/pat")" || fail "POST /v1/auth/bridge/pat did not answer"
+[ "$status" = 200 ] || fail "POST /v1/auth/bridge/pat answered $status: $(head -c 300 "$work/session.json")"
+token="$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["token"])' "$work/session.json")"
+
 notice() {
     local title="$1" text="$2" subjects="$3" attention="$4"
     cp "$work/feed.json" "$work/body"

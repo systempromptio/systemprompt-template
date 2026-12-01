@@ -4,7 +4,8 @@
 #
 # A stream names who reads it (audience) and who may publish to it. An admin
 # publishes with POST /api/v1/notifications/streams/<id>/publish; every signed-in
-# device of an audience member receives the notice in its inbox.
+# device of an audience member receives the notice in its inbox. The publisher
+# is not told of their own notice.
 
 streams:
   - id: instance-updates

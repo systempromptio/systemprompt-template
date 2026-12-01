@@ -1,0 +1,7 @@
+# Turns the document store on for the full flavour: core mounts
+# /api/v1/documents and the harness's Drive page only while
+# files.documents.enabled is true (it is off by default). The blobs live under
+# the profile's storage path.
+files:
+  documents:
+    enabled: true
