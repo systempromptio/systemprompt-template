@@ -21,6 +21,10 @@ pub mod abi;
 mod abi_out;
 #[cfg(target_vendor = "apple")]
 mod abi_text;
+#[cfg(target_vendor = "apple")]
+pub mod bridge;
+#[cfg(all(test, target_vendor = "apple"))]
+mod bridge_tests;
 pub mod focus;
 pub mod haptics;
 #[cfg(target_vendor = "apple")]

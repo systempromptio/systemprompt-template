@@ -213,3 +213,13 @@ fn an_empty_list_is_one_muted_line() {
         Some(current().tokens(true).phone.text_tertiary)
     );
 }
+
+#[test]
+fn a_divider_is_one_device_pixel() {
+    let rt = run(scenes::inbox(), COMPACT, true);
+    let rule = find(&rt, "rule-1").rect;
+    assert!(
+        (rule[3] - 0.5).abs() < 0.01,
+        "at scale 2 a hairline is 0.5 pt: {rule:?}"
+    );
+}
