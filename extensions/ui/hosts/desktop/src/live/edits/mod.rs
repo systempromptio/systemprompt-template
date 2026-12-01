@@ -18,7 +18,7 @@ use systemprompt_engine::workspace::FileDiff;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::frame::{ChangedFile, DiffPage};
 
-use super::{Effect, LiveApp, Page, toasts};
+use super::{Effect, LiveApp, toasts};
 
 pub use run::{EditKind, EditsEffect, EditsEvent};
 
@@ -102,12 +102,12 @@ impl LiveApp {
         }
     }
 
-    // Why: the diff page stands in for the conversation only on the session
-    // it was opened from.
+    // Why: the working pane draws the diff only on the session it was
+    // opened from.
     #[must_use]
     pub fn diff_page(&self) -> Option<&DiffPage> {
         let (id, page) = self.edits.diff.as_ref()?;
-        (self.page == Page::Session && self.current() == Some(id)).then_some(page)
+        (self.current() == Some(id)).then_some(page)
     }
 
     #[must_use]

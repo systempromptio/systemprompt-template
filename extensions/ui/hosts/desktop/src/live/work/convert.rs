@@ -1,7 +1,8 @@
-//! Core's records as the working pane's models: a stored artifact as the
-//! pane's artifact view (every body kind field by field), a proposal with the
-//! blocks it touches as a proposal card, and the pane's bound subject as the
-//! work context the engine binds the session to.
+//! Core's records as the working pane's models and back: a stored artifact
+//! as the pane's artifact view (every body kind field by field), a submitted
+//! form as core's typed form submission, a proposal with the blocks it
+//! touches as a proposal card, and the pane's bound subject as the work
+//! context the engine binds the session to.
 
 use chrono::{DateTime, Utc};
 use systemprompt_engine::store::{self as stored, Artifact};
@@ -10,8 +11,8 @@ use systemprompt_identifiers::{ArtifactId, DocumentId};
 use systemprompt_models::documents::client::{DriveProposal, DriveProposalDetail};
 use systemprompt_models::work::WorkContext;
 use systemprompt_ui_views::artifact::{
-    ArtifactBody, ArtifactView, Cell, ChartKind, FieldKind, FormField, ListItem, Point, Series,
-    TableColumn,
+    ArtifactBody, ArtifactView, Cell, ChartKind, FieldKind, FormField, FormSubmission, ListItem,
+    Point, Series, TableColumn,
 };
 use systemprompt_ui_views::drive::{ProposalCard, ProposalLine, ProposalLineKind, ProposalState};
 use systemprompt_ui_views::frame::work::WorkSubject;
@@ -28,6 +29,30 @@ fn cell(cell: &stored::Cell) -> Cell {
         stored::Cell::Number(n) => Cell::Number(*n),
         stored::Cell::Bool(b) => Cell::Bool(*b),
         stored::Cell::Empty => Cell::Empty,
+    }
+}
+
+fn stored_cell(cell: &Cell) -> stored::Cell {
+    match cell {
+        Cell::Text(text) => stored::Cell::Text(text.clone()),
+        Cell::Number(n) => stored::Cell::Number(*n),
+        Cell::Bool(b) => stored::Cell::Bool(*b),
+        Cell::Empty => stored::Cell::Empty,
+    }
+}
+
+// Why: the values as the form typed them, which the engine stores on the
+// user message as a part of their own.
+#[must_use]
+pub fn form_submission(submission: &FormSubmission) -> stored::FormSubmission {
+    stored::FormSubmission {
+        artifact_id: stored::ArtifactId::new(submission.artifact_id.clone()),
+        version: submission.version,
+        values: submission
+            .values
+            .iter()
+            .map(|v| stored::FormValue { key: v.key.clone(), value: stored_cell(&v.value) })
+            .collect(),
     }
 }
 

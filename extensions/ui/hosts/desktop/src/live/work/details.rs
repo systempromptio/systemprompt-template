@@ -1,41 +1,17 @@
-//! The details panel for the open session: its facts read from what the
-//! window holds (the project, the model and mode, the tokens and cost the
-//! store recorded, the todo list the session last wrote, the governance
-//! line, and the files it changed, each opening its diff), drawn by the frame as a pane at Wide, the trailing drawer at
-//! Regular and a pushed page at Compact. Whether it is open is saved with
-//! the window.
+//! What the session's details show, the subject the pane opens on when its
+//! toggle opens it empty and the session header's change summary opens: the
+//! open session's facts read from what the window holds (the project, the
+//! model and mode, the tokens and cost the store recorded, the todo list
+//! the session last wrote, the governance line), drawn over the files it
+//! changed by `view`.
 
 use systemprompt_engine::store::PartBody;
 use systemprompt_harness::client::screen::transcript::{TodoLine, ToolKind, todos};
-use systemprompt_ui_views::components::theme::Tokens;
-use systemprompt_ui_views::components::theme::rune::El;
-use systemprompt_ui_views::frame::{DetailFacts, SizeClass, details_panel_with};
+use systemprompt_ui_views::frame::DetailFacts;
 
-use super::{Effect, LiveApp, Page, intents, projects};
+use super::super::{LiveApp, projects};
 
 impl LiveApp {
-    // Why: the panel has something to show only on an open session's page.
-    #[must_use]
-    pub fn inspector_offered(&self) -> bool {
-        self.page == Page::Session && self.open.is_some()
-    }
-
-    // Why: at Regular the drawer may have been closed by Escape or its
-    // scrim, which the toggle reads as closed, so one press opens it again.
-    pub(super) fn toggle_inspector(&mut self) {
-        if !self.inspector_offered() {
-            return;
-        }
-        let open = !(self.inspector && self.inspector_drawer.is_open());
-        self.inspector = open;
-        if open {
-            self.inspector_drawer.open();
-        } else {
-            self.inspector_drawer.close();
-        }
-        self.push(Effect::SavePrefs(self.prefs()));
-    }
-
     // Why: the todo list the open session last wrote, which the details
     // panel lists and the session header counts.
     #[must_use]
@@ -103,15 +79,4 @@ impl LiveApp {
         })
     }
 }
-
-// Why: the panel's content while it is open on a session; `None` draws no
-// panel, as the frame asks.
-#[must_use]
-pub fn content(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> Option<El> {
-    if !app.inspector || !app.inspector_offered() {
-        return None;
-    }
-    let changes = app.changed_files();
-    app.detail_facts()
-        .map(|facts| details_panel_with(t, &facts, changes.as_deref(), size, intents::frame))
 }

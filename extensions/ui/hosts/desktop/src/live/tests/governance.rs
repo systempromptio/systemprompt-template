@@ -17,7 +17,7 @@ use super::super::destinations::governance::{
     self, GovernanceEffect, GovernanceEvent, GovernanceRead, GovernanceState, ID, ReadFailure,
 };
 use super::super::destinations::page_key;
-use super::super::{Effect, Event, Page, intents};
+use super::super::{Effect, Event, intents};
 use super::{session, signed_in};
 
 fn enabled(ids: &[&str]) -> Event {
@@ -57,7 +57,7 @@ fn governance_not_admitted_takes_no_press() {
     app.on(enabled(&["brain"]));
     app.take_effects();
     intents::frame(&mut app, FrameIntent::OpenDestination(ID.to_owned()));
-    assert_ne!(app.page, Page::Destination(ID.to_owned()));
+    assert!(!governance::is_open(&app));
     assert!(app.take_effects().is_empty());
 }
 
@@ -68,8 +68,8 @@ fn opening_reads_and_a_failure_before_any_answer_is_drawn_with_retry() {
     app.take_effects();
     intents::frame(&mut app, FrameIntent::OpenDestination(ID.to_owned()));
     assert!(governance::is_open(&app));
-    let effects = app.take_effects();
-    assert!(matches!(&effects[..], [Effect::Governance(GovernanceEffect::Read { session: None, project: Some(_) })]));
+    let reads: Vec<_> = app.take_effects().into_iter().filter(|e| matches!(e, Effect::Governance(_))).collect();
+    assert!(matches!(&reads[..], [Effect::Governance(GovernanceEffect::Read { session: None, project: Some(_) })]));
     assert_eq!(app.governance.load(Utc::now()), PageLoad::Loading);
     let failure = ReadFailure::Invalid("settings.json".to_owned());
     app.on(Event::Governance(GovernanceEvent::Read { session: None, result: Err(failure) }));
@@ -115,24 +115,16 @@ fn the_session_decisions_are_drawn_newest_first_and_another_session_is_dropped()
 }
 
 #[test]
-fn with_no_session_open_the_page_says_so_under_its_heading_and_asks_for_nothing() {
+fn with_no_session_open_the_page_reads_for_none_and_asks_for_nothing() {
     let mut app = signed_in();
     app.on(enabled(&[ID]));
     intents::frame(&mut app, FrameIntent::OpenDestination(ID.to_owned()));
     app.take_effects();
     assert!(app.governance.session.is_none());
-    assert_eq!(governance::heading(&app), "Governance");
     let model = app.governance.model(DestinationAdmission::Admitted, line(), Utc::now());
     assert!(!model.ask);
     governance::intent(&mut app, GovernanceIntent::AskForAccess(RowRef("d1".to_owned())));
     assert!(app.take_effects().is_empty());
-}
-
-#[test]
-fn the_heading_names_the_session_the_page_reads() {
-    let mut app = signed_in();
-    app.governance.begin(Some(session(1)));
-    assert!(governance::heading(&app).starts_with("Governance: "));
 }
 
 #[test]

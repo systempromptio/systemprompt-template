@@ -1,5 +1,6 @@
-//! What a session's edits add to the window: the diff page in place of the
-//! conversation, and the revert and rename dialogs in the window's layer.
+//! What a session's edits add to the window: the diff page the working pane
+//! shows for a changed file, and the revert and rename dialogs in the
+//! window's layer.
 //! The reverted session's review takes the composer's place (`super::super::slot`).
 
 use systemprompt_ui_views::components::theme::Tokens;

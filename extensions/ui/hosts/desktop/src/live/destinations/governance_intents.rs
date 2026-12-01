@@ -13,31 +13,30 @@ use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::governance::GovernanceIntent;
 use systemprompt_ui_views::settings::SettingsSection;
 
-use super::super::{Effect, Event, LiveApp, Page, intents};
-use super::governance::{GovernanceEffect, GovernanceEvent, GovernanceRead, ID, ReadFailure, admitted, is_open};
+use super::super::{Effect, Event, LiveApp, intents};
+use super::governance::{GovernanceEffect, GovernanceEvent, GovernanceRead, ReadFailure, admitted, is_open};
 
-fn read(app: &mut LiveApp) {
+fn reread(app: &mut LiveApp) {
     let session = app.current().cloned();
     app.governance.begin(session.clone());
     let project = app.project.clone();
     app.push(Effect::Governance(GovernanceEffect::Read { session, project }));
 }
 
-// Why: the page opens on the last read for the same session and reads
+// Why: the detail shows the last read for the same session and reads
 // again, so a decision taken since is drawn.
-pub fn open(app: &mut LiveApp) {
+pub fn read(app: &mut LiveApp) {
     if !admitted(app) {
         return;
     }
-    app.page = Page::Destination(ID.to_owned());
-    read(app);
+    reread(app);
 }
 
 // Why: an open page admitted again reads the rules afresh; one withdrawn
 // draws why from the admission as it draws.
 pub fn follow_admission(app: &mut LiveApp) {
     if is_open(app) && admitted(app) {
-        read(app);
+        reread(app);
     }
 }
 
@@ -46,7 +45,7 @@ pub fn intent(app: &mut LiveApp, intent: GovernanceIntent) {
     match intent {
         GovernanceIntent::FixSync(fix) => intents::frame(app, FrameIntent::FixSync(fix)),
         GovernanceIntent::OpenInstance => app.open_settings(Some(SettingsSection::Account)),
-        GovernanceIntent::RetryLoad => read(app),
+        GovernanceIntent::RetryLoad => reread(app),
         // Why: a rule is written where Settings lists the permission rules.
         GovernanceIntent::OpenRule(_) | GovernanceIntent::OpenRules => {
             app.open_settings(Some(SettingsSection::Permissions));

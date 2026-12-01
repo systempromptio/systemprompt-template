@@ -1,5 +1,6 @@
 //! The artifact's presses: a form submitted to the open session as a message
-//! of its own, and a table copied as tab-separated lines.
+//! of its own, its values carried as core's typed form submission, and a
+//! table copied as tab-separated lines.
 
 use systemprompt_engine::run::Delivery;
 use systemprompt_harness::client::screen::composer::Submission;
@@ -8,7 +9,7 @@ use systemprompt_ui_views::frame::work::WorkSubject;
 
 use super::super::effect::Outgoing;
 use super::super::{Effect, LiveApp};
-use super::{WorkEffect, follow, strings};
+use super::{WorkEffect, convert, follow, strings};
 
 fn shown(cell: &Cell) -> String {
     match cell {
@@ -19,25 +20,6 @@ fn shown(cell: &Cell) -> String {
         Cell::Bool(false) => strings::NO.to_owned(),
         Cell::Empty => strings::EMPTY_VALUE.to_owned(),
     }
-}
-
-// Why: the prompt carries text and files only, so a submission goes as a
-// readable line per field, labelled as the form labels it and naming the
-// artifact and the version it answers.
-#[must_use]
-pub fn form_text(app: &LiveApp, submission: &FormSubmission) -> String {
-    let held = app.work.artifacts.get(&submission.artifact_id);
-    let title = held.map_or(submission.artifact_id.as_str(), |view| view.title.as_str());
-    let label = |key: &str| {
-        held.and_then(|view| match &view.body {
-            ArtifactBody::Form { fields, .. } => fields.iter().find(|f| f.key == key).map(|f| f.label.clone()),
-            _ => None,
-        })
-        .unwrap_or_else(|| key.to_owned())
-    };
-    let mut lines = vec![strings::form_heading(title, &submission.artifact_id, submission.version)];
-    lines.extend(submission.values.iter().map(|v| strings::form_line(&label(&v.key), &shown(&v.value))));
-    lines.join("\n")
 }
 
 fn submit(app: &mut LiveApp, submission: &FormSubmission) {
@@ -60,7 +42,7 @@ fn submit(app: &mut LiveApp, submission: &FormSubmission) {
     }
     draft.set_submitting(true);
     let outgoing = Outgoing {
-        submission: Submission::text(form_text(app, submission), Delivery::default()),
+        submission: Submission::form(convert::form_submission(submission), Delivery::default()),
         model: app.model.clone(),
     };
     app.push(Effect::Work(WorkEffect::SubmitForm {

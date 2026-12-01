@@ -27,12 +27,13 @@ use systemprompt_ui_tour::{capture, native};
 use systemprompt_ui_views::components::theme::Embedded;
 use systemprompt_ui_views::composer::ComposerIntent;
 use systemprompt_ui_views::frame::FrameIntent;
+use systemprompt_ui_views::frame::work::DestinationView;
 
 use super::destinations::brain::BrainEvent;
-use super::destinations::{brain, drive, governance, notifications};
+use super::destinations::{brain, governance};
 use super::effect::{Listed, Loaded};
 use super::prefs::FIRST_SIZE;
-use super::{Event, LiveApp, Page, Start, intents, view};
+use super::{Event, LiveApp, Start, intents, view, work};
 
 pub use super::tour_reading::observe;
 use super::tour_reading::NOT_SIGNED_IN;
@@ -204,13 +205,13 @@ fn approval(o: &Observed) -> Result<LiveApp, String> {
     Ok(app)
 }
 
-// Why: a destination's page opened as the sidebar opens it; one the
-// instance does not admit stays shut, and the scene says so.
-fn destination(o: &Observed, id: &str, open: fn(&mut LiveApp)) -> Result<LiveApp, String> {
+// Why: a destination opened in the working pane as the sidebar opens it;
+// one the instance does not admit stays shut, and the scene says so.
+fn destination(o: &Observed, view: DestinationView) -> Result<LiveApp, String> {
     let mut app = signed_in(o)?;
-    open(&mut app);
-    if !matches!(&app.page, Page::Destination(at) if at == id) {
-        return Err(format!("the instance does not admit {id}"));
+    work::open_destination(&mut app, view);
+    if !work::shows(&app, view) {
+        return Err(format!("the instance does not admit {}", work::id_of(view)));
     }
     Ok(settled(app))
 }
@@ -225,24 +226,24 @@ fn settings_page(o: &Observed) -> Result<LiveApp, String> {
 }
 
 fn notifications_page(o: &Observed) -> Result<LiveApp, String> {
-    destination(o, notifications::ID, notifications::open)
+    destination(o, DestinationView::Inbox)
 }
 
 fn brain_page(o: &Observed) -> Result<LiveApp, String> {
-    destination(o, brain::ID, brain::open)
+    destination(o, DestinationView::Brain)
 }
 
 fn governance_page(o: &Observed) -> Result<LiveApp, String> {
-    destination(o, governance::ID, governance::open)
+    destination(o, DestinationView::Governance)
 }
 
 fn drive_page(o: &Observed) -> Result<LiveApp, String> {
-    destination(o, drive::ID, drive::open)
+    destination(o, DestinationView::Drive)
 }
 
 // Why: a destination the instance admits but refuses to open, here a Brain
-// switched off, with the app menu open where it is listed disabled with
-// its reason.
+// switched off: the sidebar lists it disabled with its reason and the
+// working pane, opened on it, says why.
 fn brain_off(o: &Observed) -> Result<LiveApp, String> {
     let mut app = signed_in(o)?;
     if !brain::admitted(&app) {
@@ -253,7 +254,7 @@ fn brain_off(o: &Observed) -> Result<LiveApp, String> {
     if app.brain.availability(true) != Availability::Disabled {
         return Err("the Brain did not read as switched off".to_owned());
     }
-    app.app_menu = true;
+    work::open_destination(&mut app, DestinationView::Brain);
     Ok(settled(app))
 }
 
@@ -262,7 +263,7 @@ fn brain_off(o: &Observed) -> Result<LiveApp, String> {
 fn governance_alone(o: &Observed) -> Result<LiveApp, String> {
     let mut app = signed_in(o)?;
     intents::frame(&mut app, FrameIntent::OpenHome);
-    governance::open(&mut app);
+    work::open_destination(&mut app, DestinationView::Governance);
     if !governance::is_open(&app) {
         return Err(format!("the instance does not admit {}", governance::ID));
     }

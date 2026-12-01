@@ -1,10 +1,13 @@
 //! Artifacts in the working pane: one the running turn creates opens the
 //! pane and a later version redraws it in place, a form's draft survives a
 //! version with the same fields and is dropped when the fields change, and
-//! a submit sends the typed values to the session as text.
+//! a submit sends the typed values to the session as core's form
+//! submission.
 
 use systemprompt_engine::run::{EngineEvent, RunStatus};
-use systemprompt_engine::store::{Artifact, ArtifactBody, ArtifactId, Change, FieldKind, FormField};
+use systemprompt_engine::store::{
+    Artifact, ArtifactBody, ArtifactId, Cell as StoredCell, Change, FieldKind, FormField,
+};
 use systemprompt_ui_views::artifact::{ArtifactIntent, Cell, FormSubmission, FormValue};
 use systemprompt_ui_views::frame::work::WorkSubject;
 
@@ -66,7 +69,7 @@ fn a_stale_form_draft_is_dropped_when_the_fields_change() {
 }
 
 #[test]
-fn a_submitted_form_goes_to_the_session_as_text() {
+fn a_submitted_form_goes_to_the_session_as_its_typed_values() {
     let mut app = open_session();
     on_change(&mut app, &Change::ArtifactUpdated(form(1, vec![field("city", "City")])));
     app.take_effects();
@@ -78,10 +81,15 @@ fn a_submitted_form_goes_to_the_session_as_text() {
     artifact(&mut app, ArtifactIntent::Submit(submission));
     assert!(app.work.draft_mut(ID).submitting());
     let effects = app.take_effects();
-    assert!(effects.iter().any(|e| matches!(
-        e,
-        Effect::Work(WorkEffect::SubmitForm { outgoing, .. }) if outgoing.submission.text.contains("- City: Lisbon")
-    )));
+    let sent = effects.iter().find_map(|e| match e {
+        Effect::Work(WorkEffect::SubmitForm { outgoing, .. }) => Some(&outgoing.submission),
+        _ => None,
+    });
+    let form = sent.and_then(|s| s.form.as_ref()).unwrap_or_else(|| panic!("the form went as a form"));
+    assert!(sent.is_some_and(|s| s.text.is_empty()), "the host renders no text of its own");
+    assert_eq!(form.artifact_id.as_str(), ID);
+    assert_eq!(form.version, 1);
+    assert!(matches!(&form.values[..], [v] if v.key == "city" && v.value == StoredCell::Text("Lisbon".to_owned())));
     work_event(&mut app, WorkEvent::FormSent { artifact: ID.to_owned(), result: Ok(()) });
     assert!(!app.work.draft_mut(ID).submitting());
 }

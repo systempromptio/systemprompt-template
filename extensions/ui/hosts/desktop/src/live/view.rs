@@ -1,8 +1,9 @@
 //! The live window, composed only of the theming session's views: the
 //! sign-in gate over the frame until an account is signed in, then the
-//! shell (`shell`: the tab strip over Home or a session at Regular and
-//! Wide, the title bar and the sidebar drawer at Compact), and the model
-//! picker and the app menu over all of it. The host builds their models; it
+//! shell (`shell`: the sidebar, the conversation and the working pane as
+//! three columns at Regular and Wide, the drawer and the pushed pane at
+//! Compact), and the model picker, the palette and the dialogs over all of
+//! it. The host builds their models; it
 //! draws nothing of its own.
 
 use chrono::{Local, NaiveDate, TimeZone, Utc};
@@ -15,6 +16,7 @@ use systemprompt_ui_views::components::drawer::DrawerState;
 use systemprompt_ui_views::components::theme::rune::{Cx, El, KeyEvent, TextEdit, col};
 use systemprompt_ui_views::components::theme::{Tokens, UiTheme, current};
 use systemprompt_ui_views::components::theme::rune_kit::TextInput;
+use systemprompt_ui_views::frame::work::ColumnDrag;
 use systemprompt_ui_views::frame::{
     Destination, FrameEvents, FrameParts, SizeClass, TitleBarStatus, frame, title_bar_height,
 };
@@ -23,8 +25,8 @@ use systemprompt_ui_views::pickers::{PickerKind, PickerList, PickerParts, model_
 use systemprompt_ui_views::signin::{Insets, SignInModel, sign_in};
 
 use super::intents::{self, P_HOST};
-use super::shell::{self, Shell, drawer_parts};
-use super::{LiveApp, destinations, drive, gate, palette, projects};
+use super::shell::{self, Shell};
+use super::{LiveApp, destinations, drive, gate, palette, projects, work};
 
 // Why: the height of the bar the view draws as the window's own, which
 // `main` hands the platform layer, so the system draws its caption buttons
@@ -51,8 +53,8 @@ fn drawer(s: &mut LiveApp) -> &mut DrawerState {
     &mut s.drawer
 }
 
-fn inspector(s: &mut LiveApp) -> &mut DrawerState {
-    &mut s.inspector_drawer
+fn columns(s: &mut LiveApp) -> &mut ColumnDrag {
+    &mut s.work.columns
 }
 
 fn day_of(today: NaiveDate) -> impl Fn(i64) -> NaiveDate {
@@ -183,8 +185,8 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
     let active = app.active_instance();
     // Why: only what this window wires is offered: the instance and its
     // sync line with its fix, the project switcher over the recent folders,
-    // the command palette, and the details panel while a session is open;
-    // elsewhere it is left out, with its chord and palette entry (N13).
+    // the command palette and the working pane's toggle; elsewhere it is
+    // left out, with its chord and palette entry (N13).
     let status = TitleBarStatus {
         instance: active.as_ref().map(|row| &row.name),
         sync: Some(active.as_ref().map_or(SyncLine::SignedOut, |row| row.sync)),
@@ -192,7 +194,7 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
         switcher: Some(app.picker.kind() == Some(PickerKind::Project)),
         palette: Some(app.palette.is_open()),
         window_controls,
-        inspector: app.inspector_offered().then_some(app.inspector),
+        pane: Some(app.work.side.open),
         key_review: app.key_awaits_review(),
     };
     let needs = app.needs_sign_in();
@@ -205,12 +207,14 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
         destinations: &listed,
         signed_in: !needs,
         reduced_motion: cx.is_reduced_motion(),
+        width,
     };
     let mut layer = Vec::new();
-    let (parts, open) = if size.is_compact() {
-        (drawer_parts(app, t, size, inputs), app.drawer.is_open())
+    let parts = shell::parts(app, t, size, inputs, &mut layer);
+    let open = if size.is_compact() {
+        app.drawer.is_open()
     } else {
-        (shell::tabbed(app, t, size, inputs, &mut layer), app.sidebar_open())
+        app.work.sidebar.open
     };
     let model = FrameModel::<()>::new(needs, app.gate.is_some(), open, &Route::Session, app.current());
     let mut parts = finish(app, cx, t, size, parts, [width, caption_trailing]);
@@ -223,7 +227,8 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
     let events = FrameEvents {
         send: intents::frame,
         drawer,
-        inspector,
+        work: work::work,
+        columns,
     };
     drive::observe(app, cx);
     let list = app.picker_list();
@@ -274,7 +279,6 @@ fn finish(
         parts.gate = Some(sign_in(t, &signin, address, size, gate::apply));
     }
     parts.drawer = app.drawer;
-    parts.inspector_drawer = app.inspector_drawer;
     parts.reduced_motion = cx.is_reduced_motion();
     // Why: the frame keeps its contents above the keyboard as well as the
     // system's safe area.

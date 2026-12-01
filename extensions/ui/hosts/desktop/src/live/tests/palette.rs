@@ -9,7 +9,7 @@ use systemprompt_ui_views::pickers::PickerKind;
 use systemprompt_ui_views::settings::{SettingsSection, ThemeChoice};
 
 use super::super::destinations::notifications;
-use super::super::{Effect, Event, Page, intents, palette};
+use super::super::{Effect, Event, intents, palette};
 use super::{app, signed_in};
 
 fn ids(app: &super::super::LiveApp) -> Vec<String> {
@@ -28,6 +28,7 @@ fn the_palette_opens_on_its_intent_and_lists_the_window_s_actions() {
     for id in [
         "NewSession",
         "ToggleSidebar",
+        "ToggleInspector",
         "OpenProjectSwitcher",
         "OpenDestination:settings",
         "PickModel",
@@ -43,6 +44,25 @@ fn the_palette_opens_on_its_intent_and_lists_the_window_s_actions() {
 }
 
 #[test]
+fn the_pane_s_entries_are_listed_while_it_holds_a_subject_and_move_it() {
+    let mut app = signed_in();
+    assert!(!ids(&app).iter().any(|id| id == "Work:Back"));
+    palette::run(&mut app, "ToggleInspector");
+    assert!(app.work.side.open);
+    app.on(Event::Enabled(Some(vec![notifications::ID.to_owned()])));
+    palette::run(&mut app, &format!("OpenDestination:{}", notifications::ID));
+    assert!(notifications::is_open(&app));
+    for id in ["Work:Back", "Work:Forward", "Work:Close"] {
+        assert!(ids(&app).iter().any(|l| l == id), "{id} is not listed");
+    }
+    palette::run(&mut app, "Work:Close");
+    assert!(!app.work.side.open);
+    assert!(app.work.pane.is_empty());
+    palette::run(&mut app, "ToggleSidebar");
+    assert!(!app.work.sidebar.open);
+}
+
+#[test]
 fn a_refused_destination_is_listed_with_its_reason_and_opens_nothing() {
     let mut app = signed_in();
     app.on(Event::Enabled(Some(vec!["governance".to_owned()])));
@@ -55,7 +75,8 @@ fn a_refused_destination_is_listed_with_its_reason_and_opens_nothing() {
         "{entries:?}"
     );
     palette::run(&mut app, &id);
-    assert_ne!(app.page, Page::Destination(notifications::ID.to_owned()));
+    assert!(!notifications::is_open(&app));
+    assert!(app.work.pane.is_empty());
 }
 
 #[test]

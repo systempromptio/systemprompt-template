@@ -1,8 +1,9 @@
 //! The live window as `main` draws it, in the tour's runtime: the view the
 //! installed app runs, over the live state, held to the native bar's tree
-//! rules (NF-39): the tab strip over a new session, over a session mid-reply
-//! and over Home, which carries the destinations and the account's words
-//! (NF-27), and the one bar the host hands the system (NF-23).
+//! rules (NF-39): the sidebar beside a new session, a session mid-reply and
+//! Home, which carries the destinations and the account's words (NF-27),
+//! the working pane beside the conversation, and the one bar the host hands
+//! the system (NF-23).
 
 use systemprompt_engine::run::{EngineEvent, RunStatus};
 use systemprompt_engine::store::{
@@ -68,12 +69,23 @@ fn inbox_admitted() -> LiveApp {
     app
 }
 
-// Why: the instance refuses the inbox, and the app menu is open over it.
-fn inbox_refused_menu() -> LiveApp {
+// Why: the instance refuses the inbox, which the sidebar lists disabled.
+fn inbox_refused() -> LiveApp {
     let mut app = home();
     app.on(Event::Enabled(Some(vec!["governance".to_owned()])));
     app.take_effects();
-    app.app_menu = true;
+    app
+}
+
+// Why: the inbox opened in the working pane beside a session mid-reply.
+fn inbox_beside() -> LiveApp {
+    let mut app = replying();
+    app.on(Event::Enabled(Some(vec![notifications::ID.to_owned()])));
+    intents::frame(
+        &mut app,
+        systemprompt_ui_views::frame::FrameIntent::OpenDestination(notifications::ID.to_owned()),
+    );
+    app.take_effects();
     app
 }
 
@@ -84,8 +96,15 @@ const INBOX_ADMITTED: Script<LiveApp> = Script {
     steps: &[],
 };
 
-const INBOX_REFUSED_MENU: Script<LiveApp> = Script {
-    seed: inbox_refused_menu,
+const INBOX_REFUSED: Script<LiveApp> = Script {
+    seed: inbox_refused,
+    view: view::view,
+    regular: FIRST_SIZE,
+    steps: &[],
+};
+
+const INBOX_BESIDE: Script<LiveApp> = Script {
+    seed: inbox_beside,
     view: view::view,
     regular: FIRST_SIZE,
     steps: &[],
@@ -150,19 +169,19 @@ fn within(got: &Capture, part: &str) -> usize {
 }
 
 #[test]
-fn a_new_session_under_the_tab_strip_keeps_the_native_rules() {
+fn a_new_session_beside_the_sidebar_keeps_the_native_rules() {
     let got = held("new session", &HOME);
-    for part in ["titlebar", "app-menu", "home", "new-session", "composer"] {
+    for part in ["titlebar", "sidebar", "home", "new-session", "column-chat", "composer"] {
         assert!(within(&got, part) > 0, "the live window draws no {part}");
     }
-    assert_eq!(within(&got, "sidebar"), 0, "a desktop window with tabs draws no sidebar");
+    assert_eq!(within(&got, "work-pane"), 0, "a closed pane draws nothing");
 }
 
 #[test]
 fn the_live_window_mid_reply_keeps_the_native_rules() {
     let got = held("mid-reply", &REPLYING);
-    let tab = format!("tab-{}", session(3).as_str());
-    for part in ["titlebar", tab.as_str(), "session-header", "transcript", "composer"] {
+    let open = format!("open-{}", session(3).as_str());
+    for part in ["titlebar", open.as_str(), "session-header", "transcript", "composer"] {
         assert!(within(&got, part) > 0, "the live window draws no {part}");
     }
 }
@@ -211,21 +230,24 @@ fn the_settings_page_keeps_the_native_rules() {
     }
 }
 
-// Why: NF-27. The strip's trailing end carries the inbox beside the sync
-// control while the instance admits notifications, and not otherwise.
+// Why: NF-27 and N11. The sidebar's foot lists the inbox while the
+// instance admits notifications, and lists it disabled, rather than hiding
+// it, when the instance refuses it.
 #[test]
-fn the_tab_strip_carries_the_inbox_only_where_it_is_admitted() {
+fn the_sidebar_lists_the_inbox_admitted_or_refused() {
+    let row = format!("destination-{}", notifications::ID);
     let got = INBOX_ADMITTED.capture(BRAND_SCHEME[0]);
-    assert!(within(&got, "inbox-button") > 0, "the strip draws no inbox");
-    let refused = INBOX_REFUSED_MENU.capture(BRAND_SCHEME[0]);
-    assert_eq!(within(&refused, "inbox-button"), 0, "a refused inbox has no button");
+    assert!(within(&got, &row) > 0, "the sidebar draws no inbox");
+    let refused = INBOX_REFUSED.capture(BRAND_SCHEME[0]);
+    assert!(within(&refused, &row) > 0, "the sidebar hides the refused inbox");
 }
 
-// Why: N11. The app menu lists a refused destination, disabled, rather than
-// hiding it.
+// Why: F-D30. A destination opens in the working pane; the conversation
+// stays in the centre column.
 #[test]
-fn the_app_menu_lists_a_refused_destination() {
-    let got = INBOX_REFUSED_MENU.capture(BRAND_SCHEME[0]);
-    let row = format!("menu-destination-{}", notifications::ID);
-    assert!(within(&got, &row) > 0, "the app menu hides the refused inbox");
+fn a_destination_opens_in_the_pane_beside_the_conversation() {
+    let got = held("inbox beside a session", &INBOX_BESIDE);
+    for part in ["column-chat", "transcript", "column-pane", "work-pane", "work-bar"] {
+        assert!(within(&got, part) > 0, "the live window draws no {part}");
+    }
 }

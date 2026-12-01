@@ -1,6 +1,8 @@
 //! The command palette: the kit's palette over the window, listing the
-//! frame's commands as the bar offers them, one entry per destination (one
-//! the instance refuses listed with its reason, taking no choice), the sessions in the list, each Settings section, the model
+//! frame's commands as the bar offers them (the two side toggles among
+//! them), one entry per destination (one the instance refuses listed with
+//! its reason, taking no choice), the working pane's Back, Forward and Close
+//! while it holds a subject, the sessions in the list, each Settings section, the model
 //! and project pickers, the colour scheme, signing out and quitting. A
 //! choice runs the same handler its own control does.
 
@@ -11,6 +13,7 @@ use systemprompt_ui_views::components::palette::{
 };
 use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::{El, MenuItem, Shortcut, Tx};
+use systemprompt_ui_views::frame::work::WorkIntent;
 use systemprompt_ui_views::frame::{
     Destination, FrameIntent, FrameOffers, destination_entries, frame_commands, palette_entries,
 };
@@ -18,7 +21,8 @@ use systemprompt_ui_views::pickers::{PickerKind, session_items};
 use systemprompt_ui_views::settings::{SettingsSection, ThemeChoice};
 
 use super::intents::{self, MODEL_CHIP};
-use super::{Effect, LiveApp};
+use super::work::strings as work_strings;
+use super::{Effect, LiveApp, work};
 
 pub const PALETTE_KEY: &str = "palette";
 const PALETTE: &str = "Command palette";
@@ -30,6 +34,9 @@ const LIGHT: &str = "Theme:light";
 const DARK: &str = "Theme:dark";
 const SIGN_OUT: &str = "SignOut";
 const QUIT: &str = "Quit";
+const PANE_BACK: &str = "Work:Back";
+const PANE_FORWARD: &str = "Work:Forward";
+const PANE_CLOSE: &str = "Work:Close";
 
 const GROUP_GENERAL: &str = "General";
 const GROUP_SETTINGS: &str = "Settings";
@@ -56,6 +63,11 @@ fn state(s: &mut LiveApp) -> &mut PaletteState {
 pub fn entries(app: &LiveApp, offers: FrameOffers, listed: &[Destination]) -> Vec<PaletteEntry> {
     let mut all = palette_entries(offers);
     all.extend(destination_entries(listed));
+    if !app.work.pane.is_empty() {
+        all.push(PaletteEntry::new(PANE_BACK, work_strings::PANE_BACK, GROUP_VIEW));
+        all.push(PaletteEntry::new(PANE_FORWARD, work_strings::PANE_FORWARD, GROUP_VIEW));
+        all.push(PaletteEntry::new(PANE_CLOSE, work_strings::PANE_CLOSE, GROUP_VIEW));
+    }
     all.extend(
         session_items(&app.sidebar_rows())
             .into_iter()
@@ -80,13 +92,13 @@ pub fn entries(app: &LiveApp, offers: FrameOffers, listed: &[Destination]) -> Ve
 fn frame_command(id: &str) -> Option<FrameIntent> {
     Some(match id {
         "NewSession" => FrameIntent::NewSession,
-        "ToggleSidebar" => FrameIntent::ToggleSidebar,
+        "ToggleSidebar" => FrameIntent::Work(WorkIntent::ToggleSidebar),
         "OpenProjectSwitcher" => FrameIntent::OpenProjectSwitcher,
         "OpenInstance" => FrameIntent::OpenInstance,
         "FixSync" => FrameIntent::FixSync(Fix::SyncNow),
         "ClearSearch" => FrameIntent::ClearSearch,
         "ShowStatus" => FrameIntent::ShowStatus,
-        "ToggleInspector" => FrameIntent::ToggleInspector,
+        "ToggleInspector" => FrameIntent::Work(WorkIntent::TogglePane),
         "RetrySessions" => FrameIntent::RetrySessions,
         "OpenHome" => FrameIntent::OpenHome,
         "NextTab" => FrameIntent::NextTab,
@@ -149,6 +161,9 @@ pub fn run(app: &mut LiveApp, id: &str) {
             DARK => app.set_theme(ThemeChoice::Dark),
             SIGN_OUT => intents::frame(app, FrameIntent::SignOut),
             QUIT => app.push(Effect::Quit),
+            PANE_BACK => work::work(app, WorkIntent::Back),
+            PANE_FORWARD => work::work(app, WorkIntent::Forward),
+            PANE_CLOSE => work::work(app, WorkIntent::Close),
             other => {
                 tracing::info!(entry = other, "a palette entry this window does not list was chosen");
             },

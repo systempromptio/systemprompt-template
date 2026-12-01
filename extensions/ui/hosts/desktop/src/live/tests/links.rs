@@ -13,6 +13,7 @@ use crate::headless::deeplink::{Link, Picker};
 
 use super::super::launch::launch_request;
 use super::super::links::apply;
+use super::super::work::WorkEffect;
 use super::super::{Effect, Event, LiveApp, intents};
 use super::{app, session, signed_in};
 
@@ -55,7 +56,7 @@ fn a_session_link_opens_it_or_waits_for_sign_in() {
     let mut app = signed_in();
     apply(&mut app, Link::OpenSession { session: session(5) }, false);
     assert_eq!(app.current(), Some(&session(5)));
-    assert!(matches!(&app.take_effects()[..], [Effect::Load(id)] if *id == session(5)));
+    assert!(matches!(&app.take_effects()[..], [Effect::Load(id), Effect::Work(WorkEffect::LoadArtifacts(_))] if *id == session(5)));
     let mut gated = app_signed_out();
     apply(&mut gated, Link::OpenSession { session: session(6) }, false);
     assert_eq!(gated.restore, Some(session(6)));

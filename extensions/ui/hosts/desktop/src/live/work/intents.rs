@@ -4,10 +4,8 @@
 //! [`super::follow`], which sends the binding and the watch that follow.
 
 use systemprompt_identifiers::DocumentId;
-use systemprompt_ui_views::brain::BrainIntent;
 use systemprompt_ui_views::drive::ProposalState;
 use systemprompt_ui_views::frame::work::{DestinationView, Side, WorkIntent, WorkSubject};
-use systemprompt_ui_views::notifications::NotificationIntent;
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::destinations::drive::{DriveEffect, OpenDocument};
@@ -28,18 +26,15 @@ fn set_pane(app: &mut LiveApp, open: bool) {
     save(app);
 }
 
-// Why: the reads a destination's own `open` starts, without the page it
-// also turns to: the list is drawn in the pane, the centre stays the
-// conversation.
+// Why: a destination's list is drawn in the pane and the centre stays the
+// conversation, so showing it only starts its reads.
 fn read_destination(app: &mut LiveApp, view: DestinationView) {
-    let page = app.page.clone();
     match view {
-        DestinationView::Inbox => notifications::open(app),
-        DestinationView::Drive => drive::open(app),
-        DestinationView::Brain => brain::open(app),
-        DestinationView::Governance => governance::open(app),
+        DestinationView::Inbox => notifications::read(app),
+        DestinationView::Drive => drive::read(app),
+        DestinationView::Brain => brain::read(app),
+        DestinationView::Governance => governance::read(app),
     }
-    app.page = page;
 }
 
 fn open_document(app: &mut LiveApp, id: &str, title: &str) {
@@ -73,10 +68,8 @@ fn arrive(app: &mut LiveApp) {
             load_proposals(app, &id);
         },
         WorkSubject::Change { path, .. } => app.open_change(&path),
-        WorkSubject::Fact { id, .. } => brain::intent(app, BrainIntent::OpenFact(RowRef(id))),
-        WorkSubject::Notice { id, .. } => {
-            notifications::intent(app, NotificationIntent::Open(RowRef(id)));
-        },
+        WorkSubject::Fact { id, .. } => brain::show_fact(app, &RowRef(id)),
+        WorkSubject::Notice { id, .. } => notifications::show(app, &RowRef(id)),
         WorkSubject::Destination(view) => read_destination(app, view),
         WorkSubject::Decision { .. } | WorkSubject::Artifact { .. } | WorkSubject::SessionDetails { .. } => {},
     }

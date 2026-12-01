@@ -17,12 +17,13 @@ use systemprompt_ui_views::components::feedback::Tone;
 use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::El;
 use systemprompt_ui_views::components::toast::{ToastQueue, ToastSpec};
+use systemprompt_ui_views::frame::work::DestinationView;
 use systemprompt_ui_views::notifications::{NotificationIntent, Subject, notice_toast, toasts};
 use systemprompt_ui_views::settings::SettingsSection;
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::destinations::{drive, notifications};
-use super::{Effect, Event, LiveApp};
+use super::{Effect, Event, LiveApp, work};
 
 const OPEN: &str = "Open";
 pub const SEND_FAILED: &str = "A message was not sent";
@@ -184,16 +185,16 @@ pub fn open(app: &mut LiveApp, id: u64) {
     app.toasts.prune();
     match subject {
         Some(ToastSubject::Notice { row, session }) => {
-            notifications::intent(app, NotificationIntent::Open(row));
             if !session {
-                notifications::open(app);
+                work::open_destination(app, DestinationView::Inbox);
             }
+            notifications::intent(app, NotificationIntent::Open(row));
         },
         Some(ToastSubject::Session(id)) => app.select(id),
         Some(ToastSubject::Settings(section)) => app.open_settings(Some(section)),
         Some(ToastSubject::DriveIssues) => {
             app.drive.issues_open = true;
-            drive::open(app);
+            work::open_destination(app, DestinationView::Drive);
         },
         None => {},
     }

@@ -2,15 +2,17 @@
 //! (a destination's list, a document's preview under its proposed changes,
 //! an artifact, a change's diff, the session's details, a fact, a decision
 //! or a notice), built from what the window holds by the views the
-//! destinations already draw; the pane's chrome around it; the subject chip
-//! over the composer; and the fit of the window's width.
+//! destinations already draw (a decision and a notice as their
+//! destination's own views over that one item); the pane's chrome around it,
+//! which Escape sends back and then closes; the subject chip over the
+//! composer; and the fit of the window's width.
 
 use chrono::{Local, Utc};
 use systemprompt_ui_views::artifact::{ArtifactHost, FormDraft, artifact};
 use systemprompt_ui_views::brain::{BrainHost, brain_page, fact_detail};
 use systemprompt_ui_views::components::empty_state::EmptyState;
 use systemprompt_ui_views::components::theme::Tokens;
-use systemprompt_ui_views::components::theme::rune::{El, TextEdit, col};
+use systemprompt_ui_views::components::theme::rune::{El, Key, KeyEvent, TextEdit, col};
 use systemprompt_ui_views::drive::{DriveHost, DrivePage, ReplyBox, drive_page, drive_preview_replying, proposals};
 use systemprompt_ui_views::frame::work::{DestinationView, Fit, WorkSubject, fit, subject_chip, work_pane};
 use systemprompt_ui_views::frame::{SizeClass, details_panel_with};
@@ -72,6 +74,30 @@ fn governance_body(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> El {
     detail(t, &model, size, governance::intent)
 }
 
+// Why: the governance detail held to one decision and the rule that took it.
+fn decision_body(app: &LiveApp, t: &'static Tokens, id: &str, size: SizeClass) -> El {
+    let mut model = app.governance.model(governance::admission(app), governance::line(app), Utc::now());
+    model.decisions.retain(|d| d.id.0 == id);
+    let rules: Vec<_> = model.decisions.iter().map(|d| d.rule.clone()).collect();
+    model.applied.retain(|a| rules.contains(&a.rule));
+    detail(t, &model, size, governance::intent)
+}
+
+// Why: the inbox held to one notice, with where opening it stands under it.
+fn notice_body(app: &LiveApp, t: &'static Tokens, id: &str, size: SizeClass) -> El {
+    let mut model = app.notices.model(&app.sessions, Utc::now(), Local::now().date_naive());
+    model.notices.retain(|n| n.id.0 == id);
+    model.more = false;
+    let opened = app.notices.opening.as_ref().is_some_and(|row| row.0 == id);
+    let state = model.opening.take().filter(|_| opened);
+    col()
+        .key("work-notice")
+        .w_full()
+        .gap(t.layout.space.sm)
+        .child(inbox(t, &model, size, notifications::intent))
+        .children(state.map(|state| opening(t, &state, size, notifications::intent)))
+}
+
 fn notices_body(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> El {
     let model = app.notices.model(&app.sessions, Utc::now(), Local::now().date_naive());
     match &model.opening {
@@ -127,10 +153,10 @@ pub fn pane_body(t: &'static Tokens, app: &LiveApp, size: SizeClass, layer: &mut
         WorkSubject::Destination(DestinationView::Drive) => drive_list(app, t, size),
         WorkSubject::Destination(DestinationView::Brain) => brain_body(app, t, size, false),
         WorkSubject::Fact { .. } => brain_body(app, t, size, true),
-        WorkSubject::Destination(DestinationView::Governance) | WorkSubject::Decision { .. } => {
-            governance_body(app, t, size)
-        },
-        WorkSubject::Destination(DestinationView::Inbox) | WorkSubject::Notice { .. } => notices_body(app, t, size),
+        WorkSubject::Destination(DestinationView::Governance) => governance_body(app, t, size),
+        WorkSubject::Decision { id, .. } => decision_body(app, t, id, size),
+        WorkSubject::Destination(DestinationView::Inbox) => notices_body(app, t, size),
+        WorkSubject::Notice { id, .. } => notice_body(app, t, id, size),
         WorkSubject::Document { id, .. } => document_body(app, t, id, size),
         WorkSubject::Artifact { id, .. } => artifact_body(app, t, id, size, layer),
         WorkSubject::Change { .. } => super::super::edits::view::page(app, t, size)
@@ -139,11 +165,24 @@ pub fn pane_body(t: &'static Tokens, app: &LiveApp, size: SizeClass, layer: &mut
     }
 }
 
-// Why: the pane with its chrome, ready for the frame's right-hand column.
+// Why: the pane with its chrome, ready for the frame's right-hand column
+// or the compact pushed page. Escape that nothing inside took goes back
+// through the pane's history, then closes it.
 #[must_use]
 pub fn pane(t: &'static Tokens, app: &LiveApp, size: SizeClass, layer: &mut Vec<El>) -> El {
     let body = pane_body(t, app, size, layer);
-    work_pane(t, &app.work.pane, body, size, intents::work)
+    col()
+        .key("work-pane-keys")
+        .w_full()
+        .h_full()
+        .child(work_pane(t, &app.work.pane, body, size, intents::work))
+        .on_key(|s: &mut LiveApp, ev: &KeyEvent, _| {
+            if matches!(ev.key, Key::Escape) && !s.work.pane.is_empty() {
+                super::leave(s);
+                return true;
+            }
+            false
+        })
 }
 
 // Why: the line over the composer naming the bound subject; none once the

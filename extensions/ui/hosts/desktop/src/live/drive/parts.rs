@@ -10,7 +10,7 @@ use systemprompt_ui_views::components::theme::rune::Cx;
 use systemprompt_ui_views::drive::{EntryKind, entry_key};
 use systemprompt_ui_views::pickers::PickerList;
 
-use super::super::{LiveApp, OpenSession, Page};
+use super::super::{LiveApp, OpenSession, Page, work};
 
 // Why: the parts a walk presses or waits for, by the keys the views give
 // them. A part that is not drawn is left out of the state.
@@ -18,14 +18,11 @@ const PARTS: &[&str] = &[
     "window",
     "frame",
     "titlebar",
-    "app-menu",
-    "app-menu-list-menu",
     "home",
-    "tabs",
+    "open-sessions",
     "toggle-sidebar",
     "project-switcher",
     "open-palette",
-    "toggle-inspector",
     "toggle-pane",
     "frame-columns",
     "column-sidebar",
@@ -35,6 +32,8 @@ const PARTS: &[&str] = &[
     "divider-pane",
     "pane-scrim",
     "work-pane",
+    "pane-page",
+    "pane-back",
     "work-bar",
     "work-back",
     "work-forward",
@@ -84,8 +83,6 @@ const PARTS: &[&str] = &[
     "palette-panel",
     "palette-search",
     "palette-empty",
-    "inspector",
-    "inspector-close",
     "details",
     "settings-title",
     "settings-sections",
@@ -100,7 +97,6 @@ const PARTS: &[&str] = &[
     "shortcut-sheet",
     "about",
     "inbox",
-    "inbox-button",
     "inbox-heading",
     "inbox-body",
     "inbox-failed",
@@ -237,9 +233,9 @@ pub fn drive_rects(app: &LiveApp, cx: &Cx<LiveApp>, off: &[String]) -> BTreeMap<
             rects.insert(format!("entry-name-{}", entry.name), rect);
         }
     }
-    // Why: the strip keeps tabs in the order they were opened, so the last
-    // is the session the latest segment worked in.
-    let last = app.tabs.last().and_then(|tab| rects.get(&format!("tab-{}", tab.as_str())).copied());
+    // Why: the sidebar lists the open sessions in the order they were
+    // opened, so the last is the session the latest segment worked in.
+    let last = app.tabs.last().and_then(|tab| rects.get(&format!("open-{}", tab.as_str())).copied());
     if let Some(rect) = last {
         rects.insert("tab-last".to_owned(), rect);
     }
@@ -252,7 +248,10 @@ pub fn drive_rects(app: &LiveApp, cx: &Cx<LiveApp>, off: &[String]) -> BTreeMap<
 #[must_use]
 pub fn drive_facts(app: &LiveApp, off: &[String], rects: &BTreeMap<String, [f32; 4]>) -> serde_json::Value {
     let docked = &app.transcript.held;
-    let destination = if let Page::Destination(id) = &app.page { Some(id.as_str()) } else { None };
+    let destination = match &app.page {
+        Page::Destination(id) => Some(id.as_str()),
+        Page::Home | Page::Session => work::shown_destination(app).map(work::id_of),
+    };
     serde_json::json!({
         "rects": rects,
         "busy": app.open.as_ref().is_some_and(OpenSession::is_busy),
@@ -266,7 +265,8 @@ pub fn drive_facts(app: &LiveApp, off: &[String], rects: &BTreeMap<String, [f32;
         "picker": app.picker.kind().is_some(),
         "overlay": app.picker.kind().map(|kind| format!("{kind:?}")),
         "palette": app.palette.is_open(),
-        "inspector": app.inspector,
+        "pane": app.work.side.open,
+        "sidebar": app.work.sidebar.open,
         "account_menu": app.account_menu,
         "unavailable": off,
         "docked": docked,

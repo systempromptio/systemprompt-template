@@ -94,6 +94,7 @@ impl ServiceLink {
         tracing::debug!(effect = ?std::mem::discriminant(&effect), "an effect leaves the window");
         let s = &self.services;
         match effect {
+            Effect::Work(effect) => super::work::effects::run(self, effect),
             Effect::Notifications(effect) => {
                 self.spawn(notifications::run(s.notifications.clone(), effect));
             },

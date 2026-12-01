@@ -141,7 +141,8 @@ fn a_drive_conflict_raises_one_toast_that_opens_the_sync_issues() {
 fn a_drive_conflict_raises_no_toast_while_the_drive_is_open() {
     let mut app = signed_in();
     app.on(Event::Enabled(Some(vec![drive::ID.to_owned()])));
-    drive::open(&mut app);
+    intents::frame(&mut app, FrameIntent::OpenDestination(drive::ID.to_owned()));
+    assert!(drive::is_open(&app));
     app.on(synced(vec![conflict("Plan.md")]));
     assert!(app.toasts.queue.is_empty());
 }

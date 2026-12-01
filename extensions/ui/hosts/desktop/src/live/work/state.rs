@@ -1,6 +1,6 @@
 //! What the window holds of the working pane: the pane's history, what the
 //! person last asked of each side (open, and how wide), which side they
-//! opened last, the open documents' proposals as cards with their load, the
+//! opened last, the divider the pointer holds, the open documents' proposals as cards with their load, the
 //! open session's artifacts, a draft per form artifact, the binding last
 //! sent to the engine and the document whose live channel is followed.
 //!
@@ -17,7 +17,7 @@ use systemprompt_models::work::WorkContext;
 use systemprompt_ui_views::artifact::{ArtifactBody, ArtifactView, FormDraft, FormField};
 use systemprompt_ui_views::drive::ProposalCard;
 use systemprompt_ui_views::frame::work::{
-    PANE_MAX, PANE_MIN, SIDEBAR_MAX, SIDEBAR_MIN, Side, SideWant, WorkPane,
+    ColumnDrag, PANE_MAX, PANE_MIN, SIDEBAR_MAX, SIDEBAR_MIN, Side, SideWant, WorkPane,
 };
 
 use super::super::destinations::drive::DriveProblem;
@@ -95,6 +95,9 @@ pub struct WorkState {
     pub sidebar: SideWant,
     pub side: SideWant,
     pub last_opened: Side,
+    // Why: the divider the pointer holds, so a column follows a drag
+    // between frames; the widths change only on its release.
+    pub columns: ColumnDrag,
     pub proposals: HashMap<String, DocumentProposals>,
     pub artifacts: HashMap<String, ArtifactView>,
     pub drafts: HashMap<String, Drafted>,
@@ -134,6 +137,7 @@ impl WorkState {
             sidebar: SideWant { open: saved.sidebar_open, width: sidebar_width(saved.sidebar_width) },
             side: SideWant { open: saved.pane_open, width: pane_width(saved.pane_width) },
             last_opened: if saved.pane_open { Side::Pane } else { Side::Sidebar },
+            columns: ColumnDrag::default(),
             proposals: HashMap::new(),
             artifacts: HashMap::new(),
             drafts: HashMap::new(),

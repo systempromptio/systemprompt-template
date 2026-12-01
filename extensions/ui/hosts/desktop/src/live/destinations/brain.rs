@@ -8,7 +8,8 @@
 //!
 //! The listing, the inbox and the open fact are core's screen machines
 //! (`FactListing`, `ProposalInbox`, `FactDetail`); this file reduces them
-//! to the rows the page draws.
+//! to the rows the page draws, which the working pane draws (`work::view`)
+//! with a fact opened from them pushed over the list.
 
 use chrono::{DateTime, Local, Utc};
 use systemprompt_harness::client::screen::brain::{
@@ -20,18 +21,18 @@ use systemprompt_identifiers::{BrainFactId, BrainProposalId};
 use systemprompt_models::brain::client::FactPage;
 use systemprompt_models::brain::{BrainFact, BrainProposal, FactRevision, FactStatus, ProposalKind};
 use systemprompt_ui_views::brain::{
-    BrainHost, BrainLink, BrainPage, FactBody, FactOpen, FactRow, FilterChip, ProposalCard,
-    ProposalQueue, TimelineLine, brain_page, fact_detail,
+    BrainLink, BrainPage, FactBody, FactOpen, FactRow, FilterChip, ProposalCard, ProposalQueue,
+    TimelineLine,
 };
-use systemprompt_ui_views::components::theme::Tokens;
-use systemprompt_ui_views::components::theme::rune::{El, TextEdit};
+use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::components::theme::rune_kit::glyphs;
 use systemprompt_ui_views::drive::When;
-use systemprompt_ui_views::frame::{Destination, SizeClass, availability_reason};
+use systemprompt_ui_views::frame::work::DestinationView;
+use systemprompt_ui_views::frame::{Destination, availability_reason};
 use systemprompt_ui_views::transcript::RowRef;
 
-pub use super::brain_intents::{intent, open, run};
-use super::super::{LiveApp, Page};
+pub use super::brain_intents::{intent, read, run, show_fact};
+use super::super::{LiveApp, work};
 
 pub const ID: &str = "brain";
 const LABEL: &str = "Brain";
@@ -272,28 +273,8 @@ pub fn admitted(app: &LiveApp) -> bool {
         .any(|e| e.destination == ExtensionDestination::Brain && e.admission == DestinationAdmission::Admitted)
 }
 
+// Why: the Brain shows in the working pane, its list or a fact.
 #[must_use]
 pub fn is_open(app: &LiveApp) -> bool {
-    matches!(&app.page, Page::Destination(id) if id == ID)
-}
-
-fn search(app: &mut LiveApp) -> &mut TextEdit {
-    &mut app.brain.search
-}
-
-const HOST: BrainHost<LiveApp> = BrainHost { search, send: intent };
-
-// Why: the page, and the open fact: in the inspector at Wide, in place of
-// the page (pushed) otherwise.
-#[must_use]
-pub fn page(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> Option<(El, Option<El>)> {
-    if !is_open(app) {
-        return None;
-    }
-    let model = app.brain.model(admitted(app), Utc::now());
-    let detail = model.open.as_ref().map(|open| fact_detail(t, open, size, intent));
-    match detail {
-        Some(detail) if size != SizeClass::Wide => Some((detail, None)),
-        detail => Some((brain_page(t, &model, &app.brain.search, HOST, size), detail)),
-    }
+    work::shows(app, DestinationView::Brain)
 }

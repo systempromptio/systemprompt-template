@@ -1,7 +1,7 @@
 //! Every word the host adds to the working pane: a document opened from a
 //! receipt before its name is known, the lines drawn where a body has
-//! nothing to show, the text a submitted form sends, and how long ago a
-//! proposal was opened.
+//! nothing to show, a form value shown as text, the palette's entries for
+//! the pane, and how long ago a proposal was opened.
 
 use systemprompt_harness::client::screen::governance::Ago;
 
@@ -15,6 +15,9 @@ pub const JUST_NOW: &str = "just now";
 pub const EMPTY_VALUE: &str = "(empty)";
 pub const YES: &str = "yes";
 pub const NO: &str = "no";
+pub const PANE_BACK: &str = "Working pane: Back";
+pub const PANE_FORWARD: &str = "Working pane: Forward";
+pub const PANE_CLOSE: &str = "Working pane: Close";
 
 #[must_use]
 pub fn ago(ago: Ago) -> String {
@@ -31,14 +34,4 @@ pub fn ago(ago: Ago) -> String {
         Ago::Hours(n) => unit(n, "hour"),
         Ago::Days(n) => unit(n, "day"),
     }
-}
-
-#[must_use]
-pub fn form_heading(title: &str, id: &str, version: u32) -> String {
-    format!("Submitted the form \"{title}\" (artifact {id}, version {version}):")
-}
-
-#[must_use]
-pub fn form_line(label: &str, value: &str) -> String {
-    format!("- {label}: {value}")
 }
