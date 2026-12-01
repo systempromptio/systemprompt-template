@@ -8,6 +8,7 @@ use systemprompt_engine::store::{
     AssistantMessage, Change, IdClock, MessageWithParts, Part, PartBody, UserMessage,
 };
 
+use super::super::edits::EditsEffect;
 use super::super::effect::Loaded;
 use super::super::{Effect, Event, LiveApp, OpenSession};
 use super::sessions::row;
@@ -65,6 +66,12 @@ fn drawn(app: &LiveApp) -> String {
         .to_owned()
 }
 
+// Why: the open session's changed files are read once, with the first
+// store change that reaches it; a delta never reads them again.
+fn read_changes(effect: &Effect) -> bool {
+    matches!(effect, Effect::Edits(EditsEffect::ReadChanges(id)) if *id == session(4))
+}
+
 fn awaiting(app: &LiveApp) -> bool {
     app.open.as_ref().is_some_and(OpenSession::awaiting_reply)
 }
@@ -85,7 +92,7 @@ fn a_reply_is_drawn_delta_by_delta_while_the_run_goes_on() {
     assert_eq!(drawn(&app), "Hello there");
     assert_ne!(app.transcript.rows, first);
     assert!(app.open.as_ref().is_some_and(|o| !o.stale));
-    assert!(app.take_effects().is_empty());
+    assert!(matches!(&app.take_effects()[..], [read] if read_changes(read)));
 }
 
 #[test]
@@ -97,7 +104,7 @@ fn a_delta_for_a_part_not_held_reads_the_session_again_at_once_and_once() {
         Change::MessageUpdated(turn.reply.clone().into()),
     ]));
     app.on(Event::Changes(vec![turn.delta("lo"), turn.delta(" th")]));
-    assert!(matches!(&app.take_effects()[..], [Effect::Load(id)] if *id == session(4)));
+    assert!(matches!(&app.take_effects()[..], [read, Effect::Load(id)] if read_changes(read) && *id == session(4)));
     app.on(Event::Changes(vec![turn.delta("ere")]));
     assert!(app.take_effects().is_empty());
     let read = Loaded {
@@ -138,5 +145,5 @@ fn a_part_of_a_message_not_held_reads_the_session_again() {
     let mut app = running();
     let turn = turn("Hello");
     app.on(Event::Changes(vec![Change::PartUpdated(turn.text.clone())]));
-    assert!(matches!(&app.take_effects()[..], [Effect::Load(id)] if *id == session(4)));
+    assert!(matches!(&app.take_effects()[..], [Effect::Load(id), read] if *id == session(4) && read_changes(read)));
 }
