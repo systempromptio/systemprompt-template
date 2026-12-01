@@ -18,6 +18,7 @@ pub const NO: &str = "no";
 pub const PANE_BACK: &str = "Working pane: Back";
 pub const PANE_FORWARD: &str = "Working pane: Forward";
 pub const PANE_CLOSE: &str = "Working pane: Close";
+pub const DETAILS: &str = "Details";
 
 #[must_use]
 pub fn ago(ago: Ago) -> String {

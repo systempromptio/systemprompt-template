@@ -105,6 +105,18 @@ pub fn unavailable(app: &LiveApp) -> Vec<String> {
 // open session is reported again as `tab-last`.
 pub fn drive_rects(app: &LiveApp, cx: &Cx<LiveApp>, off: &[String]) -> BTreeMap<String, [f32; 4]> {
     let mut rects: BTreeMap<String, [f32; 4]> = BTreeMap::new();
+    // Why: a section is the header's layer tab at Regular and Wide and a
+    // row of the in-page list at Compact; whichever is drawn is reported
+    // under the section's own name.
+    for section in SECTIONS {
+        let name = format!("section-{section}");
+        let rect = cx
+            .layout(&format!("layer-settings.{section}"))
+            .or_else(|| cx.layout(&name));
+        if let Some(rect) = rect {
+            rects.insert(name, rect);
+        }
+    }
     let mut read = |key: String| {
         if let Some(rect) = cx.layout(&key) {
             rects.insert(key, rect);
@@ -112,9 +124,6 @@ pub fn drive_rects(app: &LiveApp, cx: &Cx<LiveApp>, off: &[String]) -> BTreeMap<
     };
     for part in PARTS {
         read((*part).to_owned());
-    }
-    for section in SECTIONS {
-        read(format!("section-{section}"));
     }
     for destination in app.destinations() {
         read(format!("destination-{}", destination.id));

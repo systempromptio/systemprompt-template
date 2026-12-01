@@ -6,6 +6,7 @@ pub const BACK: &str = "Back";
 pub const FORWARD: &str = "Forward";
 pub const CLOSE_PANE: &str = "Close the working pane";
 pub const ASK_ABOUT: &str = "Ask about this";
+pub const OPEN_IN_PANE: &str = "Open in the working pane";
 pub const EMPTY: &str =
     "Open a document, a fact, a decision or a change and it shows here beside the conversation.";
 pub const WORKING_ON: &str = "Working on";
@@ -37,6 +38,11 @@ pub const RELOAD: &str = "Reload";
 pub const CONFLICT: &str = "The document changed since this was proposed";
 pub const FAILED: &str = "This change did not apply";
 pub const CHANGED_LINES: &str = "Changed lines";
+
+#[must_use]
+pub fn open_in_pane(name: &str) -> String {
+    format!("Open {name}")
+}
 
 #[must_use]
 pub fn working_on(title: &str) -> String {

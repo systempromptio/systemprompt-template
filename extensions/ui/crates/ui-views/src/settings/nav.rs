@@ -1,10 +1,10 @@
-//! The two ways settings lists its sections. At Compact a list of rows,
-//! each opening its section as a page at once. At Regular and Wide a row of
-//! tabs under the page title in the main column, so the sidebar stays the one
-//! column of navigation and settings reads as one page with its sections. The
-//! shortcuts section is not offered at Compact: a phone has no keyboard.
+//! The two ways settings lists its sections. At Compact a list of rows in
+//! the page, each opening its section as a page at once. At Regular and
+//! Wide the sections are tabs in the header's centre layer, over the page,
+//! so the page holds only the open section and the sidebar stays the one
+//! column of navigation. The shortcuts section is not offered at Compact: a
+//! phone has no keyboard.
 
-use systemprompt_ui_components::chip::Chip;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Tx, col, icon, row};
@@ -13,6 +13,7 @@ use systemprompt_ui_components::typography;
 
 use super::page::{SECTION_HEADING, row_key};
 use super::{SettingsHost, SettingsIntent, SettingsOffers, SettingsSection, strings};
+use crate::frame::{LayerTab, SETTINGS_LAYER};
 use crate::governance::touch_height;
 
 #[must_use]
@@ -86,30 +87,27 @@ pub(super) fn list<S: 'static>(
         )
 }
 
-pub(super) fn tabs<S: 'static>(
-    t: &Tokens,
-    current: SettingsSection,
+// Why: the sections as the header's centre layer at Regular and Wide, the
+// one shown selected: the one asked for when offered, else the first, as
+// the page picks it.
+#[must_use]
+pub fn layer_tabs(
+    current: Option<SettingsSection>,
     offers: &SettingsOffers<'_>,
     size: SizeClass,
-    host: SettingsHost<S>,
-) -> El {
-    let send = host.send;
-    row()
-        .key("settings-sections")
-        .role("tablist")
-        .label(strings::SECTIONS)
-        .w_full()
-        .gap(t.layout.space.xs)
-        .focus_group()
-        .children(offered_in(offers, size).into_iter().map(|section| {
-            let selected = section == current;
-            Chip::new(row_key(section), strings::tab(section))
-                .selected(selected)
-                .size_class(size)
-                .on_press(move |st: &mut S| send(st, SettingsIntent::OpenSection(section)))
-                .build(t)
-                .role("tab")
-                .label(strings::section(section))
-                .focus_selected(selected)
-        }))
+) -> Vec<LayerTab> {
+    let offered = offered_in(offers, size);
+    let shown = current
+        .filter(|s| offered.contains(s))
+        .or_else(|| offered.first().copied());
+    offered
+        .into_iter()
+        .map(|section| {
+            LayerTab::new(
+                format!("{SETTINGS_LAYER}{}", section.id()),
+                strings::tab(section),
+            )
+            .selected(Some(section) == shown)
+        })
+        .collect()
 }

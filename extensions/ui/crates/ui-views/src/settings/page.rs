@@ -1,7 +1,8 @@
 //! The settings page's layout. Settings replaces the conversation in the
-//! main area. At Regular and Wide it is one centred column: the sections as
-//! a row of tabs, then the open section under its title, so the sidebar
-//! stays the only column of navigation. At Compact the list is a page of
+//! main area. At Regular and Wide it is one centred column holding the open
+//! section under its title, on the window's material; the sections are the
+//! header's centre layer (`nav::layer_tabs`), so the sidebar stays the only
+//! column of navigation. At Compact the list is a page of
 //! its own and a section replaces it at once; a swipe from the leading edge
 //! goes back. Opening a section moves focus to its heading; going back
 //! returns it to the row the person came from.
@@ -12,7 +13,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col};
 use systemprompt_ui_components::typography;
 
-use super::nav::{list, offered_in, tabs};
+use super::nav::{list, offered_in};
 use super::push::{heading, pushed};
 use super::{
     SettingsExtras, SettingsHost, SettingsIntent, SettingsModel, SettingsSection, about, account,
@@ -130,7 +131,6 @@ pub fn settings_with<S: 'static>(
     let s = &t.layout.space;
     let root = col()
         .key(SETTINGS_KEY)
-        .fill(t.kit.c.layer_01)
         .role("main")
         .label(strings::SETTINGS)
         .w_full()
@@ -143,6 +143,9 @@ pub fn settings_with<S: 'static>(
             .label(strings::SETTINGS)
     };
     if size.is_compact() {
+        // Why: a compact page has no header layer and covers the
+        // conversation, so it keeps its own ground.
+        let root = root.fill(t.kit.c.layer_01);
         // Why: the list leaves the tree while a section is open, so only
         // the page takes focus and reading order.
         let open = open_section(model, size);
@@ -177,12 +180,6 @@ pub fn settings_with<S: 'static>(
         .gap(s.md)
         .child(heading(t, section, size, false))
         .child(body(t, section, model, size, host, extras));
-    root.py(s.lg).child(crate::look::column(
-        "settings-column",
-        col()
-            .w_full()
-            .gap(s.md)
-            .child(tabs(t, section, &model.offers, size, host))
-            .child(panel),
-    ))
+    root.py(s.lg)
+        .child(crate::look::column("settings-column", panel))
 }

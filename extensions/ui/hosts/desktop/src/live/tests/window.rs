@@ -255,7 +255,7 @@ fn the_host_draws_one_header_row() {
 #[test]
 fn the_settings_page_keeps_the_native_rules() {
     let got = held("settings", &SETTINGS_PAGE);
-    for part in [SETTINGS_KEY, "settings-sections", "account", "sign-out"] {
+    for part in [SETTINGS_KEY, "settings-section", "account", "sign-out"] {
         assert!(within(&got, part) > 0, "the settings page draws no {part}");
     }
 }
@@ -285,7 +285,7 @@ fn a_destination_opens_in_the_pane_beside_the_conversation() {
         "transcript",
         "column-pane",
         "work-pane",
-        "work-bar",
+        "work-body",
     ] {
         assert!(within(&got, part) > 0, "the live window draws no {part}");
     }
