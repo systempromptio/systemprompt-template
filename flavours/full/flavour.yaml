@@ -12,6 +12,7 @@ services:
   - agents
   - ai
   - artifacts
+  - brain
   - config
   - content
   - external_agents

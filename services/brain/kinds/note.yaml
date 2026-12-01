@@ -1,0 +1,12 @@
+# A note: one plain sentence the Brain keeps about a project. The simplest
+# fact kind, declared so an instance with Brain on has a kind to write
+# (POST /api/v1/brain/facts) and the harness's Brain page has rows to show.
+# A fork replaces it with the kinds its work needs.
+
+kind: note
+subject: project
+description: "A plain sentence worth remembering about a project."
+fields:
+  text: { type: text, required: true, max_len: 500 }
+statement: "{text}"
+identity: [subject, text]

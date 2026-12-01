@@ -12,7 +12,21 @@ needs stays inline in `harness.just`.
 | `toolchain.sh` | prints `rustc -Vv` and `cargo -V` as resolved from inside `extensions/harness` and from inside `extensions/ui`, the two directories whose `rust-toolchain.toml` the app's builds use |
 | `cargo.sh` | runs `resolve`, `check`, `test`, `clippy`, `fmt-check` or `deny` from inside `extensions/harness` and then `extensions/harness/tests`, so rustup resolves the workspace's own toolchain (`fmt-check` uses the template's, for its `rustfmt.toml`); both build into `extensions/harness/target` unless `CARGO_TARGET_DIR` is set. `build-release` builds the `harness` binary from inside `extensions/ui` into `extensions/ui/target/release` |
 | `walk/walk.sh` | the scripted walk of the real Windows window, run from WSL with no person in it: bundles HEAD to the Windows checkout and builds it there, signs a copy of the app in on its own data root (`harness --data-root`, a token minted on the local instance), runs each `walk/steps/*.json` against the window through `walk/walk.ps1` (pointer presses posted to that one window, typed keys and part positions through `harness --drive`), and writes the frames and `sheet.png` (`walk/sheet.py`) under `captures/<commit>/` on the Windows side. A segment named `*.fresh` starts signed out. The installed app is never touched |
+| `seed-destinations.sh` | seeds Drive, Brain and Inbox rows on the local instance for the walk's user; see below |
 | `evidence/run`, `evidence/run.ps1` | the evidence run on macOS and Windows: the steps in `evidence/steps.txt` into an untracked `evidence/<host>-<timestamp>/` folder, `evidence/index.sh` writes its page |
+
+## Seeding the destination pages
+
+`seed-destinations.sh` fills the pages `50-notifications`, `60-brain` and `80-drive` walk, so
+they are captured with rows in them. It runs against the local instance only (`localhost` or
+`127.0.0.1`), reads the walk's `HARNESS_WALK_INSTANCE`, `HARNESS_WALK_PROFILE` and
+`HARNESS_WALK_ADMIN`, and mints its key the way the walk does, so the rows belong to the user
+the walk signs in as. It seeds a folder "Harness walk" with three documents (the first with a
+comment and a reply), four brain facts of the first all-text kind under `services/brain/kinds/`,
+and three notices on `instance-updates`. `HARNESS_SEED_SESSION=ses_...` makes one notice about
+that session. A row it already finds by title or name is not seeded again. Brain proposals are
+not seeded: only the brain's analyses create them. A route that answers an error ends the run
+naming it; a 404 from `/api/v1/brain` means the profile has the brain off.
 
 ## The walk's segments
 
