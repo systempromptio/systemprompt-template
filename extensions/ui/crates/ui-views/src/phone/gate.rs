@@ -239,6 +239,7 @@ fn fault_stage(s: &SignInSnapshot, fault: &SignInFault, instance: &str) -> Optio
 
 fn session_stage(s: &SessionSnapshot) -> Option<SignInStage> {
     let instance = label(&s.instance);
+    let managed = s.sync == (SyncState::Stopped { stop: SyncStop::ManagedKeyMismatch });
     match &s.trust {
         KeyTrust::Prompt { offered } => {
             return Some(SignInStage::KeyTrust {
@@ -247,14 +248,14 @@ fn session_stage(s: &SessionSnapshot) -> Option<SignInStage> {
                 pinned: None,
             });
         },
-        KeyTrust::Changed { pinned, offered } => {
+        KeyTrust::Changed { pinned, offered } if !managed => {
             return Some(SignInStage::KeyTrust {
                 instance,
                 offered: offered.clone(),
                 pinned: Some(pinned.clone()),
             });
         },
-        KeyTrust::Checking | KeyTrust::Trusted { .. } => {},
+        KeyTrust::Checking | KeyTrust::Trusted { .. } | KeyTrust::Changed { .. } => {},
     }
     let hold = match &s.sync {
         SyncState::Stopped {
@@ -277,7 +278,7 @@ fn session_stage(s: &SessionSnapshot) -> Option<SignInStage> {
             stop: SyncStop::AwaitingKeyTrust,
         } => SyncHold::Syncing,
         SyncState::Stopped {
-            stop: SyncStop::KeyChanged,
+            stop: SyncStop::KeyChanged | SyncStop::ManagedKeyMismatch,
         } => SyncHold::Failed(SyncCause::BadSignature),
         SyncState::Failed { fault, .. } => failed(fault),
     };

@@ -63,7 +63,7 @@ mobile-android-install: mobile-android
     "$adb" install -r "{{MOBILE_APK}}"
     "$adb" shell am start -n "$MOBILE_APP_ID/.MainActivity"
 
-# A headless emulator for the instrumented tests: start (the default), run, wait or stop
+# A headless emulator for the Rune app, the tour and the release install: start (the default), run, wait or stop
 mobile-android-emulator ACTION="start":
     bash scripts/mobile/android-emulator.sh {{ACTION}}
 
@@ -102,3 +102,7 @@ mobile-ios-tools:
 # SwiftLint and swift-format over the iOS sources (macOS only; warnings are errors)
 mobile-ios-check:
     bash {{MOBILE_SHARED}}/build-ios.sh check
+
+# Core's phone scenario runner over every scenario file, from MOBILE_CORE_CHECKOUT (default ../systemprompt-core); a scenario that cannot run names what it lacks
+mobile-scenarios:
+    cd "${MOBILE_CORE_CHECKOUT:-{{justfile_directory()}}/../systemprompt-core}/crates/tests" && cargo test --locked -p systemprompt-mobile-feature-tests every_scenario_passes_or_names_what_it_lacks -- --nocapture

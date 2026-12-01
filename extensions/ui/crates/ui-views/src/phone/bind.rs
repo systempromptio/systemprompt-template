@@ -90,7 +90,7 @@ const fn stopped(stop: &SyncStop) -> SyncLine {
     match stop {
         SyncStop::AwaitingKeyTrust => SyncLine::Waiting,
         SyncStop::SignedOut => SyncLine::SignedOut,
-        SyncStop::KeyChanged => SyncLine::Failed {
+        SyncStop::KeyChanged | SyncStop::ManagedKeyMismatch => SyncLine::Failed {
             kind: SyncFailure::KeyChanged,
             ago: Ago::JustNow,
         },

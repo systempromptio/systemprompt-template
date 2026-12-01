@@ -38,6 +38,8 @@ fn approval() -> ApprovalView {
         agent: agent(),
         mode: ExecutionMode::Remote,
         provenance: SessionProvenance::Instance,
+        input_hash: String::new(),
+        rule: None,
         tool: "edit".to_owned(),
         summary: "Edit src/lib.rs".to_owned(),
         widening: None,
