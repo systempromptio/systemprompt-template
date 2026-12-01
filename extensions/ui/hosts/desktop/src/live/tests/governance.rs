@@ -10,7 +10,7 @@ use systemprompt_harness::client::screen::governance::{
     DecisionRecord, InstanceName, PolicySource, Ruling, SyncLine,
 };
 use systemprompt_ui_views::frame::FrameIntent;
-use systemprompt_ui_views::frame::work::WorkSubject;
+use systemprompt_ui_views::frame::work::{WorkIntent, WorkSubject};
 use systemprompt_ui_views::governance::{self as views, GovernanceIntent, LiveLine, PageLoad};
 use systemprompt_ui_views::transcript::RowRef;
 
@@ -18,7 +18,7 @@ use super::super::destinations::governance::{
     self, GovernanceEffect, GovernanceEvent, GovernanceRead, GovernanceState, ID, ReadFailure,
 };
 use super::super::destinations::page_key;
-use super::super::{Effect, Event, intents};
+use super::super::{Effect, Event, intents, work};
 use super::{session, signed_in};
 
 fn enabled(ids: &[&str]) -> Event {
@@ -63,7 +63,13 @@ fn governance_not_admitted_takes_no_press() {
     app.take_effects();
     intents::frame(&mut app, FrameIntent::OpenDestination(ID.to_owned()));
     assert!(!governance::is_open(&app));
-    assert!(app.take_effects().is_empty());
+    assert!(
+        app.take_effects()
+            .iter()
+            .all(|e| matches!(e, Effect::WakeToasts(_))),
+        "only the toast that says why"
+    );
+    assert_eq!(app.toasts.queue.shown().len(), 1);
 }
 
 #[test]
@@ -246,4 +252,60 @@ fn a_decision_row_opens_that_decision_in_the_working_pane() {
         app.work.pane.current(),
         Some(WorkSubject::Decision { .. })
     ));
+}
+
+#[test]
+fn a_decision_opened_from_anywhere_reads_on_arrival() {
+    let mut app = signed_in();
+    app.on(enabled(&[ID]));
+    app.take_effects();
+    work::work(
+        &mut app,
+        WorkIntent::Open(WorkSubject::Decision {
+            id: "call_1".to_owned(),
+            title: "bash rm -rf /".to_owned(),
+        }),
+    );
+    assert!(governance::is_open(&app));
+    assert!(
+        app.take_effects()
+            .iter()
+            .any(|e| matches!(e, Effect::Governance(GovernanceEffect::Read { .. }))),
+        "arriving on a decision reads the rules and decisions"
+    );
+    assert_eq!(app.governance.load(Utc::now()), PageLoad::Loading);
+}
+
+#[test]
+fn a_denied_call_is_listed_with_its_rule() {
+    let mut app = signed_in();
+    app.on(enabled(&[ID]));
+    intents::frame(&mut app, FrameIntent::OpenDestination(ID.to_owned()));
+    app.take_effects();
+    let open = session(3);
+    let denied = DecisionRecord {
+        session: open.clone(),
+        call: CallId::try_new("call_9".to_owned()).unwrap_or_else(|e| panic!("{e}")),
+        tool: "bash".to_owned(),
+        subject: "curl evil.example".to_owned(),
+        ruling: Ruling::Deny {
+            reason: "network is blocked".to_owned(),
+        },
+        at: Utc::now(),
+    };
+    app.governance.begin(Some(open.clone()));
+    app.on(Event::Governance(GovernanceEvent::Read {
+        session: Some(open),
+        result: Ok(read(Vec::new(), vec![denied])),
+    }));
+    let model = app
+        .governance
+        .model(DestinationAdmission::Admitted, line(), Utc::now());
+    assert_eq!(model.load, PageLoad::Ready);
+    let listed: Vec<_> = model
+        .decisions
+        .iter()
+        .map(|d| (d.tool.as_str(), d.subject.as_str(), d.rule.action))
+        .collect();
+    assert_eq!(listed, vec![("bash", "curl evil.example", Action::Deny)]);
 }

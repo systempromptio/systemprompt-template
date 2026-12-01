@@ -228,7 +228,15 @@ impl LiveApp {
                     detail.timeline = Load::settle(timeline);
                 }
             },
-            BrainEvent::Decided { id, result } => self.brain.inbox.finish(&id, result),
+            BrainEvent::Decided { id, result } => {
+                let done = result.is_ok();
+                self.brain.inbox.finish(&id, result);
+                // Why: a decided proposal leaves the instance's queue, so the
+                // queue is read again rather than waiting on the feed.
+                if done {
+                    self.push(Effect::Brain(BrainEffect::Proposals));
+                }
+            },
         }
     }
 }

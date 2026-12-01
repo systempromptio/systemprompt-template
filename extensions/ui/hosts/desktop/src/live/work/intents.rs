@@ -75,9 +75,8 @@ fn arrive(app: &mut LiveApp) {
         WorkSubject::Fact { id, .. } => brain::show_fact(app, &RowRef(id)),
         WorkSubject::Notice { id, .. } => notifications::show(app, &RowRef(id)),
         WorkSubject::Destination(view) => read_destination(app, view),
-        WorkSubject::Decision { .. }
-        | WorkSubject::Artifact { .. }
-        | WorkSubject::SessionDetails { .. } => {},
+        WorkSubject::Decision { .. } => governance::show_decision(app),
+        WorkSubject::Artifact { .. } | WorkSubject::SessionDetails { .. } => {},
     }
 }
 

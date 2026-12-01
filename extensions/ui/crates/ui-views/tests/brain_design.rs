@@ -1,11 +1,12 @@
 // The Brain drawn to the one kit: filters are pressable chips with no raw
 // counts, no decision button wears the accent, the empty state is one line
 // that offers nothing to press, the one-key decisions are icon buttons with
-// no keycaps drawn, Wide sets the queue and the facts side by side, and a
-// fact's meta line is legible.
+// no keycaps drawn, the queue leads the facts in one column at every size
+// and the page fits the 320 pt working pane, and a fact's meta line is
+// legible.
 
 use systemprompt_screens::brain::{Decision, Load};
-use systemprompt_ui_views::brain::{fact_key, proposal_key};
+use systemprompt_ui_views::brain::{BRAIN_KEY, FACTS_KEY, QUEUE_KEY, fact_key, proposal_key};
 use systemprompt_ui_views::components::theme::rune::Runtime;
 use systemprompt_ui_views::frame::SizeClass;
 
@@ -113,24 +114,30 @@ fn the_decisions_are_icon_buttons_with_no_keycaps() {
 }
 
 #[test]
-fn wide_sets_the_queue_beside_the_facts() {
-    let rt = run(
-        BrainApp::new(BRAND, false, SizeClass::Wide),
-        view,
-        WIDE,
-        false,
-    );
-    let queue = find(&rt, "brain-queue-column").rect;
-    let facts = find(&rt, "brain-facts-column").rect;
-    assert!(queue[0] + queue[2] <= facts[0] + 0.5, "side by side");
-    assert!((queue[1] - facts[1]).abs() < 0.5, "on one line");
-    let rt = run(
-        BrainApp::new(BRAND, false, SizeClass::Regular),
-        view,
-        REGULAR,
-        false,
-    );
-    assert!(!has(&rt, "brain-columns"), "one column under Wide");
+fn the_queue_leads_the_facts_in_one_column_at_every_size() {
+    for (size, window) in [(SizeClass::Wide, WIDE), (SizeClass::Regular, REGULAR)] {
+        let rt = run(BrainApp::new(BRAND, false, size), view, window, false);
+        assert!(!has(&rt, "brain-columns"), "{size:?}: one column in the pane");
+        let queue = find(&rt, QUEUE_KEY).rect;
+        let facts = find(&rt, FACTS_KEY).rect;
+        assert!(queue[1] + queue[3] <= facts[1] + 0.5, "{size:?}: queue above");
+    }
+}
+
+// Why: the working pane is 320 pt wide whatever the window's size class.
+const PANE: (f32, f32) = (320.0, 800.0);
+
+#[test]
+fn the_page_fits_the_working_pane() {
+    for size in [SizeClass::Wide, SizeClass::Regular, SizeClass::Compact] {
+        let rt = run(BrainApp::new(BRAND, false, size), view, PANE, false);
+        let page = find(&rt, BRAIN_KEY).rect;
+        assert!(page[2] <= PANE.0 + 0.5, "{size:?}: page {page:?}");
+        for key in [QUEUE_KEY, FACTS_KEY] {
+            let r = find(&rt, key).rect;
+            assert!(r[0] >= -0.5 && r[0] + r[2] <= PANE.0 + 0.5, "{size:?}: {key} {r:?}");
+        }
+    }
 }
 
 #[test]

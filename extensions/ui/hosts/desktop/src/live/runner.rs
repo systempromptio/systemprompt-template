@@ -104,7 +104,7 @@ impl ServiceLink {
             },
             Effect::Brain(effect) => self.spawn(brain::run(s.brain.clone(), effect)),
             Effect::Governance(effect) => self.spawn(async move {
-                governance::run(&s.governance, &s.layout, &s.paths.engine(), effect)
+                governance::run(&s.governance, &s.layout, &s.paths.engine(), effect).await
             }),
             Effect::Drive(effect) => self.spawn(drive::run(
                 s.drive.clone(),

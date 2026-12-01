@@ -126,6 +126,24 @@ fn not_admitted_says_why_in_one_line() {
 }
 
 #[test]
+fn turned_off_says_why_and_what_to_do() {
+    let mut app = BrainApp::new(BRAND, false, SizeClass::Regular);
+    app.page.availability = Availability::Disabled;
+    let rt = run(app, view, REGULAR, false);
+    assert!(has(&rt, "brain-off"));
+    let words: String = rt
+        .elements()
+        .into_iter()
+        .filter_map(|e| e.text)
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(
+        words.contains("turned off") && words.contains("brain.enabled"),
+        "{words}"
+    );
+}
+
+#[test]
 fn the_skeleton_stands_where_the_facts_land() {
     for (brand, dark) in matrix() {
         for (size, window) in sizes() {

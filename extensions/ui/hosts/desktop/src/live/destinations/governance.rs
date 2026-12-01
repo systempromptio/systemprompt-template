@@ -27,7 +27,7 @@ use systemprompt_ui_views::governance::{
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::{LiveApp, work};
-pub use super::governance_intents::{intent, read, run};
+pub use super::governance_intents::{intent, merged, read, run, show_decision};
 
 pub const ID: &str = "governance";
 const LABEL: &str = "Governance";
