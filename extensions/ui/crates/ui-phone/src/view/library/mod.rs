@@ -1,27 +1,31 @@
-//! The inbox, the documents and one document on the grouped ground, and
-//! the preferences as grouped sections.
+//! The inbox (with its line about notifications on this phone), the
+//! documents by folder and page, and one document on the grouped ground,
+//! and the preferences as grouped sections. A row whose action is in flight
+//! says so.
 
+mod document;
 mod preferences;
+mod push;
 
+pub use document::document;
 pub use preferences::preferences;
 
 use systemprompt_ui_components::avatar::Avatar;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::grouped::{self, GroupedRow};
-use systemprompt_ui_components::notice::{Callout, CalloutTone, InlineNotice};
-use systemprompt_ui_components::text_field::TextFieldProps;
-use systemprompt_ui_components::theme::rune::{El, col, text};
+use systemprompt_ui_components::notice::InlineNotice;
+use systemprompt_ui_components::theme::rune::El;
 use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
 
 use super::Ctx;
 use super::nav::glyph_box;
 use super::states::{Empty, carded, grouped_page};
 use crate::clock::{absolute, relative};
-use crate::model::InboxRow;
+use crate::model::{InboxRow, ListPhase, PushLine};
 use crate::route::Screen;
 use crate::state::{Intent, PhoneState};
 
-fn note_row(c: &Ctx<'_>, item: &InboxRow) -> El {
+fn note_row(c: &Ctx<'_>, item: &InboxRow, marking: bool) -> El {
     let id = item.id.clone();
     let state = if item.unread { "unread" } else { "read" };
     let words = format!(
@@ -34,7 +38,15 @@ fn note_row(c: &Ctx<'_>, item: &InboxRow) -> El {
         .subtitle(item.body.clone())
         .meta(relative(c.now, item.at))
         .label(words);
-    if item.unread {
+    if marking {
+        entry = entry.trailing(grouped::mark(
+            c.t,
+            "marking",
+            "Marking as read",
+            c.t.phone.text_tertiary,
+            true,
+        ));
+    } else if item.unread {
         entry = entry.trailing(grouped::mark(c.t, "new", "New", c.t.phone.signal, false));
     }
     entry
@@ -44,7 +56,11 @@ fn note_row(c: &Ctx<'_>, item: &InboxRow) -> El {
 
 pub fn inbox(c: &Ctx<'_>, s: &PhoneState) -> El {
     let model = &s.inbox;
-    let rows = model.rows.iter().map(|item| note_row(c, item)).collect();
+    let rows = model
+        .rows
+        .iter()
+        .map(|item| note_row(c, item, model.marking.contains(&item.id)))
+        .collect();
     let empty = Empty {
         what: "the inbox",
         title: "You are all caught up.",
@@ -52,6 +68,9 @@ pub fn inbox(c: &Ctx<'_>, s: &PhoneState) -> El {
         leading: None,
     };
     let mut children = Vec::new();
+    if let Some(line) = PushLine::of(s.push_permission, &model.push) {
+        children.push(push::line(c, &line));
+    }
     if model.unread > 0 {
         children.push(super::touch(
             ButtonProps::new("mark-all-read", "Mark all as read")
@@ -94,12 +113,17 @@ pub fn documents(c: &Ctx<'_>, s: &PhoneState) -> El {
             if let Some(at) = item.updated_at {
                 entry = entry.meta(relative(c.now, at));
             }
-            if !item.folder {
-                let id = item.id.clone();
-                entry = entry
+            let id = item.id.clone();
+            entry = if item.folder {
+                let name = item.name.clone();
+                entry
                     .chevron()
-                    .on_press(move |s: &mut PhoneState| s.open_document(id.clone()));
-            }
+                    .on_press(move |s: &mut PhoneState| s.open_folder(id.clone(), name.clone()))
+            } else {
+                entry
+                    .chevron()
+                    .on_press(move |s: &mut PhoneState| s.open_document(id.clone()))
+            };
             entry.build(c.t)
         })
         .collect();
@@ -109,96 +133,36 @@ pub fn documents(c: &Ctx<'_>, s: &PhoneState) -> El {
         next: "Documents shared with you appear here.",
         leading: Some(Avatar::default_side(c.t)),
     };
-    grouped_page(
-        c,
-        s,
-        "documents-list",
-        "Documents",
-        carded(c, &model.phase, rows, &empty, &Screen::Documents),
-    )
-}
-
-fn comment(c: &Ctx<'_>, item: &crate::model::CommentLine) -> El {
-    let t = c.t;
-    let sp = &t.layout.space;
-    let when = item.at.map_or_else(String::new, absolute);
-    let words = format!("{} wrote, {when}: {}", item.author, item.body);
-    col()
-        .key(format!("comment-{}", item.id))
-        .w_full()
-        .px(sp.md)
-        .py(sp.sm)
-        .gap(sp.xxs)
-        .label(words)
-        .child(
-            text(item.author.clone())
-                .font(t.kit.ty.text_small_medium)
-                .color(t.phone.text_tertiary)
-                .a11y_hidden(),
-        )
-        .child(
-            text(item.body.clone())
-                .font(t.kit.ty.ui)
-                .color(t.phone.text)
-                .wrap()
-                .a11y_hidden(),
-        )
-}
-
-pub fn document(c: &Ctx<'_>, s: &PhoneState) -> El {
-    let model = &s.document;
-    let t = c.t;
     let mut children = Vec::new();
-    if let Some(path) = &model.path {
-        children.push(
-            text(path.clone())
-                .key("doc-path")
-                .font(t.kit.ty.text_small)
-                .color(t.phone.text_tertiary)
-                .px(t.layout.space.md),
-        );
+    if let Some((_, name)) = s.folders.last() {
+        let above = s
+            .folders
+            .iter()
+            .rev()
+            .nth(1)
+            .map_or("Documents", |(_, name)| name.as_str());
+        children.push(super::touch(
+            ButtonProps::new("folder-up", format!("Back to {above}"))
+                .size(super::control(c.size))
+                .kind(ButtonKind::Ghost)
+                .glyph(&systemprompt_ui_components::glyphs::CHEVRON_LEFT)
+                .view(c.t, |s: &mut PhoneState| {
+                    s.folder_up();
+                }),
+            c,
+        ));
+        children.push(grouped::section_label(c.t, "folder-heading", name.clone()));
     }
-    let comments = model.comments.iter().map(|item| comment(c, item)).collect();
-    let empty = Empty {
-        what: "the document",
-        title: "No comments yet.",
-        next: "Write the first one below.",
-        leading: None,
-    };
-    children.push(grouped::section_label(t, "comments-heading", "Comments"));
-    children.extend(carded(
-        c,
-        &model.phase,
-        comments,
-        &empty,
-        &Screen::Document(model.id.clone()),
-    ));
-    if let Some(why) = &model.fault {
-        children.push(
-            Callout::new(
-                "comment-refused",
-                CalloutTone::Danger,
-                "The comment was not posted",
-                why.clone(),
-            )
-            .next_step("Your comment is still in the box below.")
-            .size_class(c.size)
-            .build(t),
-        );
+    children.extend(carded(c, &model.phase, rows, &empty, &Screen::Documents));
+    if model.more && model.phase.shows_rows() {
+        children.push(super::touch(
+            ButtonProps::new("more-documents", "Show more")
+                .size(super::control(c.size))
+                .kind(ButtonKind::Secondary)
+                .busy(model.phase == ListPhase::Waiting)
+                .view(c.t, PhoneState::more_documents),
+            c,
+        ));
     }
-    children.push(
-        TextFieldProps::new("comment", "Comment")
-            .placeholder("Add a comment")
-            .view(t, &s.comment, |s: &mut PhoneState| &mut s.comment),
-    );
-    children.push(super::touch(
-        ButtonProps::new("post-comment", "Post")
-            .size(super::control(c.size))
-            .kind(ButtonKind::Primary)
-            .busy(model.commenting)
-            .disabled(model.commenting)
-            .view(t, PhoneState::post_comment),
-        c,
-    ));
-    grouped_page(c, s, "document", "Document", children)
+    grouped_page(c, s, "documents-list", "Documents", children)
 }

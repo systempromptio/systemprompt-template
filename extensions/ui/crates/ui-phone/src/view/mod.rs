@@ -9,6 +9,7 @@ mod home;
 mod library;
 mod nav;
 mod runs;
+mod schedules;
 mod shell;
 mod signin;
 mod stack;

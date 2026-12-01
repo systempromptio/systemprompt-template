@@ -3,7 +3,7 @@
 // camera scan goes to the device, and the action stays above the keyboard.
 
 use systemprompt_ui_phone::components::theme::rune::TextEdit;
-use systemprompt_ui_phone::model::SignInStage;
+use systemprompt_ui_phone::model::{Camera, SignInProblem, SignInStage};
 use systemprompt_ui_phone::{Effect, Intent};
 
 use crate::support::{
@@ -45,12 +45,37 @@ fn stages() -> Vec<SignInStage> {
         SignInStage::Update {
             floor: "2.0.0".to_owned(),
             running: "1.0.0".to_owned(),
+            update: Some("https://apps.example/systemprompt".to_owned()),
         },
         SignInStage::Trust {
-            fingerprint: "SHA256:ab12".to_owned(),
-            changed: false,
+            offered: "SHA256:ab12".to_owned(),
+            pinned: None,
         },
+        SignInStage::Trust {
+            offered: "SHA256:cd34".to_owned(),
+            pinned: Some("SHA256:ab12".to_owned()),
+        },
+        SignInStage::Managed {
+            address: "https://acme.example".to_owned(),
+            checking: false,
+            problem: None,
+        },
+        SignInStage::Restoring {
+            instance: "Acme".to_owned(),
+        },
+        SignInStage::Problem(SignInProblem::CleartextRefused {
+            address: "http://acme.example".to_owned(),
+        }),
+        SignInStage::Problem(SignInProblem::CertificateRefused {
+            address: "https://acme.example".to_owned(),
+        }),
+        SignInStage::Problem(SignInProblem::Incompatible {
+            missing: vec!["chat".to_owned()],
+        }),
         SignInStage::Syncing,
+        SignInStage::SyncFailed {
+            cause: "The instance could not be reached.".to_owned(),
+        },
         SignInStage::Unavailable {
             cause: "This device has no secure storage the app can keep a sign-in in.".to_owned(),
         },
@@ -59,10 +84,21 @@ fn stages() -> Vec<SignInStage> {
 
 #[test]
 fn every_step_draws_one_heading_labelled_at_both_sizes() {
+    let cameras = [Camera::Rationale, Camera::Scanning, Camera::Denied];
+    let pairing = SignInStage::Pairing {
+        checking: false,
+        problem: None,
+    };
+    let steps = stages()
+        .into_iter()
+        .map(|stage| (stage, Camera::Off))
+        .chain(cameras.into_iter().map(|camera| (pairing.clone(), camera)))
+        .collect::<Vec<_>>();
     for (size, touch) in [(COMPACT, true), (REGULAR, false)] {
-        for stage in stages() {
+        for (stage, camera) in steps.iter().cloned() {
             let (mut state, _) = phone(size);
             state.signin = stage.clone();
+            state.camera = camera;
             let rt = run(state, size, false);
             let heading = find(&rt, "signin-heading");
             assert_eq!(heading.role, "heading", "{stage:?}");
@@ -133,6 +169,9 @@ fn the_code_is_typed_or_scanned() {
             .sent
             .contains(&Intent::PairingCode("KQ7-4MZ".to_owned()))
     );
+    assert_eq!(rt.state.camera, Camera::Rationale);
+    assert!(!platform.effects().contains(&Effect::PairingScanRequested));
+    tap(&mut rt, "camera-allow");
     assert!(platform.effects().contains(&Effect::PairingScanRequested));
     rt.update(|s, _| s.pairing_scanned("AB1-2CD".to_owned()));
     rt.frame(1.0 / 60.0);
@@ -147,11 +186,13 @@ fn the_code_is_typed_or_scanned() {
 fn trusting_the_key_goes_to_the_client() {
     let (mut state, _) = phone(COMPACT);
     state.signin = SignInStage::Trust {
-        fingerprint: "SHA256:ab12".to_owned(),
-        changed: true,
+        offered: "SHA256:cd34".to_owned(),
+        pinned: Some("SHA256:ab12".to_owned()),
     };
     let mut rt = run(state, COMPACT, false);
     assert!(words(&rt).contains("The instance's key changed"));
+    assert!(has(&rt, "fingerprint-pinned") && has(&rt, "fingerprint"));
+    assert!(words(&rt).contains("SHA256:ab12") && words(&rt).contains("SHA256:cd34"));
     tap(&mut rt, "trust");
     assert_eq!(rt.state.sent, vec![Intent::TrustKey]);
 }
@@ -171,4 +212,66 @@ fn the_action_stays_above_the_keyboard() {
             y + h
         );
     }
+}
+
+#[test]
+fn a_refused_camera_leaves_the_typed_code() {
+    let (mut state, _) = phone(COMPACT);
+    state.signin = SignInStage::Pairing {
+        checking: false,
+        problem: None,
+    };
+    state.camera = Camera::Scanning;
+    let mut rt = run(state, COMPACT, false);
+    rt.update(|s, _| s.pairing_refused());
+    rt.frame(1.0 / 60.0);
+    assert!(has(&rt, "camera-denied"));
+    assert!(has(&rt, "pairing-code") && !has(&rt, "scan"));
+}
+
+#[test]
+fn the_held_steps_act_where_they_say() {
+    let (mut state, platform) = phone(COMPACT);
+    state.signin = SignInStage::Update {
+        floor: "2.0.0".to_owned(),
+        running: "1.0.0".to_owned(),
+        update: Some("https://apps.example/systemprompt".to_owned()),
+    };
+    let mut rt = run(state, COMPACT, false);
+    tap(&mut rt, "update");
+    assert_eq!(
+        platform.opened(),
+        vec!["https://apps.example/systemprompt".to_owned()]
+    );
+    rt.update(|s, _| {
+        s.signin = SignInStage::Managed {
+            address: "https://acme.example".to_owned(),
+            checking: false,
+            problem: None,
+        };
+    });
+    rt.frame(1.0 / 60.0);
+    tap(&mut rt, "continue");
+    rt.update(|s, _| {
+        s.signin = SignInStage::SyncFailed {
+            cause: "The instance could not be reached.".to_owned(),
+        };
+    });
+    rt.frame(1.0 / 60.0);
+    tap(&mut rt, "retry");
+    assert_eq!(
+        rt.state.sent,
+        vec![
+            Intent::SubmitAddress("https://acme.example".to_owned()),
+            Intent::SyncNow
+        ]
+    );
+    rt.update(|s, _| {
+        s.signin = SignInStage::Problem(SignInProblem::CleartextRefused {
+            address: "http://acme.example".to_owned(),
+        });
+    });
+    rt.frame(1.0 / 60.0);
+    tap(&mut rt, "signin-back");
+    assert_eq!(rt.state.signin, SignInStage::default());
 }

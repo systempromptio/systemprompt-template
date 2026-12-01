@@ -2,10 +2,10 @@
 // back, the sidebar and the split at Regular, the connection strip.
 
 use systemprompt_ui_phone::components::notice::CONNECTION_STRIP_KEY;
-use systemprompt_ui_phone::components::theme::rune::TouchPhase;
+use systemprompt_ui_phone::components::theme::rune::{Runtime, TouchPhase};
 use systemprompt_ui_phone::model::{Admitted, Connection};
 use systemprompt_ui_phone::view::{BACK_KEY, PAGE_TITLE_KEY, TOGGLE_KEY};
-use systemprompt_ui_phone::{Intent, Screen};
+use systemprompt_ui_phone::{Intent, PhoneState, Screen};
 
 use crate::support::{
     COMPACT, REGULAR, approval, assert_labelled, assert_touch, find, has, run, settle, signed_in,
@@ -157,4 +157,53 @@ fn every_root_screen_is_labelled_with_touch_sized_controls_in_both_schemes() {
             assert_touch(&rt);
         }
     }
+}
+
+fn open(rt: &mut Runtime<PhoneState>, route: &str) -> bool {
+    let mut opened = false;
+    rt.update(|s, _| opened = s.open_route(route));
+    rt.frame(1.0 / 60.0);
+    opened
+}
+
+#[test]
+fn a_route_opens_its_page_over_its_destination() {
+    let (state, _) = signed_in(COMPACT);
+    let mut rt = run(state, COMPACT, false);
+    assert!(open(&mut rt, "approvals/request/a1"));
+    settle(&mut rt);
+    assert_eq!(rt.state.routes.root(), &Screen::Approvals);
+    assert_eq!(rt.state.routes.top(), &Screen::Approval("a1".to_owned()));
+    assert!(
+        rt.state
+            .sent
+            .contains(&Intent::OpenApproval("a1".to_owned()))
+    );
+    rt.update(|s, _| {
+        s.back();
+    });
+    assert_eq!(rt.state.routes.top(), &Screen::Approvals);
+    assert!(open(&mut rt, "inbox/notification/n1"));
+    assert!(rt.state.sent.contains(&Intent::MarkRead("n1".to_owned())));
+    assert!(!open(&mut rt, "nowhere"));
+    rt.update(|s, _| s.admitted = Admitted::default());
+    assert!(!open(&mut rt, "runs/run/r1"));
+}
+
+#[test]
+fn a_route_waits_for_a_sign_in_and_reduced_motion_and_keyboard_come_from_the_host() {
+    let (mut state, _) = crate::support::phone(COMPACT);
+    assert!(!state.open_route("inbox"));
+    state.set_reduced_motion(true);
+    assert!(state.reduced_motion);
+    state.set_keyboard_duration(0.25);
+    assert_eq!(
+        state.keyboard_motion.map(|(duration, _)| duration),
+        Some(0.25)
+    );
+    state.set_keyboard_duration(f32::NAN);
+    assert_eq!(
+        state.keyboard_motion.map(|(duration, _)| duration),
+        Some(0.0)
+    );
 }

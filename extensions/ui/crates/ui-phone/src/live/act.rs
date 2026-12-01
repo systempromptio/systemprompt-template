@@ -35,7 +35,7 @@ pub(super) async fn work(inner: Arc<Inner>) {
     }
 }
 
-fn surface<T>(
+pub(super) fn surface<T>(
     inner: &Inner,
     pick: impl FnOnce(&Surfaces) -> Option<&Arc<T>>,
 ) -> Result<Arc<T>, MobileError> {
@@ -44,16 +44,21 @@ fn surface<T>(
         .ok_or(MobileError::NotFound)
 }
 
-fn id<T, E>(parsed: Result<T, E>) -> Result<T, MobileError> {
+pub(super) fn id<T, E>(parsed: Result<T, E>) -> Result<T, MobileError> {
     parsed.map_err(|_unparsable| MobileError::NotFound)
 }
 
 async fn run(inner: &Arc<Inner>, intent: Intent) -> Result<(), MobileError> {
     match intent {
         Intent::SubmitAddress(address) => {
-            surface(inner, |s| s.sign_in.as_ref())?
-                .enter_address(address)
-                .await
+            let sign_in = surface(inner, |s| s.sign_in.as_ref())?;
+            match sign_in.enter_address(address.clone()).await {
+                Err(MobileError::CleartextRefused) => {
+                    inner.push(Update::CleartextRefused(address));
+                    Ok(())
+                },
+                done => done,
+            }
         },
         Intent::ChooseBrowser => {
             surface(inner, |s| s.sign_in.as_ref())?
@@ -140,6 +145,12 @@ async fn run(inner: &Arc<Inner>, intent: Intent) -> Result<(), MobileError> {
         },
         Intent::ChatStop => surface(inner, |s| s.conversation.as_ref())?.stop().await,
         Intent::ChatRetry => surface(inner, |s| s.conversation.as_ref())?.retry().await,
+        intent @ (Intent::FilterRuns(_)
+        | Intent::StartRun { .. }
+        | Intent::CreateSchedule { .. }
+        | Intent::PauseSchedule(_)
+        | Intent::ResumeSchedule(_)
+        | Intent::RunScheduleNow(_)) => super::runs::act(inner, intent).await,
         intent => library(inner, intent).await,
     }
 }
@@ -201,7 +212,7 @@ async fn library(inner: &Arc<Inner>, intent: Intent) -> Result<(), MobileError> 
                 .await
         },
         Intent::SignOut => sign_out(inner).await,
-        _ => Ok(()),
+        intent => super::browse::run(inner, intent).await,
     }
 }
 
@@ -209,6 +220,7 @@ async fn refresh(inner: &Arc<Inner>, screen: &Screen) -> Result<(), MobileError>
     match screen {
         Screen::Approvals => surface(inner, |s| s.approvals.as_ref())?.refresh().await,
         Screen::Runs => surface(inner, |s| s.run_list.as_ref())?.refresh().await,
+        Screen::Schedules => surface(inner, |s| s.schedules.as_ref())?.refresh().await,
         Screen::Inbox => surface(inner, |s| s.inbox.as_ref())?.refresh().await,
         Screen::Documents => {
             surface(inner, |s| s.document_list.as_ref())?

@@ -28,6 +28,14 @@ impl PhoneState {
             self.confirm_cancel = false;
             return true;
         }
+        if self.start_draft.open && self.routes.top() == &Screen::Runs {
+            self.close_start();
+            return true;
+        }
+        if self.schedule_draft.open && self.routes.top() == &Screen::Schedules {
+            self.close_schedule_form();
+            return true;
+        }
         let leaving = self.routes.top().clone();
         if !self.routes.back() {
             return false;
@@ -173,10 +181,6 @@ impl PhoneState {
         if let Some(code) = take_text(&mut self.pairing) {
             self.send(Intent::PairingCode(code));
         }
-    }
-
-    pub fn scan_pairing(&mut self) {
-        self.platform.request_pairing_scan();
     }
 
     pub fn open_document(&mut self, id: String) {

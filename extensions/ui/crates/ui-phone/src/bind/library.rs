@@ -2,15 +2,32 @@
 
 use systemprompt_harness::client::preferences::ThemeChoice;
 use systemprompt_mobile::{
-    DocumentListSnapshot, DocumentSnapshot, InboxSnapshot, PreferencesSnapshot,
+    DocumentListSnapshot, DocumentSnapshot, InboxSnapshot, PreferencesSnapshot, PushState,
 };
 
 use super::words::{fault_words, phase};
 use crate::clock::parse;
 use crate::model::{
     CommentLine, DocRow, DocumentModel, DocumentsModel, InboxModel, InboxRow, PreferencesModel,
-    ThemeWord,
+    PushRegistration, ThemeWord,
 };
+
+fn registration(push: &PushState) -> PushRegistration {
+    match push {
+        PushState::Unregistered => PushRegistration::Unregistered,
+        PushState::Registering => PushRegistration::Registering,
+        PushState::Registered { .. } => PushRegistration::Registered,
+        PushState::Refused { .. } => PushRegistration::Failed {
+            cause: "The phone gave a push token the app cannot use.".to_owned(),
+        },
+        PushState::Revoked => PushRegistration::Failed {
+            cause: "Notifications were stopped for this phone.".to_owned(),
+        },
+        PushState::Failed { fault } => PushRegistration::Failed {
+            cause: fault_words(fault),
+        },
+    }
+}
 
 #[must_use]
 pub fn inbox(snapshot: &InboxSnapshot) -> InboxModel {
@@ -32,6 +49,13 @@ pub fn inbox(snapshot: &InboxSnapshot) -> InboxModel {
             .action_fault
             .as_ref()
             .map(|mark| fault_words(&mark.fault)),
+        marking: snapshot
+            .marking
+            .iter()
+            .flat_map(|marking| marking.ids.iter())
+            .map(ToString::to_string)
+            .collect(),
+        push: registration(&snapshot.push),
     }
 }
 
@@ -52,6 +76,8 @@ pub fn documents(snapshot: &DocumentListSnapshot) -> DocumentsModel {
     DocumentsModel {
         phase: phase(&snapshot.phase),
         rows: folders.chain(documents).collect(),
+        folder: snapshot.folder.as_ref().map(ToString::to_string),
+        more: snapshot.has_next_page,
     }
 }
 
@@ -68,6 +94,14 @@ pub fn document(snapshot: &DocumentSnapshot) -> DocumentModel {
             .detail
             .as_ref()
             .and_then(|detail| detail.folder_path.clone()),
+        body: snapshot.body.as_ref().map_or_else(Vec::new, |body| {
+            body.nodes
+                .iter()
+                .map(|node| node.text.trim().to_owned())
+                .filter(|text| !text.is_empty())
+                .collect()
+        }),
+        body_fault: snapshot.body_fault.as_ref().map(fault_words),
         comments: snapshot
             .comments
             .iter()
@@ -81,6 +115,15 @@ pub fn document(snapshot: &DocumentSnapshot) -> DocumentModel {
             .collect(),
         commenting: snapshot.commenting,
         fault: snapshot.comment_fault.as_ref().map(fault_words),
+        settling: snapshot
+            .settling
+            .iter()
+            .map(|change| change.comment_id.to_string())
+            .collect(),
+        settle_fault: snapshot
+            .settle_fault
+            .as_ref()
+            .map(|failed| fault_words(&failed.fault)),
     }
 }
 
