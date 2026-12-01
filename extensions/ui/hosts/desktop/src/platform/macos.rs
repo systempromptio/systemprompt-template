@@ -6,7 +6,7 @@
 
 use std::path::PathBuf;
 
-use systemprompt_ui_views::components::theme::rune::{self, App, AppIcon, Titlebar};
+use systemprompt_ui_views::components::theme::rune::{self, App, AppIcon, MenuItem, Titlebar};
 
 use super::Identity;
 
@@ -34,6 +34,12 @@ pub(super) fn window<S: 'static>(app: App<S>, titlebar: Option<f32>) -> App<S> {
         Some(height) => app.titlebar(Titlebar::new(height)),
         None => app,
     }
+}
+
+// Why: the app's own commands in the menu bar beside the standard menus,
+// each in its group's menu with its key equivalent.
+pub(super) fn menus<S: 'static>(app: App<S>, items: Vec<MenuItem<S>>) -> App<S> {
+    items.into_iter().fold(app, App::menu_item)
 }
 
 // Why: `~/Library/Logs/<product>`, where Console finds it.

@@ -66,6 +66,7 @@ pub enum FrameIntent {
     CloseTab(SessionId),
     NextTab,
     PreviousTab,
+    SignOut,
 }
 
 impl FrameIntent {
@@ -91,6 +92,7 @@ impl FrameIntent {
             Self::CloseTab(_) => "CloseTab",
             Self::NextTab => "NextTab",
             Self::PreviousTab => "PreviousTab",
+            Self::SignOut => "SignOut",
         }
     }
 }

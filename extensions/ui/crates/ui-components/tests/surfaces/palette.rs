@@ -42,6 +42,7 @@ fn view(s: &State, cx: &mut Cx<State>) -> El {
     let events = PaletteEvents {
         access: |s: &mut State| &mut s.palette,
         intent: Box::new(|s: &mut State, id: &str| s.intent = Some(id.to_owned())),
+        on_close: |_| {},
     };
     let el = CommandPalette::new("palette", "Commands", &s.entries)
         .build(t, &s.palette, events, &mut layer);

@@ -99,11 +99,31 @@ pub fn open(state: &mut PaletteState) {
 /// Receives the chosen entry's intent id.
 pub type OnIntent<S> = Box<dyn Fn(&mut S, &str)>;
 
-/// What the palette calls: `access` reaches its state in the caller's, and
-/// `intent` receives the id of the entry chosen.
+/// What the palette calls: `access` reaches its state in the caller's,
+/// `intent` receives the id of the entry chosen, and `on_close` runs when
+/// the palette is dismissed without a choice (Escape or the scrim), so the
+/// caller can put focus back where it belongs.
 pub struct PaletteEvents<S> {
     pub access: fn(&mut S) -> &mut PaletteState,
     pub intent: OnIntent<S>,
+    pub on_close: fn(&mut S),
+}
+
+impl<S> PaletteEvents<S> {
+    // Why: most callers have nothing to do on a dismissal beyond the close.
+    pub fn new(access: fn(&mut S) -> &mut PaletteState, intent: OnIntent<S>) -> Self {
+        Self {
+            access,
+            intent,
+            on_close: |_| {},
+        }
+    }
+
+    #[must_use]
+    pub fn on_close(mut self, on_close: fn(&mut S)) -> Self {
+        self.on_close = on_close;
+        self
+    }
 }
 
 /// The palette's trigger in place and its panel in the overlay layer.
@@ -166,7 +186,11 @@ impl<'a> CommandPalette<'a> {
         events: PaletteEvents<S>,
         layer: &mut Vec<El>,
     ) -> El {
-        let PaletteEvents { access, intent } = events;
+        let PaletteEvents {
+            access,
+            intent,
+            on_close,
+        } = events;
         let trigger =
             button::kit_button(t, ButtonKind::Secondary, self.trigger.clone()).build(&t.kit);
         let trigger = button::skin(t, ButtonKind::Secondary, trigger)
@@ -180,6 +204,7 @@ impl<'a> CommandPalette<'a> {
                 label: self.label.clone(),
                 access,
                 intent: Rc::new(intent),
+                on_close,
             };
             self.overlay(&ctx, state, layer);
         }
@@ -189,6 +214,7 @@ impl<'a> CommandPalette<'a> {
     fn overlay<S: 'static>(self, ctx: &list::Ctx<S>, state: &PaletteState, layer: &mut Vec<El>) {
         let t = &*ctx.t;
         let access = ctx.access;
+        let on_close = ctx.on_close;
         let s = &t.layout.space;
         let width = t.kit.ty.ui.size * MEASURE;
         let lines = lines(self.entries, rank(self.entries, state.query()));
@@ -225,7 +251,10 @@ impl<'a> CommandPalette<'a> {
             )
             .child(results)
             .child(view::footer(t, &self.hints));
-        let panel = crate::dialog::shape(t, panel).modal(true, move |s: &mut S| access(s).close());
+        let panel = crate::dialog::shape(t, panel).modal(true, move |s: &mut S| {
+            access(s).close();
+            on_close(s);
+        });
         let scrim = el()
             .key(format!("{}-scrim", self.key))
             .absolute(s.none, s.none)

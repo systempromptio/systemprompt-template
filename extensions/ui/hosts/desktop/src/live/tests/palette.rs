@@ -48,6 +48,17 @@ fn a_signed_out_window_lists_no_account_entries() {
 }
 
 #[test]
+fn a_palette_dismissed_without_a_choice_returns_focus_to_the_composer() {
+    let mut app = signed_in();
+    intents::frame(&mut app, FrameIntent::OpenPalette);
+    app.take_effects();
+    app.palette.close();
+    palette::dismissed(&mut app);
+    assert!(!app.palette.is_open());
+    assert!(matches!(&app.take_effects()[..], [Effect::FocusInput]));
+}
+
+#[test]
 fn a_chosen_entry_runs_its_action_and_closes_the_palette() {
     let mut app = signed_in();
     intents::frame(&mut app, FrameIntent::OpenPalette);

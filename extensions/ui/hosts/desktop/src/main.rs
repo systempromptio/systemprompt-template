@@ -164,7 +164,8 @@ fn live(
     if let Some(dir) = &drive {
         systemprompt_ui_desktop::live::drive::start(dir, app.handle()).map_err(|e| e.to_string())?;
     }
-    let app = platform::window(app, theme, title_bar(theme));
+    let menus = systemprompt_ui_desktop::live::palette::menu_items();
+    let app = platform::window(app, theme, title_bar(theme), menus);
     let tray = if own_root {
         None
     } else {

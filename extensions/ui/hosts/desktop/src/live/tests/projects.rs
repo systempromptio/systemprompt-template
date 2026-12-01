@@ -7,8 +7,8 @@ use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::pickers::{PickerIntent, PickerKind, PickerList};
 use systemprompt_ui_views::transcript::RowRef;
 
-use super::super::projects::{CHOOSE_FOLDER, RECENT_PROJECTS};
-use super::super::{Effect, Event, intents};
+use super::super::projects::{CHOOSE_FOLDER, EMPTY_KEY, HOME_KEY, RECENT_PROJECTS};
+use super::super::{Effect, Event, Page, intents};
 use super::signed_in;
 
 #[test]
@@ -26,6 +26,21 @@ fn the_switcher_lists_recent_folders_and_choose_folder_opens_the_dialog() {
     app.on(Event::ProjectChosen(Ok(Some(here.clone()))));
     assert_eq!(app.project, Some(here.clone()));
     assert_eq!(app.prefs().recent_projects, vec![here]);
+}
+
+#[test]
+fn the_switcher_hangs_from_a_control_the_page_draws() {
+    let mut app = signed_in();
+    app.window.frame.width = 1200.0;
+    app.page = Page::Home;
+    intents::frame(&mut app, FrameIntent::OpenProjectSwitcher);
+    assert_eq!(app.picker.opener(), Some(HOME_KEY));
+    // Why: discard-ok: the test reopens the picker from the empty session.
+    let _opener = app.picker.close();
+    app.page = Page::Session;
+    app.open = None;
+    intents::frame(&mut app, FrameIntent::OpenProjectSwitcher);
+    assert_eq!(app.picker.opener(), Some(EMPTY_KEY));
 }
 
 #[test]

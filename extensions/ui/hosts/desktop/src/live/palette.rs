@@ -10,9 +10,9 @@ use systemprompt_ui_views::components::palette::{
     CommandPalette, PaletteEntry, PaletteEvents, PaletteState,
 };
 use systemprompt_ui_views::components::theme::Tokens;
-use systemprompt_ui_views::components::theme::rune::El;
+use systemprompt_ui_views::components::theme::rune::{El, MenuItem, Shortcut, Tx};
 use systemprompt_ui_views::frame::{
-    Destination, FrameIntent, FrameOffers, destination_entries, palette_entries,
+    Destination, FrameIntent, FrameOffers, destination_entries, frame_commands, palette_entries,
 };
 use systemprompt_ui_views::pickers::{PickerKind, session_items};
 use systemprompt_ui_views::settings::{SettingsSection, ThemeChoice};
@@ -92,6 +92,35 @@ fn frame_command(id: &str) -> Option<FrameIntent> {
     })
 }
 
+// Why: the macOS menu bar lists the palette's frame commands under their
+// groups, each with its key as the menu's equivalent, so a Mac finds them
+// where Mac apps keep them; a command that acts on a row is left out.
+#[must_use]
+pub fn menu_items() -> Vec<MenuItem<LiveApp>> {
+    frame_commands()
+        .iter()
+        .filter_map(|command| {
+            let intent = menu_command(command.id)?;
+            let item = MenuItem::with_action(command.label, move |app: &mut LiveApp, _: &mut Tx| {
+                intents::frame(app, intent.clone());
+            })
+            .id(format!("menu-{}", command.id))
+            .menu(command.group);
+            Some(match command.keybind.and_then(|spec| spec.parse::<Shortcut>().ok()) {
+                Some(keys) => item.key_equivalent(keys),
+                None => item,
+            })
+        })
+        .collect()
+}
+
+fn menu_command(id: &str) -> Option<FrameIntent> {
+    if id == FrameIntent::OpenPalette.command_id() {
+        return Some(FrameIntent::OpenPalette);
+    }
+    frame_command(id)
+}
+
 fn section(id: &str) -> Option<SettingsSection> {
     SECTIONS.iter().map(|(s, _)| *s).find(|s| s.id() == id)
 }
@@ -115,7 +144,7 @@ pub fn run(app: &mut LiveApp, id: &str) {
             PICK_MODEL => app.picker.open(PickerKind::Model, MODEL_CHIP),
             LIGHT => app.set_theme(ThemeChoice::Light),
             DARK => app.set_theme(ThemeChoice::Dark),
-            SIGN_OUT => app.sign_out(),
+            SIGN_OUT => intents::frame(app, FrameIntent::SignOut),
             QUIT => app.push(Effect::Quit),
             other => {
                 tracing::info!(entry = other, "a palette entry this window does not list was chosen");
@@ -124,16 +153,19 @@ pub fn run(app: &mut LiveApp, id: &str) {
     }
 }
 
+// Why: a palette dismissed without a choice hands focus back to the
+// composer, where it was before the chord (N8).
+pub fn dismissed(app: &mut LiveApp) {
+    app.push(Effect::FocusInput);
+}
+
 // Why: the kit builds a trigger with its overlay; the title bar draws the
 // palette's own button, so only the overlay is drawn, and only while open.
 pub fn layer(app: &LiveApp, t: &Tokens, entries: &[PaletteEntry], layer: &mut Vec<El>) {
     if !app.palette.is_open() {
         return;
     }
-    let events = PaletteEvents {
-        access: state,
-        intent: Box::new(run),
-    };
+    let events = PaletteEvents::new(state, Box::new(run)).on_close(dismissed);
     // Why: discard-ok: the trigger is the title bar's own palette button.
     let _trigger =
         CommandPalette::new(PALETTE_KEY, PALETTE, entries).build(t, &app.palette, events, layer);

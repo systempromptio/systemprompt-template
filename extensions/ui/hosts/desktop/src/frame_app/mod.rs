@@ -176,7 +176,8 @@ pub fn apply(app: &mut FrameApp, intent: FrameIntent) {
         | FrameIntent::SelectTab(_)
         | FrameIntent::CloseTab(_)
         | FrameIntent::NextTab
-        | FrameIntent::PreviousTab => {},
+        | FrameIntent::PreviousTab
+        | FrameIntent::SignOut => {},
         FrameIntent::FixSync(_) => app.sync = SyncLine::Syncing,
         FrameIntent::NewSession => {
             app.frame.main = MainArea::Home;

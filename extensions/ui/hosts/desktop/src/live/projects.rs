@@ -11,12 +11,15 @@ use systemprompt_ui_views::pickers::{PickerItem, PickerKind, PickerList, project
 
 use super::{Effect, LiveApp, Page, links};
 
-// Why: the switcher each shell draws, which anchors the picker and takes
-// focus back when it closes: the title bar's at Compact, Home's project
-// line, and the empty session's project chip.
+// Why: the control that opens the switcher and anchors the picker, which
+// takes focus back when it closes: the title bar's switcher at Compact,
+// Home's project line, the empty session's project chip, and on a session
+// with messages, where no project control is drawn, the tab strip's app
+// menu, which lists Switch project and is always in the bar (N8).
 pub const SWITCHER_KEY: &str = "project-switcher";
 pub const HOME_KEY: &str = "home-project";
 pub const EMPTY_KEY: &str = "empty-project";
+pub const APP_MENU_KEY: &str = "app-menu";
 pub const CHOOSE_FOLDER: &str = "choose-folder";
 const CHOOSE_FOLDER_LABEL: &str = "Choose folder";
 const ACTIONS: &str = "Actions";
@@ -36,8 +39,10 @@ impl LiveApp {
             SWITCHER_KEY
         } else if self.page == Page::Home {
             HOME_KEY
-        } else {
+        } else if self.open.as_ref().is_none_or(|o| o.visible().is_empty()) {
             EMPTY_KEY
+        } else {
+            APP_MENU_KEY
         };
         self.picker.open(PickerKind::Project, opener);
     }
