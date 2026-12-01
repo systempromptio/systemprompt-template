@@ -14,7 +14,6 @@ type Kept = (usize, u32, &'static Tokens);
 
 static KEPT: Mutex<Vec<Kept>> = Mutex::new(Vec::new());
 
-/// `base` with its hairline at one pixel of `scale`.
 #[must_use]
 pub fn with_hairline(base: &'static Tokens, scale: f32) -> &'static Tokens {
     let scale = if scale.is_finite() && scale > 0.0 {

@@ -67,9 +67,9 @@ fn day(now: DateTime<Utc>, at: DateTime<Utc>) -> &'static str {
     }
 }
 
-/// Runs and past conversations, newest first. Every phone chat is a
-/// `Remote` session, so it is listed by both; it is shown once, as the
-/// conversation, which opens its transcript.
+// Why: runs and past conversations, newest first. Every phone chat is a
+// `Remote` session, so it is listed by both; it is shown once, as the
+// conversation, which opens its transcript.
 #[must_use]
 pub fn sessions(s: &PhoneState) -> Vec<SessionRow> {
     let chats = |id: &str| s.sessions.iter().any(|chat| chat.id == id);
