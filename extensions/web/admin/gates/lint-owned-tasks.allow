@@ -1,0 +1,10 @@
+# Temporary: the violations present when this gate landed (standards pass,
+# 2026-12). Fix one and delete its line; a line no hit uses fails the gate.
+src/audit_event_bus.rs
+src/handlers/access_control.rs
+src/handlers/hooks_track/execution.rs
+src/handlers/ssr/analysis/reports/mod.rs
+src/handlers/user_sessions.rs
+src/handlers/users.rs
+src/handlers/users_bootstrap.rs
+src/handlers/webhook/governance/handler/denial.rs

@@ -68,7 +68,7 @@ FLATTENED=$(
                 }
             }' "$f"
     done < <(git ls-files -co --exclude-standard \
-        'extensions/**/*.rs' 'src/**/*.rs' 'bridge/src/**/*.rs' \
+        'extensions/**/*.rs' 'src/**/*.rs' \
         | grep -v '/tests/' | sort -u)
 )
 

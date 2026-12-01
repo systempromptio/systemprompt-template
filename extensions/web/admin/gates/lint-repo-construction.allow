@@ -1,0 +1,1 @@
+src/routes/managed_state.rs  # the admin router builds this owned service once and injects it

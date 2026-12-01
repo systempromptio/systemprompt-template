@@ -14,9 +14,21 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
+if [ "${1:-}" = --self-test ]; then
+    tmp="$(mktemp -d)"
+    trap 'rm -rf "$tmp"' EXIT
+    mkdir -p "$tmp/tests"
+    printf '%s\n' '#[tokio::test]' 'async fn runs() {' '    let Some(db) = TempDb::create().await else { return; };' '    assert!(db.ok());' '}' > "$tmp/tests/ok.rs"
+    bash "$0" "$tmp/tests" >/dev/null 2>&1 || { echo "lint-silent-skips self-test: a sanctioned helper was flagged" >&2; exit 1; }
+    printf '%s\n' '#[test]' 'fn skips() {' '    let Ok(url) = std::env::var("DB") else { return; };' '    assert!(!url.is_empty());' '}' > "$tmp/tests/bad.rs"
+    if bash "$0" "$tmp/tests" >/dev/null 2>&1; then echo "lint-silent-skips self-test: a silent skip passed" >&2; exit 1; fi
+    echo "lint-silent-skips self-test: OK"
+    exit 0
+fi
+
 roots=("$@")
 if [ ${#roots[@]} -eq 0 ]; then
-    if [ -d crates/tests ]; then roots=(crates/tests); else roots=(tests); fi
+    mapfile -t roots < <(echo tests; find extensions -name target -prune -o -type d -name tests -print -prune)
 fi
 
 for root in "${roots[@]}"; do

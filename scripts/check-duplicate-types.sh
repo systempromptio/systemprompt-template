@@ -1,85 +1,111 @@
 #!/usr/bin/env bash
-# Report `pub` type names defined in more than one module.
+# One type per concept. Two rules over the production sources under
+# extensions/ and src/ (tests/ directories are not scanned):
 #
-# Rust is happy to let two modules each define a `UsageEvent`. Nothing breaks
-# until someone reads the code: `use crate::types::UsageEvent` and
-# `use ...::chain::UsageEvent` name different shapes, and a call site that
-# imports the wrong one fails with a type error that describes neither. The
-# names were the same because both were "an event", not because the values
-# were interchangeable.
+#   name   a pub / pub(crate) struct or enum name defined twice in one crate.
+#          Within a crate the module path is all that tells them apart, and a
+#          `use` puts both in one namespace; across crates the crate name does.
+#   shape  two structs, in any crates, with the same set of named fields and
+#          types (three fields or more): the same value written twice, which a
+#          From between them would only copy across. Make it one type.
 #
-# The rule is that a type name is unique across the extension, so the name is
-# enough to know what a value is. When two modules genuinely need the same
-# concept, that is one type in one place; when they need different concepts,
-# they get different names.
+# A deliberate collision carries `// lint-ok: duplicate-type` and a reason on
+# the line above its definition; a listed file is
+# <package>/gates/check-duplicate-types.allow.
 #
-# Only `pub`/`pub(crate)` items count — a private helper struct cannot be
-# confused at a distance. Generic parameters and re-exports are declarations,
-# not definitions, and are ignored.
-#
-# Scoped per crate. Within a crate the module path is the only thing telling
-# two same-named types apart, and `use` puts both in one namespace. Across
-# crates the crate name is already part of every path, so `content::SearchQuery`
-# and `admin::SearchQuery` do not read as the same thing.
-#
-# Exemption: annotate a deliberate collision with `// lint-ok: duplicate-type`
-# on the line above it, and say why.
+#   scripts/check-duplicate-types.sh [--self-test]
 set -uo pipefail
+. "$(dirname "${BASH_SOURCE[0]}")/lib/gate.sh"
 
-SRC_DIRS="${SRC_DIRS:-extensions src bridge/src}"
-
-# The crate a file belongs to: nearest ancestor directory holding a Cargo.toml.
-crate_of() {
-    local dir; dir="$(dirname "$1")"
-    while [ "$dir" != "." ] && [ "$dir" != "/" ]; do
-        [ -f "$dir/Cargo.toml" ] && { printf '%s' "$dir"; return; }
-        dir="$(dirname "$dir")"
-    done
-    printf '.'
-}
-
-# "crate<TAB>name" -> space-separated list of "file:line" definition sites.
-declare -A SITES
-
-for root in $SRC_DIRS; do
-    [ -d "$root" ] || continue
-    while IFS= read -r hit; do
-        file="${hit%%:*}"
-        rest="${hit#*:}"
-        line="${rest%%:*}"
-        text="${rest#*:}"
-        # `pub struct Foo`, `pub(crate) enum Foo`, `pub struct Foo<T>` ...
-        [[ "$text" =~ ^[[:space:]]*pub(\([a-z]+([[:space:]]+[a-z:]+)?\))?[[:space:]]+(struct|enum)[[:space:]]+([A-Za-z0-9_]+) ]] || continue
-        name="${BASH_REMATCH[4]}"
-        # A `// lint-ok: duplicate-type` on the preceding line exempts it.
-        if [ "$line" -gt 1 ] && sed -n "$((line - 1))p" "$file" | grep 'lint-ok: duplicate-type' >/dev/null; then
-            continue
-        fi
-        SITES["$(crate_of "$file")	$name"]+=" $file:$line"
-    done < <(grep -rnE '^[[:space:]]*pub(\([a-z]+([[:space:]]+[a-z:]+)?\))?[[:space:]]+(struct|enum)[[:space:]]+' \
-                  "$root" --include='*.rs' --exclude-dir=target 2>/dev/null)
-done
-
-violations=0
-while IFS= read -r key; do
-    name="${key#*	}"
-    # shellcheck disable=SC2086
-    set -- ${SITES[$key]}
-    [ "$#" -gt 1 ] || continue
-    if [ "$violations" -eq 0 ]; then
-        echo "check-duplicate-types: type name(s) defined in more than one module:" >&2
-    fi
-    violations=$((violations + 1))
-    echo "  $name" >&2
-    for site in "$@"; do echo "    $site" >&2; done
-done < <(printf '%s\n' "${!SITES[@]}" | sort)
-
-if [ "$violations" -gt 0 ]; then
-    echo "" >&2
-    echo "Rename each for what it carries, or annotate the deliberate one with" >&2
-    echo "'// lint-ok: duplicate-type' and a reason." >&2
-    exit 1
+if [ "${1:-}" = --self-test ]; then
+    gate_tmp
+    t="$GATE_TMP/tree"
+    gate_plant "$t" extensions/a/Cargo.toml '[package]'
+    gate_plant "$t" extensions/b/Cargo.toml '[package]'
+    gate_plant "$t" extensions/a/src/x.rs 'pub struct Event { pub id: String, pub at: i64, pub kind: Kind }'
+    gate_plant "$t" extensions/b/src/y.rs 'pub struct Event {' '    pub id: Uuid,' '}'
+    gate_expect pass "one name per crate, distinct shapes" env GATE_ROOT="$t" bash "$0"
+    gate_plant "$t" extensions/a/src/z.rs 'pub(crate) enum Event { A }'
+    gate_expect fail "a name twice in one crate" env GATE_ROOT="$t" bash "$0"
+    gate_plant "$t" extensions/a/src/z.rs '// lint-ok: duplicate-type the wire spelling' 'pub(crate) enum Event { A }'
+    gate_expect pass "an annotated collision" env GATE_ROOT="$t" bash "$0"
+    gate_plant "$t" extensions/b/src/row.rs 'pub struct EventRow {' '    pub kind: Kind,' '    #[serde(default)]' '    pub id: String,' '    pub at: i64,' '}'
+    gate_expect fail "the same field shape under another name" env GATE_ROOT="$t" bash "$0"
+    gate_self_test_done check-duplicate-types
 fi
 
-echo "check-duplicate-types: OK (every pub type name is defined once)"
-exit 0
+cd "$GATE_ROOT" || exit 2
+gate_tmp
+gate_files_under extensions src | grep -E '\.rs$|(^|/)Cargo\.toml$' | grep -Ev '(^|/)(tests|target)/' > "$GATE_TMP/files"
+python3 -B - "$GATE_TMP/files" > "$GATE_TMP/hits" <<'PY'
+import os, re, sys
+from collections import defaultdict
+
+files = [l.strip() for l in open(sys.argv[1]) if l.strip()]
+crates = {os.path.dirname(f) or "." for f in files if f.endswith("Cargo.toml")}
+
+def crate_of(path):
+    d = os.path.dirname(path)
+    while d and d not in crates:
+        d = os.path.dirname(d)
+    return d or "."
+
+DEF = re.compile(r"^\s*pub(?:\([a-z]+(?:\s+[a-z:]+)?\))?\s+(struct|enum)\s+([A-Za-z0-9_]+)")
+FIELD = re.compile(r"(?:pub(?:\([^)]*\))?\s+)?([a-z_][a-z0-9_]*)\s*:\s*(.+)")
+names = defaultdict(list)
+shapes = defaultdict(list)
+for path in files:
+    if not path.endswith(".rs"):
+        continue
+    text = open(path, encoding="utf-8", errors="replace").read()
+    lines = text.split("\n")
+    for i, line in enumerate(lines):
+        m = DEF.match(line)
+        if not m or (i and "lint-ok: duplicate-type" in lines[i - 1]):
+            continue
+        kind, name = m.groups()
+        names[(crate_of(path), name)].append(f"{path}:{i + 1}")
+        if kind != "struct":
+            continue
+        start = text.find("\n".join(lines[: i + 1]))
+        body_at = text.find("{", sum(len(l) + 1 for l in lines[:i]))
+        semi = text.find(";", sum(len(l) + 1 for l in lines[:i]))
+        if body_at < 0 or (0 <= semi < body_at):
+            continue
+        depth, j = 0, body_at
+        while j < len(text):
+            depth += {"{": 1, "}": -1}.get(text[j], 0)
+            if depth == 0:
+                break
+            j += 1
+        body = re.sub(r"//[^\n]*|#\[[^\]]*\]", "", text[body_at + 1 : j])
+        fields, depth, cur = [], 0, ""
+        for ch in body:
+            if ch in "<([{":
+                depth += 1
+            elif ch in ">)]}":
+                depth -= 1
+            if ch == "," and depth == 0:
+                fields.append(cur)
+                cur = ""
+            else:
+                cur += ch
+        fields.append(cur)
+        shape = []
+        for f in fields:
+            fm = FIELD.match(" ".join(f.split()))
+            if fm:
+                shape.append((fm.group(1), fm.group(2).replace(" ", "")))
+        if len(shape) >= 3:
+            shapes[tuple(sorted(shape))].append((path, i + 1, name))
+for (crate, name), sites in sorted(names.items()):
+    if len(sites) > 1:
+        for site in sites:
+            print(f"{site}: name {name} is defined {len(sites)} times in {crate}")
+for shape, sites in shapes.items():
+    if len(sites) > 1:
+        others = ", ".join(n for _, _, n in sites)
+        for path, line, name in sites:
+            print(f"{path}:{line}: shape {name} has the same {len(shape)} fields as: {others}")
+PY
+gate_finish check-duplicate-types "$GATE_TMP/hits"

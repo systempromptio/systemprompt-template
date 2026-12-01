@@ -185,11 +185,13 @@ ruleset should require. Frozen promotion PRs skip the tiers and verify the
 exact next-push proof instead.
 
 `just lint-gates` runs the `gates=()` array in the justfile concurrently
-(trust the array, not a count). Every failure is reported. Two of them,
-`check-fail-open` and `check-discarded-results`, run core's rust-contracts
-scanner from the sibling checkout: locally they skip with a message when
-`../systemprompt-core` is absent (`just core-checkout` clones it at
-CORE_REF); in CI its absence fails them. A deliberate discard carries
+(trust the array, not a count). Every failure is reported. Core's own gate
+scripts run over this tree through `scripts/lib/core-gate.sh`, with the
+gate→roots table in `scripts/core-gates.txt`. Locally they skip with a
+message when `../systemprompt-core` is absent (`just core-checkout` clones it
+at CORE_REF); in CI its absence fails them. Allowlists are per package
+(`<package>/gates/<gate>.allow`, a stale entry fails) and every
+`scripts/*-exemptions.txt` is capped by `scripts/exemption-ceilings.txt`. A deliberate discard carries
 `// Why: discard-ok: <reason>` on the line above it. Known unresolved template
 fields live in `scripts/template-fields-exemptions.txt` and unreferenced
 assets in `scripts/asset-reachability-exemptions.txt`; both fail on stale

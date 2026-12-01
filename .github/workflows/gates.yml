@@ -96,9 +96,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref || github.sha }}
-      # The sibling core is load-bearing here: check-fail-open and
-      # check-discarded-results run core's rust-contracts over this tree, and
-      # fail in CI without it.
+      # The sibling core is load-bearing here: the core gates
+      # (scripts/core-gates.txt) run core's scripts over this tree, and fail in
+      # CI without it.
       - uses: ./.github/actions/core-checkout
       - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
         with:
@@ -117,6 +117,10 @@ jobs:
     timeout-minutes: 60
     env:
       RUSTFLAGS: "-D warnings"
+      # Clippy and rustdoc run over every workspace in scripts/workspaces.txt;
+      # these two are linted by their own workflows (ui.yml on the Rune
+      # toolchain, mobile.yml for the Android targets).
+      WORKSPACES_EXCLUDE: "extensions/ui extensions/mobile/core"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -133,6 +137,10 @@ jobs:
       - run: rustup show
         timeout-minutes: 5
       - run: rustup toolchain install 1.96.0 --profile minimal
+        timeout-minutes: 5
+      # The brand workspaces build on the toolchain their own directory pins.
+      - run: rustup toolchain install || rustup show
+        working-directory: extensions/harness
         timeout-minutes: 5
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
@@ -274,8 +282,8 @@ jobs:
           name: e2e-server-log
           path: e2e-server.log
 
-  # Supply chain over BOTH workspaces (tests/ is excluded from the root and
-  # carries its own lockfile). cargo-deny's advisories check covers what the
+  # Supply chain over every workspace in scripts/workspaces.txt (each is
+  # excluded from the root and carries its own lockfile). cargo-deny's advisories check covers what the
   # separate cargo-audit job reported, so there is one advisory source.
   supply-chain:
     if: github.event_name != 'pull_request' || github.base_ref != 'main' || !startsWith(github.head_ref, 'promote/') || github.event.pull_request.head.repo.full_name != github.repository
@@ -302,9 +310,9 @@ jobs:
         timeout-minutes: 10
         run: |
           set -uo pipefail
-          for w in . tests extensions/mobile/core; do
+          for w in $(grep -vE '^[[:space:]]*(#|$)' scripts/workspaces.txt); do
             for attempt in 1 2 3; do
-              cargo deny --manifest-path "$w/Cargo.toml" fetch && continue 2
+              bash scripts/workspace.sh deny-fetch "$w" && continue 2
               echo "::warning::cargo deny fetch for $w failed (attempt $attempt); retrying"
               sleep $((attempt * 10))
             done
@@ -312,12 +320,9 @@ jobs:
           done
       - name: cargo deny (every workspace)
         timeout-minutes: 10
-        run: |
-          set -euo pipefail
-          for w in . tests extensions/mobile/core; do
-            echo "==> cargo deny: $w"
-            cargo deny --offline --manifest-path "$w/Cargo.toml" check
-          done
+        env:
+          DENY_OFFLINE: "1"
+        run: just deny
       - run: just machete
         timeout-minutes: 5
 

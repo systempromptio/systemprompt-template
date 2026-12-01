@@ -1,0 +1,8 @@
+# Temporary: the violations present when this gate landed (standards pass,
+# 2026-12). Fix one and delete its line; a line no hit uses fails the gate.
+src/adfs.rs
+src/config/mod.rs
+src/format.rs
+src/models/builders/link.rs
+src/models/builders/link_click.rs
+src/models/content.rs

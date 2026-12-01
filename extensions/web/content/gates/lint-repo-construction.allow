@@ -1,0 +1,11 @@
+# Each content service builds and stores its own repository once, at
+# service construction.
+src/services/content.rs
+src/services/ingestion.rs
+src/services/link.rs
+src/services/link_analytics.rs
+src/services/link_generation.rs
+src/services/search.rs
+# Temporary (standards pass, 2026-12): inject the repository through the
+# router state, then delete the line.
+src/api/handlers/links.rs

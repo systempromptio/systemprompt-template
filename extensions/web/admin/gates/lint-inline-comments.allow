@@ -1,0 +1,12 @@
+# Temporary: the violations present when this gate landed (standards pass,
+# 2026-12). Fix one and delete its line; a line no hit uses fails the gate.
+src/handlers/entity_access/support.rs
+src/handlers/scope_defaults.rs
+src/handlers/ssr/governance/kpis.rs
+src/handlers/ssr/sync_plane/view.rs
+src/repositories/groups/usage.rs
+src/repositories/users/federated.rs
+src/repositories/users/roles.rs
+src/types/governance_labels.rs
+src/util/svg.rs
+src/util/time_range.rs

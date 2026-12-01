@@ -212,7 +212,7 @@ measure_tests() {
     fi
     put_str dev.tests.status measured
     local start; start="$(now)"
-    env CARGO_TARGET_DIR="$dev/tests" SYSTEMPROMPT_REQUIRE_DB=1 "${cargo[@]}" nextest run --locked --no-fail-fast \
+    env CARGO_TARGET_DIR="$dev/tests" "${cargo[@]}" nextest run --locked --no-fail-fast \
         --manifest-path tests/Cargo.toml --workspace "${jobs[@]}" > "$work/tests.log" 2>&1 || true
     put dev.tests.run_seconds "$(since "$start")"
     local summary; summary="$(grep -a -E '^ *Summary \[' "$work/tests.log" | tail -1)"

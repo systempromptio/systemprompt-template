@@ -33,7 +33,7 @@ name: Harness
 
 on:
   push:
-    branches: [future, future-harness]
+    branches: [next, future, future-harness]
     tags: ["harness-v*"]
   pull_request:
     paths:

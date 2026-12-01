@@ -232,4 +232,3 @@ storage/files/css/homepage-showreel.css
 storage/files/css/requirements-review.css
 storage/files/css/skills-page.css
 storage/files/css/syntax-highlight.css
-extensions/ui/spikes/
