@@ -12,6 +12,7 @@ mod motion_tests;
 mod pictures;
 mod runs_tests;
 mod scenes;
+mod schedules_tests;
 mod shell_tests;
 mod signin_tests;
 mod support;

@@ -3,6 +3,8 @@
 
 #![allow(dead_code, reason = "each test module uses its own part")]
 
+mod schedule;
+
 use chrono::TimeDelta;
 use systemprompt_ui_phone::components::theme::rune::TextEdit;
 use systemprompt_ui_phone::model::{
@@ -15,13 +17,15 @@ use crate::support::{
     COMPACT, approval, minutes_ago, now, phone, run_row, signed_in, with_approvals,
 };
 
+pub use schedule::{schedule_form, schedules};
+
 const REPLY: &str = "The stream drops because `stream.ts` only reconnects on an **error** event.\n\n```ts\nconst QUIET_MS = 25_000\n```\n\nTreat silence as failure and reconnect with backoff.";
 
 fn session(id: &str, title: &str, tone: Tone, minutes: i64) -> SessionRow {
     SessionRow {
         id: id.to_owned(),
         title: title.to_owned(),
-        mode: "Chat".to_owned(),
+        mode: "Chat with builder".to_owned(),
         tone,
         run: false,
         updated_at: minutes_ago(minutes),
@@ -64,7 +68,12 @@ pub fn home() -> PhoneState {
             Tone::Good,
             60 * 20,
         ),
-        session("c3", "Migrate config loader", Tone::Neutral, 60 * 50),
+        session(
+            "c3",
+            &systemprompt_ui_phone::bind::session_title("builder", "builder"),
+            Tone::Neutral,
+            60 * 50,
+        ),
     ];
     state
 }
@@ -269,6 +278,8 @@ pub const ALL: &[(&str, Scene)] = &[
     ("approval", request),
     ("runs", runs),
     ("run", run),
+    ("schedules", schedules),
+    ("schedule-new", schedule_form),
     ("inbox", inbox),
     ("documents", documents),
     ("document", document),

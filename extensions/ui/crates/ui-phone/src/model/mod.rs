@@ -4,6 +4,7 @@
 
 mod library;
 mod queue;
+mod schedules;
 mod talk;
 
 pub use library::{
@@ -13,11 +14,15 @@ pub use library::{
 pub use queue::{
     ApprovalRow, ApprovalsModel, DecidedRow, EventLine, RunDetailModel, RunRow, RunsModel, Tone,
 };
+pub use schedules::{Cadence, NewSchedule, ScheduleForm, ScheduleRow, SchedulesModel};
 pub use talk::{ChatLine, ChatModel, HeldCard, HomeModel, SessionRow, SignInStage, Suggestion};
 
 use chrono::{DateTime, Utc};
 
 use crate::route::Destination;
+
+/// The title of a session whose record names none of its own.
+pub const UNTITLED_SESSION: &str = "New session";
 
 /// Where a list or a detail is, as every screen draws it: a skeleton with
 /// the content's geometry, an empty state with the next action, the content,
@@ -90,7 +95,7 @@ impl Admitted {
         match destination {
             Destination::Approvals => self.approvals,
             Destination::Inbox => self.inbox,
-            Destination::Runs => self.runs,
+            Destination::Runs | Destination::Schedules => self.runs,
             Destination::Documents => self.documents,
             Destination::Preferences => self.preferences,
         }

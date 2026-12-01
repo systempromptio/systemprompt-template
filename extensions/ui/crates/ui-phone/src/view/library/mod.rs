@@ -7,10 +7,11 @@ pub use preferences::preferences;
 
 use systemprompt_ui_components::avatar::Avatar;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
-use systemprompt_ui_components::grouped::{self, GroupedRow};
+use systemprompt_ui_components::glyphs;
+use systemprompt_ui_components::grouped::{self, GroupedCard, GroupedRow};
 use systemprompt_ui_components::notice::{Callout, CalloutTone, InlineNotice};
 use systemprompt_ui_components::text_field::TextFieldProps;
-use systemprompt_ui_components::theme::rune::{El, col, text};
+use systemprompt_ui_components::theme::rune::{El, col, row, text};
 use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
 
 use super::Ctx;
@@ -42,6 +43,34 @@ fn note_row(c: &Ctx<'_>, item: &InboxRow) -> El {
         .build(c.t)
 }
 
+/// The list's header: how many are unread, leading, and Mark all as read as
+/// its trailing action.
+fn unread_header(c: &Ctx<'_>, unread: u32) -> El {
+    let t = c.t;
+    let words = if unread == 1 {
+        "1 unread".to_owned()
+    } else {
+        format!("{unread} unread")
+    };
+    row()
+        .key("inbox-header")
+        .w_full()
+        .center_y()
+        .gap(t.layout.space.sm)
+        .child(
+            grouped::section_label(t, "unread-heading", words)
+                .grow(1.0)
+                .shrink(),
+        )
+        .child(super::touch(
+            ButtonProps::new("mark-all-read", "Mark all as read")
+                .size(super::control(c.size))
+                .kind(ButtonKind::Ghost)
+                .view(t, |s: &mut PhoneState| s.send(Intent::MarkAllRead)),
+            c,
+        ))
+}
+
 pub fn inbox(c: &Ctx<'_>, s: &PhoneState) -> El {
     let model = &s.inbox;
     let rows = model.rows.iter().map(|item| note_row(c, item)).collect();
@@ -52,14 +81,8 @@ pub fn inbox(c: &Ctx<'_>, s: &PhoneState) -> El {
         leading: None,
     };
     let mut children = Vec::new();
-    if model.unread > 0 {
-        children.push(super::touch(
-            ButtonProps::new("mark-all-read", "Mark all as read")
-                .size(super::control(c.size))
-                .kind(ButtonKind::Ghost)
-                .view(c.t, |s: &mut PhoneState| s.send(Intent::MarkAllRead)),
-            c,
-        ));
+    if model.unread > 0 && model.phase.shows_rows() {
+        children.push(unread_header(c, model.unread));
     }
     if let Some(why) = &model.fault {
         children.push(
@@ -94,12 +117,16 @@ pub fn documents(c: &Ctx<'_>, s: &PhoneState) -> El {
             if let Some(at) = item.updated_at {
                 entry = entry.meta(relative(c.now, at));
             }
-            if !item.folder {
-                let id = item.id.clone();
-                entry = entry
+            let id = item.id.clone();
+            entry = if item.folder {
+                entry
                     .chevron()
-                    .on_press(move |s: &mut PhoneState| s.open_document(id.clone()));
-            }
+                    .on_press(move |s: &mut PhoneState| s.open_folder(Some(id.clone())))
+            } else {
+                entry
+                    .chevron()
+                    .on_press(move |s: &mut PhoneState| s.open_document(id.clone()))
+            };
             entry.build(c.t)
         })
         .collect();
@@ -109,13 +136,23 @@ pub fn documents(c: &Ctx<'_>, s: &PhoneState) -> El {
         next: "Documents shared with you appear here.",
         leading: Some(Avatar::default_side(c.t)),
     };
-    grouped_page(
-        c,
-        s,
-        "documents-list",
-        "Documents",
-        carded(c, &model.phase, rows, &empty, &Screen::Documents),
-    )
+    let mut children = Vec::new();
+    if model.folder.is_some() {
+        children.push(
+            GroupedCard::new(
+                "documents-up",
+                grouped::inset(c.t, Some(Avatar::default_side(c.t))),
+            )
+            .rows([GroupedRow::new("documents-top", "All documents")
+                .leading(glyph_box(c, &glyphs::CHEVRON_LEFT))
+                .label("Back to all documents")
+                .on_press(|s: &mut PhoneState| s.open_folder(None))
+                .build(c.t)])
+            .build(c.t),
+        );
+    }
+    children.extend(carded(c, &model.phase, rows, &empty, &Screen::Documents));
+    grouped_page(c, s, "documents-list", "Documents", children)
 }
 
 fn comment(c: &Ctx<'_>, item: &crate::model::CommentLine) -> El {

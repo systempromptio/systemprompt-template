@@ -89,10 +89,18 @@ async fn feature_surface(inner: &Arc<Inner>, feature: Feature) -> Result<(), Mob
         Feature::Runs => {
             let runs = app.runs()?;
             let list = runs.list()?;
+            let schedules = runs.schedules().ok();
             {
                 let mut surfaces = inner.surfaces();
                 surfaces.runs = Some(runs);
                 surfaces.run_list = Some(Arc::clone(&list));
+                surfaces.schedules.clone_from(&schedules);
+            }
+            // Why: the schedules are read when the destination opens
+            // (`Intent::Refresh`), so signing in asks the instance for
+            // nothing the person has not looked at.
+            if let Some(schedules) = schedules {
+                inner.hold(schedules.watch(sink.clone()).await?);
             }
             inner.hold(list.watch(sink).await?);
             list.refresh().await

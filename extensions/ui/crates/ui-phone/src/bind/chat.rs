@@ -29,8 +29,8 @@ pub(super) fn history(s: &mut PhoneState, snapshot: &ChatHistorySnapshot) {
         .iter()
         .map(|past| SessionRow {
             id: past.context_id.to_string(),
-            title: past.title.clone(),
-            mode: "Chat".to_owned(),
+            title: super::session_title(&past.title, past.agent.as_str()),
+            mode: format!("Chat with {}", past.agent),
             tone: status_tone(&past.status),
             run: false,
             updated_at: past.updated_at,

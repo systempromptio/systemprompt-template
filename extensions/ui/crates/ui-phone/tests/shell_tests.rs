@@ -28,6 +28,7 @@ fn a_root_has_the_drawer_toggle_and_the_drawer_offers_each_admitted_destination(
         "nav-approvals",
         "nav-inbox",
         "nav-runs",
+        "nav-schedules",
         "nav-documents",
         "nav-preferences",
         "account",
@@ -56,6 +57,7 @@ fn the_drawer_offers_only_what_the_instance_admits() {
         "new-chat",
         "nav-inbox",
         "nav-runs",
+        "nav-schedules",
         "nav-documents",
         "nav-preferences",
     ] {
@@ -142,6 +144,7 @@ fn every_root_screen_is_labelled_with_touch_sized_controls_in_both_schemes() {
             Screen::Home,
             Screen::Approvals,
             Screen::Runs,
+            Screen::Schedules,
             Screen::Chat,
             Screen::Inbox,
             Screen::Documents,

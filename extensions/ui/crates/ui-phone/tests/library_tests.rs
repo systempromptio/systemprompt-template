@@ -63,6 +63,14 @@ fn a_document_opens_and_a_refused_comment_keeps_its_draft() {
         },
     ];
     let mut rt = run(state, COMPACT, false);
+    let folder = find(&rt, "doc-f1");
+    assert_eq!(folder.role, "button", "a folder opens like a document");
+    tap(&mut rt, "doc-f1");
+    assert!(
+        rt.state
+            .sent
+            .contains(&Intent::OpenFolder(Some("f1".to_owned())))
+    );
     tap(&mut rt, "doc-d1");
     settle(&mut rt);
     assert_eq!(rt.state.routes.top(), &Screen::Document("d1".to_owned()));
@@ -117,4 +125,50 @@ fn preferences_choose_a_scheme_and_sign_out() {
         ]
     );
     assert!(words(&rt).contains("Instance: acme.example"));
+}
+
+#[test]
+fn inside_a_folder_a_row_leads_back_to_all_documents() {
+    let (mut state, _) = signed_in(COMPACT);
+    state.routes.reset(Screen::Documents);
+    state.documents.phase = ListPhase::Content;
+    state.documents.folder = Some("f1".to_owned());
+    state.documents.rows = vec![DocRow {
+        id: "d2".to_owned(),
+        name: "Q3 plan".to_owned(),
+        folder: false,
+        updated_at: None,
+    }];
+    let mut rt = run(state, COMPACT, false);
+    tap(&mut rt, "documents-top");
+    assert_eq!(rt.state.sent, vec![Intent::OpenFolder(None)]);
+}
+
+#[test]
+fn mark_all_as_read_is_the_trailing_action_of_the_unread_header() {
+    let (mut state, _) = signed_in(COMPACT);
+    state.routes.reset(Screen::Inbox);
+    state.inbox.phase = ListPhase::Content;
+    state.inbox.unread = 2;
+    state.inbox.rows = vec![InboxRow {
+        id: "n1".to_owned(),
+        title: "Run finished".to_owned(),
+        body: "Fix the build finished".to_owned(),
+        at: minutes_ago(3),
+        unread: true,
+    }];
+    let rt = run(state, COMPACT, false);
+    let header = find(&rt, "inbox-header").rect;
+    let heading = find(&rt, "unread-heading");
+    let action = find(&rt, "mark-all-read").rect;
+    assert_eq!(heading.text.as_deref(), Some("2 unread"));
+    assert!(
+        (action[0] + action[2] - (header[0] + header[2])).abs() < 0.5,
+        "the action ends at the header's trailing edge: {action:?} in {header:?}"
+    );
+    assert!(heading.rect[0] < action[0], "the count leads");
+    assert!(
+        (heading.rect[0] - header[0]).abs() < 0.5,
+        "the count is leading-aligned"
+    );
 }

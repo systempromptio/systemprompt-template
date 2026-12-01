@@ -28,6 +28,10 @@ impl PhoneState {
             self.confirm_cancel = false;
             return true;
         }
+        if self.schedule_form.open {
+            self.close_schedule_form();
+            return true;
+        }
         let leaving = self.routes.top().clone();
         if !self.routes.back() {
             return false;
@@ -177,6 +181,11 @@ impl PhoneState {
 
     pub fn scan_pairing(&mut self) {
         self.platform.request_pairing_scan();
+    }
+
+    /// Opens a folder of the documents listing in place; `None` is the top.
+    pub fn open_folder(&mut self, id: Option<String>) {
+        self.send(Intent::OpenFolder(id));
     }
 
     pub fn open_document(&mut self, id: String) {

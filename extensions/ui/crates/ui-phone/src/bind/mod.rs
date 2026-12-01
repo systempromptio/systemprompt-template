@@ -5,14 +5,16 @@
 mod chat;
 mod library;
 mod queue;
+mod schedules;
 mod talk;
 mod words;
 
 pub use chat::conversation;
 pub use library::{document, documents, inbox, preferences};
 pub use queue::{approvals, run, run_row, runs};
+pub use schedules::schedules;
 pub use talk::sign_in_stage;
-pub use words::{error_words, fault_words, phase, sign_in_fault_words};
+pub use words::{error_words, fault_words, phase, session_title, sign_in_fault_words};
 
 use systemprompt_ui_components::theme::rune::TextEdit;
 
@@ -44,6 +46,7 @@ pub fn apply(s: &mut PhoneState, update: Update) {
         },
         Update::Runs(snapshot) => s.runs = runs(&snapshot),
         Update::Run(snapshot) => s.run = run(&snapshot),
+        Update::Schedules(snapshot) => schedules::apply(s, &snapshot),
         Update::History(snapshot) => chat::history(s, &snapshot),
         Update::Agents(snapshot) => {
             s.chat.agents = snapshot.agents.iter().map(|a| a.name.clone()).collect();
@@ -96,6 +99,8 @@ pub fn signed_out(s: &mut PhoneState) {
     s.sessions.clear();
     s.approvals = crate::model::ApprovalsModel::default();
     s.runs = crate::model::RunsModel::default();
+    s.schedules = crate::model::SchedulesModel::default();
+    s.schedule_form = crate::model::ScheduleForm::default();
     s.chat = crate::model::ChatModel::default();
     s.inbox = crate::model::InboxModel::default();
     s.documents = crate::model::DocumentsModel::default();

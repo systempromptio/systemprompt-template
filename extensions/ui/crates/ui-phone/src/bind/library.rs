@@ -52,6 +52,7 @@ pub fn documents(snapshot: &DocumentListSnapshot) -> DocumentsModel {
     DocumentsModel {
         phase: phase(&snapshot.phase),
         rows: folders.chain(documents).collect(),
+        folder: snapshot.folder.as_ref().map(ToString::to_string),
     }
 }
 

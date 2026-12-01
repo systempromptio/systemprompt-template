@@ -32,11 +32,12 @@ pub struct DocRow {
     pub updated_at: Option<DateTime<Utc>>,
 }
 
-/// The documents listing.
+/// The documents listing, at the top or inside `folder`.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct DocumentsModel {
     pub phase: ListPhase,
     pub rows: Vec<DocRow>,
+    pub folder: Option<String>,
 }
 
 /// One comment on a document.

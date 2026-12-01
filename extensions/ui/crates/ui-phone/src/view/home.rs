@@ -85,7 +85,7 @@ pub fn home(c: &Ctx<'_>, s: &PhoneState) -> El {
     let recent: Vec<El> = sessions(s)
         .into_iter()
         .take(RECENT)
-        .map(|row| session_row(c, s, "recent", row, false))
+        .map(|row| session_row(c, s, ("recent", true), row, false))
         .collect();
     if !recent.is_empty() {
         body = body

@@ -8,6 +8,7 @@
 
 mod actions;
 mod poll;
+mod schedules;
 
 use std::sync::Arc;
 
@@ -18,7 +19,8 @@ use systemprompt_ui_components::theme::rune::{Live, TextEdit, Waker};
 use crate::live::Client;
 use crate::model::{
     Admitted, ApprovalsModel, ChatModel, Connection, DocumentModel, DocumentsModel, HomeModel,
-    InboxModel, PreferencesModel, RunDetailModel, RunsModel, SessionRow, SignInStage,
+    InboxModel, NewSchedule, PreferencesModel, RunDetailModel, RunsModel, ScheduleForm,
+    SchedulesModel, SessionRow, SignInStage,
 };
 use crate::platform::{DevicePlatform, MemoryPlatform};
 use crate::route::{RouteStack, Screen};
@@ -43,6 +45,10 @@ pub enum Intent {
     CancelRun,
     SteerRun(String),
     MoreRuns,
+    PauseSchedule(String),
+    ResumeSchedule(String),
+    RunSchedule(String),
+    CreateSchedule(NewSchedule),
     StartChat(String),
     OpenChat(String),
     ChatSend(String),
@@ -50,6 +56,7 @@ pub enum Intent {
     ChatRetry,
     MarkRead(String),
     MarkAllRead,
+    OpenFolder(Option<String>),
     OpenDocument(String),
     Comment(String),
     SetTheme(crate::model::ThemeWord),
@@ -82,6 +89,8 @@ pub struct PhoneState {
     pub run: RunDetailModel,
     pub steer: TextEdit,
     pub confirm_cancel: bool,
+    pub schedules: SchedulesModel,
+    pub schedule_form: ScheduleForm,
     pub chat: ChatModel,
     pub composer: TextEdit,
     pub inbox: InboxModel,
@@ -144,6 +153,8 @@ impl PhoneState {
             run: RunDetailModel::default(),
             steer: TextEdit::new(""),
             confirm_cancel: false,
+            schedules: SchedulesModel::default(),
+            schedule_form: ScheduleForm::default(),
             chat: ChatModel::default(),
             composer: TextEdit::new(""),
             inbox: InboxModel::default(),

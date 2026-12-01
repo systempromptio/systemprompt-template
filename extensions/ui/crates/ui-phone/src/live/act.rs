@@ -3,7 +3,9 @@
 use std::sync::Arc;
 
 use systemprompt_harness::client::preferences::ThemeChoice;
-use systemprompt_identifiers::{AgentName, CallId, ContextId, DocumentId, NotificationId};
+use systemprompt_identifiers::{
+    AgentName, CallId, ContextId, DocumentFolderId, DocumentId, NotificationId,
+};
 use systemprompt_mobile::{KeyTrust, MobileError, MobilePlatform, SignInPath};
 use systemprompt_models::documents::client::CommentRequest;
 use systemprompt_models::notifications::PushProvider;
@@ -35,7 +37,7 @@ pub(super) async fn work(inner: Arc<Inner>) {
     }
 }
 
-fn surface<T>(
+pub(super) fn surface<T>(
     inner: &Inner,
     pick: impl FnOnce(&Surfaces) -> Option<&Arc<T>>,
 ) -> Result<Arc<T>, MobileError> {
@@ -44,7 +46,7 @@ fn surface<T>(
         .ok_or(MobileError::NotFound)
 }
 
-fn id<T, E>(parsed: Result<T, E>) -> Result<T, MobileError> {
+pub(super) fn id<T, E>(parsed: Result<T, E>) -> Result<T, MobileError> {
     parsed.map_err(|_unparsable| MobileError::NotFound)
 }
 
@@ -153,6 +155,12 @@ async fn library(inner: &Arc<Inner>, intent: Intent) -> Result<(), MobileError> 
                 .await
         },
         Intent::MarkAllRead => surface(inner, |s| s.inbox.as_ref())?.mark_all_read().await,
+        Intent::OpenFolder(folder) => {
+            let folder = folder.map(DocumentFolderId::try_new).transpose();
+            surface(inner, |s| s.document_list.as_ref())?
+                .open_folder(id(folder)?)
+                .await
+        },
         Intent::OpenDocument(document) => {
             let document = id(DocumentId::try_new(document))?;
             let view = surface(inner, |s| s.documents.as_ref())?.open(document)?;
@@ -201,7 +209,7 @@ async fn library(inner: &Arc<Inner>, intent: Intent) -> Result<(), MobileError> 
                 .await
         },
         Intent::SignOut => sign_out(inner).await,
-        _ => Ok(()),
+        intent => super::schedules::run(inner, intent).await,
     }
 }
 
@@ -209,6 +217,7 @@ async fn refresh(inner: &Arc<Inner>, screen: &Screen) -> Result<(), MobileError>
     match screen {
         Screen::Approvals => surface(inner, |s| s.approvals.as_ref())?.refresh().await,
         Screen::Runs => surface(inner, |s| s.run_list.as_ref())?.refresh().await,
+        Screen::Schedules => surface(inner, |s| s.schedules.as_ref())?.refresh().await,
         Screen::Inbox => surface(inner, |s| s.inbox.as_ref())?.refresh().await,
         Screen::Documents => {
             surface(inner, |s| s.document_list.as_ref())?

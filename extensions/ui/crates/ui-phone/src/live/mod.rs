@@ -12,6 +12,7 @@
 mod act;
 mod device;
 mod open;
+mod schedules;
 mod sink;
 
 use std::future::Future;
@@ -22,8 +23,8 @@ use systemprompt_mobile::{
     ChatConversation, ChatHistory, ChatHistorySnapshot, ConversationSnapshot, DocumentList,
     DocumentListSnapshot, DocumentSnapshot, DocumentView, Documents, FeatureWatch, Home,
     HomeSnapshot, Inbox, InboxSnapshot, MobileError, Preferences, PreferencesSnapshot, RunDetail,
-    RunDetailSnapshot, RunList, RunListSnapshot, Runs, Session, SessionSnapshot, SignIn,
-    SignInOptions, SignInSnapshot,
+    RunDetailSnapshot, RunList, RunListSnapshot, RunSchedules, RunSchedulesSnapshot, Runs, Session,
+    SessionSnapshot, SignIn, SignInOptions, SignInSnapshot,
 };
 use systemprompt_ui_components::theme::rune::Waker;
 
@@ -40,6 +41,7 @@ pub enum Update {
     Approvals(ApprovalsSnapshot),
     Runs(RunListSnapshot),
     Run(RunDetailSnapshot),
+    Schedules(RunSchedulesSnapshot),
     History(ChatHistorySnapshot),
     Agents(AgentDirectorySnapshot),
     Conversation(ConversationSnapshot),
@@ -63,6 +65,7 @@ pub(crate) struct Surfaces {
     runs: Option<Arc<Runs>>,
     run_list: Option<Arc<RunList>>,
     run: Option<Arc<RunDetail>>,
+    schedules: Option<Arc<RunSchedules>>,
     chat: Option<Arc<Chat>>,
     history: Option<Arc<ChatHistory>>,
     agents: Option<Arc<AgentDirectory>>,

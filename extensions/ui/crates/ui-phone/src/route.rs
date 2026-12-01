@@ -21,6 +21,7 @@ pub enum Screen {
     Approval(String),
     Runs,
     Run(String),
+    Schedules,
     Chat,
     Inbox,
     Documents,
@@ -45,6 +46,7 @@ impl Screen {
             Self::Approval(_) => "screen-approval",
             Self::Runs => "screen-runs",
             Self::Run(_) => "screen-run",
+            Self::Schedules => "screen-schedules",
             Self::Chat => "screen-chat",
             Self::Inbox => "screen-inbox",
             Self::Documents => "screen-documents",
@@ -60,15 +62,17 @@ pub enum Destination {
     Approvals,
     Inbox,
     Runs,
+    Schedules,
     Documents,
     Preferences,
 }
 
 impl Destination {
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::Approvals,
         Self::Inbox,
         Self::Runs,
+        Self::Schedules,
         Self::Documents,
         Self::Preferences,
     ];
@@ -79,6 +83,7 @@ impl Destination {
             Self::Approvals => Screen::Approvals,
             Self::Inbox => Screen::Inbox,
             Self::Runs => Screen::Runs,
+            Self::Schedules => Screen::Schedules,
             Self::Documents => Screen::Documents,
             Self::Preferences => Screen::Preferences,
         }
@@ -90,6 +95,7 @@ impl Destination {
             Self::Approvals => "nav-approvals",
             Self::Inbox => "nav-inbox",
             Self::Runs => "nav-runs",
+            Self::Schedules => "nav-schedules",
             Self::Documents => "nav-documents",
             Self::Preferences => "nav-preferences",
         }
