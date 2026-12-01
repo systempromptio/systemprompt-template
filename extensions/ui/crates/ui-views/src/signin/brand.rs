@@ -49,8 +49,11 @@ fn pitch(t: &Tokens, size: SizeClass) -> El {
 fn logo(t: &Tokens) -> El {
     let c = &t.kit.c;
     let wide = t.layout.row_tall * LOGO_IN_ROWS;
+    // Why: the column is the wordmark's width, so the glow pinned to it is
+    // centred on the wordmark and not on the panel.
     col()
         .key("signin-logo")
+        .w(wide)
         .child(wash::halo(t, wide))
         .child(wordmark(
             "signin-mark",
@@ -79,7 +82,7 @@ pub(super) fn panel(t: &Tokens, size: SizeClass, reduced: bool) -> El {
         .w_full()
         .h_full()
         .pt(title_bar_height(t) + s.xl)
-        .px(s.xxxl)
+        .px(s.xxl)
         .pb(s.xxl)
         .justify_between()
         .child(logo(t))

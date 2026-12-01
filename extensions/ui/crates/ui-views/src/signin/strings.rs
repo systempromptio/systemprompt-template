@@ -15,8 +15,7 @@ pub const BEGIN: &str = "Get started";
 pub const INSTANCE: &str = "Your instance";
 pub const ADDRESS: &str = "Instance address";
 pub const ADDRESS_HINT: &str = "acme.systemprompt.io";
-pub const ADDRESS_HELP: &str =
-    "The web address of your organisation's instance, as your administrator gave it.";
+pub const ADDRESS_HELP: &str = "The address your administrator gave you.";
 pub const KNOWN: &str = "Used on this device";
 pub const CONTINUE: &str = "Continue";
 // Why: the key that submits the address, read after the button's name in
