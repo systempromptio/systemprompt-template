@@ -32,6 +32,18 @@ pub fn row_height(t: &Tokens, size: SizeClass) -> f32 {
     base.max(line)
 }
 
+// Why: the model modal's row at Regular and Wide is the roomier 40 pt
+// (the space scale's double-extra-large step), so a name and its tags
+// breathe; every other picker keeps the palette's dense row.
+pub fn line_height(t: &Tokens, size: SizeClass, modal: bool) -> f32 {
+    let dense = row_height(t, size);
+    if modal {
+        dense.max(t.layout.space.xxl)
+    } else {
+        dense
+    }
+}
+
 // Why: the marker a cut path shows for the folders it leaves out.
 const CUT: &str = "\u{2026}/";
 
@@ -139,9 +151,10 @@ pub fn item_row(t: &Tokens, item: &PickerItem, matched: &[usize], size: SizeClas
     r
 }
 
-// Why: the model modal's row: the name with its matches, a small tag where
-// the model has one, and a check on the current model in a slot every row
-// keeps, so the names start on one edge and nothing shifts as it moves.
+// Why: the model modal's row: the name with its matches, then its tags as
+// quiet meta text on the same line, and a check on the current model in a
+// slot every row keeps, so nothing shifts as it moves. The keyboard's
+// active row is the fill (activate), the chosen one the check.
 pub fn model_row(t: &Tokens, item: &PickerItem, matched: &[usize], size: SizeClass) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
@@ -163,20 +176,25 @@ pub fn model_row(t: &Tokens, item: &PickerItem, matched: &[usize], size: SizeCla
         .label(item.label.clone())
         .description(description)
         .w_full()
-        .h(row_height(t, size))
+        .h(line_height(t, size, true))
         .px(s.sm)
         .gap(s.sm)
         .center_y()
         .radius(t.layout.control_radius)
         .hover(k.c.hover)
         .child(label(t, size, &item.label, matched))
-        .children(item.tag.clone().map(|tag| {
-            Chip::new("tag", tag)
-                .tone(ChipTone::Neutral)
-                .size_class(size)
-                .build(t)
-                .a11y_hidden()
-        }))
+        .children(
+            item.tag
+                .iter()
+                .chain(&item.tags)
+                .enumerate()
+                .map(|(i, tag)| {
+                    typography::meta(t, size, tag.clone())
+                        .key(format!("tag-{i}"))
+                        .color(k.c.text_muted)
+                        .a11y_hidden()
+                }),
+        )
         .child(row().grow(1.0))
         .child(mark)
 }
@@ -201,11 +219,11 @@ pub fn activate(t: &Tokens, r: El) -> El {
     r.focus_selected(true).fill(t.colors.interaction_selected)
 }
 
-pub fn header(t: &Tokens, group: &str, size: SizeClass) -> El {
+pub fn header(t: &Tokens, group: &str, size: SizeClass, modal: bool) -> El {
     let s = &t.layout.space;
     systemprompt_ui_components::theme::rune::col()
         .w_full()
-        .h(row_height(t, size))
+        .h(line_height(t, size, modal))
         .px(s.sm)
         .pb(s.xxs)
         .justify_end()

@@ -1,7 +1,8 @@
-//! The model modal's head: its title leading and a close button trailing,
+//! The model modal's head: its title leading and a quiet close button
+//! (no fill at rest) trailing,
 //! the one way out a pointer has besides a press outside the panel.
 
-use systemprompt_ui_components::icon_button::IconButtonProps;
+use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::theme::rune::{El, Tx, row};
 use systemprompt_ui_components::typography;
 
@@ -18,6 +19,7 @@ pub fn head<S: 'static>(ctx: &PickerCtx<S>) -> El {
         t.kit.glyph.close,
         strings::CLOSE,
     )
+    .kind(IconButtonKind::Ghost)
     .view(t, |_: &mut S| {})
     .on_press_tx(move |st: &mut S, tx: &mut Tx| dismiss(host, st, tx));
     row()

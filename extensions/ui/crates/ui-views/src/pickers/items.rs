@@ -6,7 +6,7 @@
 use std::path::PathBuf;
 
 use systemprompt_screens::frame::ProjectEntry;
-use systemprompt_screens::run::{CommandInfo, ModelSpec, Protocol};
+use systemprompt_screens::run::{CommandInfo, ModelProvider, ModelSpec, Protocol};
 use systemprompt_screens::sidebar::{DayBucket, SidebarModel, SidebarRow};
 
 use super::strings;
@@ -29,8 +29,8 @@ impl Fact {
 
 /// One choice. `recent` is its place among the recently used (0 the
 /// latest), `current` marks what is chosen now, `hint` is the
-/// second line its row shows, and `tag` a short mark the model modal sets
-/// beside the name.
+/// second line its row shows, `tag` a short mark beside the name, and
+/// `tags` the model modal's quiet marks after it.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PickerItem {
     pub id: String,
@@ -38,6 +38,7 @@ pub struct PickerItem {
     pub group: String,
     pub hint: Option<String>,
     pub tag: Option<String>,
+    pub tags: Vec<String>,
     pub facts: Vec<Fact>,
     pub recent: Option<usize>,
     pub current: bool,
@@ -104,6 +105,13 @@ fn tokens(n: u32) -> Option<String> {
     }
 }
 
+fn provider(p: Option<&ModelProvider>) -> String {
+    p.map_or_else(
+        || strings::OTHER.to_owned(),
+        |p| strings::provider(p.id.as_str(), p.name.as_deref()),
+    )
+}
+
 const fn protocol(p: Protocol) -> &'static str {
     match p {
         Protocol::Messages => strings::MESSAGES,
@@ -120,16 +128,23 @@ pub fn model_items(
     models
         .iter()
         .map(|m| {
-            let mut item = PickerItem::new(m.id.clone(), m.name.clone(), protocol(m.protocol))
-                .current(current == Some(m.id.as_str()))
-                .recent_in(recent);
+            let mut item =
+                PickerItem::new(m.id.clone(), m.name.clone(), provider(m.provider.as_ref()))
+                    .current(current == Some(m.id.as_str()))
+                    .recent_in(recent);
             if m.id != m.name {
                 item = item.hint(m.id.clone());
             }
-            // Why: a tag only from a real field: a published price of
-            // nothing for both input and output marks the model free.
+            // Why: tags only from real fields; a published price of nothing
+            // for both input and output marks the model free.
+            if m.supports.reasoning {
+                item.tags.push(strings::REASONING.to_owned());
+            }
+            if m.supports.images {
+                item.tags.push(strings::VISION.to_owned());
+            }
             if m.cost.is_some_and(|c| c.input == 0 && c.output == 0) {
-                item = item.tag(strings::FREE);
+                item.tags.push(strings::FREE.to_owned());
             }
             if let Some(size) = tokens(m.context_window) {
                 item = item.fact(strings::CONTEXT, size);

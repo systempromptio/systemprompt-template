@@ -2,20 +2,21 @@
 //! geometry while loading; the cause and a retry when the list failed or
 //! the connection is down; the policy's refusal; an empty list or an empty
 //! search with the next step; and the ranked list, virtual so a long one
-//! mounts only what shows, beside a detail column for the active row.
+//! mounts only what shows, with overlay scroll bars and a fade at the edge
+//! it scrolls past.
 
 use std::borrow::Cow;
 use std::rc::Rc;
 
-use systemprompt_ui_components::layout::hairline;
 use systemprompt_ui_components::notice::{Callout, CalloutTone, InlineNotice};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::skeleton::Skeleton;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, ScrollSpec, Tx, col, row, text};
-use systemprompt_ui_components::typography::{self, TextRole};
+use systemprompt_ui_components::theme::rune_kit::ScrollBarStyle;
+use systemprompt_ui_components::typography::TextRole;
 
-use super::row::{activate, header, option_key, option_row, row_height};
+use super::row::{activate, header, line_height, option_key, option_row};
 use super::{PickerHost, PickerIntent, PickerItem, PickerKind, PickerList, Ranked, strings};
 use crate::transcript::{RowRef, explain};
 
@@ -23,13 +24,14 @@ use crate::transcript::{RowRef, explain};
 pub const VISIBLE: usize = 9;
 
 /// What the parts of the body share: the tokens (owned, since a virtual
-/// row is built later than the view that declares it), the picker and the
-/// host.
+/// row is built later than the view that declares it), the picker, whether
+/// it is the model modal, and the host.
 pub struct PickerCtx<S> {
     pub t: Rc<Tokens>,
     pub key: String,
     pub kind: PickerKind,
     pub size: SizeClass,
+    pub modal: bool,
     pub host: PickerHost<S>,
 }
 
@@ -47,7 +49,7 @@ pub fn choose<S>(host: PickerHost<S>, state: &mut S, tx: &mut Tx, id: &str) {
 pub fn loading<S>(ctx: &PickerCtx<S>) -> El {
     let t = &*ctx.t;
     let s = &t.layout.space;
-    let h = row_height(t, ctx.size);
+    let h = line_height(t, ctx.size, ctx.modal);
     col()
         .key(format!("{}-loading", ctx.key))
         .role("status")
@@ -146,35 +148,6 @@ pub fn empty<S>(ctx: &PickerCtx<S>, query: &str) -> El {
         .wrap()
 }
 
-pub fn detail(t: &Tokens, item: &PickerItem, size: SizeClass) -> El {
-    let k = &t.kit;
-    let s = &t.layout.space;
-    col()
-        .key("picker-detail")
-        .role("group")
-        .label(strings::DETAILS)
-        .w(TextRole::Body.style(t, size).size * DETAIL_EMS)
-        .h_full()
-        .padding(s.md)
-        .gap(s.sm)
-        .border_sides([s.none, s.none, s.none, hairline(t)], k.c.border_base)
-        .child(
-            typography::item_title(t, size, item.label.clone())
-                .wrap()
-                .w_full(),
-        )
-        .children(item.facts.iter().map(|f| {
-            col()
-                .w_full()
-                .gap(s.none)
-                .child(typography::meta(t, size, f.name.clone()))
-                .child(typography::body(t, size, f.value.clone()).wrap().w_full())
-        }))
-}
-
-// Why: the detail column's width in body-text ems, about 250 points.
-pub const DETAIL_EMS: f32 = 18.0;
-
 pub fn list<S: 'static>(
     ctx: &PickerCtx<S>,
     items: &[PickerItem],
@@ -184,7 +157,7 @@ pub fn list<S: 'static>(
 ) -> El {
     let t = ctx.t.clone();
     let s = &t.layout.space;
-    let h = row_height(&t, ctx.size);
+    let h = line_height(&t, ctx.size, ctx.modal);
     let shown = lines.len().min(VISIBLE);
     let items: Rc<Vec<PickerItem>> = Rc::new(items.to_vec());
     let positions: Rc<Vec<Option<usize>>> = Rc::new(
@@ -204,7 +177,7 @@ pub fn list<S: 'static>(
     let lines = Rc::new(lines);
     let (keys_of, key_items, key_name) = (lines.clone(), items.clone(), ctx.key.clone());
     let (host, size, name) = (ctx.host, ctx.size, ctx.key.clone());
-    let modal = ctx.kind == PickerKind::Model && !size.is_compact();
+    let modal = ctx.modal;
     let row_t = t.clone();
     let rows = col()
         .key(format!("{}-rows", ctx.key))
@@ -223,7 +196,7 @@ pub fn list<S: 'static>(
             },
             move |_: &S, i| match &lines[i] {
                 Ranked::Header(group) => {
-                    header(&row_t, group, size).key(format!("{name}-group-{group}"))
+                    header(&row_t, group, size, modal).key(format!("{name}-group-{group}"))
                 },
                 Ranked::Row { item, matched } => {
                     let entry = &items[*item];
@@ -246,7 +219,12 @@ pub fn list<S: 'static>(
         .px(s.xs)
         .scroll(ScrollSpec::default())
         // Why: the list is whole rows tall, so the cut falls between rows;
-        // the fade at that edge says more rows lie beyond it.
-        .scroll_edge_fade(s.md)
+        // the fade at the edge it scrolls past and the overlay bar say more
+        // rows lie beyond it.
+        .scroll_edge_fade(s.lg)
+        .scroll_bar_styled(ScrollBarStyle::native(
+            t.colors.scrollbar_thumb,
+            t.colors.scrollbar_thumb_hover,
+        ))
         .child(rows)
 }

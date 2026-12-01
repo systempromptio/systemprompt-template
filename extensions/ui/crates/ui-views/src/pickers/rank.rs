@@ -1,7 +1,8 @@
 //! The order a picker lists its items in: the kit's subsequence ranking over
 //! label and group with the matched characters kept, grouped where each
 //! group's best item ranked; with no query, the recently used first under
-//! their own heading, then the rest in the host's order.
+//! their own heading, then the rest in the host's order, the "Other" group
+//! last.
 
 use systemprompt_ui_components::palette::{Line, PaletteEntry, lines, rank};
 
@@ -24,6 +25,7 @@ pub fn ranked(items: &[PickerItem], query: &str) -> Vec<Ranked> {
             (
                 items[i].recent.is_none(),
                 items[i].recent.unwrap_or_default(),
+                items[i].group == strings::OTHER,
                 i,
             )
         });
