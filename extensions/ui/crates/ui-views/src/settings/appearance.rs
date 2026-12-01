@@ -1,4 +1,5 @@
-//! The appearance section: the colour scheme and the brand. A change lands
+//! The appearance section: the colour scheme and, when the host offers it,
+//! the brand. A change lands
 //! at once (the host swaps the tokens and the colours spring on the control
 //! token), shows Saving while it is written, and on a refusal goes back with
 //! the cause under the control.
@@ -46,29 +47,32 @@ pub(super) fn appearance<S: 'static>(
         size,
         host.send,
     );
-    let brand = choices(
-        t,
-        Choices {
-            key: "brand",
-            label: strings::BRAND,
-            options: Embedded::ALL
-                .iter()
-                .map(|b| {
-                    (
-                        UiTheme::embedded(*b).name().to_owned(),
-                        SettingsIntent::SetBrand(*b),
-                    )
-                })
-                .collect(),
-            selected: Embedded::ALL.iter().position(|b| *b == model.brand),
-        },
-        size,
-        host.send,
-    );
+    let brand = model.offers.brand.then(|| {
+        let brand = choices(
+            t,
+            Choices {
+                key: "brand",
+                label: strings::BRAND,
+                options: Embedded::ALL
+                    .iter()
+                    .map(|b| {
+                        (
+                            UiTheme::embedded(*b).name().to_owned(),
+                            SettingsIntent::SetBrand(*b),
+                        )
+                    })
+                    .collect(),
+                selected: Embedded::ALL.iter().position(|b| *b == model.brand),
+            },
+            size,
+            host.send,
+        );
+        control(t, "brand", brand, model, size)
+    });
     col()
         .key("appearance")
         .w_full()
         .gap(t.layout.space.lg)
         .child(control(t, "scheme", scheme, model, size))
-        .child(control(t, "brand", brand, model, size))
+        .children(brand)
 }

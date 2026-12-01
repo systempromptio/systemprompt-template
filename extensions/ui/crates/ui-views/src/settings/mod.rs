@@ -23,8 +23,9 @@ pub use bindings::settings_bindings;
 pub use editor::{DraftErrors, validate};
 pub use model::{
     AboutFacts, AccountFacts, ModelChoice, RuleDraft, RuleRow, SaveBook, SaveState, SettingsModel,
+    SettingsOffers,
 };
-pub use nav::offered;
+pub use nav::{offered, offered_in};
 pub use page::{SECTION_HEADING, SETTINGS_KEY, settings};
 pub use shortcuts::{ShortcutGroup, ShortcutRow, shortcut_groups};
 

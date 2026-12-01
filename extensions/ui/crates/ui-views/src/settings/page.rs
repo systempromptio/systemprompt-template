@@ -12,7 +12,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col};
 use systemprompt_ui_components::typography;
 
-use super::nav::{list, offered, tabs};
+use super::nav::{list, offered_in, tabs};
 use super::push::{heading, pushed};
 use super::{
     SettingsHost, SettingsIntent, SettingsModel, SettingsSection, about, account, appearance,
@@ -97,10 +97,12 @@ pub(super) fn body<S: 'static>(
     }
 }
 
-// Why: the section the page shows: the one asked for when this size offers
-// it, else the first.
+// Why: the section the page shows: the one asked for when the host and this
+// size offer it, else none.
 fn open_section(model: &SettingsModel<'_>, size: SizeClass) -> Option<SettingsSection> {
-    model.section.filter(|s| offered(size).contains(s))
+    model
+        .section
+        .filter(|s| offered_in(&model.offers, size).contains(s))
 }
 
 pub fn settings<S: 'static>(
@@ -136,7 +138,7 @@ pub fn settings<S: 'static>(
                 .py(s.md)
                 .gap(s.md)
                 .child(title())
-                .child(list(t, host))
+                .child(list(t, &model.offers, host))
         });
         let page = open.map(|section| {
             pushed(t, section, model, host).pin(
@@ -148,7 +150,9 @@ pub fn settings<S: 'static>(
         });
         return root.children(list).children(page);
     }
-    let section = open_section(model, size).unwrap_or(SettingsSection::Account);
+    let section = open_section(model, size)
+        .or_else(|| offered_in(&model.offers, size).first().copied())
+        .unwrap_or(SettingsSection::Account);
     let panel = col()
         .key("settings-section")
         .role("tabpanel")
@@ -162,7 +166,7 @@ pub fn settings<S: 'static>(
         col()
             .w_full()
             .gap(s.md)
-            .child(tabs(t, section, size, host))
+            .child(tabs(t, section, &model.offers, size, host))
             .child(panel),
     ))
 }

@@ -20,7 +20,7 @@ use systemprompt_ui_views::frame::{Destination, SizeClass};
 use systemprompt_ui_views::governance::{LiveLine, PageLoad, PolicySource};
 use systemprompt_ui_views::settings::{
     AboutFacts, AccountFacts, ModelChoice, RuleDraft, SaveBook, SaveState, SettingsModel,
-    SettingsSection, ThemeChoice, settings,
+    SettingsOffers, SettingsSection, ThemeChoice, settings,
 };
 use systemprompt_ui_views::transcript::RowRef;
 
@@ -40,6 +40,13 @@ pub const MODEL_KEY: &str = "default-model";
 pub const BRAND_FIXED: &str =
     "This window draws the brand it was started with; start the app with another brand to change it.";
 const NO_PROJECT: &str = "No project chosen";
+
+// Why: the brand is installed once per process, so the window offers every
+// section and no brand chooser.
+pub const OFFERS: SettingsOffers<'static> = SettingsOffers {
+    sections: &SettingsSection::ALL,
+    brand: false,
+};
 const SIGNED_OUT: &str = "Not signed in";
 
 /// What settings holds between frames: the open section (none at Compact
@@ -267,6 +274,7 @@ pub fn page(app: &LiveApp, t: &'static Tokens, size: SizeClass, reduced_motion: 
         .map_or(PageLoad::Ready, |cause| PageLoad::Failed { cause });
     let rules = app.settings.rules.rows();
     let model = SettingsModel {
+        offers: OFFERS,
         section: app.settings.section,
         load,
         account: &account,
