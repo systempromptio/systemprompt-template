@@ -4,7 +4,7 @@
  {"shot":"01-restored"},
  {"tap":"model-chip"},
  {"wait":"picker-panel"},
- {"tap":"picker-option-claude-haiku-4-5"},
+ {"tap":"picker-option-claude-haiku-5-5"},
  {"gone":"picker-panel"},
  {"tap":"composer-input"},
  {"text":"Read the file settings.env in this folder and tell me what it says."},

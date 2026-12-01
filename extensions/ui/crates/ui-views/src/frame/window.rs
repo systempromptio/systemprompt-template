@@ -136,15 +136,17 @@ pub fn frame<K, S: 'static>(
         _ => None,
     };
     let layer = std::mem::take(&mut parts.layer);
-    let root = col()
-        .key("frame")
-        .w_full()
-        .h_full()
-        .pt(top)
-        .pr(right)
-        .pb(bottom)
-        .pl(left)
-        .fill(systemprompt_ui_components::surface::ground(t));
+    let root = systemprompt_ui_components::surface::window_ground(
+        t,
+        col()
+            .key("frame")
+            .w_full()
+            .h_full()
+            .pt(top)
+            .pr(right)
+            .pb(bottom)
+            .pl(left),
+    );
     // Why: stillness is structural (N1): nothing in the window enters,
     // leaves or moves unless a kit motion helper re-enables it.
     let root = systemprompt_ui_components::motion::still_root(root);

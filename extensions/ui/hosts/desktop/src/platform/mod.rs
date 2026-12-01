@@ -84,7 +84,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use systemprompt_ui_views::components::theme::UiTheme;
-use systemprompt_ui_views::components::theme::rune::{self, App, MenuItem, Tx};
+use systemprompt_ui_views::components::theme::rune::{self, App, Cx, MenuItem, Tx};
 
 pub use display::Relaunch;
 pub use tray::{Tray, TrayGuard, TrayStatus, show as show_tray};
@@ -189,6 +189,24 @@ pub fn window<S: 'static>(
     drop(menus);
     fonts::check_on_first_frame(app, theme)
 }
+
+// Why: whether a system material lies under the window: Windows reports
+// the backdrop the system accepted; macOS has no window-wide backdrop, and
+// its vibrancy is live whenever the window opened transparent, drawn under
+// the frame's root (`NATIVE_MATERIAL`).
+pub fn material_live<S: 'static>(cx: &Cx<S>) -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        let _ = cx;
+        os::material_live()
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        cx.window_backdrop().is_active()
+    }
+}
+
+pub const NATIVE_MATERIAL: bool = cfg!(target_os = "macos");
 
 // Why: Windows draws a window's material only while it is the foreground
 // window and its own flat fallback otherwise; the view follows with the

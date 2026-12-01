@@ -6,7 +6,7 @@
  {"wait":"picker-panel"},
  {"sleep":0.8},
  {"shot":"02-picker"},
- {"tap":"picker-option-claude-haiku-4-5"},
+ {"tap":"picker-option-claude-haiku-5-5"},
  {"gone":"picker-panel"},
  {"sleep":0.5},
  {"tap":"composer-input"},

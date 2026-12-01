@@ -28,6 +28,7 @@ pub mod follow;
 pub mod frame_intents;
 pub mod gate;
 pub mod history;
+pub mod instance_down;
 pub mod intents;
 pub mod key_trust;
 pub mod launch;

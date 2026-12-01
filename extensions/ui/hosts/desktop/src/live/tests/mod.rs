@@ -42,6 +42,7 @@ mod governance;
 mod governance_instance;
 mod header_round;
 mod history;
+mod instance_down;
 mod key_trust;
 mod layers;
 mod layout;
