@@ -1,5 +1,7 @@
 [
  {"wait":"new-session","timeout":30},
+ {"chord":"Ctrl+Tab"},
+ {"wait":"composer-input","timeout":15},
  {"sleep":2},
  {"size":"1600x900"},
  {"sleep":1.2},

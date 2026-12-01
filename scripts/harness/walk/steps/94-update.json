@@ -6,6 +6,7 @@
  {"wait":"status-update","timeout":10},
  {"sleep":0.8},
  {"shot":"01-status-flyout"},
+ {"wait":"update-check","timeout":30},
  {"tap":"update-check"},
  {"wait":"update-restart","timeout":120},
  {"sleep":0.8},

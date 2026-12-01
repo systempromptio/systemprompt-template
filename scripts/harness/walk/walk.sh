@@ -75,7 +75,7 @@ pwsh() {
 }
 w() { wslpath -w "$1"; }
 
-[ -z "$(git -C "$repo" status --porcelain -- extensions scripts/harness packaging)" ] \
+[ "$build" -eq 0 ] || [ -z "$(git -C "$repo" status --porcelain -- extensions scripts/harness packaging)" ] \
     || { echo "walk.sh: uncommitted changes under extensions/, scripts/harness or packaging/; the walk builds a commit" >&2; exit 2; }
 head="$(git -C "$repo" rev-parse HEAD)"
 short="$(git -C "$repo" rev-parse --short=8 HEAD)"
@@ -184,6 +184,7 @@ scripted="${HARNESS_WALK_SCRIPTED_INSTANCE:-$repo/target-core/debug/systemprompt
 run_tag="$(date +%s)-$"
 model_pid=""
 held=""
+fifo=""
 # Why: the proxy rereads its target on every request, so a segment's own
 # scripted model is put in front for that segment and the previous target
 # is put back after it.
@@ -196,12 +197,13 @@ model_start() {
     fi
     [ -x "$scripted" ] || { echo "walk.sh: no scripted instance at $scripted" >&2; return 1; }
     sed "s/@RUN@/$run_tag/g" "$turns" >"$root/$step.turns.json"
-    rm -f "$root/.model-out"
-    mkfifo "$root/.model-out"
+    # Why: the captures root is on a Windows drive, where a fifo cannot be made.
+    fifo="$(mktemp -u "${TMPDIR:-/tmp}/walk-model.XXXXXX")"
+    mkfifo "$fifo"
     "$scripted" --port 0 --script "$root/$step.turns.json" --messages-model claude-e2e-scripted \
-        --title-reply "harness walk" >"$root/.model-out" 2>"$root/$step.model.log" &
+        --title-reply "harness walk" >"$fifo" 2>"$root/$step.model.log" &
     model_pid=$!
-    exec 5<"$root/.model-out"
+    exec 5<"$fifo"
     read -r line <&5 || { echo "walk.sh: the scripted instance for $step printed nothing ($root/$step.model.log)" >&2; return 1; }
     url="$(printf '%s' "$line" | sed -nE 's/.*"base_url":"([^"]+)".*/\1/p')"
     key="$(printf '%s' "$line" | sed -nE 's/.*"pat":"([^"]+)".*/\1/p')"
@@ -215,13 +217,33 @@ model_start() {
 model_stop() {
     if [ -n "$model_pid" ]; then kill "$model_pid" 2>/dev/null || true; wait "$model_pid" 2>/dev/null || true; fi
     exec 5<&- 2>/dev/null || true
+    [ -z "$fifo" ] || rm -f "$fifo"
     model_pid=""
     if [ -n "$held" ]; then
         if [ -s "$held" ]; then mv "$held" "$upstream"; else rm -f "$held"; fi
         held=""
     fi
 }
-trap model_stop EXIT
+feed_pid=""
+feed_url=""
+# Why: a segment that presses update-check needs a newer release to find; a
+# stand-in feed (fake-feed.py) serves one, so the walk never reaches the
+# real release channel.
+feed_start() {
+    grep -q '"update-check"' "$here/steps/$1.json" || return 0
+    [ -z "$feed_pid" ] || return 0
+    local port=8899
+    python3 -I "$here/fake-feed.py" --port "$port" --bind 127.0.0.1 >"$root/feed.log" 2>&1 &
+    feed_pid=$!
+    sleep 1
+    kill -0 "$feed_pid" 2>/dev/null || { echo "walk.sh: the stand-in feed did not start ($root/feed.log)" >&2; return 1; }
+    feed_url="http://127.0.0.1:$port"
+}
+stop_all() {
+    model_stop
+    if [ -n "$feed_pid" ]; then kill "$feed_pid" 2>/dev/null || true; fi
+}
+trap stop_all EXIT
 setup() {
     local step="$1" data="$2" script="$here/steps/$1.setup.sh"
     [ -f "$script" ] || return 0
@@ -256,6 +278,12 @@ for step in $steps; do
     [ -z "$clear" ] || args+=("$clear")
     [ -z "$calm" ] || args+=("$calm")
     mkdir -p "$captures/$step"
+    if ! feed_start "$step"; then
+        printf '0.000 FAIL setup: the stand-in release feed did not start\n' >"$captures/$step/events.txt"
+        failed=$((failed + 1))
+        continue
+    fi
+    if grep -q '"update-check"' "$here/steps/$step.json"; then args+=(-UpdateFeed "$feed_url"); fi
     if ! setup "$step" "$data" || ! model_start "$step"; then
         model_stop
         printf '0.000 FAIL setup: the segment could not set up what it needs (see the walk log)\n' >"$captures/$step/events.txt"

@@ -42,6 +42,8 @@
 #            [-ReduceTransparency] [-ReduceMotion]
 # -ReduceTransparency starts the copy with RUNE_REDUCE_TRANSPARENCY=1, which
 # Rune reads as the system's Reduce Transparency for that process alone.
+# -UpdateFeed URL starts the copy with its updates on and pointed at that
+# release feed (walk/fake-feed.py), for the update segment.
 # -ReduceMotion starts the copy with HARNESS_REDUCE_MOTION=1, which the
 # window reads once at start and holds over the system's Reduce Motion.
 # -OnScreen raises the copy to the front and reads its frames from the
@@ -67,7 +69,8 @@ param(
     [string]$Login = "",
     [switch]$OnScreen,
     [switch]$ReduceTransparency,
-    [switch]$ReduceMotion
+    [switch]$ReduceMotion,
+    [string]$UpdateFeed = ""
 )
 $ErrorActionPreference = "Stop"
 
@@ -170,6 +173,13 @@ if ($Renderer) { $env:HARNESS_RENDERER = $Renderer } else { Remove-Item Env:HARN
 if ($Material) { $env:HARNESS_MATERIAL = $Material } else { Remove-Item Env:HARNESS_MATERIAL -ErrorAction SilentlyContinue }
 if ($ReduceTransparency) { $env:RUNE_REDUCE_TRANSPARENCY = "1" } else { Remove-Item Env:RUNE_REDUCE_TRANSPARENCY -ErrorAction SilentlyContinue }
 if ($ReduceMotion) { $env:HARNESS_REDUCE_MOTION = "1" } else { Remove-Item Env:HARNESS_REDUCE_MOTION -ErrorAction SilentlyContinue }
+if ($UpdateFeed) {
+    $env:SYSTEMPROMPT_HARNESS_UPDATE = "1"
+    $env:SYSTEMPROMPT_HARNESS_UPDATE_FEED = $UpdateFeed
+} else {
+    Remove-Item Env:SYSTEMPROMPT_HARNESS_UPDATE -ErrorAction SilentlyContinue
+    Remove-Item Env:SYSTEMPROMPT_HARNESS_UPDATE_FEED -ErrorAction SilentlyContinue
+}
 $started = Get-Date
 $p = Start-Process -FilePath $Exe -ArgumentList $list -RedirectStandardOutput $stdoutFile -RedirectStandardError $stderrFile -PassThru
 function Note([string]$line) {
