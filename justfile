@@ -1459,6 +1459,12 @@ e2e *ARGS:
 e2e-seed *ARGS:
     cd playwright && npx tsx setup/seed.ts {{ARGS}}
 
+# Load mock admin-console data (users, requests, governance, tools, tasks,
+# logs) into this flavour's local database. Idempotent; touches only
+# mock-seed-*/@mock.invalid rows. `--reset` deletes exactly those rows.
+seed-mock *ARGS:
+    PROFILE={{FLAVOUR}} bash scripts/seed-mock-data.sh {{ARGS}}
+
 # The browser tier as a gate. It needs a live stack, which nothing here can
 # start for you (the server on this clone may be shared), so this fails
 # loudly with the command to run rather than skipping quietly — a gate that

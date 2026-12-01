@@ -61,6 +61,8 @@ Start with an allowed tool call, then a denied one:
 
 Inspect the resulting decisions and traces in the admin UI. The [demo index](demo/README.md) explains prerequisites and which scripts invoke paid models.
 
+To fill every console dashboard without calling a model, `just seed-mock` loads about 2,000 generated requests with their governance decisions, tool calls, tasks and logs into the local database; `just seed-mock --reset` removes exactly those rows.
+
 For a third-party client, follow the [Pi walkthrough](examples/pi/WALKTHROUGH.md). Connect Pi to the gateway, make a request, disable that user's model in **Model Selection** (`/admin/models`), then retry. The denied request appears in the audit view (`/admin/requests`). Access tokens are managed at `/admin/access-tokens`.
 
 <img src="docs/images/pi-demo-model-selection.png" alt="Model Selection dashboard showing per-user model permissions and usage during the Pi demo" width="900">
