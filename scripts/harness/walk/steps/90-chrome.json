@@ -26,7 +26,7 @@
  {"shot":"05-projects"},
  {"key":"Escape"},
  {"gone":"picker-panel"},
- {"if":"toggle-inspector","then":[{"tap":"toggle-inspector"},{"until":"inspector","is":true,"timeout":10},{"sleep":1},{"shot":"06-details"},{"tap":"toggle-inspector"},{"until":"inspector","is":false,"timeout":10},{"sleep":1},{"shot":"07-details-closed"}],"else":[{"chord":"Mod+K"},{"until":"palette","is":true,"timeout":10},{"wait":"palette-search"},{"text":"details panel"},{"sleep":0.8},{"tap":"palette-option-ToggleInspector"},{"until":"inspector","is":true,"timeout":10},{"sleep":1},{"shot":"06-details"},{"chord":"Mod+I"},{"until":"inspector","is":false,"timeout":10},{"sleep":1},{"shot":"07-details-closed"}]},
+ {"if":"toggle-inspector","then":[{"tap":"toggle-inspector"},{"until":"inspector","is":true,"timeout":10},{"sleep":1},{"shot":"06-details"},{"tap":"toggle-inspector"},{"until":"inspector","is":false,"timeout":10},{"sleep":1},{"shot":"07-details-closed"}],"else":[{"chord":"Mod+K"},{"until":"palette","is":true,"timeout":10},{"wait":"palette-search"},{"text":"details panel"},{"sleep":0.8},{"if":"palette-option-ToggleInspector","then":[{"tap":"palette-option-ToggleInspector"},{"until":"inspector","is":true,"timeout":10},{"sleep":1},{"shot":"06-details"},{"chord":"Mod+I"},{"until":"inspector","is":false,"timeout":10},{"sleep":1},{"shot":"07-details-closed"}],"else":[{"shot":"06-details-not-offered"},{"key":"Escape"},{"gone":"palette-panel"}]}]},
  {"size":"800x700"},
  {"sleep":1.2},
  {"shot":"08-narrow"},
