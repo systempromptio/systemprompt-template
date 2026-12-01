@@ -15,11 +15,15 @@ use systemprompt_ui_views::transcript::RowRef;
 use super::destinations::withheld;
 use super::{Effect, LiveApp};
 
-/// Where signing in stands, and the instance the last probe found.
+/// Where signing in stands, the instance the last probe found, and whether
+/// the gate is over the window because the signed-in instance will not work
+/// (`down`, set by `instance_down`), so it lets go when that instance
+/// answers again.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Gate {
     pub stage: SignInStage,
     pub probed: Option<ProbedInstance>,
+    pub down: bool,
 }
 
 impl Gate {
@@ -28,6 +32,16 @@ impl Gate {
         Self {
             stage,
             probed: None,
+            down: false,
+        }
+    }
+
+    #[must_use]
+    pub const fn down(stage: SignInStage) -> Self {
+        Self {
+            stage,
+            probed: None,
+            down: true,
         }
     }
 }
@@ -200,11 +214,11 @@ pub fn probed(app: &mut LiveApp, address: &str, result: ProbeResult, offer: &Des
         ProbeResult::Instance(_) if withheld(offer) => {
             SignInStage::Problem(SignInProblem::NoHarnessHost)
         },
-        ProbeResult::Instance(found) if found.browser => {
+        ProbeResult::Instance(found) => {
             gate.probed = Some(found);
             browser(gate, false)
         },
-        ProbeResult::Instance(_) => SignInStage::Problem(SignInProblem::Incompatible),
+        ProbeResult::HarnessHostWithheld => SignInStage::Problem(SignInProblem::NoHarnessHost),
         ProbeResult::Unreachable => SignInStage::Problem(SignInProblem::Unreachable {
             address: address.to_owned(),
         }),

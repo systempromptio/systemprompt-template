@@ -62,6 +62,24 @@ pub fn get() -> Environment {
     NOW.with(Cell::get)
 }
 
+thread_local! {
+    static NATIVE: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Whether the host's material is a native view the frame asks for under
+/// its root (macOS vibrancy) rather than a backdrop the system draws behind
+/// the whole window (Mica Alt on Windows 11); the host sets it with the
+/// environment.
+pub fn set_native_material(on: bool) {
+    NATIVE.with(|n| n.set(on));
+}
+
+/// Whether the frame asks for the window's material itself.
+#[must_use]
+pub fn native_material() -> bool {
+    NATIVE.with(Cell::get)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -72,6 +90,14 @@ mod tests {
         assert!(!env.material && !env.translucent && !env.effects);
         let env = Environment::from_system(true, true, false, false, true);
         assert!(!env.material && !env.translucent && !env.effects);
+    }
+
+    #[test]
+    fn the_host_says_whether_the_frame_asks_for_the_material_itself() {
+        assert!(!native_material());
+        set_native_material(true);
+        assert!(native_material());
+        set_native_material(false);
     }
 
     #[test]

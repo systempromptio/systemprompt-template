@@ -35,6 +35,7 @@ mod drive;
 mod edits;
 mod governance;
 mod history;
+mod instance_down;
 mod key_trust;
 mod layout;
 mod links;
@@ -131,7 +132,6 @@ pub(super) fn probed(address: &str) -> ProbedInstance {
         label: "Acme".to_owned(),
         version: None,
         modes: Vec::new(),
-        browser: true,
         sign_in_hint: None,
     }
 }

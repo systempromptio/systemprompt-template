@@ -247,3 +247,5 @@ target-*/
 
 # The document store's blobs (files.documents.enabled).
 storage/documents/
+# Monthly analytics exports the jobs write at runtime.
+storage/exports/

@@ -34,14 +34,16 @@ pub fn reduce_motion() -> bool {
     })
 }
 
-// Why: the window material only while Windows draws it (the backdrop
-// accepted and the window focused) and nothing asks for less; the signature
+// Why: the window material only while the system draws it (Windows'
+// backdrop accepted, or macOS' window transparent) and the window is focused
+// and nothing asks for less; the signature
 // moments only off reduced motion, reduced transparency and the CPU
 // renderer. Rune reports no battery saver, so that switch waits on it.
 pub(super) fn environment(app: &LiveApp, cx: &mut Cx<LiveApp>) {
     super::look::apply(app, cx);
+    environment::set_native_material(crate::platform::NATIVE_MATERIAL);
     environment::set(Environment::from_system(
-        cx.window_backdrop().is_active(),
+        crate::platform::material_live(cx),
         crate::platform::window_focused(),
         cx.is_reduced_motion(),
         cx.system_reduced_transparency(),

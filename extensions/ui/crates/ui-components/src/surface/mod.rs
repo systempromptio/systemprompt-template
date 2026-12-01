@@ -20,7 +20,7 @@ pub use path::{MARK_SIZES, brand_mark, notch_path};
 pub use wordmark::{WORDMARK_GRID, wordmark};
 
 use crate::theme::Tokens;
-use crate::theme::rune::{Color, El, Shadow, col};
+use crate::theme::rune::{Color, El, Shadow, SystemMaterial, col};
 use crate::theme::rune_kit::Kit;
 
 /// How far a surface stands off the page.
@@ -221,6 +221,20 @@ pub fn material(t: &Tokens, el: El, kind: Material) -> El {
 pub fn content(t: &Tokens, el: El) -> El {
     if crate::environment::get().material {
         el.fill(t.material.surface)
+    } else {
+        el
+    }
+}
+
+// Why: the frame root's ground: on macOS, where Rune hosts the material as
+// a native view per element (`El::system_material`), the root asks for the
+// sidebar vibrancy under its transparent fill; on Windows the system draws
+// Mica Alt behind the whole window and the root only clears to it.
+#[must_use]
+pub fn window_ground(t: &Tokens, el: El) -> El {
+    let el = el.fill(ground(t));
+    if crate::environment::get().material && crate::environment::native_material() {
+        el.system_material(SystemMaterial::Sidebar)
     } else {
         el
     }

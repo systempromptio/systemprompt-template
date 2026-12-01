@@ -19,6 +19,7 @@ impl LiveApp {
     // Why: the one place the docks follow the host's state; it runs after
     // every event and every press, and changes nothing when nothing moved.
     pub(super) fn sync_dock(&mut self) {
+        self.sync_instance_down();
         self.sync_sign_in();
         self.sync_offline();
         self.sync_review();
