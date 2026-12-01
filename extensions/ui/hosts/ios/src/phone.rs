@@ -3,9 +3,10 @@
 //! in place of the gate spike's view.
 //!
 //! The device side is [`IosDevice`]: addresses the shell asks to open go out
-//! through `sp_ui_take_urls` with Rune's own URL requests, and the instance
-//! address and preferences are kept in a JSON file in the app's container;
-//! the credential itself is in the mobile core's Keychain vault.
+//! through `sp_ui_take_urls` with Rune's own URL requests, the push token,
+//! pairing scan and dictation requests through `crate::bridge`, and the
+//! instance address and preferences are kept in a JSON file in the app's
+//! container; the credential itself is in the mobile core's Keychain vault.
 
 use std::collections::BTreeMap;
 use std::ffi::c_char;
@@ -58,8 +59,11 @@ fn poll(
         state.set_keyboard_motion(motion.duration as f32, curve);
         any = true;
     }
+    any |= crate::bridge::deliver(state);
     let spec_poll = systemprompt_ui_phone::spec().poll;
-    spec_poll.is_some_and(|p| p(state, seconds, tx)) || any
+    let polled = spec_poll.is_some_and(|p| p(state, seconds, tx));
+    crate::bridge::note_theme(state);
+    polled || any
 }
 
 /// The addresses the shell asked to open since the last call.
@@ -140,9 +144,17 @@ impl DevicePlatform for IosDevice {
         }
     }
 
-    fn request_push_token(&self) {}
+    fn request_push_token(&self) {
+        crate::bridge::request(crate::bridge::REQUEST_PUSH_TOKEN);
+    }
 
-    fn request_pairing_scan(&self) {}
+    fn request_pairing_scan(&self) {
+        crate::bridge::request(crate::bridge::REQUEST_PAIRING_SCAN);
+    }
+
+    fn request_dictation(&self) {
+        crate::bridge::request(crate::bridge::REQUEST_DICTATION);
+    }
 
     fn open_url(&self, url: &str) {
         if let Ok(mut urls) = URLS.lock() {

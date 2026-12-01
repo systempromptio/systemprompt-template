@@ -1,7 +1,7 @@
 // The C ABI of extensions/ui/hosts/ios (crate systemprompt-ui-ios), as the
 // Swift shell calls it. Hand-written to match src/abi.rs, src/abi_text.rs,
-// src/abi_out.rs, src/phone.rs and src/spike.rs; every call is made on the
-// main thread.
+// src/abi_out.rs, src/phone.rs, src/bridge.rs and src/spike.rs; every call is
+// made on the main thread.
 
 #ifndef RUNE_HOST_H
 #define RUNE_HOST_H
@@ -53,6 +53,16 @@ void sp_ui_prewarm(bool metal);
 SpHost *sp_ui_spike_create(const SpHostConfig *config);
 SpHost *sp_ui_phone_create(const SpHostConfig *config, const char *data_dir);
 void sp_ui_phone_open_url(const char *url);
+
+// What the phone asked of the device since the last call: 1 the push token,
+// 2 a pairing scan, 4 dictation (start, or stop when listening).
+uint32_t sp_ui_phone_take_requests(void);
+// The theme the phone draws in: -1 follows the system, 0 light, 1 dark.
+int8_t sp_ui_phone_theme(void);
+void sp_ui_phone_push_token(const char *hex);
+void sp_ui_phone_pairing_scanned(const char *code);
+void sp_ui_phone_dictated(const char *text, bool done);
+void sp_ui_phone_notification_opened(const char *notification_id, const char *category);
 char *sp_ui_last_error(void);
 void sp_ui_string_free(char *text);
 void sp_ui_host_free(SpHost *host);
