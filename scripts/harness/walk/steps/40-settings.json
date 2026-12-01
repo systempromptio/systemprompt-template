@@ -1,6 +1,10 @@
 [
  {"wait":"new-session","timeout":30},
  {"sleep":2},
+ {"tap":"home"},
+ {"wait":"home-page"},
+ {"sleep":0.8},
+ {"wait":"destination-settings","timeout":5},
  {"tap":"destination-settings"},
  {"until":"destination","is":"settings","timeout":15},
  {"wait":"settings-heading"},
