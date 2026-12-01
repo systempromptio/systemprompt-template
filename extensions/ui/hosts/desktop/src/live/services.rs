@@ -36,6 +36,7 @@ use url::Url;
 use super::extension_prefs::ExtensionPrefs;
 use super::extension_services;
 use super::paths::LivePaths;
+use super::publishing_run::DevicePublishing;
 
 // Why: only the extensions this window wires end to end (N13).
 const WIRED: [SpExtensionRegistration; 4] = [
@@ -98,6 +99,7 @@ pub struct Services {
     pub drive_settings: ExtensionSettings,
     pub layout: Layout,
     pub governance: Arc<Governance>,
+    pub publishing: DevicePublishing,
     tasks: BackgroundTasks,
     cancel: CancellationToken,
 }
@@ -212,6 +214,15 @@ impl Services {
         context.handles.insert(Arc::new(sync.clone()));
         let tasks = BackgroundTasks::new();
         extension_services::spawn_all(&tasks, &extensions, &context);
+        // Why: started here, read for admission when the window first sees
+        // the accounts; a session is published only once it is attached.
+        let publishing = DevicePublishing::new(
+            engine.clone(),
+            accounts.clone(),
+            paths.device_sessions.clone(),
+            cancel.child_token(),
+            (paths.engine(), layout.clone()),
+        );
         Ok(Self {
             paths,
             http,
@@ -226,6 +237,7 @@ impl Services {
             drive_settings,
             layout,
             governance,
+            publishing,
             tasks,
             cancel,
         })

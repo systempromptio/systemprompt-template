@@ -10,6 +10,7 @@ const STORE_FILE: &str = "sessions.db";
 const ACCOUNTS_FILE: &str = "accounts.json";
 const WINDOW_FILE: &str = "desktop-window.json";
 const DRAFTS_FILE: &str = "desktop-drafts.json";
+const DEVICE_SESSIONS_DIR: &str = "device-sessions";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LivePaths {
@@ -20,6 +21,9 @@ pub struct LivePaths {
     pub cache: PathBuf,
     pub state: PathBuf,
     pub tmp: PathBuf,
+    // Why: the journals and the control cursor of the sessions this device
+    // publishes to the instance.
+    pub device_sessions: PathBuf,
 }
 
 impl LivePaths {
@@ -31,13 +35,14 @@ impl LivePaths {
             cache: root.join("cache"),
             state: root.join("state"),
             tmp: root.join("tmp"),
+            device_sessions: root.join("state").join(DEVICE_SESSIONS_DIR),
             root,
             home,
         }
     }
 
     pub fn ensure(&self) -> io::Result<()> {
-        for dir in [&self.data, &self.config, &self.cache, &self.state, &self.tmp] {
+        for dir in [&self.data, &self.config, &self.cache, &self.state, &self.tmp, &self.device_sessions] {
             std::fs::create_dir_all(dir)?;
         }
         Ok(())

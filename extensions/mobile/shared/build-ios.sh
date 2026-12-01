@@ -16,10 +16,14 @@
 #   bindings against that instance, the launch-screen colours, marked text
 #   through the real text responder in the spike view) and the UI tests
 #   (MobileUITests: the phone's sign-in at launch, the spike's field and
-#   button through the accessibility elements), signed to run locally, since
-#   the Keychain refuses an unsigned app. The tests read the instance's
-#   address from MOBILE_INSTANCE; the phone-against-an-instance UI test runs
-#   when SP_INSTANCE is set (SP_PAIRING carries it through a pairing code).
+#   button through the accessibility elements, and one test per drawer
+#   destination signed in to the scripted instance), signed to run locally,
+#   since the Keychain refuses an unsigned app. The UI tests launch the app
+#   with -reset-state, so a session the simulator kept is forgotten first.
+#   The tests read the instance's address from MOBILE_INSTANCE; the
+#   phone-against-an-instance UI test runs when SP_INSTANCE is set
+#   (SP_PAIRING carries it through a pairing code, SP_CHAT on to a chat).
+#   Every TEST_RUNNER_* variable set by the caller reaches the tests too.
 #   The result bundle and its screenshots land in ios/build/.
 # run [launch args]: build, install and launch on the simulator, print the
 #   app's log (first-frame time) and save a screenshot to ios/build/run.png
@@ -109,8 +113,10 @@ case "$mode" in
         # prefix; an empty value would still name an instance, so only a set
         # one is passed.
         export TEST_RUNNER_MOBILE_INSTANCE="http://127.0.0.1:$MOBILE_INSTANCE_PORT"
-        [ -n "${SP_INSTANCE:-}" ] && export TEST_RUNNER_SP_INSTANCE="$SP_INSTANCE"
-        [ -n "${SP_PAIRING:-}" ] && export TEST_RUNNER_SP_PAIRING="$SP_PAIRING"
+        for name in SP_INSTANCE SP_PAIRING SP_CHAT; do
+            if [ -n "${!name:-}" ]; then export "TEST_RUNNER_$name=${!name}"; fi
+        done
+        env | grep -o '^TEST_RUNNER_[A-Z_]*' | sort | sed 's/^/mobile: the tests read /' || true
         status=0
         xcode CODE_SIGN_IDENTITY=- -resultBundlePath build/Mobile.xcresult test "$@" || status=$?
         mkdir -p build/attachments

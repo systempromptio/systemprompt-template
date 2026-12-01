@@ -152,8 +152,9 @@ fn only_destinations_the_instance_does_not_admit_are_listed_disabled() {
     assert_eq!(ids(&app), ["settings"]);
     app.on(Event::Enabled(Some(vec!["drive".to_owned()])));
     let listed = app.destinations();
-    assert_eq!(ids(&app), ["brain", "governance", "notifications", "settings"]);
-    assert!(listed.iter().all(|d| d.unavailable.is_some() == (d.id != "settings")));
+    assert_eq!(ids(&app), ["brain", "governance", "drive", "notifications", "settings"]);
+    let working = |id: &str| id == "drive" || id == "settings";
+    assert!(listed.iter().all(|d| d.unavailable.is_some() != working(&d.id)));
     app.on(Event::Enabled(None));
     let drive = DestinationsModel::from_fn(|d| match d {
         ExtensionDestination::Drive => {

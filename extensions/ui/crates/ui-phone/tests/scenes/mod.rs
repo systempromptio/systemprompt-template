@@ -86,7 +86,7 @@ pub fn conversation() -> PhoneState {
         ChatLine::Me {
             text: "The event stream drops after the laptop sleeps. Can you find out why?"
                 .to_owned(),
-            at: minutes_ago(3),
+            at: Some(minutes_ago(3)),
         },
         ChatLine::Tool {
             name: "read".to_owned(),
@@ -102,7 +102,7 @@ pub fn conversation() -> PhoneState {
         },
         ChatLine::Me {
             text: "Fix it".to_owned(),
-            at: minutes_ago(1),
+            at: Some(minutes_ago(1)),
         },
         ChatLine::Agent {
             text: "Editing `stream.ts` now".to_owned(),

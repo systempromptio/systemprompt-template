@@ -16,7 +16,7 @@ use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
 
 use super::Ctx;
 use crate::clock::absolute;
-use crate::model::{Connection, SessionRow, Tone};
+use crate::model::{SessionRow, Tone};
 use crate::route::{Destination, Screen};
 use crate::state::PhoneState;
 
@@ -67,17 +67,26 @@ fn day(now: DateTime<Utc>, at: DateTime<Utc>) -> &'static str {
     }
 }
 
+/// Runs and past conversations, newest first. Every phone chat is a
+/// `Remote` session, so it is listed by both; it is shown once, as the
+/// conversation, which opens its transcript.
 #[must_use]
 pub fn sessions(s: &PhoneState) -> Vec<SessionRow> {
-    let runs = s.runs.rows.iter().map(|run| SessionRow {
-        id: run.id.clone(),
-        title: run.title.clone(),
-        mode: run.mode.clone(),
-        tone: run.tone,
-        run: true,
-        updated_at: run.updated_at,
-        agent: run.agent.clone(),
-    });
+    let chats = |id: &str| s.sessions.iter().any(|chat| chat.id == id);
+    let runs = s
+        .runs
+        .rows
+        .iter()
+        .filter(|run| !chats(&run.id))
+        .map(|run| SessionRow {
+            id: run.id.clone(),
+            title: run.title.clone(),
+            mode: run.mode.clone(),
+            tone: run.tone,
+            run: true,
+            updated_at: run.updated_at,
+            agent: run.agent.clone(),
+        });
     let mut all: Vec<SessionRow> = runs.chain(s.sessions.iter().cloned()).collect();
     all.sort_by_key(|row| std::cmp::Reverse(row.updated_at));
     all
@@ -153,38 +162,6 @@ pub fn session_row(c: &Ctx<'_>, s: &PhoneState, prefix: &str, row: SessionRow, p
     }
     item.on_press(move |s: &mut PhoneState| s.open_session(&row))
         .build(c.t)
-}
-
-fn sync(c: &Ctx<'_>, s: &PhoneState) -> El {
-    let (words, tone) = match &s.connection {
-        Connection::Online => ("Synced", Status::Success),
-        Connection::Reconnecting { .. } => ("Reconnecting", Status::Warning),
-        Connection::Offline => ("Offline", Status::Danger),
-        Connection::Stale { .. } => ("Not synced", Status::Warning),
-    };
-    grouped::mark(c.t, "sync", words, tone.colors(c.t).solid, false)
-}
-
-fn account(c: &Ctx<'_>, s: &PhoneState) -> El {
-    let name = s.user.clone().unwrap_or_else(|| "Signed in".to_owned());
-    let sync_words = match &s.connection {
-        Connection::Online => "Synced",
-        Connection::Reconnecting { .. } => "Reconnecting",
-        Connection::Offline => "Offline",
-        Connection::Stale { .. } => "Not synced",
-    };
-    let words = format!(
-        "{name} · {} · {sync_words}",
-        s.instance.clone().unwrap_or_default()
-    );
-    let mut item = GroupedRow::new("account", name.clone())
-        .leading(Avatar::new(name.clone(), name).build(c.t))
-        .label(words)
-        .trailing(sync(c, s));
-    if let Some(instance) = &s.instance {
-        item = item.subtitle(instance.clone());
-    }
-    item.build(c.t)
 }
 
 fn top_rows(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
@@ -272,6 +249,6 @@ pub fn nav(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
                     .h(t.layout.hairline)
                     .fill(t.phone.row_divider),
             )
-            .child(account(c, s)),
+            .child(super::account::account(c, s)),
     ]
 }

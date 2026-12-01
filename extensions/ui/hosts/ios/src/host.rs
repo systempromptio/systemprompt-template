@@ -118,7 +118,10 @@ impl<S: 'static> Driver for Host<S> {
     fn setting(&mut self, setting: Setting) {
         match setting {
             Setting::Dark(dark) => self.rt().set_system_dark(dark),
-            Setting::ReducedMotion(on) => self.rt().set_system_reduced_motion(on),
+            Setting::ReducedMotion(on) => {
+                self.rt().set_system_reduced_motion(on);
+                crate::bridge::note_reduced_motion(on);
+            },
             Setting::SafeArea(insets) => self.rt().set_safe_area(insets),
             Setting::KeyboardInset(points) => self.rt().set_keyboard_inset(points),
             Setting::KeyboardMotion(motion) => {

@@ -187,14 +187,12 @@ fn body<S: 'static>(t: &'static Tokens, page: &DiffPage, host: DiffHost<S>, size
         return note(t, "diff-empty", words::NO_LINES, size);
     }
     let DiffHost { read, send } = host;
-    col()
-        .key("diff-lines")
-        .role("list")
-        .label(words::DIFF)
+    // Why: a virtual stack windows against the scroll viewport around it,
+    // so the lines are a column inside the scrolling list, never the list.
+    let lines = col()
+        .key("diff-rows")
         .w_full()
-        .grow(1.0)
-        .min_h(t.layout.space.none)
-        .scroll(ScrollSpec::default())
+        .growth(crate::look::still_growth(t))
         .virtual_rows(
             page.rows.len(),
             line_height(t),
@@ -207,7 +205,16 @@ fn body<S: 'static>(t: &'static Tokens, page: &DiffPage, host: DiffHost<S>, size
                     .map_or_else(col, |at| diff_row(t, at, size, send))
             },
         )
-        .virtual_rows_version(page.version)
+        .virtual_rows_version(page.version);
+    col()
+        .key("diff-lines")
+        .role("list")
+        .label(words::DIFF)
+        .w_full()
+        .grow(1.0)
+        .min_h(t.layout.space.none)
+        .scroll(ScrollSpec::default())
+        .child(lines)
 }
 
 // Why: the diff page: Back, the path and its counts over the lines.

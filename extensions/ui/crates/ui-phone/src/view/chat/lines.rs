@@ -48,7 +48,7 @@ fn mine(
     s: &PhoneState,
     index: usize,
     words: &str,
-    at: chrono::DateTime<chrono::Utc>,
+    at: Option<chrono::DateTime<chrono::Utc>>,
 ) -> El {
     let t = c.t;
     let sp = &t.layout.space;
@@ -56,7 +56,10 @@ fn mine(
         .key(format!("line-{index}"))
         .w_full()
         .justify_end()
-        .label(format!("You, {}: {words}", absolute(at)))
+        .label(at.map_or_else(
+            || format!("You: {words}"),
+            |at| format!("You, {}: {words}", absolute(at)),
+        ))
         .child(
             col()
                 .key("bubble")

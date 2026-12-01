@@ -2,6 +2,7 @@
 //! Regular from the viewport's size class (U10). [`view`] is the root the
 //! host mounts.
 
+mod account;
 mod approvals;
 mod chat;
 mod chrome;
@@ -14,6 +15,7 @@ mod shell;
 mod signin;
 mod stack;
 mod states;
+mod tokens;
 
 use chrono::{DateTime, Utc};
 use systemprompt_ui_components::button::ButtonSize;
@@ -117,7 +119,7 @@ pub fn view(s: &PhoneState, cx: &mut Cx<PhoneState>) -> El {
     }
     let dark = s.dark.unwrap_or_else(|| cx.system_dark());
     let theme = current();
-    let t = theme.tokens(dark);
+    let t = tokens::with_hairline(theme.tokens(dark), cx.env().scale);
     let [top, right, bottom, left] = cx.safe_area();
     let reduced = cx.is_reduced_motion();
     let ctx = Ctx {

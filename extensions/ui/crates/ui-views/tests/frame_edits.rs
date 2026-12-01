@@ -24,6 +24,7 @@ fn facts() -> DetailFacts {
         cost_microdollars: None,
         todos: Vec::new(),
         governance: SyncLine::SignedOut,
+        record: None,
     }
 }
 

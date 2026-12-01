@@ -132,12 +132,24 @@ fn note(c: &Ctx<'_>, note: &ScheduleNote) -> El {
         },
         ScheduleNote::Fired { name, run } => {
             let run = run.clone();
-            InlineNotice::new("schedule-fired", format!("{name} started a run."))
-                .size_class(c.size)
-                .action("Open run", move |s: &mut PhoneState| {
-                    s.open_fired(run.clone())
-                })
-                .build(c.t)
+            row()
+                .key("schedule-fired-row")
+                .w_full()
+                .center_y()
+                .child(
+                    InlineNotice::new("schedule-fired", format!("{name} started a run."))
+                        .size_class(c.size)
+                        .build(c.t)
+                        .grow(1.0)
+                        .shrink(),
+                )
+                .child(touch(
+                    ButtonProps::new("open-fired-run", "Open run")
+                        .size(control(c.size))
+                        .kind(ButtonKind::Ghost)
+                        .view(c.t, move |s: &mut PhoneState| s.open_fired(run.clone())),
+                    c,
+                ))
         },
         ScheduleNote::Refused { why, .. } => Callout::new(
             "schedule-refused",

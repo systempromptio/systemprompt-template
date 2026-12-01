@@ -3,22 +3,15 @@
 // XCUITest finds any app's, by their accessibility label, at launch; the field
 // is tapped, the keyboard comes up without covering it, text is typed, the
 // button tapped, and the echo line's element reads what was typed. Then the
-// phone app against a running instance, when one is named. Screenshots are
-// kept in the result bundle.
+// phone app against a running instance, when one is named, launched as a
+// fresh install (PhoneSession.swift). Screenshots are kept in the result
+// bundle.
 
 import XCTest
 
 final class RuneUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
-    }
-
-    @MainActor
-    private func keep(_ name: String) {
-        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        shot.name = name
-        shot.lifetime = .keepAlways
-        add(shot)
     }
 
     @MainActor
@@ -76,15 +69,9 @@ final class RuneUITests: XCTestCase {
         guard let instance = ProcessInfo.processInfo.environment["SP_INSTANCE"] else {
             throw XCTSkip("SP_INSTANCE names no instance")
         }
-        let app = XCUIApplication()
-        app.launch()
-        let editable = NSPredicate(
-            format: "label == 'Instance address' AND (elementType == %d OR elementType == %d)",
-            XCUIElement.ElementType.textField.rawValue,
-            XCUIElement.ElementType.textView.rawValue
-        )
-        let field = app.descendants(matching: .any).matching(editable).firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 30), "no instance address field")
+        let app = launchFresh()
+        let field = editable(app, "Instance address")
+        XCTAssertTrue(field.waitForExistence(timeout: 90), "no instance address field:\n\(app.debugDescription)")
         keep("phone-1-address")
         field.tap()
         field.typeText(instance)
@@ -97,12 +84,7 @@ final class RuneUITests: XCTestCase {
             return
         }
         press(app, "Use a pairing code")
-        let codeEditable = NSPredicate(
-            format: "label == 'Pairing code' AND (elementType == %d OR elementType == %d)",
-            XCUIElement.ElementType.textField.rawValue,
-            XCUIElement.ElementType.textView.rawValue
-        )
-        let codeField = app.descendants(matching: .any).matching(codeEditable).firstMatch
+        let codeField = editable(app, "Pairing code")
         XCTAssertTrue(codeField.waitForExistence(timeout: 15), "no pairing code field")
         codeField.tap()
         codeField.typeText(code)
@@ -126,12 +108,7 @@ final class RuneUITests: XCTestCase {
     /// line that reads it is the agent's. Runs when TEST_RUNNER_SP_CHAT is set.
     @MainActor
     private func chatFromHome(_ app: XCUIApplication) {
-        let editable = NSPredicate(
-            format: "label == 'Message' AND (elementType == %d OR elementType == %d)",
-            XCUIElement.ElementType.textField.rawValue,
-            XCUIElement.ElementType.textView.rawValue
-        )
-        let composer = app.descendants(matching: .any).matching(editable).firstMatch
+        let composer = editable(app, "Message")
         XCTAssertTrue(composer.waitForExistence(timeout: 30), "no composer on home:\n\(app.debugDescription)")
         keep("chat-1-home")
         composer.tap()
@@ -147,19 +124,5 @@ final class RuneUITests: XCTestCase {
         keep("chat-4-reply")
         print("CHAT-TREE-BEGIN\n\(app.debugDescription)\nCHAT-TREE-END")
         XCTAssertTrue(arrived, "no reply from the agent:\n\(app.debugDescription)")
-    }
-
-    /// Taps a button; a first tap that only dropped the keyboard (the
-    /// layout moves under the finger) is followed by a second.
-    @MainActor
-    private func press(_ app: XCUIApplication, _ label: String) {
-        let button = app.buttons[label].firstMatch
-        XCTAssertTrue(button.waitForExistence(timeout: 15), "no \(label) button")
-        let typing = app.keyboards.firstMatch.exists
-        button.tap()
-        sleep(1)
-        if typing && !app.keyboards.firstMatch.exists && button.exists && button.isHittable {
-            button.tap()
-        }
     }
 }

@@ -20,7 +20,7 @@ fn conversation() -> systemprompt_ui_phone::PhoneState {
     state.chat.lines = vec![
         ChatLine::Me {
             text: "Fix the build".to_owned(),
-            at: minutes_ago(1),
+            at: Some(minutes_ago(1)),
         },
         ChatLine::Tool {
             name: "edit".to_owned(),
