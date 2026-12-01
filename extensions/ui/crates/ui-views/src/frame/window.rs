@@ -67,7 +67,6 @@ pub struct FrameParts {
     pub tabbed: bool,
     pub full_page: bool,
     pub selected_tab: Option<SessionId>,
-    pub material: bool,
 }
 
 impl FrameParts {
@@ -91,7 +90,6 @@ impl FrameParts {
             tabbed: false,
             full_page: false,
             selected_tab: None,
-            material: false,
         }
     }
 
@@ -132,11 +130,7 @@ pub fn frame<K, S: 'static>(
         .pr(right)
         .pb(bottom)
         .pl(left)
-        .fill(if parts.material {
-            systemprompt_ui_components::theme::rune::Color::TRANSPARENT
-        } else {
-            t.kit.c.bg_base
-        });
+        .fill(systemprompt_ui_components::surface::ground(t));
     // Why: stillness is structural (N1): nothing in the window enters,
     // leaves or moves unless a kit motion helper re-enables it.
     let root = systemprompt_ui_components::motion::still_root(root);
@@ -201,10 +195,15 @@ fn regular<K>(
     } = parts;
     // Why: a page (Home) lays itself out over the whole content; a session
     // sits in the reading column, at the wide measure under the tab strip.
+    // Why: over the window's material the conversation is one layer with a
+    // faintly tinted fill (Terminal, Settings); Home sits on the material.
     let content = if full_page {
         col().key("page").w_full().h_full().child(main)
     } else {
-        reading(t, home, main, composer, s.lg, measure(t, tabbed))
+        systemprompt_ui_components::surface::content(
+            t,
+            reading(t, home, main, composer, s.lg, measure(t, tabbed)),
+        )
     };
     // Why: the content is the window's ground, not a card set in it (N4,
     // N5): the sidebar's trailing hairline is the one divider.

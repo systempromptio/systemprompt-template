@@ -81,13 +81,6 @@ pub fn tip(el: El, name: impl Into<String>, binding: Option<&str>) -> El {
     }
 }
 
-// Why: the one entrance and exit an overlay (a picker, a popover) has: the
-// kit's opacity fade, with no travel and no scale.
-#[must_use]
-pub fn fade(t: &Tokens, el: El) -> El {
-    systemprompt_ui_components::motion::overlay(t, el)
-}
-
 // Why: the native bar (section 4) wants rows to land at once and streaming
 // text to append with no per-token motion: no feather, no word fade, and the
 // theme's landing spring, shorter than one frame.

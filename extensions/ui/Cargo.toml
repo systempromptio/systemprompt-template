@@ -110,9 +110,13 @@ tracing-appender = "0.2"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "std", "registry", "tracing-log"] }
 url = "2.5"
 uuid = { version = "1", features = ["v4"] }
+# Why: the desktop host's compositor names the GPU types Rune hands it; Rune
+# already brings wgpu 30 with its backends, so no feature is added here.
+wgpu = { version = "30", default-features = false }
 
 rune = { git = "https://github.com/anomalyco/rune", rev = "7b4354bbbab514357c23e9eee29f9aa67cadac09" }
 rune-kit = { git = "https://github.com/anomalyco/rune", rev = "7b4354bbbab514357c23e9eee29f9aa67cadac09" }
+rune-fx = { git = "https://github.com/anomalyco/rune", rev = "7b4354bbbab514357c23e9eee29f9aa67cadac09" }
 
 [patch.crates-io]
 accesskit_atspi_common = { git = "https://github.com/anomalyco/rune", rev = "7b4354bbbab514357c23e9eee29f9aa67cadac09" }

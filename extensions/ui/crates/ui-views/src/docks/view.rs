@@ -1,4 +1,4 @@
-//! Where the docks sit: the head request on a glass surface floating over
+//! Where the docks sit: the head request on an Acrylic surface floating over
 //! the reading column, pinned right above the composer and out of its flow
 //! (so the transcript never jumps), over a soft scrim rising from the
 //! composer, fading in when it arrives;
@@ -10,7 +10,7 @@
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::notice::InlineNotice;
 use systemprompt_ui_components::size_class::SizeClass;
-use systemprompt_ui_components::surface::{self, Elevation, Notch};
+use systemprompt_ui_components::surface::{self, Elevation, Material, Notch};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, KeyEvent, LiveRegion, Tx, col, el, row};
 use systemprompt_ui_components::typography;
@@ -20,7 +20,6 @@ use super::keys::on_key;
 use super::question::question_dock;
 use super::queue::{queue, title};
 use super::{DockHost, DockIntent, DockRequest, DockState, strings};
-use crate::pickers::glass::glass;
 use crate::pickers::sheet;
 use crate::transcript::{CardFrame, approval_card_in};
 
@@ -136,7 +135,7 @@ fn head_card<S: 'static>(
     let queued = (state.waiting() > 0).then(|| queue(t, state, size, host));
     // Why: an approval's dock IS its card, whole (one frame, one
     // structure); a question keeps the dock's own surface.
-    // Why: at Regular and Wide every request floats on the one glass.
+    // Why: at Regular and Wide every request floats on the one Acrylic surface.
     let compact = size.is_compact();
     let card = match head {
         DockRequest::Approval(a) if !compact => {
@@ -163,12 +162,16 @@ fn head_card<S: 'static>(
                 .children(top)
                 .child(question_dock(t, q, size, host))
                 .children(queued);
-            let inner = if compact {
-                inner.fill(surface::fill(t, Elevation::Overlay))
+            return Some(if compact {
+                surface::shape(
+                    t,
+                    inner.fill(surface::fill(t, Elevation::Overlay)),
+                    Elevation::Overlay,
+                    Notch::Large,
+                )
             } else {
-                glass(t, inner, Elevation::Overlay)
-            };
-            return Some(surface::shape(t, inner, Elevation::Overlay, Notch::Large));
+                surface::material(t, inner, Material::Dialog)
+            });
         },
     };
     // Why: with no lead line the request itself announces the arrival.
@@ -213,7 +216,12 @@ pub fn dock<S: 'static>(
             card
         };
         if state.is_arrival(head.call()) && !state.is_returning(head.call()) {
-            crate::look::fade(t, card)
+            // Why: an arriving request enters as a dialog and glows its
+            // edge once (S3).
+            systemprompt_ui_components::motion::dialog(
+                t,
+                systemprompt_ui_components::effects::arrival(t, card),
+            )
         } else {
             card
         }

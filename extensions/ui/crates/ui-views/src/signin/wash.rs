@@ -36,6 +36,12 @@ fn light(t: &Tokens, key: &str, centre: [f32; 2], radius: [f32; 2], strength: f3
 // Why: exactly one element loops, the one keyed `ambient-wash`; the inner
 // light rides on it and lands at once itself. Hidden from readers.
 pub(super) fn wash(t: &Tokens, reduced: bool) -> El {
+    // Why: the aurora (S2) where the signature moments run.
+    if !reduced
+        && let Some(aurora) = systemprompt_ui_components::effects::aurora(t, AMBIENT_WASH_KEY)
+    {
+        return aurora;
+    }
     let near = light(t, "ambient-wash-near", NEAR_CENTRE, NEAR_RADIUS, NEAR_STRENGTH);
     let far = light(t, AMBIENT_WASH_KEY, FAR_CENTRE, FAR_RADIUS, FAR_STRENGTH)
         .a11y_hidden()

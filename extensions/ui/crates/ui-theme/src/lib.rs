@@ -27,6 +27,7 @@ mod theme;
 
 pub use error::ThemeError;
 pub use ext::{
+    Materials,
     Density, DiffColors, ExtraColors, Headings, Icons, Layout, Motion, Rows, Shapes, Space,
     SyntaxColors, Tokens,
 };

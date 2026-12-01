@@ -4,9 +4,9 @@
 //! are in the display family at the semibold weight, body copy in the UI
 //! family, code and ids in the system mono, and figures in the display family
 //! with tabular digits, and the wordmark beside the brand mark, the one text
-//! in the brand face. The scale is a tool's: body at the UI step (13 to 14
-//! points), a page title one step above it and nothing larger than the
-//! theme's title step inside the app.
+//! in the brand face. The scale is Fluent's ramp: Caption 12, Body 14, Body
+//! Strong 14 semibold, Subtitle 20 for a page title, and nothing larger
+//! inside the app; figures (costs, tokens, times) take tabular digits.
 
 use crate::size_class::SizeClass;
 use crate::theme::Tokens;
@@ -52,12 +52,15 @@ impl TextRole {
         let display = h.title.family;
         let style = match self {
             Self::Figure => h.title.features(TABULAR),
-            Self::PageTitle => weighted(ty.body, strong).family(display),
+            // Why: Fluent's ramp: a page title is Subtitle (20 semibold),
+            // a section or item title Body Strong (14 semibold), secondary
+            // text Caption (12); nothing larger inside the app (N9).
+            Self::PageTitle => h.title,
             Self::SectionTitle => weighted(ty.ui, strong).family(display),
             Self::ItemTitle => weighted(ty.ui, strong).family(display),
             Self::Body => ty.ui,
             Self::BodyStrong => weighted(ty.ui, strong),
-            Self::Meta => ty.text_small,
+            Self::Meta => ty.text_xsmall,
             Self::Caption => ty.text_xsmall,
             Self::Mono => ty.mono,
             Self::Wordmark => h.wordmark,

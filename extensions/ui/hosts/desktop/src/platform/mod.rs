@@ -48,6 +48,7 @@
 mod cursor;
 mod display;
 mod fonts;
+mod fx;
 mod icon;
 pub mod info_plist;
 mod logging;
@@ -73,6 +74,8 @@ use windows as os;
 
 #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
 compile_error!("the desktop host has no platform module for this operating system");
+
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use systemprompt_ui_views::components::theme::UiTheme;
 use systemprompt_ui_views::components::theme::rune::{self, App, AppHandle, Tx};
@@ -139,9 +142,25 @@ pub fn before_command(identity: &'static Identity) -> Session {
 }
 
 pub fn window<S: 'static>(app: App<S>, theme: &'static UiTheme, titlebar: Option<f32>) -> App<S> {
-    let app = render::choose(app);
+    let app = render::choose(app)
+        .on_focus(focus_changed::<S>)
+        .compositor(fx::Effects::default());
     let app = os::window(app, titlebar);
     fonts::check_on_first_frame(app, theme)
+}
+
+// Why: Windows draws a window's material only while it is the foreground
+// window and its own flat fallback otherwise; the view follows with the
+// opaque ground, so it needs to know (native bar N5).
+static FOCUSED: AtomicBool = AtomicBool::new(true);
+
+fn focus_changed<S>(_: &mut S, focused: bool, _: &mut Tx) {
+    FOCUSED.store(focused, Ordering::Relaxed);
+}
+
+/// Whether the window is the foreground window, as the system last said.
+pub fn window_focused() -> bool {
+    FOCUSED.load(Ordering::Relaxed)
 }
 
 pub fn tray<S: 'static>(

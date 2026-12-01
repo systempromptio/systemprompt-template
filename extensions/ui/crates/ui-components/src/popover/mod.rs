@@ -102,10 +102,10 @@ impl Popover {
 }
 
 // Why: rune-kit mounts its anchored surfaces at once and fades them out on
-// its own curve; every surface it pushed from `from` on takes the kit's
-// overlay fade instead, so a popover, a menu and a select open and close
-// like every other overlay.
+// its own curve; every surface it pushed from `from` on takes Fluent's
+// flyout motion instead (8 pt rise and fade in, fade out), so a popover, a
+// menu and a select open and close like every other flyout.
 pub(crate) fn fade_from(t: &Tokens, layer: &mut Vec<El>, from: usize) {
     let pushed = layer.split_off(from);
-    layer.extend(pushed.into_iter().map(|el| motion::overlay(t, el)));
+    layer.extend(pushed.into_iter().map(|el| motion::flyout(t, el)));
 }

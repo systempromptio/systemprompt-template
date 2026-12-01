@@ -5,7 +5,7 @@
 //! away from that control's context (below a search field), flipping when
 //! it does not fit, with no scrim; opened with no control in view (the
 //! palette) it is centred over a plain scrim. The model picker is that
-//! centred modal on glass, with a head (its title and a close button), its
+//! centred Fluent dialog on Acrylic, with a head (its title and a close button), its
 //! models grouped, and the detail column at Regular as at Wide. At
 //! Compact it is a bottom sheet, edge to edge on the keyboard inset, with a
 //! grabber and touch-sized rows: a drag down or Escape (system Back) closes
@@ -18,14 +18,13 @@ use std::rc::Rc;
 use systemprompt_ui_components::layout::hairline;
 use systemprompt_ui_components::motion;
 use systemprompt_ui_components::size_class::SizeClass;
-use systemprompt_ui_components::surface::{self, Elevation, Notch};
+use systemprompt_ui_components::surface::{self, Elevation, Material, Notch};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{Align, El, Key, KeyEvent, Side, Tx, col, el, row};
 use systemprompt_ui_components::theme::rune_kit::TextInput;
 use systemprompt_ui_components::typography::TextRole;
 
 use super::body::{self, DETAIL_EMS, PickerCtx, choose};
-use super::glass::glass;
 use super::head::head;
 use super::row::{option_key, row_height};
 use super::{
@@ -163,13 +162,13 @@ fn panel_width(t: &Tokens, parts: &PickerParts<'_>, kind: PickerKind, detail: bo
     }
 }
 
-// Why: what leads the panel: the modal's glass and head, a Compact sheet's
+// Why: what leads the panel: the modal's head, a Compact sheet's
 // grabber, or the plain overlay fill of an anchored popup.
 fn skin<S: 'static>(ctx: &PickerCtx<S>, panel: El, modal: bool, travel: f32) -> El {
     let t = &*ctx.t;
     let host = ctx.host;
     if modal {
-        return glass(t, panel, Elevation::Overlay).child(head(ctx));
+        return panel.child(head(ctx));
     }
     let panel = panel.fill(surface::fill(t, Elevation::Overlay));
     if !ctx.size.is_compact() {
@@ -244,7 +243,7 @@ pub fn picker<S: 'static>(
         .label(strings::name(kind))
         .w(width)
         .max_w(width)
-        .clip_rounded(t.kit.radius.lg);
+        .clip_rounded(t.material.overlay_radius);
     panel = skin(&ctx, panel, modal, travel);
     // Why: the panel fades as one; what it holds (the field, the rows as a
     // query filters them) lands at once inside it.
@@ -257,7 +256,17 @@ pub fn picker<S: 'static>(
                 .a11y_hidden(),
         )
         .child(motion::still(content));
-    let panel = surface::shape(t, panel, Elevation::Overlay, Notch::Large)
+    // Why: Fluent's materials: a Compact sheet is the opaque overlay
+    // surface; on a desktop the modal is a dialog and the anchored popup a
+    // flyout, each frosted over what lies behind (surface::material).
+    let panel = if compact {
+        surface::shape(t, panel, Elevation::Overlay, Notch::Large)
+    } else if modal {
+        surface::material(t, panel, Material::Dialog)
+    } else {
+        surface::material(t, panel, Material::Flyout)
+    };
+    let panel = panel
         .modal_tx(true, move |st: &mut S, tx: &mut Tx| dismiss(host, st, tx));
     let scrim = el()
         .key(format!("{PICKER_KEY}-scrim"))
@@ -265,7 +274,7 @@ pub fn picker<S: 'static>(
         .w_full()
         .h_full()
         // Why: half the overlay scrim: the window behind stays legible, so the
-        // panel's glass has something to blur and reads as depth.
+        // panel's Acrylic has something to blur and reads as depth.
         .fill(t.kit.alpha(t.kit.c.scrim, t.kit.c.scrim.a * SCRIM_SHARE))
         .a11y_hidden();
     let layer = col()
@@ -284,10 +293,10 @@ pub fn picker<S: 'static>(
             .align(Align::Center)
             .center()
             .child(panel);
-        return vec![motion::overlay(t, scrim), motion::overlay(t, layer)];
+        return vec![motion::overlay(t, scrim), motion::dialog(t, layer)];
     };
     // Why: a picker anchored to its opener is a popup, not a modal page:
     // no scrim dims the context it was opened from.
     let panel = panel.anchored_fit(opener.to_owned(), side(kind), Align::Start, s.xs);
-    vec![motion::overlay(t, panel)]
+    vec![motion::flyout(t, panel)]
 }

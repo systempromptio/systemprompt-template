@@ -42,8 +42,20 @@ pub fn watermark(t: &Tokens) -> El {
     )
 }
 
+// Why: the aurora (S2) where the signature moments run and no run is in
+// flight; the still radial wash otherwise.
 #[must_use]
 pub fn wash(t: &Tokens, still_now: bool) -> El {
+    if !still_now
+        && let Some(aurora) = systemprompt_ui_components::effects::aurora(t, WASH_KEY)
+    {
+        let bleed = -(t.layout.row * WASH_BLEED_IN_ROWS);
+        return aurora.pin(Some(bleed), Some(bleed), Some(bleed), Some(bleed));
+    }
+    radial(t, still_now)
+}
+
+fn radial(t: &Tokens, still_now: bool) -> El {
     let c = &t.kit.c;
     let bleed = -(t.layout.row * WASH_BLEED_IN_ROWS);
     let radius = t.layout.row * GLOW_IN_ROWS;

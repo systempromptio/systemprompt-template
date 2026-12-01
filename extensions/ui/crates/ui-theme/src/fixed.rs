@@ -47,6 +47,17 @@ pub(crate) const DRIFT: f32 = 0.3;
 // Why: OpenCode's scrim falloff: the dim is the scrim's alpha times the
 // progress raised to this power, so it stays light early in a drag.
 pub(crate) const DIM_FALLOFF: f32 = 1.3;
+// Why: Fluent's materials (native bar N5). Over Mica Alt the conversation is
+// one layer whose fill the material tints faintly, and a transient surface's
+// fill is a tint over the blur behind it: enough of the fill stays that text
+// keeps its contrast. Dark surfaces let less through, as Windows' own do.
+pub(crate) const MATERIAL_SURFACE_LIGHT: f32 = 0.70;
+pub(crate) const MATERIAL_SURFACE_DARK: f32 = 0.55;
+pub(crate) const MATERIAL_OVERLAY_LIGHT: f32 = 0.72;
+pub(crate) const MATERIAL_OVERLAY_DARK: f32 = 0.62;
+// Why: Fluent's overlay radius (flyouts, dialogs, the picker), in points;
+// controls keep `CONTROL_RADIUS`.
+pub(crate) const OVERLAY_RADIUS: f32 = 8.0;
 // Why: Rune measures a virtual list only on a growth stack, but the native
 // bar wants rows to land at once, so the growth spring is shorter than one
 // frame and a height change has landed by the next frame.
@@ -57,10 +68,10 @@ pub(crate) const LANDING: f32 = 0.001;
 // the theme's notched shapes. The web console's corners are not affected.
 pub(crate) const NOTCHED_SURFACES: bool = false;
 // Why: the one corner radius every native control and row draws with
-// (button, icon button, chip, text field, select, list row), native bar N5,
-// in points. The theme's `radius.sm` sets the web console's controls and
+// (button, icon button, chip, text field, select, list row), Fluent's 4,
+// native bar N5, in points. The theme's `radius.sm` sets the web console's controls and
 // stays as it is there.
-pub(crate) const CONTROL_RADIUS: f32 = 6.0;
+pub(crate) const CONTROL_RADIUS: f32 = 4.0;
 // Why: a desktop (Regular and Wide) row, bar and control is a tool's height,
 // 28 to 32 points (native bar N9); the theme's row is clamped into it.
 pub(crate) const DESKTOP_ROW_MIN: f32 = 28.0;

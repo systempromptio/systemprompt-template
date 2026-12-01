@@ -14,9 +14,8 @@ use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, el, icon, row, 
 use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
 use systemprompt_ui_components::typography::TextRole;
 
-use systemprompt_ui_components::surface::Elevation;
-
-use crate::pickers::glass::glass;
+use systemprompt_ui_components::motion;
+use systemprompt_ui_components::surface::{self, Material};
 
 use super::app_menu::app_menu;
 use super::status::{retry, status_button};
@@ -76,7 +75,11 @@ pub fn tab_strip<S: 'static>(
     } else {
         s.xs
     };
-    let list = row()
+    // Why: Fluent's tab motion (section 4.1): the strip's layout moves on the
+    // layout spring, so closing a tab slides the ones after it in, and each
+    // tab fades in and out in its own slot while what it holds lands at once.
+    let list = motion::moving(row())
+        .motion(t.motion.layout)
         .key("tabs")
         .role("tablist")
         .label(strings::TABS)
@@ -87,7 +90,12 @@ pub fn tab_strip<S: 'static>(
         .focus_group()
         .children(strip.tabs.iter().map(|entry| {
             let selected = strip.selected == Some(&entry.id) && !strip.home;
-            tab(t, entry, selected, size, send)
+            let slot = row()
+                .key(format!("tab-slot-{}", entry.id.as_ref()))
+                .shrink()
+                .min_w(t.layout.row * TAB_MIN_ROWS)
+                .child(motion::still(tab(t, entry, selected, size, send)));
+            motion::overlay(t, slot)
         }));
     let mut bar = row()
         .key("titlebar")
@@ -118,9 +126,9 @@ pub fn tab_strip<S: 'static>(
             .child(status_button(t, sync, strip.status.status_open, false, size, send))
             .children(retry(t, sync, strip.status.key_review, size, send));
     }
-    // Why: the strip is the third glass surface N5 allows; the conversation
-    // that scrolls under its edge reads through it as depth.
-    glass(t, bar, Elevation::Flat)
+    // Why: the strip is the title bar and sits on the window's material
+    // (Mica Alt), as Terminal's and Settings' do (N5).
+    surface::material(t, bar, Material::Chrome)
 }
 
 fn home<S: 'static>(t: &Tokens, open: bool, size: SizeClass, send: Dispatch<S>) -> El {

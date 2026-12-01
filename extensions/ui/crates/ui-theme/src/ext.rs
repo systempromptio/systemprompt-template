@@ -142,6 +142,19 @@ impl Motion {
 const KEYBOARD_OWN: u32 = 7;
 const KEYBOARD_EASING: Easing = Easing::cubic(0.38, 0.7, 0.125, 1.0);
 
+/// Fluent's materials for one scheme (native bar N5): `ground` is what the
+/// window clears to over Mica Alt (transparent), `surface` the conversation
+/// layer's translucent fill over it, `overlay_tint` how much of a
+/// transient surface's fill stays over the blur behind it, and
+/// `overlay_radius` a flyout's and a dialog's corner.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Materials {
+    pub ground: Color,
+    pub surface: Color,
+    pub overlay_tint: f32,
+    pub overlay_radius: f32,
+}
+
 /// The four radii (top left, top right, bottom right, bottom left) each
 /// surface that has a corner set of its own draws with.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -229,6 +242,7 @@ pub struct Icons {
 #[derive(Debug, Clone)]
 pub struct Tokens {
     pub kit: Kit,
+    pub material: Materials,
     pub diff: DiffColors,
     pub syntax: SyntaxColors,
     pub colors: ExtraColors,

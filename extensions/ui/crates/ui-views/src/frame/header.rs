@@ -81,7 +81,10 @@ fn ready<S: 'static>(
 ) -> El {
     let k = &t.kit;
     let title = header.title.as_deref().unwrap_or(strings::UNTITLED);
-    let mut line = line.child(
+    // Why: the title arrives from the Home row that opened it (Fluent's
+    // connected animation, section 4.1).
+    let mut line = line.child(systemprompt_ui_components::motion::connected(
+        t,
         text(title.to_owned())
             .key(format!("header-title-{}", session.as_ref()))
             .role("heading")
@@ -93,16 +96,18 @@ fn ready<S: 'static>(
             .min_w(t.layout.space.none)
             .truncate()
             .help_when_truncated(title),
-    );
+        "header",
+        session.as_ref(),
+    ));
     match header.run {
         RunPhase::Idle => {},
-        // Why: the native bar allows one running indicator per view and
-        // this dot is it: the sidebar row, a running tool and a streaming
-        // reply show their state still. Reduce Motion stills the loop.
+        // Why: the native bar allows one running indicator per view: the
+        // thinking shimmer (S1) where the signature moments run, and this
+        // dot's pulse where they do not. Reduce Motion stills the loop.
         RunPhase::Busy => {
             line = line.child(
                 StatusDot::new("run", Tone::Info, strings::RUNNING)
-                    .pulse(true)
+                    .pulse(!systemprompt_ui_components::effects::on())
                     .build(t),
             );
         },

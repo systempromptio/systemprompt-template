@@ -34,7 +34,7 @@ pub use finger::{
 
 use crate::theme::Tokens;
 use crate::theme::rune::{
-    Anim, Beat, Curve, El, LoopSpec, Sequence, Spring, Transition,
+    Anim, Beat, Curve, El, LoopSpec, Sequence, Spring, Transition, row,
 };
 
 fn enter(t: &Tokens, seconds: f32) -> Anim {
@@ -107,16 +107,23 @@ pub fn staggered(t: &Tokens, el: El, index: usize) -> El {
     entrance(t, el).enter_delay(delay)
 }
 
-// Why: Fluent's connected animation: the element that names a session
-// (its Home row's title, its tab, its header) flies from where it was to
-// where it lands on `slow`. `id` is the session's id, the same on every
-// element that names it; `place` tells the elements apart (`row`, `tab`,
-// `header`), and keys each as `session:<place>:<id>`.
+// Why: Fluent's connected animation: the title that names a session flies
+// from its Home row to the session's header on `slow` when the session
+// opens. `id` is the session's id, the same on both ends; `place` tells
+// the two apart (`row`, `header`). The title is wrapped, so it keeps its
+// own key, and the wrapper is keyed `session:<place>:<id>` for the tour.
+// Only one element per id is ever on screen, so the flight has one source
+// and one target (the tab's title stays where it is).
 #[must_use]
 pub fn connected(t: &Tokens, el: El, place: &str, id: &str) -> El {
-    el.key(format!("{CONNECTED}{place}:{id}"))
+    row()
+        .key(format!("{CONNECTED}{place}:{id}"))
         .matched(format!("{CONNECTED}{id}"))
         .matched_motion(enter(t, t.motion.slow))
+        .shrink()
+        .min_w(0.0)
+        .center_y()
+        .child(el)
 }
 
 /// The key prefix of every element a connected animation flies between;

@@ -5,7 +5,13 @@
 //! small top right) is the brand mark's, and a theme turns it back on for
 //! every surface by pointing its `surface` corner set at a notched one.
 //! Cards, toasts, the dialog and the palette use it. A popup's shadow is the
-//! toolkit's analytic one, which follows each corner's radius.
+//! toolkit's analytic one, which follows each corner's radius. Every corner
+//! is continuous (Fluent's, native bar N5).
+//!
+//! [`material`] is Fluent's material for what is not content: chrome sits
+//! on the window's own material, and a transient surface (a flyout, a
+//! dialog) is a tint over a blur of what lies behind it, opaque where the
+//! environment asks for less (`crate::environment`).
 
 mod path;
 mod wordmark;
@@ -143,6 +149,7 @@ pub fn shape(t: &Tokens, el: El, elevation: Elevation, notch: Notch) -> El {
     let radii = corners(t, notch);
     let edged = el
         .corners(radii)
+        .continuous_corners()
         .border(crate::layout::edge(t), k.c.border_base);
     k.elevate(edged, elevation.shadows(k))
 }
@@ -152,4 +159,81 @@ pub fn shape(t: &Tokens, el: El, elevation: Elevation, notch: Notch) -> El {
 #[must_use]
 pub fn fill(t: &Tokens, elevation: Elevation) -> Color {
     elevation.fill(&t.kit)
+}
+
+/// What kind of surface a [`material`] is: `Chrome` (the tab strip, Home's
+/// left column) sits on the window's material; `Flyout` (a menu, a
+/// popover, a tooltip, the palette) and `Dialog` (the model picker, the
+/// permission request) are transient surfaces.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Material {
+    Chrome,
+    Flyout,
+    Dialog,
+}
+
+// Why: the blur behind a transient surface is the space scale's large
+// step, one level for every surface, so two flyouts never read as two
+// materials.
+fn frosted(t: &Tokens, el: El, fill: Color) -> El {
+    el.backdrop_blur(t.layout.space.lg)
+        .fill(t.kit.alpha(fill, t.material.overlay_tint))
+}
+
+// Why: Fluent's material by surface kind. Chrome over a live window material
+// draws nothing of its own, so the material shows; without one it is the
+// flat fill. A transient surface frosts what lies behind it (Rune's
+// in-window blur over the Mica ground: the system's per-element Acrylic does
+// not draw, R9), with the overlay radius, a hairline edge and the overlay
+// shadow; under reduced transparency or on the CPU renderer it is the
+// opaque overlay fill.
+#[must_use]
+pub fn material(t: &Tokens, el: El, kind: Material) -> El {
+    let env = crate::environment::get();
+    match kind {
+        Material::Chrome => {
+            if env.material {
+                el.fill(t.material.ground)
+            } else {
+                el.fill(fill(t, Elevation::Flat))
+            }
+        }
+        Material::Flyout | Material::Dialog => {
+            let k = &t.kit;
+            let base = fill(t, Elevation::Overlay);
+            let skin = if env.translucent {
+                frosted(t, el, base)
+            } else {
+                el.fill(base)
+            };
+            let edged = skin
+                .radius(t.material.overlay_radius)
+                .continuous_corners()
+                .border(crate::layout::edge(t), k.c.border_base);
+            k.elevate(edged, Elevation::Overlay.shadows(k))
+        }
+    }
+}
+
+// Why: the conversation's layer: over a live material it is the faintly
+// tinted surface fill, otherwise the window ground it always was.
+#[must_use]
+pub fn content(t: &Tokens, el: El) -> El {
+    if crate::environment::get().material {
+        el.fill(t.material.surface)
+    } else {
+        el
+    }
+}
+
+// Why: what the window clears to: transparent over a live material, the
+// theme's ground otherwise (and under reduced transparency, when unfocused
+// and on the CPU renderer, Windows' own fallback).
+#[must_use]
+pub fn ground(t: &Tokens) -> Color {
+    if crate::environment::get().material {
+        t.material.ground
+    } else {
+        t.kit.c.bg_base
+    }
 }

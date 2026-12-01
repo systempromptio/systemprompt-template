@@ -1,4 +1,4 @@
-//! The permission request at Regular and Wide: a glass widget over the
+//! The permission request at Regular and Wide: an Acrylic dialog over the
 //! conversation, pinned above the composer. A warning glyph and its title,
 //! the reason the call gives, the exact path or command in mono, and on one
 //! row at the trailing edge Deny (quiet), Allow always and Allow once (the
@@ -10,7 +10,7 @@ use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::glyphs::TRIANGLE_ALERT;
 use systemprompt_ui_components::notice::InlineNotice;
 use systemprompt_ui_components::size_class::SizeClass;
-use systemprompt_ui_components::surface::{self, Elevation, Notch};
+use systemprompt_ui_components::surface::{self, Material};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, Tx, col, icon, row, text};
 use systemprompt_ui_components::typography::{self, TextRole};
@@ -18,7 +18,6 @@ use systemprompt_ui_components::typography::{self, TextRole};
 use super::{DockHost, strings};
 use crate::composer::INPUT_KEY;
 use crate::look;
-use crate::pickers::glass::glass;
 use crate::transcript::{ApprovalPhase, PendingApproval, RowRef, TranscriptIntent, explain};
 
 // Why: the card's own key scheme (docks/keys.rs), named in each tooltip.
@@ -230,7 +229,7 @@ fn status(t: &Tokens, size: SizeClass, phase: &ApprovalPhase) -> Option<El> {
 }
 
 // Why: `lines` are what the dock adds above (the count, the offline line)
-// and below (the queue) the request, inside the one glass surface.
+// and below (the queue) the request, inside the one Acrylic surface.
 pub(super) fn approval_widget<S: 'static>(
     t: &Tokens,
     a: &PendingApproval,
@@ -266,10 +265,5 @@ pub(super) fn approval_widget<S: 'static>(
         .children(status(t, size, &a.phase))
         .child(answer)
         .children(foot);
-    surface::shape(
-        t,
-        glass(t, body, Elevation::Raised),
-        Elevation::Overlay,
-        Notch::Large,
-    )
+    surface::material(t, body, Material::Dialog)
 }

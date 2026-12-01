@@ -8,6 +8,7 @@ use systemprompt_ui_views::pickers::{PickerItem, PickerList, model_items};
 
 pub(crate) fn models() -> Vec<ModelSpec> {
     let spec = |id: &str, name: &str, protocol, context, output| ModelSpec {
+        provider: None,
         id: id.to_owned(),
         name: name.to_owned(),
         protocol,

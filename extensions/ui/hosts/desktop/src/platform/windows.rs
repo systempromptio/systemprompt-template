@@ -41,16 +41,22 @@ pub(super) fn log_dir(identity: &Identity) -> Option<PathBuf> {
     Some(base.join("systemprompt").join(identity.display_name()).join("logs"))
 }
 
-// Why: spike (HARNESS_MATERIAL=mica|micaalt|acrylic|none): a transparent
-// window over a system backdrop, so the walk can capture each material.
+// Why: Fluent's window ground is Mica Alt (native bar N5): the window is
+// transparent over it and the view clears to transparent while Windows
+// draws it. `HARNESS_MATERIAL` (mica, micaalt, acrylic, none) picks another
+// for a walk, and the CPU renderer asks for none: Rune opens a transparent
+// window on the GPU whatever the renderer setting says.
 fn material<S: 'static>(app: App<S>) -> App<S> {
-    let backdrop = match std::env::var("HARNESS_MATERIAL").ok().as_deref().map(str::trim) {
+    let var = |name| std::env::var(name).ok();
+    let cpu = var("HARNESS_RENDERER").is_some_and(|v| v.trim().eq_ignore_ascii_case("cpu"));
+    let backdrop = match var("HARNESS_MATERIAL").as_deref().map(str::trim) {
+        _ if cpu => return app,
+        Some(v) if v.eq_ignore_ascii_case("none") => return app,
         Some(v) if v.eq_ignore_ascii_case("mica") => WindowBackdrop::Mica,
-        Some(v) if v.eq_ignore_ascii_case("micaalt") => WindowBackdrop::MicaAlt,
         Some(v) if v.eq_ignore_ascii_case("acrylic") => WindowBackdrop::Acrylic,
-        _ => return app,
+        _ => WindowBackdrop::MicaAlt,
     };
-    tracing::info!(?backdrop, "spike: the window draws over a system backdrop");
+    tracing::info!(?backdrop, "the window draws over a system material");
     app.window_options(WindowOptions {
         transparent: true,
         ..WindowOptions::default()

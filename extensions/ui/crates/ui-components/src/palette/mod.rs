@@ -242,6 +242,6 @@ impl<'a> CommandPalette<'a> {
             .padding(s.md)
             .center()
             .child(motion::still(panel));
-        layer.push(motion::overlay(t, centre));
+        layer.push(motion::flyout(t, centre));
     }
 }

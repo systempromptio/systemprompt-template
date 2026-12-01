@@ -3,6 +3,7 @@
 //! goes, the running dot. A press opens the session in its tab.
 
 use systemprompt_screens::sidebar::SessionEntry;
+use systemprompt_ui_components::motion;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, el, row, text};
 use systemprompt_ui_components::typography::TextRole;
@@ -33,7 +34,8 @@ pub(super) fn session<S: 'static>(
         .radius(t.layout.control_radius)
         .hover_fill(k.c.hover)
         .child(badge(t, project, size))
-        .child(
+        .child(motion::connected(
+            t,
             text(title.to_owned())
                 .key("title")
                 .font(TextRole::BodyStrong.style(t, size))
@@ -43,7 +45,9 @@ pub(super) fn session<S: 'static>(
                 .truncate()
                 .help_when_truncated(title)
                 .a11y_hidden(),
-        );
+            "row",
+            entry.id.as_ref(),
+        ));
     if let Some(name) = project {
         root = root.child(
             text(name.to_owned())

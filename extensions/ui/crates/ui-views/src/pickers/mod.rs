@@ -2,7 +2,7 @@
 //! project, a session, a file to mention and a slash command. Each is the
 //! command palette's panel on the overlay elevation, anchored to the
 //! control that opened it (the search field) at Regular and Wide and a
-//! bottom sheet at Compact; the model picker is a centred glass modal over
+//! bottom sheet at Compact; the model picker is a centred Acrylic dialog over
 //! a scrim at Regular and Wide, with a head, its models grouped and a
 //! detail column beside them, ranked by the
 //! kit's subsequence ranking with the matched characters emphasised,
@@ -18,7 +18,6 @@
 
 mod bindings;
 mod body;
-pub mod glass;
 mod head;
 mod items;
 mod rank;

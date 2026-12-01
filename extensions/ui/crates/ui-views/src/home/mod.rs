@@ -12,6 +12,7 @@ use systemprompt_screens::sidebar::{DayBucket, SidebarModel, SidebarRow};
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
+use systemprompt_ui_components::motion;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, ScrollSpec, col, el, row, text};
 use systemprompt_ui_components::theme::rune_kit::{ScrollBar, ScrollBarStyle};
@@ -200,11 +201,16 @@ fn list<S: 'static>(
     let k = &t.kit;
     let s = &t.layout.space;
     let mut days: Vec<(DayBucket, Vec<El>)> = Vec::new();
+    // Why: Fluent's list entrance: on the list's first showing the rows
+    // enter 20 ms apart, at most eight (section 4.1); a row already shown
+    // stays mounted under its key and never enters again.
+    let mut index = 0;
     for entry in rows {
         match entry {
             SidebarRow::Header(day) => days.push((*day, Vec::new())),
             SidebarRow::Session(session) if session.depth == 0 => {
-                let el = row::session(t, session, project, size, send);
+                let el = motion::staggered(t, row::session(t, session, project, size, send), index);
+                index += 1;
                 match days.last_mut() {
                     Some((_, list)) => list.push(el),
                     None => days.push((DayBucket::Today, vec![el])),

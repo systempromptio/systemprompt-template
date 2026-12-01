@@ -159,19 +159,17 @@ impl Dialog {
             .padding(s.md)
             .center()
             .child(motion::still(panel));
-        layer.push(motion::overlay(t, centre));
+        layer.push(motion::dialog(t, centre));
     }
 }
 
 // Why: an overlay panel (a dialog, the palette, a toast) is the one quiet
 // surface: the small radius, a hairline edge and the overlay shadow. The
 // notched corner is the brand mark's alone (N5).
+// Why: a dialog, the palette and a toast are transient surfaces: Fluent's
+// Acrylic, the overlay radius and the overlay shadow (surface::material).
 pub(crate) fn shape(t: &Tokens, el: El) -> El {
-    let k = &t.kit;
-    let edged = el
-        .radius(k.radius.md)
-        .border(crate::layout::edge(t), k.c.border_base);
-    k.elevate(edged, &k.elevation.overlay)
+    crate::surface::material(t, el, crate::surface::Material::Dialog)
 }
 
 fn header(t: &Tokens, d: &Dialog, press: Option<Attach<El>>) -> El {

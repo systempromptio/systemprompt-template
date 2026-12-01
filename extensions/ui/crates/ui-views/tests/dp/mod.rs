@@ -53,6 +53,7 @@ pub struct DpHost {
 
 pub fn models() -> Vec<ModelSpec> {
     let spec = |id: &str, name: &str, context: u32, output: u32| ModelSpec {
+        provider: None,
         id: id.to_owned(),
         name: name.to_owned(),
         protocol: Protocol::Messages,

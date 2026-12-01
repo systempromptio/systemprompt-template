@@ -37,6 +37,10 @@ systemprompt-harness-brand = { workspace = true }
 # Why: the system's folder dialog, for choosing the project. The views
 # re-export Rune; the host names it only to turn this feature on.
 rune = { workspace = true, features = ["native-file-dialog"] }
+# Why: the signature moments (native bar 4.2) are rune-fx layers the host's
+# compositor paints into the views' effect slots.
+rune-fx = { workspace = true }
+wgpu = { workspace = true }
 
 chrono = { workspace = true }
 dirs = { workspace = true }
@@ -58,9 +62,6 @@ uuid = { workspace = true }
 [target.'cfg(target_os = "linux")'.dependencies]
 systemprompt-device = { workspace = true, features = ["secret-service"] }
 
-# Why: spike: per-element Acrylic (`El::system_material`) on Windows 11.
-[target.'cfg(target_os = "windows")'.dependencies]
-rune = { workspace = true, features = ["windows-system-material"] }
 
 [build-dependencies]
 embed-resource = { workspace = true }

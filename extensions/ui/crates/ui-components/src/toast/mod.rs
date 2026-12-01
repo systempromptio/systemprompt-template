@@ -141,7 +141,7 @@ impl Toast {
                     .children(actions),
             );
         }
-        crate::motion::overlay(t, crate::dialog::shape(t, root))
+        crate::motion::flyout(t, crate::dialog::shape(t, root))
     }
 }
 

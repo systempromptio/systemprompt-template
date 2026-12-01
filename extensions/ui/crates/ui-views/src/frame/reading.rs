@@ -23,7 +23,7 @@ pub(super) fn measure(t: &Tokens, wide: bool) -> f32 {
 
 // Why: a phone's reading column keeps at least 16 pt from the screen's
 // edges whatever spacing step the brand declares (Graphite's md is 8 pt),
-// so text never runs to the glass.
+// so text never runs to the material.
 const PHONE_GUTTER: f32 = 16.0;
 
 pub(super) fn phone_gutter(t: &Tokens) -> f32 {

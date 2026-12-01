@@ -83,7 +83,19 @@ fn list<S: 'static>(
             move |s: &S, i| {
                 Cow::Borrowed(read(s).rows.rows.get(i).map_or("", |row| row.key.as_str()))
             },
-            move |s: &S, i| entry::row(t, read(s), i, size, send),
+            // Why: a new message (the person's, or a reply's first part)
+            // rises 4 pt as it fades in, once (section 4.1); only the last
+            // row can be new, and what streams into it afterwards does not
+            // move.
+            move |s: &S, i| {
+                let state = read(s);
+                let row = entry::row(t, state, i, size, send);
+                if i + 1 == state.rows.len() {
+                    systemprompt_ui_components::motion::entrance(t, row)
+                } else {
+                    row
+                }
+            },
         )
         .virtual_rows_version(state.rows.version);
     let viewport = col()
@@ -117,12 +129,15 @@ fn list<S: 'static>(
 // with a row's own spacing, so the first part takes its place in line.
 fn pending(t: &Tokens, size: SizeClass) -> El {
     let s = &t.layout.space;
-    col()
-        .key("reply-pending-row")
-        .w_full()
-        .pt(s.sm)
-        .pb(s.md)
-        .child(message::pending(t, size))
+    systemprompt_ui_components::motion::entrance(
+        t,
+        col()
+            .key("reply-pending-row")
+            .w_full()
+            .pt(s.sm)
+            .pb(s.md)
+            .child(message::pending(t, size)),
+    )
 }
 
 fn new_below<S: 'static>(

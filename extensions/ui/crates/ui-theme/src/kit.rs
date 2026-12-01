@@ -12,11 +12,12 @@ use systemprompt_theme::{
     TextRole, Tone, TypeStep, WeightStep,
 };
 
-use crate::ext::{Headings, Icons, Motion, Tokens};
+use crate::ext::{Headings, Icons, Materials, Motion, Tokens};
 use crate::fixed::{
-    ACCELERATE, CONTROL_RADIUS, DECELERATE, DIALOG_FROM, DIM_FALLOFF, DRAWER, DRIFT,
-    EMPHASIS, FAST, FLYOUT_RISE, KEYBOARD, LANDING, LAYOUT, MESSAGE_RISE, NAV, NORMAL, OVERLAY_IN,
-    OVERLAY_OUT, RELEASE_LOOKAHEAD, SHEET, SLOW, STAGGER_MAX, STAGGER_STEP,
+    ACCELERATE, CONTROL_RADIUS, DECELERATE, DIALOG_FROM, DIM_FALLOFF, DRAWER, DRIFT, EMPHASIS,
+    FAST, FLYOUT_RISE, KEYBOARD, LANDING, LAYOUT, MATERIAL_OVERLAY_DARK, MATERIAL_OVERLAY_LIGHT,
+    MATERIAL_SURFACE_DARK, MATERIAL_SURFACE_LIGHT, MESSAGE_RISE, NAV, NORMAL, OVERLAY_IN,
+    OVERLAY_OUT, OVERLAY_RADIUS, RELEASE_LOOKAHEAD, SHEET, SLOW, STAGGER_MAX, STAGGER_STEP,
     TOAST_TIMEOUT,
 };
 use crate::kit_groups::{density, diff, extra_colors, layout, shapes, syntax};
@@ -47,8 +48,10 @@ pub(crate) fn build(r: &Reader<'_>, families: Families, dark: bool) -> Tokens {
         metrics: Metrics::default(),
     };
     kit.metrics = metrics(r, &kit);
+    let material = materials(&kit);
     Tokens {
         kit,
+        material,
         diff: diff(r),
         syntax: syntax(r),
         colors: extra_colors(r),
@@ -244,6 +247,20 @@ fn radius(r: &Reader<'_>) -> Radius {
         md: r.radius(RadiusStep::Md),
         lg: r.radius(RadiusStep::Lg),
         xl: r.radius(RadiusStep::Xl),
+    }
+}
+
+fn materials(kit: &Kit) -> Materials {
+    let (surface, overlay) = if kit.dark {
+        (MATERIAL_SURFACE_DARK, MATERIAL_OVERLAY_DARK)
+    } else {
+        (MATERIAL_SURFACE_LIGHT, MATERIAL_OVERLAY_LIGHT)
+    };
+    Materials {
+        ground: Color::TRANSPARENT,
+        surface: kit.c.bg_base.alpha(surface),
+        overlay_tint: overlay,
+        overlay_radius: OVERLAY_RADIUS,
     }
 }
 
