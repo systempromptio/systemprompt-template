@@ -6028,6 +6028,7 @@ name = "systemprompt-ui-views"
 version = "0.87.0"
 dependencies = [
  "chrono",
+ "serde_json",
  "systemprompt-mobile",
  "systemprompt-screens",
  "systemprompt-ui-components",

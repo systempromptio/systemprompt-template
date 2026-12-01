@@ -11,7 +11,7 @@ use systemprompt_ui_views::frame::{
     BarExtras, FrameIntent, HeaderLayers, LayerTab, titlebar_updating,
 };
 
-use crate::common::{BRAND, DESKTOP, Host, Run, apply, find, has, run, status, width};
+use crate::common::{BRAND, DESKTOP, Host, Run, apply, checked, find, has, run, status, width};
 
 const SIDE: f32 = 260.0;
 const PANE: f32 = 420.0;
@@ -61,7 +61,12 @@ fn bar(host: &Host, layers: Option<(HeaderLayers, HeaderLayers)>) -> El {
         host.size,
         apply,
     );
-    col().key("root").w_full().h_full().child(top).children(layer)
+    col()
+        .key("root")
+        .w_full()
+        .h_full()
+        .child(top)
+        .children(layer)
 }
 
 fn zoned(host: &Host, _: &mut Cx<Host>) -> El {
@@ -104,8 +109,16 @@ fn the_zones_line_up_with_docked_columns() {
     let trail = find(&rt, "bar-trail");
     let side = fit.sidebar.taken();
     assert!((width(&lead) - side).abs() < 0.5, "lead {:?}", lead.rect);
-    assert!((centre.rect[0] - side).abs() < 0.5, "centre {:?}", centre.rect);
-    assert!((width(&centre) - fit.chat).abs() < 0.5, "centre {:?}", centre.rect);
+    assert!(
+        (centre.rect[0] - side).abs() < 0.5,
+        "centre {:?}",
+        centre.rect
+    );
+    assert!(
+        (width(&centre) - fit.chat).abs() < 0.5,
+        "centre {:?}",
+        centre.rect
+    );
     assert!(
         (trail.rect[0] - (side + fit.chat)).abs() < 0.5,
         "the trail starts at the pane's edge: {:?}",
@@ -115,7 +128,10 @@ fn the_zones_line_up_with_docked_columns() {
         assert!(find(&rt, key).rect[0] < side, "{key} is over the sidebar");
     }
     for key in ["open-palette", "sync", "toggle-pane"] {
-        assert!(find(&rt, key).rect[0] >= trail.rect[0] - 0.5, "{key} is over the pane");
+        assert!(
+            find(&rt, key).rect[0] >= trail.rect[0] - 0.5,
+            "{key} is over the pane"
+        );
     }
 }
 
@@ -130,22 +146,26 @@ fn closed_sides_shrink_their_zones_to_their_controls() {
         find(&rt, "bar-centre").rect[0] <= lead.rect[0] + width(&lead) + 0.5,
         "the centre follows the lead's controls"
     );
-    assert!(has(&rt, "stand-in-header"), "the session header fills the centre");
+    assert!(
+        has(&rt, "stand-in-header"),
+        "the session header fills the centre"
+    );
 }
 
 #[test]
 fn the_layers_take_the_centre_and_lead_the_trail() {
     let mut rt = run(host(true, true), layered, DESKTOP);
-    assert!(!has(&rt, "stand-in-header"), "the page's layer replaces the header");
     assert!(
-        find(&rt, "page-layers").rect[0] >= find(&rt, "bar-centre").rect[0] - 0.5
+        !has(&rt, "stand-in-header"),
+        "the page's layer replaces the header"
     );
+    assert!(find(&rt, "page-layers").rect[0] >= find(&rt, "bar-centre").rect[0] - 0.5);
     let trail = find(&rt, "bar-trail");
     let tabs = find(&rt, "pane-layers");
     assert!(tabs.rect[0] >= trail.rect[0] - 0.5);
     assert!(tabs.rect[0] < find(&rt, "open-palette").rect[0]);
-    assert_eq!(find(&rt, "layer-settings.general").checked, Some(true));
-    assert_eq!(find(&rt, "layer-settings.account").checked, Some(false));
+    assert_eq!(checked(&rt, "layer-settings.general"), Some(true));
+    assert_eq!(checked(&rt, "layer-settings.account"), Some(false));
     assert_eq!(
         find(&rt, "layer-pane.inbox").label.as_deref(),
         Some("Inbox, 3")

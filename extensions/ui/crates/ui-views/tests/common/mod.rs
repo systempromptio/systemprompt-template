@@ -526,3 +526,32 @@ pub const FAILED: SyncLine = SyncLine::Failed {
     kind: SyncFailure::Unreachable,
     ago: Ago::JustNow,
 };
+
+// Whether the node keyed `key` in the accessibility tree is checked:
+// `None` when it carries neither state.
+pub fn checked(rt: &Runtime<Host>, key: &str) -> Option<bool> {
+    fn node<'a>(v: &'a serde_json::Value, key: &str) -> Option<&'a serde_json::Value> {
+        if v.get("key").and_then(serde_json::Value::as_str) == Some(key) {
+            return Some(v);
+        }
+        v.get("children")?
+            .as_array()?
+            .iter()
+            .find_map(|c| node(c, key))
+    }
+    let tree = rt.accessibility_json();
+    let states = node(&tree, key)
+        .unwrap_or_else(|| panic!("no node keyed {key}"))
+        .get("states")
+        .and_then(serde_json::Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    let has = |s: &str| states.iter().any(|v| v.as_str() == Some(s));
+    if has("checked") {
+        Some(true)
+    } else if has("unchecked") {
+        Some(false)
+    } else {
+        None
+    }
+}

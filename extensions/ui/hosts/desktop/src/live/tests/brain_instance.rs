@@ -78,8 +78,7 @@ pub(super) async fn session(instance: &ScriptedInstance) -> Jwt {
         .bytes()
         .await
         .unwrap_or_else(|e| panic!("{e}"));
-    let body: serde_json::Value =
-        serde_json::from_slice(&answer).unwrap_or_else(|e| panic!("{e}"));
+    let body: serde_json::Value = serde_json::from_slice(&answer).unwrap_or_else(|e| panic!("{e}"));
     let token = body["token"].as_str().unwrap_or_else(|| panic!("{body}"));
     Jwt::new(token).unwrap_or_else(|e| panic!("{e}"))
 }
@@ -98,7 +97,8 @@ fn rig(builder: ScriptedInstanceBuilder) -> Rig {
         let instance = builder.start().await.unwrap_or_else(|e| panic!("{e}"));
         let jwt = session(&instance).await;
         let http = HttpClient::new("harness-brain-tests/0.0.0").unwrap_or_else(|e| panic!("{e}"));
-        let account = SpClient::new(instance.base_url(), http.clone()).unwrap_or_else(|e| panic!("{e}"));
+        let account =
+            SpClient::new(instance.base_url(), http.clone()).unwrap_or_else(|e| panic!("{e}"));
         let service = BrainService::new(http.clone());
         service.attach(BrainClient::new(
             &account,
@@ -192,22 +192,30 @@ fn a_brain_the_instance_reports_off_is_disabled_with_its_reason() {
 
 #[test]
 fn accepting_and_rejecting_decide_real_proposals_and_the_queue_follows() {
-    let rig = rig(
-        ScriptedInstance::builder()
-            .brain_proposal("Acme invoices quarterly")
-            .brain_proposal("Acme pays by card"),
-    );
+    let rig = rig(ScriptedInstance::builder()
+        .brain_proposal("Acme invoices quarterly")
+        .brain_proposal("Acme pays by card"));
     assert_eq!(rig.service.status(), BrainStatus::Enabled);
     let mut app = admitted(&rig);
     assert_eq!(app.brain.inbox.open_count(), 2);
 
-    brain::intent(&mut app, BrainIntent::Accept(first_card(&app)));
+    let card = first_card(&app);
+    brain::intent(&mut app, BrainIntent::Accept(card));
     rig.drain(&mut app);
-    assert_eq!(app.brain.inbox.open_count(), 1, "the accepted one left the queue");
+    assert_eq!(
+        app.brain.inbox.open_count(),
+        1,
+        "the accepted one left the queue"
+    );
 
-    brain::intent(&mut app, BrainIntent::Reject(first_card(&app)));
+    let card = first_card(&app);
+    brain::intent(&mut app, BrainIntent::Reject(card));
     rig.drain(&mut app);
-    assert_eq!(app.brain.inbox.open_count(), 0, "the rejected one left the queue");
+    assert_eq!(
+        app.brain.inbox.open_count(),
+        0,
+        "the rejected one left the queue"
+    );
     assert_eq!(brain::entry(&app).and_then(|d| d.count), None);
 
     let decided: Vec<_> = rig
