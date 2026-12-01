@@ -39,9 +39,11 @@
 #   walk.ps1 -Exe harness.exe -DataRoot DIR -Out DIR -Script steps\10-home.json
 #            [-Workspace DIR] [-Size 1200x800] [-Theme dark|light]
 #            [-Renderer cpu|gpu|auto] [-Material mica|micaalt|acrylic|none] [-OnScreen]
-#            [-ReduceTransparency]
+#            [-ReduceTransparency] [-ReduceMotion]
 # -ReduceTransparency starts the copy with RUNE_REDUCE_TRANSPARENCY=1, which
 # Rune reads as the system's Reduce Transparency for that process alone.
+# -ReduceMotion starts the copy with HARNESS_REDUCE_MOTION=1, which the
+# window reads once at start and holds over the system's Reduce Motion.
 # -OnScreen raises the copy to the front and reads its frames from the
 # screen region it covers: DWM materials (Mica, Acrylic) are drawn only for
 # the foreground window and are not in what PrintWindow returns.
@@ -59,7 +61,8 @@ param(
     [string]$Material = "",
     [string]$Login = "",
     [switch]$OnScreen,
-    [switch]$ReduceTransparency
+    [switch]$ReduceTransparency,
+    [switch]$ReduceMotion
 )
 $ErrorActionPreference = "Stop"
 
@@ -127,6 +130,7 @@ $env:HARNESS_LOG = "debug"
 if ($Renderer) { $env:HARNESS_RENDERER = $Renderer } else { Remove-Item Env:HARNESS_RENDERER -ErrorAction SilentlyContinue }
 if ($Material) { $env:HARNESS_MATERIAL = $Material } else { Remove-Item Env:HARNESS_MATERIAL -ErrorAction SilentlyContinue }
 if ($ReduceTransparency) { $env:RUNE_REDUCE_TRANSPARENCY = "1" } else { Remove-Item Env:RUNE_REDUCE_TRANSPARENCY -ErrorAction SilentlyContinue }
+if ($ReduceMotion) { $env:HARNESS_REDUCE_MOTION = "1" } else { Remove-Item Env:HARNESS_REDUCE_MOTION -ErrorAction SilentlyContinue }
 $started = Get-Date
 $p = Start-Process -FilePath $Exe -ArgumentList $list -RedirectStandardOutput $stdoutFile -RedirectStandardError $stderrFile -PassThru
 function Note([string]$line) {

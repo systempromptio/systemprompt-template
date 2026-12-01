@@ -51,6 +51,7 @@ session alone.
 | `--renderer cpu\|gpu\|auto` | `HARNESS_RENDERER`; `cpu` walks the CPU renderer |
 | `--material mica\|micaalt\|acrylic\|none` | `HARNESS_MATERIAL`, the window's backdrop |
 | `--reduce-transparency` | `RUNE_REDUCE_TRANSPARENCY=1` for the copy alone, read by Rune as the system's Reduce Transparency |
+| `--reduce-motion` | `HARNESS_REDUCE_MOTION=1` for the copy alone, read once at start and held over the system's Reduce Motion |
 | `--on-screen` | raises the copy and reads the screen, where DWM materials are drawn |
 | `--tag NAME` | captures under `captures/<commit>-NAME` so variants sit side by side |
 
@@ -59,6 +60,7 @@ The accessibility variants of Home, each beside the plain walk:
 ```
 scripts/harness/walk/walk.sh --no-build --steps 10-home --renderer cpu --tag cpu
 scripts/harness/walk/walk.sh --no-build --steps 10-home --reduce-transparency --on-screen --tag clear
+scripts/harness/walk/walk.sh --no-build --steps 10-home --reduce-motion --tag calm
 ```
 
 Reduced motion has no variant: neither Rune nor the host reads an override for it, only the

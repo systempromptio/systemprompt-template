@@ -25,6 +25,7 @@ use super::rules::{RulesEffect, RulesEvent};
 use super::settings_agents::{CatalogEffect, CatalogEvent};
 use super::settings_servers::{ServersEffect, ServersEvent};
 use super::attachments::{ComposerEffect, ComposerEvent};
+use super::edits::{EditsEffect, EditsEvent};
 
 use super::Prefs;
 
@@ -56,6 +57,8 @@ pub struct Outgoing {
 
 #[derive(Debug, Clone)]
 pub enum Effect {
+    // Why: the open session's changed files, revert, restore and rename.
+    Edits(EditsEffect),
     // Why: the composer's files, paste and lists.
     Composer(ComposerEffect),
     // Why: the notifications inbox's reads and marks.
@@ -119,6 +122,7 @@ pub enum Effect {
 
 #[derive(Debug, Clone)]
 pub enum Event {
+    Edits(EditsEvent),
     Composer(ComposerEvent),
     Notifications(NoticeEvent),
     Brain(BrainEvent),

@@ -22,6 +22,7 @@ impl LiveApp {
             Event::Servers(heard) => self.on_servers(heard),
             Event::Catalog(heard) => self.on_catalog(heard),
             Event::Composer(heard) => self.on_composer(heard),
+            Event::Edits(heard) => self.on_edits(heard),
             Event::SyncWaitElapsed(round) => self.sync_wait_elapsed(round),
             Event::Accounts(snapshot) => self.on_accounts(snapshot),
             Event::Sync(status) => {
@@ -179,6 +180,8 @@ impl LiveApp {
                 self.dock_pending();
                 self.dock_questions();
                 self.rebuild();
+                self.follow_changes();
+                self.resolve_revert_link();
             },
             Err(cause) => {
                 open.reading = false;

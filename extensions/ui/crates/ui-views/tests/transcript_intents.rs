@@ -132,3 +132,42 @@ fn copy_asks_for_the_message_by_its_id_and_reads_copied() {
         assert_eq!(h.transcript.copied.as_deref(), Some(message.as_str()));
     });
 }
+
+// A settled message from the person also offers Revert to here, asked for
+// by the message's id; a reply offers none, and nothing does while a run
+// goes, which the engine would refuse.
+#[test]
+fn revert_to_here_asks_for_the_person_s_message_by_its_id() {
+    let mut state = fixture::ready();
+    state.message_actions = true;
+    let message = state
+        .rows
+        .rows
+        .iter()
+        .find(|r| matches!(r.kind, RowKind::User { .. }))
+        .map(|r| r.key.clone())
+        .unwrap_or_else(|| panic!("the fixture has no message from the person"));
+    let reply = state.rows.rows.iter().find_map(|r| match &r.kind {
+        RowKind::Assistant { message, .. } => Some(message.clone()),
+        _ => None,
+    });
+    let mut busy = state.clone();
+    busy.busy = true;
+    let mut host = SessionHost::sized(BRAND, false, DESKTOP);
+    host.transcript = state;
+    let mut rt = run_at(host, DESKTOP);
+    let revert = format!("revert-{message}");
+    assert!(has(&rt, &revert), "a settled message from the person draws no Revert to here");
+    if let Some(reply) = reply {
+        assert!(!has(&rt, &format!("revert-{reply}")), "a reply offers a revert");
+    }
+    Run::tap(&mut rt, &revert);
+    rt.frame(1.0 / 60.0);
+    rt.update(move |h, _| {
+        assert_eq!(h.t_intents, [TranscriptIntent::RevertTo(RowRef(message.clone()))]);
+    });
+    let mut host = SessionHost::sized(BRAND, false, DESKTOP);
+    host.transcript = busy;
+    let rt = run_at(host, DESKTOP);
+    assert!(!has(&rt, &revert), "a running session offers a revert");
+}

@@ -207,7 +207,8 @@ pub(super) fn answer(shell: &mut PhoneShell, intent: TranscriptIntent) {
         | TranscriptIntent::Retry(_)
         | TranscriptIntent::JumpToEnd
         | TranscriptIntent::LoadEarlier
-        | TranscriptIntent::CopyMessage(_) => {},
+        | TranscriptIntent::CopyMessage(_)
+        | TranscriptIntent::RevertTo(_) => {},
     }
 }
 

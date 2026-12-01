@@ -11,14 +11,19 @@
 mod account_menu;
 mod app_menu;
 mod badge;
+mod changes;
 mod commands;
 mod details;
+mod diff_page;
 mod drawer;
+mod edit_strings;
 mod header;
 mod header_extras;
 mod inspector;
 mod layout;
 mod reading;
+mod rename;
+mod revert;
 mod session_menu;
 mod sidebar;
 mod status;
@@ -32,10 +37,14 @@ pub use commands::{
     FrameCommand, destination_entries, frame_commands, frame_key, frame_key_with, palette_entries,
 };
 pub use account_menu::AccountMenu;
+pub use changes::{ChangedFile, details_panel_with};
 pub use details::{DetailFacts, details_panel};
+pub use diff_page::{DiffHost, DiffPage, DiffRow, MAX_LINES, diff_page};
 pub use drawer::DrawerAccess;
 pub use header::{HeaderParts, session_header};
 pub use header_extras::{HeaderExtras, session_header_with};
+pub use rename::rename_dialog;
+pub use revert::{revert_dialog, reverted_strip};
 pub use session_menu::{
     MenuPlace, SessionMenu, SessionMenuAccess, SessionMenuAction, delete_dialog,
 };
@@ -88,6 +97,17 @@ pub enum FrameIntent {
     SessionAction(SessionId, SessionMenuAction),
     ConfirmDelete,
     CancelDelete,
+    // Why: a changed file's diff by its path, Back from it, and one of its
+    // folded unchanged runs opened.
+    OpenChange(String),
+    CloseChange,
+    ExpandFold(usize),
+    ConfirmRevert,
+    CancelRevert,
+    // Why: Restore on the reverted strip.
+    Unrevert,
+    ConfirmRename,
+    CancelRename,
 }
 
 impl FrameIntent {
@@ -118,6 +138,14 @@ impl FrameIntent {
             Self::SessionAction(..) => "SessionAction",
             Self::ConfirmDelete => "ConfirmDelete",
             Self::CancelDelete => "CancelDelete",
+            Self::OpenChange(_) => "OpenChange",
+            Self::CloseChange => "CloseChange",
+            Self::ExpandFold(_) => "ExpandFold",
+            Self::ConfirmRevert => "ConfirmRevert",
+            Self::CancelRevert => "CancelRevert",
+            Self::Unrevert => "Unrevert",
+            Self::ConfirmRename => "ConfirmRename",
+            Self::CancelRename => "CancelRename",
         }
     }
 }

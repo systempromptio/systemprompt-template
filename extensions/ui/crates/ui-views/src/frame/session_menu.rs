@@ -1,6 +1,6 @@
 //! The session menu on a session's row, its header and its tab: the kit's
 //! menu, anchored to its trigger and kept inside the window (N8), with
-//! Compact and Delete, and on a tab Close and Close others above them.
+//! Rename, Compact and Delete, and on a tab Close and Close others above them.
 //! Delete asks first in the kit's dialog, naming the session; the host
 //! holds which menu is open and which session waits on the confirmation.
 
@@ -14,11 +14,12 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::El;
 
 use super::titlebar::{control_size, sized};
-use super::{Dispatch, FrameIntent, SizeClass, strings};
+use super::{Dispatch, FrameIntent, SizeClass, edit_strings, strings};
 
 /// What a session menu asks of the host for one session.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SessionMenuAction {
+    Rename,
     Compact,
     Delete,
 }
@@ -132,6 +133,7 @@ pub(crate) fn session_menu_at<S: 'static>(
         built = built.separator(format!("{key}-lead-end"));
     }
     built
+        .item(menu_choice(format!("{key}-rename"), edit_strings::MENU_RENAME, ask(SessionMenuAction::Rename), access, send))
         .item(menu_choice(format!("{key}-compact"), strings::MENU_COMPACT, ask(SessionMenuAction::Compact), access, send))
         .separator(format!("{key}-end"))
         .item(

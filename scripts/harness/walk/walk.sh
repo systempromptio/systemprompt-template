@@ -12,6 +12,7 @@
 #   scripts/harness/walk/walk.sh [--no-build] [--steps "10-home ..."] [--theme dark|light]
 #                                [--renderer cpu|gpu|auto] [--material mica|micaalt|acrylic|none]
 #                                [--tag NAME] [--on-screen] [--reduce-transparency]
+#                                [--reduce-motion]
 # Environment: HARNESS_WALK_WIN (default /mnt/c/Users/ejb50/harness-evidence),
 # HARNESS_WALK_INSTANCE (default http://localhost:8080), HARNESS_WALK_PROFILE
 # (default full), HARNESS_WALK_ADMIN (a user id; default the instance's first admin).
@@ -30,6 +31,7 @@ material=""
 tag=""
 onscreen=""
 clear=""
+calm=""
 while [ "$#" -gt 0 ]; do
     case "$1" in
         --no-build) build=0; shift ;;
@@ -40,6 +42,7 @@ while [ "$#" -gt 0 ]; do
         --tag) tag="$2"; shift 2 ;;
         --on-screen) onscreen="-OnScreen"; shift ;;
         --reduce-transparency) clear="-ReduceTransparency"; shift ;;
+        --reduce-motion) calm="-ReduceMotion"; shift ;;
         *) echo "walk.sh: unknown argument '$1'" >&2; exit 2 ;;
     esac
 done
@@ -185,6 +188,7 @@ for step in $steps; do
     [ -z "$material" ] || args+=(-Material "$material")
     [ -z "$onscreen" ] || args+=("$onscreen")
     [ -z "$clear" ] || args+=("$clear")
+    [ -z "$calm" ] || args+=("$calm")
     pwsh "${args[@]}" || failed=$((failed + 1))
     tr -d '\r' <"$captures/$step/events.txt" 2>/dev/null | sed 's/^/    /' || true
     guard

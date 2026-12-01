@@ -67,7 +67,8 @@ fn on_transcript(shell: &mut PhoneShell, intent: TranscriptIntent) {
         | TranscriptIntent::CancelAlways(_)
         | TranscriptIntent::ApproveAlways(_)
         | TranscriptIntent::LoadEarlier
-        | TranscriptIntent::CopyMessage(_) => {},
+        | TranscriptIntent::CopyMessage(_)
+        | TranscriptIntent::RevertTo(_) => {},
     }
 }
 

@@ -164,25 +164,8 @@ fn search(app: &LiveApp, t: &'static Tokens) -> El {
         .key("search-field")
 }
 
-// Why: what this frame can afford (native bar N5, section 4.2): the window
-// material only while Windows draws it (the backdrop accepted and the window
-// focused) and nothing asks for less; the signature moments only off reduced
-// motion, reduced transparency and the CPU renderer. Rune reports no battery
-// saver, so that switch waits on it.
-fn environment(cx: &Cx<LiveApp>) {
-    use systemprompt_ui_views::components::environment::{self, Environment};
-    use systemprompt_ui_views::components::theme::rune::RendererKind;
-    environment::set(Environment::from_system(
-        cx.window_backdrop().is_active(),
-        crate::platform::window_focused(),
-        cx.is_reduced_motion(),
-        cx.system_reduced_transparency(),
-        cx.renderer_kind() == RendererKind::Cpu,
-    ));
-}
-
 pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
-    environment(cx);
+    super::motion::environment(cx);
     crate::platform::show_tray(app.tray_status());
     let t = current().tokens(app.dark(cx.system_dark()));
     let width = cx
@@ -235,6 +218,7 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
     let entries = palette::entries(app, parts.offers, &listed);
     palette::layer(app, t, &entries, &mut layer);
     super::session_menu::delete_confirmation(app, t, &mut layer);
+    super::edits::view::dialogs(app, t, &mut layer);
     layer.extend(super::toasts::region(app, t));
     let events = FrameEvents {
         send: intents::frame,

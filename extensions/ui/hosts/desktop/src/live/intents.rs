@@ -50,6 +50,14 @@ pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
         FrameIntent::SessionAction(id, action) => app.session_action(id, action.into()),
         FrameIntent::ConfirmDelete => app.confirm_delete(),
         FrameIntent::CancelDelete => app.cancel_delete(),
+        FrameIntent::OpenChange(path) => app.open_change(&path),
+        FrameIntent::CloseChange => app.close_change(),
+        FrameIntent::ExpandFold(fold) => app.expand_fold(fold),
+        FrameIntent::ConfirmRevert => app.confirm_revert(),
+        FrameIntent::CancelRevert => app.cancel_revert(),
+        FrameIntent::Unrevert => app.unrevert(),
+        FrameIntent::ConfirmRename => app.confirm_rename(),
+        FrameIntent::CancelRename => app.cancel_rename(),
         FrameIntent::NextTab => app.step_tab(true),
         FrameIntent::PreviousTab => app.step_tab(false),
         FrameIntent::OpenHome => app.page = Page::Home,
@@ -174,6 +182,9 @@ pub fn transcript(app: &mut LiveApp, intent: TranscriptIntent) {
             },
             None => app.transcript.copied = None,
         }
+    }
+    if let TranscriptIntent::RevertTo(RowRef(message)) = &intent {
+        app.ask_revert(message);
     }
     if intent == TranscriptIntent::RetryLoad
         && let Some(id) = app.current().cloned()

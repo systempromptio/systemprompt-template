@@ -28,11 +28,12 @@ fn is_tool(state: &TranscriptState, i: Option<usize>) -> bool {
 
 // Why: a message's actions sit inside its hover group, so they show with
 // the message, once under it: a reply's under its last text. A streaming
-// reply has nothing settled to act on yet.
+// reply has nothing settled to act on yet. A user message can be reverted
+// to while no run is going, which the engine refuses otherwise.
 fn with_actions<S: 'static>(
     t: &Tokens,
     state: &TranscriptState,
-    (i, message): (usize, &str),
+    (i, message, user): (usize, &str, bool),
     streaming: bool,
     body: El,
     send: Dispatch<S>,
@@ -44,7 +45,8 @@ fn with_actions<S: 'static>(
         return body;
     }
     let copied = state.copied.as_deref() == Some(message);
-    body.child(actions::message_actions(t, message, copied, send))
+    let revertible = user && !state.busy;
+    body.child(actions::message_actions(t, message, (copied, revertible), send))
 }
 
 pub fn row<S: 'static>(
@@ -77,7 +79,7 @@ pub fn row<S: 'static>(
         } => {
             let user = message::user(t, text, files, (ago, at), size);
             let blank = text.trim().is_empty();
-            (with_actions(t, state, (i, key), blank, user, send), s.md, s.md)
+            (with_actions(t, state, (i, key, true), blank, user, send), s.md, s.md)
         },
         RowKind::Assistant {
             message: id,
@@ -94,7 +96,7 @@ pub fn row<S: 'static>(
                     streaming: *streaming,
                 },
             );
-            (with_actions(t, state, (i, id), *streaming, reply, send), s.sm, s.sm)
+            (with_actions(t, state, (i, id, false), *streaming, reply, send), s.sm, s.sm)
         },
         RowKind::Reasoning { text, streaming } => {
             (message::reasoning(&ctx, text, *streaming), s.xxs, s.xxs)

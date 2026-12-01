@@ -103,7 +103,7 @@ fn todos(t: &Tokens, lines: &[TodoLine], size: SizeClass) -> El {
     list.children(lines.iter().enumerate().map(|(i, line)| todo(t, i, line, size)))
 }
 
-fn heading(t: &Tokens, key: &str, words: &str, size: SizeClass) -> El {
+pub(super) fn heading(t: &Tokens, key: &str, words: &str, size: SizeClass) -> El {
     text(words.to_owned())
         .key(key.to_owned())
         .role("heading")

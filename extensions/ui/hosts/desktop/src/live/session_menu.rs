@@ -1,5 +1,5 @@
-//! The session menu's actions, carried through the engine: compact a
-//! session's history, and delete a session, which waits for the person's
+//! The session menu's actions, carried through the engine: rename a
+//! session (`edits`), compact its history, and delete a session, which waits for the person's
 //! confirmation first. A deleted session leaves the list, its tab, its draft
 //! and the window if it was open. A failure on the open session is named in
 //! the composer; one on another session is a toast that opens it.
@@ -16,6 +16,7 @@ use super::{Effect, LiveApp, Page, intents};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SessionAction {
+    Rename,
     Compact,
     Delete,
 }
@@ -23,6 +24,7 @@ pub enum SessionAction {
 impl From<SessionMenuAction> for SessionAction {
     fn from(action: SessionMenuAction) -> Self {
         match action {
+            SessionMenuAction::Rename => Self::Rename,
             SessionMenuAction::Compact => Self::Compact,
             SessionMenuAction::Delete => Self::Delete,
         }
@@ -56,6 +58,7 @@ pub fn delete_confirmation(app: &LiveApp, t: &Tokens, layer: &mut Vec<El>) {
 impl LiveApp {
     pub fn session_action(&mut self, id: SessionId, action: SessionAction) {
         match action {
+            SessionAction::Rename => self.start_rename(id),
             SessionAction::Compact => self.push(Effect::Compact(id)),
             // Why: deleting cannot be undone, so it only asks; the effect goes
             // out from `confirm_delete`.
@@ -102,7 +105,7 @@ impl LiveApp {
         self.drafts.forget(id);
     }
 
-    fn session_failed(&mut self, id: &SessionId, title: &str, cause: String) {
+    pub(super) fn session_failed(&mut self, id: &SessionId, title: &str, cause: String) {
         if self.current() == Some(id) {
             self.composer.failed(cause);
         } else {

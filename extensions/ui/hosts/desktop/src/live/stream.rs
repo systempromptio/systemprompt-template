@@ -42,6 +42,7 @@ impl LiveApp {
             .count();
         tracing::debug!(changes = changes.len(), deltas, ?effect, "store changes reach the open session");
         self.settle(effect);
+        self.follow_changes();
     }
 
     pub(super) fn on_events(&mut self, events: &[EngineEvent]) {
