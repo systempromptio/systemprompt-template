@@ -107,6 +107,9 @@ fn reading(
         Placement::Centred,
         &app.composer_extras(),
     );
+    // Why: a subject bound from the pane before any session is open still
+    // goes with the first send, so the empty page's composer names it too.
+    let centred = composer_place(app, t, size, centred);
     // Why: the empty page names where a send would go: the project.
     let parts = EmptyParts {
         project: shell.project.map(str::to_owned),
