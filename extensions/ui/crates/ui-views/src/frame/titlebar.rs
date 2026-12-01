@@ -1,14 +1,17 @@
-//! The one toolbar row across the top of the window, which is also the
+//! The one header row across the top of the window, which is also the
 //! window's caption: the host drops the system's title bar and passes this
-//! row's height ([`title_bar_height`]) to Rune. At its leading edge the
-//! sidebar's toggle; then the project switcher (its name only), the session
-//! header filling the middle, the sync dot while the sidebar (which carries
-//! it at its foot) is out of view, the palette opener, and at its trailing
-//! edge the working pane's toggle. Every empty part of the row moves the
-//! window; every control keeps clear of the window's own buttons at either
-//! edge. Every control is an icon whose tooltip carries its name and keys.
-//! At Wide, off a Mac, the menu bar's titles follow the sidebar's toggle
-//! where the host draws them ([`titlebar_with`]).
+//! row's height ([`title_bar_height`]) to Rune. It is unfilled, so it shows
+//! the window's material, and it spans the window in three zones lined up
+//! with the three columns (`titlebar_zones`): lead over the sidebar (its
+//! toggle, the brand mark and the one app menu, from which File, View, Go,
+//! Window and Help cascade; a Mac keeps its own menu bar), centre over the
+//! conversation (the project switcher, then the page's layer, the session
+//! header or nothing) and trail over the working pane (the pane's layer
+//! tabs with Back, Forward and Close, the palette opener, the status and
+//! update control, which shows whether the sidebar is open or not, and the
+//! pane's toggle), then the window's own buttons' space. Every empty part of
+//! the row moves the window. Every control is an icon or a tab whose
+//! tooltip or label carries its name.
 //! At Compact the row is the drawer toggle, the session's title (or the
 //! project's name on the home page), the sync dot and the pane toggle.
 
@@ -18,10 +21,12 @@ use systemprompt_ui_components::motion::still;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, el, row};
 
-use super::menubar_view::{WindowMenuBar, menu_bar};
-use super::status::{retry, status_button};
+use super::app_menu::AppMenu;
+use super::layers::HeaderLayers;
+use super::status_bar::UpdateBar;
 use super::titlebar_controls::{palette, project};
-use super::work::{WorkIntent, pane_toggle, sidebar_toggle};
+use super::titlebar_zones::{centre, lead, live, status_controls, trail, widths};
+use super::work::{ColumnDrag, Fit, WorkIntent, pane_toggle, sidebar_toggle};
 use super::{Dispatch, FrameIntent, FrameOffers, SizeClass, hit_target, strings};
 
 pub(super) use super::titlebar_controls::{control_size, sized};
@@ -82,8 +87,8 @@ pub fn title_bar_height(t: &Tokens) -> f32 {
     SizeClass::Regular.bar_height(t)
 }
 
-// Why: The toolbar row. `header` is the open session's
-// [`session_header`](super::session_header), drawn in the row's middle;
+// Why: The header row. `header` is the open session's
+// [`session_header`](super::session_header), drawn in the centre zone;
 // `None` on the home page and on every destination that is not a session.
 // The side toggles raise their intents as `FrameIntent::Work` through
 // `send`.
@@ -98,57 +103,111 @@ pub fn titlebar<S: 'static>(
     titlebar_with(t, model, status, header, None, size, send)
 }
 
-// Why: as [`titlebar`], with the menu bar: where it draws its titles they
-// sit right after the sidebar's toggle and their menus open into `layer`.
+/// What the bar adds beside its models: the app menu in the lead zone, the
+/// update beside the sync, the page's layer for the centre zone and the
+/// working pane's for the trail, the columns' [`Fit`] the zones line up
+/// with (`None` lets each zone take its controls' width) with the divider
+/// the pointer holds (`drag`), what the window's own buttons take at the
+/// trailing edge (`caption_trailing`, which the row leaves clear), and the
+/// window's layer the menus and the status flyout open into.
+pub struct BarExtras<'a, 'l, S> {
+    pub menu: Option<&'a AppMenu<S>>,
+    pub update: Option<&'a UpdateBar<'a, S>>,
+    pub centre: Option<HeaderLayers>,
+    pub pane: Option<HeaderLayers>,
+    pub fit: Option<Fit>,
+    pub drag: ColumnDrag,
+    pub caption_trailing: f32,
+    pub layer: &'l mut Vec<El>,
+}
+
+// Why: as [`titlebar`], with the app menu in the lead zone, its menus
+// opening into `layer`.
 pub fn titlebar_with<S: 'static>(
     t: &Tokens,
     model: &TitleBarModel,
     status: &TitleBarStatus<'_>,
     header: Option<El>,
-    menus: Option<(&WindowMenuBar<S>, &mut Vec<El>)>,
+    menu: Option<(&AppMenu<S>, &mut Vec<El>)>,
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
-    let s = &t.layout.space;
-    let compact = size.is_compact();
-    let work = move |state: &mut S, intent: WorkIntent| send(state, FrameIntent::Work(intent));
-    // Why: the sync dot is the sidebar's foot's while the sidebar shows; the
-    // bar carries it while the sidebar is closed or a drawer.
-    let hidden = compact || !model.sidebar_open;
-    // Why: a phone's bar with a session open holds the toggle, the title
-    // and two trailing icons (the sync dot and the pane toggle), as a
-    // native top bar does; the palette, which a phone reaches without a
-    // keyboard through the drawer, leaves it so the title keeps its words.
-    let paged = compact && header.is_some();
+    let mut no_layer = Vec::new();
+    let (menu, layer) = match menu {
+        Some((menu, layer)) => (Some(menu), layer),
+        None => (None, &mut no_layer),
+    };
+    let extras = BarExtras {
+        menu,
+        update: None,
+        centre: None,
+        pane: None,
+        fit: None,
+        drag: ColumnDrag::default(),
+        caption_trailing: 0.0,
+        layer,
+    };
+    compose(t, (model, status), header, extras, (size, send))
+}
+
+pub(super) fn compose<S: 'static>(
+    t: &Tokens,
+    (model, status): (&TitleBarModel, &TitleBarStatus<'_>),
+    header: Option<El>,
+    extras: BarExtras<'_, '_, S>,
+    (size, send): (SizeClass, Dispatch<S>),
+) -> El {
     // Why: the row is the window's caption: its empty parts move the window
     // and its controls keep their presses (Rune's `window_drag`).
-    let mut bar = row()
+    let bar = row()
         .key("titlebar")
         .role("banner")
         .label(strings::TITLE_BAR)
         .w_full()
-        .gap(s.xs)
         .center_y()
         .window_drag();
-    bar = if compact {
-        bar.min_h(hit_target(t, size)).px(s.xs)
-    } else {
-        bar.h(title_bar_height(t)).pr(s.xs).child(
-            el().key("window-controls")
-                .role("group")
-                .label(strings::WINDOW_CONTROLS)
-                .w(status.window_controls)
-                .a11y_hidden(),
-        )
-    };
-    // Why: the sidebar's toggle leads the bar on every size, where it docks
-    // the sidebar or, at Compact, opens the drawer.
-    bar = bar.child(sidebar_toggle(t, model.sidebar_open, size, work));
-    if let Some((menus, layer)) = menus.filter(|(m, _)| m.titles && !compact) {
-        bar = bar.child(menu_bar(t, menus, size, send, layer));
+    if size.is_compact() {
+        return compact(t, (model, status), (header, extras), bar, send);
     }
-    // Why: a phone's row has room for one name: the session's when one is
-    // open, else the project's.
+    let BarExtras {
+        menu,
+        update,
+        centre: page,
+        pane,
+        fit,
+        drag,
+        caption_trailing,
+        layer,
+    } = extras;
+    let w = widths(fit.map(|fit| live(fit, &drag)), caption_trailing);
+    let both = (model, status);
+    bar.h(title_bar_height(t))
+        .pr(t.layout.space.xs)
+        .child(lead(t, both, (menu, w.lead), (size, send), layer))
+        .child(centre(t, both, (page, header), w.centre, (size, send)))
+        .child(trail(t, both, (pane, update, w), (size, send), layer))
+}
+
+// Why: a phone's bar keeps its one simple row: the drawer toggle, one name,
+// the status and the pane toggle; the palette, which a phone reaches
+// without a keyboard through the drawer, leaves it while a session is open
+// so the title keeps its words.
+fn compact<S: 'static>(
+    t: &Tokens,
+    (model, status): (&TitleBarModel, &TitleBarStatus<'_>),
+    (header, extras): (Option<El>, BarExtras<'_, '_, S>),
+    bar: El,
+    send: Dispatch<S>,
+) -> El {
+    let s = &t.layout.space;
+    let size = SizeClass::Compact;
+    let work = move |state: &mut S, intent: WorkIntent| send(state, FrameIntent::Work(intent));
+    let paged = header.is_some();
+    let mut bar = bar
+        .gap(s.xs)
+        .min_h(hit_target(t, size))
+        .px(s.xs)
+        .child(sidebar_toggle(t, model.sidebar_open, size, work));
     if let Some(open) = status.switcher
         && !paged
     {
@@ -165,28 +224,18 @@ pub fn titlebar_with<S: 'static>(
         ),
         None => bar.child(col().key("spacer").grow(1.0)),
     };
-    if let Some(sync) = status.sync
-        && model.signed_in
-        && hidden
-    {
-        bar = bar.child(status_button(
-            t,
-            sync,
-            status.status_open,
-            false,
-            size,
-            send,
-        ));
-        if !compact {
-            bar = bar.children(retry(t, sync, status.key_review, size, send));
-        }
-    }
+    bar = bar.children(status_controls(
+        t,
+        (model, status),
+        extras.update,
+        (size, send),
+        extras.layer,
+    ));
     if let Some(open) = status.palette
         && !paged
     {
         bar = bar.child(palette(t, open, size, send));
     }
-    // Why: the working pane's toggle ends the bar, over the pane's column.
     if let Some(open) = status.pane {
         bar = bar.child(pane_toggle(t, open, size, work));
     }

@@ -3,8 +3,9 @@
 //! an artifact, a change's diff, the session's details, a fact, a decision
 //! or a notice), built from what the window holds by the views the
 //! destinations already draw (a decision and a notice as their
-//! destination's own views over that one item); the pane's chrome around it,
-//! which Escape sends back and then closes; the subject chip over the
+//! destination's own views over that one item); the pane's frame around it,
+//! offering the admitted destinations while empty, which Escape sends back
+//! and then closes; the subject chip over the
 //! composer; and the fit of the window's width.
 
 use chrono::{Local, Utc};
@@ -17,7 +18,7 @@ use systemprompt_ui_views::drive::{
     DriveHost, DrivePage, ReplyBox, drive_page, drive_preview_replying, proposals,
 };
 use systemprompt_ui_views::frame::work::{
-    DestinationView, Fit, WorkSubject, fit, subject_chip, work_pane,
+    DestinationView, Fit, WorkSubject, fit, subject_chip, work_pane_offering,
 };
 use systemprompt_ui_views::frame::{SizeClass, details_panel_with};
 use systemprompt_ui_views::governance::detail;
@@ -210,11 +211,18 @@ pub fn pane_body(t: &'static Tokens, app: &LiveApp, size: SizeClass, layer: &mut
 #[must_use]
 pub fn pane(t: &'static Tokens, app: &LiveApp, size: SizeClass, layer: &mut Vec<El>) -> El {
     let body = pane_body(t, app, size, layer);
+    let offered = super::super::layers::admitted_views(app);
     col()
         .key("work-pane-keys")
         .w_full()
         .h_full()
-        .child(work_pane(t, &app.work.pane, body, size, intents::work))
+        .child(work_pane_offering(
+            t,
+            &app.work.pane,
+            body,
+            &offered,
+            (size, intents::work),
+        ))
         .on_key(|s: &mut LiveApp, ev: &KeyEvent, _| {
             if matches!(ev.key, Key::Escape) && !s.work.pane.is_empty() {
                 super::leave(s);

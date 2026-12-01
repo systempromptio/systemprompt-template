@@ -1,7 +1,8 @@
-//! The app menu in the sidebar's head: Search sessions, Reopen closed tab
-//! while a closed session waits, the menu bar's menus as cascading
-//! submenus where the title bar does not carry their titles, then About
-//! and Quit, each with its keys beside its name.
+//! The one app menu, in the header row's lead zone (in the drawer's head at
+//! Compact): Search sessions, Reopen closed tab while a closed session
+//! waits, the menu bar's menus (File, View, Go, Window, Help) as cascading
+//! submenus off a Mac, then About and Quit, each with its keys beside its
+//! name. No row of menu titles is drawn at any width.
 
 use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
@@ -19,7 +20,7 @@ use super::{Dispatch, FrameIntent, SizeClass, commands, nav_strings as nav};
 
 /// The app menu as the host wires it: whether it is `open` and the lens
 /// to that state, whether a closed session waits to be reopened, and the
-/// menu bar where the host draws one in the window.
+/// menu bar whose menus cascade from it, off a Mac.
 pub struct AppMenu<S> {
     pub open: bool,
     pub access: MenuAccess<S>,
@@ -52,8 +53,8 @@ fn item<S: 'static>(
     }
 }
 
-// Why: the commands the sidebar draws no row for behind one icon; the
-// menu bar's menus cascade from here wherever their titles are not drawn.
+// Why: the commands no control in the window draws behind one icon; the
+// menu bar's menus cascade from here, since no title row is drawn.
 pub(super) fn app_menu<S: 'static>(
     t: &Tokens,
     menu: &AppMenu<S>,
@@ -90,7 +91,7 @@ pub(super) fn app_menu<S: 'static>(
             send,
         ));
     }
-    if let Some(bar) = menu.bar.as_ref().filter(|b| !b.titles) {
+    if let Some(bar) = menu.bar.as_ref() {
         list = list.separator("app-menu-bar");
         for entry in cascade(bar, access, send) {
             list = list.item(entry);

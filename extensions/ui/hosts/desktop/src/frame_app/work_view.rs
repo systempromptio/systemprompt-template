@@ -1,23 +1,31 @@
 //! The working pane as the fixture host draws it: the body for the subject
 //! shown (the Drive's list, the launch plan's preview under its proposed
 //! changes, an artifact, the session's details), the pane's chrome around
-//! it, the subject chip over the composer, and the fit of the window's width
-//! between the sidebar, the conversation and the pane.
+//! it, its layer in the header row's trail zone (the Drive's tab and
+//! Details, led by Back and Forward and trailed by Ask and Close), the
+//! subject chip over the composer, and the fit of the window's width between
+//! the sidebar, the conversation and the pane.
 
 use systemprompt_ui_views::artifact::{ArtifactHost, FormDraft, artifact};
 use systemprompt_ui_views::components::empty_state::EmptyState;
 use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::{El, TextEdit, col};
+use systemprompt_ui_views::components::theme::rune_kit::{glyphs, shell};
 use systemprompt_ui_views::drive::{DriveHost, DrivePage, drive_page, drive_preview, proposals};
 use systemprompt_ui_views::frame::work::{
-    DestinationView, Fit, SideWant, WorkSubject, fit, subject_chip, work_pane,
+    DestinationView, Fit, SideWant, WorkIntent, WorkSubject, ask_control, back_control,
+    close_control, fit, forward_control, subject_chip, work_pane,
 };
-use systemprompt_ui_views::frame::{SizeClass, details_panel};
+use systemprompt_ui_views::frame::{
+    FrameIntent, HeaderLayers, LayerTab, PANE_DETAILS, PANE_LAYER, SizeClass, details_panel,
+};
 
 use super::work::{apply_a, apply_drive, apply_w};
-use super::{FrameApp, fixtures};
+use super::{FrameApp, apply, fixtures};
 
 const NOTHING: &str = "Nothing to show here in this preview";
+const DETAILS: &str = "Details";
+const DRIVE_ID: &str = "drive";
 
 fn drive_read(app: &FrameApp) -> &DrivePage {
     &app.work.drive
@@ -103,6 +111,65 @@ pub fn pane(
     }
     let drawn = body(app, t, size, layer);
     Some(work_pane(t, &app.work.pane, drawn, size, apply_w))
+}
+
+// Why: the pane's layer in the header row while its side is open: the
+// Drive (the one list the fixture holds) and the open session's Details,
+// the subject shown selected, with the pane's own controls around them.
+#[must_use]
+pub fn layers(app: &FrameApp, t: &Tokens, size: SizeClass) -> Option<HeaderLayers> {
+    if !app.work.side.open {
+        return None;
+    }
+    let held = &app.work.pane;
+    let current = held.current();
+    let drive = matches!(
+        current,
+        Some(WorkSubject::Destination(DestinationView::Drive))
+    );
+    let details = matches!(current, Some(WorkSubject::SessionDetails { .. }));
+    let mut tabs = vec![
+        LayerTab::new(
+            format!("{PANE_LAYER}{DRIVE_ID}"),
+            DestinationView::Drive.name(),
+        )
+        .glyph(&glyphs::FOLDER)
+        .selected(drive),
+    ];
+    if details || app.current().is_some() {
+        tabs.push(
+            LayerTab::new(PANE_DETAILS, DETAILS)
+                .glyph(&shell::INSPECTOR)
+                .selected(details),
+        );
+    }
+    let mut trail: Vec<El> = ask_control(t, held, apply_w).into_iter().collect();
+    trail.push(close_control(t, size, apply_w));
+    Some(HeaderLayers {
+        tabs,
+        lead: vec![
+            back_control(t, held, size, apply_w),
+            forward_control(t, held, size, apply_w),
+        ],
+        trail,
+    })
+}
+
+// Why: a pane tab is the sidebar's destination press, Details the open
+// session's details.
+pub fn select(app: &mut FrameApp, key: &str) {
+    if key == PANE_DETAILS {
+        if let Some(session) = app.current().cloned() {
+            apply_w(
+                app,
+                WorkIntent::Open(WorkSubject::SessionDetails { session }),
+            );
+        }
+        return;
+    }
+    if let Some(id) = key.strip_prefix(PANE_LAYER) {
+        apply(app, FrameIntent::OpenDestination(id.to_owned()));
+    }
 }
 
 // Why: the line over the composer naming the bound subject; none once the

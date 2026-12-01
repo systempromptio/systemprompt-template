@@ -15,9 +15,9 @@ use systemprompt_ui_components::theme::{Embedded, INTERFACE_FAMILIES, UiTheme, c
 use crate::capture::Capture;
 use crate::drawn::{Drawn, name};
 
-// Why: the key the frame and sidebar give the product name beside the brand
-// mark (ui-views frame/titlebar.rs and frame/sidebar/mod.rs), the one text
-// drawn in the brand face.
+// Why: the key the compact drawer's head gives the product name beside the
+// brand mark (ui-views frame/sidebar/head.rs), the one text drawn in the
+// brand face; the desktop header row draws the mark alone.
 const WORDMARK_KEY: &str = "product-name";
 
 // Why: names that select whatever the system has; a theme lists them as a

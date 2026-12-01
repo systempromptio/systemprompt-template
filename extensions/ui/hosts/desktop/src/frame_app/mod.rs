@@ -59,6 +59,7 @@ pub struct Known {
 /// `work` the two sides and the working pane.
 /// `talk` is the open session's conversation, or the home page's composer.
 /// `list_failed` is why the session list did not load, when it did not.
+/// `app_menu` is whether the header row's app menu is open.
 #[derive(Clone)]
 pub struct FrameApp {
     pub brand: Option<Embedded>,
@@ -80,6 +81,7 @@ pub struct FrameApp {
     pub approvals: Option<u64>,
     pub inbox: Option<u64>,
     pub talk: Conversation,
+    pub app_menu: bool,
 }
 
 /// What a tour cell tells the seed: its brand and width; the size class
@@ -233,7 +235,14 @@ pub fn apply(app: &mut FrameApp, intent: FrameIntent) {
         | FrameIntent::Quit
         | FrameIntent::ZoomIn
         | FrameIntent::ZoomOut
-        | FrameIntent::ZoomReset => {},
+        | FrameIntent::ZoomReset
+        | FrameIntent::CheckForUpdates
+        | FrameIntent::UpdateDownload
+        | FrameIntent::UpdateCancel
+        | FrameIntent::UpdateRestart
+        | FrameIntent::UpdateLater
+        | FrameIntent::ShowReleaseNotes => {},
+        FrameIntent::SelectLayer(key) => work_view::select(app, &key),
         FrameIntent::FixSync(_) => app.sync = SyncLine::Syncing,
         FrameIntent::NewSession => open::home(app),
         FrameIntent::ClearSearch => app.sidebar = app.rows(),

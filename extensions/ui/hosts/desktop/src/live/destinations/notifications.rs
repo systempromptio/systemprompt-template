@@ -114,10 +114,14 @@ impl Notices {
     #[must_use]
     pub fn opening(&self) -> Option<NotificationOpening> {
         let row = self.opening.as_ref()?;
-        if self.find(row).is_none() {
+        let Some(notice) = self.find(row) else {
             return Some(NotificationOpening::Unknown);
-        }
+        };
+        // Why: a notice about nothing leads nowhere, so its detail is the
+        // row alone once its mark has settled.
+        let plain = notice.subjects.is_empty();
         Some(match self.mark(row) {
+            NoticeMark::Settled if plain => return None,
             NoticeMark::Marking => NotificationOpening::Resolving,
             NoticeMark::Refused => NotificationOpening::Failed {
                 cause: self.action_failed.clone().unwrap_or_default(),
@@ -128,9 +132,22 @@ impl Notices {
         })
     }
 
+    // Why: the instance's count, less the notices whose mark is in flight,
+    // which the inbox already draws read.
     #[must_use]
     pub fn unread(&self) -> u64 {
-        self.inbox.as_ref().map_or(0, |inbox| inbox.unread().count)
+        let Some(inbox) = &self.inbox else {
+            return 0;
+        };
+        let marking = inbox
+            .items()
+            .iter()
+            .filter(|n| n.read_at.is_none() && self.mark(&row_of(&n.id)) == NoticeMark::Marking)
+            .count();
+        inbox
+            .unread()
+            .count
+            .saturating_sub(u64::try_from(marking).unwrap_or(u64::MAX))
     }
 
     #[must_use]
@@ -182,12 +199,11 @@ impl Notices {
                 subject: subject(n, sessions),
             })
             .collect();
-        let unread = inbox.unread();
         InboxModel {
             load: self.load(now),
             notices,
-            unread: unread.count,
-            capped: unread.capped,
+            unread: self.unread(),
+            capped: inbox.unread().capped,
             more: inbox.older_cursor().is_some(),
             marks: self.marks.clone(),
             action_failed: self.action_failed.clone(),
@@ -246,13 +262,11 @@ impl Notices {
 // them out, absent while no manifest has said.
 #[must_use]
 pub fn entry(app: &LiveApp) -> Option<Destination> {
-    let listed = app.admissions.enabled.as_ref()?;
-    let admitted = listed.iter().any(|id| id == ID);
-    let admission = if admitted {
-        DestinationAdmission::Admitted
-    } else {
-        DestinationAdmission::NotAdmitted(NotAdmittedReason::ExtensionNotAdmitted)
-    };
+    let admission = admission(app);
+    if admission == DestinationAdmission::Unstated {
+        return None;
+    }
+    let admitted = admission == DestinationAdmission::Admitted;
     let unread = app.notices.unread();
     Some(Destination {
         id: ID.to_owned(),
@@ -264,9 +278,19 @@ pub fn entry(app: &LiveApp) -> Option<Destination> {
     })
 }
 
+// Why: the manifest alone admits notifications; unstated until it says.
+#[must_use]
+pub fn admission(app: &LiveApp) -> DestinationAdmission {
+    match app.admissions.enabled.as_ref() {
+        None => DestinationAdmission::Unstated,
+        Some(listed) if listed.iter().any(|id| id == ID) => DestinationAdmission::Admitted,
+        Some(_) => DestinationAdmission::NotAdmitted(NotAdmittedReason::ExtensionNotAdmitted),
+    }
+}
+
 #[must_use]
 pub fn admitted(app: &LiveApp) -> bool {
-    entry(app).is_some_and(|d| d.unavailable.is_none())
+    admission(app) == DestinationAdmission::Admitted
 }
 
 // Why: the inbox shows in the working pane, its list or a notice.

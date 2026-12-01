@@ -166,13 +166,27 @@ impl<S> PrefsAccess<'_, S> {
 }
 
 /// What the host may add to the settings page; the default adds nothing
-/// and the page is drawn as before.
+/// and the page is drawn as before. Without `updates` the Updates section
+/// says this build does not update itself.
 pub struct SettingsExtras<'a, S> {
     pub prefs: Option<PrefsAccess<'a, S>>,
+    pub updates: Option<super::UpdatesAccess<'a, S>>,
+    pub notifications: Option<Notifications<S>>,
 }
 
 impl<S> Default for SettingsExtras<'_, S> {
     fn default() -> Self {
-        Self { prefs: None }
+        Self {
+            prefs: None,
+            updates: None,
+            notifications: None,
+        }
     }
+}
+
+/// The device's notification switch, for a host that takes them: whether
+/// they are on and what a flip asks the host to do.
+pub struct Notifications<S> {
+    pub on: bool,
+    pub set: fn(&mut S, bool),
 }

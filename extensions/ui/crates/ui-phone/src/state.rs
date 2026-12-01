@@ -11,6 +11,7 @@ mod browse;
 mod host;
 mod poll;
 mod runs;
+pub mod settings;
 
 use std::sync::Arc;
 
@@ -128,6 +129,7 @@ pub struct PhoneState {
     pub document: DocumentModel,
     pub comment: TextEdit,
     pub preferences: PreferencesModel,
+    pub settings: settings::SettingsPage,
     pub confirm_sign_out: bool,
     // Why: intents not yet handed to the client.
     pub outbox: Vec<Intent>,
@@ -199,6 +201,7 @@ impl PhoneState {
             document: DocumentModel::default(),
             comment: TextEdit::new(""),
             preferences: PreferencesModel::default(),
+            settings: settings::SettingsPage::default(),
             confirm_sign_out: false,
             outbox: Vec::new(),
             sent: Vec::new(),

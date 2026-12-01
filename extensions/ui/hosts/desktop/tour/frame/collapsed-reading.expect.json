@@ -1,6 +1,6 @@
 {
   "story": "collapsed-reading",
-  "purpose": "With the sidebar collapsed the reading column re-centres in the window",
+  "purpose": "With the sidebar and the working pane closed the conversation takes the window and the reading column re-centres in it",
   "nodes": [
     {
       "key": "main",
@@ -26,6 +26,11 @@
       "label": "Show sidebar"
     },
     {
+      "key": "app-menu",
+      "role": "button",
+      "label": "Menu"
+    },
+    {
       "key": "project-switcher",
       "role": "button",
       "label": "enterprise-demo"
@@ -41,19 +46,19 @@
       "label": "Changes: 2 files, +18 -4"
     },
     {
-      "key": "sync",
-      "role": "button",
-      "label": "Synced 5 min ago"
-    },
-    {
       "key": "open-palette",
       "role": "button",
       "label": "Command palette"
     },
     {
-      "key": "toggle-inspector",
+      "key": "sync",
       "role": "button",
-      "label": "Show details"
+      "label": "Synced 5 min ago"
+    },
+    {
+      "key": "toggle-pane",
+      "role": "button",
+      "label": "Show the working pane"
     },
     {
       "key": "transcript",
@@ -144,11 +149,12 @@
   ],
   "focus": [
     "toggle-sidebar",
+    "app-menu",
     "project-switcher",
     "changes",
-    "sync",
     "open-palette",
-    "toggle-inspector",
+    "sync",
+    "toggle-pane",
     "toggle-prt_00000000000000000000000005",
     "toggle-prt_00000000000000000000000007",
     "toggle-prt_00000000000000000000000008",

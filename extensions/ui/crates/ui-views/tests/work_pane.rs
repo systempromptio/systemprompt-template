@@ -1,15 +1,17 @@
-// The working pane: its history and binding as plain data, its header's
-// controls, their states and the intents they raise, and the subject chip
-// above the composer.
+// The working pane: its history and binding as plain data, the controls it
+// builds for the header's pane layer, their states and the intents they
+// raise, the empty pane's destinations, and the subject chip above the
+// composer.
 
 mod work_support;
 
 use systemprompt_screens::store::{IdClock, SessionId};
 use systemprompt_ui_views::components::theme::Embedded;
-use systemprompt_ui_views::components::theme::rune::{Cx, El, col, text};
+use systemprompt_ui_views::components::theme::rune::{Cx, El, col, row, text};
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::frame::work::{
-    DestinationView, WorkIntent, WorkPane, WorkSubject, subject_chip, work_pane,
+    DestinationView, WorkIntent, WorkPane, WorkSubject, ask_control, back_control, close_control,
+    forward_control, subject_chip, work_pane, work_pane_offering,
 };
 
 use crate::work_support::{
@@ -50,10 +52,27 @@ fn apply(host: &mut Host, intent: WorkIntent) {
     host.intents.push(intent);
 }
 
+// Why: the pane under the controls it hands the header, as the host's
+// header layer places them.
 fn pane_view(host: &Host, _: &mut Cx<Host>) -> El {
     let t = tokens(host.brand, host.dark);
+    let size = SizeClass::Regular;
     let body = text("The document's text").key("body");
-    work_pane(t, &host.pane, body, SizeClass::Regular, apply)
+    let controls = row()
+        .key("controls")
+        .child(back_control(t, &host.pane, size, apply))
+        .child(forward_control(t, &host.pane, size, apply))
+        .children(ask_control(t, &host.pane, apply))
+        .child(close_control(t, size, apply));
+    col()
+        .child(controls)
+        .child(work_pane(t, &host.pane, body, size, apply))
+}
+
+fn offering_view(host: &Host, _: &mut Cx<Host>) -> El {
+    let t = tokens(host.brand, host.dark);
+    let offered = [DestinationView::Drive, DestinationView::Inbox];
+    work_pane_offering(t, &host.pane, col(), &offered, (SizeClass::Regular, apply))
 }
 
 fn chip_view(host: &Host, _: &mut Cx<Host>) -> El {
@@ -189,11 +208,81 @@ fn an_empty_pane_says_what_it_is_for() {
                 .is_some_and(|l| l.starts_with("Open a document"))
         );
         assert!(!has(&rt, "work-bar") && !has(&rt, "body"));
+        for action in [
+            "work-empty-drive",
+            "work-empty-brain",
+            "work-empty-governance",
+            "work-empty-inbox",
+        ] {
+            assert!(has(&rt, action), "the empty pane offers no {action}");
+        }
     }
 }
 
 #[test]
-fn the_header_names_the_subject_and_labels_its_controls() {
+fn the_empty_pane_offers_only_the_admitted_destinations_and_opens_one() {
+    let mut rt = run(Host::new(BRAND, false, &[]), offering_view, false);
+    assert!(has(&rt, "work-empty-drive") && has(&rt, "work-empty-inbox"));
+    assert!(!has(&rt, "work-empty-brain") && !has(&rt, "work-empty-governance"));
+    assert_eq!(
+        find(&rt, "work-empty-inbox").label.as_deref(),
+        Some("Open Inbox")
+    );
+    click(&mut rt, "work-empty-drive");
+    rt.update(|host, _| {
+        assert_eq!(
+            host.intents,
+            [WorkIntent::Open(WorkSubject::Destination(
+                DestinationView::Drive
+            ))]
+        );
+    });
+    assert!(!has(&rt, "work-empty"));
+}
+
+fn compact_view(host: &Host, _: &mut Cx<Host>) -> El {
+    let t = tokens(host.brand, host.dark);
+    let body = text("The document's text").key("body");
+    work_pane(t, &host.pane, body, SizeClass::Compact, apply)
+}
+
+#[test]
+fn at_compact_the_pane_carries_every_control_and_each_raises_its_intent() {
+    let host = Host::new(BRAND, false, &[doc("a", "Plan"), doc("b", "Budget")]);
+    let mut rt = run(host, compact_view, false);
+    for part in ["work-back", "work-forward", "work-ask", "work-close"] {
+        assert!(has(&rt, part), "the compact pane has no {part}");
+    }
+    click(&mut rt, "work-back");
+    click(&mut rt, "work-forward");
+    click(&mut rt, "work-ask");
+    click(&mut rt, "work-close");
+    rt.update(|host, _| {
+        assert_eq!(
+            host.intents,
+            [
+                WorkIntent::Back,
+                WorkIntent::Forward,
+                WorkIntent::AskAbout,
+                WorkIntent::Close
+            ]
+        );
+    });
+}
+
+#[test]
+fn the_pane_draws_no_header_row_of_its_own() {
+    for subject in [doc("a", "Plan"), fact("f", "Owner")] {
+        let rt = run(Host::new(BRAND, false, &[subject]), offering_view, false);
+        assert!(has(&rt, "work-pane") && has(&rt, "work-body"));
+        for part in ["work-bar", "work-title", "work-back", "work-close"] {
+            assert!(!has(&rt, part), "the pane itself draws {part}");
+        }
+    }
+}
+
+#[test]
+fn the_pane_controls_are_labelled_in_order() {
     for (brand, dark) in matrix() {
         let host = Host::new(brand, dark, &[doc("a", "Plan"), doc("b", "Q3 budget")]);
         let rt = run(host, pane_view, dark);
@@ -202,9 +291,6 @@ fn the_header_names_the_subject_and_labels_its_controls() {
         let order = focus_order(&rt);
         assert_eq!(order.first().map(String::as_str), Some("work-back"));
         assert_eq!(order.last().map(String::as_str), Some("work-close"));
-        let title = find(&rt, "work-title");
-        assert_eq!(title.role, "heading");
-        assert_eq!(title.text.as_deref(), Some("Q3 budget"));
         assert_eq!(find(&rt, "work-back").label.as_deref(), Some("Back"));
         assert_eq!(find(&rt, "work-forward").label.as_deref(), Some("Forward"));
         assert_eq!(
@@ -233,9 +319,9 @@ fn each_header_press_raises_its_intent() {
     let host = Host::new(BRAND, false, &[doc("a", "Plan"), doc("b", "Budget")]);
     let mut rt = run(host, pane_view, false);
     click(&mut rt, "work-back");
-    assert_eq!(find(&rt, "work-title").text.as_deref(), Some("Plan"));
+    rt.update(|host, _| assert_eq!(host.pane.current(), Some(&doc("a", "Plan"))));
     click(&mut rt, "work-forward");
-    assert_eq!(find(&rt, "work-title").text.as_deref(), Some("Budget"));
+    rt.update(|host, _| assert_eq!(host.pane.current(), Some(&doc("b", "Budget"))));
     click(&mut rt, "work-ask");
     click(&mut rt, "work-close");
     rt.update(|host, _| {
@@ -264,7 +350,7 @@ fn ask_about_shows_only_for_a_binding_subject() {
     ];
     for subject in places {
         let rt = run(Host::new(BRAND, false, &[subject]), pane_view, false);
-        assert!(has(&rt, "work-title") && !has(&rt, "work-ask"));
+        assert!(has(&rt, "body") && !has(&rt, "work-ask"));
     }
     let rt = run(
         Host::new(BRAND, false, &[fact("f", "Owner")]),

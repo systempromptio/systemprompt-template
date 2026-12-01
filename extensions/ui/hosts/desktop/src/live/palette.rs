@@ -42,7 +42,7 @@ const GROUP_GENERAL: &str = "General";
 const GROUP_SETTINGS: &str = "Settings";
 const GROUP_VIEW: &str = "View";
 
-const SECTIONS: [(SettingsSection, &str); 8] = [
+const SECTIONS: [(SettingsSection, &str); 9] = [
     (SettingsSection::Account, "Settings: Account"),
     (SettingsSection::Models, "Settings: Models"),
     (SettingsSection::Agents, "Settings: Agents and skills"),
@@ -50,6 +50,7 @@ const SECTIONS: [(SettingsSection, &str); 8] = [
     (SettingsSection::Permissions, "Settings: Permissions"),
     (SettingsSection::Appearance, "Settings: Appearance"),
     (SettingsSection::Shortcuts, "Settings: Shortcuts"),
+    (SettingsSection::Updates, "Settings: Updates"),
     (SettingsSection::About, "Settings: About"),
 ];
 
@@ -86,6 +87,7 @@ pub fn entries(app: &LiveApp, offers: FrameOffers, listed: &[Destination]) -> Ve
             .map(|item| PaletteEntry::new(format!("{SESSION}{}", item.id), item.label, item.group)),
     );
     let signed_in = !app.needs_sign_in();
+    all.extend(update_entries(app));
     if signed_in {
         all.push(PaletteEntry::new(PICK_MODEL, "Choose model", GROUP_GENERAL));
         all.extend(SECTIONS.iter().map(|(section, label)| {
@@ -98,6 +100,28 @@ pub fn entries(app: &LiveApp, offers: FrameOffers, listed: &[Destination]) -> Ve
         all.push(PaletteEntry::new(SIGN_OUT, "Sign out", GROUP_GENERAL));
     }
     all
+}
+
+// Why: the update's steps the frame table leaves to the host, listed while
+// the update's phase allows them.
+fn update_entries(app: &LiveApp) -> Option<PaletteEntry> {
+    let intent = if app.update.phase.can_restart() {
+        FrameIntent::UpdateRestart
+    } else if app.update.phase.can_install() {
+        FrameIntent::UpdateDownload
+    } else {
+        return None;
+    };
+    frame_commands()
+        .iter()
+        .find(|c| c.id == intent.command_id())
+        .map(|c| PaletteEntry::new(c.id, c.label, c.group))
+}
+
+fn update_command(id: &str) -> Option<FrameIntent> {
+    [FrameIntent::UpdateRestart, FrameIntent::UpdateDownload]
+        .into_iter()
+        .find(|intent| intent.command_id() == id)
 }
 
 fn frame_command(id: &str) -> Option<FrameIntent> {
@@ -129,6 +153,8 @@ fn frame_command(id: &str) -> Option<FrameIntent> {
         "ZoomIn" => FrameIntent::ZoomIn,
         "ZoomOut" => FrameIntent::ZoomOut,
         "ZoomReset" => FrameIntent::ZoomReset,
+        "CheckForUpdates" => FrameIntent::CheckForUpdates,
+        "ShowReleaseNotes" => FrameIntent::ShowReleaseNotes,
         _ => return None,
     })
 }
@@ -184,7 +210,7 @@ pub fn run(app: &mut LiveApp, id: &str) {
         }
     } else if let Some(chosen) = id.strip_prefix(SECTION).and_then(section) {
         app.open_settings(Some(chosen));
-    } else if let Some(intent) = frame_command(id) {
+    } else if let Some(intent) = frame_command(id).or_else(|| update_command(id)) {
         intents::frame(app, intent);
     } else {
         match id {

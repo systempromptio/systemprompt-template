@@ -6,6 +6,8 @@
 //! listed by its own module ([`drive`], [`brain`], [`governance`]), each
 //! drawn in the working pane, and an unstated one is absent (N13).
 //! Notifications, which the manifest alone admits, is in [`notifications`].
+//! A press on a destination the instance does not offer raises a toast
+//! with its reason ([`refuse`]).
 
 pub mod brain;
 pub mod brain_intents;
@@ -23,17 +25,22 @@ pub mod notice_intents;
 pub mod notice_rows;
 pub mod notifications;
 
+use std::time::{SystemTime, UNIX_EPOCH};
+
 use systemprompt_harness::client::screen::destinations::{
     DestinationAdmission, DestinationsModel, ExtensionDestination, NotAdmittedReason,
 };
 use systemprompt_ui_views::brain::brain_bindings;
+use systemprompt_ui_views::components::feedback::Tone;
 use systemprompt_ui_views::components::glyphs as kit_glyphs;
 use systemprompt_ui_views::components::theme::rune::{Icon, KeyEvent};
 use systemprompt_ui_views::components::theme::rune_kit::glyphs;
+use systemprompt_ui_views::components::toast::ToastSpec;
 use systemprompt_ui_views::drive::drive_bindings;
+use systemprompt_ui_views::frame::work::DestinationView;
 use systemprompt_ui_views::frame::{Destination, admission_reason, page_key as table_key};
 use systemprompt_ui_views::governance::governance_bindings;
-use systemprompt_ui_views::notifications::notification_bindings;
+use systemprompt_ui_views::notifications::{NOT_STATED, closed, notification_bindings};
 
 use super::LiveApp;
 
@@ -129,4 +136,61 @@ pub fn page_key(app: &mut LiveApp, ev: &KeyEvent) -> bool {
     } else {
         false
     }
+}
+
+fn admission_of(app: &LiveApp, destination: ExtensionDestination) -> DestinationAdmission {
+    app.admissions
+        .model()
+        .entries
+        .iter()
+        .find(|e| e.destination == destination)
+        .map_or(DestinationAdmission::Unstated, |e| e.admission)
+}
+
+// Why: why a press on a destination opens nothing: the instance does not
+// admit it, has not said, or (the Brain) has turned it off. A Brain still
+// attaching opens, and its page says where it stands.
+#[must_use]
+pub fn refusal(app: &LiveApp, view: DestinationView) -> Option<String> {
+    let admission = match view {
+        DestinationView::Inbox => notifications::admission(app),
+        DestinationView::Drive => admission_of(app, ExtensionDestination::Drive),
+        DestinationView::Brain => admission_of(app, ExtensionDestination::Brain),
+        DestinationView::Governance => admission_of(app, ExtensionDestination::Governance),
+    };
+    match admission {
+        DestinationAdmission::Unstated => Some(NOT_STATED.to_owned()),
+        DestinationAdmission::NotAdmitted(_) => admission_reason(admission),
+        // Why: an admitted Brain the instance reports off still opens: its
+        // page names the setting and who can change it.
+        DestinationAdmission::Admitted => None,
+    }
+}
+
+fn now_s() -> f64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0.0, |d| d.as_secs_f64())
+}
+
+// Why: a press on a destination the instance does not offer, from the
+// sidebar, a header tab, the palette or a chord, says why in a toast
+// instead of being dropped; true when it was refused.
+pub fn refuse(app: &mut LiveApp, view: DestinationView) -> bool {
+    let Some(why) = refusal(app, view) else {
+        return false;
+    };
+    let spec = ToastSpec::new(Tone::Warning, closed(view.name())).description(why);
+    app.toast_at(spec, None, now_s());
+    true
+}
+
+// Why: the header's Inbox tab and the sidebar draw the same figure, the
+// one the inbox itself calls unread; none while it is not admitted.
+#[must_use]
+pub fn unread_count(app: &LiveApp) -> usize {
+    if !notifications::admitted(app) {
+        return 0;
+    }
+    usize::try_from(app.notices.unread()).unwrap_or(usize::MAX)
 }

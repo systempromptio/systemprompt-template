@@ -1,0 +1,104 @@
+{
+  "story": "artifact-text",
+  "purpose": "A summary in Markdown at the pane's measure",
+  "nodes": [
+    {
+      "key": "artifact-text",
+      "role": "group",
+      "label": "Launch summary",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "pane-page",
+      "role": "complementary",
+      "label": "Working pane"
+    },
+    {
+      "key": "pane-back",
+      "role": "button",
+      "label": "Back to the conversation"
+    },
+    {
+      "key": "pane-page-title",
+      "role": "heading",
+      "label": "Working pane"
+    },
+    {
+      "key": "work-pane",
+      "role": "complementary",
+      "label": "Working pane"
+    },
+    {
+      "key": "work-back",
+      "role": "button",
+      "label": "Back",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "work-forward",
+      "role": "button",
+      "label": "Forward",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "work-ask",
+      "role": "button",
+      "label": "Ask about this"
+    },
+    {
+      "key": "work-close",
+      "role": "button",
+      "label": "Close the working pane"
+    },
+    {
+      "key": "artifact",
+      "role": "region",
+      "label": "Launch summary"
+    },
+    {
+      "key": "artifact-title",
+      "role": "heading",
+      "label": "Launch summary"
+    },
+    {
+      "key": "artifact-scroll",
+      "role": "scroll-view"
+    },
+    {
+      "key": "artifact-text/b0",
+      "role": "heading",
+      "label": "Summary"
+    },
+    {
+      "key": "b2",
+      "role": "list"
+    },
+    {
+      "key": "i0",
+      "role": "list-item",
+      "label": "Pricing is final."
+    },
+    {
+      "key": "i1",
+      "role": "list-item",
+      "label": "The upgrade ladder runs green."
+    }
+  ],
+  "focus": [
+    "work-ask",
+    "work-close",
+    "pane-back"
+  ]
+}

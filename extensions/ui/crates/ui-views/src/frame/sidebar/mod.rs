@@ -1,11 +1,11 @@
-//! The sidebar, the one navigation surface on every size: the brand, New
-//! session and Home (compact rows), the open sessions, the search field with
-//! its filter, the project's sessions grouped by day under sticky labels, and
-//! at its foot the labelled destinations and the account row. It sits on the
-//! panel surface and fills the width it is given: at Regular and Wide the
-//! frame's leading column, whose divider resizes it and whose toggle is the
-//! title bar's; at Compact the drawer, headed by the brand and the drawer's
-//! close.
+//! The sidebar, the one navigation surface on every size: New session and
+//! Home (compact rows), the open sessions, the search field with its filter,
+//! the project's sessions grouped by day under sticky labels, and at its
+//! foot the labelled destinations and the account row. It sits on the
+//! window's material and fills the width it is given: at Regular and Wide
+//! the frame's leading column under the header row, which carries the brand,
+//! the app menu, the sync state and its toggle, so it has no head row of its
+//! own; at Compact the drawer, headed by the brand and the drawer's close.
 
 mod empty;
 mod extras;
@@ -25,6 +25,7 @@ pub(crate) use empty::{empty as empty_line, failed as failed_line};
 pub(crate) use foot::destination as destination_row;
 
 use systemprompt_screens::sidebar::{DayBucket, SidebarModel, SidebarRow};
+use systemprompt_ui_components::surface::{self, Material};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, ScrollSpec, col};
 use systemprompt_ui_components::theme::rune_kit::{ScrollBar, ScrollBarStyle};
@@ -102,15 +103,17 @@ fn drawn<S: 'static>(
 ) -> El {
     // Why: the width is the column's or the drawer's; the column's divider
     // draws the rule at its trailing edge, and a closed column draws nothing.
-    col()
+    // The sidebar is chrome: it sits on the window's material, not on an
+    // opaque panel fill of its own.
+    let column = col()
         .key("sidebar")
         .role("navigation")
         .label(strings::SIDEBAR)
         .expanded(parts.open)
         .w_full()
         .h_full()
-        .fill(t.kit.c.layer_01)
-        .clip_soft(t.layout.space.none)
+        .clip_soft(t.layout.space.none);
+    surface::material(t, column, Material::Chrome)
         .children(content(t, model, parts, more, size, send, layer))
 }
 
@@ -157,22 +160,21 @@ fn content<S: 'static>(
             Some(cause) => empty::failed(t, cause, size, send),
             None => list(t, model, more, size, send),
         });
-    [
-        top,
-        new::new_session(t, size, send),
-        head::home(t, more.home, size, send),
-    ]
-    .into_iter()
-    .chain(open)
-    .chain([
-        search::search(t, parts.search, parts.filter),
-        // Why: the list's slot takes the free height whatever it holds, so
-        // the destinations and the account row stay at the foot and nothing
-        // moves when sessions arrive.
-        slot,
-        foot::foot(t, parts.destinations, account, size, send),
-    ])
-    .collect()
+    top.into_iter()
+        .chain([
+            new::new_session(t, size, send),
+            head::home(t, more.home, size, send),
+        ])
+        .chain(open)
+        .chain([
+            search::search(t, parts.search, parts.filter),
+            // Why: the list's slot takes the free height whatever it holds, so
+            // the destinations and the account row stay at the foot and nothing
+            // moves when sessions arrive.
+            slot,
+            foot::foot(t, parts.destinations, account, size, send),
+        ])
+        .collect()
 }
 
 fn list<S: 'static>(

@@ -27,12 +27,18 @@ pub(super) fn notice_row<S: 'static>(
     let s = &t.layout.space;
     let key = format!("notice-{}", notice.id.as_str());
     let id = notice.id.clone();
+    // Why: a read row's dot is left unfilled, so it shows the surface under
+    // it whether the inbox sits on content or on the pane's material.
     let marker = el()
         .key(format!("{key}-unread"))
         .size(s.xs, s.xs)
         .radius(t.layout.radius_full)
-        .fill(if unread { k.c.bg_accent } else { k.c.layer_01 })
         .a11y_hidden();
+    let marker = if unread {
+        marker.fill(k.c.bg_accent)
+    } else {
+        marker
+    };
     let title = if unread {
         typography::body_strong(t, size, notice.title.clone())
     } else {

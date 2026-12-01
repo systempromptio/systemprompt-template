@@ -40,14 +40,9 @@
       "label": "Synced 5 min ago"
     },
     {
-      "key": "toggle-inspector",
+      "key": "toggle-pane",
       "role": "button",
-      "label": "Show details"
-    },
-    {
-      "key": "offline",
-      "role": "status",
-      "label": "Offline"
+      "label": "Show the working pane"
     },
     {
       "key": "transcript",
@@ -109,44 +104,47 @@
       "label": "Done"
     },
     {
-      "key": "scroll",
+      "key": "dock-region",
+      "role": "region",
+      "label": "Waiting for you"
+    },
+    {
+      "key": "dock-held-notice-offline-title",
+      "role": "heading",
+      "label": "No connection"
+    },
+    {
+      "key": "dock-expand",
+      "role": "button",
+      "label": "Show more or less of the waiting request"
+    },
+    {
+      "key": "dock-held-notice-offline-scroll",
       "role": "scroll-view"
     },
     {
-      "key": "input",
-      "role": "multiline-text-input",
-      "label": "Message"
+      "key": "retry-notice-offline",
+      "role": "button",
+      "label": "Retry the connection"
     },
     {
-      "key": "attach",
+      "key": "notice-keep-writing",
       "role": "button",
-      "label": "Attach files"
-    },
-    {
-      "key": "model-chip",
-      "role": "button",
-      "label": "Model: claude-sonnet, change model"
-    },
-    {
-      "key": "send",
-      "role": "button",
-      "label": "Send",
-      "states": {
-        "disabled": true
-      }
+      "label": "Keep writing"
     }
   ],
   "focus": [
     "toggle-sidebar",
     "sync",
-    "toggle-inspector",
+    "toggle-pane",
     "toggle-prt_00000000000000000000000005",
     "toggle-prt_00000000000000000000000007",
     "toggle-prt_00000000000000000000000008",
     "toggle-prt_00000000000000000000000009",
-    "input",
-    "attach",
-    "model-chip"
+    "dock-region",
+    "dock-expand",
+    "retry-notice-offline",
+    "notice-keep-writing"
   ],
   "layout": [
     {

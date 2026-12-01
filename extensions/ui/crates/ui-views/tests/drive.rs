@@ -5,6 +5,7 @@
 mod drive_design;
 mod drive_host;
 mod drive_keys;
+mod drive_pane;
 mod drive_scroll;
 mod drive_states;
 #[allow(

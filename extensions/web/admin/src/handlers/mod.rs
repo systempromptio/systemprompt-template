@@ -47,7 +47,9 @@ pub(crate) mod webhook;
 
 #[cfg(feature = "agents")]
 pub(crate) use webhook::track_transcript_event;
-pub(crate) use webhook::{govern_authz, govern_tool_use, track_statusline_event};
+pub(crate) use webhook::{
+    govern_authz, govern_tool_use, list_governance_decisions, track_statusline_event,
+};
 
 #[cfg(feature = "gateway")]
 pub(crate) use gateway::{

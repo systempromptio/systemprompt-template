@@ -35,6 +35,10 @@ systemprompt-identifiers = { workspace = true }
 # Why: the Drive client's read view and its sync status, named by the Drive destination.
 systemprompt-drive = { workspace = true }
 systemprompt-harness-brand = { workspace = true }
+# Why: the self-update's feed, verified download and install; its calls take
+# the reqwest client they run on.
+systemprompt-update = { workspace = true }
+reqwest = { version = "0.13", default-features = false }
 
 # Why: the system's folder dialog, for choosing the project. The views
 # re-export Rune; the host names it only to turn this feature on.
@@ -64,6 +68,11 @@ uuid = { workspace = true }
 [target.'cfg(target_os = "linux")'.dependencies]
 systemprompt-device = { workspace = true, features = ["secret-service"] }
 
+
+# Why: core's scripted instance serves a harness release on the feed, so one
+# test runs the window's check, download and restart over a real server.
+[dev-dependencies]
+systemprompt-scripted-instance = { workspace = true }
 
 [target.'cfg(target_os = "windows")'.dependencies]
 rfd = { version = "0.17", default-features = false }

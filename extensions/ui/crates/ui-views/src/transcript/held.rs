@@ -48,9 +48,10 @@ pub(super) fn waiting<S: 'static>(
                 .color(k.c.text_muted)
                 .a11y_hidden(),
         );
-    // Why: the kit's interactive wrapper is what turns Enter and Space on a
-    // focused target into its press.
+    // Why: a focused line takes Return as its press (Space already is),
+    // which asks for the request it waits on.
     k.interactive(line.focusable(true))
         .focus_ring(s.xxs, -s.xxs, k.c.border_focus)
         .on_press(move |state: &mut S| send(state, TranscriptIntent::FocusHeld(target.clone())))
+        .press_on_return()
 }

@@ -1,0 +1,115 @@
+{
+  "story": "artifact-form",
+  "purpose": "A form of every field kind with its submit, required fields marked",
+  "nodes": [
+    {
+      "key": "artifact-form",
+      "role": "form",
+      "label": "Seat request",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "pane-page",
+      "role": "complementary",
+      "label": "Working pane"
+    },
+    {
+      "key": "pane-back",
+      "role": "button",
+      "label": "Back to the conversation"
+    },
+    {
+      "key": "pane-page-title",
+      "role": "heading",
+      "label": "Working pane"
+    },
+    {
+      "key": "work-pane",
+      "role": "complementary",
+      "label": "Working pane"
+    },
+    {
+      "key": "work-back",
+      "role": "button",
+      "label": "Back",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "work-forward",
+      "role": "button",
+      "label": "Forward",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "work-ask",
+      "role": "button",
+      "label": "Ask about this"
+    },
+    {
+      "key": "work-close",
+      "role": "button",
+      "label": "Close the working pane"
+    },
+    {
+      "key": "artifact",
+      "role": "region",
+      "label": "Seat request"
+    },
+    {
+      "key": "artifact-title",
+      "role": "heading",
+      "label": "Seat request"
+    },
+    {
+      "key": "artifact-scroll",
+      "role": "scroll-view"
+    },
+    {
+      "key": "artifact-form-team-input/value/input",
+      "role": "text-input",
+      "label": "Team name *"
+    },
+    {
+      "key": "artifact-form-seats-input/value/input",
+      "role": "text-input",
+      "label": "Seats *"
+    },
+    {
+      "key": "artifact-form-plan-trigger",
+      "role": "combo-box",
+      "label": "Plan *"
+    },
+    {
+      "key": "artifact-form-notes-input/input",
+      "role": "multiline-text-input",
+      "label": "Notes"
+    },
+    {
+      "key": "artifact-form-terms",
+      "role": "check-box",
+      "label": "Accept the terms *"
+    },
+    {
+      "key": "artifact-submit",
+      "role": "button",
+      "label": "Request seats"
+    }
+  ],
+  "focus": [
+    "work-ask",
+    "work-close",
+    "input"
+  ]
+}

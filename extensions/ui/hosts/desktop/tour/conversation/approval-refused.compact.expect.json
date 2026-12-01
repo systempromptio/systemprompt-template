@@ -1,11 +1,10 @@
 {
   "story": "approval-refused",
-  "purpose": "The server refused the answer: the card rolls back to asking with the cause",
+  "purpose": "The server refused the answer: the request rolls back to asking with the cause",
   "nodes": [
     {
-      "key": "approval-refused",
-      "role": "status",
-      "label": "The instance could not record the answer. Approve or deny it again.",
+      "key": "dock-held-call_4",
+      "role": "group",
       "states": {
         "disabled": false,
         "checked": false,
@@ -49,9 +48,9 @@
       "label": "Synced 5 min ago"
     },
     {
-      "key": "toggle-inspector",
+      "key": "toggle-pane",
       "role": "button",
-      "label": "Show details"
+      "label": "Show the working pane"
     },
     {
       "key": "transcript",
@@ -123,9 +122,43 @@
       "label": "Waiting"
     },
     {
+      "key": "held-marker-call_4",
+      "role": "button",
+      "label": "Waiting for your decision"
+    },
+    {
+      "key": "dock-region",
+      "role": "region",
+      "label": "Waiting for you"
+    },
+    {
+      "key": "dock-held-call_4-title",
+      "role": "heading",
+      "label": "Permission required"
+    },
+    {
+      "key": "dock-expand",
+      "role": "button",
+      "label": "Show more or less of the waiting request"
+    },
+    {
+      "key": "dock-held-call_4-scroll",
+      "role": "scroll-view"
+    },
+    {
       "key": "approval-heading",
       "role": "heading",
       "label": "Approval request"
+    },
+    {
+      "key": "approval-refused",
+      "role": "status",
+      "label": "The instance could not record the answer. Approve or deny it again."
+    },
+    {
+      "key": "approve-call_4",
+      "role": "button",
+      "label": "Allow once: Read .env"
     },
     {
       "key": "deny-call_4",
@@ -133,51 +166,26 @@
       "label": "Deny: Read .env"
     },
     {
-      "key": "approve-call_4",
+      "key": "deny-reason-call_4",
       "role": "button",
-      "label": "Approve: Read .env"
-    },
-    {
-      "key": "scroll",
-      "role": "scroll-view"
-    },
-    {
-      "key": "input",
-      "role": "multiline-text-input",
-      "label": "Message"
-    },
-    {
-      "key": "attach",
-      "role": "button",
-      "label": "Attach files"
-    },
-    {
-      "key": "model-chip",
-      "role": "button",
-      "label": "Model: claude-sonnet, change model"
-    },
-    {
-      "key": "send",
-      "role": "button",
-      "label": "Stop"
+      "label": "Deny with reason"
     }
   ],
   "focus": [
     "toggle-sidebar",
     "sync",
-    "toggle-inspector",
+    "toggle-pane",
     "toggle-prt_00000000000000000000000005",
     "toggle-prt_00000000000000000000000007",
     "toggle-prt_00000000000000000000000008",
     "toggle-prt_00000000000000000000000009",
     "toggle-prt_00000000000000000000000013",
-    "deny-call_4",
+    "held-marker-call_4",
+    "dock-region",
+    "dock-expand",
     "approve-call_4",
-    "new-below",
-    "input",
-    "attach",
-    "model-chip",
-    "send"
+    "deny-call_4",
+    "deny-reason-call_4"
   ],
   "layout": [
     {

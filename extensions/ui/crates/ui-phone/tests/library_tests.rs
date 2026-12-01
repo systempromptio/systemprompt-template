@@ -6,6 +6,7 @@ use systemprompt_ui_phone::model::{
 };
 use systemprompt_ui_phone::view::{MARK_ALL_READ_KEY, PAGE_TITLE_KEY};
 use systemprompt_ui_phone::{Effect, Intent, PushPermission, Screen};
+use systemprompt_ui_views::settings::{PUSH_KEY, SettingsSection};
 
 use crate::support::{COMPACT, find, has, minutes_ago, run, settle, signed_in, tap, words};
 
@@ -114,8 +115,34 @@ fn preferences_choose_a_scheme_and_sign_out() {
     state.preferences.instance = "acme.example".to_owned();
     state.preferences.version = "0.87.0".to_owned();
     let mut rt = run(state, COMPACT, false);
-    tap(&mut rt, "theme-dark");
-    tap(&mut rt, "notifications");
+    for page in ["account", "appearance", "notifications", "about"] {
+        assert!(has(&rt, &format!("section-{page}")), "{page} is listed");
+    }
+    assert!(!has(&rt, "section-shortcuts"), "a phone has no keyboard");
+    tap(&mut rt, "section-appearance");
+    settle(&mut rt);
+    assert_eq!(
+        rt.state.routes.top(),
+        &Screen::Setting(SettingsSection::Appearance)
+    );
+    tap(&mut rt, "scheme-2");
+    rt.update(|s, _| {
+        s.back();
+    });
+    settle(&mut rt);
+    tap(&mut rt, "section-notifications");
+    settle(&mut rt);
+    tap(&mut rt, PUSH_KEY);
+    rt.update(|s, _| {
+        s.back();
+    });
+    settle(&mut rt);
+    tap(&mut rt, "section-account");
+    settle(&mut rt);
+    assert!(
+        has(&rt, "fact-address"),
+        "the account page says where it is signed in"
+    );
     tap(&mut rt, "sign-out");
     assert!(has(&rt, "sign-out-confirm"), "sign out asks once");
     assert!(!rt.state.sent.contains(&Intent::SignOut));
@@ -134,7 +161,6 @@ fn preferences_choose_a_scheme_and_sign_out() {
             Intent::SignOut
         ]
     );
-    assert!(words(&rt).contains("Instance: acme.example"));
 }
 
 #[test]

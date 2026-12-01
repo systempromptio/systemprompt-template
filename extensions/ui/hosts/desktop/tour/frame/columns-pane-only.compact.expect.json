@@ -1,0 +1,146 @@
+{
+  "story": "columns-pane-only",
+  "purpose": "The sidebar closed: the conversation sits between the window's edge and the docked pane",
+  "nodes": [
+    {
+      "key": "work-pane",
+      "role": "complementary",
+      "label": "Working pane",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "pane-page",
+      "role": "complementary",
+      "label": "Working pane"
+    },
+    {
+      "key": "pane-back",
+      "role": "button",
+      "label": "Back to the conversation"
+    },
+    {
+      "key": "pane-page-title",
+      "role": "heading",
+      "label": "Working pane"
+    },
+    {
+      "key": "work-back",
+      "role": "button",
+      "label": "Back",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "work-forward",
+      "role": "button",
+      "label": "Forward",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "work-close",
+      "role": "button",
+      "label": "Close the working pane"
+    },
+    {
+      "key": "drive",
+      "role": "region",
+      "label": "Drive"
+    },
+    {
+      "key": "drive-title",
+      "role": "heading",
+      "label": "Drive"
+    },
+    {
+      "key": "drive-path",
+      "role": "navigation",
+      "label": "Folder path"
+    },
+    {
+      "key": "crumb-root",
+      "role": "link",
+      "label": "Drive"
+    },
+    {
+      "key": "drive-toolbar",
+      "role": "search",
+      "label": "Search documents"
+    },
+    {
+      "key": "input",
+      "role": "text-input",
+      "label": "Search documents"
+    },
+    {
+      "key": "drive-sort",
+      "role": "button",
+      "label": "Sort: Last updated"
+    },
+    {
+      "key": "drive-tree",
+      "role": "tree",
+      "label": "Documents and folders"
+    },
+    {
+      "key": "entry-doc-launch",
+      "role": "tree-item",
+      "label": "Launch plan.md"
+    },
+    {
+      "key": "entry-doc-pricing",
+      "role": "tree-item",
+      "label": "Pricing notes.md"
+    },
+    {
+      "key": "entry-contracts",
+      "role": "tree-item",
+      "label": "Contracts",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "disclosure",
+      "role": "button",
+      "label": "Hide what is inside",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "entry-doc-msa",
+      "role": "tree-item",
+      "label": "Master services agreement.md"
+    },
+    {
+      "key": "drive-sync",
+      "role": "status",
+      "label": "Everything is in sync"
+    },
+    {
+      "key": "sync-folder-choose",
+      "role": "button",
+      "label": "Choose folder"
+    }
+  ],
+  "focus": [
+    "work-close",
+    "crumb-root",
+    "input",
+    "drive-sort",
+    "entry-doc-launch",
+    "sync-folder-choose",
+    "pane-back"
+  ]
+}

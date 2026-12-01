@@ -34,7 +34,10 @@ pub use fit::{
     pane_max,
 };
 pub use model::{DestinationView, WorkPane, WorkSubject};
-pub use pane::work_pane;
+pub use pane::{
+    PANE_DESTINATIONS, ask_control, back_control, close_control, forward_control, work_pane,
+    work_pane_offering,
+};
 pub(super) use pushed::pushed;
 pub use subject_chip::{subject_chip, subject_icon};
 pub use toggles::{PANE_CHORD, SIDEBAR_CHORD, chord, chord_for, pane_toggle, sidebar_toggle};

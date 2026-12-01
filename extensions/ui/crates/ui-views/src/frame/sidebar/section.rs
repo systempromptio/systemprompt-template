@@ -2,6 +2,7 @@
 //! scroll under it, and its rows set in from the panel's edges.
 
 use systemprompt_screens::sidebar::DayBucket;
+use systemprompt_ui_components::surface::{self, Material};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Shadow, col, row, text};
 use systemprompt_ui_components::typography::TextRole;
@@ -22,7 +23,6 @@ pub(super) fn section(t: &Tokens, size: SizeClass, day: DayBucket, rows: Vec<El>
         .pl(leaf_inset(t) - s.xs)
         .pt(s.sm)
         .pb(s.xxs)
-        .fill(k.c.layer_01)
         .sticky_top(s.none)
         .stuck_shadow(Shadow {
             y: t.layout.hairline,
@@ -37,6 +37,9 @@ pub(super) fn section(t: &Tokens, size: SizeClass, day: DayBucket, rows: Vec<El>
                 .truncate()
                 .a11y_hidden(),
         );
+    // Why: the label is chrome like the sidebar under it, on the same
+    // material rather than an opaque panel fill.
+    let header = surface::material(t, header, Material::Chrome);
     // Why: the label and the rows share one inset from the panel's edges,
     // so the label's fill covers the rows scrolling under it and ends where
     // they do, inside the sidebar and clear of its trailing hairline.

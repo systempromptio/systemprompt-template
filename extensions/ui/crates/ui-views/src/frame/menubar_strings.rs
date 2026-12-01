@@ -1,8 +1,6 @@
 //! The menu bar's words: its menus' titles and its items' labels, as the
 //! macOS bar and the in-app bar on Windows and Linux both show them.
 
-pub const MENU_BAR: &str = "Menu bar";
-
 pub const MENU_APP: &str = "App";
 pub const MENU_FILE: &str = "File";
 pub const MENU_VIEW: &str = "View";
@@ -11,6 +9,7 @@ pub const MENU_WINDOW: &str = "Window";
 pub const MENU_HELP: &str = "Help";
 
 pub const ABOUT: &str = "About";
+pub const CHECK_FOR_UPDATES: &str = "Check for updates";
 pub const EXPORT_LOGS: &str = "Export logs";
 pub const QUIT: &str = "Quit";
 

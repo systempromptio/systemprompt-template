@@ -35,7 +35,7 @@ fn the_host_runs_over_the_window_data_root() {
     assert_eq!(host.info.display_name, identity.display_name());
     assert_eq!(host.project_dir, identity.config_dir_name());
     assert!(host.verdicts_enabled);
-    assert_eq!(host.registrations.len(), 1);
+    assert_eq!(host.registrations.len(), WIRED.len());
     let root = host.root(None);
     assert_eq!(root.store_file(), paths.store_file());
     assert_eq!(root.accounts_file(), paths.accounts_file());

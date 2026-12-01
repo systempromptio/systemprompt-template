@@ -423,6 +423,13 @@ fn every_intent_has_a_binding_or_a_palette_entry() {
         FrameIntent::ZoomIn,
         FrameIntent::ZoomOut,
         FrameIntent::ZoomReset,
+        FrameIntent::CheckForUpdates,
+        FrameIntent::UpdateDownload,
+        FrameIntent::UpdateCancel,
+        FrameIntent::UpdateRestart,
+        FrameIntent::UpdateLater,
+        FrameIntent::ShowReleaseNotes,
+        FrameIntent::SelectLayer("pane.drive".to_owned()),
     ];
     let table = frame_commands();
     for intent in &all {

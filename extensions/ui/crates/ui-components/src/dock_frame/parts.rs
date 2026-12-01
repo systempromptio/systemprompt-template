@@ -37,15 +37,22 @@ pub(super) fn ordered(mut actions: Vec<FrameAction>, size: SizeClass) -> Vec<Fra
     actions
 }
 
-pub(super) fn title_row(
-    t: &Tokens,
-    key: &str,
-    title: String,
-    lead: Option<String>,
-    queue: Option<FrameQueue>,
-    expand: Option<FrameExpand>,
-    size: SizeClass,
-) -> El {
+// Why: what the frame's title row carries: the title, the lead line under
+// it, the place in the queue and the expand toggle.
+pub(super) struct Heading {
+    pub title: String,
+    pub lead: Option<String>,
+    pub queue: Option<FrameQueue>,
+    pub expand: Option<FrameExpand>,
+}
+
+pub(super) fn title_row(t: &Tokens, key: &str, heading: Heading, size: SizeClass) -> El {
+    let Heading {
+        title,
+        lead,
+        queue,
+        expand,
+    } = heading;
     let s = &t.layout.space;
     let copy = col()
         .grow(1.0)

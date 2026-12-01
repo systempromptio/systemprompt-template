@@ -1,0 +1,79 @@
+{
+  "story": "pane-pushed",
+  "purpose": "The header's change summary opens the session's details in the pane; at Compact it is a page with a way back to the conversation",
+  "nodes": [
+    {
+      "key": "work-pane",
+      "role": "complementary",
+      "label": "Working pane",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "pane-page",
+      "role": "complementary",
+      "label": "Working pane"
+    },
+    {
+      "key": "pane-back",
+      "role": "button",
+      "label": "Back to the conversation"
+    },
+    {
+      "key": "pane-page-title",
+      "role": "heading",
+      "label": "Working pane"
+    },
+    {
+      "key": "work-back",
+      "role": "button",
+      "label": "Back",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "work-forward",
+      "role": "button",
+      "label": "Forward",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "work-close",
+      "role": "button",
+      "label": "Close the working pane"
+    },
+    {
+      "key": "details",
+      "role": "scroll-view"
+    },
+    {
+      "key": "facts",
+      "role": "list",
+      "label": "Details"
+    },
+    {
+      "key": "todos-title",
+      "role": "heading",
+      "label": "Todos"
+    },
+    {
+      "key": "todos",
+      "role": "list",
+      "label": "Todos"
+    }
+  ],
+  "focus": [
+    "work-close",
+    "pane-back"
+  ]
+}

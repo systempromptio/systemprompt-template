@@ -19,12 +19,15 @@
 //! reduced-motion override; `publishing` a local session's record on the
 //! instance; `slot` the composer's place given to a held request or a failed
 //! send; `layout` the reading preferences; `zoom` the window's zoom and `look`
-//! the follow-up, reduce motion and the withheld font size.
+//! the follow-up, reduce motion and the withheld font size; `update_machine`,
+//! `update_intents`, `update_marker`, `whats_new` and `update_e2e` the
+//! desktop update.
 
 mod account;
 mod account_menu;
 mod asks;
 mod brain;
+mod brain_instance;
 mod closed_tabs;
 mod columns;
 mod composer;
@@ -34,15 +37,18 @@ mod drafts;
 mod drive;
 mod edits;
 mod governance;
+mod governance_instance;
 mod history;
 mod instance_down;
 mod key_trust;
+mod layers;
 mod layout;
 mod links;
 mod look;
 mod menubar;
 mod motion;
 mod navigation_commands;
+mod notice_leads;
 mod notifications;
 mod palette;
 mod pickers;
@@ -61,10 +67,17 @@ mod stream;
 mod sync_wait;
 mod tabs;
 mod toasts;
+mod tour_states;
+mod update_e2e;
+mod update_intents;
+mod update_machine;
+mod update_marker;
+mod whats_new;
 mod window;
 mod work_artifacts;
 mod work_pane;
 mod work_proposals;
+mod work_receipts;
 mod zoom;
 
 use systemprompt_device::accounts::{AccountsSnapshot, ProbeResult, ProbedInstance};

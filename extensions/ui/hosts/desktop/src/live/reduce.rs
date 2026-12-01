@@ -23,6 +23,7 @@ impl LiveApp {
             Event::Rules(heard) => self.on_rules(heard),
             Event::Servers(heard) => self.on_servers(heard),
             Event::Catalog(heard) => self.on_catalog(heard),
+            Event::Update(heard) => self.on_update(heard),
             Event::Composer(heard) => self.on_composer(heard),
             Event::Edits(heard) => self.on_edits(heard),
             Event::Publishing(heard) => self.on_publishing(heard),
@@ -156,6 +157,7 @@ impl LiveApp {
         }
         self.push(Effect::FocusInput);
         self.begin_sync_wait();
+        self.update_signed_in();
     }
 
     // Why: the list is read again from the open project, its failure

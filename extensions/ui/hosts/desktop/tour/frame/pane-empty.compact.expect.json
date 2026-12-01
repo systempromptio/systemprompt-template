@@ -1,0 +1,69 @@
+{
+  "story": "pane-empty",
+  "purpose": "The pane opened with no subject says in one muted line what it holds",
+  "nodes": [
+    {
+      "key": "work-empty",
+      "role": "label",
+      "label": "Open a document, a fact, a decision or a change and it shows here beside the conversation.",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "pane-page",
+      "role": "complementary",
+      "label": "Working pane"
+    },
+    {
+      "key": "pane-back",
+      "role": "button",
+      "label": "Back to the conversation"
+    },
+    {
+      "key": "pane-page-title",
+      "role": "heading",
+      "label": "Working pane"
+    },
+    {
+      "key": "work-pane",
+      "role": "complementary",
+      "label": "Working pane"
+    },
+    {
+      "key": "work-empty-actions",
+      "role": "list",
+      "label": "Open in the working pane"
+    },
+    {
+      "key": "work-empty-drive",
+      "role": "button",
+      "label": "Open Drive"
+    },
+    {
+      "key": "work-empty-brain",
+      "role": "button",
+      "label": "Open Brain"
+    },
+    {
+      "key": "work-empty-governance",
+      "role": "button",
+      "label": "Open Governance"
+    },
+    {
+      "key": "work-empty-inbox",
+      "role": "button",
+      "label": "Open Inbox"
+    }
+  ],
+  "focus": [
+    "work-empty-drive",
+    "pane-back"
+  ]
+}

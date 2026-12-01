@@ -90,6 +90,7 @@ pub struct Chip {
     glyph: Option<&'static Icon>,
     count: Option<u32>,
     selected: bool,
+    glyph_only: bool,
     class: SizeClass,
     press: Option<Attach>,
 }
@@ -104,6 +105,7 @@ impl Chip {
             glyph: None,
             count: None,
             selected: false,
+            glyph_only: false,
             class: SizeClass::Regular,
             press: None,
         }
@@ -136,6 +138,14 @@ impl Chip {
     #[must_use]
     pub const fn selected(mut self, selected: bool) -> Self {
         self.selected = selected;
+        self
+    }
+
+    // Why: a chip in a crowded row draws its glyph alone; the label still
+    // names it to a reader. Without a glyph the label is drawn.
+    #[must_use]
+    pub const fn glyph_only(mut self, glyph_only: bool) -> Self {
+        self.glyph_only = glyph_only;
         self
     }
 
@@ -197,7 +207,9 @@ impl Chip {
         if let Some(glyph) = self.glyph {
             pill = pill.child(icon(glyph, t.icons.sm).color(ink));
         }
-        pill = pill.child(text(self.label).key("label").font(font).color(ink));
+        if !(self.glyph_only && self.glyph.is_some()) {
+            pill = pill.child(text(self.label).key("label").font(font).color(ink));
+        }
         if let Some(n) = self.count {
             let strong = TextStyle {
                 weight: t.headings.title.weight,

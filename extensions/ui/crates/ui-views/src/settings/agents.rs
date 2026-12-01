@@ -132,19 +132,8 @@ fn plain(
         .child(words(t, &key, name, source, what, size))
 }
 
-fn group(t: &Tokens, key: &str, title: &str, list: El, size: SizeClass) -> El {
-    col()
-        .key(format!("{key}-group"))
-        .w_full()
-        .gap(t.layout.space.xs)
-        .child(
-            typography::body_strong(t, size, title.to_owned())
-                .key(format!("{key}-title"))
-                .role("heading")
-                .level(3)
-                .label(title.to_owned()),
-        )
-        .child(list)
+fn group(t: &Tokens, key: &str, title: &str, list: El, _size: SizeClass) -> El {
+    super::layout::card(t, key, Some(title), vec![list])
 }
 
 fn leading<S: 'static>(

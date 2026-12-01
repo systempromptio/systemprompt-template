@@ -202,7 +202,14 @@ pub fn apply(shell: &mut PhoneShell, intent: FrameIntent) {
         | FrameIntent::Quit
         | FrameIntent::ZoomIn
         | FrameIntent::ZoomOut
-        | FrameIntent::ZoomReset => {},
+        | FrameIntent::ZoomReset
+        | FrameIntent::CheckForUpdates
+        | FrameIntent::UpdateDownload
+        | FrameIntent::UpdateCancel
+        | FrameIntent::UpdateRestart
+        | FrameIntent::UpdateLater
+        | FrameIntent::ShowReleaseNotes
+        | FrameIntent::SelectLayer(_) => {},
     }
 }
 

@@ -126,6 +126,7 @@ pub fn hooks_webhook_router(
 ) -> Router {
     let routes = Router::new()
         .route("/hooks/govern", post(handlers::govern_tool_use))
+        .route("/hooks/decisions", get(handlers::list_governance_decisions))
         .route("/govern/authz", post(handlers::govern_authz))
         .route("/hooks/statusline", post(handlers::track_statusline_event));
     #[cfg(feature = "agents")]

@@ -83,11 +83,12 @@ pub(super) fn servers(t: &Tokens, model: &SettingsModel<'_>, size: SizeClass) ->
     if list.is_empty() {
         return muted_line(t, "servers-empty", strings::NO_SERVERS, size);
     }
-    col()
+    let rows = list.iter().map(|r| server_row(t, model, r, size)).collect();
+    let list = col()
         .key("servers")
         .role("list")
         .label(strings::SERVERS)
         .w_full()
-        .gap(t.layout.space.xxs)
-        .children(list.iter().map(|r| server_row(t, model, r, size)))
+        .children(super::layout::divided(t, "servers", rows));
+    super::layout::card(t, "servers", None, vec![list])
 }

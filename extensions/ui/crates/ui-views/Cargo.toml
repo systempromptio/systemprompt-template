@@ -94,3 +94,6 @@ systemprompt-ui-components = { workspace = true }
 systemprompt-screens = { workspace = true }
 systemprompt-mobile = { workspace = true, optional = true }
 chrono = { workspace = true, optional = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }

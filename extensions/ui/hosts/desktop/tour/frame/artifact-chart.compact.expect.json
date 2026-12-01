@@ -1,0 +1,90 @@
+{
+  "story": "artifact-chart",
+  "purpose": "The same figures as a bar chart, its summary listing every value",
+  "nodes": [
+    {
+      "key": "artifact-chart",
+      "role": "figure",
+      "label": "Revenue by region",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "pane-page",
+      "role": "complementary",
+      "label": "Working pane"
+    },
+    {
+      "key": "pane-back",
+      "role": "button",
+      "label": "Back to the conversation"
+    },
+    {
+      "key": "pane-page-title",
+      "role": "heading",
+      "label": "Working pane"
+    },
+    {
+      "key": "work-pane",
+      "role": "complementary",
+      "label": "Working pane"
+    },
+    {
+      "key": "work-back",
+      "role": "button",
+      "label": "Back",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "work-forward",
+      "role": "button",
+      "label": "Forward",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "work-ask",
+      "role": "button",
+      "label": "Ask about this"
+    },
+    {
+      "key": "work-close",
+      "role": "button",
+      "label": "Close the working pane"
+    },
+    {
+      "key": "artifact",
+      "role": "region",
+      "label": "Revenue by region"
+    },
+    {
+      "key": "artifact-title",
+      "role": "heading",
+      "label": "Revenue by region"
+    },
+    {
+      "key": "artifact-scroll",
+      "role": "scroll-view"
+    },
+    {
+      "key": "artifact-chart-plot",
+      "role": "image",
+      "label": "Revenue by region. Q3: North 1240, South 875.5, West 1032"
+    }
+  ],
+  "focus": [
+    "work-ask",
+    "work-close",
+    "pane-back"
+  ]
+}

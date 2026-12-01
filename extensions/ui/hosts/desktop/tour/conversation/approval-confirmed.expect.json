@@ -1,6 +1,6 @@
 {
   "story": "approval-confirmed",
-  "purpose": "The confirmed request leaves the list and the call runs on",
+  "purpose": "The confirmed request leaves for its record on the call, and the composer is back",
   "nodes": [
     {
       "key": "transcript",
@@ -28,6 +28,11 @@
       "states": {
         "expanded": true
       }
+    },
+    {
+      "key": "app-menu",
+      "role": "button",
+      "label": "Menu"
     },
     {
       "key": "project-switcher",
@@ -58,9 +63,14 @@
       "label": "Command palette"
     },
     {
-      "key": "toggle-inspector",
+      "key": "sync",
       "role": "button",
-      "label": "Show details"
+      "label": "Synced 5 min ago"
+    },
+    {
+      "key": "toggle-pane",
+      "role": "button",
+      "label": "Show the working pane"
     },
     {
       "key": "sidebar",
@@ -74,6 +84,39 @@
       "key": "new-session",
       "role": "button",
       "label": "New session"
+    },
+    {
+      "key": "home",
+      "role": "button",
+      "label": "Home"
+    },
+    {
+      "key": "open-sessions",
+      "role": "list-box",
+      "label": "Open sessions"
+    },
+    {
+      "key": "open-ses_00000000000000000000000001",
+      "role": "list-box-option",
+      "label": "Fix the login flow",
+      "states": {
+        "selected": true
+      }
+    },
+    {
+      "key": "open-close-ses_00000000000000000000000001",
+      "role": "button",
+      "label": "Close session"
+    },
+    {
+      "key": "open-ses_00000000000000000000000003",
+      "role": "list-box-option",
+      "label": "Write the release notes"
+    },
+    {
+      "key": "open-close-ses_00000000000000000000000003",
+      "role": "button",
+      "label": "Close session"
     },
     {
       "key": "search",
@@ -168,9 +211,9 @@
       "label": "Production"
     },
     {
-      "key": "sync",
-      "role": "button",
-      "label": "Synced 5 min ago"
+      "key": "divider-sidebar",
+      "role": "splitter",
+      "label": "Resize the sidebar"
     },
     {
       "key": "main",
@@ -241,6 +284,11 @@
       "label": "Waiting"
     },
     {
+      "key": "approval-outcome",
+      "role": "status",
+      "label": "Approved once: .env"
+    },
+    {
       "key": "scroll",
       "role": "scroll-view"
     },
@@ -267,21 +315,21 @@
   ],
   "focus": [
     "toggle-sidebar",
+    "app-menu",
     "project-switcher",
     "changes",
     "open-palette",
-    "toggle-inspector",
+    "sync",
+    "toggle-pane",
     "new-session",
+    "home",
+    "open-ses_00000000000000000000000001",
     "input",
     "session-ses_00000000000000000000000001",
     "destination-approvals",
     "instance",
-    "sync",
-    "toggle-prt_00000000000000000000000005",
-    "toggle-prt_00000000000000000000000007",
-    "toggle-prt_00000000000000000000000008",
-    "toggle-prt_00000000000000000000000009",
-    "toggle-prt_00000000000000000000000013"
+    "divider-sidebar",
+    "toggle-prt_00000000000000000000000005"
   ],
   "layout": [
     {

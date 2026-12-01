@@ -6,8 +6,8 @@
 //!
 //! The composition matches the live app's (`live/services.rs`): the same
 //! data root and file names (core's `DataRoot` keeps `data/sessions.db` and
-//! `state/accounts.json`, as `LivePaths` does), the same sealer, and
-//! governance as the one extension, since the window links no other.
+//! `state/accounts.json`, as `LivePaths` does), the same sealer, and the
+//! same extensions the window links (`live::services::WIRED`).
 
 use std::ffi::OsString;
 use std::io::BufReader;
@@ -15,12 +15,12 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use systemprompt_harness::command::{ExitStatus, HeadlessHost, MemorySettings, Streams};
-use systemprompt_harness::extension::{HostInfo, SettingsAccess, SpExtensionRegistration};
-use systemprompt_harness::governance::GovernanceExtension;
+use systemprompt_harness::extension::{HostInfo, SettingsAccess};
 use systemprompt_harness_brand::Identity;
 use systemprompt_traits::CancellationToken;
 
 use crate::live::paths::LivePaths;
+use crate::live::services::WIRED;
 use crate::platform;
 
 const RUNTIME_THREAD: &str = "harness-runtime";
@@ -49,9 +49,7 @@ pub fn host(
         documents: dirs::document_dir(),
         sealer: systemprompt_device::secure::platform_sealer(identity.app_id()),
         settings,
-        registrations: vec![SpExtensionRegistration::of::<GovernanceExtension>(
-            GovernanceExtension::ID,
-        )],
+        registrations: WIRED.to_vec(),
         verdicts_enabled: true,
         search_path,
         path_ext,

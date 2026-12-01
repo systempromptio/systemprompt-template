@@ -20,9 +20,13 @@ name = "systemprompt_ui_phone"
 #
 [dependencies]
 systemprompt-ui-components = { workspace = true }
+# Why: the views every host shares (Settings first), so the phone draws the
+# same pages, cards and rows as the desktop; they build for the phone targets.
+systemprompt-ui-views = { workspace = true }
+systemprompt-screens = { workspace = true }
 # Why: not the workspace entry, which turns on client-screens; that slice
 # links the engine, which does not build for the phone targets.
-systemprompt-harness = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "9a8028238ebfa8deb7a6c58d29e64169d342b64a", default-features = false, features = ["client"] }
+systemprompt-harness = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "b38ffc612d9f40f8c5d14ecdf4dee90bec1eec3c", default-features = false, features = ["client"] }
 systemprompt-mobile = { workspace = true, features = ["chat", "runs", "approvals", "inbox", "documents", "preferences"] }
 systemprompt-models = { workspace = true }
 systemprompt-identifiers = { workspace = true }

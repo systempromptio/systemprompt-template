@@ -173,8 +173,12 @@ fn one<S: 'static>(
             words
         })
     };
-    if current {
-        item = item.shrink().min_w(s.none).current(Current::Location);
-    }
+    // Why: a current folder's name may shrink in a narrow pane; the root is
+    // its glyph alone and keeps the whole target.
+    item = match (current, root) {
+        (true, false) => item.shrink().min_w(s.none).current(Current::Location),
+        (true, true) => item.current(Current::Location),
+        (false, _) => item,
+    };
     finish(t, item, crumb.id.clone(), send)
 }

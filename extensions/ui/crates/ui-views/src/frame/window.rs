@@ -1,13 +1,15 @@
-//! The window frame. At Regular and Wide the one toolbar row spans the
-//! window at its top and is its caption; under it three columns as the
-//! [`Fit`] shares the window's width: the sidebar on the panel surface, the
-//! conversation on the window's own ground (no card, no inset), holding a
-//! centred reading column with the composer docked at its foot (centred in
-//! the page on the home state), and the working pane, docked or floating
-//! over the conversation. At Compact the sidebar is a drawer and the working
-//! pane a pushed page. Opening, closing and resizing a side changes its
-//! column's width on the panel token; nothing else in the frame moves. Core
-//! models no window geometry: restoring size and position is the host's.
+//! The window frame. At Regular and Wide the one header row spans the
+//! window at its top and is its caption, its three zones over the three
+//! columns; it is the window's only banner: neither the sidebar nor the
+//! working pane draws a header row of its own. Under it the columns as the
+//! [`Fit`] shares the window's width: the sidebar on the window's material,
+//! the conversation as tinted content holding a centred reading column with
+//! the composer docked at its foot (centred in the page on the home state),
+//! and the working pane, docked or floating over the conversation. At
+//! Compact the sidebar is a drawer and the working pane a pushed page.
+//! Opening, closing and resizing a side changes its column's width on the
+//! panel token; nothing else in the frame moves. Core models no window
+//! geometry: restoring size and position is the host's.
 
 use systemprompt_screens::frame::{FrameModel, MainArea};
 use systemprompt_ui_components::drawer::DrawerState;
@@ -27,7 +29,7 @@ use super::{Dispatch, FrameIntent, FrameOffers, LayoutPrefs, SizeClass};
 use crate::composer::INPUT_KEY;
 
 /// The frame's parts, each already drawn by its own view. `titlebar` is the
-/// one toolbar row (the session header rides in it), and `main` fills the
+/// one header row (the session header rides in it), and `main` fills the
 /// reading column over the `composer` dock. `sidebar` is the
 /// [`sidebar`](super::sidebar): the leading column at Regular and Wide, the
 /// drawer at Compact. `pane` is the working pane, already wrapped by

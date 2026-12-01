@@ -59,6 +59,7 @@ fn an_open_menu_is_drawn_into_the_frame_s_layer() {
         signed_in: true,
         reduced_motion: true,
         width: 400.0,
+        caption_trailing: 0.0,
     };
     let mut layer = Vec::new();
     let drawn = parts(&app, t, SizeClass::Compact, shell, &mut layer);

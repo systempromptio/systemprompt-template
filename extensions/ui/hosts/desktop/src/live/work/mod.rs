@@ -176,16 +176,10 @@ pub const fn id_of(view: DestinationView) -> &'static str {
     }
 }
 
-// Why: a destination the instance does not admit takes no press, so its
-// chord and its palette entry open nothing.
+// Why: a destination the instance does not offer opens nothing; its press,
+// from whichever way it came, says why instead.
 pub fn open_destination(app: &mut LiveApp, view: DestinationView) {
-    let admitted = match view {
-        DestinationView::Inbox => notifications::admitted(app),
-        DestinationView::Drive => drive::admitted(app),
-        DestinationView::Brain => brain::admitted(app),
-        DestinationView::Governance => governance::admitted(app),
-    };
-    if admitted {
+    if !super::destinations::refuse(app, view) {
         work(app, WorkIntent::Open(WorkSubject::Destination(view)));
     }
 }

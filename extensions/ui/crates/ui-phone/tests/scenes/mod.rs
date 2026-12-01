@@ -10,6 +10,7 @@ use systemprompt_ui_phone::model::{
     ScheduleNote, ScheduleRow, SessionRow, Suggestion, Tone,
 };
 use systemprompt_ui_phone::{Destination, PhoneState, Screen};
+use systemprompt_ui_views::settings::SettingsSection;
 
 use crate::support::{
     COMPACT, approval, minutes_ago, now, phone, run_row, signed_in, with_approvals,
@@ -310,6 +311,20 @@ pub fn preferences() -> PhoneState {
     state
 }
 
+fn setting(section: SettingsSection) -> PhoneState {
+    let mut state = preferences();
+    state.routes.push(Screen::Setting(section));
+    state
+}
+
+pub fn appearance() -> PhoneState {
+    setting(SettingsSection::Appearance)
+}
+
+pub fn account() -> PhoneState {
+    setting(SettingsSection::Account)
+}
+
 pub fn sign_in() -> PhoneState {
     let (mut state, _) = phone(COMPACT);
     state.address = TextEdit::new("");
@@ -337,5 +352,7 @@ pub const ALL: &[(&str, Scene)] = &[
     ("documents", documents),
     ("document", document),
     ("preferences", preferences),
+    ("appearance", appearance),
+    ("account", account),
     ("signin", sign_in),
 ];

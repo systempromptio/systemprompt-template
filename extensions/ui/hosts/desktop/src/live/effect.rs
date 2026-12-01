@@ -26,6 +26,7 @@ use super::publishing::{PublishingEffect, PublishingEvent};
 use super::rules::{RulesEffect, RulesEvent};
 use super::settings_agents::{CatalogEffect, CatalogEvent};
 use super::settings_servers::{ServersEffect, ServersEvent};
+use super::update::{UpdateEffect, UpdateEvent};
 use super::work::{WorkEffect, WorkEvent};
 
 use super::Prefs;
@@ -80,6 +81,8 @@ pub enum Effect {
     Servers(ServersEffect),
     // Why: Settings' read of the agents and skills and its default agent's save.
     Catalog(CatalogEffect),
+    // Why: the desktop update's checks, download, install and timer.
+    Update(UpdateEffect),
     // Why: the bound on the first sync after sign-in, by its round.
     SyncWait(u64),
     Probe(String),
@@ -162,6 +165,7 @@ pub enum Event {
     Rules(RulesEvent),
     Servers(ServersEvent),
     Catalog(CatalogEvent),
+    Update(UpdateEvent),
     // Why: the bound of that round of the first-sync wait has passed.
     SyncWaitElapsed(u64),
     Accounts(AccountsSnapshot),

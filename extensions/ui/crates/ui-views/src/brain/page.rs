@@ -1,14 +1,14 @@
-//! The Brain page in the main area: its heading, then whether the Brain can
-//! be used here (off, not enabled for this instance and how to enable it,
-//! or checking), and when it can, the review queue above the facts. At
-//! Wide the queue and the facts stand in two columns, the queue leading.
-//! Offline, the connection strip leads the page.
+//! The Brain page in the working pane: its heading, then whether the Brain
+//! can be used here (not admitted, not connected or turned off, each with
+//! why and what to do about it, or checking), and when it can, the review
+//! queue above the facts in one column at every size, since the pane is
+//! narrow. Offline, the connection strip leads the page.
 
 use systemprompt_screens::brain::{Availability, BrainFailure, Load};
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, LiveRegion, ScrollSpec, TextEdit, col, row};
+use systemprompt_ui_components::theme::rune::{El, LiveRegion, ScrollSpec, TextEdit, col};
 use systemprompt_ui_components::typography;
 
 use super::facts::{frame, list, search};
@@ -23,10 +23,6 @@ pub const BRAIN_KEY: &str = "brain";
 const SKELETON_ROWS: usize = 6;
 // Why: the facts are prose, so the page keeps the reading column's width.
 const MAX_WIDTH: f32 = 820.0;
-// Why: at Wide the two columns side by side: the queue's cards at a
-// card's measure beside the facts at the reading column's.
-const WIDE_WIDTH: f32 = 1240.0;
-const QUEUE_SHARE: f32 = 0.4;
 
 pub fn brain_page<S: 'static>(
     t: &Tokens,
@@ -36,11 +32,12 @@ pub fn brain_page<S: 'static>(
     size: SizeClass,
 ) -> El {
     let s = &t.layout.space;
-    let gutter = if size.is_compact() { s.md } else { s.lg };
+    // Why: the page lives in the narrow working pane, so it keeps the
+    // compact gutter at every size.
+    let gutter = s.md;
     let heading = typography::section_title(t, size, strings::BRAIN)
         .key("brain-title")
         .level(1);
-    let wide = size == SizeClass::Wide && page.availability == Availability::Ready;
     let parts = match page.availability {
         Availability::Ready => ready(t, page, edit, host, size),
         other => vec![gate(t, other, size)],
@@ -48,7 +45,7 @@ pub fn brain_page<S: 'static>(
     let column = col()
         .key("brain-column")
         .w_full()
-        .max_w(if wide { WIDE_WIDTH } else { MAX_WIDTH })
+        .max_w(MAX_WIDTH)
         .px(gutter)
         .pt(s.md)
         .pb(s.lg)
@@ -97,16 +94,34 @@ fn act<S: 'static>(
     button(t, props, size, move |s: &mut S| send(s, intent.clone()))
 }
 
-// Why: a Brain this instance does not admit says why in one line; the
-// destination stays where it is, and nothing decorates the page.
+// Why: a Brain that cannot be used says why and what would change that,
+// as a calm callout; nothing here can change it, so it draws no button.
 fn gate(t: &Tokens, availability: Availability, size: SizeClass) -> El {
-    let why = match availability {
+    let (title, cause, next) = match availability {
         Availability::Checking | Availability::Ready => return loading(t, size),
-        Availability::Withheld => strings::WITHHELD,
-        Availability::Detached => strings::DETACHED,
-        Availability::Disabled => strings::DISABLED,
+        Availability::Withheld => (
+            strings::WITHHELD_TITLE,
+            strings::WITHHELD,
+            strings::NEXT_WITHHELD,
+        ),
+        Availability::Detached => (
+            strings::DETACHED_TITLE,
+            strings::DETACHED,
+            strings::NEXT_DETACHED,
+        ),
+        Availability::Disabled => (
+            strings::DISABLED_TITLE,
+            strings::DISABLED,
+            strings::NEXT_DISABLED,
+        ),
     };
-    muted_line(t, "brain-off", why, size)
+    let words = StateWords {
+        key: "brain-off",
+        title,
+        cause,
+        next,
+    };
+    denied(t, &words, size, None)
 }
 
 fn facts<S: 'static>(t: &Tokens, page: &BrainPage, size: SizeClass, send: Dispatch<S>) -> El {
@@ -185,7 +200,6 @@ fn ready<S: 'static>(
     host: BrainHost<S>,
     size: SizeClass,
 ) -> Vec<El> {
-    let s = &t.layout.space;
     let send = host.send;
     let mut list = Vec::new();
     // Why: the search stands while the facts load, so the first fact lands
@@ -215,32 +229,8 @@ fn ready<S: 'static>(
         );
         list.push(more(t, "brain-partial", strings::MORE_TO_LOAD, load));
     }
-    let Some(queue) = queue(t, &page.queue, size, send) else {
-        return list;
-    };
-    if size != SizeClass::Wide {
+    if let Some(queue) = queue(t, &page.queue, size, send) {
         list.insert(0, queue);
-        return list;
     }
-    vec![
-        row()
-            .key("brain-columns")
-            .w_full()
-            .gap(s.lg)
-            .child(
-                col()
-                    .key("brain-queue-column")
-                    .w_frac(QUEUE_SHARE)
-                    .child(queue),
-            )
-            .child(
-                col()
-                    .key("brain-facts-column")
-                    .grow(1.0)
-                    .shrink()
-                    .min_w(s.none)
-                    .gap(s.md)
-                    .children(list),
-            ),
-    ]
+    list
 }

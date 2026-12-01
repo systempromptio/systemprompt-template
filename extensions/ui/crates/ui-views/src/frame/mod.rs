@@ -27,6 +27,9 @@ mod drawer;
 mod edit_strings;
 mod header;
 mod header_extras;
+mod header_strings;
+mod layers;
+mod layers_view;
 mod layout;
 mod menubar;
 mod menubar_items;
@@ -39,9 +42,15 @@ mod revert;
 mod session_menu;
 mod sidebar;
 mod status;
+mod status_bar;
+mod status_flyout;
 pub(crate) mod strings;
 mod titlebar;
 mod titlebar_controls;
+mod titlebar_zones;
+mod update;
+pub(crate) mod update_strings;
+mod whats_new;
 mod window;
 pub mod work;
 
@@ -56,12 +65,13 @@ pub use diff_page::{DiffHost, DiffPage, DiffRow, MAX_LINES, diff_page};
 pub use drawer::DrawerAccess;
 pub use header::{HeaderParts, session_header};
 pub use header_extras::{HeaderExtras, session_header_with};
+pub use layers::{HeaderLayers, LayerTab, PANE_DETAILS, PANE_LAYER, SETTINGS_LAYER};
 pub use layout::{COMFORTABLE_COLUMN, FOCUSED_COLUMN, LayoutPrefs, TimelineWidth, WIDE_COLUMN};
 pub use menubar::{
     History, MenuBarEntry, MenuBarItem, MenuBarMenu, MenuBarModel, MenuBarState, MenuId, Panels,
     menu_bar_model,
 };
-pub use menubar_view::{MenuBarAccess, WindowMenuBar, menu_bar};
+pub use menubar_view::{MenuBarAccess, WindowMenuBar};
 pub use rename::rename_dialog;
 pub use revert::{revert_dialog, reverted_strip};
 pub use session_menu::{
@@ -71,8 +81,11 @@ pub use sidebar::{
     Destination, ListExtras, MoreRows, OpenMenu, OpenSession, SidebarParts, admission_reason,
     availability_reason, sidebar, sidebar_layered, sidebar_with,
 };
+pub use status_bar::{UpdateBar, titlebar_updating};
 pub use systemprompt_ui_components::size_class::SizeClass;
-pub use titlebar::{TitleBarStatus, title_bar_height, titlebar, titlebar_with};
+pub use titlebar::{BarExtras, TitleBarStatus, title_bar_height, titlebar, titlebar_with};
+pub use update::{StatusMark, UpdateLine, UpdateView};
+pub use whats_new::{WhatsNew, WhatsNewHost, whats_new_dialog};
 
 pub(crate) use account_menu::account_with_menu;
 pub(crate) use badge::badge;
@@ -145,6 +158,17 @@ pub enum FrameIntent {
     ZoomIn,
     ZoomOut,
     ZoomReset,
+    // Why: the desktop update: a check, the download and its cancel, the
+    // restart into a ready update or Later, and the release notes.
+    CheckForUpdates,
+    UpdateDownload,
+    UpdateCancel,
+    UpdateRestart,
+    UpdateLater,
+    ShowReleaseNotes,
+    // Why: a tab of a header layer (a Settings section, a working pane
+    // destination) by its key.
+    SelectLayer(String),
 }
 
 impl FrameIntent {
@@ -201,6 +225,13 @@ impl FrameIntent {
             Self::ZoomIn => "ZoomIn",
             Self::ZoomOut => "ZoomOut",
             Self::ZoomReset => "ZoomReset",
+            Self::CheckForUpdates => "CheckForUpdates",
+            Self::UpdateDownload => "UpdateDownload",
+            Self::UpdateCancel => "UpdateCancel",
+            Self::UpdateRestart => "UpdateRestart",
+            Self::UpdateLater => "UpdateLater",
+            Self::ShowReleaseNotes => "ShowReleaseNotes",
+            Self::SelectLayer(_) => "SelectLayer",
         }
     }
 }

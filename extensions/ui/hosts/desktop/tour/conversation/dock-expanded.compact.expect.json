@@ -1,0 +1,180 @@
+{
+  "story": "dock-expanded",
+  "purpose": "Show more lifts the body's cap; Show less brings it back",
+  "nodes": [
+    {
+      "key": "dock-held-call_4-body",
+      "role": "group",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "main",
+      "role": "main"
+    },
+    {
+      "key": "titlebar",
+      "role": "banner",
+      "label": "Title bar"
+    },
+    {
+      "key": "toggle-sidebar",
+      "role": "button",
+      "label": "Show sidebar"
+    },
+    {
+      "key": "header-title-ses_00000000000000000000000001",
+      "role": "heading",
+      "label": "Fix the login flow"
+    },
+    {
+      "key": "run",
+      "role": "status",
+      "label": "Running",
+      "states": {
+        "busy": true
+      }
+    },
+    {
+      "key": "sync",
+      "role": "button",
+      "label": "Synced 5 min ago"
+    },
+    {
+      "key": "toggle-pane",
+      "role": "button",
+      "label": "Show the working pane"
+    },
+    {
+      "key": "transcript",
+      "role": "log",
+      "label": "Conversation"
+    },
+    {
+      "key": "toggle-prt_00000000000000000000000005",
+      "role": "button",
+      "label": "Show details: Reasoning"
+    },
+    {
+      "key": "b1",
+      "role": "list"
+    },
+    {
+      "key": "i0",
+      "role": "list-item",
+      "label": "Read the handler."
+    },
+    {
+      "key": "i1",
+      "role": "list-item",
+      "label": "Move the token to the request body."
+    },
+    {
+      "key": "i2",
+      "role": "list-item",
+      "label": "Run the tests."
+    },
+    {
+      "key": "toggle-prt_00000000000000000000000007",
+      "role": "button",
+      "label": "Show details: read src/auth/login.rs"
+    },
+    {
+      "key": "toggle-prt_00000000000000000000000007/tool-state",
+      "role": "image",
+      "label": "Done"
+    },
+    {
+      "key": "toggle-prt_00000000000000000000000008",
+      "role": "button",
+      "label": "Show details: edit src/auth/login.rs"
+    },
+    {
+      "key": "toggle-prt_00000000000000000000000008/tool-state",
+      "role": "image",
+      "label": "Done"
+    },
+    {
+      "key": "toggle-prt_00000000000000000000000009",
+      "role": "button",
+      "label": "Show details: shell cargo test -p auth"
+    },
+    {
+      "key": "toggle-prt_00000000000000000000000009/tool-state",
+      "role": "image",
+      "label": "Done"
+    },
+    {
+      "key": "toggle-prt_00000000000000000000000013",
+      "role": "button",
+      "label": "Show details: read .env"
+    },
+    {
+      "key": "toggle-prt_00000000000000000000000013/tool-state",
+      "role": "status",
+      "label": "Waiting"
+    },
+    {
+      "key": "held-marker-call_4",
+      "role": "button",
+      "label": "Waiting for your decision"
+    },
+    {
+      "key": "dock-region",
+      "role": "region",
+      "label": "Waiting for you"
+    },
+    {
+      "key": "dock-held-call_4-title",
+      "role": "heading",
+      "label": "Permission required"
+    },
+    {
+      "key": "dock-expand",
+      "role": "button",
+      "label": "Show more or less of the waiting request"
+    },
+    {
+      "key": "approval-heading",
+      "role": "heading",
+      "label": "Approval request"
+    },
+    {
+      "key": "approve-call_4",
+      "role": "button",
+      "label": "Allow once: Read .env"
+    },
+    {
+      "key": "deny-call_4",
+      "role": "button",
+      "label": "Deny: Read .env"
+    },
+    {
+      "key": "deny-reason-call_4",
+      "role": "button",
+      "label": "Deny with reason"
+    }
+  ],
+  "focus": [
+    "toggle-sidebar",
+    "sync",
+    "toggle-pane",
+    "toggle-prt_00000000000000000000000005",
+    "toggle-prt_00000000000000000000000007",
+    "toggle-prt_00000000000000000000000008",
+    "toggle-prt_00000000000000000000000009",
+    "new-below",
+    "dock-region",
+    "dock-expand",
+    "approve-call_4",
+    "deny-call_4",
+    "deny-reason-call_4"
+  ]
+}

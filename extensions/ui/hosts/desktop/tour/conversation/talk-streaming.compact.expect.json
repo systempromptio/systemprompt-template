@@ -49,9 +49,9 @@
       "label": "Synced 5 min ago"
     },
     {
-      "key": "toggle-inspector",
+      "key": "toggle-pane",
       "role": "button",
-      "label": "Show details"
+      "label": "Show the working pane"
     },
     {
       "key": "toggle-prt_00000000000000000000000005",
@@ -145,7 +145,7 @@
   "focus": [
     "toggle-sidebar",
     "sync",
-    "toggle-inspector",
+    "toggle-pane",
     "toggle-prt_00000000000000000000000005",
     "toggle-prt_00000000000000000000000007",
     "toggle-prt_00000000000000000000000008",

@@ -63,12 +63,7 @@ fn nothing_overflows_and_the_compact_toggle_is_a_touch_target() {
         }
         // The sidebar's own parts: at Compact the page under the open drawer
         // shifts aside by design.
-        for key in [
-            "sync",
-            "account",
-            "session-list-scroll-area",
-            "sidebar-foot",
-        ] {
+        for key in ["account", "session-list-scroll-area", "sidebar-foot"] {
             let e = rt
                 .elements()
                 .into_iter()

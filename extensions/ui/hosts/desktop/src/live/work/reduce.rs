@@ -2,7 +2,9 @@
 //! the open session's artifacts as they are written and removed (a new one
 //! from the running turn opens in the pane), a document edit's receipt
 //! (its proposals read again and the document shown), the proposals read,
-//! a decision's answer, and the open document's live channel.
+//! a decision's answer, and the open document's live channel. Every Drive
+//! tool that names a document leaves a receipt: the document opens in the
+//! pane and the Drive's list is read again.
 
 use std::collections::HashMap;
 
@@ -14,15 +16,17 @@ use systemprompt_models::work::DocumentEditReceipt;
 use systemprompt_ui_views::drive::ProposalState;
 use systemprompt_ui_views::frame::work::WorkSubject;
 
-use super::super::destinations::drive::{DriveEffect, DriveProblem, words};
+use super::super::destinations::drive::{DriveEffect, DriveProblem, read as read_drive, words};
 use super::super::{Effect, LiveApp, OpenSession};
 use super::effects::ResolveProblem;
 use super::intents::{accept_next, load_proposals, open};
 use super::state::ProposalsLoad;
 use super::{WorkEvent, convert, follow, strings};
 
-// Why: the Drive tool whose result carries a [`DocumentEditReceipt`].
+// Why: the Drive tool whose receipt is a proposal; every tool named with
+// [`DRIVE_TOOL`] may carry a [`DocumentEditReceipt`].
 pub const PROPOSE_EDIT: &str = "drive_propose_edit";
+pub const DRIVE_TOOL: &str = "drive_";
 
 fn title_of(app: &LiveApp, document: &str) -> String {
     let open = app
@@ -81,7 +85,7 @@ fn receipt_of(part: &Part) -> Option<(String, DocumentEditReceipt)> {
     else {
         return None;
     };
-    if tool != PROPOSE_EDIT {
+    if !tool.starts_with(DRIVE_TOOL) {
         return None;
     }
     let ToolState::Completed { metadata, .. } = state.as_ref() else {
@@ -98,6 +102,7 @@ fn edit_receipt(app: &mut LiveApp, part: &Part) {
     if !app.work.receipts.insert(call) {
         return;
     }
+    read_drive(app);
     let document = receipt.document_id().to_string();
     let showing = matches!(app.work.pane.current(), Some(WorkSubject::Document { id, .. }) if *id == document);
     if showing && app.work.side.open {

@@ -4,13 +4,16 @@
 #
 # Builds (unless --no-build) the scripted instance from a core checkout at the
 # rev extensions/ui/Cargo.toml pins, the desktop host's harness binary (the
-# Rune host, built in extensions/ui as scripts/ui/cargo.sh does) and the agents
-# flavour server; starts the scripted instance behind a loopback recording
-# proxy (upstream-proxy.py); stages the agents flavour with
-# scripts/flavour-setup.sh and points the STAGED copy of services/ai at the
-# proxy (tracked services/ is never edited); starts the server; issues a
-# personal access token; signs the harness in with "login --stdin"; runs
-# turns.json through "harness run"; then asserts:
+# Rune host, built in extensions/ui as scripts/ui/cargo.sh does) and the full
+# flavour server (--flavour; the full flavour admits the Drive the drive_*
+# turns call); starts the loopback recording proxy (upstream-proxy.py); stages
+# the flavour with scripts/flavour-setup.sh and points the STAGED copy of
+# services/ai at the proxy (tracked services/ is never edited); starts the
+# server; issues a personal access token; creates, through the API, the
+# document the drive_propose_edit turn edits; only then starts the scripted
+# instance on turns.json with that document's id and revision filled in, and
+# points the proxy at it; signs the harness in with "login --stdin"; runs the
+# turns through "harness run"; then asserts:
 #   A1 the run exits 0 and its stream ends in a completed "finished" event
 #   A2 one ai_requests row per model call, every one the signed-in user's
 #   A3 an mcp_tool_executions row for the allowed tool with source hook_harness
@@ -18,12 +21,21 @@
 #      recorded in governance_decisions
 #   A5 the proxy saw the gateway's /v1/messages calls, and every enabled
 #      provider endpoint in the staged config is loopback
+#   A6 drive_create's document exists and GET /api/v1/documents lists it
+#   A7 drive_propose_edit left an open proposal on the target document
+#      (GET /api/v1/documents/{id}/proposals)
+#   A8 the denied call's deny decision names the run's user and the shell
+#      tool; governance_decisions has no read route, so it is read from the
+#      database the server writes, as A4 reads it
 # Prints the table and writes e2e-summary.tsv under the root. Exits 1 on any
 # failed assertion. Tears down what it started; logs stay under the root.
 #
 # Usage:
-#   scripts/harness/e2e/run.sh [--core DIR] [--http-port N] [--pg-port N] [--mcp-port N] [--agent-offset N] [--root DIR] [--no-build] [--hold FILE]
+#   scripts/harness/e2e/run.sh [--core DIR] [--flavour NAME] [--take-profile] [--http-port N] [--pg-port N] [--mcp-port N] [--agent-offset N] [--root DIR] [--no-build] [--hold FILE]
 #
+# --flavour defaults to full. Staging rewrites .systemprompt/profiles/<flavour>/,
+# so a profile this script did not stage (no .harness-e2e marker in it, such as
+# the full instance a walk signs in to) is refused unless --take-profile.
 # --mcp-port is the first port the staged MCP servers listen on (default 5910; core allows 5000 to 5999 only),
 # so the run never contends with a development server on the shipped 5010.
 # --core defaults to $CORE, else ../systemprompt-core beside the repository.
@@ -41,7 +53,8 @@ agent_offset=50
 root=""
 build=1
 hold=""
-flavour=agents
+flavour=full
+take_profile=0
 admin_email="admin@localhost.localdomain"
 
 usage() {
@@ -58,6 +71,8 @@ while [ "$#" -gt 0 ]; do
         --agent-offset) [ "$#" -ge 2 ] || usage; agent_offset="$2"; shift 2 ;;
         --root) [ "$#" -ge 2 ] || usage; root="$2"; shift 2 ;;
         --no-build) build=0; shift ;;
+        --flavour) [ "$#" -ge 2 ] || usage; flavour="$2"; shift 2 ;;
+        --take-profile) take_profile=1; shift ;;
         --hold) [ "$#" -ge 2 ] || usage; hold="$2"; shift 2 ;;
         -h | --help) usage ;;
         *) echo "run.sh: unknown argument '$1'" >&2; usage ;;
@@ -92,6 +107,11 @@ profile_dir="$repo/.systemprompt/profiles/$flavour"
 profile_file="$profile_dir/profile.yaml"
 services_dir="$repo/.systemprompt/flavours/$flavour/services"
 compose_file="$repo/.systemprompt/docker/$flavour.yaml"
+marker="$profile_dir/.harness-e2e"
+if [ -f "$profile_file" ] && [ ! -f "$marker" ] && [ "$take_profile" -eq 0 ]; then
+    echo "run.sh: $profile_file was not staged by this script; staging would repoint it (--take-profile)" >&2
+    exit 2
+fi
 
 # ---- builds ----------------------------------------------------------------------------------------------------
 if [ "$build" -eq 1 ]; then
@@ -143,32 +163,20 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# ---- the scripted upstream behind the recording proxy ---------------------------------------------------------
+# ---- the recording proxy; the scripted upstream starts once the document it edits exists ----------------------
 model="claude-e2e-scripted"
-fifo="$root/.instance-out"
-rm -f "$fifo"
-mkfifo "$fifo"
-# The server records a hook-reported tool result once per tool call id, so the
-# ids are made this run's own: a second run on the same database then records
-# its calls instead of meeting the first run's.
-run_tag="$(date +%s)-$$"
-sed "s/\"e2e-read\"/\"e2e-read-$run_tag\"/; s/\"e2e-secret\"/\"e2e-secret-$run_tag\"/" "$here/turns.json" > "$root/turns.json"
-"$instance_bin" --port 0 --script "$root/turns.json" --messages-model "$model" \
-    --title-reply "harness e2e" >"$fifo" 2>"$logs/instance.log" &
-instance_pid=$!
-exec 3<"$fifo"
-read -r line <&3
-instance_url="$(printf '%s' "$line" | sed -nE 's/.*"base_url":"([^"]+)".*/\1/p')"
-instance_pat="$(printf '%s' "$line" | sed -nE 's/.*"pat":"([^"]+)".*/\1/p')"
-[ -n "$instance_url" ] && [ -n "$instance_pat" ] || { echo "run.sh: the scripted instance printed no origin" >&2; exit 1; }
-echo "==> scripted upstream at $instance_url"
-
+# Why: the scripted instance mints its key when it starts, after the staged
+# secret is written, so the server holds this placeholder and the proxy puts
+# the instance's key on every request it relays.
+instance_pat="e2e-scripted-placeholder"
+target_file="$root/upstream-target.json"
+rm -f "$target_file"
 proxy_log="$root/upstream-requests.jsonl"
 : >"$proxy_log"
 pfifo="$root/.proxy-out"
 rm -f "$pfifo"
 mkfifo "$pfifo"
-python3 "$here/upstream-proxy.py" --target "$instance_url" --log "$proxy_log" >"$pfifo" 2>"$logs/proxy.log" &
+python3 "$here/upstream-proxy.py" --target-file "$target_file" --log "$proxy_log" >"$pfifo" 2>"$logs/proxy.log" &
 proxy_pid=$!
 exec 4<"$pfifo"
 read -r line <&4
@@ -184,6 +192,7 @@ db_started=1
 bash "$repo/scripts/flavour-setup.sh" "$flavour" --anthropic-key "$instance_pat" \
     --http-port "$http_port" --pg-port "$pg_port" --admin-email "$admin_email" --no-build >"$logs/setup.log" 2>&1 \
     || { echo "run.sh: flavour setup failed ($logs/setup.log)" >&2; exit 1; }
+: >"$marker"
 
 # Why: the provider URL and the policy mode live in services/ YAML; only the
 # staged copy the profile points at is edited.
@@ -281,6 +290,63 @@ rm -f "$pat_file"
     --secret-file "$pat_file" >"$logs/pat.json" 2>&1 \
     || { echo "run.sh: PAT issue failed ($logs/pat.json)" >&2; exit 1; }
 
+# ---- the document the propose turn edits, then the scripted upstream --------------------------------------------
+api_pat="$root/api-pat.txt"
+rm -f "$api_pat"
+"$server_bin" --json admin users api-key issue --user "$user_id" --name "harness-e2e-api-$(date +%s)" \
+    --secret-file "$api_pat" >"$logs/api-pat.json" 2>&1 \
+    || { echo "run.sh: PAT issue for the API failed ($logs/api-pat.json)" >&2; exit 1; }
+code="$(curl -sS -o "$root/api-session.json" -w '%{http_code}' -X POST \
+    -H "Authorization: Bearer $(tr -d '\r\n' <"$api_pat")" -H 'Content-Type: application/json' --data-binary '{}' \
+    "$base/v1/auth/bridge/pat")" || code=000
+[ "$code" = 200 ] || { echo "run.sh: POST /v1/auth/bridge/pat answered $code" >&2; exit 1; }
+api_token="$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["token"])' "$root/api-session.json")"
+# api METHOD ROUTE OUT [curl args...]: the body lands in OUT; prints the status.
+api() {
+    local method="$1" route="$2" out="$3"
+    shift 3
+    curl -sS -o "$out" -w '%{http_code}' -X "$method" -H "Authorization: Bearer $api_token" "$@" "$base$route" || echo 000
+}
+# The server records a hook-reported tool result once per tool call id, so the
+# ids (and the created document's name) are made this run's own: a second run
+# on the same database then records its calls instead of meeting the first's.
+run_tag="$(date +%s)-$$"
+created_name="E2E created $run_tag.md"
+printf '# Propose target\n\nThe e2e run proposes an edit here.\n' >"$root/target.md"
+code="$(api POST /api/v1/documents "$root/target.json" -F "file=@$root/target.md;type=text/markdown" \
+    --form-string "name=E2E propose target $run_tag.md")"
+case "$code" in 2??) ;; *) echo "run.sh: creating the propose target answered $code ($root/target.json)" >&2; exit 1 ;; esac
+target_id="$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["document"]["id"])' "$root/target.json")"
+target_revision="$(python3 -I -c '
+import json, sys
+d = json.load(open(sys.argv[1]))
+print(d["document"].get("head_revision_id") or (d.get("revision") or {}).get("id") or "")' "$root/target.json")"
+[ -n "$target_id" ] && [ -n "$target_revision" ] || { echo "run.sh: the propose target has no id or revision ($root/target.json)" >&2; exit 1; }
+python3 -I - "$here/turns.json" "$root/turns.json" "$run_tag" "$target_id" "$target_revision" "$created_name" <<'PY'
+import sys
+source, out, tag, document, revision, name = sys.argv[1:7]
+text = open(source).read()
+for call in ("e2e-read", "e2e-secret", "e2e-create", "e2e-propose"):
+    text = text.replace('"%s"' % call, '"%s-%s"' % (call, tag))
+text = text.replace("@TARGET_DOCUMENT@", document).replace("@TARGET_REVISION@", revision)
+text = text.replace("@CREATED_NAME@", name)
+open(out, "w").write(text)
+PY
+fifo="$root/.instance-out"
+rm -f "$fifo"
+mkfifo "$fifo"
+"$instance_bin" --port 0 --script "$root/turns.json" --messages-model "$model" \
+    --title-reply "harness e2e" >"$fifo" 2>"$logs/instance.log" &
+instance_pid=$!
+exec 3<"$fifo"
+read -r line <&3
+instance_url="$(printf '%s' "$line" | sed -nE 's/.*"base_url":"([^"]+)".*/\1/p')"
+scripted_pat="$(printf '%s' "$line" | sed -nE 's/.*"pat":"([^"]+)".*/\1/p')"
+[ -n "$instance_url" ] && [ -n "$scripted_pat" ] || { echo "run.sh: the scripted instance printed no origin" >&2; exit 1; }
+python3 -I -c 'import json, sys; json.dump({"url": sys.argv[2], "key": sys.argv[3]}, open(sys.argv[1], "w"))' \
+    "$target_file" "$instance_url" "$scripted_pat"
+echo "==> scripted upstream at $instance_url, proxied"
+
 # ---- the harness -----------------------------------------------------------------------------------------------
 data_root="$root/harness-data"
 workspace="$root/workspace"
@@ -291,7 +357,7 @@ login_rc=0
 echo "==> harness login exit $login_rc"
 run_rc=0
 if [ "$login_rc" -eq 0 ]; then
-    "$harness_bin" run --prompt "Read README.md, then echo a credential." --workspace "$workspace" \
+    "$harness_bin" run --prompt "Read README.md, echo a credential, then create and edit Drive documents." --workspace "$workspace" \
         --permission-mode allow --data-root "$data_root" --timeout 240 \
         >"$root/run.jsonl" 2>"$logs/harness-run.log" || run_rc=$?
 else
@@ -388,6 +454,34 @@ PY
 )"
 if [ "$upstream_calls" -ge 1 ] && [ "$keyed" -eq "$upstream_calls" ] && [ "$loopback" = yes ]; then r=pass; else r=fail; fi
 record A5 "$r" "upstream /messages calls $upstream_calls (keyed 200s $keyed), enabled endpoints loopback $loopback"
+
+code="$(api GET "/api/v1/documents?limit=200" "$root/listing.json")"
+created="none"
+case "$code" in
+    2??) created="$(python3 -I -c '
+import json, sys
+docs = json.load(open(sys.argv[1])).get("documents", [])
+print(next((d["id"] for d in docs if d.get("name") == sys.argv[2]), "none"))' "$root/listing.json" "$created_name")" ;;
+esac
+detail="000"
+[ "$created" = none ] || detail="$(api GET "/api/v1/documents/$created" "$root/created.json")"
+case "$created:$detail" in none:*) r=fail ;; *:2??) r=pass ;; *) r=fail ;; esac
+record A6 "$r" "list $code, '$created_name' listed as $created, read $detail"
+
+code="$(api GET "/api/v1/documents/$target_id/proposals" "$root/proposals.json")"
+proposals="none"
+case "$code" in
+    2??) proposals="$(python3 -I -c '
+import json, sys
+rows = json.load(open(sys.argv[1])).get("proposals", [])
+print(",".join(str(p.get("status", "?")) for p in rows) or "none")' "$root/proposals.json")" ;;
+esac
+if [ "$proposals" != none ]; then r=pass; else r=fail; fi
+record A7 "$r" "proposals on $target_id answered $code: [$proposals]"
+
+denied_shell="$(sql "select count(*) from governance_decisions where $since and decision = 'deny' and user_id = '$user_id' and tool_name ilike '%shell%'")"
+if [ "$denied_shell" -ge 1 ]; then r=pass; else r=fail; fi
+record A8 "$r" "deny rows for the shell tool $denied_shell"
 
 echo
 column -t -s "$(printf '\t')" "$summary" 2>/dev/null || cat "$summary"

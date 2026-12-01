@@ -187,7 +187,7 @@ fn no_signature_moment_is_drawn_with_effects_off_or_reduced_motion() {
     let mut still = capture(Vec::new());
     still.witness.looping = vec!["splash/ambient-wash".to_owned()];
     assert!(signature::check(&still).is_err(), "a loop with effects off");
-    let glow = page("dock-card", "arrival-glow", false);
+    let glow = page("dock-frame", "arrival-glow", false);
     assert!(check(&glow).is_err_and(|e| e.starts_with("N1")));
 }
 
@@ -226,7 +226,7 @@ fn each_moment_is_drawn_only_where_section_4_2_lists_it() {
     let mut live = page("signin", "ambient-wash", true);
     live.witness.looping = marks(&["page/signin"]);
     assert!(signature::check(&live).is_ok(), "the figure's marks travel");
-    assert!(signature::check(&page("dock-card", "arrival-glow", true)).is_ok());
+    assert!(signature::check(&page("dock-frame", "arrival-glow", true)).is_ok());
     assert!(signature::check(&page("toast", "arrival-glow", true)).is_err());
     assert!(signature::check(&page("composer-footer", "drop-glow", true)).is_ok());
     assert!(signature::check(&page("transcript", "drop-glow", true)).is_err());
@@ -266,7 +266,7 @@ fn the_wash_stops_and_one_shimmer_runs_while_a_run_is_in_flight() {
 
 #[test]
 fn the_arrival_glow_does_not_loop_once_settled() {
-    let mut got = page("dock-card", "arrival-glow", true);
-    got.witness.looping = vec!["page/dock-card/arrival-glow".to_owned()];
+    let mut got = page("dock-frame", "arrival-glow", true);
+    got.witness.looping = vec!["page/dock-frame/arrival-glow".to_owned()];
     assert!(signature::check(&got).is_err());
 }

@@ -1,15 +1,20 @@
 //! The inbox's presses and effects: a notice opened (its session in the
-//! centre, anything else pushed on the working pane) or marked, Mark all
-//! read, Retry, Load more and the opening applied to the live state, and
-//! each effect carried out on the notifications extension's handle.
+//! centre, its document, fact or decision in the working pane, else its
+//! row's detail) or marked, Mark all read, Retry, Load more and the opening
+//! applied to the live state, and each effect carried out on the
+//! notifications extension's handle.
 
-use systemprompt_harness::members::notifications::{Inbox, NotificationsHandle};
-use systemprompt_ui_views::frame::work::{WorkIntent, WorkSubject};
-use systemprompt_ui_views::notifications::{NoticeMark, NotificationIntent, Subject};
+use systemprompt_harness::client::screen::brain::FactDetail;
+use systemprompt_harness::members::notifications::{Inbox, Notification, NotificationsHandle};
+use systemprompt_identifiers::BrainFactId;
+use systemprompt_ui_views::frame::work::{DestinationView, WorkIntent, WorkSubject};
+use systemprompt_ui_views::notifications::{NoticeMark, NotificationIntent};
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::{Effect, Event, LiveApp, work};
-use super::notifications::{NoticeEffect, NoticeEvent, Retry, admitted, row_of, subject};
+use super::brain::BrainEffect;
+use super::notice_rows::{Lead, lead};
+use super::notifications::{NoticeEffect, NoticeEvent, Retry, admitted, row_of};
 
 // Why: the inbox shows as last held and asks the feed for what is new.
 pub fn read(app: &mut LiveApp) {
@@ -80,29 +85,69 @@ fn retry_opening(app: &mut LiveApp) {
     mark(app, &row);
 }
 
+// Why: a notice opens its subject where this window keeps it, marked read
+// on the way: its session in the centre, a document, fact or decision in
+// the working pane; one with no page here opens its row's detail.
+pub fn open_notice(app: &mut LiveApp, row: &RowRef, notice: &Notification) {
+    let title = notice.title.clone();
+    let subject = match lead(app, notice) {
+        Lead::Session(id) => {
+            mark(app, row);
+            app.select(id);
+            return;
+        },
+        Lead::Fact(id) => {
+            mark(app, row);
+            open_fact(app, id, title);
+            return;
+        },
+        Lead::Document(id) => {
+            mark(app, row);
+            WorkSubject::Document { id, title }
+        },
+        Lead::Decision(id) => {
+            mark(app, row);
+            WorkSubject::Decision { id, title }
+        },
+        Lead::Detail => WorkSubject::Notice {
+            id: row.0.clone(),
+            title,
+        },
+    };
+    work::work(app, WorkIntent::Open(subject));
+}
+
+// Why: a fact the Brain's listing does not hold yet is read by its id, so
+// the pane shows it rather than an empty detail.
+fn open_fact(app: &mut LiveApp, id: String, title: String) {
+    let listed = app.brain.fact_id(&RowRef(id.clone())).is_some();
+    work::work(
+        app,
+        WorkIntent::Open(WorkSubject::Fact {
+            id: id.clone(),
+            title,
+        }),
+    );
+    if !listed && let Ok(fact) = BrainFactId::try_new(id) {
+        app.brain.detail = Some(FactDetail::loading(fact.clone()));
+        app.push(Effect::Brain(BrainEffect::Fact(fact)));
+    }
+}
+
 pub fn intent(app: &mut LiveApp, intent: NotificationIntent) {
     tracing::debug!(surface = "notifications", intent = ?std::mem::discriminant(&intent), "a press reaches the host");
     match intent {
-        NotificationIntent::Open(row) => {
-            let notice = app.notices.find(&row);
-            // Why: a notice about nothing has nowhere to lead; pressing it
-            // marks it read and the inbox stays.
-            let plain = notice.is_some_and(|n| n.subjects.is_empty());
-            let target = notice.map(|n| (subject(n, &app.sessions), n.title.clone()));
-            match target {
-                Some((Subject::Session(id), _)) => {
-                    mark(app, &row);
-                    app.select(id);
-                },
-                Some((Subject::Feed, _)) if plain => mark(app, &row),
-                Some((Subject::Approval(_) | Subject::Document(_) | Subject::Feed, title)) => {
-                    work::work(
-                        app,
-                        WorkIntent::Open(WorkSubject::Notice { id: row.0, title }),
-                    );
-                },
-                None => {},
-            }
+        NotificationIntent::Open(row) => match app.notices.find(&row).cloned() {
+            Some(notice) => open_notice(app, &row, &notice),
+            // Why: a notice the feed no longer holds opens its detail, which
+            // says so, rather than nothing.
+            None => work::work(
+                app,
+                WorkIntent::Open(WorkSubject::Notice {
+                    id: row.0,
+                    title: DestinationView::Inbox.name().to_owned(),
+                }),
+            ),
         },
         NotificationIntent::MarkRead(row) => mark(app, &row),
         NotificationIntent::MarkAllRead => mark_all(app),
@@ -122,14 +167,19 @@ pub fn intent(app: &mut LiveApp, intent: NotificationIntent) {
             app.notices.opening = None;
             work::leave_detail(app, |s| matches!(s, WorkSubject::Notice { .. }));
         },
-        // Why: none is drawn: the load is never a refusal by policy (a
-        // withheld feed says so in words, and the instance offers no route
-        // to ask for access) and this host has no push banner.
+        // Why: this host draws none of these: its feed is never refused by
+        // policy (a withheld feed says so in words), it has no push banner,
+        // and the inbox's key table offers none, so only a phone raises them.
         NotificationIntent::AskForAccess
         | NotificationIntent::AllowPush
         | NotificationIntent::OpenPushSettings
         | NotificationIntent::RegisterPush
-        | NotificationIntent::RevokePush => {},
+        | NotificationIntent::RevokePush => {
+            tracing::warn!(
+                surface = "notifications",
+                "a phone's push press reached the desktop"
+            );
+        },
     }
 }
 

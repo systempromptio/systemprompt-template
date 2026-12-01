@@ -30,6 +30,11 @@
       }
     },
     {
+      "key": "app-menu",
+      "role": "button",
+      "label": "Menu"
+    },
+    {
       "key": "project-switcher",
       "role": "button",
       "label": "enterprise-demo"
@@ -38,6 +43,11 @@
       "key": "open-palette",
       "role": "button",
       "label": "Command palette"
+    },
+    {
+      "key": "toggle-pane",
+      "role": "button",
+      "label": "Show the working pane"
     },
     {
       "key": "sidebar",
@@ -51,6 +61,39 @@
       "key": "new-session",
       "role": "button",
       "label": "New session"
+    },
+    {
+      "key": "home",
+      "role": "button",
+      "label": "Home",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "open-sessions",
+      "role": "list-box",
+      "label": "Open sessions"
+    },
+    {
+      "key": "open-ses_00000000000000000000000001",
+      "role": "list-box-option",
+      "label": "Fix the login flow"
+    },
+    {
+      "key": "open-close-ses_00000000000000000000000001",
+      "role": "button",
+      "label": "Close session"
+    },
+    {
+      "key": "open-ses_00000000000000000000000003",
+      "role": "list-box-option",
+      "label": "Write the release notes"
+    },
+    {
+      "key": "open-close-ses_00000000000000000000000003",
+      "role": "button",
+      "label": "Close session"
     },
     {
       "key": "search",
@@ -142,6 +185,11 @@
       "label": "Production"
     },
     {
+      "key": "divider-sidebar",
+      "role": "splitter",
+      "label": "Resize the sidebar"
+    },
+    {
       "key": "main",
       "role": "main"
     },
@@ -195,14 +243,19 @@
   ],
   "focus": [
     "toggle-sidebar",
+    "app-menu",
     "project-switcher",
     "open-palette",
+    "sync",
+    "toggle-pane",
     "new-session",
+    "home",
+    "open-ses_00000000000000000000000001",
     "input",
     "session-ses_00000000000000000000000001",
     "destination-approvals",
     "instance",
-    "sync"
+    "divider-sidebar"
   ],
   "layout": [
     {
