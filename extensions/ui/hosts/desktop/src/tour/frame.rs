@@ -5,7 +5,7 @@ use systemprompt_ui_tour::{Press, Script, Step};
 use systemprompt_ui_views::frame::FrameIntent;
 
 use super::{Scheme, Screen, TourState};
-use crate::frame_app::{FrameApp, apply, seed, seed_list, view};
+use crate::frame_app::{FrameApp, apply, seed, seed_list, seed_work, view};
 
 // Why: a desktop window under the kit's wide breakpoint, so the regular cell
 // is the regular size class; the window rows use the frames they restore to.
@@ -13,6 +13,9 @@ const DESKTOP: (f32, f32) = (1120.0, 720.0);
 const SHORT_DISPLAY: (f32, f32) = (1024.0, 560.0);
 const RESTORED: (f32, f32) = (960.0, 640.0);
 const NARROW: (f32, f32) = (640.0, 600.0);
+// Why: a Regular window too narrow to dock the pane beside the conversation,
+// so the pane floats over it, as the walk's 800 by 700 window does.
+const PANE_NARROW: (f32, f32) = (800.0, 700.0);
 
 const fn at(
     seed: fn() -> FrameApp,
@@ -95,7 +98,19 @@ pub const EDGE_DRAG: Script<FrameApp> = at(
     DESKTOP,
     &[Step::Intent(drag_in), Step::Intent(release)],
 );
-pub const INSPECTOR: Script<FrameApp> = at(seed::inspector_open, DESKTOP, &[]);
+pub const THREE_COLUMNS: Script<FrameApp> = at(seed_work::three_columns, DESKTOP, &[]);
+pub const SIDEBAR_ONLY: Script<FrameApp> = at(seed_work::sidebar_only, DESKTOP, &[]);
+pub const PANE_ONLY: Script<FrameApp> = at(seed_work::pane_only, DESKTOP, &[]);
+pub const PANE_EMPTY: Script<FrameApp> = at(seed_work::pane_empty, DESKTOP, &[]);
+pub const PANE_OVERLAY: Script<FrameApp> = at(seed_work::document, PANE_NARROW, &[]);
+pub const PANE_PUSHED: Script<FrameApp> = at(seed_work::details, DESKTOP, &[]);
+pub const PROPOSALS: Script<FrameApp> = at(seed_work::document, DESKTOP, &[]);
+pub const SUBJECT_CHIP: Script<FrameApp> = at(seed_work::chip, DESKTOP, &[]);
+pub const ARTIFACT_TABLE: Script<FrameApp> = at(seed_work::artifact_table, DESKTOP, &[]);
+pub const ARTIFACT_CHART: Script<FrameApp> = at(seed_work::artifact_chart, DESKTOP, &[]);
+pub const ARTIFACT_LIST: Script<FrameApp> = at(seed_work::artifact_list, DESKTOP, &[]);
+pub const ARTIFACT_TEXT: Script<FrameApp> = at(seed_work::artifact_text, DESKTOP, &[]);
+pub const ARTIFACT_FORM: Script<FrameApp> = at(seed_work::artifact_form, DESKTOP, &[]);
 pub const COLLAPSED_READING: Script<FrameApp> = at(seed::collapsed_reading, DESKTOP, &[]);
 pub const HOME: Script<FrameApp> = at(seed::project, DESKTOP, &[]);
 pub const DESTINATIONS: Script<FrameApp> = at(seed::listed, DESKTOP, &[]);

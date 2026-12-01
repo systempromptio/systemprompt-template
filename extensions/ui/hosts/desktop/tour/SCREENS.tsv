@@ -36,3 +36,7 @@ dock	empty	-	2026-12-01 with nothing held the composer's place is the composer (
 dock	error	notice-send-failed	
 dock	offline	notice-offline	
 dock	refused	approval-refused	
+work-pane	loading	-	2026-12-01 the fixture's pane holds what it was seeded with; a document still being read is the live host's (work-document-loading)
+work-pane	empty	pane-empty	
+work-pane	error	-	2026-12-01 the fixture reads nothing that can fail; a missing artifact or a refused proposal is the live host's (work-artifact-missing, proposal-failed)
+work-pane	offline	-	2026-12-01 the fixture makes no request; the pane's subjects keep their own offline states (the Drive's, the conversation's notice)

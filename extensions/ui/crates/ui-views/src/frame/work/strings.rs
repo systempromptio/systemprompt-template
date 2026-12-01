@@ -19,6 +19,9 @@ pub const HIDE_PANE: &str = "Hide the working pane";
 pub const RESIZE_SIDEBAR: &str = "Resize the sidebar";
 pub const RESIZE_PANE: &str = "Resize the working pane";
 pub const CMD_TOGGLE_PANE: &str = "Working pane visibility";
+pub const CMD_BACK: &str = "Back in the working pane";
+pub const CMD_FORWARD: &str = "Forward in the working pane";
+pub const CMD_CLEAR_BINDING: &str = "Stop working on the subject";
 
 pub const INBOX: &str = "Inbox";
 pub const DRIVE: &str = "Drive";

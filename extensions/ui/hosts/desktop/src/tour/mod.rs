@@ -16,6 +16,7 @@ mod registry_dock;
 mod registry_flow;
 mod registry_frame;
 mod registry_talk;
+mod registry_work;
 pub mod run;
 #[cfg(test)]
 mod talk_tests;
@@ -27,12 +28,13 @@ use systemprompt_ui_views::hello::{self, SIZE, State};
 use crate::frame_app::{self, FrameApp, TourCell};
 
 // Why: one list in registry order (the hello view and the frame's states,
-// then the conversation's, the composer's place, then the flows), so every
-// run reports alike.
+// the three columns and the working pane, then the conversation's, the
+// composer's place, then the flows), so every run reports alike.
 pub fn states() -> impl Iterator<Item = &'static TourState> {
     registry::STATES
         .iter()
         .chain(registry_frame::STATES)
+        .chain(registry_work::STATES)
         .chain(registry_talk::STATES)
         .chain(registry_dock::STATES)
         .chain(registry_flow::STATES)
@@ -102,9 +104,9 @@ impl TourState {
         }
     }
 
-    // Why: the frame has one layout per size class (a drawer at Compact, an
-    // inspector pane at Wide), so its compact and wide cells keep their own
-    // expectations beside the regular one.
+    // Why: the frame has one layout per size class (a drawer and a pushed
+    // pane at Compact, three columns wider), so its compact and wide cells
+    // keep their own expectations beside the regular one.
     pub fn expect_id(&self, cell: Cell) -> String {
         let suffix = match (&self.script, cell.size) {
             (Screen::Frame(_), SizeClass::Compact) => ".compact",

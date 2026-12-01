@@ -1,0 +1,123 @@
+//! The working pane as the fixture host draws it: the body for the subject
+//! shown (the Drive's list, the launch plan's preview under its proposed
+//! changes, an artifact, the session's details), the pane's chrome around
+//! it, the subject chip over the composer, and the fit of the window's width
+//! between the sidebar, the conversation and the pane.
+
+use systemprompt_ui_views::artifact::{ArtifactHost, FormDraft, artifact};
+use systemprompt_ui_views::components::empty_state::EmptyState;
+use systemprompt_ui_views::components::theme::Tokens;
+use systemprompt_ui_views::components::theme::rune::{El, TextEdit, col};
+use systemprompt_ui_views::drive::{DriveHost, DrivePage, drive_page, drive_preview, proposals};
+use systemprompt_ui_views::frame::work::{
+    DestinationView, Fit, SideWant, WorkSubject, fit, subject_chip, work_pane,
+};
+use systemprompt_ui_views::frame::{SizeClass, details_panel};
+
+use super::FrameApp;
+use super::fixtures;
+use super::work::{apply_a, apply_drive, apply_w};
+
+const NOTHING: &str = "Nothing to show here in this preview";
+
+fn drive_read(app: &FrameApp) -> &DrivePage {
+    &app.work.drive
+}
+
+fn drive_search(app: &mut FrameApp) -> &mut TextEdit {
+    &mut app.work.drive_search
+}
+
+fn draft(app: &mut FrameApp) -> &mut FormDraft {
+    &mut app.work.draft
+}
+
+const DRIVE_HOST: DriveHost<FrameApp> = DriveHost {
+    read: drive_read,
+    search: drive_search,
+    send: apply_drive,
+};
+
+const ARTIFACT_HOST: ArtifactHost<FrameApp> = ArtifactHost {
+    draft,
+    send: apply_a,
+};
+
+fn nothing(t: &Tokens) -> El {
+    EmptyState::new("work-nothing", NOTHING).build(t)
+}
+
+// Why: the preview, with the changes waiting on the document over it.
+fn document(app: &FrameApp, t: &'static Tokens, id: &str, size: SizeClass) -> El {
+    let Some(preview) = app.work.preview.as_ref() else {
+        return nothing(t);
+    };
+    let page = drive_preview(t, preview, size, apply_drive);
+    let cards = app.work.cards(id);
+    if cards.is_empty() {
+        return page;
+    }
+    col()
+        .key("work-document")
+        .w_full()
+        .gap(t.layout.space.sm)
+        .child(proposals(t, id, cards, size, apply_w))
+        .child(page)
+}
+
+fn body(app: &FrameApp, t: &'static Tokens, size: SizeClass, layer: &mut Vec<El>) -> El {
+    let Some(subject) = app.work.pane.current() else {
+        return col();
+    };
+    match subject {
+        WorkSubject::Destination(DestinationView::Drive) => {
+            drive_page(t, &app.work.drive, &app.work.drive_search, DRIVE_HOST, size)
+        },
+        WorkSubject::Document { id, .. } => document(app, t, id, size),
+        WorkSubject::Artifact { id, .. } => app.work.artifact(id).map_or_else(
+            || nothing(t),
+            |view| artifact(t, view, &app.work.draft, layer, ARTIFACT_HOST, size),
+        ),
+        WorkSubject::SessionDetails { .. } => {
+            let project = app.titlebar.project.as_ref().map(|p| p.name.clone());
+            details_panel(t, &fixtures::details(project), size)
+        },
+        WorkSubject::Destination(_)
+        | WorkSubject::Fact { .. }
+        | WorkSubject::Notice { .. }
+        | WorkSubject::Decision { .. }
+        | WorkSubject::Change { .. } => nothing(t),
+    }
+}
+
+// Why: the pane with its chrome while its side is open, for the frame's
+// right-hand column or, at Compact, its pushed page.
+#[must_use]
+pub fn pane(app: &FrameApp, t: &'static Tokens, size: SizeClass, layer: &mut Vec<El>) -> Option<El> {
+    if !app.work.side.open {
+        return None;
+    }
+    let drawn = body(app, t, size, layer);
+    Some(work_pane(t, &app.work.pane, drawn, size, apply_w))
+}
+
+// Why: the line over the composer naming the bound subject; none once the
+// person cleared the binding.
+#[must_use]
+pub fn chip(app: &FrameApp, t: &Tokens, size: SizeClass) -> Option<El> {
+    if app.work.cleared {
+        return None;
+    }
+    subject_chip(t, &app.work.pane, size, apply_w)
+}
+
+// Why: the sidebar's openness is the frame's; its width and the pane's are
+// what the person last asked for.
+#[must_use]
+pub fn fitted(app: &FrameApp, width: f32, sidebar: bool) -> Fit {
+    let side = SideWant {
+        open: sidebar,
+        ..app.work.sidebar
+    };
+    fit(width, side, app.work.side, app.work.last_opened)
+}

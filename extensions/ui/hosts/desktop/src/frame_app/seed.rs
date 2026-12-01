@@ -18,9 +18,10 @@ use systemprompt_harness::client::screen::sidebar::{
 use systemprompt_ui_views::components::drawer::DrawerState;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::frame::FrameIntent;
+use systemprompt_ui_views::frame::work::WorkIntent;
 
 pub use super::seed_sync::{sync_failed, sync_offline, sync_refused, syncing};
-use super::{Conversation, FrameApp, Known, apply, tour_cell};
+use super::{Conversation, FrameApp, Known, Work, apply, fixtures, tour_cell};
 use systemprompt_ui_views::frame::SizeClass;
 
 const LONG: &str = "Move every billing webhook onto the signed delivery queue and retire the legacy poller before the quarter closes";
@@ -75,7 +76,9 @@ fn project_entry(name: &str) -> ProjectEntry {
 }
 
 // Why: the base every seed starts from. The project open, signed in and synced,
-// with its four sessions listed.
+// with its four sessions listed, two of them open at the sidebar's head,
+// and the working pane closed over the fixture's Drive, proposals and
+// artifacts.
 pub fn project() -> FrameApp {
     let sessions = vec![
         known(1, "Fix the login flow", None, DayBucket::Today, false),
@@ -122,8 +125,14 @@ pub fn project() -> FrameApp {
         size: cell.map(|c| SizeClass::from_width(c.width)),
         width: cell.map(|c| c.width),
         drawer: DrawerState::default(),
-        inspector: false,
-        inspector_drawer: DrawerState::default(),
+        open: vec![session_id(1), session_id(3)],
+        work: Work {
+            drive: fixtures::drive(),
+            preview: Some(fixtures::preview()),
+            proposals: [(fixtures::DOCUMENT.to_owned(), fixtures::proposals())].into(),
+            artifacts: fixtures::artifacts(),
+            ..Work::default()
+        },
         search: TextEdit::default(),
         destination: None,
         approvals: Some(2),
@@ -132,12 +141,8 @@ pub fn project() -> FrameApp {
     };
     app.sidebar = app.rows();
     // Why: on a phone the session list is a drawer that starts shut.
-    if app.compact() {
-        app.frame.sidebar_open = false;
-        app.titlebar.sidebar_open = false;
-    } else {
-        app.drawer.open();
-    }
+    let open = !app.compact();
+    app.set_open(open);
     app
 }
 
@@ -197,7 +202,7 @@ pub fn no_matches() -> FrameApp {
 pub fn collapsed() -> FrameApp {
     let mut app = project();
     if !app.compact() {
-        apply(&mut app, FrameIntent::ToggleSidebar);
+        apply(&mut app, FrameIntent::Work(WorkIntent::ToggleSidebar));
     }
     app
 }
@@ -258,19 +263,12 @@ pub fn nested_header() -> FrameApp {
     app
 }
 
-// Why: the inspector open over the open session, at whatever size the cell
-// is: a pane at Wide, an overlay at Regular, a page at Compact.
-pub fn inspector_open() -> FrameApp {
-    let mut app = opened();
-    apply(&mut app, FrameIntent::ToggleInspector);
-    app
-}
-
-// Why: collapsed over an open session, so the reading column re-centres.
+// Why: neither side open over a session, so the conversation takes the
+// window and the reading column re-centres in it.
 pub fn collapsed_reading() -> FrameApp {
     let mut app = opened();
     if !app.compact() {
-        apply(&mut app, FrameIntent::ToggleSidebar);
+        apply(&mut app, FrameIntent::Work(WorkIntent::ToggleSidebar));
     }
     app
 }

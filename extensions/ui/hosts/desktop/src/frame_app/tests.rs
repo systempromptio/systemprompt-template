@@ -7,6 +7,7 @@ use systemprompt_harness::client::screen::session_header::HeaderState;
 use systemprompt_harness::client::screen::sidebar::{EmptyList, SidebarModel, SidebarRow};
 use systemprompt_ui_views::components::theme::Embedded;
 use systemprompt_ui_views::frame::FrameIntent;
+use systemprompt_ui_views::frame::work::{Side, WorkIntent, WorkSubject};
 
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::composer::ComposerIntent;
@@ -32,13 +33,18 @@ fn sessions(app: &FrameApp) -> Vec<String> {
     }
 }
 
+fn work(app: &mut FrameApp, intent: WorkIntent) {
+    apply(app, FrameIntent::Work(intent));
+}
+
 #[test]
-fn the_toggle_keeps_the_frame_and_title_bar_in_step() {
+fn the_toggle_keeps_the_frame_title_bar_and_side_in_step() {
     let mut app = seed::project();
-    apply(&mut app, FrameIntent::ToggleSidebar);
-    assert!(!app.frame.sidebar_open && !app.titlebar.sidebar_open);
-    apply(&mut app, FrameIntent::ToggleSidebar);
-    assert!(app.frame.sidebar_open && app.titlebar.sidebar_open);
+    work(&mut app, WorkIntent::ToggleSidebar);
+    assert!(!app.frame.sidebar_open && !app.titlebar.sidebar_open && !app.work.sidebar.open);
+    work(&mut app, WorkIntent::ToggleSidebar);
+    assert!(app.frame.sidebar_open && app.titlebar.sidebar_open && app.work.sidebar.open);
+    assert_eq!(app.work.last_opened, Side::Sidebar);
 }
 
 #[test]
@@ -89,14 +95,17 @@ fn clearing_the_search_lists_the_sessions_again() {
 }
 
 #[test]
-fn a_fix_starts_a_sync_and_the_inspector_and_destinations_answer() {
+fn a_fix_starts_a_sync_and_the_drive_opens_in_the_pane() {
     let mut app = seed::sync_failed();
     apply(&mut app, FrameIntent::FixSync(Fix::SyncNow));
     assert_eq!(app.sync, SyncLine::Syncing);
-    apply(&mut app, FrameIntent::ToggleInspector);
-    assert!(app.inspector && app.inspector_drawer.is_open());
     apply(&mut app, FrameIntent::OpenDestination("drive".to_owned()));
     assert_eq!(app.destination.as_deref(), Some("drive"));
+    assert!(app.work.side.open);
+    assert_eq!(app.work.last_opened, Side::Pane);
+    assert!(matches!(app.work.pane.current(), Some(WorkSubject::Destination(_))));
+    apply(&mut app, FrameIntent::OpenDestination("settings".to_owned()));
+    assert_eq!(app.destination.as_deref(), Some("settings"));
 }
 
 #[test]

@@ -15,6 +15,7 @@
 //! [`WorkDispatch`] function it passes in.
 
 mod columns;
+mod commands;
 mod fit;
 mod model;
 mod pane;
@@ -27,6 +28,7 @@ pub use columns::{
     BIG_STEP, ColumnAccess, ColumnDrag, ColumnEvents, Columns, PANE_DEFAULT, STEP, columns,
     sidebar_default,
 };
+pub use commands::{palette_intent, work_commands, work_palette_entries};
 pub use fit::{
     CHAT_MIN, Fit, HAIRLINE, PANE_MAX, PANE_MIN, SIDEBAR_MAX, SIDEBAR_MIN, Shown, SideWant, fit,
     pane_max,

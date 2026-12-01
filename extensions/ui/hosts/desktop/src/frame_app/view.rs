@@ -1,26 +1,27 @@
 //! The frame drawn from the host's state on the frame's layout: the title
-//! bar, the sidebar with its destinations, the session header over the
-//! transcript with the composer docked under it, or the empty session with
-//! the composer centred, and the inspector.
+//! bar with its two side toggles, the sidebar with the open sessions, Home
+//! and the destinations, the session header over the transcript with the
+//! composer docked under it (the subject chip over it while the
+//! conversation is bound), or the empty session with the composer centred,
+//! and the working pane on the right, shared out by the fit rule.
 
 use systemprompt_harness::client::screen::frame::MainArea;
-use systemprompt_ui_views::components::empty_state::EmptyState;
 use systemprompt_ui_views::components::glyphs as kit_glyphs;
 use systemprompt_ui_views::components::theme::Tokens;
-use systemprompt_ui_views::components::theme::rune::{Cx, El};
+use systemprompt_ui_views::components::theme::rune::{Cx, El, col};
 use systemprompt_ui_views::components::theme::rune_kit::{TextInput, glyphs};
 use systemprompt_ui_views::composer::{Placement, composer, empty_session};
 use systemprompt_ui_views::docks::slot_view;
 use systemprompt_ui_views::frame::{
-    Destination, FrameEvents, FrameParts, HeaderParts, SidebarParts, SizeClass, TitleBarStatus,
-    frame, session_header, sidebar, titlebar,
+    Destination, FrameEvents, FrameParts, HeaderParts, ListExtras, SidebarParts, SizeClass,
+    TitleBarStatus, frame, session_header, sidebar_layered, titlebar,
 };
 use systemprompt_ui_views::transcript::transcript;
 
 use super::session::{C_HOST, D_HOST, T_HOST, apply_c};
-use super::{FrameApp, apply};
+use super::work::apply_w;
+use super::{FrameApp, apply, work_view};
 
-const INSPECTOR: &str = "Session details";
 const SEARCH: &str = "Search sessions";
 const SEARCH_HINT: &str = "Search";
 
@@ -48,14 +49,25 @@ fn destinations(app: &FrameApp) -> Vec<Destination> {
 
 // Why: an open session reads its transcript over the composer's place,
 // the composer or the request held there, drawn by the same slot view as
-// the live host; the home page is the empty session, the same composer
-// centred under the greeting, so the first send is one flight to the dock.
+// the live host, with the subject chip over it while the conversation is
+// bound; the home page is the empty session, the same composer centred
+// under the greeting, so the first send is one flight to the dock.
 fn reading(app: &FrameApp, t: &'static Tokens, size: SizeClass) -> (El, Option<El>) {
     let talk = &app.talk;
     if matches!(app.frame.main, MainArea::Session(_)) {
         let docked = composer(t, &talk.composer, C_HOST, size, Placement::Docked);
         let slot = slot_view(t, &talk.dock, size, D_HOST, docked);
-        return (transcript(t, &talk.transcript, T_HOST, size), Some(slot));
+        let rows = transcript(t, &talk.transcript, T_HOST, size);
+        let Some(chip) = work_view::chip(app, t, size) else {
+            return (rows, Some(slot));
+        };
+        let place = col()
+            .key("composer-place")
+            .w_full()
+            .gap(t.layout.space.xxs)
+            .child(chip)
+            .child(slot);
+        return (rows, Some(place));
     }
     let centred = composer(t, &talk.composer, C_HOST, size, Placement::Centred);
     (
@@ -84,13 +96,6 @@ pub fn view(app: &FrameApp, cx: &mut Cx<FrameApp>) -> El {
     } else {
         cx.titlebar_inset()
     };
-    // Why: at Regular the inspector is the frame's floating drawer, which
-    // Escape and its scrim close on their own; its state is the truth there.
-    let inspecting = if size.is_compact() || size.is_wide() {
-        app.inspector
-    } else {
-        app.inspector_drawer.is_open()
-    };
     // Why: the tour shows every control the frame has, so each is wired;
     // the switcher, the palette and the full status are other groups' screens
     // and never open here.
@@ -101,7 +106,7 @@ pub fn view(app: &FrameApp, cx: &mut Cx<FrameApp>) -> El {
         switcher: Some(false),
         palette: Some(false),
         window_controls,
-        inspector: app.current().map(|_| inspecting),
+        pane: Some(app.work.side.open),
         key_review: true,
     };
     let mut bar = app.titlebar.clone();
@@ -123,6 +128,13 @@ pub fn view(app: &FrameApp, cx: &mut Cx<FrameApp>) -> El {
         open,
         failed: app.list_failed.as_deref(),
     };
+    let extras = ListExtras {
+        open: app.open_sessions(),
+        home: matches!(app.frame.main, MainArea::Home),
+        ..ListExtras::default()
+    };
+    let mut layer = Vec::new();
+    let drawn = sidebar_layered(t, &app.sidebar, side, &extras, size, apply, &mut layer);
     let mut model = app.frame.clone();
     model.sidebar_open = open;
     let (main, docked) = reading(app, t, size);
@@ -135,25 +147,24 @@ pub fn view(app: &FrameApp, cx: &mut Cx<FrameApp>) -> El {
     });
     let mut parts = FrameParts::new(
         titlebar(t, &bar, &status, header, size, apply),
-        sidebar(t, &app.sidebar, side, size, apply),
+        drawn,
         main,
     );
     parts.offers = status.offers();
     parts.composer = docked;
+    parts.pane = work_view::pane(app, t, size, &mut layer);
     parts.drawer = app.drawer;
-    parts.inspector_drawer = app.inspector_drawer;
     parts.reduced_motion = cx.is_reduced_motion();
     parts.safe_area = cx.safe_area();
     parts.width = width;
-    if inspecting {
-        parts.inspector = Some(
-            EmptyState::new("inspector-empty", INSPECTOR).build(t),
-        );
-    }
+    parts.fit = work_view::fitted(app, width, open);
+    parts.columns = app.work.columns;
+    parts.layer = layer;
     let events = FrameEvents {
         send: apply,
         drawer: |s: &mut FrameApp| &mut s.drawer,
-        inspector: |s: &mut FrameApp| &mut s.inspector_drawer,
+        work: apply_w,
+        columns: |s: &mut FrameApp| &mut s.work.columns,
     };
     frame(t, &model, size, parts, events)
 }
