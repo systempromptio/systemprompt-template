@@ -71,7 +71,7 @@ pub fn has(rt: &Runtime<PhoneState>, key: &str) -> bool {
         .any(|e| e.key.as_deref() == Some(key) && !e.exiting)
 }
 
-/// Every text and label in the tree, joined, for word checks.
+// Every text and label in the tree, joined, for word checks.
 pub fn words(rt: &Runtime<PhoneState>) -> String {
     rt.elements()
         .into_iter()
@@ -91,7 +91,7 @@ pub fn tap(rt: &mut Runtime<PhoneState>, key: &str) {
     rt.frame(1.0 / 60.0);
 }
 
-/// Every focusable element has a role and a label.
+// Every focusable element has a role and a label.
 pub fn assert_labelled(rt: &Runtime<PhoneState>) {
     for e in rt
         .elements()
@@ -108,7 +108,7 @@ pub fn assert_labelled(rt: &Runtime<PhoneState>) {
     }
 }
 
-/// At Compact every focusable control is at least 44 pt tall.
+// At Compact every focusable control is at least 44 pt tall.
 pub fn assert_touch(rt: &Runtime<PhoneState>) {
     for e in rt
         .elements()

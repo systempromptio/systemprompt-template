@@ -23,7 +23,7 @@ use super::states::{Empty, carded, grouped_page};
 use crate::clock::{absolute, relative};
 use crate::model::{InboxRow, ListPhase, PushLine};
 use crate::route::Screen;
-use crate::state::{Intent, PhoneState};
+use crate::state::PhoneState;
 
 fn note_row(c: &Ctx<'_>, item: &InboxRow, marking: bool) -> El {
     let id = item.id.clone();
@@ -70,15 +70,6 @@ pub fn inbox(c: &Ctx<'_>, s: &PhoneState) -> El {
     let mut children = Vec::new();
     if let Some(line) = PushLine::of(s.push_permission, &model.push) {
         children.push(push::line(c, &line));
-    }
-    if model.unread > 0 {
-        children.push(super::touch(
-            ButtonProps::new("mark-all-read", "Mark all as read")
-                .size(super::control(c.size))
-                .kind(ButtonKind::Ghost)
-                .view(c.t, |s: &mut PhoneState| s.send(Intent::MarkAllRead)),
-            c,
-        ));
     }
     if let Some(why) = &model.fault {
         children.push(

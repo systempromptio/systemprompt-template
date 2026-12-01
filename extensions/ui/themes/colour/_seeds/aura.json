@@ -1,0 +1,47 @@
+{
+  "id": "aura",
+  "name": "Aura",
+  "source": "opencode packages/ui/src/theme/themes/aura.json",
+  "light": {
+    "neutral": "#f5f0ff",
+    "ink": "#2d2640",
+    "primary": "#a277ff",
+    "accent": "#d94f4f",
+    "success": "#40bf7a",
+    "warning": "#d9a24a",
+    "error": "#d94f4f",
+    "info": "#5bb8d9",
+    "diff_add": "#b3e6cc",
+    "diff_delete": "#f5b3b3",
+    "syntax": {
+      "comment": "#8d88a3",
+      "constant": "#d94f4f",
+      "keyword": "#7b5ae0",
+      "primitive": "#2f78b8",
+      "property": "#a96a22",
+      "string": "#2b8a57",
+      "type": "#2b8a57"
+    }
+  },
+  "dark": {
+    "neutral": "#15141b",
+    "ink": "#edecee",
+    "primary": "#a277ff",
+    "accent": "#ff6767",
+    "success": "#61ffca",
+    "warning": "#ffca85",
+    "error": "#ff6767",
+    "info": "#82e2ff",
+    "diff_add": "#61ffca",
+    "diff_delete": "#ff6767",
+    "syntax": {
+      "comment": "#6d6a7e",
+      "constant": "#ff6767",
+      "keyword": "#a277ff",
+      "primitive": "#82e2ff",
+      "property": "#ffca85",
+      "string": "#61ffca",
+      "type": "#61ffca"
+    }
+  }
+}

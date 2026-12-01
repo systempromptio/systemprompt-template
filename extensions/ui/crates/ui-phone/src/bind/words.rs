@@ -5,7 +5,7 @@ use systemprompt_mobile::{FeatureFault, FeaturePhase, MobileError, SignInFault};
 use crate::clock::of_system;
 use crate::model::ListPhase;
 
-/// A feature fault as the sentence a screen shows.
+// Why: A feature fault as the sentence a screen shows.
 #[must_use]
 pub fn fault_words(fault: &FeatureFault) -> String {
     match fault {
@@ -40,7 +40,7 @@ pub const fn is_network(fault: &FeatureFault) -> bool {
     matches!(fault, FeatureFault::Network { .. })
 }
 
-/// A machine's phase as the list phase a screen draws.
+// Why: A machine's phase as the list phase a screen draws.
 #[must_use]
 pub fn phase(phase: &FeaturePhase) -> ListPhase {
     match phase {
@@ -59,7 +59,7 @@ pub fn phase(phase: &FeaturePhase) -> ListPhase {
     }
 }
 
-/// An exported call's error as a sentence.
+// Why: An exported call's error as a sentence.
 #[must_use]
 pub fn error_words(error: &MobileError) -> String {
     match error {
@@ -82,7 +82,7 @@ pub fn error_words(error: &MobileError) -> String {
     }
 }
 
-/// Why a sign-in step failed, and what to do.
+// Why: Why a sign-in step failed, and what to do.
 #[must_use]
 pub fn sign_in_fault_words(fault: &SignInFault) -> String {
     let words = match fault {

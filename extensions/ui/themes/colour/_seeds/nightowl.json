@@ -1,0 +1,42 @@
+{
+  "id": "nightowl",
+  "name": "Night Owl",
+  "source": "opencode packages/ui/src/theme/themes/nightowl.json",
+  "light": {
+    "neutral": "#f0f0f0",
+    "ink": "#403f53",
+    "primary": "#4876d6",
+    "accent": "#aa0982",
+    "success": "#2aa298",
+    "warning": "#c96765",
+    "error": "#de3d3b",
+    "info": "#4876d6",
+    "diff_add": "#2aa298",
+    "diff_delete": "#de3d3b",
+    "syntax": {
+      "comment": "#7a8181",
+      "constant": "#c96765",
+      "keyword": "#994cc3",
+      "primitive": "#4876d6"
+    }
+  },
+  "dark": {
+    "neutral": "#011627",
+    "ink": "#d6deeb",
+    "primary": "#82aaff",
+    "accent": "#f78c6c",
+    "success": "#c5e478",
+    "warning": "#ecc48d",
+    "error": "#ef5350",
+    "info": "#82aaff",
+    "diff_add": "#c5e478",
+    "diff_delete": "#ef5350",
+    "syntax": {
+      "comment": "#637777",
+      "constant": "#f78c6c",
+      "keyword": "#c792ea",
+      "primitive": "#82aaff",
+      "string": "#ecc48d"
+    }
+  }
+}

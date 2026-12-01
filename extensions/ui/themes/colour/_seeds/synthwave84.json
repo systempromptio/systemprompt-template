@@ -1,0 +1,55 @@
+{
+  "id": "synthwave84",
+  "name": "Synthwave '84",
+  "source": "opencode packages/ui/src/theme/themes/synthwave84.json",
+  "light": {
+    "neutral": "#fafafa",
+    "ink": "#262335",
+    "primary": "#00bcd4",
+    "accent": "#9c27b0",
+    "success": "#4caf50",
+    "warning": "#ff9800",
+    "error": "#f44336",
+    "info": "#ff5722",
+    "text_weak": "#5c5c8a",
+    "syntax": {
+      "comment": "#5c5c8a",
+      "constant": "#9c27b0",
+      "keyword": "#e91e63",
+      "object": "#262335",
+      "operator": "#e91e63",
+      "primitive": "#ff5722",
+      "property": "#9c27b0",
+      "punctuation": "#262335",
+      "string": "#ff9800",
+      "type": "#00bcd4",
+      "variable": "#262335"
+    }
+  },
+  "dark": {
+    "neutral": "#262335",
+    "ink": "#ffffff",
+    "primary": "#36f9f6",
+    "accent": "#b084eb",
+    "success": "#72f1b8",
+    "warning": "#fede5d",
+    "error": "#fe4450",
+    "info": "#ff8b39",
+    "diff_add": "#97f1d8",
+    "diff_delete": "#ff5e5b",
+    "text_weak": "#848bbd",
+    "syntax": {
+      "comment": "#848bbd",
+      "constant": "#b084eb",
+      "keyword": "#ff7edb",
+      "object": "#ffffff",
+      "operator": "#ff7edb",
+      "primitive": "#ff8b39",
+      "property": "#b084eb",
+      "punctuation": "#ffffff",
+      "string": "#fede5d",
+      "type": "#36f9f6",
+      "variable": "#ffffff"
+    }
+  }
+}

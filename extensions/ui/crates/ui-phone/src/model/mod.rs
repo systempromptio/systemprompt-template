@@ -47,8 +47,8 @@ pub enum ListPhase {
 }
 
 impl ListPhase {
-    /// Whether rows are drawn: the content, an action in flight over it, or
-    /// stale content.
+    // Why: whether rows are drawn: the content, an action in flight over it, or
+    // stale content.
     #[must_use]
     pub const fn shows_rows(&self) -> bool {
         matches!(self, Self::Content | Self::Waiting | Self::Stale { .. })
@@ -102,7 +102,7 @@ impl Admitted {
         }
     }
 
-    /// The drawer's foot: one row per admitted destination, in fixed order.
+    // Why: the drawer's foot: one row per admitted destination, in fixed order.
     #[must_use]
     pub fn destinations(self) -> Vec<Destination> {
         Destination::ALL

@@ -30,13 +30,13 @@ pub enum Screen {
 }
 
 impl Screen {
-    /// A pushed page: it has a back control and no drawer toggle.
+    // Why: A pushed page: it has a back control and no drawer toggle.
     #[must_use]
     pub const fn is_pushed(&self) -> bool {
         matches!(self, Self::Approval(_) | Self::Run(_) | Self::Document(_))
     }
 
-    /// The key the screen's page carries in the tree.
+    // Why: The key the screen's page carries in the tree.
     #[must_use]
     pub const fn key(&self) -> &'static str {
         match self {
@@ -118,7 +118,7 @@ impl RouteStack {
         }
     }
 
-    /// The page the top one covers, while the top one is pushed.
+    // Why: The page the top one covers, while the top one is pushed.
     #[must_use]
     pub fn below(&self) -> Option<&Screen> {
         if self.top().is_pushed() {
@@ -128,8 +128,8 @@ impl RouteStack {
         }
     }
 
-    /// How far the top page is in: 1 in place, less while a back drag pulls
-    /// it toward the trailing edge.
+    // Why: How far the top page is in: 1 in place, less while a back drag pulls
+    // it toward the trailing edge.
     #[must_use]
     pub fn shown(&self) -> f32 {
         1.0 - self.back_drag.and_then(|f| f.at()).unwrap_or(0.0)
@@ -140,8 +140,8 @@ impl RouteStack {
         self.back_drag.is_some()
     }
 
-    /// The back drag holds the top page `pulled` of the way off (a fraction
-    /// of the page's width, clamped) at the window clock `clock`.
+    // Why: The back drag holds the top page `pulled` of the way off (a fraction
+    // of the page's width, clamped) at the window clock `clock`.
     pub fn drag_back(&mut self, pulled: f32, clock: f64) {
         if self.top().is_pushed() {
             self.back_drag
@@ -150,9 +150,9 @@ impl RouteStack {
         }
     }
 
-    /// Lets the back drag go at `pulled` and `clock`: true when it completes
-    /// (where it would be `lookahead` seconds on at its velocity is past
-    /// halfway), and the caller then pops; false puts the page back.
+    // Why: Lets the back drag go at `pulled` and `clock`: true when it completes
+    // (where it would be `lookahead` seconds on at its velocity is past
+    // halfway), and the caller then pops; false puts the page back.
     pub fn release_back(&mut self, pulled: f32, clock: f64, lookahead: f32) -> bool {
         self.drag_back(pulled, clock);
         self.back_drag
@@ -160,7 +160,7 @@ impl RouteStack {
             .is_some_and(|flick| flick.completes(lookahead))
     }
 
-    /// Ends a back drag without going back (the gesture was taken away).
+    // Why: Ends a back drag without going back (the gesture was taken away).
     pub fn cancel_back(&mut self) {
         self.back_drag = None;
     }
@@ -180,7 +180,7 @@ impl RouteStack {
         self.stack.len()
     }
 
-    /// Pushes a detail; opening the page already on top does nothing.
+    // Why: Pushes a detail; opening the page already on top does nothing.
     pub fn push(&mut self, screen: Screen) {
         if self.top() != &screen {
             self.back_drag = None;
@@ -188,7 +188,7 @@ impl RouteStack {
         }
     }
 
-    /// Pops a pushed page; false at the root.
+    // Why: Pops a pushed page; false at the root.
     pub fn back(&mut self) -> bool {
         if self.stack.len() > 1 {
             self.back_drag = None;
@@ -199,7 +199,7 @@ impl RouteStack {
         }
     }
 
-    /// Starts again from `root`, as choosing a destination does.
+    // Why: Starts again from `root`, as choosing a destination does.
     pub fn reset(&mut self, root: Screen) {
         self.stack = vec![root];
         self.back_drag = None;
@@ -224,6 +224,7 @@ pub fn parse_route(text: &str) -> Option<(Screen, Option<Screen>)> {
         "approvals" => Screen::Approvals,
         "inbox" => Screen::Inbox,
         "runs" => Screen::Runs,
+        "schedules" => Screen::Schedules,
         "documents" => Screen::Documents,
         "preferences" | "settings" => Screen::Preferences,
         _ => return None,

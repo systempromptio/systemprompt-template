@@ -4,7 +4,7 @@
 
 use std::time::SystemTime;
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, Datelike, Utc};
 
 const MINUTE: u64 = 60;
 const HOUR: u64 = 60 * MINUTE;
@@ -14,8 +14,9 @@ const WEEK: u64 = 7 * DAY;
 // count that would change under the reader's eyes.
 const MOMENT: u64 = 45;
 
-/// `at` relative to `now`: "just now", "5 min ago", "in 3 h", and the date
-/// past a week.
+// Why: `at` relative to `now`: "just now", "5 min ago", "in 3 h", and the date
+// past a week, with its year when that is not this one, so a far span
+// (a lapse in 2099, an epoch default) reads as a day and never as a count.
 #[must_use]
 pub fn relative(now: DateTime<Utc>, at: DateTime<Utc>) -> String {
     let seconds = (now - at).num_seconds();
@@ -30,7 +31,12 @@ pub fn relative(now: DateTime<Utc>, at: DateTime<Utc>) -> String {
     } else if span < WEEK {
         format!("{} d", (span + DAY / 2) / DAY)
     } else {
-        return at.format("%-d %b").to_string();
+        let shape = if at.year() == now.year() {
+            "%-d %b"
+        } else {
+            "%-d %b %Y"
+        };
+        return at.format(shape).to_string();
     };
     if ahead {
         format!("in {words}")
@@ -39,7 +45,7 @@ pub fn relative(now: DateTime<Utc>, at: DateTime<Utc>) -> String {
     }
 }
 
-/// `at` as a reader names it on a detail or hears it in a label.
+// Why: `at` as a reader names it on a detail or hears it in a label.
 #[must_use]
 pub fn absolute(at: DateTime<Utc>) -> String {
     at.format("%-d %b %Y, %H:%M UTC").to_string()
@@ -50,7 +56,7 @@ pub fn of_system(at: SystemTime) -> DateTime<Utc> {
     DateTime::<Utc>::from(at)
 }
 
-/// An instant the instance sent as RFC 3339 text, when it reads as one.
+// Why: An instant the instance sent as RFC 3339 text, when it reads as one.
 #[must_use]
 pub fn parse(text: &str) -> Option<DateTime<Utc>> {
     DateTime::parse_from_rfc3339(text)
@@ -58,8 +64,8 @@ pub fn parse(text: &str) -> Option<DateTime<Utc>> {
         .map(|at| at.with_timezone(&Utc))
 }
 
-/// Whether two instants fall on the same minute: the poll redraws the
-/// relative times only when the minute turns.
+// Why: Whether two instants fall on the same minute: the poll redraws the
+// relative times only when the minute turns.
 #[must_use]
 pub fn same_minute(a: DateTime<Utc>, b: DateTime<Utc>) -> bool {
     a.timestamp().div_euclid(60) == b.timestamp().div_euclid(60)

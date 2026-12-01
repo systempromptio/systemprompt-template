@@ -1,0 +1,47 @@
+{
+  "id": "carbonfox",
+  "name": "Carbonfox",
+  "source": "opencode packages/ui/src/theme/themes/carbonfox.json",
+  "light": {
+    "neutral": "#8e8e8e",
+    "ink": "#161616",
+    "primary": "#0072c3",
+    "accent": "#da1e28",
+    "success": "#198038",
+    "warning": "#f1c21b",
+    "error": "#da1e28",
+    "info": "#0043ce",
+    "diff_add": "#198038",
+    "diff_delete": "#da1e28",
+    "syntax": {
+      "comment": "#6f6f6f",
+      "constant": "#da1e28",
+      "keyword": "#8a3ffc",
+      "primitive": "#0f62fe",
+      "property": "#0043ce",
+      "string": "#198038",
+      "type": "#8a5f00"
+    }
+  },
+  "dark": {
+    "neutral": "#393939",
+    "ink": "#f2f4f8",
+    "primary": "#33b1ff",
+    "accent": "#ff8389",
+    "success": "#42be65",
+    "warning": "#f1c21b",
+    "error": "#ff8389",
+    "info": "#78a9ff",
+    "diff_add": "#42be65",
+    "diff_delete": "#ff8389",
+    "syntax": {
+      "comment": "#6f6f6f",
+      "constant": "#ff8389",
+      "keyword": "#be95ff",
+      "primitive": "#33b1ff",
+      "property": "#78a9ff",
+      "string": "#42be65",
+      "type": "#f1c21b"
+    }
+  }
+}

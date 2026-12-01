@@ -1,0 +1,57 @@
+{
+  "id": "matrix",
+  "name": "Matrix",
+  "source": "opencode packages/ui/src/theme/themes/matrix.json",
+  "light": {
+    "neutral": "#eef3ea",
+    "ink": "#203022",
+    "primary": "#1cc24b",
+    "accent": "#c770ff",
+    "success": "#1cc24b",
+    "warning": "#e6ff57",
+    "error": "#ff4b4b",
+    "info": "#30b3ff",
+    "diff_add": "#5dac7e",
+    "diff_delete": "#d53a3a",
+    "text_weak": "#748476",
+    "syntax": {
+      "comment": "#748476",
+      "constant": "#ffa83d",
+      "keyword": "#c770ff",
+      "object": "#203022",
+      "operator": "#24f6d9",
+      "primitive": "#30b3ff",
+      "property": "#24f6d9",
+      "punctuation": "#203022",
+      "string": "#1cc24b",
+      "type": "#e6ff57",
+      "variable": "#203022"
+    }
+  },
+  "dark": {
+    "neutral": "#0a0e0a",
+    "ink": "#62ff94",
+    "primary": "#2eff6a",
+    "accent": "#c770ff",
+    "success": "#62ff94",
+    "warning": "#e6ff57",
+    "error": "#ff4b4b",
+    "info": "#30b3ff",
+    "diff_add": "#77ffaf",
+    "diff_delete": "#ff7171",
+    "text_weak": "#8ca391",
+    "syntax": {
+      "comment": "#8ca391",
+      "constant": "#ffa83d",
+      "keyword": "#c770ff",
+      "object": "#62ff94",
+      "operator": "#24f6d9",
+      "primitive": "#30b3ff",
+      "property": "#24f6d9",
+      "punctuation": "#62ff94",
+      "string": "#1cc24b",
+      "type": "#e6ff57",
+      "variable": "#62ff94"
+    }
+  }
+}

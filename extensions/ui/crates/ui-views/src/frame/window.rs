@@ -22,7 +22,7 @@ use super::drawer::{self, Compact, DrawerAccess};
 use super::reading::{head, headed, measure, phone_gutter, reading};
 use super::sidebar::open_width;
 use super::titlebar::caption;
-use super::{Dispatch, FrameIntent, FrameOffers, LayoutPrefs, SizeClass, inspector};
+use super::{Dispatch, FrameIntent, FrameOffers, LayoutPrefs, SizeClass, TabLayout, inspector};
 use systemprompt_ui_components::motion::{moving, still};
 
 /// The frame's parts, each already drawn by its own view. `titlebar` is
@@ -49,9 +49,8 @@ use systemprompt_ui_components::motion::{moving, still};
 /// page (the Home page), not in the reading column; `selected_tab` is the
 /// open tab, the one the close chord acts on. `layer` holds the overlays the
 /// parts opened (the sidebar's account menu), drawn over the whole frame.
-/// `head`, the
-/// session header set over the conversation, sits on the ground over the
-/// column with a hairline under it; `layout` sets the column's width.
+/// `head`, the session header, sits over the column on a hairline; `layout`
+/// sets its width. `side`, the side tab strip, leads the body under `SideTabs`.
 pub struct FrameParts {
     pub titlebar: El,
     pub sidebar: El,
@@ -73,6 +72,7 @@ pub struct FrameParts {
     pub layer: Vec<El>,
     pub head: Option<El>,
     pub layout: LayoutPrefs,
+    pub side: Option<El>,
 }
 
 impl FrameParts {
@@ -99,6 +99,7 @@ impl FrameParts {
             layer: Vec::new(),
             head: None,
             layout: LayoutPrefs::default(),
+            side: None,
         }
     }
 
@@ -204,6 +205,7 @@ fn regular<K>(
         full_page,
         head: session_head,
         layout,
+        side,
         ..
     } = parts;
     let width = measure(size, layout.timeline);
@@ -239,6 +241,7 @@ fn regular<K>(
         .grow(1.0)
         .min_h(s.none)
         .children((!tabbed).then_some(sidebar))
+        .children(side.filter(|_| layout.tabs == TabLayout::SideTabs))
         .child(column);
     if size.is_wide() {
         body = body.child(inspector::pane(t, inspector));

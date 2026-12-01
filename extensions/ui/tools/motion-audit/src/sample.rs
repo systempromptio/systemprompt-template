@@ -2,11 +2,17 @@
 //! and scale by its tree path, exiting elements included, since an exit is
 //! motion too, with a scroll's offset added back so a scroll is not read as
 //! motion. Beside the poses: which elements belong to an overlay (the only
-//! ones that may fade), which run a loop (a spinner or a pulse), which reveal
-//! text word by word, and the `El::matched` handovers of the frame.
+//! ones that may fade out) and to a dialog among them (the one that may
+//! grow), which run a loop (a spinner or a pulse), which reveal text word by
+//! word, the `El::matched` handovers of the frame (a connected animation's,
+//! onto an element keyed `session:...`, apart from any other), the
+//! signature moments drawn (by their keys) and whether the environment let
+//! them run.
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use systemprompt_ui_components::environment;
+use systemprompt_ui_components::motion::CONNECTED;
 use systemprompt_ui_components::theme::rune::{ElementInfo, Runtime};
 
 /// Left, top, right and bottom edges in points, then opacity and scale.
@@ -21,15 +27,23 @@ pub type Frame = BTreeMap<String, Pose>;
 // Why: the surfaces section 4 lets fade: a menu, popover, picker, tooltip
 // or dialog, or anything the kit paints above its siblings as a layer.
 const OVERLAY_ROLES: &[&str] = &["dialog", "alertdialog", "menu", "tooltip"];
+const DIALOG_ROLES: &[&str] = &["dialog", "alertdialog"];
+/// The signature moments of section 4.2, by the keys the kit gives them.
+pub const SIGNATURES: [&str; 4] = ["shimmer", "ambient-wash", "arrival-glow", "drop-glow"];
 
 /// What one frame showed beside the poses.
 #[derive(Debug, Clone, Default)]
 pub struct Marks {
     pub overlay: BTreeSet<String>,
+    pub dialog: BTreeSet<String>,
     pub looping: BTreeSet<String>,
+    pub flying: BTreeSet<String>,
     pub indicators: usize,
     pub revealing: Vec<String>,
     pub matched: Vec<String>,
+    pub connected: Vec<String>,
+    pub signatures: Vec<String>,
+    pub effects: bool,
 }
 
 fn above(all: &[ElementInfo], i: usize) -> impl Iterator<Item = &ElementInfo> {
@@ -42,6 +56,8 @@ pub fn frame<S: 'static>(rt: &Runtime<S>) -> (Frame, Marks) {
     let mut poses = Frame::new();
     for (i, e) in all.iter().enumerate() {
         let overlay = above(&all, i).any(|a| a.raised || OVERLAY_ROLES.contains(&a.role));
+        let dialog = above(&all, i).any(|a| DIALOG_ROLES.contains(&a.role));
+        let flying = above(&all, i).any(|a| connected(a.key.as_deref()));
         let looping = above(&all, i).any(|a| a.loop_phase.is_some());
         let outer_loop =
             e.loop_phase.is_some() && above(&all, i).skip(1).all(|a| a.loop_phase.is_none());
@@ -55,6 +71,15 @@ pub fn frame<S: 'static>(rt: &Runtime<S>) -> (Frame, Marks) {
         if overlay {
             marks.overlay.insert(e.path.clone());
         }
+        if dialog {
+            marks.dialog.insert(e.path.clone());
+        }
+        if flying {
+            marks.flying.insert(e.path.clone());
+        }
+        if !e.exiting && e.key.as_deref().is_some_and(|k| SIGNATURES.contains(&k)) {
+            marks.signatures.push(e.path.clone());
+        }
         if looping {
             marks.looping.insert(e.path.clone());
         }
@@ -62,12 +87,21 @@ pub fn frame<S: 'static>(rt: &Runtime<S>) -> (Frame, Marks) {
         let (x, y) = (x + e.scrolled[0], y + e.scrolled[1]);
         poses.insert(e.path.clone(), [x, y, x + w, y + h, e.opacity, e.scale]);
     }
-    marks.matched = rt
-        .matched_handovers()
-        .into_iter()
-        .map(|h| format!("{} to {}", h.from, h.to))
-        .collect();
+    for h in rt.matched_handovers() {
+        let onto = all.iter().find(|e| e.path == h.to && !e.exiting);
+        let flight = format!("{} to {}", h.from, h.to);
+        if onto.is_some_and(|e| connected(e.key.as_deref())) {
+            marks.connected.push(flight);
+        } else {
+            marks.matched.push(flight);
+        }
+    }
+    marks.effects = environment::get().effects;
     (poses, marks)
+}
+
+fn connected(key: Option<&str>) -> bool {
+    key.is_some_and(|k| k.starts_with(CONNECTED))
 }
 
 /// The frames of a run, with the frames an act landed on.
@@ -104,6 +138,14 @@ impl Film {
 
     pub fn overlay(&self, path: &str) -> bool {
         self.marks.iter().any(|m| m.overlay.contains(path))
+    }
+
+    pub fn dialog(&self, path: &str) -> bool {
+        self.marks.iter().any(|m| m.dialog.contains(path))
+    }
+
+    pub fn flying(&self, path: &str) -> bool {
+        self.marks.iter().any(|m| m.flying.contains(path))
     }
 
     pub fn looping(&self, path: &str) -> bool {

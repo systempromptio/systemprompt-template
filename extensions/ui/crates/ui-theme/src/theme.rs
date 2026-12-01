@@ -6,9 +6,10 @@ use std::path::Path;
 use std::sync::OnceLock;
 
 use rune::Family;
-use systemprompt_theme::{FontRole, ResolvedTheme, ThemeDecl, resolve, validate};
+use systemprompt_theme::{FontRole, ResolvedTheme, Schemes, ThemeDecl, resolve, validate};
 
 use crate::accent::{self, InstallOptions};
+use crate::colour;
 use crate::error::ThemeError;
 use crate::ext::Tokens;
 use crate::fixed::INTERFACE_FAMILIES;
@@ -24,6 +25,7 @@ pub const MONO_SLOT: &str = "ui-monospace";
 /// One brand's theme, ready for a view to read.
 #[derive(Debug)]
 pub struct UiTheme {
+    decl: ThemeDecl,
     resolved: ResolvedTheme,
     fonts: &'static [&'static [u8]],
     ui_family: String,
@@ -69,23 +71,36 @@ pub fn install_with(theme: &'static UiTheme, options: &InstallOptions) -> bool {
     install(theme) && accent
 }
 
+// Why: the installed brand with the chosen colour theme over it
+// (`set_colour_theme`), read again on every call so a switch shows on the
+// next `tokens`.
 pub fn current() -> &'static UiTheme {
+    colour::layered(base())
+}
+
+pub(crate) fn base() -> &'static UiTheme {
     INSTALLED
         .get()
         .copied()
         .unwrap_or_else(|| UiTheme::embedded(Embedded::Systemprompt))
 }
 
+fn checked(decl: &ThemeDecl) -> Result<ResolvedTheme, ThemeError> {
+    let resolved = resolve(decl).map_err(ThemeError::Resolve)?;
+    // Why: a waived pair is the theme's accepted shortfall, so only the
+    // report's violations refuse the load.
+    let report = validate(&resolved);
+    if report.is_clean() {
+        Ok(resolved)
+    } else {
+        Err(ThemeError::Contrast(report.violations))
+    }
+}
+
 impl UiTheme {
     pub fn from_json(source: &str, brand: Option<Embedded>) -> Result<Self, ThemeError> {
         let decl: ThemeDecl = serde_json::from_str(source).map_err(ThemeError::Parse)?;
-        let resolved = resolve(&decl).map_err(ThemeError::Resolve)?;
-        // Why: a waived pair is the theme's accepted shortfall, so only the
-        // report's violations refuse the load.
-        let report = validate(&resolved);
-        if !report.is_clean() {
-            return Err(ThemeError::Contrast(report.violations));
-        }
+        let resolved = checked(&decl)?;
         let faces = brand
             .or_else(|| Embedded::from_id(resolved.id.as_str()))
             .map_or_else(Faces::none, Embedded::faces);
@@ -107,9 +122,36 @@ impl UiTheme {
             brand_family,
             schemes: [rune_theme(&resolved, false)?, rune_theme(&resolved, true)?],
             resolved,
+            decl,
             tokens: Default::default(),
             follows_accent,
         })
+    }
+
+    // Why: this brand with another scheme set; everything but the colour
+    // roles is the brand's. The brand's waivers name its own colours'
+    // shortfalls, so they are dropped and the new colours must pass whole.
+    pub(crate) fn with_colours(&self, schemes: Schemes) -> Result<Self, ThemeError> {
+        let mut decl = self.decl.clone();
+        decl.schemes = schemes;
+        decl.waivers.clear();
+        let resolved = checked(&decl)?;
+        Ok(Self {
+            fonts: self.fonts,
+            ui_family: self.ui_family.clone(),
+            brand_family: self.brand_family.clone(),
+            schemes: [rune_theme(&resolved, false)?, rune_theme(&resolved, true)?],
+            resolved,
+            decl,
+            tokens: Default::default(),
+            follows_accent: false,
+        })
+    }
+
+    // Why: this brand under one embedded colour theme, built once and kept;
+    // what `set_colour_theme` installs and what a preview draws.
+    pub fn coloured(&'static self, id: &str) -> Result<&'static Self, ThemeError> {
+        colour::variant(self, id)
     }
 
     pub fn embedded(brand: Embedded) -> &'static Self {

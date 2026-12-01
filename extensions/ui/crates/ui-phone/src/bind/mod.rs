@@ -24,7 +24,6 @@ use crate::platform::HapticKind;
 use crate::route::Screen;
 use crate::state::PhoneState;
 
-/// Applies one update to the state.
 pub fn apply(s: &mut PhoneState, update: Update) {
     match update {
         Update::SignIn(snapshot) => {
@@ -102,7 +101,7 @@ pub fn apply(s: &mut PhoneState, update: Update) {
     }
 }
 
-/// Back to the sign-in, with nothing of the session kept on screen.
+// Why: back to the sign-in, with nothing of the session kept on screen.
 pub fn signed_out(s: &mut PhoneState) {
     let viewport = s.viewport;
     s.routes.reset(Screen::SignIn);

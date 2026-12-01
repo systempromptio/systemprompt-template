@@ -8,6 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 // JSON: the accessibility tree is the toolkit's own JSON dump.
 use serde_json::Value;
+use systemprompt_ui_components::environment::{self, Environment};
 use systemprompt_ui_components::theme::rune::{
     Color, Cx, El, ElementInfo, Env, Key, KeyEvent, Mods, Runtime,
 };
@@ -85,6 +86,22 @@ pub fn start<S: 'static>(state: S, view: View<S>, cell: Cell, viewport: (f32, f3
     rt.frame(0.0);
     settle(&mut rt);
     rt
+}
+
+// Why: the environment column (`cell::ENVIRONMENTS`): a run that sets
+// none draws in the headless default, opaque and still, which stands for
+// the CPU renderer and reduced transparency; a column that asks for the
+// material and the signature moments sets it before the first frame, as
+// the host sets it before its view.
+pub fn start_with<S: 'static>(
+    state: S,
+    view: View<S>,
+    cell: Cell,
+    viewport: (f32, f32),
+    env: Environment,
+) -> Runtime<S> {
+    environment::set(env);
+    start(state, view, cell, viewport)
 }
 
 fn chain(all: &[ElementInfo], mut at: Option<usize>) -> Vec<String> {

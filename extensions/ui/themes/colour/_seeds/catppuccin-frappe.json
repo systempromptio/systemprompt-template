@@ -1,0 +1,47 @@
+{
+  "id": "catppuccin-frappe",
+  "name": "Catppuccin Frappe",
+  "source": "opencode packages/ui/src/theme/themes/catppuccin-frappe.json",
+  "light": {
+    "neutral": "#eff1f5",
+    "ink": "#4c4f69",
+    "primary": "#7287fd",
+    "accent": "#d20f39",
+    "success": "#40a02b",
+    "warning": "#df8e1d",
+    "error": "#d20f39",
+    "info": "#04a5e5",
+    "diff_add": "#40a02b",
+    "diff_delete": "#d20f39",
+    "syntax": {
+      "comment": "#6c6f85",
+      "constant": "#fe640b",
+      "keyword": "#8839ef",
+      "primitive": "#1e66f5"
+    }
+  },
+  "dark": {
+    "neutral": "#303446",
+    "ink": "#c6d0f5",
+    "primary": "#8caaee",
+    "accent": "#f4b8e4",
+    "success": "#a6d189",
+    "warning": "#e5c890",
+    "error": "#e78284",
+    "info": "#81c8be",
+    "text_weak": "#b5bfe2",
+    "syntax": {
+      "comment": "#949cbb",
+      "constant": "#ef9f76",
+      "keyword": "#ca9ee6",
+      "object": "#e78284",
+      "operator": "#99d1db",
+      "primitive": "#8caaee",
+      "property": "#99d1db",
+      "punctuation": "#c6d0f5",
+      "string": "#a6d189",
+      "type": "#e5c890",
+      "variable": "#e78284"
+    }
+  }
+}

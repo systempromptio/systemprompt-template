@@ -39,6 +39,7 @@ pub(super) fn history(s: &mut PhoneState, snapshot: &ChatHistorySnapshot) {
             tone: status_tone(&past.status),
             run: false,
             updated_at: past.updated_at,
+            agent: past.agent.to_string(),
         })
         .collect();
 }
@@ -83,7 +84,6 @@ fn send_fault(fault: &ChatSendFault) -> Option<String> {
     }
 }
 
-/// The conversation as the chat screen draws it.
 #[must_use]
 pub fn conversation(snapshot: &ConversationSnapshot, agents: &[String]) -> ChatModel {
     ChatModel {

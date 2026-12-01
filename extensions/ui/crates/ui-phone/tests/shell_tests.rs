@@ -188,6 +188,19 @@ fn a_route_opens_its_page_over_its_destination() {
     assert!(!open(&mut rt, "nowhere"));
     rt.update(|s, _| s.admitted = Admitted::default());
     assert!(!open(&mut rt, "runs/run/r1"));
+    assert!(!open(&mut rt, "schedules"));
+    assert!(open(&mut rt, "home"));
+}
+
+#[test]
+fn schedules_open_only_when_runs_are_admitted() {
+    let (state, _) = signed_in(COMPACT);
+    let mut rt = run(state, COMPACT, false);
+    rt.update(|s, _| s.admitted.runs = false);
+    assert!(!open(&mut rt, "schedules"));
+    rt.update(|s, _| s.admitted.runs = true);
+    assert!(open(&mut rt, "schedules"));
+    assert_eq!(rt.state.routes.root(), &Screen::Schedules);
 }
 
 #[test]

@@ -1,0 +1,53 @@
+{
+  "id": "mercury",
+  "name": "Mercury",
+  "source": "opencode packages/ui/src/theme/themes/mercury.json",
+  "light": {
+    "neutral": "#ffffff",
+    "ink": "#363644",
+    "primary": "#5266eb",
+    "accent": "#8da4f5",
+    "success": "#036e43",
+    "warning": "#a44200",
+    "error": "#b0175f",
+    "info": "#007f95",
+    "text_weak": "#70707d",
+    "syntax": {
+      "comment": "#70707d",
+      "constant": "#a44200",
+      "keyword": "#465bd1",
+      "object": "#007f95",
+      "operator": "#465bd1",
+      "primitive": "#5266eb",
+      "property": "#5266eb",
+      "punctuation": "#363644",
+      "string": "#036e43",
+      "type": "#007f95",
+      "variable": "#007f95"
+    }
+  },
+  "dark": {
+    "neutral": "#171721",
+    "ink": "#dddde5",
+    "primary": "#8da4f5",
+    "accent": "#8da4f5",
+    "success": "#77c599",
+    "warning": "#fc9b6f",
+    "error": "#fc92b4",
+    "info": "#77becf",
+    "text_weak": "#9d9da8",
+    "syntax": {
+      "comment": "#9d9da8",
+      "constant": "#fc9b6f",
+      "keyword": "#8da4f5",
+      "object": "#77becf",
+      "operator": "#8da4f5",
+      "primitive": "#8da4f5",
+      "property": "#a7b6f8",
+      "punctuation": "#dddde5",
+      "string": "#77c599",
+      "type": "#77becf",
+      "variable": "#77becf"
+    }
+  }
+}

@@ -1,0 +1,184 @@
+//! The watch on hand-built frames: loops, staggers and timed changes.
+
+use super::timing::{Way, on_token, tokens};
+use super::*;
+
+fn seen(path: &str, opacity: f32, looping: bool) -> Seen {
+    Seen {
+        path: format!("row/{path}"),
+        key: None,
+        parent: "row".to_owned(),
+        opacity,
+        looping,
+        phase: None,
+        exiting: false,
+    }
+}
+
+fn phased(path: &str, phase: Option<f64>) -> Seen {
+    Seen {
+        phase,
+        ..seen(path, 1.0, phase.is_some())
+    }
+}
+
+fn loops(frames: &[Vec<Seen>]) -> Vec<String> {
+    let mut w = Watch::default();
+    for frame in frames {
+        record(&mut w, frame);
+    }
+    looping(&w)
+}
+
+#[test]
+fn a_phase_that_moves_on_the_last_frame_is_a_running_loop() {
+    let frames: Vec<Vec<Seen>> = (0..10u8)
+        .map(|i| {
+            vec![
+                phased("title", None),
+                phased("dot", Some(f64::from(i) / 10.0)),
+            ]
+        })
+        .collect();
+    assert_eq!(loops(&frames), vec!["row/dot".to_owned()]);
+}
+
+#[test]
+fn a_loop_at_rest_or_gone_is_not_running() {
+    let rest: Vec<Vec<Seen>> = (0..10).map(|_| vec![phased("dot", Some(1.0))]).collect();
+    assert!(loops(&rest).is_empty());
+    let mut ended: Vec<Vec<Seen>> = (0..5u8)
+        .map(|i| vec![phased("dot", Some(f64::from(i) / 10.0))])
+        .collect();
+    ended.extend((0..5).map(|_| vec![phased("title", None)]));
+    assert!(loops(&ended).is_empty());
+}
+
+fn run(frames: &[Vec<Seen>]) -> Vec<String> {
+    let mut w = Watch::default();
+    for frame in frames {
+        record(&mut w, frame);
+    }
+    staggered(&w)
+}
+
+#[test]
+fn siblings_that_finish_entering_apart_past_the_bound_are_a_stagger() {
+    let frames: Vec<Vec<Seen>> = (0..20u8)
+        .map(|i| {
+            vec![
+                seen("title", 1.0, false),
+                seen("meta", f32::from(i) / 19.0, false),
+            ]
+        })
+        .collect();
+    assert_eq!(run(&frames).len(), 1);
+}
+
+#[test]
+fn a_stagger_within_fluents_bound_is_admitted_and_one_past_it_is_not() {
+    let w = |frames: u8| {
+        let mut w = Watch::default();
+        for i in 0..=frames {
+            record(
+                &mut w,
+                &[
+                    seen("first", 1.0, false),
+                    seen("last", f32::from(i) / f32::from(frames), false),
+                ],
+            );
+        }
+        w
+    };
+    let near = w(8);
+    assert!(staggered(&near).is_empty());
+    assert_eq!(staggers(&near).len(), 1);
+    let far = w(20);
+    assert_eq!(staggered(&far).len(), 1);
+    assert!(staggers(&far).is_empty());
+}
+
+fn fade(frames: u8) -> Watch {
+    let mut w = Watch::default();
+    record(&mut w, &[seen("panel", 0.0, false)]);
+    for i in 1..=frames {
+        record(
+            &mut w,
+            &[seen("panel", f32::from(i) / f32::from(frames), false)],
+        );
+    }
+    record(&mut w, &[seen("panel", 1.0, false)]);
+    w
+}
+
+#[test]
+fn an_entrance_on_a_motion_token_is_timed_and_one_between_them_is_not() {
+    let t = tokens();
+    // Why: a fade over 10 frames is 167 ms (`normal`); 13 is 217 ms,
+    // between two tokens.
+    let normal = fade(10).fades.timed(&BTreeSet::new());
+    assert_eq!(normal.len(), 1);
+    assert_eq!(normal[0].way, Way::Enter);
+    assert!(on_token(normal[0].frames, &t));
+    let between = fade(13).fades.timed(&BTreeSet::new());
+    assert!(!on_token(between[0].frames, &t));
+    let long = fade(40).fades.timed(&BTreeSet::new());
+    assert!(!on_token(long[0].frames, &t), "past emphasis");
+}
+
+#[test]
+fn an_exit_is_timed_from_its_leaving_frames() {
+    let mut w = Watch::default();
+    record(&mut w, &[seen("menu", 1.0, false)]);
+    for _ in 0..5 {
+        let mut leaving = seen("menu", 0.5, false);
+        leaving.exiting = true;
+        record(&mut w, &[leaving]);
+    }
+    let timed = w.fades.timed(&BTreeSet::new());
+    let exit = timed.iter().find(|t| t.way == Way::Exit).map(|t| t.frames);
+    assert_eq!(exit, Some(5));
+    assert!(on_token(5, &tokens()), "83 ms is `fast`");
+}
+
+#[test]
+fn a_still_mount_and_a_loop_are_not_timed() {
+    let mut w = Watch::default();
+    for _ in 0..5 {
+        record(&mut w, &[seen("title", 1.0, false)]);
+    }
+    assert!(w.fades.timed(&BTreeSet::new()).is_empty());
+    let mut looped = BTreeSet::new();
+    looped.insert("row/panel".to_owned());
+    assert!(fade(13).fades.timed(&looped).is_empty());
+}
+
+#[test]
+fn a_pulse_beside_still_siblings_is_not_a_stagger() {
+    let frames: Vec<Vec<Seen>> = (0..60u8)
+        .map(|i| {
+            let pulse = 0.4 + 0.6 * (f32::from(i) / 59.0);
+            vec![seen("title", 1.0, false), seen("running", pulse, true)]
+        })
+        .collect();
+    assert!(run(&frames).is_empty());
+}
+
+#[test]
+fn a_path_that_once_looped_stays_out_when_its_mark_changes() {
+    let mut frames: Vec<Vec<Seen>> = (0..5)
+        .map(|_| vec![seen("subject", 1.0, false), seen("state", 0.4, true)])
+        .collect();
+    frames.extend((0..5).map(|_| vec![seen("subject", 1.0, false), seen("state", 1.0, false)]));
+    assert!(run(&frames).is_empty());
+}
+
+#[test]
+fn a_remount_is_judged_with_what_mounted_beside_it() {
+    let mut frames = vec![
+        vec![seen("page", 1.0, false), seen("panel", 0.2, false)],
+        vec![seen("page", 1.0, false)],
+    ];
+    frames.extend((0..5).map(|_| vec![seen("page", 1.0, false), seen("panel", 1.0, false)]));
+    assert!(run(&frames).is_empty());
+}

@@ -444,4 +444,5 @@ fn layout_prefs_default_to_top_tabs_and_the_comfortable_column() {
     let prefs = LayoutPrefs::default();
     assert_eq!(prefs.tabs, TabLayout::TopTabs);
     assert_eq!(prefs.timeline, TimelineWidth::Comfortable);
+    assert!(prefs.side_open, "the side strip opens by default");
 }

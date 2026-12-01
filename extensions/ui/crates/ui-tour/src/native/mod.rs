@@ -1,20 +1,23 @@
 //! The native bar's machine checks (05-native-feel section 6.4), run on
 //! every capture of every cell, not written per expectation: a state that
-//! fails one fails the tour and cannot be listed as known. N1 still by
-//! default (`still`) with one running indicator while busy (`loops`), N3
-//! chrome recedes (`chrome`), N5 the window is the surface and buttons are
-//! fills (`surface`), N8 popups and rows behave (`popups`), N6 the
+//! fails one fails the tour and cannot be listed as known. N1 Fluent motion
+//! on the token set (`still`), one running indicator while busy (`loops`)
+//! and the signature moments only where the environment and section 4.2
+//! allow them (`signature`); N3 chrome recedes (`chrome`); N4 a reading
+//! measure (`measure`, NF-40); N5 the window is the surface and buttons
+//! are fills (`surface`); N8 popups and rows behave (`popups`); N6 the
 //! platform's interface face draws and the brand face only the wordmark
-//! (`fonts`), N9 a tool's density by size class
-//! (`metrics`).
+//! (`fonts`); N9 a tool's density by size class (`metrics`).
 
 use crate::capture::Capture;
 
 mod chrome;
 mod fonts;
 mod loops;
+mod measure;
 mod metrics;
 mod popups;
+mod signature;
 mod still;
 mod surface;
 
@@ -26,7 +29,9 @@ pub(crate) const TOLERANCE: f32 = crate::layout::TOLERANCE;
 pub fn check(got: &Capture) -> Result<(), String> {
     still::check(got).map_err(under("N1"))?;
     loops::check(got).map_err(under("N1"))?;
+    signature::check(got).map_err(under("N1"))?;
     chrome::check(got).map_err(under("N3"))?;
+    measure::check(got).map_err(under("N4"))?;
     surface::check(got).map_err(under("N5"))?;
     popups::check(got).map_err(under("N8"))?;
     fonts::check(got).map_err(under("N6"))?;
@@ -40,5 +45,9 @@ fn under(bar: &'static str) -> impl Fn(String) -> String {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_fluent;
+#[cfg(test)]
+mod tests_loops;
 #[cfg(test)]
 mod tests_surface;

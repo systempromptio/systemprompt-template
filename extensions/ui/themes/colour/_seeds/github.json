@@ -1,0 +1,53 @@
+{
+  "id": "github",
+  "name": "GitHub",
+  "source": "opencode packages/ui/src/theme/themes/github.json",
+  "light": {
+    "neutral": "#ffffff",
+    "ink": "#24292f",
+    "primary": "#0969da",
+    "accent": "#1b7c83",
+    "success": "#1a7f37",
+    "warning": "#9a6700",
+    "error": "#cf222e",
+    "info": "#bc4c00",
+    "text_weak": "#57606a",
+    "syntax": {
+      "comment": "#57606a",
+      "constant": "#1b7c83",
+      "keyword": "#cf222e",
+      "object": "#bc4c00",
+      "operator": "#cf222e",
+      "primitive": "#8250df",
+      "property": "#1b7c83",
+      "punctuation": "#24292f",
+      "string": "#0969da",
+      "type": "#bc4c00",
+      "variable": "#bc4c00"
+    }
+  },
+  "dark": {
+    "neutral": "#0d1117",
+    "ink": "#c9d1d9",
+    "primary": "#58a6ff",
+    "accent": "#39c5cf",
+    "success": "#3fb950",
+    "warning": "#e3b341",
+    "error": "#f85149",
+    "info": "#d29922",
+    "text_weak": "#8b949e",
+    "syntax": {
+      "comment": "#8b949e",
+      "constant": "#58a6ff",
+      "keyword": "#ff7b72",
+      "object": "#d29922",
+      "operator": "#ff7b72",
+      "primitive": "#bc8cff",
+      "property": "#39c5cf",
+      "punctuation": "#c9d1d9",
+      "string": "#39c5cf",
+      "type": "#d29922",
+      "variable": "#d29922"
+    }
+  }
+}

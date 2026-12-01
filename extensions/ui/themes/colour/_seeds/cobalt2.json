@@ -1,0 +1,55 @@
+{
+  "id": "cobalt2",
+  "name": "Cobalt2",
+  "source": "opencode packages/ui/src/theme/themes/cobalt2.json",
+  "light": {
+    "neutral": "#ffffff",
+    "ink": "#193549",
+    "primary": "#0066cc",
+    "accent": "#00acc1",
+    "success": "#4caf50",
+    "warning": "#ff9800",
+    "error": "#e91e63",
+    "info": "#ff5722",
+    "text_weak": "#5c6b7d",
+    "syntax": {
+      "comment": "#5c6b7d",
+      "constant": "#e91e63",
+      "keyword": "#ff5722",
+      "object": "#193549",
+      "operator": "#ff5722",
+      "primitive": "#ff9800",
+      "property": "#00acc1",
+      "punctuation": "#193549",
+      "string": "#4caf50",
+      "type": "#00acc1",
+      "variable": "#193549"
+    }
+  },
+  "dark": {
+    "neutral": "#193549",
+    "ink": "#ffffff",
+    "primary": "#0088ff",
+    "accent": "#2affdf",
+    "success": "#9eff80",
+    "warning": "#ffc600",
+    "error": "#ff0088",
+    "info": "#ff9d00",
+    "diff_add": "#b9ff9f",
+    "diff_delete": "#ff5fb3",
+    "text_weak": "#adb7c9",
+    "syntax": {
+      "comment": "#0088ff",
+      "constant": "#ff628c",
+      "keyword": "#ff9d00",
+      "object": "#ffffff",
+      "operator": "#ff9d00",
+      "primitive": "#ffc600",
+      "property": "#2affdf",
+      "punctuation": "#ffffff",
+      "string": "#9eff80",
+      "type": "#2affdf",
+      "variable": "#ffffff"
+    }
+  }
+}

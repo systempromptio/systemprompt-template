@@ -117,12 +117,14 @@ impl PhoneState {
         };
         let admitted = match &root {
             Screen::Approvals => self.admitted.approvals,
-            Screen::Runs => self.admitted.runs,
+            Screen::Approval(_) => self.admitted.approvals,
+            Screen::Runs | Screen::Run(_) | Screen::Schedules => self.admitted.runs,
             Screen::Inbox => self.admitted.inbox,
-            Screen::Documents => self.admitted.documents,
+            Screen::Documents | Screen::Document(_) => self.admitted.documents,
             Screen::Preferences => self.admitted.preferences,
             Screen::Chat => self.admitted.chat,
-            _ => true,
+            Screen::Home => true,
+            Screen::SignIn => false,
         };
         if !admitted {
             return false;

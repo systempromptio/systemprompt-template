@@ -25,6 +25,7 @@ fn session(id: &str, title: &str, tone: Tone, minutes: i64) -> SessionRow {
         tone,
         run: false,
         updated_at: minutes_ago(minutes),
+        agent: "builder".to_owned(),
     }
 }
 

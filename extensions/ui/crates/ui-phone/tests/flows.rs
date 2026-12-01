@@ -119,7 +119,7 @@ fn phone(instance: &ScriptedInstance) -> (Runtime<PhoneState>, Arc<MemoryPlatfor
     (rt, platform)
 }
 
-/// Frames until `done` holds, at most ten seconds.
+// Frames until `done` holds, at most ten seconds.
 async fn until(rt: &mut Runtime<PhoneState>, what: &str, done: impl Fn(&PhoneState) -> bool) {
     for _ in 0..1000 {
         rt.frame(1.0 / 60.0);
@@ -134,7 +134,7 @@ async fn until(rt: &mut Runtime<PhoneState>, what: &str, done: impl Fn(&PhoneSta
     );
 }
 
-/// What the browser sheet does: follow the sign-in address to its redirect.
+// What the browser sheet does: follow the sign-in address to its redirect.
 fn browse(url: &str) -> String {
     let rest = url.strip_prefix("http://").expect("a loopback address");
     let (host, path) = rest
