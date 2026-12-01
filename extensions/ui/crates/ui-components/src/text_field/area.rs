@@ -37,6 +37,7 @@ pub struct TextAreaProps {
     placeholder: String,
     min_rows: usize,
     max_rows: usize,
+    bare: bool,
 }
 
 impl TextAreaProps {
@@ -47,11 +48,19 @@ impl TextAreaProps {
             placeholder: String::new(),
             min_rows: 1,
             max_rows: 1,
+            bare: false,
         }
     }
 
     pub fn placeholder(mut self, placeholder: impl Into<String>) -> Self {
         self.placeholder = placeholder.into();
+        self
+    }
+
+    // Why: the area inside a container that draws the field's edge itself
+    // (`field_edge`), so the draft and its toolbar read as one field.
+    pub const fn bare(mut self) -> Self {
+        self.bare = true;
         self
     }
 
@@ -92,6 +101,9 @@ impl TextAreaProps {
             .grow(1.0)
             .shrink()
             .min_w(tokens.layout.space.none);
+        if self.bare {
+            return area;
+        }
         shell(
             tokens,
             format!("{}-shell", self.key),

@@ -117,6 +117,7 @@ pub fn input<S: 'static>(
     TextAreaProps::new(INPUT_KEY, strings::MESSAGE)
         .placeholder(placeholder)
         .grow(rows, MAX_LINES)
+        .bare()
         .view_with(
             t,
             &kit,

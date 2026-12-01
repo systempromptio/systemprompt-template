@@ -13,7 +13,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, row, text};
 use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
 use systemprompt_ui_components::typography::TextRole;
-use systemprompt_ui_components::{effects, glyphs};
+use systemprompt_ui_components::{effects, glyphs, text_field};
 
 use super::extras::{self, ComposerExtras};
 use super::{ComposerHost, ComposerIntent, ComposerState, SendPhase, chips, input, strings};
@@ -238,12 +238,10 @@ fn surface<S: 'static>(
     let el = el
         .child(input::input(t, composer, size, host))
         .child(footer);
-    // Why: a hairline edge at the surface radius (the composer holds
-    // content, it is not a control); the draft's own field draws the focus
-    // ring, so the surface draws none of its own.
-    let el = el
-        .radius(t.layout.surface_radius)
-        .border(t.layout.hairline, t.kit.c.border_base);
+    // Why: the surface is the one field the draft and its toolbar make: it
+    // wears the kit field's edge and focus ring at the surface radius, and
+    // the draft inside it draws no box of its own.
+    let el = text_field::field_edge(t, el.radius(t.layout.surface_radius));
     effects::drop_target(t, el, more.dropping)
 }
 

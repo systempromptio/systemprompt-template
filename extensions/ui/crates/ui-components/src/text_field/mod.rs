@@ -210,6 +210,17 @@ fn shell(t: &Tokens, key: String, input: El, invalid: bool, shown: State) -> El 
     }
 }
 
+/// The field's edge on a container that is one field with more than its
+/// text (the composer: the draft with its toolbar): the edge colour with its
+/// heavier bottom, and the focus ring inside the box while focus is within.
+#[must_use]
+pub fn field_edge(t: &Tokens, el: El) -> El {
+    let l = &t.layout;
+    let width = crate::focus::width(t);
+    el.border_sides([l.edge, l.edge, l.hairline, l.edge], edge(t))
+        .focus_within_ring(width, -width, crate::focus::color(t))
+}
+
 // Why: a field's fill is the control background, the role a control stands
 // on, not the panel's.
 #[must_use]
