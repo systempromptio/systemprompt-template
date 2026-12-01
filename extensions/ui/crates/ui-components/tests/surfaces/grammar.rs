@@ -11,6 +11,7 @@ use systemprompt_ui_components::notice::{
 };
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::surface::{Notch, corners};
+use systemprompt_ui_components::text_field;
 use systemprompt_ui_components::theme::rune::{Cx, El, Family, Key, col, row};
 use systemprompt_ui_components::theme::{Embedded, INTERFACE_FAMILIES, Tokens, UiTheme};
 use systemprompt_ui_components::typography::TextRole;
@@ -132,6 +133,18 @@ fn the_focus_ring_reaches_non_text_contrast_on_every_surface() {
             assert!(r >= contrast::NON_TEXT, "{name}: {r}");
         }
         assert!(focus::width(t) > 0.0 && focus::offset(t) > 0.0, "{name}");
+    }
+}
+
+// NF-49: a field reads as a field on every ground it sits on.
+#[test]
+fn a_text_fields_edge_reaches_non_text_contrast_on_every_ground() {
+    for (name, t) in every() {
+        let ink = text_field::edge(t);
+        for ground in text_field::grounds(t) {
+            let r = ratio(ink, ground);
+            assert!(r >= contrast::NON_TEXT, "{name}: {r}");
+        }
     }
 }
 

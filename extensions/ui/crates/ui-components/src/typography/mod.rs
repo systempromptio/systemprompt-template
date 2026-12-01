@@ -5,8 +5,9 @@
 //! family, code and ids in the system mono, and figures in the display family
 //! with tabular digits, and the wordmark beside the brand mark, the one text
 //! in the brand face. The scale is Fluent's ramp: Caption 12, Body 14, Body
-//! Strong 14 semibold, Subtitle 20 for a page title, and nothing larger
-//! inside the app; figures (costs, tokens, times) take tabular digits.
+//! Strong 14 semibold, Subtitle 20 for a page title (a page's, a dialog's
+//! and a sign-in step's alike), and nothing larger inside the app; the
+//! splash's pitch is the one display line, outside it; figures (costs, tokens, times) take tabular digits.
 
 use crate::size_class::SizeClass;
 use crate::theme::Tokens;
@@ -25,10 +26,11 @@ pub enum TextRole {
     Caption,
     Mono,
     Wordmark,
+    Pitch,
 }
 
 impl TextRole {
-    pub const ALL: [Self; 10] = [
+    pub const ALL: [Self; 11] = [
         Self::Figure,
         Self::PageTitle,
         Self::SectionTitle,
@@ -39,6 +41,7 @@ impl TextRole {
         Self::Caption,
         Self::Mono,
         Self::Wordmark,
+        Self::Pitch,
     ];
 
     // Why: The role's style at a size class. No role is set under the
@@ -64,6 +67,9 @@ impl TextRole {
             Self::Caption => ty.text_xsmall,
             Self::Mono => ty.mono,
             Self::Wordmark => h.wordmark,
+            // Why: the one line larger than a page title, the signed-out
+            // splash's head on its brand panel, outside the app (N9).
+            Self::Pitch => h.display,
         };
         lift(style, floor(size))
     }
@@ -178,6 +184,14 @@ pub fn mono(t: &Tokens, size: SizeClass, copy: impl Into<String>) -> El {
 #[must_use]
 pub fn figure(t: &Tokens, size: SizeClass, copy: impl Into<String>) -> El {
     role(t, size, TextRole::Figure, copy)
+}
+
+// Why: the head of the signed-out splash's brand panel, the only text set
+// above a page title; a view names the role and never reads a heading
+// style itself.
+#[must_use]
+pub fn pitch(t: &Tokens, size: SizeClass, copy: impl Into<String>) -> El {
+    role(t, size, TextRole::Pitch, copy)
 }
 
 // Why: the product name beside the brand mark; decision 18 keeps the brand

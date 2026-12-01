@@ -215,6 +215,15 @@ fn a_streaming_reply_and_a_running_tool_are_still() {
     assert!(loops.is_empty(), "looping in the transcript: {loops:?}");
 }
 
+fn bordered_under(rt: &Runtime<SessionHost>, key: &str) -> Vec<String> {
+    let root = find(rt, key);
+    rt.elements()
+        .into_iter()
+        .filter(|e| !e.exiting && e.path.starts_with(&root.path) && e.border_color.is_some())
+        .map(|e| e.path)
+        .collect()
+}
+
 // The empty session's suggestions are the kit's pressable chip: a fill with
 // no outline (NF-28).
 #[test]

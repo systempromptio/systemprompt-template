@@ -1,20 +1,23 @@
 //! The splash's brand panel, the leading part of the window at Regular and
-//! Wide: the logo at the top, the pitch in the middle and the build's foot
-//! line at the bottom, over the warm wash. Its words are the bridge's
-//! sign-in pitch, adapted to the harness.
+//! Wide: the logo at the top over its still glow, then the Surfaces figure
+//! and the pitch, and the build's foot line at the bottom, on a flat
+//! ground. Its words are the product's sign-in pitch, adapted to the
+//! harness.
 
+use systemprompt_ui_components::effects::Extras;
 use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::surface::wordmark;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, col, text};
+use systemprompt_ui_components::theme::rune::{El, col};
 use systemprompt_ui_components::typography;
 
 use super::{strings, wash};
 use crate::frame::title_bar_height;
 
-// Why: the panel's share of the window, as the bridge's split gives it.
-pub(super) const BRAND_SHARE: f32 = 0.44;
+// Why: the panel's share of the window: the step's column is the subject,
+// the brand a quieter leading third.
+pub(super) const BRAND_SHARE: f32 = 0.36;
 // Why: the logo's width and the pitch's measure in tall rows: the logo
 // reads as the brand rather than a control, the pitch keeps short lines.
 const LOGO_IN_ROWS: f32 = 7.0;
@@ -35,29 +38,42 @@ fn pitch(t: &Tokens, size: SizeClass) -> El {
         .max_w(t.layout.row_tall * PITCH_IN_ROWS)
         .gap(t.layout.space.sm)
         .child(
-            text(strings::PITCH_HEAD)
+            typography::pitch(t, size, strings::PITCH_HEAD)
                 .key("pitch-head")
-                .font(t.headings.display)
-                .color(c.text_base)
                 .wrap()
                 .w_full(),
         )
         .children(lines)
 }
 
+fn logo(t: &Tokens) -> El {
+    let c = &t.kit.c;
+    let wide = t.layout.row_tall * LOGO_IN_ROWS;
+    col()
+        .key("signin-logo")
+        .child(wash::halo(t, wide))
+        .child(wordmark(
+            "signin-mark",
+            wide,
+            c.text_base,
+            Tone::Accent.colors(t).solid,
+        ))
+}
+
 pub(super) fn panel(t: &Tokens, size: SizeClass, reduced: bool) -> El {
     let s = &t.layout.space;
     let c = &t.kit.c;
-    let logo = wordmark(
-        "signin-mark",
-        t.layout.row_tall * LOGO_IN_ROWS,
-        c.text_base,
-        Tone::Accent.colors(t).solid,
-    );
     let foot = typography::caption(t, size, strings::brand_foot(env!("CARGO_PKG_VERSION")))
         .key("brand-foot")
         .wrap()
         .w_full();
+    // Why: the figure is a fixed size; the panel holds it only at Wide,
+    // where the panel's share of the window is wider than the figure.
+    let mut middle = col().key("brand-middle").w_full().gap(s.xl);
+    if size.is_wide() {
+        middle = middle.child(wash::moment(t, reduced, &Extras::default()));
+    }
+    let middle = middle.child(pitch(t, size));
     let content = col()
         .key("brand-content")
         .w_full()
@@ -66,8 +82,8 @@ pub(super) fn panel(t: &Tokens, size: SizeClass, reduced: bool) -> El {
         .px(s.xxxl)
         .pb(s.xxl)
         .justify_between()
-        .child(logo)
-        .child(pitch(t, size))
+        .child(logo(t))
+        .child(middle)
         .child(foot);
     col()
         .key("signin-brand")
@@ -76,6 +92,5 @@ pub(super) fn panel(t: &Tokens, size: SizeClass, reduced: bool) -> El {
         .fill(c.layer_01)
         .border_sides([s.none, t.layout.edge, s.none, s.none], c.border_muted)
         .clip_rounded(t.layout.radius_none)
-        .child(wash::wash(t, reduced))
         .child(content)
 }

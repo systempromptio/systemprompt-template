@@ -95,6 +95,9 @@ COPY flavours /stage/flavours
 COPY services /stage/services
 COPY scripts/flavour.py scripts/flavour-stage-services.sh /stage/scripts/
 COPY scripts/lib /stage/scripts/lib
+# Why: on a release build docker.yml has staged the desktop app installers in
+# storage/clients/desktop/<platform>/, so they land in the instance's desktop
+# client download dir /app/storage/clients/desktop/<platform>/.
 COPY storage /staged/storage
 RUN bash scripts/flavour-stage-services.sh "$FLAVOUR" /staged/services \
     && if [ "$SITE" != true ]; then rm -rf /staged/storage/files/video; fi \

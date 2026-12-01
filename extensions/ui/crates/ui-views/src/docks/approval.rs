@@ -10,9 +10,9 @@
 use systemprompt_ui_components::dock_frame::{FrameAction, FrameActionKind};
 use systemprompt_ui_components::notice::InlineNotice;
 use systemprompt_ui_components::size_class::SizeClass;
+use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, LiveRegion, Tx, col, text};
-use systemprompt_ui_components::theme::rune_kit::TextInput;
 use systemprompt_ui_components::typography::{self, TextRole};
 
 use super::bindings::{ALWAYS_KEYS, APPROVE_KEYS, DENY_KEYS, REASON_KEYS};
@@ -62,31 +62,33 @@ fn preview(t: &Tokens, size: SizeClass, a: &PendingApproval) -> El {
 fn reason<S: 'static>(t: &Tokens, a: &PendingApproval, host: DockHost<S>) -> El {
     let (lens, send) = (host.state, host.send);
     let (edit_call, key_call) = (a.call.clone(), a.call.clone());
-    TextInput::new(&a.reason)
-        .placeholder(strings::REASON_PLACEHOLDER)
-        .label(strings::REASON)
-        .width(None)
-        .disabled(a.phase.in_flight())
-        .on_edit(move |state: &mut S| lens(state).text_mut(&edit_call))
-        .on_key(move |state: &mut S, ev: &KeyEvent, tx: &mut Tx| {
-            let row = RowRef(key_call.clone());
-            match ev.key {
-                Key::Escape => send(state, DockIntent::CancelReason(row)),
-                Key::Enter if tx.key_repeat() => {},
-                Key::Enter => {
-                    let feedback = lens(state)
-                        .approval(&key_call)
-                        .and_then(PendingApproval::feedback);
-                    send(state, DockIntent::Deny { row, feedback });
-                },
-                _ => return false,
-            }
-            true
-        })
-        .build(&t.kit)
-        .key(format!("dock-reason-{}", a.call))
-        .w_full()
+    TextFieldProps::new(format!("dock-reason-{}", a.call), strings::REASON)
+        .labelless()
         .autofocus()
+        .placeholder(strings::REASON_PLACEHOLDER)
+        .disabled(a.phase.in_flight())
+        .view_with(
+            t,
+            &a.reason,
+            move |state: &mut S| lens(state).text_mut(&edit_call),
+            move |input| {
+                input.on_key(move |state: &mut S, ev: &KeyEvent, tx: &mut Tx| {
+                    let row = RowRef(key_call.clone());
+                    match ev.key {
+                        Key::Escape => send(state, DockIntent::CancelReason(row)),
+                        Key::Enter if tx.key_repeat() => {},
+                        Key::Enter => {
+                            let feedback = lens(state)
+                                .approval(&key_call)
+                                .and_then(PendingApproval::feedback);
+                            send(state, DockIntent::Deny { row, feedback });
+                        },
+                        _ => return false,
+                    }
+                    true
+                })
+            },
+        )
 }
 
 fn status(t: &Tokens, size: SizeClass, phase: &ApprovalPhase) -> Option<El> {

@@ -277,6 +277,7 @@ _lint-gates-uncoordinated:
         check-colour-literals.sh
         check-raw-metrics.sh
         check-control-shape.sh
+        check-kit-bypass.sh
         check-motion-tokens.sh
         check-console-routes.sh
         check-themegen.sh

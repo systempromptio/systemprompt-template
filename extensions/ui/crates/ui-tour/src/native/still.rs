@@ -1,5 +1,6 @@
 //! N1, Fluent motion only: a shared-element flight only as a connected
-//! animation (onto an element keyed `session:...`), a stagger only within
+//! animation (onto an element keyed `session:...` or `instance:...`), a
+//! stagger only within
 //! Fluent's bound (at most 8 rows 20 ms apart), every timed entrance and
 //! exit on one of the theme's motion tokens (`fast`, `normal`, `slow`,
 //! `emphasis`; the `layout` spring moves a box and is not timed), and no

@@ -2,8 +2,8 @@
 //! brand panel on the leading side and the step on the trailing side, in a
 //! narrow column whose top holds one line across every step, a little above
 //! the window's middle, so a taller step grows downward and nothing above
-//! it moves. The actions stack under the copy at the column's width,
-//! primary first. A band across the top is the window's caption: it moves
+//! it moves. The actions sit in one row under the copy, each as wide as its
+//! label: the way back at the leading end, the primary at the trailing end. A band across the top is the window's caption: it moves
 //! the window and keeps clear of the system's caption buttons.
 
 use systemprompt_ui_components::size_class::SizeClass;
@@ -52,6 +52,31 @@ fn caption(t: &Tokens, trailing: f32) -> El {
     }
 }
 
+// Why: a native dialog's button row: the primary (first) at the trailing
+// end where Return's default sits, the rest (Back, a secondary) together at
+// the leading end, each as wide as its label.
+fn actions_row(t: &Tokens, id: &str, actions: Vec<El>) -> El {
+    let gap = t.layout.space.xs;
+    let mut actions = actions.into_iter();
+    let primary = actions.next();
+    let leading = row()
+        .key("signin-leading")
+        .gap(gap)
+        .center_y()
+        .children(actions);
+    let band = row()
+        .key(format!("signin-actions-{id}"))
+        .w_full()
+        .gap(gap)
+        .center_y()
+        .justify_between()
+        .child(leading);
+    match primary {
+        Some(primary) => band.child(primary),
+        None => band,
+    }
+}
+
 pub(super) fn split(
     t: &Tokens,
     model: &SignInModel<'_>,
@@ -62,11 +87,7 @@ pub(super) fn split(
     let s = &t.layout.space;
     let r = t.layout.row_tall;
     let id = model.stage.id();
-    let buttons = col()
-        .key(format!("signin-actions-{id}"))
-        .w_full()
-        .gap(s.xs)
-        .children(actions.into_iter().map(El::w_full));
+    let buttons = actions_row(t, id, actions);
     let column = col()
         .key(COLUMN_KEY)
         .w(r * COLUMN_IN_ROWS)

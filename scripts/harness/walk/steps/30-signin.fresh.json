@@ -4,5 +4,10 @@
  {"shot":"01-signin"},
  {"size":"800x700"},
  {"sleep":1.2},
- {"shot":"02-signin-narrow"}
+ {"shot":"02-signin-narrow"},
+ {"size":"1400x900"},
+ {"sleep":1.2},
+ {"shot":"03-splash-wide"},
+ {"if":"begin","timeout":5,"then":[{"tap":"begin"},{"wait":"signin-step-instance","timeout":10}]},
+ {"if":"address","timeout":5,"then":[{"tap":"address"},{"sleep":0.5},{"text":"acme.systemprompt.io"},{"sleep":1},{"shot":"04-instance-typed-wide"},{"size":"800x700"},{"sleep":1.2},{"shot":"05-instance-typed"}],"else":[{"shot":"04-instance-not-reached"}]}
 ]

@@ -1,5 +1,5 @@
 //! Sign-in as one card whose content changes by step, the brand mark its
-//! one hero surface and each field on the raised surface with a hairline: the
+//! one hero surface and each field in the kit's text field shell: the
 //! instance address (or the one a managed phone is locked to), the ways to
 //! sign in, the browser, a kept sign-in being restored, the pairing code
 //! (typed, or scanned once the camera's reason is shown), an update the
@@ -8,7 +8,7 @@
 //! Compact the card is the page and its actions sit at the foot above the
 //! keyboard; at Regular it is a centred card.
 
-use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
+use systemprompt_ui_components::button::{self as kit_button, ButtonKind, ButtonProps};
 use systemprompt_ui_components::notice::InlineNotice;
 use systemprompt_ui_components::surface::{Elevation, Notch, brand_mark, shape};
 use systemprompt_ui_components::theme::rune::{El, col};
@@ -18,10 +18,10 @@ use super::Ctx;
 use crate::model::SignInStage;
 use crate::state::{Intent, PhoneState};
 
-mod field;
 mod holds;
 mod key;
 mod steps;
+mod strings;
 
 pub const SIGNIN_KEY: &str = "signin";
 pub const HEADING_KEY: &str = "signin-heading";
@@ -49,13 +49,23 @@ fn button(
     kind: ButtonKind,
     press: impl Fn(&mut PhoneState) + 'static,
 ) -> El {
-    super::touch(
-        ButtonProps::new(key, label)
-            .size(super::control(c.size))
-            .kind(kind)
-            .view(c.t, press),
-        c,
-    )
+    let props = ButtonProps::new(key, label)
+        .size(super::control(c.size))
+        .kind(kind);
+    // Why: each step has one primary action, and Return (or the keyboard's
+    // Go) presses it.
+    let props = if kind == ButtonKind::Primary {
+        props.default_action()
+    } else {
+        props
+    };
+    action(c, props.view(c.t, press))
+}
+
+// Why: an action spans the page at Compact, a touch target under the thumb,
+// and is as wide as its label in the Regular card.
+fn action(c: &Ctx<'_>, el: El) -> El {
+    kit_button::fit(c.size, super::touch(el, c))
 }
 
 fn back(c: &Ctx<'_>, label: &str) -> El {
@@ -117,10 +127,7 @@ pub fn sign_in(c: &Ctx<'_>, s: &PhoneState) -> El {
                 .gap(sp.md)
                 .child(
                     page_title(c.t, c.size, heading.clone())
-                        .font(c.t.headings.heading)
-                        .color(c.t.phone.text_strong)
                         .key(HEADING_KEY)
-                        .role("heading")
                         .level(1)
                         .label(heading)
                         .wrap(),

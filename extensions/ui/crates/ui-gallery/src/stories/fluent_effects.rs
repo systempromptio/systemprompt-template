@@ -1,9 +1,11 @@
 //! The signature moments (section 4.2), each with effects on and off, so
 //! each can be seen and gated. Each lies where the bar lists it, so the
 //! native rules pass: the shimmer in a session header while a run is in
-//! flight, the wash on the empty session page, the arrival glow on a
-//! permission request's card and the drop glow on the composer.
+//! flight, the wash on the empty session page, the Surfaces figure on the
+//! splash, the arrival glow on a permission request's card and the drop
+//! glow on the composer.
 
+use systemprompt_ui_components::ambient;
 use systemprompt_ui_components::effects::{self, Extras};
 use systemprompt_ui_components::environment::{self, Environment};
 use systemprompt_ui_components::theme::Tokens;
@@ -59,6 +61,17 @@ fn aurora(t: &Tokens, on: bool) -> El {
     page(t, empty)
 }
 
+// Why: the splash's ambient moment, the Surfaces figure, on a part keyed
+// as the splash, so the native rules read it where 4.2 lists it. Still,
+// it is the same figure with nothing travelling.
+fn surfaces(t: &Tokens, on: bool) -> El {
+    env(on);
+    let splash = col()
+        .key("signin")
+        .child(ambient::surfaces(t, WASH, on));
+    page(t, splash)
+}
+
 fn arrival(t: &Tokens, on: bool) -> El {
     env(on);
     page(t, effects::arrival(t, card(t, "dock-card")))
@@ -97,6 +110,20 @@ pub const STORIES: &[Story] = &[
         "empty-session",
         "With effects off the page holds no wash.",
         |t, _| aurora(t, false)
+    ),
+    story!(
+        "effects/surfaces",
+        "Effects, Surfaces",
+        "signin",
+        "The splash's Surfaces figure with requests and decisions travelling its lines (S2).",
+        |t, _| surfaces(t, true)
+    ),
+    story!(
+        "effects/surfaces-still",
+        "Effects, Surfaces still",
+        "signin",
+        "With effects off the same figure stands still: hub, surfaces and lines, nothing travelling.",
+        |t, _| surfaces(t, false)
     ),
     story!(
         "effects/arrival",

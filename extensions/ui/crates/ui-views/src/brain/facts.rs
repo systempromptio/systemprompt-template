@@ -5,9 +5,10 @@
 
 use systemprompt_ui_components::chip::{Chip, ChipSize};
 use systemprompt_ui_components::size_class::SizeClass;
+use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, TextEdit, col, icon, row, text};
-use systemprompt_ui_components::theme::rune_kit::{TextInput, glyphs};
+use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography::TextRole;
 
 use super::detail::FACT_HEADING_KEY;
@@ -52,15 +53,12 @@ pub(super) fn search<S: 'static>(
 ) -> El {
     let s = &t.layout.space;
     let send = host.send;
-    let field = TextInput::new(edit)
-        .label(strings::SEARCH)
+    let field = TextFieldProps::new(FACT_SEARCH_KEY, strings::SEARCH)
+        .labelless()
         .placeholder(strings::SEARCH_HINT)
-        .width(None)
-        .on_edit(host.search)
-        .on_submit(move |state: &mut S, _| send(state, BrainIntent::Search))
-        .build(&t.kit)
-        .key(FACT_SEARCH_KEY)
-        .w_full()
+        .view_with(t, edit, host.search, |input| {
+            input.on_submit(move |state: &mut S, _| send(state, BrainIntent::Search))
+        })
         .min_h(touch_target(t, size));
     let chips = row()
         .key("brain-filters")

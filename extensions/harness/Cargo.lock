@@ -85,7 +85,7 @@ dependencies = [
 
 [[package]]
 name = "systemprompt-harness-brand"
-version = "0.70.0"
+version = "0.87.0"
 dependencies = [
  "dirs",
 ]

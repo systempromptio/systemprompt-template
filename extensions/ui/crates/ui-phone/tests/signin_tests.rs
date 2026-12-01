@@ -230,6 +230,30 @@ fn a_refused_camera_leaves_the_typed_code() {
 }
 
 #[test]
+fn the_update_step_names_both_versions_and_checks_again() {
+    let (mut state, _) = phone(COMPACT);
+    state.instance = Some("Acme".to_owned());
+    state.address = TextEdit::new("acme.example");
+    state.signin = SignInStage::Update {
+        floor: "2.0.0".to_owned(),
+        running: "1.0.0".to_owned(),
+        update: None,
+    };
+    let mut rt = run(state, COMPACT, false);
+    let said = words(&rt);
+    assert!(said.contains("Update this app to sign in"));
+    assert!(said.contains("Acme needs a newer version of this app."));
+    assert!(said.contains("1.0.0") && said.contains("2.0.0 or later"));
+    assert!(said.contains("Ask your administrator for the update."));
+    assert!(has(&rt, "update-mark") && !has(&rt, "update"));
+    tap(&mut rt, "check-again");
+    assert_eq!(
+        rt.state.sent,
+        vec![Intent::SubmitAddress("acme.example".to_owned())]
+    );
+}
+
+#[test]
 fn the_held_steps_act_where_they_say() {
     let (mut state, platform) = phone(COMPACT);
     state.signin = SignInStage::Update {

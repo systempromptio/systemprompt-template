@@ -1,12 +1,14 @@
 //! Section 4.2's signature moments, a closed list, read by their keys:
-//! the thinking shimmer (`shimmer`), the aurora wash (`ambient-wash`),
-//! the arrival glow (`arrival-glow`) and the drop target (`drop-glow`).
-//! With effects off (the headless default, standing for the CPU renderer
-//! and reduced transparency) or under reduced motion none of them is drawn
-//! or loops. With effects on each appears only where 4.2 lists it: one
-//! shimmer, only while a run is in flight; the wash only on the empty
-//! session page and the signed-out splash, and not while a run is in
-//! flight; the arrival glow only on a permission request, and no longer
+//! the thinking shimmer (`shimmer`), the ambient moment (`ambient-wash`:
+//! on the splash the Surfaces figure, whose travelling marks loop beneath
+//! it), the arrival glow (`arrival-glow`) and the drop target
+//! (`drop-glow`). With effects off (the headless default, standing for the
+//! CPU renderer and reduced transparency) or under reduced motion nothing
+//! of them loops and none is drawn but the ambient moment's still figure,
+//! and that only where its wash may lie. With effects on each appears only
+//! where 4.2 lists it: one shimmer, only while a run is in flight; the wash
+//! only on the empty session page and the signed-out splash, and not while
+//! a run is in flight; the arrival glow only on a permission request, and no longer
 //! moving once the capture has settled (it glows once, over `emphasis`);
 //! the drop glow only on the composer, which draws it only while files
 //! are dragged over the window.
@@ -59,7 +61,13 @@ fn off(got: &Capture) -> Result<(), String> {
     } else {
         "with effects off"
     };
-    if let Some((_, m)) = present(&got.drawn).first() {
+    let all = &got.drawn;
+    for (i, m) in present(all) {
+        // Why: the Surfaces figure stands still where its marks may not
+        // travel, so the moment's key is drawn; nothing under it moves.
+        if m == AMBIENT && under(all, i, WASH_PAGES) {
+            continue;
+        }
         return Err(format!("the signature moment {m:?} is drawn {why}"));
     }
     match MOMENTS.iter().find_map(|m| moving(got, m)) {

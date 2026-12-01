@@ -3,11 +3,13 @@
 //! failure, and a phone that cannot sign in at all.
 
 use systemprompt_ui_components::button::ButtonKind;
+use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::indicators::Spinner;
 use systemprompt_ui_components::notice::{Callout, CalloutTone};
-use systemprompt_ui_components::theme::rune::El;
+use systemprompt_ui_components::theme::rune::{El, col, icon, row};
+use systemprompt_ui_components::typography::{figure, meta};
 
-use super::{Step, back, button, words};
+use super::{Step, back, button, strings, words};
 use crate::model::{SignInProblem, SignInStage};
 use crate::state::{Intent, PhoneState};
 use crate::view::Ctx;
@@ -23,26 +25,66 @@ fn sign_out(c: &Ctx<'_>) -> El {
     )
 }
 
-fn update(c: &Ctx<'_>, floor: &str, running: &str, location: Option<&String>) -> Step {
+// Why: one version as a fact: what it is, then the number in the figure
+// face so the two versions line up and read as values.
+fn fact(c: &Ctx<'_>, key: &str, which: &str, value: String) -> El {
+    let line = format!("{which}: {value}");
+    col()
+        .key(key.to_owned())
+        .label(line)
+        .w_full()
+        .child(
+            meta(c.t, c.size, which.to_owned())
+                .color(c.t.phone.text_secondary)
+                .a11y_hidden(),
+        )
+        .child(figure(c.t, c.size, value).a11y_hidden())
+}
+
+fn update(
+    c: &Ctx<'_>,
+    instance: &str,
+    (floor, running): (&str, &str),
+    location: Option<&String>,
+) -> Step {
+    let sp = &c.t.layout.space;
+    let mark = icon(&glyphs::UPDATE, c.t.icons.lg)
+        .key("update-mark")
+        .color(c.t.phone.text_secondary)
+        .a11y_hidden();
+    let facts = row()
+        .key("update-facts")
+        .w_full()
+        .gap(sp.lg)
+        .child(fact(c, "update-running", strings::THIS_APP, running.to_owned()))
+        .child(fact(c, "update-floor", strings::ACCEPTS, strings::floor(floor)));
+    let mut body = vec![mark, words(c, strings::update_body(instance)), facts];
     let mut actions = Vec::new();
-    if let Some(location) = location {
+    // Why: with no update on offer the next step is the administrator's,
+    // and checking again is the one thing the phone itself can do.
+    let again_kind = if let Some(location) = location {
         let location = location.clone();
         actions.push(button(
             c,
-            ("update", "Update the app"),
+            ("update", strings::GET_UPDATE),
             ButtonKind::Primary,
             move |s: &mut PhoneState| s.platform().open_url(&location),
         ));
-    }
-    actions.push(back(c, "Use another instance"));
+        ButtonKind::Secondary
+    } else {
+        body.push(words(c, strings::ASK_FOR_UPDATE.to_owned()).key("update-ask"));
+        ButtonKind::Primary
+    };
+    actions.push(button(
+        c,
+        ("check-again", strings::CHECK_AGAIN),
+        again_kind,
+        PhoneState::submit_address,
+    ));
+    actions.push(back(c, strings::OTHER));
     Step {
-        heading: "Update the app".to_owned(),
-        body: vec![words(
-            c,
-            format!(
-                "This instance needs version {floor} or later. This phone has {running}. Update the app, then sign in."
-            ),
-        )],
+        heading: strings::UPDATE_TITLE.to_owned(),
+        body,
         actions,
     }
 }
@@ -116,7 +158,12 @@ pub(super) fn step(c: &Ctx<'_>, s: &PhoneState) -> Step {
             floor,
             running,
             update: location,
-        } => update(c, floor, running, location.as_ref()),
+        } => update(
+            c,
+            s.instance.as_deref().unwrap_or_default(),
+            (floor, running),
+            location.as_ref(),
+        ),
         SignInStage::Trust { offered, pinned } => super::key::review(
             c,
             s.instance.as_deref().unwrap_or_default(),

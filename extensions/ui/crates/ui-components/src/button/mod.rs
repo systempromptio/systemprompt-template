@@ -13,6 +13,7 @@ use systemprompt_ui_theme::rune_kit::{Button, ButtonVariant, ControlSize, State}
 use crate::contrast::{self, ratio};
 use crate::feedback::Tone;
 use crate::indicators::{Spinner, SpinnerSize};
+use crate::size_class::SizeClass;
 
 /// How much a button stands out among its neighbours.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
@@ -55,6 +56,9 @@ pub struct ButtonProps {
     busy: bool,
     glyph: Option<Glyph>,
     shown: State,
+    default_action: bool,
+    help: Option<String>,
+    keys: Vec<String>,
 }
 
 /// A button's leading glyph, compared by identity: one static per glyph.
@@ -96,7 +100,29 @@ impl ButtonProps {
             busy: false,
             glyph: None,
             shown: State::Rest,
+            default_action: false,
+            help: None,
+            keys: Vec::new(),
         }
+    }
+
+    // Why: the window's default button: Return presses it from anywhere in
+    // the window unless the focused element takes Return itself. One a page.
+    pub const fn default_action(mut self) -> Self {
+        self.default_action = true;
+        self
+    }
+
+    // Why: the name and the shortcut live in the tooltip, never inside the
+    // control (N3); `keys` are read after the text and told to readers.
+    pub fn tooltip<K: Into<String>>(
+        mut self,
+        text: impl Into<String>,
+        keys: impl IntoIterator<Item = K>,
+    ) -> Self {
+        self.help = Some(text.into());
+        self.keys = keys.into_iter().map(Into::into).collect();
+        self
     }
 
     pub const fn kind(mut self, kind: ButtonKind) -> Self {
@@ -163,11 +189,31 @@ impl ButtonProps {
         } else {
             el
         };
+        let el = match &self.help {
+            Some(help) if self.keys.is_empty() => el.help(help.clone()),
+            Some(help) => el
+                .help(help.clone())
+                .help_keys(self.keys.clone())
+                .shortcut_hint(self.keys.join("+")),
+            None => el,
+        };
         if self.disabled || self.busy {
             return el;
         }
+        let el = if self.default_action {
+            el.default_button()
+        } else {
+            el
+        };
         crate::focus::ring(tokens, el)
     }
+}
+
+// Why: at Regular and Wide an action is as wide as its label, as in a
+// native dialog; at Compact it spans the page as a touch target.
+#[must_use]
+pub fn fit(size: SizeClass, el: El) -> El {
+    if size.is_compact() { el.w_full() } else { el }
 }
 
 type LabelFn = Box<dyn FnOnce(TextStyle, Color) -> El>;

@@ -3,9 +3,10 @@
 //! the copy, and while the keyboard is up sitting at the foot above it and
 //! the safe area. At Regular and Wide it is the splash (see `splash`): the
 //! brand panel on the leading side and the step in a narrow column on the
-//! trailing side. Either way a step's body and its actions change in place,
-//! at once.
+//! trailing side. Either way a step's body changes in place, the new one
+//! cross-fading over the old on `fast`, with no travel.
 
+use systemprompt_ui_components::motion;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::surface::brand_mark;
 use systemprompt_ui_components::theme::Tokens;
@@ -23,7 +24,7 @@ pub const STEP_HEADING: &str = "signin-heading";
 const MARK_SCALE: f32 = 2.0;
 
 fn heading(t: &Tokens, size: SizeClass, words: String) -> El {
-    typography::section_title(t, size, words.clone())
+    typography::page_title(t, size, words.clone())
         .key(STEP_HEADING)
         .role("heading")
         .label(words)
@@ -81,12 +82,15 @@ pub fn sign_in<S: 'static>(
         body,
         actions,
     } = step(t, model, address, size, send);
-    let content = col()
-        .key(format!("signin-step-{id}"))
-        .w_full()
-        .gap(t.layout.space.md)
-        .child(heading(t, size, title))
-        .children(body);
+    let content = motion::step_swap(
+        t,
+        col()
+            .key(format!("signin-step-{id}"))
+            .w_full()
+            .gap(t.layout.space.md)
+            .child(motion::still(heading(t, size, title)))
+            .children(body.into_iter().map(motion::still)),
+    );
     if size.is_compact() {
         compact(t, model, content, actions)
     } else {

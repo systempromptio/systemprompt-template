@@ -19,10 +19,13 @@ name: Harness
 #            (scripts/harness/release/README.md)
 #
 # Check, tests, clippy and the UI gates run in the UI workflow (ui.yml) over
-# the same workspace. No job names an instance or a model. Branch and pull
-# request runs store no artefact; what is built is exercised and dropped with
-# the runner. Only a harness-v tag uploads the packed files for the release
-# job, and only the signing steps read a secret.
+# the same workspace. No job names an instance or a model, and only the
+# signing steps read a secret. Each job uploads what it packed as an artefact
+# (app-windows, app-macos, app-linux): release-gateway.yml calls this workflow
+# on a release tag and attaches those artefacts, with SHA256SUMS.app and its
+# signature, to the vX.Y.Z GitHub Release, so the installers a user downloads
+# are the ones exercised here. A harness-v tag also uploads the packed files
+# and their manifests (harness-*) for the release job below.
 #
 # Builds are unsigned until the owner supplies signing identities: the
 # Authenticode and Developer ID steps below are skipped while their secrets
@@ -38,6 +41,12 @@ on:
       - "packaging/harness/**"
       - ".github/workflows/harness.yml"
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: "Commit to build (release-gateway.yml passes the validated release commit)"
+        required: true
+        type: string
 
 concurrency:
   group: harness-${{ github.ref }}
@@ -70,6 +79,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
       - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
       # Why: Git Bash's /usr/bin/link (GNU coreutils) comes before the MSVC
@@ -137,6 +147,11 @@ jobs:
             dist/release-manifest.json
           if-no-files-found: error
           retention-days: 7
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: app-windows
+          path: dist/*-windows-x64-setup.exe
+          if-no-files-found: error
 
   macos:
     name: macOS (release build, app bundle)
@@ -155,6 +170,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
       - name: Install the toolchain the UI workspace pins
         run: rustup toolchain install || rustup show
@@ -200,6 +216,11 @@ jobs:
             dist/release-manifest.json
           if-no-files-found: error
           retention-days: 7
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: app-macos
+          path: dist/*-macos-*.zip
+          if-no-files-found: error
 
   linux:
     name: Linux (release build)
@@ -208,6 +229,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
       - name: Window system libraries
         run: |
@@ -233,6 +255,24 @@ jobs:
           bash packaging/harness/linux/package.sh --skip-build
           archive="$(jq -er '.file' dist/release-manifest.json)"
           tar -tzf "dist/$archive" | grep -q '/harness$'
+      # Why: the same <scheme>-<version>-<os>-<arch> name the Windows and macOS
+      # packers use, so SHA256SUMS.app and the instance's clients/desktop/linux/
+      # directory treat all three alike. The scheme is the internal channel's
+      # (packaging/harness/windows/package.ps1's identity table).
+      - name: Pack the Linux tarball
+        run: |
+          version=$(sed -n '/^\[workspace\.package\]/,/^\[/s/^version = "\([0-9.]*\)"/\1/p' extensions/ui/Cargo.toml)
+          [ -n "$version" ] || { echo "no workspace version in extensions/ui/Cargo.toml"; exit 1; }
+          stage="sp-harness-${version}-linux-x64"
+          mkdir -p "dist/${stage}"
+          cp extensions/ui/target/release/harness "dist/${stage}/"
+          cp LICENSE "dist/${stage}/"
+          tar -C dist -czf "dist/${stage}.tar.gz" "${stage}"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: app-linux
+          path: dist/*-linux-x64.tar.gz
+          if-no-files-found: error
       - name: Keep the tarball for the release
         if: startsWith(github.ref, 'refs/tags/harness-v')
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0

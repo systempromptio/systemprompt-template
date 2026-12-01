@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use systemprompt_models::brain::FactStatus;
 use systemprompt_ui_views::brain::fact_key;
 use systemprompt_ui_views::components::theme::rune::Cx;
-use systemprompt_ui_views::drive::{EntryKind, entry_key};
+use systemprompt_ui_views::drive::{EntryKind, PreviewThreads, entry_key};
 use systemprompt_ui_views::pickers::PickerList;
 
 use super::super::{LiveApp, OpenSession, Page, work};
@@ -54,6 +54,16 @@ fn row_keys(app: &LiveApp) -> Vec<String> {
             .iter()
             .map(|e| entry_key(e.id.as_str())),
     );
+    if let Some(PreviewThreads::Ready(threads)) = app.drive.page.preview.as_ref().map(|p| &p.threads) {
+        for thread in threads {
+            let id = thread.id.as_str();
+            keys.extend([
+                format!("thread-reply-{id}"),
+                format!("thread-resolve-{id}"),
+                format!("reply-send-{id}"),
+            ]);
+        }
+    }
     keys.extend(
         PALETTE_ENTRIES
             .iter()
@@ -109,7 +119,7 @@ pub fn drive_rects(app: &LiveApp, cx: &Cx<LiveApp>, off: &[String]) -> BTreeMap<
     }
     // Why: the calls the docks hold, as the transcript is told them.
     for call in &app.transcript.held {
-        for stem in ["approve", "deny", "dock-reason", "deny-reason", "dock-held"] {
+        for stem in ["approve", "approval-always", "approve-always", "deny", "dock-reason", "deny-reason", "dock-held"] {
             read(format!("{stem}-{call}"));
         }
     }

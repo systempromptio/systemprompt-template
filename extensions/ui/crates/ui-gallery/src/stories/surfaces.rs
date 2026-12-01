@@ -164,6 +164,19 @@ pub const STORIES: &[Story] = &[
         )
     ),
     story!(
+        "list-row/flush-middle",
+        "List row, flush, middle elided",
+        "host",
+        "A flush row with no side insets whose address subtitle loses its middle, not its end.",
+        |t, _| rows(
+            t,
+            ListRow::new("host", "Acme production")
+                .subtitle("https://governance.eu-west-2.production.acme-corporation.example.com")
+                .flush()
+                .subtitle_middle()
+        )
+    ),
+    story!(
         "scroll-area/default",
         "Scroll area",
         "rows",

@@ -15,7 +15,8 @@ pub fn signin_bindings() -> Vec<Binding<SignInIntent>> {
     vec![
         chord(SignInIntent::Begin, "Enter"),
         palette(SignInIntent::Begin, strings::CMD_BEGIN),
-        chord(SignInIntent::SubmitAddress, "Enter"),
+        // Why: the address takes no Enter chord: the field's own submit
+        // and the step's default button already send it on Return, once.
         palette(SignInIntent::SubmitAddress, strings::CMD_SUBMIT),
         chord(SignInIntent::ChooseInstance, "Enter"),
         palette(SignInIntent::ChooseInstance, strings::CMD_CHOOSE),

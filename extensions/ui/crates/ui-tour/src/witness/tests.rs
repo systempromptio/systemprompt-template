@@ -182,3 +182,12 @@ fn a_remount_is_judged_with_what_mounted_beside_it() {
     frames.extend((0..5).map(|_| vec![seen("page", 1.0, false), seen("panel", 1.0, false)]));
     assert!(run(&frames).is_empty());
 }
+
+// Why: the gate's chosen instance flies as a session's title does; any
+// other matched flight is one N1 forbids.
+#[test]
+fn a_flight_onto_a_session_or_an_instance_is_connected() {
+    assert!(lands_connected("session:header:s1"));
+    assert!(lands_connected("instance:head:example.com"));
+    assert!(!lands_connected("signin-heading"));
+}

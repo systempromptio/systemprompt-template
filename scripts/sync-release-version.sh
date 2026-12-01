@@ -34,7 +34,15 @@
 #   Cargo.toml            workspace version + systemprompt/-extension
 #                         core pins (extensions/web inherits -extension)
 #   tests/Cargo.toml      systemprompt/-security pins (separate workspace)
-#   extensions/harness/Cargo.toml  workspace version (separate workspace)
+#   extensions/ui/Cargo.toml       the desktop app's version (separate workspace),
+#                                  pinned to CORE_VERSION, not the template's:
+#                                  the app is the core client and its update
+#                                  floors key on the core release. It is also the
+#                                  NSIS installer's ProductVersion source
+#                                  (packaging/harness/windows/package.ps1 reads it
+#                                  and passes /DVERSION to harness.nsi), and the
+#                                  macOS bundle's CFBundleShortVersionString.
+#   extensions/harness/Cargo.toml  brand workspace version, = CORE_VERSION too
 #   extensions/mobile/    the phone apps' version: shared/toolchain.env,
 #                         the Android version catalog, the Xcode project,
 #                         and the binding workspace (core/Cargo.toml and
@@ -111,30 +119,35 @@ check_or_apply Cargo.toml \
 # workspace that does not inherit the root version; the brand crate it depends
 # on by path is a workspace of its own too. Each lockfile names its path
 # packages' versions, so those entries move with the manifests.
+# Why CORE_VERSION: the app is versioned in lockstep with the core it links,
+# so an instance's ClientVersionFloors (core versions) compare like with like.
+# In --check this holds even while core is git-pinned, because CORE_VERSION is
+# then the pin's version. A template-only patch leaves the app where it is.
+APP_VERSION="$CORE_VERSION"
 check_or_apply extensions/ui/Cargo.toml \
-    "s|^version = \"[0-9.]*\"|version = \"$VERSION\"|" \
-    "^version = \"$VERSION\"" \
+    "s|^version = \"[0-9.]*\"|version = \"$APP_VERSION\"|" \
+    "^version = \"$APP_VERSION\"" \
     "UI workspace version"
 # Why: two calls, not one alternation, because \| in a basic regex is GNU sed only.
 check_or_apply extensions/ui/Cargo.lock \
-    "/^name = \"systemprompt-ui-[a-z-]*\"$/{n;s|^version = \"[0-9.]*\"|version = \"$VERSION\"|;}" \
-    "^version = \"$VERSION\"" \
+    "/^name = \"systemprompt-ui-[a-z-]*\"$/{n;s|^version = \"[0-9.]*\"|version = \"$APP_VERSION\"|;}" \
+    "^version = \"$APP_VERSION\"" \
     "UI workspace lockfile entries"
 check_or_apply extensions/ui/Cargo.lock \
-    "/^name = \"systemprompt-harness-brand\"$/{n;s|^version = \"[0-9.]*\"|version = \"$VERSION\"|;}" \
-    "^version = \"$VERSION\"" \
+    "/^name = \"systemprompt-harness-brand\"$/{n;s|^version = \"[0-9.]*\"|version = \"$APP_VERSION\"|;}" \
+    "^version = \"$APP_VERSION\"" \
     "UI workspace lockfile brand entry"
 check_or_apply extensions/harness/Cargo.toml \
-    "s|^version = \"[0-9.]*\"|version = \"$VERSION\"|" \
-    "^version = \"$VERSION\"" \
+    "s|^version = \"[0-9.]*\"|version = \"$APP_VERSION\"|" \
+    "^version = \"$APP_VERSION\"" \
     "brand workspace version"
 check_or_apply extensions/harness/Cargo.lock \
-    "/^name = \"systemprompt-harness-brand\"$/{n;s|^version = \"[0-9.]*\"|version = \"$VERSION\"|;}" \
-    "^version = \"$VERSION\"" \
+    "/^name = \"systemprompt-harness-brand\"$/{n;s|^version = \"[0-9.]*\"|version = \"$APP_VERSION\"|;}" \
+    "^version = \"$APP_VERSION\"" \
     "brand workspace lockfile entry"
 check_or_apply extensions/harness/tests/Cargo.lock \
-    "/^name = \"systemprompt-harness-brand\"$/{n;s|^version = \"[0-9.]*\"|version = \"$VERSION\"|;}" \
-    "^version = \"$VERSION\"" \
+    "/^name = \"systemprompt-harness-brand\"$/{n;s|^version = \"[0-9.]*\"|version = \"$APP_VERSION\"|;}" \
+    "^version = \"$APP_VERSION\"" \
     "brand tests workspace lockfile entry"
 
 # The phone apps' binding library is a separate workspace too. Its lockfile
@@ -219,7 +232,7 @@ if [ "$MODE" != "--check" ]; then
 fi
 
 if [ "$MODE" = "--check" ]; then
-    [ "$fail" -eq 0 ] && echo "version sync OK: everything pinned to $VERSION" || exit 1
+    [ "$fail" -eq 0 ] && echo "version sync OK: everything pinned to $VERSION (desktop app $APP_VERSION)" || exit 1
 else
     # Chart version: bumped once per release (apply mode only, idempotent via
     # marker check — skip if the changelog already mentions this version). The

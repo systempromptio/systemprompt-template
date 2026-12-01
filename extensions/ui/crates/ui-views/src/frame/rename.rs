@@ -5,7 +5,7 @@
 use systemprompt_ui_components::dialog::{ActionKind, Dialog, DialogAction};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, TextEdit};
-use systemprompt_ui_components::theme::rune_kit::TextInput;
+use systemprompt_ui_components::text_field::TextFieldProps;
 
 use super::{Dispatch, FrameIntent, edit_strings as words, strings};
 
@@ -21,15 +21,13 @@ pub fn rename_dialog<S: 'static>(
     if !asking {
         return;
     }
-    let input = TextInput::new(name)
-        .label(words::RENAME_FIELD)
-        .width(None)
-        .on_edit(field)
-        .on_submit(move |state: &mut S, _| send(state, FrameIntent::ConfirmRename))
-        .build(&t.kit)
-        .key("rename-field")
-        .w_full()
-        .autofocus();
+    let input = TextFieldProps::new("rename-field", words::RENAME_FIELD)
+        .labelless()
+        .autofocus()
+        .view_with(t, name, field, |input| {
+            input.on_submit(move |state: &mut S, _| send(state, FrameIntent::ConfirmRename))
+        })
+        .w_full();
     Dialog::new("rename-session", words::RENAME_TITLE)
         .open(true)
         .child(input)

@@ -3,14 +3,14 @@
 //! (with why the person is back here, after a sign-out), and the pairing
 //! code, scanned by the camera or typed.
 
-use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
+use systemprompt_ui_components::button::{ButtonKind, ButtonProps, fit};
 use systemprompt_ui_components::indicators::ProgressBar;
 use systemprompt_ui_components::notice::{Callout, CalloutTone, InlineNotice};
 use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, TextEdit, col};
 use systemprompt_ui_components::typography;
 
-use super::steps::{Step, StepCx, button, fit, words};
+use super::steps::{Step, StepCx, button, words};
 use super::{
     PairingFault, PairingStep, SignInIntent, SignInModel, SignInPath, SignOutNotice, strings,
 };

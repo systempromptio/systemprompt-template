@@ -1,13 +1,14 @@
 // The signed-out splash at Regular and Wide: the brand panel beside the
-// step's column, the warm wash (the one looping element where the signature
-// moments run, a still wash elsewhere), and the caption band clear of the
-// caption buttons.
+// step's column, its still glow behind the wordmark, the Surfaces figure
+// (the one moment that loops where the signature moments run, drawn still
+// elsewhere), the actions as wide as their labels, and the caption band
+// clear of the caption buttons.
 
 use systemprompt_ui_views::components::environment::{self, Environment};
 use systemprompt_ui_views::components::theme::rune::Runtime;
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::signin::{
-    AMBIENT_WASH_KEY, COLUMN_KEY, Insets, SIGNIN_KEY, STILL_WASH_KEY,
+    AMBIENT_WASH_KEY, COLUMN_KEY, Insets, SIGNIN_KEY, STILL_WASH_KEY, SignInStage,
 };
 
 use crate::signin_host::{SignInHost, view};
@@ -21,14 +22,14 @@ fn the_brand_panel_leads_and_the_column_sits_beside_it() {
             settle(&mut rt);
             let panel = find(&rt, "signin-brand").rect;
             let share = panel[2] / window.0;
-            assert!((0.42..=0.46).contains(&share), "the panel takes {share}");
+            assert!((0.34..=0.38).contains(&share), "the panel takes {share}");
             assert!(panel[0].abs() < 0.5, "the panel leads: {panel:?}");
             let column = find(&rt, COLUMN_KEY).rect;
             assert!(
                 column[0] >= panel[0] + panel[2],
                 "{column:?} beside {panel:?}"
             );
-            for key in ["signin-mark", "pitch-head", "brand-foot"] {
+            for key in ["signin-mark", "pitch-head", "brand-foot", AMBIENT_WASH_KEY] {
                 let at = find(&rt, key).rect;
                 assert!(
                     at[0] + at[2] <= panel[0] + panel[2] + 0.5,
@@ -48,7 +49,7 @@ fn looping<S: 'static>(rt: &Runtime<S>) -> Vec<String> {
 }
 
 #[test]
-fn with_effects_off_the_wash_is_still_and_nothing_loops() {
+fn with_effects_off_the_figure_is_still_and_nothing_loops() {
     environment::set(Environment::default());
     let mut rt = run(
         SignInHost::new(BRAND, false, SizeClass::Regular),
@@ -57,16 +58,13 @@ fn with_effects_off_the_wash_is_still_and_nothing_loops() {
         false,
     );
     settle(&mut rt);
-    assert!(has(&rt, STILL_WASH_KEY), "the still wash draws");
-    assert!(
-        !has(&rt, AMBIENT_WASH_KEY),
-        "the aurora draws with effects off"
-    );
+    assert!(has(&rt, STILL_WASH_KEY), "the glow behind the wordmark draws");
+    assert!(has(&rt, AMBIENT_WASH_KEY), "the figure draws, still");
     assert!(looping(&rt).is_empty(), "{:?} loops", looping(&rt));
 }
 
 #[test]
-fn where_effects_run_the_aurora_is_the_one_loop_and_holds_still_under_reduced_motion() {
+fn where_effects_run_the_figure_is_the_one_loop_and_holds_still_under_reduced_motion() {
     environment::set(Environment {
         material: false,
         translucent: true,
@@ -79,7 +77,12 @@ fn where_effects_run_the_aurora_is_the_one_loop_and_holds_still_under_reduced_mo
         false,
     );
     settle(&mut rt);
-    assert_eq!(looping(&rt), vec![AMBIENT_WASH_KEY.to_owned()]);
+    let loops = looping(&rt);
+    assert!(!loops.is_empty(), "the figure does not travel");
+    assert!(
+        loops.iter().all(|k| k.starts_with(AMBIENT_WASH_KEY)),
+        "{loops:?} loop outside the figure"
+    );
 
     let mut host = SignInHost::new(BRAND, false, SizeClass::Regular);
     host.insets = Insets {
@@ -89,7 +92,8 @@ fn where_effects_run_the_aurora_is_the_one_loop_and_holds_still_under_reduced_mo
     let mut rt = run(host, view, REGULAR, false);
     settle(&mut rt);
     environment::set(Environment::default());
-    assert!(has(&rt, STILL_WASH_KEY), "the wash still draws");
+    assert!(has(&rt, STILL_WASH_KEY), "the glow still draws");
+    assert!(has(&rt, AMBIENT_WASH_KEY), "the figure still draws");
     assert!(
         looping(&rt).is_empty(),
         "something loops under reduced motion"
@@ -117,4 +121,52 @@ fn the_caption_band_spans_the_top_clear_of_the_caption_buttons() {
         "the free band runs under the caption buttons: {free:?}"
     );
     assert_eq!(find(&rt, SIGNIN_KEY).role, "main");
+}
+
+// Why: a native dialog's buttons are as wide as their labels; only a
+// phone's span the page.
+#[test]
+fn at_regular_the_actions_are_as_wide_as_their_labels() {
+    for (brand, dark) in matrix() {
+        let mut host = SignInHost::new(brand, dark, SizeClass::Regular);
+        host.stage = SignInStage::Instance {
+            checking: false,
+            problem: None,
+        };
+        let mut rt = run(host, view, REGULAR, dark);
+        settle(&mut rt);
+        let column = find(&rt, COLUMN_KEY).rect;
+        for key in ["submit-address", "back"] {
+            let button = find(&rt, key).rect;
+            assert!(
+                button[2] < column[2] / 2.0,
+                "{key} spans {} of {}",
+                button[2],
+                column[2]
+            );
+        }
+    }
+}
+
+#[test]
+fn the_brand_panel_holds_the_surfaces_figure_between_the_logo_and_the_pitch() {
+    let mut rt = run(
+        SignInHost::new(BRAND, false, SizeClass::Regular),
+        view,
+        REGULAR,
+        false,
+    );
+    settle(&mut rt);
+    let panel = find(&rt, "signin-brand").rect;
+    let figure = find(&rt, AMBIENT_WASH_KEY).rect;
+    assert!(
+        figure[0] >= panel[0] - 0.5 && figure[0] + figure[2] <= panel[0] + panel[2] + 0.5,
+        "the figure leaves the panel: {figure:?} in {panel:?}"
+    );
+    let mark = find(&rt, "signin-mark").rect;
+    let pitch = find(&rt, "pitch-head").rect;
+    assert!(
+        figure[1] >= mark[1] + mark[3] - 0.5 && figure[1] + figure[3] <= pitch[1] + 0.5,
+        "the figure sits between the logo and the pitch"
+    );
 }

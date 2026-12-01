@@ -42,13 +42,14 @@ are those `extensions/ui/hosts/desktop/src/live/drive/parts.rs` reports in `stat
 | Segment | Walks |
 |---|---|
 | `10-home` | the model picker, a typed send on Haiku and its reply streaming, Home, a tab, a new session, a narrow and a wide frame |
-| `20-approvals` | a tool call approved and a second denied from the dock |
+| `20-approvals` | a tool call approved and a second denied from the dock, a third allowed for good with Always allow, then Governance with that run's decision and rule |
 | `30-signin.fresh` | the sign-in gate on a data root nobody signed in to |
-| `40-settings` | Settings from the sidebar foot, each section in turn, Appearance switched to Dark and back to System, About |
-| `50-notifications` | the inbox, its rows or its one-line empty state, Mark all read when a row is unread |
-| `60-brain` | the Brain's facts or its empty state, a status filter on and off |
+| `40-settings` | Settings from the sidebar foot, each section in turn, a permission rule added in Permissions, Appearance switched to Dark and back to System, About |
+| `50-notifications` | the tab strip's inbox button and unread dot, the app menu with its counts, Escape back from the inbox, the inbox's rows or its one-line empty state, a notice pressed (read, and opened where it leads somewhere), Mark all read by its key (Mod+Alt+A) and by its button |
+| `60-brain` | the Brain's facts or its empty state, a status filter on and off, a fact opened and closed with Escape, the field filtering by kind |
 | `70-governance` | the newest tab (the session 20-approvals ran a tool in), Governance with its rules and decisions, a rule opened into Settings, Permissions |
-| `80-drive` | the tree, the sync folder line (captured, never pressed: it opens a system dialog), the first entry opened: a folder disclosed or a document's preview |
+| `80-drive` | the tree, the sync folder line (captured, never pressed: it opens a system dialog), the first entry opened: a folder disclosed or a document's preview; the seeded `Launch plan.md` opened with its comment thread, a reply typed and sent, a search |
+| `85-keys` | each destination opened by its key (Mod+Shift+D, B, L, I) and left with Escape, then Drive found in the palette and opened from it |
 | `90-chrome` | the palette by Mod+K and by its bar control, a query, New session run from it; the project switcher's list; the details panel on and off; a narrow and a wide frame |
 | `95-account.own` | Sign out from the palette and the gate it returns to |
 

@@ -8,9 +8,9 @@
 use systemprompt_ui_components::dock_frame::FrameActionKind;
 use systemprompt_ui_components::notice::{Callout, CalloutTone, InlineNotice};
 use systemprompt_ui_components::size_class::SizeClass;
+use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, LiveRegion, Tx, col, el, row};
-use systemprompt_ui_components::theme::rune_kit::TextInput;
 use systemprompt_ui_components::typography::{self, TextRole};
 
 use super::frame::{Held, act, hint};
@@ -84,25 +84,27 @@ fn option_row<S: 'static>(
 fn own_answer<S: 'static>(t: &Tokens, q: &PendingQuestion, host: DockHost<S>) -> El {
     let (lens, send) = (host.state, host.send);
     let (edit_call, key_call) = (q.call.clone(), RowRef(q.call.clone()));
-    TextInput::new(&q.text)
+    TextFieldProps::new(format!("dock-own-{}", q.call), strings::OWN_ANSWER)
+        .labelless()
         .placeholder(strings::OWN_PLACEHOLDER)
-        .label(strings::OWN_ANSWER)
-        .width(None)
         .disabled(q.phase.in_flight())
-        .on_edit(move |state: &mut S| lens(state).text_mut(&edit_call))
-        // Why: a held Enter never answers.
-        .on_key(move |state: &mut S, ev: &KeyEvent, tx: &mut Tx| {
-            if ev.key != Key::Enter {
-                return false;
-            }
-            if !tx.key_repeat() {
-                send(state, DockIntent::Answer(key_call.clone()));
-            }
-            true
-        })
-        .build(&t.kit)
-        .key(format!("dock-own-{}", q.call))
-        .w_full()
+        .view_with(
+            t,
+            &q.text,
+            move |state: &mut S| lens(state).text_mut(&edit_call),
+            // Why: a held Enter never answers.
+            move |input| {
+                input.on_key(move |state: &mut S, ev: &KeyEvent, tx: &mut Tx| {
+                    if ev.key != Key::Enter {
+                        return false;
+                    }
+                    if !tx.key_repeat() {
+                        send(state, DockIntent::Answer(key_call.clone()));
+                    }
+                    true
+                })
+            },
+        )
 }
 
 // Why: the in-flight line keeps its place while the question is open, empty

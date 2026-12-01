@@ -217,8 +217,11 @@ fn the_column_is_its_content_and_actions_at_every_step() {
     }
 }
 
+// Why: at Regular the actions are one row, as a native dialog's: the way
+// back at the leading end, the primary at the trailing end, neither
+// stretched to the column.
 #[test]
-fn at_regular_the_actions_stack_at_the_columns_width() {
+fn at_regular_the_actions_sit_in_one_row_primary_trailing() {
     let mut host = SignInHost::new(BRAND, false, SizeClass::Regular);
     host.stage = SignInStage::Problem(SignInProblem::Refused);
     let mut rt = run(host, view, REGULAR, false);
@@ -228,16 +231,71 @@ fn at_regular_the_actions_stack_at_the_columns_width() {
     let other = find(&rt, "other-instance").rect;
     for (key, button) in [("retry", retry), ("other-instance", other)] {
         assert!(
-            (button[2] - actions[2]).abs() < 0.5,
-            "{key} spans {} of {}",
+            button[2] < actions[2] - 0.5,
+            "{key} spans the column: {} of {}",
             button[2],
             actions[2]
         );
     }
     assert!(
-        other[1] >= retry[1] + retry[3] - 0.5,
-        "the secondary sits under the primary"
+        (retry[0] + retry[2] - (actions[0] + actions[2])).abs() < 0.5,
+        "the primary ends the row"
     );
+    assert!(
+        (other[0] - actions[0]).abs() < 0.5,
+        "the way back starts the row"
+    );
+    assert!(
+        (other[1] + other[3] / 2.0 - (retry[1] + retry[3] / 2.0)).abs() < 0.5,
+        "the actions share a row"
+    );
+}
+
+// Why: trying again cannot cure a version the instance refuses, so an
+// incompatible instance leads with another instance.
+#[test]
+fn an_incompatible_instance_leads_with_another_instance() {
+    let mut host = SignInHost::new(BRAND, false, SizeClass::Regular);
+    host.stage = SignInStage::Problem(SignInProblem::Incompatible);
+    let mut rt = run(host, view, REGULAR, false);
+    settle(&mut rt);
+    let actions = band(&rt);
+    let other = find(&rt, "other-instance").rect;
+    assert!(
+        (other[0] + other[2] - (actions[0] + actions[2])).abs() < 0.5,
+        "another instance is the primary"
+    );
+    assert_eq!(find(&rt, "retry").label.as_deref(), Some("Check again"));
+}
+
+#[test]
+fn below_the_minimum_the_two_versions_sit_side_by_side() {
+    for update in [true, false] {
+        let mut host = SignInHost::new(BRAND, false, SizeClass::Regular);
+        host.stage = SignInStage::BelowMinimum {
+            running: "0.70.0".to_owned(),
+            floor: "0.72.0".to_owned(),
+            update,
+        };
+        let mut rt = run(host, view, REGULAR, false);
+        settle(&mut rt);
+        assert!(!has(&rt, "problem"), "no toned callout");
+        let app = find(&rt, "this-app");
+        let floor = find(&rt, "instance-accepts");
+        assert_eq!(app.label.as_deref(), Some("This app: 0.70.0"));
+        assert_eq!(
+            floor.label.as_deref(),
+            Some("Instance accepts: 0.72.0 or later")
+        );
+        assert!(
+            (app.rect[1] - floor.rect[1]).abs() < 0.5 && floor.rect[0] > app.rect[0],
+            "the facts sit side by side"
+        );
+        assert_eq!(has(&rt, "update"), update);
+        assert_eq!(has(&rt, "ask-admin"), !update);
+        assert_eq!(has(&rt, "retry"), !update);
+        assert!(has(&rt, "other-instance"));
+    }
 }
 
 #[test]

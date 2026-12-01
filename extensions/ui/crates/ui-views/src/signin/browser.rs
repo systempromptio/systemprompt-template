@@ -11,7 +11,7 @@ use systemprompt_ui_components::theme::rune::{El, LiveRegion, TextStyle, col, ro
 use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography::{self, TextRole};
 
-use super::steps::{Step, StepCx, button, words};
+use super::steps::{Step, StepCx, button, instance_head, words};
 use super::{Dispatch, SignInIntent, strings};
 use crate::governance::touch_height;
 
@@ -61,7 +61,7 @@ pub(super) fn browser<S: 'static>(
     code_value: Option<&str>,
 ) -> Step {
     let (t, size, send) = (c.t, c.size, c.send);
-    let mut body = Vec::new();
+    let mut body = vec![instance_head(t, size, instance)];
     let mut actions = Vec::new();
     if waiting {
         body.push(

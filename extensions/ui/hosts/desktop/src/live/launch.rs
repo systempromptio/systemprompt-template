@@ -9,8 +9,8 @@ use std::sync::OnceLock;
 use std::time::Duration;
 
 use systemprompt_ui_views::components::theme::UiTheme;
-use systemprompt_ui_views::components::theme::rune::{App, AppSpec, Tx, WindowGeometry};
-use systemprompt_ui_views::frame::FrameIntent;
+use systemprompt_ui_views::components::theme::rune::{App, AppSpec, KeyEvent, Tx, WindowGeometry};
+use systemprompt_ui_views::frame::{FrameIntent, FrameOffers, frame_key_with};
 use tokio::runtime::Runtime;
 
 use crate::headless::deeplink::{self, LaunchRequest, is_link};
@@ -18,7 +18,7 @@ use crate::headless::deeplink::{self, LaunchRequest, is_link};
 use super::paths::LivePaths;
 use super::runner::{self, ServiceLink, settle};
 use super::services::Services;
-use super::{Drafts, LiveApp, Prefs, Start, intents, links, view};
+use super::{Drafts, LiveApp, Prefs, Start, destinations, intents, links, view};
 
 const RUNTIME_THREAD: &str = "harness-runtime";
 const RUNTIME_DRAIN: Duration = Duration::from_secs(2);
@@ -42,6 +42,23 @@ fn init() -> LiveApp {
 
 // Why: Rune runs poll after every handler in the frame that ran it, so an
 // effect a press queued goes out in the same frame.
+// Why: an element's key handlers run only along the focused element's
+// path, so with nothing focused (after Escape leaves a page, or before the
+// first press) the window's chords and the open page's keys arrive here and
+// reach the same tables.
+fn unfocused_key(app: &mut LiveApp, ev: &KeyEvent, _: &mut Tx) -> bool {
+    if app.gate.is_some() || app.needs_sign_in() {
+        return false;
+    }
+    let offers = FrameOffers {
+        instance: app.active_instance().is_some(),
+        key_review: app.key_awaits_review(),
+        ..FrameOffers::ALL
+    };
+    let tab = app.current().cloned();
+    frame_key_with(app, ev, offers, tab.as_ref(), intents::frame) || destinations::page_key(app, ev)
+}
+
 fn poll(app: &mut LiveApp, _: f64, _: &mut Tx) -> bool {
     settle(app);
     false
@@ -193,6 +210,7 @@ pub fn open(
         fonts: theme.fonts(),
         families: theme.families(),
         poll: Some(poll),
+        on_key: Some(unfocused_key),
         ..spec
     })
     .args(rune)
