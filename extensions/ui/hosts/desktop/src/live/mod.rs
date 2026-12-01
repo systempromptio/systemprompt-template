@@ -10,9 +10,11 @@
 //! [`Effect`] that `runner` carries out, so the reducer is tested alone.
 
 pub mod account;
+pub mod app_commands;
 pub mod approvals;
 pub mod attachments;
 pub mod clipboard;
+pub mod closed_tabs;
 pub mod composer;
 pub mod destinations;
 pub mod drafts;
@@ -23,16 +25,21 @@ pub mod extension_prefs;
 pub mod extension_services;
 pub mod feeds;
 pub mod follow;
+pub mod frame_intents;
 pub mod gate;
+pub mod history;
 pub mod inspector;
 pub mod intents;
 pub mod key_trust;
 pub mod launch;
+pub mod layout;
 pub mod links;
+pub mod listing;
+pub mod look;
+pub mod menubar;
+pub mod motion;
 pub mod navigation;
 pub mod offers;
-pub mod listing;
-pub mod motion;
 pub mod open;
 pub mod palette;
 pub mod paths;
@@ -49,15 +56,19 @@ pub mod session_menu;
 pub mod settings;
 pub mod settings_agents;
 pub mod settings_intents;
+pub mod settings_page;
 pub mod settings_servers;
 pub mod shell;
+pub mod shell_compact;
+pub mod start;
 pub mod stream;
 pub mod sync_wait;
 pub mod tabs;
-pub mod toasts;
 #[cfg(test)]
 mod tests;
+pub mod toasts;
 pub mod tour;
+pub mod tour_pages;
 pub mod tour_reading;
 pub mod view;
 
@@ -87,20 +98,8 @@ pub use open::OpenSession;
 pub use prefs::Prefs;
 pub use session_menu::SessionAction;
 pub use settings::SettingsState;
+pub use start::Start;
 pub use tabs::Page;
-
-/// What the window starts from: the accounts as saved, the project the
-/// sessions belong to (none until the person chooses a folder), the saved
-/// window, the drafts left unsent and the brand's default instance (none on a
-/// release channel, where the gate asks for the address).
-#[derive(Debug, Clone, Default)]
-pub struct Start {
-    pub accounts: AccountsSnapshot,
-    pub project: Option<PathBuf>,
-    pub prefs: Prefs,
-    pub drafts: Drafts,
-    pub default_instance: Option<String>,
-}
 
 pub struct LiveApp {
     pub gate: Option<Gate>,
@@ -148,6 +147,8 @@ pub struct LiveApp {
     pub tabs: Vec<SessionId>,
     pub page: Page,
     pub app_menu: bool,
+    // Why: the key of the in-app menu bar's open menu (`file`, `view`, ...).
+    pub menubar: Option<String>,
     // Why: the unsent drafts of every session but the open one, whose draft
     // is the composer's.
     pub drafts: Drafts,
@@ -180,6 +181,10 @@ pub struct LiveApp {
     pub edits: edits::Edits,
     // Why: the open and running sessions this device publishes.
     pub publishing: publishing::Published,
+    // Why: the routes behind and ahead for Go back and Go forward, and the
+    // tabs closed lately for Reopen closed tab.
+    pub history: history::RouteHistory,
+    pub closed_tabs: closed_tabs::ClosedTabs,
     outbox: Vec<Effect>,
 }
 
@@ -194,7 +199,10 @@ impl LiveApp {
             default_instance,
         } = start;
         let window = prefs.window.clone().unwrap_or_else(prefs::first_window);
-        let restore = window.route.as_deref().and_then(|r| SessionId::parse(r).ok());
+        let restore = window
+            .route
+            .as_deref()
+            .and_then(|r| SessionId::parse(r).ok());
         let mut drawer = DrawerState::default();
         if window.sidebar.open {
             drawer.open();
@@ -243,9 +251,11 @@ impl LiveApp {
             tabs,
             page: Page::default(),
             app_menu: false,
+            menubar: None,
             drafts,
             confirm_delete: None,
-            settings: SettingsState::new(prefs.scheme.into()),
+            settings: SettingsState::with_layout(prefs.scheme.into(), prefs.layout.into())
+                .with_look(prefs.look.into()),
             notices: destinations::notifications::Notices::default(),
             brain: destinations::brain::BrainState::default(),
             governance: destinations::governance::GovernanceState::default(),
@@ -259,6 +269,8 @@ impl LiveApp {
             composing: composer::Composing::default(),
             edits: edits::Edits::default(),
             publishing: publishing::Published::default(),
+            history: history::RouteHistory::default(),
+            closed_tabs: closed_tabs::ClosedTabs::default(),
             outbox: Vec::new(),
             accounts: AccountsSnapshot::default(),
         };
@@ -272,6 +284,7 @@ impl LiveApp {
 
     pub fn take_effects(&mut self) -> Vec<Effect> {
         self.follow_publishing();
+        self.follow_route();
         std::mem::take(&mut self.outbox)
     }
 

@@ -34,9 +34,20 @@ fn focused(host: SessionHost) -> Runtime<SessionHost> {
 fn the_draft_names_the_list_it_asks_for() {
     assert_eq!(trigger("/"), Some(Trigger::Command(String::new())));
     assert_eq!(trigger("/rev"), Some(Trigger::Command("rev".to_owned())));
-    assert_eq!(trigger("/review now"), None, "a command with arguments asks for nothing");
-    assert_eq!(trigger("look at @src/ma"), Some(Trigger::Mention("src/ma".to_owned())));
-    assert_eq!(trigger("mail me@"), None, "an @ inside a word is no mention");
+    assert_eq!(
+        trigger("/review now"),
+        None,
+        "a command with arguments asks for nothing"
+    );
+    assert_eq!(
+        trigger("look at @src/ma"),
+        Some(Trigger::Mention("src/ma".to_owned()))
+    );
+    assert_eq!(
+        trigger("mail me@"),
+        None,
+        "an @ inside a word is no mention"
+    );
     assert_eq!(trigger("plain words"), None);
     assert_eq!(trigger("a/b"), None, "only a leading slash is a command");
 }
@@ -44,8 +55,14 @@ fn the_draft_names_the_list_it_asks_for() {
 #[test]
 fn a_choice_rewrites_the_draft_in_the_engines_form() {
     assert_eq!(with_command("compact"), "/compact ");
-    assert_eq!(with_mention("look at @ma", "src/main.rs"), "look at @src/main.rs ");
-    assert_eq!(with_mention("look at", "src/main.rs"), "look at@src/main.rs ");
+    assert_eq!(
+        with_mention("look at @ma", "src/main.rs"),
+        "look at @src/main.rs "
+    );
+    assert_eq!(
+        with_mention("look at", "src/main.rs"),
+        "look at@src/main.rs "
+    );
 }
 
 #[test]
@@ -87,7 +104,10 @@ fn a_paste_asks_for_a_copied_image_and_mod_u_for_files() {
     chord(&mut rt, "v");
     chord(&mut rt, "u");
     rt.update(|h, _| {
-        assert_eq!(h.c_intents, [ComposerIntent::PasteImage, ComposerIntent::Attach]);
+        assert_eq!(
+            h.c_intents,
+            [ComposerIntent::PasteImage, ComposerIntent::Attach]
+        );
     });
 }
 

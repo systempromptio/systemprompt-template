@@ -12,7 +12,9 @@ use std::path::{Path, PathBuf};
 // JSON: the engine's settings writer takes the file's own JSON value, so
 // the default agent's name crosses that boundary as one.
 use serde_json::Value;
-use systemprompt_engine::config::{AgentDef, Layout, Loaded, Origin, Paths, Skill, update_global_setting};
+use systemprompt_engine::config::{
+    AgentDef, Layout, Loaded, Origin, Paths, Skill, update_global_setting,
+};
 use systemprompt_engine::run::Engine;
 use systemprompt_ui_views::settings::{AgentRow, CatalogSource, SaveState, SkillRow};
 use systemprompt_ui_views::transcript::RowRef;
@@ -51,7 +53,10 @@ pub struct HeldCatalog {
 
 #[derive(Debug, Clone)]
 pub enum CatalogEvent {
-    Read { project: PathBuf, result: Result<HeldCatalog, CatalogFailure> },
+    Read {
+        project: PathBuf,
+        result: Result<HeldCatalog, CatalogFailure>,
+    },
     Written(Result<(), CatalogFailure>),
 }
 
@@ -85,7 +90,12 @@ fn one_line(text: &str) -> String {
 }
 
 #[must_use]
-pub fn held_catalog(project: &Path, agents: &[AgentDef], skills: &[Skill], chosen: Option<&str>) -> HeldCatalog {
+pub fn held_catalog(
+    project: &Path,
+    agents: &[AgentDef],
+    skills: &[Skill],
+    chosen: Option<&str>,
+) -> HeldCatalog {
     let agents: Vec<AgentRow> = agents
         .iter()
         .map(|a| AgentRow {
@@ -109,7 +119,11 @@ pub fn held_catalog(project: &Path, agents: &[AgentDef], skills: &[Skill], chose
             description: one_line(&k.description),
         })
         .collect();
-    HeldCatalog { agents, skills, default }
+    HeldCatalog {
+        agents,
+        skills,
+        default,
+    }
 }
 
 impl LiveApp {
@@ -123,7 +137,9 @@ impl LiveApp {
 
     fn refuse_agent(&mut self, failure: &CatalogFailure) {
         let cause = failure.to_string();
-        self.settings.saves.set(AGENT_KEY, SaveState::Refused { cause });
+        self.settings
+            .saves
+            .set(AGENT_KEY, SaveState::Refused { cause });
     }
 
     pub(super) fn choose_agent(&mut self, id: &RowRef) {
@@ -148,7 +164,9 @@ impl LiveApp {
         }
         held.default = Some(id.clone());
         self.settings.saves.set(AGENT_KEY, SaveState::Saving);
-        self.push(Effect::Catalog(CatalogEffect::SetDefault { name: agent.name }));
+        self.push(Effect::Catalog(CatalogEffect::SetDefault {
+            name: agent.name,
+        }));
     }
 
     pub(super) fn on_catalog(&mut self, event: CatalogEvent) {
@@ -184,7 +202,12 @@ impl LiveApp {
     }
 }
 
-async fn read_catalog_of(engine: &Engine, layout: &Layout, paths: &Paths, project: &Path) -> Result<HeldCatalog, CatalogFailure> {
+async fn read_catalog_of(
+    engine: &Engine,
+    layout: &Layout,
+    paths: &Paths,
+    project: &Path,
+) -> Result<HeldCatalog, CatalogFailure> {
     let unread = |error: &dyn std::fmt::Display| {
         tracing::warn!(%error, project = %project.display(), "the agents and skills could not be read");
         CatalogFailure::Unread(project.display().to_string())
@@ -198,11 +221,13 @@ async fn read_catalog_of(engine: &Engine, layout: &Layout, paths: &Paths, projec
 
 fn write_default_agent(layout: &Layout, paths: &Paths, name: &str) -> Result<(), CatalogFailure> {
     let value = Value::String(name.to_owned());
-    update_global_setting(paths, layout, &[DEFAULT_AGENT], Some(&value)).map(drop).map_err(|error| {
-        let path = layout.global_settings(paths);
-        tracing::warn!(%error, path = %path.display(), "the default agent was not written");
-        CatalogFailure::Unwritten(path.display().to_string())
-    })
+    update_global_setting(paths, layout, &[DEFAULT_AGENT], Some(&value))
+        .map(drop)
+        .map_err(|error| {
+            let path = layout.global_settings(paths);
+            tracing::warn!(%error, path = %path.display(), "the default agent was not written");
+            CatalogFailure::Unwritten(path.display().to_string())
+        })
 }
 
 pub async fn run(engine: Engine, layout: &Layout, paths: &Paths, effect: CatalogEffect) -> Event {
@@ -211,6 +236,8 @@ pub async fn run(engine: Engine, layout: &Layout, paths: &Paths, effect: Catalog
             let result = read_catalog_of(&engine, layout, paths, &project).await;
             Event::Catalog(CatalogEvent::Read { project, result })
         },
-        CatalogEffect::SetDefault { name } => Event::Catalog(CatalogEvent::Written(write_default_agent(layout, paths, &name))),
+        CatalogEffect::SetDefault { name } => Event::Catalog(CatalogEvent::Written(
+            write_default_agent(layout, paths, &name),
+        )),
     }
 }

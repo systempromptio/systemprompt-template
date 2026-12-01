@@ -18,18 +18,34 @@ use super::super::{Effect, Event, LiveApp, intents};
 use super::signed_in;
 
 fn entry(permission: &str, pattern: &str, key: Option<Vec<String>>) -> Entry {
-    Entry { rule: Rule::new(permission, pattern, Action::Allow), key, shorthand: false }
+    Entry {
+        rule: Rule::new(permission, pattern, Action::Allow),
+        key,
+        shorthand: false,
+    }
 }
 
 fn held() -> HeldRules {
-    let mine = entry("bash", "git *", Some(vec!["bash".to_owned(), "git *".to_owned()]));
+    let mine = entry(
+        "bash",
+        "git *",
+        Some(vec!["bash".to_owned(), "git *".to_owned()]),
+    );
     let theirs = entry("edit", "*", Some(vec!["edit".to_owned(), "*".to_owned()]));
     let listed = |id: &str, e: &Entry, source, editable| ListedRule {
-        row: RuleRow { id: RowRef(id.to_owned()), rule: e.rule.clone(), source, editable },
+        row: RuleRow {
+            id: RowRef(id.to_owned()),
+            rule: e.rule.clone(),
+            source,
+            editable,
+        },
         entry: e.clone(),
     };
     HeldRules {
-        user: FileRules { entries: vec![mine.clone()], editable: true },
+        user: FileRules {
+            entries: vec![mine.clone()],
+            editable: true,
+        },
         listed: vec![
             listed("user.0", &mine, PolicySource::User, true),
             listed("project0.0", &theirs, PolicySource::Project, false),
@@ -39,8 +55,15 @@ fn held() -> HeldRules {
 
 fn opened() -> LiveApp {
     let mut app = signed_in();
-    intents::frame(&mut app, FrameIntent::OpenDestination(SETTINGS_ID.to_owned()));
-    assert!(app.take_effects().iter().any(|e| matches!(e, Effect::Rules(RulesEffect::Read { .. }))));
+    intents::frame(
+        &mut app,
+        FrameIntent::OpenDestination(SETTINGS_ID.to_owned()),
+    );
+    assert!(
+        app.take_effects()
+            .iter()
+            .any(|e| matches!(e, Effect::Rules(RulesEffect::Read { .. })))
+    );
     app.on(Event::Rules(RulesEvent::Read(Ok(held()))));
     app
 }
@@ -69,12 +92,26 @@ fn a_rule_is_added_through_a_save_and_the_draft_clears_when_it_lands() {
         panic!("Add sent no write: {effects:?}");
     };
     assert_eq!(key, RULE_KEY);
-    assert_eq!(edit.key, vec!["permission".to_owned(), "webfetch".to_owned(), "*".to_owned()]);
-    app.on(Event::Rules(RulesEvent::Written { key: RULE_KEY.to_owned(), result: Ok(()) }));
+    assert_eq!(
+        edit.key,
+        vec![
+            "permission".to_owned(),
+            "webfetch".to_owned(),
+            "*".to_owned()
+        ]
+    );
+    app.on(Event::Rules(RulesEvent::Written {
+        key: RULE_KEY.to_owned(),
+        result: Ok(()),
+    }));
     assert_eq!(app.settings.saves.get(RULE_KEY), SaveState::Saved);
     assert!(app.settings.draft.permission.text.is_empty());
     assert!(!app.settings.draft.tried);
-    assert!(app.take_effects().iter().any(|e| matches!(e, Effect::Rules(RulesEffect::Read { .. }))));
+    assert!(
+        app.take_effects()
+            .iter()
+            .any(|e| matches!(e, Effect::Rules(RulesEffect::Read { .. })))
+    );
 }
 
 #[test]
@@ -90,8 +127,16 @@ fn a_rule_of_the_users_file_is_removed_and_a_refused_write_says_why() {
             && edit.key == vec!["permission".to_owned(), "bash".to_owned(), "git *".to_owned()]
     ));
     let failure = RulesFailure::Unwritten("/home/a/settings.json".to_owned());
-    app.on(Event::Rules(RulesEvent::Written { key: row_key(&id), result: Err(failure.clone()) }));
-    assert_eq!(app.settings.saves.get(&row_key(&id)), SaveState::Refused { cause: failure.to_string() });
+    app.on(Event::Rules(RulesEvent::Written {
+        key: row_key(&id),
+        result: Err(failure.clone()),
+    }));
+    assert_eq!(
+        app.settings.saves.get(&row_key(&id)),
+        SaveState::Refused {
+            cause: failure.to_string()
+        }
+    );
 }
 
 #[test]
@@ -101,7 +146,9 @@ fn a_rule_set_elsewhere_is_listed_and_refused_with_why() {
     apply(&mut app, SettingsIntent::RemoveRule(id.clone()));
     assert_eq!(
         app.settings.saves.get(&row_key(&id)),
-        SaveState::Refused { cause: RulesFailure::Elsewhere.to_string() }
+        SaveState::Refused {
+            cause: RulesFailure::Elsewhere.to_string()
+        }
     );
     assert!(app.take_effects().is_empty());
 }
@@ -109,10 +156,21 @@ fn a_rule_set_elsewhere_is_listed_and_refused_with_why() {
 #[test]
 fn a_write_that_lands_reads_governance_again_once_it_was_read() {
     let mut app = opened();
-    app.governance.settle(None, Ok(GovernanceRead { layers: Vec::new(), decisions: Vec::new(), at: chrono::Utc::now() }));
-    app.on(Event::Rules(RulesEvent::Written { key: RULE_KEY.to_owned(), result: Ok(()) }));
-    assert!(app
-        .take_effects()
-        .iter()
-        .any(|e| matches!(e, Effect::Governance(GovernanceEffect::Read { .. }))));
+    app.governance.settle(
+        None,
+        Ok(GovernanceRead {
+            layers: Vec::new(),
+            decisions: Vec::new(),
+            at: chrono::Utc::now(),
+        }),
+    );
+    app.on(Event::Rules(RulesEvent::Written {
+        key: RULE_KEY.to_owned(),
+        result: Ok(()),
+    }));
+    assert!(
+        app.take_effects()
+            .iter()
+            .any(|e| matches!(e, Effect::Governance(GovernanceEffect::Read { .. })))
+    );
 }

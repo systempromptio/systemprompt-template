@@ -42,7 +42,13 @@ fn a_sync_that_never_lands_says_the_instance_has_not_answered() {
     assert!(!matches!(app.sync_line(), SyncLine::Failed { .. }));
     app.on(Event::SyncWaitElapsed(round));
     assert!(app.sync_wait.overdue());
-    assert!(matches!(app.sync_line(), SyncLine::Failed { kind: SyncFailure::Unreachable, .. }));
+    assert!(matches!(
+        app.sync_line(),
+        SyncLine::Failed {
+            kind: SyncFailure::Unreachable,
+            ..
+        }
+    ));
     let words = unanswered_words("https://acme.example");
     assert!(matches!(app.model_list(), PickerList::Failed { cause } if cause == words));
 }

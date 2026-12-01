@@ -51,7 +51,9 @@ pub fn apply(app: &mut LiveApp, link: Link, submits: bool) {
         } if !app.needs_sign_in() => app.picker.open(PickerKind::Model, MODEL_CHIP),
         Link::SubmitPrompt { text } => prompt(app, &text, submits),
         Link::ConfirmRevert { session, prompt } => app.revert_link(session, prompt),
-        other => tracing::info!(link = ?other, "a link to something this window does not have was ignored"),
+        other => {
+            tracing::info!(link = ?other, "a link to something this window does not have was ignored")
+        },
     }
 }
 

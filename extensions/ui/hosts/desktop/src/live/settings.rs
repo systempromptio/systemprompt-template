@@ -14,19 +14,23 @@
 use systemprompt_engine::tools::FetchConfig;
 use systemprompt_harness::client::screen::governance::{InstanceName, SyncLine};
 use systemprompt_ui_views::components::glyphs as kit_glyphs;
-use systemprompt_ui_views::components::theme::rune::{El, TextEdit};
-use systemprompt_ui_views::components::theme::{Embedded, Tokens, UiTheme, current};
-use systemprompt_ui_views::frame::{Destination, SizeClass};
-use systemprompt_ui_views::governance::{LiveLine, PageLoad, PolicySource};
+use systemprompt_ui_views::components::theme::rune::TextEdit;
+use systemprompt_ui_views::components::theme::{Embedded, UiTheme, current};
+use systemprompt_ui_views::frame::{Destination, LayoutPrefs, SizeClass};
+use systemprompt_ui_views::governance::{LiveLine, PolicySource};
 use systemprompt_ui_views::settings::{
-    AboutFacts, AccountFacts, ModelChoice, RuleDraft, SaveBook, SaveState, SettingsModel,
-    SettingsOffers, SettingsSection, ThemeChoice, settings,
+    AboutFacts, AccountFacts, ModelChoice, RuleDraft, SaveBook, SettingsOffers, SettingsSection,
+    ThemeChoice,
 };
 use systemprompt_ui_views::transcript::RowRef;
 
-pub use super::settings_intents::{S_HOST, apply, governance};
+use super::look::Look;
 use super::rules::RulesState;
-use super::{Effect, LiveApp, Page, settings_agents::CatalogState, settings_servers::ServersState};
+use super::settings_agents::CatalogState;
+pub use super::settings_intents::{S_HOST, apply, governance};
+pub use super::settings_page::page;
+use super::settings_servers::ServersState;
+use super::{LiveApp, Page};
 
 pub const SETTINGS_ID: &str = "settings";
 const SETTINGS: &str = "Settings";
@@ -37,8 +41,7 @@ pub const BRAND_KEY: &str = "brand";
 pub const RULE_KEY: &str = "rule-add";
 pub const MODEL_KEY: &str = "default-model";
 
-pub const BRAND_FIXED: &str =
-    "This window draws the brand it was started with; start the app with another brand to change it.";
+pub const BRAND_FIXED: &str = "This window draws the brand it was started with; start the app with another brand to change it.";
 const NO_PROJECT: &str = "No project chosen";
 
 // Why: the brand is installed once per process, so the window offers every
@@ -52,7 +55,8 @@ const SIGNED_OUT: &str = "Not signed in";
 /// What settings holds between frames: the open section (none at Compact
 /// shows the list), the colour scheme and the one last written, each
 /// control's save, the rule being written, the rules as last read, the
-/// shortcut search and why the last account action failed.
+/// shortcut search, why the last account action failed, and the layout
+/// and the look, each with the one last written.
 #[derive(Debug, Clone, Default)]
 pub struct SettingsState {
     pub section: Option<SettingsSection>,
@@ -65,6 +69,10 @@ pub struct SettingsState {
     pub catalog: CatalogState,
     pub search: TextEdit,
     pub failure: Option<String>,
+    pub layout: LayoutPrefs,
+    pub written_layout: LayoutPrefs,
+    pub look: Look,
+    pub written_look: Look,
 }
 
 impl SettingsState {
@@ -74,6 +82,15 @@ impl SettingsState {
             theme,
             written: theme,
             ..Self::default()
+        }
+    }
+
+    #[must_use]
+    pub fn with_layout(theme: ThemeChoice, layout: LayoutPrefs) -> Self {
+        Self {
+            layout,
+            written_layout: layout,
+            ..Self::new(theme)
         }
     }
 }
@@ -103,7 +120,11 @@ pub fn core_version() -> String {
 #[must_use]
 pub fn about_facts() -> AboutFacts {
     let identity = systemprompt_harness_brand::identity();
-    let profile = if cfg!(debug_assertions) { "debug" } else { "release" };
+    let profile = if cfg!(debug_assertions) {
+        "debug"
+    } else {
+        "release"
+    };
     AboutFacts {
         version: identity.version().to_owned(),
         build: format!(
@@ -170,7 +191,10 @@ impl LiveApp {
             .project
             .as_deref()
             .and_then(|p| p.file_name())
-            .map_or_else(|| NO_PROJECT.to_owned(), |n| n.to_string_lossy().into_owned());
+            .map_or_else(
+                || NO_PROJECT.to_owned(),
+                |n| n.to_string_lossy().into_owned(),
+            );
         let instance = active.as_ref().map_or_else(
             || InstanceName::Label(SIGNED_OUT.to_owned()),
             |row| row.name.clone(),
@@ -183,7 +207,9 @@ impl LiveApp {
                 scope: project,
                 last: None,
             },
-            host: active.as_ref().map_or_else(String::new, |row| row.url.clone()),
+            host: active
+                .as_ref()
+                .map_or_else(String::new, |row| row.url.clone()),
             user: active.as_ref().and_then(|row| row.user.clone()),
             organisation: active.as_ref().and_then(|row| row.organisation.clone()),
         }
@@ -218,35 +244,6 @@ impl LiveApp {
         )
     }
 
-    pub(super) fn set_theme(&mut self, choice: ThemeChoice) {
-        if choice == self.settings.theme {
-            return;
-        }
-        self.settings.theme = choice;
-        self.settings.saves.set(SCHEME_KEY, SaveState::Saving);
-        let prefs = self.prefs();
-        self.push(Effect::SavePrefs(prefs));
-    }
-
-    // Why: the window file holds the scheme; a write that failed puts back
-    // the one last written and says why under the control.
-    pub(super) fn prefs_saved(&mut self, result: Result<(), String>) {
-        match result {
-            Ok(()) => {
-                self.settings.written = self.settings.theme;
-                self.settings.saves.set(SCHEME_KEY, SaveState::Saved);
-            },
-            Err(cause) => {
-                if !self.settings_open() {
-                    let subject = super::toasts::ToastSubject::Settings(SettingsSection::Appearance);
-                    self.toast_failure(super::toasts::PREFS_NOT_SAVED, cause.clone(), Some(subject));
-                }
-                self.settings.theme = self.settings.written;
-                self.settings.saves.set(SCHEME_KEY, SaveState::Refused { cause });
-            },
-        }
-    }
-
     pub(super) fn back(&mut self) {
         if self.settings.section.is_some()
             && SizeClass::from_width(self.window.frame.width).is_compact()
@@ -256,45 +253,4 @@ impl LiveApp {
             self.page = Page::Home;
         }
     }
-}
-
-pub fn page(app: &LiveApp, t: &'static Tokens, size: SizeClass, reduced_motion: bool) -> El {
-    let account = app.account_facts();
-    let models = app.model_choices();
-    let about = about_facts();
-    let rules_failed = app
-        .settings
-        .rules
-        .failed
-        .as_ref()
-        .filter(|_| app.settings.section == Some(SettingsSection::Permissions))
-        .map(ToString::to_string);
-    let load = app
-        .settings
-        .failure
-        .clone()
-        .or(rules_failed)
-        .map(|cause| PageLoad::Failed { cause })
-        .or_else(|| app.section_load())
-        .unwrap_or(PageLoad::Ready);
-    let rules = app.settings.rules.rows();
-    let catalog = app.settings_catalog();
-    let model = SettingsModel {
-        offers: OFFERS,
-        section: app.settings.section,
-        load,
-        account: &account,
-        models: &models,
-        default_model: app.model.clone().map(RowRef),
-        rules: &rules,
-        catalog: &catalog,
-        draft: &app.settings.draft,
-        theme: app.settings.theme,
-        brand: installed_brand(),
-        about: &about,
-        search: &app.settings.search,
-        saves: &app.settings.saves,
-        reduced_motion,
-    };
-    settings(t, &model, size, S_HOST)
 }

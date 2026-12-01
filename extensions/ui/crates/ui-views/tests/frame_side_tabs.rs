@@ -6,8 +6,8 @@
 
 use systemprompt_ui_views::components::theme::rune::{Cx, El, col};
 use systemprompt_ui_views::frame::{
-    FrameEvents, FrameIntent, FrameParts, LayoutPrefs, SessionMenu, SizeClass, TabEntry, TabLayout,
-    TabStrip, TitleBarStatus, frame, side_caption, side_tabs, tab_strip,
+    AppMenuExtras, FrameEvents, FrameIntent, FrameParts, LayoutPrefs, SessionMenu, SizeClass,
+    TabEntry, TabLayout, TabStrip, TitleBarStatus, frame, side_caption, side_tabs, tab_strip,
 };
 
 use crate::common::{
@@ -66,6 +66,8 @@ fn view(host: &Host, prefs: LayoutPrefs, pass_side: bool) -> El {
             open: host.session_menu.as_deref(),
             access: menu_slot,
         }),
+        app_menu: AppMenuExtras::default(),
+        menu_bar: None,
     };
     let mut layer = Vec::new();
     let side = prefs.tabs == TabLayout::SideTabs && pass_side;

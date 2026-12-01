@@ -5,12 +5,12 @@
 //! The window writes `<dir>/state.json` whenever what it says changes: the
 //! rectangle, in window points, of each part the walk presses or waits for,
 //! and a few facts of the app's state (a run going, the gate up, the open
-//! destination and Settings section, the overlays, the calls in the dock). It reads `<dir>/commands.jsonl` as the
-//! driver appends to it: `{"text": "..."}` types into the focused field and
-//! `{"key": "Enter"}` presses a named key, and `{"chord": "Mod+K"}` a key
-//! with its modifiers, all through Rune's own key routing. Presses of the
-//! pointer are the driver's: it posts them to this window as the system
-//! would. Nothing here runs without the flag.
+//! destination and Settings section, the overlays, the calls in the dock). It
+//! reads `<dir>/commands.jsonl` as the driver appends to it: `{"text": "..."}`
+//! types into the focused field and `{"key": "Enter"}` presses a named key, and
+//! `{"chord": "Mod+K"}` a key with its modifiers, all through Rune's own key
+//! routing. Presses of the pointer are the driver's: it posts them to this
+//! window as the system would. Nothing here runs without the flag.
 
 use std::io::{Read as _, Seek as _, SeekFrom};
 use std::path::{Path, PathBuf};
@@ -22,6 +22,7 @@ use systemprompt_ui_views::components::theme::rune::{AppHandle, Cx};
 use super::LiveApp;
 
 mod command;
+mod keys;
 mod parts;
 
 pub use command::keys_of;

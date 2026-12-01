@@ -18,7 +18,12 @@ pub struct ChangedFile {
     pub removed: usize,
 }
 
-fn changed_row<S: 'static>(t: &Tokens, file: &ChangedFile, size: SizeClass, send: Dispatch<S>) -> El {
+fn changed_row<S: 'static>(
+    t: &Tokens,
+    file: &ChangedFile,
+    size: SizeClass,
+    send: Dispatch<S>,
+) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
     let path = file.path.clone();
@@ -55,7 +60,12 @@ fn changed_row<S: 'static>(t: &Tokens, file: &ChangedFile, size: SizeClass, send
         .on_press(move |state: &mut S| send(state, FrameIntent::OpenChange(path.clone())))
 }
 
-fn changes_list<S: 'static>(t: &Tokens, files: &[ChangedFile], size: SizeClass, send: Dispatch<S>) -> El {
+fn changes_list<S: 'static>(
+    t: &Tokens,
+    files: &[ChangedFile],
+    size: SizeClass,
+    send: Dispatch<S>,
+) -> El {
     let list = col()
         .key("changes")
         .role("list")

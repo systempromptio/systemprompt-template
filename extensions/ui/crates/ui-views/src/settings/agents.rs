@@ -15,7 +15,14 @@ use crate::governance::{muted_line, touch_height};
 
 const AGENT_KEY: &str = "default-agent";
 
-fn words(t: &Tokens, key: &str, name: &str, source: CatalogSource, about: &str, size: SizeClass) -> El {
+fn words(
+    t: &Tokens,
+    key: &str,
+    name: &str,
+    source: CatalogSource,
+    about: &str,
+    size: SizeClass,
+) -> El {
     let s = &t.layout.space;
     col()
         .key(format!("{key}-words"))
@@ -35,7 +42,10 @@ fn words(t: &Tokens, key: &str, name: &str, source: CatalogSource, about: &str, 
                         .min_w(s.none)
                         .truncate(),
                 )
-                .child(typography::meta(t, size, strings::source_word(source)).key(format!("{key}-source"))),
+                .child(
+                    typography::meta(t, size, strings::source_word(source))
+                        .key(format!("{key}-source")),
+                ),
         )
         .child(
             typography::meta(t, size, about.to_owned())
@@ -46,10 +56,19 @@ fn words(t: &Tokens, key: &str, name: &str, source: CatalogSource, about: &str, 
 }
 
 fn about(agent: &AgentRow) -> &str {
-    agent.description.as_deref().unwrap_or(strings::NO_DESCRIPTION)
+    agent
+        .description
+        .as_deref()
+        .unwrap_or(strings::NO_DESCRIPTION)
 }
 
-fn choice<S: 'static>(t: &Tokens, a: &AgentRow, selected: bool, size: SizeClass, host: SettingsHost<S>) -> El {
+fn choice<S: 'static>(
+    t: &Tokens,
+    a: &AgentRow,
+    selected: bool,
+    size: SizeClass,
+    host: SettingsHost<S>,
+) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
     let send = host.send;
@@ -59,8 +78,19 @@ fn choice<S: 'static>(t: &Tokens, a: &AgentRow, selected: bool, size: SizeClass,
         .key(format!("{key}-dot"))
         .size(s.sm, s.sm)
         .radius(t.layout.radius_full)
-        .border(t.icons.stroke, if selected { k.c.bg_accent } else { k.c.border_strong })
-        .fill(if selected { k.c.bg_accent } else { k.c.layer_01 })
+        .border(
+            t.icons.stroke,
+            if selected {
+                k.c.bg_accent
+            } else {
+                k.c.border_strong
+            },
+        )
+        .fill(if selected {
+            k.c.bg_accent
+        } else {
+            k.c.layer_01
+        })
         .a11y_hidden();
     let item = row()
         .key(key.clone())
@@ -78,10 +108,18 @@ fn choice<S: 'static>(t: &Tokens, a: &AgentRow, selected: bool, size: SizeClass,
         .on_press(move |st: &mut S| send(st, SettingsIntent::SetDefaultAgent(id.clone())))
         .child(dot)
         .child(words(t, &key, &a.name, a.source, about(a), size));
-    k.interactive(item).focus_ring(s.xxs, s.none, k.c.border_focus)
+    k.interactive(item)
+        .focus_ring(s.xxs, s.none, k.c.border_focus)
 }
 
-fn plain(t: &Tokens, key: String, name: &str, source: CatalogSource, what: &str, size: SizeClass) -> El {
+fn plain(
+    t: &Tokens,
+    key: String,
+    name: &str,
+    source: CatalogSource,
+    what: &str,
+    size: SizeClass,
+) -> El {
     let s = &t.layout.space;
     row()
         .key(key.clone())
@@ -109,7 +147,12 @@ fn group(t: &Tokens, key: &str, title: &str, list: El, size: SizeClass) -> El {
         .child(list)
 }
 
-fn leading<S: 'static>(t: &Tokens, model: &SettingsModel<'_>, size: SizeClass, host: SettingsHost<S>) -> El {
+fn leading<S: 'static>(
+    t: &Tokens,
+    model: &SettingsModel<'_>,
+    size: SizeClass,
+    host: SettingsHost<S>,
+) -> El {
     let c = model.catalog;
     let state = model.saves.get(AGENT_KEY);
     let primary: Vec<&AgentRow> = c.agents.iter().filter(|a| a.primary).collect();
@@ -138,7 +181,16 @@ fn subagents(t: &Tokens, model: &SettingsModel<'_>, size: SizeClass) -> Option<E
         .agents
         .iter()
         .filter(|a| !a.primary)
-        .map(|a| plain(t, format!("agent-{}", a.id.as_str()), &a.name, a.source, about(a), size))
+        .map(|a| {
+            plain(
+                t,
+                format!("agent-{}", a.id.as_str()),
+                &a.name,
+                a.source,
+                about(a),
+                size,
+            )
+        })
         .collect();
     if rows.is_empty() {
         return None;
@@ -165,7 +217,14 @@ fn skills(t: &Tokens, model: &SettingsModel<'_>, size: SizeClass) -> El {
             .w_full()
             .gap(t.layout.space.xxs)
             .children(skills.iter().map(|k| {
-                plain(t, format!("skill-{}", k.id.as_str()), &k.name, k.source, &k.description, size)
+                plain(
+                    t,
+                    format!("skill-{}", k.id.as_str()),
+                    &k.name,
+                    k.source,
+                    &k.description,
+                    size,
+                )
             }))
     };
     group(t, "skills", strings::SKILLS, list, size)

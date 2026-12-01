@@ -1,9 +1,9 @@
 //! The details panel for the open session: its facts read from what the
 //! window holds (the project, the model and mode, the tokens and cost the
 //! store recorded, the todo list the session last wrote, the governance
-//! line, and the files it changed, each opening its diff), drawn by the frame as a pane at Wide, the trailing drawer at
-//! Regular and a pushed page at Compact. Whether it is open is saved with
-//! the window.
+//! line, and the files it changed, each opening its diff), drawn by the frame
+//! as a pane at Wide, the trailing drawer at Regular and a pushed page at
+//! Compact. Whether it is open is saved with the window.
 
 use systemprompt_engine::store::PartBody;
 use systemprompt_harness::client::screen::transcript::{TodoLine, ToolKind, todos};

@@ -32,16 +32,14 @@ mod strings;
 mod text;
 mod theme;
 
-pub use error::ThemeError;
 pub use accent::{InstallOptions, system_accent};
 pub use colour::{
     BRAND_COLOURS, ColourTheme, colour_theme, colour_themes, set_colour_theme, swatch,
 };
+pub use error::ThemeError;
 pub use ext::{
-    Materials,
-    Effects,
-    Density, DiffColors, ExtraColors, Headings, Icons, Layout, Motion, Rows, Shapes, Space,
-    SyntaxColors, Tokens,
+    Density, DiffColors, Effects, ExtraColors, Headings, Icons, Layout, Materials, Motion, Rows,
+    Shapes, Space, SyntaxColors, Tokens,
 };
 pub use fixed::INTERFACE_FAMILIES;
 pub use fonts::Embedded;

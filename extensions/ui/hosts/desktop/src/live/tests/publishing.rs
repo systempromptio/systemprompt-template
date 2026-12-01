@@ -7,7 +7,9 @@
 //! approval the engine answered for another device clears the dock.
 
 use systemprompt_engine::run::publish::{PublishRefusal, PublishState};
-use systemprompt_engine::run::{CallId, EngineEvent, PermissionAsk, PermissionId, Reply, RunStatus};
+use systemprompt_engine::run::{
+    CallId, EngineEvent, PermissionAsk, PermissionId, Reply, RunStatus,
+};
 use systemprompt_engine::store::SessionId;
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::transcript::{ApprovalDecision, ApprovalPhase};
@@ -35,12 +37,17 @@ fn admitted() -> LiveApp {
 }
 
 fn heard(app: &mut LiveApp, id: &SessionId, state: PublishState) {
-    app.on(Event::Publishing(PublishingEvent::State { id: id.clone(), state }));
+    app.on(Event::Publishing(PublishingEvent::State {
+        id: id.clone(),
+        state,
+    }));
 }
 
 #[test]
 fn signing_in_asks_whether_the_instance_admits_device_sessions() {
-    let mut app = super::app(super::account(systemprompt_device::view::AccountStatus::SignedIn));
+    let mut app = super::app(super::account(
+        systemprompt_device::view::AccountStatus::SignedIn,
+    ));
     assert!(publishing(&app.take_effects()).contains(&PublishingEffect::Evaluate));
 }
 
@@ -52,14 +59,20 @@ fn an_instance_that_admits_none_attaches_nothing_and_shows_no_fact() {
     assert!(publishing(&app.take_effects()).is_empty());
     heard(&mut app, &session(1), PublishState::Synced);
     assert_eq!(app.record_fact(), None);
-    assert!(app.detail_facts().is_some_and(|facts| facts.record.is_none()));
+    assert!(
+        app.detail_facts()
+            .is_some_and(|facts| facts.record.is_none())
+    );
 }
 
 #[test]
 fn opening_a_session_attaches_it_once() {
     let mut app = admitted();
     intents::frame(&mut app, FrameIntent::SelectSession(session(2)));
-    assert_eq!(publishing(&app.take_effects()), vec![PublishingEffect::Attach(session(2))]);
+    assert_eq!(
+        publishing(&app.take_effects()),
+        vec![PublishingEffect::Attach(session(2))]
+    );
     intents::frame(&mut app, FrameIntent::SelectSession(session(2)));
     assert!(publishing(&app.take_effects()).is_empty());
     assert!(app.publishing.is_attached(&session(2)));
@@ -71,7 +84,10 @@ fn closing_the_last_tab_of_an_idle_session_drops_it() {
     intents::frame(&mut app, FrameIntent::SelectSession(session(3)));
     app.take_effects();
     app.close_tab(&session(3));
-    assert_eq!(publishing(&app.take_effects()), vec![PublishingEffect::Detach(session(3))]);
+    assert_eq!(
+        publishing(&app.take_effects()),
+        vec![PublishingEffect::Detach(session(3))]
+    );
     assert!(!app.publishing.is_attached(&session(3)));
 }
 
@@ -84,7 +100,10 @@ fn a_running_session_stays_published_after_its_tab_closes() {
     app.close_tab(&session(4));
     assert!(publishing(&app.take_effects()).is_empty());
     app.statuses.insert(session(4), RunStatus::Idle);
-    assert_eq!(publishing(&app.take_effects()), vec![PublishingEffect::Detach(session(4))]);
+    assert_eq!(
+        publishing(&app.take_effects()),
+        vec![PublishingEffect::Detach(session(4))]
+    );
 }
 
 #[test]
@@ -93,7 +112,10 @@ fn an_answer_on_admission_attaches_the_open_sessions_again() {
     intents::frame(&mut app, FrameIntent::SelectSession(session(5)));
     app.take_effects();
     app.on(Event::Publishing(PublishingEvent::Admitted(true)));
-    assert_eq!(publishing(&app.take_effects()), vec![PublishingEffect::Attach(session(5))]);
+    assert_eq!(
+        publishing(&app.take_effects()),
+        vec![PublishingEffect::Attach(session(5))]
+    );
 }
 
 #[test]
@@ -108,11 +130,27 @@ fn the_fact_reads_each_state() {
     heard(&mut app, &id, PublishState::Pending { unacknowledged: 3 });
     assert_eq!(app.record_fact().as_deref(), Some("3 events waiting"));
     heard(&mut app, &id, PublishState::Offline { unacknowledged: 1 });
-    assert_eq!(app.record_fact().as_deref(), Some("Offline: 1 event waiting"));
-    heard(&mut app, &id, PublishState::Refused { unacknowledged: 2, reason: PublishRefusal::NotOwner });
-    assert_eq!(app.record_fact().as_deref(), Some("Refused: this session belongs to another device"));
+    assert_eq!(
+        app.record_fact().as_deref(),
+        Some("Offline: 1 event waiting")
+    );
+    heard(
+        &mut app,
+        &id,
+        PublishState::Refused {
+            unacknowledged: 2,
+            reason: PublishRefusal::NotOwner,
+        },
+    );
+    assert_eq!(
+        app.record_fact().as_deref(),
+        Some("Refused: this session belongs to another device")
+    );
     assert!(app.toasts.queue.is_empty());
-    assert!(app.detail_facts().is_some_and(|facts| facts.record.is_some()));
+    assert!(
+        app.detail_facts()
+            .is_some_and(|facts| facts.record.is_some())
+    );
 }
 
 fn asking(id: &SessionId) -> PermissionAsk {
@@ -144,11 +182,28 @@ fn an_approval_answered_by_the_engine_for_another_device_clears_the_dock() {
         questions: Vec::new(),
         status: RunStatus::Busy,
     };
-    app.on(Event::Loaded { id: id.clone(), result: Ok(loaded) });
+    app.on(Event::Loaded {
+        id: id.clone(),
+        result: Ok(loaded),
+    });
     assert!(app.dock.head().is_some());
-    app.on(Event::Engine(vec![EngineEvent::PermissionResolved { id: ask.id, session: id, reply: Reply::Once }]));
+    app.on(Event::Engine(vec![EngineEvent::PermissionResolved {
+        id: ask.id,
+        session: id,
+        reply: Reply::Once,
+    }]));
     assert!(app.dock.head().is_none());
-    assert!(app.take_effects().iter().all(|e| !matches!(e, Effect::Reply { .. })));
+    assert!(
+        app.take_effects()
+            .iter()
+            .all(|e| !matches!(e, Effect::Reply { .. }))
+    );
     let decided = app.transcript.approvals.last().map(|a| a.phase.clone());
-    assert_eq!(decided, Some(ApprovalPhase::DecidedElsewhere { decision: ApprovalDecision::Allowed, by: None }));
+    assert_eq!(
+        decided,
+        Some(ApprovalPhase::DecidedElsewhere {
+            decision: ApprovalDecision::Allowed,
+            by: None
+        })
+    );
 }

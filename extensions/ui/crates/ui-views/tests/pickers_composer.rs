@@ -6,8 +6,8 @@
 use std::path::PathBuf;
 
 use systemprompt_screens::run::CommandInfo;
-use systemprompt_ui_views::composer::INPUT_KEY;
 use systemprompt_ui_views::components::theme::rune::Key;
+use systemprompt_ui_views::composer::INPUT_KEY;
 use systemprompt_ui_views::pickers::{
     PickerIntent, PickerKind, PickerList, command_items, file_items,
 };
@@ -21,11 +21,17 @@ fn commands() -> PickerList {
         description: Some(format!("About {name}")),
         builtin,
     };
-    PickerList::Ready(command_items(&[info("compact", true), info("review", false)], &[]))
+    PickerList::Ready(command_items(
+        &[info("compact", true), info("review", false)],
+        &[],
+    ))
 }
 
 fn files() -> PickerList {
-    let paths: Vec<PathBuf> = ["src/main.rs", "README.md"].iter().map(PathBuf::from).collect();
+    let paths: Vec<PathBuf> = ["src/main.rs", "README.md"]
+        .iter()
+        .map(PathBuf::from)
+        .collect();
     PickerList::Ready(file_items(&paths, &[]))
 }
 
@@ -45,7 +51,10 @@ fn each_list_is_a_popup_on_the_draft_field_inside_the_window() {
         let mut rt = run_at(opened(kind, list), DESKTOP);
         settle(&mut rt);
         for id in rows {
-            assert!(has(&rt, &format!("picker-option-{id}")), "{kind:?}: {id} listed");
+            assert!(
+                has(&rt, &format!("picker-option-{id}")),
+                "{kind:?}: {id} listed"
+            );
         }
         assert!(!has(&rt, "picker-scrim"), "{kind:?} dims nothing behind it");
         let panel = find(&rt, "picker-panel");
@@ -64,7 +73,10 @@ fn enter_chooses_the_active_command() {
     settle(&mut rt);
     press(&mut rt, Key::Enter);
     rt.update(|h, _| {
-        assert_eq!(h.p_intents, [PickerIntent::Choose(RowRef("compact".to_owned()))]);
+        assert_eq!(
+            h.p_intents,
+            [PickerIntent::Choose(RowRef("compact".to_owned()))]
+        );
         assert!(!h.picker.is_open());
     });
 }

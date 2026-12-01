@@ -59,36 +59,40 @@ pub(crate) fn account_with_menu<S: 'static>(
                 let open = access(state);
                 *open = !*open;
             });
-        Menu::new("account-menu", strings::ACCOUNT_MENU, sized(trigger, t, size))
-            .open(menu.open)
-            .placement(Placement::TopStart)
-            .on_close(move |state: &mut S| *access(state) = false)
-            .item(choice(
-                "account-settings",
-                strings::MENU_SETTINGS,
-                FrameIntent::OpenInstance,
+        Menu::new(
+            "account-menu",
+            strings::ACCOUNT_MENU,
+            sized(trigger, t, size),
+        )
+        .open(menu.open)
+        .placement(Placement::TopStart)
+        .on_close(move |state: &mut S| *access(state) = false)
+        .item(choice(
+            "account-settings",
+            strings::MENU_SETTINGS,
+            FrameIntent::OpenInstance,
+            access,
+            send,
+        ))
+        .item(choice(
+            "account-switch",
+            strings::MENU_SWITCH_INSTANCE,
+            FrameIntent::FixSync(Fix::SignIn),
+            access,
+            send,
+        ))
+        .separator("account-menu-end")
+        .item(
+            choice(
+                "account-sign-out",
+                strings::MENU_SIGN_OUT,
+                FrameIntent::SignOut,
                 access,
                 send,
-            ))
-            .item(choice(
-                "account-switch",
-                strings::MENU_SWITCH_INSTANCE,
-                FrameIntent::FixSync(Fix::SignIn),
-                access,
-                send,
-            ))
-            .separator("account-menu-end")
-            .item(
-                choice(
-                    "account-sign-out",
-                    strings::MENU_SIGN_OUT,
-                    FrameIntent::SignOut,
-                    access,
-                    send,
-                )
-                .danger(true),
             )
-            .build(t, layer)
+            .danger(true),
+        )
+        .build(t, layer)
     });
     account_row(t, size, status, instance, send)
 }

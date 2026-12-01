@@ -156,7 +156,8 @@ fn an_answered_request_is_one_quiet_line_on_a_desktop() {
 
 #[test]
 fn the_approval_card_says_what_will_happen_and_to_what() {
-    for size in [PHONE] {
+    {
+        let size = PHONE;
         let rt = asking(size, ApprovalPhase::Asking);
         let effect = find(&rt, "approval-effect");
         assert_eq!(
@@ -173,7 +174,8 @@ fn the_approval_card_says_what_will_happen_and_to_what() {
 
 #[test]
 fn an_answer_in_flight_keeps_both_buttons_at_their_size() {
-    for size in [PHONE] {
+    {
+        let size = PHONE;
         let rest = asking(size, ApprovalPhase::Asking);
         for phase in [ApprovalPhase::Approving, ApprovalPhase::Denying] {
             let busy = asking(size, phase.clone());
@@ -290,7 +292,8 @@ fn bordered_under(rt: &Runtime<SessionHost>, key: &str) -> Vec<String> {
 // the one primary (NF-28).
 #[test]
 fn deny_draws_no_outline() {
-    for size in [PHONE] {
+    {
+        let size = PHONE;
         let rt = asking(size, ApprovalPhase::Asking);
         let outlined = bordered_under(&rt, "deny-call_4");
         assert!(

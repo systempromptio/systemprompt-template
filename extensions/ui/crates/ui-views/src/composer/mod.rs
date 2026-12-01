@@ -18,10 +18,10 @@ mod state;
 mod strings;
 mod suggest;
 
+pub use ambient::{STILL_WASH_KEY, WASH_KEY, wash_with};
 pub use bindings::composer_bindings;
 pub use chips::MODEL_CHIP_KEY;
 pub use dock::{COMPOSER_KEY, COMPOSER_SURFACE_KEY, Placement, composer, composer_with};
-pub use ambient::{STILL_WASH_KEY, WASH_KEY, wash_with};
 pub use empty::{EmptyParts, empty_session, empty_session_with};
 pub use extras::{ComposerExtras, Dictating, Upload, UploadPhase};
 pub use held::{AttachmentDetail, AttachmentKind, Refusal, attachment_size};

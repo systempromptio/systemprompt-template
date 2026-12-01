@@ -6,8 +6,8 @@
 //! draws no pointer shapes (NF-05) where X11 has its core cursors. So:
 //!
 //! - `HARNESS_DISPLAY=x11` or `=wayland` decides outright;
-//! - else X11 when an X display exists and the session is WSL or has no
-//!   cursor theme;
+//! - else X11 when an X display exists and the session is WSL or has no cursor
+//!   theme;
 //! - else Wayland, and a Wayland start that fails is retried once over X11.
 //!
 //! The process environment is not changed in place (that is unsound once
@@ -83,12 +83,16 @@ fn relaunch_on_x11(reason: &str) -> Option<i32> {
     let exe = match std::env::current_exe() {
         Ok(exe) => exe,
         Err(error) => {
-            eprintln!("harness: the executable path could not be read, staying on Wayland: {error}");
+            eprintln!(
+                "harness: the executable path could not be read, staying on Wayland: {error}"
+            );
             return None;
         },
     };
     let mut command = Command::new(exe);
-    command.args(std::env::args_os().skip(1)).env(RELAUNCHED, reason);
+    command
+        .args(std::env::args_os().skip(1))
+        .env(RELAUNCHED, reason);
     for key in WAYLAND_VARS {
         command.env_remove(key);
     }
@@ -136,13 +140,13 @@ pub(super) fn report() {
 // Why: After `App::try_run` failed: one retry over X11 when Wayland was the one
 // that failed and an X display exists.
 pub(super) fn after_failure(error: &str) -> Relaunch {
-    let display_failed = error.contains("display connection failed") || error.starts_with("event loop:");
+    let display_failed =
+        error.contains("display connection failed") || error.starts_with("event loop:");
     if !on_wayland() || relaunched() || !set("DISPLAY") || !display_failed {
         return Relaunch::NotTried;
     }
     tracing::warn!(%error, "the Wayland window failed; retrying over X11");
-    relaunch_on_x11("the Wayland window failed")
-        .map_or(Relaunch::NotTried, Relaunch::Done)
+    relaunch_on_x11("the Wayland window failed").map_or(Relaunch::NotTried, Relaunch::Done)
 }
 
 #[cfg(test)]
@@ -150,7 +154,13 @@ mod tests {
     use super::*;
 
     fn session() -> DisplayEnv<'static> {
-        DisplayEnv { forced: None, wayland: true, x11: true, wsl: false, cursor_theme: true }
+        DisplayEnv {
+            forced: None,
+            wayland: true,
+            x11: true,
+            wsl: false,
+            cursor_theme: true,
+        }
     }
 
     #[test]
@@ -160,14 +170,46 @@ mod tests {
 
     #[test]
     fn wsl_and_a_missing_cursor_theme_go_to_x11() {
-        assert!(matches!(decide(&DisplayEnv { wsl: true, ..session() }), Choice::X11(_)));
-        assert!(matches!(decide(&DisplayEnv { cursor_theme: false, ..session() }), Choice::X11(_)));
+        assert!(matches!(
+            decide(&DisplayEnv {
+                wsl: true,
+                ..session()
+            }),
+            Choice::X11(_)
+        ));
+        assert!(matches!(
+            decide(&DisplayEnv {
+                cursor_theme: false,
+                ..session()
+            }),
+            Choice::X11(_)
+        ));
     }
 
     #[test]
     fn x11_needs_a_display_and_the_override_wins() {
-        assert_eq!(decide(&DisplayEnv { wsl: true, x11: false, ..session() }), Choice::Wayland);
-        assert_eq!(decide(&DisplayEnv { wsl: true, forced: Some("wayland"), ..session() }), Choice::Wayland);
-        assert!(matches!(decide(&DisplayEnv { forced: Some("x11"), ..session() }), Choice::X11(_)));
+        assert_eq!(
+            decide(&DisplayEnv {
+                wsl: true,
+                x11: false,
+                ..session()
+            }),
+            Choice::Wayland
+        );
+        assert_eq!(
+            decide(&DisplayEnv {
+                wsl: true,
+                forced: Some("wayland"),
+                ..session()
+            }),
+            Choice::Wayland
+        );
+        assert!(matches!(
+            decide(&DisplayEnv {
+                forced: Some("x11"),
+                ..session()
+            }),
+            Choice::X11(_)
+        ));
     }
 }

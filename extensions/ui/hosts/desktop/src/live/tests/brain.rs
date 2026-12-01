@@ -25,7 +25,10 @@ fn enabled(ids: &[&str]) -> Event {
 }
 
 fn feed(status: BrainStatus) -> Event {
-    Event::Brain(BrainEvent::Feed(BrainFeed { status, ..BrainFeed::default() }))
+    Event::Brain(BrainEvent::Feed(BrainFeed {
+        status,
+        ..BrainFeed::default()
+    }))
 }
 
 fn proposal() -> BrainProposal {
@@ -61,7 +64,10 @@ fn the_brain_is_listed_only_when_admitted_and_disabled_otherwise() {
     assert!(row.is_some_and(|d| d.unavailable.is_some()));
     app.on(enabled(&[ID]));
     let detached = brain::entry(&app).unwrap_or_else(|| panic!("listed"));
-    assert!(detached.unavailable.is_some(), "a Brain not yet attached says why on its row");
+    assert!(
+        detached.unavailable.is_some(),
+        "a Brain not yet attached says why on its row"
+    );
     app.on(feed(BrainStatus::Enabled));
     let open = brain::entry(&app).unwrap_or_else(|| panic!("listed"));
     assert!(open.unavailable.is_none());
@@ -76,7 +82,10 @@ fn a_brain_not_admitted_takes_no_press() {
     intents::frame(&mut app, FrameIntent::OpenDestination(ID.to_owned()));
     assert_ne!(app.page, Page::Destination(ID.to_owned()));
     assert!(app.take_effects().is_empty());
-    assert_eq!(app.brain.availability(brain::admitted(&app)), Availability::Withheld);
+    assert_eq!(
+        app.brain.availability(brain::admitted(&app)),
+        Availability::Withheld
+    );
 }
 
 #[test]
@@ -89,8 +98,16 @@ fn the_brain_reads_once_the_service_confirms_it_is_enabled() {
     assert!(app.take_effects().is_empty());
     app.on(feed(BrainStatus::Enabled));
     let effects = app.take_effects();
-    assert!(effects.iter().any(|e| matches!(e, Effect::Brain(BrainEffect::Proposals))));
-    assert!(effects.iter().any(|e| matches!(e, Effect::Brain(BrainEffect::Facts { .. }))));
+    assert!(
+        effects
+            .iter()
+            .any(|e| matches!(e, Effect::Brain(BrainEffect::Proposals)))
+    );
+    assert!(
+        effects
+            .iter()
+            .any(|e| matches!(e, Effect::Brain(BrainEffect::Facts { .. })))
+    );
 }
 
 #[test]
@@ -100,14 +117,29 @@ fn a_decision_is_drawn_in_flight_and_a_refusal_stays_on_its_card() {
     assert_eq!(brain::entry(&app).and_then(|d| d.count), Some(1));
     let card = RowRef(PROPOSAL.to_owned());
     brain::intent(&mut app, BrainIntent::Accept(card.clone()));
-    assert!(matches!(&app.take_effects()[..], [Effect::Brain(BrainEffect::Decide { approve: true, .. })]));
+    assert!(matches!(
+        &app.take_effects()[..],
+        [Effect::Brain(BrainEffect::Decide { approve: true, .. })]
+    ));
     let model = app.brain.model(true, chrono::Utc::now());
     assert_eq!(model.queue.pending_on(&card), Some(Decision::Approve));
-    let id = app.brain.proposal_id(&card).unwrap_or_else(|| panic!("held"));
-    app.on(Event::Brain(BrainEvent::Decided { id, result: Err(BrainFailure::Forbidden) }));
+    let id = app
+        .brain
+        .proposal_id(&card)
+        .unwrap_or_else(|| panic!("held"));
+    app.on(Event::Brain(BrainEvent::Decided {
+        id,
+        result: Err(BrainFailure::Forbidden),
+    }));
     let model = app.brain.model(true, chrono::Utc::now());
-    assert_eq!(model.queue.refused_on(&card), Some((Decision::Approve, BrainFailure::Forbidden)));
-    assert!(matches!(app.brain.inbox.outcome, Some(DecisionOutcome::Failed(..))));
+    assert_eq!(
+        model.queue.refused_on(&card),
+        Some((Decision::Approve, BrainFailure::Forbidden))
+    );
+    assert!(matches!(
+        app.brain.inbox.outcome,
+        Some(DecisionOutcome::Failed(..))
+    ));
 }
 
 #[test]
@@ -133,21 +165,39 @@ fn a_search_that_is_not_a_filter_says_why_in_place_until_cleared() {
     app.brain.search = TextEdit::new(":");
     brain::intent(&mut app, BrainIntent::Search);
     assert!(app.take_effects().is_empty());
-    assert!(app.brain.model(true, chrono::Utc::now()).invalid_search.is_some());
+    assert!(
+        app.brain
+            .model(true, chrono::Utc::now())
+            .invalid_search
+            .is_some()
+    );
     brain::intent(&mut app, BrainIntent::ClearFilters);
-    assert!(app.brain.model(true, chrono::Utc::now()).invalid_search.is_none());
+    assert!(
+        app.brain
+            .model(true, chrono::Utc::now())
+            .invalid_search
+            .is_none()
+    );
 }
 
 #[test]
 fn the_page_is_offline_while_the_instance_cannot_be_reached_and_asks_for_nothing() {
     let mut app = admitted_and_ready();
-    assert_eq!(app.brain.model(true, chrono::Utc::now()).link, BrainLink::Online);
-    app.on(Event::Brain(BrainEvent::Proposals(Err(BrainFailure::Unreachable))));
+    assert_eq!(
+        app.brain.model(true, chrono::Utc::now()).link,
+        BrainLink::Online
+    );
+    app.on(Event::Brain(BrainEvent::Proposals(Err(
+        BrainFailure::Unreachable,
+    ))));
     let model = app.brain.model(true, chrono::Utc::now());
     assert_eq!(model.link, BrainLink::Offline { saved: None });
     assert!(!model.ask);
     app.on(Event::Brain(BrainEvent::Proposals(Ok(Vec::new()))));
-    assert_eq!(app.brain.model(true, chrono::Utc::now()).link, BrainLink::Online);
+    assert_eq!(
+        app.brain.model(true, chrono::Utc::now()).link,
+        BrainLink::Online
+    );
     brain::intent(&mut app, BrainIntent::AskForAccess);
     assert!(app.take_effects().is_empty());
 }
@@ -159,14 +209,26 @@ fn the_brain_keys_act_while_its_page_is_open() {
     let mut app = admitted_and_ready();
     intents::frame(&mut app, FrameIntent::OpenDestination(ID.to_owned()));
     app.take_effects();
-    let mut mods = Mods::default();
-    mods.cmd = true;
+    let mut mods = Mods {
+        cmd: true,
+        ..Mods::default()
+    };
     if cfg!(target_os = "macos") {
         mods.logo = true;
     } else {
         mods.ctrl = true;
     }
-    assert!(page_key(&mut app, &KeyEvent { key: Key::Text("r".to_owned()), mods }));
+    assert!(page_key(
+        &mut app,
+        &KeyEvent {
+            key: Key::Text("r".to_owned()),
+            mods
+        }
+    ));
     let effects = app.take_effects();
-    assert!(effects.iter().any(|e| matches!(e, Effect::Brain(BrainEffect::Proposals))));
+    assert!(
+        effects
+            .iter()
+            .any(|e| matches!(e, Effect::Brain(BrainEffect::Proposals)))
+    );
 }

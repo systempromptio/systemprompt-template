@@ -3,8 +3,12 @@
 //! applied to the live state, and each effect carried out on the brain
 //! extension's service.
 
-use systemprompt_harness::client::screen::brain::{BrainFailure, Decision, FactDetail, FactFilter, Load};
-use systemprompt_harness::members::brain::{BrainError, BrainFeed, BrainService, BrainStatus, FactQuery};
+use systemprompt_harness::client::screen::brain::{
+    BrainFailure, Decision, FactDetail, FactFilter, Load,
+};
+use systemprompt_harness::members::brain::{
+    BrainError, BrainFeed, BrainService, BrainStatus, FactQuery,
+};
 use systemprompt_models::brain::FactStatus;
 use systemprompt_ui_views::brain::BrainIntent;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
@@ -17,7 +21,11 @@ use super::brain::{BrainEffect, BrainEvent, ID, admitted, is_open};
 fn reload_facts(app: &mut LiveApp) {
     let generation = app.brain.listing.begin(false);
     let filter = app.brain.listing.filter.clone();
-    app.push(Effect::Brain(BrainEffect::Facts { generation, filter, after: None }));
+    app.push(Effect::Brain(BrainEffect::Facts {
+        generation,
+        filter,
+        after: None,
+    }));
 }
 
 fn ready(app: &LiveApp) -> bool {
@@ -54,7 +62,10 @@ fn decide(app: &mut LiveApp, at: RowRef, decision: Decision) {
         return;
     }
     app.brain.decided = Some(at);
-    app.push(Effect::Brain(BrainEffect::Decide { id, approve: decision == Decision::Approve }));
+    app.push(Effect::Brain(BrainEffect::Decide {
+        id,
+        approve: decision == Decision::Approve,
+    }));
 }
 
 fn refilter(app: &mut LiveApp, filter: FactFilter) {
@@ -104,7 +115,11 @@ fn more(app: &mut LiveApp) {
     };
     let generation = app.brain.listing.begin(true);
     let filter = app.brain.listing.filter.clone();
-    app.push(Effect::Brain(BrainEffect::Facts { generation, filter, after: Some(after) }));
+    app.push(Effect::Brain(BrainEffect::Facts {
+        generation,
+        filter,
+        after: Some(after),
+    }));
 }
 
 fn retry(app: &mut LiveApp) {
@@ -169,10 +184,16 @@ impl LiveApp {
     pub(in super::super) fn on_brain(&mut self, event: BrainEvent) {
         match event {
             BrainEvent::Feed(feed) => self.on_brain_feed(feed),
-            BrainEvent::Facts { generation, result: Ok(page) } => {
+            BrainEvent::Facts {
+                generation,
+                result: Ok(page),
+            } => {
                 self.brain.listing.apply(generation, page);
             },
-            BrainEvent::Facts { generation, result: Err(failure) } => {
+            BrainEvent::Facts {
+                generation,
+                result: Err(failure),
+            } => {
                 self.brain.listing.fail(generation, failure);
             },
             BrainEvent::Proposals(result) => {
@@ -180,7 +201,7 @@ impl LiveApp {
             },
             BrainEvent::Fact { id, fact, timeline } => {
                 if let Some(detail) = self.brain.detail.as_mut().filter(|d| d.id == id) {
-                    detail.fact = Load::settle(fact);
+                    detail.fact = Load::settle(*fact);
                     detail.timeline = Load::settle(timeline);
                 }
             },
@@ -195,23 +216,36 @@ fn failure(error: &BrainError) -> BrainFailure {
 
 pub async fn run(service: BrainService, effect: BrainEffect) -> Event {
     let heard = match effect {
-        BrainEffect::Facts { generation, filter, after } => {
+        BrainEffect::Facts {
+            generation,
+            filter,
+            after,
+        } => {
             let query = FactQuery::from((&filter, after));
             let result = service.facts(&query).await.map_err(|e| failure(&e));
             BrainEvent::Facts { generation, result }
         },
-        BrainEffect::Proposals => BrainEvent::Proposals(service.proposals(None).await.map_err(|e| failure(&e))),
+        BrainEffect::Proposals => {
+            BrainEvent::Proposals(service.proposals(None).await.map_err(|e| failure(&e)))
+        },
         BrainEffect::Fact(id) => {
             let (fact, timeline) = tokio::join!(service.fact(&id), service.timeline(&id));
             BrainEvent::Fact {
-                fact: fact.map_err(|e| failure(&e)),
+                fact: Box::new(fact.map_err(|e| failure(&e))),
                 timeline: timeline.map_err(|e| failure(&e)),
                 id,
             }
         },
         BrainEffect::Decide { id, approve } => {
-            let result = if approve { service.approve(&id).await } else { service.reject(&id).await };
-            BrainEvent::Decided { result: result.map_err(|e| failure(&e)), id }
+            let result = if approve {
+                service.approve(&id).await
+            } else {
+                service.reject(&id).await
+            };
+            BrainEvent::Decided {
+                result: result.map_err(|e| failure(&e)),
+                id,
+            }
         },
     };
     Event::Brain(heard)

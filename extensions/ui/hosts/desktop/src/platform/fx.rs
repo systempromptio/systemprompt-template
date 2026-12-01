@@ -15,7 +15,11 @@ use rune_fx::{
 use systemprompt_ui_views::components::effects::{AURORA, AURORA_PACE, GLOW, SHIMMER};
 
 // Why: a packed colour back to its 24-bit sRGB integer.
-#[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "packed from 24 bits")]
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "packed from 24 bits"
+)]
 fn hex(packed: f32) -> u32 {
     packed.max(0.0) as u32 & 0x00ff_ffff
 }
@@ -134,13 +138,18 @@ impl<S: 'static> Compositor<S> for Effects {
         );
         let clear = f.rt.clear_color();
         f.ui.prepare(device, queue, &mut f.rt.text.atlas, &f.rt.instances, size);
-        f.ui.draw_with_backdrop(f.encoder, f.target, clear, &mut |phase, s: &EffectSite<'_>| {
-            let Some(k) = at.iter().position(|n| *n == s.index) else {
-                return;
-            };
-            if let EffectPhase::Draw(pass) = phase {
-                fx.draw_layer_in(pass, s.format, s.origin, k);
-            }
-        });
+        f.ui.draw_with_backdrop(
+            f.encoder,
+            f.target,
+            clear,
+            &mut |phase, s: &EffectSite<'_>| {
+                let Some(k) = at.iter().position(|n| *n == s.index) else {
+                    return;
+                };
+                if let EffectPhase::Draw(pass) = phase {
+                    fx.draw_layer_in(pass, s.format, s.origin, k);
+                }
+            },
+        );
     }
 }

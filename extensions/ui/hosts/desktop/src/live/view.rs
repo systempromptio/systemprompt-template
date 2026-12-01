@@ -12,15 +12,16 @@ use systemprompt_harness::client::screen::governance::{
 };
 use systemprompt_harness::client::screen::sidebar::{SidebarInput, SidebarModel, sidebar_model};
 use systemprompt_ui_views::components::drawer::DrawerState;
+use systemprompt_ui_views::components::motion::still_root;
 use systemprompt_ui_views::components::theme::rune::{Cx, El, KeyEvent, TextEdit, col};
-use systemprompt_ui_views::components::theme::{Tokens, UiTheme, current};
 use systemprompt_ui_views::components::theme::rune_kit::TextInput;
+use systemprompt_ui_views::components::theme::{Tokens, UiTheme, current};
 use systemprompt_ui_views::frame::{
     Destination, FrameEvents, FrameParts, SizeClass, TitleBarStatus, frame, title_bar_height,
 };
-use systemprompt_ui_views::components::motion::still_root;
 use systemprompt_ui_views::pickers::{PickerKind, PickerList, PickerParts, model_items, picker};
 use systemprompt_ui_views::signin::{Insets, SignInModel, sign_in};
+use systemprompt_ui_views::transcript::{Reading, set_reading};
 
 use super::intents::{self, P_HOST};
 use super::shell::{self, Shell, drawer_parts};
@@ -133,6 +134,7 @@ impl LiveApp {
     pub fn picker_list(&self) -> PickerList {
         match self.picker.kind() {
             Some(PickerKind::Project) => self.project_list(),
+            Some(PickerKind::Session) => self.session_list(),
             _ => self.suggestion_list().unwrap_or_else(|| self.model_list()),
         }
     }
@@ -165,7 +167,8 @@ fn search(app: &LiveApp, t: &'static Tokens) -> El {
 }
 
 pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
-    super::motion::environment(cx);
+    super::motion::environment(app, cx);
+    set_reading(Reading::from(app.layout()));
     crate::platform::show_tray(app.tray_status());
     let t = current().tokens(app.dark(cx.system_dark()));
     let width = cx
@@ -210,11 +213,21 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
     let (parts, open) = if size.is_compact() {
         (drawer_parts(app, t, size, inputs), app.drawer.is_open())
     } else {
-        (shell::tabbed(app, t, size, inputs, &mut layer), app.sidebar_open())
+        (
+            shell::tabbed(app, t, size, inputs, &mut layer),
+            app.sidebar_open(),
+        )
     };
-    let model = FrameModel::<()>::new(needs, app.gate.is_some(), open, &Route::Session, app.current());
+    let model = FrameModel::<()>::new(
+        needs,
+        app.gate.is_some(),
+        open,
+        &Route::Session,
+        app.current(),
+    );
     let mut parts = finish(app, cx, t, size, parts, [width, caption_trailing]);
     parts.offers = status.offers();
+    parts.layout = app.frame_layout();
     let entries = palette::entries(app, parts.offers, &listed);
     palette::layer(app, t, &entries, &mut layer);
     super::session_menu::delete_confirmation(app, t, &mut layer);
@@ -238,15 +251,17 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
         .key("window")
         .w_full()
         .h_full()
-        .on_key(|app: &mut LiveApp, ev: &KeyEvent, _| destinations::page_key(app, ev))
+        .on_key(|app: &mut LiveApp, ev: &KeyEvent, _| {
+            super::menubar::key(app, ev) || destinations::page_key(app, ev)
+        })
         .child(frame(t, &model, size, parts, events))
         .children(picker(t, &app.picker, pick, P_HOST))
         .children(layer)
 }
 
-// Why: what every shell shares: the sign-in gate over it, the drawers' states, motion, the safe area and the caption.
-// `edges` is the window's width and what its own buttons take at the
-// trailing edge.
+// Why: what every shell shares: the sign-in gate over it, the drawers' states,
+// motion, the safe area and the caption. `edges` is the window's width and what
+// its own buttons take at the trailing edge.
 fn finish(
     app: &LiveApp,
     cx: &Cx<LiveApp>,

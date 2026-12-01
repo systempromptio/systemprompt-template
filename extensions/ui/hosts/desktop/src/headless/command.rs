@@ -49,7 +49,9 @@ pub fn host(
         documents: dirs::document_dir(),
         sealer: systemprompt_device::secure::platform_sealer(identity.app_id()),
         settings,
-        registrations: vec![SpExtensionRegistration::of::<GovernanceExtension>(GovernanceExtension::ID)],
+        registrations: vec![SpExtensionRegistration::of::<GovernanceExtension>(
+            GovernanceExtension::ID,
+        )],
         verdicts_enabled: true,
         search_path,
         path_ext,
@@ -96,7 +98,9 @@ pub fn execute(args: Vec<String>) -> ExitStatus {
         output: std::io::stdout(),
         errors: std::io::stderr(),
     };
-    let status = runtime.block_on(systemprompt_harness::command::execute(&host, args, streams, &cancel));
+    let status = runtime.block_on(systemprompt_harness::command::execute(
+        &host, args, streams, &cancel,
+    ));
     tracing::info!(?status, "command finished");
     runtime.shutdown_timeout(RUNTIME_DRAIN);
     status

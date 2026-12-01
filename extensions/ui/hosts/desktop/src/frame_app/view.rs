@@ -143,9 +143,7 @@ pub fn view(app: &FrameApp, cx: &mut Cx<FrameApp>) -> El {
     parts.safe_area = cx.safe_area();
     parts.width = width;
     if inspecting {
-        parts.inspector = Some(
-            EmptyState::new("inspector-empty", INSPECTOR).build(t),
-        );
+        parts.inspector = Some(EmptyState::new("inspector-empty", INSPECTOR).build(t));
     }
     let events = FrameEvents {
         send: apply,

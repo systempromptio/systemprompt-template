@@ -13,7 +13,10 @@ impl LiveApp {
     // sent until the run ends (NF-25), so it is told after every event and
     // every send.
     pub(super) fn follow_busy(&mut self) {
-        let sent = matches!(self.composer.phase, SendPhase::Sending | SendPhase::Streaming);
+        let sent = matches!(
+            self.composer.phase,
+            SendPhase::Sending | SendPhase::Streaming
+        );
         let running = self.open.as_ref().is_some_and(OpenSession::is_busy);
         self.transcript.busy = self.open.is_some() && (sent || running);
     }

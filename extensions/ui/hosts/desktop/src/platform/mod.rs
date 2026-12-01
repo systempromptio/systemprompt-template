@@ -9,37 +9,37 @@
 //! 1. [`is_window_run`]`(rune_args: &[String]) -> bool`: whether these Rune
 //!    flags open a real window. Call before anything below.
 //! 2. [`before_window`]`(identity: &'static Identity, own_root: Option<&Path>)
-//!    -> WindowStart`: before the
-//!    `App` is built. Picks the display server (Wayland, or X11 when Wayland
-//!    cannot draw pointer shapes or is forced off), installs the log file and
-//!    the rustls crypto provider, names the app to the desktop (app id, icon on
-//!    the window, taskbar, dock and switcher), names the link scheme and
-//!    claims the single instance. With `own_root` (the host's `--data-root`)
-//!    the log goes under that root and no single instance is claimed.
-//!    `WindowStart::Relaunched(code)`: this process re-ran itself on X11 and must
-//!    exit with `code`. `WindowStart::AlreadyRunning`: another process of the app
-//!    took this launch; exit 0. `WindowStart::Primary(session)`: go on, and keep
-//!    `session` alive until [`run`] returns.
+//!    -> WindowStart`: before the `App` is built. Picks the display server
+//!    (Wayland, or X11 when Wayland cannot draw pointer shapes or is forced
+//!    off), installs the log file and the rustls crypto provider, names the app
+//!    to the desktop (app id, icon on the window, taskbar, dock and switcher),
+//!    names the link scheme and claims the single instance. With `own_root`
+//!    (the host's `--data-root`) the log goes under that root and no single
+//!    instance is claimed. `WindowStart::Relaunched(code)`: this process re-ran
+//!    itself on X11 and must exit with `code`. `WindowStart::AlreadyRunning`:
+//!    another process of the app took this launch; exit 0.
+//!    `WindowStart::Primary(session)`: go on, and keep `session` alive until
+//!    [`run`] returns.
 //! 3. [`window`]`(app: App<S>, theme: &'static UiTheme, titlebar: Option<f32>,
-//!    menus: Vec<MenuItem<S>>) -> App<S>`: when building the window spec, after `App::new`. Native
-//!    window controls and title-bar behaviour per system, the renderer
-//!    (GPU, or the CPU renderer when no GPU device is found), and the
-//!    first-frame check that the drawn UI family is the theme's embedded one.
-//!    `titlebar` is the height of the bar the view draws itself; pass `None`
-//!    until that bar marks its drag area with `.window_drag()` and keeps clear
-//!    of `Cx::chrome_insets`, and the native frame stays. `menus` are the
-//!    app's commands for the macOS menu bar; other systems reach them from
-//!    the window's own chords and palette.
+//!    menus: Vec<MenuItem<S>>) -> App<S>`: when building the window spec, after
+//!    `App::new`. Native window controls and title-bar behaviour per system,
+//!    the renderer (GPU, or the CPU renderer when no GPU device is found), and
+//!    the first-frame check that the drawn UI family is the theme's embedded
+//!    one. `titlebar` is the height of the bar the view draws itself; pass
+//!    `None` until that bar marks its drag area with `.window_drag()` and keeps
+//!    clear of `Cx::chrome_insets`, and the native frame stays. `menus` are the
+//!    app's commands for the macOS menu bar; other systems reach them from the
+//!    window's own chords and palette.
 //! 4. [`tray`]`(identity, handle: AppHandle<S>, new_session: fn(&mut S, &mut
 //!    Tx)) -> Option<TrayGuard>`: on the main thread, after [`window`] and
-//!    before [`run`]; keep the returned guard alive until [`run`] returns.
-//!    The tray (Windows, Linux) or menu-bar item (macOS) with Show, New
-//!    session and Quit. `None` when the system has no tray; the reason is
-//!    logged. [`show_tray`]`(TrayStatus)` from the window's view keeps its
-//!    tooltip and status line current.
+//!    before [`run`]; keep the returned guard alive until [`run`] returns. The
+//!    tray (Windows, Linux) or menu-bar item (macOS) with Show, New session and
+//!    Quit. `None` when the system has no tray; the reason is logged.
+//!    [`show_tray`]`(TrayStatus)` from the window's view keeps its tooltip and
+//!    status line current.
 //! 5. [`run`]`(app: App<S>, session: Session) -> Result<(), String>`: in place
-//!    of `App::run`. A Wayland display that fails at start is retried once
-//!    over X11 in a fresh process.
+//!    of `App::run`. A Wayland display that fails at start is retried once over
+//!    X11 in a fresh process.
 //!
 //! Outside the window run: [`info_plist::render`]`(identity) -> String` is
 //! what `harness --info-plist` (`info_plist::FLAG`) prints for the macOS
@@ -115,7 +115,10 @@ pub fn is_window_run(rune_args: &[String]) -> bool {
     !rune::tooling::Args::parse_from(rune_args.to_vec()).headless()
 }
 
-pub fn before_window(identity: &'static Identity, own_root: Option<&std::path::Path>) -> WindowStart {
+pub fn before_window(
+    identity: &'static Identity,
+    own_root: Option<&std::path::Path>,
+) -> WindowStart {
     if let Some(code) = display::choose() {
         return WindowStart::Relaunched(code);
     }
@@ -143,7 +146,9 @@ pub fn before_window(identity: &'static Identity, own_root: Option<&std::path::P
 // start that fails can name it.
 #[must_use]
 pub fn log_folder(identity: &'static Identity, own_root: Option<&Path>) -> Option<PathBuf> {
-    own_root.map(|root| root.join("logs")).or_else(|| os::log_dir(identity))
+    own_root
+        .map(|root| root.join("logs"))
+        .or_else(|| os::log_dir(identity))
 }
 
 // Why: a failure of the event loop itself leaves no way to draw a Rune

@@ -35,7 +35,8 @@ fn everything_is_drawn_by_default() {
 
 #[test]
 fn each_title_bar_control_can_be_left_out_alone() {
-    let cases: [(&str, fn(&mut FrameOffers)); 3] = [
+    type Case = (&'static str, fn(&mut FrameOffers));
+    let cases: [Case; 3] = [
         ("project-switcher", |o| o.project_switcher = false),
         ("open-palette", |o| o.palette = false),
         ("sync", |o| o.status = false),

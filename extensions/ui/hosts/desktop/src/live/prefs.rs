@@ -1,20 +1,23 @@
 //! What the live window saves when it quits and reads when it opens: core's
 //! window restore (size, maximised, the sidebar, the open session as its
 //! route), the project the sessions belong to and those opened lately, the
-//! model last chosen, the open tabs, the colour scheme chosen in Settings and
-//! whether the details panel is open.
+//! model last chosen, the open tabs, the colour scheme chosen in Settings,
+//! whether the details panel is open, the layout (`layout`) and the look
+//! (`look`).
 //! A file that is missing or unreadable opens as a first launch.
 
 use std::io;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
-use systemprompt_ui_views::settings::ThemeChoice;
 use systemprompt_harness::client::screen::window_restore::{
     MIN_HEIGHT, MIN_WIDTH, Rect, SidebarRestore, WindowRestore,
 };
+use systemprompt_ui_views::settings::ThemeChoice;
 
 use super::LiveApp;
+use super::layout::SavedLayout;
+use super::look::SavedLook;
 
 pub const FIRST_SIZE: (f32, f32) = (1280.0, 800.0);
 const SIDEBAR_WIDTH: f32 = 280.0;
@@ -34,6 +37,10 @@ pub struct Prefs {
     pub scheme: SavedScheme,
     #[serde(default)]
     pub inspector: bool,
+    #[serde(default)]
+    pub layout: SavedLayout,
+    #[serde(default)]
+    pub look: SavedLook,
 }
 
 /// The colour scheme as the window file writes it; the views' choice type
@@ -135,6 +142,8 @@ impl LiveApp {
             tabs: self.tabs.iter().map(|id| id.as_str().to_owned()).collect(),
             scheme: self.settings.theme.into(),
             inspector: self.inspector,
+            layout: self.settings.layout.into(),
+            look: self.settings.look.into(),
         }
     }
 }

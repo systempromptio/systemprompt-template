@@ -8,27 +8,35 @@
 //! open tabs and the page; `drafts` the per-session drafts; `session_menu`
 //! compact, delete with confirmation and copying a message; `settings` the
 //! Settings destination; `rules` its permission rules; `settings_servers`
-//! and `settings_agents` its MCP servers and its agents and skills; `sync_wait` a first
-//! sync that does not land; `inspector` the details panel; `account_menu`
-//! the sidebar foot's account menu; `toasts` the window's toasts;
-//! `key_trust` the manifest signing key's review; `edits` a session's
+//! and `settings_agents` its MCP servers and its agents and skills; `sync_wait`
+//! a first sync that does not land; `inspector` the details panel;
+//! `account_menu` the sidebar foot's account menu; `toasts` the window's
+//! toasts; `key_trust` the manifest signing key's review; `edits` a session's
 //! changed files, revert and rename; `motion` the reduced-motion override;
-//! `publishing` a local session's record on the instance.
+//! `publishing` a local session's record on the instance; `layout` top and
+//! side tabs and the reading preferences; `zoom` the window's zoom and
+//! `look` the follow-up, reduce motion and the withheld font size.
 
 mod account;
 mod account_menu;
 mod asks;
 mod brain;
+mod closed_tabs;
 mod composer;
 mod docks;
 mod drafts;
 mod drive;
 mod edits;
 mod governance;
+mod history;
 mod inspector;
 mod key_trust;
+mod layout;
 mod links;
+mod look;
+mod menubar;
 mod motion;
+mod navigation_commands;
 mod notifications;
 mod palette;
 mod pickers;
@@ -47,11 +55,14 @@ mod sync_wait;
 mod tabs;
 mod toasts;
 mod window;
+mod zoom;
 
 use systemprompt_device::accounts::{AccountsSnapshot, ProbeResult, ProbedInstance};
 use systemprompt_device::protocol::ids::AccountId;
 use systemprompt_device::view::{AccountStatus, AccountView, SignInOutcome};
-use systemprompt_engine::run::{CallId, EngineEvent, PermissionAsk, PermissionId, Reply, RunStatus};
+use systemprompt_engine::run::{
+    CallId, EngineEvent, PermissionAsk, PermissionId, Reply, RunStatus,
+};
 use systemprompt_engine::store::SessionId;
 use systemprompt_harness::client::screen::destinations::DestinationsModel;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
@@ -118,9 +129,15 @@ pub(super) fn probed(address: &str) -> ProbedInstance {
 #[test]
 fn a_first_launch_opens_on_the_welcome_with_the_field_empty() {
     let mut app = app(AccountsSnapshot::default());
-    assert_eq!(app.gate.as_ref().map(|g| &g.stage), Some(&SignInStage::Welcome));
+    assert_eq!(
+        app.gate.as_ref().map(|g| &g.stage),
+        Some(&SignInStage::Welcome)
+    );
     assert!(app.address.text.is_empty());
-    assert_eq!(app.default_instance.as_deref(), Some("https://systemprompt.io"));
+    assert_eq!(
+        app.default_instance.as_deref(),
+        Some("https://systemprompt.io")
+    );
     assert!(app.take_effects().is_empty());
 }
 
@@ -140,18 +157,28 @@ fn signing_in_names_each_failure_and_ends_signed_in() {
     app.default_instance = None;
     app.address = TextEdit::new("  ");
     gate::apply(&mut app, SignInIntent::SubmitAddress);
-    let empty = SignInStage::Instance { checking: false, problem: Some(AddressProblem::Empty) };
+    let empty = SignInStage::Instance {
+        checking: false,
+        problem: Some(AddressProblem::Empty),
+    };
     assert_eq!(app.gate.as_ref().map(|g| g.stage.clone()), Some(empty));
     app.address = TextEdit::new("acme.example");
     gate::apply(&mut app, SignInIntent::SubmitAddress);
-    assert!(matches!(&app.take_effects()[..], [Effect::Probe(url)] if url == "https://acme.example"));
+    assert!(
+        matches!(&app.take_effects()[..], [Effect::Probe(url)] if url == "https://acme.example")
+    );
     app.on(Event::Probed {
         address: "https://acme.example".to_owned(),
         result: ProbeResult::Unreachable,
         offer: DestinationsModel::unstated(),
     });
-    let unreachable = SignInStage::Problem(SignInProblem::Unreachable { address: "https://acme.example".to_owned() });
-    assert_eq!(app.gate.as_ref().map(|g| g.stage.clone()), Some(unreachable));
+    let unreachable = SignInStage::Problem(SignInProblem::Unreachable {
+        address: "https://acme.example".to_owned(),
+    });
+    assert_eq!(
+        app.gate.as_ref().map(|g| g.stage.clone()),
+        Some(unreachable)
+    );
     gate::apply(&mut app, SignInIntent::SubmitAddress);
     app.take_effects();
     let found = probed("https://acme.example");
@@ -163,21 +190,31 @@ fn signing_in_names_each_failure_and_ends_signed_in() {
     gate::apply(&mut app, SignInIntent::OpenBrowser);
     assert!(matches!(&app.take_effects()[..], [Effect::SignIn(_)]));
     app.on(Event::SignInEnded(SignInOutcome::Denied));
-    assert_eq!(app.gate.as_ref().map(|g| g.stage.clone()), Some(SignInStage::Problem(SignInProblem::Refused)));
+    assert_eq!(
+        app.gate.as_ref().map(|g| g.stage.clone()),
+        Some(SignInStage::Problem(SignInProblem::Refused))
+    );
     gate::apply(&mut app, SignInIntent::Retry);
     gate::apply(&mut app, SignInIntent::OpenBrowser);
     app.on(Event::SignInEnded(SignInOutcome::SignedIn));
     app.on(Event::Accounts(account(AccountStatus::SignedIn)));
     gate::apply(&mut app, SignInIntent::Continue);
     assert!(app.gate.is_none());
-    assert!(app.take_effects().iter().any(|e| matches!(e, Effect::ListSessions(_))));
+    assert!(
+        app.take_effects()
+            .iter()
+            .any(|e| matches!(e, Effect::ListSessions(_)))
+    );
 }
 
 #[test]
 fn a_refused_credential_closes_the_gate_over_the_window_again() {
     let mut app = signed_in();
     app.on(Event::Accounts(account(AccountStatus::SignedOut)));
-    assert!(matches!(app.gate.as_ref().map(|g| &g.stage), Some(SignInStage::Instance { .. })));
+    assert!(matches!(
+        app.gate.as_ref().map(|g| &g.stage),
+        Some(SignInStage::Instance { .. })
+    ));
 }
 
 #[test]
@@ -187,11 +224,17 @@ fn a_send_from_home_starts_a_session_and_follows_its_run() {
     intents::composer(&mut app, ComposerIntent::Send);
     assert_eq!(app.composer.phase, SendPhase::Sending);
     assert!(matches!(&app.take_effects()[..], [Effect::Start { .. }]));
-    app.on(Event::Sent { id: session(1), result: Ok(()) });
+    app.on(Event::Sent {
+        id: session(1),
+        result: Ok(()),
+    });
     assert!(app.composer.draft.text.is_empty());
     assert_eq!(app.composer.phase, SendPhase::Streaming);
     app.open = Some(super::OpenSession::new(session(1)));
-    app.on(Event::Engine(vec![EngineEvent::Status { session: session(1), status: RunStatus::Idle }]));
+    app.on(Event::Engine(vec![EngineEvent::Status {
+        session: session(1),
+        status: RunStatus::Idle,
+    }]));
     assert_eq!(app.composer.phase, SendPhase::Idle);
 }
 
@@ -200,9 +243,13 @@ fn a_failed_send_keeps_the_draft_and_names_the_cause() {
     let mut app = signed_in();
     app.composer.draft = TextEdit::new("Hello");
     intents::composer(&mut app, ComposerIntent::Send);
-    app.on(Event::Started(Err("the instance refused the session".to_owned())));
+    app.on(Event::Started(Err(
+        "the instance refused the session".to_owned()
+    )));
     assert_eq!(app.composer.draft.text, "Hello");
-    assert!(matches!(&app.composer.phase, SendPhase::Failed { cause } if cause.contains("refused")));
+    assert!(
+        matches!(&app.composer.phase, SendPhase::Failed { cause } if cause.contains("refused"))
+    );
 }
 
 fn ask(id: &SessionId) -> PermissionAsk {
@@ -223,7 +270,10 @@ fn ask(id: &SessionId) -> PermissionAsk {
 #[test]
 fn an_approval_waits_in_the_dock_and_its_answer_goes_to_the_engine() {
     let mut app = signed_in();
-    intents::frame(&mut app, systemprompt_ui_views::frame::FrameIntent::SelectSession(session(2)));
+    intents::frame(
+        &mut app,
+        systemprompt_ui_views::frame::FrameIntent::SelectSession(session(2)),
+    );
     assert!(matches!(&app.take_effects()[..], [Effect::Load(_)]));
     let loaded = Loaded {
         session: None,
@@ -232,11 +282,23 @@ fn an_approval_waits_in_the_dock_and_its_answer_goes_to_the_engine() {
         questions: Vec::new(),
         status: RunStatus::Busy,
     };
-    app.on(Event::Loaded { id: session(2), result: Ok(loaded) });
+    app.on(Event::Loaded {
+        id: session(2),
+        result: Ok(loaded),
+    });
     assert!(app.dock.head().is_some());
     intents::dock(&mut app, DockIntent::Approve(RowRef("call_1".to_owned())));
-    assert!(matches!(&app.take_effects()[..], [Effect::Reply { reply: Reply::Once, .. }]));
-    app.on(Event::Replied { call: "call_1".to_owned(), accepted: true });
+    assert!(matches!(
+        &app.take_effects()[..],
+        [Effect::Reply {
+            reply: Reply::Once,
+            ..
+        }]
+    ));
+    app.on(Event::Replied {
+        call: "call_1".to_owned(),
+        accepted: true,
+    });
     assert!(app.dock.head().is_none());
     assert_eq!(app.transcript.approvals.len(), 1);
 }
@@ -249,7 +311,10 @@ fn the_model_picker_lists_the_live_models_and_applies_the_choice() {
     assert!(app.picker.is_open());
     app.on(Event::Models(Vec::new()));
     assert_eq!(app.model_list(), PickerList::Ready(Vec::new()));
-    intents::picker(&mut app, PickerIntent::Choose(RowRef("claude-sonnet".to_owned())));
+    intents::picker(
+        &mut app,
+        PickerIntent::Choose(RowRef("claude-sonnet".to_owned())),
+    );
     assert_eq!(app.model.as_deref(), Some("claude-sonnet"));
     assert_eq!(app.recent_models, vec!["claude-sonnet".to_owned()]);
 }
@@ -257,9 +322,15 @@ fn the_model_picker_lists_the_live_models_and_applies_the_choice() {
 #[test]
 fn the_window_saves_the_open_session_and_reopens_it() {
     let mut app = signed_in();
-    intents::frame(&mut app, systemprompt_ui_views::frame::FrameIntent::SelectSession(session(3)));
+    intents::frame(
+        &mut app,
+        systemprompt_ui_views::frame::FrameIntent::SelectSession(session(3)),
+    );
     let prefs = app.prefs();
-    assert_eq!(prefs.window.as_ref().and_then(|w| w.route.clone()), Some(session(3).as_str().to_owned()));
+    assert_eq!(
+        prefs.window.as_ref().and_then(|w| w.route.clone()),
+        Some(session(3).as_str().to_owned())
+    );
     let again = LiveApp::new(Start {
         accounts: account(AccountStatus::SignedIn),
         project: Some("/work/acme".into()),

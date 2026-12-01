@@ -46,8 +46,9 @@ impl LiveApp {
     // the page has a fact, a preview or a notice open, which Escape closes
     // first, so the key goes on to whatever else takes it.
     pub(super) fn leave_destination(&mut self) -> bool {
-        let holds_detail =
-            self.brain.detail.is_some() || self.drive.open.is_some() || self.notices.opening.is_some();
+        let holds_detail = self.brain.detail.is_some()
+            || self.drive.open.is_some()
+            || self.notices.opening.is_some();
         if holds_detail || !matches!(self.page, Page::Destination(_)) {
             return false;
         }
@@ -100,7 +101,10 @@ impl LiveApp {
                 .values()
                 .filter(|status| !matches!(status, RunStatus::Idle))
                 .count(),
-            awaiting_approval: self.open.as_ref().is_some_and(|o| !o.permissions.is_empty()),
+            awaiting_approval: self
+                .open
+                .as_ref()
+                .is_some_and(|o| !o.permissions.is_empty()),
             unread: self.notices.unread(),
         }
     }

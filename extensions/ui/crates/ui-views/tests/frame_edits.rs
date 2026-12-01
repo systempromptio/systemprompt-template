@@ -29,7 +29,11 @@ fn facts() -> DetailFacts {
 }
 
 fn files() -> Vec<ChangedFile> {
-    vec![ChangedFile { path: "src/lib.rs".to_owned(), added: 3, removed: 1 }]
+    vec![ChangedFile {
+        path: "src/lib.rs".to_owned(),
+        added: 3,
+        removed: 1,
+    }]
 }
 
 fn changes_view(host: &Host, _: &mut Cx<Host>) -> El {
@@ -49,7 +53,9 @@ fn unread_view(host: &Host, _: &mut Cx<Host>) -> El {
 fn page() -> &'static DiffPage {
     static PAGE: OnceLock<DiffPage> = OnceLock::new();
     PAGE.get_or_init(|| {
-        let mut patch = String::from("--- a/src/lib.rs\n+++ b/src/lib.rs\n@@ -1,14 +1,14 @@\n-old first\n+new first\n");
+        let mut patch = String::from(
+            "--- a/src/lib.rs\n+++ b/src/lib.rs\n@@ -1,14 +1,14 @@\n-old first\n+new first\n",
+        );
         for n in 0..12 {
             patch.push_str(&format!(" same {n}\n"));
         }
@@ -63,14 +69,29 @@ fn read(_: &Host) -> Option<&DiffPage> {
 }
 
 fn diff_view(host: &Host, _: &mut Cx<Host>) -> El {
-    diff_page(host.tokens(), page(), DiffHost { read, send: apply }, host.size)
+    diff_page(
+        host.tokens(),
+        page(),
+        DiffHost { read, send: apply },
+        host.size,
+    )
 }
 
 fn edits_view(host: &Host, _: &mut Cx<Host>) -> El {
     let t = host.tokens();
     let mut layer = Vec::new();
-    revert_dialog(t, true, apply, &mut layer);
-    col().w_full().h_full().child(reverted_strip(t, host.size, apply)).children(layer)
+    // Why: the host closes the confirmation once it is answered, as the
+    // live window does, so the strip under it takes presses again.
+    let asking = !host
+        .intents
+        .iter()
+        .any(|i| matches!(i, FrameIntent::ConfirmRevert | FrameIntent::CancelRevert));
+    revert_dialog(t, asking, apply, &mut layer);
+    col()
+        .w_full()
+        .h_full()
+        .child(reverted_strip(t, host.size, apply))
+        .children(layer)
 }
 
 struct Naming {
@@ -88,7 +109,14 @@ fn naming_send(s: &mut Naming, intent: FrameIntent) {
 
 fn rename_view(s: &Naming, _: &mut Cx<Naming>) -> El {
     let mut layer = Vec::new();
-    rename_dialog(current().tokens(false), true, &s.name, naming_field, naming_send, &mut layer);
+    rename_dialog(
+        current().tokens(false),
+        true,
+        &s.name,
+        naming_field,
+        naming_send,
+        &mut layer,
+    );
     col().w_full().h_full().children(layer)
 }
 
@@ -102,7 +130,12 @@ fn the_changes_list_each_file_with_its_counts_and_open_its_diff() {
     Run::tap(&mut rt, "change-src/lib.rs");
     rt.frame(0.0);
     rt.update(|host, _| {
-        assert!(host.intents.contains(&FrameIntent::OpenChange("src/lib.rs".to_owned())), "{:?}", host.intents);
+        assert!(
+            host.intents
+                .contains(&FrameIntent::OpenChange("src/lib.rs".to_owned())),
+            "{:?}",
+            host.intents
+        );
     });
 }
 
@@ -117,21 +150,40 @@ fn no_changes_is_one_muted_line_and_an_unread_list_is_left_out() {
 
 #[test]
 fn a_diff_page_numbers_and_signs_its_lines_folds_the_unchanged_and_goes_back() {
-    assert!(page().rows.iter().any(|r| matches!(r, DiffRow::Folded { hidden, .. } if *hidden == 6)));
+    assert!(
+        page()
+            .rows
+            .iter()
+            .any(|r| matches!(r, DiffRow::Folded { hidden, .. } if *hidden == 6))
+    );
     let mut rt = run(Host::new(BRAND, false), diff_view, DESKTOP);
     assert_eq!(find(&rt, "diff-path").role, "heading");
     assert!(has(&rt, "diff-stat"));
     let labels: Vec<String> = rt.elements().into_iter().filter_map(|e| e.label).collect();
-    assert!(labels.iter().any(|l| l == "Added, line 1: new first"), "{labels:?}");
-    assert!(labels.iter().any(|l| l == "Removed, line 1: old first"), "{labels:?}");
+    assert!(
+        labels.iter().any(|l| l == "Added, line 1: new first"),
+        "{labels:?}"
+    );
+    assert!(
+        labels.iter().any(|l| l == "Removed, line 1: old first"),
+        "{labels:?}"
+    );
     assert!(has(&rt, "diff-fold-0"));
     Run::tap(&mut rt, "diff-fold-0");
     rt.frame(0.0);
     Run::tap(&mut rt, "diff-back");
     rt.frame(0.0);
     rt.update(|host, _| {
-        assert!(host.intents.contains(&FrameIntent::ExpandFold(0)), "{:?}", host.intents);
-        assert!(host.intents.contains(&FrameIntent::CloseChange), "{:?}", host.intents);
+        assert!(
+            host.intents.contains(&FrameIntent::ExpandFold(0)),
+            "{:?}",
+            host.intents
+        );
+        assert!(
+            host.intents.contains(&FrameIntent::CloseChange),
+            "{:?}",
+            host.intents
+        );
     });
 }
 
@@ -139,7 +191,12 @@ fn a_diff_page_numbers_and_signs_its_lines_folds_the_unchanged_and_goes_back() {
 fn opening_a_fold_lays_its_lines_out() {
     let mut opened = page().clone();
     opened.expand(0);
-    assert!(!opened.rows.iter().any(|r| matches!(r, DiffRow::Folded { .. })));
+    assert!(
+        !opened
+            .rows
+            .iter()
+            .any(|r| matches!(r, DiffRow::Folded { .. }))
+    );
     assert!(opened.version != page().version);
 }
 
@@ -148,24 +205,40 @@ fn the_revert_confirmation_and_the_reverted_strip_send_their_intents() {
     let mut rt = run(Host::new(BRAND, false), edits_view, DESKTOP);
     assert_eq!(find(&rt, "reverted-strip").role, "status");
     assert!(has(&rt, "revert-session-dialog"));
-    for key in ["revert-confirm", "revert-cancel", "reverted-restore"] {
-        Run::tap(&mut rt, key);
-        rt.frame(0.0);
+    Run::tap(&mut rt, "revert-confirm");
+    rt.frame(0.0);
+    rt.update(|host, _| assert_eq!(host.intents, [FrameIntent::ConfirmRevert]));
+    let mut rt = run(Host::new(BRAND, false), edits_view, DESKTOP);
+    Run::tap(&mut rt, "revert-cancel");
+    rt.frame(0.0);
+    for _ in 0..30 {
+        rt.frame(1.0 / 60.0);
     }
+    Run::tap(&mut rt, "reverted-restore");
+    rt.frame(0.0);
     rt.update(|host, _| {
-        for want in [FrameIntent::ConfirmRevert, FrameIntent::CancelRevert, FrameIntent::Unrevert] {
-            assert!(host.intents.contains(&want), "no {want:?} in {:?}", host.intents);
-        }
+        assert_eq!(
+            host.intents,
+            [FrameIntent::CancelRevert, FrameIntent::Unrevert]
+        );
     });
 }
 
 #[test]
 fn the_rename_dialog_holds_the_name_and_saves_or_cancels() {
-    let naming = Naming { name: TextEdit::new("Session 1"), intents: Vec::new() };
+    let naming = Naming {
+        name: TextEdit::new("Session 1"),
+        intents: Vec::new(),
+    };
     let mut rt = Runtime::new(naming, rename_view, DESKTOP, Env::new(false, 2.0));
     rt.frame(0.0);
     let keys: Vec<String> = rt.elements().into_iter().filter_map(|e| e.key).collect();
-    for want in ["rename-session-dialog", "rename-field", "rename-save", "rename-cancel"] {
+    for want in [
+        "rename-session-dialog",
+        "rename-field",
+        "rename-save",
+        "rename-cancel",
+    ] {
         assert!(keys.iter().any(|k| k == want), "no {want} in {keys:?}");
     }
     Run::tap(&mut rt, "rename-save");
@@ -173,7 +246,15 @@ fn the_rename_dialog_holds_the_name_and_saves_or_cancels() {
     Run::tap(&mut rt, "rename-cancel");
     rt.frame(0.0);
     rt.update(|s, _| {
-        assert!(s.intents.contains(&FrameIntent::ConfirmRename), "{:?}", s.intents);
-        assert!(s.intents.contains(&FrameIntent::CancelRename), "{:?}", s.intents);
+        assert!(
+            s.intents.contains(&FrameIntent::ConfirmRename),
+            "{:?}",
+            s.intents
+        );
+        assert!(
+            s.intents.contains(&FrameIntent::CancelRename),
+            "{:?}",
+            s.intents
+        );
     });
 }

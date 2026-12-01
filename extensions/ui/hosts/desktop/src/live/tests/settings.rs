@@ -12,15 +12,17 @@ use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::prefs::SavedScheme;
 use super::super::settings::{
-    BRAND_FIXED, SCHEME_KEY, BRAND_KEY, OFFERS, SETTINGS_ID, about_facts, apply,
-    installed_brand,
+    BRAND_FIXED, BRAND_KEY, OFFERS, SCHEME_KEY, SETTINGS_ID, about_facts, apply, installed_brand,
 };
 use super::super::{Effect, Event, LiveApp, Page, Prefs, Start, intents};
 use super::{account, signed_in};
 
 fn opened() -> LiveApp {
     let mut app = signed_in();
-    intents::frame(&mut app, FrameIntent::OpenDestination(SETTINGS_ID.to_owned()));
+    intents::frame(
+        &mut app,
+        FrameIntent::OpenDestination(SETTINGS_ID.to_owned()),
+    );
     app.take_effects();
     app
 }
@@ -33,7 +35,10 @@ fn settings_is_listed_working_and_opens_from_its_row() {
     };
     assert!(row.unavailable.is_none());
     assert!(!row.selected);
-    intents::frame(&mut app, FrameIntent::OpenDestination(SETTINGS_ID.to_owned()));
+    intents::frame(
+        &mut app,
+        FrameIntent::OpenDestination(SETTINGS_ID.to_owned()),
+    );
     assert!(app.settings_open());
     assert!(app.settings.section.is_none());
     assert!(app.settings_row().selected);
@@ -51,8 +56,15 @@ fn the_instance_button_opens_the_account_and_sign_out_reaches_the_accounts() {
     assert_eq!(app.account_facts().host, "https://acme.example");
     apply(&mut app, SettingsIntent::SignOut);
     assert!(matches!(&app.take_effects()[..], [Effect::SignOut(id)] if id.as_str() == "acct-1"));
-    app.on(Event::SignedOut(Err("the credential store is locked".to_owned())));
-    assert!(app.settings.failure.as_deref().is_some_and(|c| c.contains("locked")));
+    app.on(Event::SignedOut(Err(
+        "the credential store is locked".to_owned()
+    )));
+    assert!(
+        app.settings
+            .failure
+            .as_deref()
+            .is_some_and(|c| c.contains("locked"))
+    );
     apply(&mut app, SettingsIntent::RetryLoad);
     assert!(app.settings.failure.is_none());
     app.on(Event::SignedOut(Ok(())));
@@ -68,7 +80,9 @@ fn a_chosen_scheme_is_drawn_at_once_written_and_read_back() {
     apply(&mut app, SettingsIntent::SetTheme(ThemeChoice::Dark));
     assert!(app.dark(false));
     assert_eq!(app.settings.saves.get(SCHEME_KEY), SaveState::Saving);
-    assert!(matches!(&app.take_effects()[..], [Effect::SavePrefs(p)] if p.scheme == SavedScheme::Dark));
+    assert!(
+        matches!(&app.take_effects()[..], [Effect::SavePrefs(p)] if p.scheme == SavedScheme::Dark)
+    );
     app.on(Event::PrefsSaved(Ok(())));
     assert_eq!(app.settings.saves.get(SCHEME_KEY), SaveState::Saved);
     let again = LiveApp::new(Start {
@@ -88,16 +102,25 @@ fn a_scheme_that_could_not_be_written_goes_back_with_its_cause() {
     app.take_effects();
     app.on(Event::PrefsSaved(Err("the disk is full".to_owned())));
     assert_eq!(app.settings.theme, ThemeChoice::System);
-    assert!(matches!(app.settings.saves.get(SCHEME_KEY), SaveState::Refused { cause } if cause.contains("full")));
+    assert!(
+        matches!(app.settings.saves.get(SCHEME_KEY), SaveState::Refused { cause } if cause.contains("full"))
+    );
     // Why: choosing the scheme already drawn writes nothing.
     apply(&mut app, SettingsIntent::SetTheme(ThemeChoice::System));
-    assert!(app.take_effects().iter().all(|e| !matches!(e, Effect::SavePrefs(_))));
+    assert!(
+        app.take_effects()
+            .iter()
+            .all(|e| !matches!(e, Effect::SavePrefs(_)))
+    );
 }
 
 #[test]
 fn the_scheme_is_written_in_words_and_an_older_file_reads_as_system() {
     assert_eq!(Prefs::default().scheme, SavedScheme::System);
-    assert_eq!(serde_json::to_value(SavedScheme::Dark).ok(), Some(serde_json::json!("dark")));
+    assert_eq!(
+        serde_json::to_value(SavedScheme::Dark).ok(),
+        Some(serde_json::json!("dark"))
+    );
     let older: Prefs = serde_json::from_str(r#"{"window":null,"project":null,"model":null}"#)
         .unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(older.scheme, SavedScheme::System);
@@ -106,7 +129,10 @@ fn the_scheme_is_written_in_words_and_an_older_file_reads_as_system() {
 #[test]
 fn the_default_model_is_the_one_sends_go_to() {
     let mut app = opened();
-    apply(&mut app, SettingsIntent::SetDefaultModel(RowRef("claude-haiku".to_owned())));
+    apply(
+        &mut app,
+        SettingsIntent::SetDefaultModel(RowRef("claude-haiku".to_owned())),
+    );
     assert_eq!(app.model.as_deref(), Some("claude-haiku"));
     assert_eq!(app.recent_models, vec!["claude-haiku".to_owned()]);
 }
@@ -119,7 +145,9 @@ fn what_this_window_cannot_change_is_refused_with_its_cause() {
         apply(&mut app, SettingsIntent::SetBrand(other));
         assert_eq!(
             app.settings.saves.get(BRAND_KEY),
-            SaveState::Refused { cause: BRAND_FIXED.to_owned() }
+            SaveState::Refused {
+                cause: BRAND_FIXED.to_owned()
+            }
         );
     }
     apply(&mut app, SettingsIntent::SetBrand(installed_brand()));
@@ -130,14 +158,21 @@ fn what_this_window_cannot_change_is_refused_with_its_cause() {
 #[test]
 fn the_window_offers_every_section_and_no_brand_chooser() {
     assert_eq!(OFFERS.sections, &SettingsSection::ALL);
-    assert!(!OFFERS.brand, "the brand is fixed for the process");
+    const { assert!(!OFFERS.brand, "the brand is fixed for the process") };
 }
 
 #[test]
 fn about_names_the_build_and_the_core_and_copies_them() {
     let about = about_facts();
-    assert_eq!(about.version, systemprompt_harness_brand::identity().version());
-    assert!(!about.core.is_empty() && !about.core.contains('/'), "{}", about.core);
+    assert_eq!(
+        about.version,
+        systemprompt_harness_brand::identity().version()
+    );
+    assert!(
+        !about.core.is_empty() && !about.core.contains('/'),
+        "{}",
+        about.core
+    );
     assert!(about.build.contains(std::env::consts::OS));
     let mut app = opened();
     apply(&mut app, SettingsIntent::CopyDiagnostics);
@@ -155,12 +190,18 @@ fn about_names_the_build_and_the_core_and_copies_them() {
 fn back_leaves_a_section_at_compact_and_settings_elsewhere() {
     let mut app = opened();
     app.window.frame.width = 360.0;
-    apply(&mut app, SettingsIntent::OpenSection(SettingsSection::About));
+    apply(
+        &mut app,
+        SettingsIntent::OpenSection(SettingsSection::About),
+    );
     apply(&mut app, SettingsIntent::Back);
     assert!(app.settings_open());
     assert!(app.settings.section.is_none());
     app.window.frame.width = 1280.0;
-    apply(&mut app, SettingsIntent::OpenSection(SettingsSection::About));
+    apply(
+        &mut app,
+        SettingsIntent::OpenSection(SettingsSection::About),
+    );
     apply(&mut app, SettingsIntent::Back);
     assert_eq!(app.page, Page::Home);
 }

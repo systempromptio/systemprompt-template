@@ -9,7 +9,8 @@ use crate::frame::{LayoutPrefs, TabLayout, TimelineWidth};
 
 pub const DEFAULT_COLOUR_THEME: &str = "systemprompt";
 pub const DEFAULT_ZOOM: u16 = 100;
-pub const ZOOM_STEPS: [u16; 6] = [80, 90, 100, 110, 125, 150];
+// Why: the page-zoom levels a browser steps through, as percentages.
+pub const ZOOM_STEPS: [u16; 11] = [50, 67, 75, 80, 90, 100, 110, 125, 150, 175, 200];
 // Why: steps of the type scale from the theme's body size; 0 is the
 // theme's own.
 pub const FONT_STEPS: [i8; 5] = [-1, 0, 1, 2, 3];
@@ -17,8 +18,8 @@ pub const FONT_STEPS: [i8; 5] = [-1, 0, 1, 2, 3];
 /// What a message written while a run is going does.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub enum FollowUp {
-    #[default]
     Queue,
+    #[default]
     Steer,
 }
 
@@ -148,13 +149,23 @@ pub struct FontFields<'a, S> {
 }
 
 /// Everything the Appearance page needs to draw the preferences. Without
-/// `fonts` the font fields are absent.
+/// `fonts` the font fields are absent; a preference whose key
+/// (`Pref::key`) is `withheld` is one the host cannot apply, and its
+/// control is not drawn.
 pub struct PrefsAccess<'a, S> {
     pub prefs: Prefs,
     pub themes: Vec<ColourTheme>,
     pub brands_switchable: bool,
     pub fonts: Option<FontFields<'a, S>>,
     pub set: PrefSet<S>,
+    pub withheld: &'a [&'static str],
+}
+
+impl<S> PrefsAccess<'_, S> {
+    #[must_use]
+    pub fn offers(&self, key: &str) -> bool {
+        !self.withheld.contains(&key)
+    }
 }
 
 /// What the host may add to the settings page; the default adds nothing

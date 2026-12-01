@@ -8,8 +8,8 @@ mod common;
 use std::sync::Mutex;
 
 use systemprompt_ui_theme::source::{
-    AA_LARGE, AA_TEXT, AccentRole, ContrastPair, PairKind, Role, SchemeName, SurfaceRole,
-    TextRole, measure, validate,
+    AA_LARGE, AA_TEXT, AccentRole, ContrastPair, PairKind, Role, SchemeName, SurfaceRole, TextRole,
+    measure, validate,
 };
 use systemprompt_ui_theme::{
     BRAND_COLOURS, Embedded, ThemeError, UiTheme, colour_theme, colour_themes, current,
@@ -32,7 +32,11 @@ fn embedded_ids() -> Vec<&'static str> {
 fn the_brand_comes_first_and_the_set_is_embedded() {
     let all = colour_themes();
     assert_eq!(all.first().map(|t| t.id), Some(BRAND_COLOURS));
-    assert!(embedded_ids().len() >= 31, "{} colour themes", embedded_ids().len());
+    assert!(
+        embedded_ids().len() >= 31,
+        "{} colour themes",
+        embedded_ids().len()
+    );
     let mut ids = embedded_ids();
     ids.sort_unstable();
     ids.dedup();
@@ -61,8 +65,14 @@ fn pair(fg: Role, bg: Role, kind: PairKind) -> ContrastPair {
 fn every_colour_theme_clears_contrast() {
     let app = Role::Surface(SurfaceRole::App);
     let checks = [
-        (pair(Role::Text(TextRole::Primary), app, PairKind::Text), AA_TEXT),
-        (pair(Role::Text(TextRole::Muted), app, PairKind::Text), AA_LARGE),
+        (
+            pair(Role::Text(TextRole::Primary), app, PairKind::Text),
+            AA_TEXT,
+        ),
+        (
+            pair(Role::Text(TextRole::Muted), app, PairKind::Text),
+            AA_LARGE,
+        ),
         (
             pair(
                 Role::Text(TextRole::OnAccent),
@@ -111,7 +121,9 @@ fn a_colour_theme_keeps_the_brands_identity() {
 
 #[test]
 fn switching_changes_the_colours_and_switching_back_restores_them() {
-    let _turn = SWITCH.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _turn = SWITCH
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let brand = current();
     let before = common::render(brand.tokens(false));
     let ground = brand.tokens(false).kit.c.bg_base;
@@ -139,7 +151,9 @@ fn switching_changes_the_colours_and_switching_back_restores_them() {
 
 #[test]
 fn an_unknown_id_is_refused_and_changes_nothing() {
-    let _turn = SWITCH.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _turn = SWITCH
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     set_colour_theme(Some("gruvbox")).expect("gruvbox is embedded");
     assert!(matches!(
         set_colour_theme(Some("no-such-theme")),
@@ -157,5 +171,8 @@ fn a_swatch_reads_the_themes_own_colours() {
         format!("{brand:?}"),
         format!("{:?}", [c.page, c.bg_base, c.bg_accent, c.text_base])
     );
-    assert_ne!(format!("{:?}", swatch("solarized", true)), format!("{brand:?}"));
+    assert_ne!(
+        format!("{:?}", swatch("solarized", true)),
+        format!("{brand:?}")
+    );
 }

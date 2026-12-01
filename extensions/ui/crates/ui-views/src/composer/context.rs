@@ -80,7 +80,14 @@ fn project<S: 'static>(t: &Tokens, name: &str, size: SizeClass, open: Option<fn(
 
 // Why: a fact rather than a control: a quiet fill at the control radius
 // with its glyph, so it reads as context beside the pressable project.
-fn fact(t: &Tokens, key: &str, glyph: &'static Icon, words: &str, said: String, size: SizeClass) -> El {
+fn fact(
+    t: &Tokens,
+    key: &str,
+    glyph: &'static Icon,
+    words: &str,
+    said: String,
+    size: SizeClass,
+) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
     row()
@@ -119,7 +126,14 @@ pub fn context<S: 'static>(t: &Tokens, parts: &EmptyParts<S>, size: SizeClass) -
         ),
     };
     let agent = parts.agent.as_deref().map(|name| {
-        fact(t, "empty-agent", &glyphs::AGENT, name, strings::agent(name), size)
+        fact(
+            t,
+            "empty-agent",
+            &glyphs::AGENT,
+            name,
+            strings::agent(name),
+            size,
+        )
     });
     Some(
         row()

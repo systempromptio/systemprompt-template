@@ -49,9 +49,9 @@ pub(super) fn escape_string(value: &str) -> String {
     out
 }
 
-// Why: One `Exec` argument: in double quotes with the double quote, the backtick,
-// the dollar sign and the backslash escaped, and `%` doubled so no field
-// code is read.
+// Why: One `Exec` argument: in double quotes with the double quote, the
+// backtick, the dollar sign and the backslash escaped, and `%` doubled so no
+// field code is read.
 pub(super) fn quote_argument(argument: &str) -> String {
     let mut quoted = String::from('"');
     for c in argument.chars() {
@@ -78,7 +78,11 @@ pub(super) fn validate_scheme(scheme: &str) -> Result<(), EntryError> {
 // Why: the id names files, so it is dot-separated non-empty labels of
 // letters, digits, `-` and `_`: no path separator, no `..`.
 pub(super) fn validate_app_id(app_id: &str) -> Result<(), EntryError> {
-    let label = |l: &str| !l.is_empty() && l.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_'));
+    let label = |l: &str| {
+        !l.is_empty()
+            && l.chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_'))
+    };
     if app_id.split('.').all(label) {
         Ok(())
     } else {
@@ -98,7 +102,9 @@ pub(super) fn choose_executable(
         return Err(EntryError::DeletedExecutable(current.to_path_buf()));
     }
     let image = image.map(Path::new).filter(|p| p.is_absolute());
-    let dir = dir.map(Path::new).filter(|d| d.is_absolute() && d.parent().is_some());
+    let dir = dir
+        .map(Path::new)
+        .filter(|d| d.is_absolute() && d.parent().is_some());
     match (image, dir) {
         (Some(image), Some(dir)) if current.starts_with(dir) => Ok(image.to_path_buf()),
         _ => Ok(current.to_path_buf()),
@@ -107,8 +113,12 @@ pub(super) fn choose_executable(
 
 // Why: `XDG_DATA_DIRS`, its default when unset or empty, absolute entries only.
 pub(super) fn system_data_dirs(value: Option<&OsStr>) -> Vec<PathBuf> {
-    let value = value.filter(|v| !v.is_empty()).unwrap_or(OsStr::new("/usr/local/share:/usr/share"));
-    std::env::split_paths(value).filter(|p| p.is_absolute()).collect()
+    let value = value
+        .filter(|v| !v.is_empty())
+        .unwrap_or(OsStr::new("/usr/local/share:/usr/share"));
+    std::env::split_paths(value)
+        .filter(|p| p.is_absolute())
+        .collect()
 }
 
 pub(super) fn applications_dir(data: &Path) -> PathBuf {
@@ -190,7 +200,12 @@ impl<'a> DesktopEntry<'a> {
 
     // Why: A system package's entry of the same name, outside the user's own data
     // directory.
-    pub(super) fn system_entry(&self, data: &Path, dirs: &[PathBuf], exists: impl Fn(&Path) -> bool) -> Option<PathBuf> {
+    pub(super) fn system_entry(
+        &self,
+        data: &Path,
+        dirs: &[PathBuf],
+        exists: impl Fn(&Path) -> bool,
+    ) -> Option<PathBuf> {
         dirs.iter()
             .filter(|dir| dir.as_path() != data)
             .map(|dir| applications_dir(dir).join(self.file_name()))

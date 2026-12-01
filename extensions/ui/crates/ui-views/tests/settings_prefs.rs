@@ -17,7 +17,7 @@ fn every() -> Vec<Pref> {
         Pref::CollapseLong(false),
         Pref::WrapCode(false),
         Pref::ShowAgent(false),
-        Pref::FollowUp(FollowUp::Steer),
+        Pref::FollowUp(FollowUp::Queue),
         Pref::ColourTheme("nord".to_owned()),
         Pref::UiFont("Inter".to_owned()),
         Pref::CodeFont("JetBrains Mono".to_owned()),
@@ -31,7 +31,7 @@ fn every() -> Vec<Pref> {
 fn defaults_draw_the_window_as_it_is_today() {
     let prefs = Prefs::default();
     assert_eq!(prefs.layout, LayoutPrefs::default());
-    assert_eq!(prefs.follow_up, FollowUp::Queue);
+    assert_eq!(prefs.follow_up, FollowUp::Steer);
     assert_eq!(prefs.colour_theme, DEFAULT_COLOUR_THEME);
     assert!(prefs.ui_font.is_empty() && prefs.code_font.is_empty());
     assert_eq!(prefs.font_size, 0);
@@ -53,7 +53,7 @@ fn each_change_lands_on_its_own_field() {
     assert!(!prefs.layout.collapse_long_messages);
     assert!(!prefs.layout.wrap_code);
     assert!(!prefs.layout.show_agent);
-    assert_eq!(prefs.follow_up, FollowUp::Steer);
+    assert_eq!(prefs.follow_up, FollowUp::Queue);
     assert_eq!(prefs.colour_theme, "nord");
     assert_eq!(prefs.ui_font, "Inter");
     assert_eq!(prefs.code_font, "JetBrains Mono");

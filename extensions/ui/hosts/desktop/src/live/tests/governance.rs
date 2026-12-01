@@ -25,7 +25,11 @@ fn enabled(ids: &[&str]) -> Event {
 }
 
 fn read(rules: Vec<Rule>, decisions: Vec<DecisionRecord>) -> GovernanceRead {
-    GovernanceRead { layers: vec![(PolicySource::User, rules)], decisions, at: Utc::now() }
+    GovernanceRead {
+        layers: vec![(PolicySource::User, rules)],
+        decisions,
+        at: Utc::now(),
+    }
 }
 
 fn line() -> LiveLine {
@@ -69,13 +73,28 @@ fn opening_reads_and_a_failure_before_any_answer_is_drawn_with_retry() {
     intents::frame(&mut app, FrameIntent::OpenDestination(ID.to_owned()));
     assert!(governance::is_open(&app));
     let effects = app.take_effects();
-    assert!(matches!(&effects[..], [Effect::Governance(GovernanceEffect::Read { session: None, project: Some(_) })]));
+    assert!(matches!(
+        &effects[..],
+        [Effect::Governance(GovernanceEffect::Read {
+            session: None,
+            project: Some(_)
+        })]
+    ));
     assert_eq!(app.governance.load(Utc::now()), PageLoad::Loading);
     let failure = ReadFailure::Invalid("settings.json".to_owned());
-    app.on(Event::Governance(GovernanceEvent::Read { session: None, result: Err(failure) }));
-    assert!(matches!(app.governance.load(Utc::now()), PageLoad::Failed { .. }));
+    app.on(Event::Governance(GovernanceEvent::Read {
+        session: None,
+        result: Err(failure),
+    }));
+    assert!(matches!(
+        app.governance.load(Utc::now()),
+        PageLoad::Failed { .. }
+    ));
     governance::intent(&mut app, GovernanceIntent::RetryLoad);
-    assert!(matches!(&app.take_effects()[..], [Effect::Governance(GovernanceEffect::Read { .. })]));
+    assert!(matches!(
+        &app.take_effects()[..],
+        [Effect::Governance(GovernanceEffect::Read { .. })]
+    ));
     assert_eq!(app.governance.load(Utc::now()), PageLoad::Loading);
 }
 
@@ -85,9 +104,18 @@ fn an_empty_read_is_empty_and_a_later_failure_keeps_it_stale() {
     state.begin(None);
     state.settle(None, Ok(read(Vec::new(), Vec::new())));
     assert_eq!(state.load(Utc::now()), PageLoad::Empty);
-    state.settle(None, Ok(read(vec![Rule::new("bash", "git *", Action::Allow)], Vec::new())));
+    state.settle(
+        None,
+        Ok(read(
+            vec![Rule::new("bash", "git *", Action::Allow)],
+            Vec::new(),
+        )),
+    );
     assert_eq!(state.load(Utc::now()), PageLoad::Ready);
-    state.settle(None, Err(ReadFailure::Unreadable("settings.json".to_owned())));
+    state.settle(
+        None,
+        Err(ReadFailure::Unreadable("settings.json".to_owned())),
+    );
     assert!(matches!(state.load(Utc::now()), PageLoad::Stale { .. }));
 }
 
@@ -101,17 +129,28 @@ fn the_session_decisions_are_drawn_newest_first_and_another_session_is_dropped()
         call: CallId::try_new("call_1".to_owned()).unwrap_or_else(|e| panic!("{e}")),
         tool: "bash".to_owned(),
         subject: "rm -rf /".to_owned(),
-        ruling: Ruling::Deny { reason: "blocked".to_owned() },
+        ruling: Ruling::Deny {
+            reason: "blocked".to_owned(),
+        },
         at: Utc::now(),
     };
     state.settle(Some(session(2)), Ok(read(Vec::new(), vec![denied.clone()])));
     assert_eq!(state.load(Utc::now()), PageLoad::Loading);
-    state.settle(Some(open), Ok(read(vec![Rule::new("read", "*", Action::Allow)], vec![denied])));
+    state.settle(
+        Some(open),
+        Ok(read(
+            vec![Rule::new("read", "*", Action::Allow)],
+            vec![denied],
+        )),
+    );
     let model = state.model(DestinationAdmission::Admitted, line(), Utc::now());
     assert_eq!(model.applied.len(), 1);
     assert_eq!(model.decisions.len(), 1);
     assert_eq!(model.decisions[0].rule.action, Action::Deny);
-    assert_eq!(model.line.last.as_ref().map(|l| l.action), Some(Action::Deny));
+    assert_eq!(
+        model.line.last.as_ref().map(|l| l.action),
+        Some(Action::Deny)
+    );
 }
 
 #[test]
@@ -122,9 +161,14 @@ fn with_no_session_open_the_page_says_so_under_its_heading_and_asks_for_nothing(
     app.take_effects();
     assert!(app.governance.session.is_none());
     assert_eq!(governance::heading(&app), "Governance");
-    let model = app.governance.model(DestinationAdmission::Admitted, line(), Utc::now());
+    let model = app
+        .governance
+        .model(DestinationAdmission::Admitted, line(), Utc::now());
     assert!(!model.ask);
-    governance::intent(&mut app, GovernanceIntent::AskForAccess(RowRef("d1".to_owned())));
+    governance::intent(
+        &mut app,
+        GovernanceIntent::AskForAccess(RowRef("d1".to_owned())),
+    );
     assert!(app.take_effects().is_empty());
 }
 
@@ -143,13 +187,24 @@ fn the_governance_keys_act_while_its_page_is_open() {
     app.on(enabled(&[ID]));
     intents::frame(&mut app, FrameIntent::OpenDestination(ID.to_owned()));
     app.take_effects();
-    let mut mods = Mods::default();
-    mods.cmd = true;
+    let mut mods = Mods {
+        cmd: true,
+        ..Mods::default()
+    };
     if cfg!(target_os = "macos") {
         mods.logo = true;
     } else {
         mods.ctrl = true;
     }
-    assert!(page_key(&mut app, &KeyEvent { key: Key::Text("r".to_owned()), mods }));
-    assert!(matches!(&app.take_effects()[..], [Effect::Governance(GovernanceEffect::Read { .. })]));
+    assert!(page_key(
+        &mut app,
+        &KeyEvent {
+            key: Key::Text("r".to_owned()),
+            mods
+        }
+    ));
+    assert!(matches!(
+        &app.take_effects()[..],
+        [Effect::Governance(GovernanceEffect::Read { .. })]
+    ));
 }

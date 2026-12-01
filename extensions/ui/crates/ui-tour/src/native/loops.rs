@@ -38,12 +38,10 @@ pub(super) fn run_in_flight(all: &[Drawn]) -> bool {
         return true;
     }
     all.iter().enumerate().any(|(i, d)| {
-        let stop = d
-            .text
+        d.text
             .as_deref()
             .is_some_and(|t| STOP_LABELS.contains(&t.trim()))
-            && ancestors(all, i).any(|(_, a)| a.role == "button");
-        stop
+            && ancestors(all, i).any(|(_, a)| a.role == "button")
     })
 }
 

@@ -1,8 +1,9 @@
 //! The command palette: the kit's palette over the window, listing the
 //! frame's commands as the bar offers them, one entry per destination (one
-//! the instance refuses listed with its reason, taking no choice), the sessions in the list, each Settings section, the model
-//! and project pickers, the colour scheme, signing out and quitting. A
-//! choice runs the same handler its own control does.
+//! the instance refuses listed with its reason, taking no choice), the sessions
+//! in the list, each Settings section, the model and project pickers, the
+//! colour scheme, the tab layout, signing out and quitting. A choice runs the
+//! same handler its own control does.
 
 use systemprompt_engine::store::SessionId;
 use systemprompt_harness::client::screen::governance::Fix;
@@ -12,7 +13,8 @@ use systemprompt_ui_views::components::palette::{
 use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::{El, MenuItem, Shortcut, Tx};
 use systemprompt_ui_views::frame::{
-    Destination, FrameIntent, FrameOffers, destination_entries, frame_commands, palette_entries,
+    Destination, FrameIntent, FrameOffers, TabLayout, destination_entries, frame_commands,
+    palette_entries,
 };
 use systemprompt_ui_views::pickers::{PickerKind, session_items};
 use systemprompt_ui_views::settings::{SettingsSection, ThemeChoice};
@@ -29,7 +31,8 @@ const PICK_MODEL: &str = "PickModel";
 const LIGHT: &str = "Theme:light";
 const DARK: &str = "Theme:dark";
 const SIGN_OUT: &str = "SignOut";
-const QUIT: &str = "Quit";
+const TABS_TOP: &str = "TabLayout:top";
+const TABS_SIDE: &str = "TabLayout:side";
 
 const GROUP_GENERAL: &str = "General";
 const GROUP_SETTINGS: &str = "Settings";
@@ -70,10 +73,11 @@ pub fn entries(app: &LiveApp, offers: FrameOffers, listed: &[Destination]) -> Ve
     }
     all.push(PaletteEntry::new(LIGHT, "Use the light scheme", GROUP_VIEW));
     all.push(PaletteEntry::new(DARK, "Use the dark scheme", GROUP_VIEW));
+    all.push(PaletteEntry::new(TABS_TOP, "Tabs on top", GROUP_VIEW));
+    all.push(PaletteEntry::new(TABS_SIDE, "Tabs on the side", GROUP_VIEW));
     if signed_in {
         all.push(PaletteEntry::new(SIGN_OUT, "Sign out", GROUP_GENERAL));
     }
-    all.push(PaletteEntry::new(QUIT, "Quit", GROUP_GENERAL));
     all
 }
 
@@ -91,6 +95,23 @@ fn frame_command(id: &str) -> Option<FrameIntent> {
         "OpenHome" => FrameIntent::OpenHome,
         "NextTab" => FrameIntent::NextTab,
         "PreviousTab" => FrameIntent::PreviousTab,
+        "GoBack" => FrameIntent::GoBack,
+        "GoForward" => FrameIntent::GoForward,
+        "PrevSession" => FrameIntent::PrevSession,
+        "NextSession" => FrameIntent::NextSession,
+        "PrevUnseen" => FrameIntent::PrevUnseen,
+        "NextUnseen" => FrameIntent::NextUnseen,
+        "SearchSessions" => FrameIntent::SearchSessions,
+        "ReopenClosedTab" => FrameIntent::ReopenClosedTab,
+        "ToggleFullscreen" => FrameIntent::ToggleFullscreen,
+        "About" => FrameIntent::About,
+        "ExportLogs" => FrameIntent::ExportLogs,
+        "Quit" => FrameIntent::Quit,
+        "ZoomIn" => FrameIntent::ZoomIn,
+        "ZoomOut" => FrameIntent::ZoomOut,
+        "ZoomReset" => FrameIntent::ZoomReset,
+        TABS_TOP => FrameIntent::SetTabLayout(TabLayout::TopTabs),
+        TABS_SIDE => FrameIntent::SetTabLayout(TabLayout::SideTabs),
         _ => return None,
     })
 }
@@ -104,15 +125,21 @@ pub fn menu_items() -> Vec<MenuItem<LiveApp>> {
         .iter()
         .filter_map(|command| {
             let intent = menu_command(command.id)?;
-            let item = MenuItem::with_action(command.label, move |app: &mut LiveApp, _: &mut Tx| {
-                intents::frame(app, intent.clone());
-            })
-            .id(format!("menu-{}", command.id))
-            .menu(command.group);
-            Some(match command.keybind.and_then(|spec| spec.parse::<Shortcut>().ok()) {
-                Some(keys) => item.key_equivalent(keys),
-                None => item,
-            })
+            let item =
+                MenuItem::with_action(command.label, move |app: &mut LiveApp, _: &mut Tx| {
+                    intents::frame(app, intent.clone());
+                })
+                .id(format!("menu-{}", command.id))
+                .menu(command.group);
+            Some(
+                match command
+                    .keybind
+                    .and_then(|spec| spec.parse::<Shortcut>().ok())
+                {
+                    Some(keys) => item.key_equivalent(keys),
+                    None => item,
+                },
+            )
         })
         .collect()
 }
@@ -148,9 +175,11 @@ pub fn run(app: &mut LiveApp, id: &str) {
             LIGHT => app.set_theme(ThemeChoice::Light),
             DARK => app.set_theme(ThemeChoice::Dark),
             SIGN_OUT => intents::frame(app, FrameIntent::SignOut),
-            QUIT => app.push(Effect::Quit),
             other => {
-                tracing::info!(entry = other, "a palette entry this window does not list was chosen");
+                tracing::info!(
+                    entry = other,
+                    "a palette entry this window does not list was chosen"
+                );
             },
         }
     }

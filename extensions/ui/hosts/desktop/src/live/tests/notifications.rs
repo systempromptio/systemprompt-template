@@ -15,10 +15,8 @@ use systemprompt_ui_views::notifications::{
 use systemprompt_ui_views::settings::shortcut_groups;
 use systemprompt_ui_views::transcript::{Binding, Reach, RowRef};
 
-use super::super::destinations::{
-    self,
-    notifications::{self, ID, NoticeEffect, NoticeEvent, Retry},
-};
+use super::super::destinations::notifications::{self, ID, NoticeEffect, NoticeEvent, Retry};
+use super::super::destinations::{self};
 use super::super::{Effect, Event, Page, intents};
 use super::signed_in;
 
@@ -56,7 +54,10 @@ fn opening_the_inbox_shows_it_and_asks_the_feed_for_what_is_new() {
     app.take_effects();
     intents::frame(&mut app, FrameIntent::OpenDestination(ID.to_owned()));
     assert!(notifications::is_open(&app));
-    assert!(matches!(&app.take_effects()[..], [Effect::Notifications(NoticeEffect::Refresh)]));
+    assert!(matches!(
+        &app.take_effects()[..],
+        [Effect::Notifications(NoticeEffect::Refresh)]
+    ));
     assert!(notifications::entry(&app).is_some_and(|d| d.selected));
 }
 
@@ -66,7 +67,10 @@ fn the_page_loads_until_the_feed_answers_and_names_a_withheld_feed() {
     assert_eq!(app.notices.load(chrono::Utc::now()), PageLoad::Loading);
     let withheld = NotificationsHandle::new().snapshot();
     app.on(Event::Notifications(NoticeEvent::Inbox(withheld)));
-    assert!(matches!(app.notices.load(chrono::Utc::now()), PageLoad::Failed { .. }));
+    assert!(matches!(
+        app.notices.load(chrono::Utc::now()),
+        PageLoad::Failed { .. }
+    ));
     assert_eq!(app.notices.unread(), 0);
 }
 
@@ -80,7 +84,12 @@ fn a_refused_mark_is_drawn_refused_and_retry_sends_it_again() {
         result: Err("the instance refused the mark".to_owned()),
     }));
     assert_eq!(app.notices.mark(&row), NoticeMark::Refused);
-    assert!(app.notices.action_failed.as_deref().is_some_and(|c| c.contains("refused")));
+    assert!(
+        app.notices
+            .action_failed
+            .as_deref()
+            .is_some_and(|c| c.contains("refused"))
+    );
     notifications::intent(&mut app, NotificationIntent::RetryMark);
     assert!(app.notices.retry.is_none());
     assert_eq!(app.notices.mark(&row), NoticeMark::Settled);
@@ -91,7 +100,10 @@ fn a_mark_the_instance_takes_settles_the_row() {
     let mut app = signed_in();
     let row = RowRef("ntf_2".to_owned());
     app.notices.marks.push((row.clone(), NoticeMark::Marking));
-    app.on(Event::Notifications(NoticeEvent::Marked { row: None, result: Ok(()) }));
+    app.on(Event::Notifications(NoticeEvent::Marked {
+        row: None,
+        result: Ok(()),
+    }));
     assert_eq!(app.notices.mark(&row), NoticeMark::Settled);
     assert!(app.notices.action_failed.is_none());
 }
@@ -104,19 +116,27 @@ fn mark_all_with_nothing_unread_sends_nothing() {
 }
 
 fn press(key: Key) -> KeyEvent {
-    KeyEvent { key, mods: Mods::default() }
+    KeyEvent {
+        key,
+        mods: Mods::default(),
+    }
 }
 
 // Why: "Mod" is the platform's shortcut key, as the chord tables write it.
 fn with_mod(letter: &str) -> KeyEvent {
-    let mut mods = Mods::default();
-    mods.cmd = true;
+    let mut mods = Mods {
+        cmd: true,
+        ..Mods::default()
+    };
     if cfg!(target_os = "macos") {
         mods.logo = true;
     } else {
         mods.ctrl = true;
     }
-    KeyEvent { key: Key::Text(letter.to_owned()), mods }
+    KeyEvent {
+        key: Key::Text(letter.to_owned()),
+        mods,
+    }
 }
 
 fn chords<I>(table: &[Binding<I>]) -> Vec<&'static str> {
@@ -138,7 +158,10 @@ fn the_inbox_keys_act_only_while_it_is_open() {
     intents::frame(&mut app, FrameIntent::OpenDestination(ID.to_owned()));
     app.take_effects();
     assert!(destinations::page_key(&mut app, &with_mod("r")));
-    assert!(matches!(&app.take_effects()[..], [Effect::Notifications(NoticeEffect::Refresh)]));
+    assert!(matches!(
+        &app.take_effects()[..],
+        [Effect::Notifications(NoticeEffect::Refresh)]
+    ));
     app.notices.opening = Some(RowRef("ntf_9".to_owned()));
     assert!(destinations::page_key(&mut app, &press(Key::Escape)));
     assert!(app.notices.opening.is_none());
@@ -147,11 +170,21 @@ fn the_inbox_keys_act_only_while_it_is_open() {
 #[test]
 fn a_failed_read_of_older_notices_is_drawn_and_retry_reads_again() {
     let mut app = signed_in();
-    app.on(Event::Notifications(NoticeEvent::Older(Err("the instance could not be reached".to_owned()))));
-    assert!(app.notices.action_failed.as_deref().is_some_and(|c| c.contains("reached")));
+    app.on(Event::Notifications(NoticeEvent::Older(Err(
+        "the instance could not be reached".to_owned(),
+    ))));
+    assert!(
+        app.notices
+            .action_failed
+            .as_deref()
+            .is_some_and(|c| c.contains("reached"))
+    );
     assert_eq!(app.notices.retry, Some(Retry::Older));
     notifications::intent(&mut app, NotificationIntent::RetryMark);
-    assert!(matches!(&app.take_effects()[..], [Effect::Notifications(NoticeEffect::LoadOlder)]));
+    assert!(matches!(
+        &app.take_effects()[..],
+        [Effect::Notifications(NoticeEffect::LoadOlder)]
+    ));
     app.notices.retry = Some(Retry::Older);
     app.on(Event::Notifications(NoticeEvent::Older(Ok(()))));
     assert!(app.notices.action_failed.is_none());
@@ -181,12 +214,22 @@ fn no_page_key_takes_a_window_chord_and_drive_shares_only_like_keys_with_the_inb
     ];
     // Why: Escape and Enter act on whatever is open, in the window and on
     // every page alike; only a chord of a page's own can collide.
-    for keys in pages.iter().flatten().filter(|k| !matches!(**k, "Escape" | "Enter")) {
+    for keys in pages
+        .iter()
+        .flatten()
+        .filter(|k| !matches!(**k, "Escape" | "Enter"))
+    {
         assert!(!window.contains(keys), "{keys} is a window chord");
-        assert!(!keys.starts_with("Mod+Shift+"), "{keys} is kept for the window's destinations");
+        assert!(
+            !keys.starts_with("Mod+Shift+"),
+            "{keys} is kept for the window's destinations"
+        );
     }
     let inbox = chords(&notification_bindings());
-    let mut shared: Vec<&str> = chords(&drive_bindings()).into_iter().filter(|k| inbox.contains(k)).collect();
+    let mut shared: Vec<&str> = chords(&drive_bindings())
+        .into_iter()
+        .filter(|k| inbox.contains(k))
+        .collect();
     shared.sort_unstable();
     assert_eq!(shared, vec!["Enter", "Escape", "Mod+R"]);
     let listed: Vec<&str> = shortcut_groups().iter().map(|g| g.title).collect();

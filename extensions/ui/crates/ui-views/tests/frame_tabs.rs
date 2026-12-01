@@ -4,12 +4,12 @@
 // sessions and the destinations with search at its head. A tab, a Home row
 // and the header carry the session menu, and a delete asks first.
 
-use systemprompt_ui_views::components::theme::rune::{Cx, El, col};
 use systemprompt_screens::transcript::{TodoLine, TodoProgress};
+use systemprompt_ui_views::components::theme::rune::{Cx, El, col};
 use systemprompt_ui_views::frame::{
-    FrameEvents, FrameIntent, FrameParts, HeaderExtras, HeaderParts, MenuPlace, SessionMenu,
-    SessionMenuAction, SizeClass, TabEntry, TabStrip, TitleBarStatus, delete_dialog, frame,
-    session_header_with, tab_strip,
+    AppMenuExtras, FrameEvents, FrameIntent, FrameParts, HeaderExtras, HeaderParts, MenuPlace,
+    SessionMenu, SessionMenuAction, SizeClass, TabEntry, TabStrip, TitleBarStatus, delete_dialog,
+    frame, session_header_with, tab_strip,
 };
 use systemprompt_ui_views::home::{HomeParts, home_page};
 
@@ -71,6 +71,8 @@ fn tabbed_view(host: &Host, _: &mut Cx<Host>) -> El {
         status: status(host),
         signed_in: host.signed_in,
         session_menu: Some(menu_of(host)),
+        app_menu: AppMenuExtras::default(),
+        menu_bar: None,
     };
     let mut layer = Vec::new();
     let bar = tab_strip(t, &strip, host.size, apply, &mut layer);
@@ -112,7 +114,15 @@ fn every_open_session_is_a_tab_and_no_sidebar_is_drawn() {
     let first = tab(&host, 0);
     let second = tab(&host, 1);
     let rt = run(host, tabbed_view, DESKTOP);
-    for key in ["titlebar", "app-menu", "home", "tabs", "new-session", first.as_str(), second.as_str()] {
+    for key in [
+        "titlebar",
+        "app-menu",
+        "home",
+        "tabs",
+        "new-session",
+        first.as_str(),
+        second.as_str(),
+    ] {
         assert!(has(&rt, key), "the strip draws no {key}");
     }
     assert_eq!(find(&rt, &first).role, "tab");
@@ -137,9 +147,21 @@ fn a_tab_selects_closes_and_home_opens_home() {
     Run::tap(&mut rt, "home");
     rt.frame(0.0);
     rt.update(|host, _| {
-        assert!(host.intents.contains(&FrameIntent::SelectTab(id.clone())), "{:?}", host.intents);
-        assert!(host.intents.contains(&FrameIntent::CloseTab(open.clone())), "{:?}", host.intents);
-        assert!(host.intents.contains(&FrameIntent::OpenHome), "{:?}", host.intents);
+        assert!(
+            host.intents.contains(&FrameIntent::SelectTab(id.clone())),
+            "{:?}",
+            host.intents
+        );
+        assert!(
+            host.intents.contains(&FrameIntent::CloseTab(open.clone())),
+            "{:?}",
+            host.intents
+        );
+        assert!(
+            host.intents.contains(&FrameIntent::OpenHome),
+            "{:?}",
+            host.intents
+        );
     });
 }
 
@@ -166,8 +188,16 @@ fn home_lists_the_sessions_the_project_and_the_destinations() {
     Run::tap(&mut rt, "add-project");
     rt.frame(0.0);
     rt.update(|host, _| {
-        assert!(matches!(host.intents.first(), Some(FrameIntent::SelectSession(_))), "{:?}", host.intents);
-        assert!(host.intents.contains(&FrameIntent::OpenProjectSwitcher), "{:?}", host.intents);
+        assert!(
+            matches!(host.intents.first(), Some(FrameIntent::SelectSession(_))),
+            "{:?}",
+            host.intents
+        );
+        assert!(
+            host.intents.contains(&FrameIntent::OpenProjectSwitcher),
+            "{:?}",
+            host.intents
+        );
     });
 }
 
@@ -198,7 +228,13 @@ fn menu_header_view(host: &Host, _: &mut Cx<Host>) -> El {
 
 fn confirm_view(host: &Host, _: &mut Cx<Host>) -> El {
     let mut layer = Vec::new();
-    delete_dialog(host.tokens(), true, host.titles[0].as_deref(), apply, &mut layer);
+    delete_dialog(
+        host.tokens(),
+        true,
+        host.titles[0].as_deref(),
+        apply,
+        &mut layer,
+    );
     col().w_full().h_full().children(layer)
 }
 
@@ -211,12 +247,20 @@ fn a_tab_s_menu_adds_close_and_close_others_to_the_session_s_own() {
     host.session_menu = Some(key.clone());
     let mut rt = run(host, tabbed_view, DESKTOP);
     for item in ["close", "close-others", "compact", "delete"] {
-        assert!(has(&rt, &format!("{key}-{item}")), "the tab's menu has no {item}");
+        assert!(
+            has(&rt, &format!("{key}-{item}")),
+            "the tab's menu has no {item}"
+        );
     }
     Run::tap(&mut rt, &format!("{key}-close-others"));
     rt.frame(0.0);
     rt.update(move |host, _| {
-        assert!(host.intents.contains(&FrameIntent::CloseOtherTabs(id.clone())), "{:?}", host.intents);
+        assert!(
+            host.intents
+                .contains(&FrameIntent::CloseOtherTabs(id.clone())),
+            "{:?}",
+            host.intents
+        );
         assert!(host.session_menu.is_none(), "a choice closes the menu");
     });
 }
@@ -228,8 +272,14 @@ fn a_home_row_s_menu_asks_for_the_session_s_action() {
     let key = MenuPlace::Row.key(&id);
     host.session_menu = Some(key.clone());
     let mut rt = run(host, tabbed_view, DESKTOP);
-    assert!(has(&rt, &format!("{key}-button")), "the row draws no menu trigger");
-    assert!(!has(&rt, &format!("{key}-close")), "only a tab's menu closes tabs");
+    assert!(
+        has(&rt, &format!("{key}-button")),
+        "the row draws no menu trigger"
+    );
+    assert!(
+        !has(&rt, &format!("{key}-close")),
+        "only a tab's menu closes tabs"
+    );
     Run::tap(&mut rt, &format!("{key}-delete"));
     rt.frame(0.0);
     rt.update(move |host, _| {
@@ -246,22 +296,38 @@ fn the_header_counts_the_plan_and_carries_the_session_menu() {
     let rt = run(host, menu_header_view, DESKTOP);
     let progress = find(&rt, "todo-progress");
     assert_eq!(progress.label.as_deref(), Some("1 of 2, Write the tests"));
-    assert!(has(&rt, &format!("{key}-button")), "the header draws no menu trigger");
+    assert!(
+        has(&rt, &format!("{key}-button")),
+        "the header draws no menu trigger"
+    );
 }
 
 #[test]
 fn a_delete_asks_first_naming_the_session() {
     let host = Host::new(BRAND, false);
-    let title = host.titles[0].clone().unwrap_or_else(|| "Untitled session".to_owned());
+    let title = host.titles[0]
+        .clone()
+        .unwrap_or_else(|| "Untitled session".to_owned());
     let mut rt = run(host, confirm_view, DESKTOP);
     let dialog = find(&rt, "delete-session-dialog");
-    assert_eq!(dialog.label.as_deref(), Some(format!("Delete \u{201c}{title}\u{201d}?").as_str()));
+    assert_eq!(
+        dialog.label.as_deref(),
+        Some(format!("Delete \u{201c}{title}\u{201d}?").as_str())
+    );
     Run::tap(&mut rt, "delete-session-confirm");
     rt.frame(0.0);
     Run::tap(&mut rt, "delete-session-cancel");
     rt.frame(0.0);
     rt.update(|host, _| {
-        assert!(host.intents.contains(&FrameIntent::ConfirmDelete), "{:?}", host.intents);
-        assert!(host.intents.contains(&FrameIntent::CancelDelete), "{:?}", host.intents);
+        assert!(
+            host.intents.contains(&FrameIntent::ConfirmDelete),
+            "{:?}",
+            host.intents
+        );
+        assert!(
+            host.intents.contains(&FrameIntent::CancelDelete),
+            "{:?}",
+            host.intents
+        );
     });
 }

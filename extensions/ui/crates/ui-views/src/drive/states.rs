@@ -81,10 +81,11 @@ fn callout(
     if !next.is_empty() {
         block = block.next_step(next);
     }
-    col()
-        .key(key.to_owned())
-        .w_full()
-        .child(block.build(t).children(action.map(|action| row().child(action))))
+    col().key(key.to_owned()).w_full().child(
+        block
+            .build(t)
+            .children(action.map(|action| row().child(action))),
+    )
 }
 
 pub(crate) fn failed(t: &Tokens, words: &StateWords, size: SizeClass, retry: El) -> El {

@@ -36,7 +36,11 @@ pub(super) async fn discover(s: &Services, address: &str) -> DestinationsModel {
     let Ok(client) = SpClient::new(address, s.http.clone()) else {
         return DestinationsModel::unstated();
     };
-    client.probe().await.ok().map_or_else(DestinationsModel::unstated, |found| {
-        destinations_model(found.discovery.harness.as_ref(), None)
-    })
+    client
+        .probe()
+        .await
+        .ok()
+        .map_or_else(DestinationsModel::unstated, |found| {
+            destinations_model(found.discovery.harness.as_ref(), None)
+        })
 }

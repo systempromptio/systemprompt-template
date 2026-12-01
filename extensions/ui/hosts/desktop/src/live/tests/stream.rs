@@ -81,8 +81,12 @@ fn a_reply_is_drawn_delta_by_delta_while_the_run_goes_on() {
     let mut app = running();
     let turn = turn("Hel");
     assert!(awaiting(&app));
-    app.on(Event::Changes(vec![Change::MessageUpdated(turn.user.clone().into())]));
-    app.on(Event::Changes(vec![Change::MessageUpdated(turn.reply.clone().into())]));
+    app.on(Event::Changes(vec![Change::MessageUpdated(
+        turn.user.clone().into(),
+    )]));
+    app.on(Event::Changes(vec![Change::MessageUpdated(
+        turn.reply.clone().into(),
+    )]));
     assert!(awaiting(&app));
     app.on(Event::Changes(vec![Change::PartUpdated(turn.text.clone())]));
     assert_eq!(drawn(&app), "Hel");
@@ -104,7 +108,9 @@ fn a_delta_for_a_part_not_held_reads_the_session_again_at_once_and_once() {
         Change::MessageUpdated(turn.reply.clone().into()),
     ]));
     app.on(Event::Changes(vec![turn.delta("lo"), turn.delta(" th")]));
-    assert!(matches!(&app.take_effects()[..], [read, Effect::Load(id)] if read_changes(read) && *id == session(4)));
+    assert!(
+        matches!(&app.take_effects()[..], [read, Effect::Load(id)] if read_changes(read) && *id == session(4))
+    );
     app.on(Event::Changes(vec![turn.delta("ere")]));
     assert!(app.take_effects().is_empty());
     let read = Loaded {
@@ -145,5 +151,7 @@ fn a_part_of_a_message_not_held_reads_the_session_again() {
     let mut app = running();
     let turn = turn("Hello");
     app.on(Event::Changes(vec![Change::PartUpdated(turn.text.clone())]));
-    assert!(matches!(&app.take_effects()[..], [Effect::Load(id), read] if *id == session(4) && read_changes(read)));
+    assert!(
+        matches!(&app.take_effects()[..], [Effect::Load(id), read] if *id == session(4) && read_changes(read))
+    );
 }

@@ -60,7 +60,13 @@ fn the_facts_are_read_from_the_open_session() {
     let mut app = open_session();
     let clock = IdClock::new();
     let user = UserMessage::new(&clock, session(3), "build", "claude-sonnet");
-    let mut reply = AssistantMessage::new(&clock, session(3), user.id.clone(), "build", "claude-sonnet");
+    let mut reply = AssistantMessage::new(
+        &clock,
+        session(3),
+        user.id.clone(),
+        "build",
+        "claude-sonnet",
+    );
     reply.usage.input = 1200;
     reply.usage.output = 34;
     reply.usage.cost_microdollars = Some(2500);
@@ -68,7 +74,9 @@ fn the_facts_are_read_from_the_open_session() {
         Change::MessageUpdated(user.into()),
         Change::MessageUpdated(reply.into()),
     ]));
-    let facts = app.detail_facts().unwrap_or_else(|| panic!("a session is open"));
+    let facts = app
+        .detail_facts()
+        .unwrap_or_else(|| panic!("a session is open"));
     assert_eq!(facts.project.as_deref(), Some("acme"));
     assert_eq!(facts.mode.as_deref(), Some("build"));
     assert_eq!(facts.tokens, Some(1234));

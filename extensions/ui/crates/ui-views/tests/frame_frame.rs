@@ -420,6 +420,22 @@ fn every_intent_has_a_binding_or_a_palette_entry() {
         FrameIntent::Unrevert,
         FrameIntent::ConfirmRename,
         FrameIntent::CancelRename,
+        FrameIntent::GoBack,
+        FrameIntent::GoForward,
+        FrameIntent::PrevSession,
+        FrameIntent::NextSession,
+        FrameIntent::PrevUnseen,
+        FrameIntent::NextUnseen,
+        FrameIntent::SearchSessions,
+        FrameIntent::ReopenClosedTab,
+        FrameIntent::ToggleFullscreen,
+        FrameIntent::About,
+        FrameIntent::ExportLogs,
+        FrameIntent::Quit,
+        FrameIntent::SetTabLayout(systemprompt_ui_views::frame::TabLayout::SideTabs),
+        FrameIntent::ZoomIn,
+        FrameIntent::ZoomOut,
+        FrameIntent::ZoomReset,
     ];
     let table = frame_commands();
     for intent in &all {

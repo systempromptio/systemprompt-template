@@ -42,7 +42,9 @@ pub(super) fn window<S: 'static>(app: App<S>, titlebar: Option<f32>) -> App<S> {
 }
 
 fn home() -> Option<PathBuf> {
-    std::env::var_os("HOME").filter(|h| !h.is_empty()).map(PathBuf::from)
+    std::env::var_os("HOME")
+        .filter(|h| !h.is_empty())
+        .map(PathBuf::from)
 }
 
 fn xdg(var: &str, fallback: &str) -> Option<PathBuf> {
@@ -74,7 +76,8 @@ fn register(identity: &Identity) -> Result<(), String> {
         claim_scheme(&entry);
         return Ok(());
     }
-    desktop_entry::write_if_changed(&entry.icon_path(&data), icon::PNG).map_err(|e| e.to_string())?;
+    desktop_entry::write_if_changed(&entry.icon_path(&data), icon::PNG)
+        .map_err(|e| e.to_string())?;
     desktop_entry::write_if_changed(&entry.entry_path(&data), entry.render().as_bytes())
         .map_err(|e| e.to_string())?;
     claim_scheme(&entry);
@@ -84,7 +87,10 @@ fn register(identity: &Identity) -> Result<(), String> {
 // Why: a missing `xdg-mime` is logged, not fatal: the entry alone still gives
 // the launcher and the window match.
 fn claim_scheme(entry: &DesktopEntry<'_>) {
-    let answer = match Command::new(XDG_MIME).args(entry.query_arguments()).output() {
+    let answer = match Command::new(XDG_MIME)
+        .args(entry.query_arguments())
+        .output()
+    {
         Ok(out) if out.status.success() => Some(String::from_utf8_lossy(&out.stdout).into_owned()),
         Ok(_) => Some(String::new()),
         Err(error) => {
@@ -93,12 +99,17 @@ fn claim_scheme(entry: &DesktopEntry<'_>) {
         },
     };
     match entry.handler_decision(answer.as_deref()) {
-        HandlerDecision::Claim => match Command::new(XDG_MIME).args(entry.default_arguments()).status() {
+        HandlerDecision::Claim => match Command::new(XDG_MIME)
+            .args(entry.default_arguments())
+            .status()
+        {
             Ok(status) if status.success() => {},
             Ok(status) => tracing::warn!(%status, "xdg-mime did not take the link scheme"),
             Err(error) => tracing::warn!(%error, "xdg-mime did not run"),
         },
-        HandlerDecision::OtherHandler => tracing::info!("another application handles the link scheme"),
+        HandlerDecision::OtherHandler => {
+            tracing::info!("another application handles the link scheme")
+        },
         HandlerDecision::AlreadyHandler | HandlerDecision::Unknown => {},
     }
 }

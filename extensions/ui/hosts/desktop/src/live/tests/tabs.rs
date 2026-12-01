@@ -57,13 +57,20 @@ fn each_optional_destination_has_its_own_chord() {
         ("Mod+Shift+B", "brain"),
         ("Mod+Shift+L", "governance"),
     ] {
-        assert_eq!(chorded(spec), vec![FrameIntent::OpenDestination(id.to_owned())], "{spec}");
+        assert_eq!(
+            chorded(spec),
+            vec![FrameIntent::OpenDestination(id.to_owned())],
+            "{spec}"
+        );
     }
 }
 
 #[test]
 fn no_chord_targets_a_destination_that_does_not_exist() {
-    assert!(chorded("Mod+Shift+A").is_empty(), "the dock's Always allow keeps its key");
+    assert!(
+        chorded("Mod+Shift+A").is_empty(),
+        "the dock's Always allow keeps its key"
+    );
 }
 
 #[test]
@@ -77,13 +84,19 @@ fn the_inbox_chord_opens_the_inbox_and_escape_returns_to_the_open_session() {
     assert!(app.leave_destination());
     assert_eq!(app.page, Page::Session);
     assert_eq!(app.current(), Some(&session(1)));
-    assert!(!app.leave_destination(), "Escape off a destination is left to others");
+    assert!(
+        !app.leave_destination(),
+        "Escape off a destination is left to others"
+    );
 }
 
 #[test]
 fn escape_on_a_destination_with_no_session_open_returns_home() {
     let mut app = with_inbox();
-    intents::frame(&mut app, FrameIntent::OpenDestination(notifications::ID.to_owned()));
+    intents::frame(
+        &mut app,
+        FrameIntent::OpenDestination(notifications::ID.to_owned()),
+    );
     assert!(notifications::is_open(&app));
     assert!(app.leave_destination());
     assert_eq!(app.page, Page::Home);
@@ -96,9 +109,16 @@ fn no_tab_is_the_page_while_a_destination_shows() {
     let mut app = with_inbox();
     open(&mut app, 1);
     assert!(!app.destinations().iter().any(|d| d.selected));
-    intents::frame(&mut app, FrameIntent::OpenDestination(notifications::ID.to_owned()));
+    intents::frame(
+        &mut app,
+        FrameIntent::OpenDestination(notifications::ID.to_owned()),
+    );
     assert_eq!(app.current(), Some(&session(1)));
-    assert!(app.destinations().iter().any(|d| d.id == notifications::ID && d.selected));
+    assert!(
+        app.destinations()
+            .iter()
+            .any(|d| d.id == notifications::ID && d.selected)
+    );
 }
 
 #[test]
@@ -169,7 +189,13 @@ fn the_tabs_survive_a_relaunch_and_drop_sessions_that_are_gone() {
     open(&mut app, 1);
     open(&mut app, 2);
     let prefs = app.prefs();
-    assert_eq!(prefs.tabs, vec![session(1).as_str().to_owned(), session(2).as_str().to_owned()]);
+    assert_eq!(
+        prefs.tabs,
+        vec![
+            session(1).as_str().to_owned(),
+            session(2).as_str().to_owned()
+        ]
+    );
     let mut again = LiveApp::new(Start {
         accounts: account(AccountStatus::SignedIn),
         project: Some("/work/acme".into()),

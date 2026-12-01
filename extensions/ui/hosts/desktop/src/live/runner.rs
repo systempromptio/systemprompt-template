@@ -16,13 +16,12 @@ use systemprompt_ui_views::components::theme::rune::{AppHandle, Tx};
 use systemprompt_ui_views::composer::INPUT_KEY;
 use tokio::runtime::Handle;
 
-use super::destinations::{brain, drive, governance, notifications};
-use super::{rules, settings_agents, settings_servers, sync_wait};
 use super::composer::deliver;
+use super::destinations::{brain, drive, governance, notifications};
 use super::effect::Loaded;
 use super::listing::{discover, list};
 use super::services::Services;
-use super::{Effect, Event, LiveApp};
+use super::{Effect, Event, LiveApp, rules, settings_agents, settings_servers, sync_wait};
 
 const CHOOSE_PROJECT: &str = "Choose a folder";
 // Why: how long a message's Copy reads Copied.
@@ -36,14 +35,19 @@ pub struct ServiceLink {
 
 static LINK: OnceLock<ServiceLink> = OnceLock::new();
 
-pub fn connect(services: Services, runtime: Handle, handle: AppHandle<LiveApp>) -> Result<&'static ServiceLink, String> {
+pub fn connect(
+    services: Services,
+    runtime: Handle,
+    handle: AppHandle<LiveApp>,
+) -> Result<&'static ServiceLink, String> {
     LINK.set(ServiceLink {
         services,
         runtime,
         handle,
     })
     .map_err(|_| "the live app was connected twice".to_owned())?;
-    LINK.get().ok_or_else(|| "the live app is not connected".to_owned())
+    LINK.get()
+        .ok_or_else(|| "the live app is not connected".to_owned())
 }
 
 #[must_use]
@@ -100,8 +104,14 @@ impl ServiceLink {
             Effect::Governance(effect) => self.spawn(async move {
                 governance::run(&s.governance, &s.layout, &s.paths.engine(), effect)
             }),
-            Effect::Drive(effect) => self.spawn(drive::run(s.drive.clone(), s.drive_settings.clone(), effect)),
-            Effect::Rules(effect) => self.spawn(async move { rules::run(&s.layout, &s.paths.engine(), effect) }),
+            Effect::Drive(effect) => self.spawn(drive::run(
+                s.drive.clone(),
+                s.drive_settings.clone(),
+                effect,
+            )),
+            Effect::Rules(effect) => {
+                self.spawn(async move { rules::run(&s.layout, &s.paths.engine(), effect) })
+            },
             Effect::Servers(effect) => {
                 let offered = settings_servers::offered_names(s.governance.as_ref());
                 self.spawn(settings_servers::run(s.engine.clone(), offered, effect));
@@ -161,7 +171,9 @@ impl ServiceLink {
                     ..FileDialogOptions::default()
                 };
                 tx.open_folder(options, |app: &mut LiveApp, result, _: &mut Tx| {
-                    app.on(Event::Drive(drive::DriveEvent::FolderChosen(drive::folder_chosen(result))));
+                    app.on(Event::Drive(drive::DriveEvent::FolderChosen(
+                        drive::folder_chosen(result),
+                    )));
                     settle(app);
                 });
             }),
@@ -169,7 +181,10 @@ impl ServiceLink {
                 tx.focus_when_shown(INPUT_KEY, false);
             }),
             Effect::LoadModels => self.spawn(async move { Event::Models(s.engine.models()) }),
-            Effect::Start { directory, outgoing } => self.spawn(async move {
+            Effect::Start {
+                directory,
+                outgoing,
+            } => self.spawn(async move {
                 let session = match s.engine.create(&directory).await {
                     Ok(session) => session,
                     Err(e) => return Event::Started(Err(e.to_string())),
@@ -180,15 +195,24 @@ impl ServiceLink {
                 let result = deliver(s, id.clone(), directory, outgoing).await;
                 Event::Sent { id, result }
             }),
-            Effect::Send { id, directory, outgoing } => self.spawn(async move {
+            Effect::Send {
+                id,
+                directory,
+                outgoing,
+            } => self.spawn(async move {
                 let result = deliver(s, id.clone(), directory, outgoing).await;
                 Event::Sent { id, result }
             }),
             Effect::Abort(id) => {
-                // Why: discard-ok: false only says no run was going; the composer is idle either way.
+                // Why: discard-ok: false only says no run was going; the composer is idle
+                // either way.
                 let _idle = s.engine.abort(&id);
             },
-            Effect::Reply { call, permission, reply } => {
+            Effect::Reply {
+                call,
+                permission,
+                reply,
+            } => {
                 let accepted = s.engine.reply_permission(&permission, reply);
                 self.post(Event::Replied { call, accepted });
             },
@@ -224,6 +248,13 @@ impl ServiceLink {
                 tx.copy(text);
             }),
             Effect::Quit => self.handle.update(|_: &mut LiveApp, tx: &mut Tx| tx.quit()),
+            Effect::ToggleFullScreen => {
+                self.handle
+                    .update(|_: &mut LiveApp, tx: &mut Tx| tx.toggle_full_screen());
+            },
+            Effect::RevealLogs => self.spawn(async move {
+                Event::LogsRevealed(super::app_commands::reveal_logs(&s.paths))
+            }),
             Effect::WakeToasts(after) => self.spawn(super::toasts::wake(after)),
             Effect::ForgetCopied(key) => self.spawn(async move {
                 tokio::time::sleep(COPIED_FOR).await;

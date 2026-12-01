@@ -113,4 +113,3 @@ pub static FOLDER_PLUS: Icon = Icon {
     view: 16.0,
     body: r#"<path d="M1.5 4V12.5H14.5V5.5H7.5L6 3.5H2C1.7 3.5 1.5 3.7 1.5 4Z" stroke="currentColor" stroke-linejoin="round" fill="none"/><path d="M8 7.25V10.75M6.25 9H9.75" stroke="currentColor" stroke-linecap="round" fill="none"/>"#,
 };
-

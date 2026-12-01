@@ -78,7 +78,6 @@ fn file_name_of(path: &Path) -> String {
 }
 
 // Why: blocking; a stat per file, run on the blocking pool.
-#[must_use]
 pub fn check_attachment(path: PathBuf) -> Result<Checked, Refusal> {
     let refuse = |cause: String| Refusal {
         name: file_name_of(&path),
@@ -107,15 +106,21 @@ fn save_pasted(dir: &Path, png: &[u8]) -> Result<Option<Vec<PathBuf>>, String> {
     Ok(Some(vec![path]))
 }
 
-async fn off_thread<T: Send + 'static>(job: impl FnOnce() -> Result<T, String> + Send + 'static) -> Result<T, String> {
+async fn off_thread<T: Send + 'static>(
+    job: impl FnOnce() -> Result<T, String> + Send + 'static,
+) -> Result<T, String> {
     tokio::task::spawn_blocking(job)
         .await
         .map_err(|e| e.to_string())
         .and_then(|r| r)
 }
 
-fn answer_with(link: &'static ServiceLink, job: impl Future<Output = ComposerEvent> + Send + 'static) {
-    link.runtime.spawn(async move { link.post(Event::Composer(job.await)) });
+fn answer_with(
+    link: &'static ServiceLink,
+    job: impl Future<Output = ComposerEvent> + Send + 'static,
+) {
+    link.runtime
+        .spawn(async move { link.post(Event::Composer(job.await)) });
 }
 
 pub fn run(link: &'static ServiceLink, effect: ComposerEffect) {
@@ -144,10 +149,13 @@ pub fn run(link: &'static ServiceLink, effect: ComposerEffect) {
         }),
         ComposerEffect::Save(png) => {
             let dir = s.paths.tmp.clone();
-            answer_with(link, async move { ComposerEvent::Chosen(off_thread(move || save_pasted(&dir, &png)).await) });
+            answer_with(link, async move {
+                ComposerEvent::Chosen(off_thread(move || save_pasted(&dir, &png)).await)
+            });
         },
         ComposerEffect::Check(paths) => answer_with(link, async move {
-            let read = off_thread(move || Ok(paths.into_iter().map(check_attachment).collect())).await;
+            let read =
+                off_thread(move || Ok(paths.into_iter().map(check_attachment).collect())).await;
             ComposerEvent::Checked(read.unwrap_or_else(|cause| {
                 vec![Err(Refusal {
                     name: DIALOG.to_owned(),
@@ -230,7 +238,11 @@ impl LiveApp {
             return;
         }
         let composer = &mut self.composer;
-        if composer.attachments.iter().any(|a| attachment_name(a) == name) {
+        if composer
+            .attachments
+            .iter()
+            .any(|a| attachment_name(a) == name)
+        {
             return;
         }
         composer.refused.retain(|r| r.name != name);

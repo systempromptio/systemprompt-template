@@ -11,7 +11,9 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use systemprompt_device::accounts::{Accounts, AccountsConfig, Browser, BrowserError, computer_name};
+use systemprompt_device::accounts::{
+    Accounts, AccountsConfig, Browser, BrowserError, computer_name,
+};
 use systemprompt_device::client::HttpClient;
 use systemprompt_device::protocol::ids::InstallId;
 use systemprompt_engine::config::Layout;
@@ -116,7 +118,8 @@ impl Services {
             project_dir: identity.config_dir_name().to_owned(),
             ..Layout::default()
         };
-        let store = Store::open(paths.store_file()).map_err(|e| StartError::Store(e.to_string()))?;
+        let store =
+            Store::open(paths.store_file()).map_err(|e| StartError::Store(e.to_string()))?;
         let user_agent = format!("{HOST}/{}", identity.version());
         let http = HttpClient::new(&user_agent).map_err(|e| StartError::Http(e.to_string()))?;
         let accounts = Accounts::open(AccountsConfig {
@@ -159,27 +162,34 @@ impl Services {
             handles,
             enablement: Enablement::new(),
         };
-        let extensions =
-            SpExtensions::from_registrations(&WIRED).map_err(|e| StartError::Extensions(e.to_string()))?;
+        let extensions = SpExtensions::from_registrations(&WIRED)
+            .map_err(|e| StartError::Extensions(e.to_string()))?;
         extensions.provide(&context);
         let notifications = context
             .handles
             .get::<NotificationsHandle>()
             .map(|handle| NotificationsHandle::clone(&handle))
-            .ok_or_else(|| StartError::Extensions("the notifications extension shared no handle".to_owned()))?;
+            .ok_or_else(|| {
+                StartError::Extensions("the notifications extension shared no handle".to_owned())
+            })?;
         let brain = context
             .handles
             .get::<BrainService>()
             .map(|service| BrainService::clone(&service))
-            .ok_or_else(|| StartError::Extensions("the brain extension shared no service".to_owned()))?;
+            .ok_or_else(|| {
+                StartError::Extensions("the brain extension shared no service".to_owned())
+            })?;
         let drive = context
             .handles
             .get::<DriveHandle>()
             .map(|handle| DriveHandle::clone(&handle))
-            .ok_or_else(|| StartError::Extensions("the Drive extension shared no handle".to_owned()))?;
+            .ok_or_else(|| {
+                StartError::Extensions("the Drive extension shared no handle".to_owned())
+            })?;
         let drive_settings = context.settings_for(&DriveExtension::ID);
-        let engine_extensions =
-            extensions.engine_set(&context).map_err(|e| StartError::Extensions(e.to_string()))?;
+        let engine_extensions = extensions
+            .engine_set(&context)
+            .map_err(|e| StartError::Extensions(e.to_string()))?;
         let transport = HttpTransport::new().map_err(|e| StartError::Transport(e.to_string()))?;
         let mut client_info = ClientInfo::new(HOST, identity.version());
         client_info.title = Some(identity.display_name().to_owned());

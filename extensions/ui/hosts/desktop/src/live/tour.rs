@@ -16,26 +16,25 @@ use systemprompt_engine::run::{
     CallId, EngineEvent, ModelSpec, PermissionAsk, PermissionId, RunStatus,
 };
 use systemprompt_engine::store::{
-    AssistantMessage, Change, IdClock, MessageId, Part, PartBody, Session, SessionId,
-    UserMessage,
+    AssistantMessage, Change, IdClock, MessageId, Part, PartBody, Session, SessionId, UserMessage,
 };
-use systemprompt_harness::client::screen::brain::Availability;
 use systemprompt_harness::client::screen::destinations::DestinationsModel;
-use systemprompt_harness::members::brain::{BrainFeed, BrainStatus};
 use systemprompt_ui_tour::cell::{self, Cell, Motion, SizeClass};
 use systemprompt_ui_tour::{capture, native};
 use systemprompt_ui_views::components::theme::Embedded;
 use systemprompt_ui_views::composer::ComposerIntent;
 use systemprompt_ui_views::frame::FrameIntent;
 
-use super::destinations::brain::BrainEvent;
-use super::destinations::{brain, drive, governance, notifications};
 use super::effect::{Listed, Loaded};
 use super::prefs::FIRST_SIZE;
-use super::{Event, LiveApp, Page, Start, intents, view};
+use super::tour_pages::{
+    brain_off, brain_page, drive_page, governance_alone, governance_page, menu_bar,
+    notifications_page, settings_page, side_tabs,
+};
+use super::{Event, LiveApp, Start, intents, view};
 
-pub use super::tour_reading::observe;
 use super::tour_reading::NOT_SIGNED_IN;
+pub use super::tour_reading::observe;
 
 #[cfg(test)]
 #[path = "tour_tests.rs"]
@@ -66,18 +65,62 @@ pub struct Scene {
 }
 
 pub const SCENES: &[Scene] = &[
-    Scene { name: "home", build: home },
-    Scene { name: "mid-reply", build: replying },
-    Scene { name: "model picker", build: picker },
-    Scene { name: "approval", build: approval },
-    Scene { name: "sign-in", build: sign_in },
-    Scene { name: "settings", build: settings_page },
-    Scene { name: "notifications", build: notifications_page },
-    Scene { name: "brain", build: brain_page },
-    Scene { name: "governance", build: governance_page },
-    Scene { name: "drive", build: drive_page },
-    Scene { name: "brain off", build: brain_off },
-    Scene { name: "governance without a session", build: governance_alone },
+    Scene {
+        name: "home",
+        build: home,
+    },
+    Scene {
+        name: "mid-reply",
+        build: replying,
+    },
+    Scene {
+        name: "model picker",
+        build: picker,
+    },
+    Scene {
+        name: "approval",
+        build: approval,
+    },
+    Scene {
+        name: "sign-in",
+        build: sign_in,
+    },
+    Scene {
+        name: "settings",
+        build: settings_page,
+    },
+    Scene {
+        name: "notifications",
+        build: notifications_page,
+    },
+    Scene {
+        name: "brain",
+        build: brain_page,
+    },
+    Scene {
+        name: "governance",
+        build: governance_page,
+    },
+    Scene {
+        name: "drive",
+        build: drive_page,
+    },
+    Scene {
+        name: "brain off",
+        build: brain_off,
+    },
+    Scene {
+        name: "governance without a session",
+        build: governance_alone,
+    },
+    Scene {
+        name: "side tabs",
+        build: side_tabs,
+    },
+    Scene {
+        name: "menu bar",
+        build: menu_bar,
+    },
 ];
 
 fn start(o: &Observed, accounts: AccountsSnapshot) -> LiveApp {
@@ -89,14 +132,14 @@ fn start(o: &Observed, accounts: AccountsSnapshot) -> LiveApp {
     })
 }
 
-fn settled(mut app: LiveApp) -> LiveApp {
+pub(super) fn settled(mut app: LiveApp) -> LiveApp {
     // Why: discard-ok: each scene is the state as read; what the window
     // would ask the services for next is not carried out.
     let _queued = app.take_effects();
     app
 }
 
-fn signed_in(o: &Observed) -> Result<LiveApp, String> {
+pub(super) fn signed_in(o: &Observed) -> Result<LiveApp, String> {
     let mut app = start(o, o.accounts.clone());
     if app.gate.is_some() {
         return Err(NOT_SIGNED_IN.to_owned());
@@ -122,7 +165,10 @@ fn opened(o: &Observed, permissions: Vec<PermissionAsk>) -> Result<LiveApp, Stri
         questions: Vec::new(),
         status: RunStatus::Busy,
     };
-    app.on(Event::Loaded { id: id.clone(), result: Ok(loaded) });
+    app.on(Event::Loaded {
+        id: id.clone(),
+        result: Ok(loaded),
+    });
     if app.current() != Some(&id) {
         return Err(format!("the session {} did not open", id.as_str()));
     }
@@ -204,74 +250,6 @@ fn approval(o: &Observed) -> Result<LiveApp, String> {
     Ok(app)
 }
 
-// Why: a destination's page opened as the sidebar opens it; one the
-// instance does not admit stays shut, and the scene says so.
-fn destination(o: &Observed, id: &str, open: fn(&mut LiveApp)) -> Result<LiveApp, String> {
-    let mut app = signed_in(o)?;
-    open(&mut app);
-    if !matches!(&app.page, Page::Destination(at) if at == id) {
-        return Err(format!("the instance does not admit {id}"));
-    }
-    Ok(settled(app))
-}
-
-fn settings_page(o: &Observed) -> Result<LiveApp, String> {
-    let mut app = signed_in(o)?;
-    app.open_settings(None);
-    if !app.settings_open() {
-        return Err("Settings did not open".to_owned());
-    }
-    Ok(settled(app))
-}
-
-fn notifications_page(o: &Observed) -> Result<LiveApp, String> {
-    destination(o, notifications::ID, notifications::open)
-}
-
-fn brain_page(o: &Observed) -> Result<LiveApp, String> {
-    destination(o, brain::ID, brain::open)
-}
-
-fn governance_page(o: &Observed) -> Result<LiveApp, String> {
-    destination(o, governance::ID, governance::open)
-}
-
-fn drive_page(o: &Observed) -> Result<LiveApp, String> {
-    destination(o, drive::ID, drive::open)
-}
-
-// Why: a destination the instance admits but refuses to open, here a Brain
-// switched off, with the app menu open where it is listed disabled with
-// its reason.
-fn brain_off(o: &Observed) -> Result<LiveApp, String> {
-    let mut app = signed_in(o)?;
-    if !brain::admitted(&app) {
-        return Err(format!("the instance does not admit {}", brain::ID));
-    }
-    let feed = BrainFeed { status: BrainStatus::Disabled, ..app.brain.feed };
-    app.on(Event::Brain(BrainEvent::Feed(feed)));
-    if app.brain.availability(true) != Availability::Disabled {
-        return Err("the Brain did not read as switched off".to_owned());
-    }
-    app.app_menu = true;
-    Ok(settled(app))
-}
-
-// Why: Governance opened from home, where no session is open, so the page
-// has no session's rules to show.
-fn governance_alone(o: &Observed) -> Result<LiveApp, String> {
-    let mut app = signed_in(o)?;
-    intents::frame(&mut app, FrameIntent::OpenHome);
-    governance::open(&mut app);
-    if !governance::is_open(&app) {
-        return Err(format!("the instance does not admit {}", governance::ID));
-    }
-    if app.current().is_some() || app.governance.session.is_some() {
-        return Err("a session is open".to_owned());
-    }
-    Ok(settled(app))
-}
-
 // Why: the first run's gate, before any account is saved.
 fn sign_in(o: &Observed) -> Result<LiveApp, String> {
     let app = start(o, AccountsSnapshot::default());
@@ -320,4 +298,3 @@ pub fn hold(observed: &Observed, brand: Embedded) -> Vec<String> {
     }
     broken
 }
-

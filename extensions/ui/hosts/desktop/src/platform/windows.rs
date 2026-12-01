@@ -9,7 +9,9 @@
 
 use std::path::PathBuf;
 
-use systemprompt_ui_views::components::theme::rune::{self, App, Titlebar, WindowBackdrop, WindowOptions};
+use systemprompt_ui_views::components::theme::rune::{
+    self, App, Titlebar, WindowBackdrop, WindowOptions,
+};
 
 use super::Identity;
 
@@ -20,12 +22,15 @@ pub(super) fn icon_resource() {
 }
 
 pub(super) fn before_window(identity: &Identity) {
-    tracing::debug!(scheme = identity.scheme(), "the installer registers the URL scheme");
+    tracing::debug!(
+        scheme = identity.scheme(),
+        "the installer registers the URL scheme"
+    );
 }
 
-// Why: Native caption buttons: the system frame, or with the view's own bar Rune
-// keeps minimize, maximize (with the Windows 11 snap layouts) and close over
-// its trailing edge, plus Aero Snap and the Alt+Space window menu.
+// Why: Native caption buttons: the system frame, or with the view's own bar
+// Rune keeps minimize, maximize (with the Windows 11 snap layouts) and close
+// over its trailing edge, plus Aero Snap and the Alt+Space window menu.
 pub(super) fn window<S: 'static>(app: App<S>, titlebar: Option<f32>) -> App<S> {
     let app = material(app);
     match titlebar {
@@ -38,7 +43,11 @@ pub(super) fn window<S: 'static>(app: App<S>, titlebar: Option<f32>) -> App<S> {
 // installer leaves in place on uninstall.
 pub(super) fn log_dir(identity: &Identity) -> Option<PathBuf> {
     let base = std::env::var_os("LOCALAPPDATA").map(PathBuf::from)?;
-    Some(base.join("systemprompt").join(identity.display_name()).join("logs"))
+    Some(
+        base.join("systemprompt")
+            .join(identity.display_name())
+            .join("logs"),
+    )
 }
 
 // Why: Fluent's window ground is Mica Alt (native bar N5): the window is

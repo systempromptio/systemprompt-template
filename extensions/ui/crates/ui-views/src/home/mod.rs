@@ -10,13 +10,12 @@ mod strings;
 
 use systemprompt_screens::sidebar::{DayBucket, SidebarModel, SidebarRow};
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
-use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
-use systemprompt_ui_components::motion;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, ScrollSpec, col, el, row, text};
 use systemprompt_ui_components::theme::rune_kit::{ScrollBar, ScrollBarStyle};
 use systemprompt_ui_components::typography::TextRole;
+use systemprompt_ui_components::{glyphs, motion};
 
 use crate::composer::INPUT_KEY;
 use crate::frame::{
@@ -130,20 +129,33 @@ fn side<S: 'static>(
             text(name)
                 .key("home-project-name")
                 .font(TextRole::BodyStrong.style(t, size))
-                .color(if parts.project.is_some() { k.c.text_base } else { k.c.text_muted })
+                .color(if parts.project.is_some() {
+                    k.c.text_base
+                } else {
+                    k.c.text_muted
+                })
                 .grow(1.0)
                 .shrink()
                 .min_w(s.none)
                 .truncate(),
         )
-        .child(tip(add, strings::ADD_PROJECT, &FrameIntent::OpenProjectSwitcher));
+        .child(tip(
+            add,
+            strings::ADD_PROJECT,
+            &FrameIntent::OpenProjectSwitcher,
+        ));
     let places = col()
         .key("destinations")
         .role("list")
         .label(strings::GO_TO)
         .w_full()
         .focus_group()
-        .children(parts.destinations.iter().map(|d| destination_row(t, d, size, send)));
+        .children(
+            parts
+                .destinations
+                .iter()
+                .map(|d| destination_row(t, d, size, send)),
+        );
     let account = parts.signed_in.then(|| match menu {
         Some(menu) => account_with_menu(t, size, &parts.status, menu, send, layer),
         None => account(t, size, &parts.status, send),
@@ -190,7 +202,10 @@ fn sessions<S: 'static>(
         (Some(cause), _) => failed_line(t, cause, size, send),
         (None, SidebarModel::Empty(why)) => empty_line(t, *why, size),
         (None, SidebarModel::Rows(rows)) => {
-            let at = Listing { project: parts.project, menu: parts.session_menu };
+            let at = Listing {
+                project: parts.project,
+                menu: parts.session_menu,
+            };
             list(t, rows, at, size, send, layer)
         },
     };

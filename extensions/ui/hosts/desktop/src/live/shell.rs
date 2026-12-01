@@ -1,27 +1,29 @@
-//! The desktop shell at Regular and Wide: the tab strip across the top and,
+//! The desktop shell at Regular and Wide: the tab strip across the top (or
+//! the side tabs at the leading edge, as the person's layout says) and,
 //! under it, Home, the open session (its header over the transcript, the
 //! composer docked), a new empty session or Settings. No sidebar: search
 //! lives on Home.
 //! At Compact the title bar and the sidebar drawer, as before.
 
-use systemprompt_harness::client::screen::frame::TitleBarModel;
+use systemprompt_harness::client::screen::governance::InstanceName;
+use systemprompt_ui_views::components::shortcut::Platform;
 use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::{El, Key, KeyEvent, col, row};
-use systemprompt_harness::client::screen::governance::InstanceName;
 use systemprompt_ui_views::composer::{EmptyParts, Placement, composer_with, empty_session_with};
 use systemprompt_ui_views::docks::{dock, with_composer};
 use systemprompt_ui_views::frame::{
-    AccountMenu, Destination, FrameParts, HeaderExtras, HeaderParts, ListExtras, SidebarParts,
-    SizeClass, TabStrip, TitleBarStatus, session_header, session_header_with, sidebar_layered,
-    tab_strip, titlebar,
+    AccountMenu, AppMenuExtras, Destination, FrameParts, HeaderExtras, HeaderParts, SizeClass,
+    TabStrip, TitleBarStatus, session_header_with,
 };
 use systemprompt_ui_views::home::{HomeParts, home_page};
 use systemprompt_ui_views::pickers::PickerKind;
 use systemprompt_ui_views::transcript::transcript;
 
-use super::intents::{self, C_HOST, D_HOST, T_HOST};
 use super::destinations::{brain, drive, governance, notifications};
+use super::intents::{self, C_HOST, D_HOST, T_HOST};
 use super::{LiveApp, Page, settings};
+
+pub(super) use super::shell_compact::drawer_parts;
 
 /// What the view hands either shell: the bar's status, the project's name,
 /// the search field, the destinations and whether an account is signed in.
@@ -37,7 +39,7 @@ pub struct Shell<'a> {
 // Why: a destination's page answers Escape that nothing inside it took by
 // going back to the open session, else Home. The page is wrapped so a key
 // handler of its own stays its own.
-fn leaves(page: El) -> El {
+pub(super) fn leaves(page: El) -> El {
     col()
         .key("destination-page")
         .w_full()
@@ -49,7 +51,10 @@ fn leaves(page: El) -> El {
 }
 
 fn switch_project(s: &mut LiveApp) {
-    intents::frame(s, systemprompt_ui_views::frame::FrameIntent::OpenProjectSwitcher);
+    intents::frame(
+        s,
+        systemprompt_ui_views::frame::FrameIntent::OpenProjectSwitcher,
+    );
 }
 
 fn strings_instance(name: &InstanceName) -> String {
@@ -63,7 +68,7 @@ fn app_menu(s: &mut LiveApp) -> &mut bool {
     &mut s.app_menu
 }
 
-fn account_menu(s: &mut LiveApp) -> &mut bool {
+pub(super) fn account_menu(s: &mut LiveApp) -> &mut bool {
     &mut s.account_menu
 }
 
@@ -76,6 +81,12 @@ pub(super) fn tabbed(
 ) -> FrameParts {
     let home = app.page == Page::Home;
     let entries = app.tab_entries(shell.project);
+    let bar_model = super::menubar::model(
+        app,
+        shell.destinations,
+        shell.status.offers(),
+        Platform::Other,
+    );
     let strip = TabStrip {
         tabs: &entries,
         selected: app.current(),
@@ -86,8 +97,12 @@ pub(super) fn tabbed(
         status: shell.status,
         signed_in: shell.signed_in,
         session_menu: Some(super::session_menu::menu_lens(app)),
+        app_menu: AppMenuExtras {
+            reopen_closed: app.can_reopen_tab(),
+        },
+        menu_bar: super::menubar::strip(app, &bar_model, size),
     };
-    let bar = tab_strip(t, &strip, size, intents::frame, layer);
+    let (bar, side) = super::layout::caption(app, t, &strip, size, layer);
     let mut parts = if app.settings_open() {
         let page = settings::page(app, t, size, shell.reduced_motion);
         let mut parts = FrameParts::tabbed(bar, page);
@@ -168,10 +183,16 @@ pub(super) fn tabbed(
         parts
     };
     parts.selected_tab = app.current().cloned();
+    parts.side = side;
     parts
 }
 
-fn reading(app: &LiveApp, t: &'static Tokens, size: SizeClass, shell: &Shell<'_>) -> (El, Option<El>) {
+pub(super) fn reading(
+    app: &LiveApp,
+    t: &'static Tokens,
+    size: SizeClass,
+    shell: &Shell<'_>,
+) -> (El, Option<El>) {
     // Why: a changed file's diff stands in for the conversation, under the
     // same header and tab strip, until Back.
     if let Some(page) = super::edits::view::page(app, t, size) {
@@ -181,12 +202,26 @@ fn reading(app: &LiveApp, t: &'static Tokens, size: SizeClass, shell: &Shell<'_>
     chips.model = app.model_name().map(str::to_owned);
     chips.picking_model = app.picker.kind() == Some(PickerKind::Model);
     if app.open.is_some() {
-        let docked = composer_with(t, &chips, C_HOST, size, Placement::Docked, &app.composer_extras());
+        let docked = composer_with(
+            t,
+            &chips,
+            C_HOST,
+            size,
+            Placement::Docked,
+            &app.composer_extras(),
+        );
         let stacked = with_composer(dock(t, &app.dock, size, D_HOST, false), docked);
         let stacked = super::edits::view::with_strip(app, t, size, stacked);
         return (transcript(t, &app.transcript, T_HOST, size), Some(stacked));
     }
-    let centred = composer_with(t, &chips, C_HOST, size, Placement::Centred, &app.composer_extras());
+    let centred = composer_with(
+        t,
+        &chips,
+        C_HOST,
+        size,
+        Placement::Centred,
+        &app.composer_extras(),
+    );
     // Why: the empty page names where a send would go: the project, and the
     // instance in the foot line; the wash behind it stills under reduced
     // motion and while a run starts.
@@ -198,23 +233,20 @@ fn reading(app: &LiveApp, t: &'static Tokens, size: SizeClass, shell: &Shell<'_>
         switch_project: Some(switch_project),
         ..EmptyParts::default()
     };
-    (empty_session_with(t, &[], centred, size, intents::composer, &parts), None)
-}
-
-fn header(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> Option<El> {
-    app.open.as_ref().map(|o| {
-        let state = o.header();
-        let head = HeaderParts {
-            state: &state,
-            session: &o.id,
-        };
-        session_header(t, &head, size, intents::frame)
-    })
+    (
+        empty_session_with(t, &[], centred, size, intents::composer, &parts),
+        None,
+    )
 }
 
 // Why: under the tab strip the header also carries the todo progress and
 // the session menu, its popup in the window's layer.
-fn extended_header(app: &LiveApp, t: &'static Tokens, size: SizeClass, layer: &mut Vec<El>) -> Option<El> {
+fn extended_header(
+    app: &LiveApp,
+    t: &'static Tokens,
+    size: SizeClass,
+    layer: &mut Vec<El>,
+) -> Option<El> {
     let o = app.open.as_ref()?;
     let state = o.header();
     let head = HeaderParts {
@@ -226,57 +258,12 @@ fn extended_header(app: &LiveApp, t: &'static Tokens, size: SizeClass, layer: &m
         todos: &todos,
         menu: Some(super::session_menu::menu_lens(app)),
     };
-    Some(session_header_with(t, &head, extras, size, intents::frame, layer))
-}
-
-// Why: a phone-narrow window keeps the title bar (the session header in it)
-// and the sidebar as a drawer, with search in the sidebar.
-pub(super) fn drawer_parts(app: &LiveApp, t: &'static Tokens, size: SizeClass, shell: Shell<'_>) -> FrameParts {
-    let open = app.drawer.is_open();
-    let (main, docked) = if app.settings_open() {
-        (settings::page(app, t, size, shell.reduced_motion), None)
-    } else if let Some((page, _)) = drive::page(app, t, size) {
-        (leaves(page), None)
-    } else if let Some(page) = governance::page(app, t, size) {
-        (leaves(page), None)
-    } else if let Some((page, _)) = brain::page(app, t, size) {
-        (leaves(page), None)
-    } else if let Some(page) = notifications::page(app, t, size) {
-        (leaves(page), None)
-    } else {
-        reading(app, t, size, &shell)
-    };
-    let project = shell.project.zip(app.project.as_deref());
-    let bar = TitleBarModel::new(open, project, usize::from(project.is_some()), !shell.signed_in);
-    let side = SidebarParts {
-        destinations: shell.destinations,
-        search: Some(shell.search),
-        filter: None,
-        status: shell.status,
-        signed_in: shell.signed_in,
-        open,
-        failed: app.list_failed.as_deref(),
-    };
-    // Why: the foot's instance control is the account menu's trigger; its
-    // popup goes to the frame's layer, over the drawer.
-    let menu = AccountMenu {
-        open: app.account_menu,
-        access: account_menu,
-    };
-    let extras = ListExtras {
-        account_menu: Some(menu),
-        ..ListExtras::default()
-    };
-    let mut layer = Vec::new();
-    let rows = app.sidebar_rows();
-    let drawn = sidebar_layered(t, &rows, side, &extras, size, intents::frame, &mut layer);
-    let mut parts = FrameParts::new(
-        titlebar(t, &bar, &shell.status, header(app, t, size), size, intents::frame),
-        drawn,
-        main,
-    );
-    parts.composer = docked;
-    parts.inspector = super::inspector::content(app, t, size);
-    parts.layer = layer;
-    parts
+    Some(session_header_with(
+        t,
+        &head,
+        extras,
+        size,
+        intents::frame,
+        layer,
+    ))
 }

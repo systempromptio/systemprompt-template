@@ -29,7 +29,10 @@ pub fn drive_bindings() -> Vec<Binding<DriveIntent>> {
         palette(DriveIntent::Resolve, "Resolve this sync conflict"),
         chord(DriveIntent::OpenInBrowser, "Mod+Alt+O"),
         palette(DriveIntent::AskForAccess, "Ask for access to the Drive"),
-        palette(DriveIntent::ChooseSyncFolder, "Choose the Drive's sync folder"),
+        palette(
+            DriveIntent::ChooseSyncFolder,
+            "Choose the Drive's sync folder",
+        ),
         palette(DriveIntent::StopSync, "Stop syncing the Drive"),
         chord(DriveIntent::ReplyTo, "Mod+Alt+R"),
         palette(DriveIntent::ReplyTo, "Reply to this thread"),

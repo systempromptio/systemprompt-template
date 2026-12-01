@@ -89,12 +89,18 @@ pub fn keys_of(line: &str) -> Vec<KeyEvent> {
         },
     };
     if let Some(text) = command.text {
-        return text.chars().map(|c| press(Key::Text(c.to_string()))).collect();
+        return text
+            .chars()
+            .map(|c| press(Key::Text(c.to_string())))
+            .collect();
     }
     if let Some(spec) = command.chord {
         return chord_event(&spec).map_or_else(
             || {
-                tracing::warn!(line, "a drive chord names a key or modifier this driver does not know");
+                tracing::warn!(
+                    line,
+                    "a drive chord names a key or modifier this driver does not know"
+                );
                 Vec::new()
             },
             |event| vec![event],
@@ -118,7 +124,13 @@ mod tests {
         let typed = keys_of(r#"{"text": "hi"}"#);
         assert_eq!(typed.len(), 2);
         assert!(matches!(&typed[0].key, Key::Text(t) if t == "h"));
-        assert!(matches!(keys_of(r#"{"key": "Enter"}"#)[..], [KeyEvent { key: Key::Enter, .. }]));
+        assert!(matches!(
+            keys_of(r#"{"key": "Enter"}"#)[..],
+            [KeyEvent {
+                key: Key::Enter,
+                ..
+            }]
+        ));
         assert!(keys_of(r#"{"key": "Hyper"}"#).is_empty());
         assert!(keys_of("not json").is_empty());
     }
@@ -126,7 +138,13 @@ mod tests {
     #[test]
     fn a_chord_holds_the_platform_shortcut_key() {
         let keys = keys_of(r#"{"chord": "Mod+K"}"#);
-        let [KeyEvent { key: Key::Text(typed), mods }] = &keys[..] else {
+        let [
+            KeyEvent {
+                key: Key::Text(typed),
+                mods,
+            },
+        ] = &keys[..]
+        else {
             panic!("one key event, not {}", keys.len());
         };
         assert_eq!(typed, "k");

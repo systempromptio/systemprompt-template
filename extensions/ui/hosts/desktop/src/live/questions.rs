@@ -71,7 +71,8 @@ impl LiveApp {
             return;
         }
         self.docked.remove(call);
-        // Why: discard-ok: a question leaves the dock whole; only an approval comes back.
+        // Why: discard-ok: a question leaves the dock whole; only an approval comes
+        // back.
         let _left = self.dock.confirm(call);
     }
 
@@ -80,7 +81,8 @@ impl LiveApp {
         if self.answering.contains(call) || !self.docked.remove(call) {
             return;
         }
-        // Why: discard-ok: a question leaves the dock whole; only an approval comes back.
+        // Why: discard-ok: a question leaves the dock whole; only an approval comes
+        // back.
         let _left = self.dock.confirm(call);
     }
 }

@@ -45,7 +45,10 @@ pub(crate) fn tour_live(cli: &Cli) -> Result<(), String> {
         eprintln!("ui-tour live: FAIL {violation}");
     }
     if !broken.is_empty() {
-        eprintln!("ui-tour live: {} violations of the native bar", broken.len());
+        eprintln!(
+            "ui-tour live: {} violations of the native bar",
+            broken.len()
+        );
         std::process::exit(1);
     }
     println!(

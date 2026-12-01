@@ -10,19 +10,24 @@ use systemprompt_ui_views::components::theme::rune::{self, App, AppIcon, MenuIte
 
 use super::Identity;
 
-// Why: Started from its bundle, the Dock shows the bundle's compiled icon, which
-// keeps the system's dark and tinted styles; a bare binary (a dev build)
+// Why: Started from its bundle, the Dock shows the bundle's compiled icon,
+// which keeps the system's dark and tinted styles; a bare binary (a dev build)
 // shows the embedded one.
 pub(super) fn icon_resource() {
-    let bundled = std::env::current_exe()
-        .is_ok_and(|exe| exe.components().any(|part| part.as_os_str().to_string_lossy().ends_with(".app")));
+    let bundled = std::env::current_exe().is_ok_and(|exe| {
+        exe.components()
+            .any(|part| part.as_os_str().to_string_lossy().ends_with(".app"))
+    });
     if bundled && let Err(error) = rune::set_app_icon_choice(AppIcon::Bundle) {
         tracing::warn!(%error, "the bundle's icon was not handed back to the Dock");
     }
 }
 
 pub(super) fn before_window(identity: &Identity) {
-    tracing::debug!(scheme = identity.scheme(), "the bundle declares the URL scheme");
+    tracing::debug!(
+        scheme = identity.scheme(),
+        "the bundle declares the URL scheme"
+    );
 }
 
 // Why: The traffic lights over a full-size content view, and the standard menu

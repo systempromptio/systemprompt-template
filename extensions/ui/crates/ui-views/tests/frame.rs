@@ -6,6 +6,8 @@ mod frame_destinations;
 mod frame_edits;
 mod frame_frame;
 mod frame_header;
+mod frame_menubar;
+mod frame_menubar_strip;
 mod frame_offers;
 mod frame_side_tabs;
 mod frame_sidebar;

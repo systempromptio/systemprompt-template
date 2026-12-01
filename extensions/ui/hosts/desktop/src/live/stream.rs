@@ -40,7 +40,12 @@ impl LiveApp {
             .iter()
             .filter(|c| matches!(c, Change::PartDelta { .. }))
             .count();
-        tracing::debug!(changes = changes.len(), deltas, ?effect, "store changes reach the open session");
+        tracing::debug!(
+            changes = changes.len(),
+            deltas,
+            ?effect,
+            "store changes reach the open session"
+        );
         self.settle(effect);
         self.follow_changes();
     }

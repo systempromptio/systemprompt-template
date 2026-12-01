@@ -13,7 +13,9 @@ use systemprompt_ui_views::settings::{CatalogSource, SaveState, SettingsIntent, 
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::settings::apply;
-use super::super::settings_agents::{AGENT_KEY, CatalogEffect, CatalogEvent, CatalogFailure, held_catalog};
+use super::super::settings_agents::{
+    AGENT_KEY, CatalogEffect, CatalogEvent, CatalogFailure, held_catalog,
+};
 use super::super::{Effect, Event, LiveApp};
 use super::signed_in;
 
@@ -40,19 +42,37 @@ fn skill(name: &str, location: &str) -> Skill {
 fn read(app: &mut LiveApp, chosen: Option<&str>) {
     let agents = [
         agent("build", AgentMode::Primary, Origin::Builtin),
-        agent("reviewer", AgentMode::Primary, Origin::File("/home/a/.config/agents/reviewer.md".into())),
-        agent("explore", AgentMode::Subagent, Origin::File("/work/acme/.agents/explore.md".into())),
+        agent(
+            "reviewer",
+            AgentMode::Primary,
+            Origin::File("/home/a/.config/agents/reviewer.md".into()),
+        ),
+        agent(
+            "explore",
+            AgentMode::Subagent,
+            Origin::File("/work/acme/.agents/explore.md".into()),
+        ),
     ];
     let skills = [skill("release", "/work/acme/.skills/release/SKILL.md")];
     let held = held_catalog(PROJECT.as_ref(), &agents, &skills, chosen);
-    app.on(Event::Catalog(CatalogEvent::Read { project: PROJECT.into(), result: Ok(held) }));
+    app.on(Event::Catalog(CatalogEvent::Read {
+        project: PROJECT.into(),
+        result: Ok(held),
+    }));
 }
 
 fn opened() -> LiveApp {
     let mut app = signed_in();
-    apply(&mut app, SettingsIntent::OpenSection(SettingsSection::Agents));
+    apply(
+        &mut app,
+        SettingsIntent::OpenSection(SettingsSection::Agents),
+    );
     assert_eq!(app.section_load(), Some(PageLoad::Loading));
-    assert!(app.take_effects().iter().any(|e| matches!(e, Effect::Catalog(CatalogEffect::Read { .. }))));
+    assert!(
+        app.take_effects()
+            .iter()
+            .any(|e| matches!(e, Effect::Catalog(CatalogEffect::Read { .. })))
+    );
     read(&mut app, None);
     app
 }
@@ -66,11 +86,25 @@ fn opening_the_section_lists_the_agents_and_skills_with_their_sources() {
     let app = opened();
     let catalog = app.settings_catalog();
     let sources: Vec<CatalogSource> = catalog.agents.iter().map(|a| a.source).collect();
-    assert_eq!(sources, [CatalogSource::BuiltIn, CatalogSource::Instance, CatalogSource::Project]);
-    assert_eq!(catalog.agents[0].description.as_deref(), Some("The build agent"));
+    assert_eq!(
+        sources,
+        [
+            CatalogSource::BuiltIn,
+            CatalogSource::Instance,
+            CatalogSource::Project
+        ]
+    );
+    assert_eq!(
+        catalog.agents[0].description.as_deref(),
+        Some("The build agent")
+    );
     assert!(!catalog.agents[2].primary);
     assert_eq!(catalog.skills[0].source, CatalogSource::Project);
-    assert_eq!(catalog.default_agent, Some(id("build")), "the first leading agent while none is set");
+    assert_eq!(
+        catalog.default_agent,
+        Some(id("build")),
+        "the first leading agent while none is set"
+    );
 }
 
 #[test]
@@ -93,10 +127,18 @@ fn a_chosen_default_is_saved_and_read_again_once_it_lands() {
         [Effect::Catalog(CatalogEffect::SetDefault { name })] if name == "reviewer"
     ));
     read(&mut app, None);
-    assert_eq!(app.settings_catalog().default_agent, Some(id("reviewer")), "a read in flight keeps the choice");
+    assert_eq!(
+        app.settings_catalog().default_agent,
+        Some(id("reviewer")),
+        "a read in flight keeps the choice"
+    );
     app.on(Event::Catalog(CatalogEvent::Written(Ok(()))));
     assert_eq!(app.settings.saves.get(AGENT_KEY), SaveState::Saved);
-    assert!(app.take_effects().iter().any(|e| matches!(e, Effect::Catalog(CatalogEffect::Read { .. }))));
+    assert!(
+        app.take_effects()
+            .iter()
+            .any(|e| matches!(e, Effect::Catalog(CatalogEffect::Read { .. })))
+    );
 }
 
 #[test]
@@ -107,7 +149,12 @@ fn a_refused_save_puts_the_default_back_and_says_why() {
     let failure = CatalogFailure::Unwritten("/home/a/.config/settings.json".to_owned());
     app.on(Event::Catalog(CatalogEvent::Written(Err(failure.clone()))));
     assert_eq!(app.settings_catalog().default_agent, Some(id("build")));
-    assert_eq!(app.settings.saves.get(AGENT_KEY), SaveState::Refused { cause: failure.to_string() });
+    assert_eq!(
+        app.settings.saves.get(AGENT_KEY),
+        SaveState::Refused {
+            cause: failure.to_string()
+        }
+    );
 }
 
 #[test]
@@ -117,7 +164,9 @@ fn a_subagent_is_refused_as_the_default_with_why() {
     assert!(app.take_effects().is_empty());
     assert_eq!(
         app.settings.saves.get(AGENT_KEY),
-        SaveState::Refused { cause: CatalogFailure::NotLeading("explore".to_owned()).to_string() }
+        SaveState::Refused {
+            cause: CatalogFailure::NotLeading("explore".to_owned()).to_string()
+        }
     );
     assert_eq!(app.settings_catalog().default_agent, Some(id("build")));
 }

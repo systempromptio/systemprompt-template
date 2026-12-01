@@ -13,26 +13,32 @@
 use std::path::PathBuf;
 
 use chrono::{DateTime, Utc};
-use systemprompt_drive::{DriveStatus, ListQuery};
 use systemprompt_drive::view::DocumentItem;
-use systemprompt_harness::client::screen::destinations::{DestinationAdmission, ExtensionDestination};
+use systemprompt_drive::{DriveStatus, ListQuery};
+use systemprompt_harness::client::screen::destinations::{
+    DestinationAdmission, ExtensionDestination,
+};
 use systemprompt_harness::client::screen::drive::{
     Browse, CommentThread, DriveFailure, PreviewText, SortKey,
 };
 use systemprompt_identifiers::DocumentId;
-use systemprompt_models::documents::client::{DriveDetail, DriveFolder, DriveListing, DriveRevision};
+use systemprompt_models::documents::client::{
+    DriveDetail, DriveFolder, DriveListing, DriveRevision,
+};
 use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::{El, TextEdit};
 use systemprompt_ui_views::components::theme::rune_kit::glyphs;
-use systemprompt_ui_views::drive::{DriveHost, DrivePage, DriveSort, ReplyBox, drive_page, drive_preview_replying};
+use systemprompt_ui_views::drive::{
+    DriveHost, DrivePage, DriveSort, ReplyBox, drive_page, drive_preview_replying,
+};
 use systemprompt_ui_views::frame::{Destination, SizeClass};
 
+use super::super::{LiveApp, Page};
+use super::drive_folder::FolderState;
 pub use super::drive_folder::{CHOOSE_FOLDER, folder_chosen};
 pub use super::drive_intents::{intent, open};
 pub use super::drive_run::run;
-use super::drive_folder::FolderState;
 use super::drive_threads::{ThreadTarget, ThreadsState};
-use super::super::{LiveApp, Page};
 
 pub const ID: &str = "drive";
 const LABEL: &str = "Drive";
@@ -84,16 +90,28 @@ pub struct PreviewRead {
 #[derive(Debug, Clone)]
 pub enum DriveEvent {
     Folders(Result<Vec<DriveFolder>, DriveProblem>),
-    Documents { generation: u64, result: Result<DriveListing, DriveProblem> },
-    Preview { id: DocumentId, read: Box<PreviewRead> },
+    Documents {
+        generation: u64,
+        result: Result<DriveListing, DriveProblem>,
+    },
+    Preview {
+        id: DocumentId,
+        read: Box<PreviewRead>,
+    },
     Sync(DriveStatus),
     Opened(Result<(), DriveProblem>),
     // Why: the folder dialog's answer: a folder, `None` when the person
     // closed it, or why no dialog could show.
     FolderChosen(Result<Option<PathBuf>, DriveProblem>),
     FolderSet(Result<(), DriveProblem>),
-    Replied { target: ThreadTarget, result: Result<(), DriveProblem> },
-    Resolved { target: ThreadTarget, result: Result<(), DriveProblem> },
+    Replied {
+        target: ThreadTarget,
+        result: Result<(), DriveProblem>,
+    },
+    Resolved {
+        target: ThreadTarget,
+        result: Result<(), DriveProblem>,
+    },
 }
 
 /// The open document as this window holds it.
@@ -221,7 +239,11 @@ fn reply_text(app: &mut LiveApp) -> &mut TextEdit {
     &mut app.drive.threads.reply
 }
 
-const HOST: DriveHost<LiveApp> = DriveHost { read, search, send: intent };
+const HOST: DriveHost<LiveApp> = DriveHost {
+    read,
+    search,
+    send: intent,
+};
 
 // Why: the page, and the open document: in the inspector at Wide, in place
 // of the page (pushed) otherwise.
@@ -231,8 +253,14 @@ pub fn page(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> Option<(El, O
         return None;
     }
     let model = &app.drive.page;
-    let reply = ReplyBox { text: &app.drive.threads.reply, edit: reply_text };
-    let preview = model.preview.as_ref().map(|p| drive_preview_replying(t, p, reply, size, intent));
+    let reply = ReplyBox {
+        text: &app.drive.threads.reply,
+        edit: reply_text,
+    };
+    let preview = model
+        .preview
+        .as_ref()
+        .map(|p| drive_preview_replying(t, p, reply, size, intent));
     match preview {
         Some(preview) if size != SizeClass::Wide => Some((preview, None)),
         preview => Some((drive_page(t, model, &app.drive.search, HOST, size), preview)),

@@ -46,7 +46,9 @@ fn bar<S: 'static>(t: &Tokens, page: &DiffPage, send: Dispatch<S>, size: SizeCla
         .kind(ButtonKind::Ghost)
         .size(ButtonSize::Small)
         .glyph(&glyphs::CHEVRON_LEFT)
-        .view(t, move |state: &mut S| send(state, FrameIntent::CloseChange));
+        .view(t, move |state: &mut S| {
+            send(state, FrameIntent::CloseChange)
+        });
     row()
         .key("diff-bar")
         .w_full()
@@ -154,10 +156,13 @@ fn diff_row<S: 'static>(t: &Tokens, at: &DiffRow, size: SizeClass, send: Dispatc
         DiffRow::Line(line) => line_row(t, line, size),
         DiffRow::Folded { fold, hidden } => {
             let fold = *fold;
-            let open = ButtonProps::new(format!("diff-fold-{fold}"), words::show_unchanged(*hidden))
-                .kind(ButtonKind::Ghost)
-                .size(ButtonSize::Small)
-                .view(t, move |state: &mut S| send(state, FrameIntent::ExpandFold(fold)));
+            let open =
+                ButtonProps::new(format!("diff-fold-{fold}"), words::show_unchanged(*hidden))
+                    .kind(ButtonKind::Ghost)
+                    .size(ButtonSize::Small)
+                    .view(t, move |state: &mut S| {
+                        send(state, FrameIntent::ExpandFold(fold))
+                    });
             band(t).child(open)
         },
         DiffRow::Cut => band(t).child(

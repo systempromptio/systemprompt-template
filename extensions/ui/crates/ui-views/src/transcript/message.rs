@@ -62,9 +62,9 @@ pub fn user<S: 'static>(
                     .max_h(body.line_height * f32::from(fold::FOLD_IN_LINES))
                     .clip_fade(s.none, s.none, s.none, s.lg);
             }
-            bubble = bubble
-                .child(look::fold(t, window))
-                .child(systemprompt_ui_components::motion::still(fold::more(ctx, &fold)));
+            bubble = bubble.child(look::fold(t, window)).child(
+                systemprompt_ui_components::motion::still(fold::more(ctx, &fold)),
+            );
         } else {
             bubble = bubble.child(words);
         }

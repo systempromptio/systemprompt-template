@@ -37,7 +37,10 @@ fn an_empty_field_takes_the_brand_default_and_without_one_asks() {
     assert!(submitted(&mut plain).is_empty());
     assert!(matches!(
         plain.gate.as_ref().map(|g| &g.stage),
-        Some(SignInStage::Instance { problem: Some(_), .. })
+        Some(SignInStage::Instance {
+            problem: Some(_),
+            ..
+        })
     ));
 }
 
@@ -55,13 +58,19 @@ fn an_instance_that_serves_no_harness_is_named_before_any_credential() {
         offer: withheld,
     });
     let stage = app.gate.as_ref().map(|g| g.stage.clone());
-    assert_eq!(stage, Some(SignInStage::Problem(SignInProblem::NoHarnessHost)));
+    assert_eq!(
+        stage,
+        Some(SignInStage::Problem(SignInProblem::NoHarnessHost))
+    );
     gate::apply(&mut app, SignInIntent::OpenBrowser);
     assert!(app.take_effects().is_empty());
     gate::apply(&mut app, SignInIntent::Retry);
     assert!(matches!(
         app.gate.as_ref().map(|g| &g.stage),
-        Some(SignInStage::Instance { checking: false, .. })
+        Some(SignInStage::Instance {
+            checking: false,
+            ..
+        })
     ));
 }
 
@@ -95,7 +104,10 @@ fn with_question(multiple: bool) -> LiveApp {
         questions: vec![asked(&session(4), multiple)],
         status: RunStatus::Busy,
     };
-    app.on(Event::Loaded { id: session(4), result: Ok(loaded) });
+    app.on(Event::Loaded {
+        id: session(4),
+        result: Ok(loaded),
+    });
     app
 }
 
@@ -107,8 +119,13 @@ fn a_single_choice_answers_at_once_and_leaves_the_dock_once_taken() {
     intents::dock(&mut app, DockIntent::Answer(RowRef("call_q".to_owned())));
     let effects = app.take_effects();
     let answers = Some(vec![vec!["next".to_owned()]]);
-    assert!(matches!(&effects[..], [Effect::Answer { call, answers: a, .. }] if call == "call_q" && *a == answers));
-    app.on(Event::Answered { call: "call_q".to_owned(), accepted: true });
+    assert!(
+        matches!(&effects[..], [Effect::Answer { call, answers: a, .. }] if call == "call_q" && *a == answers)
+    );
+    app.on(Event::Answered {
+        call: "call_q".to_owned(),
+        accepted: true,
+    });
     assert!(app.dock.head().is_none());
 }
 
@@ -119,16 +136,28 @@ fn several_choices_and_own_words_go_together() {
     intents::dock(&mut app, DockIntent::ToggleOption(option_ref("call_q", 1)));
     *app.dock.text_mut("call_q") = TextEdit::new("and a hotfix");
     intents::dock(&mut app, DockIntent::Answer(RowRef("call_q".to_owned())));
-    let all = vec![vec!["main".to_owned(), "next".to_owned(), "and a hotfix".to_owned()]];
-    assert!(matches!(&app.take_effects()[..], [Effect::Answer { answers: Some(a), .. }] if *a == all));
+    let all = vec![vec![
+        "main".to_owned(),
+        "next".to_owned(),
+        "and a hotfix".to_owned(),
+    ]];
+    assert!(
+        matches!(&app.take_effects()[..], [Effect::Answer { answers: Some(a), .. }] if *a == all)
+    );
 }
 
 #[test]
 fn a_dismissed_question_tells_the_engine_and_a_lapsed_one_says_why() {
     let mut app = with_question(false);
     intents::dock(&mut app, DockIntent::Dismiss(RowRef("call_q".to_owned())));
-    assert!(matches!(&app.take_effects()[..], [Effect::Answer { answers: None, .. }]));
-    app.on(Event::Answered { call: "call_q".to_owned(), accepted: false });
+    assert!(matches!(
+        &app.take_effects()[..],
+        [Effect::Answer { answers: None, .. }]
+    ));
+    app.on(Event::Answered {
+        call: "call_q".to_owned(),
+        accepted: false,
+    });
     assert!(matches!(app.dock.head(), Some(DockRequest::Question(q)) if !q.phase.in_flight()));
 }
 
@@ -148,13 +177,21 @@ fn a_question_answered_elsewhere_leaves_the_dock() {
 fn only_destinations_the_instance_does_not_admit_are_listed_disabled() {
     let mut app = signed_in();
     // Why: Settings is listed for a signed-in person and works.
-    let ids = |app: &LiveApp| -> Vec<String> { app.destinations().into_iter().map(|d| d.id).collect() };
+    let ids =
+        |app: &LiveApp| -> Vec<String> { app.destinations().into_iter().map(|d| d.id).collect() };
     assert_eq!(ids(&app), ["settings"]);
     app.on(Event::Enabled(Some(vec!["drive".to_owned()])));
     let listed = app.destinations();
-    assert_eq!(ids(&app), ["brain", "governance", "drive", "notifications", "settings"]);
+    assert_eq!(
+        ids(&app),
+        ["brain", "governance", "drive", "notifications", "settings"]
+    );
     let working = |id: &str| id == "drive" || id == "settings";
-    assert!(listed.iter().all(|d| d.unavailable.is_some() != working(&d.id)));
+    assert!(
+        listed
+            .iter()
+            .all(|d| d.unavailable.is_some() != working(&d.id))
+    );
     app.on(Event::Enabled(None));
     let drive = DestinationsModel::from_fn(|d| match d {
         ExtensionDestination::Drive => {

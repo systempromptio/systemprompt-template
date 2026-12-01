@@ -122,7 +122,8 @@ pub const MENU_DELETE: &str = "Delete";
 pub const MENU_CLOSE: &str = "Close";
 pub const MENU_CLOSE_OTHERS: &str = "Close others";
 pub const CANCEL: &str = "Cancel";
-pub const DELETE_SESSION_BODY: &str = "Its messages are deleted from this device. This cannot be undone.";
+pub const DELETE_SESSION_BODY: &str =
+    "Its messages are deleted from this device. This cannot be undone.";
 
 #[must_use]
 pub const fn day(bucket: DayBucket) -> &'static str {
@@ -270,7 +271,7 @@ pub fn tokens(n: u64) -> String {
     let digits = n.to_string();
     let mut grouped = String::new();
     for (i, c) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i) % 3 == 0 {
+        if i > 0 && (digits.len() - i).is_multiple_of(3) {
             grouped.push(',');
         }
         grouped.push(c);

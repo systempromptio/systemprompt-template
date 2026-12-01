@@ -9,22 +9,26 @@
 
 pub mod brain;
 pub mod brain_intents;
+pub mod brain_rows;
 pub mod drive;
 pub mod drive_folder;
 pub mod drive_intents;
 pub mod drive_model;
+pub mod drive_preview;
 pub mod drive_run;
 pub mod drive_threads;
 pub mod governance;
 pub mod governance_intents;
+pub mod governance_line;
 pub mod notice_intents;
+pub mod notice_rows;
 pub mod notifications;
 
 use systemprompt_harness::client::screen::destinations::{
     DestinationAdmission, DestinationsModel, ExtensionDestination, NotAdmittedReason,
 };
-use systemprompt_ui_views::components::glyphs as kit_glyphs;
 use systemprompt_ui_views::brain::brain_bindings;
+use systemprompt_ui_views::components::glyphs as kit_glyphs;
 use systemprompt_ui_views::components::theme::rune::{Icon, Key, KeyEvent};
 use systemprompt_ui_views::components::theme::rune_kit::glyphs;
 use systemprompt_ui_views::drive::drive_bindings;

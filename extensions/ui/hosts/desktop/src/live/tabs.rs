@@ -1,7 +1,8 @@
 //! The open tabs and the page the window shows. A session opened from
 //! Home, from a link or by a send gets a tab; closing the open tab moves to
 //! its neighbour, or Home when it was the last. A new session has no tab
-//! until its first send starts it. Core's route has no Home, so the page is
+//! until its first send starts it. A closed tab is kept (`closed_tabs`) so
+//! it can be reopened. Core's route has no Home, so the page is
 //! the host's.
 
 use systemprompt_engine::run::RunStatus;
@@ -32,6 +33,7 @@ impl LiveApp {
             return;
         };
         self.tabs.remove(at);
+        self.closed_tabs.push(id.clone());
         if self.current() != Some(id) {
             return;
         }
@@ -55,6 +57,10 @@ impl LiveApp {
     pub(super) fn close_other_tabs(&mut self, id: &SessionId) {
         if !self.tabs.contains(id) {
             return;
+        }
+        let closed: Vec<SessionId> = self.tabs.iter().filter(|t| *t != id).cloned().collect();
+        for other in closed {
+            self.closed_tabs.push(other);
         }
         self.tabs.retain(|t| t == id);
         if self.current() != Some(id) || self.page != Page::Session {

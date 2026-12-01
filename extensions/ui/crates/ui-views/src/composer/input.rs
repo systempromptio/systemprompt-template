@@ -33,11 +33,15 @@ fn on_key<S: 'static>(host: ComposerHost<S>, state: &mut S, ev: &KeyEvent, tx: &
             ComposerIntent::EditLast
         },
         Key::Escape if composer.is_streaming() => ComposerIntent::Stop,
-        Key::Text(ref typed) if ev.mods.cmd && typed.eq_ignore_ascii_case("u") && host.offers.attach => {
+        Key::Text(ref typed)
+            if ev.mods.cmd && typed.eq_ignore_ascii_case("u") && host.offers.attach =>
+        {
             ComposerIntent::Attach
         },
         // Why: the field pastes the text itself; the host takes an image.
-        Key::Text(ref typed) if ev.mods.cmd && typed.eq_ignore_ascii_case("v") && host.offers.attach => {
+        Key::Text(ref typed)
+            if ev.mods.cmd && typed.eq_ignore_ascii_case("v") && host.offers.attach =>
+        {
             (host.send)(state, ComposerIntent::PasteImage);
             return false;
         },

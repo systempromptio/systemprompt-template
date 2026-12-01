@@ -8,7 +8,10 @@ pub(super) fn install_crypto_provider() {
     if rustls::crypto::CryptoProvider::get_default().is_some() {
         return;
     }
-    if rustls::crypto::ring::default_provider().install_default().is_err() {
+    if rustls::crypto::ring::default_provider()
+        .install_default()
+        .is_err()
+    {
         tracing::debug!("rustls crypto provider was installed concurrently");
     }
 }

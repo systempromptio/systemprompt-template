@@ -40,8 +40,8 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 use systemprompt_engine::store::{IdError, SessionId};
-use systemprompt_harness_brand::Channel;
 use systemprompt_harness::extension::ExtensionId;
+use systemprompt_harness_brand::Channel;
 use url::Url;
 
 pub const MAX_PROMPT_CHARS: usize = 4_000;
@@ -275,6 +275,9 @@ pub fn parse_args(
     }
     Ok(request)
 }
+#[cfg(test)]
+#[path = "deeplink_prompt_tests.rs"]
+mod prompt_tests;
 #[cfg(test)]
 #[path = "deeplink_tests.rs"]
 mod tests;

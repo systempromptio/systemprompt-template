@@ -36,7 +36,12 @@ fn the_frame_s_sign_out_ends_the_session_of_the_active_account() {
 fn a_sign_out_that_failed_says_why_and_keeps_the_window() {
     let mut app = signed_in();
     app.tabs.push(session(1));
-    app.on(Event::SignedOut(Err("the credential store is locked".to_owned())));
-    assert_eq!(app.settings.failure.as_deref(), Some("the credential store is locked"));
+    app.on(Event::SignedOut(Err(
+        "the credential store is locked".to_owned()
+    )));
+    assert_eq!(
+        app.settings.failure.as_deref(),
+        Some("the credential store is locked")
+    );
     assert_eq!(app.tabs, vec![session(1)]);
 }

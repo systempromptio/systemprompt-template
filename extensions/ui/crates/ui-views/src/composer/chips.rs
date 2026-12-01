@@ -10,9 +10,9 @@ use systemprompt_ui_components::typography::TextRole;
 use super::held::{Refusal, attachment_words};
 use super::state::attachment_name;
 use super::{ComposerIntent, ComposerState, Dispatch, strings};
-use systemprompt_ui_components::feedback::Tone;
 use crate::look;
 use crate::transcript::RowRef;
+use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::size_class::SizeClass;
 
 // Why: `words` is the file's kind and size, or why it was refused, in one

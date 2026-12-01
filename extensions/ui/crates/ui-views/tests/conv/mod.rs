@@ -390,10 +390,12 @@ pub fn assert_still(rt: &Runtime<SessionHost>) {
         .elements()
         .into_iter()
         // Why: a skeleton's sheen is its loop, meant to move from the start.
-        .filter(|e| e.moving && e.loop_phase.is_none() && !e.path.contains("/sheen")
+        .filter(|e| {
+            e.moving && e.loop_phase.is_none() && !e.path.contains("/sheen")
             // The ambient wash of the splash and the empty session drifts
             // by design (05-native-feel section 4).
-            && !e.path.contains("ambient-wash"))
+            && !e.path.contains("ambient-wash")
+        })
         .map(|e| e.path)
         .collect();
     assert!(moving.is_empty(), "moving on the first frame: {moving:?}");

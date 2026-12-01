@@ -195,8 +195,13 @@ fn ready<S: 'static>(
     }
     if let Some(cause) = &page.invalid_search {
         list.push(
-            muted_line(t, "brain-search-invalid", &strings::invalid_search(cause), size)
-                .live_region(LiveRegion::Polite),
+            muted_line(
+                t,
+                "brain-search-invalid",
+                &strings::invalid_search(cause),
+                size,
+            )
+            .live_region(LiveRegion::Polite),
         );
     }
     list.push(facts(t, page, size, send));

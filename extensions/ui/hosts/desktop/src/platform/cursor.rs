@@ -49,8 +49,16 @@ fn theme_has_arrow(dirs: &[PathBuf], theme: &str, depth: usize) -> bool {
     if depth > MAX_DEPTH {
         return false;
     }
-    let roots: Vec<PathBuf> = dirs.iter().map(|d| d.join(theme)).filter(|d| d.is_dir()).collect();
-    if roots.iter().any(|root| ARROWS.iter().any(|arrow| root.join("cursors").join(arrow).exists())) {
+    let roots: Vec<PathBuf> = dirs
+        .iter()
+        .map(|d| d.join(theme))
+        .filter(|d| d.is_dir())
+        .collect();
+    if roots.iter().any(|root| {
+        ARROWS
+            .iter()
+            .any(|arrow| root.join("cursors").join(arrow).exists())
+    }) {
         return true;
     }
     roots
@@ -63,7 +71,9 @@ fn theme_has_arrow(dirs: &[PathBuf], theme: &str, depth: usize) -> bool {
 pub(super) fn theme_found() -> bool {
     let env = |key: &str| std::env::var(key).ok();
     let dirs = search_path(&env);
-    let theme = env("XCURSOR_THEME").filter(|t| !t.is_empty()).unwrap_or_else(|| "default".to_owned());
+    let theme = env("XCURSOR_THEME")
+        .filter(|t| !t.is_empty())
+        .unwrap_or_else(|| "default".to_owned());
     theme_has_arrow(&dirs, &theme, 0)
 }
 
@@ -78,7 +88,9 @@ pub(super) fn report() {
              (adwaita-icon-theme) or set XCURSOR_THEME"
         );
     } else {
-        tracing::info!("no XCursor theme is installed; the X server's core cursors draw the pointer");
+        tracing::info!(
+            "no XCursor theme is installed; the X server's core cursors draw the pointer"
+        );
     }
 }
 
@@ -89,7 +101,10 @@ mod tests {
     #[test]
     fn xcursor_path_overrides_every_other_directory() {
         let env = |key: &str| (key == "XCURSOR_PATH").then(|| "/a:/b".to_owned());
-        assert_eq!(search_path(&env), [PathBuf::from("/a"), PathBuf::from("/b")]);
+        assert_eq!(
+            search_path(&env),
+            [PathBuf::from("/a"), PathBuf::from("/b")]
+        );
     }
 
     #[test]
@@ -99,7 +114,8 @@ mod tests {
         let real = root.join("Real/cursors");
         std::fs::create_dir_all(&default).expect("default theme dir");
         std::fs::create_dir_all(&real).expect("real theme dir");
-        std::fs::write(default.join("index.theme"), "[Icon Theme]\nInherits=Real\n").expect("index");
+        std::fs::write(default.join("index.theme"), "[Icon Theme]\nInherits=Real\n")
+            .expect("index");
         assert!(!theme_has_arrow(std::slice::from_ref(&root), "default", 0));
         std::fs::write(real.join("left_ptr"), b"").expect("arrow");
         assert!(theme_has_arrow(std::slice::from_ref(&root), "default", 0));

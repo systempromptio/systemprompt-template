@@ -93,15 +93,17 @@ pub fn session_header_with<S: 'static>(
     if let Some(menu) = extras.menu {
         let key = MenuPlace::Header.key(parts.session);
         let trigger = menu_trigger(t, &key, menu, size, false);
-        line = line.child(el().key("header-gap").grow(1.0)).child(session_menu_at(
-            t,
-            (MenuPlace::Header, parts.session),
-            trigger,
-            Vec::new(),
-            menu,
-            send,
-            layer,
-        ));
+        line = line
+            .child(el().key("header-gap").grow(1.0))
+            .child(session_menu_at(
+                t,
+                (MenuPlace::Header, parts.session),
+                trigger,
+                Vec::new(),
+                menu,
+                send,
+                layer,
+            ));
     }
     line
 }

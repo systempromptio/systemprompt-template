@@ -10,10 +10,8 @@ use systemprompt_ui_views::settings::{SaveState, ServerState, SettingsCatalog, S
 use crate::settings_host::{SettingsApp, view};
 use crate::views_support::{BRAND, COMPACT, REGULAR, assert_state, assert_still, find, has, run};
 
-const SIZES: [(SizeClass, (f32, f32)); 2] = [
-    (SizeClass::Compact, COMPACT),
-    (SizeClass::Regular, REGULAR),
-];
+const SIZES: [(SizeClass, (f32, f32)); 2] =
+    [(SizeClass::Compact, COMPACT), (SizeClass::Regular, REGULAR)];
 
 fn opened(size: SizeClass, section: SettingsSection) -> SettingsApp {
     let mut app = SettingsApp::new(BRAND, false, size);
@@ -30,18 +28,27 @@ fn every_server_reads_its_name_source_and_state() {
         assert_eq!(find(&rt, "servers").role, "list");
         let docs = find(&rt, "server-docs");
         assert_eq!(docs.role, "listitem");
-        assert_eq!(docs.label.as_deref(), Some("docs, Instance, Connected, 4 tools"));
+        assert_eq!(
+            docs.label.as_deref(),
+            Some("docs, Instance, Connected, 4 tools")
+        );
         assert_eq!(
             find(&rt, "server-tickets").label.as_deref(),
             Some("tickets, Instance, Needs sign-in")
         );
         assert_eq!(
             find(&rt, "server-local").label.as_deref(),
-            Some("local, Project, Failed: the command npx was not found")
+            Some("local, Project, Could not start: the command npx was not found")
         );
-        assert!(has(&rt, "server-local-cause"), "a failure says its cause on one line");
+        assert!(
+            has(&rt, "server-local-cause"),
+            "a failure says its cause on one line"
+        );
         assert!(!has(&rt, "server-docs-cause"));
-        assert_eq!(find(&rt, "server-search-state").label.as_deref(), Some("Connecting"));
+        assert_eq!(
+            find(&rt, "server-search-state").label.as_deref(),
+            Some("Connecting")
+        );
     }
 }
 
@@ -78,7 +85,10 @@ fn the_leading_agents_are_a_choice_of_the_default_with_subagents_and_skills_belo
         assert_eq!(find(&rt, "agents").role, "radiogroup");
         let build = find(&rt, "agent-build");
         assert_eq!(build.role, "radio");
-        assert_eq!(build.label.as_deref(), Some("build, Built in, The build agent"));
+        assert_eq!(
+            build.label.as_deref(),
+            Some("build, Built in, The build agent")
+        );
         assert_eq!(find(&rt, "agent-reviewer").role, "radio");
         assert_eq!(find(&rt, "subagents").role, "list");
         assert_eq!(find(&rt, "agent-explore").role, "listitem");

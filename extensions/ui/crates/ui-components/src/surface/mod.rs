@@ -197,7 +197,7 @@ pub fn material(t: &Tokens, el: El, kind: Material) -> El {
             } else {
                 el.fill(fill(t, Elevation::Flat))
             }
-        }
+        },
         Material::Flyout | Material::Dialog => {
             let k = &t.kit;
             let base = fill(t, Elevation::Overlay);
@@ -211,7 +211,7 @@ pub fn material(t: &Tokens, el: El, kind: Material) -> El {
                 .continuous_corners()
                 .border(crate::layout::edge(t), k.c.border_base);
             k.elevate(edged, Elevation::Overlay.shadows(k))
-        }
+        },
     }
 }
 

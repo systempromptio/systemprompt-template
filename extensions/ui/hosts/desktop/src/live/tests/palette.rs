@@ -65,7 +65,10 @@ fn an_admitted_destination_is_listed_with_its_chord() {
     let id = format!("OpenDestination:{}", notifications::ID);
     let entries = palette::entries(&app, FrameOffers::ALL, &app.destinations());
     let inbox = entries.iter().find(|e| e.id == id);
-    assert!(inbox.is_some_and(|e| e.unavailable.is_none() && e.keybind.is_some()), "{entries:?}");
+    assert!(
+        inbox.is_some_and(|e| e.unavailable.is_none() && e.keybind.is_some()),
+        "{entries:?}"
+    );
 }
 
 #[test]

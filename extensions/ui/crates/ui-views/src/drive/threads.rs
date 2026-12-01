@@ -73,7 +73,11 @@ fn comment_row(t: &Tokens, line: &CommentLine, size: SizeClass) -> El {
     col()
         .key(format!("comment-{}", line.id.as_str()))
         .role("listitem")
-        .label(strings::comment_label(&line.author, &line.body, &line.when.absolute))
+        .label(strings::comment_label(
+            &line.author,
+            &line.body,
+            &line.when.absolute,
+        ))
         .w_full()
         .gap(t.layout.space.xxs)
         .child(
@@ -81,14 +85,22 @@ fn comment_row(t: &Tokens, line: &CommentLine, size: SizeClass) -> El {
                 .truncate()
                 .a11y_hidden(),
         )
-        .child(typography::body(t, size, line.body.clone()).wrap().a11y_hidden())
+        .child(
+            typography::body(t, size, line.body.clone())
+                .wrap()
+                .a11y_hidden(),
+        )
 }
 
 fn refusal_notice(t: &Tokens, key: String, act: &ThreadAct, size: SizeClass) -> Option<El> {
     let ThreadAct::Refused { cause } = act else {
         return None;
     };
-    Some(InlineNotice::new(key, explain(cause, strings::NEXT_THREAD)).size_class(size).build(t))
+    Some(
+        InlineNotice::new(key, explain(cause, strings::NEXT_THREAD))
+            .size_class(size)
+            .build(t),
+    )
 }
 
 fn reply_field<S: 'static>(
@@ -112,9 +124,34 @@ fn reply_field<S: 'static>(
         .w_full();
     let buttons = row()
         .gap(s.xs)
-        .child(thread_button(t, (format!("reply-send-{id}"), strings::SEND_REPLY, ButtonKind::Primary), sending, size, (send, DriveIntent::SendReply)))
-        .child(thread_button(t, (format!("reply-cancel-{id}"), strings::CANCEL_REPLY, ButtonKind::Ghost), false, size, (send, DriveIntent::CancelReply)));
-    col().key(format!("reply-{id}")).w_full().gap(s.xs).child(field).child(buttons)
+        .child(thread_button(
+            t,
+            (
+                format!("reply-send-{id}"),
+                strings::SEND_REPLY,
+                ButtonKind::Primary,
+            ),
+            sending,
+            size,
+            (send, DriveIntent::SendReply),
+        ))
+        .child(thread_button(
+            t,
+            (
+                format!("reply-cancel-{id}"),
+                strings::CANCEL_REPLY,
+                ButtonKind::Ghost,
+            ),
+            false,
+            size,
+            (send, DriveIntent::CancelReply),
+        ));
+    col()
+        .key(format!("reply-{id}"))
+        .w_full()
+        .gap(s.xs)
+        .child(field)
+        .child(buttons)
 }
 
 fn thread<S: 'static>(
@@ -145,15 +182,43 @@ fn thread<S: 'static>(
     }
     let mut actions = row().key(format!("thread-acts-{id}")).gap(s.xs);
     if reply.is_some() && !thread.replying {
-        actions = actions.child(thread_button(t, (format!("thread-reply-{id}"), strings::REPLY, ButtonKind::Secondary), false, size, (send, DriveIntent::ReplyTo(thread.id.clone()))));
+        actions = actions.child(thread_button(
+            t,
+            (
+                format!("thread-reply-{id}"),
+                strings::REPLY,
+                ButtonKind::Secondary,
+            ),
+            false,
+            size,
+            (send, DriveIntent::ReplyTo(thread.id.clone())),
+        ));
     }
     let resolving = thread.resolve == ThreadAct::Sending;
-    actions = actions.child(thread_button(t, (format!("thread-resolve-{id}"), strings::RESOLVE_THREAD, ButtonKind::Secondary), resolving, size, (send, DriveIntent::ResolveThread(thread.id.clone()))));
+    actions = actions.child(thread_button(
+        t,
+        (
+            format!("thread-resolve-{id}"),
+            strings::RESOLVE_THREAD,
+            ButtonKind::Secondary,
+        ),
+        resolving,
+        size,
+        (send, DriveIntent::ResolveThread(thread.id.clone())),
+    ));
     group = group.child(actions);
     if let Some(reply) = reply.filter(|_| thread.replying) {
         group = group.child(reply_field(t, thread, reply, size, send));
     }
-    let notices = [refusal_notice(t, format!("thread-reply-failed-{id}"), &thread.reply, size), refusal_notice(t, format!("thread-resolve-failed-{id}"), &thread.resolve, size)];
+    let notices = [
+        refusal_notice(t, format!("thread-reply-failed-{id}"), &thread.reply, size),
+        refusal_notice(
+            t,
+            format!("thread-resolve-failed-{id}"),
+            &thread.resolve,
+            size,
+        ),
+    ];
     group.children(notices.into_iter().flatten())
 }
 

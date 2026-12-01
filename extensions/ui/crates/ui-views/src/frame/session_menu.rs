@@ -90,11 +90,15 @@ pub(crate) fn menu_trigger<S: 'static>(
     let access = menu.access;
     let open = menu.open == Some(key);
     let own = key.to_owned();
-    let button = IconButtonProps::new(format!("{key}-button"), &glyphs::MORE, strings::SESSION_MENU)
-        .kind(IconButtonKind::Ghost)
-        .size(control_size(size))
-        .expanded(open)
-        .view(t, move |state: &mut S| toggle_menu(access(state), &own));
+    let button = IconButtonProps::new(
+        format!("{key}-button"),
+        &glyphs::MORE,
+        strings::SESSION_MENU,
+    )
+    .kind(IconButtonKind::Ghost)
+    .size(control_size(size))
+    .expanded(open)
+    .view(t, move |state: &mut S| toggle_menu(access(state), &own));
     let button = sized(button, t, size).help(strings::SESSION_MENU);
     if quiet && !open {
         button.group_opacity(0.0, 1.0)
@@ -104,7 +108,11 @@ pub(crate) fn menu_trigger<S: 'static>(
 }
 
 pub(crate) fn toggle_menu(slot: &mut Option<String>, key: &str) {
-    *slot = if slot.as_deref() == Some(key) { None } else { Some(key.to_owned()) };
+    *slot = if slot.as_deref() == Some(key) {
+        None
+    } else {
+        Some(key.to_owned())
+    };
 }
 
 // Why: `lead` carries the items a place adds above the session's own (the
@@ -133,12 +141,30 @@ pub(crate) fn session_menu_at<S: 'static>(
         built = built.separator(format!("{key}-lead-end"));
     }
     built
-        .item(menu_choice(format!("{key}-rename"), edit_strings::MENU_RENAME, ask(SessionMenuAction::Rename), access, send))
-        .item(menu_choice(format!("{key}-compact"), strings::MENU_COMPACT, ask(SessionMenuAction::Compact), access, send))
+        .item(menu_choice(
+            format!("{key}-rename"),
+            edit_strings::MENU_RENAME,
+            ask(SessionMenuAction::Rename),
+            access,
+            send,
+        ))
+        .item(menu_choice(
+            format!("{key}-compact"),
+            strings::MENU_COMPACT,
+            ask(SessionMenuAction::Compact),
+            access,
+            send,
+        ))
         .separator(format!("{key}-end"))
         .item(
-            menu_choice(format!("{key}-delete"), strings::MENU_DELETE, ask(SessionMenuAction::Delete), access, send)
-                .danger(true),
+            menu_choice(
+                format!("{key}-delete"),
+                strings::MENU_DELETE,
+                ask(SessionMenuAction::Delete),
+                access,
+                send,
+            )
+            .danger(true),
         )
         .build(t, layer)
 }
@@ -187,7 +213,9 @@ pub fn delete_dialog<S: 'static>(
     send: Dispatch<S>,
     layer: &mut Vec<El>,
 ) {
-    let title = title.filter(|t| !t.trim().is_empty()).unwrap_or(strings::UNTITLED);
+    let title = title
+        .filter(|t| !t.trim().is_empty())
+        .unwrap_or(strings::UNTITLED);
     Dialog::new("delete-session", strings::delete_session(title))
         .open(asking)
         .description(strings::DELETE_SESSION_BODY)

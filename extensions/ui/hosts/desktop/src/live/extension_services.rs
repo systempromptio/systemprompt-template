@@ -71,7 +71,11 @@ impl Admitted {
             .any(|entry| entry.metadata.id == self.extension)
     }
 
-    async fn wait_for_admission(&self, enablement: &mut EnablementFeed, cancel: &CancellationToken) -> bool {
+    async fn wait_for_admission(
+        &self,
+        enablement: &mut EnablementFeed,
+        cancel: &CancellationToken,
+    ) -> bool {
         loop {
             if self.admits(enablement.borrow_and_update().as_ref()) {
                 return true;
@@ -82,7 +86,11 @@ impl Admitted {
         }
     }
 
-    async fn run_admitted(&self, enablement: &mut EnablementFeed, cancel: &CancellationToken) -> Stopped {
+    async fn run_admitted(
+        &self,
+        enablement: &mut EnablementFeed,
+        cancel: &CancellationToken,
+    ) -> Stopped {
         let stop = cancel.child_token();
         let mut run = self.service.run(stop.clone());
         loop {

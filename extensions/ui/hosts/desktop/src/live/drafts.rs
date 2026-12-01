@@ -63,7 +63,8 @@ impl Drafts {
                 self.sessions.remove(id.as_str());
             },
             Some(id) => {
-                self.sessions.insert(id.as_str().to_owned(), kept.to_owned());
+                self.sessions
+                    .insert(id.as_str().to_owned(), kept.to_owned());
                 while self.sessions.len() > MAX_DRAFTS {
                     self.sessions.pop_first();
                 }

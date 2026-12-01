@@ -22,17 +22,32 @@ const WIDTHS: [TimelineWidth; 3] = [
 const FOLLOW_UPS: [FollowUp; 2] = [FollowUp::Queue, FollowUp::Steer];
 
 // Why: one segmented preference: the options' words and lines, the pick
-// the prefs hold, and the save state under it by the pref's key.
+// the prefs hold, the preference a pick sends, and the save state under it
+// by the pref's key.
+pub(super) struct Segment<'a, V> {
+    pub key: &'a str,
+    pub label: &'a str,
+    pub values: &'a [V],
+    pub current: V,
+    pub words: fn(V) -> (&'static str, &'static str),
+    pub pref: fn(V) -> Pref,
+}
+
 pub(super) fn segmented<S: 'static, V: Copy + PartialEq>(
     t: &Tokens,
     model: &SettingsModel<'_>,
     access: &PrefsAccess<'_, S>,
     size: SizeClass,
-    spec: (&str, &str, &[V], V),
-    words: fn(V) -> (&'static str, &'static str),
-    pref: fn(V) -> Pref,
+    spec: Segment<'_, V>,
 ) -> El {
-    let (key, label, values, current) = spec;
+    let Segment {
+        key,
+        label,
+        values,
+        current,
+        words,
+        pref,
+    } = spec;
     let about: Vec<&'static str> = values.iter().map(|v| words(*v).1).collect();
     let set = described(
         t,
@@ -52,14 +67,15 @@ pub(super) fn segmented<S: 'static, V: Copy + PartialEq>(
     control(t, key, set, model, size)
 }
 
+// Why: a switch's words, whether it is on, and the preference a flip sends.
+type Toggle<'a> = ((&'a str, &'a str), bool, fn(bool) -> Pref);
+
 fn switch<S: 'static>(
     t: &Tokens,
     model: &SettingsModel<'_>,
     access: &PrefsAccess<'_, S>,
     size: SizeClass,
-    words: (&str, &str),
-    on: bool,
-    pref: fn(bool) -> Pref,
+    (words, on, pref): Toggle<'_>,
 ) -> El {
     let set = access.set;
     let next = pref(!on);
@@ -82,18 +98,28 @@ pub(super) fn layout<S: 'static>(
         model,
         access,
         size,
-        ("tabs", strings::TABS, &TABS[..], l.tabs),
-        strings::tabs,
-        Pref::Tabs,
+        Segment {
+            key: "tabs",
+            label: strings::TABS,
+            values: &TABS[..],
+            current: l.tabs,
+            words: strings::tabs,
+            pref: Pref::Tabs,
+        },
     );
     let width = segmented(
         t,
         model,
         access,
         size,
-        ("timeline", strings::TIMELINE, &WIDTHS[..], l.timeline),
-        strings::timeline,
-        Pref::Timeline,
+        Segment {
+            key: "timeline",
+            label: strings::TIMELINE,
+            values: &WIDTHS[..],
+            current: l.timeline,
+            words: strings::timeline,
+            pref: Pref::Timeline,
+        },
     );
     group(t, "layout", strings::GROUP_LAYOUT, size, vec![tabs, width])
 }
@@ -105,48 +131,48 @@ pub(super) fn conversation<S: 'static>(
     size: SizeClass,
 ) -> El {
     let l = access.prefs.layout;
-    let rows = vec![
+    let mut rows = vec![
         switch(
-            t,
-            model,
-            access,
-            size,
-            strings::COLLAPSE_LONG,
-            l.collapse_long_messages,
-            Pref::CollapseLong,
-        ),
-        switch(
-            t,
-            model,
-            access,
-            size,
-            strings::WRAP_CODE,
-            l.wrap_code,
-            Pref::WrapCode,
-        ),
-        switch(
-            t,
-            model,
-            access,
-            size,
-            strings::SHOW_AGENT,
-            l.show_agent,
-            Pref::ShowAgent,
-        ),
-        segmented(
             t,
             model,
             access,
             size,
             (
-                "follow-up",
-                strings::FOLLOW_UP,
-                &FOLLOW_UPS[..],
-                access.prefs.follow_up,
+                strings::COLLAPSE_LONG,
+                l.collapse_long_messages,
+                Pref::CollapseLong,
             ),
-            strings::follow_up,
-            Pref::FollowUp,
+        ),
+        switch(
+            t,
+            model,
+            access,
+            size,
+            (strings::WRAP_CODE, l.wrap_code, Pref::WrapCode),
+        ),
+        switch(
+            t,
+            model,
+            access,
+            size,
+            (strings::SHOW_AGENT, l.show_agent, Pref::ShowAgent),
         ),
     ];
+    if access.offers("follow-up") {
+        rows.push(segmented(
+            t,
+            model,
+            access,
+            size,
+            Segment {
+                key: "follow-up",
+                label: strings::FOLLOW_UP,
+                values: &FOLLOW_UPS[..],
+                current: access.prefs.follow_up,
+                words: strings::follow_up,
+                pref: Pref::FollowUp,
+            },
+        ));
+    }
     group(t, "conversation", strings::GROUP_CONVERSATION, size, rows)
 }

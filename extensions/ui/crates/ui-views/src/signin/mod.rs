@@ -23,8 +23,8 @@ pub use bindings::signin_bindings;
 pub use model::{
     AddressProblem, Insets, KnownInstance, SignInModel, SignInProblem, SignInStage, stage_from,
 };
-pub use stages::{PairingFault, PairingStep, SignInPath, SignOutNotice, SyncCause, SyncHold};
 pub use splash::COLUMN_KEY;
+pub use stages::{PairingFault, PairingStep, SignInPath, SignOutNotice, SyncCause, SyncHold};
 pub use view::{SIGNIN_KEY, STEP_HEADING, sign_in};
 pub use wash::{AMBIENT_WASH_KEY, STILL_WASH_KEY};
 

@@ -14,9 +14,9 @@ use systemprompt_ui_views::transcript::RowRef;
 use super::super::{Effect, LiveApp, Page};
 use super::drive::{DriveEffect, ID, OpenDocument, admission, admitted, is_open, key_of, sort_of};
 use super::drive_folder::{choose_folder, stop_sync};
-use super::governance_intents::follow_admission;
 use super::drive_model::{Picked, build, picked};
 use super::drive_threads::{cancel_reply, reply_to, resolve_thread, send_reply};
+use super::governance_intents::follow_admission;
 
 impl LiveApp {
     pub(in super::super) fn rebuild_drive(&mut self) {
@@ -57,9 +57,13 @@ pub fn open(app: &mut LiveApp) {
 }
 
 fn folder_in(nodes: &[FolderNode], id: &str) -> Option<DocumentFolderId> {
-    nodes
-        .iter()
-        .find_map(|n| if n.id.to_string() == id { Some(n.id.clone()) } else { folder_in(&n.children, id) })
+    nodes.iter().find_map(|n| {
+        if n.id == id {
+            Some(n.id.clone())
+        } else {
+            folder_in(&n.children, id)
+        }
+    })
 }
 
 fn folder_id(app: &LiveApp, id: &str) -> Option<DocumentFolderId> {
@@ -67,13 +71,22 @@ fn folder_id(app: &LiveApp, id: &str) -> Option<DocumentFolderId> {
 }
 
 fn document(app: &LiveApp, id: &str) -> Option<DocumentItem> {
-    let listed = app.drive.browse.documents.ready().unwrap_or(&app.drive.held);
-    listed.iter().find(|item| item.id.to_string() == id).cloned()
+    let listed = app
+        .drive
+        .browse
+        .documents
+        .ready()
+        .unwrap_or(&app.drive.held);
+    listed.iter().find(|item| item.id == id).cloned()
 }
 
 fn preview(app: &mut LiveApp, item: DocumentItem) {
     app.drive.browse.selected = Some(item.id.clone());
-    app.drive.open = Some(OpenDocument { id: item.id.clone(), name: item.name, read: None });
+    app.drive.open = Some(OpenDocument {
+        id: item.id.clone(),
+        name: item.name,
+        read: None,
+    });
     app.push(Effect::Drive(DriveEffect::Preview(item.id)));
 }
 

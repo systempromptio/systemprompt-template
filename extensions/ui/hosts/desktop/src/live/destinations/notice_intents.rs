@@ -1,6 +1,6 @@
 //! The inbox's presses and effects: a notice opened or marked, Mark all
-//! read, Retry, Load more and the opening page applied to the live state, and each effect
-//! carried out on the notifications extension's handle.
+//! read, Retry, Load more and the opening page applied to the live state, and
+//! each effect carried out on the notifications extension's handle.
 
 use systemprompt_harness::members::notifications::{Inbox, NotificationsHandle};
 use systemprompt_ui_views::notifications::{NoticeMark, NotificationIntent, Subject};
@@ -21,7 +21,12 @@ pub fn open(app: &mut LiveApp) {
 }
 
 fn mark(app: &mut LiveApp, row: &RowRef) {
-    let Some(id) = app.notices.find(row).filter(|n| n.read_at.is_none()).map(|n| n.id.clone()) else {
+    let Some(id) = app
+        .notices
+        .find(row)
+        .filter(|n| n.read_at.is_none())
+        .map(|n| n.id.clone())
+    else {
         return;
     };
     if app.notices.mark(row) == NoticeMark::Marking {
@@ -76,7 +81,9 @@ pub fn intent(app: &mut LiveApp, intent: NotificationIntent) {
             mark(app, &row);
             match target {
                 Some(Subject::Session(id)) => app.select(id),
-                Some(Subject::Approval(_) | Subject::Document(_) | Subject::Feed) => app.notices.opening = Some(row),
+                Some(Subject::Approval(_) | Subject::Document(_) | Subject::Feed) => {
+                    app.notices.opening = Some(row)
+                },
                 None => {},
             }
         },
@@ -146,7 +153,9 @@ pub async fn run(handle: NotificationsHandle, effect: NoticeEffect) -> Event {
                 result: result.map_err(|e| e.to_string()),
             }
         },
-        NoticeEffect::LoadOlder => NoticeEvent::Older(handle.load_older().await.map_err(|e| e.to_string())),
+        NoticeEffect::LoadOlder => {
+            NoticeEvent::Older(handle.load_older().await.map_err(|e| e.to_string()))
+        },
     };
     Event::Notifications(heard)
 }

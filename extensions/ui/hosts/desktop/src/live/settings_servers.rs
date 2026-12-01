@@ -10,7 +10,9 @@ use std::path::{Path, PathBuf};
 use systemprompt_engine::mcp::{ServerStatus, StatusMap};
 use systemprompt_engine::run::{Engine, EngineEvent, Governor};
 use systemprompt_ui_views::governance::PageLoad;
-use systemprompt_ui_views::settings::{CatalogSource, ServerRow, ServerState, SettingsCatalog, SettingsSection};
+use systemprompt_ui_views::settings::{
+    CatalogSource, ServerRow, ServerState, SettingsCatalog, SettingsSection,
+};
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::{Effect, Event, LiveApp};
@@ -29,7 +31,10 @@ pub enum ServersFailure {
 
 #[derive(Debug, Clone)]
 pub enum ServersEvent {
-    Read { project: PathBuf, result: Result<Vec<ServerRow>, ServersFailure> },
+    Read {
+        project: PathBuf,
+        result: Result<Vec<ServerRow>, ServersFailure>,
+    },
 }
 
 /// The servers as Settings holds them: the last read and why the latest
@@ -48,7 +53,9 @@ fn state_of(status: &ServerStatus) -> ServerState {
     match status {
         ServerStatus::Connecting => ServerState::Connecting,
         ServerStatus::Connected { tools } => ServerState::Connected { tools: *tools },
-        ServerStatus::Failed { error } => ServerState::Failed { cause: cause_line(error) },
+        ServerStatus::Failed { error } => ServerState::Failed {
+            cause: cause_line(error),
+        },
         ServerStatus::NeedsAuth => ServerState::NeedsSignIn,
         ServerStatus::Disabled => ServerState::Disabled,
     }
@@ -75,7 +82,11 @@ pub fn server_rows(statuses: &StatusMap, offered: &[String]) -> Vec<ServerRow> {
 // runs beside the project's own under the same map.
 #[must_use]
 pub fn offered_names(governor: &dyn Governor) -> Vec<String> {
-    governor.mcp_servers().into_iter().map(|spec| spec.name).collect()
+    governor
+        .mcp_servers()
+        .into_iter()
+        .map(|spec| spec.name)
+        .collect()
 }
 
 impl LiveApp {
@@ -141,11 +152,19 @@ impl LiveApp {
         let (held, failed) = match self.settings.section {
             Some(SettingsSection::Servers) => (
                 self.settings.servers.held.is_some(),
-                self.settings.servers.failed.as_ref().map(ToString::to_string),
+                self.settings
+                    .servers
+                    .failed
+                    .as_ref()
+                    .map(ToString::to_string),
             ),
             Some(SettingsSection::Agents) => (
                 self.settings.catalog.held.is_some(),
-                self.settings.catalog.failed.as_ref().map(ToString::to_string),
+                self.settings
+                    .catalog
+                    .failed
+                    .as_ref()
+                    .map(ToString::to_string),
             ),
             _ => return None,
         };

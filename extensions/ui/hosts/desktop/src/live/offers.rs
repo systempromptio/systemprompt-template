@@ -19,7 +19,15 @@ pub const OFFERS: ComposerOffers = ComposerOffers::ALL;
 // costs a bounded read and the list stays quick to rank.
 pub const MAX_FILES: usize = 5_000;
 
-const SKIPPED: &[&str] = &[".git", "node_modules", "target", ".venv", "__pycache__", "dist", "build"];
+const SKIPPED: &[&str] = &[
+    ".git",
+    "node_modules",
+    "target",
+    ".venv",
+    "__pycache__",
+    "dist",
+    "build",
+];
 
 pub const NO_PROJECT: &str = "Choose a project folder first";
 
@@ -66,19 +74,28 @@ impl LiveApp {
     // model and project lists are the view's own.
     #[must_use]
     pub fn suggestion_list(&self) -> Option<PickerList> {
-        let kind = self.composing.suggesting.filter(|k| Some(*k) == self.picker.kind())?;
+        let kind = self
+            .composing
+            .suggesting
+            .filter(|k| Some(*k) == self.picker.kind())?;
         let list = match kind {
-            PickerKind::Command => self.composing.commands.as_ref().map(|read| {
-                read.as_ref().map(|commands| command_items(commands, &[]))
-            }),
-            _ => self.composing.files.as_ref().map(|read| {
-                read.as_ref().map(|files| file_items(files, &[]))
-            }),
+            PickerKind::Command => self
+                .composing
+                .commands
+                .as_ref()
+                .map(|read| read.as_ref().map(|commands| command_items(commands, &[]))),
+            _ => self
+                .composing
+                .files
+                .as_ref()
+                .map(|read| read.as_ref().map(|files| file_items(files, &[]))),
         };
         Some(match list {
             None => PickerList::Loading,
             Some(Ok(items)) => PickerList::Ready(items),
-            Some(Err(cause)) => PickerList::Failed { cause: cause.clone() },
+            Some(Err(cause)) => PickerList::Failed {
+                cause: cause.clone(),
+            },
         })
     }
 }

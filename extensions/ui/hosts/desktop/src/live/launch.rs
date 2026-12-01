@@ -69,7 +69,10 @@ fn save(app: &mut LiveApp, _: &mut Tx) {
         }
         // Why: drafts that cannot be saved are lost with the window, so the
         // failure is logged rather than dropped.
-        if let Err(error) = app.drafts_to_save().save(&link.services.paths.drafts_file()) {
+        if let Err(error) = app
+            .drafts_to_save()
+            .save(&link.services.paths.drafts_file())
+        {
             tracing::warn!(%error, "the unsent drafts could not be saved");
         }
     }
@@ -120,7 +123,11 @@ pub fn launch_request(scheme: &str, rune: Vec<String>) -> (LaunchRequest, Vec<St
 // the last window had. The home directory is never one: earlier builds
 // saved it as the project, and the engine then read all of it (NF-37).
 #[must_use]
-pub fn first_project(asked: Option<PathBuf>, saved: Option<PathBuf>, home: &Path) -> Option<PathBuf> {
+pub fn first_project(
+    asked: Option<PathBuf>,
+    saved: Option<PathBuf>,
+    home: &Path,
+) -> Option<PathBuf> {
     asked
         .filter(|p| p.is_dir())
         .or_else(|| saved.filter(|p| p.is_dir() && p.as_path() != home))
@@ -158,7 +165,10 @@ pub fn open(
     let identity = systemprompt_harness_brand::identity();
     let runtime = start_runtime(RUNTIME_THREAD).map_err(|e| e.to_string())?;
     let home = dirs::home_dir().unwrap_or_else(|| identity.data_root());
-    let paths = LivePaths::under(data_root.unwrap_or_else(|| identity.data_root()), home.clone());
+    let paths = LivePaths::under(
+        data_root.unwrap_or_else(|| identity.data_root()),
+        home.clone(),
+    );
     let services = {
         let _entered = runtime.enter();
         Services::start(identity, paths).map_err(|e| e.to_string())?

@@ -7,7 +7,9 @@
 use chrono::Utc;
 use systemprompt_device::accounts::{AccountsSnapshot, PendingKeyOffer};
 use systemprompt_device::protocol::ids::AccountId;
-use systemprompt_device::view::{AccountStatus, KeyFingerprint, KeyOffer, SyncErrorKind, SyncStatus};
+use systemprompt_device::view::{
+    AccountStatus, KeyFingerprint, KeyOffer, SyncErrorKind, SyncStatus,
+};
 use systemprompt_harness::client::screen::governance::Fix;
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::signin::{SignInIntent, SignInStage, SyncHold};
@@ -51,11 +53,21 @@ fn key_changed() -> SyncStatus {
 fn a_first_key_is_asked_about_and_trust_pins_the_one_shown() {
     let mut app = signed_in();
     app.on(Event::Accounts(offered(None)));
-    assert_eq!(app.gate.as_ref().map(|g| g.stage.clone()), Some(review(None)));
-    assert!(!app.take_effects().iter().any(|e| matches!(e, Effect::Trust { .. })));
+    assert_eq!(
+        app.gate.as_ref().map(|g| g.stage.clone()),
+        Some(review(None))
+    );
+    assert!(
+        !app.take_effects()
+            .iter()
+            .any(|e| matches!(e, Effect::Trust { .. }))
+    );
     gate::apply(&mut app, SignInIntent::TrustKey);
     let effects = app.take_effects();
-    assert!(matches!(&effects[..], [Effect::Trust { key, .. }] if key.as_str() == NEW), "{effects:?}");
+    assert!(
+        matches!(&effects[..], [Effect::Trust { key, .. }] if key.as_str() == NEW),
+        "{effects:?}"
+    );
     gate::apply(&mut app, SignInIntent::TrustKey);
     assert!(app.take_effects().is_empty(), "one trust at a time");
     app.on(Event::Trusted(Ok(())));
@@ -72,9 +84,15 @@ fn cancel_on_a_first_key_signs_out() {
     app.take_effects();
     gate::apply(&mut app, SignInIntent::SignOut);
     let effects = app.take_effects();
-    assert!(matches!(&effects[..], [Effect::SignOut(id)] if id == &AccountId::new("acct-1")), "{effects:?}");
+    assert!(
+        matches!(&effects[..], [Effect::SignOut(id)] if id == &AccountId::new("acct-1")),
+        "{effects:?}"
+    );
     app.on(Event::Accounts(account(AccountStatus::SignedOut)));
-    assert!(matches!(app.gate.as_ref().map(|g| &g.stage), Some(SignInStage::Instance { .. })));
+    assert!(matches!(
+        app.gate.as_ref().map(|g| &g.stage),
+        Some(SignInStage::Instance { .. })
+    ));
 }
 
 #[test]
@@ -82,14 +100,27 @@ fn a_changed_key_shows_both_and_is_not_applied_until_trusted() {
     let mut app = signed_in();
     app.on(Event::Sync(key_changed()));
     app.on(Event::Accounts(offered(Some(OLD))));
-    assert!(app.gate.is_none(), "a changed key waits for the title bar's control");
+    assert!(
+        app.gate.is_none(),
+        "a changed key waits for the title bar's control"
+    );
     assert!(app.key_awaits_review());
     assert!(!app.sync_applied());
-    assert!(!app.take_effects().iter().any(|e| matches!(e, Effect::Trust { .. })));
+    assert!(
+        !app.take_effects()
+            .iter()
+            .any(|e| matches!(e, Effect::Trust { .. }))
+    );
     intents::frame(&mut app, FrameIntent::FixSync(Fix::ReviewKey));
-    assert_eq!(app.gate.as_ref().map(|g| g.stage.clone()), Some(review(Some(OLD))));
+    assert_eq!(
+        app.gate.as_ref().map(|g| g.stage.clone()),
+        Some(review(Some(OLD)))
+    );
     gate::apply(&mut app, SignInIntent::Back);
-    assert_eq!(app.gate.as_ref().map(|g| g.stage.clone()), Some(review(Some(OLD))));
+    assert_eq!(
+        app.gate.as_ref().map(|g| g.stage.clone()),
+        Some(review(Some(OLD)))
+    );
     assert!(app.take_effects().is_empty(), "nothing is trusted silently");
     gate::apply(&mut app, SignInIntent::TrustKey);
     assert!(matches!(&app.take_effects()[..], [Effect::Trust { key, .. }] if key.as_str() == NEW));
@@ -102,7 +133,13 @@ fn the_title_bar_control_opens_the_review_only_while_a_key_awaits_it() {
     assert!(app.gate.is_none());
     app.on(Event::Accounts(offered(Some(OLD))));
     intents::frame(&mut app, FrameIntent::FixSync(Fix::ReviewKey));
-    assert!(matches!(app.gate.as_ref().map(|g| &g.stage), Some(SignInStage::KeyTrust { pinned: Some(_), .. })));
+    assert!(matches!(
+        app.gate.as_ref().map(|g| &g.stage),
+        Some(SignInStage::KeyTrust {
+            pinned: Some(_),
+            ..
+        })
+    ));
 }
 
 #[test]
@@ -112,10 +149,16 @@ fn a_key_that_could_not_be_kept_is_retried_from_its_review() {
     gate::apply(&mut app, SignInIntent::TrustKey);
     app.take_effects();
     app.on(Event::Trusted(Err("the secure store is locked".to_owned())));
-    let held = SignInStage::Sync { instance: ADDRESS.to_owned(), hold: SyncHold::PinUnwritable };
+    let held = SignInStage::Sync {
+        instance: ADDRESS.to_owned(),
+        hold: SyncHold::PinUnwritable,
+    };
     assert_eq!(app.gate.as_ref().map(|g| g.stage.clone()), Some(held));
     gate::apply(&mut app, SignInIntent::Retry);
-    assert_eq!(app.gate.as_ref().map(|g| g.stage.clone()), Some(review(None)));
+    assert_eq!(
+        app.gate.as_ref().map(|g| g.stage.clone()),
+        Some(review(None))
+    );
 }
 
 #[test]
@@ -131,5 +174,8 @@ fn a_pending_review_is_not_an_unanswered_instance() {
     app.on(Event::SyncWaitElapsed(round));
     assert!(!app.sync_wait.overdue());
     assert!(app.unanswered_cause().is_none());
-    assert!(matches!(app.gate.as_ref().map(|g| &g.stage), Some(SignInStage::KeyTrust { pinned: None, .. })));
+    assert!(matches!(
+        app.gate.as_ref().map(|g| &g.stage),
+        Some(SignInStage::KeyTrust { pinned: None, .. })
+    ));
 }

@@ -3,7 +3,9 @@
 //! Every fold says whether anything visible changed, or that the session
 //! can no longer be trusted and must be read again.
 
-use systemprompt_engine::run::{EngineEvent, PermissionAsk, QuestionAsk, RunStatus, SessionFailure};
+use systemprompt_engine::run::{
+    EngineEvent, PermissionAsk, QuestionAsk, RunStatus, SessionFailure,
+};
 use systemprompt_engine::store::{Change, MessageWithParts, PartBody, Session, SessionId};
 use systemprompt_harness::client::screen::session_header::{HeaderState, header_state};
 use systemprompt_harness::client::screen::transcript::{self, ModelEffect, remove_by};

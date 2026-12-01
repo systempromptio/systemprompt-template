@@ -2,9 +2,9 @@
 //! the instance applied to the live state, and the read carried out over
 //! the user's and the project's settings files and the governor's log.
 
+use chrono::Utc;
 use std::io::ErrorKind;
 use std::path::Path;
-use chrono::Utc;
 use systemprompt_engine::config::{Layout, Paths, Rule};
 use systemprompt_harness::client::screen::governance::PolicySource;
 use systemprompt_harness::client::screen::settings::parse_file;
@@ -14,13 +14,18 @@ use systemprompt_ui_views::governance::GovernanceIntent;
 use systemprompt_ui_views::settings::SettingsSection;
 
 use super::super::{Effect, Event, LiveApp, Page, intents};
-use super::governance::{GovernanceEffect, GovernanceEvent, GovernanceRead, ID, ReadFailure, admitted, is_open};
+use super::governance::{
+    GovernanceEffect, GovernanceEvent, GovernanceRead, ID, ReadFailure, admitted, is_open,
+};
 
 fn read(app: &mut LiveApp) {
     let session = app.current().cloned();
     app.governance.begin(session.clone());
     let project = app.project.clone();
-    app.push(Effect::Governance(GovernanceEffect::Read { session, project }));
+    app.push(Effect::Governance(GovernanceEffect::Read {
+        session,
+        project,
+    }));
 }
 
 // Why: the page opens on the last read for the same session and reads
@@ -83,8 +88,15 @@ fn file_rules(path: &Path, home: &Path) -> Result<Vec<Rule>, ReadFailure> {
     Ok(rules.entries.into_iter().map(|entry| entry.rule).collect())
 }
 
-fn layers(layout: &Layout, paths: &Paths, project: Option<&Path>) -> Result<Vec<(PolicySource, Vec<Rule>)>, ReadFailure> {
-    let mut held = vec![(PolicySource::User, file_rules(&layout.global_settings(paths), &paths.home)?)];
+fn layers(
+    layout: &Layout,
+    paths: &Paths,
+    project: Option<&Path>,
+) -> Result<Vec<(PolicySource, Vec<Rule>)>, ReadFailure> {
+    let mut held = vec![(
+        PolicySource::User,
+        file_rules(&layout.global_settings(paths), &paths.home)?,
+    )];
     if let Some(dir) = project {
         let mut rules = Vec::new();
         for file in layout.project_settings(dir) {
@@ -97,11 +109,19 @@ fn layers(layout: &Layout, paths: &Paths, project: Option<&Path>) -> Result<Vec<
 
 // Why: the settings files are small and read where they lie; the decisions
 // are the governor's in-memory log.
-pub fn run(governance: &Governance, layout: &Layout, paths: &Paths, effect: GovernanceEffect) -> Event {
+pub fn run(
+    governance: &Governance,
+    layout: &Layout,
+    paths: &Paths,
+    effect: GovernanceEffect,
+) -> Event {
     let GovernanceEffect::Read { session, project } = effect;
     let result = layers(layout, paths, project.as_deref()).map(|layers| GovernanceRead {
         layers,
-        decisions: session.as_ref().map(|id| governance.decisions(id)).unwrap_or_default(),
+        decisions: session
+            .as_ref()
+            .map(|id| governance.decisions(id))
+            .unwrap_or_default(),
         at: Utc::now(),
     });
     Event::Governance(GovernanceEvent::Read { session, result })

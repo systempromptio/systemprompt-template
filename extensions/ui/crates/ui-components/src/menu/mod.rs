@@ -5,7 +5,7 @@
 use crate::popover::Placement;
 use crate::theme::Tokens;
 use crate::theme::rune::{El, Icon};
-use crate::theme::rune_kit::{Menu as KitMenu, MenuItem as KitMenuItem};
+use crate::theme::rune_kit::{Menu as KitMenu, MenuEntry as KitMenuEntry, MenuItem as KitMenuItem};
 
 type Attach<T> = Box<dyn FnOnce(T) -> T>;
 
@@ -21,6 +21,15 @@ pub struct MenuItem {
     disabled: bool,
     danger: bool,
     select: Option<Attach<KitMenuItem>>,
+    cascade: Option<Box<Cascade>>,
+}
+
+// Why: a submenu's entries, whether it is open and how it stores that,
+// boxed so a plain item stays small.
+struct Cascade {
+    entries: Vec<MenuEntry>,
+    open: bool,
+    toggle: Option<Attach<KitMenuItem>>,
 }
 
 impl MenuItem {
@@ -36,6 +45,7 @@ impl MenuItem {
             disabled: false,
             danger: false,
             select: None,
+            cascade: None,
         }
     }
 
@@ -89,6 +99,36 @@ impl MenuItem {
         self
     }
 
+    // Why: a cascading item: `entries` open beside it while `open`, and
+    // `toggle` stores whether it is open, so hover and the arrow keys
+    // open and close it as a menu bar's submenu does.
+    #[must_use]
+    pub fn submenu(mut self, entries: Vec<MenuEntry>, open: bool) -> Self {
+        let toggle = self.cascade.take().and_then(|c| c.toggle);
+        self.cascade = Some(Box::new(Cascade {
+            entries,
+            open,
+            toggle,
+        }));
+        self
+    }
+
+    #[must_use]
+    pub fn on_submenu<S: 'static>(mut self, toggle: impl Fn(&mut S, bool) + 'static) -> Self {
+        let toggle: Attach<KitMenuItem> = Box::new(move |i: KitMenuItem| i.on_submenu(toggle));
+        match self.cascade.as_mut() {
+            Some(cascade) => cascade.toggle = Some(toggle),
+            None => {
+                self.cascade = Some(Box::new(Cascade {
+                    entries: Vec::new(),
+                    open: false,
+                    toggle: Some(toggle),
+                }));
+            },
+        }
+        self
+    }
+
     fn into_kit(self) -> KitMenuItem {
         let mut item = KitMenuItem::new(self.label)
             .key(self.key)
@@ -109,6 +149,18 @@ impl MenuItem {
         if let Some(checked) = self.checked {
             item = item.checked(checked);
         }
+        if let Some(cascade) = self.cascade {
+            let Cascade {
+                entries,
+                open,
+                toggle,
+            } = *cascade;
+            let entries = entries.into_iter().map(MenuEntry::into_kit).collect();
+            item = item.submenu(entries, open);
+            if let Some(toggle) = toggle {
+                item = toggle(item);
+            }
+        }
         match self.select {
             Some(select) if !self.disabled => select(item),
             _ => item,
@@ -119,8 +171,17 @@ impl MenuItem {
 /// One line of a [`Menu`]. A separator carries its own key so a reader
 /// and a test can find it.
 pub enum MenuEntry {
-    Item(MenuItem),
+    Item(Box<MenuItem>),
     Separator(String),
+}
+
+impl MenuEntry {
+    fn into_kit(self) -> KitMenuEntry {
+        match self {
+            Self::Item(item) => KitMenuEntry::item((*item).into_kit()),
+            Self::Separator(_) => KitMenuEntry::Separator,
+        }
+    }
 }
 
 /// A trigger and the commands it opens.
@@ -149,7 +210,7 @@ impl Menu {
 
     #[must_use]
     pub fn item(mut self, item: MenuItem) -> Self {
-        self.entries.push(MenuEntry::Item(item));
+        self.entries.push(MenuEntry::Item(Box::new(item)));
         self
     }
 
@@ -186,7 +247,7 @@ impl Menu {
             .gutter(t.layout.space.xs);
         for entry in self.entries {
             menu = match entry {
-                MenuEntry::Item(item) => menu.item(item.into_kit()),
+                MenuEntry::Item(item) => menu.item((*item).into_kit()),
                 MenuEntry::Separator(key) => menu.separator_keyed(key),
             };
         }

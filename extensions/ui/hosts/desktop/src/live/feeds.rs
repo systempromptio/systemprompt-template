@@ -5,12 +5,13 @@
 
 use std::time::Duration;
 
-use tokio::sync::broadcast::{self, error::RecvError, error::TryRecvError};
+use tokio::sync::broadcast::error::{RecvError, TryRecvError};
+use tokio::sync::broadcast::{self};
 use tokio::sync::watch;
 
+use super::Event;
 use super::destinations::{brain, drive, notifications};
 use super::runner::ServiceLink;
-use super::Event;
 
 const FRAME: Duration = Duration::from_millis(16);
 
@@ -38,13 +39,21 @@ impl ServiceLink {
         self.watched(s.notifications.subscribe(), |held| {
             Event::Notifications(notifications::NoticeEvent::Inbox(held))
         });
-        self.watched(s.brain.subscribe(), |held| Event::Brain(brain::BrainEvent::Feed(held)));
-        self.watched(s.drive.sync().subscribe(), |held| Event::Drive(drive::DriveEvent::Sync(held)));
+        self.watched(s.brain.subscribe(), |held| {
+            Event::Brain(brain::BrainEvent::Feed(held))
+        });
+        self.watched(s.drive.sync().subscribe(), |held| {
+            Event::Drive(drive::DriveEvent::Sync(held))
+        });
         self.batched(s.store.subscribe(), Event::Changes);
         self.batched(s.engine.subscribe(), Event::Engine);
     }
 
-    fn watched<T: Clone + Send + Sync + 'static>(&'static self, mut feed: watch::Receiver<T>, wrap: fn(T) -> Event) {
+    fn watched<T: Clone + Send + Sync + 'static>(
+        &'static self,
+        mut feed: watch::Receiver<T>,
+        wrap: fn(T) -> Event,
+    ) {
         self.runtime.spawn(async move {
             loop {
                 self.post(wrap(feed.borrow_and_update().clone()));
@@ -55,7 +64,11 @@ impl ServiceLink {
         });
     }
 
-    fn batched<T: Clone + Send + 'static>(&'static self, mut feed: broadcast::Receiver<T>, wrap: fn(Vec<T>) -> Event) {
+    fn batched<T: Clone + Send + 'static>(
+        &'static self,
+        mut feed: broadcast::Receiver<T>,
+        wrap: fn(Vec<T>) -> Event,
+    ) {
         self.runtime.spawn(async move {
             loop {
                 let first = match feed.recv().await {

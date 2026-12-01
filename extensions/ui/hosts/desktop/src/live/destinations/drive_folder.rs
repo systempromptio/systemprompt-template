@@ -28,7 +28,10 @@ pub fn choose_folder(app: &mut LiveApp) {
     if app.drive.folder.choosing {
         return;
     }
-    app.drive.folder = FolderState { choosing: true, problem: None };
+    app.drive.folder = FolderState {
+        choosing: true,
+        problem: None,
+    };
     app.push(Effect::ChooseDriveFolder);
 }
 
@@ -36,13 +39,15 @@ pub fn stop_sync(app: &mut LiveApp) {
     if app.drive.folder.choosing {
         return;
     }
-    app.drive.folder = FolderState { choosing: true, problem: None };
+    app.drive.folder = FolderState {
+        choosing: true,
+        problem: None,
+    };
     app.push(Effect::Drive(DriveEffect::SetFolder(None)));
 }
 
 // Why: the dialog's answer as the Drive reads it; a dialog that could not
 // show is a device with nothing to choose a folder with.
-#[must_use]
 pub fn folder_chosen(result: FileDialogResult) -> Result<Option<PathBuf>, DriveProblem> {
     result.map_err(|error| {
         tracing::warn!(%error, "no folder dialog could show for the Drive's sync");
@@ -50,7 +55,10 @@ pub fn folder_chosen(result: FileDialogResult) -> Result<Option<PathBuf>, DriveP
     })
 }
 
-pub fn save_folder(settings: &ExtensionSettings, folder: Option<PathBuf>) -> Result<(), DriveProblem> {
+pub fn save_folder(
+    settings: &ExtensionSettings,
+    folder: Option<PathBuf>,
+) -> Result<(), DriveProblem> {
     settings.set(&DriveSettings { folder }).map_err(|error| {
         tracing::warn!(%error, "the Drive's sync folder could not be saved");
         DriveProblem::Unsaved
@@ -69,15 +77,26 @@ pub fn sync_folder(state: FolderState, root: Option<&Path>) -> SyncFolder {
 impl LiveApp {
     // Why: a folder chosen is saved, and the sync starts once it is; a
     // dialog closed leaves the sync as it was.
-    pub(in super::super) fn on_folder_chosen(&mut self, result: Result<Option<PathBuf>, DriveProblem>) {
+    pub(in super::super) fn on_folder_chosen(
+        &mut self,
+        result: Result<Option<PathBuf>, DriveProblem>,
+    ) {
         match result {
             Ok(Some(folder)) => self.push(Effect::Drive(DriveEffect::SetFolder(Some(folder)))),
             Ok(None) => self.drive.folder.choosing = false,
-            Err(problem) => self.drive.folder = FolderState { choosing: false, problem: Some(problem) },
+            Err(problem) => {
+                self.drive.folder = FolderState {
+                    choosing: false,
+                    problem: Some(problem),
+                }
+            },
         }
     }
 
     pub(in super::super) fn on_folder_set(&mut self, result: Result<(), DriveProblem>) {
-        self.drive.folder = FolderState { choosing: false, problem: result.err() };
+        self.drive.folder = FolderState {
+            choosing: false,
+            problem: result.err(),
+        };
     }
 }

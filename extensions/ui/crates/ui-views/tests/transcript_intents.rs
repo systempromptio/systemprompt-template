@@ -117,6 +117,7 @@ fn copy_asks_for_the_message_by_its_id_and_reads_copied() {
         .rows
         .rows
         .iter()
+        .rev()
         .find(|r| matches!(r.kind, RowKind::User { .. }))
         .map(|r| r.key.clone())
         .unwrap_or_else(|| panic!("the fixture has no message from the person"));
@@ -128,7 +129,10 @@ fn copy_asks_for_the_message_by_its_id_and_reads_copied() {
     Run::tap(&mut rt, &copy);
     rt.frame(1.0 / 60.0);
     rt.update(move |h, _| {
-        assert_eq!(h.t_intents, [TranscriptIntent::CopyMessage(RowRef(message.clone()))]);
+        assert_eq!(
+            h.t_intents,
+            [TranscriptIntent::CopyMessage(RowRef(message.clone()))]
+        );
         assert_eq!(h.transcript.copied.as_deref(), Some(message.as_str()));
     });
 }
@@ -144,6 +148,7 @@ fn revert_to_here_asks_for_the_person_s_message_by_its_id() {
         .rows
         .rows
         .iter()
+        .rev()
         .find(|r| matches!(r.kind, RowKind::User { .. }))
         .map(|r| r.key.clone())
         .unwrap_or_else(|| panic!("the fixture has no message from the person"));
@@ -157,14 +162,23 @@ fn revert_to_here_asks_for_the_person_s_message_by_its_id() {
     host.transcript = state;
     let mut rt = run_at(host, DESKTOP);
     let revert = format!("revert-{message}");
-    assert!(has(&rt, &revert), "a settled message from the person draws no Revert to here");
+    assert!(
+        has(&rt, &revert),
+        "a settled message from the person draws no Revert to here"
+    );
     if let Some(reply) = reply {
-        assert!(!has(&rt, &format!("revert-{reply}")), "a reply offers a revert");
+        assert!(
+            !has(&rt, &format!("revert-{reply}")),
+            "a reply offers a revert"
+        );
     }
     Run::tap(&mut rt, &revert);
     rt.frame(1.0 / 60.0);
     rt.update(move |h, _| {
-        assert_eq!(h.t_intents, [TranscriptIntent::RevertTo(RowRef(message.clone()))]);
+        assert_eq!(
+            h.t_intents,
+            [TranscriptIntent::RevertTo(RowRef(message.clone()))]
+        );
     });
     let mut host = SessionHost::sized(BRAND, false, DESKTOP);
     host.transcript = busy;

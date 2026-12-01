@@ -11,8 +11,6 @@
 //! window offers nothing for it to lead to.
 
 use chrono::{DateTime, Local, NaiveDate, Utc};
-use systemprompt_device::view::SyncErrorKind;
-use systemprompt_engine::store::SessionId;
 use systemprompt_harness::client::screen::destinations::{DestinationAdmission, NotAdmittedReason};
 use systemprompt_harness::client::screen::governance::{Ago, ago};
 use systemprompt_harness::client::screen::sidebar::{SessionList, bucket};
@@ -25,18 +23,19 @@ use systemprompt_ui_views::components::theme::rune::El;
 use systemprompt_ui_views::frame::{Destination, SizeClass, admission_reason};
 use systemprompt_ui_views::governance::PageLoad;
 use systemprompt_ui_views::notifications::{
-    InboxModel, Notice, NoticeMark, NotificationOpening, Subject, inbox, opening,
+    InboxModel, Notice, NoticeMark, NotificationOpening, inbox, opening,
 };
 use systemprompt_ui_views::transcript::RowRef;
 
-pub use super::notice_intents::{intent, open, run};
 use super::super::{LiveApp, Page};
+pub use super::notice_intents::{intent, open, run};
+use super::notice_rows::failing_words;
+pub(super) use super::notice_rows::{row_of, subject};
 
 pub const ID: &str = "notifications";
 const LABEL: &str = "Notifications";
 const NOT_SERVED: &str = "This instance has no notifications feed.";
 const WITHHELD: &str = "Notifications are not enabled for this device.";
-const SESSION_SUBJECTS: [&str; 2] = ["session", "run"];
 const ELSEWHERE: &str = "a page on the instance";
 
 /// What the inbox asks the services to do.
@@ -44,7 +43,10 @@ const ELSEWHERE: &str = "a page on the instance";
 pub enum NoticeEffect {
     Refresh,
     // Why: `row` names the one notice a mark is for; `None` is Mark all read.
-    Mark { row: Option<RowRef>, ids: Vec<NotificationId> },
+    Mark {
+        row: Option<RowRef>,
+        ids: Vec<NotificationId>,
+    },
     LoadOlder,
 }
 
@@ -53,7 +55,10 @@ pub enum NoticeEffect {
 #[derive(Debug, Clone)]
 pub enum NoticeEvent {
     Inbox(Inbox),
-    Marked { row: Option<RowRef>, result: Result<(), String> },
+    Marked {
+        row: Option<RowRef>,
+        result: Result<(), String>,
+    },
     Older(Result<(), String>),
 }
 
@@ -81,38 +86,6 @@ pub struct Notices {
     pub opening: Option<RowRef>,
 }
 
-fn failing_words(kind: SyncErrorKind) -> &'static str {
-    match kind {
-        SyncErrorKind::Unreachable => "The instance cannot be reached.",
-        SyncErrorKind::RateLimited => "The instance asked this device to wait before reading again.",
-        SyncErrorKind::Refused | SyncErrorKind::HarnessNotEnabledForUser => {
-            "The instance refused to share your notifications."
-        },
-        SyncErrorKind::HarnessHostWithheld => "The instance does not serve this app.",
-        SyncErrorKind::KeyChanged
-        | SyncErrorKind::BadSignature
-        | SyncErrorKind::Stale
-        | SyncErrorKind::Invalid
-        | SyncErrorKind::Insecure
-        | SyncErrorKind::Service => "The instance's answer could not be read.",
-    }
-}
-
-pub(super) fn row_of(id: &NotificationId) -> RowRef {
-    RowRef(id.as_str().to_owned())
-}
-
-// Why: an instance's session or run is opened here only when it is one of
-// the sessions this window lists; anything else stays in the feed.
-pub(super) fn subject(notification: &Notification, sessions: &SessionList) -> Subject {
-    notification
-        .subjects
-        .iter()
-        .filter(|s| SESSION_SUBJECTS.contains(&s.kind.as_str()))
-        .find_map(|s| SessionId::parse(&s.id).ok().filter(|id| sessions.contains(id)))
-        .map_or(Subject::Feed, Subject::Session)
-}
-
 impl Notices {
     #[must_use]
     pub fn mark(&self, row: &RowRef) -> NoticeMark {
@@ -130,12 +103,16 @@ impl Notices {
     }
 
     pub(super) fn find(&self, row: &RowRef) -> Option<&Notification> {
-        self.inbox.as_ref()?.items().iter().find(|n| n.id.as_str() == row.0)
+        self.inbox
+            .as_ref()?
+            .items()
+            .iter()
+            .find(|n| n.id.as_str() == row.0)
     }
 
     // Why: the opening page follows the notice's mark: in flight while it
     // is marked, failed with the instance's cause when the mark is refused,
-    // unknown once the feed no longer holds it, and otherwise it says this
+    // unknown once the feed does not hold it, and otherwise it says this
     // window offers nothing for it to lead to.
     #[must_use]
     pub fn opening(&self) -> Option<NotificationOpening> {
@@ -148,7 +125,9 @@ impl Notices {
             NoticeMark::Refused => NotificationOpening::Failed {
                 cause: self.action_failed.clone().unwrap_or_default(),
             },
-            NoticeMark::Settled => NotificationOpening::Unavailable { destination: ELSEWHERE.to_owned() },
+            NoticeMark::Settled => NotificationOpening::Unavailable {
+                destination: ELSEWHERE.to_owned(),
+            },
         })
     }
 
@@ -164,9 +143,13 @@ impl Notices {
         };
         let empty = inbox.items().is_empty();
         match inbox.status() {
-            FeedStatus::Withheld => PageLoad::Failed { cause: WITHHELD.to_owned() },
+            FeedStatus::Withheld => PageLoad::Failed {
+                cause: WITHHELD.to_owned(),
+            },
             FeedStatus::Connecting => PageLoad::Loading,
-            FeedStatus::NotServed => PageLoad::Failed { cause: NOT_SERVED.to_owned() },
+            FeedStatus::NotServed => PageLoad::Failed {
+                cause: NOT_SERVED.to_owned(),
+            },
             FeedStatus::Live { .. } if empty => PageLoad::Empty,
             FeedStatus::Live { .. } => PageLoad::Ready,
             FeedStatus::Failing { kind, .. } if empty => PageLoad::Failed {
@@ -180,7 +163,12 @@ impl Notices {
     }
 
     #[must_use]
-    pub fn model(&self, sessions: &SessionList, now: DateTime<Utc>, today: NaiveDate) -> InboxModel {
+    pub fn model(
+        &self,
+        sessions: &SessionList,
+        now: DateTime<Utc>,
+        today: NaiveDate,
+    ) -> InboxModel {
         let Some(inbox) = &self.inbox else {
             return InboxModel::default();
         };
@@ -295,7 +283,9 @@ pub fn page(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> Option<El> {
         return None;
     }
     let now = Utc::now();
-    let model = app.notices.model(&app.sessions, now, Local::now().date_naive());
+    let model = app
+        .notices
+        .model(&app.sessions, now, Local::now().date_naive());
     if let Some(state) = &model.opening {
         return Some(opening(t, state, size, intent));
     }

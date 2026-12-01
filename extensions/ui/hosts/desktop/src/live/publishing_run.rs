@@ -8,9 +8,9 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 
+use systemprompt_device::accounts::Accounts;
 use systemprompt_device::client::{ClientError, with_jwt};
 use systemprompt_device::protocol::ids::AccountId;
-use systemprompt_device::accounts::Accounts;
 use systemprompt_engine::config::{Layout, Loaded, Paths};
 use systemprompt_engine::prompt::DEFAULT_AGENT;
 use systemprompt_engine::run::{Engine, EngineError};
@@ -24,9 +24,9 @@ use systemprompt_models::sessions::ExecutionMode;
 use systemprompt_traits::CancellationToken;
 use tokio::sync::Mutex;
 
+use super::Event;
 use super::publishing::{PublishingEffect, PublishingEvent};
 use super::runner::ServiceLink;
-use super::Event;
 
 // Why: this host never confines its engine (no `Engine::confine`), so its
 // sessions run unrestricted.
@@ -66,7 +66,13 @@ pub struct DevicePublishing {
 
 impl DevicePublishing {
     #[must_use]
-    pub fn new(engine: Engine, accounts: Accounts, dir: PathBuf, cancel: CancellationToken, config: (Paths, Layout)) -> Self {
+    pub fn new(
+        engine: Engine,
+        accounts: Accounts,
+        dir: PathBuf,
+        cancel: CancellationToken,
+        config: (Paths, Layout),
+    ) -> Self {
         Self {
             parts: DeviceSessionsParts {
                 engine,
@@ -108,10 +114,15 @@ impl DevicePublishing {
         let Some(account) = accounts.active_id() else {
             return Ok(false);
         };
-        let client = accounts.client(&account).map_err(DeviceSessionError::from)?;
+        let client = accounts
+            .client(&account)
+            .map_err(DeviceSessionError::from)?;
         let credentials = accounts.credentials(&account);
         let client = &client;
-        let profile = with_jwt(&*credentials, move |jwt| async move { client.profile(&jwt).await }).await?;
+        let profile = with_jwt(&*credentials, move |jwt| async move {
+            client.profile(&jwt).await
+        })
+        .await?;
         Ok(profile.device_sessions)
     }
 
@@ -135,10 +146,14 @@ impl DevicePublishing {
         }))
     }
 
-    async fn attach(&self, link: &'static ServiceLink, id: SessionId) -> Result<(), PublishingError> {
+    async fn attach(
+        &self,
+        link: &'static ServiceLink,
+        id: SessionId,
+    ) -> Result<(), PublishingError> {
         let mut held = self.held.lock().await;
         if let Some(publishing) = held.attached.get(&id) {
-            let state = publishing.state().borrow().clone();
+            let state = *publishing.state().borrow();
             link.post(Event::Publishing(PublishingEvent::State { id, state }));
             return Ok(());
         }
@@ -153,8 +168,11 @@ impl DevicePublishing {
         held.attached.insert(id.clone(), publishing);
         link.runtime.spawn(async move {
             loop {
-                let state = states.borrow_and_update().clone();
-                link.post(Event::Publishing(PublishingEvent::State { id: id.clone(), state }));
+                let state = *states.borrow_and_update();
+                link.post(Event::Publishing(PublishingEvent::State {
+                    id: id.clone(),
+                    state,
+                }));
                 if states.changed().await.is_err() {
                     break;
                 }

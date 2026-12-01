@@ -50,7 +50,9 @@ fn server_row(t: &Tokens, model: &SettingsModel<'_>, r: &ServerRow, size: SizeCl
                 .min_w(s.none)
                 .truncate(),
         )
-        .child(typography::meta(t, size, strings::source_word(r.source)).key(format!("{key}-source")))
+        .child(
+            typography::meta(t, size, strings::source_word(r.source)).key(format!("{key}-source")),
+        )
         .child(typography::meta(t, size, words.clone()).key(format!("{key}-words")));
     let cause = match &r.state {
         ServerState::Failed { cause } => Some(

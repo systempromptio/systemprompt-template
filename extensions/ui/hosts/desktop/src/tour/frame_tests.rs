@@ -24,12 +24,7 @@ fn rect(got: &Capture, chain: &[String]) -> [f32; 4] {
 // its end, so its earlier rows are above the view until Tab scrolls them in,
 // and their boxes cannot be ordered; over a session the stops are held to
 // the order of the parts that hold them instead.
-const PARTS: [&str; 4] = [
-    "titlebar",
-    "sidebar",
-    "transcript",
-    "composer",
-];
+const PARTS: [&str; 4] = ["titlebar", "sidebar", "transcript", "composer"];
 
 fn part(chain: &[String]) -> usize {
     PARTS

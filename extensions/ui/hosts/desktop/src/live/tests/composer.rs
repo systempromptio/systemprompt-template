@@ -58,7 +58,10 @@ fn attach_asks_the_dialog_and_its_files_are_read_then_held() {
     let mut app = signed_in();
     app.take_effects();
     intents::composer(&mut app, ComposerIntent::Attach);
-    assert!(matches!(&app.take_effects()[..], [Effect::Composer(ComposerEffect::Choose)]));
+    assert!(matches!(
+        &app.take_effects()[..],
+        [Effect::Composer(ComposerEffect::Choose)]
+    ));
     let chosen = vec![PathBuf::from("/work/acme/notes.md")];
     heard(&mut app, ComposerEvent::Chosen(Ok(Some(chosen.clone()))));
     assert!(matches!(
@@ -66,11 +69,31 @@ fn attach_asks_the_dialog_and_its_files_are_read_then_held() {
         [Effect::Composer(ComposerEffect::Check(paths))] if *paths == chosen
     ));
     heard(&mut app, ComposerEvent::Chosen(Ok(None)));
-    assert!(app.take_effects().is_empty(), "a closed dialog attaches nothing");
-    heard(&mut app, ComposerEvent::Checked(vec![checked("/work/acme/notes.md", AttachmentKind::Text, 2048)]));
-    assert_eq!(app.composer.attachments, [AttachmentInput::Path(chosen[0].clone())]);
+    assert!(
+        app.take_effects().is_empty(),
+        "a closed dialog attaches nothing"
+    );
+    heard(
+        &mut app,
+        ComposerEvent::Checked(vec![checked(
+            "/work/acme/notes.md",
+            AttachmentKind::Text,
+            2048,
+        )]),
+    );
+    assert_eq!(
+        app.composer.attachments,
+        [AttachmentInput::Path(chosen[0].clone())]
+    );
     assert_eq!(app.composer.details["notes.md"].bytes, 2048);
-    heard(&mut app, ComposerEvent::Checked(vec![checked("/work/acme/notes.md", AttachmentKind::Text, 2048)]));
+    heard(
+        &mut app,
+        ComposerEvent::Checked(vec![checked(
+            "/work/acme/notes.md",
+            AttachmentKind::Text,
+            2048,
+        )]),
+    );
     assert_eq!(app.composer.attachments.len(), 1, "a file is held once");
 }
 
@@ -79,9 +102,15 @@ fn a_paste_reads_the_clipboard_and_a_drop_reads_its_files() {
     let mut app = signed_in();
     app.take_effects();
     intents::composer(&mut app, ComposerIntent::PasteImage);
-    assert!(matches!(&app.take_effects()[..], [Effect::Composer(ComposerEffect::Paste)]));
+    assert!(matches!(
+        &app.take_effects()[..],
+        [Effect::Composer(ComposerEffect::Paste)]
+    ));
     app.composing.dragging = true;
-    assert!(app.composer_extras().dropping, "the composer glows while a drag is over the window");
+    assert!(
+        app.composer_extras().dropping,
+        "the composer glows while a drag is over the window"
+    );
 }
 
 #[test]
@@ -90,19 +119,42 @@ fn a_file_that_cannot_go_stays_with_its_reason_and_is_never_sent() {
     let refused = check_attachment(dir.clone()).err().map(|r| r.cause);
     assert_eq!(refused.as_deref(), Some("A folder cannot be attached"));
     let mut app = signed_in();
-    heard(&mut app, ComposerEvent::Checked(vec![Err(Refusal {
-        name: "huge.bin".to_owned(),
-        cause: "Over the 10.0 MB attachment limit".to_owned(),
-    })]));
-    app.on(Event::Models(vec![serde_json::from_value(serde_json::json!({
-        "id": "text-only", "name": "Text only", "protocol": "messages",
-    })).unwrap_or_else(|e| panic!("{e}"))]));
+    heard(
+        &mut app,
+        ComposerEvent::Checked(vec![Err(Refusal {
+            name: "huge.bin".to_owned(),
+            cause: "Over the 10.0 MB attachment limit".to_owned(),
+        })]),
+    );
+    app.on(Event::Models(vec![
+        serde_json::from_value(serde_json::json!({
+            "id": "text-only", "name": "Text only", "protocol": "messages",
+        }))
+        .unwrap_or_else(|e| panic!("{e}")),
+    ]));
     app.model = Some("text-only".to_owned());
-    heard(&mut app, ComposerEvent::Checked(vec![checked("/tmp/shot.png", AttachmentKind::Image, 10)]));
-    let causes: Vec<&str> = app.composer.refused.iter().map(|r| r.cause.as_str()).collect();
-    assert_eq!(causes, ["Over the 10.0 MB attachment limit", "Text only does not read images"]);
+    heard(
+        &mut app,
+        ComposerEvent::Checked(vec![checked("/tmp/shot.png", AttachmentKind::Image, 10)]),
+    );
+    let causes: Vec<&str> = app
+        .composer
+        .refused
+        .iter()
+        .map(|r| r.cause.as_str())
+        .collect();
+    assert_eq!(
+        causes,
+        [
+            "Over the 10.0 MB attachment limit",
+            "Text only does not read images"
+        ]
+    );
     assert!(app.composer.attachments.is_empty());
-    intents::composer(&mut app, ComposerIntent::RemoveAttachment(RowRef("huge.bin".to_owned())));
+    intents::composer(
+        &mut app,
+        ComposerIntent::RemoveAttachment(RowRef("huge.bin".to_owned())),
+    );
     assert_eq!(app.composer.refused.len(), 1);
 }
 
@@ -111,7 +163,10 @@ fn the_files_go_with_the_send() {
     let mut app = signed_in();
     app.take_effects();
     app.composer.draft = TextEdit::new("Read this");
-    heard(&mut app, ComposerEvent::Checked(vec![checked("/work/acme/a.rs", AttachmentKind::Text, 9)]));
+    heard(
+        &mut app,
+        ComposerEvent::Checked(vec![checked("/work/acme/a.rs", AttachmentKind::Text, 9)]),
+    );
     intents::composer(&mut app, ComposerIntent::Send);
     assert!(matches!(
         &app.take_effects()[..],
@@ -123,9 +178,15 @@ fn the_files_go_with_the_send() {
 #[test]
 fn files_wait_with_their_draft_while_another_session_is_open() {
     let mut app = listed();
-    heard(&mut app, ComposerEvent::Checked(vec![checked("/work/acme/a.rs", AttachmentKind::Text, 9)]));
+    heard(
+        &mut app,
+        ComposerEvent::Checked(vec![checked("/work/acme/a.rs", AttachmentKind::Text, 9)]),
+    );
     intents::frame(&mut app, FrameIntent::SelectSession(session(2)));
-    assert!(app.composer.attachments.is_empty(), "the other session's draft has none");
+    assert!(
+        app.composer.attachments.is_empty(),
+        "the other session's draft has none"
+    );
     intents::frame(&mut app, FrameIntent::SelectSession(session(1)));
     assert_eq!(app.composer.attachments.len(), 1);
     assert_eq!(app.composer.details["a.rs"].bytes, 9);
@@ -143,9 +204,13 @@ fn a_slash_opens_the_commands_on_the_draft_and_a_choice_writes_the_command() {
     assert!(matches!(app.picker_list(), PickerList::Loading));
     assert!(matches!(
         &app.take_effects()[..],
-        [Effect::Composer(ComposerEffect::Commands(dir))] if *dir == PathBuf::from("/work/acme")
+        [Effect::Composer(ComposerEffect::Commands(dir))] if dir.as_path() == std::path::Path::new("/work/acme")
     ));
-    let compact = CommandInfo { name: "compact".to_owned(), description: None, builtin: true };
+    let compact = CommandInfo {
+        name: "compact".to_owned(),
+        description: None,
+        builtin: true,
+    };
     heard(&mut app, ComposerEvent::Commands(Ok(vec![compact])));
     assert!(matches!(app.picker_list(), PickerList::Ready(items) if items[0].id == "compact"));
     app.picker.close();
@@ -173,10 +238,19 @@ fn an_at_opens_the_files_and_a_choice_mentions_and_attaches_the_file() {
     app.composer.draft = TextEdit::new("look at @ma");
     intents::composer(&mut app, ComposerIntent::Mentions);
     assert_eq!(app.picker.kind(), Some(PickerKind::File));
-    assert!(matches!(&app.take_effects()[..], [Effect::Composer(ComposerEffect::Files(_))]));
-    heard(&mut app, ComposerEvent::Files(Ok(vec![PathBuf::from("src/main.rs")])));
+    assert!(matches!(
+        &app.take_effects()[..],
+        [Effect::Composer(ComposerEffect::Files(_))]
+    ));
+    heard(
+        &mut app,
+        ComposerEvent::Files(Ok(vec![PathBuf::from("src/main.rs")])),
+    );
     app.picker.close();
-    intents::picker(&mut app, PickerIntent::Choose(RowRef("src/main.rs".to_owned())));
+    intents::picker(
+        &mut app,
+        PickerIntent::Choose(RowRef("src/main.rs".to_owned())),
+    );
     assert_eq!(app.composer.draft.text, "look at @src/main.rs ");
     assert!(matches!(
         &app.take_effects()[..],
@@ -190,18 +264,29 @@ fn up_on_an_empty_draft_recalls_the_last_message_as_a_new_draft() {
     let mut app = listed();
     let clock = IdClock::new();
     let user = UserMessage::new(&clock, session(1), "build", "claude-sonnet");
-    let part = Part::new(&clock, session(1), user.id.clone(), PartBody::Text {
-        text: "Fix the login".to_owned(),
-        synthetic: false,
-    });
+    let part = Part::new(
+        &clock,
+        session(1),
+        user.id.clone(),
+        PartBody::Text {
+            text: "Fix the login".to_owned(),
+            synthetic: false,
+        },
+    );
     let loaded = Loaded {
         session: None,
-        messages: vec![MessageWithParts { message: Message::User(user), parts: vec![part] }],
+        messages: vec![MessageWithParts {
+            message: Message::User(user),
+            parts: vec![part],
+        }],
         permissions: Vec::new(),
         questions: Vec::new(),
         status: RunStatus::Idle,
     };
-    app.on(Event::Loaded { id: session(1), result: Ok(loaded) });
+    app.on(Event::Loaded {
+        id: session(1),
+        result: Ok(loaded),
+    });
     app.composer.draft = TextEdit::new("kept");
     intents::composer(&mut app, ComposerIntent::EditLast);
     assert_eq!(app.composer.draft.text, "kept", "a draft is never replaced");
@@ -219,7 +304,10 @@ fn the_project_walk_lists_files_and_leaves_out_build_folders() {
         std::fs::write(&file, "x").unwrap_or_else(|e| panic!("{e}"));
     }
     let files = project_files(&dir).unwrap_or_else(|e| panic!("{e}"));
-    assert_eq!(files, [PathBuf::from("README.md"), PathBuf::from("src/main.rs")]);
+    assert_eq!(
+        files,
+        [PathBuf::from("README.md"), PathBuf::from("src/main.rs")]
+    );
     assert!(MAX_FILES >= files.len());
     assert!(project_files(&dir.join("missing")).is_err());
 }

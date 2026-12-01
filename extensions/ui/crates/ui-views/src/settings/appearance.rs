@@ -193,6 +193,6 @@ pub(super) fn appearance_with<S: 'static>(
     page.child(group(t, "theme", strings::GROUP_THEME, size, theme))
         .child(appearance_layout::layout(t, model, access, size))
         .child(appearance_layout::conversation(t, model, access, size))
-        .child(appearance_text::text(t, model, access, size))
-        .child(appearance_text::motion(t, model, access, size))
+        .children(appearance_text::text(t, model, access, size))
+        .children(appearance_text::motion(t, model, access, size))
 }

@@ -111,5 +111,8 @@ fn the_drafts_file_reads_back_whole_or_opens_empty() {
 #[test]
 fn the_drafts_file_sits_in_state_beside_the_window() {
     let paths = LivePaths::under(PathBuf::from("/data/harness"), PathBuf::from("/home/me"));
-    assert_eq!(paths.drafts_file(), PathBuf::from("/data/harness/state/desktop-drafts.json"));
+    assert_eq!(
+        paths.drafts_file(),
+        PathBuf::from("/data/harness/state/desktop-drafts.json")
+    );
 }

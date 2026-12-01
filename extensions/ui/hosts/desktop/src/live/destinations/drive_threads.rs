@@ -38,7 +38,10 @@ pub struct ThreadTarget {
 fn comment_line(comment: &DriveComment, now: DateTime<Utc>) -> CommentLine {
     CommentLine {
         id: RowRef(comment.id.to_string()),
-        author: comment.author_name.clone().unwrap_or_else(|| comment.author_user_id.to_string()),
+        author: comment
+            .author_name
+            .clone()
+            .unwrap_or_else(|| comment.author_user_id.to_string()),
         body: comment.body.clone(),
         when: when(&comment.created_at, now),
     }
@@ -46,7 +49,10 @@ fn comment_line(comment: &DriveComment, now: DateTime<Utc>) -> CommentLine {
 
 fn thread_line(thread: &CommentThread, state: &ThreadsState, now: DateTime<Utc>) -> ThreadLine {
     let key = thread.root.id.to_string();
-    let comments = std::iter::once(&thread.root).chain(&thread.replies).map(|c| comment_line(c, now)).collect();
+    let comments = std::iter::once(&thread.root)
+        .chain(&thread.replies)
+        .map(|c| comment_line(c, now))
+        .collect();
     ThreadLine {
         comments,
         resolved: thread.is_resolved(),
@@ -65,16 +71,23 @@ pub fn preview_threads(
 ) -> PreviewThreads {
     match read {
         None => PreviewThreads::Loading,
-        Some(Ok(threads)) => PreviewThreads::Ready(threads.iter().map(|t| thread_line(t, state, now)).collect()),
-        Some(Err(problem)) => PreviewThreads::Failed { cause: words(*problem).to_owned() },
+        Some(Ok(threads)) => {
+            PreviewThreads::Ready(threads.iter().map(|t| thread_line(t, state, now)).collect())
+        },
+        Some(Err(problem)) => PreviewThreads::Failed {
+            cause: words(*problem).to_owned(),
+        },
     }
 }
 
 fn thread_target(app: &LiveApp, key: &str) -> Option<ThreadTarget> {
     let open = app.drive.open.as_ref()?;
     let threads = open.read.as_ref()?.threads.as_ref().ok()?;
-    let thread = threads.iter().find(|t| t.root.id.to_string() == key)?;
-    Some(ThreadTarget { document: open.id.clone(), thread: thread.root.id.clone() })
+    let thread = threads.iter().find(|t| t.root.id == key)?;
+    Some(ThreadTarget {
+        document: open.id.clone(),
+        thread: thread.root.id.clone(),
+    })
 }
 
 pub fn reply_to(app: &mut LiveApp, row: &RowRef) {
@@ -119,9 +132,18 @@ impl LiveApp {
     // Why: a landed reply or resolve reads the document's threads again, so
     // the thread shows as the instance now holds it; a refusal stays on the
     // thread with its cause until the next press.
-    pub(in super::super) fn on_thread_answer(&mut self, target: ThreadTarget, resolve: bool, result: Result<(), DriveProblem>) {
+    pub(in super::super) fn on_thread_answer(
+        &mut self,
+        target: ThreadTarget,
+        resolve: bool,
+        result: Result<(), DriveProblem>,
+    ) {
         let key = target.thread.to_string();
-        let acts = if resolve { &mut self.drive.threads.resolves } else { &mut self.drive.threads.replies };
+        let acts = if resolve {
+            &mut self.drive.threads.resolves
+        } else {
+            &mut self.drive.threads.replies
+        };
         match result {
             Ok(()) => {
                 acts.remove(&key);
@@ -129,12 +151,22 @@ impl LiveApp {
                     self.drive.threads.replying = None;
                     self.drive.threads.reply.clear();
                 }
-                if self.drive.open.as_ref().is_some_and(|o| o.id == target.document) {
+                if self
+                    .drive
+                    .open
+                    .as_ref()
+                    .is_some_and(|o| o.id == target.document)
+                {
                     self.push(Effect::Drive(DriveEffect::Preview(target.document)));
                 }
             },
             Err(problem) => {
-                acts.insert(key, ThreadAct::Refused { cause: words(problem).to_owned() });
+                acts.insert(
+                    key,
+                    ThreadAct::Refused {
+                        cause: words(problem).to_owned(),
+                    },
+                );
             },
         }
     }

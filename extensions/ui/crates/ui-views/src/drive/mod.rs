@@ -23,19 +23,19 @@ mod threads;
 mod tree;
 
 pub use bindings::drive_bindings;
+pub use folder::FOLDER_KEY;
 pub use model::{
     CommentLine, Crumb, DriveEntry, DrivePage, DrivePreview, DriveRead, DriveSort, EntryKind,
     EntrySync, PreviewBody, PreviewThreads, RevisionLine, SyncFolder, SyncIssue, SyncProgress,
     ThreadAct, ThreadLine, When,
 };
-pub use folder::FOLDER_KEY;
-pub use threads::{REPLY_KEY, ReplyBox, THREADS_KEY, drive_preview_replying};
 pub use page::{DRIVE_KEY, drive_page};
 pub use preview::{MEASURE as PREVIEW_MEASURE, PREVIEW_HEADING_KEY, drive_preview};
 pub(crate) use preview::{dated, pair};
 pub use row::{entry_key, height as row_height, target as touch_target};
 pub use strings::{ago as ago_words, bytes as bytes_words, count as count_words};
 pub use sync::SYNC_KEY;
+pub use threads::{REPLY_KEY, ReplyBox, THREADS_KEY, drive_preview_replying};
 pub use tree::TREE_KEY;
 
 use systemprompt_ui_components::theme::rune::TextEdit;

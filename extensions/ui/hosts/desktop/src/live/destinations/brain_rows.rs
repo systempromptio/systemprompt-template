@@ -1,0 +1,103 @@
+//! The Brain's rows as the page draws them: a fact's row and its open
+//! body with its timeline, a proposal's card, and a load mapped through.
+
+use chrono::{DateTime, Local, Utc};
+use systemprompt_harness::client::screen::brain::Load;
+use systemprompt_models::brain::{BrainFact, BrainProposal, FactRevision, ProposalKind};
+use systemprompt_ui_views::brain::{FactBody, FactRow, ProposalCard, TimelineLine};
+use systemprompt_ui_views::drive::When;
+
+use super::brain::row;
+
+const SYSTEM: &str = "system";
+
+fn when(at: DateTime<Utc>, now: DateTime<Utc>) -> When {
+    When {
+        ago_ms: (now - at).num_milliseconds(),
+        absolute: at
+            .with_timezone(&Local)
+            .format("%e %b %Y, %H:%M")
+            .to_string(),
+    }
+}
+
+pub(super) fn map_load<T, U>(load: &Load<T>, f: impl FnOnce(&T) -> U) -> Load<U> {
+    match load {
+        Load::Idle => Load::Idle,
+        Load::Loading => Load::Loading,
+        Load::Ready(value) => Load::Ready(f(value)),
+        Load::Failed(failure) => Load::Failed(*failure),
+    }
+}
+
+pub(super) fn fact_row(fact: &BrainFact, now: DateTime<Utc>) -> FactRow {
+    FactRow {
+        id: row(fact.id.as_str()),
+        statement: fact.statement.clone(),
+        kind: fact.kind.as_str().to_owned(),
+        subject: fact.subject.to_string(),
+        source: fact.source.label(),
+        status: fact.status.as_str().to_owned(),
+        pinned: fact.pinned,
+        when: when(fact.observed_at, now),
+    }
+}
+
+const fn proposal_kind(kind: ProposalKind) -> &'static str {
+    match kind {
+        ProposalKind::ConfigDiff => "Configuration change",
+        ProposalKind::FactActions => "Fact changes",
+    }
+}
+
+pub(super) fn card(proposal: &BrainProposal, now: DateTime<Utc>) -> ProposalCard {
+    ProposalCard {
+        id: row(proposal.id.as_str()),
+        remember: proposal.summary.clone(),
+        kind: proposal_kind(proposal.kind).to_owned(),
+        source: proposal.analysis.clone(),
+        when: when(proposal.created_at, now),
+    }
+}
+
+// JSON: `BrainFact.fields` is core's open map, shaped by each fact kind's
+// own schema; a string is shown as written and anything else as its JSON text.
+fn field_text(value: &serde_json::Value) -> String {
+    value
+        .as_str()
+        .map_or_else(|| value.to_string(), str::to_owned)
+}
+
+pub(super) fn body(
+    fact: &BrainFact,
+    timeline: &Load<Vec<FactRevision>>,
+    now: DateTime<Utc>,
+) -> FactBody {
+    let mut fields = vec![
+        ("Kind".to_owned(), fact.kind.as_str().to_owned()),
+        ("Subject".to_owned(), fact.subject.to_string()),
+        ("Status".to_owned(), fact.status.as_str().to_owned()),
+    ];
+    fields.extend(fact.fields.iter().map(|(k, v)| (k.clone(), field_text(v))));
+    let timeline = timeline
+        .ready()
+        .into_iter()
+        .flatten()
+        .map(|r| TimelineLine {
+            id: row(r.id.as_str()),
+            change: r.change.as_str().to_owned(),
+            by: r
+                .actor
+                .as_ref()
+                .map_or_else(|| SYSTEM.to_owned(), ToString::to_string),
+            when: when(r.recorded_at, now),
+        })
+        .collect();
+    FactBody {
+        statement: fact.statement.clone(),
+        source: fact.source.label(),
+        when: when(fact.observed_at, now),
+        fields,
+        timeline,
+    }
+}

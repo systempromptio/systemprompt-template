@@ -20,7 +20,10 @@ fn the_switcher_lists_recent_folders_and_choose_folder_opens_the_dialog() {
         panic!("the switcher lists nothing");
     };
     assert_eq!(items.last().map(|i| i.id.as_str()), Some(CHOOSE_FOLDER));
-    intents::picker(&mut app, PickerIntent::Choose(RowRef(CHOOSE_FOLDER.to_owned())));
+    intents::picker(
+        &mut app,
+        PickerIntent::Choose(RowRef(CHOOSE_FOLDER.to_owned())),
+    );
     assert!(matches!(&app.take_effects()[..], [Effect::ChooseProject]));
     let here = std::env::temp_dir();
     app.on(Event::ProjectChosen(Ok(Some(here.clone()))));

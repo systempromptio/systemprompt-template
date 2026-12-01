@@ -239,7 +239,10 @@ fn fault_stage(s: &SignInSnapshot, fault: &SignInFault, instance: &str) -> Optio
 
 fn session_stage(s: &SessionSnapshot) -> Option<SignInStage> {
     let instance = label(&s.instance);
-    let managed = s.sync == (SyncState::Stopped { stop: SyncStop::ManagedKeyMismatch });
+    let managed = s.sync
+        == (SyncState::Stopped {
+            stop: SyncStop::ManagedKeyMismatch,
+        });
     match &s.trust {
         KeyTrust::Prompt { offered } => {
             return Some(SignInStage::KeyTrust {

@@ -7,7 +7,10 @@ pub const CANCEL: &str = "Cancel";
 pub fn grouped(fingerprint: &str) -> String {
     let (scheme, hex) = fingerprint.split_once(':').unwrap_or(("", fingerprint));
     let chars: Vec<char> = hex.chars().collect();
-    let groups: Vec<String> = chars.chunks(4).map(|group| group.iter().collect()).collect();
+    let groups: Vec<String> = chars
+        .chunks(4)
+        .map(|group| group.iter().collect())
+        .collect();
     let joined = groups.join(" ");
     if scheme.is_empty() {
         joined

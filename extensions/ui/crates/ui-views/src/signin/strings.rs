@@ -177,8 +177,7 @@ pub const CHECK_CODE: &str = "Check the code";
 pub const CHECKING_CODE: &str = "Checking the code";
 pub const KEY_TITLE: &str = "Trust this instance";
 pub const KEY_CHANGED: &str = "The instance's key changed";
-pub const KEY_CHANGED_CAUSE: &str =
-    "This instance's signing key has changed, which can mean the instance was reinstalled or that something is intercepting it";
+pub const KEY_CHANGED_CAUSE: &str = "This instance's signing key has changed, which can mean the instance was reinstalled or that something is intercepting it";
 pub const KEY_CHANGED_NEXT: &str = "Trust it only if your administrator says the key was replaced.";
 pub const OFFERED: &str = "Offered key";
 pub const PINNED: &str = "Trusted key";

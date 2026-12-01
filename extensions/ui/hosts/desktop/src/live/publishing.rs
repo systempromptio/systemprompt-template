@@ -76,7 +76,9 @@ pub fn state_line(state: &PublishState, instance: &str) -> String {
     match state {
         PublishState::Synced => format!("Synced to {instance}"),
         PublishState::Pending { unacknowledged } => waiting(*unacknowledged),
-        PublishState::Offline { unacknowledged } => format!("Offline: {}", waiting(*unacknowledged)),
+        PublishState::Offline { unacknowledged } => {
+            format!("Offline: {}", waiting(*unacknowledged))
+        },
         PublishState::Refused { reason, .. } => format!("Refused: {}", refusal(reason)),
     }
 }

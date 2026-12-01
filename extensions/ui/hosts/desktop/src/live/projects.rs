@@ -70,7 +70,11 @@ impl LiveApp {
 
     #[must_use]
     pub fn lists_project(&self, id: &str) -> bool {
-        id == CHOOSE_FOLDER || self.recent_projects.iter().any(|d| d.display().to_string() == id)
+        id == CHOOSE_FOLDER
+            || self
+                .recent_projects
+                .iter()
+                .any(|d| d.display().to_string() == id)
     }
 
     pub(super) fn choose_project(&mut self, id: &str) {

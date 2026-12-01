@@ -32,7 +32,10 @@ pub(super) fn row(n: u64, updated_at: i64) -> Session {
 }
 
 fn listed(rows: Vec<Session>) -> Event {
-    Event::Sessions(Ok(Listed { roots: rows, children: Vec::new() }))
+    Event::Sessions(Ok(Listed {
+        roots: rows,
+        children: Vec::new(),
+    }))
 }
 
 fn ids(app: &LiveApp) -> Vec<SessionId> {
@@ -45,7 +48,10 @@ fn reopened(open: &SessionId) -> LiveApp {
     let mut app = LiveApp::new(Start {
         accounts: account(AccountStatus::SignedIn),
         project: Some("/work/acme".into()),
-        prefs: Prefs { window: Some(window), ..Prefs::default() },
+        prefs: Prefs {
+            window: Some(window),
+            ..Prefs::default()
+        },
         default_instance: None,
         ..Start::default()
     });
@@ -85,10 +91,16 @@ fn store_changes_in_the_project_keep_the_list_current() {
     elsewhere.directory = "/work/other".into();
     let mut archived = row(1, 30);
     archived.archived_at = Some(30);
-    app.on(Event::Changes(vec![Change::SessionCreated(Box::new(row(3, 20)))]));
-    app.on(Event::Changes(vec![Change::SessionCreated(Box::new(elsewhere))]));
+    app.on(Event::Changes(vec![Change::SessionCreated(Box::new(row(
+        3, 20,
+    )))]));
+    app.on(Event::Changes(vec![Change::SessionCreated(Box::new(
+        elsewhere,
+    ))]));
     assert_eq!(ids(&app), [session(3), session(1)]);
-    app.on(Event::Changes(vec![Change::SessionUpdated(Box::new(archived))]));
+    app.on(Event::Changes(vec![Change::SessionUpdated(Box::new(
+        archived,
+    ))]));
     assert_eq!(ids(&app), [session(3)]);
     app.on(Event::Changes(vec![Change::SessionDeleted {
         id: session(3),
@@ -141,7 +153,9 @@ fn a_fallen_behind_feed_reads_the_list_and_the_open_session_again() {
     app.take_effects();
     app.on(Event::Lagged);
     let effects = app.take_effects();
-    assert!(matches!(&effects[..], [Effect::Load(id), Effect::ListSessions(dir)] if *id == session(1) && dir.ends_with("acme")));
+    assert!(
+        matches!(&effects[..], [Effect::Load(id), Effect::ListSessions(dir)] if *id == session(1) && dir.ends_with("acme"))
+    );
 }
 
 #[test]

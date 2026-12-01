@@ -85,7 +85,15 @@ pub(super) fn session<S: 'static>(
         let access = menu.access;
         root = root
             .hover_group()
-            .child(session_menu_at(t, (MenuPlace::Row, &entry.id), trigger, Vec::new(), menu, send, layer))
+            .child(session_menu_at(
+                t,
+                (MenuPlace::Row, &entry.id),
+                trigger,
+                Vec::new(),
+                menu,
+                send,
+                layer,
+            ))
             .on_secondary_press(move |state: &mut S, _, _| toggle_menu(access(state), &key));
     }
     let id = entry.id.clone();

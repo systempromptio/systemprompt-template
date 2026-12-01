@@ -2,10 +2,11 @@
 //! Notifications destination is not open, and one for each action failure
 //! the window would otherwise only log (a send to a session not on screen, a
 //! compact or delete of one, a refused sign-out or an unsaved window file
-//! while Settings is closed). Drawn with the notifications views' toast region in
-//! the window's layer. A Drive sync conflict raises one toast when it first
-//! appears while the Drive is not open. Each leaves at the kit's timeout on the wall clock
-//! the reducer reads, Open goes to its subject, and the close dismisses it.
+//! while Settings is closed). Drawn with the notifications views' toast region
+//! in the window's layer. A Drive sync conflict raises one toast when it first
+//! appears while the Drive is not open. Each leaves at the kit's timeout on the
+//! wall clock the reducer reads, Open goes to its subject, and the close
+//! dismisses it.
 
 use std::collections::HashSet;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -36,7 +37,10 @@ pub const PREFS_NOT_SAVED: &str = "Your window settings were not saved";
 pub const DRIVE_CONFLICT: &str = "A Drive file changed in two places";
 
 fn conflict_words(conflict: &ConflictNotice) -> String {
-    format!("{} changed here and on the instance. The other copy is kept as {}.", conflict.path, conflict.sibling)
+    format!(
+        "{} changed here and on the instance. The other copy is kept as {}.",
+        conflict.path, conflict.sibling
+    )
 }
 
 /// Where a toast's Open goes.
@@ -58,7 +62,10 @@ pub struct Toasts {
 impl Toasts {
     #[must_use]
     pub fn subject(&self, id: u64) -> Option<&ToastSubject> {
-        self.subjects.iter().find(|(at, _)| *at == id).map(|(_, s)| s)
+        self.subjects
+            .iter()
+            .find(|(at, _)| *at == id)
+            .map(|(_, s)| s)
     }
 
     // Why: the queue drops toasts in its own order (a close, a timeout), and
@@ -92,7 +99,12 @@ impl LiveApp {
         self.wake_toasts(now);
     }
 
-    pub(super) fn toast_failure(&mut self, title: &str, cause: String, subject: Option<ToastSubject>) {
+    pub(super) fn toast_failure(
+        &mut self,
+        title: &str,
+        cause: String,
+        subject: Option<ToastSubject>,
+    ) {
         let mut spec = ToastSpec::new(Tone::Danger, title).description(cause);
         if subject.is_some() {
             spec = spec.undo(OPEN);
@@ -123,7 +135,13 @@ impl LiveApp {
     // first, which is the inbox as it was, not news.
     pub(super) fn known_notices(&self) -> Option<HashSet<String>> {
         let inbox = self.notices.inbox.as_ref()?;
-        Some(inbox.items().iter().map(|n| n.id.as_str().to_owned()).collect())
+        Some(
+            inbox
+                .items()
+                .iter()
+                .map(|n| n.id.as_str().to_owned())
+                .collect(),
+        )
     }
 
     pub(super) fn toast_arrivals(&mut self, known: Option<HashSet<String>>) {
@@ -133,9 +151,15 @@ impl LiveApp {
         if notifications::is_open(self) {
             return;
         }
-        let model = self.notices.model(&self.sessions, Utc::now(), Local::now().date_naive());
+        let model = self
+            .notices
+            .model(&self.sessions, Utc::now(), Local::now().date_naive());
         let now = now_s();
-        for notice in model.notices.iter().filter(|n| n.unread && !known.contains(&n.id.0)) {
+        for notice in model
+            .notices
+            .iter()
+            .filter(|n| n.unread && !known.contains(&n.id.0))
+        {
             let subject = ToastSubject::Notice {
                 row: notice.id.clone(),
                 session: matches!(notice.subject, Subject::Session(_)),
@@ -155,12 +179,18 @@ impl LiveApp {
             .sync
             .conflicts
             .iter()
-            .filter(|c| !before.iter().any(|b| b.path == c.path && b.sibling == c.sibling))
+            .filter(|c| {
+                !before
+                    .iter()
+                    .any(|b| b.path == c.path && b.sibling == c.sibling)
+            })
             .map(conflict_words)
             .collect();
         let now = now_s();
         for words in fresh {
-            let spec = ToastSpec::new(Tone::Warning, DRIVE_CONFLICT).description(words).undo(OPEN);
+            let spec = ToastSpec::new(Tone::Warning, DRIVE_CONFLICT)
+                .description(words)
+                .undo(OPEN);
             self.toast_at(spec, Some(ToastSubject::DriveIssues), now);
         }
     }

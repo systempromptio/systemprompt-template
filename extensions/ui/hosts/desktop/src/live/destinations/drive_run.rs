@@ -22,27 +22,48 @@ use super::drive_threads::ThreadTarget;
 const fn failure_of(problem: DriveProblem) -> DriveFailure {
     match problem {
         DriveProblem::Failed(failure) => failure,
-        DriveProblem::Withheld | DriveProblem::NoOpener | DriveProblem::Unsaved => DriveFailure::Failed,
+        DriveProblem::Withheld | DriveProblem::NoOpener | DriveProblem::Unsaved => {
+            DriveFailure::Failed
+        },
     }
 }
 
 impl LiveApp {
     pub(in super::super) fn on_drive(&mut self, event: DriveEvent) {
         match event {
-            DriveEvent::Folders(Ok(folders)) => self.drive.browse.folders = DriveLoad::Ready(folder_tree(&folders)),
+            DriveEvent::Folders(Ok(folders)) => {
+                self.drive.browse.folders = DriveLoad::Ready(folder_tree(&folders))
+            },
             DriveEvent::Folders(Err(problem)) => {
                 self.drive.browse.folders = DriveLoad::Failed(failure_of(problem));
                 self.drive.problem = Some(problem);
             },
-            DriveEvent::Documents { generation, result: Ok(listing) } => {
-                let items: Vec<DocumentItem> = listing.documents.iter().map(DocumentItem::from).collect();
-                if self.drive.browse.apply_page(generation, items, listing.next_cursor) {
-                    self.drive.held = self.drive.browse.documents.ready().cloned().unwrap_or_default();
+            DriveEvent::Documents {
+                generation,
+                result: Ok(listing),
+            } => {
+                let items: Vec<DocumentItem> =
+                    listing.documents.iter().map(DocumentItem::from).collect();
+                if self
+                    .drive
+                    .browse
+                    .apply_page(generation, items, listing.next_cursor)
+                {
+                    self.drive.held = self
+                        .drive
+                        .browse
+                        .documents
+                        .ready()
+                        .cloned()
+                        .unwrap_or_default();
                     self.drive.saved = Some(Utc::now());
                     self.drive.problem = None;
                 }
             },
-            DriveEvent::Documents { generation, result: Err(problem) } => {
+            DriveEvent::Documents {
+                generation,
+                result: Err(problem),
+            } => {
                 if self.drive.browse.fail_page(generation, failure_of(problem)) {
                     self.drive.problem = Some(problem);
                 }
@@ -71,7 +92,9 @@ impl LiveApp {
 }
 
 fn client(handle: &DriveHandle) -> Result<DriveClient, DriveProblem> {
-    handle.client().map_err(|DriveWithheld| DriveProblem::Withheld)
+    handle
+        .client()
+        .map_err(|DriveWithheld| DriveProblem::Withheld)
 }
 
 fn problem(error: &DriveError) -> DriveProblem {
@@ -87,21 +110,40 @@ async fn preview(client: &DriveClient, id: &systemprompt_identifiers::DocumentId
     );
     PreviewRead {
         detail: detail.map_err(|e| problem(&e)),
-        text: outline.map(|o| PreviewText::from_outline(&o)).map_err(|e| problem(&e)),
+        text: outline
+            .map(|o| PreviewText::from_outline(&o))
+            .map_err(|e| problem(&e)),
         revisions: revisions.map_err(|e| problem(&e)),
         threads: comments.map(comment_threads).map_err(|e| problem(&e)),
     }
 }
 
-async fn post_reply(handle: &DriveHandle, target: &ThreadTarget, body: String) -> Result<(), DriveProblem> {
-    let request = CommentRequest { body, anchor: None, parent_id: Some(target.thread.clone()), mention_options: Vec::new() };
+async fn post_reply(
+    handle: &DriveHandle,
+    target: &ThreadTarget,
+    body: String,
+) -> Result<(), DriveProblem> {
+    let request = CommentRequest {
+        body,
+        anchor: None,
+        parent_id: Some(target.thread.clone()),
+        mention_options: Vec::new(),
+    };
     let drive = client(handle)?;
-    drive.create_comment(&target.document, &request, None).await.map(drop).map_err(|e| problem(&e))
+    drive
+        .create_comment(&target.document, &request, None)
+        .await
+        .map(drop)
+        .map_err(|e| problem(&e))
 }
 
 async fn post_resolve(handle: &DriveHandle, target: &ThreadTarget) -> Result<(), DriveProblem> {
     let drive = client(handle)?;
-    drive.resolve_comment(&target.document, &target.thread).await.map(drop).map_err(|e| problem(&e))
+    drive
+        .resolve_comment(&target.document, &target.thread)
+        .await
+        .map(drop)
+        .map_err(|e| problem(&e))
 }
 
 fn reveal(target: &str) -> Result<(), DriveProblem> {
@@ -134,11 +176,14 @@ pub async fn run(handle: DriveHandle, settings: ExtensionSettings, effect: Drive
                     threads: Err(withheld),
                 },
             };
-            DriveEvent::Preview { id, read: Box::new(read) }
+            DriveEvent::Preview {
+                id,
+                read: Box::new(read),
+            }
         },
-        DriveEffect::OpenInBrowser(id) => {
-            DriveEvent::Opened(client(&handle).and_then(|drive| reveal(&web_link(drive.base(), id.as_ref()))))
-        },
+        DriveEffect::OpenInBrowser(id) => DriveEvent::Opened(
+            client(&handle).and_then(|drive| reveal(&web_link(drive.base(), id.as_ref()))),
+        ),
         DriveEffect::Reveal(folder) => DriveEvent::Opened(reveal(&folder.to_string_lossy())),
         DriveEffect::SyncNow => {
             handle.sync().sync_now();

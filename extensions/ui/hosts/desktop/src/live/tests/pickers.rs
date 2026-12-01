@@ -43,7 +43,10 @@ fn the_chip_and_the_open_intent_open_the_model_picker_and_only_it() {
 #[test]
 fn the_list_names_each_model_and_marks_the_current_and_recent() {
     let mut app = signed_in();
-    app.on(Event::Models(vec![model("sonnet", "Claude Sonnet"), model("haiku", "haiku")]));
+    app.on(Event::Models(vec![
+        model("sonnet", "Claude Sonnet"),
+        model("haiku", "haiku"),
+    ]));
     choose(&mut app, "sonnet");
     let PickerList::Ready(items) = app.model_list() else {
         panic!("the list is ready once the models arrive");
@@ -121,7 +124,8 @@ fn the_choice_and_the_recent_list_survive_a_relaunch() {
     let mut app = signed_in();
     choose(&mut app, "haiku");
     choose(&mut app, "sonnet");
-    let path = std::env::temp_dir().join(format!("harness-pickers-prefs-{}.json", std::process::id()));
+    let path =
+        std::env::temp_dir().join(format!("harness-pickers-prefs-{}.json", std::process::id()));
     app.prefs().save(&path).unwrap_or_else(|e| panic!("{e}"));
     let prefs = Prefs::load(&path);
     std::fs::remove_file(&path).unwrap_or_else(|e| panic!("{e}"));

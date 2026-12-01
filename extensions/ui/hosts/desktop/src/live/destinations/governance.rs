@@ -12,28 +12,28 @@ use std::path::PathBuf;
 use chrono::{DateTime, Utc};
 use systemprompt_engine::config::Rule;
 use systemprompt_engine::store::SessionId;
-use systemprompt_harness::client::screen::destinations::{DestinationAdmission, ExtensionDestination};
-use systemprompt_harness::client::screen::governance::{
-    self as screen, DecisionRecord, InstanceName, RuleLayer, SyncLine, ago, session_governance,
+use systemprompt_harness::client::screen::destinations::{
+    DestinationAdmission, ExtensionDestination,
 };
-use systemprompt_ui_views::components::glyphs as kit_glyphs;
+use systemprompt_harness::client::screen::governance::{
+    self as screen, DecisionRecord, RuleLayer, ago, session_governance,
+};
 use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::{El, col};
-use systemprompt_ui_views::components::typography;
+use systemprompt_ui_views::components::{glyphs as kit_glyphs, typography};
 use systemprompt_ui_views::frame::{Destination, SizeClass};
 use systemprompt_ui_views::governance::{
-    AppliedRule, GovernanceDetail, GovernorDecision, LastDecision, LiveLine, PageLoad, PolicySource, detail,
-    muted_line,
+    AppliedRule, GovernanceDetail, GovernorDecision, LastDecision, LiveLine, PageLoad,
+    PolicySource, detail, muted_line,
 };
 use systemprompt_ui_views::transcript::RowRef;
 
-pub use super::governance_intents::{intent, open, run};
 use super::super::{LiveApp, Page};
+pub use super::governance_intents::{intent, open, run};
+use super::governance_line::line;
 
 pub const ID: &str = "governance";
 const LABEL: &str = "Governance";
-const SIGNED_OUT: &str = "Not signed in";
-const NO_PROJECT: &str = "No project";
 const NO_SESSION: &str = "No session open";
 const UNTITLED: &str = "Untitled session";
 
@@ -41,7 +41,10 @@ const UNTITLED: &str = "Untitled session";
 /// for the project and the governor's decisions for the open session.
 #[derive(Debug, Clone)]
 pub enum GovernanceEffect {
-    Read { session: Option<SessionId>, project: Option<PathBuf> },
+    Read {
+        session: Option<SessionId>,
+        project: Option<PathBuf>,
+    },
 }
 
 /// Why the rules in force could not be read, naming the settings file.
@@ -63,7 +66,10 @@ pub struct GovernanceRead {
 
 #[derive(Debug, Clone)]
 pub enum GovernanceEvent {
-    Read { session: Option<SessionId>, result: Result<GovernanceRead, ReadFailure> },
+    Read {
+        session: Option<SessionId>,
+        result: Result<GovernanceRead, ReadFailure>,
+    },
 }
 
 /// Governance as this window holds it: the session the read is for, the
@@ -94,7 +100,11 @@ impl GovernanceState {
         self.failed = None;
     }
 
-    pub(in super::super) fn settle(&mut self, session: Option<SessionId>, result: Result<GovernanceRead, ReadFailure>) {
+    pub(in super::super) fn settle(
+        &mut self,
+        session: Option<SessionId>,
+        result: Result<GovernanceRead, ReadFailure>,
+    ) {
         if session != self.session {
             return;
         }
@@ -111,9 +121,16 @@ impl GovernanceState {
     pub fn load(&self, now: DateTime<Utc>) -> PageLoad {
         match (&self.read, &self.failed) {
             (None, None) => PageLoad::Loading,
-            (None, Some(failure)) => PageLoad::Failed { cause: failure.to_string() },
-            (Some(read), Some(failure)) => PageLoad::Stale { since: ago(read.at, now), cause: failure.to_string() },
-            (Some(read), None) if read.decisions.is_empty() && read.layers.iter().all(|(_, r)| r.is_empty()) => {
+            (None, Some(failure)) => PageLoad::Failed {
+                cause: failure.to_string(),
+            },
+            (Some(read), Some(failure)) => PageLoad::Stale {
+                since: ago(read.at, now),
+                cause: failure.to_string(),
+            },
+            (Some(read), None)
+                if read.decisions.is_empty() && read.layers.iter().all(|(_, r)| r.is_empty()) =>
+            {
                 PageLoad::Empty
             },
             (Some(_), None) => PageLoad::Ready,
@@ -121,7 +138,12 @@ impl GovernanceState {
     }
 
     #[must_use]
-    pub fn model(&self, admission: DestinationAdmission, line: LiveLine, now: DateTime<Utc>) -> GovernanceDetail {
+    pub fn model(
+        &self,
+        admission: DestinationAdmission,
+        line: LiveLine,
+        now: DateTime<Utc>,
+    ) -> GovernanceDetail {
         let mut detail = GovernanceDetail {
             admission,
             load: self.load(now),
@@ -138,28 +160,45 @@ impl GovernanceState {
         let layers: Vec<RuleLayer<'_>> = read
             .layers
             .iter()
-            .map(|(from, rules)| RuleLayer { source: *from, rules })
+            .map(|(from, rules)| RuleLayer {
+                source: *from,
+                rules,
+            })
             .collect();
-        let held = self.session.as_ref().map(|session| session_governance(session, &layers, &read.decisions, now));
+        let held = self
+            .session
+            .as_ref()
+            .map(|session| session_governance(session, &layers, &read.decisions, now));
         let Some(held) = held else {
             detail.applied = layers
                 .iter()
                 .enumerate()
                 .flat_map(|(layer, set)| {
-                    set.rules.iter().enumerate().map(move |(index, rule)| AppliedRule {
-                        id: RowRef(format!("{layer}.{index}")),
-                        rule: rule.clone(),
-                        source: source(set.source),
-                    })
+                    set.rules
+                        .iter()
+                        .enumerate()
+                        .map(move |(index, rule)| AppliedRule {
+                            id: RowRef(format!("{layer}.{index}")),
+                            rule: rule.clone(),
+                            source: source(set.source),
+                        })
                 })
                 .collect();
             return detail;
         };
-        detail.line.last = held.last.map(|last| LastDecision { action: last.action, tool: last.tool, ago: last.ago });
+        detail.line.last = held.last.map(|last| LastDecision {
+            action: last.action,
+            tool: last.tool,
+            ago: last.ago,
+        });
         detail.applied = held
             .applied
             .into_iter()
-            .map(|a| AppliedRule { id: RowRef(a.id), rule: a.rule, source: source(a.source) })
+            .map(|a| AppliedRule {
+                id: RowRef(a.id),
+                rule: a.rule,
+                source: source(a.source),
+            })
             .collect();
         detail.decisions = held
             .decisions
@@ -213,23 +252,6 @@ pub fn entry(app: &LiveApp) -> Option<Destination> {
     })
 }
 
-fn line(app: &LiveApp) -> LiveLine {
-    let active = app.active_instance();
-    let scope = app.project.as_deref().map_or_else(
-        || NO_PROJECT.to_owned(),
-        |p| p.file_name().map_or_else(|| p.display().to_string(), |n| n.to_string_lossy().into_owned()),
-    );
-    LiveLine {
-        instance: active
-            .as_ref()
-            .map_or_else(|| InstanceName::Label(SIGNED_OUT.to_owned()), |row| row.name.clone()),
-        sync: active.as_ref().map_or(SyncLine::SignedOut, |row| row.sync),
-        policy: PolicySource::Instance,
-        scope,
-        last: None,
-    }
-}
-
 // Why: the heading names the session the page reads; with none open it is
 // the page's own name, and a line under it says no session is open.
 #[must_use]
@@ -253,12 +275,27 @@ pub fn page(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> Option<El> {
     }
     let s = &t.layout.space;
     let model = app.governance.model(admission(app), line(app), Utc::now());
-    let title = typography::section_title(t, size, heading(app)).key("governance-title").level(1);
+    let title = typography::section_title(t, size, heading(app))
+        .key("governance-title")
+        .level(1);
     let none = app
         .governance
         .session
         .is_none()
         .then(|| muted_line(t, "governance-no-session", NO_SESSION, size));
-    let head = col().key("governance-head").w_full().px(s.md).pt(s.md).gap(s.xs).child(title).children(none);
-    Some(col().key("governance-page").w_full().child(head).child(detail(t, &model, size, intent)))
+    let head = col()
+        .key("governance-head")
+        .w_full()
+        .px(s.md)
+        .pt(s.md)
+        .gap(s.xs)
+        .child(title)
+        .children(none);
+    Some(
+        col()
+            .key("governance-page")
+            .w_full()
+            .child(head)
+            .child(detail(t, &model, size, intent)),
+    )
 }

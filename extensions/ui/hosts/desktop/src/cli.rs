@@ -6,9 +6,8 @@ use std::path::PathBuf;
 
 use systemprompt_ui_views::components::theme::Embedded;
 
-use systemprompt_ui_desktop::platform;
-use systemprompt_ui_desktop::tour;
 use systemprompt_ui_desktop::tour::run::Mode;
+use systemprompt_ui_desktop::{platform, tour};
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Run {
@@ -62,7 +61,10 @@ impl Cli {
     #[must_use]
     pub fn live(&self) -> bool {
         self.state.is_none()
-            && !self.rune.iter().any(|a| a == "--scene" || a.starts_with("--scene="))
+            && !self
+                .rune
+                .iter()
+                .any(|a| a == "--scene" || a.starts_with("--scene="))
             && platform::is_window_run(&self.rune)
     }
 }
@@ -102,7 +104,9 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Cli, String> {
         }
     }
     if cli.run == Run::TourLive && cli.data_root.is_none() {
-        return Err("--tour live needs --data-root <dir>, a data root a scripted copy signed in".to_owned());
+        return Err(
+            "--tour live needs --data-root <dir>, a data root a scripted copy signed in".to_owned(),
+        );
     }
     if let Some(id) = &cli.state {
         tour::find(id)
@@ -177,7 +181,12 @@ mod tests {
     #[test]
     fn a_data_root_and_a_drive_directory_are_the_hosts_and_keep_the_live_app() {
         let cli = parse(args(&[
-            "--data-root", "/tmp/walk", "--drive", "/tmp/walk/drive", "--size", "1200x800",
+            "--data-root",
+            "/tmp/walk",
+            "--drive",
+            "/tmp/walk/drive",
+            "--size",
+            "1200x800",
         ]))
         .expect("parses");
         assert_eq!(cli.data_root, Some(PathBuf::from("/tmp/walk")));

@@ -1,6 +1,7 @@
 //! What the driven window reports in `state.json`: the rectangle of each
 //! part a walk presses or waits for, and the facts a step waits on (the
-//! page, the open destination and Settings section, the overlays).
+//! page, the open destination and Settings section, the overlays, the
+//! menus, the tab layout, the zoom and the history).
 
 use std::collections::BTreeMap;
 
@@ -11,114 +12,25 @@ use systemprompt_ui_views::drive::{EntryKind, entry_key};
 use systemprompt_ui_views::pickers::PickerList;
 
 use super::super::{LiveApp, OpenSession, Page};
-
-// Why: the parts a walk presses or waits for, by the keys the views give
-// them. A part that is not drawn is left out of the state.
-const PARTS: &[&str] = &[
-    "window",
-    "frame",
-    "titlebar",
-    "app-menu",
-    "app-menu-list-menu",
-    "home",
-    "tabs",
-    "toggle-sidebar",
-    "project-switcher",
-    "open-palette",
-    "toggle-inspector",
-    "sidebar",
-    "search-field",
-    "new-session",
-    "sessions-failed",
-    "sidebar-foot",
-    "destination-settings",
-    "destinations",
-    "instance",
-    "account-menu",
-    "account-settings",
-    "account-switch",
-    "account-sign-out",
-    "home-page",
-    "home-search",
-    "home-projects",
-    "home-sessions",
-    "home-new-session",
-    "add-project",
-    "sync",
-    "account",
-    "session-header",
-    "transcript",
-    "reply-pending",
-    "new-below",
-    "empty-session",
-    "composer",
-    "composer-input",
-    "model-chip",
-    "send",
-    "dock",
-    "picker-panel",
-    "picker-search",
-    "palette-panel",
-    "palette-search",
-    "palette-empty",
-    "inspector",
-    "inspector-close",
-    "details",
-    "settings-title",
-    "settings-sections",
-    "settings-heading",
-    "models",
-    "rules",
-    "rules-list",
-    "appearance",
-    "scheme-0",
-    "scheme-1",
-    "scheme-2",
-    "shortcut-sheet",
-    "about",
-    "inbox",
-    "inbox-button",
-    "inbox-heading",
-    "inbox-body",
-    "inbox-failed",
-    "mark-all",
-    "brain",
-    "brain-title",
-    "brain-search",
-    "brain-filters",
-    "brain-facts",
-    "brain-queue",
-    "governance-detail",
-    "governance-line",
-    "drive",
-    "drive-title",
-    "drive-search",
-    "drive-tree",
-    "drive-sync",
-    "drive-sync-folder",
-    "sync-folder-line",
-    "drive-preview-heading",
-    "preview-body",
-    "signin",
-    "signin-column",
-];
-
-const SECTIONS: [&str; 8] = [
-    "account", "models", "agents", "servers", "permissions", "appearance", "shortcuts", "about",
-];
-
-// Why: the palette entries a walk runs, by the ids the palette lists them
-// under.
-const PALETTE_ENTRIES: [&str; 5] = ["NewSession", "ToggleInspector", "OpenProjectSwitcher", "OpenHome", "SignOut"];
+use super::keys::{MENU_ITEMS, MENUS, PALETTE_ENTRIES, PARTS, SECTIONS};
 
 // Why: the keys of the rows a destination draws from what the window
 // holds, so a step can press the first of them by its stem.
 fn row_keys(app: &LiveApp) -> Vec<String> {
     let mut keys: Vec<String> = Vec::new();
     if let Some(inbox) = &app.notices.inbox {
-        keys.extend(inbox.items().iter().map(|n| format!("notice-{}", n.id.as_str())));
+        keys.extend(
+            inbox
+                .items()
+                .iter()
+                .map(|n| format!("notice-{}", n.id.as_str())),
+        );
     }
-    keys.extend(FactStatus::ALL.iter().map(|s| format!("filter-{}", s.as_str())));
+    keys.extend(
+        FactStatus::ALL
+            .iter()
+            .map(|s| format!("filter-{}", s.as_str())),
+    );
     if let Some(facts) = app.brain.listing.facts.ready() {
         keys.extend(facts.iter().map(|f| fact_key(f.id.as_str())));
     }
@@ -135,17 +47,44 @@ fn row_keys(app: &LiveApp) -> Vec<String> {
             );
         }
     }
-    keys.extend(app.drive.page.entries.iter().map(|e| entry_key(e.id.as_str())));
-    keys.extend(PALETTE_ENTRIES.iter().map(|id| format!("palette-option-{id}")));
+    keys.extend(
+        app.drive
+            .page
+            .entries
+            .iter()
+            .map(|e| entry_key(e.id.as_str())),
+    );
+    keys.extend(
+        PALETTE_ENTRIES
+            .iter()
+            .map(|id| format!("palette-option-{id}")),
+    );
     if let PickerList::Ready(items) = app.project_list() {
-        keys.extend(items.iter().map(|item| format!("picker-option-{}", item.id)));
+        keys.extend(
+            items
+                .iter()
+                .map(|item| format!("picker-option-{}", item.id)),
+        );
     }
+    if let PickerList::Ready(items) = app.session_list() {
+        keys.extend(
+            items
+                .iter()
+                .map(|item| format!("picker-option-{}", item.id)),
+        );
+    }
+    for menu in MENUS {
+        keys.push(format!("menubar-{menu}"));
+        keys.push(format!("menubar-{menu}-list-menu"));
+    }
+    keys.extend(MENU_ITEMS.iter().map(|item| (*item).to_owned()));
     keys
 }
 
 #[must_use]
 pub fn unavailable(app: &LiveApp) -> Vec<String> {
-    let mut off: Vec<String> = app.destinations()
+    let mut off: Vec<String> = app
+        .destinations()
         .into_iter()
         .filter(|d| d.unavailable.is_some())
         .map(|d| d.id)
@@ -210,7 +149,10 @@ pub fn drive_rects(app: &LiveApp, cx: &Cx<LiveApp>, off: &[String]) -> BTreeMap<
     }
     // Why: the strip keeps tabs in the order they were opened, so the last
     // is the session the latest segment worked in.
-    let last = app.tabs.last().and_then(|tab| rects.get(&format!("tab-{}", tab.as_str())).copied());
+    let last = app
+        .tabs
+        .last()
+        .and_then(|tab| rects.get(&format!("tab-{}", tab.as_str())).copied());
     if let Some(rect) = last {
         rects.insert("tab-last".to_owned(), rect);
     }
@@ -221,10 +163,18 @@ pub fn drive_rects(app: &LiveApp, cx: &Cx<LiveApp>, off: &[String]) -> BTreeMap<
 // JSON: the state file is read by key from the walk's script, which has no
 // Rust type to share.
 #[must_use]
-pub fn drive_facts(app: &LiveApp, off: &[String], rects: &BTreeMap<String, [f32; 4]>) -> serde_json::Value {
+pub fn drive_facts(
+    app: &LiveApp,
+    off: &[String],
+    rects: &BTreeMap<String, [f32; 4]>,
+) -> serde_json::Value {
     let mut docked: Vec<&String> = app.docked.iter().collect();
     docked.sort();
-    let destination = if let Page::Destination(id) = &app.page { Some(id.as_str()) } else { None };
+    let destination = if let Page::Destination(id) = &app.page {
+        Some(id.as_str())
+    } else {
+        None
+    };
     serde_json::json!({
         "rects": rects,
         "busy": app.open.as_ref().is_some_and(OpenSession::is_busy),
@@ -240,6 +190,12 @@ pub fn drive_facts(app: &LiveApp, off: &[String], rects: &BTreeMap<String, [f32;
         "palette": app.palette.is_open(),
         "inspector": app.inspector,
         "account_menu": app.account_menu,
+        "app_menu": app.app_menu,
+        "menubar": app.menubar,
+        "tab_layout": format!("{:?}", app.layout().tabs),
+        "zoom": app.look().zoom,
+        "behind": app.history.behind(),
+        "ahead": app.history.ahead(),
         "unavailable": off,
         "docked": docked,
         "model": app.model_name(),

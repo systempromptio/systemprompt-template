@@ -7,7 +7,7 @@ use systemprompt_ui_components::button::ButtonSize;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, icon, row, text};
-use systemprompt_ui_components::theme::rune_kit::shell;
+use systemprompt_ui_components::theme::rune_kit::{glyphs as kit_glyphs, shell};
 use systemprompt_ui_components::typography::TextRole;
 
 use super::{Dispatch, FrameIntent, SizeClass, hit_target, strings, tip};
@@ -104,6 +104,32 @@ pub(super) fn toggle<S: 'static>(t: &Tokens, open: bool, size: SizeClass, send: 
         sized(button, t, size).expanded(open),
         label,
         &FrameIntent::ToggleSidebar,
+    )
+}
+
+// Why: on the tab strip, whose tabs already carry the project's letter,
+// the switcher is an icon with its name as its label and tooltip.
+pub(super) fn project_button<S: 'static>(
+    t: &Tokens,
+    open: bool,
+    size: SizeClass,
+    send: Dispatch<S>,
+) -> El {
+    let button = IconButtonProps::new(
+        "project-switcher",
+        &kit_glyphs::FOLDER,
+        strings::SWITCH_PROJECT,
+    )
+    .kind(IconButtonKind::Ghost)
+    .size(control_size(size))
+    .expanded(open)
+    .view(t, move |state: &mut S| {
+        send(state, FrameIntent::OpenProjectSwitcher)
+    });
+    tip(
+        sized(button, t, size),
+        strings::SWITCH_PROJECT,
+        &FrameIntent::OpenProjectSwitcher,
     )
 }
 

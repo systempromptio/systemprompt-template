@@ -67,10 +67,16 @@ fn the_palette_lists_a_refused_destination_with_its_reason() {
     let entries = systemprompt_ui_views::frame::destination_entries(&host.destinations);
     let of = |suffix: &str| entries.iter().find(|e| e.id.ends_with(suffix));
     assert!(
-        of(":drive").is_some_and(|e| e.unavailable.as_deref().is_some_and(|w| w.contains("administrator"))),
+        of(":drive").is_some_and(|e| e
+            .unavailable
+            .as_deref()
+            .is_some_and(|w| w.contains("administrator"))),
         "{entries:?}"
     );
-    assert!(of(":approvals").is_some_and(|e| e.unavailable.is_none()), "{entries:?}");
+    assert!(
+        of(":approvals").is_some_and(|e| e.unavailable.is_none()),
+        "{entries:?}"
+    );
 }
 
 #[test]

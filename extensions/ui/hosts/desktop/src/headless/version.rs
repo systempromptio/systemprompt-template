@@ -10,7 +10,8 @@ pub const FLAGS: [&str; 2] = ["--version", "-V"];
 
 #[must_use]
 pub fn requested(args: &[String]) -> bool {
-    args.first().is_some_and(|first| FLAGS.contains(&first.as_str()))
+    args.first()
+        .is_some_and(|first| FLAGS.contains(&first.as_str()))
 }
 
 #[must_use]
@@ -37,16 +38,24 @@ mod tests {
             let theme = UiTheme::embedded(brand);
             let text = line(identity, theme);
             assert!(
-                text.starts_with(&format!("{} {} ", identity.display_name(), identity.version())),
+                text.starts_with(&format!(
+                    "{} {} ",
+                    identity.display_name(),
+                    identity.version()
+                )),
                 "{text}"
             );
-            assert!(text.ends_with(&format!("theme {} {}", brand.id(), theme.digest())), "{text}");
+            assert!(
+                text.ends_with(&format!("theme {} {}", brand.id(), theme.digest())),
+                "{text}"
+            );
         }
     }
 
     #[test]
     fn only_the_first_argument_asks_for_the_version() {
-        let ask = |list: &[&str]| requested(&list.iter().map(|a| (*a).to_owned()).collect::<Vec<_>>());
+        let ask =
+            |list: &[&str]| requested(&list.iter().map(|a| (*a).to_owned()).collect::<Vec<_>>());
         assert!(ask(&["--version"]));
         assert!(ask(&["-V"]));
         assert!(!ask(&[]));

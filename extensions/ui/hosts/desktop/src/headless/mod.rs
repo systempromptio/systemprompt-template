@@ -84,8 +84,14 @@ mod tests {
     #[test]
     fn the_version_and_the_plist_are_asked_for_in_first_place() {
         assert_eq!(invocation(args(&["--version"])), Invocation::Version);
-        assert_eq!(invocation(args(&["-V", "--brand", "graphite"])), Invocation::Version);
+        assert_eq!(
+            invocation(args(&["-V", "--brand", "graphite"])),
+            Invocation::Version
+        );
         assert_eq!(invocation(args(&["--info-plist"])), Invocation::InfoPlist);
-        assert_eq!(invocation(args(&["run", "--version"])), Invocation::Command(args(&["run", "--version"])));
+        assert_eq!(
+            invocation(args(&["run", "--version"])),
+            Invocation::Command(args(&["run", "--version"]))
+        );
     }
 }

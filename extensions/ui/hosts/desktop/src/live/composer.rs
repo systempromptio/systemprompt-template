@@ -139,7 +139,9 @@ impl LiveApp {
     pub(super) fn use_mention(&mut self, path: &str) {
         self.composer.draft = TextEdit::new(with_mention(&self.composer.draft.text, path));
         if let Some(dir) = self.work_directory() {
-            self.push(Effect::Composer(ComposerEffect::Check(vec![dir.join(path)])));
+            self.push(Effect::Composer(ComposerEffect::Check(vec![
+                dir.join(path),
+            ])));
         }
     }
 
@@ -203,7 +205,10 @@ pub async fn deliver(
 ) -> Result<(), String> {
     let Outgoing { submission, model } = outgoing;
     let commands = if submission.text.trim_start().starts_with('/') {
-        s.engine.commands(&directory).await.map_err(|e| e.to_string())?
+        s.engine
+            .commands(&directory)
+            .await
+            .map_err(|e| e.to_string())?
     } else {
         Vec::new()
     };

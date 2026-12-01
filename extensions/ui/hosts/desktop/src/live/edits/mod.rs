@@ -224,14 +224,24 @@ impl LiveApp {
 
     pub(super) fn on_edits(&mut self, event: EditsEvent) {
         match event {
-            EditsEvent::Changes { id, result: Ok(files) } => {
+            EditsEvent::Changes {
+                id,
+                result: Ok(files),
+            } => {
                 self.refresh_diff(&id, &files);
                 self.edits.changes = Some((id, files));
             },
-            EditsEvent::Changes { id, result: Err(cause) } => {
+            EditsEvent::Changes {
+                id,
+                result: Err(cause),
+            } => {
                 tracing::debug!(session = ?id, %cause, "the session's changed files were not read");
             },
-            EditsEvent::Done { id, kind, result: Err(cause) } => {
+            EditsEvent::Done {
+                id,
+                kind,
+                result: Err(cause),
+            } => {
                 let title = match kind {
                     EditKind::Revert => toasts::REVERT_FAILED,
                     EditKind::Unrevert => toasts::RESTORE_FAILED,
@@ -258,6 +268,11 @@ impl LiveApp {
         self.edits.diff = files
             .iter()
             .find(|file| shown_path(file) == path)
-            .map(|file| (id.clone(), DiffPage::new(path.clone(), &file.patch, file.binary)));
+            .map(|file| {
+                (
+                    id.clone(),
+                    DiffPage::new(path.clone(), &file.patch, file.binary),
+                )
+            });
     }
 }

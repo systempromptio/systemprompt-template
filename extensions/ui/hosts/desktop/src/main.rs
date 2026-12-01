@@ -165,7 +165,9 @@ fn open(mut cli: Cli) -> Result<(), StartFailure> {
     match state.script {
         Screen::Hello(script) => {
             presses(state.id, script, &mut cli.rune).map_err(StartFailure::Arguments)?;
-            HELLO.set(script).map_err(|_| StartFailure::Arguments("launched twice".to_owned()))?;
+            HELLO
+                .set(script)
+                .map_err(|_| StartFailure::Arguments("launched twice".to_owned()))?;
             let spec = AppSpec::new(TITLE, size, hello_init, hello::view);
             launch(
                 theme,
@@ -178,12 +180,15 @@ fn open(mut cli: Cli) -> Result<(), StartFailure> {
         },
         Screen::Frame(script) => {
             presses(state.id, script, &mut cli.rune).map_err(StartFailure::Arguments)?;
-            FRAME.set(script).map_err(|_| StartFailure::Arguments("launched twice".to_owned()))?;
+            FRAME
+                .set(script)
+                .map_err(|_| StartFailure::Arguments("launched twice".to_owned()))?;
             let cell = TourCell {
                 brand: cli.brand,
                 width: window_width(&cli.rune, size.0),
             };
-            CELL.set(cell).map_err(|_| StartFailure::Arguments("launched twice".to_owned()))?;
+            CELL.set(cell)
+                .map_err(|_| StartFailure::Arguments("launched twice".to_owned()))?;
             launch(
                 theme,
                 cli.rune,
@@ -207,11 +212,17 @@ fn main() {
         Invocation::Version => {
             let cli = cli::parse(args.into_iter().skip(1)).unwrap_or_else(|e| fail(e));
             let theme = UiTheme::embedded(cli.brand);
-            println!("{}", version::line(systemprompt_harness_brand::identity(), theme));
+            println!(
+                "{}",
+                version::line(systemprompt_harness_brand::identity(), theme)
+            );
             return;
         },
         Invocation::InfoPlist => {
-            print!("{}", platform::info_plist::render(systemprompt_harness_brand::identity()));
+            print!(
+                "{}",
+                platform::info_plist::render(systemprompt_harness_brand::identity())
+            );
             return;
         },
         Invocation::Window => {},

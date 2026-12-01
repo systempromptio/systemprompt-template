@@ -18,20 +18,26 @@ const ENTRY: DesktopEntry<'static> = DesktopEntry {
 const MOUNTED: &str = "/tmp/.mount_harnessX/usr/bin/harness";
 
 fn line<'a>(text: &'a str, key: &str) -> Option<&'a str> {
-    text.lines().find_map(|line| line.strip_prefix(key)?.strip_prefix('='))
+    text.lines()
+        .find_map(|line| line.strip_prefix(key)?.strip_prefix('='))
 }
 
 fn os(value: &str) -> Option<&OsStr> {
     Some(OsStr::new(value))
 }
 
-fn chosen(current: &str, image: Option<&OsStr>, dir: Option<&OsStr>) -> Result<PathBuf, EntryError> {
+fn chosen(
+    current: &str,
+    image: Option<&OsStr>,
+    dir: Option<&OsStr>,
+) -> Result<PathBuf, EntryError> {
     choose_executable(Path::new(current), image, dir)
 }
 
 fn scratch(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("harness-entry-{name}-{}", std::process::id()));
-    // Why: discard-ok: a directory left by an earlier run is cleared, a missing one is fine.
+    // Why: discard-ok: a directory left by an earlier run is cleared, a missing one
+    // is fine.
     drop(std::fs::remove_dir_all(&dir));
     dir
 }
@@ -44,8 +50,14 @@ fn entry_names_the_app_its_scheme_and_its_window_class() {
     assert_eq!(line(&text, "Name"), Some("systemprompt Harness Canary"));
     assert_eq!(line(&text, "Exec"), Some("\"/opt/harness/bin/harness\" %u"));
     assert_eq!(line(&text, "Icon"), Some("io.systemprompt.harness.canary"));
-    assert_eq!(line(&text, "StartupWMClass"), Some("io.systemprompt.harness.canary"));
-    assert_eq!(line(&text, "MimeType"), Some("x-scheme-handler/sp-harness-canary;"));
+    assert_eq!(
+        line(&text, "StartupWMClass"),
+        Some("io.systemprompt.harness.canary")
+    );
+    assert_eq!(
+        line(&text, "MimeType"),
+        Some("x-scheme-handler/sp-harness-canary;")
+    );
     assert!(!text.contains('@'));
 }
 
@@ -63,7 +75,10 @@ fn every_build_renders_its_own_identity() {
             Some(format!("x-scheme-handler/{};", identity.scheme()))
         );
     }
-    let dev = DesktopEntry::of(systemprompt_harness_brand::Identity::of(Brand::Systemprompt, Channel::Dev), "/x");
+    let dev = DesktopEntry::of(
+        systemprompt_harness_brand::Identity::of(Brand::Systemprompt, Channel::Dev),
+        "/x",
+    );
     assert!(dev.app_id.ends_with(".dev"));
 }
 
@@ -85,7 +100,10 @@ fn a_placeholder_spelled_inside_a_value_is_not_filled() {
         executable: "/srv/@SCHEME@/harness",
         ..ENTRY
     };
-    assert_eq!(line(&entry.render(), "Exec"), Some("\"/srv/@SCHEME@/harness\" %u"));
+    assert_eq!(
+        line(&entry.render(), "Exec"),
+        Some("\"/srv/@SCHEME@/harness\" %u")
+    );
 }
 
 #[test]
@@ -106,7 +124,10 @@ fn string_escaping_covers_backslash_and_control_characters() {
 #[test]
 fn entry_and_icon_live_under_the_data_directory_by_app_id() {
     let data = Path::new("/home/u/.local/share");
-    assert_eq!(ENTRY.entry_path(data), data.join("applications/io.systemprompt.harness.canary.desktop"));
+    assert_eq!(
+        ENTRY.entry_path(data),
+        data.join("applications/io.systemprompt.harness.canary.desktop")
+    );
     assert_eq!(
         ENTRY.icon_path(data),
         data.join("icons/hicolor/256x256/apps/io.systemprompt.harness.canary.png")
@@ -123,7 +144,12 @@ fn xdg_mime_is_asked_then_told_the_scheme_handler() {
     );
     assert_eq!(
         ENTRY.default_arguments(),
-        ["default", "io.systemprompt.harness.canary.desktop", "x-scheme-handler/sp-harness-canary"].map(str::to_owned)
+        [
+            "default",
+            "io.systemprompt.harness.canary.desktop",
+            "x-scheme-handler/sp-harness-canary"
+        ]
+        .map(str::to_owned)
     );
 }
 
@@ -135,15 +161,26 @@ fn the_scheme_is_claimed_only_when_no_handler_is_set() {
         ENTRY.handler_decision(Some("io.systemprompt.harness.canary.desktop\n")),
         HandlerDecision::AlreadyHandler
     );
-    assert_eq!(ENTRY.handler_decision(Some("org.example.browser.desktop\n")), HandlerDecision::OtherHandler);
+    assert_eq!(
+        ENTRY.handler_decision(Some("org.example.browser.desktop\n")),
+        HandlerDecision::OtherHandler
+    );
     assert_eq!(ENTRY.handler_decision(None), HandlerDecision::Unknown);
 }
 
 #[test]
 fn the_image_is_named_when_the_executable_runs_from_it() -> Result<(), EntryError> {
-    let path = chosen(MOUNTED, os("/home/u/Harness.AppImage"), os("/tmp/.mount_harnessX"))?;
+    let path = chosen(
+        MOUNTED,
+        os("/home/u/Harness.AppImage"),
+        os("/tmp/.mount_harnessX"),
+    )?;
     assert_eq!(path, Path::new("/home/u/Harness.AppImage"));
-    let other = chosen("/opt/harness/bin/harness", os("/home/u/Other.AppImage"), os("/tmp/.mount_otherY"))?;
+    let other = chosen(
+        "/opt/harness/bin/harness",
+        os("/home/u/Other.AppImage"),
+        os("/tmp/.mount_otherY"),
+    )?;
     assert_eq!(other, Path::new("/opt/harness/bin/harness"));
     for (image, dir) in [
         (os(""), os("/tmp/.mount_harnessX")),
@@ -168,7 +205,10 @@ fn a_deleted_executable_is_refused() {
 
 #[test]
 fn system_data_directories_default_and_drop_relative_entries() {
-    let default = [PathBuf::from("/usr/local/share"), PathBuf::from("/usr/share")];
+    let default = [
+        PathBuf::from("/usr/local/share"),
+        PathBuf::from("/usr/share"),
+    ];
     assert_eq!(system_data_dirs(None), default);
     assert_eq!(system_data_dirs(os("")), default);
     assert_eq!(
@@ -182,9 +222,15 @@ fn a_system_entry_of_the_same_name_is_found() {
     let data = Path::new("/home/u/.local/share");
     let dirs = system_data_dirs(None);
     let installed = Path::new("/usr/share/applications/io.systemprompt.harness.canary.desktop");
-    assert_eq!(ENTRY.system_entry(data, &dirs, |path| path == installed), Some(installed.to_path_buf()));
+    assert_eq!(
+        ENTRY.system_entry(data, &dirs, |path| path == installed),
+        Some(installed.to_path_buf())
+    );
     assert_eq!(ENTRY.system_entry(data, &dirs, |_| false), None);
-    assert_eq!(ENTRY.system_entry(data, &[data.to_path_buf()], |_| true), None);
+    assert_eq!(
+        ENTRY.system_entry(data, &[data.to_path_buf()], |_| true),
+        None
+    );
 }
 
 #[test]
@@ -193,17 +239,27 @@ fn schemes_follow_rfc_3986() {
         assert!(validate_scheme(scheme).is_ok(), "{scheme}");
     }
     for scheme in ["", "1sp", "-sp", "sp/x", "sp;x", "sp x", "sp:", "sp\u{e9}"] {
-        assert!(matches!(validate_scheme(scheme), Err(EntryError::InvalidScheme(_))), "{scheme}");
+        assert!(
+            matches!(validate_scheme(scheme), Err(EntryError::InvalidScheme(_))),
+            "{scheme}"
+        );
     }
 }
 
 #[test]
 fn app_ids_are_reverse_dns_names() {
-    for app_id in ["io.systemprompt.harness", "io.systemprompt.harness.dev", "a_b-c.d"] {
+    for app_id in [
+        "io.systemprompt.harness",
+        "io.systemprompt.harness.dev",
+        "a_b-c.d",
+    ] {
         assert!(validate_app_id(app_id).is_ok(), "{app_id}");
     }
     for app_id in ["", ".io", "io.", "io..x", "../x", "io/x", "io x", "io;x"] {
-        assert!(matches!(validate_app_id(app_id), Err(EntryError::InvalidAppId(_))), "{app_id}");
+        assert!(
+            matches!(validate_app_id(app_id), Err(EntryError::InvalidAppId(_))),
+            "{app_id}"
+        );
     }
     let bad = DesktopEntry {
         app_id: "../escape",
@@ -225,6 +281,9 @@ fn a_file_is_written_once_and_its_parent_is_created() -> std::io::Result<()> {
     let names: Vec<_> = std::fs::read_dir(applications_dir(&root))?
         .map(|entry| entry.map(|entry| entry.file_name()))
         .collect::<Result<_, _>>()?;
-    assert_eq!(names, [OsStr::new("io.systemprompt.harness.canary.desktop")]);
+    assert_eq!(
+        names,
+        [OsStr::new("io.systemprompt.harness.canary.desktop")]
+    );
     std::fs::remove_dir_all(&root)
 }

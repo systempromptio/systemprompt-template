@@ -94,7 +94,11 @@ fn view(shown: &Shown, cx: &mut Cx<Shown>) -> El {
     let s = &t.layout.space;
     let mut actions = row().key("start-failure-actions").gap(s.sm).center_y();
     if shown.log.is_some() {
-        actions = actions.child(ButtonProps::new("open-log", OPEN_LOG).kind(ButtonKind::Secondary).view(t, open_log));
+        actions = actions.child(
+            ButtonProps::new("open-log", OPEN_LOG)
+                .kind(ButtonKind::Secondary)
+                .view(t, open_log),
+        );
     }
     actions = actions.child(
         ButtonProps::new("quit", QUIT)
@@ -117,13 +121,21 @@ fn view(shown: &Shown, cx: &mut Cx<Shown>) -> El {
 // Why: every failure is written to the log; a drawable one opens the
 // window, and one that is not, or a window that cannot open, falls back to
 // the system's message box on Windows and to standard error elsewhere.
-pub fn explain(theme: &'static UiTheme, failure: &StartFailure, own_root: Option<&std::path::Path>) {
+pub fn explain(
+    theme: &'static UiTheme,
+    failure: &StartFailure,
+    own_root: Option<&std::path::Path>,
+) {
     let identity = systemprompt_harness_brand::identity();
     let sentence = failure.sentence(identity.display_name());
     let log = platform::log_folder(identity, own_root);
     tracing::error!(%failure, "the app could not start");
     let shown = if failure.drawable() {
-        Shown { sentence: sentence.clone(), log: log.clone(), quit: false }
+        Shown {
+            sentence: sentence.clone(),
+            log: log.clone(),
+            quit: false,
+        }
     } else {
         return native(identity.display_name(), &sentence, log.as_ref());
     };
@@ -131,9 +143,14 @@ pub fn explain(theme: &'static UiTheme, failure: &StartFailure, own_root: Option
         return native(identity.display_name(), &sentence, log.as_ref());
     }
     let spec = AppSpec::new(identity.display_name(), SIZE, init, view);
-    let ran = App::new(AppSpec { fonts: theme.fonts(), families: theme.families(), poll: Some(poll), ..spec })
-        .args(Vec::new())
-        .try_run();
+    let ran = App::new(AppSpec {
+        fonts: theme.fonts(),
+        families: theme.families(),
+        poll: Some(poll),
+        ..spec
+    })
+    .args(Vec::new())
+    .try_run();
     if let Err(error) = ran {
         tracing::error!(%error, "the failure window could not open either");
         native(identity.display_name(), &sentence, log.as_ref());
@@ -153,7 +170,10 @@ fn native(product: &str, sentence: &str, log: Option<&PathBuf>) {
     #[cfg(target_os = "windows")]
     platform::native_failure(product, &text);
     #[cfg(not(target_os = "windows"))]
-    tracing::debug!(product, "no system message box is used here; standard error and the log carry it");
+    tracing::debug!(
+        product,
+        "no system message box is used here; standard error and the log carry it"
+    );
 }
 
 #[cfg(test)]
@@ -163,7 +183,10 @@ mod tests {
     #[test]
     fn each_failure_reads_as_one_sentence_and_only_the_window_is_undrawable() {
         let data = StartFailure::Data("the store is locked".to_owned());
-        assert_eq!(data.sentence("Harness"), "Harness could not start: its data could not be opened (the store is locked).");
+        assert_eq!(
+            data.sentence("Harness"),
+            "Harness could not start: its data could not be opened (the store is locked)."
+        );
         assert!(data.drawable());
         assert!(StartFailure::Arguments("--brand x".to_owned()).drawable());
         assert!(StartFailure::Driver("no dir".to_owned()).drawable());

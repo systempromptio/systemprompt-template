@@ -10,9 +10,14 @@
 
 mod account_menu;
 mod app_menu;
+mod app_menu_tree;
 mod badge;
 mod changes;
+mod chords;
+#[cfg(test)]
+mod chords_tests;
 mod commands;
+mod destination_keys;
 mod details;
 mod diff_page;
 mod drawer;
@@ -21,6 +26,11 @@ mod header;
 mod header_extras;
 mod inspector;
 mod layout;
+mod menubar;
+mod menubar_items;
+mod menubar_strings;
+mod menubar_view;
+mod nav_strings;
 mod reading;
 mod rename;
 mod revert;
@@ -30,45 +40,52 @@ mod side_tabs;
 mod sidebar;
 mod status;
 pub(crate) mod strings;
+mod tab;
+mod tab_tools;
 mod tabs;
 mod titlebar;
 mod titlebar_controls;
 mod window;
 
-pub use commands::{
-    DestinationKey, FrameCommand, destination_entries, destination_keys, frame_commands, frame_key,
-    frame_key_with, page_key, palette_entries,
-};
 pub use account_menu::AccountMenu;
+pub use app_menu::AppMenuExtras;
 pub use changes::{ChangedFile, details_panel_with};
+pub use chords::{frame_key, frame_key_with, page_key};
+pub use commands::{FrameCommand, frame_commands, palette_entries};
+pub use destination_keys::{DestinationKey, destination_entries, destination_keys};
 pub use details::{DetailFacts, details_panel};
 pub use diff_page::{DiffHost, DiffPage, DiffRow, MAX_LINES, diff_page};
 pub use drawer::DrawerAccess;
 pub use header::{HeaderParts, session_header};
 pub use header_extras::{HeaderExtras, session_header_with};
+pub use layout::{
+    COMFORTABLE_COLUMN, FOCUSED_COLUMN, LayoutPrefs, TabLayout, TimelineWidth, WIDE_COLUMN,
+};
+pub use menubar::{
+    History, MenuBarEntry, MenuBarItem, MenuBarMenu, MenuBarModel, MenuBarState, MenuId, Panels,
+    menu_bar_model,
+};
+pub use menubar_view::{MenuBarAccess, menu_bar};
 pub use rename::rename_dialog;
 pub use revert::{revert_dialog, reverted_strip};
 pub use session_menu::{
     MenuPlace, SessionMenu, SessionMenuAccess, SessionMenuAction, delete_dialog,
 };
-pub use layout::{
-    COMFORTABLE_COLUMN, FOCUSED_COLUMN, LayoutPrefs, TabLayout, TimelineWidth, WIDE_COLUMN,
-};
+pub use side_caption::side_caption;
+pub use side_tabs::side_tabs;
 pub use sidebar::{
     Destination, ListExtras, MoreRows, SidebarParts, admission_reason, availability_reason,
     sidebar, sidebar_layered, sidebar_with,
 };
 pub use systemprompt_ui_components::size_class::SizeClass;
-pub use side_caption::side_caption;
-pub use side_tabs::side_tabs;
-pub use tabs::{MenuAccess, TabEntry, TabStrip, tab_strip};
+pub use tabs::{MenuAccess, StripMenuBar, TabEntry, TabStrip, tab_strip};
 pub use titlebar::{TitleBarStatus, title_bar_height, titlebar};
 
-pub(crate) use sidebar::{destination_row, empty_line, failed_line};
 pub(crate) use account_menu::account_with_menu;
-pub(crate) use session_menu::{menu_trigger, session_menu_at, toggle_menu};
-pub(crate) use status::account;
 pub(crate) use badge::badge;
+pub(crate) use session_menu::{menu_trigger, session_menu_at, toggle_menu};
+pub(crate) use sidebar::{destination_row, empty_line, failed_line};
+pub(crate) use status::account;
 pub use window::{FrameEvents, FrameParts, frame};
 
 use systemprompt_screens::governance::Fix;
@@ -113,6 +130,26 @@ pub enum FrameIntent {
     Unrevert,
     ConfirmRename,
     CancelRename,
+    // Why: back and forward through the routes the window has shown.
+    GoBack,
+    GoForward,
+    // Why: the sessions in the list's order, and those with activity.
+    PrevSession,
+    NextSession,
+    PrevUnseen,
+    NextUnseen,
+    SearchSessions,
+    ReopenClosedTab,
+    ToggleFullscreen,
+    About,
+    ExportLogs,
+    Quit,
+    // Why: where the tabs sit, and the window's zoom stepped through
+    // the page-zoom levels or back to actual size.
+    SetTabLayout(TabLayout),
+    ZoomIn,
+    ZoomOut,
+    ZoomReset,
 }
 
 impl FrameIntent {
@@ -151,6 +188,22 @@ impl FrameIntent {
             Self::Unrevert => "Unrevert",
             Self::ConfirmRename => "ConfirmRename",
             Self::CancelRename => "CancelRename",
+            Self::GoBack => "GoBack",
+            Self::GoForward => "GoForward",
+            Self::PrevSession => "PrevSession",
+            Self::NextSession => "NextSession",
+            Self::PrevUnseen => "PrevUnseen",
+            Self::NextUnseen => "NextUnseen",
+            Self::SearchSessions => "SearchSessions",
+            Self::ReopenClosedTab => "ReopenClosedTab",
+            Self::ToggleFullscreen => "ToggleFullscreen",
+            Self::About => "About",
+            Self::ExportLogs => "ExportLogs",
+            Self::Quit => "Quit",
+            Self::SetTabLayout(_) => "SetTabLayout",
+            Self::ZoomIn => "ZoomIn",
+            Self::ZoomOut => "ZoomOut",
+            Self::ZoomReset => "ZoomReset",
         }
     }
 }

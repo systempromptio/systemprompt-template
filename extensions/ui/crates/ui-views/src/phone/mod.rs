@@ -185,7 +185,23 @@ pub fn apply(shell: &mut PhoneShell, intent: FrameIntent) {
         | FrameIntent::CancelRevert
         | FrameIntent::Unrevert
         | FrameIntent::ConfirmRename
-        | FrameIntent::CancelRename => {},
+        | FrameIntent::CancelRename
+        | FrameIntent::GoBack
+        | FrameIntent::GoForward
+        | FrameIntent::PrevSession
+        | FrameIntent::NextSession
+        | FrameIntent::PrevUnseen
+        | FrameIntent::NextUnseen
+        | FrameIntent::SearchSessions
+        | FrameIntent::ReopenClosedTab
+        | FrameIntent::ToggleFullscreen
+        | FrameIntent::About
+        | FrameIntent::ExportLogs
+        | FrameIntent::Quit
+        | FrameIntent::SetTabLayout(_)
+        | FrameIntent::ZoomIn
+        | FrameIntent::ZoomOut
+        | FrameIntent::ZoomReset => {},
     }
 }
 

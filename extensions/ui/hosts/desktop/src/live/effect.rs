@@ -10,23 +10,22 @@ use systemprompt_device::accounts::{AccountsSnapshot, ProbeResult};
 use systemprompt_device::protocol::ids::AccountId;
 use systemprompt_device::view::{KeyFingerprint, SignInOutcome, SyncStatus};
 use systemprompt_engine::run::{
-    EngineEvent, ModelSpec, PermissionAsk, PermissionId, QuestionAsk, QuestionId, Reply,
-    RunStatus,
+    EngineEvent, ModelSpec, PermissionAsk, PermissionId, QuestionAsk, QuestionId, Reply, RunStatus,
 };
 use systemprompt_engine::store::{Change, MessageWithParts, Session, SessionId};
 use systemprompt_harness::client::screen::composer::Submission;
 use systemprompt_harness::client::screen::destinations::DestinationsModel;
 
+use super::attachments::{ComposerEffect, ComposerEvent};
 use super::destinations::brain::{BrainEffect, BrainEvent};
 use super::destinations::drive::{DriveEffect, DriveEvent};
 use super::destinations::governance::{GovernanceEffect, GovernanceEvent};
 use super::destinations::notifications::{NoticeEffect, NoticeEvent};
+use super::edits::{EditsEffect, EditsEvent};
+use super::publishing::{PublishingEffect, PublishingEvent};
 use super::rules::{RulesEffect, RulesEvent};
 use super::settings_agents::{CatalogEffect, CatalogEvent};
 use super::settings_servers::{ServersEffect, ServersEvent};
-use super::attachments::{ComposerEffect, ComposerEvent};
-use super::edits::{EditsEffect, EditsEvent};
-use super::publishing::{PublishingEffect, PublishingEvent};
 
 use super::Prefs;
 
@@ -83,7 +82,10 @@ pub enum Effect {
     Probe(String),
     SignIn(String),
     CancelSignIn,
-    Trust { account: AccountId, key: KeyFingerprint },
+    Trust {
+        account: AccountId,
+        key: KeyFingerprint,
+    },
     // Why: what the signed-in instance's discovery says it admits.
     Discover(String),
     SyncNow,
@@ -98,12 +100,27 @@ pub enum Effect {
     Load(SessionId),
     LoadModels,
     // Why: a send from the home page creates the session, then sends to it.
-    Start { directory: PathBuf, outgoing: Outgoing },
-    Send { id: SessionId, directory: PathBuf, outgoing: Outgoing },
+    Start {
+        directory: PathBuf,
+        outgoing: Outgoing,
+    },
+    Send {
+        id: SessionId,
+        directory: PathBuf,
+        outgoing: Outgoing,
+    },
     Abort(SessionId),
-    Reply { call: String, permission: PermissionId, reply: Reply },
+    Reply {
+        call: String,
+        permission: PermissionId,
+        reply: Reply,
+    },
     // Why: `None` dismisses the question; the engine tells the model so.
-    Answer { call: String, question: QuestionId, answers: Option<Vec<Vec<String>>> },
+    Answer {
+        call: String,
+        question: QuestionId,
+        answers: Option<Vec<Vec<String>>>,
+    },
     // Why: the session menu's actions; a delete goes out only once confirmed.
     Compact(SessionId),
     Delete(SessionId),
@@ -113,8 +130,12 @@ pub enum Effect {
     SavePrefs(Prefs),
     // Why: text for the system clipboard (Settings' Copy diagnostics).
     Copy(String),
-    // Why: the palette's Quit, which ends the app as its menu would.
+    // Why: the Quit command, which ends the app as its menu would.
     Quit,
+    // Why: the window in and out of full screen, through Rune's own toggle.
+    ToggleFullScreen,
+    // Why: the folder the window's log is written to, in the file manager.
+    RevealLogs,
     // Why: the toast queue keeps no clock; the window is woken when the
     // next shown toast's time is up.
     WakeToasts(Duration),
@@ -141,7 +162,11 @@ pub enum Event {
     Sync(SyncStatus),
     // Why: `offer` is the address's discovery read as destinations, so an
     // instance that serves no harness is named before any credential.
-    Probed { address: String, result: ProbeResult, offer: DestinationsModel },
+    Probed {
+        address: String,
+        result: ProbeResult,
+        offer: DestinationsModel,
+    },
     SignInEnded(SignInOutcome),
     Trusted(Result<(), String>),
     Discovered(DestinationsModel),
@@ -152,21 +177,41 @@ pub enum Event {
     // Why: the folder dialog's answer: a folder, `None` when the person
     // closed it, or why no dialog could show.
     ProjectChosen(Result<Option<PathBuf>, String>),
-    Loaded { id: SessionId, result: Result<Loaded, String> },
+    Loaded {
+        id: SessionId,
+        result: Result<Loaded, String>,
+    },
     Changes(Vec<Change>),
     Engine(Vec<EngineEvent>),
     // Why: a feed fell behind and dropped items; what is open is read again.
     Lagged,
     Models(Vec<ModelSpec>),
     Started(Result<Session, String>),
-    Sent { id: SessionId, result: Result<(), String> },
-    Replied { call: String, accepted: bool },
-    Answered { call: String, accepted: bool },
-    Compacted { id: SessionId, result: Result<(), String> },
+    Sent {
+        id: SessionId,
+        result: Result<(), String>,
+    },
+    Replied {
+        call: String,
+        accepted: bool,
+    },
+    Answered {
+        call: String,
+        accepted: bool,
+    },
+    Compacted {
+        id: SessionId,
+        result: Result<(), String>,
+    },
     // Why: `Ok(false)` when the store held no such session.
-    Deleted { id: SessionId, result: Result<bool, String> },
+    Deleted {
+        id: SessionId,
+        result: Result<bool, String>,
+    },
     SignedOut(Result<(), String>),
     PrefsSaved(Result<(), String>),
     ToastsDue,
     CopiedElapsed(String),
+    // Why: why the log folder did not open, if it did not.
+    LogsRevealed(Result<(), String>),
 }

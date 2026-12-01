@@ -14,7 +14,11 @@ use systemprompt_ui_views::components::theme::rune::{App, Runtime};
 
 fn families(list: &str) -> Vec<String> {
     list.split(',')
-        .map(|name| name.trim().trim_matches(|c| c == '"' || c == '\'').to_owned())
+        .map(|name| {
+            name.trim()
+                .trim_matches(|c| c == '"' || c == '\'')
+                .to_owned()
+        })
         .filter(|name| !name.is_empty())
         .collect()
 }
@@ -22,11 +26,14 @@ fn families(list: &str) -> Vec<String> {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum Verdict {
     Declared(String),
-    Fallback { expected: Vec<String>, drawn: BTreeMap<String, usize> },
+    Fallback {
+        expected: Vec<String>,
+        drawn: BTreeMap<String, usize>,
+    },
 }
 
-// Why: The family most text runs were drawn in must be a declared one; mono runs
-// (code, paths) use the system's monospaced family and are the minority.
+// Why: The family most text runs were drawn in must be a declared one; mono
+// runs (code, paths) use the system's monospaced family and are the minority.
 pub(super) fn verdict(expected: &[String], drawn: &[String]) -> Verdict {
     let mut tally: BTreeMap<String, usize> = BTreeMap::new();
     for family in drawn {
@@ -40,7 +47,10 @@ pub(super) fn verdict(expected: &[String], drawn: &[String]) -> Verdict {
         Some(family) if expected.iter().any(|e| e.eq_ignore_ascii_case(&family)) => {
             Verdict::Declared(family)
         },
-        _ => Verdict::Fallback { expected: expected.to_vec(), drawn: tally },
+        _ => Verdict::Fallback {
+            expected: expected.to_vec(),
+            drawn: tally,
+        },
     }
 }
 
@@ -99,14 +109,23 @@ mod tests {
         let drawn = runs(&["Segoe UI", "segoe ui", "Consolas"]);
         assert!(matches!(verdict(&declared, &drawn), Verdict::Declared(_)));
         let brand = runs(&["Open Sans", "Open Sans", "Segoe UI"]);
-        assert_eq!(verdict(&declared, &brand), Verdict::Declared("Open Sans".to_owned()));
+        assert_eq!(
+            verdict(&declared, &brand),
+            Verdict::Declared("Open Sans".to_owned())
+        );
     }
 
     #[test]
     fn a_system_fallback_fails_loudly() {
         let declared = runs(&["Inter"]);
         let drawn = runs(&["DejaVu Sans", "DejaVu Sans", "Inter"]);
-        assert!(matches!(verdict(&declared, &drawn), Verdict::Fallback { .. }));
-        assert!(matches!(verdict(&declared, &runs(&["Noto Sans"])), Verdict::Fallback { .. }));
+        assert!(matches!(
+            verdict(&declared, &drawn),
+            Verdict::Fallback { .. }
+        ));
+        assert!(matches!(
+            verdict(&declared, &runs(&["Noto Sans"])),
+            Verdict::Fallback { .. }
+        ));
     }
 }

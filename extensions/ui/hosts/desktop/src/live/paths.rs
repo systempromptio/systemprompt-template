@@ -42,7 +42,14 @@ impl LivePaths {
     }
 
     pub fn ensure(&self) -> io::Result<()> {
-        for dir in [&self.data, &self.config, &self.cache, &self.state, &self.tmp, &self.device_sessions] {
+        for dir in [
+            &self.data,
+            &self.config,
+            &self.cache,
+            &self.state,
+            &self.tmp,
+            &self.device_sessions,
+        ] {
             std::fs::create_dir_all(dir)?;
         }
         Ok(())

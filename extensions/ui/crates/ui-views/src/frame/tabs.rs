@@ -2,9 +2,10 @@
 //! app menu, Home, one tab per open session (the project's letter, the
 //! title, a running dot, and a close shown on the open tab and on hover),
 //! New session, the empty space that moves the window, and at the trailing
-//! edge the inbox (with its unread dot, where the instance admits it) beside
-//! the sync dot. Tabs share the row evenly and truncate; the open one
-//! sits on the selection fill at the control radius. A secondary press on a
+//! edge the project switcher, the palette and the details toggle where
+//! offered, then the inbox (with its unread dot, where the instance admits
+//! it) beside the sync dot. Tabs share the row evenly and truncate; the open
+//! one sits on the selection fill at the control radius. A secondary press on a
 //! tab opens its session menu where the host wires one. Compact keeps the
 //! title bar and the drawer.
 
@@ -12,29 +13,27 @@ use systemprompt_screens::store::SessionId;
 use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, el, row, text};
+use systemprompt_ui_components::theme::rune::{El, el, row};
 use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
-use systemprompt_ui_components::typography::TextRole;
 
 use systemprompt_ui_components::motion;
 use systemprompt_ui_components::surface::{self, Material};
 
-use super::app_menu::app_menu;
+use super::app_menu::menus;
 use super::commands::{INBOX_ID, destination_key};
-use super::badge::badge;
+use super::menubar::MenuBarModel;
+use super::menubar_view::MenuBarAccess;
 use super::session_menu::{SessionMenu, tab_menu};
 use super::status::{retry, status_button};
+use super::tab::{TAB_MIN_ROWS, tab};
+use super::tab_tools::tab_tools;
 use super::titlebar::{control_size, sized};
 use super::{
-    Destination, Dispatch, FrameIntent, SizeClass, TitleBarStatus, hit_target, strings, tip,
+    AppMenuExtras, Destination, Dispatch, FrameIntent, SizeClass, TitleBarStatus, strings, tip,
     title_bar_height,
 };
 use crate::composer::INPUT_KEY;
 
-// Why: a tab's widest and narrowest, in the theme's rows: 240 pt holds a
-// session's title, and at 96 pt the letter and the first word still show.
-const TAB_MAX_ROWS: f32 = 7.5;
-const TAB_MIN_ROWS: f32 = 3.0;
 
 /// One open session's tab: its id, its title (`None` reads as untitled),
 /// the project it belongs to (its first letter is the tab's badge) and
@@ -50,10 +49,22 @@ pub struct TabEntry {
 /// How the strip reaches the app menu's open state in the host's state.
 pub type MenuAccess<S> = fn(&mut S) -> &mut bool;
 
+/// The menu bar as the strip carries it: its titles right after the app
+/// menu where `titles` (a Wide window), otherwise its menus cascading
+/// from the app menu. `open` is the open menu's key, reached through
+/// `access`.
+pub struct StripMenuBar<'a, S> {
+    pub model: &'a MenuBarModel,
+    pub open: Option<&'a str>,
+    pub access: MenuBarAccess<S>,
+    pub titles: bool,
+}
+
 /// What the strip shows: the open `tabs` in order, the `selected` one,
 /// `home` while Home is the page, the app menu's openness and its lens,
 /// the `destinations` the menu lists, and the bar's `status` (the sync dot,
-/// the window's own buttons at the leading edge, the project switcher).
+/// the window's own buttons at the leading edge, the project switcher),
+/// what the app menu adds, and the menu bar where the host draws one.
 pub struct TabStrip<'a, S> {
     pub tabs: &'a [TabEntry],
     pub selected: Option<&'a SessionId>,
@@ -64,6 +75,8 @@ pub struct TabStrip<'a, S> {
     pub status: TitleBarStatus<'a>,
     pub signed_in: bool,
     pub session_menu: Option<SessionMenu<'a, S>>,
+    pub app_menu: AppMenuExtras,
+    pub menu_bar: Option<StripMenuBar<'a, S>>,
 }
 
 // Why: the strip's overlays (the app menu's list) go to `layer`, which the
@@ -112,11 +125,12 @@ pub fn tab_strip<S: 'static>(
                 .w(lead)
                 .a11y_hidden(),
         )
-        .child(app_menu(t, strip, size, send, layer))
+        .children(menus(t, strip, size, send, layer))
         .child(home(t, strip.home, size, send))
         .child(list)
         .child(new_session(t, size, send))
-        .child(el().key("spacer").grow(1.0));
+        .child(el().key("spacer").grow(1.0))
+        .children(tab_tools(t, &strip.status, size, send));
     if strip.signed_in
         && let Some(inbox) = strip
             .destinations
@@ -129,7 +143,14 @@ pub fn tab_strip<S: 'static>(
         && strip.signed_in
     {
         bar = bar
-            .child(status_button(t, sync, strip.status.status_open, false, size, send))
+            .child(status_button(
+                t,
+                sync,
+                strip.status.status_open,
+                false,
+                size,
+                send,
+            ))
             .children(retry(t, sync, strip.status.key_review, size, send));
     }
     // Why: the strip is the title bar and sits on the window's material
@@ -176,7 +197,11 @@ fn home<S: 'static>(t: &Tokens, open: bool, size: SizeClass, send: Dispatch<S>) 
         .size(control_size(size))
         .expanded(open)
         .view(t, move |state: &mut S| send(state, FrameIntent::OpenHome));
-    tip(sized(button, t, size), strings::HOME, &FrameIntent::OpenHome)
+    tip(
+        sized(button, t, size),
+        strings::HOME,
+        &FrameIntent::OpenHome,
+    )
 }
 
 // Why: the inbox at the strip's trailing end (NF-27): its unread count in
@@ -196,15 +221,14 @@ fn inbox_button<S: 'static>(
         .kind(IconButtonKind::Ghost)
         .size(control_size(size))
         .expanded(inbox.selected)
-        .view(t, move |state: &mut S| send(state, FrameIntent::OpenDestination(id.clone())));
-    let mut slot = row()
-        .key("inbox-slot")
-        .center_y()
-        .child(crate::look::tip(
-            sized(button, t, size),
-            &name,
-            destination_key(INBOX_ID),
-        ));
+        .view(t, move |state: &mut S| {
+            send(state, FrameIntent::OpenDestination(id.clone()))
+        });
+    let mut slot = row().key("inbox-slot").center_y().child(crate::look::tip(
+        sized(button, t, size),
+        &name,
+        destination_key(INBOX_ID),
+    ));
     if unread.is_some() {
         slot = slot.child(
             el().key("unread")
@@ -233,102 +257,4 @@ fn new_session<S: 'static>(t: &Tokens, size: SizeClass, send: Dispatch<S>) -> El
         strings::NEW_SESSION,
         &FrameIntent::NewSession,
     )
-}
-
-fn tab<S: 'static>(
-    t: &Tokens,
-    entry: &TabEntry,
-    selected: bool,
-    size: SizeClass,
-    send: Dispatch<S>,
-) -> El {
-    let k = &t.kit;
-    let s = &t.layout.space;
-    let id = entry.id.as_ref().to_owned();
-    let title = entry.title.as_deref().unwrap_or(strings::UNTITLED);
-    let mut root = row()
-        .key(format!("tab-{id}"))
-        .role("tab")
-        .label(title)
-        .focus_selected(selected)
-        .w(t.layout.row * TAB_MAX_ROWS)
-        .shrink()
-        .min_w(t.layout.row * TAB_MIN_ROWS)
-        .min_h(hit_target(t, size))
-        .pl(s.xs)
-        .pr(s.xxs)
-        .gap(s.xs)
-        .center_y()
-        .radius(t.layout.control_radius)
-        .hover_group()
-        .child(badge(t, entry.project.as_deref(), size))
-        .child(
-            text(title.to_owned())
-                .key("tab-title")
-                .font(TextRole::Body.style(t, size))
-                .color(if selected { k.c.text_base } else { k.c.text_muted })
-                .grow(1.0)
-                .shrink()
-                .min_w(s.none)
-                .truncate()
-                .help_when_truncated(title)
-                .a11y_hidden(),
-        );
-    if entry.busy {
-        root = root.description(strings::RUNNING);
-    }
-    root = if selected {
-        root.fill(t.colors.interaction_selected)
-    } else {
-        root.hover_fill(k.c.hover)
-    };
-    // Why: a dot in a tab means one thing, running, in the muted icon ink;
-    // it holds still (the open session's header carries the one loop).
-    if entry.busy {
-        root = root.child(
-            el().key("running")
-                .size(s.xs, s.xs)
-                .radius(t.layout.radius_full)
-                .fill(k.c.icon_muted)
-                .a11y_hidden(),
-        );
-    }
-    root = root.child(close(t, &entry.id, selected, send));
-    let pressed = entry.id.clone();
-    let keyed = entry.id.clone();
-    k.interactive(root.focusable(true))
-        .focus_ring(s.xxs, -s.xxs, k.c.border_focus)
-        .on_key(move |state: &mut S, ev: &KeyEvent, _| {
-            if matches!(ev.key, Key::Delete | Key::Backspace) {
-                send(state, FrameIntent::CloseTab(keyed.clone()));
-                return true;
-            }
-            false
-        })
-        .on_press(move |state: &mut S| send(state, FrameIntent::SelectTab(pressed.clone())))
-}
-
-// Why: the close shows on the open tab and while the pointer or focus is on
-// a tab; it is not a tab stop of its own, since Delete on the tab and the
-// close chord do what it does.
-fn close<S: 'static>(t: &Tokens, id: &SessionId, selected: bool, send: Dispatch<S>) -> El {
-    let target = id.clone();
-    let button = IconButtonProps::new(
-        format!("tab-close-{}", id.as_ref()),
-        &kit_glyphs::CLOSE,
-        strings::CLOSE_TAB,
-    )
-    .kind(IconButtonKind::Ghost)
-    .size(control_size(SizeClass::Regular))
-    .view(t, move |state: &mut S| {
-        send(state, FrameIntent::CloseTab(target.clone()));
-    })
-    .focusable(false)
-    .hover_alone();
-    let button = if selected {
-        button
-    } else {
-        button.group_opacity(0.0, 1.0)
-    };
-    tip(button, strings::CLOSE_TAB, &FrameIntent::CloseTab(id.clone()))
 }

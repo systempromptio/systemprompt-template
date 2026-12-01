@@ -16,8 +16,8 @@ pub const ICON_FILE: &str = "app.icns";
 pub const MINIMUM_SYSTEM_VERSION: &str = "11.0";
 pub const CATEGORY: &str = "public.app-category.developer-tools";
 
-// Why: Whether the launch asks for the plist: the flag in first place only, so a
-// value of the same spelling given to another flag is not read as it.
+// Why: Whether the launch asks for the plist: the flag in first place only, so
+// a value of the same spelling given to another flag is not read as it.
 #[must_use]
 pub fn requested(args: &[String]) -> bool {
     args.first().is_some_and(|first| first == FLAG)
@@ -26,7 +26,9 @@ pub fn requested(args: &[String]) -> bool {
 // Why: the text of a plist `<string>`: the three XML specials as entities.
 #[must_use]
 pub fn escape(text: &str) -> String {
-    text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
 }
 
 #[must_use]
@@ -56,7 +58,9 @@ pub fn render(identity: &Identity) -> String {
         ("LSMinimumSystemVersion", MINIMUM_SYSTEM_VERSION),
     ];
     for (key, value) in strings {
-        out.push_str(&format!("    <key>{key}</key>\n    <string>{value}</string>\n"));
+        out.push_str(&format!(
+            "    <key>{key}</key>\n    <string>{value}</string>\n"
+        ));
     }
     out.push_str(&format!(
         concat!(
@@ -70,7 +74,10 @@ pub fn render(identity: &Identity) -> String {
         id = id,
         scheme = scheme,
     ));
-    for key in ["NSHighResolutionCapable", "NSSupportsAutomaticGraphicsSwitching"] {
+    for key in [
+        "NSHighResolutionCapable",
+        "NSSupportsAutomaticGraphicsSwitching",
+    ] {
         out.push_str(&format!("    <key>{key}</key>\n    <true/>\n"));
     }
     out.push_str("</dict>\n</plist>\n");
@@ -109,8 +116,14 @@ mod tests {
         let text = canary();
         assert_eq!(string(&text, "CFBundleIdentifier"), Some(identity.app_id()));
         assert_eq!(string(&text, "CFBundleName"), Some(identity.display_name()));
-        assert_eq!(string(&text, "CFBundleDisplayName"), Some(identity.display_name()));
-        assert_eq!(string(&text, "CFBundleShortVersionString"), Some(identity.version()));
+        assert_eq!(
+            string(&text, "CFBundleDisplayName"),
+            Some(identity.display_name())
+        );
+        assert_eq!(
+            string(&text, "CFBundleShortVersionString"),
+            Some(identity.version())
+        );
         assert_eq!(string(&text, "CFBundleVersion"), Some(identity.version()));
         assert_eq!(string(&text, "CFBundleExecutable"), Some(EXECUTABLE));
         assert_eq!(string(&text, "CFBundlePackageType"), Some("APPL"));
@@ -130,8 +143,13 @@ mod tests {
         let text = canary();
         assert_eq!(string(&text, "CFBundleURLName"), Some(identity.app_id()));
         assert_eq!(string(&text, "CFBundleTypeRole"), Some("Viewer"));
-        let expected = format!("<array>\n                <string>{}</string>", identity.scheme());
-        let schemes = text.split_once("<key>CFBundleURLSchemes</key>").map(|(_, after)| after);
+        let expected = format!(
+            "<array>\n                <string>{}</string>",
+            identity.scheme()
+        );
+        let schemes = text
+            .split_once("<key>CFBundleURLSchemes</key>")
+            .map(|(_, after)| after);
         assert!(
             schemes.is_some_and(|after| after.trim_start().starts_with(&expected)),
             "{text}"
@@ -142,7 +160,10 @@ mod tests {
     fn the_plist_names_the_icon_the_system_and_the_category() {
         let text = canary();
         assert_eq!(string(&text, "CFBundleIconFile"), Some(ICON_FILE));
-        assert_eq!(string(&text, "LSMinimumSystemVersion"), Some(MINIMUM_SYSTEM_VERSION));
+        assert_eq!(
+            string(&text, "LSMinimumSystemVersion"),
+            Some(MINIMUM_SYSTEM_VERSION)
+        );
         assert_eq!(string(&text, "LSApplicationCategoryType"), Some(CATEGORY));
         assert!(is_true(&text, "NSHighResolutionCapable"));
         assert!(is_true(&text, "NSSupportsAutomaticGraphicsSwitching"));
@@ -152,10 +173,20 @@ mod tests {
     fn the_plist_is_one_well_formed_dictionary() {
         for (brand, channel) in Identity::ALL {
             let text = render(Identity::of(brand, channel));
-            assert!(text.starts_with("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist"));
+            assert!(
+                text.starts_with("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist")
+            );
             assert!(text.ends_with("</dict>\n</plist>\n"));
-            for (open, close) in [("<key>", "</key>"), ("<dict>", "</dict>"), ("<array>", "</array>")] {
-                assert_eq!(text.matches(open).count(), text.matches(close).count(), "{open}");
+            for (open, close) in [
+                ("<key>", "</key>"),
+                ("<dict>", "</dict>"),
+                ("<array>", "</array>"),
+            ] {
+                assert_eq!(
+                    text.matches(open).count(),
+                    text.matches(close).count(),
+                    "{open}"
+                );
             }
             assert_eq!(text.matches("<key>CFBundleIdentifier</key>").count(), 1);
         }
@@ -169,7 +200,9 @@ mod tests {
 
     #[test]
     fn only_the_flag_in_first_place_asks_for_the_plist() {
-        let ask = |args: &[&str]| requested(&args.iter().map(|arg| (*arg).to_owned()).collect::<Vec<_>>());
+        let ask = |args: &[&str]| {
+            requested(&args.iter().map(|arg| (*arg).to_owned()).collect::<Vec<_>>())
+        };
         assert!(ask(&[FLAG]));
         assert!(!ask(&[]));
         assert!(!ask(&["run", FLAG]));
@@ -177,7 +210,8 @@ mod tests {
 
     #[test]
     fn the_bundle_script_builds_for_the_plist_minimum_system() -> Result<(), std::io::Error> {
-        let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../packaging/harness/macos/bundle.sh");
+        let script = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../../../packaging/harness/macos/bundle.sh");
         let text = std::fs::read_to_string(script)?;
         let declared = text
             .lines()

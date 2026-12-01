@@ -12,21 +12,18 @@ use systemprompt_harness::client::screen::drive::{
 };
 use systemprompt_identifiers::{DocumentFolderId, DocumentId};
 use systemprompt_ui_views::drive::{
-    Crumb, DriveEntry, DrivePage, DrivePreview, DriveRead, EntryKind, EntrySync,
-    PreviewBody, RevisionLine, SyncIssue, SyncProgress, When,
+    Crumb, DriveEntry, DrivePage, DriveRead, EntryKind, EntrySync, When,
 };
 use systemprompt_ui_views::transcript::RowRef;
 
-use super::drive::{DriveProblem, DriveState, OpenDocument, sort_of, words};
+use super::drive::{DriveProblem, DriveState, sort_of, words};
 use super::drive_folder::sync_folder;
-use super::drive_threads::preview_threads;
+use super::drive_preview::{preview, progress};
 
 pub const ROOT: &str = "drive-root";
 const ROOT_NAME: &str = "Drive";
 const FOLDER: &str = "folder:";
 const DOCUMENT: &str = "doc:";
-const SYNC_PROBLEM: &str = "sync-problem";
-const SYNC_NAME: &str = "Sync";
 
 /// What a row of the page stands for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -51,25 +48,33 @@ fn folder_row(id: &DocumentFolderId) -> RowRef {
     RowRef(format!("{FOLDER}{id}"))
 }
 
-fn document_row(id: &DocumentId) -> RowRef {
+pub(super) fn document_row(id: &DocumentId) -> RowRef {
     RowRef(format!("{DOCUMENT}{id}"))
 }
 
 fn absolute(at: DateTime<Utc>) -> String {
-    at.with_timezone(&Local).format("%e %b %Y, %H:%M").to_string()
+    at.with_timezone(&Local)
+        .format("%e %b %Y, %H:%M")
+        .to_string()
 }
 
 pub(super) fn when(raw: &str, now: DateTime<Utc>) -> When {
     DateTime::parse_from_rfc3339(raw).map_or_else(
-        |_| When { ago_ms: 0, absolute: raw.to_owned() },
+        |_| When {
+            ago_ms: 0,
+            absolute: raw.to_owned(),
+        },
         |at| {
             let at = at.with_timezone(&Utc);
-            When { ago_ms: (now - at).num_milliseconds(), absolute: absolute(at) }
+            When {
+                ago_ms: (now - at).num_milliseconds(),
+                absolute: absolute(at),
+            }
         },
     )
 }
 
-fn kind(item: &DocumentItem) -> EntryKind {
+pub(super) fn kind(item: &DocumentItem) -> EntryKind {
     let mime = item.mime_type.as_str();
     if item.format == "markdown" || mime == "text/markdown" {
         EntryKind::Markdown
@@ -85,14 +90,21 @@ fn kind(item: &DocumentItem) -> EntryKind {
 }
 
 fn entry_sync(status: &DriveStatus, id: &DocumentId) -> EntrySync {
-    if status.conflicts.iter().any(|c| c.document_id.as_ref() == Some(id)) {
+    if status
+        .conflicts
+        .iter()
+        .any(|c| c.document_id.as_ref() == Some(id))
+    {
         return EntrySync::Conflict;
     }
     match status.phase {
         SyncPhase::Off | SyncPhase::Disabled => EntrySync::CloudOnly,
         SyncPhase::Syncing => EntrySync::Syncing,
         SyncPhase::Error => EntrySync::Failed {
-            cause: status.problem.as_ref().map_or_else(String::new, |p| p.message.clone()),
+            cause: status
+                .problem
+                .as_ref()
+                .map_or_else(String::new, |p| p.message.clone()),
         },
         SyncPhase::Idle | SyncPhase::Paused => EntrySync::Synced,
     }
@@ -112,8 +124,12 @@ fn document(item: &DocumentItem, depth: u32, state: &DriveState, now: DateTime<U
     }
 }
 
-fn listed(state: &DriveState) -> &[DocumentItem] {
-    state.browse.documents.ready().map_or(state.held.as_slice(), Vec::as_slice)
+pub(super) fn listed(state: &DriveState) -> &[DocumentItem] {
+    state
+        .browse
+        .documents
+        .ready()
+        .map_or(state.held.as_slice(), Vec::as_slice)
 }
 
 fn entries(state: &DriveState, now: DateTime<Utc>) -> Vec<DriveEntry> {
@@ -136,7 +152,10 @@ fn entries(state: &DriveState, now: DateTime<Utc>) -> Vec<DriveEntry> {
             sync: EntrySync::Synced,
         });
         if here && row.expanded {
-            out.extend(docs.iter().map(|d| document(d, depth.saturating_add(1), state, now)));
+            out.extend(
+                docs.iter()
+                    .map(|d| document(d, depth.saturating_add(1), state, now)),
+            );
             placed = true;
         }
     }
@@ -148,7 +167,10 @@ fn entries(state: &DriveState, now: DateTime<Utc>) -> Vec<DriveEntry> {
 
 fn trail(nodes: &[FolderNode], target: &DocumentFolderId, path: &mut Vec<Crumb>) -> bool {
     for node in nodes {
-        path.push(Crumb { id: folder_row(&node.id), name: node.name.clone() });
+        path.push(Crumb {
+            id: folder_row(&node.id),
+            name: node.name.clone(),
+        });
         if &node.id == target || trail(&node.children, target, path) {
             return true;
         }
@@ -158,7 +180,10 @@ fn trail(nodes: &[FolderNode], target: &DocumentFolderId, path: &mut Vec<Crumb>)
 }
 
 fn crumbs(state: &DriveState) -> Vec<Crumb> {
-    let mut path = vec![Crumb { id: RowRef(ROOT.to_owned()), name: ROOT_NAME.to_owned() }];
+    let mut path = vec![Crumb {
+        id: RowRef(ROOT.to_owned()),
+        name: ROOT_NAME.to_owned(),
+    }];
     if let (Some(target), Some(tree)) = (&state.browse.folder, state.browse.folders.ready()) {
         trail(tree, target, &mut path);
     }
@@ -173,85 +198,16 @@ fn read(state: &DriveState) -> DriveRead {
         (Some(DriveProblem::Failed(DriveFailure::Forbidden | DriveFailure::PersonOnly)), _) => {
             DriveRead::Denied { rule: None }
         },
-        (Some(problem), _) => DriveRead::Failed { cause: words(problem).to_owned() },
+        (Some(problem), _) => DriveRead::Failed {
+            cause: words(problem).to_owned(),
+        },
         (None, DriveLoad::Ready(_)) => DriveRead::Ready,
-        (None, DriveLoad::Idle | DriveLoad::Loading | DriveLoad::Failed(_)) if state.saved.is_some() => {
+        (None, DriveLoad::Idle | DriveLoad::Loading | DriveLoad::Failed(_))
+            if state.saved.is_some() =>
+        {
             DriveRead::Ready
         },
         (None, _) => DriveRead::Loading,
-    }
-}
-
-fn facts(open: &OpenDocument, now: DateTime<Utc>) -> Vec<(String, String)> {
-    let Some(read) = &open.read else {
-        return Vec::new();
-    };
-    let mut facts = Vec::new();
-    if let Ok(detail) = &read.detail {
-        facts.push(("Access".to_owned(), detail.my_access.clone()));
-        if let Some(folder) = &detail.folder_path {
-            facts.push(("Folder".to_owned(), folder.clone()));
-        }
-        facts.push(("Updated".to_owned(), when(&detail.document.updated_at, now).absolute));
-    }
-    let comments = match &read.threads {
-        Ok(threads) => {
-            let resolved = threads.iter().filter(|t| t.is_resolved()).count();
-            format!("{} open, {resolved} resolved", threads.len().saturating_sub(resolved))
-        },
-        Err(problem) => words(*problem).to_owned(),
-    };
-    facts.push(("Comments".to_owned(), comments));
-    facts
-}
-
-fn preview(state: &DriveState, open: &OpenDocument, now: DateTime<Utc>) -> DrivePreview {
-    let kind = listed(state).iter().find(|i| i.id == open.id).map_or(EntryKind::Other, kind);
-    let body = match open.read.as_ref().map(|r| &r.text) {
-        None => PreviewBody::Loading,
-        Some(Ok(text)) if text.markdown.is_empty() => PreviewBody::None,
-        Some(Ok(text)) if kind == EntryKind::Markdown => {
-            PreviewBody::Markdown { source: text.markdown.clone(), truncated: text.truncated }
-        },
-        Some(Ok(text)) => PreviewBody::Text(text.markdown.clone()),
-        Some(Err(problem)) => PreviewBody::Failed { cause: words(*problem).to_owned() },
-    };
-    let revisions = open
-        .read
-        .as_ref()
-        .and_then(|r| r.revisions.as_ref().ok())
-        .map(|list| {
-            list.iter()
-                .map(|rev| RevisionLine {
-                    id: RowRef(rev.id.to_string()),
-                    label: rev.message.clone().unwrap_or_else(|| rev.origin_kind.clone()),
-                    by: rev.actor_kind.clone(),
-                    when: when(&rev.created_at, now),
-                })
-                .collect()
-        })
-        .unwrap_or_default();
-    let threads = preview_threads(open.read.as_ref().map(|r| &r.threads), &state.threads, now);
-    DrivePreview { id: document_row(&open.id), name: open.name.clone(), kind, body, facts: facts(open, now), revisions, threads }
-}
-
-fn progress(status: &DriveStatus) -> SyncProgress {
-    SyncProgress {
-        running: status.phase == SyncPhase::Syncing,
-        items: u64::try_from(status.counts.synced).unwrap_or(u64::MAX),
-        items_total: None,
-        bytes: 0,
-        bytes_total: None,
-        conflicts: status
-            .conflicts
-            .iter()
-            .map(|c| SyncIssue { id: RowRef(c.path.clone()), name: c.path.clone(), cause: format!("Kept as {}", c.sibling) })
-            .collect(),
-        failures: status
-            .problem
-            .iter()
-            .map(|p| SyncIssue { id: RowRef(SYNC_PROBLEM.to_owned()), name: SYNC_NAME.to_owned(), cause: p.message.clone() })
-            .collect(),
     }
 }
 

@@ -14,8 +14,8 @@ use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, row, text};
 use systemprompt_ui_components::typography::TextRole;
 
 use super::approval_facts::{facts, outcome, record};
-use super::approval_model::{ApprovalDecision, ApprovalPhase, PendingApproval};
 use super::approval_frame::{CardFrame, DenyFeedback, feedback_field};
+use super::approval_model::{ApprovalDecision, ApprovalPhase, PendingApproval};
 use super::approval_parts::{actions, widen_confirm};
 use super::{Dispatch, TranscriptIntent, strings};
 use crate::look;

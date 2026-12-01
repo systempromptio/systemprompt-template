@@ -64,7 +64,10 @@ pub fn field<S: 'static>(
                     tx.scroll_into_view(option_key(&key, &ids[p.active].0));
                 },
                 Key::Enter => {
-                    let chosen = ids.get(p.active).filter(|(_, runs)| *runs).map(|(id, _)| id.clone());
+                    let chosen = ids
+                        .get(p.active)
+                        .filter(|(_, runs)| *runs)
+                        .map(|(id, _)| id.clone());
                     if let Some(id) = chosen {
                         p.close();
                         intent(s, &id);

@@ -28,8 +28,9 @@ const SHOW: &str = "show";
 const NEW_SESSION: &str = "new-session";
 const QUIT: &str = "quit";
 
-// Why: The words the menu shows. The views' strings table owns user-facing copy;
-// these three stay here because the tray is drawn by the system, not a view.
+// Why: The words the menu shows. The views' strings table owns user-facing
+// copy; these three stay here because the tray is drawn by the system, not a
+// view.
 const SHOW_LABEL: &str = "Show";
 const NEW_SESSION_LABEL: &str = "New session";
 const QUIT_LABEL: &str = "Quit";
@@ -78,7 +79,9 @@ fn status_line(status: TrayStatus) -> Option<String> {
     let running = u64::try_from(status.running).unwrap_or(u64::MAX);
     let parts: Vec<String> = [
         counted(running, "session running", "sessions running"),
-        status.awaiting_approval.then(|| "waiting on your approval".to_owned()),
+        status
+            .awaiting_approval
+            .then(|| "waiting on your approval".to_owned()),
         counted(status.unread, "unread notification", "unread notifications"),
     ]
     .into_iter()
@@ -184,13 +187,16 @@ mod tests {
 
     #[test]
     fn the_menu_offers_show_new_session_and_quit() {
-        let ids: Vec<String> = menu(systemprompt_harness_brand::identity(), TrayStatus::default())
-            .into_iter()
-            .filter_map(|item| match item {
-                TrayItem::Action { id, .. } => Some(id),
-                _ => None,
-            })
-            .collect();
+        let ids: Vec<String> = menu(
+            systemprompt_harness_brand::identity(),
+            TrayStatus::default(),
+        )
+        .into_iter()
+        .filter_map(|item| match item {
+            TrayItem::Action { id, .. } => Some(id),
+            _ => None,
+        })
+        .collect();
         assert_eq!(ids, [SHOW, NEW_SESSION, QUIT]);
     }
 
@@ -203,11 +209,17 @@ mod tests {
             unread: 1,
         };
         let line = "2 sessions running, waiting on your approval, 1 unread notification";
-        assert_eq!(tooltip(identity, status), format!("{}: {line}", identity.display_name()));
+        assert_eq!(
+            tooltip(identity, status),
+            format!("{}: {line}", identity.display_name())
+        );
         assert_eq!(
             menu(identity, status).first(),
             Some(&TrayItem::action(STATUS, line).enabled(false))
         );
-        assert_eq!(tooltip(identity, TrayStatus::default()), identity.display_name());
+        assert_eq!(
+            tooltip(identity, TrayStatus::default()),
+            identity.display_name()
+        );
     }
 }

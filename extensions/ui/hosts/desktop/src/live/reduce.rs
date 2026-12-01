@@ -90,7 +90,10 @@ impl LiveApp {
             },
             Event::Started(Ok(session)) => self.started(session),
             Event::Started(Err(cause)) => self.composer.failed(cause),
-            Event::Sent { id, result: Err(cause) } => self.send_failed(&id, cause),
+            Event::Sent {
+                id,
+                result: Err(cause),
+            } => self.send_failed(&id, cause),
             Event::Sent { result: Ok(()), .. } => self.composer.accepted(),
             Event::Replied { call, accepted } => self.replied(&call, accepted),
             Event::Answered { call, accepted } => self.answered(&call, accepted),
@@ -99,6 +102,7 @@ impl LiveApp {
             Event::SignedOut(result) => self.signed_out(result),
             Event::PrefsSaved(result) => self.prefs_saved(result),
             Event::ToastsDue => self.toasts_due(),
+            Event::LogsRevealed(result) => self.logs_revealed(result),
             Event::CopiedElapsed(key) => {
                 if self.transcript.copied.as_deref() == Some(key.as_str()) {
                     self.transcript.copied = None;

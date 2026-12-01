@@ -106,7 +106,12 @@ fn todos(t: &Tokens, lines: &[TodoLine], size: SizeClass) -> El {
                 .truncate(),
         );
     }
-    list.children(lines.iter().enumerate().map(|(i, line)| todo(t, i, line, size)))
+    list.children(
+        lines
+            .iter()
+            .enumerate()
+            .map(|(i, line)| todo(t, i, line, size)),
+    )
 }
 
 pub(super) fn heading(t: &Tokens, key: &str, words: &str, size: SizeClass) -> El {
@@ -122,13 +127,25 @@ pub(super) fn heading(t: &Tokens, key: &str, words: &str, size: SizeClass) -> El
 #[must_use]
 pub fn details_panel(t: &Tokens, facts: &DetailFacts, size: SizeClass) -> El {
     let s = &t.layout.space;
-    let mut facts_list = col().key("facts").role("list").label(strings::DETAILS).w_full();
+    let mut facts_list = col()
+        .key("facts")
+        .role("list")
+        .label(strings::DETAILS)
+        .w_full();
     let named = [
         ("project", strings::FACT_PROJECT, facts.project.clone()),
         ("model", strings::FACT_MODEL, facts.model.clone()),
         ("mode", strings::FACT_MODE, facts.mode.clone()),
-        ("tokens", strings::FACT_TOKENS, facts.tokens.map(strings::tokens)),
-        ("cost", strings::FACT_COST, facts.cost_microdollars.map(strings::cost)),
+        (
+            "tokens",
+            strings::FACT_TOKENS,
+            facts.tokens.map(strings::tokens),
+        ),
+        (
+            "cost",
+            strings::FACT_COST,
+            facts.cost_microdollars.map(strings::cost),
+        ),
     ];
     for (key, name, value) in named {
         if let Some(value) = value {

@@ -45,7 +45,10 @@ pub fn observe(data_root: &Path) -> Result<Observed, String> {
     let default_instance = identity.default_instance().map(str::to_owned);
     let read = match std::fs::create_dir_all(&project) {
         Ok(()) => runtime.block_on(read(&services, project, default_instance)),
-        Err(e) => Err(format!("the project {} could not be created: {e}", project.display())),
+        Err(e) => Err(format!(
+            "the project {} could not be created: {e}",
+            project.display()
+        )),
     };
     runtime.block_on(services.shutdown());
     runtime.shutdown_timeout(RUNTIME_DRAIN);
@@ -115,6 +118,5 @@ async fn synced(s: &Services) -> SyncStatus {
     // Why: discard-ok: a sync still running at the deadline leaves the
     // scenes as the window draws them before it ends.
     let _waited = tokio::time::timeout(SYNC_WAIT, done).await;
-    let status = feed.borrow().clone();
-    status
+    feed.borrow().clone()
 }

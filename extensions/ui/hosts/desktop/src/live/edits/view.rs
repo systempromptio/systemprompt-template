@@ -38,5 +38,12 @@ pub fn with_strip(app: &LiveApp, t: &Tokens, size: SizeClass, composer: El) -> E
 pub fn dialogs(app: &LiveApp, t: &Tokens, layer: &mut Vec<El>) {
     revert_dialog(t, app.edits.confirm_revert.is_some(), intents::frame, layer);
     let renaming = app.edits.renaming.is_some();
-    rename_dialog(t, renaming, &app.edits.name, name_field, intents::frame, layer);
+    rename_dialog(
+        t,
+        renaming,
+        &app.edits.name,
+        name_field,
+        intents::frame,
+        layer,
+    );
 }

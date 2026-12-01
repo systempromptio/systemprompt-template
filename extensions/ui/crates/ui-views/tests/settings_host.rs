@@ -70,7 +70,11 @@ fn agent(name: &str, source: CatalogSource, primary: bool) -> AgentRow {
 pub fn catalog() -> SettingsCatalog {
     SettingsCatalog {
         servers: vec![
-            server("docs", CatalogSource::Instance, ServerState::Connected { tools: 4 }),
+            server(
+                "docs",
+                CatalogSource::Instance,
+                ServerState::Connected { tools: 4 },
+            ),
             server("tickets", CatalogSource::Instance, ServerState::NeedsSignIn),
             server(
                 "local",

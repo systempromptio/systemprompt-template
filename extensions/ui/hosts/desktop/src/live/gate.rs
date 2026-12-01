@@ -235,10 +235,18 @@ pub fn ended(app: &mut LiveApp, outcome: SignInOutcome) {
     if !matches!(gate.stage, SignInStage::Browser { waiting: true, .. }) {
         return;
     }
-    let address = gate.probed.as_ref().map(|p| p.url.clone()).unwrap_or_default();
+    let address = gate
+        .probed
+        .as_ref()
+        .map(|p| p.url.clone())
+        .unwrap_or_default();
     let stage = match outcome {
         SignInOutcome::SignedIn => SignInStage::Success {
-            instance: gate.probed.as_ref().map(|p| p.label.clone()).unwrap_or_default(),
+            instance: gate
+                .probed
+                .as_ref()
+                .map(|p| p.label.clone())
+                .unwrap_or_default(),
         },
         SignInOutcome::Cancelled => browser(gate, false),
         SignInOutcome::Denied => SignInStage::Problem(SignInProblem::Refused),

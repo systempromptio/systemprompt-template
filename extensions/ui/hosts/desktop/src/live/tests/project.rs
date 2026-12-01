@@ -51,9 +51,13 @@ fn a_send_with_no_folder_asks_for_one_and_keeps_the_draft() {
     app.on(Event::ProjectChosen(Ok(Some(here()))));
     assert_eq!(app.project, Some(here()));
     assert_eq!(app.composer.draft.text, "Explain this project");
-    assert!(matches!(&app.take_effects()[..], [Effect::FocusInput, Effect::ListSessions(dir)] if *dir == here()));
+    assert!(
+        matches!(&app.take_effects()[..], [Effect::FocusInput, Effect::ListSessions(dir)] if *dir == here())
+    );
     intents::composer(&mut app, ComposerIntent::Send);
-    assert!(matches!(&app.take_effects()[..], [Effect::Start { directory, .. }] if *directory == here()));
+    assert!(
+        matches!(&app.take_effects()[..], [Effect::Start { directory, .. }] if *directory == here())
+    );
 }
 
 #[test]
@@ -62,10 +66,15 @@ fn the_switcher_opens_the_folder_dialog_and_a_dialog_that_cannot_show_says_so() 
     app.take_effects();
     intents::frame(&mut app, FrameIntent::OpenProjectSwitcher);
     assert_eq!(app.picker.kind(), Some(PickerKind::Project));
-    intents::picker(&mut app, PickerIntent::Choose(RowRef(projects::CHOOSE_FOLDER.to_owned())));
+    intents::picker(
+        &mut app,
+        PickerIntent::Choose(RowRef(projects::CHOOSE_FOLDER.to_owned())),
+    );
     assert!(matches!(&app.take_effects()[..], [Effect::ChooseProject]));
     app.on(Event::ProjectChosen(Err("no dialog could show".to_owned())));
-    assert!(matches!(&app.composer.phase, SendPhase::Failed { cause } if cause.contains("no dialog")));
+    assert!(
+        matches!(&app.composer.phase, SendPhase::Failed { cause } if cause.contains("no dialog"))
+    );
 }
 
 #[test]
@@ -75,7 +84,13 @@ fn the_home_directory_is_never_the_project_a_launch_opens_on() {
     assert_eq!(first_project(None, Some(home.clone()), &home), None);
     assert_eq!(first_project(None, Some(gone.clone()), &home), None);
     assert_eq!(first_project(Some(gone), None, &home), None);
-    assert_eq!(first_project(Some(home.clone()), None, &home), Some(home.clone()));
+    assert_eq!(
+        first_project(Some(home.clone()), None, &home),
+        Some(home.clone())
+    );
     let elsewhere = PathBuf::from("/");
-    assert_eq!(first_project(None, Some(home.clone()), &elsewhere), Some(home));
+    assert_eq!(
+        first_project(None, Some(home.clone()), &elsewhere),
+        Some(home)
+    );
 }

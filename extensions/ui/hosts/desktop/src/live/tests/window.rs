@@ -15,10 +15,10 @@ use super::super::destinations::notifications;
 use super::super::effect::Listed;
 use super::super::prefs::FIRST_SIZE;
 use super::super::settings::SETTINGS_ID;
-use systemprompt_ui_views::settings::SETTINGS_KEY;
 use super::super::{Event, LiveApp, intents, view};
 use super::sessions::row;
 use super::{session, signed_in};
+use systemprompt_ui_views::settings::SETTINGS_KEY;
 
 fn home() -> LiveApp {
     let mut app = signed_in();
@@ -37,7 +37,13 @@ fn replying() -> LiveApp {
     app.on(Event::Started(Ok(row(3, 30))));
     let clock = IdClock::new();
     let user = UserMessage::new(&clock, session(3), "build", "claude-sonnet");
-    let reply = AssistantMessage::new(&clock, session(3), user.id.clone(), "build", "claude-sonnet");
+    let reply = AssistantMessage::new(
+        &clock,
+        session(3),
+        user.id.clone(),
+        "build",
+        "claude-sonnet",
+    );
     let part = |message: &MessageId, text: &str| {
         let body = PartBody::Text {
             text: text.to_owned(),
@@ -93,7 +99,10 @@ const INBOX_REFUSED_MENU: Script<LiveApp> = Script {
 
 fn home_page() -> LiveApp {
     let mut app = home();
-    intents::frame(&mut app, systemprompt_ui_views::frame::FrameIntent::OpenHome);
+    intents::frame(
+        &mut app,
+        systemprompt_ui_views::frame::FrameIntent::OpenHome,
+    );
     app
 }
 
@@ -155,14 +164,24 @@ fn a_new_session_under_the_tab_strip_keeps_the_native_rules() {
     for part in ["titlebar", "app-menu", "home", "new-session", "composer"] {
         assert!(within(&got, part) > 0, "the live window draws no {part}");
     }
-    assert_eq!(within(&got, "sidebar"), 0, "a desktop window with tabs draws no sidebar");
+    assert_eq!(
+        within(&got, "sidebar"),
+        0,
+        "a desktop window with tabs draws no sidebar"
+    );
 }
 
 #[test]
 fn the_live_window_mid_reply_keeps_the_native_rules() {
     let got = held("mid-reply", &REPLYING);
     let tab = format!("tab-{}", session(3).as_str());
-    for part in ["titlebar", tab.as_str(), "session-header", "transcript", "composer"] {
+    for part in [
+        "titlebar",
+        tab.as_str(),
+        "session-header",
+        "transcript",
+        "composer",
+    ] {
         assert!(within(&got, part) > 0, "the live window draws no {part}");
     }
 }
@@ -170,7 +189,12 @@ fn the_live_window_mid_reply_keeps_the_native_rules() {
 #[test]
 fn the_home_page_keeps_the_native_rules_and_lists_the_sessions() {
     let got = held("home page", &HOME_PAGE);
-    for part in ["home-page", "search-field", "home-sessions", "destination-settings"] {
+    for part in [
+        "home-page",
+        "search-field",
+        "home-sessions",
+        "destination-settings",
+    ] {
         assert!(within(&got, part) > 0, "the home page draws no {part}");
     }
     assert!(within(&got, &format!("session-{}", session(1).as_str())) > 0);
@@ -187,7 +211,10 @@ fn the_home_page_says_whose_window_this_is() {
         .filter(|g| g.chain.iter().any(|k| k == "account"))
         .filter(|g| g.visible[2] > 0.0 && g.visible[3] > 0.0 && g.text_size.is_some())
         .count();
-    assert!(words > 0, "NF-27: Home's account row draws no words, only its sync dot");
+    assert!(
+        words > 0,
+        "NF-27: Home's account row draws no words, only its sync dot"
+    );
 }
 
 // Why: NF-23. Until the host hands the system the height of the view's own
@@ -218,7 +245,11 @@ fn the_tab_strip_carries_the_inbox_only_where_it_is_admitted() {
     let got = INBOX_ADMITTED.capture(BRAND_SCHEME[0]);
     assert!(within(&got, "inbox-button") > 0, "the strip draws no inbox");
     let refused = INBOX_REFUSED_MENU.capture(BRAND_SCHEME[0]);
-    assert_eq!(within(&refused, "inbox-button"), 0, "a refused inbox has no button");
+    assert_eq!(
+        within(&refused, "inbox-button"),
+        0,
+        "a refused inbox has no button"
+    );
 }
 
 // Why: N11. The app menu lists a refused destination, disabled, rather than
@@ -227,5 +258,8 @@ fn the_tab_strip_carries_the_inbox_only_where_it_is_admitted() {
 fn the_app_menu_lists_a_refused_destination() {
     let got = INBOX_REFUSED_MENU.capture(BRAND_SCHEME[0]);
     let row = format!("menu-destination-{}", notifications::ID);
-    assert!(within(&got, &row) > 0, "the app menu hides the refused inbox");
+    assert!(
+        within(&got, &row) > 0,
+        "the app menu hides the refused inbox"
+    );
 }

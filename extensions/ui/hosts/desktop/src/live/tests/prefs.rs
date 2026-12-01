@@ -1,16 +1,18 @@
 //! What the window saves when it quits and reads when it opens: the frame,
 //! the sidebar, the open session, the project and the model, the minimum
 //! size a saved frame opens at, and a missing or corrupt file read as a
-//! first launch.
+//! first launch, and the layout read back whole or, from an older file,
+//! at its defaults.
 
 use std::path::{Path, PathBuf};
 
 use systemprompt_device::view::AccountStatus;
 use systemprompt_harness::client::screen::window_restore::{MIN_HEIGHT, MIN_WIDTH, Rect};
-use systemprompt_ui_views::frame::FrameIntent;
+use systemprompt_ui_views::frame::{FrameIntent, LayoutPrefs, TabLayout, TimelineWidth};
 use systemprompt_ui_views::pickers::PickerIntent;
 use systemprompt_ui_views::transcript::RowRef;
 
+use super::super::layout::{SavedLayout, SavedTabs, SavedWidth};
 use super::super::paths::LivePaths;
 use super::super::prefs::{FIRST_SIZE, first_window};
 use super::super::{Event, LiveApp, Prefs, Start, intents};
@@ -60,12 +62,44 @@ fn a_corrupt_file_opens_as_a_first_launch() {
 #[test]
 fn a_file_from_before_the_recent_models_still_loads() {
     let path = scratch("older").join("desktop-window.json");
-    std::fs::write(&path, br#"{"window":null,"project":"/work/acme","model":"claude-sonnet"}"#)
-        .unwrap_or_else(|e| panic!("{e}"));
+    std::fs::write(
+        &path,
+        br#"{"window":null,"project":"/work/acme","model":"claude-sonnet"}"#,
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
     let prefs = Prefs::load(&path);
     assert_eq!(prefs.project, Some(PathBuf::from("/work/acme")));
     assert_eq!(prefs.model.as_deref(), Some("claude-sonnet"));
     assert!(prefs.recent_models.is_empty());
+    assert_eq!(prefs.layout, SavedLayout::default());
+    assert_eq!(LayoutPrefs::from(prefs.layout), LayoutPrefs::default());
+}
+
+#[test]
+fn a_file_with_part_of_the_layout_keeps_the_rest_at_its_default() {
+    let path = scratch("partial-layout").join("desktop-window.json");
+    std::fs::write(
+        &path,
+        br#"{"window":null,"project":null,"model":null,"layout":{"tabs":"side"}}"#,
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    let layout = LayoutPrefs::from(Prefs::load(&path).layout);
+    assert_eq!(layout.tabs, TabLayout::SideTabs);
+    assert_eq!(layout.timeline, TimelineWidth::Comfortable);
+    assert!(layout.collapse_long_messages && layout.wrap_code && layout.show_agent);
+}
+
+#[test]
+fn the_saved_layout_converts_both_ways_whole() {
+    let chosen = LayoutPrefs {
+        tabs: TabLayout::SideTabs,
+        timeline: TimelineWidth::Wide,
+        collapse_long_messages: false,
+        wrap_code: true,
+        show_agent: false,
+        side_open: true,
+    };
+    assert_eq!(LayoutPrefs::from(SavedLayout::from(chosen)), chosen);
 }
 
 #[test]
@@ -84,6 +118,18 @@ fn what_is_saved_reads_back_whole_and_leaves_no_temporary_file() {
         tabs: vec![session(1).as_str().to_owned()],
         scheme: super::super::prefs::SavedScheme::Dark,
         inspector: true,
+        layout: SavedLayout {
+            tabs: SavedTabs::Side,
+            timeline: SavedWidth::Focused,
+            collapse_long_messages: false,
+            wrap_code: false,
+            show_agent: false,
+        },
+        look: super::super::look::SavedLook {
+            zoom: 125,
+            reduce_motion: super::super::look::SavedMotion::On,
+            follow_up: super::super::look::SavedFollowUp::Queue,
+        },
     };
     prefs.save(&path).unwrap_or_else(|e| panic!("{e}"));
     prefs.save(&path).unwrap_or_else(|e| panic!("{e}"));
@@ -100,11 +146,27 @@ fn what_is_saved_reads_back_whole_and_leaves_no_temporary_file() {
 #[test]
 fn a_saved_frame_below_the_minimum_opens_at_the_minimum() {
     let mut window = first_window();
-    window.frame = Rect { x: 0.0, y: 0.0, width: 100.0, height: 100.0 };
-    let small = Prefs { window: Some(window.clone()), ..Prefs::default() };
+    window.frame = Rect {
+        x: 0.0,
+        y: 0.0,
+        width: 100.0,
+        height: 100.0,
+    };
+    let small = Prefs {
+        window: Some(window.clone()),
+        ..Prefs::default()
+    };
     assert!(sized(small.size(), (MIN_WIDTH, MIN_HEIGHT)));
-    window.frame = Rect { x: 40.0, y: 40.0, width: 1600.0, height: 1000.0 };
-    let large = Prefs { window: Some(window), ..Prefs::default() };
+    window.frame = Rect {
+        x: 40.0,
+        y: 40.0,
+        width: 1600.0,
+        height: 1000.0,
+    };
+    let large = Prefs {
+        window: Some(window),
+        ..Prefs::default()
+    };
     assert!(sized(large.size(), (1600.0, 1000.0)));
 }
 
@@ -112,28 +174,43 @@ fn a_saved_frame_below_the_minimum_opens_at_the_minimum() {
 fn a_relaunch_takes_back_the_sidebar_the_project_and_the_models() {
     let mut app = signed_in();
     intents::frame(&mut app, FrameIntent::ToggleSidebar);
-    intents::picker(&mut app, PickerIntent::Choose(RowRef("claude-haiku".to_owned())));
-    intents::picker(&mut app, PickerIntent::Choose(RowRef("claude-sonnet".to_owned())));
+    intents::picker(
+        &mut app,
+        PickerIntent::Choose(RowRef("claude-haiku".to_owned())),
+    );
+    intents::picker(
+        &mut app,
+        PickerIntent::Choose(RowRef("claude-sonnet".to_owned())),
+    );
     let prefs = app.prefs();
     assert_eq!(prefs.project, Some(PathBuf::from("/work/acme")));
     assert!(prefs.window.as_ref().is_some_and(|w| w.route.is_none()));
     let again = relaunch(prefs);
     assert!(!again.sidebar_open());
     assert_eq!(again.model.as_deref(), Some("claude-sonnet"));
-    assert_eq!(again.recent_models, vec!["claude-sonnet".to_owned(), "claude-haiku".to_owned()]);
+    assert_eq!(
+        again.recent_models,
+        vec!["claude-sonnet".to_owned(), "claude-haiku".to_owned()]
+    );
 }
 
 #[test]
 fn a_saved_route_that_is_not_a_session_restores_nothing() {
     let mut window = first_window();
     window.route = Some("settings".to_owned());
-    let app = relaunch(Prefs { window: Some(window), ..Prefs::default() });
+    let app = relaunch(Prefs {
+        window: Some(window),
+        ..Prefs::default()
+    });
     assert!(app.restore.is_none());
 }
 
 #[test]
 fn a_saved_model_the_instance_no_longer_offers_is_dropped() {
-    let mut app = relaunch(Prefs { model: Some("claude-retired".to_owned()), ..Prefs::default() });
+    let mut app = relaunch(Prefs {
+        model: Some("claude-retired".to_owned()),
+        ..Prefs::default()
+    });
     assert_eq!(app.model.as_deref(), Some("claude-retired"));
     // Why: the empty list before the first sync says nothing about it.
     app.on(Event::Models(Vec::new()));
@@ -155,5 +232,8 @@ fn the_window_file_sits_in_state_beside_the_accounts() {
     let state = Path::new("/data/harness/state");
     assert_eq!(paths.window_file(), state.join("desktop-window.json"));
     assert_eq!(paths.accounts_file(), state.join("accounts.json"));
-    assert_eq!(paths.store_file(), Path::new("/data/harness/data/sessions.db"));
+    assert_eq!(
+        paths.store_file(),
+        Path::new("/data/harness/data/sessions.db")
+    );
 }

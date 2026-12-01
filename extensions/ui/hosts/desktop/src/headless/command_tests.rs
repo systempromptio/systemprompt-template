@@ -49,7 +49,11 @@ fn the_default_paths_are_the_brand_data_root() {
     assert_eq!(live_paths(identity).root, identity.data_root());
 }
 
-async fn run(host: &HeadlessHost, list: &[&str], input: &'static [u8]) -> (ExitStatus, String, String) {
+async fn run(
+    host: &HeadlessHost,
+    list: &[&str],
+    input: &'static [u8],
+) -> (ExitStatus, String, String) {
     let mut output = Vec::new();
     let mut errors = Vec::new();
     let streams = Streams {
@@ -57,7 +61,13 @@ async fn run(host: &HeadlessHost, list: &[&str], input: &'static [u8]) -> (ExitS
         output: &mut output,
         errors: &mut errors,
     };
-    let status = systemprompt_harness::command::execute(host, args(list), streams, &CancellationToken::new()).await;
+    let status = systemprompt_harness::command::execute(
+        host,
+        args(list),
+        streams,
+        &CancellationToken::new(),
+    )
+    .await;
     (
         status,
         String::from_utf8_lossy(&output).into_owned(),
@@ -76,7 +86,11 @@ fn block_on<F: std::future::Future>(future: F) -> F::Output {
 #[test]
 fn login_without_stdin_is_a_usage_error_with_exit_64() {
     let (_, host) = test_host("login");
-    let (status, output, errors) = block_on(run(&host, &["login", "--instance", "http://127.0.0.1:1"], b""));
+    let (status, output, errors) = block_on(run(
+        &host,
+        &["login", "--instance", "http://127.0.0.1:1"],
+        b"",
+    ));
     assert_eq!(status, ExitStatus::Usage);
     assert_eq!(status.code(), 64);
     assert!(output.is_empty());
@@ -86,7 +100,12 @@ fn login_without_stdin_is_a_usage_error_with_exit_64() {
 #[test]
 fn run_without_a_workspace_or_prompt_is_a_usage_error() {
     let (_, host) = test_host("run");
-    for list in [&["run"][..], &["run", "--prompt", "hi"], &["run", "--workspace", "/w"], &["run", "--nope"]] {
+    for list in [
+        &["run"][..],
+        &["run", "--prompt", "hi"],
+        &["run", "--workspace", "/w"],
+        &["run", "--nope"],
+    ] {
         let (status, output, errors) = block_on(run(&host, list, b""));
         assert_eq!(status, ExitStatus::Usage, "{list:?}");
         assert!(output.is_empty(), "{list:?}");

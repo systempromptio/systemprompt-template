@@ -27,7 +27,9 @@ impl Drop for Claims {
             for suffix in ["lock", "sock"] {
                 // Why: discard-ok: a file Rune did not make on this system
                 // is not there to remove.
-                drop(std::fs::remove_file(folder.join(format!("rune-instance-{id}.{suffix}"))));
+                drop(std::fs::remove_file(
+                    folder.join(format!("rune-instance-{id}.{suffix}")),
+                ));
             }
         }
     }
@@ -39,7 +41,13 @@ fn a_second_claim_of_one_id_is_handed_on_until_the_first_lets_go() {
     let other = format!("{id}.other");
     let _claims = Claims(vec![id.clone(), other.clone()]);
     assert!(rune::single_instance(&id), "the first claim takes the id");
-    assert!(!rune::single_instance(&id), "a second claim is handed to the first");
+    assert!(
+        !rune::single_instance(&id),
+        "a second claim is handed to the first"
+    );
     rune::release_instance();
-    assert!(rune::single_instance(&other), "another id is its own instance");
+    assert!(
+        rune::single_instance(&other),
+        "another id is its own instance"
+    );
 }

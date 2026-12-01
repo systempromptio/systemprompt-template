@@ -64,7 +64,10 @@ pub struct HeldRules {
 #[derive(Debug, Clone)]
 pub enum RulesEvent {
     Read(Result<HeldRules, RulesFailure>),
-    Written { key: String, result: Result<(), RulesFailure> },
+    Written {
+        key: String,
+        result: Result<(), RulesFailure>,
+    },
 }
 
 /// The rules as Settings holds them: the last read and why the latest failed.
@@ -117,7 +120,12 @@ impl LiveApp {
             return;
         };
         let draft = &self.settings.draft;
-        match add_edit(&held.user, &draft.permission.text, &draft.pattern.text, draft.action) {
+        match add_edit(
+            &held.user,
+            &draft.permission.text,
+            &draft.pattern.text,
+            draft.action,
+        ) {
             Some(edit) => self.write_rule(RULE_KEY.to_owned(), edit),
             None => self.refuse_rule(RULE_KEY.to_owned(), &RulesFailure::ListFile),
         }
@@ -149,7 +157,10 @@ impl LiveApp {
                 self.settings.rules.failed = None;
             },
             RulesEvent::Read(Err(failure)) => self.settings.rules.failed = Some(failure),
-            RulesEvent::Written { key, result: Ok(()) } => {
+            RulesEvent::Written {
+                key,
+                result: Ok(()),
+            } => {
                 self.settings.saves.set(key.clone(), SaveState::Saved);
                 if key == RULE_KEY {
                     self.settings.draft.permission = TextEdit::default();
@@ -159,7 +170,10 @@ impl LiveApp {
                 self.read_rules();
                 self.reread_governance();
             },
-            RulesEvent::Written { key, result: Err(failure) } => self.refuse_rule(key, &failure),
+            RulesEvent::Written {
+                key,
+                result: Err(failure),
+            } => self.refuse_rule(key, &failure),
         }
     }
 
@@ -172,7 +186,10 @@ impl LiveApp {
         let session = self.current().cloned();
         self.governance.begin(session.clone());
         let project = self.project.clone();
-        self.push(Effect::Governance(GovernanceEffect::Read { session, project }));
+        self.push(Effect::Governance(GovernanceEffect::Read {
+            session,
+            project,
+        }));
     }
 }
 
@@ -189,7 +206,10 @@ fn read_text(path: &Path) -> Result<Option<String>, RulesFailure> {
 
 fn file(path: &Path, home: &Path) -> Result<FileRules, RulesFailure> {
     let Some(text) = read_text(path)? else {
-        return Ok(FileRules { entries: Vec::new(), editable: true });
+        return Ok(FileRules {
+            entries: Vec::new(),
+            editable: true,
+        });
     };
     parse_file(&text, home).map_err(|error| {
         tracing::warn!(%error, path = %path.display(), "a settings file holds no valid rules");
@@ -220,7 +240,12 @@ fn read(layout: &Layout, paths: &Paths, project: Option<&Path>) -> Result<HeldRu
     if let Some(dir) = project {
         for (n, path) in layout.project_settings(dir).iter().enumerate() {
             let rules = file(path, &paths.home)?;
-            held.extend(listed(&format!("project{n}"), PolicySource::Project, &rules, false));
+            held.extend(listed(
+                &format!("project{n}"),
+                PolicySource::Project,
+                &rules,
+                false,
+            ));
         }
     }
     Ok(HeldRules { user, listed: held })
@@ -229,17 +254,21 @@ fn read(layout: &Layout, paths: &Paths, project: Option<&Path>) -> Result<HeldRu
 fn write(layout: &Layout, paths: &Paths, edit: &RuleEdit) -> Result<(), RulesFailure> {
     let key: Vec<&str> = edit.key.iter().map(String::as_str).collect();
     let value = edit.value.as_ref().map(to_json);
-    update_global_setting(paths, layout, &key, value.as_ref()).map(drop).map_err(|error| {
-        let path = layout.global_settings(paths);
-        tracing::warn!(%error, path = %path.display(), "a permission rule was not written");
-        RulesFailure::Unwritten(path.display().to_string())
-    })
+    update_global_setting(paths, layout, &key, value.as_ref())
+        .map(drop)
+        .map_err(|error| {
+            let path = layout.global_settings(paths);
+            tracing::warn!(%error, path = %path.display(), "a permission rule was not written");
+            RulesFailure::Unwritten(path.display().to_string())
+        })
 }
 
 // Why: the settings files are small and read and written where they lie.
 pub fn run(layout: &Layout, paths: &Paths, effect: RulesEffect) -> Event {
     match effect {
-        RulesEffect::Read { project } => Event::Rules(RulesEvent::Read(read(layout, paths, project.as_deref()))),
+        RulesEffect::Read { project } => {
+            Event::Rules(RulesEvent::Read(read(layout, paths, project.as_deref())))
+        },
         RulesEffect::Write { key, edit } => {
             let result = write(layout, paths, &edit);
             Event::Rules(RulesEvent::Written { key, result })
