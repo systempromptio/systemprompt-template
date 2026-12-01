@@ -27,21 +27,18 @@ pub mod notifications;
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use systemprompt_harness::client::screen::brain::Availability;
 use systemprompt_harness::client::screen::destinations::{
     DestinationAdmission, DestinationsModel, ExtensionDestination, NotAdmittedReason,
 };
 use systemprompt_ui_views::brain::brain_bindings;
+use systemprompt_ui_views::components::feedback::Tone;
 use systemprompt_ui_views::components::glyphs as kit_glyphs;
 use systemprompt_ui_views::components::theme::rune::{Icon, KeyEvent};
 use systemprompt_ui_views::components::theme::rune_kit::glyphs;
-use systemprompt_ui_views::drive::drive_bindings;
-use systemprompt_ui_views::components::feedback::Tone;
 use systemprompt_ui_views::components::toast::ToastSpec;
+use systemprompt_ui_views::drive::drive_bindings;
 use systemprompt_ui_views::frame::work::DestinationView;
-use systemprompt_ui_views::frame::{
-    Destination, admission_reason, availability_reason, page_key as table_key,
-};
+use systemprompt_ui_views::frame::{Destination, admission_reason, page_key as table_key};
 use systemprompt_ui_views::governance::governance_bindings;
 use systemprompt_ui_views::notifications::{NOT_STATED, closed, notification_bindings};
 
@@ -164,17 +161,9 @@ pub fn refusal(app: &LiveApp, view: DestinationView) -> Option<String> {
     match admission {
         DestinationAdmission::Unstated => Some(NOT_STATED.to_owned()),
         DestinationAdmission::NotAdmitted(_) => admission_reason(admission),
-        DestinationAdmission::Admitted => match view {
-            DestinationView::Brain
-                if app.brain.availability(true) == Availability::Disabled =>
-            {
-                availability_reason(Availability::Disabled)
-            },
-            DestinationView::Inbox
-            | DestinationView::Drive
-            | DestinationView::Brain
-            | DestinationView::Governance => None,
-        },
+        // Why: an admitted Brain the instance reports off still opens: its
+        // page names the setting and who can change it.
+        DestinationAdmission::Admitted => None,
     }
 }
 
