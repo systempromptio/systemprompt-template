@@ -249,4 +249,21 @@ impl PhoneState {
     pub fn push_token(&mut self, token: String) {
         self.send(Intent::PushToken(token));
     }
+
+    /// Asks the device to listen for the composer, or to stop listening.
+    pub fn dictate(&mut self) {
+        self.platform.request_dictation();
+    }
+
+    /// Dictation heard `heard` so far; the composer shows it after
+    /// `before`, the text the composer held when dictation began.
+    pub fn dictated(&mut self, before: &str, heard: &str) {
+        let before = before.trim_end();
+        let text = if before.is_empty() {
+            heard.to_owned()
+        } else {
+            format!("{before} {heard}")
+        };
+        self.composer = TextEdit::new(text);
+    }
 }

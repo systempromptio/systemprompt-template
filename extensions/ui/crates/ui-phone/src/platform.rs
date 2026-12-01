@@ -1,8 +1,9 @@
 //! What the phone needs from the device, implemented by each host: secure
 //! storage (the Keychain on iOS, the Keystore on Android), the push token, a
-//! camera scan for a pairing code, opening an address, and haptics. A request
-//! that answers later (a push token, a scanned code, a browser redirect) comes
-//! back through the matching [`crate::PhoneState`] call.
+//! camera scan for a pairing code, dictation, opening an address, and
+//! haptics. A request that answers later (a push token, a scanned code, the
+//! words dictation heard, a browser redirect) comes back through the matching
+//! [`crate::PhoneState`] call.
 //!
 //! [`MemoryPlatform`] keeps everything in memory and records each effect,
 //! for tests and pictures.
@@ -26,6 +27,9 @@ pub trait DevicePlatform: Send + Sync {
     fn delete_secret(&self, key: &str);
     fn request_push_token(&self);
     fn request_pairing_scan(&self);
+    /// Starts listening for the composer, or stops when already listening;
+    /// what is heard comes back through [`crate::PhoneState::dictated`].
+    fn request_dictation(&self);
     fn open_url(&self, url: &str);
     fn haptic(&self, kind: HapticKind);
 }
@@ -37,6 +41,7 @@ pub enum Effect {
     SecretDeleted(String),
     PushTokenRequested,
     PairingScanRequested,
+    DictationRequested,
     OpenedUrl(String),
     Haptic(HapticKind),
 }
@@ -119,6 +124,10 @@ impl DevicePlatform for MemoryPlatform {
 
     fn request_pairing_scan(&self) {
         self.record(Effect::PairingScanRequested);
+    }
+
+    fn request_dictation(&self) {
+        self.record(Effect::DictationRequested);
     }
 
     fn open_url(&self, url: &str) {
