@@ -164,6 +164,7 @@ fn view(state: &Demo, cx: &mut Cx<Demo>) -> El {
                     "sonnet".to_owned(),
                 )),
                 rules: &data::rules(),
+                catalog: &systemprompt_ui_views::settings::SettingsCatalog::default(),
                 draft: &state.draft,
                 theme: state.theme,
                 brand: Embedded::Systemprompt,

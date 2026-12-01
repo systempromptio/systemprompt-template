@@ -7,7 +7,9 @@
 mod about;
 mod account;
 mod appearance;
+mod agents;
 mod bindings;
+mod catalog;
 mod choice;
 mod editor;
 mod model;
@@ -16,10 +18,12 @@ mod page;
 mod push;
 mod rules;
 mod save;
+mod servers;
 mod shortcuts;
 mod strings;
 
 pub use bindings::settings_bindings;
+pub use catalog::{AgentRow, CatalogSource, ServerRow, ServerState, SettingsCatalog, SkillRow};
 pub use editor::{DraftErrors, validate};
 pub use model::{
     AboutFacts, AccountFacts, ModelChoice, RuleDraft, RuleRow, SaveBook, SaveState, SettingsModel,
@@ -40,6 +44,8 @@ use crate::transcript::RowRef;
 pub enum SettingsSection {
     Account,
     Models,
+    Agents,
+    Servers,
     Permissions,
     Appearance,
     Shortcuts,
@@ -47,9 +53,11 @@ pub enum SettingsSection {
 }
 
 impl SettingsSection {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 8] = [
         Self::Account,
         Self::Models,
+        Self::Agents,
+        Self::Servers,
         Self::Permissions,
         Self::Appearance,
         Self::Shortcuts,
@@ -61,6 +69,8 @@ impl SettingsSection {
         match self {
             Self::Account => "account",
             Self::Models => "models",
+            Self::Agents => "agents",
+            Self::Servers => "servers",
             Self::Permissions => "permissions",
             Self::Appearance => "appearance",
             Self::Shortcuts => "shortcuts",
@@ -87,6 +97,7 @@ pub enum SettingsIntent {
     SwitchInstance,
     SignOut,
     SetDefaultModel(RowRef),
+    SetDefaultAgent(RowRef),
     SetDraftAction(Action),
     AddRule,
     RemoveRule(RowRef),

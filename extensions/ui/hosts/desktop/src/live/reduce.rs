@@ -19,6 +19,8 @@ impl LiveApp {
             Event::Governance(heard) => self.on_governance(heard),
             Event::Drive(heard) => self.on_drive(heard),
             Event::Rules(heard) => self.on_rules(heard),
+            Event::Servers(heard) => self.on_servers(heard),
+            Event::Catalog(heard) => self.on_catalog(heard),
             Event::Composer(heard) => self.on_composer(heard),
             Event::SyncWaitElapsed(round) => self.sync_wait_elapsed(round),
             Event::Accounts(snapshot) => self.on_accounts(snapshot),
@@ -58,7 +60,10 @@ impl LiveApp {
                 }
             },
             Event::Changes(changes) => self.on_changes(&changes),
-            Event::Engine(events) => self.on_events(&events),
+            Event::Engine(events) => {
+                self.follow_servers(&events);
+                self.on_events(&events);
+            },
             Event::Lagged => {
                 if let Some(id) = self.current().cloned() {
                     self.push(Effect::Load(id));

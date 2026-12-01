@@ -17,7 +17,7 @@ use systemprompt_ui_views::composer::INPUT_KEY;
 use tokio::runtime::Handle;
 
 use super::destinations::{brain, drive, governance, notifications};
-use super::{rules, sync_wait};
+use super::{rules, settings_agents, settings_servers, sync_wait};
 use super::composer::deliver;
 use super::effect::Loaded;
 use super::listing::{discover, list};
@@ -102,6 +102,13 @@ impl ServiceLink {
             }),
             Effect::Drive(effect) => self.spawn(drive::run(s.drive.clone(), s.drive_settings.clone(), effect)),
             Effect::Rules(effect) => self.spawn(async move { rules::run(&s.layout, &s.paths.engine(), effect) }),
+            Effect::Servers(effect) => {
+                let offered = settings_servers::offered_names(s.governance.as_ref());
+                self.spawn(settings_servers::run(s.engine.clone(), offered, effect));
+            },
+            Effect::Catalog(effect) => self.spawn(async move {
+                settings_agents::run(s.engine.clone(), &s.layout, &s.paths.engine(), effect).await
+            }),
             Effect::SyncWait(round) => self.spawn(async move {
                 tokio::time::sleep(sync_wait::BOUND).await;
                 Event::SyncWaitElapsed(round)

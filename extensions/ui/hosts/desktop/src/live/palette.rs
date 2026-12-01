@@ -35,9 +35,11 @@ const GROUP_GENERAL: &str = "General";
 const GROUP_SETTINGS: &str = "Settings";
 const GROUP_VIEW: &str = "View";
 
-const SECTIONS: [(SettingsSection, &str); 6] = [
+const SECTIONS: [(SettingsSection, &str); 8] = [
     (SettingsSection::Account, "Settings: Account"),
     (SettingsSection::Models, "Settings: Models"),
+    (SettingsSection::Agents, "Settings: Agents and skills"),
+    (SettingsSection::Servers, "Settings: MCP servers"),
     (SettingsSection::Permissions, "Settings: Permissions"),
     (SettingsSection::Appearance, "Settings: Appearance"),
     (SettingsSection::Shortcuts, "Settings: Shortcuts"),

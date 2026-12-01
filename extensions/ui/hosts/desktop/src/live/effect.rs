@@ -22,6 +22,8 @@ use super::destinations::drive::{DriveEffect, DriveEvent};
 use super::destinations::governance::{GovernanceEffect, GovernanceEvent};
 use super::destinations::notifications::{NoticeEffect, NoticeEvent};
 use super::rules::{RulesEffect, RulesEvent};
+use super::settings_agents::{CatalogEffect, CatalogEvent};
+use super::settings_servers::{ServersEffect, ServersEvent};
 use super::attachments::{ComposerEffect, ComposerEvent};
 
 use super::Prefs;
@@ -66,6 +68,10 @@ pub enum Effect {
     Drive(DriveEffect),
     // Why: Settings' read and writes of the permission rules.
     Rules(RulesEffect),
+    // Why: Settings' read of the MCP servers the engine runs.
+    Servers(ServersEffect),
+    // Why: Settings' read of the agents and skills and its default agent's save.
+    Catalog(CatalogEffect),
     // Why: the bound on the first sync after sign-in, by its round.
     SyncWait(u64),
     Probe(String),
@@ -119,6 +125,8 @@ pub enum Event {
     Governance(GovernanceEvent),
     Drive(DriveEvent),
     Rules(RulesEvent),
+    Servers(ServersEvent),
+    Catalog(CatalogEvent),
     // Why: the bound of that round of the first-sync wait has passed.
     SyncWaitElapsed(u64),
     Accounts(AccountsSnapshot),

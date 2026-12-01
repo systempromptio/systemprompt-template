@@ -23,6 +23,7 @@ pub fn apply(app: &mut LiveApp, intent: SettingsIntent) {
         },
         SettingsIntent::SignOut => app.sign_out(),
         SettingsIntent::SetDefaultModel(RowRef(id)) => app.choose_model(id),
+        SettingsIntent::SetDefaultAgent(id) => app.choose_agent(&id),
         SettingsIntent::SetDraftAction(action) => app.settings.draft.action = action,
         SettingsIntent::AddRule => app.add_rule(),
         SettingsIntent::RemoveRule(id) => app.remove_rule(&id),
@@ -44,6 +45,7 @@ pub fn apply(app: &mut LiveApp, intent: SettingsIntent) {
         SettingsIntent::RetryLoad => {
             app.settings.failure = None;
             app.read_rules();
+            app.read_section();
         },
     }
 }
