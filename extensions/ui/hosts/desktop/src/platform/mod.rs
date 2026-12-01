@@ -84,7 +84,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use systemprompt_ui_views::components::theme::UiTheme;
-use systemprompt_ui_views::components::theme::rune::{self, App, AppHandle, MenuItem, Tx};
+use systemprompt_ui_views::components::theme::rune::{self, App, MenuItem, Tx};
 
 pub use display::Relaunch;
 pub use tray::{Tray, TrayGuard, TrayStatus, show as show_tray};
@@ -204,11 +204,11 @@ pub fn window_focused() -> bool {
 }
 
 pub fn tray<S: 'static>(
+    app: App<S>,
     identity: &'static Identity,
-    handle: AppHandle<S>,
     new_session: fn(&mut S, &mut Tx),
-) -> Option<TrayGuard> {
-    tray::install(identity, handle, new_session)
+) -> (App<S>, TrayGuard) {
+    tray::install(app, identity, new_session)
 }
 
 pub fn run<S: 'static>(app: App<S>, session: Session) -> Result<(), String> {
