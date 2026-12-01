@@ -45,7 +45,9 @@ impl LiveApp {
             Event::Enabled(enabled) => self.admissions.enabled = enabled,
             Event::Sessions(result) => self.listed(result),
             Event::ProjectChosen(Ok(Some(directory))) => {
-                links::open_project(self, directory);
+                if links::open_project(self, directory.clone()) {
+                    self.remember_project(directory);
+                }
             },
             Event::ProjectChosen(Ok(None)) => {},
             Event::ProjectChosen(Err(cause)) => self.composer.failed(cause),

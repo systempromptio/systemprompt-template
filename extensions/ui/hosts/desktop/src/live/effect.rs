@@ -84,6 +84,8 @@ pub enum Effect {
     SavePrefs(Prefs),
     // Why: text for the system clipboard (Settings' Copy diagnostics).
     Copy(String),
+    // Why: the palette's Quit, which ends the app as its menu would.
+    Quit,
 }
 
 #[derive(Debug, Clone)]

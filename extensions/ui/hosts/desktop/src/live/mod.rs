@@ -15,6 +15,7 @@
 //! an [`Effect`] that `runner` carries out. Nothing here needs a window or
 //! a runtime, so the reducer is tested on its own.
 
+pub mod account;
 pub mod approvals;
 pub mod clipboard;
 pub mod destinations;
@@ -31,8 +32,10 @@ pub mod links;
 pub mod navigation;
 pub mod listing;
 pub mod open;
+pub mod palette;
 pub mod paths;
 pub mod prefs;
+pub mod projects;
 pub mod questions;
 pub mod reduce;
 pub mod runner;
@@ -58,6 +61,7 @@ use systemprompt_engine::store::SessionId;
 use systemprompt_harness::client::screen::sidebar::SessionList;
 use systemprompt_harness::client::screen::window_restore::WindowRestore;
 use systemprompt_ui_views::components::drawer::DrawerState;
+use systemprompt_ui_views::components::palette::PaletteState;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::composer::ComposerState;
 use systemprompt_ui_views::docks::DockState;
@@ -144,6 +148,10 @@ pub struct LiveApp {
     pub notices: destinations::notifications::Notices,
     // Why: the Brain's facts, review queue and open fact.
     pub brain: destinations::brain::BrainState,
+    // Why: the command palette, and the folders opened lately (most recent
+    // first) that the project switcher lists.
+    pub palette: PaletteState,
+    pub recent_projects: Vec<PathBuf>,
     outbox: Vec<Effect>,
 }
 
@@ -211,6 +219,8 @@ impl LiveApp {
             settings: SettingsState::new(prefs.scheme.into()),
             notices: destinations::notifications::Notices::default(),
             brain: destinations::brain::BrainState::default(),
+            palette: PaletteState::default(),
+            recent_projects: prefs.recent_projects,
             outbox: Vec::new(),
             accounts: AccountsSnapshot::default(),
         };
@@ -265,6 +275,7 @@ impl LiveApp {
             project: self.project.clone(),
             model: self.model.clone(),
             recent_models: self.recent_models.clone(),
+            recent_projects: self.recent_projects.clone(),
             tabs: self.tabs.iter().map(|id| id.as_str().to_owned()).collect(),
             scheme: self.settings.theme.into(),
         }

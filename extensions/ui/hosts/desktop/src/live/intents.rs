@@ -5,6 +5,7 @@
 
 use systemprompt_engine::run::{Delivery, Reply};
 use systemprompt_harness::client::screen::governance::Fix;
+use systemprompt_ui_views::components::palette::open as open_palette;
 use systemprompt_ui_views::composer::{ComposerHost, ComposerIntent, ComposerOffers, SendPhase};
 use systemprompt_ui_views::docks::{DockHost, DockIntent};
 use systemprompt_ui_views::frame::FrameIntent;
@@ -81,17 +82,14 @@ pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
         FrameIntent::FixSync(Fix::ReviewKey) => {
             tracing::info!("the sync asks for a key review, which this window does not offer");
         },
-        // Why: the window keeps one project, so its switcher is the system's
-        // folder dialog.
-        FrameIntent::OpenProjectSwitcher => app.push(Effect::ChooseProject),
-        // Why: none of these is drawn. The palette is left out of the title
-        // bar with its chord; the inspector toggle is left out and has no
-        // details to show; the other destinations listed are ones the
+        // Why: the folders opened lately, with Choose folder for another.
+        FrameIntent::OpenProjectSwitcher => app.open_project_switcher(),
+        FrameIntent::OpenPalette => open_palette(&mut app.palette),
+        // Why: none of these is drawn. The inspector toggle is left out and
+        // has no details to show; the other destinations listed are ones the
         // instance does not admit, which take no press, so their chords are
         // ignored as the views ask.
-        FrameIntent::ToggleInspector
-        | FrameIntent::OpenDestination(_)
-        | FrameIntent::OpenPalette => {},
+        FrameIntent::ToggleInspector | FrameIntent::OpenDestination(_) => {},
     }
 }
 
@@ -213,9 +211,13 @@ pub fn card(app: &mut LiveApp, intent: TranscriptIntent) {
 pub fn picker(app: &mut LiveApp, intent: PickerIntent) {
     pressed("picker", &intent);
     match intent {
+        // Why: the picker has closed by the time its choice arrives; a
+        // project's id is a folder the switcher listed.
+        PickerIntent::Choose(RowRef(id)) if app.lists_project(&id) => app.choose_project(&id),
         PickerIntent::Choose(RowRef(id)) => app.choose_model(id),
         PickerIntent::Retry => app.push(Effect::LoadModels),
         PickerIntent::Open(PickerKind::Model) => app.picker.open(PickerKind::Model, MODEL_CHIP),
+        PickerIntent::Open(PickerKind::Project) => app.open_project_switcher(),
         PickerIntent::Open(_) | PickerIntent::Close => {},
     }
 }

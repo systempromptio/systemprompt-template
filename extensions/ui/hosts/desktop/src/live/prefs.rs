@@ -1,7 +1,7 @@
 //! What the live window saves when it quits and reads when it opens: core's
 //! window restore (size, maximised, the sidebar, the open session as its
-//! route), the project the sessions belong to, the model last chosen, the
-//! open tabs and the colour scheme chosen in Settings.
+//! route), the project the sessions belong to and those opened lately, the
+//! model last chosen, the open tabs and the colour scheme chosen in Settings.
 //! A file that is missing or unreadable opens as a first launch.
 
 use std::io;
@@ -23,6 +23,8 @@ pub struct Prefs {
     pub model: Option<String>,
     #[serde(default)]
     pub recent_models: Vec<String>,
+    #[serde(default)]
+    pub recent_projects: Vec<PathBuf>,
     #[serde(default)]
     pub tabs: Vec<String>,
     #[serde(default)]

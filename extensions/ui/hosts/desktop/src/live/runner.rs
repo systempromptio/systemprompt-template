@@ -213,32 +213,15 @@ impl ServiceLink {
             Effect::Copy(text) => self.handle.update(move |_: &mut LiveApp, tx: &mut Tx| {
                 tx.copy(text);
             }),
+            Effect::Quit => self.handle.update(|_: &mut LiveApp, tx: &mut Tx| tx.quit()),
         }
     }
 
     // Why: the five feeds the window follows for its whole life.
     pub fn follow(&'static self) {
         let s = &self.services;
-        let mut accounts = s.accounts.subscribe();
-        self.runtime.spawn(async move {
-            loop {
-                let snapshot = accounts.borrow_and_update().clone();
-                self.post(Event::Accounts(snapshot));
-                if accounts.changed().await.is_err() {
-                    break;
-                }
-            }
-        });
-        let mut sync = s.sync.subscribe();
-        self.runtime.spawn(async move {
-            loop {
-                let status = sync.borrow_and_update().clone();
-                self.post(Event::Sync(status));
-                if sync.changed().await.is_err() {
-                    break;
-                }
-            }
-        });
+        self.watched(s.accounts.subscribe(), Event::Accounts);
+        self.watched(s.sync.subscribe(), Event::Sync);
         let mut enabled = s.enablement.subscribe();
         self.runtime.spawn(async move {
             loop {

@@ -172,6 +172,7 @@ pub fn apply(app: &mut LiveApp, intent: SignInIntent) {
         },
         // Why: the browser sign-in shows no code to copy.
         SignInIntent::CopyCode => {},
+        SignInIntent::SignOut => app.sign_out(),
         // Why: the phone's intents; the desktop draws none of their steps.
         SignInIntent::ChooseBrowser
         | SignInIntent::ChoosePasskey
@@ -180,7 +181,6 @@ pub fn apply(app: &mut LiveApp, intent: SignInIntent) {
         | SignInIntent::TypeCode
         | SignInIntent::SubmitCode
         | SignInIntent::TrustKey
-        | SignInIntent::SignOut
         | SignInIntent::OpenUpdate => {},
     }
 }

@@ -1,0 +1,67 @@
+//! The command palette: it opens on its chord, lists the frame's commands
+//! with the host's own entries, and a choice runs its action and closes it.
+
+use systemprompt_device::accounts::AccountsSnapshot;
+use systemprompt_ui_views::frame::{FrameIntent, FrameOffers};
+use systemprompt_ui_views::pickers::PickerKind;
+use systemprompt_ui_views::settings::{SettingsSection, ThemeChoice};
+
+use super::super::{Effect, intents, palette};
+use super::{app, signed_in};
+
+fn ids(app: &super::super::LiveApp) -> Vec<String> {
+    palette::entries(app, FrameOffers::ALL, &app.destinations())
+        .into_iter()
+        .map(|entry| entry.id)
+        .collect()
+}
+
+#[test]
+fn the_palette_opens_on_its_intent_and_lists_the_window_s_actions() {
+    let mut app = signed_in();
+    intents::frame(&mut app, FrameIntent::OpenPalette);
+    assert!(app.palette.is_open());
+    let listed = ids(&app);
+    for id in [
+        "NewSession",
+        "ToggleSidebar",
+        "OpenProjectSwitcher",
+        "OpenDestination:settings",
+        "PickModel",
+        "Settings:account",
+        "Settings:permissions",
+        "Theme:light",
+        "Theme:dark",
+        "SignOut",
+        "Quit",
+    ] {
+        assert!(listed.iter().any(|l| l == id), "{id} is not listed");
+    }
+}
+
+#[test]
+fn a_signed_out_window_lists_no_account_entries() {
+    let app = app(AccountsSnapshot::default());
+    let listed = ids(&app);
+    assert!(!listed.iter().any(|l| l == "SignOut" || l == "PickModel"));
+    assert!(listed.iter().any(|l| l == "Quit"));
+}
+
+#[test]
+fn a_chosen_entry_runs_its_action_and_closes_the_palette() {
+    let mut app = signed_in();
+    intents::frame(&mut app, FrameIntent::OpenPalette);
+    palette::run(&mut app, "Settings:permissions");
+    assert!(!app.palette.is_open());
+    assert!(app.settings_open());
+    assert_eq!(app.settings.section, Some(SettingsSection::Permissions));
+    palette::run(&mut app, "Theme:dark");
+    assert_eq!(app.settings.theme, ThemeChoice::Dark);
+    app.take_effects();
+    palette::run(&mut app, "PickModel");
+    assert_eq!(app.picker.kind(), Some(PickerKind::Model));
+    palette::run(&mut app, "Quit");
+    assert!(matches!(&app.take_effects()[..], [Effect::Quit]));
+    palette::run(&mut app, "SignOut");
+    assert!(matches!(&app.take_effects()[..], [Effect::SignOut(_)]));
+}

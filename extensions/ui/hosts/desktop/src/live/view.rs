@@ -18,12 +18,13 @@ use systemprompt_ui_views::components::theme::rune_kit::TextInput;
 use systemprompt_ui_views::frame::{
     Destination, FrameEvents, FrameParts, SizeClass, TitleBarStatus, frame, title_bar_height,
 };
-use systemprompt_ui_views::pickers::{PickerList, PickerParts, model_items, picker};
+use systemprompt_ui_views::components::motion::still_root;
+use systemprompt_ui_views::pickers::{PickerKind, PickerList, PickerParts, model_items, picker};
 use systemprompt_ui_views::signin::{Insets, SignInModel, sign_in};
 
 use super::intents::{self, P_HOST};
 use super::shell::{self, Shell, drawer_parts};
-use super::{LiveApp, destinations, drive, gate};
+use super::{LiveApp, destinations, drive, gate, palette, projects};
 
 // Why: the height of the bar the view draws as the window's own, which
 // `main` hands the platform layer, so the system draws its caption buttons
@@ -120,6 +121,16 @@ impl LiveApp {
         listed
     }
 
+    // Why: the list the open picker shows: the recent folders for the
+    // project switcher, else the models.
+    #[must_use]
+    pub fn picker_list(&self) -> PickerList {
+        match self.picker.kind() {
+            Some(PickerKind::Project) => self.project_list(),
+            _ => self.model_list(),
+        }
+    }
+
     #[must_use]
     pub fn model_list(&self) -> PickerList {
         if !self.models_loaded {
@@ -131,13 +142,6 @@ impl LiveApp {
             &self.recent_models,
         ))
     }
-}
-
-fn project_name(app: &LiveApp) -> Option<String> {
-    app.project.as_deref().map(|p| {
-        p.file_name()
-            .map_or_else(|| p.display().to_string(), |n| n.to_string_lossy().into_owned())
-    })
 }
 
 fn search(app: &LiveApp, t: &'static Tokens) -> El {
@@ -185,22 +189,21 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
     };
     let active = app.active_instance();
     // Why: only what this window wires is offered: the instance and its
-    // sync line with its fix, and the project, whose switcher is the
-    // system's folder dialog. The palette and the inspector are not part of
-    // the live app, so they are left out, with their chords and palette
-    // entries (N13).
+    // sync line with its fix, the project switcher over the recent folders,
+    // and the command palette. The inspector is not part of the live app,
+    // so it is left out, with its chord and palette entry (N13).
     let status = TitleBarStatus {
         instance: active.as_ref().map(|row| &row.name),
         sync: Some(active.as_ref().map_or(SyncLine::SignedOut, |row| row.sync)),
         status_open: false,
-        switcher: Some(false),
-        palette: None,
+        switcher: Some(app.picker.kind() == Some(PickerKind::Project)),
+        palette: Some(app.palette.is_open()),
         window_controls,
         inspector: None,
         key_review: false,
     };
     let needs = app.needs_sign_in();
-    let name = project_name(app);
+    let name = app.project.as_deref().map(projects::folder_name);
     let listed = app.destinations();
     let inputs = Shell {
         status,
@@ -219,13 +222,15 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
     let model = FrameModel::<()>::new(needs, app.gate.is_some(), open, &Route::Session, app.current());
     let mut parts = finish(app, cx, t, size, parts, [width, caption_trailing]);
     parts.offers = status.offers();
+    let entries = palette::entries(app, parts.offers, &listed);
+    palette::layer(app, t, &entries, &mut layer);
     let events = FrameEvents {
         send: intents::frame,
         drawer,
         inspector,
     };
     drive::observe(app, cx);
-    let list = app.model_list();
+    let list = app.picker_list();
     let safe = cx.safe_area();
     let pick = PickerParts {
         list: &list,
@@ -233,7 +238,7 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
         width,
         inset: safe[2].max(cx.keyboard_inset()),
     };
-    col()
+    still_root(col())
         .key("window")
         .w_full()
         .h_full()

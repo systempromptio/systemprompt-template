@@ -232,20 +232,6 @@ impl LiveApp {
         }
     }
 
-    pub(super) fn signed_out(&mut self, result: Result<(), String>) {
-        match result {
-            Ok(()) => self.settings.failure = None,
-            Err(cause) => self.settings.failure = Some(cause),
-        }
-    }
-
-    pub(super) fn sign_out(&mut self) {
-        if let Some(id) = self.accounts.active.clone() {
-            self.settings.failure = None;
-            self.push(Effect::SignOut(id));
-        }
-    }
-
     pub(super) fn add_rule(&mut self) {
         self.settings.draft.tried = true;
         if validate(&self.settings.draft, &[]).is_empty() {

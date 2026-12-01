@@ -9,15 +9,18 @@
 //! compact, delete with confirmation and copying a message; `settings` the
 //! Settings destination.
 
+mod account;
 mod asks;
 mod brain;
 mod docks;
 mod drafts;
 mod links;
 mod notifications;
+mod palette;
 mod pickers;
 mod prefs;
 mod project;
+mod projects;
 mod session_menu;
 mod sessions;
 mod settings;
