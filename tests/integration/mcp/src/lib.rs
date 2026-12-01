@@ -4,13 +4,26 @@
 //! reserved anonymous principal exists to attribute it to, and is silently
 //! dropped (no row, no error) otherwise.
 //!
-//! Every test runs against its OWN throwaway database created on the live
-//! server named by `DATABASE_URL`, so the shared application tables are never
-//! read, written, or truncated. The database is dropped on completion.
+//! Every test runs against its own throwaway database with the installed
+//! schema, dropped on completion.
 
-#[cfg(test)]
-mod common;
 #[cfg(test)]
 mod record_access;
 #[cfg(test)]
 mod rejection_fail_closed;
+
+#[cfg(test)]
+async fn mcp_rows(
+    pool: &sqlx::PgPool,
+    entity_name: &str,
+) -> Vec<(String, String, Option<String>, String)> {
+    sqlx::query_as::<_, (String, String, Option<String>, String)>(
+        r"SELECT user_id, action, entity_type, description
+          FROM user_activity
+          WHERE category = 'mcp_access' AND entity_name = $1",
+    )
+    .bind(entity_name)
+    .fetch_all(pool)
+    .await
+    .expect("query recorded activity")
+}

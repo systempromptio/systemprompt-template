@@ -12,8 +12,8 @@ use systemprompt_web_admin::repositories::dashboard::traffic::{
     get_realtime_pulse, list_top_pages_today,
 };
 
-use crate::fixtures::unique;
 use template_test_common::TempDb;
+use template_test_common::seed::unique;
 
 pub struct SessionSpec<'a> {
     pub country: &'a str,

@@ -9,7 +9,7 @@ use systemprompt_web_admin::repositories::marketplace::plugins::{
     list_agent_catalog, list_skill_catalog,
 };
 
-use crate::fixtures::write_services_file;
+use template_test_common::seed::write_services_file;
 
 fn write_skill(dir: &Path, id: &str, body: &str) {
     write_services_file(dir, &format!("skills/{id}/config.yaml"), body);

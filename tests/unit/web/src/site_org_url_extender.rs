@@ -1,21 +1,11 @@
 //! `OrgUrlExtender` — the extender every template relies on for the absolute
 //! URLs in its `<head>`. Its one input is the external URL it is built with.
 
-use systemprompt::manifest::services::WebConfig;
 use systemprompt::template_provider::{ExtenderContext, TemplateDataExtender};
 use systemprompt_web_site::extenders::OrgUrlExtender;
+use template_test_common::fixture::web_config;
 
 const ORG_URL: &str = "https://acme.example";
-
-const WEB_CONFIG_PATH: &str = concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../../../services/web/config.yaml"
-);
-
-fn web_config() -> WebConfig {
-    let raw = std::fs::read_to_string(WEB_CONFIG_PATH).expect("the deployment ships a web config");
-    serde_yaml::from_str(&raw).expect("services/web/config.yaml deserialises into a WebConfig")
-}
 
 fn extend(mut data: serde_json::Value) -> serde_json::Value {
     let web = web_config();

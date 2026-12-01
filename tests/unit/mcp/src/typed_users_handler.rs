@@ -1,13 +1,12 @@
 //! The typed users tool must preserve the CLI's special role-filter pagination
 //! rule so callers never follow a cursor that cannot return another page.
 
-use std::path::PathBuf;
 
 use systemprompt::extension::mcp::McpToolHandler;
 use systemprompt::identifiers::{AgentName, ContextId, McpExecutionId, SessionId, TraceId};
 use systemprompt::models::execution::context::RequestContext;
-use systemprompt_mcp_agent::CliLocation;
 use systemprompt_mcp_agent::typed::{UsersHandler, UsersInput};
+use template_test_common::fixture::fake_cli;
 
 fn context() -> RequestContext {
     RequestContext::new(
@@ -19,26 +18,13 @@ fn context() -> RequestContext {
     )
 }
 
-fn fake_cli(dir: &tempfile::TempDir) -> CliLocation {
-    let path = dir.path().join("systemprompt");
-    std::fs::write(
-        &path,
-        "#!/bin/sh\nprintf '%s' '[{\"id\":\"user-a\",\"roles\":[\"admin\"]},{\"id\":\"user-b\",\"roles\":[\"user\"]}]'\n",
-    )
-    .expect("write CLI fixture");
-    use std::os::unix::fs::PermissionsExt as _;
-    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755))
-        .expect("make fixture executable");
-    CliLocation {
-        bin: path,
-        workdir: PathBuf::from(dir.path()),
-    }
-}
+const USERS_CLI: &str =
+    r#"printf '%s' '[{"id":"user-a","roles":["admin"]},{"id":"user-b","roles":["user"]}]'"#;
 
 #[tokio::test]
 async fn users_handler_emits_an_offset_cursor_for_a_full_unfiltered_page() {
     let dir = tempfile::tempdir().expect("tempdir");
-    let cli = fake_cli(&dir);
+    let cli = fake_cli(&dir, USERS_CLI);
     let handler = UsersHandler {
         cli: &cli,
         token: "test-token",
@@ -72,7 +58,7 @@ async fn users_handler_emits_an_offset_cursor_for_a_full_unfiltered_page() {
 #[tokio::test]
 async fn users_handler_does_not_offer_a_cursor_for_role_filtered_results() {
     let dir = tempfile::tempdir().expect("tempdir");
-    let cli = fake_cli(&dir);
+    let cli = fake_cli(&dir, USERS_CLI);
     let handler = UsersHandler {
         cli: &cli,
         token: "test-token",

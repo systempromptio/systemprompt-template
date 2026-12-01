@@ -41,10 +41,7 @@ async fn seed(db: &TempDb, params: &CreateContentParams) -> String {
 // The provider reads its pool back out of the context as `Arc<Database>`, so
 // the erased value has to be exactly that type.
 fn database(db: &TempDb) -> Arc<Database> {
-    Arc::new(Database::from_pools(
-        Arc::clone(&db.pool),
-        Some(Arc::clone(&db.pool)),
-    ))
+    db.db_pool()
 }
 
 async fn enrich(

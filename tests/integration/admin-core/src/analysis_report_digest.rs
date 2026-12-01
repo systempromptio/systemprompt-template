@@ -12,8 +12,8 @@ use systemprompt_web_admin::repositories::analysis::reports::{
     render_digest_text, update_report_completion,
 };
 
-use crate::fixtures::{insert_user, unclaimed_email, unique};
 use template_test_common::TempDb;
+use template_test_common::seed::{insert_user, unclaimed_email, unique};
 
 struct Fact<'a> {
     context_id: &'a str,

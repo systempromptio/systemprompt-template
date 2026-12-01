@@ -12,7 +12,7 @@
 use systemprompt::config::generate_schema;
 use systemprompt::manifest::Profile;
 
-use crate::support::repo_root;
+use template_test_common::repo_root;
 
 #[test]
 fn profile_schema_json_matches_the_profile_type() {

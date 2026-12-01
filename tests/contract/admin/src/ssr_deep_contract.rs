@@ -22,8 +22,8 @@ use systemprompt::identifiers::UserId;
 
 use crate::app::{App, Call};
 use crate::principal::Principal;
-use crate::{globals, principal, seed};
-use template_test_common::TempDb;
+use crate::{globals, principal};
+use template_test_common::{TempDb, seed};
 
 // Everything one seeded activity trail is keyed on. The pages cross-link, so
 // the same session must carry the requests, the decisions, the context, and
@@ -62,12 +62,11 @@ async fn seed_trail(pool: &PgPool) -> Trail {
     seed::insert_request(
         pool,
         &seed::RequestSpec {
-            id: request_id.clone(),
-            user_id: &user_id,
             session_id: Some(&session_id),
             trace_id: Some(&trace_id),
             context_id: Some(context_id.as_str()),
-            status: "completed",
+            model: "claude-contract-model",
+            ..seed::RequestSpec::completed(&request_id, &user_id)
         },
     )
     .await;
@@ -76,12 +75,12 @@ async fn seed_trail(pool: &PgPool) -> Trail {
     seed::insert_request(
         pool,
         &seed::RequestSpec {
-            id: seed::unique("trail-request-failed"),
-            user_id: &user_id,
             session_id: Some(&session_id),
             trace_id: Some(&trace_id),
             context_id: Some(context_id.as_str()),
             status: "failed",
+            model: "claude-contract-model",
+            ..seed::RequestSpec::completed(&seed::unique("trail-request-failed"), &user_id)
         },
     )
     .await;
@@ -89,33 +88,54 @@ async fn seed_trail(pool: &PgPool) -> Trail {
     seed::insert_decision(
         pool,
         &seed::DecisionSpec {
-            id: seed::unique("trail-allow"),
-            user_id: &user_id,
-            session_id: &session_id,
             context_id: &context_id,
             decision: "allow",
             policy: "scope_check",
             tool_name: "Read",
+            ..seed::DecisionSpec::allow(&seed::unique("trail-allow"), &user_id, &session_id)
         },
     )
     .await;
     seed::insert_decision(
         pool,
         &seed::DecisionSpec {
-            id: seed::unique("trail-deny"),
-            user_id: &user_id,
-            session_id: &session_id,
             context_id: &context_id,
             decision: "deny",
             policy: "blocklist",
             tool_name: "Bash",
+            ..seed::DecisionSpec::allow(&seed::unique("trail-deny"), &user_id, &session_id)
         },
     )
     .await;
 
-    seed::insert_summary(pool, &session_id, &user_id, "Contract session").await;
-    seed::insert_event(pool, &user_id, &session_id, "Read").await;
-    seed::insert_event(pool, &user_id, &session_id, "Bash").await;
+    seed::insert_summary(
+        pool,
+        &seed::SummarySpec {
+            tool_uses: 3,
+            prompts: 2,
+            model: Some("claude-contract-model"),
+            status: Some("active"),
+            ai_title: Some("Contract session"),
+            ..seed::SummarySpec::open(&session_id, &user_id)
+        },
+    )
+    .await;
+    seed::insert_event(
+        pool,
+        &seed::EventSpec {
+            tool_name: Some("Read"),
+            ..seed::EventSpec::tool_use(&seed::unique("event"), &user_id, &session_id)
+        },
+    )
+    .await;
+    seed::insert_event(
+        pool,
+        &seed::EventSpec {
+            tool_name: Some("Bash"),
+            ..seed::EventSpec::tool_use(&seed::unique("event"), &user_id, &session_id)
+        },
+    )
+    .await;
 
     Trail {
         user_id,

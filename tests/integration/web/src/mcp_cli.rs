@@ -15,8 +15,6 @@
 use std::sync::Arc;
 
 use rmcp::model::CallToolRequestParams;
-use sqlx::PgPool;
-use systemprompt::database::Database;
 use systemprompt::governance::policy::secrets::SecretScannerCell;
 use systemprompt::identifiers::{AgentName, ContextId, SessionId, TraceId};
 use systemprompt::mcp::repository::ToolUsageRepository;
@@ -29,14 +27,8 @@ use systemprompt::models::execution::context::RequestContext as SysRequestContex
 use systemprompt::models::mcp::ClientProfile;
 use systemprompt_mcp_agent::{CliLocation, filter_hallucinated_args};
 
-use template_test_common::TempDb;
-
-fn db_pool(pool: &Arc<PgPool>) -> systemprompt::database::DbPool {
-    Arc::new(Database::from_pools(
-        Arc::clone(pool),
-        Some(Arc::clone(pool)),
-    ))
-}
+use template_test_common::fixture::fake_cli;
+use template_test_common::{TempDb, db_pool};
 
 fn ingest(db_pool: &systemprompt::database::DbPool) -> Arc<ArtifactIngest> {
     Arc::new(ArtifactIngest::from_db(
@@ -68,24 +60,6 @@ fn request_context() -> SysRequestContext {
         AgentName::try_new("cli-agent").expect("valid fixture agent name"),
         systemprompt::identifiers::Actor::anonymous(systemprompt::identifiers::UserId::generate()),
     )
-}
-
-// Write an executable `/bin/sh` stand-in and return where it lives. The caller
-// hands the path to `run`, so nothing here touches process-global state and the
-// tests are correct however the harness schedules them.
-fn fake_cli(dir: &tempfile::TempDir, body: &str) -> CliLocation {
-    let path = dir.path().join("systemprompt");
-    std::fs::write(&path, format!("#!/bin/sh\n{body}\n")).expect("write the stand-in CLI");
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt as _;
-        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755))
-            .expect("make the stand-in CLI executable");
-    }
-    CliLocation {
-        bin: path,
-        workdir: dir.path().to_path_buf(),
-    }
 }
 
 fn call(command: &str) -> CallToolRequestParams {

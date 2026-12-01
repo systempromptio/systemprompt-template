@@ -17,11 +17,11 @@ use systemprompt_web_admin::repositories::dashboard::{
 use systemprompt_web_admin::types::EventsQuery;
 
 use crate::dashboard_sessions::insert_mcp_execution;
-use crate::fixtures::{
+use template_test_common::TempDb;
+use template_test_common::seed::{
     EventSpec, insert_activity, insert_event, insert_user, insert_user_full, unclaimed_email,
     unique,
 };
-use template_test_common::TempDb;
 
 #[tokio::test]
 async fn get_activity_stats_is_zero_before_any_activity() {

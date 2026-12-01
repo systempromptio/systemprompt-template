@@ -7,7 +7,7 @@ use systemprompt_web_admin::repositories::sync::inventory::{
 };
 use systemprompt_web_admin::repositories::sync::registry::planes;
 
-use crate::support::repo_root;
+use template_test_common::repo_root;
 
 #[test]
 fn every_kind_exists_in_the_repository_tree() {

@@ -14,8 +14,10 @@ use systemprompt_web_admin::repositories::dashboard::usage_aggregations::{
 };
 use systemprompt_web_admin::test_support::SessionAnalysis;
 
-use crate::fixtures::{SummarySpec, insert_summary, insert_user, unclaimed_email, unique};
 use template_test_common::TempDb;
+use template_test_common::seed::{
+    SummarySpec, insert_summary, insert_user, unclaimed_email, unique,
+};
 
 fn analysis() -> SessionAnalysis {
     SessionAnalysis {

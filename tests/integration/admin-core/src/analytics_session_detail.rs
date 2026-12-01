@@ -12,11 +12,11 @@ use chrono::{Duration, Utc};
 use systemprompt::identifiers::SessionId;
 use systemprompt_web_admin::repositories::analytics::session_detail as repo;
 
-use crate::fixtures::{
+use template_test_common::TempDb;
+use template_test_common::seed::{
     RequestSpec, SummarySpec, insert_request, insert_session, insert_summary, insert_user,
     new_context_id, set_project, unclaimed_email, unique,
 };
-use template_test_common::TempDb;
 
 #[tokio::test]
 async fn find_session_header_returns_none_for_an_unknown_session() {

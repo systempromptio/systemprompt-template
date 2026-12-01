@@ -1,15 +1,16 @@
 //! Reprovisioning a connector resets every account on that provider and no
 //! other.
 
-use crate::fixtures::{insert_user, unique, user_id};
+use systemprompt::identifiers::UserId;
 use systemprompt_web_admin::repositories::users::connector_accounts as accounts;
 use systemprompt_web_admin::repositories::users::connector_credentials::{
     self as credentials, EncryptedGrant,
 };
 use template_test_common::TempDb;
+use template_test_common::seed::{insert_user_by_id, unique};
 
 async fn connect(db: &TempDb, user: &str, provider: &str) -> i64 {
-    let user = user_id(user);
+    let user = UserId::new(user);
     let mut tx = db.pool.begin().await.unwrap();
     let mut row = accounts::get_locked_account(&mut tx, &user, provider)
         .await
@@ -36,7 +37,7 @@ async fn connect(db: &TempDb, user: &str, provider: &str) -> i64 {
 }
 
 async fn account(db: &TempDb, user: &str, provider: &str) -> accounts::ProviderConnection {
-    let user = user_id(user);
+    let user = UserId::new(user);
     let mut tx = db.pool.begin().await.unwrap();
     let row = accounts::get_locked_account(&mut tx, &user, provider)
         .await
@@ -52,8 +53,8 @@ async fn reprovision_resets_only_the_named_provider() {
     };
     let alice = unique("reprov-alice");
     let bob = unique("reprov-bob");
-    insert_user(&db.pool, &alice).await;
-    insert_user(&db.pool, &bob).await;
+    insert_user_by_id(&db.pool, &alice).await;
+    insert_user_by_id(&db.pool, &bob).await;
     let before = connect(&db, &alice, "acme-tools").await;
     connect(&db, &bob, "acme-tools").await;
     connect(&db, &alice, "github").await;
@@ -81,13 +82,13 @@ async fn reprovision_resets_only_the_named_provider() {
     assert!(untouched.verified_at.is_some());
     let mut tx = db.pool.begin().await.unwrap();
     assert!(
-        credentials::lock(&mut tx, &user_id(&alice), "github")
+        credentials::lock(&mut tx, &UserId::new(&alice), "github")
             .await
             .unwrap()
             .is_some()
     );
     assert!(
-        credentials::lock(&mut tx, &user_id(&alice), "acme-tools")
+        credentials::lock(&mut tx, &UserId::new(&alice), "acme-tools")
             .await
             .unwrap()
             .is_none()

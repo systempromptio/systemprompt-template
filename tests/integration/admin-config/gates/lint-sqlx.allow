@@ -1,0 +1,16 @@
+# Temporary: the violations present when this gate landed (standards pass,
+# 2026-12). Fix one and delete its line; a line no hit uses fails the gate.
+src/analysis_ingestion.rs
+src/bridge_api_keys.rs
+src/bridge_identity.rs
+src/config_acl_detect.rs
+src/config_acl_review.rs
+src/config_acl_sync.rs
+src/connector_credentials.rs
+src/gateway_routes_editor.rs
+src/jobs_repo.rs
+src/marketplace_filter.rs
+src/secrets_migration.rs
+src/marketplace_usage.rs
+src/secrets_keys.rs
+src/secrets_resolve.rs

@@ -15,8 +15,8 @@ use systemprompt_web_admin::repositories::dashboard::usage_aggregations::{
 };
 use systemprompt_web_admin::types::{EVENT_POST_TOOL_USE, EVENT_POST_TOOL_USE_FAILURE};
 
-use crate::fixtures::{insert_user, unclaimed_email, unique};
 use template_test_common::TempDb;
+use template_test_common::seed::{insert_user, unclaimed_email, unique};
 
 struct DailyRow {
     event_count: i64,

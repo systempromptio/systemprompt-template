@@ -6,12 +6,12 @@ use systemprompt_web_admin::repositories::traces::{
     TraceFilter, TracePage, TraceSort, TraceSortColumn, TraceSortDir, list_traces,
 };
 
-use crate::fixtures::{
+use template_test_common::TempDb;
+use template_test_common::seed::{
     DecisionSpec, EventSpec, RequestSpec, insert_decision, insert_event, insert_request,
     insert_session, insert_user, narrow_window, project_scope, set_project, unclaimed_email,
     unique,
 };
-use template_test_common::TempDb;
 
 fn page() -> TracePage {
     TracePage {

@@ -10,8 +10,8 @@ use sqlx::PgPool;
 
 use crate::app::{App, Call};
 use crate::principal::Principal;
-use crate::{globals, principal, seed};
-use template_test_common::TempDb;
+use crate::{globals, principal};
+use template_test_common::{TempDb, seed};
 
 async fn seed_analysis(pool: &PgPool) -> (String, String, String) {
     let user = seed::insert_user(
@@ -28,12 +28,10 @@ async fn seed_analysis(pool: &PgPool) -> (String, String, String) {
     seed::insert_request(
         pool,
         &seed::RequestSpec {
-            id: request_id.clone(),
-            user_id: &user,
             session_id: Some(&session),
-            trace_id: None,
             context_id: Some(&context),
-            status: "completed",
+            model: "claude-contract-model",
+            ..seed::RequestSpec::completed(&request_id, &user)
         },
     )
     .await;

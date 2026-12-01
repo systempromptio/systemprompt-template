@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 
 use systemprompt_web_admin::repositories::mcp::mcp_servers::list_mcp_servers;
 
-use crate::fixtures::unique;
+use template_test_common::seed::unique;
 
 // A services directory that removes itself when the test ends.
 struct ServicesDir {

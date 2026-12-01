@@ -1,66 +1,93 @@
-//! Row builders for the admin repository suite.
+//! Row builders shared by the DB-backed suites.
 //!
-//! IMPORTANT: the throwaway database is **not empty**.
-//! `install_extension_schemas` runs the web extension's migrations, and several
-//! of those seed rows — `009` seeds the `Default` department, `007` and `011`
-//! seed marketplace plans and demonstration `plugin_usage_events`, and `015`
-//! creates the synthetic `system` user that owns the admin OAuth client. Tests
-//! therefore assert on *their own* rows and on deltas, never on absolute table
-//! counts or on a list being empty.
-//!
-//! Every id is suffixed with a fresh UUID so two tests sharing a database
-//! (they do not today, but the fixtures must not depend on that) cannot
-//! collide, and so a `find_`/`get_` miss is genuinely a miss rather than a
-//! collision with seeded data.
+//! The throwaway database is not empty: the installed migrations seed a
+//! default department, marketplace plans, demonstration usage events, the
+//! synthetic `system` user and demo organisations with roughly a thousand
+//! `ai_requests`. Every id is therefore suffixed with a fresh UUID, and suites
+//! assert on the rows they inserted and on deltas, never on absolute counts.
 
-use chrono::{DateTime, Duration, Utc};
+use std::path::Path;
+
+use chrono::{DateTime, Duration, TimeZone, Utc};
 use sqlx::PgPool;
 use systemprompt::identifiers::{ContextId, UserId};
 use systemprompt_web_admin::repositories::scope::SubjectScope;
 use systemprompt_web_admin::util::time_range::{TimeRange, TimeRangePreset};
 
-// A window that starts 30 seconds ago and runs into the future, so a windowed
-// query sees only what the test inserted and not the migration-seeded history.
-pub fn narrow_window() -> TimeRange {
-    let now = Utc::now();
-    TimeRange {
-        from: now - Duration::seconds(30),
-        to: now + Duration::hours(1),
-        preset: TimeRangePreset::Custom,
-        rejected_bounds: false,
-    }
-}
+pub const LEGACY_CONTEXT_ID: &str = "00000000-0000-0000-0000-4c4547414359";
 
-// An hour either side of now, for tables with no seeded rows at all.
-pub fn wide_window() -> TimeRange {
-    let now = Utc::now();
-    TimeRange {
-        from: now - Duration::hours(1),
-        to: now + Duration::hours(1),
-        preset: TimeRangePreset::Custom,
-        rejected_bounds: false,
-    }
-}
-
-// A fresh, collision-proof id fragment.
+#[must_use]
 pub fn unique(prefix: &str) -> String {
     format!("{prefix}-{}", uuid::Uuid::new_v4().simple())
 }
 
-// An email in a throwaway domain, so no seeded account can collide with it.
+// Why: the access-control API parses the user id it is handed, so a prefixed
+// fixture id is rejected at the boundary the same way a real one would be.
+#[must_use]
+pub fn unique_user_id() -> String {
+    uuid::Uuid::new_v4().to_string()
+}
+
+#[must_use]
 pub fn unclaimed_email(local: &str) -> String {
     format!("{local}@{}.example", uuid::Uuid::new_v4().simple())
 }
 
-// Insert an active user with the `user` role.
-//
-// `users.name` is unique and `users.email` must already be lowercase and
-// trimmed, so the email doubles as the name exactly as the production
-// provisioning paths do.
+#[must_use]
+pub fn new_context_id() -> String {
+    ContextId::generate().to_string()
+}
+
+#[must_use]
+pub fn at(year: i32, month: u32, day: u32, hour: u32) -> DateTime<Utc> {
+    Utc.with_ymd_and_hms(year, month, day, hour, 0, 0)
+        .single()
+        .expect("fixed timestamp is unambiguous")
+}
+
+#[must_use]
+pub fn narrow_window() -> TimeRange {
+    window(Duration::seconds(30))
+}
+
+#[must_use]
+pub fn wide_window() -> TimeRange {
+    window(Duration::hours(1))
+}
+
+fn window(back: Duration) -> TimeRange {
+    let now = Utc::now();
+    TimeRange {
+        from: now - back,
+        to: now + Duration::hours(1),
+        preset: TimeRangePreset::Custom,
+        rejected_bounds: false,
+    }
+}
+
 pub async fn insert_user(pool: &PgPool, id: &str, email: &str) -> UserId {
     insert_user_full(pool, id, email, Some(email), &["user".to_owned()]).await
 }
 
+pub async fn insert_user_by_id(pool: &PgPool, id: &str) -> UserId {
+    insert_user_with_roles(pool, id, &["user".to_owned()]).await
+}
+
+pub async fn insert_user_with_roles(pool: &PgPool, id: &str, roles: &[String]) -> UserId {
+    let display_name = format!("User {id}");
+    insert_user_full(
+        pool,
+        id,
+        &format!("{id}@example.test"),
+        Some(&display_name),
+        roles,
+    )
+    .await
+}
+
+// Why: `users.name` is unique and `users.email` must already be lowercase and
+// trimmed, so the email doubles as the name exactly as the production
+// provisioning paths do.
 pub async fn insert_user_full(
     pool: &PgPool,
     id: &str,
@@ -70,23 +97,33 @@ pub async fn insert_user_full(
 ) -> UserId {
     sqlx::query(
         "INSERT INTO users (id, name, email, display_name, status, email_verified, roles)
-         VALUES ($1, $2, $3, $4, 'active', true, $5)",
+         VALUES ($1, $2, $2, $3, 'active', true, $4)",
     )
     .bind(id)
-    .bind(email)
     .bind(email)
     .bind(display_name)
     .bind(roles)
     .execute(pool)
     .await
     .expect("insert user");
-    UserId::new(id.to_owned())
+    UserId::new(id)
+}
+
+pub async fn insert_profile_ext(pool: &PgPool, user_id: &UserId, version: i32) {
+    sqlx::query(
+        "INSERT INTO user_profile_ext (user_id, share_token_version) VALUES ($1, $2)
+         ON CONFLICT (user_id) DO UPDATE SET share_token_version = EXCLUDED.share_token_version",
+    )
+    .bind(user_id.as_str())
+    .bind(version)
+    .execute(pool)
+    .await
+    .expect("insert user_profile_ext");
 }
 
 pub async fn set_department(pool: &PgPool, user_id: &UserId, _department: &str) {
     sqlx::query(
-        "INSERT INTO user_profile_ext (user_id) VALUES ($1)
-         ON CONFLICT (user_id) DO NOTHING",
+        "INSERT INTO user_profile_ext (user_id) VALUES ($1) ON CONFLICT (user_id) DO NOTHING",
     )
     .bind(user_id.as_str())
     .execute(pool)
@@ -94,23 +131,15 @@ pub async fn set_department(pool: &PgPool, user_id: &UserId, _department: &str) 
     .expect("create user profile");
 }
 
-// Insert a department. `departments.name` is unique, so callers mint the name
-// through `unique` rather than reusing a literal.
-#[allow(dead_code)]
-pub async fn insert_department(pool: &PgPool, id: &str, name: &str) {
-    sqlx::query("INSERT INTO departments (id, name, description) VALUES ($1, $2, $3)")
-        .bind(id)
-        .bind(name)
-        .bind("fixture department")
+pub async fn insert_session(pool: &PgPool, session_id: &str, user_id: &UserId) {
+    sqlx::query("INSERT INTO user_sessions (session_id, user_id) VALUES ($1, $2)")
+        .bind(session_id)
+        .bind(user_id.as_str())
         .execute(pool)
         .await
-        .expect("insert department");
+        .expect("insert user session");
 }
 
-// Insert a `user_contexts` row.
-//
-// `session_id` carries a foreign key to `user_sessions`, so pass `None`
-// unless that session row already exists.
 pub async fn insert_context(
     pool: &PgPool,
     context_id: &str,
@@ -130,8 +159,6 @@ pub async fn insert_context(
     .expect("insert user context");
 }
 
-// A `plugin_session_summaries` row — the hook-side half of a session, which
-// `find_session_header` full-outer-joins against the `ai_requests` rollup.
 pub struct SummarySpec<'a> {
     pub session_id: &'a str,
     pub user_id: &'a UserId,
@@ -146,7 +173,7 @@ pub struct SummarySpec<'a> {
 }
 
 impl<'a> SummarySpec<'a> {
-    // A summary that started an hour ago and has not ended.
+    #[must_use]
     pub fn open(session_id: &'a str, user_id: &'a UserId) -> Self {
         Self {
             session_id,
@@ -186,22 +213,7 @@ pub async fn insert_summary(pool: &PgPool, spec: &SummarySpec<'_>) {
     .expect("insert session summary");
 }
 
-// `ai_requests.session_id` carries a foreign key to `user_sessions`, so a
-// request with a session needs the session row first.
-pub async fn insert_session(pool: &PgPool, session_id: &str, user_id: &UserId) {
-    sqlx::query("INSERT INTO user_sessions (session_id, user_id) VALUES ($1, $2)")
-        .bind(session_id)
-        .bind(user_id.as_str())
-        .execute(pool)
-        .await
-        .expect("insert user session");
-}
-
-pub const LEGACY_CONTEXT_ID: &str = "00000000-0000-0000-0000-4c4547414359";
-
 pub struct RequestSpec<'a> {
-    // Owned so a caller may pass `&unique("req")` directly: a borrowed id would
-    // dangle the moment the `let` binding holding the spec ended.
     pub id: String,
     pub user_id: &'a UserId,
     pub session_id: Option<&'a str>,
@@ -212,26 +224,27 @@ pub struct RequestSpec<'a> {
     pub status: &'a str,
     pub input_tokens: i32,
     pub output_tokens: i32,
+    pub cache_read_tokens: i32,
     pub cost_microdollars: i64,
     pub latency_ms: i32,
     pub created_at: DateTime<Utc>,
 }
 
 impl<'a> RequestSpec<'a> {
+    #[must_use]
     pub fn completed(id: &str, user_id: &'a UserId) -> Self {
         Self {
             id: id.to_owned(),
             user_id,
             session_id: None,
             trace_id: None,
-            // ai_requests.context_id is NOT NULL; this is core's own sentinel
-            // for a row that belongs to no known context.
             context_id: Some(LEGACY_CONTEXT_ID),
             provider: "anthropic",
             model: "claude-test-model",
             status: "completed",
             input_tokens: 100,
             output_tokens: 20,
+            cache_read_tokens: 0,
             cost_microdollars: 5_000,
             latency_ms: 250,
             created_at: Utc::now(),
@@ -243,11 +256,11 @@ pub async fn insert_request(pool: &PgPool, spec: &RequestSpec<'_>) {
     sqlx::query(
         "INSERT INTO ai_requests (
              id, request_id, user_id, session_id, trace_id, context_id,
-             provider, model, input_tokens, output_tokens, tokens_used,
+             provider, model, input_tokens, output_tokens, tokens_used, cache_read_tokens,
              cost_microdollars, latency_ms, status, actor_kind, actor_id,
              created_at, updated_at)
-         VALUES ($1, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
-                 'user', $2, $14, $14)",
+         VALUES ($1, $1, $2, $3, $4, COALESCE($5, $16), $6, $7, $8, $9, $10, $11, $12, $13, $14,
+                 'user', $2, $15, $15)",
     )
     .bind(&spec.id)
     .bind(spec.user_id.as_str())
@@ -259,10 +272,12 @@ pub async fn insert_request(pool: &PgPool, spec: &RequestSpec<'_>) {
     .bind(spec.input_tokens)
     .bind(spec.output_tokens)
     .bind(spec.input_tokens + spec.output_tokens)
+    .bind(spec.cache_read_tokens)
     .bind(spec.cost_microdollars)
     .bind(spec.latency_ms)
     .bind(spec.status)
     .bind(spec.created_at)
+    .bind(LEGACY_CONTEXT_ID)
     .execute(pool)
     .await
     .expect("insert ai_request");
@@ -272,6 +287,7 @@ pub struct DecisionSpec<'a> {
     pub id: String,
     pub user_id: &'a UserId,
     pub session_id: &'a str,
+    pub context_id: &'a str,
     pub tool_name: &'a str,
     pub agent_id: Option<&'a str>,
     pub agent_scope: Option<&'a str>,
@@ -282,11 +298,13 @@ pub struct DecisionSpec<'a> {
 }
 
 impl<'a> DecisionSpec<'a> {
+    #[must_use]
     pub fn allow(id: &str, user_id: &'a UserId, session_id: &'a str) -> Self {
         Self {
             id: id.to_owned(),
             user_id,
             session_id,
+            context_id: LEGACY_CONTEXT_ID,
             tool_name: "Bash",
             agent_id: None,
             agent_scope: None,
@@ -315,7 +333,7 @@ pub async fn insert_decision(pool: &PgPool, spec: &DecisionSpec<'_>) {
     .bind(spec.policy)
     .bind(spec.reason)
     .bind(spec.created_at)
-    .bind(LEGACY_CONTEXT_ID)
+    .bind(spec.context_id)
     .execute(pool)
     .await
     .expect("insert governance decision");
@@ -331,6 +349,7 @@ pub struct EventSpec<'a> {
 }
 
 impl<'a> EventSpec<'a> {
+    #[must_use]
     pub fn tool_use(id: &str, user_id: &'a UserId, session_id: &'a str) -> Self {
         Self {
             id: id.to_owned(),
@@ -369,21 +388,18 @@ pub async fn insert_activity(
 ) {
     sqlx::query(
         "INSERT INTO user_activity (id, user_id, category, action, entity_name, description)
-         VALUES ($1, $2, $3, $4, $5, $6)",
+         VALUES ($1, $2, $3, $4, 'fixture-entity', 'fixture activity')",
     )
     .bind(id)
     .bind(user_id.as_str())
     .bind(category)
     .bind(action)
-    .bind("fixture-entity")
-    .bind("fixture activity")
     .execute(pool)
     .await
     .expect("insert user activity");
 }
 
-// An access-control grant: which entity it is written against, which subject
-// dimension it names, and what that subject gets.
+#[derive(Clone, Copy)]
 pub struct AclRuleSpec<'a> {
     pub entity_type: &'a str,
     pub entity_id: &'a str,
@@ -393,6 +409,7 @@ pub struct AclRuleSpec<'a> {
 }
 
 impl<'a> AclRuleSpec<'a> {
+    #[must_use]
     pub const fn allow(
         entity_type: &'a str,
         entity_id: &'a str,
@@ -408,6 +425,7 @@ impl<'a> AclRuleSpec<'a> {
         }
     }
 
+    #[must_use]
     pub const fn deny(
         entity_type: &'a str,
         entity_id: &'a str,
@@ -415,31 +433,20 @@ impl<'a> AclRuleSpec<'a> {
         rule_value: &'a str,
     ) -> Self {
         Self {
-            entity_type,
-            entity_id,
-            rule_type,
-            rule_value,
             access: "deny",
+            ..Self::allow(entity_type, entity_id, rule_type, rule_value)
         }
     }
 }
 
-// Insert an access-control grant, creating the catalog row the FK requires.
 pub async fn insert_acl_rule(pool: &PgPool, spec: &AclRuleSpec<'_>) {
-    let AclRuleSpec {
-        entity_type,
-        entity_id,
-        rule_type,
-        rule_value,
-        access,
-    } = *spec;
     sqlx::query(
         "INSERT INTO access_control_entities (entity_type, entity_id, default_included, source)
          VALUES ($1, $2, false, 'console:fixture')
          ON CONFLICT (entity_type, entity_id) DO NOTHING",
     )
-    .bind(entity_type)
-    .bind(entity_id)
+    .bind(spec.entity_type)
+    .bind(spec.entity_id)
     .execute(pool)
     .await
     .expect("insert access control entity");
@@ -450,21 +457,29 @@ pub async fn insert_acl_rule(pool: &PgPool, spec: &AclRuleSpec<'_>) {
          VALUES ($1, $2, $3, $4, $5, $6, 'console:fixture')",
     )
     .bind(unique("rule"))
-    .bind(entity_type)
-    .bind(entity_id)
-    .bind(rule_type)
-    .bind(rule_value)
-    .bind(access)
+    .bind(spec.entity_type)
+    .bind(spec.entity_id)
+    .bind(spec.rule_type)
+    .bind(spec.rule_value)
+    .bind(spec.access)
     .execute(pool)
     .await
     .expect("insert access control rule");
 }
 
-
-pub fn new_context_id() -> String {
-    ContextId::generate().to_string()
+pub async fn insert_acl_entity(pool: &PgPool, entity_type: &str, entity_id: &str, default: bool) {
+    sqlx::query(
+        "INSERT INTO access_control_entities (entity_type, entity_id, default_included, source)
+         VALUES ($1, $2, $3, 'code:test')
+         ON CONFLICT (entity_type, entity_id) DO UPDATE SET default_included = EXCLUDED.default_included",
+    )
+    .bind(entity_type)
+    .bind(entity_id)
+    .bind(default)
+    .execute(pool)
+    .await
+    .expect("insert access-control entity");
 }
-
 
 pub async fn set_project(pool: &PgPool, user_id: &UserId, project: Option<&str>) {
     sqlx::query("DELETE FROM project_members WHERE user_id = $1")
@@ -486,7 +501,6 @@ pub async fn set_project(pool: &PgPool, user_id: &UserId, project: Option<&str>)
     insert_group_member(pool, project, user_id, "manual").await;
 }
 
-
 pub async fn project_scope(pool: &PgPool, project: &str) -> SubjectScope {
     let ids: Vec<String> =
         sqlx::query_scalar("SELECT user_id FROM project_members WHERE project_id = $1")
@@ -496,7 +510,6 @@ pub async fn project_scope(pool: &PgPool, project: &str) -> SubjectScope {
             .expect("project scope");
     SubjectScope::Users(ids)
 }
-
 
 pub async fn insert_group(pool: &PgPool, id: &str, name: &str) {
     sqlx::query(
@@ -509,7 +522,6 @@ pub async fn insert_group(pool: &PgPool, id: &str, name: &str) {
     .await
     .expect("insert group");
 }
-
 
 pub async fn insert_group_member(pool: &PgPool, group_id: &str, user_id: &UserId, source: &str) {
     sqlx::query(
@@ -524,7 +536,6 @@ pub async fn insert_group_member(pool: &PgPool, group_id: &str, user_id: &UserId
     .expect("insert group member");
 }
 
-
 pub async fn insert_project(pool: &PgPool, id: &str, name: &str) {
     sqlx::query(
         "INSERT INTO projects (id, name, source) VALUES ($1, $2, 'dashboard')
@@ -536,7 +547,6 @@ pub async fn insert_project(pool: &PgPool, id: &str, name: &str) {
     .await
     .expect("insert project");
 }
-
 
 pub async fn insert_project_member(
     pool: &PgPool,
@@ -554,4 +564,45 @@ pub async fn insert_project_member(
     .execute(pool)
     .await
     .expect("insert project member");
+}
+
+pub async fn insert_env_var(
+    pool: &PgPool,
+    user: &str,
+    plugin: &str,
+    name: &str,
+    value: &str,
+    secret: bool,
+) -> String {
+    let id = unique("env");
+    sqlx::query(
+        "INSERT INTO plugin_env_vars (id, user_id, plugin_id, var_name, var_value, is_secret)
+         VALUES ($1, $2, $3, $4, $5, $6)",
+    )
+    .bind(&id)
+    .bind(user)
+    .bind(plugin)
+    .bind(name)
+    .bind(value)
+    .bind(secret)
+    .execute(pool)
+    .await
+    .expect("insert plugin env var");
+    id
+}
+
+pub async fn count_rows(pool: &PgPool, sql: &'static str, arg: &str) -> i64 {
+    sqlx::query_scalar::<_, i64>(sql)
+        .bind(arg)
+        .fetch_one(pool)
+        .await
+        .expect("count rows")
+}
+
+pub fn write_services_file(dir: &Path, rel: &str, contents: &str) {
+    let path = dir.join(rel);
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).expect("create services subdirectory");
+    }
+    std::fs::write(path, contents).expect("write services file");
 }

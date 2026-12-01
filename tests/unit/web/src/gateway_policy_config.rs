@@ -16,7 +16,7 @@
 use systemprompt::gateway::{GatewayPolicyConfig, SafetyHistoryMode};
 use systemprompt::manifest::services::EnforcementMode;
 
-use crate::support::repo_root;
+use template_test_common::repo_root;
 
 fn config() -> GatewayPolicyConfig {
     let path = repo_root().join("services/gateway/policies.yaml");

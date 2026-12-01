@@ -10,7 +10,6 @@ use std::sync::Arc;
 
 use rmcp::model::{ReadResourceRequestParams, ResourceContents};
 use sqlx::PgPool;
-use systemprompt::database::Database;
 use systemprompt::extension::mcp::{McpToolset, ResourceList, ResourceRead};
 use systemprompt::governance::policy::secrets::SecretScannerCell;
 use systemprompt::identifiers::{ArtifactId, McpServerId};
@@ -22,10 +21,7 @@ use systemprompt_mcp_agent::{CliLocation, SystempromptToolset, tools};
 use template_test_common::TempDb;
 
 fn toolset_named(pool: &Arc<PgPool>, server: &str) -> SystempromptToolset {
-    let db_pool = Arc::new(Database::from_pools(
-        Arc::clone(pool),
-        Some(Arc::clone(pool)),
-    ));
+    let db_pool = template_test_common::db_pool(pool);
     let ingest = Arc::new(systemprompt::mcp::ArtifactIngest::from_db(
         &db_pool,
         SecretScannerCell::default(),

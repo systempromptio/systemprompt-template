@@ -12,8 +12,10 @@ use systemprompt_web_admin::repositories::dashboard::apm_metrics::{
     calculate_session_apm, update_session_apm,
 };
 
-use crate::fixtures::{SummarySpec, insert_summary, insert_user, unclaimed_email, unique};
 use template_test_common::TempDb;
+use template_test_common::seed::{
+    SummarySpec, insert_summary, insert_user, unclaimed_email, unique,
+};
 
 async fn read_apm(
     pool: &sqlx::PgPool,

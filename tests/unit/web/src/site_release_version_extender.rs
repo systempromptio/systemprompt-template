@@ -11,16 +11,16 @@
 //! rendered page rather than a quiet one.
 
 use serde_json::Value;
-use systemprompt::manifest::services::WebConfig;
 use systemprompt::template_provider::{ExtenderContext, TemplateDataExtender};
 use systemprompt_web_site::extenders::ReleaseVersionExtender;
+use template_test_common::fixture::web_config;
 
 
 // Why: the site crate inherits `version.workspace = true`, so the constant it
 // bakes in is the root manifest's [workspace.package] version — not this
 // crate's, which is 0.0.0 and would make the assertion compare nothing.
 fn workspace_version() -> String {
-    let raw = std::fs::read_to_string(crate::support::repo_root().join("Cargo.toml"))
+    let raw = std::fs::read_to_string(template_test_common::repo_root().join("Cargo.toml"))
         .expect("the root manifest is readable");
     let table = raw
         .split_once("[workspace.package]")
@@ -35,15 +35,6 @@ fn workspace_version() -> String {
         .to_owned()
 }
 
-
-// Why: WebConfig has no Default, and the extender never reads it, so the
-// deployment's own config is the cheapest value that type-checks — the same
-// source site_org_url_extender.rs uses.
-fn web_config() -> WebConfig {
-    let raw = std::fs::read_to_string(crate::support::repo_root().join("services/web/config.yaml"))
-        .expect("the deployment ships a web config");
-    serde_yaml::from_str(&raw).expect("services/web/config.yaml deserialises into a WebConfig")
-}
 
 fn extend(mut data: Value) -> Value {
     let item = serde_json::json!({});

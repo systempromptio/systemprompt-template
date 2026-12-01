@@ -19,8 +19,8 @@ use systemprompt_web_admin::activity::{
     ActivityAction, ActivityCategory, ActivityEntity, ActivityEntityRef, NewActivity, record,
 };
 
-use crate::fixtures::{insert_user, unclaimed_email, unique};
 use template_test_common::TempDb;
+use template_test_common::seed::{insert_user, unclaimed_email, unique};
 
 struct Event<'a> {
     user_id: &'a UserId,

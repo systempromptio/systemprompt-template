@@ -13,11 +13,11 @@ use systemprompt_web_admin::repositories::analytics::requests::{
     RequestFilter, RequestPage, RequestSortSpec, list_requests_paged,
 };
 
-use crate::fixtures::{
+use template_test_common::TempDb;
+use template_test_common::seed::{
     RequestSpec, insert_request, insert_session, insert_user, narrow_window, unclaimed_email,
     unique,
 };
-use template_test_common::TempDb;
 
 #[tokio::test]
 async fn the_requests_view_carries_the_full_audit_chain() {

@@ -24,8 +24,8 @@ use systemprompt_web_admin::repositories::access_control::rules::{
 use systemprompt_web_admin::repositories::access_control::sync::{SyncMode, apply_sync};
 use systemprompt_web_admin::repositories::config::rules_yaml_loader::parse_rules_doc;
 
-use crate::fixtures::{insert_acl_entity, unique, write_services_file};
 use template_test_common::TempDb;
+use template_test_common::seed::{insert_acl_entity, unique, write_services_file};
 
 const RULES: &str = "access-control/rules.yaml";
 

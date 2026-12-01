@@ -15,8 +15,10 @@ use systemprompt_web_admin::repositories::analysis::tools::{
     load_tool_activity_page,
 };
 
-use crate::fixtures::{RequestSpec, insert_request, insert_user, unclaimed_email, unique};
 use template_test_common::TempDb;
+use template_test_common::seed::{
+    RequestSpec, insert_request, insert_user, unclaimed_email, unique,
+};
 
 fn page() -> ToolActivityPage {
     ToolActivityPage {

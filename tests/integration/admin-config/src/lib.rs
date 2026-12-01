@@ -34,8 +34,6 @@ mod connector_readiness;
 #[cfg(test)]
 mod connector_reprovision;
 #[cfg(test)]
-mod fixtures;
-#[cfg(test)]
 mod gateway_routes_editor;
 #[cfg(test)]
 mod jobs_repo;

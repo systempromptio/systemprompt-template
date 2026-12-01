@@ -1,12 +1,12 @@
 //! Identical client-supplied conversation and tool IDs never cross owners.
-use crate::fixtures::{insert_user, unclaimed_email, unique};
 use std::sync::Arc;
 use std::time::Duration;
 use systemprompt::ai::repository::AiThoughtSignatureRepository;
-use systemprompt::database::{Database, DbPool};
+use systemprompt::database::DbPool;
 use systemprompt::gateway::signature_cache::ThoughtSignatureCache;
 use systemprompt::identifiers::{ContextId, GatewayConversationId, ToolUseId};
 use template_test_common::TempDb;
+use template_test_common::seed::{insert_user, unclaimed_email, unique};
 
 #[tokio::test]
 async fn identical_client_keys_are_isolated_in_memory_and_across_replicas() {
@@ -15,10 +15,7 @@ async fn identical_client_keys_are_isolated_in_memory_and_across_replicas() {
     };
     let alice = insert_user(&db.pool, &unique("alice"), &unclaimed_email("alice")).await;
     let bob = insert_user(&db.pool, &unique("bob"), &unclaimed_email("bob")).await;
-    let pool: DbPool = Arc::new(Database::from_pools(
-        Arc::clone(&db.pool),
-        Some(Arc::clone(&db.pool)),
-    ));
+    let pool: DbPool = db.db_pool();
     let repo = Arc::new(AiThoughtSignatureRepository::new(&pool));
     let first = ThoughtSignatureCache::new(Duration::from_secs(60), Arc::clone(&repo));
     let second = ThoughtSignatureCache::new(Duration::from_secs(60), repo);

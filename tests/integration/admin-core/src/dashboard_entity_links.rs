@@ -12,8 +12,8 @@ use systemprompt_web_admin::repositories::dashboard::conversation_analytics::{
     EntityLinkInput, list_session_entity_links, upsert_session_entity_link,
 };
 
-use crate::fixtures::{insert_user, unclaimed_email, unique};
 use template_test_common::TempDb;
+use template_test_common::seed::{insert_user, unclaimed_email, unique};
 
 fn link<'a>(
     session_id: &'a str,

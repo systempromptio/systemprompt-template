@@ -5,17 +5,20 @@
 //! decided in one place ([`skip`]) rather than five times over with four of
 //! them getting it wrong.
 
+pub mod auth;
 pub mod composition;
 pub mod env;
+pub mod fixture;
 pub mod hop;
 pub mod orphans;
 pub mod paths;
+pub mod seed;
 pub mod skip;
 pub mod tempdb;
 
 pub use paths::{repo_path, repo_root};
 pub use skip::{ci, skip_or_panic};
-pub use tempdb::TempDb;
+pub use tempdb::{TempDb, db_pool};
 
 // Why: the sanctioned way for a DB-backed test to acquire its database. The
 // `return` is unreachable under CI -- `TempDb::create` panics first -- so the

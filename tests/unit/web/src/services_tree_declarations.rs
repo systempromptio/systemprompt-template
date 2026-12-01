@@ -39,7 +39,7 @@ use systemprompt_web_admin::repositories::sync::groups_drift::{MappingRow, Membe
 
 use template_test_common::env::fixture_profile;
 
-use crate::support::repo_root;
+use template_test_common::repo_root;
 
 fn services_dir() -> PathBuf {
     repo_root().join("services")

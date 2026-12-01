@@ -1,10 +1,11 @@
 //! Consent state and grants are isolated by principal and provider.
 
-use crate::fixtures::{insert_user, unique, user_id};
+use systemprompt::identifiers::UserId;
 use systemprompt_web_admin::repositories::users::connector_credentials::{
     self as repo, EncryptedGrant,
 };
 use template_test_common::TempDb;
+use template_test_common::seed::{insert_user_by_id, unique};
 
 #[tokio::test]
 async fn consent_is_single_use_and_bound_to_the_user_and_provider() {
@@ -13,59 +14,65 @@ async fn consent_is_single_use_and_bound_to_the_user_and_provider() {
     };
     let alice = unique("connector-alice");
     let bob = unique("connector-bob");
-    insert_user(&db.pool, &alice).await;
-    insert_user(&db.pool, &bob).await;
+    insert_user_by_id(&db.pool, &alice).await;
+    insert_user_by_id(&db.pool, &bob).await;
     let grant = EncryptedGrant {
         ciphertext: vec![7; 32],
         nonce: vec![1; 12],
     };
-    repo::save_state(&db.pool, &user_id(&alice), "github", "test-consent", &grant)
-        .await
-        .unwrap();
+    repo::save_state(
+        &db.pool,
+        &UserId::new(&alice),
+        "github",
+        "test-consent",
+        &grant,
+    )
+    .await
+    .unwrap();
     assert!(
-        repo::consume_state(&db.pool, &user_id(&bob), "github", "test-consent")
+        repo::consume_state(&db.pool, &UserId::new(&bob), "github", "test-consent")
             .await
             .unwrap()
             .is_none()
     );
     assert!(
-        repo::consume_state(&db.pool, &user_id(&alice), "atlassian", "test-consent")
+        repo::consume_state(&db.pool, &UserId::new(&alice), "atlassian", "test-consent")
             .await
             .unwrap()
             .is_none()
     );
     assert!(
-        repo::consume_state(&db.pool, &user_id(&alice), "github", "test-consent")
+        repo::consume_state(&db.pool, &UserId::new(&alice), "github", "test-consent")
             .await
             .unwrap()
             .is_some()
     );
     assert!(
-        repo::consume_state(&db.pool, &user_id(&alice), "github", "test-consent")
+        repo::consume_state(&db.pool, &UserId::new(&alice), "github", "test-consent")
             .await
             .unwrap()
             .is_none()
     );
     let mut tx = db.pool.begin().await.unwrap();
-    repo::store(&mut tx, &user_id(&alice), "github", &grant)
+    repo::store(&mut tx, &UserId::new(&alice), "github", &grant)
         .await
         .unwrap();
     tx.commit().await.unwrap();
     let mut tx = db.pool.begin().await.unwrap();
     assert!(
-        repo::lock(&mut tx, &user_id(&bob), "github")
+        repo::lock(&mut tx, &UserId::new(&bob), "github")
             .await
             .unwrap()
             .is_none()
     );
     assert!(
-        repo::lock(&mut tx, &user_id(&alice), "atlassian")
+        repo::lock(&mut tx, &UserId::new(&alice), "atlassian")
             .await
             .unwrap()
             .is_none()
     );
     assert!(
-        repo::lock(&mut tx, &user_id(&alice), "github")
+        repo::lock(&mut tx, &UserId::new(&alice), "github")
             .await
             .unwrap()
             .is_some()
@@ -82,9 +89,9 @@ async fn account_revisions_survive_disconnect_and_are_isolated_per_user() {
     };
     let alice = unique("connection-state-alice");
     let bob = unique("connection-state-bob");
-    insert_user(&db.pool, &alice).await;
-    insert_user(&db.pool, &bob).await;
-    let user = user_id(&alice);
+    insert_user_by_id(&db.pool, &alice).await;
+    insert_user_by_id(&db.pool, &bob).await;
+    let user = UserId::new(&alice);
     let mut tx = db.pool.begin().await.unwrap();
     let mut row = accounts::get_locked_account(&mut tx, &user, "github")
         .await
@@ -99,7 +106,7 @@ async fn account_revisions_survive_disconnect_and_are_isolated_per_user() {
     let connected = accounts::list_accounts(&db.pool, &user).await.unwrap();
     assert!(connected[0].revision > initial);
     assert!(
-        accounts::list_accounts(&db.pool, &user_id(&bob))
+        accounts::list_accounts(&db.pool, &UserId::new(&bob))
             .await
             .unwrap()
             .is_empty()
@@ -128,8 +135,8 @@ async fn refresh_and_disconnect_serialize_on_the_account_generation() {
         return;
     };
     let alice = unique("connection-lock-alice");
-    insert_user(&db.pool, &alice).await;
-    let user = user_id(&alice);
+    insert_user_by_id(&db.pool, &alice).await;
+    let user = UserId::new(&alice);
     let mut first = db.pool.begin().await.unwrap();
     let mut row = accounts::get_locked_account(&mut first, &user, "atlassian")
         .await
@@ -168,17 +175,17 @@ async fn connector_login_ignores_analytics_end_but_rejects_revocation_and_expiry
     };
     let alice = unique("connector-session");
     let bob = unique("connector-other");
-    insert_user(&db.pool, &alice).await;
-    insert_user(&db.pool, &bob).await;
+    insert_user_by_id(&db.pool, &alice).await;
+    insert_user_by_id(&db.pool, &bob).await;
     sqlx::query("INSERT INTO user_sessions (session_id, user_id, ended_at, expires_at) VALUES ($1,$2,NOW(),NOW()+INTERVAL '1 hour')")
         .bind(&alice).bind(&alice).execute(&*db.pool).await.unwrap();
     assert!(
-        accounts::is_live_session(&db.pool, &user_id(&alice), &alice)
+        accounts::is_live_session(&db.pool, &UserId::new(&alice), &alice)
             .await
             .unwrap()
     );
     assert!(
-        !accounts::is_live_session(&db.pool, &user_id(&bob), &alice)
+        !accounts::is_live_session(&db.pool, &UserId::new(&bob), &alice)
             .await
             .unwrap()
     );
@@ -188,14 +195,14 @@ async fn connector_login_ignores_analytics_end_but_rejects_revocation_and_expiry
         .await
         .unwrap();
     assert!(
-        !accounts::is_live_session(&db.pool, &user_id(&alice), &alice)
+        !accounts::is_live_session(&db.pool, &UserId::new(&alice), &alice)
             .await
             .unwrap()
     );
     sqlx::query("UPDATE user_sessions SET revoked_at=NULL, expires_at=NOW()-INTERVAL '1 second' WHERE session_id=$1")
         .bind(&alice).execute(&*db.pool).await.unwrap();
     assert!(
-        !accounts::is_live_session(&db.pool, &user_id(&alice), &alice)
+        !accounts::is_live_session(&db.pool, &UserId::new(&alice), &alice)
             .await
             .unwrap()
     );
@@ -209,8 +216,8 @@ async fn configured_provider_ids_preserve_accounts_and_single_use_consent() {
         return;
     };
     let id = unique("generic-connector");
-    insert_user(&db.pool, &id).await;
-    let user = user_id(&id);
+    insert_user_by_id(&db.pool, &id).await;
+    let user = UserId::new(&id);
     let grant = EncryptedGrant {
         ciphertext: vec![7; 32],
         nonce: vec![1; 12],
@@ -275,14 +282,14 @@ async fn active_account_scope_uses_current_roles_and_rejects_inactive_accounts()
         "custom-role",
     ] {
         let id = unique("account-scope");
-        crate::fixtures::insert_user_with_roles(&db.pool, &id, &[role.into()]).await;
+        template_test_common::seed::insert_user_with_roles(&db.pool, &id, &[role.into()]).await;
         let expected = if ["admin", "platform_admin"].contains(&role) {
             AccessScope::Admin
         } else {
             AccessScope::User
         };
         assert_eq!(
-            account_scope(&db.pool, &user_id(&id)).await.unwrap(),
+            account_scope(&db.pool, &UserId::new(&id)).await.unwrap(),
             expected
         );
         sqlx::query("UPDATE users SET roles = ARRAY[]::TEXT[] WHERE id = $1")
@@ -291,7 +298,7 @@ async fn active_account_scope_uses_current_roles_and_rejects_inactive_accounts()
             .await
             .unwrap();
         assert_eq!(
-            account_scope(&db.pool, &user_id(&id)).await.unwrap(),
+            account_scope(&db.pool, &UserId::new(&id)).await.unwrap(),
             AccessScope::User
         );
         sqlx::query("UPDATE users SET status = 'inactive' WHERE id = $1")
@@ -300,12 +307,12 @@ async fn active_account_scope_uses_current_roles_and_rejects_inactive_accounts()
             .await
             .unwrap();
         assert_eq!(
-            account_scope(&db.pool, &user_id(&id)).await.unwrap(),
+            account_scope(&db.pool, &UserId::new(&id)).await.unwrap(),
             AccessScope::Unknown
         );
     }
     assert!(
-        account_scope(&db.pool, &user_id(&unique("missing")))
+        account_scope(&db.pool, &UserId::new(&unique("missing")))
             .await
             .is_err()
     );

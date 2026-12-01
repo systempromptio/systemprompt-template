@@ -7,8 +7,9 @@ use systemprompt_web_admin::repositories::bridge::{
     BridgeRepoError, issue_api_key, list_api_keys_for_user, revoke_api_key,
 };
 
-use crate::fixtures::{insert_user, unique, user_id};
+use systemprompt::identifiers::UserId;
 use template_test_common::TempDb;
+use template_test_common::seed::{insert_user_by_id, unique};
 
 #[tokio::test]
 async fn issue_api_key_returns_a_secret_that_extends_its_prefix() {
@@ -16,9 +17,9 @@ async fn issue_api_key_returns_a_secret_that_extends_its_prefix() {
         return;
     };
     let user = unique("u");
-    insert_user(&db.pool, &user).await;
+    insert_user_by_id(&db.pool, &user).await;
 
-    let issued = issue_api_key(&db.pool, &user_id(&user), "laptop", None)
+    let issued = issue_api_key(&db.pool, &UserId::new(&user), "laptop", None)
         .await
         .expect("issue key");
 
@@ -36,9 +37,9 @@ async fn issue_api_key_stores_only_a_hash_of_the_secret() {
         return;
     };
     let user = unique("u");
-    insert_user(&db.pool, &user).await;
+    insert_user_by_id(&db.pool, &user).await;
 
-    let issued = issue_api_key(&db.pool, &user_id(&user), "laptop", None)
+    let issued = issue_api_key(&db.pool, &UserId::new(&user), "laptop", None)
         .await
         .expect("issue key");
 
@@ -59,12 +60,12 @@ async fn issue_api_key_trims_the_name_and_rejects_a_blank_one() {
         return;
     };
     let user = unique("u");
-    insert_user(&db.pool, &user).await;
+    insert_user_by_id(&db.pool, &user).await;
 
-    let issued = issue_api_key(&db.pool, &user_id(&user), "  laptop  ", None)
+    let issued = issue_api_key(&db.pool, &UserId::new(&user), "  laptop  ", None)
         .await
         .expect("issue key");
-    let blank = issue_api_key(&db.pool, &user_id(&user), "   ", None).await;
+    let blank = issue_api_key(&db.pool, &UserId::new(&user), "   ", None).await;
 
     assert_eq!(issued.name, "laptop");
     assert!(matches!(blank, Err(BridgeRepoError::Validation(_))));
@@ -78,10 +79,10 @@ async fn issue_api_key_records_an_expiry_when_one_is_given() {
         return;
     };
     let user = unique("u");
-    insert_user(&db.pool, &user).await;
+    insert_user_by_id(&db.pool, &user).await;
     let expires = Utc::now() + Duration::days(30);
 
-    let issued = issue_api_key(&db.pool, &user_id(&user), "laptop", Some(expires))
+    let issued = issue_api_key(&db.pool, &UserId::new(&user), "laptop", Some(expires))
         .await
         .expect("issue key");
 
@@ -96,7 +97,7 @@ async fn issue_api_key_fails_for_a_user_who_does_not_exist() {
         return;
     };
 
-    let result = issue_api_key(&db.pool, &user_id(&unique("ghost")), "laptop", None).await;
+    let result = issue_api_key(&db.pool, &UserId::new(&unique("ghost")), "laptop", None).await;
 
     assert!(matches!(result, Err(BridgeRepoError::Database(_))));
 
@@ -109,12 +110,12 @@ async fn issued_keys_are_distinct_across_calls() {
         return;
     };
     let user = unique("u");
-    insert_user(&db.pool, &user).await;
+    insert_user_by_id(&db.pool, &user).await;
 
-    let first = issue_api_key(&db.pool, &user_id(&user), "one", None)
+    let first = issue_api_key(&db.pool, &UserId::new(&user), "one", None)
         .await
         .expect("issue first key");
-    let second = issue_api_key(&db.pool, &user_id(&user), "two", None)
+    let second = issue_api_key(&db.pool, &UserId::new(&user), "two", None)
         .await
         .expect("issue second key");
 
@@ -131,9 +132,9 @@ async fn list_api_keys_for_user_is_empty_before_any_are_issued() {
         return;
     };
     let user = unique("u");
-    insert_user(&db.pool, &user).await;
+    insert_user_by_id(&db.pool, &user).await;
 
-    let rows = list_api_keys_for_user(&db.pool, &user_id(&user))
+    let rows = list_api_keys_for_user(&db.pool, &UserId::new(&user))
         .await
         .expect("list keys");
 
@@ -149,16 +150,16 @@ async fn list_api_keys_for_user_is_scoped_to_that_user() {
     };
     let mine = unique("u");
     let theirs = unique("u");
-    insert_user(&db.pool, &mine).await;
-    insert_user(&db.pool, &theirs).await;
-    issue_api_key(&db.pool, &user_id(&theirs), "theirs", None)
+    insert_user_by_id(&db.pool, &mine).await;
+    insert_user_by_id(&db.pool, &theirs).await;
+    issue_api_key(&db.pool, &UserId::new(&theirs), "theirs", None)
         .await
         .expect("issue their key");
-    let own = issue_api_key(&db.pool, &user_id(&mine), "mine", None)
+    let own = issue_api_key(&db.pool, &UserId::new(&mine), "mine", None)
         .await
         .expect("issue my key");
 
-    let rows = list_api_keys_for_user(&db.pool, &user_id(&mine))
+    let rows = list_api_keys_for_user(&db.pool, &UserId::new(&mine))
         .await
         .expect("list keys");
 
@@ -176,21 +177,21 @@ async fn revoke_api_key_reports_whether_it_changed_anything() {
         return;
     };
     let user = unique("u");
-    insert_user(&db.pool, &user).await;
-    let issued = issue_api_key(&db.pool, &user_id(&user), "laptop", None)
+    insert_user_by_id(&db.pool, &user).await;
+    let issued = issue_api_key(&db.pool, &UserId::new(&user), "laptop", None)
         .await
         .expect("issue key");
 
-    let first = revoke_api_key(&db.pool, &user_id(&user), &issued.id)
+    let first = revoke_api_key(&db.pool, &UserId::new(&user), &issued.id)
         .await
         .expect("revoke");
-    let second = revoke_api_key(&db.pool, &user_id(&user), &issued.id)
+    let second = revoke_api_key(&db.pool, &UserId::new(&user), &issued.id)
         .await
         .expect("revoke again");
 
     assert!(first);
     assert!(!second, "an already-revoked key is not revoked twice");
-    let rows = list_api_keys_for_user(&db.pool, &user_id(&user))
+    let rows = list_api_keys_for_user(&db.pool, &UserId::new(&user))
         .await
         .expect("list keys");
     assert!(rows[0].revoked_at.is_some());
@@ -205,13 +206,13 @@ async fn revoke_api_key_will_not_revoke_someone_elses_key() {
     };
     let owner = unique("u");
     let stranger = unique("u");
-    insert_user(&db.pool, &owner).await;
-    insert_user(&db.pool, &stranger).await;
-    let issued = issue_api_key(&db.pool, &user_id(&owner), "laptop", None)
+    insert_user_by_id(&db.pool, &owner).await;
+    insert_user_by_id(&db.pool, &stranger).await;
+    let issued = issue_api_key(&db.pool, &UserId::new(&owner), "laptop", None)
         .await
         .expect("issue key");
 
-    let revoked = revoke_api_key(&db.pool, &user_id(&stranger), &issued.id)
+    let revoked = revoke_api_key(&db.pool, &UserId::new(&stranger), &issued.id)
         .await
         .expect("attempt revoke");
 

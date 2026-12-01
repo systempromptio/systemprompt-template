@@ -5,10 +5,12 @@ use systemprompt_web_admin::repositories::users::access_control::{
     filter_catalog_for_user, resolve_user_matrix,
 };
 
-use crate::fixtures::{AclRuleSpec, insert_acl_rule, insert_user, unclaimed_email, unique};
 use crate::users_access_matrix::one_skill;
 use template_test_common::TempDb;
 use template_test_common::env::EnvFixture;
+use template_test_common::seed::{
+    AclRuleSpec, insert_acl_rule, insert_user, unclaimed_email, unique,
+};
 
 #[tokio::test]
 async fn resolve_user_matrix_falls_back_to_the_default_for_an_unrecognised_entity_type() {

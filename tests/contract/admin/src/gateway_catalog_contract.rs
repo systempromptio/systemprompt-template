@@ -25,8 +25,8 @@ use systemprompt::identifiers::UserId;
 
 use crate::app::{App, Call};
 use crate::principal::Principal;
-use crate::{globals, principal, seed};
-use template_test_common::TempDb;
+use crate::{globals, principal};
+use template_test_common::{TempDb, seed};
 
 // The two routes `fixtures/profile.yaml` declares. `contract-claude` matches
 // the `claude-contract-model` that `seed::insert_request` writes.
@@ -64,7 +64,7 @@ async fn catalog_for(app: &App, user_id: &str) -> Vec<String> {
 async fn rule_for_user(pool: &PgPool, route_id: &str, user_id: &UserId, access: &str) {
     seed::insert_acl_rule(
         pool,
-        &seed::AclRule {
+        &seed::AclRuleSpec {
             entity_type: "gateway_route",
             entity_id: route_id,
             rule_type: "user",
@@ -269,12 +269,10 @@ async fn the_detector_records_a_request_that_should_have_been_denied() {
     seed::insert_request(
         &db.pool,
         &seed::RequestSpec {
-            id: request_id.clone(),
-            user_id: &user,
             session_id: Some(&session),
-            trace_id: None,
             context_id: Some(context.as_str()),
-            status: "completed",
+            model: "claude-contract-model",
+            ..seed::RequestSpec::completed(&request_id, &user)
         },
     )
     .await;
@@ -356,12 +354,10 @@ async fn the_detector_skips_requests_outside_the_window_and_off_the_catalog() {
     seed::insert_request(
         &db.pool,
         &seed::RequestSpec {
-            id: seed::unique("old-request"),
-            user_id: &user,
             session_id: Some(&session),
-            trace_id: None,
             context_id: Some(context.as_str()),
-            status: "completed",
+            model: "claude-contract-model",
+            ..seed::RequestSpec::completed(&seed::unique("old-request"), &user)
         },
     )
     .await;
@@ -441,12 +437,11 @@ async fn already_rejected_requests_are_not_swept_again() {
     seed::insert_request(
         &db.pool,
         &seed::RequestSpec {
-            id: seed::unique("rejected-request"),
-            user_id: &user,
             session_id: Some(&session),
-            trace_id: None,
             context_id: Some(context.as_str()),
             status: "rejected",
+            model: "claude-contract-model",
+            ..seed::RequestSpec::completed(&seed::unique("rejected-request"), &user)
         },
     )
     .await;

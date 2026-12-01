@@ -8,26 +8,22 @@
 //! credential exactly; the account rows are real, because the middleware reads
 //! roles from the database.
 
-use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 
 use axum::Router;
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
-use systemprompt::database::Database;
-use systemprompt::identifiers::{JwtToken, SessionId, UserId};
-use systemprompt::models::auth::{
-    DynRequestAuthenticator, JwtAudience, JwtUserContext, Permission, RequestAuthenticator,
-};
-use systemprompt::models::execution::context::{ContextExtractionError, RequestContext};
-use systemprompt::traits::AuthUser;
+use systemprompt::identifiers::UserId;
+use systemprompt::manifest::services::ServicesConfig;
+use systemprompt::models::auth::{JwtAudience, Permission};
 use systemprompt_web_admin as admin;
 use template_test_common::TempDb;
+use template_test_common::auth::{Grant, StubAuthenticator};
 use template_test_common::env::EnvFixture;
 use template_test_common::paths::repo_root;
 use tower::ServiceExt as _;
 
-use crate::fixtures::{AclRuleSpec, insert_acl_rule, insert_user_full, unique};
+use template_test_common::seed::{AclRuleSpec, insert_acl_rule, insert_user_full, unique};
 
 const ANONYMOUS: &str = "anonymous-session";
 const ANONYMOUS_ROW: &str = "user-typed-token-on-an-anonymous-row";
@@ -35,86 +31,20 @@ const EXPIRED: &str = "expired-session";
 const MEMBER: &str = "member-session";
 const ADMIN: &str = "admin-session";
 
-#[derive(Debug)]
-struct TokenTable(HashMap<&'static str, (JwtUserContext, AuthUser)>);
-
-fn refused(token: &JwtToken) -> ContextExtractionError {
-    ContextExtractionError::InvalidToken(format!("{} is expired or unknown", token.as_str()).into())
-}
-
-#[async_trait::async_trait]
-impl RequestAuthenticator for TokenTable {
-    async fn authenticate(
-        &self,
-        _headers: &axum::http::HeaderMap,
-        _audiences: &[JwtAudience],
-    ) -> Result<RequestContext, ContextExtractionError> {
-        Err(ContextExtractionError::MissingAuthHeader)
-    }
-
-    async fn decode_for_audiences(
-        &self,
-        token: &JwtToken,
-        _audiences: &[JwtAudience],
-    ) -> Result<(JwtUserContext, AuthUser), ContextExtractionError> {
-        self.0
-            .get(token.as_str())
-            .cloned()
-            .ok_or_else(|| refused(token))
-    }
-
-    async fn decode_for_gateway(
-        &self,
-        token: &JwtToken,
-    ) -> Result<(JwtUserContext, AuthUser), ContextExtractionError> {
-        Err(refused(token))
-    }
-
-    fn signed_purpose(&self, _token: &JwtToken) -> Option<String> {
-        None
-    }
-
-    async fn load_user(
-        &self,
-        _user_id: &UserId,
-        _route_context: &str,
-    ) -> Result<AuthUser, ContextExtractionError> {
-        Err(ContextExtractionError::MissingAuthHeader)
-    }
-}
-
-fn claims(
-    user_id: &UserId,
-    email: &str,
+fn grant<'a>(
+    user_id: &'a UserId,
+    email: &'a str,
     permission: Permission,
     roles: &[&str],
-) -> (JwtUserContext, AuthUser) {
-    let context = JwtUserContext {
-        user_id: user_id.clone(),
-        session_id: SessionId::new(uuid::Uuid::new_v4().to_string()),
-        role: permission,
-        scope: vec![permission],
-        user_type: permission.as_user_type(),
-        client_id: None,
-        act_chain: Vec::new(),
-        attributes: BTreeMap::new(),
-        jti: None,
-        exp: chrono::Utc::now().timestamp() + 3600,
-        purpose: None,
-        interaction: None,
-        browser_session: true,
-        ui_session: false,
-        auth_time: chrono::Utc::now().timestamp(),
-    };
-    let user = AuthUser {
-        id: user_id.clone(),
-        name: user_id.as_str().to_owned(),
-        email: email.to_owned(),
+) -> Grant<'a> {
+    Grant {
+        subject: user_id.as_str(),
+        email,
+        permission,
+        scopes: vec![permission],
+        audiences: JwtAudience::FIRST_PARTY.to_vec(),
         roles: roles.iter().map(|r| (*r).to_owned()).collect(),
-        is_active: true,
-        is_service_account: false,
-    };
-    (context, user)
+    }
 }
 
 async fn account(db: &TempDb, prefix: &str, roles: &[&str]) -> (UserId, String) {
@@ -129,35 +59,35 @@ async fn console(db: &TempDb) -> Router {
     let (anon, anon_email) = account(db, "fp-anon", &["anonymous"]).await;
     let (member, member_email) = account(db, "member", &["user"]).await;
     let (operator, operator_email) = account(db, "operator", &["admin", "user"]).await;
-    let table = TokenTable(HashMap::from([
-        (
-            ANONYMOUS,
-            claims(&anon, &anon_email, Permission::Anonymous, &["anonymous"]),
+    let stub = StubAuthenticator::default();
+    stub.insert(
+        ANONYMOUS,
+        &grant(&anon, &anon_email, Permission::Anonymous, &["anonymous"]),
+    );
+    stub.insert(
+        ANONYMOUS_ROW,
+        &grant(&anon, &anon_email, Permission::User, &["anonymous"]),
+    );
+    stub.insert(
+        MEMBER,
+        &grant(&member, &member_email, Permission::User, &["user"]),
+    );
+    stub.insert(
+        ADMIN,
+        &grant(
+            &operator,
+            &operator_email,
+            Permission::Admin,
+            &["admin", "user"],
         ),
-        (
-            ANONYMOUS_ROW,
-            claims(&anon, &anon_email, Permission::User, &["anonymous"]),
-        ),
-        (
-            MEMBER,
-            claims(&member, &member_email, Permission::User, &["user"]),
-        ),
-        (
-            ADMIN,
-            claims(
-                &operator,
-                &operator_email,
-                Permission::Admin,
-                &["admin", "user"],
-            ),
-        ),
-    ]));
-    let authenticator: DynRequestAuthenticator = Arc::new(table);
-    let fixture = EnvFixture::with_authenticator(&db.pool, authenticator);
-    let database = Arc::new(Database::from_pools(
-        Arc::clone(&db.pool),
-        Some(Arc::clone(&db.pool)),
-    ));
+    );
+    let fixture = EnvFixture::with_services_and_authenticator(
+        &db.pool,
+        ServicesConfig::default(),
+        &repo_root().join("services"),
+        Arc::new(stub),
+    );
+    let database = db.db_pool();
     let engine =
         admin::templates::AdminTemplateEngine::new(&repo_root().join("storage/files/admin"))
             .expect("build the admin template engine")

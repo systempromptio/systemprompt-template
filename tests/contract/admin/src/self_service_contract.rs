@@ -156,17 +156,13 @@ async fn deleting_an_account_removes_it_and_leaves_the_audit_trail() {
     let json: serde_json::Value = serde_json::from_str(&body).expect("json");
     let owner = json["user_id"].as_str().expect("user_id").to_owned();
 
-    let request_id = crate::seed::unique("self-service-audit");
+    let request_id = template_test_common::seed::unique("self-service-audit");
     let owner_id = systemprompt::identifiers::UserId::new(owner.clone());
-    crate::seed::insert_request(
+    template_test_common::seed::insert_request(
         &db.pool,
-        &crate::seed::RequestSpec {
-            id: request_id.clone(),
-            user_id: &owner_id,
-            session_id: None,
-            trace_id: None,
-            context_id: None,
-            status: "completed",
+        &template_test_common::seed::RequestSpec {
+            model: "claude-contract-model",
+            ..template_test_common::seed::RequestSpec::completed(&request_id, &owner_id)
         },
     )
     .await;

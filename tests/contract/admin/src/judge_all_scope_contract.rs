@@ -7,8 +7,8 @@ use chrono::{Duration, Utc};
 
 use crate::app::{App, Call};
 use crate::principal::Principal;
-use crate::{globals, principal, seed};
-use template_test_common::TempDb;
+use crate::{globals, principal};
+use template_test_common::{TempDb, seed};
 
 fn origin() -> String {
     let profile = template_test_common::env::fixture_profile();

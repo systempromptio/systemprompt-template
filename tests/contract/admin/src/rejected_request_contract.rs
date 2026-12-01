@@ -17,8 +17,8 @@ use systemprompt::identifiers::UserId;
 
 use crate::app::{ADMIN_API_PREFIX, App, Call};
 use crate::principal::Principal;
-use crate::{globals, principal, seed};
-use template_test_common::TempDb;
+use crate::{globals, principal};
+use template_test_common::{TempDb, seed};
 
 struct RejectedTrail {
     user_id: UserId,
@@ -51,12 +51,12 @@ async fn seed_rejected_trail(pool: &PgPool) -> RejectedTrail {
     seed::insert_request(
         pool,
         &seed::RequestSpec {
-            id: request_id.clone(),
-            user_id: &user_id,
             session_id: Some(&session_id),
             trace_id: Some(&trace_id),
             context_id: Some(&context_id),
             status: "rejected",
+            model: "claude-contract-model",
+            ..seed::RequestSpec::completed(&request_id, &user_id)
         },
     )
     .await;
@@ -64,13 +64,11 @@ async fn seed_rejected_trail(pool: &PgPool) -> RejectedTrail {
     seed::insert_decision(
         pool,
         &seed::DecisionSpec {
-            id: seed::unique("rejected-decision"),
-            user_id: &user_id,
-            session_id: &session_id,
             context_id: &context_id,
             decision: "deny",
             policy: "blocklist",
             tool_name: "Bash",
+            ..seed::DecisionSpec::allow(&seed::unique("rejected-decision"), &user_id, &session_id)
         },
     )
     .await;

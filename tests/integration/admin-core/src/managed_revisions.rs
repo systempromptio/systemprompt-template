@@ -1,25 +1,14 @@
 //! Immutable revision storage preserves binary files and rejects cross-owner
 //! links.
 
-use crate::fixtures::{insert_user, unclaimed_email, unique};
 use std::collections::BTreeMap;
-use std::sync::Arc;
-use systemprompt::database::{Database, DbPool};
 use systemprompt::identifiers::{ConsumerInstallationId, SessionId, UserId};
 use systemprompt::marketplace::managed::{
     AssetDigest, AssetFile, ClientEvidence, ComparisonEvidence, ManagedError, ManagedRepository,
     NewResource, NewRevision, ResourceKind, RevisionFiles, SnapshotProvenance, SourceSpec,
 };
 use template_test_common::TempDb;
-
-// Why: the managed repository opens its handles from a `DbPool`, so each test
-// wraps its throwaway pool in one.
-fn db_pool(db: &TempDb) -> DbPool {
-    Arc::new(Database::from_pools(
-        Arc::clone(&db.pool),
-        Some(Arc::clone(&db.pool)),
-    ))
-}
+use template_test_common::seed::{insert_user, unclaimed_email, unique};
 
 pub(crate) async fn revision_input(
     repo: &ManagedRepository,
@@ -96,7 +85,7 @@ async fn revision_round_trip_is_immutable_idempotent_and_owner_scoped() {
         &unclaimed_email("revision-bob"),
     )
     .await;
-    let repo = ManagedRepository::new(&db_pool(&db));
+    let repo = ManagedRepository::new(&db.db_pool());
     let input = revision_input(&repo, &alice, &unique("managed_skill")).await;
     let id = repo
         .create_revision(&alice, &input)
@@ -180,7 +169,7 @@ async fn resources_isolate_source_keys_and_reject_foreign_parents() {
         &unclaimed_email("source-bob"),
     )
     .await;
-    let repo = ManagedRepository::new(&db_pool(&db));
+    let repo = ManagedRepository::new(&db.db_pool());
     let key = unique("source_skill");
     let input = revision_input(&repo, &alice, &key).await;
     let id = repo
@@ -225,7 +214,7 @@ async fn importing_the_current_baseline_is_repeatable_and_preserves_source_bytes
         &unclaimed_email("baseline-owner"),
     )
     .await;
-    let repo = ManagedRepository::new(&db_pool(&db));
+    let repo = ManagedRepository::new(&db.db_pool());
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../services");
     let ids = [
         "admin_ai_usage",
@@ -293,7 +282,7 @@ async fn text_candidates_inherit_assets_and_comparisons_reject_foreign_resources
         &unclaimed_email("candidate-owner"),
     )
     .await;
-    let repo = ManagedRepository::new(&db_pool(&db));
+    let repo = ManagedRepository::new(&db.db_pool());
     let input = revision_input(&repo, &owner, &unique("candidate_skill")).await;
     let baseline = repo
         .create_revision(&owner, &input)
@@ -371,7 +360,7 @@ async fn bundle_resolves_the_exact_owned_dependency_closure() {
         &unclaimed_email("bundle-foreign"),
     )
     .await;
-    let repo = ManagedRepository::new(&db_pool(&db));
+    let repo = ManagedRepository::new(&db.db_pool());
     let mut supporting = revision_input(&repo, &owner, &unique("bundle_reference")).await;
     supporting
         .files
@@ -430,7 +419,7 @@ async fn reviewed_publications_are_idempotent_fenced_and_generation_pinned() {
         &unclaimed_email("publication-owner"),
     )
     .await;
-    let repo = ManagedRepository::new(&db_pool(&db));
+    let repo = ManagedRepository::new(&db.db_pool());
     let key = unique("published_skill");
     let input = revision_input(&repo, &owner, &key).await;
     let baseline = repo.create_revision(&owner, &input).await.unwrap();
@@ -627,7 +616,7 @@ async fn publication_races_corruption_receipts_and_rollback_fail_closed() {
         &unclaimed_email("lifecycle-owner"),
     )
     .await;
-    let repo = ManagedRepository::new(&db_pool(&db));
+    let repo = ManagedRepository::new(&db.db_pool());
     let input = revision_input(&repo, &owner, &unique("lifecycle-skill")).await;
     let baseline = repo
         .create_revision(&owner, &input)

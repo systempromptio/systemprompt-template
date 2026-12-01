@@ -6,8 +6,10 @@ use systemprompt::identifiers::SessionId;
 use systemprompt_web_admin::repositories::dashboard::commits::{NewUserCommit, insert_user_commit};
 use systemprompt_web_admin::repositories::dashboard::usage_rollups;
 
-use crate::fixtures::{RequestSpec, insert_request, insert_user, unclaimed_email, unique};
 use template_test_common::TempDb;
+use template_test_common::seed::{
+    RequestSpec, insert_request, insert_user, unclaimed_email, unique,
+};
 
 #[tokio::test]
 async fn insert_user_commit_dedupes_on_user_cwd_and_hash() {

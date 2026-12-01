@@ -5,8 +5,8 @@ use systemprompt_web_admin::repositories::config::acl_detect::{
     GatewayAclDecision, insert_gateway_acl_decision, list_recent_unrejected_requests,
 };
 
-use crate::fixtures::{RequestSeed, at, insert_request, insert_user, unique};
 use template_test_common::TempDb;
+use template_test_common::seed::{RequestSpec, at, insert_request, insert_user_by_id, unique};
 
 fn decision_json() -> serde_json::Value {
     serde_json::json!([{ "rule": "gateway_route", "access": "deny" }])
@@ -18,9 +18,16 @@ async fn list_recent_unrejected_requests_includes_a_fresh_completed_request() {
         return;
     };
     let user = unique("u");
-    insert_user(&db.pool, &user).await;
+    let user_id = insert_user_by_id(&db.pool, &user).await;
     let id = unique("req");
-    insert_request(&db.pool, &RequestSeed::new(&id, &user, chrono::Utc::now())).await;
+    insert_request(
+        &db.pool,
+        &RequestSpec {
+            model: "claude-sonnet-4-5-20250929",
+            ..RequestSpec::completed(&id, &user_id)
+        },
+    )
+    .await;
 
     let rows = list_recent_unrejected_requests(&db.pool, 60)
         .await
@@ -42,22 +49,20 @@ async fn list_recent_unrejected_requests_omits_rejected_requests() {
     let Some(db) = TempDb::create().await else {
         return;
     };
-    let user = unique("u");
-    insert_user(&db.pool, &user).await;
+    let user = insert_user_by_id(&db.pool, &unique("u")).await;
 
     let rejected = unique("req-rej");
-    let mut seed = RequestSeed::new(&rejected, &user, chrono::Utc::now());
-    seed.status = "rejected";
-    seed.provider = None;
-    seed.model = None;
-    insert_request(&db.pool, &seed).await;
-
-    let completed = unique("req-ok");
     insert_request(
         &db.pool,
-        &RequestSeed::new(&completed, &user, chrono::Utc::now()),
+        &RequestSpec {
+            status: "rejected",
+            ..RequestSpec::completed(&rejected, &user)
+        },
     )
     .await;
+
+    let completed = unique("req-ok");
+    insert_request(&db.pool, &RequestSpec::completed(&completed, &user)).await;
 
     let rows = list_recent_unrejected_requests(&db.pool, 60)
         .await
@@ -74,10 +79,16 @@ async fn list_recent_unrejected_requests_omits_rows_outside_the_window() {
     let Some(db) = TempDb::create().await else {
         return;
     };
-    let user = unique("u");
-    insert_user(&db.pool, &user).await;
+    let user = insert_user_by_id(&db.pool, &unique("u")).await;
     let id = unique("req-old");
-    insert_request(&db.pool, &RequestSeed::new(&id, &user, at(2001, 3, 2, 9))).await;
+    insert_request(
+        &db.pool,
+        &RequestSpec {
+            created_at: at(2001, 3, 2, 9),
+            ..RequestSpec::completed(&id, &user)
+        },
+    )
+    .await;
 
     let rows = list_recent_unrejected_requests(&db.pool, 5)
         .await
@@ -97,7 +108,7 @@ async fn insert_gateway_acl_decision_writes_one_auditable_row() {
         return;
     };
     let user = unique("u");
-    insert_user(&db.pool, &user).await;
+    insert_user_by_id(&db.pool, &user).await;
     let decision_id = unique("dec");
     let rules = decision_json();
 
@@ -144,7 +155,7 @@ async fn insert_gateway_acl_decision_rejects_a_duplicate_id() {
         return;
     };
     let user = unique("u");
-    insert_user(&db.pool, &user).await;
+    insert_user_by_id(&db.pool, &user).await;
     let decision_id = unique("dec");
     let rules = decision_json();
     let decision = || GatewayAclDecision {

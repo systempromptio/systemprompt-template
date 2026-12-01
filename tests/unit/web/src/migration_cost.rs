@@ -22,7 +22,7 @@ use std::path::{Path, PathBuf};
 
 use systemprompt::database::{HOT_TABLES, audit_one};
 
-use crate::support::repo_root;
+use template_test_common::repo_root;
 
 // Tables that grow with traffic on this instance and that core's list does
 // not name: the two this repo owns (`plugin_usage_events`,

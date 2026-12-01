@@ -219,6 +219,7 @@ async fn provision_one(
         permission: Permission::User,
         scopes: vec![Permission::User],
         audiences: vec![JwtAudience::Api],
+        roles: vec!["user".to_owned()],
     });
 
     (token, user_id)
