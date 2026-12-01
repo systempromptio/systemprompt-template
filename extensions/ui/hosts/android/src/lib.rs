@@ -1,45 +1,88 @@
-//! The Android host: the phone shell behind Rune's Android entry, in the
-//! one shared library the app loads. `io.systemprompt.mobile.MainActivity`
-//! (over `dev.rune.RuneActivity`) loads it; `android_main!` hands it the
-//! run each time the activity makes its view. The library also carries the
-//! binding library (`systemprompt-mobile-app`), so the Kotlin the activity
-//! calls and the shell share one copy of the shared state.
+//! The Android host: the phone shell (`systemprompt-ui-phone`) behind Rune's
+//! Android entry, in the one shared library the app loads.
+//! `io.systemprompt.mobile.MainActivity` (over `dev.rune.RuneActivity`) loads
+//! it; `android_main!` hands it the run each time the activity makes its view.
+//! The library also carries the binding library (`systemprompt-mobile-app`),
+//! so the Kotlin the activity calls and the shell share one `App`.
+//!
+//! The shell's spec is mounted as it is, with three seams: its setup also
+//! keeps the waker and the device's reduce-motion setting, its poll first
+//! takes what the device sent (`live`, `device`) and then runs the shell's
+//! own, and its view reports the surface's size to the state, since Rune hands
+//! the Android surface to the runtime and not to the app. The safe area and the
+//! keyboard inset need no seam: Rune's Android platform sets both on the
+//! runtime, and the shell reads them from `Cx`.
 
-pub mod approvals_feed;
-pub mod chat_feed;
-pub mod feed;
-pub mod gate_feed;
+pub mod device;
 pub mod gpu;
-pub mod inbox_feed;
+pub mod live;
 pub mod motion;
-pub mod runs_feed;
-pub mod schedules_feed;
 
-use systemprompt_ui_views::components::theme::rune::{self, App, AppSpec, Cx, El};
-use systemprompt_ui_views::components::theme::{Embedded, UiTheme, install};
-use systemprompt_ui_views::phone::{self, PhoneShell};
+use std::sync::OnceLock;
+
+use systemprompt_ui_components::theme::rune::{self, App, Cx, El, Tx, Waker};
+use systemprompt_ui_phone::PhoneState;
 
 pub const TITLE: &str = "Enterprise Demo";
-pub const SIZE: (f32, f32) = (360.0, 800.0);
 
-fn view(shell: &PhoneShell, cx: &mut Cx<PhoneShell>) -> El {
-    motion::follow_host(cx, shell.reduced_motion);
-    phone::view(shell, cx)
+// Why: the shell spec's own setup and poll, which the host's run inside.
+#[derive(Clone, Copy)]
+struct Shell {
+    setup: Option<fn(&mut PhoneState, Waker)>,
+    poll: Option<fn(&mut PhoneState, f64, &mut Tx) -> bool>,
+}
+
+static SHELL: OnceLock<Shell> = OnceLock::new();
+
+fn setup(state: &mut PhoneState, waker: Waker) {
+    live::keep_waker(waker.clone());
+    state.set_reduced_motion(motion::reported() == Some(true));
+    if let Some(shell_setup) = SHELL.get().and_then(|shell| shell.setup) {
+        shell_setup(state, waker);
+    }
+}
+
+// Why: the device's events land before the shell's poll, so a scanned code
+// or a route is in the state the shell's intents and snapshots then meet.
+fn poll(state: &mut PhoneState, seconds: f64, tx: &mut Tx) -> bool {
+    let attached = live::attach(state, tx);
+    let received = live::receive(state);
+    device::flush(tx);
+    let shell = SHELL
+        .get()
+        .and_then(|shell| shell.poll)
+        .is_some_and(|shell_poll| shell_poll(state, seconds, tx));
+    shell || attached || received
+}
+
+fn view(state: &PhoneState, cx: &mut Cx<PhoneState>) -> El {
+    systemprompt_ui_phone::view::view(state, cx).on_layout(|s: &mut PhoneState, rect: [f32; 4]| {
+        let size = (rect[2], rect[3]);
+        if size.0 > 0.0 && size.1 > 0.0 && s.viewport != size {
+            s.set_viewport(size);
+        }
+    })
 }
 
 pub fn start() {
     gpu::apply();
-    let theme = UiTheme::embedded(Embedded::Systemprompt);
-    install(theme);
-    let app = App::new(AppSpec::<PhoneShell> {
-        fonts: theme.fonts(),
-        families: theme.families(),
-        on_key: Some(phone::on_key),
-        poll: Some(feed::perform),
-        ..AppSpec::new(TITLE, SIZE, PhoneShell::default, view)
-    });
-    motion::Live::install(app.handle());
-    feed::start(&app.handle());
+    let mut spec = systemprompt_ui_phone::spec();
+    if SHELL
+        .set(Shell {
+            setup: spec.setup,
+            poll: spec.poll,
+        })
+        .is_err()
+    {
+        eprintln!("systemprompt-ui: the activity made its view again; the shell's spec is kept");
+    }
+    spec.title = TITLE;
+    spec.setup = Some(setup);
+    spec.poll = Some(poll);
+    spec.view = view;
+    let app = App::new(spec);
+    let handle = app.handle();
+    motion::Live::install(handle);
     app.run();
 }
 
