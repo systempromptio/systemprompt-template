@@ -70,7 +70,7 @@ pub struct History {
 }
 
 impl History {
-    pub const fn new(session: SessionId, start: i64) -> Self {
+    pub fn new(session: SessionId, start: i64) -> Self {
         Self {
             session,
             at: start,

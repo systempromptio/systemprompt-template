@@ -14,7 +14,7 @@ use crate::empty_state::EmptyState;
 use crate::size_class::SizeClass;
 use crate::theme::Tokens;
 use crate::theme::rune::{El, TextStyle, col, row, text};
-use crate::theme::rune_kit::ScrollBarStyle;
+use crate::theme::rune_kit::{ScrollBar, ScrollBarStyle};
 use crate::typography::TextRole;
 
 // Why: OpenType tabular figures, so a column of figures lines up digit by
