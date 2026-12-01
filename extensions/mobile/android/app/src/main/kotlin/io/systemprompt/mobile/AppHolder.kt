@@ -1,6 +1,7 @@
 package io.systemprompt.mobile
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.RestrictionsManager
 import android.net.Uri
@@ -166,12 +167,17 @@ class AppHolder(private val context: Context) {
         this.activity = WeakReference(activity)
     }
 
-    // Why: the shared library calls this on a runtime worker thread; the sheet opens on the main thread.
+    // Why: the shared library calls this on a runtime worker thread; the sheet opens on the main thread. A
+    // device with no browser at all has nothing to open the address in, which is logged rather than a crash.
     private val browser = object : BrowserLauncher {
         override fun open(url: String) {
             main.post {
                 val host = activity.get() ?: return@post
-                CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(host, Uri.parse(url))
+                try {
+                    CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(host, Uri.parse(url))
+                } catch (error: ActivityNotFoundException) {
+                    Log.w(TAG, "no app opens the address: $error")
+                }
             }
         }
     }

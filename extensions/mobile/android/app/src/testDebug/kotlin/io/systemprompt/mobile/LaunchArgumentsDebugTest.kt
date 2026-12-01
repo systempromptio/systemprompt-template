@@ -47,6 +47,14 @@ class LaunchArgumentsDebugTest {
     }
 
     @Test
+    fun theDebugBuildStartsSignedOutOnlyWhenAskedWithTrue() {
+        val asked = mapOf(LaunchArguments.SIGNED_OUT to "true")
+        assertEquals(LaunchArguments(signedOut = true), readLaunchArguments { asked[it] })
+        val other = mapOf(LaunchArguments.SIGNED_OUT to "yes")
+        assertNull(readLaunchArguments { other[it] })
+    }
+
+    @Test
     fun anIntentWithoutTheArgumentsIsAnOrdinaryLaunch() {
         assertNull(readLaunchArguments { null })
     }

@@ -10,7 +10,9 @@ import uniffi.systemprompt_mobile.SignInPath
 
 /**
  * What a test or the screenshot tour starts the app with, so it signs in without typing: the instance, a
- * pairing code, a managed lock, a reported version, and whether the first manifest key is trusted unasked.
+ * pairing code, a managed lock, a reported version, whether the first manifest key is trusted unasked, and
+ * whether the app starts signed out, forgetting the last instance so nothing is restored. The rest of the
+ * app's state (the sealed credential, the kept preferences) goes only with its data: `pm clear`.
  * Only the debug build reads them (src/debug's [readLaunchArguments]); the release build's reader returns
  * null whatever the intent holds.
  */
@@ -20,7 +22,8 @@ data class LaunchArguments(
     val lockedInstance: String? = null,
     val appVersion: String? = null,
     val pairing: Boolean = false,
-    val trustFirstKey: Boolean = false
+    val trustFirstKey: Boolean = false,
+    val signedOut: Boolean = false
 ) {
     /** The debug lock: [lockedInstance] as the default instance, with no other instance allowed. */
     fun managed(): ManagedConfig? = lockedInstance?.let {
@@ -35,6 +38,7 @@ data class LaunchArguments(
         const val PATH = "debug.path"
         const val PATH_PAIRING = "pairing"
         const val TRUST_FIRST_KEY = "debug.trust_first_key"
+        const val SIGNED_OUT = "debug.signed_out"
 
         /** The arguments [extra] holds, or null when it holds none. */
         fun parse(extra: (String) -> String?): LaunchArguments? {
@@ -44,7 +48,8 @@ data class LaunchArguments(
                 lockedInstance = extra(LOCKED_INSTANCE),
                 appVersion = extra(APP_VERSION),
                 pairing = extra(PATH) == PATH_PAIRING,
-                trustFirstKey = extra(TRUST_FIRST_KEY) == "true"
+                trustFirstKey = extra(TRUST_FIRST_KEY) == "true",
+                signedOut = extra(SIGNED_OUT) == "true"
             )
             return arguments.takeIf { it != LaunchArguments() }
         }
