@@ -19,20 +19,19 @@ use systemprompt_engine::store::{
     AssistantMessage, Change, IdClock, MessageId, Part, PartBody, Session, SessionId, UserMessage,
 };
 use systemprompt_harness::client::screen::destinations::DestinationsModel;
-use systemprompt_ui_tour::cell::{self, Cell, Motion, SizeClass};
-use systemprompt_ui_tour::{capture, native};
+use systemprompt_ui_tour::cell::{Cell, Motion, SizeClass};
 use systemprompt_ui_views::components::theme::Embedded;
 use systemprompt_ui_views::composer::ComposerIntent;
 use systemprompt_ui_views::frame::FrameIntent;
 
 use super::effect::{Listed, Loaded};
-use super::prefs::FIRST_SIZE;
 use super::tour_pages::{
     brain_off, brain_page, drive_page, governance_alone, governance_page, menu_bar,
     notifications_page, settings_page,
 };
-use super::{Event, LiveApp, Start, intents, view};
+use super::{Event, LiveApp, Start, intents};
 
+pub use super::tour_hold::{hold, hold_scenes};
 use super::tour_reading::NOT_SIGNED_IN;
 pub use super::tour_reading::observe;
 
@@ -268,29 +267,4 @@ pub fn cells(brand: Embedded) -> Vec<Cell> {
             })
         })
         .collect()
-}
-
-// Why: Every scene in every cell held to the native bar; what breaks it, named
-// by scene and cell. Empty when everything holds.
-#[must_use]
-pub fn hold(observed: &Observed, brand: Embedded) -> Vec<String> {
-    let mut broken = Vec::new();
-    for scene in SCENES.iter().chain(super::tour_states::SCENES) {
-        for at in cells(brand) {
-            let app = match (scene.build)(observed) {
-                Ok(app) => app,
-                Err(cause) => {
-                    broken.push(format!("{}: {cause}", scene.name));
-                    break;
-                },
-            };
-            let viewport = cell::viewport(at.size, FIRST_SIZE);
-            let mut rt = capture::start(app, view::view, at, viewport);
-            let got = capture::capture(&mut rt, viewport, Vec::new());
-            if let Err(cause) = native::check(&got) {
-                broken.push(format!("{} ({}): {cause}", scene.name, at.describe()));
-            }
-        }
-    }
-    broken
 }

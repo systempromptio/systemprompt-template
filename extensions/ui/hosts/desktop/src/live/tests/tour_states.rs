@@ -5,25 +5,22 @@
 //! document), a destination the instance does not admit stops its state,
 //! and every state keeps the native rules in the brand's cells.
 
-use systemprompt_device::accounts::AccountsSnapshot;
 use systemprompt_device::view::AccountStatus;
 use systemprompt_engine::run::ModelSpec;
 use systemprompt_engine::store::{DiffSummary, JsonMap, ProjectId, Session};
 use systemprompt_harness::client::screen::destinations::DestinationsModel;
 use systemprompt_harness::client::screen::governance::Ruling;
-use systemprompt_ui_tour::{capture, cell, native};
 use systemprompt_ui_views::components::theme::Embedded;
 use systemprompt_ui_views::drive::DriveRead;
 use systemprompt_ui_views::frame::work::WorkSubject;
 use systemprompt_ui_views::transcript::RowRef;
 
-use super::super::effect::Listed;
-use super::super::prefs::FIRST_SIZE;
-use super::super::tour::{Observed, cells};
+use super::super::LiveApp;
 use super::super::destinations::notice_rows::{Lead, lead};
 use super::super::destinations::{governance, unread_count};
+use super::super::effect::Listed;
+use super::super::tour::{Observed, hold_scenes};
 use super::super::tour_states::{DOCUMENT, PROPOSAL, SCENES};
-use super::super::{LiveApp, view};
 use super::{account, session};
 
 const ADMITTED: [&str; 4] = ["notifications", "brain", "governance", "drive"];
@@ -137,7 +134,11 @@ fn governance_reads_a_denial_and_opens_one_decision() {
         .map(|r| r.decisions.clone())
         .unwrap_or_default();
     assert_eq!(decisions.len(), 2);
-    assert!(decisions.iter().any(|d| matches!(d.ruling, Ruling::Deny { .. })));
+    assert!(
+        decisions
+            .iter()
+            .any(|d| matches!(d.ruling, Ruling::Deny { .. }))
+    );
     let open = scene("governance decision");
     assert!(matches!(
         open.work.pane.current(),
@@ -163,19 +164,7 @@ fn a_destination_the_instance_does_not_admit_stops_its_state() {
 
 #[test]
 fn every_destination_state_keeps_the_native_rules() {
-    let observed = reading(&ADMITTED);
-    let mut broken = Vec::new();
-    for found in SCENES {
-        for at in cells(Embedded::Systemprompt) {
-            let app = (found.build)(&observed).unwrap_or_else(|c| panic!("{}: {c}", found.name));
-            let viewport = cell::viewport(at.size, FIRST_SIZE);
-            let mut rt = capture::start(app, view::view, at, viewport);
-            let got = capture::capture(&mut rt, viewport, Vec::new());
-            if let Err(cause) = native::check(&got) {
-                broken.push(format!("{} ({}): {cause}", found.name, at.describe()));
-            }
-        }
-    }
+    let broken = hold_scenes(&reading(&ADMITTED), Embedded::Systemprompt, SCENES);
     assert!(broken.is_empty(), "{}", broken.join("\n"));
 }
 
@@ -184,13 +173,25 @@ fn the_inbox_reads_unread_then_read_then_empty() {
     let unread = scene("inbox unread");
     assert_eq!(unread.notices.unread(), 2);
     assert_eq!(unread_count(&unread), 2);
-    assert_eq!(unread.notices.inbox.as_ref().map(|i| i.items().len()), Some(2));
+    assert_eq!(
+        unread.notices.inbox.as_ref().map(|i| i.items().len()),
+        Some(2)
+    );
     let read = scene("inbox read");
     assert_eq!(unread_count(&read), 0);
-    assert_eq!(read.notices.inbox.as_ref().map(|i| i.items().len()), Some(2));
+    assert_eq!(
+        read.notices.inbox.as_ref().map(|i| i.items().len()),
+        Some(2)
+    );
     let empty = scene("inbox empty");
     assert_eq!(unread_count(&empty), 0);
-    assert!(empty.notices.inbox.as_ref().is_some_and(|i| i.items().is_empty()));
+    assert!(
+        empty
+            .notices
+            .inbox
+            .as_ref()
+            .is_some_and(|i| i.items().is_empty())
+    );
 }
 
 // Why: an approval notice about a decision governance holds opens that

@@ -17,7 +17,7 @@ use super::super::LiveApp;
 use super::super::destinations::brain;
 use super::super::effect::Listed;
 use super::super::tests::{account, session};
-use super::{Observed, SCENES, cells, hold};
+use super::{Observed, SCENES, cells, hold_scenes};
 
 fn row(n: u64) -> Session {
     Session {
@@ -162,6 +162,6 @@ fn the_cells_are_the_brands_regular_window_in_both_schemes_and_motions() {
 
 #[test]
 fn every_scene_keeps_the_native_rules() {
-    let broken = hold(&signed_in(), Embedded::Systemprompt);
+    let broken = hold_scenes(&signed_in(), Embedded::Systemprompt, SCENES);
     assert!(broken.is_empty(), "{}", broken.join("\n"));
 }
