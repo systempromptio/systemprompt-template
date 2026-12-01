@@ -31,6 +31,18 @@
 			</array>
 		</dict>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>The camera reads the pairing code your instance shows, so you can sign in without typing it.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>The microphone hears what you dictate into a message.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Speech recognition turns what you dictate into the text of a message.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
+	<key>UIStatusBarHidden</key>
+	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

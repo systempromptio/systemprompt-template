@@ -19,6 +19,7 @@ final class RuneViewController: UIViewController {
     let surface = RuneSurface()
     private(set) var host: RuneHost?
     private(set) lazy var accessibility = RuneAccessibility(controller: self)
+    private(set) lazy var platform = RunePlatform(controller: self)
     private var link: CADisplayLink?
     private var wakeTimer: Timer?
     var inBackground = false
@@ -31,6 +32,10 @@ final class RuneViewController: UIViewController {
     var awakeUntil: CFTimeInterval = 0
     private(set) var lastFrame = SpFrame()
 
+    override var prefersStatusBarHidden: Bool { false }
+
+    /// Follows the window's appearance, which RunePlatform sets to the theme
+    /// the phone draws in.
     override var preferredStatusBarStyle: UIStatusBarStyle {
         traitCollection.userInterfaceStyle == .dark ? .lightContent : .darkContent
     }
@@ -126,8 +131,8 @@ final class RuneViewController: UIViewController {
         step()
     }
 
-    /// One frame, then what it says: focus, haptics, URLs, accessibility, and
-    /// whether the link can sleep.
+    /// One frame, then what it says: focus, haptics, URLs and the device
+    /// requests (RunePlatform), accessibility, and whether the link can sleep.
     func step() {
         guard let host else { return }
         let frame = host.frame()
@@ -139,11 +144,7 @@ final class RuneViewController: UIViewController {
         for code in host.takeHaptics() {
             RuneHaptics.play(code, in: surface)
         }
-        for url in host.takeURLs() {
-            if let url = URL(string: url) {
-                UIApplication.shared.open(url)
-            }
-        }
+        platform.serve(urls: host.takeURLs())
         let settled = wasAnimating && !frame.animating
         wasAnimating = frame.animating
         // A frame drawn because the runtime woke (data from the instance, not
