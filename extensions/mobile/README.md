@@ -1,8 +1,8 @@
 # extensions/mobile
 
 The phone app: one Android app (`io.systemprompt.mobile`) whose screens are
-drawn by Rune from the shared views, and an iOS project that has never been
-built. This is the `mobile` flavour (`flavours/mobile/`). The app is a client
+drawn by Rune from the shared phone shell, and an iOS project that has never
+been built. This is the `mobile` flavour (`flavours/mobile/`). The app is a client
 of an instance: it runs nothing locally, and all behaviour (sign-in, sync,
 typed calls, event streams, a state machine per feature) is core's
 `systemprompt-mobile` crate.
@@ -13,9 +13,15 @@ typed calls, event streams, a state machine per feature) is core's
 activity, `MobileApplication` loads the native library once, and the
 activity hands the platform services (Keystore, camera scan, dictation, push,
 pickers) to Rust. The Rust side is `extensions/ui/hosts/android`
-(`systemprompt-ui-android`): the phone shell of `ui-views` behind Rune's
-Android entry, with `core/` (the binding crate, `systemprompt-mobile-app`)
-linked in. Its README is the host's contract.
+(`systemprompt-ui-android`): the phone shell behind Rune's Android entry,
+with `core/` (the binding crate, `systemprompt-mobile-app`) linked in. Its
+README is the host's contract.
+
+There is one phone shell, `extensions/ui/crates/ui-phone`, drawn by both the
+Android host and the iOS host (`extensions/ui/hosts/ios`). The Android host
+is moving onto it from the older shell in `extensions/ui/crates/ui-views/src/phone`
+in the current series of changes; until that move is built and run on a
+device, the Android app on `ui-phone` is the target, not a validated state.
 
 The APK carries **one native library**, `libsystemprompt_ui_android.so`. It
 holds the shell, the views and the whole UniFFI surface, with every feature
@@ -25,10 +31,10 @@ calls is generated from that library by `core/`'s own `uniffi-bindgen`.
 Rune's Kotlin activity from the UI workspace's pin, all under its `build/`
 and never tracked (`scripts/mobile/bindings-drift.sh` holds that).
 
-The Compose feature modules and `android/design` are still in the tree,
-frozen and outside the Gradle build (`settings.gradle.kts` includes `:app`
-and `:bindings` only). Each is deleted in the commit that lands its Rune
-replacement. They are not the app and get no fixes.
+There is no Compose in the app: the Compose screens, `android/design` and
+the `android/feature` modules are deleted. The Gradle build is `:app` and
+`:bindings` only. The native step builds `arm64-v8a` and `x86_64`;
+`armeabi-v7a` is dropped because Rune at its pin does not build it.
 
 ## Building
 
@@ -79,8 +85,8 @@ when another device is attached) and forwards ports 8760 to 8769, so
   `crates/tests/mobile-feature-tests/scenarios`, run through
   `systemprompt-mobile` against the scripted instance; `shared/scenarios/README.md`
   indexes them.
-- **The device**: the tour (`scripts/mobile/tour/*.json`, driven by
-  `tour/drive.py`) reaches each state of `shared/screens.yaml` and finds
+- **The device**: the capture tour, `scripts/mobile/tour` (`*.json` per
+  area, driven by `drive.py`), reaches each state of `shared/screens.yaml` and finds
   everything by accessible label, in light and dark.
 - **The navigation table**: `scripts/mobile/parity.py` holds the shell's
   destination registry and the tour's states to `shared/screens.yaml`.
@@ -94,7 +100,7 @@ instance has no ceremony for it) and a second brand.
 
 ```
 extensions/mobile/
-  android/          the Gradle project: app (the Rune host's Kotlin), bindings (build output); frozen Compose modules until deleted
+  android/          the Gradle project: app (the Rune host's Kotlin), bindings (build output)
   core/             the binding crate: its own cargo workspace and Cargo.lock, linked by the Rune host
   ios/              an Xcode project written without Xcode; never opened or built
   shared/
