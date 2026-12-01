@@ -1,13 +1,14 @@
 //! A block of code: a language label, a copy button, and the code in syntax
-//! colours that scrolls sideways rather than wrapping. Composed from Rune
+//! colours, wrapped to the block or, unwrapped, scrolling sideways under an
+//! overlay scroll bar with its edges fading. Composed from Rune
 //! primitives (rune-kit has a code frame only inside its markdown); the
 //! colours are ui-theme's syntax colours through rune-kit's syntax theme.
 
 use crate::size_class::SizeClass;
 use crate::theme::Tokens;
 use crate::theme::rune::{El, col, rich, row, text};
-use crate::theme::rune_kit::IconButton;
 use crate::theme::rune_kit::syntax::{self, Syntax, SyntaxTheme};
+use crate::theme::rune_kit::{IconButton, ScrollBar, ScrollBarStyle};
 
 // Why: rune-kit has fewer kinds than ui-theme has roles. Constants share
 // the number colour and markup tags the keyword colour, as rune-kit's kinds
@@ -151,13 +152,18 @@ impl CodeBlock {
             .w_full()
             .px(s.md)
             .pb(s.sm);
+        let bar = ScrollBarStyle::native(t.colors.scrollbar_thumb, t.colors.scrollbar_thumb_hover)
+            .horizontal();
         // Why: the lines take their new wrap at once; travelling the text's
         // width across hundreds of points would read as a lurch, while the
         // block's height still springs to fit them.
         let body = if self.wrap {
             body.child(source.wrap().w_full().instant_changes())
         } else {
-            body.scroll_x().child(source.instant_changes())
+            body.scroll_x()
+                .scroll_edge_fade(s.lg)
+                .child(source.instant_changes())
+                .scroll_bar_styled(bar)
         };
         let block = col()
             .key(self.key.clone())

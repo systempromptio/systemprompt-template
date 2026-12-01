@@ -1,6 +1,7 @@
 //! What an opened tool call shows, with the kit's views: its input, its
 //! output or a shell's exit, the change it made as a diff, and a todo list
-//! as lines. Long output wraps rather than scrolling sideways.
+//! as lines. Long output wraps, or scrolls sideways where the reader turned
+//! wrapping off.
 
 use systemprompt_screens::transcript::{TodoLine, TodoProgress};
 use systemprompt_ui_components::chip::{Chip, ChipTone};
@@ -35,7 +36,7 @@ fn code<S: 'static>(t: &Tokens, size: SizeClass, key: String, source: &str, lang
     CodeBlock::new(key, source.to_owned())
         .language(language)
         .size_class(size)
-        .wrap(true)
+        .wrap(super::row::reading().wrap_code)
         .view(t, |_: &mut S| {})
 }
 

@@ -1,7 +1,5 @@
 //! The transcript as rows: core's messages and parts flattened, in order, into
-//! the rows the list draws, each with a key that stays the same while the row
-//! lives. Built by a pure function, so the host rebuilds it when the model
-//! changes and the list reads it by index.
+//! keyed rows, by a pure function the host reruns when the model changes.
 
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
@@ -47,6 +45,7 @@ pub enum RowKind {
         message: String,
         text: String,
         streaming: bool,
+        agent: Option<String>,
     },
     Reasoning {
         text: String,
@@ -251,6 +250,7 @@ fn assistant(
             PartBody::Text { .. } | PartBody::Reasoning { .. }
         )
     });
+    let mut agent = Some(entry.message.agent().to_owned()).filter(|a| !a.trim().is_empty());
     for (i, part) in entry.parts.iter().enumerate() {
         let key = part.id.as_str().to_owned();
         let streaming = live && Some(i) == last;
@@ -262,6 +262,7 @@ fn assistant(
                 message: entry.message.id().as_str().to_owned(),
                 text: text.clone(),
                 streaming,
+                agent: agent.take(),
             },
             PartBody::Reasoning { text, .. } if !text.trim().is_empty() || streaming => {
                 RowKind::Reasoning {

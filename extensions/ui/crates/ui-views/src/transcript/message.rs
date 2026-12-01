@@ -1,7 +1,9 @@
 //! The two voices of the conversation and the reasoning between them: the
-//! person's message on one quiet fill at the control radius,
+//! person's message on one quiet fill at the control radius, a long one
+//! folded at a bound under Show more where the reader asked for that,
 //! its time shown on hover or focus on a desktop and always on a phone, the
-//! assistant's reply as markdown across the column, and reasoning folded
+//! assistant's reply as markdown across the column under the agent's name
+//! where the reader asked for it, and reasoning folded
 //! under a disclosure. A streaming reply takes its words as they arrive,
 //! with no motion of its own; the viewport keeps the end in view.
 
@@ -14,6 +16,10 @@ use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, icon, row, te
 use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography::TextRole;
 
+mod fold;
+
+pub use fold::Fold;
+
 use super::row::Ctx;
 use super::{RowRef, TranscriptIntent, strings};
 use crate::look;
@@ -23,13 +29,14 @@ use systemprompt_ui_components::size_class::SizeClass;
 // so the two voices read apart at a glance.
 const BUBBLE_SHARE: f32 = 0.8;
 
-pub fn user(
-    t: &Tokens,
+pub fn user<S: 'static>(
+    ctx: &Ctx<'_, S>,
     text_body: &str,
     files: &[String],
     (ago, at): (&str, &str),
-    size: SizeClass,
+    fold: Fold,
 ) -> El {
+    let Ctx { t, size, .. } = *ctx;
     let k = &t.kit;
     let s = &t.layout.space;
     let mut bubble = col()
@@ -42,13 +49,25 @@ pub fn user(
         .fill(k.c.layer_02)
         .radius(t.layout.control_radius);
     if !text_body.is_empty() {
-        bubble = bubble.child(
-            text(text_body.to_owned())
-                .key("user-text")
-                .font(TextRole::Body.style(t, size))
-                .color(k.c.text_base)
-                .wrap(),
-        );
+        let body = TextRole::Body.style(t, size);
+        let words = text(text_body.to_owned())
+            .key("user-text")
+            .font(body)
+            .color(k.c.text_base)
+            .wrap();
+        if fold.long {
+            let mut window = col().key("user-text-fold").w_full().child(words);
+            if !fold.open {
+                window = window
+                    .max_h(body.line_height * f32::from(fold::FOLD_IN_LINES))
+                    .clip_fade(s.none, s.none, s.none, s.lg);
+            }
+            bubble = bubble
+                .child(look::fold(t, window))
+                .child(systemprompt_ui_components::motion::still(fold::more(ctx, &fold)));
+        } else {
+            bubble = bubble.child(words);
+        }
     }
     if !files.is_empty() {
         bubble = bubble.child(row().key("user-files").gap(s.xs).flex_wrap().children(
@@ -95,6 +114,7 @@ pub struct AssistantReply<'a> {
     pub message: &'a str,
     pub source: &'a str,
     pub streaming: bool,
+    pub agent: Option<&'a str>,
 }
 
 pub fn assistant<S: 'static>(t: &Tokens, size: SizeClass, reply: AssistantReply<'_>) -> El {
@@ -103,6 +123,7 @@ pub fn assistant<S: 'static>(t: &Tokens, size: SizeClass, reply: AssistantReply<
         message,
         source,
         streaming,
+        agent,
     } = reply;
     let reply = if source.trim().is_empty() {
         // Why: a reply that has started but has no words yet holds the
@@ -123,6 +144,14 @@ pub fn assistant<S: 'static>(t: &Tokens, size: SizeClass, reply: AssistantReply<
         .w_full()
         .busy(streaming)
         .hover_group_shared(message.to_owned())
+        .children(agent.map(|name| {
+            text(name.to_owned())
+                .key("reply-agent")
+                .role("text")
+                .font(TextRole::Meta.style(t, size))
+                .color(t.kit.c.text_muted)
+                .pb(t.layout.space.xxs)
+        }))
         .child(reply);
     if streaming {
         el.live_region(LiveRegion::Polite)
