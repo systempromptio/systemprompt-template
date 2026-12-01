@@ -65,5 +65,8 @@ uuid = { workspace = true }
 systemprompt-device = { workspace = true, features = ["secret-service"] }
 
 
+[target.'cfg(target_os = "windows")'.dependencies]
+rfd = { version = "0.17", default-features = false }
+
 [build-dependencies]
 embed-resource = { workspace = true }

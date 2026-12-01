@@ -1,6 +1,7 @@
 //! Every word settings shows, so the view bodies hold none.
 
 use super::{SettingsSection, ThemeChoice};
+use crate::governance::PolicySource;
 
 pub const SETTINGS: &str = "Settings";
 pub const SECTIONS: &str = "Settings sections";
@@ -25,7 +26,6 @@ pub const NO_MODELS: &str =
 pub const RULES: &str = "Rules";
 pub const NO_RULES: &str = "No rules yet; every tool call asks first.";
 pub const REMOVE: &str = "Remove rule";
-pub const MANAGED: &str = "Set by policy";
 pub const ADD_TITLE: &str = "New rule";
 pub const PERMISSION: &str = "Permission";
 pub const PERMISSION_HINT: &str = "A tool, such as bash, edit or webfetch";
@@ -108,3 +108,17 @@ pub const CMD_COPY: &str = "Copy diagnostics";
 pub const CMD_RETRY: &str = "Reload settings";
 pub const CMD_BACK: &str = "Back to the settings list";
 pub const CMD_OPEN: &str = "Open settings";
+
+// Why: a rule this window cannot remove says where it is set, which is
+// why, and where it is changed instead.
+#[must_use]
+pub const fn managed(source: PolicySource) -> &'static str {
+    match source {
+        PolicySource::Instance | PolicySource::Organisation => {
+            "Set by the instance's policy, so it cannot be removed here"
+        },
+        PolicySource::Project => "Set in the project's settings file; change it there",
+        PolicySource::User => "Written as a list in your settings file; change it there",
+        PolicySource::Default => "Built in, so it cannot be removed",
+    }
+}

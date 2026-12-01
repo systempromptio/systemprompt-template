@@ -5925,6 +5925,7 @@ dependencies = [
  "embed-resource",
  "image",
  "open",
+ "rfd",
  "rune",
  "rune-fx",
  "rustls",

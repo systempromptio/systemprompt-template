@@ -26,6 +26,7 @@ pub mod extension_prefs;
 pub mod extension_services;
 pub mod follow;
 pub mod gate;
+pub mod inspector;
 pub mod intents;
 pub mod launch;
 pub mod links;
@@ -38,13 +39,16 @@ pub mod prefs;
 pub mod projects;
 pub mod questions;
 pub mod reduce;
+pub mod rules;
 pub mod runner;
 pub mod services;
 pub mod session_menu;
 pub mod settings;
 pub mod settings_intents;
 pub mod shell;
+pub mod sync_wait;
 pub mod tabs;
+pub mod toasts;
 #[cfg(test)]
 mod tests;
 pub mod tour;
@@ -99,6 +103,8 @@ pub struct LiveApp {
     pub admissions: Admissions,
     pub accounts: AccountsSnapshot,
     pub sync: Option<SyncStatus>,
+    // Why: the bounded wait for the first applied sync after sign-in.
+    pub sync_wait: sync_wait::SyncWait,
     // Why: no folder stands in for a project the person has not chosen: the
     // engine reads the whole of the directory a session opens in (NF-37).
     pub project: Option<PathBuf>,
@@ -156,6 +162,10 @@ pub struct LiveApp {
     // first) that the project switcher lists.
     pub palette: PaletteState,
     pub recent_projects: Vec<PathBuf>,
+    // Why: the details panel (saved), the account menu and the toasts.
+    pub inspector: bool,
+    pub account_menu: bool,
+    pub toasts: toasts::Toasts,
     outbox: Vec<Effect>,
 }
 
@@ -187,6 +197,7 @@ impl LiveApp {
             default_instance,
             admissions: Admissions::default(),
             sync: None,
+            sync_wait: sync_wait::SyncWait::default(),
             project,
             sessions: SessionList::default(),
             listing: false,
@@ -227,6 +238,9 @@ impl LiveApp {
             drive: destinations::drive::DriveState::default(),
             palette: PaletteState::default(),
             recent_projects: prefs.recent_projects,
+            inspector: prefs.inspector,
+            account_menu: false,
+            toasts: toasts::Toasts::default(),
             outbox: Vec::new(),
             accounts: AccountsSnapshot::default(),
         };
@@ -268,22 +282,5 @@ impl LiveApp {
                 .find(|m| m.id == id)
                 .map_or(id, |m| m.name.as_str()),
         )
-    }
-
-    // Why: what the window saves: core's window restore with the open
-    // session as its route, and the choices the next launch starts from.
-    #[must_use]
-    pub fn prefs(&self) -> Prefs {
-        let mut window = self.window.clone();
-        window.route = self.current().map(|id| id.as_str().to_owned());
-        Prefs {
-            window: Some(window),
-            project: self.project.clone(),
-            model: self.model.clone(),
-            recent_models: self.recent_models.clone(),
-            recent_projects: self.recent_projects.clone(),
-            tabs: self.tabs.iter().map(|id| id.as_str().to_owned()).collect(),
-            scheme: self.settings.theme.into(),
-        }
     }
 }

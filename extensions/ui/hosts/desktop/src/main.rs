@@ -61,6 +61,7 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 mod cli;
+mod start_failure;
 
 use std::sync::OnceLock;
 
@@ -78,6 +79,7 @@ use systemprompt_ui_desktop::platform;
 use systemprompt_ui_desktop::tour::{self, Screen};
 
 use crate::cli::{Cli, Run};
+use crate::start_failure::{HEADLESS, StartFailure, explained};
 
 static HELLO: OnceLock<&'static Script<State>> = OnceLock::new();
 static FRAME: OnceLock<&'static Script<FrameApp>> = OnceLock::new();
@@ -149,7 +151,7 @@ fn live(
     rune: Vec<String>,
     data_root: Option<std::path::PathBuf>,
     drive: Option<std::path::PathBuf>,
-) -> Result<(), String> {
+) -> Result<(), StartFailure> {
     let identity = systemprompt_harness_brand::identity();
     let session = match platform::before_window(identity, data_root.as_deref()) {
         platform::WindowStart::Relaunched(code) => std::process::exit(code),
@@ -160,9 +162,11 @@ fn live(
     // Why: a copy on its own data root is a second process of the app, so
     // it adds no second tray item beside the installed one's.
     let own_root = data_root.is_some();
-    let (app, stopper) = live_app::open(theme, rune, &request, data_root, drive.is_some())?;
+    let (app, stopper) =
+        live_app::open(theme, rune, &request, data_root, drive.is_some()).map_err(StartFailure::Data)?;
     if let Some(dir) = &drive {
-        systemprompt_ui_desktop::live::drive::start(dir, app.handle()).map_err(|e| e.to_string())?;
+        systemprompt_ui_desktop::live::drive::start(dir, app.handle())
+            .map_err(|e| StartFailure::Driver(e.to_string()))?;
     }
     let menus = systemprompt_ui_desktop::live::palette::menu_items();
     let app = platform::window(app, theme, title_bar(theme), menus);
@@ -174,10 +178,10 @@ fn live(
     let ran = platform::run(app, session);
     drop(tray);
     stopper.stop();
-    ran
+    ran.map_err(StartFailure::Window)
 }
 
-fn open(mut cli: Cli) -> Result<(), String> {
+fn open(mut cli: Cli) -> Result<(), StartFailure> {
     let theme = UiTheme::embedded(cli.brand);
     install(theme);
     if cli.live() {
@@ -198,8 +202,8 @@ fn open(mut cli: Cli) -> Result<(), String> {
     let size = state.regular();
     match state.script {
         Screen::Hello(script) => {
-            presses(state.id, script, &mut cli.rune)?;
-            HELLO.set(script).map_err(|_| "launched twice".to_owned())?;
+            presses(state.id, script, &mut cli.rune).map_err(StartFailure::Arguments)?;
+            HELLO.set(script).map_err(|_| StartFailure::Arguments("launched twice".to_owned()))?;
             let spec = AppSpec::new(TITLE, size, hello_init, hello::view);
             launch(
                 theme,
@@ -211,13 +215,13 @@ fn open(mut cli: Cli) -> Result<(), String> {
             );
         },
         Screen::Frame(script) => {
-            presses(state.id, script, &mut cli.rune)?;
-            FRAME.set(script).map_err(|_| "launched twice".to_owned())?;
+            presses(state.id, script, &mut cli.rune).map_err(StartFailure::Arguments)?;
+            FRAME.set(script).map_err(|_| StartFailure::Arguments("launched twice".to_owned()))?;
             let cell = TourCell {
                 brand: cli.brand,
                 width: window_width(&cli.rune, size.0),
             };
-            CELL.set(cell).map_err(|_| "launched twice".to_owned())?;
+            CELL.set(cell).map_err(|_| StartFailure::Arguments("launched twice".to_owned()))?;
             launch(
                 theme,
                 cli.rune,
@@ -299,7 +303,17 @@ fn main() {
         },
         Invocation::Window => {},
     }
-    let cli = cli::parse(args).unwrap_or_else(|e| fail(e));
+    let headless = args.iter().any(|a| HEADLESS.contains(&a.as_str()));
+    let cli = match cli::parse(args) {
+        Ok(cli) => cli,
+        Err(e) if headless => fail(e),
+        Err(e) => {
+            let _log = platform::before_command(systemprompt_harness_brand::identity());
+            explained(&StartFailure::Arguments(e), None)
+        },
+    };
+    let window_run = !headless && platform::is_window_run(&cli.rune);
+    let own_root = cli.data_root.clone();
     let done = match cli.run {
         Run::List => {
             for s in tour::states() {
@@ -314,7 +328,11 @@ fn main() {
         },
         Run::Tour(mode) => tour_run(&cli, mode),
         Run::TourLive => tour_live(&cli),
-        Run::Window => open(cli),
+        Run::Window if window_run => match open(cli) {
+            Err(failure) => explained(&failure, own_root.as_deref()),
+            Ok(()) => Ok(()),
+        },
+        Run::Window => open(cli).map_err(|failure| failure.to_string()),
     };
     if let Err(e) = done {
         fail(e);

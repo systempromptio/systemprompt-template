@@ -1,0 +1,175 @@
+//! A start that fails explains itself. A failure before Rune's event loop
+//! runs (the arguments, the app's data, the test driver) opens a small
+//! window: the cause in one sentence, where the log is, Open log folder and
+//! Quit. A failure of the event loop or of the window itself cannot draw a
+//! Rune window, since an event loop is made once per process, so the cause
+//! goes to the log on every system and to the system's message box on
+//! Windows, where a windowed program has no console.
+
+use std::path::PathBuf;
+use std::sync::OnceLock;
+
+use systemprompt_ui_views::components::button::{ButtonKind, ButtonProps};
+use systemprompt_ui_views::components::size_class::SizeClass;
+use systemprompt_ui_views::components::theme::rune::{App, AppSpec, Cx, El, Tx, col, row};
+use systemprompt_ui_views::components::theme::{UiTheme, current};
+use systemprompt_ui_views::components::typography;
+
+use systemprompt_ui_desktop::platform;
+
+// Why: flags that make a run headless, so its failure is read on standard
+// error, not in a window.
+pub const HEADLESS: [&str; 5] = ["--tour", "--list", "--snap", "--tree", "--script"];
+
+const SIZE: (f32, f32) = (460.0, 220.0);
+const OPEN_LOG: &str = "Open log folder";
+const QUIT: &str = "Quit";
+
+/// Why the window did not start, by the step that failed.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum StartFailure {
+    #[error("the launch arguments were not understood ({0})")]
+    Arguments(String),
+    #[error("its data could not be opened ({0})")]
+    Data(String),
+    #[error("the test driver could not start ({0})")]
+    Driver(String),
+    #[error("the window could not be opened ({0})")]
+    Window(String),
+}
+
+impl StartFailure {
+    // Why: the event loop is made once per process; after it failed no
+    // Rune window can be drawn.
+    #[must_use]
+    pub const fn drawable(&self) -> bool {
+        !matches!(self, Self::Window(_))
+    }
+
+    #[must_use]
+    pub fn sentence(&self, product: &str) -> String {
+        format!("{product} could not start: {self}.")
+    }
+}
+
+#[must_use]
+pub fn log_line(folder: Option<&PathBuf>) -> String {
+    folder.map_or_else(
+        || "No log file could be written; the cause above is all there is.".to_owned(),
+        |dir| format!("The log is in {}.", dir.display()),
+    )
+}
+
+/// What the failure window shows, and whether Quit was pressed.
+#[derive(Debug, Clone, Default)]
+struct Shown {
+    sentence: String,
+    log: Option<PathBuf>,
+    quit: bool,
+}
+
+static SHOWN: OnceLock<Shown> = OnceLock::new();
+
+fn init() -> Shown {
+    SHOWN.get().cloned().unwrap_or_default()
+}
+
+fn poll(shown: &mut Shown, _: f64, tx: &mut Tx) -> bool {
+    if shown.quit {
+        tx.quit();
+    }
+    false
+}
+
+fn open_log(shown: &mut Shown) {
+    if let Some(dir) = &shown.log
+        && let Err(error) = open::that_detached(dir)
+    {
+        tracing::warn!(%error, dir = %dir.display(), "the log folder could not be opened");
+    }
+}
+
+fn view(shown: &Shown, cx: &mut Cx<Shown>) -> El {
+    let t = current().tokens(cx.system_dark());
+    let size = SizeClass::Regular;
+    let s = &t.layout.space;
+    let mut actions = row().key("start-failure-actions").gap(s.sm).center_y();
+    if shown.log.is_some() {
+        actions = actions.child(ButtonProps::new("open-log", OPEN_LOG).kind(ButtonKind::Secondary).view(t, open_log));
+    }
+    actions = actions.child(
+        ButtonProps::new("quit", QUIT)
+            .kind(ButtonKind::Primary)
+            .view(t, |shown: &mut Shown| shown.quit = true),
+    );
+    col()
+        .key("start-failure")
+        .role("alert")
+        .w_full()
+        .h_full()
+        .padding(s.lg)
+        .gap(s.md)
+        .fill(t.kit.c.page)
+        .child(typography::body(t, size, shown.sentence.clone()).key("start-failure-cause"))
+        .child(typography::meta(t, size, log_line(shown.log.as_ref())).key("start-failure-log"))
+        .child(actions)
+}
+
+// Why: every failure is written to the log; a drawable one opens the
+// window, and one that is not, or a window that cannot open, falls back to
+// the system's message box on Windows and to standard error elsewhere.
+pub fn explain(theme: &'static UiTheme, failure: &StartFailure, own_root: Option<&std::path::Path>) {
+    let identity = systemprompt_harness_brand::identity();
+    let sentence = failure.sentence(identity.display_name());
+    let log = platform::log_folder(identity, own_root);
+    tracing::error!(%failure, "the app could not start");
+    let shown = if failure.drawable() {
+        Shown { sentence: sentence.clone(), log: log.clone(), quit: false }
+    } else {
+        return native(identity.display_name(), &sentence, log.as_ref());
+    };
+    if SHOWN.set(shown).is_err() {
+        return native(identity.display_name(), &sentence, log.as_ref());
+    }
+    let spec = AppSpec::new(identity.display_name(), SIZE, init, view);
+    let ran = App::new(AppSpec { fonts: theme.fonts(), families: theme.families(), poll: Some(poll), ..spec })
+        .args(Vec::new())
+        .try_run();
+    if let Err(error) = ran {
+        tracing::error!(%error, "the failure window could not open either");
+        native(identity.display_name(), &sentence, log.as_ref());
+    }
+}
+
+// Why: a window launch that fails says so where the person looks, then
+// ends the process as a failed start.
+pub fn explained(failure: &StartFailure, own_root: Option<&std::path::Path>) -> ! {
+    explain(current(), failure, own_root);
+    std::process::exit(2)
+}
+
+fn native(product: &str, sentence: &str, log: Option<&PathBuf>) {
+    let text = format!("{sentence}\n{}", log_line(log));
+    eprintln!("{text}");
+    #[cfg(target_os = "windows")]
+    platform::native_failure(product, &text);
+    #[cfg(not(target_os = "windows"))]
+    tracing::debug!(product, "no system message box is used here; standard error and the log carry it");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn each_failure_reads_as_one_sentence_and_only_the_window_is_undrawable() {
+        let data = StartFailure::Data("the store is locked".to_owned());
+        assert_eq!(data.sentence("Harness"), "Harness could not start: its data could not be opened (the store is locked).");
+        assert!(data.drawable());
+        assert!(StartFailure::Arguments("--brand x".to_owned()).drawable());
+        assert!(StartFailure::Driver("no dir".to_owned()).drawable());
+        assert!(!StartFailure::Window("no display".to_owned()).drawable());
+        assert!(log_line(Some(&PathBuf::from("/logs"))).contains("/logs"));
+        assert!(log_line(None).starts_with("No log file"));
+    }
+}

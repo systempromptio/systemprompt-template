@@ -7,7 +7,8 @@
 //! `window` the live view held to the native bar's tree rules; `tabs` the
 //! open tabs and the page; `drafts` the per-session drafts; `session_menu`
 //! compact, delete with confirmation and copying a message; `settings` the
-//! Settings destination.
+//! Settings destination; `rules` its permission rules; `sync_wait` a first
+//! sync that does not land.
 
 mod account;
 mod asks;
@@ -23,10 +24,12 @@ mod pickers;
 mod prefs;
 mod project;
 mod projects;
+mod rules;
 mod session_menu;
 mod sessions;
 mod settings;
 mod stream;
+mod sync_wait;
 mod tabs;
 mod window;
 

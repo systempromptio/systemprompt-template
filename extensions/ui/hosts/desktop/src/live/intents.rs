@@ -62,7 +62,7 @@ pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
         },
         // Why: waiting out a rate limit or an outage is a retry the person
         // can ask for now.
-        FrameIntent::FixSync(Fix::SyncNow | Fix::Wait) => app.push(Effect::SyncNow),
+        FrameIntent::FixSync(Fix::SyncNow | Fix::Wait) => app.retry_sync(),
         // Why: the status dot is all the bar shows of the sync; the account
         // line carries its words and its fix.
         // Why: "Details" asks for the failure in full, which the account
@@ -88,11 +88,11 @@ pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
         FrameIntent::OpenProjectSwitcher => app.open_project_switcher(),
         FrameIntent::OpenPalette => open_palette(&mut app.palette),
         FrameIntent::SignOut => app.sign_out(),
-        // Why: none of these is drawn. The inspector toggle is left out and
-        // has no details to show; the other destinations listed are ones the
-        // instance does not admit, which take no press, so their chords are
-        // ignored as the views ask.
-        FrameIntent::ToggleInspector | FrameIntent::OpenDestination(_) => {},
+        FrameIntent::ToggleInspector => app.toggle_inspector(),
+        // Why: the other destinations listed are ones the instance does not
+        // admit, which take no press, so their chords are ignored as the
+        // views ask.
+        FrameIntent::OpenDestination(_) => {},
     }
 }
 

@@ -79,6 +79,7 @@ use windows as os;
 #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
 compile_error!("the desktop host has no platform module for this operating system");
 
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use systemprompt_ui_views::components::theme::UiTheme;
@@ -135,6 +136,27 @@ pub fn before_window(identity: &'static Identity, own_root: Option<&std::path::P
         return WindowStart::AlreadyRunning;
     }
     WindowStart::Primary(Session { _log: log })
+}
+
+// Why: where the log file is written, as `before_window` places it, so a
+// start that fails can name it.
+#[must_use]
+pub fn log_folder(identity: &'static Identity, own_root: Option<&Path>) -> Option<PathBuf> {
+    own_root.map(|root| root.join("logs")).or_else(|| os::log_dir(identity))
+}
+
+// Why: a failure of the event loop itself leaves no way to draw a Rune
+// window (an event loop is made once per process), so Windows, where a
+// windowed program has no console, shows the system's message box.
+#[cfg(target_os = "windows")]
+pub fn native_failure(title: &str, text: &str) {
+    // Why: discard-ok: the box has one button; its answer says nothing.
+    let _closed = rfd::MessageDialog::new()
+        .set_level(rfd::MessageLevel::Error)
+        .set_title(title)
+        .set_description(text)
+        .set_buttons(rfd::MessageButtons::Ok)
+        .show();
 }
 
 // Why: a headless command shares the window's log and TLS provider but

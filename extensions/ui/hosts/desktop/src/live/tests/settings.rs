@@ -8,12 +8,11 @@ use systemprompt_device::view::AccountStatus;
 use systemprompt_ui_views::components::theme::Embedded;
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::settings::{SaveState, SettingsIntent, SettingsSection, ThemeChoice};
-use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::prefs::SavedScheme;
 use super::super::settings::{
-    BRAND_FIXED, RULE_KEY, RULES_OWED, SCHEME_KEY, BRAND_KEY, SETTINGS_ID, about_facts, apply,
+    BRAND_FIXED, SCHEME_KEY, BRAND_KEY, SETTINGS_ID, about_facts, apply,
     installed_brand,
 };
 use super::super::{Effect, Event, LiveApp, Page, Prefs, Start, intents};
@@ -114,16 +113,6 @@ fn the_default_model_is_the_one_sends_go_to() {
 #[test]
 fn what_this_window_cannot_change_is_refused_with_its_cause() {
     let mut app = opened();
-    apply(&mut app, SettingsIntent::AddRule);
-    assert!(app.settings.draft.tried);
-    assert_eq!(app.settings.saves.get(RULE_KEY), SaveState::Saved);
-    app.settings.draft.permission = TextEdit::new("bash");
-    app.settings.draft.pattern = TextEdit::new("git *");
-    apply(&mut app, SettingsIntent::AddRule);
-    assert_eq!(
-        app.settings.saves.get(RULE_KEY),
-        SaveState::Refused { cause: RULES_OWED.to_owned() }
-    );
     let other = Embedded::ALL.into_iter().find(|b| *b != installed_brand());
     if let Some(other) = other {
         apply(&mut app, SettingsIntent::SetBrand(other));

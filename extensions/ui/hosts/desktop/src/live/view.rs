@@ -99,6 +99,10 @@ impl LiveApp {
         })
         .into_iter()
         .find(|row| row.active)
+        .map(|mut row| {
+            row.sync = self.unanswered(row.sync);
+            row
+        })
     }
 
     #[must_use]
@@ -137,6 +141,9 @@ impl LiveApp {
     pub fn model_list(&self) -> PickerList {
         if !self.models_loaded {
             return PickerList::Loading;
+        }
+        if let Some(cause) = self.unanswered_cause().filter(|_| self.models.is_empty()) {
+            return PickerList::Failed { cause };
         }
         PickerList::Ready(model_items(
             &self.models,
@@ -193,8 +200,8 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
     let active = app.active_instance();
     // Why: only what this window wires is offered: the instance and its
     // sync line with its fix, the project switcher over the recent folders,
-    // and the command palette. The inspector is not part of the live app,
-    // so it is left out, with its chord and palette entry (N13).
+    // the command palette, and the details panel while a session is open;
+    // elsewhere it is left out, with its chord and palette entry (N13).
     let status = TitleBarStatus {
         instance: active.as_ref().map(|row| &row.name),
         sync: Some(active.as_ref().map_or(SyncLine::SignedOut, |row| row.sync)),
@@ -202,7 +209,7 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
         switcher: Some(app.picker.kind() == Some(PickerKind::Project)),
         palette: Some(app.palette.is_open()),
         window_controls,
-        inspector: None,
+        inspector: app.inspector_offered().then_some(app.inspector),
         key_review: false,
     };
     let needs = app.needs_sign_in();
@@ -227,6 +234,7 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
     parts.offers = status.offers();
     let entries = palette::entries(app, parts.offers, &listed);
     palette::layer(app, t, &entries, &mut layer);
+    layer.extend(super::toasts::region(app, t));
     let events = FrameEvents {
         send: intents::frame,
         drawer,

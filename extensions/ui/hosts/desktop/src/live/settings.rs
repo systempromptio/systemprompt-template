@@ -6,10 +6,10 @@
 //! request. Settings opens from its row in the destinations and from the
 //! account row's instance button, which lands on the account section.
 //!
-//! What this window cannot do is refused where it is asked, with the cause:
-//! a permission rule (rules come from the instance's policy) and a brand
-//! other than the one this build was started with (the theme is installed
-//! once, before the window opens).
+//! The permission rules are read from the settings files and written to
+//! the user's (`rules`). What this window cannot do is refused where it is
+//! asked, with the cause: a brand other than the one this build was started
+//! with (the theme is installed once, before the window opens).
 
 use systemprompt_engine::tools::FetchConfig;
 use systemprompt_harness::client::screen::governance::{InstanceName, SyncLine};
@@ -20,11 +20,12 @@ use systemprompt_ui_views::frame::{Destination, SizeClass};
 use systemprompt_ui_views::governance::{LiveLine, PageLoad, PolicySource};
 use systemprompt_ui_views::settings::{
     AboutFacts, AccountFacts, ModelChoice, RuleDraft, SaveBook, SaveState, SettingsModel,
-    SettingsSection, ThemeChoice, settings, validate,
+    SettingsSection, ThemeChoice, settings,
 };
 use systemprompt_ui_views::transcript::RowRef;
 
 pub use super::settings_intents::{S_HOST, apply, governance};
+use super::rules::RulesState;
 use super::{Effect, LiveApp, Page};
 
 pub const SETTINGS_ID: &str = "settings";
@@ -36,8 +37,6 @@ pub const BRAND_KEY: &str = "brand";
 pub const RULE_KEY: &str = "rule-add";
 pub const MODEL_KEY: &str = "default-model";
 
-pub const RULES_OWED: &str =
-    "Rules come from the instance's policy; this window does not write rules of its own yet.";
 pub const BRAND_FIXED: &str =
     "This window draws the brand it was started with; start the app with another brand to change it.";
 const NO_PROJECT: &str = "No project chosen";
@@ -45,8 +44,8 @@ const SIGNED_OUT: &str = "Not signed in";
 
 /// What settings holds between frames: the open section (none at Compact
 /// shows the list), the colour scheme and the one last written, each
-/// control's save, the rule being written, the shortcut search and why
-/// the last account action failed.
+/// control's save, the rule being written, the rules as last read, the
+/// shortcut search and why the last account action failed.
 #[derive(Debug, Clone, Default)]
 pub struct SettingsState {
     pub section: Option<SettingsSection>,
@@ -54,6 +53,7 @@ pub struct SettingsState {
     pub written: ThemeChoice,
     pub saves: SaveBook,
     pub draft: RuleDraft,
+    pub rules: RulesState,
     pub search: TextEdit,
     pub failure: Option<String>,
 }
@@ -147,6 +147,7 @@ impl LiveApp {
     pub fn open_settings(&mut self, section: Option<SettingsSection>) {
         self.page = Page::Destination(SETTINGS_ID.to_owned());
         self.settings.section = section;
+        self.read_rules();
         if self.drawer.is_open() && SizeClass::from_width(self.window.frame.width).is_compact() {
             self.drawer.close();
         }
@@ -226,17 +227,13 @@ impl LiveApp {
                 self.settings.saves.set(SCHEME_KEY, SaveState::Saved);
             },
             Err(cause) => {
+                if !self.settings_open() {
+                    let subject = super::toasts::ToastSubject::Settings(SettingsSection::Appearance);
+                    self.toast_failure(super::toasts::PREFS_NOT_SAVED, cause.clone(), Some(subject));
+                }
                 self.settings.theme = self.settings.written;
                 self.settings.saves.set(SCHEME_KEY, SaveState::Refused { cause });
             },
-        }
-    }
-
-    pub(super) fn add_rule(&mut self) {
-        self.settings.draft.tried = true;
-        if validate(&self.settings.draft, &[]).is_empty() {
-            let cause = RULES_OWED.to_owned();
-            self.settings.saves.set(RULE_KEY, SaveState::Refused { cause });
         }
     }
 
@@ -255,18 +252,27 @@ pub fn page(app: &LiveApp, t: &'static Tokens, size: SizeClass, reduced_motion: 
     let account = app.account_facts();
     let models = app.model_choices();
     let about = about_facts();
+    let rules_failed = app
+        .settings
+        .rules
+        .failed
+        .as_ref()
+        .filter(|_| app.settings.section == Some(SettingsSection::Permissions))
+        .map(ToString::to_string);
     let load = app
         .settings
         .failure
         .clone()
+        .or(rules_failed)
         .map_or(PageLoad::Ready, |cause| PageLoad::Failed { cause });
+    let rules = app.settings.rules.rows();
     let model = SettingsModel {
         section: app.settings.section,
         load,
         account: &account,
         models: &models,
         default_model: app.model.clone().map(RowRef),
-        rules: &[],
+        rules: &rules,
         draft: &app.settings.draft,
         theme: app.settings.theme,
         brand: installed_brand(),

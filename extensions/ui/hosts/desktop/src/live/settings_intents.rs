@@ -25,9 +25,7 @@ pub fn apply(app: &mut LiveApp, intent: SettingsIntent) {
         SettingsIntent::SetDefaultModel(RowRef(id)) => app.choose_model(id),
         SettingsIntent::SetDraftAction(action) => app.settings.draft.action = action,
         SettingsIntent::AddRule => app.add_rule(),
-        // Why: no rule is listed (the policy's rules are not read here), so
-        // none can be removed.
-        SettingsIntent::RemoveRule(_) => {},
+        SettingsIntent::RemoveRule(id) => app.remove_rule(&id),
         SettingsIntent::SetTheme(choice) => app.set_theme(choice),
         SettingsIntent::SetBrand(brand) => {
             let state = if brand == installed_brand() {
@@ -43,7 +41,10 @@ pub fn apply(app: &mut LiveApp, intent: SettingsIntent) {
             let text = app.diagnostics();
             app.push(Effect::Copy(text));
         },
-        SettingsIntent::RetryLoad => app.settings.failure = None,
+        SettingsIntent::RetryLoad => {
+            app.settings.failure = None;
+            app.read_rules();
+        },
     }
 }
 
@@ -54,11 +55,14 @@ pub fn governance(app: &mut LiveApp, intent: GovernanceIntent) {
         GovernanceIntent::FixSync(fix) => intents::frame(app, FrameIntent::FixSync(fix)),
         GovernanceIntent::OpenInstance => app.open_settings(Some(SettingsSection::Account)),
         GovernanceIntent::RetryLoad => app.settings.failure = None,
-        // Why: the live line on this page offers no rule or access request:
-        // no rule is listed here.
-        GovernanceIntent::AskForAccess(_)
-        | GovernanceIntent::OpenRule(_)
-        | GovernanceIntent::OpenRules => {},
+        GovernanceIntent::OpenRule(_) | GovernanceIntent::OpenRules => {
+            app.open_settings(Some(SettingsSection::Permissions));
+        },
+        // Why: the instance offers no access request route this host can
+        // call; the press is logged so it is not silently lost.
+        GovernanceIntent::AskForAccess(_) => {
+            tracing::info!("access is granted on the instance; this window cannot ask for it");
+        },
     }
 }
 

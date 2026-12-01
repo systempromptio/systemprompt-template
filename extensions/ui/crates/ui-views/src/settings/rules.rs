@@ -76,7 +76,7 @@ fn rule_row<S: 'static>(
         );
     } else {
         line = line.child(
-            typography::meta(t, size, strings::MANAGED)
+            typography::meta(t, size, strings::managed(r.source))
                 .key(format!("{key}-managed"))
                 .a11y_hidden(),
         );
