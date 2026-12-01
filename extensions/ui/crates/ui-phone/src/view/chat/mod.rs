@@ -2,9 +2,11 @@
 //! bubbles, the agent's prose as markdown, tool activity folded into one
 //! disclosure row, and held calls inline (Allow there resumes the reply, no
 //! navigation), with the composer docked above the keyboard. Stop replaces
-//! Send while a reply streams, and a failed send keeps the draft. Without
-//! an open conversation the screen lists the agents to start one with.
+//! Send while a reply streams, a failed send keeps the draft, and the mic
+//! sits in send's place while the draft is empty. Without an open
+//! conversation the screen lists the agents to start one with.
 
+mod dictate;
 mod history;
 mod lines;
 
@@ -48,11 +50,19 @@ pub(super) fn composer(c: &Ctx<'_>, s: &PhoneState, home: bool) -> El {
     } else {
         None
     };
+    let placeholder = if s.listening {
+        "Listening"
+    } else {
+        "Ask anything"
+    };
     let mut props = Composer::new(COMPOSER_KEY, "Message")
-        .placeholder("Ask anything")
+        .placeholder(placeholder)
         .state(state);
     if let Some(agent) = agent.filter(|a| !a.is_empty()) {
         props = props.agent(agent);
+    }
+    if dictate::shown(s.listening, state) {
+        props = props.trailing(dictate::mic(c, s.listening));
     }
     let capsule = props.view(
         c.t,

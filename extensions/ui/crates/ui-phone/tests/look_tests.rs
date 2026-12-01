@@ -108,17 +108,13 @@ fn every_avatar_row_is_at_least_the_touch_target() {
 }
 
 #[test]
-fn the_send_control_is_idle_and_disabled_with_an_empty_draft() {
+fn an_empty_draft_offers_the_mic_and_a_draft_the_send_control() {
     let (mut state, platform) = signed_in(COMPACT);
     state.chat.agents = vec!["builder".to_owned()];
     let mut rt = run(state, COMPACT, true);
     let tokens = current().tokens(true);
-    assert!(
-        !find(&rt, "send").focusable,
-        "an empty draft cannot be sent"
-    );
-    assert_eq!(find(&rt, "send-circle").fill, tokens.phone.send_idle);
-    tap(&mut rt, "send");
+    assert!(!has(&rt, "send"), "an empty draft has nothing to send");
+    assert!(find(&rt, "dictate").focusable);
     assert!(rt.state.sent.is_empty());
     assert!(platform.haptics().is_empty());
     rt.update(|s, _| s.composer = TextEdit::new("Fix the build"));

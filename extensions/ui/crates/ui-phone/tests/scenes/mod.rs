@@ -119,6 +119,16 @@ pub fn conversation() -> PhoneState {
     state
 }
 
+// A finished reply and the mic listening for the next message.
+pub fn listening() -> PhoneState {
+    let mut state = conversation();
+    state.chat.lines.truncate(4);
+    state.chat.streaming = false;
+    state.chat.held.clear();
+    state.listening = true;
+    state
+}
+
 pub fn agents() -> PhoneState {
     let mut state = home();
     state.routes.reset(Screen::Chat);
@@ -304,6 +314,7 @@ pub const ALL: &[(&str, Scene)] = &[
     ("home", home),
     ("drawer", drawer),
     ("chat", conversation),
+    ("listening", listening),
     ("agents", agents),
     ("approvals", approvals),
     ("approval", request),

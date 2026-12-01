@@ -63,13 +63,14 @@ pub struct ComposerActions<A, B, C> {
 }
 
 /// What the composer shows. The caller owns the draft and the handlers.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone)]
 pub struct Composer {
     key: String,
     label: String,
     placeholder: String,
     agent: Option<String>,
     state: SendState,
+    trailing: Option<El>,
 }
 
 impl Composer {
@@ -81,6 +82,7 @@ impl Composer {
             placeholder: String::new(),
             agent: None,
             state: SendState::Empty,
+            trailing: None,
         }
     }
 
@@ -99,6 +101,15 @@ impl Composer {
     #[must_use]
     pub const fn state(mut self, state: SendState) -> Self {
         self.state = state;
+        self
+    }
+
+    // Why: a control in the send control's place at the capsule's end (a
+    // phone's mic while the draft is empty, where iOS and Android put it).
+    // Unset, the composer draws the send control as every host always had.
+    #[must_use]
+    pub fn trailing(mut self, end: El) -> Self {
+        self.trailing = Some(end);
         self
     }
 
@@ -133,9 +144,11 @@ impl Composer {
         if let Some(agent) = &self.agent {
             controls = controls.child(agent_chip(t, agent, on_agent));
         }
-        controls = controls
-            .child(el().grow(1.0))
-            .child(self.send(t, on_send, on_stop));
+        let end = match &self.trailing {
+            Some(end) => end.clone(),
+            None => self.send(t, on_send, on_stop),
+        };
+        controls = controls.child(el().grow(1.0)).child(end);
         let capsule = col()
             .key("composer-capsule")
             .w_full()

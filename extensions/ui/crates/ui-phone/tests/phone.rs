@@ -6,6 +6,7 @@ mod approvals_tests;
 mod bind_tests;
 mod chat_tests;
 mod clock_tests;
+mod dictation_tests;
 mod library_tests;
 mod look_tests;
 mod motion_tests;

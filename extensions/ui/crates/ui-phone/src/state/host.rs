@@ -46,16 +46,29 @@ impl PhoneState {
     }
 
     pub fn start_dictation(&mut self) {
+        self.listening = true;
         self.platform.start_dictation();
     }
 
+    // Why: the mic is back at rest as soon as the person asks; the words
+    // the recogniser settles on still arrive through `Self::dictation`.
     pub fn stop_dictation(&mut self) {
+        self.listening = false;
         self.platform.stop_dictation();
+    }
+
+    // Why: a sent draft ends dictation, so later words cannot land in the
+    // next message.
+    pub(super) fn end_dictation(&mut self) {
+        if self.listening {
+            self.stop_dictation();
+        }
     }
 
     // Why: what the recogniser reported: settled words join the composer's
     // draft; a stop that leaves the person without dictation says why.
     pub fn dictation(&mut self, report: DictationReport) {
+        self.listening = matches!(report, DictationReport::Listening { .. });
         match report {
             DictationReport::Listening { .. }
             | DictationReport::Stopped {

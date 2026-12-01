@@ -155,7 +155,7 @@ fn the_composer_rides_above_the_keyboard() {
     rt.set_keyboard_inset(300.0);
     settle(&mut rt);
     let keyboard_top = COMPACT.1 - 300.0;
-    for key in ["composer", "send"] {
+    for key in ["composer", "dictate"] {
         let ([_, y, _, h], _) = rt.presented(key).expect("presented");
         assert!(
             y + h <= keyboard_top + 0.5,
