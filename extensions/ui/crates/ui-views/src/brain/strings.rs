@@ -29,7 +29,7 @@ pub fn invalid_search(cause: &str) -> String {
     format!("That search is not a filter the Brain takes: {cause}")
 }
 
-pub const WITHHELD_TITLE: &str = "Brain not admitted";
+pub const WITHHELD_TITLE: &str = "Brain withheld here";
 pub const WITHHELD: &str = "This instance does not admit the Brain for this app.";
 pub const NEXT_WITHHELD: &str =
     "Ask an administrator to admit the Brain extension for this app on the instance.";

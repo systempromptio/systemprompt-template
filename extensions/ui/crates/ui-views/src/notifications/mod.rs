@@ -12,7 +12,7 @@ mod row;
 mod strings;
 mod toasts;
 
-pub use bindings::notification_bindings;
+pub use bindings::{notification_bindings, push_bindings};
 pub use inbox::{INBOX_HEADING, INBOX_KEY, inbox};
 pub use model::{InboxModel, Notice, NoticeMark, NotificationOpening, PushBanner, Subject};
 pub use opening::{OPENING_KEY, opening};
