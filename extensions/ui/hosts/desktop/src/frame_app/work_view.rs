@@ -8,9 +8,10 @@
 
 use systemprompt_ui_views::artifact::{ArtifactHost, FormDraft, artifact};
 use systemprompt_ui_views::components::empty_state::EmptyState;
+use systemprompt_ui_views::components::glyphs as own_glyphs;
 use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::{El, TextEdit, col};
-use systemprompt_ui_views::components::theme::rune_kit::{glyphs, shell};
+use systemprompt_ui_views::components::theme::rune_kit::glyphs;
 use systemprompt_ui_views::drive::{DriveHost, DrivePage, drive_page, drive_preview, proposals};
 use systemprompt_ui_views::frame::work::{
     DestinationView, Fit, SideWant, WorkIntent, WorkSubject, ask_control, back_control,
@@ -139,7 +140,7 @@ pub fn layers(app: &FrameApp, t: &Tokens, size: SizeClass) -> Option<HeaderLayer
     if details || app.current().is_some() {
         tabs.push(
             LayerTab::new(PANE_DETAILS, DETAILS)
-                .glyph(&shell::INSPECTOR)
+                .glyph(&own_glyphs::MONITOR)
                 .selected(details),
         );
     }

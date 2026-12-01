@@ -5,9 +5,10 @@
 //! column of navigation. The shortcuts section is not offered at Compact: a
 //! phone has no keyboard.
 
+use systemprompt_ui_components::glyphs as own_glyphs;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, Tx, col, icon, row};
+use systemprompt_ui_components::theme::rune::{El, Icon, Tx, col, icon, row};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography;
 
@@ -87,6 +88,23 @@ pub(super) fn list<S: 'static>(
         )
 }
 
+// Why: nine sections share the centre zone with the project chip, so a tab
+// that is not selected draws its glyph alone and every section fits in one
+// row at 1000 pt; the glyph is what the section holds.
+fn tab_glyph(section: SettingsSection) -> &'static Icon {
+    match section {
+        SettingsSection::Account => &glyphs::LOCK,
+        SettingsSection::Models => &glyphs::SPARKLE,
+        SettingsSection::Agents => &own_glyphs::AGENT,
+        SettingsSection::Servers => &own_glyphs::INSTANCE,
+        SettingsSection::Permissions => &own_glyphs::SHIELD_CHECK,
+        SettingsSection::Appearance => &glyphs::EYE,
+        SettingsSection::Shortcuts => &glyphs::KEYBOARD,
+        SettingsSection::Updates => &own_glyphs::UPDATE,
+        SettingsSection::About => &glyphs::FILE_TEXT,
+    }
+}
+
 // Why: the sections as the header's centre layer at Regular and Wide, the
 // one shown selected: the one asked for when offered, else the first, as
 // the page picks it.
@@ -107,6 +125,7 @@ pub fn layer_tabs(
                 format!("{SETTINGS_LAYER}{}", section.id()),
                 strings::tab(section),
             )
+            .glyph(tab_glyph(section))
             .selected(Some(section) == shown)
         })
         .collect()

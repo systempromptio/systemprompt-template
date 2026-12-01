@@ -50,7 +50,8 @@ use crate::composer::INPUT_KEY;
 /// return, `reduced_motion` is `Cx::is_reduced_motion`, and `offers` is the
 /// title bar's [`TitleBarStatus::offers`](super::TitleBarStatus::offers), so
 /// a chord for a left-out control does nothing. `full_page` sets `main` as
-/// a whole page (Home, Settings) beside the sidebar, with no pane. `layer`
+/// a whole page (Home, Settings) beside the sidebar; the pane is drawn
+/// beside it whenever the host hands one (Home), never on Settings. `layer`
 /// holds the overlays the parts opened (the sidebar's menus), drawn over the
 /// whole frame. `head`, the session header, sits over the column on a
 /// hairline; `layout` sets its width.
@@ -217,7 +218,6 @@ fn regular<K, S: 'static>(
         layout,
         ..
     } = parts;
-    let pane = pane.filter(|_| !full_page);
     let fit = if pane.is_some() {
         fit
     } else {
@@ -280,11 +280,9 @@ fn compact<K, S: 'static>(
         drawer: state,
         drawer_edge_drag,
         reduced_motion,
-        full_page,
         head: session_head,
         ..
     } = parts;
-    let pane = pane.filter(|_| !full_page);
     let gutter = phone_gutter(t);
     let page = col()
         .key("main")

@@ -11,21 +11,21 @@ use systemprompt_ui_components::theme::rune::{El, row};
 use super::layers::{HeaderLayers, LayerTab};
 use super::{Dispatch, FrameIntent, SizeClass, tip};
 
-// Why: the pane's tabs share the trail zone, as wide as the pane, with Back,
-// Forward, Close, search, the status and the pane toggle, so a tab that is
-// not selected draws its glyph alone and names itself in its tooltip.
+// Why: the pane's tabs share the trail zone with Back, Forward, Close,
+// search, the status and the pane toggle, and Settings' nine sections share
+// the centre with the project chip, so in either layer a tab that is not
+// selected draws its glyph alone and names itself in its tooltip.
 pub(super) const PANE_LAYERS_KEY: &str = "pane-layers";
 
 fn tab<S: 'static>(
     t: &Tokens,
     tab: LayerTab,
-    crowded: bool,
     (size, send): (SizeClass, Dispatch<S>),
 ) -> El {
     let key = tab.key.clone();
     let intent = FrameIntent::SelectLayer(tab.key.clone());
     let label = tab.label.clone();
-    let alone = crowded && !tab.selected && tab.glyph.is_some();
+    let alone = !tab.selected && tab.glyph.is_some();
     let mut chip = Chip::new(format!("layer-{}", tab.key), tab.label)
         .selected(tab.selected)
         .glyph_only(alone)
@@ -65,7 +65,7 @@ pub(super) fn layers<S: 'static>(
         .focus_group()
         .children(
             tabs.into_iter()
-                .map(|one| tab(t, one, key == PANE_LAYERS_KEY, (size, send))),
+                .map(|one| tab(t, one, (size, send))),
         );
     // Why: the tabs scroll sideways inside their zone when it is narrower
     // than they are, so a tab never draws under the zone's other controls.

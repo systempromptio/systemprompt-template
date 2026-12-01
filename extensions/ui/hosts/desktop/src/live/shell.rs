@@ -54,8 +54,8 @@ fn account_menu(s: &mut LiveApp) -> &mut bool {
 }
 
 // Why: what the centre column holds: its page, the composer's place
-// docked under it, and whether the page is drawn whole (Home, Settings),
-// with no pane beside it.
+// docked under it, and whether the page is drawn whole (Home, Settings)
+// rather than in the reading column.
 struct Centre {
     main: El,
     composer: Option<El>,
@@ -209,8 +209,8 @@ fn sidebar(
 
 // Why: one set of parts for every size; the frame lays them out as three
 // columns at Regular and Wide, and as the drawer and the pushed page at
-// Compact. The pane is drawn while the person has it open; the fit hides it
-// on a window too narrow and the frame drops it beside a whole page.
+// Compact. The pane is drawn while the person has it open, on Home too; the
+// fit hides it on a window too narrow and Settings draws none.
 pub(super) fn parts(
     app: &LiveApp,
     t: &'static Tokens,
@@ -250,14 +250,17 @@ pub(super) fn parts(
     let reduced_motion = shell.reduced_motion;
     let drawn = sidebar(app, t, size, shell, open, layer);
     let fit = work::view::fitted(app, width);
+    // Why: Settings alone is drawn with no pane (F-D30); Home keeps the
+    // pane beside it, so the header's pane toggle opens it there too.
+    let pane_beside = app.work.side.open && !app.settings_open();
     let parts = BarParts {
         model: &bar,
         status: &status,
         header: head,
         menu: lead.as_ref(),
         centre: super::layers::centre(app, t, size),
-        pane: super::layers::pane(app, t, size).filter(|_| !whole),
-        fit: (!compact).then(|| bar_fit(fit, whole || !app.work.side.open)),
+        pane: super::layers::pane(app, t, size),
+        fit: (!compact).then(|| bar_fit(fit, !pane_beside)),
         drag: app.work.columns,
         caption_trailing,
         reduced_motion,
@@ -266,7 +269,7 @@ pub(super) fn parts(
     let mut parts = FrameParts::new(top, drawn, main);
     parts.composer = composer;
     parts.full_page = whole;
-    parts.pane = (app.work.side.open && !whole).then(|| work::view::pane(t, app, size, layer));
+    parts.pane = pane_beside.then(|| work::view::pane(t, app, size, layer));
     parts.fit = fit;
     parts.columns = app.work.columns;
     parts
