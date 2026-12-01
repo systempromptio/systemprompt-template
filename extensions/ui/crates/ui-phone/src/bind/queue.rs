@@ -47,6 +47,7 @@ fn pending(view: &ApprovalView, snapshot: &ApprovalsSnapshot) -> ApprovalRow {
         agent: view.agent.to_string(),
         summary: view.summary.clone(),
         widening: view.widening.as_ref().map(widening),
+        rule: view.rule.clone(),
         requested_at: view.requested_at,
         expires_at: view.expires_at,
         deciding: snapshot.deciding.contains(&view.call_id),
@@ -69,7 +70,10 @@ fn decided(decided: &DecidedApproval) -> DecidedRow {
             .map_or_else(|| "A held call".to_owned(), |view| view.tool.clone()),
         outcome: outcome.to_owned(),
         tone,
-        by: decided.decided_by.as_ref().map(ToString::to_string),
+        by: decided
+            .decided_by_name
+            .clone()
+            .or_else(|| decided.decided_by.as_ref().map(ToString::to_string)),
         at: decided.decided_at,
         elsewhere: decided.recording == Recording::DecidedElsewhere,
     }

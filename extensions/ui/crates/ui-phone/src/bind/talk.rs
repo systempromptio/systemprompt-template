@@ -147,7 +147,7 @@ fn first_sync(sync: &SyncState) -> Option<SignInStage> {
             }));
         },
         SyncState::Stopped {
-            stop: SyncStop::KeyChanged,
+            stop: SyncStop::KeyChanged | SyncStop::ManagedKeyMismatch,
         }
         | SyncState::Failed {
             fault: SyncFault::SignatureInvalid,
@@ -220,6 +220,12 @@ pub(super) fn session(s: &mut PhoneState, snapshot: &SessionSnapshot) {
         },
         _ => Connection::Online,
     };
+    // Why: a managed device's pinned key is its administrator's; a manifest
+    // signed by another key is a failed sync, never a key to trust here.
+    let managed = snapshot.sync
+        == (SyncState::Stopped {
+            stop: SyncStop::ManagedKeyMismatch,
+        });
     match &snapshot.trust {
         KeyTrust::Prompt { offered } => {
             s.signin = SignInStage::Trust {
@@ -227,14 +233,14 @@ pub(super) fn session(s: &mut PhoneState, snapshot: &SessionSnapshot) {
                 pinned: None,
             };
         },
-        KeyTrust::Changed { pinned, offered } => {
+        KeyTrust::Changed { pinned, offered } if !managed => {
             s.signin = SignInStage::Trust {
                 offered: offered.clone(),
                 pinned: Some(pinned.clone()),
             };
             s.routes.reset(Screen::SignIn);
         },
-        KeyTrust::Checking | KeyTrust::Trusted { .. } => {},
+        KeyTrust::Checking | KeyTrust::Trusted { .. } | KeyTrust::Changed { .. } => {},
     }
     if let Some(features) = &snapshot.features {
         s.admitted = admitted(&features.admitted);
@@ -245,7 +251,7 @@ pub(super) fn session(s: &mut PhoneState, snapshot: &SessionSnapshot) {
             .user
             .as_ref()
             .map_or_else(|| "Hello".to_owned(), |name| format!("Hello, {name}"));
-    } else if matches!(snapshot.trust, KeyTrust::Trusted { .. })
+    } else if (managed || matches!(snapshot.trust, KeyTrust::Trusted { .. }))
         && s.routes.root() == &Screen::SignIn
     {
         s.signin = first_sync(&snapshot.sync).unwrap_or(SignInStage::Syncing);

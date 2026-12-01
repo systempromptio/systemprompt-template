@@ -7,6 +7,7 @@ mod bind_tests;
 mod cadence_tests;
 mod chat_tests;
 mod clock_tests;
+mod follow_tests;
 mod library_tests;
 mod look_tests;
 mod motion_tests;

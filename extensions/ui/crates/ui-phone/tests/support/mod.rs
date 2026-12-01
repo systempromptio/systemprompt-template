@@ -135,6 +135,7 @@ pub fn approval(id: &str, minutes: i64) -> ApprovalRow {
         agent: "builder".to_owned(),
         summary: "Edit src/lib.rs".to_owned(),
         widening: None,
+        rule: None,
         requested_at: minutes_ago(minutes),
         expires_at: minutes_ago(minutes) + TimeDelta::minutes(30),
         deciding: false,
