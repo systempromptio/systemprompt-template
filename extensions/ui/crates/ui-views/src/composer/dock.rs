@@ -7,14 +7,13 @@
 //! icon button until a reply runs, when it is the worded Stop.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
-use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
-use systemprompt_ui_components::effects;
 use systemprompt_ui_components::surface::{self, Elevation};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, row, text};
 use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
 use systemprompt_ui_components::typography::TextRole;
+use systemprompt_ui_components::{effects, glyphs};
 
 use super::extras::{self, ComposerExtras};
 use super::{ComposerHost, ComposerIntent, ComposerState, SendPhase, chips, input, strings};
