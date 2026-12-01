@@ -91,7 +91,10 @@ pub(super) fn split(
     let buttons = actions_row(t, id, actions);
     let column = col()
         .key(COLUMN_KEY)
-        .w(r * COLUMN_IN_ROWS)
+        // Why: the measure is a cap, not a width: on a narrow window the
+        // column shrinks with the form rather than running off its edge.
+        .w_full()
+        .max_w(r * COLUMN_IN_ROWS)
         .gap(s.xl)
         .child(content)
         .child(buttons);

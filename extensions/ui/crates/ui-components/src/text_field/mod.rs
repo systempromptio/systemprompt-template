@@ -7,6 +7,10 @@
 //! colour while invalid. Typing, selection and composition are Rune's own
 //! field; the caller owns the `TextEdit` and lends it each frame.
 
+mod area;
+
+pub use area::TextAreaProps;
+
 use systemprompt_ui_theme::Tokens;
 use systemprompt_ui_theme::rune::{Color, El, Icon, TextEdit, row};
 
@@ -27,6 +31,7 @@ pub struct TextFieldProps {
     shown: State,
     labelled: bool,
     autofocus: bool,
+    input_key: Option<String>,
 }
 
 impl TextFieldProps {
@@ -42,6 +47,7 @@ impl TextFieldProps {
             shown: State::Rest,
             labelled: true,
             autofocus: false,
+            input_key: None,
         }
     }
 
@@ -93,6 +99,14 @@ impl TextFieldProps {
         self
     }
 
+    // Why: a field other code focuses by a key it already names (the
+    // sidebar's search, which the palette and a chord focus) keeps that key
+    // on the input; otherwise the input is `<key>-input`.
+    pub fn input_key(mut self, key: impl Into<String>) -> Self {
+        self.input_key = Some(key.into());
+        self
+    }
+
     pub fn view<S: 'static>(
         &self,
         tokens: &Tokens,
@@ -134,7 +148,11 @@ impl TextFieldProps {
         }
         let input = more(input)
             .build(kit)
-            .key(format!("{}-input", self.key))
+            .key(
+                self.input_key
+                    .clone()
+                    .unwrap_or_else(|| format!("{}-input", self.key)),
+            )
             .grow(1.0);
         let input = if self.autofocus {
             input.autofocus()

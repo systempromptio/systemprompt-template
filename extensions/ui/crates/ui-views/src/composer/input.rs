@@ -8,7 +8,8 @@
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, TextStyle, Tx};
-use systemprompt_ui_components::theme::rune_kit::{Kit, TextArea, TextAreaMetrics};
+use systemprompt_ui_components::text_field::TextAreaProps;
+use systemprompt_ui_components::theme::rune_kit::{Kit, TextAreaMetrics};
 
 use super::suggest::{Trigger, trigger};
 use super::{ComposerHost, ComposerIntent, ComposerState, strings};
@@ -111,16 +112,22 @@ pub fn input<S: 'static>(
         strings::PLACEHOLDER
     };
     let lens = host.state;
-    TextArea::new(&composer.draft)
-        .label(strings::MESSAGE)
+    // Why: the kit's multi-line field draws the draft's fill, edge and
+    // focus ring, as every other field in the app has them.
+    TextAreaProps::new(INPUT_KEY, strings::MESSAGE)
         .placeholder(placeholder)
-        .plain()
-        .width(None)
-        .auto_grow(rows, MAX_LINES)
-        .on_edit(move |state: &mut S| &mut lens(state).draft)
-        .on_key(move |state: &mut S, ev: &KeyEvent, tx: &mut Tx| on_key(host, state, ev, tx))
-        .on_change(move |state: &mut S, _: &mut Tx| on_change(host, state))
-        .build(&kit)
-        .key(INPUT_KEY)
+        .grow(rows, MAX_LINES)
+        .view_with(
+            t,
+            &kit,
+            &composer.draft,
+            move |state: &mut S| &mut lens(state).draft,
+            move |area| {
+                area.on_key(move |state: &mut S, ev: &KeyEvent, tx: &mut Tx| {
+                    on_key(host, state, ev, tx)
+                })
+                .on_change(move |state: &mut S, _: &mut Tx| on_change(host, state))
+            },
+        )
         .w_full()
 }

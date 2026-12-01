@@ -239,14 +239,11 @@ fn surface<S: 'static>(
         .child(input::input(t, composer, size, host))
         .child(footer);
     // Why: a hairline edge at the surface radius (the composer holds
-    // content, it is not a control) that takes the focus colour only while
-    // the keyboard put focus inside (a click leaves it quiet).
-    let edge = t.layout.hairline;
+    // content, it is not a control); the draft's own field draws the focus
+    // ring, so the surface draws none of its own.
     let el = el
         .radius(t.layout.surface_radius)
-        .border(edge, t.kit.c.border_base)
-        .focus_visible_within_ring(edge, -edge, systemprompt_ui_components::focus::color(t))
-        .focus_ring_radius(t.layout.surface_radius);
+        .border(t.layout.hairline, t.kit.c.border_base);
     effects::drop_target(t, el, more.dropping)
 }
 

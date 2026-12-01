@@ -9,7 +9,8 @@ use systemprompt_harness::client::screen::frame::MainArea;
 use systemprompt_ui_views::components::glyphs as kit_glyphs;
 use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::{Cx, El, col};
-use systemprompt_ui_views::components::theme::rune_kit::{TextInput, glyphs};
+use systemprompt_ui_views::components::text_field::TextFieldProps;
+use systemprompt_ui_views::components::theme::rune_kit::glyphs;
 use systemprompt_ui_views::composer::{Placement, composer, empty_session};
 use systemprompt_ui_views::docks::slot_view;
 use systemprompt_ui_views::frame::{
@@ -112,13 +113,11 @@ pub fn view(app: &FrameApp, cx: &mut Cx<FrameApp>) -> El {
     let mut bar = app.titlebar.clone();
     bar.sidebar_open = open;
     let destinations = destinations(app);
-    let search = TextInput::new(&app.search)
-        .label(SEARCH)
+    let search = TextFieldProps::new("search-shell", SEARCH)
+        .labelless()
         .placeholder(SEARCH_HINT)
-        .width(None)
-        .on_edit(|s: &mut FrameApp| &mut s.search)
-        .build(&t.kit)
-        .key("search-field");
+        .input_key("search-field")
+        .view(t, &app.search, |s: &mut FrameApp| &mut s.search);
     let side = SidebarParts {
         destinations: &destinations,
         search: Some(search),

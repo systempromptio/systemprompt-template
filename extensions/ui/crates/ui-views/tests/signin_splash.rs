@@ -159,6 +159,38 @@ fn at_regular_the_actions_are_as_wide_as_their_labels() {
     }
 }
 
+// Why: the step's column is capped, not fixed: on a window narrower than
+// the panel plus the column's measure it shrinks, so the column and its
+// primary action stay inside the window.
+#[test]
+fn on_a_narrow_window_the_column_and_its_primary_action_stay_inside() {
+    for (brand, dark) in matrix() {
+        for window in [(860.0, 700.0), (1000.0, 760.0)] {
+            let mut host = SignInHost::new(brand, dark, SizeClass::Regular);
+            host.stage = SignInStage::Success {
+                instance: "demo.systemprompt.io".to_owned(),
+            };
+            let mut rt = run(host, view, window, dark);
+            settle(&mut rt);
+            let inside = |key: &str| {
+                let at = find(&rt, key).rect;
+                assert!(
+                    at[0] >= -0.5 && at[0] + at[2] <= window.0 + 0.5,
+                    "{window:?}: {key} leaves the window: {at:?}"
+                );
+                at
+            };
+            let column = inside(COLUMN_KEY);
+            let primary = inside("continue");
+            assert!(column[2] > 0.0, "{window:?}: the column has no width");
+            assert!(
+                primary[0] + primary[2] <= column[0] + column[2] + 0.5,
+                "{window:?}: the primary leaves the column"
+            );
+        }
+    }
+}
+
 #[test]
 fn the_brand_panel_holds_the_surfaces_figure_between_the_logo_and_the_pitch() {
     let mut rt = run(

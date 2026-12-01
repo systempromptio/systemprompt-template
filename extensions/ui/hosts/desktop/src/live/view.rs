@@ -14,8 +14,8 @@ use systemprompt_harness::client::screen::governance::{
 use systemprompt_harness::client::screen::sidebar::{SidebarInput, SidebarModel, sidebar_model};
 use systemprompt_ui_views::components::drawer::DrawerState;
 use systemprompt_ui_views::components::motion::still_root;
+use systemprompt_ui_views::components::text_field::TextFieldProps;
 use systemprompt_ui_views::components::theme::rune::{Cx, El, KeyEvent, TextEdit, col};
-use systemprompt_ui_views::components::theme::rune_kit::TextInput;
 use systemprompt_ui_views::components::theme::{Tokens, UiTheme, current};
 use systemprompt_ui_views::frame::work::ColumnDrag;
 use systemprompt_ui_views::frame::{
@@ -158,14 +158,12 @@ impl LiveApp {
 }
 
 fn search(app: &LiveApp, t: &'static Tokens) -> El {
-    TextInput::new(&app.search)
-        .label(SEARCH)
+    TextFieldProps::new("search-shell", SEARCH)
+        .labelless()
         .placeholder(SEARCH_HINT)
-        .width(None)
         .leading_icon(t.kit.glyph.search)
-        .on_edit(search_field)
-        .build(&t.kit)
-        .key("search-field")
+        .input_key("search-field")
+        .view(t, &app.search, search_field)
 }
 
 pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {

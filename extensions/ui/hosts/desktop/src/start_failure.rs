@@ -9,6 +9,7 @@
 use std::path::PathBuf;
 use std::sync::OnceLock;
 
+use systemprompt_ui_views::components::surface;
 use systemprompt_ui_views::components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_views::components::size_class::SizeClass;
 use systemprompt_ui_views::components::theme::rune::{App, AppSpec, Cx, El, Tx, col, row};
@@ -112,7 +113,7 @@ fn view(shown: &Shown, cx: &mut Cx<Shown>) -> El {
         .h_full()
         .padding(s.lg)
         .gap(s.md)
-        .fill(t.kit.c.page)
+        .fill(surface::ground(t))
         .child(typography::body(t, size, shown.sentence.clone()).key("start-failure-cause"))
         .child(typography::meta(t, size, log_line(shown.log.as_ref())).key("start-failure-log"))
         .child(actions)

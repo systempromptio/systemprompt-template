@@ -2,7 +2,7 @@
 //! session and Home (compact rows), the open sessions, the search field with
 //! its filter, the project's sessions grouped by day under sticky labels, and
 //! at its foot the labelled destinations and the account row. It sits on the
-//! panel surface and fills the width it is given: at Regular and Wide the
+//! window's material and fills the width it is given: at Regular and Wide the
 //! frame's leading column, whose divider resizes it and whose toggle is the
 //! title bar's; at Compact the drawer, headed by the brand and the drawer's
 //! close.
@@ -25,6 +25,7 @@ pub(crate) use empty::{empty as empty_line, failed as failed_line};
 pub(crate) use foot::destination as destination_row;
 
 use systemprompt_screens::sidebar::{DayBucket, SidebarModel, SidebarRow};
+use systemprompt_ui_components::surface::{self, Material};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, ScrollSpec, col};
 use systemprompt_ui_components::theme::rune_kit::{ScrollBar, ScrollBarStyle};
@@ -102,15 +103,17 @@ fn drawn<S: 'static>(
 ) -> El {
     // Why: the width is the column's or the drawer's; the column's divider
     // draws the rule at its trailing edge, and a closed column draws nothing.
-    col()
+    // The sidebar is chrome: it sits on the window's material, not on an
+    // opaque panel fill of its own.
+    let column = col()
         .key("sidebar")
         .role("navigation")
         .label(strings::SIDEBAR)
         .expanded(parts.open)
         .w_full()
         .h_full()
-        .fill(t.kit.c.layer_01)
-        .clip_soft(t.layout.space.none)
+        .clip_soft(t.layout.space.none);
+    surface::material(t, column, Material::Chrome)
         .children(content(t, model, parts, more, size, send, layer))
 }
 
