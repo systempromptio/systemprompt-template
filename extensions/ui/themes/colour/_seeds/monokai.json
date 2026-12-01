@@ -1,0 +1,45 @@
+{
+  "id": "monokai",
+  "name": "Monokai",
+  "source": "opencode packages/ui/src/theme/themes/monokai.json",
+  "light": {
+    "neutral": "#fdf8ec",
+    "ink": "#292318",
+    "primary": "#bf7bff",
+    "accent": "#d9487c",
+    "success": "#4fb54b",
+    "warning": "#f1a948",
+    "error": "#e54b4b",
+    "info": "#2d9ad7",
+    "diff_add": "#bfe7a3",
+    "diff_delete": "#f6a3ae",
+    "syntax": {
+      "comment": "#8a816f",
+      "constant": "#9b5fe0",
+      "keyword": "#d9487c",
+      "primitive": "#3c8d2f",
+      "property": "#1f88c8",
+      "string": "#8a6500"
+    }
+  },
+  "dark": {
+    "neutral": "#272822",
+    "ink": "#f8f8f2",
+    "primary": "#ae81ff",
+    "accent": "#f92672",
+    "success": "#a6e22e",
+    "warning": "#fd971f",
+    "error": "#f92672",
+    "info": "#66d9ef",
+    "diff_add": "#4d7f2a",
+    "diff_delete": "#f4477c",
+    "syntax": {
+      "comment": "#75715e",
+      "constant": "#ae81ff",
+      "keyword": "#f92672",
+      "primitive": "#a6e22e",
+      "property": "#66d9ef",
+      "string": "#e6db74"
+    }
+  }
+}

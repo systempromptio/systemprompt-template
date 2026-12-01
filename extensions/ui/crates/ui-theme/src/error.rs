@@ -16,6 +16,7 @@ pub enum ThemeError {
     Resolve(ResolveError),
     Contrast(Vec<Violation>),
     Toolkit(String),
+    UnknownColourTheme(String),
 }
 
 impl fmt::Display for ThemeError {
@@ -32,6 +33,7 @@ impl fmt::Display for ThemeError {
                 Ok(())
             },
             Self::Toolkit(error) => write!(f, "Rune refused the theme: {error}"),
+            Self::UnknownColourTheme(id) => write!(f, "no colour theme is called {id}"),
         }
     }
 }
@@ -42,7 +44,7 @@ impl std::error::Error for ThemeError {
             Self::Read { source, .. } => Some(source),
             Self::Parse(error) => Some(error),
             Self::Resolve(error) => Some(error),
-            Self::Contrast(_) | Self::Toolkit(_) => None,
+            Self::Contrast(_) | Self::Toolkit(_) | Self::UnknownColourTheme(_) => None,
         }
     }
 }

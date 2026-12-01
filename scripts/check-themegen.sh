@@ -69,6 +69,8 @@ self_test() {
     trap 'rm -rf "$tmp"' RETURN
     mkdir -p "$tmp/themes"
     for dir in "$ui"/themes/*/; do
+        # themes/colour holds colour themes (ui-theme), not a brand: no theme.json.
+        [ -f "$dir/theme.json" ] || continue
         mkdir -p "$tmp/themes/$(basename "$dir")"
         cp "$dir/theme.json" "$tmp/themes/$(basename "$dir")/"
     done

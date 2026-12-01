@@ -1,0 +1,55 @@
+{
+  "id": "osaka-jade",
+  "name": "Osaka Jade",
+  "source": "opencode packages/ui/src/theme/themes/osaka-jade.json",
+  "light": {
+    "neutral": "#f6f5dd",
+    "ink": "#111c18",
+    "primary": "#1faa90",
+    "accent": "#3d7a52",
+    "success": "#3d7a52",
+    "warning": "#b5a020",
+    "error": "#c7392d",
+    "info": "#1faa90",
+    "text_weak": "#53685b",
+    "syntax": {
+      "comment": "#53685b",
+      "constant": "#a8527a",
+      "keyword": "#1faa90",
+      "object": "#111c18",
+      "operator": "#b5a020",
+      "primitive": "#3d7560",
+      "property": "#3d7a52",
+      "punctuation": "#111c18",
+      "string": "#3d7a52",
+      "type": "#3d7a52",
+      "variable": "#111c18"
+    }
+  },
+  "dark": {
+    "neutral": "#111c18",
+    "ink": "#c1c497",
+    "primary": "#2dd5b7",
+    "accent": "#549e6a",
+    "success": "#549e6a",
+    "warning": "#e5c736",
+    "error": "#ff5345",
+    "info": "#2dd5b7",
+    "diff_add": "#63b07a",
+    "diff_delete": "#db9f9c",
+    "text_weak": "#53685b",
+    "syntax": {
+      "comment": "#53685b",
+      "constant": "#d2689c",
+      "keyword": "#2dd5b7",
+      "object": "#c1c497",
+      "operator": "#459451",
+      "primitive": "#509475",
+      "property": "#549e6a",
+      "punctuation": "#c1c497",
+      "string": "#63b07a",
+      "type": "#549e6a",
+      "variable": "#c1c497"
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "id": "nord",
+  "name": "Nord",
+  "source": "opencode packages/ui/src/theme/themes/nord.json",
+  "light": {
+    "neutral": "#eceff4",
+    "ink": "#2e3440",
+    "primary": "#5e81ac",
+    "accent": "#bf616a",
+    "success": "#8fbcbb",
+    "warning": "#d08770",
+    "error": "#bf616a",
+    "info": "#81a1c1",
+    "diff_add": "#a3be8c",
+    "diff_delete": "#bf616a",
+    "syntax": {
+      "comment": "#6b7282",
+      "constant": "#8d6886",
+      "keyword": "#5e81ac",
+      "primitive": "#5e81ac",
+      "string": "#6f8758"
+    }
+  },
+  "dark": {
+    "neutral": "#2e3440",
+    "ink": "#e5e9f0",
+    "primary": "#88c0d0",
+    "accent": "#d57780",
+    "success": "#a3be8c",
+    "warning": "#d08770",
+    "error": "#bf616a",
+    "info": "#81a1c1",
+    "diff_add": "#81a1c1",
+    "diff_delete": "#bf616a",
+    "syntax": {
+      "comment": "#616e88",
+      "constant": "#b48ead",
+      "keyword": "#81a1c1",
+      "primitive": "#88c0d0"
+    }
+  }
+}

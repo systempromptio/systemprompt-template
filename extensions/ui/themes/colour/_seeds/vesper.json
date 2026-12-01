@@ -1,0 +1,47 @@
+{
+  "id": "vesper",
+  "name": "Vesper",
+  "source": "opencode packages/ui/src/theme/themes/vesper.json",
+  "light": {
+    "neutral": "#f0f0f0",
+    "ink": "#101010",
+    "primary": "#ffc799",
+    "accent": "#b30000",
+    "success": "#99ffe4",
+    "warning": "#ffc799",
+    "error": "#ff8080",
+    "info": "#ffc799",
+    "diff_add": "#99ffe4",
+    "diff_delete": "#ff8080",
+    "syntax": {
+      "comment": "#7a7a7a",
+      "constant": "#8d541c",
+      "keyword": "#6e6e6e",
+      "primitive": "#8d541c",
+      "property": "#101010",
+      "string": "#117e69",
+      "type": "#8d541c"
+    }
+  },
+  "dark": {
+    "neutral": "#101010",
+    "ink": "#fff",
+    "primary": "#ffc799",
+    "accent": "#ff8080",
+    "success": "#99ffe4",
+    "warning": "#ffc799",
+    "error": "#ff8080",
+    "info": "#ffc799",
+    "diff_add": "#99ffe4",
+    "diff_delete": "#ff8080",
+    "syntax": {
+      "comment": "#8b8b8b",
+      "constant": "#ffc799",
+      "keyword": "#a0a0a0",
+      "primitive": "#ffc799",
+      "property": "#ffffff",
+      "string": "#99ffe4",
+      "type": "#ffc799"
+    }
+  }
+}

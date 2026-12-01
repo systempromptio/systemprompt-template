@@ -1,0 +1,53 @@
+{
+  "id": "flexoki",
+  "name": "Flexoki",
+  "source": "opencode packages/ui/src/theme/themes/flexoki.json",
+  "light": {
+    "neutral": "#fffcf0",
+    "ink": "#100f0f",
+    "primary": "#205ea6",
+    "accent": "#bc5215",
+    "success": "#66800b",
+    "warning": "#bc5215",
+    "error": "#af3029",
+    "info": "#24837b",
+    "text_weak": "#6f6e69",
+    "syntax": {
+      "comment": "#6f6e69",
+      "constant": "#5e409d",
+      "keyword": "#66800b",
+      "object": "#205ea6",
+      "operator": "#6f6e69",
+      "primitive": "#bc5215",
+      "property": "#24837b",
+      "punctuation": "#6f6e69",
+      "string": "#24837b",
+      "type": "#ad8301",
+      "variable": "#205ea6"
+    }
+  },
+  "dark": {
+    "neutral": "#100f0f",
+    "ink": "#cecdc3",
+    "primary": "#da702c",
+    "accent": "#8b7ec8",
+    "success": "#879a39",
+    "warning": "#da702c",
+    "error": "#d14d41",
+    "info": "#3aa99f",
+    "text_weak": "#6f6e69",
+    "syntax": {
+      "comment": "#6f6e69",
+      "constant": "#8b7ec8",
+      "keyword": "#879a39",
+      "object": "#4385be",
+      "operator": "#b7b5ac",
+      "primitive": "#da702c",
+      "property": "#3aa99f",
+      "punctuation": "#b7b5ac",
+      "string": "#3aa99f",
+      "type": "#d0a215",
+      "variable": "#4385be"
+    }
+  }
+}
