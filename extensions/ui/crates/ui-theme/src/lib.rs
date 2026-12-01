@@ -13,6 +13,7 @@
 //! The dependency chain is ui-theme -> ui-components -> ui-views -> hosts;
 //! the toolkit crates are re-exported for the layers above.
 
+mod accent;
 mod error;
 mod ext;
 mod fixed;
@@ -20,14 +21,18 @@ mod fonts;
 mod kit;
 mod kit_groups;
 mod kit_metrics;
+mod kit_motion;
+mod materials;
 mod phone;
 mod reader;
 mod rune_doc;
 mod theme;
 
 pub use error::ThemeError;
+pub use accent::{InstallOptions, system_accent};
 pub use ext::{
     Materials,
+    Effects,
     Density, DiffColors, ExtraColors, Headings, Icons, Layout, Motion, Rows, Shapes, Space,
     SyntaxColors, Tokens,
 };
@@ -37,4 +42,4 @@ pub use phone::{AVATAR_TINTS, PhoneColors};
 pub use rune;
 pub use rune_kit;
 pub use systemprompt_theme as source;
-pub use theme::{Coverage, MONO_SLOT, UiTheme, current, install};
+pub use theme::{Coverage, MONO_SLOT, UiTheme, current, install, install_with};
