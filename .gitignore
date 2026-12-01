@@ -182,6 +182,8 @@ storage/marketplace-versions/
 storage/services-cache/
 # Gateway journal and other runtime state (profile gateway journal dir)
 storage/data/
+# Desktop app installers docker.yml stages into a release image.
+storage/clients/desktop/
 
 # Secrets and credentials
 .systemprompt/credentials.json

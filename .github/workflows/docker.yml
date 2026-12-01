@@ -120,6 +120,31 @@ jobs:
           RELEASE_VERSION: ${{ inputs.version }}
         run: bash scripts/validate-release.sh "v$RELEASE_VERSION"
 
+      # Why: every instance serves the desktop app that matches it. The
+      # release run attached the installers before calling this workflow; they
+      # are checked against SHA256SUMS.app and staged under
+      # storage/clients/desktop/<platform>/, which the image ships as
+      # /app/storage/clients/desktop/<platform>/ (the instance's desktop
+      # client download dir). A non-release build ships none.
+      - name: Stage the desktop app installers
+        if: inputs.version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/app"
+          mkdir -p "$work"
+          gh release download "v$RELEASE_VERSION" --repo "$GITHUB_REPOSITORY" --dir "$work" \
+            --pattern 'SHA256SUMS.app' --pattern '*-windows-x64-setup.exe' \
+            --pattern '*-macos-*.zip' --pattern '*-linux-x64.tar.gz'
+          (cd "$work" && sha256sum --check --strict SHA256SUMS.app)
+          for platform in windows macos linux; do mkdir -p "storage/clients/desktop/$platform"; done
+          cp "$work"/*-windows-x64-setup.exe storage/clients/desktop/windows/
+          cp "$work"/*-macos-*.zip storage/clients/desktop/macos/
+          cp "$work"/*-linux-x64.tar.gz storage/clients/desktop/linux/
+          ls -lR storage/clients/desktop
+
 
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
 

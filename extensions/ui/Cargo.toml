@@ -54,7 +54,7 @@ resolver = "2"
 [workspace.package]
 edition = "2024"
 rust-version = "1.99"
-version = "0.70.0"
+version = "0.87.0"
 authors = ["systemprompt.io <ed@systemprompt.io>"]
 license = "MIT"
 publish = false

@@ -170,11 +170,25 @@ jobs:
           path: dist/${{ env.STAGE }}.${{ matrix.archive }}
           if-no-files-found: error
 
+  # Why called: the desktop app ships in lockstep with the gateway (its
+  # version is core's, scripts/sync-release-version.sh), and harness.yml is
+  # the one place that knows how to build, pack and test-install it. Calling it
+  # here builds the installers from the validated release commit; its
+  # app-windows/app-macos/app-linux artefacts are attached below.
+  build-app:
+    name: Build desktop app
+    needs: resolve
+    permissions:
+      contents: read
+    uses: ./.github/workflows/harness.yml
+    with:
+      ref: ${{ needs.resolve.outputs.sha }}
+
   sign-and-release:
-    name: Sign + Release (gateway)
+    name: Sign + Release (gateway + desktop app)
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    needs: [resolve, build-gateway]
+    needs: [resolve, build-gateway, build-app]
     outputs:
       tag: ${{ steps.tags.outputs.template_tag }}
       version: ${{ steps.tags.outputs.version }}
@@ -213,6 +227,22 @@ jobs:
           cat SHA256SUMS.gateway
           [ -s SHA256SUMS.gateway ] || { echo "SHA256SUMS.gateway is empty — no gateway artefacts found"; exit 1; }
 
+      # The desktop app's installers carry their own sums file: an instance
+      # serves exactly these files (clients/desktop/<platform>/ in the image)
+      # and the app's updater checks a download against this list.
+      - name: Compute SHA256SUMS.app
+        working-directory: dist
+        shell: bash
+        run: |
+          shopt -s nullglob
+          rm -f SHA256SUMS
+          : > SHA256SUMS.app
+          for f in *-windows-x64-setup.exe *-macos-*.zip *-linux-x64.tar.gz; do
+            sha256sum "$f" >> SHA256SUMS.app
+          done
+          cat SHA256SUMS.app
+          [ "$(wc -l < SHA256SUMS.app)" -eq 3 ] || { echo "SHA256SUMS.app must list one Windows, one macOS and one Linux artefact"; exit 1; }
+
       - uses: sigstore/cosign-installer@7e8b541eb2e61bf99390e1afd4be13a184e9ebc5 # v3.10.1
 
       - name: Sign SHA256SUMS.gateway (keyless)
@@ -225,6 +255,10 @@ jobs:
             --output-signature SHA256SUMS.gateway.sig \
             --output-certificate SHA256SUMS.gateway.pem \
             SHA256SUMS.gateway
+          cosign sign-blob --yes \
+            --output-signature SHA256SUMS.app.sig \
+            --output-certificate SHA256SUMS.app.pem \
+            SHA256SUMS.app
 
       - name: Generate release notes
         # Deploy-target matrix below mirrors the canonical channel table in
@@ -282,6 +316,14 @@ jobs:
           | Binary (`curl \| sh`) | [install/binary.md](https://github.com/systempromptio/systemprompt-template/blob/main/docs/install/binary.md) | Bare metal, VMs |
           | Homebrew | [install/homebrew.md](https://github.com/systempromptio/systemprompt-template/blob/main/docs/install/homebrew.md) | macOS servers / dev |
           | Nix flake | [install/nix.md](https://github.com/systempromptio/systemprompt-template/blob/main/docs/install/nix.md) | NixOS / Nix |
+
+          ## Desktop app
+
+          The harness desktop app ${{ steps.tags.outputs.version }} is attached
+          to this release: `*-windows-x64-setup.exe` (per-user installer),
+          `*-macos-*.zip` (app bundle) and `*-linux-x64.tar.gz`. Verify them
+          against `SHA256SUMS.app` (signed like `SHA256SUMS.gateway`). Every
+          instance on this image serves the same files to its own users.
 
           ## Image tags
 

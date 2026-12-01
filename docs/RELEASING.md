@@ -16,6 +16,26 @@ bump per release, handled by the sync script). `sync-release-version.sh
 template-only patch (`X.Y.1` on core `X.Y.0`) is the one sanctioned
 divergence.
 
+The desktop app (`extensions/ui`, and the brand workspace
+`extensions/harness`) is versioned at the **core** version, not the
+template's: it is core's client, and an instance's client version floors are
+core versions. `sync-release-version.sh` sets it to `CORE_VERSION` and its
+`--check` asserts it even while core is git-pinned. The NSIS installer's
+`ProductVersion` and the macOS bundle version are read from
+`extensions/ui/Cargo.toml` at pack time, so nothing else carries it.
+
+### The desktop app step
+
+Nothing to do by hand beyond the bump: the tag run builds the app
+(`build-app` calls `harness.yml`), attaches the three installers,
+`SHA256SUMS.app`, `SHA256SUMS.app.sig` and `SHA256SUMS.app.pem` to the
+release, and `docker.yml` downloads them, checks them against
+`SHA256SUMS.app` and bakes them into the image at
+`/app/storage/clients/desktop/<platform>/` (`windows`, `macos`, `linux`),
+the directory `gateway.bridge_instance.clients.desktop` serves updates from.
+Before calling a release done, confirm the release page lists the three app
+files and that `harness.yml`'s Windows job reported the workspace version.
+
 ## Step A — adopt the core release on `next`
 
 ```bash
@@ -92,6 +112,7 @@ The self-tests for all of this run in the `static` tier:
 | Workflow | Trigger | Produces |
 |---|---|---|
 | `release-gateway.yml` | tag push | `resolve` re-verifies the promotion merge (`check-release-merge.sh`) and the pins (`validate-release.sh`); binary tarballs + `SHA256SUMS.gateway` + cosign sig on a GH Release; Homebrew formula bump |
+| `harness.yml` | called by `release-gateway.yml` (`build-app`) | the desktop app from the release commit: Windows per-user installer (built, silently installed and uninstalled), macOS bundle zip, Linux tarball; `sign-and-release` attaches them with `SHA256SUMS.app` + cosign sig to the same `vX.Y.Z` release |
 | `docker.yml` | called by `release-gateway.yml` | multi-arch image (amd64+arm64): per-arch `smoke-image.sh` on each candidate digest, manifest `:sha-<7>` cosign-signed, **`upgrade-boot`** over every schema rung, then **`promote-tags`** `:X.Y.Z`/`:X.Y`/`:X`/`:latest` at that proven digest |
 | `helm.yml` | called after image publication | required kind install/test, then chart publication |
 | `smoke-tests.yml` | called by `release-gateway.yml`, after the image and chart | install-channel smokes + `release-tags` (all tags one digest, both arches, signature verifies) + `helm-release` (chart serves the new appVersion) |
