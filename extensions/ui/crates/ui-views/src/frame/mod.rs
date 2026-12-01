@@ -25,6 +25,8 @@ mod reading;
 mod rename;
 mod revert;
 mod session_menu;
+mod side_caption;
+mod side_tabs;
 mod sidebar;
 mod status;
 pub(crate) mod strings;
@@ -56,6 +58,8 @@ pub use sidebar::{
     sidebar, sidebar_layered, sidebar_with,
 };
 pub use systemprompt_ui_components::size_class::SizeClass;
+pub use side_caption::side_caption;
+pub use side_tabs::side_tabs;
 pub use tabs::{MenuAccess, TabEntry, TabStrip, tab_strip};
 pub use titlebar::{TitleBarStatus, title_bar_height, titlebar};
 
