@@ -2,7 +2,7 @@
 //! session's history, and delete a session, which waits for the person's
 //! confirmation first. A deleted session leaves the list, its tab, its draft
 //! and the window if it was open. A failure on the open session is named in
-//! the composer; one on another session is logged.
+//! the composer; one on another session is a toast that opens it.
 //!
 //! The views offer no session menu yet, so nothing presses these; the
 //! request for its intents is in the lane report.
@@ -39,14 +39,14 @@ impl LiveApp {
 
     pub(super) fn compacted(&mut self, id: &SessionId, result: Result<(), String>) {
         if let Err(cause) = result {
-            self.session_failed(id, cause);
+            self.session_failed(id, super::toasts::COMPACT_FAILED, cause);
         }
     }
 
     pub(super) fn deleted(&mut self, id: &SessionId, result: Result<bool, String>) {
         match result {
             Ok(_) => self.forget_session(id),
-            Err(cause) => self.session_failed(id, cause),
+            Err(cause) => self.session_failed(id, super::toasts::DELETE_FAILED, cause),
         }
     }
 
@@ -66,11 +66,13 @@ impl LiveApp {
         self.drafts.forget(id);
     }
 
-    fn session_failed(&mut self, id: &SessionId, cause: String) {
+    fn session_failed(&mut self, id: &SessionId, title: &str, cause: String) {
         if self.current() == Some(id) {
             self.composer.failed(cause);
         } else {
             tracing::warn!(%cause, "a session menu action failed on a session that is not open");
+            let subject = super::toasts::ToastSubject::Session(id.clone());
+            self.toast_failure(title, cause, Some(subject));
         }
     }
 }

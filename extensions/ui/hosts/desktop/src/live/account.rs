@@ -4,7 +4,9 @@
 //! the accounts feed then returns to the sign-in gate.
 
 use systemprompt_harness::client::screen::sidebar::SessionList;
+use systemprompt_ui_views::settings::SettingsSection;
 
+use super::toasts::{SIGN_OUT_FAILED, ToastSubject};
 use super::{LiveApp, Page};
 
 impl LiveApp {
@@ -14,7 +16,15 @@ impl LiveApp {
                 self.settings.failure = None;
                 self.forget_account();
             },
-            Err(cause) => self.settings.failure = Some(cause),
+            // Why: the cause is drawn in Settings' account section; asked
+            // for from anywhere else, a toast says so and opens it.
+            Err(cause) => {
+                if !self.settings_open() {
+                    let subject = ToastSubject::Settings(SettingsSection::Account);
+                    self.toast_failure(SIGN_OUT_FAILED, cause.clone(), Some(subject));
+                }
+                self.settings.failure = Some(cause);
+            },
         }
     }
 

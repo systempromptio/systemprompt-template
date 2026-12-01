@@ -84,6 +84,7 @@ fn frame_command(id: &str) -> Option<FrameIntent> {
         "FixSync" => FrameIntent::FixSync(Fix::SyncNow),
         "ClearSearch" => FrameIntent::ClearSearch,
         "ShowStatus" => FrameIntent::ShowStatus,
+        "ToggleInspector" => FrameIntent::ToggleInspector,
         "RetrySessions" => FrameIntent::RetrySessions,
         "OpenHome" => FrameIntent::OpenHome,
         "NextTab" => FrameIntent::NextTab,

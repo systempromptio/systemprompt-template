@@ -234,10 +234,7 @@ impl ServiceLink {
                 tx.copy(text);
             }),
             Effect::Quit => self.handle.update(|_: &mut LiveApp, tx: &mut Tx| tx.quit()),
-            Effect::WakeToasts(after) => self.spawn(async move {
-                tokio::time::sleep(after).await;
-                Event::ToastsDue
-            }),
+            Effect::WakeToasts(after) => self.spawn(super::toasts::wake(after)),
         }
     }
 

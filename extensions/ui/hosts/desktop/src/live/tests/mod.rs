@@ -8,15 +8,18 @@
 //! open tabs and the page; `drafts` the per-session drafts; `session_menu`
 //! compact, delete with confirmation and copying a message; `settings` the
 //! Settings destination; `rules` its permission rules; `sync_wait` a first
-//! sync that does not land.
+//! sync that does not land; `inspector` the details panel; `account_menu`
+//! the sidebar foot's account menu; `toasts` the window's toasts.
 
 mod account;
+mod account_menu;
 mod asks;
 mod brain;
 mod docks;
 mod drafts;
 mod drive;
 mod governance;
+mod inspector;
 mod links;
 mod notifications;
 mod palette;
@@ -31,6 +34,7 @@ mod settings;
 mod stream;
 mod sync_wait;
 mod tabs;
+mod toasts;
 mod window;
 
 use systemprompt_device::accounts::{AccountsSnapshot, ProbeResult, ProbedInstance};

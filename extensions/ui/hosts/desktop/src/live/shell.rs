@@ -11,8 +11,8 @@ use systemprompt_harness::client::screen::governance::InstanceName;
 use systemprompt_ui_views::composer::{EmptyParts, Placement, composer, empty_session_with};
 use systemprompt_ui_views::docks::{dock, with_composer};
 use systemprompt_ui_views::frame::{
-    Destination, FrameParts, HeaderParts, SidebarParts, SizeClass, TabStrip, TitleBarStatus,
-    session_header, sidebar, tab_strip, titlebar,
+    AccountMenu, Destination, FrameParts, HeaderParts, ListExtras, SidebarParts, SizeClass,
+    TabStrip, TitleBarStatus, session_header, sidebar_layered, tab_strip, titlebar,
 };
 use systemprompt_ui_views::home::{HomeParts, home_page};
 use systemprompt_ui_views::pickers::PickerKind;
@@ -46,6 +46,10 @@ fn strings_instance(name: &InstanceName) -> String {
 
 fn app_menu(s: &mut LiveApp) -> &mut bool {
     &mut s.app_menu
+}
+
+fn account_menu(s: &mut LiveApp) -> &mut bool {
+    &mut s.account_menu
 }
 
 pub(super) fn tabbed(
@@ -139,6 +143,7 @@ pub(super) fn tabbed(
         };
         let mut parts = FrameParts::tabbed(bar, main);
         parts.composer = docked;
+        parts.inspector = super::inspector::content(app, t, size);
         parts
     };
     parts.selected_tab = app.current().cloned();
@@ -208,11 +213,26 @@ pub(super) fn drawer_parts(app: &LiveApp, t: &'static Tokens, size: SizeClass, s
         open,
         failed: app.list_failed.as_deref(),
     };
+    // Why: the foot's instance control is the account menu's trigger; its
+    // popup goes to the frame's layer, over the drawer.
+    let menu = AccountMenu {
+        open: app.account_menu,
+        access: account_menu,
+    };
+    let extras = ListExtras {
+        account_menu: Some(menu),
+        ..ListExtras::default()
+    };
+    let mut layer = Vec::new();
+    let rows = app.sidebar_rows();
+    let drawn = sidebar_layered(t, &rows, side, &extras, size, intents::frame, &mut layer);
     let mut parts = FrameParts::new(
         titlebar(t, &bar, &shell.status, header(app, t, size), size, intents::frame),
-        sidebar(t, &app.sidebar_rows(), side, size, intents::frame),
+        drawn,
         main,
     );
     parts.composer = docked;
+    parts.inspector = super::inspector::content(app, t, size);
+    parts.layer = layer;
     parts
 }

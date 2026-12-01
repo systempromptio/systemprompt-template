@@ -8,8 +8,10 @@
 //! the host maps it to a harness action. [`commands`] is the one table of
 //! every intent with its keybinding or palette entry.
 
+mod account_menu;
 mod app_menu;
 mod commands;
+mod details;
 mod drawer;
 mod header;
 mod inspector;
@@ -25,11 +27,13 @@ mod window;
 pub use commands::{
     FrameCommand, destination_entries, frame_commands, frame_key, frame_key_with, palette_entries,
 };
+pub use account_menu::AccountMenu;
+pub use details::{DetailFacts, details_panel};
 pub use drawer::DrawerAccess;
 pub use header::{HeaderParts, session_header};
 pub use sidebar::{
     Destination, ListExtras, MoreRows, SidebarParts, admission_reason, availability_reason,
-    sidebar, sidebar_with,
+    sidebar, sidebar_layered, sidebar_with,
 };
 pub use systemprompt_ui_components::size_class::SizeClass;
 pub use tabs::{MenuAccess, TabEntry, TabStrip, tab_strip};

@@ -92,7 +92,11 @@ pub fn intent(app: &mut LiveApp, intent: NotificationIntent) {
 impl LiveApp {
     pub(in super::super) fn on_notices(&mut self, event: NoticeEvent) {
         match event {
-            NoticeEvent::Inbox(inbox) => self.notices.heard_inbox(inbox),
+            NoticeEvent::Inbox(inbox) => {
+                let known = self.known_notices();
+                self.notices.heard_inbox(inbox);
+                self.toast_arrivals(known);
+            },
             NoticeEvent::Marked { row, result } => self.notices.marked(row, result),
             NoticeEvent::Older(Ok(())) => {},
             NoticeEvent::Older(Err(cause)) => {

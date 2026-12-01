@@ -48,7 +48,8 @@ use systemprompt_ui_components::motion::{moving, still};
 /// spanning the window over the content, and the reading column takes the
 /// wide measure. `full_page` sets `main` as a whole page (the Home page)
 /// rather than in the reading column, and `selected_tab` is the open tab, the
-/// one the close chord acts on.
+/// one the close chord acts on. `layer` holds the overlays the parts opened
+/// (the sidebar's account menu), drawn over the whole frame.
 pub struct FrameParts {
     pub titlebar: El,
     pub sidebar: El,
@@ -67,6 +68,7 @@ pub struct FrameParts {
     pub tabbed: bool,
     pub full_page: bool,
     pub selected_tab: Option<SessionId>,
+    pub layer: Vec<El>,
 }
 
 impl FrameParts {
@@ -90,6 +92,7 @@ impl FrameParts {
             tabbed: false,
             full_page: false,
             selected_tab: None,
+            layer: Vec::new(),
         }
     }
 
@@ -122,6 +125,7 @@ pub fn frame<K, S: 'static>(
     let send = events.send;
     let offers = parts.offers;
     let tab = parts.selected_tab.clone();
+    let layer = std::mem::take(&mut parts.layer);
     let root = col()
         .key("frame")
         .w_full()
@@ -157,7 +161,7 @@ pub fn frame<K, S: 'static>(
             reduced,
         ))
     };
-    root.on_key_preview(move |state: &mut S, ev: &KeyEvent, tx: &mut Tx| {
+    root.children(layer).on_key_preview(move |state: &mut S, ev: &KeyEvent, tx: &mut Tx| {
         let Some(intent) = chord_intent(ev, offers, tab.as_ref()) else {
             return false;
         };
