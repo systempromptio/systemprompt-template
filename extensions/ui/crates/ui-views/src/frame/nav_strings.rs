@@ -19,3 +19,4 @@ pub const APP_MENU: &str = "Menu";
 pub const CMD_ZOOM_IN: &str = "Zoom in";
 pub const CMD_ZOOM_OUT: &str = "Zoom out";
 pub const CMD_ZOOM_RESET: &str = "Actual size";
+pub const CMD_SELECT_LAYER: &str = "Show the focused tab";

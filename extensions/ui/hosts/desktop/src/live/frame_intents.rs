@@ -108,6 +108,7 @@ pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
         | FrameIntent::UpdateRestart
         | FrameIntent::UpdateLater
         | FrameIntent::ShowReleaseNotes => app.update_intent(&intent),
+        FrameIntent::SelectLayer(key) => super::layers::select(app, &key),
     }
     // Why: the route an intent reached is recorded at once, so back and
     // forward hold it before the next frame.

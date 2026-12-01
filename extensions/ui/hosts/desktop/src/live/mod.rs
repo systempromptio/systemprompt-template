@@ -31,6 +31,7 @@ pub mod history;
 pub mod intents;
 pub mod key_trust;
 pub mod launch;
+pub mod layers;
 pub mod layout;
 pub mod links;
 pub mod listing;

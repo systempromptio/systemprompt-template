@@ -27,6 +27,7 @@ mod drawer;
 mod edit_strings;
 mod header;
 mod header_extras;
+mod layers;
 mod layout;
 mod menubar;
 mod menubar_items;
@@ -61,6 +62,7 @@ pub use diff_page::{DiffHost, DiffPage, DiffRow, MAX_LINES, diff_page};
 pub use drawer::DrawerAccess;
 pub use header::{HeaderParts, session_header};
 pub use header_extras::{HeaderExtras, session_header_with};
+pub use layers::{HeaderLayers, LayerTab, PANE_DETAILS, PANE_LAYER, SETTINGS_LAYER};
 pub use layout::{COMFORTABLE_COLUMN, FOCUSED_COLUMN, LayoutPrefs, TimelineWidth, WIDE_COLUMN};
 pub use menubar::{
     History, MenuBarEntry, MenuBarItem, MenuBarMenu, MenuBarModel, MenuBarState, MenuId, Panels,
@@ -161,6 +163,9 @@ pub enum FrameIntent {
     UpdateRestart,
     UpdateLater,
     ShowReleaseNotes,
+    // Why: a tab of a header layer (a Settings section, a working pane
+    // destination) by its key.
+    SelectLayer(String),
 }
 
 impl FrameIntent {
@@ -223,6 +228,7 @@ impl FrameIntent {
             Self::UpdateRestart => "UpdateRestart",
             Self::UpdateLater => "UpdateLater",
             Self::ShowReleaseNotes => "ShowReleaseNotes",
+            Self::SelectLayer(_) => "SelectLayer",
         }
     }
 }

@@ -114,6 +114,7 @@ const COMMANDS: &[FrameCommand] = commands![
     palette(FrameIntent::UpdateRestart, updates::CMD_RESTART, updates::GROUP_UPDATES),
     palette(FrameIntent::UpdateLater, updates::CMD_LATER, updates::GROUP_UPDATES),
     palette(FrameIntent::ShowReleaseNotes, updates::CMD_NOTES, updates::GROUP_UPDATES),
+    chord(FrameIntent::SelectLayer, nav::CMD_SELECT_LAYER, strings::GROUP_VIEW, "enter"),
 ];
 
 // Why: one table, in the order the palette lists it.

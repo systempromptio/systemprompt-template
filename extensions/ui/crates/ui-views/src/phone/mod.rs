@@ -208,7 +208,8 @@ pub fn apply(shell: &mut PhoneShell, intent: FrameIntent) {
         | FrameIntent::UpdateCancel
         | FrameIntent::UpdateRestart
         | FrameIntent::UpdateLater
-        | FrameIntent::ShowReleaseNotes => {},
+        | FrameIntent::ShowReleaseNotes
+        | FrameIntent::SelectLayer(_) => {},
     }
 }
 
