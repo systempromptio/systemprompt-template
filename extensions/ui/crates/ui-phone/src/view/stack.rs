@@ -14,16 +14,16 @@ use super::{Ctx, approvals, chat, home, library, runs, schedules, signin};
 use crate::route::Screen;
 use crate::state::PhoneState;
 
-/// The key of [`super::keyboard_lift`]'s wrapper.
+// Why: The key of [`super::keyboard_lift`]'s wrapper.
 pub const KEYBOARD_LIFT_KEY: &str = "keyboard-lift";
 
-/// The key of the layer a screen's page is drawn in at Compact.
+// Why: The key of the layer a screen's page is drawn in at Compact.
 #[must_use]
 pub fn layer_key(screen: &Screen) -> String {
     format!("layer-{}", screen.key())
 }
 
-/// The page for one screen.
+// Why: The page for one screen.
 fn screen_view(c: &Ctx<'_>, s: &PhoneState, screen: &Screen) -> El {
     match screen {
         Screen::SignIn => signin::sign_in(c, s),
@@ -88,7 +88,7 @@ fn compact(c: &Ctx<'_>, s: &PhoneState, top: &Screen) -> El {
         .child(motion::push(c.t, layer(c, s, top), cover))
 }
 
-/// The page area for the screen on top of the stack.
+// Why: The page area for the screen on top of the stack.
 pub(super) fn page(c: &Ctx<'_>, s: &PhoneState, screen: &Screen) -> El {
     if c.size.is_compact() {
         return compact(c, s, screen);
@@ -117,8 +117,8 @@ pub(super) fn page(c: &Ctx<'_>, s: &PhoneState, screen: &Screen) -> El {
         .child(col().key("split-detail").grow(1.0).h_full().child(detail))
 }
 
-/// The back drag on a pushed page at Compact: the top page follows the
-/// finger across `width`, and the release pops it or puts it back.
+// Why: The back drag on a pushed page at Compact: the top page follows the
+// finger across `width`, and the release pops it or puts it back.
 pub(super) fn back_drag(
     width: f32,
     lookahead: f32,

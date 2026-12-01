@@ -74,11 +74,6 @@
       "screen": "shell.home",
       "state": "second_brand",
       "why": "the phone shell draws the one embedded theme (entry::install_theme installs Embedded::Systemprompt) and applies no instance brand, so no second brand can be drawn whatever the instance serves"
-    },
-    {
-      "screen": "shell.feature_disabled",
-      "state": "disabled",
-      "why": "the phone shell draws no disabled-feature page: a feature the instance does not admit is left out of the drawer (view/nav.rs, Admitted::destinations), so there is nothing to open"
     }
   ]
 }

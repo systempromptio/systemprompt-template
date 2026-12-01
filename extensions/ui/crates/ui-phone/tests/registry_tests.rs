@@ -7,7 +7,7 @@ use std::collections::{BTreeSet, HashSet};
 
 use systemprompt_ui_phone::registry::{self, DRAWER, NO_ENTRY};
 use systemprompt_ui_phone::view::TOGGLE_KEY;
-use systemprompt_ui_phone::{Destination, Screen};
+use systemprompt_ui_phone::{Destination, Screen, parse_route};
 
 use crate::support::{COMPACT, find, run, settle, signed_in, tap};
 
@@ -76,6 +76,21 @@ fn the_registry_names_exactly_the_routes_of_the_stack() {
         .filter(|route| *route != DRAWER)
         .collect();
     assert_eq!(lines, routes, "the lines and the stack's routes agree");
+}
+
+#[test]
+fn every_drawer_root_opens_by_its_registered_route() {
+    let roots = Destination::ALL
+        .into_iter()
+        .map(Destination::screen)
+        .chain([Screen::Home, Screen::Chat]);
+    for screen in roots {
+        assert_eq!(
+            parse_route(registry::route(&screen)),
+            Some((screen.clone(), None)),
+            "{screen:?}"
+        );
+    }
 }
 
 #[test]

@@ -2,6 +2,7 @@
 // conversation, the transcript in order with held calls inline, Stop while a
 // reply streams, a failed send keeping the draft.
 
+use systemprompt_ui_phone::components::composer::AGENT_KEY;
 use systemprompt_ui_phone::components::theme::rune::TextEdit;
 use systemprompt_ui_phone::model::{ChatLine, HeldCard, ListPhase, SessionRow, Suggestion, Tone};
 use systemprompt_ui_phone::{
@@ -113,6 +114,19 @@ fn a_held_call_is_decided_inline_without_leaving_the_chat() {
     }));
     assert_eq!(rt.state.routes.top(), &Screen::Chat, "no navigation");
     assert_eq!(platform.haptics(), vec![HapticKind::Commit]);
+}
+
+#[test]
+fn the_agent_chip_opens_the_picker_from_home_and_is_absent_in_a_conversation() {
+    let (mut state, _) = signed_in(COMPACT);
+    state.chat.agents = vec!["builder".to_owned()];
+    let mut rt = run(state, COMPACT, false);
+    tap(&mut rt, AGENT_KEY);
+    settle(&mut rt);
+    assert_eq!(rt.state.routes.top(), &Screen::Chat);
+    assert!(has(&rt, "agent-builder"), "the picker lists the agents");
+    let rt = run(conversation(), COMPACT, false);
+    assert!(has(&rt, "composer") && !has(&rt, AGENT_KEY));
 }
 
 #[test]

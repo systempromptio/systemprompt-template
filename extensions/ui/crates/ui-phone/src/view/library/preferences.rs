@@ -33,7 +33,9 @@ fn segment(c: &Ctx<'_>, theme: ThemeWord, chosen: bool) -> El {
         .center()
         .radius(t.layout.control_radius)
         .focusable(true)
-        .press_fill(p.pressed)
+        // Why: the track is already the pressed tone, so a press shows as
+        // the raised tone the chosen segment takes.
+        .press_fill(p.raised)
         .child(text(theme.label()).font(font).color(p.text).a11y_hidden());
     if chosen {
         el = el.fill(p.raised).border(t.layout.hairline, p.hairline);

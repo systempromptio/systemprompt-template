@@ -4,6 +4,7 @@ use systemprompt_ui_phone::components::theme::rune::TextEdit;
 use systemprompt_ui_phone::model::{
     CommentLine, DocRow, InboxRow, ListPhase, PushRegistration, ThemeWord,
 };
+use systemprompt_ui_phone::view::{MARK_ALL_READ_KEY, PAGE_TITLE_KEY};
 use systemprompt_ui_phone::{Effect, Intent, PushPermission, Screen};
 
 use crate::support::{COMPACT, find, has, minutes_ago, run, settle, signed_in, tap, words};
@@ -28,6 +29,12 @@ fn the_inbox_marks_unread_and_reads_them() {
         "{label}"
     );
     assert!(words(&rt).contains("New"));
+    let mark = find(&rt, MARK_ALL_READ_KEY).rect;
+    let title = find(&rt, PAGE_TITLE_KEY).rect;
+    assert!(
+        mark[1] < find(&rt, "note-n1").rect[1] && mark[0] > title[0],
+        "mark all as read is the header's trailing action: {mark:?}"
+    );
     tap(&mut rt, "note-n1");
     tap(&mut rt, "mark-all-read");
     assert_eq!(

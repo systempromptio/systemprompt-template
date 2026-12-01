@@ -40,10 +40,13 @@ pub(super) fn composer(c: &Ctx<'_>, s: &PhoneState, home: bool) -> El {
             chat.stopping,
         )
     };
+    // Why: the chip opens the agent picker. An open conversation keeps its
+    // agent (the title names it), so there the chip would only abandon the
+    // conversation under a "Change agent" label; it is absent instead.
     let agent = if home {
         chat.agents.first().cloned()
     } else {
-        Some(chat.agent.clone())
+        None
     };
     let mut props = Composer::new(COMPOSER_KEY, "Message")
         .placeholder("Ask anything")
