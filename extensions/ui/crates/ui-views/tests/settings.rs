@@ -4,6 +4,7 @@
 
 mod settings_host;
 mod settings_panes;
+mod settings_prefs;
 mod settings_sections;
 mod settings_states;
 #[allow(

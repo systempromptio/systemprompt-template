@@ -6,8 +6,10 @@
 
 mod about;
 mod account;
-mod appearance;
 mod agents;
+mod appearance;
+mod appearance_layout;
+mod appearance_text;
 mod bindings;
 mod catalog;
 mod choice;
@@ -15,6 +17,7 @@ mod editor;
 mod model;
 mod nav;
 mod page;
+mod prefs;
 mod push;
 mod rules;
 mod save;
@@ -31,6 +34,10 @@ pub use model::{
 };
 pub use nav::{offered, offered_in};
 pub use page::{SECTION_HEADING, SETTINGS_KEY, settings};
+pub use prefs::{
+    ColourTheme, DEFAULT_COLOUR_THEME, DEFAULT_ZOOM, FONT_STEPS, FollowUp, FontFields, MotionPref,
+    Pref, PrefSet, Prefs, PrefsAccess, SettingsExtras, ZOOM_STEPS,
+};
 pub use shortcuts::{ShortcutGroup, ShortcutRow, shortcut_groups};
 
 use systemprompt_screens::config::Action;

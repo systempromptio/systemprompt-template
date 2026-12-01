@@ -1,0 +1,170 @@
+//! The person's appearance preferences beyond the scheme: layout, the
+//! conversation, the colour theme, text and motion. Settings draws them
+//! and hands each change to the host as one [`Pref`]; the host holds and
+//! persists [`Prefs`] and hands `prefs.layout` to the frame.
+
+use systemprompt_ui_components::theme::rune::{Color, TextEdit};
+
+use crate::frame::{LayoutPrefs, TabLayout, TimelineWidth};
+
+pub const DEFAULT_COLOUR_THEME: &str = "systemprompt";
+pub const DEFAULT_ZOOM: u16 = 100;
+pub const ZOOM_STEPS: [u16; 6] = [80, 90, 100, 110, 125, 150];
+// Why: steps of the type scale from the theme's body size; 0 is the
+// theme's own.
+pub const FONT_STEPS: [i8; 5] = [-1, 0, 1, 2, 3];
+
+/// What a message written while a run is going does.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub enum FollowUp {
+    #[default]
+    Queue,
+    Steer,
+}
+
+/// Whether motion is reduced: as the system says, or always on or off.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub enum MotionPref {
+    #[default]
+    System,
+    On,
+    Off,
+}
+
+impl MotionPref {
+    #[must_use]
+    pub const fn reduced(self, system: bool) -> bool {
+        match self {
+            Self::System => system,
+            Self::On => true,
+            Self::Off => false,
+        }
+    }
+}
+
+/// A colour theme the host offers: its id, its name and four colours for
+/// the swatch (ground, surface, accent, text).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ColourTheme {
+    pub id: String,
+    pub name: String,
+    pub swatch: [Color; 4],
+}
+
+/// One preference as it changes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Pref {
+    Tabs(TabLayout),
+    Timeline(TimelineWidth),
+    CollapseLong(bool),
+    WrapCode(bool),
+    ShowAgent(bool),
+    FollowUp(FollowUp),
+    ColourTheme(String),
+    UiFont(String),
+    CodeFont(String),
+    FontSize(i8),
+    Zoom(u16),
+    ReduceMotion(MotionPref),
+}
+
+impl Pref {
+    #[must_use]
+    pub const fn key(&self) -> &'static str {
+        match self {
+            Self::Tabs(_) => "tabs",
+            Self::Timeline(_) => "timeline",
+            Self::CollapseLong(_) => "collapse-long",
+            Self::WrapCode(_) => "wrap-code",
+            Self::ShowAgent(_) => "show-agent",
+            Self::FollowUp(_) => "follow-up",
+            Self::ColourTheme(_) => "colour-theme",
+            Self::UiFont(_) => "ui-font",
+            Self::CodeFont(_) => "code-font",
+            Self::FontSize(_) => "font-size",
+            Self::Zoom(_) => "zoom",
+            Self::ReduceMotion(_) => "reduce-motion",
+        }
+    }
+}
+
+/// The current value of every preference. An empty font is the theme's.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Prefs {
+    pub layout: LayoutPrefs,
+    pub follow_up: FollowUp,
+    pub colour_theme: String,
+    pub ui_font: String,
+    pub code_font: String,
+    pub font_size: i8,
+    pub zoom: u16,
+    pub reduce_motion: MotionPref,
+}
+
+impl Default for Prefs {
+    fn default() -> Self {
+        Self {
+            layout: LayoutPrefs::default(),
+            follow_up: FollowUp::default(),
+            colour_theme: DEFAULT_COLOUR_THEME.to_owned(),
+            ui_font: String::new(),
+            code_font: String::new(),
+            font_size: 0,
+            zoom: DEFAULT_ZOOM,
+            reduce_motion: MotionPref::default(),
+        }
+    }
+}
+
+impl Prefs {
+    pub fn apply(&mut self, pref: Pref) {
+        match pref {
+            Pref::Tabs(v) => self.layout.tabs = v,
+            Pref::Timeline(v) => self.layout.timeline = v,
+            Pref::CollapseLong(v) => self.layout.collapse_long_messages = v,
+            Pref::WrapCode(v) => self.layout.wrap_code = v,
+            Pref::ShowAgent(v) => self.layout.show_agent = v,
+            Pref::FollowUp(v) => self.follow_up = v,
+            Pref::ColourTheme(v) => self.colour_theme = v,
+            Pref::UiFont(v) => self.ui_font = v,
+            Pref::CodeFont(v) => self.code_font = v,
+            Pref::FontSize(v) => self.font_size = v,
+            Pref::Zoom(v) => self.zoom = v,
+            Pref::ReduceMotion(v) => self.reduce_motion = v,
+        }
+    }
+}
+
+/// How a preference change reaches the host's state.
+pub type PrefSet<S> = fn(&mut S, Pref);
+
+/// The font fields' text, which the host owns, and lenses onto it. The
+/// host records `Pref::UiFont` and `Pref::CodeFont` as the text changes.
+pub struct FontFields<'a, S> {
+    pub ui: &'a TextEdit,
+    pub code: &'a TextEdit,
+    pub ui_edit: fn(&mut S) -> &mut TextEdit,
+    pub code_edit: fn(&mut S) -> &mut TextEdit,
+}
+
+/// Everything the Appearance page needs to draw the preferences. Without
+/// `fonts` the font fields are absent.
+pub struct PrefsAccess<'a, S> {
+    pub prefs: Prefs,
+    pub themes: Vec<ColourTheme>,
+    pub brands_switchable: bool,
+    pub fonts: Option<FontFields<'a, S>>,
+    pub set: PrefSet<S>,
+}
+
+/// What the host may add to the settings page; the default adds nothing
+/// and the page is drawn as before.
+pub struct SettingsExtras<'a, S> {
+    pub prefs: Option<PrefsAccess<'a, S>>,
+}
+
+impl<S> Default for SettingsExtras<'_, S> {
+    fn default() -> Self {
+        Self { prefs: None }
+    }
+}

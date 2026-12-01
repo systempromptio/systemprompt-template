@@ -1,6 +1,8 @@
 //! Every word settings shows, so the view bodies hold none.
 
+use super::prefs::{FollowUp, MotionPref};
 use super::{CatalogSource, ServerState, SettingsSection, ThemeChoice};
+use crate::frame::{TabLayout, TimelineWidth};
 use crate::governance::PolicySource;
 
 pub const SETTINGS: &str = "Settings";
@@ -36,6 +38,104 @@ pub const ADD: &str = "Add rule";
 
 pub const THEME: &str = "Colour scheme";
 pub const BRAND: &str = "Brand";
+pub const COLOUR_THEME: &str = "Colour theme";
+
+pub const GROUP_THEME: &str = "Theme";
+pub const GROUP_LAYOUT: &str = "Layout";
+pub const GROUP_CONVERSATION: &str = "Conversation";
+pub const GROUP_TEXT: &str = "Text";
+pub const GROUP_MOTION: &str = "Motion";
+
+pub const TABS: &str = "Interface layout";
+pub const TIMELINE: &str = "Timeline width";
+pub const FOLLOW_UP: &str = "Follow-up";
+pub const COLLAPSE_LONG: (&str, &str) = (
+    "Collapse long messages",
+    "Show the start of a long message, with a way to expand it",
+);
+pub const WRAP_CODE: (&str, &str) = (
+    "Wrap code blocks",
+    "Wrap long lines in code instead of scrolling sideways",
+);
+pub const SHOW_AGENT: (&str, &str) = ("Show agent", "Show the agent's name on each reply");
+
+pub const UI_FONT: &str = "Interface font";
+pub const UI_FONT_HINT: &str = "A font family name; leave empty for the theme's";
+pub const CODE_FONT: &str = "Code font";
+pub const CODE_FONT_HINT: &str = "A monospace family name; leave empty for the theme's";
+pub const THEME_FONT: &str = "Theme font";
+pub const FONT_SIZE: &str = "Font size";
+pub const ZOOM: &str = "Zoom";
+pub const REDUCE_MOTION: &str = "Reduce motion";
+
+#[must_use]
+pub const fn tabs(layout: TabLayout) -> (&'static str, &'static str) {
+    match layout {
+        TabLayout::TopTabs => (
+            "Top tabs",
+            "Open sessions sit in a row above the conversation",
+        ),
+        TabLayout::SideTabs => (
+            "Side tabs",
+            "Open sessions sit in a column beside the conversation",
+        ),
+    }
+}
+
+#[must_use]
+pub const fn timeline(width: TimelineWidth) -> (&'static str, &'static str) {
+    match width {
+        TimelineWidth::Focused => ("Focused", "A narrow column, easiest for reading prose"),
+        TimelineWidth::Comfortable => ("Comfortable", "Room for prose and code side by side"),
+        TimelineWidth::Wide => ("Wide", "The widest column, for diffs and tables"),
+    }
+}
+
+#[must_use]
+pub const fn follow_up(follow: FollowUp) -> (&'static str, &'static str) {
+    match follow {
+        FollowUp::Queue => (
+            "Queue",
+            "A message sent during a run waits until the run ends",
+        ),
+        FollowUp::Steer => (
+            "Steer",
+            "A message sent during a run goes into the running turn",
+        ),
+    }
+}
+
+#[must_use]
+pub const fn motion(pref: MotionPref) -> (&'static str, &'static str) {
+    match pref {
+        MotionPref::System => ("System", "Follow the system's setting"),
+        MotionPref::On => ("On", "Keep animation to a minimum"),
+        MotionPref::Off => ("Off", "Show every animation"),
+    }
+}
+
+#[must_use]
+pub const fn font_size(step: i8) -> (&'static str, &'static str) {
+    match step {
+        ..=-1 => ("Small", ""),
+        0 => ("Default", ""),
+        1 => ("Large", ""),
+        2 => ("Larger", ""),
+        _ => ("Largest", ""),
+    }
+}
+
+#[must_use]
+pub const fn zoom(percent: u16) -> (&'static str, &'static str) {
+    match percent {
+        ..=80 => ("80%", ""),
+        81..=90 => ("90%", ""),
+        91..=100 => ("100%", ""),
+        101..=110 => ("110%", ""),
+        111..=125 => ("125%", ""),
+        _ => ("150%", ""),
+    }
+}
 
 pub const SEARCH: &str = "Search shortcuts";
 pub const SEARCH_HINT: &str = "Filter by action or key";
