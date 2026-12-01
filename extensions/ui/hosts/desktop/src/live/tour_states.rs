@@ -1,7 +1,8 @@
 //! The live tour's destination states: the Drive empty, as a folder tree
 //! and with a document open; the Brain with a proposal waiting and with it
 //! accepted; the working pane opened with nothing in it; and, from
-//! [`super::tour_states_session`], Governance and a replayed tool part.
+//! [`super::tour_states_session`], Governance and a replayed tool part;
+//! and, from [`super::tour_states_inbox`], the inbox unread, read and empty.
 //! Each is the live reading with the part the services cannot produce on
 //! demand fed through the live reducer.
 
@@ -19,6 +20,7 @@ use super::destinations::brain::BrainEvent;
 use super::destinations::drive::{DriveEvent, DriveProblem, PreviewRead};
 use super::destinations::{brain, drive};
 use super::tour::{Observed, Scene, settled, signed_in};
+use super::tour_states_inbox::{inbox_empty, inbox_read, inbox_unread};
 use super::tour_states_session::{create_replayed, governance_decision, governance_denial};
 use super::{Event, LiveApp, work};
 
@@ -67,6 +69,18 @@ pub const SCENES: &[Scene] = &[
     Scene {
         name: "drive_create replayed",
         build: create_replayed,
+    },
+    Scene {
+        name: "inbox unread",
+        build: inbox_unread,
+    },
+    Scene {
+        name: "inbox read",
+        build: inbox_read,
+    },
+    Scene {
+        name: "inbox empty",
+        build: inbox_empty,
     },
 ];
 

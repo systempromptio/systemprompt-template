@@ -13,6 +13,8 @@ use super::super::destinations::{brain, drive, notifications, unread_count};
 use super::super::settings::SETTINGS_ID;
 use super::super::work::shows;
 use super::super::{Event, LiveApp, intents, layers};
+use super::super::destinations::notifications::NoticeEvent;
+use super::super::tour_states_inbox::{inbox_of, notice};
 use super::work_pane::open_session;
 
 fn admitting() -> LiveApp {
@@ -133,4 +135,34 @@ fn the_settings_sections_are_the_centre_layer_and_a_tab_changes_the_section() {
     assert_eq!(selected, ["settings.appearance"]);
     layers::select(&mut app, "settings.nothing");
     assert_eq!(app.settings.section, Some(SettingsSection::Appearance));
+}
+
+fn inbox_badge(app: &LiveApp) -> Option<Option<usize>> {
+    let t = current().tokens(false);
+    layers::pane(app, t, SizeClass::Regular).and_then(|layer| {
+        layer
+            .tabs
+            .into_iter()
+            .find(|tab| tab.key == "pane.notifications")
+            .map(|tab| tab.badge)
+    })
+}
+
+#[test]
+fn the_inbox_tab_badge_is_the_unread_count_and_absent_at_zero() {
+    let mut app = admitting();
+    intents::frame(&mut app, FrameIntent::OpenDestination(drive::ID.to_owned()));
+    let two = vec![
+        notice(1, false).unwrap_or_else(|e| panic!("{e}")),
+        notice(2, false).unwrap_or_else(|e| panic!("{e}")),
+    ];
+    app.on(Event::Notifications(NoticeEvent::Inbox(inbox_of(two))));
+    assert_eq!(unread_count(&app), 2);
+    assert_eq!(inbox_badge(&app), Some(Some(2)));
+    let read = vec![
+        notice(1, true).unwrap_or_else(|e| panic!("{e}")),
+        notice(2, true).unwrap_or_else(|e| panic!("{e}")),
+    ];
+    app.on(Event::Notifications(NoticeEvent::Inbox(inbox_of(read))));
+    assert_eq!(inbox_badge(&app), Some(None));
 }

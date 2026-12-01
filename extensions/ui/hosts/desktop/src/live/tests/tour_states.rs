@@ -20,6 +20,8 @@ use systemprompt_ui_views::transcript::RowRef;
 use super::super::effect::Listed;
 use super::super::prefs::FIRST_SIZE;
 use super::super::tour::{Observed, cells};
+use super::super::destinations::notice_rows::{Lead, lead};
+use super::super::destinations::{governance, unread_count};
 use super::super::tour_states::{DOCUMENT, PROPOSAL, SCENES};
 use super::super::{LiveApp, view};
 use super::{account, session};
@@ -95,6 +97,9 @@ fn every_destination_state_is_registered() {
         "governance decision",
         "pane empty",
         "drive_create replayed",
+        "inbox unread",
+        "inbox read",
+        "inbox empty",
     ] {
         assert!(SCENES.iter().any(|s| s.name == name), "{name}");
     }
@@ -172,4 +177,67 @@ fn every_destination_state_keeps_the_native_rules() {
         }
     }
     assert!(broken.is_empty(), "{}", broken.join("\n"));
+}
+
+#[test]
+fn the_inbox_reads_unread_then_read_then_empty() {
+    let unread = scene("inbox unread");
+    assert_eq!(unread.notices.unread(), 2);
+    assert_eq!(unread_count(&unread), 2);
+    assert_eq!(unread.notices.inbox.as_ref().map(|i| i.items().len()), Some(2));
+    let read = scene("inbox read");
+    assert_eq!(unread_count(&read), 0);
+    assert_eq!(read.notices.inbox.as_ref().map(|i| i.items().len()), Some(2));
+    let empty = scene("inbox empty");
+    assert_eq!(unread_count(&empty), 0);
+    assert!(empty.notices.inbox.as_ref().is_some_and(|i| i.items().is_empty()));
+}
+
+// Why: an approval notice about a decision governance holds opens that
+// decision, read from the same state the governance scene reaches.
+#[test]
+fn an_approval_notice_about_a_held_decision_leads_to_it() {
+    let app = scene("governance denial");
+    let model = app.governance.model(
+        governance::admission(&app),
+        governance::line(&app),
+        chrono::Utc::now(),
+    );
+    let id = model
+        .decisions
+        .first()
+        .map(|d| d.id.0.clone())
+        .unwrap_or_else(|| panic!("a decision was read"));
+    let notice: systemprompt_harness::members::notifications::Notification =
+        serde_json::from_value(serde_json::json!({
+            "id": "00000000-0000-4000-8000-000000000009",
+            "recipient": "8b1d6f0e-2c4a-4f7e-9a51-3d2e6c7b9f10",
+            "kind": "document.comment.mentioned",
+            "stream": null,
+            "actor": "2f6e8d4a-91b3-4c5e-8f07-6a1d3b9e2c45",
+            "actor_is_agent": false,
+            "via_agent": null,
+            "subjects": [{ "kind": "approval", "id": id }],
+            "attention": "silent",
+            "attention_reason": "sender",
+            "action": {
+                "prompt": "p",
+                "open_url": null,
+                "kind": "document.comment.mentioned",
+                "actor": "2f6e8d4a-91b3-4c5e-8f07-6a1d3b9e2c45"
+            },
+            "title": "A call was denied",
+            "body": "p",
+            "coalesce_count": 1,
+            "first_event_at": "2026-01-01T00:00:00Z",
+            "last_event_at": "2026-01-01T00:00:00Z",
+            "created_at": "2026-01-01T00:00:00Z",
+            "read_at": null,
+            "escalated_from": null,
+            "escalation_note": null,
+            "held_until": null,
+            "delivery_state": "delivered",
+        }))
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(lead(&app, &notice), Lead::Decision(id));
 }

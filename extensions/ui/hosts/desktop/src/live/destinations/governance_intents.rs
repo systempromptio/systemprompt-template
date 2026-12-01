@@ -8,7 +8,7 @@ use std::io::ErrorKind;
 use std::path::Path;
 use systemprompt_engine::config::{Layout, Paths, Rule};
 use systemprompt_engine::run::CallId;
-use systemprompt_engine::store::SessionId;
+use systemprompt_engine::store::{Change, PartBody, SessionId, ToolState};
 use systemprompt_harness::client::screen::governance::{DecisionRecord, PolicySource};
 use systemprompt_harness::client::screen::settings::parse_file;
 use systemprompt_harness::governance::Governance;
@@ -52,6 +52,27 @@ pub fn read(app: &mut LiveApp) {
 // the open session rather than drawing an empty page.
 pub fn show_decision(app: &mut LiveApp) {
     read(app);
+}
+
+// Why: a tool part leaving Pending is a call the governor decided; the
+// page (or a decision it opened) reads again once for each batch holding a
+// call not seen decided before, never once per streamed update.
+pub fn follow_decided(app: &mut LiveApp, changes: &[Change]) {
+    let mut fresh = false;
+    for change in changes {
+        if let Change::PartUpdated(part) = change
+            && let PartBody::Tool { call_id, state, .. } = &part.body
+            && !matches!(state.as_ref(), ToolState::Pending { .. })
+        {
+            fresh |= app
+                .governance
+                .decided_calls
+                .insert(call_id.as_str().to_owned());
+        }
+    }
+    if fresh && is_open(app) && admitted(app) {
+        reread(app);
+    }
 }
 
 // Why: an open page admitted again reads the rules afresh; one withdrawn

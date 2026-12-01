@@ -309,3 +309,52 @@ fn a_denied_call_is_listed_with_its_rule() {
         .collect();
     assert_eq!(listed, vec![("bash", "curl evil.example", Action::Deny)]);
 }
+
+fn tool_change(call: &str, state: systemprompt_engine::store::ToolState) -> systemprompt_engine::store::Change {
+    use systemprompt_engine::store::{CallId as PartCallId, Change, IdClock, Part, PartBody, UserMessage};
+    let clock = IdClock::new();
+    let message = UserMessage::new(&clock, session(1), "build", "scripted-model");
+    let body = PartBody::Tool {
+        call_id: PartCallId::try_new(call.to_owned()).unwrap_or_else(|e| panic!("{e}")),
+        tool: "bash".to_owned(),
+        state: Box::new(state),
+    };
+    Change::PartUpdated(Part::new(&clock, session(1), message.id.clone(), body))
+}
+
+fn reads(app: &mut super::super::LiveApp) -> usize {
+    app.take_effects()
+        .iter()
+        .filter(|e| matches!(e, Effect::Governance(GovernanceEffect::Read { .. })))
+        .count()
+}
+
+#[test]
+fn a_decided_call_reads_the_open_page_once() {
+    use systemprompt_engine::store::ToolState;
+    let input = || serde_json::json!({ "command": "ls" });
+    let running = || ToolState::Running {
+        input: input(),
+        title: None,
+        metadata: Default::default(),
+        started: 0,
+    };
+    let mut app = signed_in();
+    app.on(enabled(&[ID]));
+    governance::follow_decided(&mut app, &[tool_change("call_a", running())]);
+    assert_eq!(reads(&mut app), 0, "a closed page reads nothing");
+
+    intents::frame(&mut app, FrameIntent::OpenDestination(ID.to_owned()));
+    app.take_effects();
+    governance::follow_decided(&mut app, &[tool_change("call_b", ToolState::Pending { input: input() })]);
+    assert_eq!(reads(&mut app), 0, "a call not yet decided reads nothing");
+    governance::follow_decided(
+        &mut app,
+        &[tool_change("call_b", running()), tool_change("call_b", running())],
+    );
+    assert_eq!(reads(&mut app), 1, "a decided call reads once");
+    governance::follow_decided(&mut app, &[tool_change("call_b", running())]);
+    assert_eq!(reads(&mut app), 0, "its later updates read nothing");
+    governance::follow_decided(&mut app, &[tool_change("call_c", running())]);
+    assert_eq!(reads(&mut app), 1, "the next decided call reads again");
+}

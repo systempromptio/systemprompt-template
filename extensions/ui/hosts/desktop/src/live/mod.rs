@@ -73,6 +73,7 @@ pub mod update;
 pub mod tour_pages;
 pub mod tour_reading;
 pub mod tour_states;
+mod tour_states_inbox;
 mod tour_states_session;
 pub mod view;
 pub mod work;

@@ -7,6 +7,7 @@
 //! said. The page is the governance detail, drawn in the working pane
 //! (`work::view`), with a decision opened alone over it.
 
+use std::collections::HashSet;
 use std::path::PathBuf;
 
 use chrono::{DateTime, Utc};
@@ -27,7 +28,7 @@ use systemprompt_ui_views::governance::{
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::{LiveApp, work};
-pub use super::governance_intents::{intent, merged, read, run, show_decision};
+pub use super::governance_intents::{follow_decided, intent, merged, read, run, show_decision};
 
 pub const ID: &str = "governance";
 const LABEL: &str = "Governance";
@@ -76,6 +77,9 @@ pub struct GovernanceState {
     pub session: Option<SessionId>,
     pub read: Option<GovernanceRead>,
     pub failed: Option<ReadFailure>,
+    // Why: the tool calls already seen decided, so a call is read for once
+    // however many updates its part streams afterwards.
+    pub decided_calls: HashSet<String>,
 }
 
 const fn source(from: screen::PolicySource) -> PolicySource {
