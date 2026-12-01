@@ -26,6 +26,7 @@ use super::settings_agents::{CatalogEffect, CatalogEvent};
 use super::settings_servers::{ServersEffect, ServersEvent};
 use super::attachments::{ComposerEffect, ComposerEvent};
 use super::edits::{EditsEffect, EditsEvent};
+use super::publishing::{PublishingEffect, PublishingEvent};
 
 use super::Prefs;
 
@@ -61,6 +62,8 @@ pub enum Effect {
     Edits(EditsEffect),
     // Why: the composer's files, paste and lists.
     Composer(ComposerEffect),
+    // Why: the local sessions this device publishes to the instance.
+    Publishing(PublishingEffect),
     // Why: the notifications inbox's reads and marks.
     Notifications(NoticeEffect),
     // Why: the Brain page's reads and decisions.
@@ -123,6 +126,7 @@ pub enum Effect {
 #[derive(Debug, Clone)]
 pub enum Event {
     Edits(EditsEvent),
+    Publishing(PublishingEvent),
     Composer(ComposerEvent),
     Notifications(NoticeEvent),
     Brain(BrainEvent),

@@ -1,6 +1,7 @@
 //! What the details panel shows for the open session: its project, model
 //! and mode, the tokens and cost the store holds for it, the todo list it
-//! last wrote and the governance line. Each fact the host does not have is
+//! last wrote, the governance line and where its record on the instance
+//! stands. Each fact the host does not have is
 //! left out; an empty todo list is one muted line.
 
 use systemprompt_screens::governance::SyncLine;
@@ -21,7 +22,12 @@ pub struct DetailFacts {
     pub cost_microdollars: Option<i64>,
     pub todos: Vec<TodoLine>,
     pub governance: SyncLine,
+    // Why: the session's record on the instance; absent when the instance
+    // admits no sessions from this device.
+    pub record: Option<String>,
 }
+
+const FACT_RECORD: &str = "Record";
 
 fn fact(t: &Tokens, key: &str, name: &str, value: String, size: SizeClass) -> El {
     let k = &t.kit;
@@ -136,6 +142,9 @@ pub fn details_panel(t: &Tokens, facts: &DetailFacts, size: SizeClass) -> El {
         strings::sync(facts.governance),
         size,
     ));
+    if let Some(record) = facts.record.clone() {
+        facts_list = facts_list.child(fact(t, "record", FACT_RECORD, record, size));
+    }
     col()
         .key("details")
         .w_full()

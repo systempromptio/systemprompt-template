@@ -38,6 +38,8 @@ pub mod palette;
 pub mod paths;
 pub mod prefs;
 pub mod projects;
+pub mod publishing;
+pub mod publishing_run;
 pub mod questions;
 pub mod reduce;
 pub mod rules;
@@ -176,6 +178,8 @@ pub struct LiveApp {
     // Why: the composer's lists, the drag over the window, waiting files.
     pub composing: composer::Composing,
     pub edits: edits::Edits,
+    // Why: the open and running sessions this device publishes.
+    pub publishing: publishing::Published,
     outbox: Vec<Effect>,
 }
 
@@ -254,6 +258,7 @@ impl LiveApp {
             toasts: toasts::Toasts::default(),
             composing: composer::Composing::default(),
             edits: edits::Edits::default(),
+            publishing: publishing::Published::default(),
             outbox: Vec::new(),
             accounts: AccountsSnapshot::default(),
         };
@@ -266,6 +271,7 @@ impl LiveApp {
     }
 
     pub fn take_effects(&mut self) -> Vec<Effect> {
+        self.follow_publishing();
         std::mem::take(&mut self.outbox)
     }
 
@@ -277,23 +283,5 @@ impl LiveApp {
     #[must_use]
     pub const fn sidebar_open(&self) -> bool {
         self.window.sidebar.open
-    }
-
-    // Why: the model a send goes to, by its display name for the chip and
-    // the header; the session's own model until the person picks one.
-    #[must_use]
-    pub fn model_name(&self) -> Option<&str> {
-        let id = self.model.as_deref().or_else(|| {
-            self.open
-                .as_ref()
-                .and_then(|o| o.session.as_ref())
-                .and_then(|s| s.model.as_deref())
-        })?;
-        Some(
-            self.models
-                .iter()
-                .find(|m| m.id == id)
-                .map_or(id, |m| m.name.as_str()),
-        )
     }
 }

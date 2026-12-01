@@ -56,6 +56,24 @@ impl LiveApp {
             .unwrap_or_default()
     }
 
+    // Why: the model a send goes to, by its display name for the chip and
+    // the header; the session's own model until the person picks one.
+    #[must_use]
+    pub fn model_name(&self) -> Option<&str> {
+        let id = self.model.as_deref().or_else(|| {
+            self.open
+                .as_ref()
+                .and_then(|o| o.session.as_ref())
+                .and_then(|s| s.model.as_deref())
+        })?;
+        Some(
+            self.models
+                .iter()
+                .find(|m| m.id == id)
+                .map_or(id, |m| m.name.as_str()),
+        )
+    }
+
     #[must_use]
     pub fn detail_facts(&self) -> Option<DetailFacts> {
         let open = self.open.as_ref()?;
@@ -81,6 +99,7 @@ impl LiveApp {
             cost_microdollars: priced.then_some(cost),
             todos: self.todo_lines(),
             governance: self.sync_line(),
+            record: self.record_fact(),
         })
     }
 }

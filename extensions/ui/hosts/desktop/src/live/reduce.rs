@@ -9,6 +9,7 @@ use systemprompt_ui_views::signin::SignInStage;
 use systemprompt_ui_views::transcript::Load;
 
 use super::effect::{Listed, Loaded};
+use super::publishing::PublishingEffect;
 use super::{Admissions, Effect, Event, Gate, LiveApp, gate, links};
 
 impl LiveApp {
@@ -23,6 +24,7 @@ impl LiveApp {
             Event::Catalog(heard) => self.on_catalog(heard),
             Event::Composer(heard) => self.on_composer(heard),
             Event::Edits(heard) => self.on_edits(heard),
+            Event::Publishing(heard) => self.on_publishing(heard),
             Event::SyncWaitElapsed(round) => self.sync_wait_elapsed(round),
             Event::Accounts(snapshot) => self.on_accounts(snapshot),
             Event::Sync(status) => {
@@ -46,6 +48,7 @@ impl LiveApp {
             Event::Enabled(enabled) => {
                 self.admissions.enabled = enabled;
                 self.follow_admissions();
+                self.push(Effect::Publishing(PublishingEffect::Evaluate));
             },
             Event::Sessions(result) => self.listed(result),
             Event::ProjectChosen(Ok(Some(directory))) => {
@@ -129,6 +132,7 @@ impl LiveApp {
             self.signed_in();
         }
         self.follow_key_offer();
+        self.publishing_accounts();
     }
 
     pub(super) fn signed_in(&mut self) {
