@@ -5,12 +5,14 @@
 mod chat;
 mod library;
 mod queue;
+mod schedules;
 mod talk;
 mod words;
 
 pub use chat::conversation;
 pub use library::{document, documents, inbox, preferences};
 pub use queue::{approvals, run, run_row, runs};
+pub use schedules::schedules;
 pub use talk::sign_in_stage;
 pub use words::{error_words, fault_words, phase, sign_in_fault_words};
 
@@ -42,7 +44,13 @@ pub fn apply(s: &mut PhoneState, update: Update) {
             }
             s.approvals = next;
         },
-        Update::Runs(snapshot) => s.runs = runs(&snapshot),
+        Update::Runs(snapshot) => queue::runs_changed(s, &snapshot),
+        Update::Schedules(snapshot) => schedules::changed(s, &snapshot),
+        Update::StartAddressFault => {
+            s.start_draft.asked = false;
+            s.start_draft.address_fault = true;
+            s.platform().haptic(HapticKind::Refused);
+        },
         Update::Run(snapshot) => s.run = run(&snapshot),
         Update::History(snapshot) => chat::history(s, &snapshot),
         Update::Agents(snapshot) => {
@@ -61,7 +69,12 @@ pub fn apply(s: &mut PhoneState, update: Update) {
             s.chat = next;
         },
         Update::Inbox(snapshot) => s.inbox = inbox(&snapshot),
-        Update::Documents(snapshot) => s.documents = documents(&snapshot),
+        Update::Documents(snapshot) => {
+            s.documents = documents(&snapshot);
+            if s.documents.folder.is_none() {
+                s.folders.clear();
+            }
+        },
         Update::Document(snapshot) => {
             let next = document(&snapshot);
             let posted = next.id == s.document.id
@@ -77,6 +90,10 @@ pub fn apply(s: &mut PhoneState, update: Update) {
             s.dark = s.preferences.theme.dark();
         },
         Update::SignInUnavailable(cause) => s.signin = SignInStage::Unavailable { cause },
+        Update::CleartextRefused(address) => {
+            s.signin =
+                SignInStage::Problem(crate::model::SignInProblem::CleartextRefused { address });
+        },
         Update::SignedOut => signed_out(s),
         Update::Failed(words) => {
             s.announcements.push(words.clone());
@@ -96,8 +113,15 @@ pub fn signed_out(s: &mut PhoneState) {
     s.sessions.clear();
     s.approvals = crate::model::ApprovalsModel::default();
     s.runs = crate::model::RunsModel::default();
+    s.start_draft = crate::model::StartDraft::default();
+    s.schedules = crate::model::SchedulesModel::default();
+    s.schedule_draft = crate::model::ScheduleDraft::default();
     s.chat = crate::model::ChatModel::default();
     s.inbox = crate::model::InboxModel::default();
     s.documents = crate::model::DocumentsModel::default();
+    s.folders.clear();
+    s.document = crate::model::DocumentModel::default();
+    s.history = crate::model::HistoryModel::default();
+    s.camera = crate::model::Camera::default();
     s.viewport = viewport;
 }

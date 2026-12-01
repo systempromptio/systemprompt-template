@@ -21,6 +21,7 @@ pub enum Screen {
     Approval(String),
     Runs,
     Run(String),
+    Schedules,
     Chat,
     Inbox,
     Documents,
@@ -45,6 +46,7 @@ impl Screen {
             Self::Approval(_) => "screen-approval",
             Self::Runs => "screen-runs",
             Self::Run(_) => "screen-run",
+            Self::Schedules => "screen-schedules",
             Self::Chat => "screen-chat",
             Self::Inbox => "screen-inbox",
             Self::Documents => "screen-documents",
@@ -60,15 +62,17 @@ pub enum Destination {
     Approvals,
     Inbox,
     Runs,
+    Schedules,
     Documents,
     Preferences,
 }
 
 impl Destination {
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::Approvals,
         Self::Inbox,
         Self::Runs,
+        Self::Schedules,
         Self::Documents,
         Self::Preferences,
     ];
@@ -79,6 +83,7 @@ impl Destination {
             Self::Approvals => Screen::Approvals,
             Self::Inbox => Screen::Inbox,
             Self::Runs => Screen::Runs,
+            Self::Schedules => Screen::Schedules,
             Self::Documents => Screen::Documents,
             Self::Preferences => Screen::Preferences,
         }
@@ -90,6 +95,7 @@ impl Destination {
             Self::Approvals => "nav-approvals",
             Self::Inbox => "nav-inbox",
             Self::Runs => "nav-runs",
+            Self::Schedules => "nav-schedules",
             Self::Documents => "nav-documents",
             Self::Preferences => "nav-preferences",
         }
@@ -198,4 +204,44 @@ impl RouteStack {
         self.stack = vec![root];
         self.back_drag = None;
     }
+}
+
+// Why: the screens a route text names (a notification's or a link's): the
+// destination, and the page over it. The forms are the Android app's
+// (`approvals/request/<id>`, `runs/run/<id>`, `documents/document/<id>`,
+// `inbox/notification/<id>`), and `<destination>/<id>` as well. An empty
+// part or an unknown destination names nothing.
+#[must_use]
+pub fn parse_route(text: &str) -> Option<(Screen, Option<Screen>)> {
+    let text = text.trim();
+    let (destination, page) = match text.split_once('/') {
+        Some((destination, page)) => (destination, Some(page)),
+        None => (text, None),
+    };
+    let root = match destination {
+        "home" => Screen::Home,
+        "chat" => Screen::Chat,
+        "approvals" => Screen::Approvals,
+        "inbox" => Screen::Inbox,
+        "runs" => Screen::Runs,
+        "documents" => Screen::Documents,
+        "preferences" | "settings" => Screen::Preferences,
+        _ => return None,
+    };
+    let Some(page) = page else {
+        return Some((root, None));
+    };
+    let id = page.rsplit_once('/').map_or(page, |(_, id)| id);
+    if id.is_empty() {
+        return None;
+    }
+    let id = id.to_owned();
+    let top = match root {
+        Screen::Approvals => Some(Screen::Approval(id)),
+        Screen::Runs => Some(Screen::Run(id)),
+        Screen::Documents => Some(Screen::Document(id)),
+        Screen::Inbox => None,
+        _ => return None,
+    };
+    Some((root, top))
 }

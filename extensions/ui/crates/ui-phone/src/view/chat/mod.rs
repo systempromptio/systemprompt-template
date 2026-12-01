@@ -5,6 +5,7 @@
 //! Send while a reply streams, and a failed send keeps the draft. Without
 //! an open conversation the screen lists the agents to start one with.
 
+mod history;
 mod lines;
 
 use systemprompt_ui_components::avatar::Avatar;
@@ -185,13 +186,9 @@ fn agents(c: &Ctx<'_>, s: &PhoneState) -> El {
         next: "Agents the instance offers you appear here.",
         leading: Some(Avatar::default_side(c.t)),
     };
-    page(
-        c,
-        s,
-        "agents",
-        "Agents",
-        carded(c, &phase, rows, &empty, &Screen::Chat),
-    )
+    let mut children = carded(c, &phase, rows, &empty, &Screen::Chat);
+    children.extend(history::past(c, s));
+    page(c, s, "agents", "Agents", children)
 }
 
 pub fn chat(c: &Ctx<'_>, s: &PhoneState) -> El {

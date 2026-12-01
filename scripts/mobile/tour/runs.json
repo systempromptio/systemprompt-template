@@ -16,13 +16,132 @@
       ],
       "expect": [
         {
-          "label": "Tidy the docs"
+          "label": "Tidy the docs",
+          "match": "contains"
         },
         {
-          "label": "Triage new issues"
+          "label": "Triage new issues",
+          "match": "contains"
         },
         {
-          "label": "Upgrade dependencies"
+          "label": "Upgrade dependencies",
+          "match": "contains"
+        }
+      ]
+    },
+    {
+      "screen": "runs.list",
+      "state": "filtered",
+      "scenario": 9,
+      "replaces": [
+        "FilterPillTouchTest"
+      ],
+      "steps": [
+        {
+          "open": "runs.list"
+        },
+        {
+          "tap": "Finished"
+        }
+      ],
+      "expect": [
+        {
+          "label": "Triage new issues",
+          "match": "contains"
+        }
+      ],
+      "absent": [
+        {
+          "label": "I will tidy",
+          "match": "contains"
+        }
+      ]
+    },
+    {
+      "screen": "runs.list",
+      "state": "empty",
+      "scenario": 9,
+      "script": "runs-empty.json",
+      "steps": [
+        {
+          "open": "runs.list"
+        }
+      ],
+      "expect": [
+        {
+          "label": "No runs yet.",
+          "match": "contains"
+        }
+      ]
+    },
+    {
+      "screen": "runs.list",
+      "state": "empty_filtered",
+      "scenario": 9,
+      "script": "runs-empty.json",
+      "steps": [
+        {
+          "open": "runs.list"
+        },
+        {
+          "tap": "Active"
+        }
+      ],
+      "expect": [
+        {
+          "label": "No runs match this filter.",
+          "match": "contains"
+        }
+      ]
+    },
+    {
+      "screen": "runs.list",
+      "state": "stale",
+      "scenario": 9,
+      "steps": [
+        {
+          "open": "runs.list"
+        },
+        {
+          "wait": {
+            "label": "Tidy the docs",
+            "match": "contains"
+          }
+        },
+        {
+          "stop_instance": true
+        },
+        {
+          "open": "runs.list"
+        }
+      ],
+      "expect": [
+        {
+          "label": "Shown from",
+          "match": "contains"
+        },
+        {
+          "label": "Tidy the docs",
+          "match": "contains"
+        }
+      ]
+    },
+    {
+      "screen": "runs.list",
+      "state": "large_text",
+      "scenario": 9,
+      "steps": [
+        {
+          "font_scale": "2.0"
+        },
+        {
+          "open": "runs.list"
+        }
+      ],
+      "expect": [
+        {
+          "label": "Tidy the docs",
+          "match": "contains"
         }
       ]
     },
@@ -38,12 +157,19 @@
           "open": "runs.list"
         },
         {
-          "tap": "Tidy the docs"
+          "tap": {
+            "label": "Tidy the docs",
+            "match": "contains"
+          }
         }
       ],
       "expect": [
         {
-          "label": "I will tidy the README and fix the broken links."
+          "label": "I will tidy the README and fix the broken links.",
+          "match": "contains"
+        },
+        {
+          "label": "Cancel run"
         }
       ]
     },
@@ -59,12 +185,20 @@
           "open": "runs.list"
         },
         {
-          "tap": "Triage new issues"
+          "tap": {
+            "label": "Triage new issues",
+            "match": "contains"
+          }
         }
       ],
       "expect": [
         {
-          "label": "Labelled 12 issues."
+          "label": "Labelled 12 issues.",
+          "match": "contains"
+        },
+        {
+          "label": "This run has finished.",
+          "match": "contains"
         }
       ]
     },
@@ -80,12 +214,16 @@
           "open": "runs.list"
         },
         {
-          "tap": "Release notes for 0.70"
+          "tap": {
+            "label": "Release notes for 0.70",
+            "match": "contains"
+          }
         }
       ],
       "expect": [
         {
-          "label": "Release notes for 0.70"
+          "label": "Release notes for 0.70",
+          "match": "contains"
         }
       ]
     },
@@ -101,36 +239,239 @@
           "open": "runs.list"
         },
         {
-          "tap": "Upgrade dependencies"
+          "tap": {
+            "label": "Upgrade dependencies",
+            "match": "contains"
+          }
         }
       ],
       "expect": [
         {
-          "label": "Upgrade dependencies"
+          "label": "Upgrade dependencies",
+          "match": "contains"
         }
       ]
     },
     {
-      "screen": "runs.schedules",
-      "state": "list",
-      "scenario": 28,
+      "screen": "runs.events",
+      "state": "new_run",
+      "scenario": 8,
+      "steps": [
+        {
+          "open": "runs.list"
+        },
+        {
+          "tap": "Start a run"
+        },
+        {
+          "tap": "Prompt"
+        },
+        {
+          "type": "Tidy the changelog"
+        },
+        {
+          "tap": "Start run"
+        },
+        {
+          "wait": {
+            "label": "The run started",
+            "match": "contains"
+          }
+        },
+        {
+          "tap": "Open run"
+        }
+      ],
+      "expect": [
+        {
+          "label": "Cancel run"
+        }
+      ]
+    },
+    {
+      "screen": "runs.events",
+      "state": "large_text",
+      "scenario": 8,
+      "steps": [
+        {
+          "font_scale": "2.0"
+        },
+        {
+          "open": "runs.list"
+        },
+        {
+          "tap": {
+            "label": "Tidy the docs",
+            "match": "contains"
+          }
+        }
+      ],
+      "expect": [
+        {
+          "label": "Cancel run"
+        }
+      ]
+    },
+    {
+      "screen": "runs.outputs",
+      "state": "empty",
+      "scenario": 8,
+      "steps": [
+        {
+          "open": "runs.list"
+        },
+        {
+          "tap": {
+            "label": "Tidy the docs",
+            "match": "contains"
+          }
+        }
+      ],
+      "expect": [
+        {
+          "label": "Outputs"
+        },
+        {
+          "label": "No outputs yet.",
+          "match": "contains"
+        }
+      ]
+    },
+    {
+      "screen": "runs.start",
+      "state": "start",
+      "scenario": 8,
+      "steps": [
+        {
+          "open": "runs.list"
+        },
+        {
+          "tap": "Start a run"
+        }
+      ],
+      "expect": [
+        {
+          "label": "Start run"
+        },
+        {
+          "label": "Prompt"
+        },
+        {
+          "label": "Repository"
+        }
+      ]
+    },
+    {
+      "screen": "runs.start",
+      "state": "address_fault",
+      "scenario": 8,
+      "steps": [
+        {
+          "open": "runs.list"
+        },
+        {
+          "tap": "Start a run"
+        },
+        {
+          "tap": "Prompt"
+        },
+        {
+          "type": "Tidy the changelog"
+        },
+        {
+          "tap": "Repository"
+        },
+        {
+          "type": "https://ada:secret@github.com/acme/app"
+        },
+        {
+          "tap": "Start run"
+        }
+      ],
+      "expect": [
+        {
+          "label": "Remove the user name or password from the address.",
+          "match": "contains"
+        }
+      ]
+    },
+    {
+      "screen": "runs.start",
+      "state": "started",
+      "scenario": 8,
+      "steps": [
+        {
+          "open": "runs.list"
+        },
+        {
+          "tap": "Start a run"
+        },
+        {
+          "tap": "Prompt"
+        },
+        {
+          "type": "Tidy the changelog"
+        },
+        {
+          "tap": "Start run"
+        }
+      ],
+      "expect": [
+        {
+          "label": "The run started",
+          "match": "contains"
+        },
+        {
+          "label": "Open run"
+        }
+      ]
+    },
+    {
+      "screen": "runs.start",
+      "state": "cancel",
+      "scenario": 10,
       "replaces": [
         "RunsFlowTest"
       ],
       "steps": [
         {
-          "open": "runs.schedules"
+          "open": "runs.list"
+        },
+        {
+          "tap": {
+            "label": "Tidy the docs",
+            "match": "contains"
+          }
+        },
+        {
+          "tap": "Cancel run"
         }
       ],
       "expect": [
         {
-          "label": "Nightly triage"
-        },
+          "label": "Cancel this run?",
+          "match": "contains"
+        }
+      ]
+    },
+    {
+      "screen": "runs.start",
+      "state": "unavailable",
+      "scenario": 8,
+      "script": "runs-remote-disabled.json",
+      "steps": [
         {
-          "label": "Weekly dependency check"
-        },
+          "open": "runs.list"
+        }
+      ],
+      "expect": [
         {
-          "label": "Docs link sweep"
+          "label": "Show runs"
+        }
+      ],
+      "absent": [
+        {
+          "label": "Start a run"
         }
       ]
     }
@@ -138,118 +479,23 @@
   "unreached": [
     {
       "screen": "runs.list",
-      "state": "filtered",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of runs.list"
-    },
-    {
-      "screen": "runs.list",
-      "state": "empty",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of runs.list"
-    },
-    {
-      "screen": "runs.list",
-      "state": "empty_filtered",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of runs.list"
-    },
-    {
-      "screen": "runs.list",
       "state": "error",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of runs.list"
-    },
-    {
-      "screen": "runs.list",
-      "state": "stale",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of runs.list"
-    },
-    {
-      "screen": "runs.list",
-      "state": "large_text",
-      "why": "a presentation the driver sets (font_scale, the keyboard, a cutout overlay, a second brand); its expected labels are written with the screen's port, when the shell draws runs.list"
-    },
-    {
-      "screen": "runs.events",
-      "state": "new_run",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of runs.events"
+      "why": "a first load that fails other than by the network: stopping the scripted instance gives the offline state, and no phone script of this part refuses the load"
     },
     {
       "screen": "runs.events",
       "state": "paused",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of runs.events"
+      "why": "the stream pauses only while the app is in the background, when nothing of it is on the screen to capture"
     },
     {
       "screen": "runs.events",
       "state": "reconnecting",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of runs.events"
-    },
-    {
-      "screen": "runs.events",
-      "state": "large_text",
-      "why": "a presentation the driver sets (font_scale, the keyboard, a cutout overlay, a second brand); its expected labels are written with the screen's port, when the shell draws runs.events"
+      "why": "a transient state the device cannot hold still for a dump at a frame every 1.5 to 3 seconds; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
     },
     {
       "screen": "runs.outputs",
       "state": "outputs",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of runs.outputs"
-    },
-    {
-      "screen": "runs.outputs",
-      "state": "empty",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of runs.outputs"
-    },
-    {
-      "screen": "runs.start",
-      "state": "start",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of runs.start"
-    },
-    {
-      "screen": "runs.start",
-      "state": "address_fault",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of runs.start"
-    },
-    {
-      "screen": "runs.start",
-      "state": "started",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of runs.start"
-    },
-    {
-      "screen": "runs.start",
-      "state": "cancel",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of runs.start"
-    },
-    {
-      "screen": "runs.start",
-      "state": "unavailable",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of runs.start"
-    },
-    {
-      "screen": "runs.schedules",
-      "state": "empty",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of runs.schedules"
-    },
-    {
-      "screen": "runs.schedules",
-      "state": "create",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of runs.schedules"
-    },
-    {
-      "screen": "runs.schedules",
-      "state": "saved",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of runs.schedules"
-    },
-    {
-      "screen": "runs.schedules",
-      "state": "fired",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of runs.schedules"
-    },
-    {
-      "screen": "runs.schedules",
-      "state": "refused",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of runs.schedules"
-    },
-    {
-      "screen": "runs.schedules",
-      "state": "stale",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of runs.schedules"
+      "why": "runs-tour.json scripts no run outputs, so the Outputs section draws only its empty line"
     }
   ]
 }

@@ -25,6 +25,7 @@ const fn label(destination: Destination) -> &'static str {
         Destination::Approvals => "Approvals",
         Destination::Inbox => "Inbox",
         Destination::Runs => "Runs",
+        Destination::Schedules => "Schedules",
         Destination::Documents => "Documents",
         Destination::Preferences => "Settings",
     }
@@ -36,6 +37,7 @@ pub fn glyph(destination: Destination) -> &'static Icon {
         Destination::Approvals => &sp_glyphs::SHIELD_CHECK,
         Destination::Inbox => &sp_glyphs::INBOX,
         Destination::Runs => &glyphs::PLAY,
+        Destination::Schedules => &sp_glyphs::REFRESH,
         Destination::Documents => &kit_glyphs::FILE_TEXT,
         Destination::Preferences => &sp_glyphs::GEAR,
     }
@@ -46,7 +48,10 @@ pub fn count(s: &PhoneState, destination: Destination) -> usize {
     match destination {
         Destination::Approvals => s.approvals.pending.len(),
         Destination::Inbox => s.inbox.unread as usize,
-        Destination::Runs | Destination::Documents | Destination::Preferences => 0,
+        Destination::Runs
+        | Destination::Schedules
+        | Destination::Documents
+        | Destination::Preferences => 0,
     }
 }
 

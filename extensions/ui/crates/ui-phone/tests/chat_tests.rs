@@ -3,8 +3,10 @@
 // reply streams, a failed send keeping the draft.
 
 use systemprompt_ui_phone::components::theme::rune::TextEdit;
-use systemprompt_ui_phone::model::{ChatLine, HeldCard, ListPhase, Suggestion};
-use systemprompt_ui_phone::{Destination, HapticKind, Intent, Screen};
+use systemprompt_ui_phone::model::{ChatLine, HeldCard, ListPhase, SessionRow, Suggestion, Tone};
+use systemprompt_ui_phone::{
+    Destination, DictationReport, DictationStop, HapticKind, Intent, Screen,
+};
 
 use crate::support::{COMPACT, find, has, minutes_ago, now, run, settle, signed_in, tap, words};
 
@@ -147,4 +149,59 @@ fn the_composer_rides_above_the_keyboard() {
             y + h
         );
     }
+}
+
+#[test]
+fn past_conversations_filter_by_agent_and_page() {
+    let (mut state, _) = signed_in(COMPACT);
+    state.routes.reset(Screen::Chat);
+    state.chat.agents = vec!["builder".to_owned(), "writer".to_owned()];
+    state.history.phase = ListPhase::Content;
+    state.history.more = true;
+    state.sessions = vec![SessionRow {
+        id: "ctx-1".to_owned(),
+        title: "Fix the build".to_owned(),
+        mode: "Chat".to_owned(),
+        tone: Tone::Good,
+        run: false,
+        updated_at: minutes_ago(10),
+    }];
+    let mut rt = run(state, COMPACT, false);
+    assert!(has(&rt, "past-ctx-1"));
+    tap(&mut rt, "history-writer");
+    tap(&mut rt, "history-all");
+    tap(&mut rt, "more-history");
+    assert_eq!(
+        rt.state.sent,
+        vec![
+            Intent::FilterHistory(Some("writer".to_owned())),
+            Intent::MoreHistory
+        ]
+    );
+    rt.update(|s, _| s.history.agent = Some("writer".to_owned()));
+    rt.frame(1.0 / 60.0);
+    tap(&mut rt, "history-all");
+    assert_eq!(rt.state.sent.last(), Some(&Intent::FilterHistory(None)));
+}
+
+#[test]
+fn dictated_words_join_the_draft_and_a_refusal_says_why() {
+    let (mut state, _) = signed_in(COMPACT);
+    state.composer = TextEdit::new("Fix");
+    state.dictation(DictationReport::Listening {
+        heard: "the".to_owned(),
+    });
+    state.dictation(DictationReport::Heard {
+        words: "the build".to_owned(),
+    });
+    assert_eq!(state.composer.text, "Fix the build");
+    state.dictation(DictationReport::Stopped {
+        reason: DictationStop::NoPermission,
+    });
+    assert!(
+        state
+            .notice
+            .as_deref()
+            .is_some_and(|why| why.contains("microphone"))
+    );
 }

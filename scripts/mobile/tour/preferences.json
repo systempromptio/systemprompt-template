@@ -1,32 +1,72 @@
 {
   "part": "preferences",
   "script": "preferences-flow.json",
-  "states": [],
-  "unreached": [
+  "states": [
     {
       "screen": "preferences.settings",
       "state": "overview",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of preferences.settings"
-    },
-    {
-      "screen": "preferences.settings",
-      "state": "confirm_sign_out",
-      "why": "its steps need a control of the Rune screen beyond navigation and instance data; written with the port of preferences.settings"
-    },
-    {
-      "screen": "preferences.settings",
-      "state": "signing_out",
-      "why": "a transient state the device cannot hold still for a dump; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
-    },
-    {
-      "screen": "preferences.settings",
-      "state": "save_failed",
-      "why": "needs a fault injected mid-run or a control whose label the Rune screen fixes; its steps are written with the port of preferences.settings"
+      "scenario": 22,
+      "replaces": [
+        "PreferencesFlowTest"
+      ],
+      "steps": [
+        {
+          "open": "preferences.settings"
+        }
+      ],
+      "expect": [
+        {
+          "label": "Appearance"
+        },
+        {
+          "label": "Notifications"
+        },
+        {
+          "label": "Instance: ",
+          "match": "contains"
+        },
+        {
+          "label": "Sign out"
+        }
+      ]
     },
     {
       "screen": "preferences.settings",
       "state": "large_text",
-      "why": "a presentation the driver sets (font_scale, the keyboard, a cutout overlay, a second brand); its expected labels are written with the screen's port, when the shell draws preferences.settings"
+      "scenario": 22,
+      "steps": [
+        {
+          "font_scale": "2.0"
+        },
+        {
+          "open": "preferences.settings"
+        }
+      ],
+      "expect": [
+        {
+          "label": "Appearance"
+        },
+        {
+          "label": "Sign out"
+        }
+      ]
+    }
+  ],
+  "unreached": [
+    {
+      "screen": "preferences.settings",
+      "state": "confirm_sign_out",
+      "why": "the phone shell signs out on one press of Sign out (view/library/preferences.rs) and draws no confirmation"
+    },
+    {
+      "screen": "preferences.settings",
+      "state": "signing_out",
+      "why": "a transient state the device cannot hold still for a dump at a frame every 1.5 to 3 seconds; the scenario runner (core mobile-feature-tests, scenarios/) asserts it through the feature's snapshot"
+    },
+    {
+      "screen": "preferences.settings",
+      "state": "save_failed",
+      "why": "needs this device's storage to refuse a setting, a fault of the host's platform that the tour cannot cause"
     }
   ]
 }

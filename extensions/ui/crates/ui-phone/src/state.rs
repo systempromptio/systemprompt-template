@@ -7,7 +7,10 @@
 //! Nothing is drawn as done before the instance says so.
 
 mod actions;
+mod browse;
+mod host;
 mod poll;
+mod runs;
 
 use std::sync::Arc;
 
@@ -36,13 +39,31 @@ pub enum Intent {
     Refresh(Screen),
     OpenApproval(String),
     CloseApproval,
-    Decide { id: String, allow: bool },
+    Decide {
+        id: String,
+        allow: bool,
+    },
     AllowForSession(String),
     OpenRun(String),
     CloseRun,
     CancelRun,
     SteerRun(String),
     MoreRuns,
+    FilterRuns(crate::model::RunScope),
+    StartRun {
+        agent: String,
+        prompt: String,
+        repository: Option<(String, String)>,
+    },
+    CreateSchedule {
+        name: String,
+        agent: String,
+        prompt: String,
+        cron: String,
+    },
+    PauseSchedule(String),
+    ResumeSchedule(String),
+    RunScheduleNow(String),
     StartChat(String),
     OpenChat(String),
     ChatSend(String),
@@ -56,6 +77,13 @@ pub enum Intent {
     SetNotifications(bool),
     PushToken(String),
     SignOut,
+    SyncNow,
+    OpenFolder(Option<String>),
+    MoreDocuments,
+    ResolveComment(String),
+    ReopenComment(String),
+    FilterHistory(Option<String>),
+    MoreHistory,
 }
 
 /// The phone's whole state.
@@ -74,18 +102,27 @@ pub struct PhoneState {
     pub signin: SignInStage,
     pub address: TextEdit,
     pub pairing: TextEdit,
+    pub camera: crate::model::Camera,
+    pub push_permission: Option<crate::platform::PushPermission>,
     pub home: HomeModel,
     pub sessions: Vec<SessionRow>,
+    pub history: crate::model::HistoryModel,
     pub approvals: ApprovalsModel,
     pub confirm_widening: Option<String>,
     pub runs: RunsModel,
     pub run: RunDetailModel,
     pub steer: TextEdit,
     pub confirm_cancel: bool,
+    pub start_draft: crate::model::StartDraft,
+    pub schedules: crate::model::SchedulesModel,
+    pub schedule_draft: crate::model::ScheduleDraft,
     pub chat: ChatModel,
     pub composer: TextEdit,
     pub inbox: InboxModel,
     pub documents: DocumentsModel,
+    // Why: the folders opened from the top, each id with its name, the
+    // last the one shown; the listing names only the folder it shows.
+    pub folders: Vec<(String, String)>,
     pub document: DocumentModel,
     pub comment: TextEdit,
     pub preferences: PreferencesModel,
@@ -136,18 +173,25 @@ impl PhoneState {
             signin: SignInStage::default(),
             address: TextEdit::new(""),
             pairing: TextEdit::new(""),
+            camera: crate::model::Camera::default(),
+            push_permission: None,
             home: HomeModel::default(),
             sessions: Vec::new(),
+            history: crate::model::HistoryModel::default(),
             approvals: ApprovalsModel::default(),
             confirm_widening: None,
             runs: RunsModel::default(),
             run: RunDetailModel::default(),
             steer: TextEdit::new(""),
             confirm_cancel: false,
+            start_draft: crate::model::StartDraft::default(),
+            schedules: crate::model::SchedulesModel::default(),
+            schedule_draft: crate::model::ScheduleDraft::default(),
             chat: ChatModel::default(),
             composer: TextEdit::new(""),
             inbox: InboxModel::default(),
             documents: DocumentsModel::default(),
+            folders: Vec::new(),
             document: DocumentModel::default(),
             comment: TextEdit::new(""),
             preferences: PreferencesModel::default(),
@@ -231,6 +275,7 @@ impl PhoneState {
     /// The camera read a pairing code.
     pub fn pairing_scanned(&mut self, code: String) {
         self.pairing = TextEdit::new(code.clone());
+        self.camera = crate::model::Camera::Off;
         self.send(Intent::PairingCode(code));
     }
 

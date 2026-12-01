@@ -1,13 +1,13 @@
 //! Sign-in, the session and home.
 
 use systemprompt_mobile::{
-    Feature, HomeSnapshot, KeyTrust, SessionSnapshot, SignInPath, SignInPhase, SignInSnapshot,
-    SignInStep, SyncFault, SyncState,
+    Feature, HomeSnapshot, KeyTrust, SessionSnapshot, SignInFault, SignInPath, SignInPhase,
+    SignInSnapshot, SignInStep, SyncFault, SyncState, SyncStop,
 };
 
 use super::words::{phase, sign_in_fault_words};
 use crate::clock::of_system;
-use crate::model::{Admitted, Connection, SignInStage, Suggestion};
+use crate::model::{Admitted, Connection, SignInProblem, SignInStage, Suggestion};
 use crate::route::{Destination, Screen};
 use crate::state::PhoneState;
 
@@ -20,9 +20,50 @@ fn problem(phase: &SignInPhase) -> Option<String> {
     }
 }
 
+// Why: the address the sign-in is about: the one being discovered, else
+// the instance found, else the one a managed device is locked to.
+fn address(snapshot: &SignInSnapshot) -> String {
+    match &snapshot.step {
+        SignInStep::Discovering { address } => address.clone(),
+        _ => snapshot
+            .instance
+            .as_ref()
+            .map(|facts| facts.address.clone())
+            .or_else(|| snapshot.locked_instance.clone())
+            .unwrap_or_default(),
+    }
+}
+
+// Why: a refusal no field fixes is a step of its own; a locked address is
+// the managed step whatever was typed.
+fn refusal(snapshot: &SignInSnapshot) -> Option<SignInStage> {
+    let SignInPhase::Error { fault } = &snapshot.phase else {
+        return None;
+    };
+    match fault {
+        SignInFault::CertificateRefused { .. } => {
+            Some(SignInStage::Problem(SignInProblem::CertificateRefused {
+                address: address(snapshot),
+            }))
+        },
+        SignInFault::Incompatible => Some(SignInStage::Problem(SignInProblem::Incompatible {
+            missing: Vec::new(),
+        })),
+        SignInFault::Locked { instance } => Some(SignInStage::Managed {
+            address: instance.clone(),
+            checking: false,
+            problem: Some(sign_in_fault_words(fault)),
+        }),
+        _ => None,
+    }
+}
+
 /// The sign-in machine's step as the card's stage.
 #[must_use]
 pub fn sign_in_stage(snapshot: &SignInSnapshot) -> SignInStage {
+    if let Some(stage) = refusal(snapshot) {
+        return stage;
+    }
     let instance = snapshot
         .instance
         .as_ref()
@@ -32,18 +73,38 @@ pub fn sign_in_stage(snapshot: &SignInSnapshot) -> SignInStage {
                 .clone()
                 .unwrap_or_else(|| facts.address.clone())
         });
+    let locked = snapshot.locked_instance.clone();
     match &snapshot.step {
-        SignInStep::EnterAddress => SignInStage::Address {
-            checking: false,
-            problem: problem(&snapshot.phase),
+        SignInStep::EnterAddress => match locked {
+            Some(address) => SignInStage::Managed {
+                address,
+                checking: false,
+                problem: problem(&snapshot.phase),
+            },
+            None => SignInStage::Address {
+                checking: false,
+                problem: problem(&snapshot.phase),
+            },
         },
-        SignInStep::Discovering { .. } => SignInStage::Address {
-            checking: true,
-            problem: None,
+        SignInStep::Discovering { address } => match locked {
+            Some(_) => SignInStage::Managed {
+                address: address.clone(),
+                checking: true,
+                problem: None,
+            },
+            None => SignInStage::Address {
+                checking: true,
+                problem: None,
+            },
         },
-        SignInStep::BelowMinimumVersion { floor, running, .. } => SignInStage::Update {
+        SignInStep::BelowMinimumVersion {
+            floor,
+            running,
+            update,
+        } => SignInStage::Update {
             floor: floor.clone(),
             running: running.clone(),
+            update: update.as_ref().map(|offer| offer.location.clone()),
         },
         SignInStep::Options { paths } => SignInStage::Options {
             instance,
@@ -63,9 +124,63 @@ pub fn sign_in_stage(snapshot: &SignInSnapshot) -> SignInStage {
             checking: true,
             problem: None,
         },
-        SignInStep::Exchanging { .. } => SignInStage::Browser { instance },
+        SignInStep::Exchanging { path: Some(_) } => SignInStage::Browser { instance },
+        // Why: an exchange no path started is the kept credential being
+        // restored at launch.
+        SignInStep::Exchanging { path: None } => SignInStage::Restoring { instance },
         SignInStep::SignedIn => SignInStage::Syncing,
     }
+}
+
+// Why: before the first manifest the sync is the sign-in card's; after it
+// the frame's connection strip carries it.
+fn first_sync(sync: &SyncState) -> Option<SignInStage> {
+    let cause = match sync {
+        SyncState::Stopped {
+            stop: SyncStop::BuildRefused { missing },
+        } => {
+            return Some(SignInStage::Problem(SignInProblem::Incompatible {
+                missing: missing
+                    .iter()
+                    .map(|feature| format!("{feature:?}").to_lowercase())
+                    .collect(),
+            }));
+        },
+        SyncState::Stopped {
+            stop: SyncStop::KeyChanged,
+        }
+        | SyncState::Failed {
+            fault: SyncFault::SignatureInvalid,
+            ..
+        } => "The instance's policy did not carry its signature. Ask your administrator.",
+        SyncState::Failed {
+            fault: SyncFault::Unreachable,
+            ..
+        } => "The instance could not be reached. Check the connection and try again.",
+        SyncState::Failed {
+            fault: SyncFault::Incompatible,
+            ..
+        } => "This app cannot read the instance's policy. Update the app.",
+        SyncState::Failed {
+            fault: SyncFault::Refused,
+            ..
+        } => "The instance refused to send its policy. Sign in again or ask your administrator.",
+        SyncState::Failed {
+            fault: SyncFault::Modes { .. },
+            ..
+        } => "The instance could not say what this phone may do. Try again.",
+        SyncState::Failed {
+            fault: SyncFault::PinUnreadable | SyncFault::PinUnwritable,
+            ..
+        } => "This phone could not keep the instance's key securely.",
+        SyncState::NotStarted
+        | SyncState::Syncing
+        | SyncState::Synced { .. }
+        | SyncState::Stopped { .. } => return None,
+    };
+    Some(SignInStage::SyncFailed {
+        cause: cause.to_owned(),
+    })
 }
 
 fn admitted(features: &[Feature]) -> Admitted {
@@ -108,14 +223,14 @@ pub(super) fn session(s: &mut PhoneState, snapshot: &SessionSnapshot) {
     match &snapshot.trust {
         KeyTrust::Prompt { offered } => {
             s.signin = SignInStage::Trust {
-                fingerprint: offered.clone(),
-                changed: false,
+                offered: offered.clone(),
+                pinned: None,
             };
         },
-        KeyTrust::Changed { offered, .. } => {
+        KeyTrust::Changed { pinned, offered } => {
             s.signin = SignInStage::Trust {
-                fingerprint: offered.clone(),
-                changed: true,
+                offered: offered.clone(),
+                pinned: Some(pinned.clone()),
             };
             s.routes.reset(Screen::SignIn);
         },
@@ -133,7 +248,7 @@ pub(super) fn session(s: &mut PhoneState, snapshot: &SessionSnapshot) {
     } else if matches!(snapshot.trust, KeyTrust::Trusted { .. })
         && s.routes.root() == &Screen::SignIn
     {
-        s.signin = SignInStage::Syncing;
+        s.signin = first_sync(&snapshot.sync).unwrap_or(SignInStage::Syncing);
     }
 }
 
@@ -146,6 +261,7 @@ pub(super) fn home(s: &mut PhoneState, snapshot: &HomeSnapshot) {
         Destination::Approvals => "Approvals",
         Destination::Inbox => "Inbox",
         Destination::Runs => "Runs",
+        Destination::Schedules => "Schedules",
         Destination::Documents => "Documents",
         Destination::Preferences => "Settings",
     };
@@ -163,7 +279,7 @@ pub(super) fn home(s: &mut PhoneState, snapshot: &HomeSnapshot) {
                 Destination::Inbox => snapshot
                     .unread
                     .map_or(0, |unread| u32::try_from(unread.max(0)).unwrap_or(u32::MAX)),
-                Destination::Documents | Destination::Preferences => 0,
+                Destination::Documents | Destination::Schedules | Destination::Preferences => 0,
             },
         })
         .collect();

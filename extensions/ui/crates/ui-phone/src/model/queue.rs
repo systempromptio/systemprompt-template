@@ -2,6 +2,7 @@
 //! log.
 
 use chrono::{DateTime, Utc};
+use systemprompt_ui_components::theme::rune::TextEdit;
 
 use super::{Connection, ListPhase};
 
@@ -50,7 +51,7 @@ pub struct ApprovalsModel {
     pub pending: Vec<ApprovalRow>,
     pub decided: Vec<DecidedRow>,
     pub opened: Option<String>,
-    /// The call whose last decision failed, and why, in a sentence.
+    // Why: the call whose last decision failed, and why, in a sentence.
     pub fault: Option<(String, String)>,
 }
 
@@ -88,14 +89,86 @@ pub struct RunRow {
     pub updated_at: DateTime<Utc>,
 }
 
+/// Which runs the list shows: one compact choice, not a chip per state.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum RunScope {
+    #[default]
+    All,
+    Active,
+    Finished,
+}
+
+impl RunScope {
+    pub const ALL: [Self; 3] = [Self::All, Self::Active, Self::Finished];
+
+    #[must_use]
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::All => "All",
+            Self::Active => "Active",
+            Self::Finished => "Finished",
+        }
+    }
+}
+
+/// What the last start came to: the run it opened, or why it was refused.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum StartOutcome {
+    Started { run: String },
+    Refused { why: String },
+}
+
 /// The runs list.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct RunsModel {
     pub phase: ListPhase,
     pub rows: Vec<RunRow>,
     pub has_more: bool,
-    /// Why a run cannot be started from the phone, when it cannot.
+    // Why: a run that cannot be started from the phone names the reason.
     pub start_blocked: Option<String>,
+    pub scope: RunScope,
+    pub starting: bool,
+    pub started: Option<StartOutcome>,
+}
+
+/// The start form on the runs list, as typed. `asked` holds from the press
+/// until the instance answers; `address_fault` is a repository address the
+/// phone refused to send because it carries a credential.
+#[derive(Clone)]
+pub struct StartDraft {
+    pub open: bool,
+    pub agent: Option<String>,
+    pub prompt: TextEdit,
+    pub repository: TextEdit,
+    pub git_ref: TextEdit,
+    pub asked: bool,
+    pub address_fault: bool,
+}
+
+impl Default for StartDraft {
+    fn default() -> Self {
+        Self {
+            open: false,
+            agent: None,
+            prompt: TextEdit::new(""),
+            repository: TextEdit::new(""),
+            git_ref: TextEdit::new(""),
+            asked: false,
+            address_fault: false,
+        }
+    }
+}
+
+impl std::fmt::Debug for StartDraft {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("StartDraft")
+            .field("open", &self.open)
+            .field("agent", &self.agent)
+            .field("prompt", &self.prompt.text)
+            .field("asked", &self.asked)
+            .field("address_fault", &self.address_fault)
+            .finish_non_exhaustive()
+    }
 }
 
 /// One served event of a run's log, in words.

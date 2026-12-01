@@ -10,8 +10,10 @@
 //! sent, so "start a conversation, then send" holds.
 
 mod act;
+mod browse;
 mod device;
 mod open;
+mod runs;
 mod sink;
 
 use std::future::Future;
@@ -40,6 +42,10 @@ pub enum Update {
     Approvals(ApprovalsSnapshot),
     Runs(RunListSnapshot),
     Run(RunDetailSnapshot),
+    Schedules(systemprompt_mobile::RunSchedulesSnapshot),
+    // Why: a start refused before it was sent, its repository address
+    // carrying a credential, is said on the start form, not as a notice.
+    StartAddressFault,
     History(ChatHistorySnapshot),
     Agents(AgentDirectorySnapshot),
     Conversation(ConversationSnapshot),
@@ -49,6 +55,8 @@ pub enum Update {
     Preferences(PreferencesSnapshot),
     /// No sign-in can start on this device (no secure storage), and why.
     SignInUnavailable(String),
+    // Why: the address was refused before any connection (plain HTTP).
+    CleartextRefused(String),
     /// The session ended; the sign-in starts again.
     SignedOut,
     Failed(String),
@@ -63,6 +71,7 @@ pub(crate) struct Surfaces {
     runs: Option<Arc<Runs>>,
     run_list: Option<Arc<RunList>>,
     run: Option<Arc<RunDetail>>,
+    schedules: Option<Arc<systemprompt_mobile::RunSchedules>>,
     chat: Option<Arc<Chat>>,
     history: Option<Arc<ChatHistory>>,
     agents: Option<Arc<AgentDirectory>>,

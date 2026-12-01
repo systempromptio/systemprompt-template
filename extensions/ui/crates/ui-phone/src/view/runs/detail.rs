@@ -1,81 +1,20 @@
-//! The runs list and one run on the grouped ground: runs as avatar rows
-//! with their state as a small mark, then one run's header, its log in
-//! order as it streams, its outputs, steering and a cancel that asks once
-//! and shows in flight until the instance confirms.
+//! One run on the grouped ground: its header, its log in order as it
+//! streams, its outputs (or one muted line when it has none), steering, and
+//! a cancel that asks once and shows in flight until the instance confirms.
 
 use systemprompt_ui_components::avatar::Avatar;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::grouped::{self, GroupedCard, GroupedRow};
-use systemprompt_ui_components::notice::{Callout, CalloutTone, InlineNotice};
+use systemprompt_ui_components::notice::{Callout, CalloutTone};
 use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, text};
 
-use super::Ctx;
-use super::approvals::tone_mark;
-use super::states::{Empty, carded, grouped_page};
+use super::super::Ctx;
+use super::super::states::{Empty, carded, empty_line, grouped_page};
 use crate::clock::{absolute, relative};
-use crate::model::{EventLine, RunRow};
+use crate::model::EventLine;
 use crate::route::Screen;
 use crate::state::PhoneState;
-
-fn run_row(c: &Ctx<'_>, run: &RunRow) -> El {
-    let id = run.id.clone();
-    let mut words = format!(
-        "{}, {}, {} by {}, updated {}",
-        run.title,
-        run.state,
-        run.mode,
-        run.agent,
-        absolute(run.updated_at)
-    );
-    if run.pending > 0 {
-        words.push_str(&format!(", {} waiting for approval", run.pending));
-    }
-    let mut entry = GroupedRow::new(format!("run-{}", run.id), run.title.clone())
-        .subtitle(format!("{} · {} · {}", run.state, run.agent, run.mode))
-        .leading(Avatar::new(run.agent.clone(), run.agent.clone()).build(c.t))
-        .meta(relative(c.now, run.updated_at))
-        .label(words);
-    if let Some(mark) = tone_mark(c, "state", run.tone, &run.state) {
-        entry = entry.trailing(mark);
-    }
-    entry
-        .chevron()
-        .on_press(move |s: &mut PhoneState| s.open_run(id.clone()))
-        .build(c.t)
-}
-
-pub fn list(c: &Ctx<'_>, s: &PhoneState) -> El {
-    let model = &s.runs;
-    let rows = model.rows.iter().map(|run| run_row(c, run)).collect();
-    let empty = Empty {
-        what: "runs",
-        title: "No runs yet.",
-        next: "Runs started on the instance or from the desktop appear here.",
-        leading: Some(Avatar::default_side(c.t)),
-    };
-    let mut children = Vec::new();
-    if let Some(why) = &model.start_blocked {
-        children.push(
-            InlineNotice::new("start-blocked", why.clone())
-                .size_class(c.size)
-                .build(c.t),
-        );
-    }
-    children.extend(carded(c, &model.phase, rows, &empty, &Screen::Runs));
-    if model.has_more && model.phase.shows_rows() {
-        children.push(super::touch(
-            ButtonProps::new("more-runs", "Show older runs")
-                .size(super::control(c.size))
-                .kind(ButtonKind::Ghost)
-                .view(c.t, |s: &mut PhoneState| {
-                    s.send(crate::state::Intent::MoreRuns)
-                }),
-            c,
-        ));
-    }
-    grouped_page(c, s, "runs-list", "Runs", children)
-}
 
 fn event_row(c: &Ctx<'_>, event: &EventLine, prefix: &str) -> El {
     let t = c.t;
@@ -134,9 +73,9 @@ fn controls(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
             .placeholder("Tell the agent what to do next")
             .view(c.t, &s.steer, |s: &mut PhoneState| &mut s.steer),
     );
-    out.push(super::touch(
+    out.push(super::super::touch(
         ButtonProps::new("steer-send", "Send")
-            .size(super::control(c.size))
+            .size(super::super::control(c.size))
             .kind(ButtonKind::Primary)
             .view(c.t, PhoneState::steer_run),
         c,
@@ -154,9 +93,9 @@ fn controls(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
             .build(c.t),
         );
     }
-    out.push(super::touch(
+    out.push(super::super::touch(
         ButtonProps::new("cancel-run", "Cancel run")
-            .size(super::control(c.size))
+            .size(super::super::control(c.size))
             .kind(ButtonKind::Danger)
             .busy(model.cancelling)
             .disabled(model.cancelling)
@@ -186,6 +125,38 @@ fn header(c: &Ctx<'_>, s: &PhoneState) -> Option<El> {
                 .build(t)])
             .build(t),
     )
+}
+
+fn outputs(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
+    let model = &s.run;
+    if !model.phase.shows_rows() {
+        return Vec::new();
+    }
+    let body = if model.outputs.is_empty() {
+        let empty = Empty {
+            what: "outputs",
+            title: "No outputs yet.",
+            next: "What the run returns appears here.",
+            leading: None,
+        };
+        col()
+            .key("outputs-empty")
+            .w_full()
+            .child(empty_line(c, &empty))
+    } else {
+        GroupedCard::new("outputs", grouped::inset(c.t, None))
+            .rows(
+                model
+                    .outputs
+                    .iter()
+                    .map(|event| event_row(c, event, "output")),
+            )
+            .build(c.t)
+    };
+    vec![
+        grouped::section_label(c.t, "outputs-heading", "Outputs"),
+        body,
+    ]
 }
 
 pub fn detail(c: &Ctx<'_>, s: &PhoneState) -> El {
@@ -218,19 +189,7 @@ pub fn detail(c: &Ctx<'_>, s: &PhoneState) -> El {
                 &Screen::Run(model.id.clone()),
             )),
     );
-    if !model.outputs.is_empty() {
-        children.push(grouped::section_label(c.t, "outputs-heading", "Outputs"));
-        children.push(
-            GroupedCard::new("outputs", grouped::inset(c.t, None))
-                .rows(
-                    model
-                        .outputs
-                        .iter()
-                        .map(|event| event_row(c, event, "output")),
-                )
-                .build(c.t),
-        );
-    }
+    children.extend(outputs(c, s));
     children.extend(controls(c, s));
     grouped_page(c, s, "run-detail", "Run", children)
 }

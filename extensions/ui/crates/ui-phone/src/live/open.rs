@@ -89,13 +89,17 @@ async fn feature_surface(inner: &Arc<Inner>, feature: Feature) -> Result<(), Mob
         Feature::Runs => {
             let runs = app.runs()?;
             let list = runs.list()?;
+            let schedules = runs.schedules()?;
             {
                 let mut surfaces = inner.surfaces();
                 surfaces.runs = Some(runs);
                 surfaces.run_list = Some(Arc::clone(&list));
+                surfaces.schedules = Some(Arc::clone(&schedules));
             }
-            inner.hold(list.watch(sink).await?);
-            list.refresh().await
+            inner.hold(list.watch(sink.clone()).await?);
+            inner.hold(schedules.watch(sink).await?);
+            list.refresh().await?;
+            schedules.refresh().await
         },
         Feature::Chat => {
             let chat = app.chat()?;

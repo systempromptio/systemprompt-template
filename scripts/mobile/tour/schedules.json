@@ -1,0 +1,179 @@
+{
+  "part": "schedules",
+  "script": "runs-tour.json",
+  "states": [
+    {
+      "screen": "runs.schedules",
+      "state": "list",
+      "scenario": 28,
+      "replaces": [
+        "RunsFlowTest",
+        "CadenceTest"
+      ],
+      "steps": [
+        {
+          "open": "runs.schedules"
+        }
+      ],
+      "expect": [
+        {
+          "label": "Nightly triage",
+          "match": "contains"
+        },
+        {
+          "label": "Weekly dependency check",
+          "match": "contains"
+        },
+        {
+          "label": "Docs link sweep",
+          "match": "contains"
+        },
+        {
+          "label": "New schedule"
+        }
+      ]
+    },
+    {
+      "screen": "runs.schedules",
+      "state": "empty",
+      "scenario": 28,
+      "script": "runs-empty.json",
+      "steps": [
+        {
+          "open": "runs.schedules"
+        }
+      ],
+      "expect": [
+        {
+          "label": "No schedules yet.",
+          "match": "contains"
+        }
+      ]
+    },
+    {
+      "screen": "runs.schedules",
+      "state": "create",
+      "scenario": 28,
+      "steps": [
+        {
+          "open": "runs.schedules"
+        },
+        {
+          "tap": "New schedule"
+        }
+      ],
+      "expect": [
+        {
+          "label": "Name"
+        },
+        {
+          "label": "Cadence"
+        },
+        {
+          "label": "Create schedule"
+        }
+      ]
+    },
+    {
+      "screen": "runs.schedules",
+      "state": "saved",
+      "scenario": 28,
+      "steps": [
+        {
+          "open": "runs.schedules"
+        },
+        {
+          "tap": "New schedule"
+        },
+        {
+          "tap": "Name"
+        },
+        {
+          "type": "Morning sweep"
+        },
+        {
+          "tap": "Prompt"
+        },
+        {
+          "type": "Sweep the docs links"
+        },
+        {
+          "tap": "Cadence"
+        },
+        {
+          "type": "0 6 * * *"
+        },
+        {
+          "tap": "Create schedule"
+        }
+      ],
+      "expect": [
+        {
+          "label": "Morning sweep is saved.",
+          "match": "contains"
+        }
+      ]
+    },
+    {
+      "screen": "runs.schedules",
+      "state": "fired",
+      "scenario": 28,
+      "steps": [
+        {
+          "open": "runs.schedules"
+        },
+        {
+          "tap": "Run now"
+        }
+      ],
+      "expect": [
+        {
+          "label": "started a run.",
+          "match": "contains"
+        },
+        {
+          "label": "Open run"
+        }
+      ]
+    },
+    {
+      "screen": "runs.schedules",
+      "state": "stale",
+      "scenario": 28,
+      "steps": [
+        {
+          "open": "runs.schedules"
+        },
+        {
+          "wait": {
+            "label": "Nightly triage",
+            "match": "contains"
+          }
+        },
+        {
+          "stop_instance": true
+        },
+        {
+          "open": "runs.schedules"
+        }
+      ],
+      "expect": [
+        {
+          "label": "Shown from",
+          "match": "contains"
+        },
+        {
+          "label": "Nightly triage",
+          "match": "contains"
+        }
+      ]
+    }
+  ],
+  "unreached": [
+    {
+      "screen": "runs.schedules",
+      "state": "refused",
+      "why": "needs the instance to refuse a schedule change; runs-tour.json accepts every create, pause and run-now it is sent"
+    }
+  ]
+}

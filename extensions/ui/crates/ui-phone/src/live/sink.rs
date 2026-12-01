@@ -77,6 +77,12 @@ impl RunDetailListener for Sink {
     }
 }
 
+impl systemprompt_mobile::RunSchedulesListener for Sink {
+    fn changed(&self, state: systemprompt_mobile::RunSchedulesSnapshot) {
+        self.push(Update::Schedules(state));
+    }
+}
+
 impl ChatHistoryListener for Sink {
     fn changed(&self, state: ChatHistorySnapshot) {
         self.push(Update::History(state));

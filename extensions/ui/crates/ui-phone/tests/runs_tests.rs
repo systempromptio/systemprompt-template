@@ -1,8 +1,10 @@
-// The runs list and one run: rows with their state, the log in order, a
-// cancel that asks once and shows in flight, steering, a finished run.
+// The runs list and one run: rows with their state, the filter, the start
+// form and what a start came to, the log in order, outputs, a cancel that
+// asks once and shows in flight, steering, a finished run.
 
-use systemprompt_ui_phone::model::{Connection, EventLine, ListPhase};
-use systemprompt_ui_phone::{Intent, Screen};
+use systemprompt_ui_phone::components::theme::rune::TextEdit;
+use systemprompt_ui_phone::model::{Connection, EventLine, ListPhase, RunScope, StartOutcome};
+use systemprompt_ui_phone::{HapticKind, Intent, Screen};
 
 use crate::support::{
     COMPACT, find, has, minutes_ago, run, run_row, settle, signed_in, tap, words,
@@ -124,4 +126,120 @@ fn starting_is_explained_when_the_phone_cannot() {
     state.runs.start_blocked = Some("Runs cannot be started from the phone.".to_owned());
     let rt = run(state, COMPACT, false);
     assert!(has(&rt, "start-blocked"));
+}
+
+#[test]
+fn the_filter_is_one_compact_choice_and_an_empty_filter_says_so() {
+    let mut state = listed();
+    state.runs.rows.clear();
+    state.runs.phase = ListPhase::Empty;
+    let mut rt = run(state, COMPACT, false);
+    assert!(has(&rt, "run-filter") && has(&rt, "filter-all") && has(&rt, "filter-finished"));
+    tap(&mut rt, "filter-active");
+    assert!(
+        rt.state
+            .sent
+            .contains(&Intent::FilterRuns(RunScope::Active))
+    );
+    assert_eq!(rt.state.runs.scope, RunScope::Active);
+    rt.frame(1.0 / 60.0);
+    assert!(words(&rt).contains("No runs match this filter."));
+    let before = rt.state.sent.len();
+    tap(&mut rt, "filter-active");
+    assert_eq!(
+        rt.state.sent.len(),
+        before,
+        "the chosen filter is not sent again"
+    );
+}
+
+#[test]
+fn the_start_form_starts_a_run_once_and_is_felt() {
+    let (mut state, platform) = signed_in(COMPACT);
+    state.routes.reset(Screen::Runs);
+    state.runs.phase = ListPhase::Empty;
+    state.chat.agents = vec!["builder".to_owned()];
+    let mut rt = run(state, COMPACT, false);
+    tap(&mut rt, "start-run");
+    assert!(has(&rt, "start-agent-builder") && has(&rt, "start-mode"));
+    rt.update(|s, _| s.start_draft.prompt = TextEdit::new("Upgrade the lockfile"));
+    rt.frame(1.0 / 60.0);
+    tap(&mut rt, "start-send");
+    let start = Intent::StartRun {
+        agent: "builder".to_owned(),
+        prompt: "Upgrade the lockfile".to_owned(),
+        repository: None,
+    };
+    assert!(rt.state.sent.contains(&start));
+    assert_eq!(platform.haptics(), vec![HapticKind::Commit]);
+    rt.update(|s, _| s.runs.starting = true);
+    rt.frame(1.0 / 60.0);
+    let before = rt.state.sent.len();
+    tap(&mut rt, "start-send");
+    assert_eq!(
+        rt.state.sent.len(),
+        before,
+        "a start in flight is not sent again"
+    );
+}
+
+#[test]
+fn a_repository_with_a_branch_defaults_to_main() {
+    let mut state = listed();
+    state.chat.agents = vec!["builder".to_owned()];
+    state.open_start();
+    state.start_draft.prompt = TextEdit::new("Fix it");
+    state.start_draft.repository = TextEdit::new("https://github.com/acme/app");
+    state.start_run();
+    assert!(state.outbox.contains(&Intent::StartRun {
+        agent: "builder".to_owned(),
+        prompt: "Fix it".to_owned(),
+        repository: Some(("https://github.com/acme/app".to_owned(), "main".to_owned())),
+    }));
+}
+
+#[test]
+fn an_address_fault_is_said_on_the_form_and_a_start_links_to_its_run() {
+    let mut state = listed();
+    state.chat.agents = vec!["builder".to_owned()];
+    state.open_start();
+    state.start_draft.address_fault = true;
+    let rt = run(state, COMPACT, false);
+    assert!(words(&rt).contains("Remove the user name or password"));
+    let mut state = listed();
+    state.chat.agents = vec!["builder".to_owned()];
+    state.open_start();
+    state.start_draft.asked = true;
+    state.runs.started = Some(StartOutcome::Started {
+        run: "r9".to_owned(),
+    });
+    let mut rt = run(state, COMPACT, false);
+    assert!(has(&rt, "start-started"));
+    rt.update(|s, _| s.open_started());
+    settle(&mut rt);
+    assert_eq!(rt.state.routes.top(), &Screen::Run("r9".to_owned()));
+    assert!(!rt.state.start_draft.open);
+}
+
+#[test]
+fn a_refused_start_is_said_and_an_unavailable_mode_names_why() {
+    let mut state = listed();
+    state.chat.agents = vec!["builder".to_owned()];
+    state.open_start();
+    state.start_draft.asked = true;
+    state.runs.started = Some(StartOutcome::Refused {
+        why: "A limit of the instance refused this.".to_owned(),
+    });
+    let rt = run(state, COMPACT, false);
+    assert!(has(&rt, "start-refused"));
+    let mut state = listed();
+    state.runs.start_blocked = Some("Remote runs are not enabled on this instance.".to_owned());
+    state.start_run();
+    assert!(state.outbox.is_empty(), "an unavailable start is not sent");
+}
+
+#[test]
+fn a_run_with_no_outputs_says_so() {
+    let rt = run(opened(), COMPACT, false);
+    assert!(has(&rt, "outputs-heading") && has(&rt, "outputs-empty"));
 }

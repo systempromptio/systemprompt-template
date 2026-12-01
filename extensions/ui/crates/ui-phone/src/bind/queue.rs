@@ -3,7 +3,8 @@
 use serde_json::Value;
 use systemprompt_harness::client::approvals::{DecidedApproval, Recording};
 use systemprompt_mobile::{
-    ApprovalsSnapshot, FeatureFault, RunDetailSnapshot, RunListSnapshot, SessionEvent, StreamPhase,
+    ApprovalsSnapshot, FeatureFault, RunDetailSnapshot, RunFilter, RunListSnapshot, RunStart,
+    SessionEvent, StreamPhase,
 };
 use systemprompt_models::agui::AgUiEventType;
 use systemprompt_models::sessions::{
@@ -15,8 +16,10 @@ use super::words::{fault_words, is_network, phase};
 use crate::clock::of_system;
 use crate::model::{
     ApprovalRow, ApprovalsModel, Connection, DecidedRow, EventLine, RunDetailModel, RunRow,
-    RunsModel, Tone,
+    RunScope, RunsModel, StartOutcome, Tone,
 };
+use crate::platform::HapticKind;
+use crate::state::PhoneState;
 
 fn widening(widening: &PolicyWidening) -> String {
     match widening {
@@ -137,6 +140,33 @@ const fn unavailable_words(reason: &ModeUnavailable) -> &'static str {
     }
 }
 
+fn scope(filter: &RunFilter) -> RunScope {
+    let finished = |state: &SessionState| {
+        matches!(
+            state,
+            SessionState::Completed | SessionState::Failed | SessionState::Cancelled
+        )
+    };
+    if filter.states.is_empty() {
+        RunScope::All
+    } else if filter.states.iter().all(finished) {
+        RunScope::Finished
+    } else {
+        RunScope::Active
+    }
+}
+
+fn started(started: &RunStart) -> StartOutcome {
+    match started {
+        RunStart::Started { session } => StartOutcome::Started {
+            run: session.context_id.to_string(),
+        },
+        RunStart::Refused { fault } => StartOutcome::Refused {
+            why: fault_words(fault),
+        },
+    }
+}
+
 #[must_use]
 pub fn runs(snapshot: &RunListSnapshot) -> RunsModel {
     RunsModel {
@@ -149,7 +179,30 @@ pub fn runs(snapshot: &RunListSnapshot) -> RunsModel {
             },
             Some(ModeAvailability::Available) | None => None,
         },
+        scope: scope(&snapshot.filter),
+        starting: snapshot.starting,
+        started: snapshot.started.as_ref().map(started),
     }
+}
+
+// Why: a start the form asked for is answered on the list's snapshot, so
+// the answer is said here and a refusal felt.
+pub(crate) fn runs_changed(s: &mut PhoneState, snapshot: &RunListSnapshot) {
+    let next = runs(snapshot);
+    let answered = (s.runs.starting && !next.starting) || next.started != s.runs.started;
+    if s.start_draft.asked && answered && !next.starting {
+        match &next.started {
+            Some(StartOutcome::Refused { why }) => {
+                s.platform().haptic(HapticKind::Refused);
+                s.announcements.push(why.clone());
+            },
+            Some(StartOutcome::Started { .. }) => {
+                s.announcements.push("The run started.".to_owned());
+            },
+            None => {},
+        }
+    }
+    s.runs = next;
 }
 
 const fn kind_words(kind: &AgUiEventType) -> &'static str {
