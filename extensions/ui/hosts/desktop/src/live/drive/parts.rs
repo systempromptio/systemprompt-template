@@ -208,6 +208,13 @@ pub fn drive_rects(app: &LiveApp, cx: &Cx<LiveApp>, off: &[String]) -> BTreeMap<
     if let Some(rect) = document {
         rects.insert("document-first".to_owned(), rect);
     }
+    // Why: a row's key is its id, which a step cannot know; the row is
+    // reported again under its name.
+    for entry in &app.drive.page.entries {
+        if let Some(rect) = rects.get(&entry_key(entry.id.as_str())).copied() {
+            rects.insert(format!("entry-name-{}", entry.name), rect);
+        }
+    }
     // Why: the strip keeps tabs in the order they were opened, so the last
     // is the session the latest segment worked in.
     let last = app.tabs.last().and_then(|tab| rects.get(&format!("tab-{}", tab.as_str())).copied());

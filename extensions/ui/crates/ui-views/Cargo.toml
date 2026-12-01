@@ -35,6 +35,22 @@ name = "signin"
 path = "tests/signin.rs"
 
 [[test]]
+name = "artifacts"
+path = "tests/artifacts.rs"
+
+[[test]]
+name = "frame_fit"
+path = "tests/frame_fit.rs"
+
+[[test]]
+name = "work_pane"
+path = "tests/work_pane.rs"
+
+[[test]]
+name = "drive_proposals"
+path = "tests/drive_proposals.rs"
+
+[[test]]
 name = "settings"
 path = "tests/settings.rs"
 

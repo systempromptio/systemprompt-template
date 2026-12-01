@@ -242,3 +242,6 @@ target-*/
 
 # The Windows evidence run (docs/development/windows-evidence.md) writes here.
 /evidence/
+
+# The document store's blobs (files.documents.enabled).
+storage/documents/

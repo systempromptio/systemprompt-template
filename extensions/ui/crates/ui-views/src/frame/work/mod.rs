@@ -1,0 +1,57 @@
+//! The working pane: the right-hand column that holds the subject in hand (a
+//! Drive document, an artifact, a diff, a brain fact, a governance decision,
+//! a notice, or a destination's list) beside the conversation, which binds
+//! to it.
+//!
+//! [`model`] is the pane's history and binding as plain data, [`fit`] the
+//! rule that shares the window's width between the sidebar, the
+//! conversation and the pane, [`pane`] the pane's chrome around a body the
+//! caller draws, and [`subject_chip`] the line above the composer that
+//! names the bound subject. A press never changes state here: it hands the
+//! host a [`WorkIntent`] through the [`WorkDispatch`] function it passes in.
+
+mod fit;
+mod model;
+mod pane;
+pub(crate) mod strings;
+mod subject_chip;
+
+pub use fit::{
+    CHAT_MIN, Fit, HAIRLINE, PANE_MAX, PANE_MIN, SIDEBAR_MAX, SIDEBAR_MIN, Shown, SideWant, fit,
+    pane_max,
+};
+pub use model::{DestinationView, WorkPane, WorkSubject};
+pub use pane::work_pane;
+pub use subject_chip::{subject_chip, subject_icon};
+
+/// What a press in the working pane, its chip or a proposal asks the host
+/// to do. A width is in points, as the drag on a side's edge left it.
+#[derive(Debug, Clone, PartialEq)]
+pub enum WorkIntent {
+    TogglePane,
+    ToggleSidebar,
+    ResizeSidebar(f32),
+    ResizePane(f32),
+    Open(WorkSubject),
+    Back,
+    Forward,
+    Close,
+    ClearBinding,
+    AskAbout,
+    AcceptProposal(String),
+    RejectProposal(String),
+    AcceptAllProposals { document: String },
+    // Why: a proposal in conflict is reviewed again against the document as
+    // it now stands, so its Reload asks the host to read the document anew.
+    ReloadProposals { document: String },
+}
+
+/// One of the two sides the conversation sits between.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Side {
+    Sidebar,
+    Pane,
+}
+
+/// How a working pane view hands an intent to the host's state.
+pub type WorkDispatch<S> = fn(&mut S, WorkIntent);

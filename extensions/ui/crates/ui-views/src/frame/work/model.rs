@@ -1,0 +1,151 @@
+//! The working pane's pure model: what subject it holds, the browser-style
+//! history of subjects it has shown, and which of them the conversation is
+//! bound to. No host types and no drawing: the host owns a [`WorkPane`] and
+//! changes it from the [`super::WorkIntent`]s the views hand it.
+
+use systemprompt_screens::store::SessionId;
+
+use super::strings;
+
+/// A destination's own list, shown in the pane rather than the centre.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DestinationView {
+    Inbox,
+    Drive,
+    Brain,
+    Governance,
+}
+
+impl DestinationView {
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Inbox => strings::INBOX,
+            Self::Drive => strings::DRIVE,
+            Self::Brain => strings::BRAIN,
+            Self::Governance => strings::GOVERNANCE,
+        }
+    }
+}
+
+/// The subject in hand. Documents, facts, notices, decisions and artifacts
+/// are named by the id their own store gives them, as plain text: ui-views
+/// has no typed id for them. A change is a session's file by its path.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum WorkSubject {
+    Destination(DestinationView),
+    Document { id: String, title: String },
+    Fact { id: String, title: String },
+    Notice { id: String, title: String },
+    Decision { id: String, title: String },
+    Artifact { id: String, title: String },
+    Change { session: SessionId, path: String },
+    SessionDetails { session: SessionId },
+}
+
+impl WorkSubject {
+    // Why: What the pane's header and the subject chip call it.
+    #[must_use]
+    pub fn title(&self) -> &str {
+        match self {
+            Self::Destination(view) => view.name(),
+            Self::Document { title, .. }
+            | Self::Fact { title, .. }
+            | Self::Notice { title, .. }
+            | Self::Decision { title, .. }
+            | Self::Artifact { title, .. } => title,
+            Self::Change { path, .. } => path,
+            Self::SessionDetails { .. } => strings::SESSION_DETAILS,
+        }
+    }
+
+    // Why: Whether the conversation binds to it: a single thing a message can be
+    // about. A destination's list, a session's change and its details are
+    // places to look, so they never bind.
+    #[must_use]
+    pub const fn binds(&self) -> bool {
+        matches!(
+            self,
+            Self::Document { .. }
+                | Self::Fact { .. }
+                | Self::Notice { .. }
+                | Self::Decision { .. }
+                | Self::Artifact { .. }
+        )
+    }
+}
+
+/// The pane's history, browser style: a stack of subjects and a cursor on
+/// the one shown. Opening a subject drops whatever lay forward of the
+/// cursor; opening the subject already shown changes nothing.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct WorkPane {
+    stack: Vec<WorkSubject>,
+    cursor: usize,
+}
+
+impl WorkPane {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            stack: Vec::new(),
+            cursor: 0,
+        }
+    }
+
+    pub fn open(&mut self, subject: WorkSubject) {
+        if self.current() == Some(&subject) {
+            return;
+        }
+        if !self.stack.is_empty() {
+            self.stack.truncate(self.cursor + 1);
+        }
+        self.stack.push(subject);
+        self.cursor = self.stack.len() - 1;
+    }
+
+    pub const fn back(&mut self) {
+        if self.can_back() {
+            self.cursor -= 1;
+        }
+    }
+
+    pub const fn forward(&mut self) {
+        if self.can_forward() {
+            self.cursor += 1;
+        }
+    }
+
+    #[must_use]
+    pub const fn can_back(&self) -> bool {
+        self.cursor > 0
+    }
+
+    #[must_use]
+    pub const fn can_forward(&self) -> bool {
+        self.cursor + 1 < self.stack.len()
+    }
+
+    #[must_use]
+    pub fn current(&self) -> Option<&WorkSubject> {
+        self.stack.get(self.cursor)
+    }
+
+    // Why: Empties the pane and forgets its history.
+    pub fn close(&mut self) {
+        self.stack.clear();
+        self.cursor = 0;
+    }
+
+    #[must_use]
+    pub const fn is_empty(&self) -> bool {
+        self.stack.is_empty()
+    }
+
+    // Why: The subject the conversation is bound to: the one shown, when it
+    // binds.
+    #[must_use]
+    pub fn bound(&self) -> Option<&WorkSubject> {
+        self.current().filter(|subject| subject.binds())
+    }
+}

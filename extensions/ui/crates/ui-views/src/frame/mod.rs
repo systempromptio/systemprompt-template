@@ -34,6 +34,7 @@ mod tabs;
 mod titlebar;
 mod titlebar_controls;
 mod window;
+pub mod work;
 
 pub use commands::{
     DestinationKey, FrameCommand, destination_entries, destination_keys, frame_commands, frame_key,
