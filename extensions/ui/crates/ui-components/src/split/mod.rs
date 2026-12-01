@@ -9,6 +9,9 @@
 
 pub use crate::theme::rune_kit::PaneState;
 
+mod grip;
+pub use grip::{GripEnd, WidthGrip};
+
 use std::rc::Rc;
 
 use crate::layout::hairline;
