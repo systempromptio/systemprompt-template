@@ -169,15 +169,6 @@ fn scheme<S: 'static>(
     control(t, "scheme", scheme, model, size)
 }
 
-pub(super) fn appearance<S: 'static>(
-    t: &Tokens,
-    model: &SettingsModel<'_>,
-    size: SizeClass,
-    host: SettingsHost<S>,
-) -> El {
-    appearance_with(t, model, size, host, &SettingsExtras::default())
-}
-
 pub(super) fn appearance_with<S: 'static>(
     t: &Tokens,
     model: &SettingsModel<'_>,

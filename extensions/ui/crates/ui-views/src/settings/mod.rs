@@ -33,7 +33,7 @@ pub use model::{
     SettingsOffers,
 };
 pub use nav::{offered, offered_in};
-pub use page::{SECTION_HEADING, SETTINGS_KEY, settings};
+pub use page::{SECTION_HEADING, SETTINGS_KEY, settings, settings_with};
 pub use prefs::{
     ColourTheme, DEFAULT_COLOUR_THEME, DEFAULT_ZOOM, FONT_STEPS, FollowUp, FontFields, MotionPref,
     Pref, PrefSet, Prefs, PrefsAccess, SettingsExtras, ZOOM_STEPS,
