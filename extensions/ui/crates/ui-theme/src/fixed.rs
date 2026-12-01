@@ -83,7 +83,7 @@ pub(crate) const SURFACE_RADIUS: f32 = 8.0;
 // is tight and this strong on purpose: the CPU renderer draws a gradient in
 // 8-bit steps with no dither, and a weak glow over a wide radius shows each
 // step as a ring; a steep one keeps every step a few points wide.
-pub(crate) const HALO_LIGHT: f32 = 0.16;
+pub(crate) const HALO_LIGHT: f32 = 0.13;
 pub(crate) const HALO_DARK: f32 = 0.14;
 // Why: Rune measures a virtual list only on a growth stack, but the native
 // bar wants rows to land at once, so the growth spring is shorter than one
