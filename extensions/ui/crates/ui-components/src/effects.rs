@@ -11,7 +11,7 @@
 //! `f32`).
 
 use crate::theme::Tokens;
-use crate::theme::rune::{Beat, Color, El, LoopSpec, Sequence, el};
+use crate::theme::rune::{Beat, Color, El, LoopSpec, Sequence, el, row};
 
 /// The marks the compositor reads.
 pub const SHIMMER: u32 = 0x5301;
@@ -55,18 +55,25 @@ fn slot(key: &str, mark: u32, data: [f32; 4]) -> El {
 }
 
 // Why: S1, the thinking shimmer: a sheen crosses the label while a run
-// waits. The label is drawn as it is; the slot lies over it.
+// waits. The label is drawn as it is, in a wrapper that takes its place
+// (a text element draws no children), and the slot lies over it.
 #[must_use]
 pub fn shimmer(t: &Tokens, label: El) -> El {
     if !on() {
         return label;
     }
     let sheen = pack(t.kit.c.text_base);
-    label.child(slot(
-        "shimmer",
-        SHIMMER,
-        [sheen, SHIMMER_INTENSITY, SHIMMER_PERIOD, SHIMMER_BAND],
-    ))
+    row()
+        .key("shimmer-over")
+        .shrink()
+        .min_w(0.0)
+        .center_y()
+        .child(label)
+        .child(slot(
+            "shimmer",
+            SHIMMER,
+            [sheen, SHIMMER_INTENSITY, SHIMMER_PERIOD, SHIMMER_BAND],
+        ))
 }
 
 // Why: S2, the aurora wash: a slow aurora in the brand's accent hues
