@@ -86,7 +86,13 @@ fn a_drive_not_admitted_takes_no_press() {
     intents::frame(&mut app, FrameIntent::OpenDestination(ID.to_owned()));
     assert!(!drive::is_open(&app));
     assert!(app.work.pane.is_empty());
-    assert!(app.take_effects().is_empty());
+    assert!(
+        app.take_effects()
+            .iter()
+            .all(|e| matches!(e, Effect::WakeToasts(_))),
+        "only the toast that says why"
+    );
+    assert_eq!(app.toasts.queue.shown().len(), 1);
 }
 
 #[test]

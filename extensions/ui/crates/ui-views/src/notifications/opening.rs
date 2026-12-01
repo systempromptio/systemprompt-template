@@ -75,8 +75,8 @@ pub fn opening<S: 'static>(
     col()
         .key(OPENING_KEY)
         .w_full()
+        .min_w(s.none)
         .h_full()
         .py(s.lg)
-        .fill(t.kit.c.layer_01)
         .child(crate::look::column("opening-column", body))
 }

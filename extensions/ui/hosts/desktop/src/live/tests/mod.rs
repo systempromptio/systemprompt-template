@@ -46,6 +46,7 @@ mod look;
 mod menubar;
 mod motion;
 mod navigation_commands;
+mod notice_leads;
 mod notifications;
 mod palette;
 mod pickers;

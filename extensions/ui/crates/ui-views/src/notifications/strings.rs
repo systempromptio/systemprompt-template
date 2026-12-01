@@ -61,6 +61,14 @@ pub const OPENING: &str = "Opening the notification";
 pub const OPEN_UNKNOWN: &str = "This notification is no longer on the instance.";
 pub const OPEN_FAILED: &str = "The notification could not be opened.";
 pub const BACK_TO_INBOX: &str = "Back to the inbox";
+pub const NOT_STATED: &str = "The instance has not said yet whether it offers this here.";
+
+// Why: the title of the toast a press on a destination the instance does
+// not offer raises, naming the destination.
+#[must_use]
+pub fn closed(destination: &str) -> String {
+    format!("{destination} unavailable")
+}
 
 #[must_use]
 pub fn push_registered(provider: &str, when: &str) -> String {
@@ -82,11 +90,6 @@ pub const CMD_READ: &str = "Mark the focused notification read";
 pub const CMD_ALL: &str = "Mark all notifications read";
 pub const CMD_REFRESH: &str = "Refresh the inbox";
 pub const CMD_MORE: &str = "Show older notifications";
-pub const CMD_ASK: &str = "Ask for access to the inbox";
-pub const CMD_ALLOW_PUSH: &str = "Allow notifications on this device";
-pub const CMD_PUSH_SETTINGS: &str = "Open the system's notification settings";
-pub const CMD_REGISTER_PUSH: &str = "Turn on push notifications";
-pub const CMD_REVOKE_PUSH: &str = "Turn off push notifications";
 pub const CMD_RETRY_MARK: &str = "Mark the notification read again";
 pub const CMD_RETRY_OPENING: &str = "Open the notification again";
 pub const CMD_CLOSE_OPENING: &str = "Back to the inbox";
