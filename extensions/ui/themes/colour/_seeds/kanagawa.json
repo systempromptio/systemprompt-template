@@ -1,0 +1,57 @@
+{
+  "id": "kanagawa",
+  "name": "Kanagawa",
+  "source": "opencode packages/ui/src/theme/themes/kanagawa.json",
+  "light": {
+    "neutral": "#f2e9de",
+    "ink": "#54433a",
+    "primary": "#2d4f67",
+    "accent": "#d27e99",
+    "success": "#6f894e",
+    "warning": "#cc6d00",
+    "error": "#e82424",
+    "info": "#4d699b",
+    "diff_add": "#89af5b",
+    "diff_delete": "#d61f1f",
+    "text_weak": "#8a8980",
+    "syntax": {
+      "comment": "#8a8980",
+      "constant": "#cc6d00",
+      "keyword": "#624c83",
+      "object": "#54433a",
+      "operator": "#735896",
+      "primitive": "#2d4f67",
+      "property": "#4d699b",
+      "punctuation": "#54433a",
+      "string": "#6f894e",
+      "type": "#b35b79",
+      "variable": "#54433a"
+    }
+  },
+  "dark": {
+    "neutral": "#1f1f28",
+    "ink": "#dcd7ba",
+    "primary": "#7e9cd8",
+    "accent": "#d27e99",
+    "success": "#98bb6c",
+    "warning": "#d7a657",
+    "error": "#e82424",
+    "info": "#76946a",
+    "diff_add": "#a9d977",
+    "diff_delete": "#f24a4a",
+    "text_weak": "#727169",
+    "syntax": {
+      "comment": "#727169",
+      "constant": "#d7a657",
+      "keyword": "#957fb8",
+      "object": "#dcd7ba",
+      "operator": "#d27e99",
+      "primitive": "#7e9cd8",
+      "property": "#76946a",
+      "punctuation": "#dcd7ba",
+      "string": "#98bb6c",
+      "type": "#c38d9d",
+      "variable": "#dcd7ba"
+    }
+  }
+}

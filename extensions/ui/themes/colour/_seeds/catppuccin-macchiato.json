@@ -1,0 +1,47 @@
+{
+  "id": "catppuccin-macchiato",
+  "name": "Catppuccin Macchiato",
+  "source": "opencode packages/ui/src/theme/themes/catppuccin-macchiato.json",
+  "light": {
+    "neutral": "#eff1f5",
+    "ink": "#4c4f69",
+    "primary": "#7287fd",
+    "accent": "#d20f39",
+    "success": "#40a02b",
+    "warning": "#df8e1d",
+    "error": "#d20f39",
+    "info": "#04a5e5",
+    "diff_add": "#40a02b",
+    "diff_delete": "#d20f39",
+    "syntax": {
+      "comment": "#6c6f85",
+      "constant": "#fe640b",
+      "keyword": "#8839ef",
+      "primitive": "#1e66f5"
+    }
+  },
+  "dark": {
+    "neutral": "#24273a",
+    "ink": "#cad3f5",
+    "primary": "#8aadf4",
+    "accent": "#f5bde6",
+    "success": "#a6da95",
+    "warning": "#eed49f",
+    "error": "#ed8796",
+    "info": "#8bd5ca",
+    "text_weak": "#b8c0e0",
+    "syntax": {
+      "comment": "#939ab7",
+      "constant": "#f5a97f",
+      "keyword": "#c6a0f6",
+      "object": "#ed8796",
+      "operator": "#91d7e3",
+      "primitive": "#8aadf4",
+      "property": "#91d7e3",
+      "punctuation": "#cad3f5",
+      "string": "#a6da95",
+      "type": "#eed49f",
+      "variable": "#ed8796"
+    }
+  }
+}

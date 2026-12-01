@@ -39,6 +39,8 @@ impl TimelineWidth {
 }
 
 /// The person's layout preferences, each independent of the others.
+/// `side_open` is whether the side tab strip is open or folded to its
+/// icon rail.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct LayoutPrefs {
     pub tabs: TabLayout,
@@ -46,6 +48,7 @@ pub struct LayoutPrefs {
     pub collapse_long_messages: bool,
     pub wrap_code: bool,
     pub show_agent: bool,
+    pub side_open: bool,
 }
 
 impl Default for LayoutPrefs {
@@ -56,6 +59,7 @@ impl Default for LayoutPrefs {
             collapse_long_messages: true,
             wrap_code: true,
             show_agent: true,
+            side_open: true,
         }
     }
 }

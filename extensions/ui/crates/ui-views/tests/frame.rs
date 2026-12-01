@@ -7,6 +7,7 @@ mod frame_edits;
 mod frame_frame;
 mod frame_header;
 mod frame_offers;
+mod frame_side_tabs;
 mod frame_sidebar;
 mod frame_still;
 mod frame_tabs;

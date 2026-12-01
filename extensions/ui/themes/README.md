@@ -15,6 +15,19 @@ it and runs the contrast pair table in both schemes (gate G3); a pair the
 theme waives passes and is printed with its measured ratio. Its `alias`
 module checks the css alias table against the stylesheets (see below).
 
+## Colour themes
+
+`colour/<id>.json` are colour themes, not brands: a light and a dark scheme
+of colour roles that ui-theme lays over the installed brand at run time
+(`set_colour_theme`), keeping the brand's fonts, mark, radii and spacing.
+They hold no `theme.json`, so themegen and its tests, which read only
+`<dir>/theme.json`, never generate web, Android or iOS output from them.
+`colour/_seeds/<id>.json` are the seed palettes, taken from the community
+schemes in opencode's `packages/ui/src/theme/themes`;
+`scripts/ui/theme-import.py` derives every role from a seed, moves each
+foreground until the contrast table clears, and writes the theme and
+ui-theme's `src/colour_set.rs`. `--check` measures the emitted files.
+
 ## Fonts
 
 `systemprompt/fonts/{OpenSans,Inter}` are copies of the site's files. Both

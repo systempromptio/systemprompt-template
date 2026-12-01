@@ -1,0 +1,45 @@
+{
+  "id": "dracula",
+  "name": "Dracula",
+  "source": "opencode packages/ui/src/theme/themes/dracula.json",
+  "light": {
+    "neutral": "#f8f8f2",
+    "ink": "#1f1f2f",
+    "primary": "#7c6bf5",
+    "accent": "#d16090",
+    "success": "#2fbf71",
+    "warning": "#f7a14d",
+    "error": "#d9536f",
+    "info": "#1d7fc5",
+    "diff_add": "#9fe3b3",
+    "diff_delete": "#f8a1b8",
+    "syntax": {
+      "comment": "#7d7f97",
+      "constant": "#7c6bf5",
+      "keyword": "#d16090",
+      "primitive": "#2f8f57",
+      "property": "#1d7fc5",
+      "string": "#596600"
+    }
+  },
+  "dark": {
+    "neutral": "#1d1e28",
+    "ink": "#f8f8f2",
+    "primary": "#bd93f9",
+    "accent": "#ff79c6",
+    "success": "#50fa7b",
+    "warning": "#ffb86c",
+    "error": "#ff5555",
+    "info": "#8be9fd",
+    "diff_add": "#2fb27d",
+    "diff_delete": "#ff6b81",
+    "syntax": {
+      "comment": "#6272a4",
+      "constant": "#bd93f9",
+      "keyword": "#ff79c6",
+      "primitive": "#50fa7b",
+      "property": "#8be9fd",
+      "string": "#f1fa8c"
+    }
+  }
+}

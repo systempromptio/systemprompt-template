@@ -1,9 +1,13 @@
-//! N1, still by default: a flow recorded from its first frame, every act's
-//! frames judged against the only motion allowed (`allowed`), in full and
-//! in reduced motion. Beside the table it fails a shared-element flight on
-//! any frame, text revealed word by word, a sibling entrance held back (a
-//! stagger), more than one running indicator at once, and anything still
-//! moving once the flow has gone quiet that is not a loop.
+//! N1, Fluent motion only: a flow recorded from its first frame, every
+//! act's frames judged against the only motion allowed (`allowed`), in
+//! full and in reduced motion. Beside the table it fails a shared-element
+//! flight that is not a connected animation (onto a `session:` key) and
+//! more than one connected flight after one act, text revealed word by
+//! word, a list's stagger past Fluent's bound (8 rows 20 ms apart), more
+//! than one running indicator at once, a signature moment (section 4.2)
+//! drawn while the environment says effects are off, and anything still
+//! moving once the flow has gone quiet that is not a loop. Under reduced
+//! motion nothing moves, flies, staggers or draws a signature moment.
 
 use serde::Serialize;
 use systemprompt_ui_components::theme::rune::Runtime;
@@ -15,6 +19,9 @@ use crate::sample::{Film, OPACITY, moved};
 
 // Why: siblings that finish entering two frames apart were held apart.
 const STAGGER_FRAMES: usize = 2;
+// Why: Fluent's list stagger is at most 8 rows 20 ms apart, 140 ms from the
+// first to the last, 9 frames at 60 a second, with the rounding allowance.
+const STAGGER_LIMIT: usize = 9 + STAGGER_FRAMES;
 const QUIET_FRAMES: usize = 10;
 
 #[derive(Debug, Clone, Serialize)]
@@ -86,7 +93,7 @@ fn table(film: &Film, reduced: bool, out: &mut Vec<Issue>) {
     let paths: Vec<String> = film
         .paths()
         .into_iter()
-        .filter(|p| !film.looping(p))
+        .filter(|p| !film.looping(p) && !film.flying(p))
         .collect();
     for (from, to) in windows(film) {
         let window = |path: &str| -> Vec<_> { film.track(path)[from..to].to_vec() };
@@ -95,6 +102,7 @@ fn table(film: &Film, reduced: bool, out: &mut Vec<Issue>) {
             let w = Window {
                 track: &track,
                 overlay: film.overlay(p),
+                dialog: film.dialog(p),
                 reduced,
             };
             allowed::kind(&w) == Kind::Panel
@@ -105,6 +113,7 @@ fn table(film: &Film, reduced: bool, out: &mut Vec<Issue>) {
             let w = Window {
                 track: &track,
                 overlay: film.overlay(path),
+                dialog: film.dialog(path),
                 reduced,
             };
             if let Some((kind, at, detail)) = allowed::judge(&w, panel_moving) {
@@ -122,7 +131,12 @@ fn table(film: &Film, reduced: bool, out: &mut Vec<Issue>) {
         for group in entered.chunk_by(|a, b| a.0 == b.0 && a.1 == b.1) {
             let first = group.iter().map(|e| e.2).min().unwrap_or_default();
             let last = group.iter().map(|e| e.2).max().unwrap_or_default();
-            if last - first >= STAGGER_FRAMES {
+            let limit = if reduced {
+                STAGGER_FRAMES
+            } else {
+                STAGGER_LIMIT + 1
+            };
+            if last - first >= limit {
                 out.push(issue(
                     "stagger",
                     group[0].0,
@@ -134,8 +148,52 @@ fn table(film: &Film, reduced: bool, out: &mut Vec<Issue>) {
     }
 }
 
-fn marks(film: &Film, out: &mut Vec<Issue>) {
+// Why: one connected flight per navigation: the flights after each act
+// are counted apart.
+fn flights(film: &Film, out: &mut Vec<Issue>) {
+    for (from, to) in windows(film) {
+        let mut seen: Vec<&String> = Vec::new();
+        for m in &film.marks[from..to] {
+            for f in &m.connected {
+                if !seen.contains(&f) {
+                    seen.push(f);
+                }
+            }
+        }
+        if seen.len() > 1 {
+            let detail = format!(
+                "{} connected flights after one act; one is allowed",
+                seen.len()
+            );
+            out.push(issue("flights", seen[1], to, detail));
+        }
+    }
+}
+
+// Why: under reduced motion a connected flight lands at once and no
+// signature moment is drawn.
+fn reduced_marks(film: &Film, out: &mut Vec<Issue>) {
     for (i, m) in film.marks.iter().enumerate() {
+        if let Some(flight) = m.connected.first() {
+            let detail = "a flight under reduced motion".to_owned();
+            out.push(issue("reduced-flight", flight, i, detail));
+        }
+        if let Some(path) = m.signatures.first() {
+            let detail = "a signature moment under reduced motion".to_owned();
+            out.push(issue("reduced-signature", path, i, detail));
+        }
+    }
+}
+
+fn marks(film: &Film, out: &mut Vec<Issue>) {
+    flights(film, out);
+    for (i, m) in film.marks.iter().enumerate() {
+        if !m.effects
+            && let Some(path) = m.signatures.first()
+        {
+            let detail = "a signature moment drawn with effects off".to_owned();
+            out.push(issue("signature", path, i, detail));
+        }
         if let Some(flight) = m.matched.first() {
             out.push(issue(
                 "flight",
@@ -194,6 +252,7 @@ pub fn score<S: 'static>(flow: &Flow<S>) -> MotionScore {
     let reduced = record(flow, true);
     let mut slow = Vec::new();
     table(&reduced, true, &mut slow);
+    reduced_marks(&reduced, &mut issues);
     issues.extend(slow.into_iter().map(|mut i| {
         i.kind = format!("reduced-{}", i.kind);
         i

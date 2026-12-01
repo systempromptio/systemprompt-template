@@ -1,0 +1,1098 @@
+{
+ "id": "amoled",
+ "name": "AMOLED",
+ "schemes": {
+  "light": {
+   "surface": {
+    "app": {
+     "oklch": [
+      0.9551,
+      0.0,
+      0.0
+     ]
+    },
+    "panel": {
+     "oklch": [
+      0.9371,
+      0.0,
+      0.0
+     ]
+    },
+    "raised": {
+     "oklch": [
+      0.9801,
+      0.0,
+      0.0
+     ]
+    },
+    "sunken": {
+     "oklch": [
+      0.9271,
+      0.0,
+      0.0
+     ]
+    },
+    "hover": {
+     "oklch": [
+      0.8901,
+      0.0,
+      0.0
+     ]
+    },
+    "active": {
+     "oklch": [
+      0.8551,
+      0.0,
+      0.0
+     ]
+    },
+    "selected": {
+     "oklch": [
+      0.8565,
+      0.0353,
+      284.0716
+     ]
+    },
+    "overlay": {
+     "oklch": [
+      0,
+      0,
+      0.0
+     ],
+     "alpha": 0.32
+    }
+   },
+   "text": {
+    "primary": {
+     "oklch": [
+      0.1448,
+      0.0,
+      0.0
+     ]
+    },
+    "secondary": {
+     "oklch": [
+      0.3069,
+      0.0,
+      0.0
+     ]
+    },
+    "muted": {
+     "oklch": [
+      0.4327,
+      0.0,
+      0.0
+     ]
+    },
+    "disabled": {
+     "oklch": [
+      0.6148,
+      0.0,
+      0.0
+     ]
+    },
+    "on_accent": {
+     "oklch": [
+      1.0,
+      0.0,
+      0.0
+     ]
+    },
+    "accent": {
+     "oklch": [
+      0.4961,
+      0.2941,
+      284.0716
+     ]
+    }
+   },
+   "icon": {
+    "primary": {
+     "role": "text.primary"
+    },
+    "secondary": {
+     "role": "text.secondary"
+    },
+    "muted": {
+     "role": "text.muted"
+    },
+    "accent": {
+     "role": "text.accent"
+    },
+    "on_accent": {
+     "role": "text.on_accent"
+    }
+   },
+   "border": {
+    "subtle": {
+     "oklch": [
+      0.8498,
+      0.0,
+      0.0
+     ]
+    },
+    "strong": {
+     "oklch": [
+      0.6068,
+      0.0,
+      0.0
+     ]
+    },
+    "divider": {
+     "oklch": [
+      0.8822,
+      0.0,
+      0.0
+     ]
+    },
+    "focus": {
+     "oklch": [
+      0.5001,
+      0.2941,
+      284.0716
+     ]
+    }
+   },
+   "interaction": {
+    "hover": {
+     "role": "text.primary",
+     "alpha": 0.06
+    },
+    "press": {
+     "role": "text.primary",
+     "alpha": 0.1
+    },
+    "selected": {
+     "role": "accent.base",
+     "alpha": 0.12
+    },
+    "disabled": {
+     "role": "text.disabled",
+     "alpha": 0.5
+    }
+   },
+   "accent": {
+    "base": {
+     "oklch": [
+      0.5001,
+      0.2941,
+      284.0716
+     ]
+    },
+    "hover": {
+     "oklch": [
+      0.4651,
+      0.2941,
+      284.0716
+     ]
+    },
+    "active": {
+     "oklch": [
+      0.4301,
+      0.2941,
+      284.0716
+     ]
+    },
+    "subtle": {
+     "oklch": [
+      0.9005,
+      0.0353,
+      284.0716
+     ]
+    },
+    "fill": {
+     "oklch": [
+      0.5001,
+      0.2941,
+      284.0716
+     ]
+    }
+   },
+   "control": {
+    "background": {
+     "role": "surface.raised"
+    },
+    "foreground": {
+     "role": "text.primary"
+    },
+    "border": {
+     "role": "border.strong"
+    },
+    "placeholder": {
+     "role": "text.muted"
+    },
+    "checked": {
+     "role": "border.focus"
+    },
+    "on_checked": {
+     "role": "text.on_accent"
+    },
+    "thumb": {
+     "role": "surface.raised"
+    }
+   },
+   "status": {
+    "success": {
+     "fg": {
+      "oklch": [
+       0.4419,
+       0.2141,
+       151.7689
+      ]
+     },
+     "bg": {
+      "oklch": [
+       0.9377,
+       0.0257,
+       151.7689
+      ]
+     },
+     "border": {
+      "oklch": [
+       0.897,
+       0.0857,
+       151.7689
+      ]
+     },
+     "solid": {
+      "oklch": [
+       0.8099,
+       0.2141,
+       151.7689
+      ]
+     },
+     "on_solid": {
+      "oklch": [
+       0.18,
+       0.03,
+       151.7689
+      ]
+     }
+    },
+    "warning": {
+     "fg": {
+      "oklch": [
+       0.4634,
+       0.1704,
+       73.7877
+      ]
+     },
+     "bg": {
+      "oklch": [
+       0.9369,
+       0.0205,
+       73.7877
+      ]
+     },
+     "border": {
+      "oklch": [
+       0.8944,
+       0.0682,
+       73.7877
+      ]
+     },
+     "solid": {
+      "oklch": [
+       0.8034,
+       0.1704,
+       73.7877
+      ]
+     },
+     "on_solid": {
+      "oklch": [
+       0.18,
+       0.03,
+       73.7877
+      ]
+     }
+    },
+    "danger": {
+     "fg": {
+      "oklch": [
+       0.4815,
+       0.2489,
+       20.732
+      ]
+     },
+     "bg": {
+      "oklch": [
+       0.917,
+       0.0299,
+       20.732
+      ]
+     },
+     "border": {
+      "oklch": [
+       0.828,
+       0.0996,
+       20.732
+      ]
+     },
+     "solid": {
+      "oklch": [
+       0.6375,
+       0.2489,
+       20.732
+      ]
+     },
+     "on_solid": {
+      "oklch": [
+       0.18,
+       0.03,
+       20.732
+      ]
+     }
+    },
+    "info": {
+     "fg": {
+      "oklch": [
+       0.4568,
+       0.1632,
+       239.2912
+      ]
+     },
+     "bg": {
+      "oklch": [
+       0.927,
+       0.0196,
+       239.2912
+      ]
+     },
+     "border": {
+      "oklch": [
+       0.8614,
+       0.0653,
+       239.2912
+      ]
+     },
+     "solid": {
+      "oklch": [
+       0.7208,
+       0.1632,
+       239.2912
+      ]
+     },
+     "on_solid": {
+      "oklch": [
+       0.18,
+       0.03,
+       239.2912
+      ]
+     }
+    }
+   },
+   "diff": {
+    "added_bg": {
+     "oklch": [
+      0.9348,
+      0.03,
+      151.7689
+     ]
+    },
+    "removed_bg": {
+     "oklch": [
+      0.9106,
+      0.0349,
+      20.732
+     ]
+    },
+    "added_fg": {
+     "oklch": [
+      0.5019,
+      0.2141,
+      151.7689
+     ]
+    },
+    "removed_fg": {
+     "oklch": [
+      0.5215,
+      0.2489,
+      20.732
+     ]
+    },
+    "hunk_bg": {
+     "oklch": [
+      0.934,
+      0.0147,
+      239.2912
+     ]
+    }
+   },
+   "syntax": {
+    "keyword": {
+     "oklch": [
+      0.5319,
+      0.3052,
+      319.9472
+     ]
+    },
+    "string": {
+     "oklch": [
+      0.4819,
+      0.2141,
+      151.7689
+     ]
+    },
+    "comment": {
+     "oklch": [
+      0.4944,
+      0.0,
+      0.0
+     ]
+    },
+    "function": {
+     "oklch": [
+      0.4928,
+      0.1632,
+      239.2912
+     ]
+    },
+    "type_name": {
+     "oklch": [
+      0.4928,
+      0.1632,
+      239.2912
+     ]
+    },
+    "number": {
+     "oklch": [
+      0.5001,
+      0.2941,
+      284.0716
+     ]
+    },
+    "constant": {
+     "oklch": [
+      0.5001,
+      0.2941,
+      284.0716
+     ]
+    },
+    "operator": {
+     "oklch": [
+      0.5319,
+      0.3052,
+      319.9472
+     ]
+    },
+    "punctuation": {
+     "oklch": [
+      0.3069,
+      0.0,
+      0.0
+     ]
+    },
+    "variable": {
+     "oklch": [
+      0.1448,
+      0.0,
+      0.0
+     ]
+    },
+    "property": {
+     "oklch": [
+      0.5026,
+      0.1768,
+      60.637
+     ]
+    },
+    "tag": {
+     "oklch": [
+      0.5319,
+      0.3052,
+      319.9472
+     ]
+    },
+    "attribute": {
+     "oklch": [
+      0.5026,
+      0.1768,
+      60.637
+     ]
+    }
+   },
+   "selection": {
+    "background": {
+     "oklch": [
+      0.5001,
+      0.2941,
+      284.0716
+     ],
+     "alpha": 0.22
+    }
+   },
+   "scrollbar": {
+    "thumb": {
+     "oklch": [
+      0.1448,
+      0.0,
+      0.0
+     ],
+     "alpha": 0.28
+    },
+    "thumb_hover": {
+     "oklch": [
+      0.1448,
+      0.0,
+      0.0
+     ],
+     "alpha": 0.43
+    },
+    "track": {
+     "oklch": [
+      0,
+      0,
+      0
+     ],
+     "alpha": 0
+    }
+   }
+  },
+  "dark": {
+   "surface": {
+    "app": {
+     "oklch": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "panel": {
+     "oklch": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "raised": {
+     "oklch": [
+      0.035,
+      0.0,
+      0.0
+     ]
+    },
+    "sunken": {
+     "oklch": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "hover": {
+     "oklch": [
+      0.065,
+      0.0,
+      0.0
+     ]
+    },
+    "active": {
+     "oklch": [
+      0.1,
+      0.0,
+      0.0
+     ]
+    },
+    "selected": {
+     "oklch": [
+      0.1568,
+      0.0274,
+      298.6772
+     ]
+    },
+    "overlay": {
+     "oklch": [
+      0,
+      0,
+      0.0
+     ],
+     "alpha": 0.55
+    }
+   },
+   "text": {
+    "primary": {
+     "oklch": [
+      1.0,
+      0.0,
+      0.0
+     ]
+    },
+    "secondary": {
+     "oklch": [
+      0.8,
+      0.0,
+      0.0
+     ]
+    },
+    "muted": {
+     "oklch": [
+      0.636,
+      0.0,
+      0.0
+     ]
+    },
+    "disabled": {
+     "oklch": [
+      0.42,
+      0.0,
+      0.0
+     ]
+    },
+    "on_accent": {
+     "oklch": [
+      0.18,
+      0.03,
+      298.6772
+     ]
+    },
+    "accent": {
+     "oklch": [
+      0.7173,
+      0.1714,
+      298.6772
+     ]
+    }
+   },
+   "icon": {
+    "primary": {
+     "role": "text.primary"
+    },
+    "secondary": {
+     "role": "text.secondary"
+    },
+    "muted": {
+     "role": "text.muted"
+    },
+    "accent": {
+     "role": "text.accent"
+    },
+    "on_accent": {
+     "role": "text.on_accent"
+    }
+   },
+   "border": {
+    "subtle": {
+     "oklch": [
+      0.13,
+      0.0,
+      0.0
+     ]
+    },
+    "strong": {
+     "oklch": [
+      0.472,
+      0.0,
+      0.0
+     ]
+    },
+    "divider": {
+     "oklch": [
+      0.09,
+      0.0,
+      0.0
+     ]
+    },
+    "focus": {
+     "oklch": [
+      0.7173,
+      0.1714,
+      298.6772
+     ]
+    }
+   },
+   "interaction": {
+    "hover": {
+     "role": "text.primary",
+     "alpha": 0.06
+    },
+    "press": {
+     "role": "text.primary",
+     "alpha": 0.1
+    },
+    "selected": {
+     "role": "accent.base",
+     "alpha": 0.12
+    },
+    "disabled": {
+     "role": "text.disabled",
+     "alpha": 0.5
+    }
+   },
+   "accent": {
+    "base": {
+     "oklch": [
+      0.7173,
+      0.1714,
+      298.6772
+     ]
+    },
+    "hover": {
+     "oklch": [
+      0.7523,
+      0.1714,
+      298.6772
+     ]
+    },
+    "active": {
+     "oklch": [
+      0.7873,
+      0.1714,
+      298.6772
+     ]
+    },
+    "subtle": {
+     "oklch": [
+      0.1291,
+      0.0309,
+      298.6772
+     ]
+    },
+    "fill": {
+     "oklch": [
+      0.7173,
+      0.1714,
+      298.6772
+     ]
+    }
+   },
+   "control": {
+    "background": {
+     "role": "surface.raised"
+    },
+    "foreground": {
+     "role": "text.primary"
+    },
+    "border": {
+     "role": "border.strong"
+    },
+    "placeholder": {
+     "role": "text.muted"
+    },
+    "checked": {
+     "role": "border.focus"
+    },
+    "on_checked": {
+     "role": "text.on_accent"
+    },
+    "thumb": {
+     "role": "surface.raised"
+    }
+   },
+   "status": {
+    "success": {
+     "fg": {
+      "oklch": [
+       0.8763,
+       0.2278,
+       152.5496
+      ]
+     },
+     "bg": {
+      "oklch": [
+       0.1227,
+       0.0319,
+       152.5496
+      ]
+     },
+     "border": {
+      "oklch": [
+       0.3505,
+       0.0911,
+       152.5496
+      ]
+     },
+     "solid": {
+      "oklch": [
+       0.8763,
+       0.2278,
+       152.5496
+      ]
+     },
+     "on_solid": {
+      "oklch": [
+       0.18,
+       0.03,
+       152.5496
+      ]
+     }
+    },
+    "warning": {
+     "fg": {
+      "oklch": [
+       0.9249,
+       0.1944,
+       102.8911
+      ]
+     },
+     "bg": {
+      "oklch": [
+       0.1295,
+       0.0272,
+       102.8911
+      ]
+     },
+     "border": {
+      "oklch": [
+       0.3699,
+       0.0777,
+       102.8911
+      ]
+     },
+     "solid": {
+      "oklch": [
+       0.9249,
+       0.1944,
+       102.8911
+      ]
+     },
+     "on_solid": {
+      "oklch": [
+       0.18,
+       0.03,
+       102.8911
+      ]
+     }
+    },
+    "danger": {
+     "fg": {
+      "oklch": [
+       0.6375,
+       0.2489,
+       20.732
+      ]
+     },
+     "bg": {
+      "oklch": [
+       0.0892,
+       0.0349,
+       20.732
+      ]
+     },
+     "border": {
+      "oklch": [
+       0.255,
+       0.0996,
+       20.732
+      ]
+     },
+     "solid": {
+      "oklch": [
+       0.6375,
+       0.2489,
+       20.732
+      ]
+     },
+     "on_solid": {
+      "oklch": [
+       0.18,
+       0.03,
+       20.732
+      ]
+     }
+    },
+    "info": {
+     "fg": {
+      "oklch": [
+       0.9064,
+       0.1527,
+       194.796
+      ]
+     },
+     "bg": {
+      "oklch": [
+       0.1269,
+       0.0214,
+       194.796
+      ]
+     },
+     "border": {
+      "oklch": [
+       0.3625,
+       0.0611,
+       194.796
+      ]
+     },
+     "solid": {
+      "oklch": [
+       0.9064,
+       0.1527,
+       194.796
+      ]
+     },
+     "on_solid": {
+      "oklch": [
+       0.18,
+       0.03,
+       194.796
+      ]
+     }
+    }
+   },
+   "diff": {
+    "added_bg": {
+     "oklch": [
+      0.1402,
+      0.0364,
+      152.5496
+     ]
+    },
+    "removed_bg": {
+     "oklch": [
+      0.102,
+      0.0398,
+      20.732
+     ]
+    },
+    "added_fg": {
+     "oklch": [
+      0.8763,
+      0.2278,
+      152.5496
+     ]
+    },
+    "removed_fg": {
+     "oklch": [
+      0.6375,
+      0.2489,
+      20.732
+     ]
+    },
+    "hunk_bg": {
+     "oklch": [
+      0.0816,
+      0.0137,
+      194.796
+     ]
+    }
+   },
+   "syntax": {
+    "keyword": {
+     "oklch": [
+      0.7017,
+      0.3225,
+      328.3634
+     ]
+    },
+    "string": {
+     "oklch": [
+      0.8763,
+      0.2278,
+      152.5496
+     ]
+    },
+    "comment": {
+     "oklch": [
+      0.5815,
+      0.0,
+      0.0
+     ]
+    },
+    "function": {
+     "oklch": [
+      0.9064,
+      0.1527,
+      194.796
+     ]
+    },
+    "type_name": {
+     "oklch": [
+      0.9064,
+      0.1527,
+      194.796
+     ]
+    },
+    "number": {
+     "oklch": [
+      0.7173,
+      0.1714,
+      298.6772
+     ]
+    },
+    "constant": {
+     "oklch": [
+      0.7173,
+      0.1714,
+      298.6772
+     ]
+    },
+    "operator": {
+     "oklch": [
+      0.7017,
+      0.3225,
+      328.3634
+     ]
+    },
+    "punctuation": {
+     "oklch": [
+      0.8,
+      0.0,
+      0.0
+     ]
+    },
+    "variable": {
+     "oklch": [
+      1.0,
+      0.0,
+      0.0
+     ]
+    },
+    "property": {
+     "oklch": [
+      0.9249,
+      0.1944,
+      102.8911
+     ]
+    },
+    "tag": {
+     "oklch": [
+      0.7017,
+      0.3225,
+      328.3634
+     ]
+    },
+    "attribute": {
+     "oklch": [
+      0.9249,
+      0.1944,
+      102.8911
+     ]
+    }
+   },
+   "selection": {
+    "background": {
+     "oklch": [
+      0.7173,
+      0.1714,
+      298.6772
+     ],
+     "alpha": 0.22
+    }
+   },
+   "scrollbar": {
+    "thumb": {
+     "oklch": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "alpha": 0.28
+    },
+    "thumb_hover": {
+     "oklch": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "alpha": 0.43
+    },
+    "track": {
+     "oklch": [
+      0,
+      0,
+      0
+     ],
+     "alpha": 0
+    }
+   }
+  }
+ }
+}

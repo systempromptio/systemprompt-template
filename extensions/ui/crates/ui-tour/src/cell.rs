@@ -1,6 +1,7 @@
 //! One cell of the tour's matrix: a brand in a scheme, with motion full or
 //! reduced, in a size class.
 
+use systemprompt_ui_components::environment::Environment;
 pub use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Embedded;
 
@@ -8,6 +9,22 @@ use systemprompt_ui_components::theme::Embedded;
 // desktop display, 1440 by 900, where the kit lays out its third column.
 pub const COMPACT: (f32, f32) = (390.0, 844.0);
 pub const WIDE: (f32, f32) = (1440.0, 900.0);
+
+// Why: the environment columns a subject is captured in
+// (`capture::start_with`): the headless default, opaque and still, for the
+// CPU renderer and reduced transparency, and a live material with the
+// signature moments, for the GPU renderer on Windows 11.
+pub const OPAQUE: Environment = Environment {
+    material: false,
+    translucent: false,
+    effects: false,
+};
+pub const EFFECTS: Environment = Environment {
+    material: true,
+    translucent: true,
+    effects: true,
+};
+pub const ENVIRONMENTS: [(&str, Environment); 2] = [("opaque", OPAQUE), ("effects", EFFECTS)];
 
 /// Whether the system asks for reduced motion in this cell.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

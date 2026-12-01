@@ -2,6 +2,7 @@
 //! stage alone, which headless captures and the tour render.
 
 use systemprompt_ui_components::empty_state::EmptyState;
+use systemprompt_ui_components::environment::{self, Environment};
 use systemprompt_ui_components::list_row::ListRow;
 use systemprompt_ui_components::scroll::ScrollArea;
 use systemprompt_ui_components::theme::rune::{Cx, El, col, row};
@@ -16,7 +17,11 @@ fn tokens(s: &Gallery, cx: &Cx<Gallery>) -> &'static Tokens {
     UiTheme::embedded(s.brand).tokens(cx.system_dark())
 }
 
+// Why: every story starts from the headless environment, opaque and
+// still; a story that shows a material or an effect sets its own, and it
+// must not leak into the next story drawn on the same thread.
 fn stage(t: &Tokens, s: &Gallery) -> El {
+    environment::set(Environment::default());
     match s.story.and_then(|i| all().get(i)) {
         Some(story) => (story.view)(t, s),
         None => page(

@@ -1,0 +1,45 @@
+{
+  "id": "amoled",
+  "name": "AMOLED",
+  "source": "opencode packages/ui/src/theme/themes/amoled.json",
+  "light": {
+    "neutral": "#f0f0f0",
+    "ink": "#0a0a0a",
+    "primary": "#6200ff",
+    "accent": "#ff0080",
+    "success": "#00e676",
+    "warning": "#ffab00",
+    "error": "#ff1744",
+    "info": "#00b0ff",
+    "diff_add": "#00e676",
+    "diff_delete": "#ff1744",
+    "syntax": {
+      "comment": "#757575",
+      "constant": "#6200ff",
+      "keyword": "#d500f9",
+      "primitive": "#00b0ff",
+      "property": "#ff9100",
+      "string": "#00e676"
+    }
+  },
+  "dark": {
+    "neutral": "#000000",
+    "ink": "#ffffff",
+    "primary": "#b388ff",
+    "accent": "#ff4081",
+    "success": "#00ff88",
+    "warning": "#ffea00",
+    "error": "#ff1744",
+    "info": "#18ffff",
+    "diff_add": "#00ff88",
+    "diff_delete": "#ff1744",
+    "syntax": {
+      "comment": "#555555",
+      "constant": "#b388ff",
+      "keyword": "#ff00ff",
+      "primitive": "#18ffff",
+      "property": "#ffea00",
+      "string": "#00ff88"
+    }
+  }
+}

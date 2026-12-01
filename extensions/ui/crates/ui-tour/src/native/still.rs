@@ -1,8 +1,10 @@
 //! N1, Fluent motion only: a shared-element flight only as a connected
 //! animation (onto an element keyed `session:...`), a stagger only within
-//! Fluent's bound (at most 8 rows 20 ms apart), no entrance longer than the
-//! longest motion token, and no rolling figure; under reduced motion no
-//! flight and no stagger at all. Rune keeps neither the matched id nor the
+//! Fluent's bound (at most 8 rows 20 ms apart), every timed entrance and
+//! exit on one of the theme's motion tokens (`fast`, `normal`, `slow`,
+//! `emphasis`; the `layout` spring moves a box and is not timed), and no
+//! rolling figure; under reduced motion no flight, no stagger and nothing
+//! timed at all. Rune keeps neither the matched id nor the
 //! enter delay on an element, so these are read from the frames
 //! (`witness`); a rolling figure is a clipped `text` element drawn from two
 //! or more glyph texts that spell its label, which is how rune-kit's
@@ -33,20 +35,27 @@ pub(super) fn rolling(all: &[Drawn]) -> Option<&Drawn> {
 pub(super) fn check(got: &Capture) -> Result<(), String> {
     let w = &got.witness;
     if let Some(flight) = w.matched.first() {
-        return Err(format!("a shared-element flight from {flight} that is not a connected animation"));
+        return Err(format!(
+            "a shared-element flight from {flight} that is not a connected animation"
+        ));
     }
     if let Some(stagger) = w.staggered.first() {
         return Err(format!("a stagger past Fluent's bound: {stagger}"));
     }
-    if let Some(slow) = w.slow.first() {
-        return Err(format!("an entrance outside the motion tokens: {slow}"));
+    if let Some(off) = w.off_token.first() {
+        return Err(format!("a duration outside the motion tokens: {off}"));
     }
     if w.reduced {
         if let Some(flight) = w.connected.first() {
-            return Err(format!("a connected flight from {flight} under reduced motion"));
+            return Err(format!(
+                "a connected flight from {flight} under reduced motion"
+            ));
         }
         if let Some(stagger) = w.staggers.first() {
             return Err(format!("a stagger under reduced motion: {stagger}"));
+        }
+        if let Some(timed) = w.timed.first() {
+            return Err(format!("{timed} under reduced motion; it lands at once"));
         }
     }
     if let Some(d) = rolling(&got.drawn) {

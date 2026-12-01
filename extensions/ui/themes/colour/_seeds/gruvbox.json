@@ -1,0 +1,41 @@
+{
+  "id": "gruvbox",
+  "name": "Gruvbox",
+  "source": "opencode packages/ui/src/theme/themes/gruvbox.json",
+  "light": {
+    "neutral": "#fbf1c7",
+    "ink": "#3c3836",
+    "primary": "#076678",
+    "accent": "#9d0006",
+    "success": "#79740e",
+    "warning": "#b57614",
+    "error": "#9d0006",
+    "info": "#8f3f71",
+    "diff_add": "#79740e",
+    "diff_delete": "#9d0006",
+    "syntax": {
+      "comment": "#928374",
+      "constant": "#8f3f71",
+      "keyword": "#9d0006",
+      "primitive": "#076678"
+    }
+  },
+  "dark": {
+    "neutral": "#282828",
+    "ink": "#ebdbb2",
+    "primary": "#83a598",
+    "accent": "#fb4934",
+    "success": "#b8bb26",
+    "warning": "#fabd2f",
+    "error": "#fb4934",
+    "info": "#d3869b",
+    "diff_add": "#b8bb26",
+    "diff_delete": "#fb4934",
+    "syntax": {
+      "comment": "#928374",
+      "constant": "#d3869b",
+      "keyword": "#fb4934",
+      "primitive": "#83a598"
+    }
+  }
+}

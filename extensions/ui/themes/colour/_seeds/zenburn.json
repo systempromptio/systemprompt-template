@@ -1,0 +1,55 @@
+{
+  "id": "zenburn",
+  "name": "Zenburn",
+  "source": "opencode packages/ui/src/theme/themes/zenburn.json",
+  "light": {
+    "neutral": "#ffffef",
+    "ink": "#3f3f3f",
+    "primary": "#5f7f8f",
+    "accent": "#5f8f8f",
+    "success": "#5f8f5f",
+    "warning": "#8f8f5f",
+    "error": "#8f5f5f",
+    "info": "#8f7f5f",
+    "text_weak": "#6f6f6f",
+    "syntax": {
+      "comment": "#5f7f5f",
+      "constant": "#5f8f5f",
+      "keyword": "#8f8f5f",
+      "object": "#3f3f3f",
+      "operator": "#8f8f5f",
+      "primitive": "#5f7f8f",
+      "property": "#5f8f8f",
+      "punctuation": "#3f3f3f",
+      "string": "#8f5f5f",
+      "type": "#5f8f8f",
+      "variable": "#3f3f3f"
+    }
+  },
+  "dark": {
+    "neutral": "#3f3f3f",
+    "ink": "#dcdccc",
+    "primary": "#8cd0d3",
+    "accent": "#93e0e3",
+    "success": "#7f9f7f",
+    "warning": "#f0dfaf",
+    "error": "#cc9393",
+    "info": "#dfaf8f",
+    "diff_add": "#8fb28f",
+    "diff_delete": "#dca3a3",
+    "text_weak": "#9f9f9f",
+    "syntax": {
+      "comment": "#7f9f7f",
+      "constant": "#8fb28f",
+      "keyword": "#f0dfaf",
+      "object": "#dcdccc",
+      "operator": "#f0dfaf",
+      "primitive": "#8cd0d3",
+      "property": "#93e0e3",
+      "punctuation": "#dcdccc",
+      "string": "#cc9393",
+      "type": "#93e0e3",
+      "variable": "#dcdccc"
+    }
+  }
+}
