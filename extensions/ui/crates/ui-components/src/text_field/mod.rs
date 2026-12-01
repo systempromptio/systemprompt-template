@@ -9,7 +9,7 @@
 
 mod area;
 
-pub use area::TextAreaProps;
+pub use area::{AreaDraft, TextAreaProps};
 
 use systemprompt_ui_theme::Tokens;
 use systemprompt_ui_theme::rune::{Color, El, Icon, TextEdit, row};

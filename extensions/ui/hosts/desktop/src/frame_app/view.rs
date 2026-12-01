@@ -181,7 +181,7 @@ pub fn view(app: &FrameApp, cx: &mut Cx<FrameApp>) -> El {
         caption_trailing,
         layer: &mut layer,
     };
-    let top = titlebar_updating(t, &bar, &status, header, bar_extras, size, apply);
+    let top = titlebar_updating(t, (&bar, &status), header, bar_extras, (size, apply));
     let mut parts = FrameParts::new(top, drawn, main);
     parts.offers = status.offers();
     parts.composer = docked;

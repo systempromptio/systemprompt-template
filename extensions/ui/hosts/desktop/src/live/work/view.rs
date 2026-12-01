@@ -221,8 +221,7 @@ pub fn pane(t: &'static Tokens, app: &LiveApp, size: SizeClass, layer: &mut Vec<
             &app.work.pane,
             body,
             &offered,
-            size,
-            intents::work,
+            (size, intents::work),
         ))
         .on_key(|s: &mut LiveApp, ev: &KeyEvent, _| {
             if matches!(ev.key, Key::Escape) && !s.work.pane.is_empty() {

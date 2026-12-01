@@ -41,14 +41,12 @@ pub struct UpdateBar<'a, S> {
 // the sync and the status flyout opening into `extras.layer`.
 pub fn titlebar_updating<S: 'static>(
     t: &Tokens,
-    model: &TitleBarModel,
-    status: &TitleBarStatus<'_>,
+    (model, status): (&TitleBarModel, &TitleBarStatus<'_>),
     header: Option<El>,
     extras: BarExtras<'_, '_, S>,
-    size: SizeClass,
-    send: Dispatch<S>,
+    (size, send): (SizeClass, Dispatch<S>),
 ) -> El {
-    compose(t, model, status, header, extras, size, send)
+    compose(t, (model, status), header, extras, (size, send))
 }
 
 // Why: the words the control is named with and its tooltip says.
@@ -81,11 +79,9 @@ fn pill<S: 'static>(t: &Tokens, busy: bool, name: &str, size: SizeClass, send: D
 fn marked<S: 'static>(
     t: &Tokens,
     key: &'static str,
-    mark: El,
-    name: &str,
+    (mark, name): (El, &str),
     open: bool,
-    size: SizeClass,
-    send: Dispatch<S>,
+    (size, send): (SizeClass, Dispatch<S>),
 ) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
@@ -114,8 +110,7 @@ fn mark_control<S: 'static>(
     key: &'static str,
     sync: Option<SyncLine>,
     bar: &UpdateBar<'_, S>,
-    size: SizeClass,
-    send: Dispatch<S>,
+    (size, send): (SizeClass, Dispatch<S>),
 ) -> El {
     let name = named(sync, bar.view);
     match StatusMark::of(sync, bar.view) {
@@ -128,11 +123,11 @@ fn mark_control<S: 'static>(
                 .label(name.clone())
                 .build(t)
                 .w(width);
-            marked(t, key, progress, &name, bar.open, size, send)
+            marked(t, key, (progress, &name), bar.open, (size, send))
         },
         StatusMark::Dot(tone) => {
             let dot = StatusDot::new("update-dot", tone, name.clone()).build(t);
-            marked(t, key, dot, &name, bar.open, size, send)
+            marked(t, key, (dot, &name), bar.open, (size, send))
         },
     }
 }
@@ -143,13 +138,12 @@ pub(super) fn slot<S: 'static>(
     t: &Tokens,
     status: &TitleBarStatus<'_>,
     bar: &UpdateBar<'_, S>,
-    size: SizeClass,
-    send: Dispatch<S>,
+    (size, send): (SizeClass, Dispatch<S>),
     layer: &mut Vec<El>,
 ) -> El {
     let urgent = StatusMark::urgent(status.sync, bar.view);
     let trigger = match (urgent, status.sync) {
-        (true, _) => mark_control(t, SYNC_KEY, status.sync, bar, size, send),
+        (true, _) => mark_control(t, SYNC_KEY, status.sync, bar, (size, send)),
         (false, Some(sync)) => status_button(t, sync, bar.open, size, send),
         (false, None) => el().key(ANCHOR_KEY).a11y_hidden(),
     };

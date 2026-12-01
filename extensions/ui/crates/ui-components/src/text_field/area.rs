@@ -12,6 +12,23 @@ use systemprompt_ui_theme::rune_kit::{Kit, State, TextArea};
 
 use super::shell;
 
+/// The text a multi-line field edits and where the caller's state keeps it.
+pub struct AreaDraft<'e, F> {
+    text: &'e TextEdit,
+    lens: F,
+}
+
+impl<'e, F> AreaDraft<'e, F> {
+    // Why: the bound is stated here so a closure passed as `lens` is read
+    // as one over every borrow of the state.
+    pub fn new<S>(text: &'e TextEdit, lens: F) -> Self
+    where
+        F: for<'a> Fn(&'a mut S) -> &'a mut TextEdit + 'static,
+    {
+        Self { text, lens }
+    }
+}
+
 /// What a multi-line field shows besides its text, and how far it grows.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TextAreaProps {
@@ -49,23 +66,26 @@ impl TextAreaProps {
     // Why: the area itself carries the props' key, so focus asked for by
     // that key lands on the text; the shell around it is `<key>-shell`.
     // `kit` is the caller's, which may set the area's own metrics (a
-    // phone's taller leading); `more` sets what one area needs beyond the
+    // phone's taller leading). The area is rune-kit's own, over the
+    // caller's text (`draft`); `more` sets what one area needs beyond the
     // props (key and change handlers) on rune-kit's own area.
-    pub fn view_with<S: 'static>(
+    pub fn view_with<S: 'static, F>(
         &self,
         tokens: &Tokens,
         kit: &Kit,
-        edit: &TextEdit,
-        on_edit: impl for<'a> Fn(&'a mut S) -> &'a mut TextEdit + 'static,
+        draft: AreaDraft<'_, F>,
         more: impl FnOnce(TextArea) -> TextArea,
-    ) -> El {
-        let area = TextArea::new(edit)
+    ) -> El
+    where
+        F: for<'a> Fn(&'a mut S) -> &'a mut TextEdit + 'static,
+    {
+        let area = TextArea::new(draft.text)
             .label(self.label.clone())
             .placeholder(self.placeholder.clone())
             .plain()
             .width(None)
             .auto_grow(self.min_rows, self.max_rows)
-            .on_edit(on_edit);
+            .on_edit(draft.lens);
         let area = more(area)
             .build(kit)
             .key(self.key.clone())

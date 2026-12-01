@@ -34,8 +34,7 @@ pub(super) fn layers<S: 'static>(
     key: &'static str,
     label: &'static str,
     layers: HeaderLayers,
-    size: SizeClass,
-    send: Dispatch<S>,
+    (size, send): (SizeClass, Dispatch<S>),
 ) -> El {
     let s = &t.layout.space;
     let HeaderLayers { tabs, lead, trail } = layers;

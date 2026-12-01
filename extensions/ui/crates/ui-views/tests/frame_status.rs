@@ -55,12 +55,10 @@ fn view(bar: &Bar, _: &mut Cx<Bar>) -> El {
     };
     let top = titlebar_updating(
         t,
-        &bar.host.titlebar_model(),
-        &status(&bar.host),
+        (&bar.host.titlebar_model(), &status(&bar.host)),
         None,
         extras,
-        bar.host.size,
-        send,
+        (bar.host.size, send),
     );
     col()
         .key("root")

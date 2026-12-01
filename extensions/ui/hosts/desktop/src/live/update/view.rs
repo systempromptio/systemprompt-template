@@ -115,12 +115,10 @@ pub fn titlebar(
     };
     titlebar_updating(
         t,
-        parts.model,
-        parts.status,
+        (parts.model, parts.status),
         parts.header,
         extras,
-        size,
-        intents::frame,
+        (size, intents::frame),
     )
 }
 

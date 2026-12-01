@@ -147,17 +147,15 @@ pub fn titlebar_with<S: 'static>(
         caption_trailing: 0.0,
         layer,
     };
-    compose(t, model, status, header, extras, size, send)
+    compose(t, (model, status), header, extras, (size, send))
 }
 
 pub(super) fn compose<S: 'static>(
     t: &Tokens,
-    model: &TitleBarModel,
-    status: &TitleBarStatus<'_>,
+    (model, status): (&TitleBarModel, &TitleBarStatus<'_>),
     header: Option<El>,
     extras: BarExtras<'_, '_, S>,
-    size: SizeClass,
-    send: Dispatch<S>,
+    (size, send): (SizeClass, Dispatch<S>),
 ) -> El {
     // Why: the row is the window's caption: its empty parts move the window
     // and its controls keep their presses (Rune's `window_drag`).
@@ -169,7 +167,7 @@ pub(super) fn compose<S: 'static>(
         .center_y()
         .window_drag();
     if size.is_compact() {
-        return compact(t, (model, status), header, extras, bar, send);
+        return compact(t, (model, status), (header, extras), bar, send);
     }
     let BarExtras {
         menu,
@@ -185,9 +183,9 @@ pub(super) fn compose<S: 'static>(
     let both = (model, status);
     bar.h(title_bar_height(t))
         .pr(t.layout.space.xs)
-        .child(lead(t, both, menu, w.lead, size, send, layer))
-        .child(centre(t, both, (page, header), w.centre, size, send))
-        .child(trail(t, both, (pane, update), w, size, send, layer))
+        .child(lead(t, both, (menu, w.lead), (size, send), layer))
+        .child(centre(t, both, (page, header), w.centre, (size, send)))
+        .child(trail(t, both, (pane, update, w), (size, send), layer))
 }
 
 // Why: a phone's bar keeps its one simple row: the drawer toggle, one name,
@@ -197,8 +195,7 @@ pub(super) fn compose<S: 'static>(
 fn compact<S: 'static>(
     t: &Tokens,
     (model, status): (&TitleBarModel, &TitleBarStatus<'_>),
-    header: Option<El>,
-    extras: BarExtras<'_, '_, S>,
+    (header, extras): (Option<El>, BarExtras<'_, '_, S>),
     bar: El,
     send: Dispatch<S>,
 ) -> El {
@@ -231,8 +228,7 @@ fn compact<S: 'static>(
         t,
         (model, status),
         extras.update,
-        size,
-        send,
+        (size, send),
         extras.layer,
     ));
     if let Some(open) = status.palette

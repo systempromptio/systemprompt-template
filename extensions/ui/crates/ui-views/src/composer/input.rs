@@ -6,7 +6,7 @@
 //! Rune's own field.
 
 use systemprompt_ui_components::size_class::SizeClass;
-use systemprompt_ui_components::text_field::TextAreaProps;
+use systemprompt_ui_components::text_field::{AreaDraft, TextAreaProps};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, TextStyle, Tx};
 use systemprompt_ui_components::theme::rune_kit::{Kit, TextAreaMetrics};
@@ -120,8 +120,7 @@ pub fn input<S: 'static>(
         .view_with(
             t,
             &kit,
-            &composer.draft,
-            move |state: &mut S| &mut lens(state).draft,
+            AreaDraft::new(&composer.draft, move |state: &mut S| &mut lens(state).draft),
             move |area| {
                 area.on_key(move |state: &mut S, ev: &KeyEvent, tx: &mut Tx| {
                     on_key(host, state, ev, tx)

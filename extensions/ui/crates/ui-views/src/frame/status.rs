@@ -41,7 +41,7 @@ pub(super) fn retry<S: 'static>(
     size: SizeClass,
     send: Dispatch<S>,
 ) -> Option<El> {
-    fix_button(t, line, key_review, size, send, "sync-fix")
+    fix_button(t, line, key_review, (size, send), "sync-fix")
 }
 
 // Why: the failure's fix under its own key, so the bar's Retry and the
@@ -50,8 +50,7 @@ pub(super) fn fix_button<S: 'static>(
     t: &Tokens,
     line: SyncLine,
     key_review: bool,
-    size: SizeClass,
-    send: Dispatch<S>,
+    (size, send): (SizeClass, Dispatch<S>),
     key: &'static str,
 ) -> Option<El> {
     let remedy = remedy(line)?;

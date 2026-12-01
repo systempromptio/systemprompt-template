@@ -198,10 +198,12 @@ impl DockFrame {
             .child(parts::title_row(
                 t,
                 &key,
-                self.title,
-                self.lead,
-                self.queue,
-                self.expand,
+                parts::Heading {
+                    title: self.title,
+                    lead: self.lead,
+                    queue: self.queue,
+                    expand: self.expand,
+                },
                 size,
             ));
         if let Some((words, live)) = self.announce {

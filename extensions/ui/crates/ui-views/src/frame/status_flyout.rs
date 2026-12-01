@@ -20,12 +20,10 @@ use super::{Dispatch, FrameIntent, SizeClass, TitleBarStatus, strings, update_st
 
 fn button<S: 'static>(
     t: &Tokens,
-    key: &'static str,
-    label: &'static str,
+    (key, label): (&'static str, &'static str),
     kind: ButtonKind,
     intent: FrameIntent,
-    size: SizeClass,
-    send: Dispatch<S>,
+    (size, send): (SizeClass, Dispatch<S>),
 ) -> El {
     ButtonProps::new(key, label)
         .kind(kind)
@@ -60,8 +58,7 @@ fn sync_section<S: 'static>(
             t,
             line,
             status.key_review,
-            size,
-            send,
+            (size, send),
             "status-sync-fix",
         ))
 }
@@ -73,7 +70,7 @@ fn phase<S: 'static>(
     size: SizeClass,
     send: Dispatch<S>,
 ) -> (El, Vec<El>) {
-    let b = |key, label, kind, intent| button(t, key, label, kind, intent, size, send);
+    let b = |key, label, kind, intent| button(t, (key, label), kind, intent, (size, send));
     let body = |copy: String| typography::body(t, size, copy).key("update-line");
     let notes = || {
         bar.view.notes.then(|| {

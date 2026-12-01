@@ -54,12 +54,10 @@ fn bar(host: &Host, layers: Option<(HeaderLayers, HeaderLayers)>) -> El {
     let header = Some(col().key("stand-in-header").w_full());
     let top = titlebar_updating(
         t,
-        &host.titlebar_model(),
-        &status(host),
+        (&host.titlebar_model(), &status(host)),
         header,
         extras,
-        host.size,
-        apply,
+        (host.size, apply),
     );
     col()
         .key("root")

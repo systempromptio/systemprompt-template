@@ -83,10 +83,8 @@ fn zone(t: &Tokens, key: &'static str, label: &'static str) -> El {
 pub(super) fn lead<S: 'static>(
     t: &Tokens,
     (model, status): (&TitleBarModel, &TitleBarStatus<'_>),
-    menu: Option<&AppMenu<S>>,
-    width: Option<f32>,
-    size: SizeClass,
-    send: Dispatch<S>,
+    (menu, width): (Option<&AppMenu<S>>, Option<f32>),
+    (size, send): (SizeClass, Dispatch<S>),
     layer: &mut Vec<El>,
 ) -> El {
     let work = move |state: &mut S, intent: WorkIntent| send(state, FrameIntent::Work(intent));
@@ -114,8 +112,7 @@ pub(super) fn centre<S: 'static>(
     (model, status): (&TitleBarModel, &TitleBarStatus<'_>),
     (page, header): (Option<HeaderLayers>, Option<El>),
     width: Option<f32>,
-    size: SizeClass,
-    send: Dispatch<S>,
+    (size, send): (SizeClass, Dispatch<S>),
 ) -> El {
     let s = &t.layout.space;
     let mut centre = zone(t, "bar-centre", words::CENTRE_ZONE)
@@ -142,8 +139,7 @@ pub(super) fn centre<S: 'static>(
             "page-layers",
             words::PAGE_LAYERS,
             page,
-            size,
-            send,
+            (size, send),
         )),
         (None, Some(header)) => held(header),
         (None, None) => col().key("spacer").grow(1.0),
@@ -156,8 +152,7 @@ pub(super) fn status_controls<S: 'static>(
     t: &Tokens,
     (model, status): (&TitleBarModel, &TitleBarStatus<'_>),
     update: Option<&UpdateBar<'_, S>>,
-    size: SizeClass,
-    send: Dispatch<S>,
+    (size, send): (SizeClass, Dispatch<S>),
     layer: &mut Vec<El>,
 ) -> Vec<El> {
     if !model.signed_in {
@@ -165,7 +160,7 @@ pub(super) fn status_controls<S: 'static>(
     }
     let mut out = Vec::new();
     match (update, status.sync) {
-        (Some(update), _) => out.push(slot(t, status, update, size, send, layer)),
+        (Some(update), _) => out.push(slot(t, status, update, (size, send), layer)),
         (None, Some(sync)) => out.push(status_button(t, sync, status.status_open, size, send)),
         (None, None) => {},
     }
@@ -178,10 +173,8 @@ pub(super) fn status_controls<S: 'static>(
 pub(super) fn trail<S: 'static>(
     t: &Tokens,
     (model, status): (&TitleBarModel, &TitleBarStatus<'_>),
-    (pane, update): (Option<HeaderLayers>, Option<&UpdateBar<'_, S>>),
-    widths: ZoneWidths,
-    size: SizeClass,
-    send: Dispatch<S>,
+    (pane, update, widths): (Option<HeaderLayers>, Option<&UpdateBar<'_, S>>, ZoneWidths),
+    (size, send): (SizeClass, Dispatch<S>),
     layer: &mut Vec<El>,
 ) -> El {
     let s = &t.layout.space;
@@ -198,8 +191,7 @@ pub(super) fn trail<S: 'static>(
             "pane-layers",
             words::PANE_LAYERS,
             pane,
-            size,
-            send,
+            (size, send),
         ));
     }
     trail = trail.child(col().key("trail-spacer").grow(1.0));
@@ -210,8 +202,7 @@ pub(super) fn trail<S: 'static>(
         t,
         (model, status),
         update,
-        size,
-        send,
+        (size, send),
         layer,
     ));
     if let Some(open) = status.pane {

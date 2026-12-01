@@ -72,7 +72,7 @@ fn pane_view(host: &Host, _: &mut Cx<Host>) -> El {
 fn offering_view(host: &Host, _: &mut Cx<Host>) -> El {
     let t = tokens(host.brand, host.dark);
     let offered = [DestinationView::Drive, DestinationView::Inbox];
-    work_pane_offering(t, &host.pane, col(), &offered, SizeClass::Regular, apply)
+    work_pane_offering(t, &host.pane, col(), &offered, (SizeClass::Regular, apply))
 }
 
 fn chip_view(host: &Host, _: &mut Cx<Host>) -> El {

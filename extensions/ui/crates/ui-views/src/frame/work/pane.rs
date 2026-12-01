@@ -176,7 +176,7 @@ pub fn work_pane<S: 'static>(
     size: SizeClass,
     send: WorkDispatch<S>,
 ) -> El {
-    work_pane_offering(t, pane, body, &PANE_DESTINATIONS, size, send)
+    work_pane_offering(t, pane, body, &PANE_DESTINATIONS, (size, send))
 }
 
 // Why: The pane around `body`, the caller's drawing of the current subject.
@@ -189,8 +189,7 @@ pub fn work_pane_offering<S: 'static>(
     pane: &WorkPane,
     body: El,
     offered: &[DestinationView],
-    size: SizeClass,
-    send: WorkDispatch<S>,
+    (size, send): (SizeClass, WorkDispatch<S>),
 ) -> El {
     let s = &t.layout.space;
     let shell = col()

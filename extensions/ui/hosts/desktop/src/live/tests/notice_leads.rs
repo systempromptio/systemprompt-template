@@ -90,7 +90,7 @@ fn row_ref() -> RowRef {
 #[test]
 fn a_notice_about_a_listed_session_opens_it_in_the_centre() {
     let mut app = everything();
-    let n = about("session", &session(1).to_string());
+    let n = about("session", session(1).as_ref());
     assert_eq!(lead(&app, &n), Lead::Session(session(1)));
     open_notice(&mut app, &row_ref(), &n);
     assert_eq!(app.current(), Some(&session(1)));
@@ -135,7 +135,7 @@ fn a_subject_with_no_page_here_opens_the_row_s_detail() {
     let cases = [
         about("issue_report", "r-1"),
         about("approval", "call-7"),
-        about("session", &unlisted.to_string()),
+        about("session", unlisted.as_ref()),
         notice(serde_json::json!([]), None),
     ];
     for n in cases {
