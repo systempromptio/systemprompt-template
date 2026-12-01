@@ -10,12 +10,15 @@
 
 mod account_menu;
 mod app_menu;
+mod badge;
 mod commands;
 mod details;
 mod drawer;
 mod header;
+mod header_extras;
 mod inspector;
 mod reading;
+mod session_menu;
 mod sidebar;
 mod status;
 pub(crate) mod strings;
@@ -31,6 +34,10 @@ pub use account_menu::AccountMenu;
 pub use details::{DetailFacts, details_panel};
 pub use drawer::DrawerAccess;
 pub use header::{HeaderParts, session_header};
+pub use header_extras::{HeaderExtras, session_header_with};
+pub use session_menu::{
+    MenuPlace, SessionMenu, SessionMenuAccess, SessionMenuAction, delete_dialog,
+};
 pub use sidebar::{
     Destination, ListExtras, MoreRows, SidebarParts, admission_reason, availability_reason,
     sidebar, sidebar_layered, sidebar_with,
@@ -40,8 +47,10 @@ pub use tabs::{MenuAccess, TabEntry, TabStrip, tab_strip};
 pub use titlebar::{TitleBarStatus, title_bar_height, titlebar};
 
 pub(crate) use sidebar::{destination_row, empty_line, failed_line};
+pub(crate) use account_menu::account_with_menu;
+pub(crate) use session_menu::{menu_trigger, session_menu_at, toggle_menu};
 pub(crate) use status::account;
-pub(crate) use tabs::badge;
+pub(crate) use badge::badge;
 pub use window::{FrameEvents, FrameParts, frame};
 
 use systemprompt_screens::governance::Fix;
@@ -71,6 +80,10 @@ pub enum FrameIntent {
     NextTab,
     PreviousTab,
     SignOut,
+    CloseOtherTabs(SessionId),
+    SessionAction(SessionId, SessionMenuAction),
+    ConfirmDelete,
+    CancelDelete,
 }
 
 impl FrameIntent {
@@ -97,6 +110,10 @@ impl FrameIntent {
             Self::NextTab => "NextTab",
             Self::PreviousTab => "PreviousTab",
             Self::SignOut => "SignOut",
+            Self::CloseOtherTabs(_) => "CloseOtherTabs",
+            Self::SessionAction(..) => "SessionAction",
+            Self::ConfirmDelete => "ConfirmDelete",
+            Self::CancelDelete => "CancelDelete",
         }
     }
 }

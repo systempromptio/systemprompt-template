@@ -1,0 +1,36 @@
+//! A message's quiet actions, under it on a desktop: Copy, shown while the
+//! pointer or keyboard focus is on the message, which reads Copied for a
+//! moment after it is pressed.
+
+use systemprompt_ui_components::button::ButtonSize;
+use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
+use systemprompt_ui_components::theme::Tokens;
+use systemprompt_ui_components::theme::rune::{El, row};
+use systemprompt_ui_components::theme::rune_kit::glyphs;
+
+use super::{Dispatch, RowRef, TranscriptIntent, strings};
+use crate::look;
+
+pub(super) fn message_actions<S: 'static>(t: &Tokens, key: &str, copied: bool, send: Dispatch<S>) -> El {
+    let target = RowRef(key.to_owned());
+    let (glyph, label) = if copied {
+        (&glyphs::CHECK, strings::COPIED)
+    } else {
+        (&glyphs::COPY, strings::COPY)
+    };
+    let button = IconButtonProps::new(format!("copy-{key}"), glyph, label)
+        .kind(IconButtonKind::Ghost)
+        .size(ButtonSize::Small)
+        .pressed(copied)
+        .view(t, move |state: &mut S| {
+            send(state, TranscriptIntent::CopyMessage(target.clone()));
+        });
+    row()
+        .key("message-actions")
+        .role("toolbar")
+        .label(strings::MESSAGE_ACTIONS)
+        .gap(t.layout.space.xxs)
+        .center_y()
+        .child(look::tip(button, label, None))
+        .group_opacity(if copied { 1.0 } else { 0.0 }, 1.0)
+}

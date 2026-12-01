@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use systemprompt_screens::governance::Ago;
 use systemprompt_screens::optimistic::QueueView;
 
-use super::approval::{ApprovalPhase, PendingApproval};
+use super::approval_model::{ApprovalPhase, PendingApproval};
 use super::rows::{RowKind, TranscriptRows};
 use super::{RowRef, TranscriptIntent};
 
@@ -91,6 +91,10 @@ pub struct TranscriptState {
     pub queue: Option<QueueView>,
     pub shape: Vec<ShapeRow>,
     pub busy: bool,
+    // Why: a host that offers message actions draws them, and the row
+    // whose Copy was pressed reads Copied until the host clears it.
+    pub message_actions: bool,
+    pub copied: Option<String>,
 }
 
 impl Default for TranscriptState {
@@ -107,6 +111,8 @@ impl Default for TranscriptState {
             queue: None,
             shape: Vec::new(),
             busy: false,
+            message_actions: false,
+            copied: None,
         }
     }
 }
@@ -146,6 +152,10 @@ impl TranscriptState {
             TranscriptIntent::JumpToEnd => {
                 self.following = true;
                 self.unseen = 0;
+                true
+            },
+            TranscriptIntent::CopyMessage(RowRef(message)) => {
+                self.copied = Some(message.clone());
                 true
             },
             TranscriptIntent::Retry(_)

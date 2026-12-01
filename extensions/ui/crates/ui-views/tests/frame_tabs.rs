@@ -1,12 +1,15 @@
 // The tab strip a desktop window draws in place of its sidebar, and the Home
 // page its Home button opens: every open session is a tab keyed by its id,
 // the open one selected, each press sends its intent, and Home lists the
-// sessions and the destinations with search at its head.
+// sessions and the destinations with search at its head. A tab, a Home row
+// and the header carry the session menu, and a delete asks first.
 
 use systemprompt_ui_views::components::theme::rune::{Cx, El, col};
+use systemprompt_screens::transcript::{TodoLine, TodoProgress};
 use systemprompt_ui_views::frame::{
-    FrameEvents, FrameIntent, FrameParts, SizeClass, TabEntry, TabStrip, TitleBarStatus, frame,
-    tab_strip,
+    FrameEvents, FrameIntent, FrameParts, HeaderExtras, HeaderParts, MenuPlace, SessionMenu,
+    SessionMenuAction, SizeClass, TabEntry, TabStrip, TitleBarStatus, delete_dialog, frame,
+    session_header_with, tab_strip,
 };
 use systemprompt_ui_views::home::{HomeParts, home_page};
 
@@ -14,6 +17,17 @@ use crate::common::{BRAND, DESKTOP, Host, Run, apply, drawer, find, has, inspect
 
 fn menu(host: &mut Host) -> &mut bool {
     &mut host.menu
+}
+
+fn menu_open_slot(host: &mut Host) -> &mut Option<String> {
+    &mut host.session_menu
+}
+
+fn menu_of(host: &Host) -> SessionMenu<'_, Host> {
+    SessionMenu {
+        open: host.session_menu.as_deref(),
+        access: menu_open_slot,
+    }
 }
 
 fn entries(host: &Host) -> Vec<TabEntry> {
@@ -56,6 +70,7 @@ fn tabbed_view(host: &Host, _: &mut Cx<Host>) -> El {
         destinations: &host.destinations,
         status: status(host),
         signed_in: host.signed_in,
+        session_menu: Some(menu_of(host)),
     };
     let mut layer = Vec::new();
     let bar = tab_strip(t, &strip, host.size, apply, &mut layer);
@@ -66,8 +81,10 @@ fn tabbed_view(host: &Host, _: &mut Cx<Host>) -> El {
         status: status(host),
         signed_in: host.signed_in,
         failed: None,
+        account_menu: None,
+        session_menu: Some(menu_of(host)),
     };
-    let main = home_page(t, &host.sidebar_model(), page, host.size, apply);
+    let main = home_page(t, &host.sidebar_model(), page, host.size, apply, &mut layer);
     let mut parts = FrameParts::tabbed(bar, main);
     parts.full_page = true;
     parts.selected_tab = selected.cloned();
@@ -151,5 +168,100 @@ fn home_lists_the_sessions_the_project_and_the_destinations() {
     rt.update(|host, _| {
         assert!(matches!(host.intents.first(), Some(FrameIntent::SelectSession(_))), "{:?}", host.intents);
         assert!(host.intents.contains(&FrameIntent::OpenProjectSwitcher), "{:?}", host.intents);
+    });
+}
+
+fn menu_header_view(host: &Host, _: &mut Cx<Host>) -> El {
+    let t = host.tokens();
+    let state = host.ready(0);
+    let head = HeaderParts {
+        state: &state,
+        session: &host.ids[0],
+    };
+    let line = |content: &str, status| TodoLine {
+        content: content.to_owned(),
+        status,
+    };
+    let todos = [
+        line("Read the store", TodoProgress::Completed),
+        line("Write the tests", TodoProgress::InProgress),
+        line("Drop the stub", TodoProgress::Cancelled),
+    ];
+    let extras = HeaderExtras {
+        todos: &todos,
+        menu: Some(menu_of(host)),
+    };
+    let mut layer = Vec::new();
+    let head = session_header_with(t, &head, extras, host.size, apply, &mut layer);
+    col().w_full().h_full().child(head).children(layer)
+}
+
+fn confirm_view(host: &Host, _: &mut Cx<Host>) -> El {
+    let mut layer = Vec::new();
+    delete_dialog(host.tokens(), true, host.titles[0].as_deref(), apply, &mut layer);
+    col().w_full().h_full().children(layer)
+}
+
+#[test]
+fn a_tab_s_menu_adds_close_and_close_others_to_the_session_s_own() {
+    let mut host = Host::new(BRAND, false);
+    host.selected = Some(0);
+    let id = host.ids[0].clone();
+    let key = MenuPlace::Tab.key(&id);
+    host.session_menu = Some(key.clone());
+    let mut rt = run(host, tabbed_view, DESKTOP);
+    for item in ["close", "close-others", "compact", "delete"] {
+        assert!(has(&rt, &format!("{key}-{item}")), "the tab's menu has no {item}");
+    }
+    Run::tap(&mut rt, &format!("{key}-close-others"));
+    rt.frame(0.0);
+    rt.update(move |host, _| {
+        assert!(host.intents.contains(&FrameIntent::CloseOtherTabs(id.clone())), "{:?}", host.intents);
+        assert!(host.session_menu.is_none(), "a choice closes the menu");
+    });
+}
+
+#[test]
+fn a_home_row_s_menu_asks_for_the_session_s_action() {
+    let mut host = Host::new(BRAND, false);
+    let id = host.ids[0].clone();
+    let key = MenuPlace::Row.key(&id);
+    host.session_menu = Some(key.clone());
+    let mut rt = run(host, tabbed_view, DESKTOP);
+    assert!(has(&rt, &format!("{key}-button")), "the row draws no menu trigger");
+    assert!(!has(&rt, &format!("{key}-close")), "only a tab's menu closes tabs");
+    Run::tap(&mut rt, &format!("{key}-delete"));
+    rt.frame(0.0);
+    rt.update(move |host, _| {
+        let asked = FrameIntent::SessionAction(id.clone(), SessionMenuAction::Delete);
+        assert!(host.intents.contains(&asked), "{:?}", host.intents);
+    });
+}
+
+#[test]
+fn the_header_counts_the_plan_and_carries_the_session_menu() {
+    let mut host = Host::new(BRAND, false);
+    host.size = SizeClass::Regular;
+    let key = MenuPlace::Header.key(&host.ids[0]);
+    let rt = run(host, menu_header_view, DESKTOP);
+    let progress = find(&rt, "todo-progress");
+    assert_eq!(progress.label.as_deref(), Some("1 of 2, Write the tests"));
+    assert!(has(&rt, &format!("{key}-button")), "the header draws no menu trigger");
+}
+
+#[test]
+fn a_delete_asks_first_naming_the_session() {
+    let host = Host::new(BRAND, false);
+    let title = host.titles[0].clone().unwrap_or_else(|| "Untitled session".to_owned());
+    let mut rt = run(host, confirm_view, DESKTOP);
+    let dialog = find(&rt, "delete-session-dialog");
+    assert_eq!(dialog.label.as_deref(), Some(format!("Delete \u{201c}{title}\u{201d}?").as_str()));
+    Run::tap(&mut rt, "delete-session-confirm");
+    rt.frame(0.0);
+    Run::tap(&mut rt, "delete-session-cancel");
+    rt.frame(0.0);
+    rt.update(|host, _| {
+        assert!(host.intents.contains(&FrameIntent::ConfirmDelete), "{:?}", host.intents);
+        assert!(host.intents.contains(&FrameIntent::CancelDelete), "{:?}", host.intents);
     });
 }

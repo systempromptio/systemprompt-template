@@ -74,6 +74,11 @@ fn every_intent_has_a_key_or_a_palette_entry() {
         ComposerIntent::PickModel,
         ComposerIntent::UseSuggestion(row()),
         ComposerIntent::Dictate,
+        ComposerIntent::Commands,
+        ComposerIntent::Mentions,
+        ComposerIntent::Command(row()),
+        ComposerIntent::Mention(row()),
+        ComposerIntent::PasteImage,
     ];
     let bound: Vec<_> = composer_bindings()
         .iter()

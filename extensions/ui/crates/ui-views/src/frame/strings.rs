@@ -111,6 +111,13 @@ pub const FACT_COST: &str = "Cost";
 pub const FACT_GOVERNANCE: &str = "Governance";
 pub const FACT_TODOS: &str = "Todos";
 pub const NO_TODOS: &str = "No todos in this session";
+pub const SESSION_MENU: &str = "Session actions";
+pub const MENU_COMPACT: &str = "Compact";
+pub const MENU_DELETE: &str = "Delete";
+pub const MENU_CLOSE: &str = "Close";
+pub const MENU_CLOSE_OTHERS: &str = "Close others";
+pub const CANCEL: &str = "Cancel";
+pub const DELETE_SESSION_BODY: &str = "Its messages are deleted from this device. This cannot be undone.";
 
 #[must_use]
 pub const fn day(bucket: DayBucket) -> &'static str {
@@ -210,6 +217,16 @@ pub const fn fix(fix: Fix) -> &'static str {
         Fix::ReviewKey => "Review key",
         Fix::AskAdministrator => "Details",
     }
+}
+
+#[must_use]
+pub fn delete_session(title: &str) -> String {
+    format!("Delete “{title}”?")
+}
+
+#[must_use]
+pub fn todo_progress(done: usize, total: usize) -> String {
+    format!("{done} of {total}")
 }
 
 #[must_use]

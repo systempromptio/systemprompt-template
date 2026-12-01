@@ -98,6 +98,14 @@ pub static MENU: Icon = Icon {
     body: r#"<path d="M2.5 4H13.5M2.5 8H13.5M2.5 12H13.5" stroke="currentColor" stroke-linecap="round" fill="none"/>"#,
 };
 
+// Why: a row's own commands open from the three dots every desktop list
+// uses; the kit has none.
+pub static MORE: Icon = Icon {
+    name: "sp-more",
+    view: 16.0,
+    body: r#"<circle cx="3.5" cy="8" r="1.25" fill="currentColor"/><circle cx="8" cy="8" r="1.25" fill="currentColor"/><circle cx="12.5" cy="8" r="1.25" fill="currentColor"/>"#,
+};
+
 // Why: adding a project is choosing a folder, the folder with a plus; the
 // kit's folder alone reads as open, not add.
 pub static FOLDER_PLUS: Icon = Icon {

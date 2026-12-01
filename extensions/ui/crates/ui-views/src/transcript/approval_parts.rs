@@ -8,7 +8,8 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, TextEdit, col, row, text};
 use systemprompt_ui_components::typography::TextRole;
 
-use super::approval::{ApprovalPhase, PendingApproval, intent};
+use super::approval::intent;
+use super::approval_model::{ApprovalPhase, PendingApproval};
 use super::bindings::{APPROVE_KEYS, DENY_KEYS};
 use super::{Dispatch, RowRef, TranscriptIntent, strings};
 use crate::composer::INPUT_KEY;

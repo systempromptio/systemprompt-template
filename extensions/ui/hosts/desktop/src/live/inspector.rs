@@ -6,7 +6,7 @@
 //! the window.
 
 use systemprompt_engine::store::PartBody;
-use systemprompt_harness::client::screen::transcript::{ToolKind, todos};
+use systemprompt_harness::client::screen::transcript::{TodoLine, ToolKind, todos};
 use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::El;
 use systemprompt_ui_views::frame::{DetailFacts, SizeClass, details_panel};
@@ -36,6 +36,26 @@ impl LiveApp {
         self.push(Effect::SavePrefs(self.prefs()));
     }
 
+    // Why: the todo list the open session last wrote, which the details
+    // panel lists and the session header counts.
+    #[must_use]
+    pub fn todo_lines(&self) -> Vec<TodoLine> {
+        let Some(open) = self.open.as_ref() else {
+            return Vec::new();
+        };
+        open.visible()
+            .iter()
+            .rev()
+            .flat_map(|m| m.parts.iter().rev())
+            .find_map(|part| match &part.body {
+                PartBody::Tool { tool, state, .. } if ToolKind::of(tool) == ToolKind::Todo => {
+                    Some(todos(state))
+                },
+                _ => None,
+            })
+            .unwrap_or_default()
+    }
+
     #[must_use]
     pub fn detail_facts(&self) -> Option<DetailFacts> {
         let open = self.open.as_ref()?;
@@ -53,24 +73,13 @@ impl LiveApp {
                 mode = Some(reply.agent.clone());
             }
         }
-        let todo_list = messages
-            .iter()
-            .rev()
-            .flat_map(|m| m.parts.iter().rev())
-            .find_map(|part| match &part.body {
-                PartBody::Tool { tool, state, .. } if ToolKind::of(tool) == ToolKind::Todo => {
-                    Some(todos(state))
-                },
-                _ => None,
-            })
-            .unwrap_or_default();
         Some(DetailFacts {
             project: self.project.as_deref().map(projects::folder_name),
             model: self.model_name().map(str::to_owned),
             mode,
             tokens: (tokens > 0).then_some(tokens),
             cost_microdollars: priced.then_some(cost),
-            todos: todo_list,
+            todos: self.todo_lines(),
             governance: self.sync_line(),
         })
     }

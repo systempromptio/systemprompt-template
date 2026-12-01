@@ -11,7 +11,7 @@ use systemprompt_screens::transcript::{
     TodoLine, ToolSummary, exit_code, metadata_text, output, summarize, todos,
 };
 
-use super::approval::PendingApproval;
+use super::approval_model::PendingApproval;
 use super::{clock, strings};
 
 const DAY_MS: i64 = 86_400_000;

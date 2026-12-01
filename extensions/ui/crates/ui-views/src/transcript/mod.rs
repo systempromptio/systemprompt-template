@@ -8,9 +8,11 @@
 //! write the reader's position, and where intents go. A press never changes
 //! the session here; it hands the host a [`TranscriptIntent`].
 
+mod actions;
 mod approval;
 mod approval_facts;
 mod approval_frame;
+mod approval_model;
 mod approval_parts;
 mod bindings;
 mod body;
@@ -27,10 +29,8 @@ mod strings;
 mod tool;
 mod viewport;
 
-pub use approval::{
-    ApprovalDecision, ApprovalFacts, ApprovalPhase, PendingApproval, approval_card,
-    approval_card_in, approval_card_with,
-};
+pub use approval::{approval_card, approval_card_in, approval_card_with};
+pub use approval_model::{ApprovalDecision, ApprovalFacts, ApprovalPhase, PendingApproval};
 pub use approval_frame::{CardFrame, DenyFeedback};
 pub use bindings::{Binding, IntoMake, Make, Reach, chord, palette, transcript_bindings};
 pub use rows::{Row, RowKind, Source, ToolRow, TranscriptRows, rows_from};
@@ -64,6 +64,8 @@ pub enum TranscriptIntent {
     JumpToEnd,
     LoadEarlier,
     RetryLoad,
+    // Why: copy a message's text to the clipboard, by the message's id.
+    CopyMessage(RowRef),
 }
 
 /// How the transcript hands an intent to the host's state.

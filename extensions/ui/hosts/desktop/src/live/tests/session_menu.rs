@@ -8,11 +8,13 @@ use systemprompt_engine::store::{
     AssistantMessage, IdClock, Message, MessageWithParts, Part, PartBody, UserMessage,
 };
 use systemprompt_ui_views::composer::SendPhase;
-use systemprompt_ui_views::frame::FrameIntent;
+use systemprompt_ui_views::components::theme::current;
+use systemprompt_ui_views::frame::{FrameIntent, MenuPlace, SessionMenuAction};
+use systemprompt_ui_views::transcript::{RowRef, TranscriptIntent};
 
 use super::super::clipboard::message_text;
 use super::super::effect::{Listed, Loaded};
-use super::super::{Effect, Event, LiveApp, Page, SessionAction, intents};
+use super::super::{Effect, Event, LiveApp, Page, SessionAction, intents, session_menu};
 use super::sessions::row;
 use super::{session, signed_in};
 
@@ -94,4 +96,66 @@ fn a_copy_takes_the_message_own_text_only() {
     app.on(Event::Loaded { id: session(2), result: Ok(loaded) });
     assert_eq!(message_text(&app, &id).as_deref(), Some("First.\n\nSecond."));
     assert!(message_text(&app, "msg_missing").is_none());
+}
+
+#[test]
+fn the_views_menu_routes_through_the_frame_intents() {
+    let mut app = listed_and_open();
+    app.session_menu = Some(MenuPlace::Row.key(&session(1)));
+    intents::frame(&mut app, FrameIntent::SessionAction(session(1), SessionMenuAction::Compact));
+    assert!(matches!(&app.take_effects()[..], [Effect::Compact(id)] if *id == session(1)));
+    intents::frame(&mut app, FrameIntent::SessionAction(session(1), SessionMenuAction::Delete));
+    assert_eq!(app.confirm_delete, Some(session(1)));
+    intents::frame(&mut app, FrameIntent::CancelDelete);
+    assert!(app.confirm_delete.is_none());
+    intents::frame(&mut app, FrameIntent::SessionAction(session(1), SessionMenuAction::Delete));
+    intents::frame(&mut app, FrameIntent::ConfirmDelete);
+    assert!(matches!(&app.take_effects()[..], [Effect::Delete(id)] if *id == session(1)));
+}
+
+#[test]
+fn the_confirmation_is_drawn_only_while_a_delete_waits() {
+    let mut app = listed_and_open();
+    let t = current().tokens(false);
+    let mut layer = Vec::new();
+    session_menu::delete_confirmation(&app, t, &mut layer);
+    assert!(layer.is_empty());
+    app.session_action(session(2), SessionAction::Delete);
+    session_menu::delete_confirmation(&app, t, &mut layer);
+    assert!(!layer.is_empty());
+}
+
+#[test]
+fn close_others_keeps_the_tab_it_was_asked_from_and_opens_it() {
+    let mut app = listed_and_open();
+    intents::frame(&mut app, FrameIntent::CloseOtherTabs(session(1)));
+    assert_eq!(app.tabs, vec![session(1)]);
+    assert_eq!(app.current(), Some(&session(1)));
+    assert_eq!(app.page, Page::Session);
+}
+
+#[test]
+fn copy_puts_the_message_on_the_clipboard_and_reads_copied_a_moment() {
+    let mut app = listed_and_open();
+    let clock = IdClock::new();
+    let user = UserMessage::new(&clock, session(2), "build", "claude-sonnet");
+    let id = user.id.as_str().to_owned();
+    let body = PartBody::Text { text: "Ship it.".to_owned(), synthetic: false };
+    let parts = vec![Part::new(&clock, session(2), user.id.clone(), body)];
+    let loaded = Loaded {
+        session: None,
+        messages: vec![MessageWithParts { message: Message::User(user), parts }],
+        permissions: Vec::new(),
+        questions: Vec::new(),
+        status: RunStatus::Idle,
+    };
+    app.on(Event::Loaded { id: session(2), result: Ok(loaded) });
+    app.take_effects();
+    assert!(app.transcript.message_actions, "the live window offers message actions");
+    intents::transcript(&mut app, TranscriptIntent::CopyMessage(RowRef(id.clone())));
+    assert_eq!(app.transcript.copied.as_deref(), Some(id.as_str()));
+    let effects = app.take_effects();
+    assert!(matches!(&effects[..], [Effect::Copy(text), Effect::ForgetCopied(_)] if text == "Ship it."));
+    app.on(Event::CopiedElapsed(id));
+    assert!(app.transcript.copied.is_none());
 }

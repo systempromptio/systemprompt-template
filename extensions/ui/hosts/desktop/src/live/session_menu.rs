@@ -3,18 +3,54 @@
 //! confirmation first. A deleted session leaves the list, its tab, its draft
 //! and the window if it was open. A failure on the open session is named in
 //! the composer; one on another session is a toast that opens it.
-//!
-//! The views offer no session menu yet, so nothing presses these; the
-//! request for its intents is in the lane report.
+//! The menu is the views' (a Home row, the session header, a tab); which
+//! one is open is `session_menu`, and the confirmation is drawn from
+//! `confirm_delete` by [`delete_confirmation`].
 
 use systemprompt_engine::store::SessionId;
+use systemprompt_ui_views::components::theme::Tokens;
+use systemprompt_ui_views::components::theme::rune::El;
+use systemprompt_ui_views::frame::{SessionMenu, SessionMenuAction, delete_dialog};
 
-use super::{Effect, LiveApp, Page};
+use super::{Effect, LiveApp, Page, intents};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SessionAction {
     Compact,
     Delete,
+}
+
+impl From<SessionMenuAction> for SessionAction {
+    fn from(action: SessionMenuAction) -> Self {
+        match action {
+            SessionMenuAction::Compact => Self::Compact,
+            SessionMenuAction::Delete => Self::Delete,
+        }
+    }
+}
+
+fn menu_slot(app: &mut LiveApp) -> &mut Option<String> {
+    &mut app.session_menu
+}
+
+// Why: the one lens every session menu in the window shares, so one opens
+// at a time.
+#[must_use]
+pub fn menu_lens(app: &LiveApp) -> SessionMenu<'_, LiveApp> {
+    SessionMenu {
+        open: app.session_menu.as_deref(),
+        access: menu_slot,
+    }
+}
+
+// Why: the confirmation names the session as the list holds it.
+pub fn delete_confirmation(app: &LiveApp, t: &Tokens, layer: &mut Vec<El>) {
+    let title = app
+        .confirm_delete
+        .as_ref()
+        .and_then(|id| app.sessions.get(id))
+        .map(|s| s.title.as_str());
+    delete_dialog(t, app.confirm_delete.is_some(), title, intents::frame, layer);
 }
 
 impl LiveApp {

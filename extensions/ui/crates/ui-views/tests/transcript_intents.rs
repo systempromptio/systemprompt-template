@@ -5,7 +5,7 @@
 use std::mem::discriminant;
 
 use systemprompt_ui_views::transcript::{
-    ApprovalPhase, RowRef, TranscriptIntent, transcript_bindings,
+    ApprovalPhase, RowKind, RowRef, TranscriptIntent, transcript_bindings,
 };
 
 use crate::conv::{BRAND, DESKTOP, PHONE, Run, SessionHost, fixture, has, run_at};
@@ -105,4 +105,30 @@ fn a_tool_row_opens_in_place() {
     Run::tap(&mut rt, &format!("toggle-{key}"));
     rt.frame(1.0 / 60.0);
     assert!(has(&rt, &format!("{key}-body")));
+}
+
+// A host that offers message actions draws Copy under each settled message,
+// once a reply; a press asks for the message by its id and reads Copied.
+#[test]
+fn copy_asks_for_the_message_by_its_id_and_reads_copied() {
+    let mut state = fixture::ready();
+    state.message_actions = true;
+    let message = state
+        .rows
+        .rows
+        .iter()
+        .find(|r| matches!(r.kind, RowKind::User { .. }))
+        .map(|r| r.key.clone())
+        .unwrap_or_else(|| panic!("the fixture has no message from the person"));
+    let mut host = SessionHost::sized(BRAND, false, DESKTOP);
+    host.transcript = state;
+    let mut rt = run_at(host, DESKTOP);
+    let copy = format!("copy-{message}");
+    assert!(has(&rt, &copy), "a settled message draws no Copy");
+    Run::tap(&mut rt, &copy);
+    rt.frame(1.0 / 60.0);
+    rt.update(move |h, _| {
+        assert_eq!(h.t_intents, [TranscriptIntent::CopyMessage(RowRef(message.clone()))]);
+        assert_eq!(h.transcript.copied.as_deref(), Some(message.as_str()));
+    });
 }

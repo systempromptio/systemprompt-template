@@ -13,6 +13,14 @@ use crate::platform::TrayStatus;
 
 const RECENT_MODELS: usize = 5;
 
+// Why: the live window offers each message's actions (Copy).
+pub(super) fn fresh_transcript() -> TranscriptState {
+    TranscriptState {
+        message_actions: true,
+        ..TranscriptState::default()
+    }
+}
+
 impl LiveApp {
     pub(super) fn select(&mut self, id: SessionId) {
         self.open_tab(&id);
@@ -34,7 +42,7 @@ impl LiveApp {
     }
 
     pub(super) fn reset_talk(&mut self) {
-        self.transcript = TranscriptState::default();
+        self.transcript = fresh_transcript();
         self.dock = DockState::default();
         self.docked.clear();
         self.answering.clear();
