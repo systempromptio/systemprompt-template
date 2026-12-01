@@ -17,6 +17,7 @@ mod drawer;
 mod header;
 mod header_extras;
 mod inspector;
+mod layout;
 mod reading;
 mod session_menu;
 mod sidebar;
@@ -37,6 +38,9 @@ pub use header::{HeaderParts, session_header};
 pub use header_extras::{HeaderExtras, session_header_with};
 pub use session_menu::{
     MenuPlace, SessionMenu, SessionMenuAccess, SessionMenuAction, delete_dialog,
+};
+pub use layout::{
+    COMFORTABLE_COLUMN, FOCUSED_COLUMN, LayoutPrefs, TabLayout, TimelineWidth, WIDE_COLUMN,
 };
 pub use sidebar::{
     Destination, ListExtras, MoreRows, SidebarParts, admission_reason, availability_reason,

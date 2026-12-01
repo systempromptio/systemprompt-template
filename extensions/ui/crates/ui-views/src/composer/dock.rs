@@ -56,9 +56,9 @@ fn send_button<S: 'static>(
     } else {
         ButtonSize::Small
     };
-    // Why: a disabled Send is the neutral button in the kit's disabled
-    // state, a quiet box with dimmed dark ink, rather than a faded brand
-    // block with white ink that reads as broken and vanishes on light.
+    // Why: a disabled Send is the kit's quiet disabled skin with no border
+    // (the ghost icon button on a desktop), rather than a faded brand block
+    // with white ink that reads as broken and vanishes on light.
     let kind = if disabled {
         ButtonKind::Secondary
     } else {
@@ -73,7 +73,7 @@ fn send_button<S: 'static>(
         let height = look::control_height(t, size);
         IconButtonProps::new("send", &glyphs::ARROW_UP, label)
             .kind(if disabled {
-                IconButtonKind::Secondary
+                IconButtonKind::Ghost
             } else {
                 IconButtonKind::Primary
             })
@@ -231,9 +231,14 @@ fn surface<S: 'static>(
     let el = el
         .child(input::input(t, composer, size, host))
         .child(footer);
+    // Why: a hairline edge at the overlay radius that takes the focus colour
+    // only while the keyboard put focus inside (a click leaves it quiet).
+    let edge = t.layout.hairline;
     let el = el
-        .radius(t.layout.control_radius)
-        .border(t.layout.hairline, t.kit.c.border_base);
+        .radius(t.material.overlay_radius)
+        .border(edge, t.kit.c.border_base)
+        .focus_visible_within_ring(edge, -edge, systemprompt_ui_components::focus::color(t))
+        .focus_ring_radius(t.material.overlay_radius);
     effects::drop_target(t, el, more.dropping)
 }
 

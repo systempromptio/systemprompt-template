@@ -5,20 +5,13 @@
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, el, row};
 
-use super::strings;
+use super::{SizeClass, TimelineWidth, strings};
 
-// Why: the reading column's widest line, 720 pt in rows of the theme's
-// 32 pt row, a comfortable measure for the conversation's prose. The frame
-// owns the measure; the transcript and the composer fill it edge to edge.
-const READING_IN_ROWS: f32 = 22.5;
-
-// Why: under the tab strip, with no sidebar beside it, the column takes a
-// wider measure, 1080 pt in the theme's 32 pt rows, the width a desktop
-// coding tool sets its conversation in.
-const WIDE_IN_ROWS: f32 = 33.75;
-
-pub(super) fn measure(t: &Tokens, wide: bool) -> f32 {
-    t.layout.row * if wide { WIDE_IN_ROWS } else { READING_IN_ROWS }
+// Why: at Regular and Wide the column takes the person's timeline width
+// (`LayoutPrefs::timeline`), centred; at Compact it is the whole width
+// inside the phone gutter.
+pub(super) fn measure(size: SizeClass, timeline: TimelineWidth) -> Option<f32> {
+    (!size.is_compact()).then(|| timeline.column())
 }
 
 // Why: a phone's reading column keeps at least 16 pt from the screen's
@@ -40,19 +33,22 @@ pub(super) fn reading(
     main: El,
     composer: Option<El>,
     gutter: f32,
-    width: f32,
+    width: Option<f32>,
 ) -> El {
     let s = &t.layout.space;
     let mut column = col()
         .key("reading")
         .role("group")
         .label(strings::READING)
-        .w(width)
         .shrink()
         .min_w(s.none)
         .h_full()
         .gap(s.md)
         .pb(s.md);
+    column = match width {
+        Some(w) => column.w(w),
+        None => column.w_full(),
+    };
     let dock = composer.map(|c| {
         col()
             .key("composer-dock")
@@ -78,11 +74,57 @@ pub(super) fn reading(
             )
             .children(dock)
     };
+    centred(t, "reading-row", column, gutter).grow(1.0)
+}
+
+// Why: the session's head sits over the reading column at the column's
+// width, on the window's ground, with a hairline under it across the
+// whole content area.
+pub(super) fn head(t: &Tokens, head: El, gutter: f32, width: Option<f32>) -> El {
+    let s = &t.layout.space;
+    let slot = row()
+        .key("header-column")
+        .shrink()
+        .min_w(s.none)
+        .child(head);
+    let slot = match width {
+        Some(w) => slot.w(w),
+        None => slot.w_full(),
+    };
+    centred(t, "header-band", slot, gutter)
+        .py(s.sm)
+        .border_sides(
+            [s.none, s.none, t.layout.hairline, s.none],
+            t.kit.c.border_muted,
+        )
+}
+
+// Why: under its head the conversation is cut at the hairline, so a
+// scrolled reply passes under the head and never through it.
+pub(super) fn headed(
+    t: &Tokens,
+    session_head: Option<El>,
+    column: El,
+    gutter: f32,
+    width: Option<f32>,
+) -> El {
+    let s = &t.layout.space;
+    match session_head {
+        Some(h) => col()
+            .key("session")
+            .w_full()
+            .h_full()
+            .child(head(t, h, gutter, width))
+            .child(column.min_h(s.none).clip_soft(s.none)),
+        None => column,
+    }
+}
+
+fn centred(t: &Tokens, key: &'static str, column: El, gutter: f32) -> El {
     row()
-        .key("reading-row")
+        .key(key)
         .w_full()
-        .grow(1.0)
-        .min_h(s.none)
+        .min_h(t.layout.space.none)
         .px(gutter)
         .child(el().grow(1.0))
         .child(column)
