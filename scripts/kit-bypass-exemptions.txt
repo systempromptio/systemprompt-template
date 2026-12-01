@@ -50,8 +50,6 @@ extensions/ui/crates/ui-views/src/pickers/view.rs:colour: predates the kit shell
 extensions/ui/crates/ui-views/src/pickers/view.rs:colour: predates the kit shell; move it onto the component
 extensions/ui/crates/ui-views/src/runs/page.rs:colour: predates the kit shell; move it onto the component
 extensions/ui/crates/ui-views/src/runs/start.rs:colour: predates the kit shell; move it onto the component
-extensions/ui/crates/ui-views/src/settings/agents.rs:colour: predates the kit shell; move it onto the component
-extensions/ui/crates/ui-views/src/settings/agents.rs:colour: predates the kit shell; move it onto the component
 extensions/ui/crates/ui-views/src/settings/appearance.rs:colour: predates the kit shell; move it onto the component
 extensions/ui/crates/ui-views/src/settings/page.rs:colour: predates the kit shell; move it onto the component
 extensions/ui/crates/ui-views/src/settings/push.rs:colour: predates the kit shell; move it onto the component

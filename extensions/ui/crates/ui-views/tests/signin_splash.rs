@@ -29,7 +29,15 @@ fn the_brand_panel_leads_and_the_column_sits_beside_it() {
                 column[0] >= panel[0] + panel[2],
                 "{column:?} beside {panel:?}"
             );
-            for key in ["signin-mark", "pitch-head", "brand-foot", AMBIENT_WASH_KEY] {
+            // Why: the figure is a fixed size, held only where the panel
+            // is wider than it, at Wide.
+            let mut keys = vec!["signin-mark", "pitch-head", "brand-foot"];
+            if size.is_wide() {
+                keys.push(AMBIENT_WASH_KEY);
+            } else {
+                assert!(!has(&rt, AMBIENT_WASH_KEY), "the figure draws at Regular");
+            }
+            for key in keys {
                 let at = find(&rt, key).rect;
                 assert!(
                     at[0] + at[2] <= panel[0] + panel[2] + 0.5,
@@ -52,9 +60,9 @@ fn looping<S: 'static>(rt: &Runtime<S>) -> Vec<String> {
 fn with_effects_off_the_figure_is_still_and_nothing_loops() {
     environment::set(Environment::default());
     let mut rt = run(
-        SignInHost::new(BRAND, false, SizeClass::Regular),
+        SignInHost::new(BRAND, false, SizeClass::Wide),
         view,
-        REGULAR,
+        WIDE,
         false,
     );
     settle(&mut rt);
@@ -74,9 +82,9 @@ fn where_effects_run_the_figure_is_the_one_loop_and_holds_still_under_reduced_mo
         effects: true,
     });
     let mut rt = run(
-        SignInHost::new(BRAND, false, SizeClass::Regular),
+        SignInHost::new(BRAND, false, SizeClass::Wide),
         view,
-        REGULAR,
+        WIDE,
         false,
     );
     settle(&mut rt);
@@ -87,12 +95,12 @@ fn where_effects_run_the_figure_is_the_one_loop_and_holds_still_under_reduced_mo
         "{loops:?} loop outside the figure"
     );
 
-    let mut host = SignInHost::new(BRAND, false, SizeClass::Regular);
+    let mut host = SignInHost::new(BRAND, false, SizeClass::Wide);
     host.insets = Insets {
         reduced_motion: true,
         ..Insets::default()
     };
-    let mut rt = run(host, view, REGULAR, false);
+    let mut rt = run(host, view, WIDE, false);
     settle(&mut rt);
     environment::set(Environment::default());
     assert!(has(&rt, STILL_WASH_KEY), "the glow still draws");
@@ -154,9 +162,9 @@ fn at_regular_the_actions_are_as_wide_as_their_labels() {
 #[test]
 fn the_brand_panel_holds_the_surfaces_figure_between_the_logo_and_the_pitch() {
     let mut rt = run(
-        SignInHost::new(BRAND, false, SizeClass::Regular),
+        SignInHost::new(BRAND, false, SizeClass::Wide),
         view,
-        REGULAR,
+        WIDE,
         false,
     );
     settle(&mut rt);

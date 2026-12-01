@@ -2,7 +2,7 @@
 //! 4.2, S2): the instance at the centre and the four surfaces it governs
 //! around it (desktop, phone, terminal, web), joined by hairlines. Where the
 //! signature moments run, a request travels in along each line and a
-//! decision travels back, one line after another on a twelve second round;
+//! decision travels back, one line after another on a fifteen second round;
 //! the decision on one line is the accent, a refusal. Otherwise the figure
 //! is still: the same hub, surfaces and lines with nothing travelling, drawn
 //! the same on the CPU and GPU renderers.
@@ -41,7 +41,11 @@ const RUN_Y: f32 = REACH_Y - HUB / 2.0 - NODE / 2.0 - CLEAR * 2.0;
 // Why: one round, in seconds: each line's request sets off three seconds
 // after the last, fades in, travels, fades out at the hub, and its
 // decision returns after a short hold; slow enough to read, never busy.
-const ROUND: f64 = 12.0;
+// The round outlasts the last line's return, and the first sets off a
+// moment in, so every beat's time is later than the one before it.
+const ROUND: f64 = 15.0;
+const START: f64 = 0.2;
+const STEP: f64 = 3.0;
 const FADE: f64 = 0.35;
 const TRAVEL: f64 = 1.6;
 const HOLD: f64 = 0.3;
@@ -64,14 +68,14 @@ const fn trip(lead: f64, dx: f32, dy: f32) -> [Beat; 6] {
     ]
 }
 
-static IN_DESKTOP: [Beat; 6] = trip(0.0, RUN_X, 0.0);
-static OUT_DESKTOP: [Beat; 6] = trip(BACK, -RUN_X, 0.0);
-static IN_PHONE: [Beat; 6] = trip(3.0, 0.0, RUN_Y);
-static OUT_PHONE: [Beat; 6] = trip(3.0 + BACK, 0.0, -RUN_Y);
-static IN_TERMINAL: [Beat; 6] = trip(6.0, -RUN_X, 0.0);
-static OUT_TERMINAL: [Beat; 6] = trip(6.0 + BACK, RUN_X, 0.0);
-static IN_WEB: [Beat; 6] = trip(9.0, 0.0, -RUN_Y);
-static OUT_WEB: [Beat; 6] = trip(9.0 + BACK, 0.0, RUN_Y);
+static IN_DESKTOP: [Beat; 6] = trip(START, RUN_X, 0.0);
+static OUT_DESKTOP: [Beat; 6] = trip(START + BACK, -RUN_X, 0.0);
+static IN_PHONE: [Beat; 6] = trip(START + STEP, 0.0, RUN_Y);
+static OUT_PHONE: [Beat; 6] = trip(START + STEP + BACK, 0.0, -RUN_Y);
+static IN_TERMINAL: [Beat; 6] = trip(START + STEP * 2.0, -RUN_X, 0.0);
+static OUT_TERMINAL: [Beat; 6] = trip(START + STEP * 2.0 + BACK, RUN_X, 0.0);
+static IN_WEB: [Beat; 6] = trip(START + STEP * 3.0, 0.0, -RUN_Y);
+static OUT_WEB: [Beat; 6] = trip(START + STEP * 3.0 + BACK, 0.0, RUN_Y);
 
 // Why: one surface: its glyph, which way its centre lies from the hub's
 // (and whether that is across or down), and its two trips. `refused` marks the

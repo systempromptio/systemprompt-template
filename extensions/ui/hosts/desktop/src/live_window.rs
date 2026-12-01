@@ -36,10 +36,11 @@ pub(crate) fn live(
     let menus = systemprompt_ui_desktop::live::menubar::native_items();
     let app = platform::window(app, theme, title_bar(theme), menus);
     let app = platform::window_frame::remember(app, &frames_root);
-    let tray = if own_root {
-        None
+    let (app, tray) = if own_root {
+        (app, None)
     } else {
-        platform::tray(identity, app.handle(), live_app::new_session)
+        let (app, guard) = platform::tray(app, identity, live_app::new_session);
+        (app, Some(guard))
     };
     let ran = platform::run(app, session);
     drop(tray);
