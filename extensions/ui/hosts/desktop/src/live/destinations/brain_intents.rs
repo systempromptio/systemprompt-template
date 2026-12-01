@@ -1,0 +1,214 @@
+//! The Brain page's presses and effects: a fact opened or closed, a
+//! proposal accepted or rejected, the filters, search, Load more and Retry
+//! applied to the live state, and each effect carried out on the brain
+//! extension's service.
+
+use systemprompt_harness::client::screen::brain::{BrainFailure, Decision, FactDetail, FactFilter, Load};
+use systemprompt_harness::members::brain::{BrainError, BrainFeed, BrainService, BrainStatus, FactQuery};
+use systemprompt_models::brain::FactStatus;
+use systemprompt_ui_views::brain::BrainIntent;
+use systemprompt_ui_views::components::theme::rune::TextEdit;
+use systemprompt_ui_views::settings::SettingsSection;
+use systemprompt_ui_views::transcript::RowRef;
+
+use super::super::{Effect, Event, LiveApp, Page};
+use super::brain::{BrainEffect, BrainEvent, ID, admitted, is_open};
+
+fn reload_facts(app: &mut LiveApp) {
+    let generation = app.brain.listing.begin(false);
+    let filter = app.brain.listing.filter.clone();
+    app.push(Effect::Brain(BrainEffect::Facts { generation, filter, after: None }));
+}
+
+fn ready(app: &LiveApp) -> bool {
+    admitted(app) && app.brain.feed.status == BrainStatus::Enabled
+}
+
+// Why: the page opens on what is held and reads the facts and the queue
+// again; a Brain not yet confirmed reads once the feed says it is enabled.
+pub fn open(app: &mut LiveApp) {
+    if !admitted(app) {
+        return;
+    }
+    app.page = Page::Destination(ID.to_owned());
+    if ready(app) {
+        reload_facts(app);
+        app.push(Effect::Brain(BrainEffect::Proposals));
+    }
+}
+
+fn open_fact(app: &mut LiveApp, at: &RowRef) {
+    let Some(id) = app.brain.fact_id(at) else {
+        return;
+    };
+    app.brain.listing.selected = Some(id.clone());
+    app.brain.detail = Some(FactDetail::loading(id.clone()));
+    app.push(Effect::Brain(BrainEffect::Fact(id)));
+}
+
+fn decide(app: &mut LiveApp, at: RowRef, decision: Decision) {
+    let Some(id) = app.brain.proposal_id(&at) else {
+        return;
+    };
+    if !app.brain.inbox.begin(&id, decision) {
+        return;
+    }
+    app.brain.decided = Some(at);
+    app.push(Effect::Brain(BrainEffect::Decide { id, approve: decision == Decision::Approve }));
+}
+
+fn refilter(app: &mut LiveApp, filter: FactFilter) {
+    if app.brain.listing.set_filter(filter) {
+        reload_facts(app);
+    }
+}
+
+// Why: one search field stands for both of core's typed filters: `kind:id`
+// is a subject, a bare word a fact kind. Text that is neither leaves the
+// filter as it was.
+fn search(app: &mut LiveApp) {
+    let text = app.brain.search.text.clone();
+    let mut filter = app.brain.listing.filter.clone();
+    let parsed = if text.contains(':') {
+        FactFilter::parse_subject(&text).map(|subject| {
+            filter.subject = subject;
+            filter.kind = None;
+        })
+    } else {
+        FactFilter::parse_kind(&text).map(|kind| {
+            filter.kind = kind;
+            filter.subject = None;
+        })
+    };
+    match parsed {
+        Ok(()) => refilter(app, filter),
+        Err(error) => tracing::info!(%error, "the Brain search is not a filter the instance accepts"),
+    }
+}
+
+fn toggle(app: &mut LiveApp, at: &RowRef) {
+    let Some(status) = FactStatus::ALL.into_iter().find(|s| s.as_str() == at.0) else {
+        return;
+    };
+    let mut filter = app.brain.listing.filter.clone();
+    filter.toggle_status(status);
+    refilter(app, filter);
+}
+
+fn more(app: &mut LiveApp) {
+    let Some(after) = app.brain.listing.next.clone() else {
+        return;
+    };
+    let generation = app.brain.listing.begin(true);
+    let filter = app.brain.listing.filter.clone();
+    app.push(Effect::Brain(BrainEffect::Facts { generation, filter, after: Some(after) }));
+}
+
+fn retry(app: &mut LiveApp) {
+    if !ready(app) {
+        return;
+    }
+    reload_facts(app);
+    app.push(Effect::Brain(BrainEffect::Proposals));
+    if let Some(id) = app.brain.detail.as_ref().map(|d| d.id.clone()) {
+        app.brain.detail = Some(FactDetail::loading(id.clone()));
+        app.push(Effect::Brain(BrainEffect::Fact(id)));
+    }
+}
+
+pub fn intent(app: &mut LiveApp, intent: BrainIntent) {
+    tracing::debug!(surface = "brain", intent = ?std::mem::discriminant(&intent), "a press reaches the host");
+    match intent {
+        BrainIntent::OpenFact(at) => open_fact(app, &at),
+        BrainIntent::CloseFact => {
+            app.brain.detail = None;
+            app.brain.listing.selected = None;
+        },
+        BrainIntent::Accept(at) => decide(app, at, Decision::Approve),
+        BrainIntent::Reject(at) => decide(app, at, Decision::Reject),
+        BrainIntent::ToggleFilter(at) => toggle(app, &at),
+        BrainIntent::ClearFilters => {
+            app.brain.search = TextEdit::default();
+            refilter(app, FactFilter::default());
+        },
+        BrainIntent::Search => search(app),
+        BrainIntent::LoadMore => more(app),
+        BrainIntent::RetryLoad => retry(app),
+        BrainIntent::OpenInstance => app.open_settings(Some(SettingsSection::Account)),
+        // Why: the instance offers no access request route this host can
+        // call; the press is logged so it is not silently lost.
+        BrainIntent::AskForAccess => tracing::info!("Brain access is granted on the instance; this window cannot ask for it"),
+    }
+}
+
+impl LiveApp {
+    fn on_brain_feed(&mut self, feed: BrainFeed) {
+        let was = std::mem::replace(&mut self.brain.feed, feed);
+        if feed.status != BrainStatus::Enabled {
+            if was.status == BrainStatus::Enabled {
+                self.brain.listing.clear();
+                self.brain.inbox.clear();
+                self.brain.detail = None;
+                self.brain.decided = None;
+            }
+            return;
+        }
+        let became = was.status != BrainStatus::Enabled;
+        if became || was.proposals != feed.proposals {
+            self.push(Effect::Brain(BrainEffect::Proposals));
+        }
+        if is_open(self) && (became || was.facts != feed.facts) {
+            reload_facts(self);
+        }
+    }
+
+    pub(in super::super) fn on_brain(&mut self, event: BrainEvent) {
+        match event {
+            BrainEvent::Feed(feed) => self.on_brain_feed(feed),
+            BrainEvent::Facts { generation, result: Ok(page) } => {
+                self.brain.listing.apply(generation, page);
+            },
+            BrainEvent::Facts { generation, result: Err(failure) } => {
+                self.brain.listing.fail(generation, failure);
+            },
+            BrainEvent::Proposals(result) => {
+                self.brain.inbox.proposals = Load::settle(result);
+            },
+            BrainEvent::Fact { id, fact, timeline } => {
+                if let Some(detail) = self.brain.detail.as_mut().filter(|d| d.id == id) {
+                    detail.fact = Load::settle(fact);
+                    detail.timeline = Load::settle(timeline);
+                }
+            },
+            BrainEvent::Decided { id, result } => self.brain.inbox.finish(&id, result),
+        }
+    }
+}
+
+fn failure(error: &BrainError) -> BrainFailure {
+    BrainFailure::from(error)
+}
+
+pub async fn run(service: BrainService, effect: BrainEffect) -> Event {
+    let heard = match effect {
+        BrainEffect::Facts { generation, filter, after } => {
+            let query = FactQuery::from((&filter, after));
+            let result = service.facts(&query).await.map_err(|e| failure(&e));
+            BrainEvent::Facts { generation, result }
+        },
+        BrainEffect::Proposals => BrainEvent::Proposals(service.proposals(None).await.map_err(|e| failure(&e))),
+        BrainEffect::Fact(id) => {
+            let (fact, timeline) = tokio::join!(service.fact(&id), service.timeline(&id));
+            BrainEvent::Fact {
+                fact: fact.map_err(|e| failure(&e)),
+                timeline: timeline.map_err(|e| failure(&e)),
+                id,
+            }
+        },
+        BrainEffect::Decide { id, approve } => {
+            let result = if approve { service.approve(&id).await } else { service.reject(&id).await };
+            BrainEvent::Decided { result: result.map_err(|e| failure(&e)), id }
+        },
+    };
+    Event::Brain(heard)
+}

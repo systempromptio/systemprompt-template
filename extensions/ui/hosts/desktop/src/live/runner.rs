@@ -17,8 +17,9 @@ use systemprompt_ui_views::components::theme::rune::{AppHandle, Tx};
 use systemprompt_ui_views::composer::INPUT_KEY;
 use tokio::runtime::Handle;
 use tokio::sync::broadcast::{self, error::RecvError, error::TryRecvError};
+use tokio::sync::watch;
 
-use super::destinations::notifications;
+use super::destinations::{brain, notifications};
 use super::effect::{Loaded, Outgoing};
 use super::listing::{discover, list};
 use super::services::Services;
@@ -108,6 +109,7 @@ impl ServiceLink {
             Effect::Notifications(effect) => {
                 self.spawn(notifications::run(s.notifications.clone(), effect));
             },
+            Effect::Brain(effect) => self.spawn(brain::run(s.brain.clone(), effect)),
             Effect::Probe(address) => self.spawn(async move {
                 let result = s.accounts.probe(&address).await;
                 let offer = discover(s, &address).await;
@@ -252,18 +254,23 @@ impl ServiceLink {
                 }
             }
         });
-        let mut inbox = s.notifications.subscribe();
+        self.watched(s.notifications.subscribe(), |held| {
+            Event::Notifications(notifications::NoticeEvent::Inbox(held))
+        });
+        self.watched(s.brain.subscribe(), |held| Event::Brain(brain::BrainEvent::Feed(held)));
+        self.batched(s.store.subscribe(), Event::Changes);
+        self.batched(s.engine.subscribe(), Event::Engine);
+    }
+
+    fn watched<T: Clone + Send + Sync + 'static>(&'static self, mut feed: watch::Receiver<T>, wrap: fn(T) -> Event) {
         self.runtime.spawn(async move {
             loop {
-                let held = inbox.borrow_and_update().clone();
-                self.post(Event::Notifications(notifications::NoticeEvent::Inbox(held)));
-                if inbox.changed().await.is_err() {
+                self.post(wrap(feed.borrow_and_update().clone()));
+                if feed.changed().await.is_err() {
                     break;
                 }
             }
         });
-        self.batched(s.store.subscribe(), Event::Changes);
-        self.batched(s.engine.subscribe(), Event::Engine);
     }
 
     fn batched<T: Clone + Send + 'static>(&'static self, mut feed: broadcast::Receiver<T>, wrap: fn(Vec<T>) -> Event) {

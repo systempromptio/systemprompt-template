@@ -5,7 +5,7 @@
 //! model picker and the question dock. Links into the app (`links`) open
 //! a project, a new or saved session, or the sign-in at an address.
 //! Settings (`settings`) is a working destination. Destinations this host
-//! does not drive live (Drive, Brain, Governance, Notifications) are absent
+//! does not drive live (Drive, Governance) are absent
 //! rather than drawn from fixtures, except that one the instance does not
 //! admit is listed disabled with its reason.
 //!
@@ -142,6 +142,8 @@ pub struct LiveApp {
     pub settings: SettingsState,
     // Why: the notifications inbox, the one extension destination wired.
     pub notices: destinations::notifications::Notices,
+    // Why: the Brain's facts, review queue and open fact.
+    pub brain: destinations::brain::BrainState,
     outbox: Vec<Effect>,
 }
 
@@ -208,6 +210,7 @@ impl LiveApp {
             confirm_delete: None,
             settings: SettingsState::new(prefs.scheme.into()),
             notices: destinations::notifications::Notices::default(),
+            brain: destinations::brain::BrainState::default(),
             outbox: Vec::new(),
             accounts: AccountsSnapshot::default(),
         };

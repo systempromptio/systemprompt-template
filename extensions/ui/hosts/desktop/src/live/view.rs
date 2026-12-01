@@ -112,6 +112,7 @@ impl LiveApp {
     #[must_use]
     pub fn destinations(&self) -> Vec<Destination> {
         let mut listed = destinations::sidebar(&self.admissions.model());
+        listed.extend(destinations::brain::entry(self));
         listed.extend(destinations::notifications::entry(self));
         if !self.needs_sign_in() {
             listed.push(self.settings_row());

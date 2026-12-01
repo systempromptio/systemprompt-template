@@ -14,7 +14,7 @@ use systemprompt_ui_views::signin::SignInStage;
 use systemprompt_ui_views::transcript::{RowRef, TranscriptHost, TranscriptIntent};
 
 use super::approvals::ANSWER_LAPSED;
-use super::destinations::notifications;
+use super::destinations::{brain, notifications};
 use super::settings::SETTINGS_ID;
 use super::effect::Outgoing;
 use super::{Effect, Gate, LiveApp, Page};
@@ -74,6 +74,7 @@ pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
         FrameIntent::OpenInstance => app.open_settings(Some(SettingsSection::Account)),
         FrameIntent::OpenDestination(id) if id == SETTINGS_ID => app.open_settings(None),
         FrameIntent::OpenDestination(id) if id == notifications::ID => notifications::open(app),
+        FrameIntent::OpenDestination(id) if id == brain::ID => brain::open(app),
         FrameIntent::RetrySessions => app.list_sessions(),
         // Why: the window has no key review and says so (`key_review: false`),
         // so the views neither draw the control nor admit this intent.

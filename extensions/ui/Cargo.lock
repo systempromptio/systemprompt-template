@@ -5922,6 +5922,8 @@ dependencies = [
  "systemprompt-engine",
  "systemprompt-harness",
  "systemprompt-harness-brand",
+ "systemprompt-identifiers",
+ "systemprompt-models",
  "systemprompt-traits",
  "systemprompt-ui-tour",
  "systemprompt-ui-views",

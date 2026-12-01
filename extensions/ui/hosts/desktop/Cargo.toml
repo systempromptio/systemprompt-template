@@ -30,6 +30,8 @@ systemprompt-harness = { workspace = true, features = ["composition", "client-sc
 systemprompt-engine = { workspace = true }
 systemprompt-device = { workspace = true }
 systemprompt-traits = { workspace = true }
+systemprompt-models = { workspace = true }
+systemprompt-identifiers = { workspace = true }
 systemprompt-harness-brand = { workspace = true }
 
 # Why: the system's folder dialog, for choosing the project. The views

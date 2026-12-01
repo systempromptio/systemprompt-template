@@ -7,6 +7,8 @@
 //! its reason (N11). Notifications, the one destination this window opens,
 //! is in [`notifications`].
 
+pub mod brain;
+pub mod brain_intents;
 pub mod notice_intents;
 pub mod notifications;
 

@@ -16,6 +16,7 @@ use systemprompt_engine::store::{Change, MessageWithParts, Session, SessionId};
 use systemprompt_harness::client::screen::composer::Submission;
 use systemprompt_harness::client::screen::destinations::DestinationsModel;
 
+use super::destinations::brain::{BrainEffect, BrainEvent};
 use super::destinations::notifications::{NoticeEffect, NoticeEvent};
 
 use super::Prefs;
@@ -50,6 +51,8 @@ pub struct Outgoing {
 pub enum Effect {
     // Why: the notifications inbox's reads and marks.
     Notifications(NoticeEffect),
+    // Why: the Brain page's reads and decisions.
+    Brain(BrainEffect),
     Probe(String),
     SignIn(String),
     CancelSignIn,
@@ -86,6 +89,7 @@ pub enum Effect {
 #[derive(Debug, Clone)]
 pub enum Event {
     Notifications(NoticeEvent),
+    Brain(BrainEvent),
     Accounts(AccountsSnapshot),
     Sync(SyncStatus),
     // Why: `offer` is the address's discovery read as destinations, so an

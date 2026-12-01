@@ -1,7 +1,8 @@
 //! The systemprompt side of the live app, built once inside the tokio
 //! runtime: the session store, the accounts (the sign-in and its sealed
 //! credential), governance installed as the engine's governor, the
-//! instance-side extensions this host wires (governance and notifications)
+//! instance-side extensions this host wires (governance, notifications and
+//! the brain)
 //! with their engine halves, the engine, the live sync that hands every
 //! applied instance to the extensions, and the extensions' services while
 //! the instance admits them. Shutdown runs in the reverse order of
@@ -23,6 +24,7 @@ use systemprompt_harness::extension::{
     SpPaths,
 };
 use systemprompt_harness::governance::{Governance, GovernanceExtension};
+use systemprompt_harness::members::brain::{BRAIN_EXTENSION, BrainExtension, BrainService};
 use systemprompt_harness::members::notifications::{NotificationsExtension, NotificationsHandle};
 use systemprompt_harness::projection::Applier;
 use systemprompt_harness::sync::{SyncDeps, SyncEngine};
@@ -34,11 +36,12 @@ use super::extension_prefs::ExtensionPrefs;
 use super::extension_services;
 use super::paths::LivePaths;
 
-// Why: only the extensions this window wires end to end. Drive and Brain
-// stay unlinked until their destinations are drawn from real data (N13).
-const WIRED: [SpExtensionRegistration; 2] = [
+// Why: only the extensions this window wires end to end. Drive stays
+// unlinked until its destination is drawn from real data (N13).
+const WIRED: [SpExtensionRegistration; 3] = [
     SpExtensionRegistration::of::<GovernanceExtension>(GovernanceExtension::ID),
     SpExtensionRegistration::of::<NotificationsExtension>(NotificationsExtension::ID),
+    SpExtensionRegistration::of::<BrainExtension>(BRAIN_EXTENSION),
 ];
 
 // Why: the name the engine and the instance know this host by; core's
@@ -89,6 +92,7 @@ pub struct Services {
     pub accounts: Accounts,
     pub sync: SyncEngine,
     pub notifications: NotificationsHandle,
+    pub brain: BrainService,
     governance: Arc<Governance>,
     tasks: BackgroundTasks,
     cancel: CancellationToken,
@@ -154,6 +158,11 @@ impl Services {
             .get::<NotificationsHandle>()
             .map(|handle| NotificationsHandle::clone(&handle))
             .ok_or_else(|| StartError::Extensions("the notifications extension shared no handle".to_owned()))?;
+        let brain = context
+            .handles
+            .get::<BrainService>()
+            .map(|service| BrainService::clone(&service))
+            .ok_or_else(|| StartError::Extensions("the brain extension shared no service".to_owned()))?;
         let engine_extensions =
             extensions.engine_set(&context).map_err(|e| StartError::Extensions(e.to_string()))?;
         let transport = HttpTransport::new().map_err(|e| StartError::Transport(e.to_string()))?;
@@ -199,6 +208,7 @@ impl Services {
             accounts,
             sync,
             notifications,
+            brain,
             governance,
             tasks,
             cancel,

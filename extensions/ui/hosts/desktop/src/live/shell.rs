@@ -19,7 +19,7 @@ use systemprompt_ui_views::pickers::PickerKind;
 use systemprompt_ui_views::transcript::transcript;
 
 use super::intents::{self, C_HOST, D_HOST, T_HOST};
-use super::destinations::notifications;
+use super::destinations::{brain, notifications};
 use super::{LiveApp, Page, settings};
 
 /// What the view hands either shell: the bar's status, the project's name,
@@ -72,6 +72,11 @@ pub(super) fn tabbed(
         let page = settings::page(app, t, size, shell.reduced_motion);
         let mut parts = FrameParts::tabbed(bar, page);
         parts.full_page = true;
+        parts
+    } else if let Some((page, inspector)) = brain::page(app, t, size) {
+        let mut parts = FrameParts::tabbed(bar, page);
+        parts.full_page = true;
+        parts.inspector = inspector;
         parts
     } else if let Some(page) = notifications::page(app, t, size) {
         let mut parts = FrameParts::tabbed(bar, page);
@@ -172,6 +177,8 @@ pub(super) fn drawer_parts(app: &LiveApp, t: &'static Tokens, size: SizeClass, s
     let open = app.drawer.is_open();
     let (main, docked) = if app.settings_open() {
         (settings::page(app, t, size, shell.reduced_motion), None)
+    } else if let Some((page, _)) = brain::page(app, t, size) {
+        (page, None)
     } else if let Some(page) = notifications::page(app, t, size) {
         (page, None)
     } else {

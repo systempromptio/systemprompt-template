@@ -10,6 +10,7 @@
 //! Settings destination.
 
 mod asks;
+mod brain;
 mod docks;
 mod drafts;
 mod links;
