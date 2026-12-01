@@ -4,7 +4,9 @@
 //! primary answer (Allow once, Confirm, Answer, Restore, Retry), A always
 //! allows (then Enter confirms), D denies, R denies with a reason, [ and ]
 //! step through the queue and E shows more or less. Escape backs out of a
-//! stage, or lowers the request; it never denies.
+//! stage, or lowers the request; it never denies. A held key's repeats
+//! never decide, and while words are being written the letters are the
+//! field's.
 
 use super::request_notice::NoticeKind;
 use super::{DockIntent, strings};

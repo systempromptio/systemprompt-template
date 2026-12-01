@@ -4,11 +4,13 @@
 // words, then Enter; [ and ] step through the queue. Escape backs out of a
 // stage or lowers the request and never denies. Focus comes back to the
 // composer once nothing waits, every intent has a binding, and every
-// binding is in the kit's platform notation.
+// binding is in the kit's platform notation. While words are being written
+// (a reason, a question's own answer) the dock's letter, digit and bracket
+// keys do nothing, and an auto-repeat never decides a request.
 
 use std::mem::discriminant;
 
-use systemprompt_ui_views::components::theme::rune::{Key, Runtime};
+use systemprompt_ui_views::components::theme::rune::{Key, KeyEvent, Mods, Runtime};
 use systemprompt_ui_views::composer::INPUT_KEY;
 use systemprompt_ui_views::docks::{
     DOCK_FOCUS, DockIntent, DockRequest, NoticeKind, dock_bindings, option_ref,
@@ -28,6 +30,14 @@ fn arrive(rt: &mut Runtime<DpHost>) {
 
 fn letter(rt: &mut Runtime<DpHost>, c: &str) {
     press(rt, Key::Text(c.to_owned()));
+}
+
+fn held(rt: &mut Runtime<DpHost>, key: Key) {
+    rt.repeat_key(KeyEvent {
+        key,
+        mods: Mods::default(),
+    });
+    rt.frame(1.0 / 60.0);
 }
 
 fn phase(host: &DpHost) -> Option<ApprovalPhase> {
@@ -224,6 +234,105 @@ fn down_walks_into_the_options() {
     press(&mut rt, Key::Down);
     settle(&mut rt);
     assert_eq!(focused(&rt), Some(option_ref("call_q", 0).0));
+}
+
+#[test]
+fn in_the_reason_stage_only_enter_and_escape_act() {
+    let (mut host, call) = DpHost::approval(BRAND, false, DESKTOP);
+    host.dock
+        .push_approval("call_9", request("Edit src/main.rs", "src/main.rs", &[]));
+    let mut rt = run_at(host, DESKTOP);
+    arrive(&mut rt);
+    letter(&mut rt, "r");
+    rt.update(|h, _| h.d_intents.clear());
+    rt.update(|_, tx| tx.focus(DOCK_FOCUS, true));
+    settle(&mut rt);
+    for c in ["e", "E", "[", "]", "a", "d", "r", "1"] {
+        letter(&mut rt, c);
+    }
+    rt.update(|h, _| {
+        assert!(h.d_intents.is_empty(), "{:?}", h.d_intents);
+        assert_eq!(phase(h), Some(ApprovalPhase::GivingReason));
+        assert_eq!(h.dock.head().map(DockRequest::id), Some(call.as_str()));
+    });
+    press(&mut rt, Key::Escape);
+    rt.update(|h, _| assert_eq!(phase(h), Some(ApprovalPhase::Asking)));
+}
+
+#[test]
+fn letters_typed_into_the_focused_reason_field_stay_the_fields() {
+    let (host, call) = DpHost::approval(BRAND, false, DESKTOP);
+    let mut rt = run_at(host, DESKTOP);
+    arrive(&mut rt);
+    letter(&mut rt, "r");
+    settle(&mut rt);
+    assert!(
+        focus_path(&rt).contains(&format!("dock-reason-{call}")),
+        "the reason field takes focus"
+    );
+    for c in ["e", "[", "]", "d", "a"] {
+        letter(&mut rt, c);
+    }
+    rt.update(|h, _| {
+        let intents: Vec<_> = h
+            .d_intents
+            .iter()
+            .filter(|i| !matches!(i, DockIntent::OpenReason(_)))
+            .collect();
+        assert!(intents.is_empty(), "{intents:?}");
+        assert_eq!(phase(h), Some(ApprovalPhase::GivingReason));
+    });
+}
+
+#[test]
+fn a_started_own_answer_keeps_digits_letters_and_brackets() {
+    let mut host = DpHost::new(BRAND, false, DESKTOP);
+    host.dock.push_question(question("call_q", false));
+    host.dock.text_mut("call_q").text = "Postgres".to_owned();
+    let mut rt = run_at(host, DESKTOP);
+    arrive(&mut rt);
+    for c in ["2", "e", "[", "]"] {
+        letter(&mut rt, c);
+    }
+    rt.update(|h, _| assert!(h.d_intents.is_empty(), "{:?}", h.d_intents));
+}
+
+#[test]
+fn a_held_key_never_decides() {
+    let (host, _) = DpHost::approval(BRAND, false, DESKTOP);
+    let mut rt = run_at(host, DESKTOP);
+    arrive(&mut rt);
+    held(&mut rt, Key::Enter);
+    held(&mut rt, Key::Text("d".to_owned()));
+    rt.update(|h, _| {
+        assert!(h.d_intents.is_empty(), "{:?}", h.d_intents);
+        assert_eq!(phase(h), Some(ApprovalPhase::Asking));
+    });
+    letter(&mut rt, "a");
+    held(&mut rt, Key::Enter);
+    rt.update(|h, _| assert_eq!(phase(h), Some(ApprovalPhase::Widening)));
+}
+
+#[test]
+fn a_held_key_never_answers_a_question() {
+    let mut host = DpHost::new(BRAND, false, DESKTOP);
+    host.dock.push_question(question("call_q", false));
+    let mut rt = run_at(host, DESKTOP);
+    arrive(&mut rt);
+    held(&mut rt, Key::Text("2".to_owned()));
+    held(&mut rt, Key::Enter);
+    rt.update(|h, _| assert!(h.d_intents.is_empty(), "{:?}", h.d_intents));
+}
+
+#[test]
+fn a_held_bracket_still_steps_the_queue() {
+    let (mut host, _) = DpHost::approval(BRAND, false, DESKTOP);
+    host.dock
+        .push_approval("call_9", request("Edit src/main.rs", "src/main.rs", &[]));
+    let mut rt = run_at(host, DESKTOP);
+    arrive(&mut rt);
+    held(&mut rt, Key::Text("]".to_owned()));
+    rt.update(|h, _| assert_eq!(h.dock.head().map(DockRequest::id), Some("call_9")));
 }
 
 #[test]

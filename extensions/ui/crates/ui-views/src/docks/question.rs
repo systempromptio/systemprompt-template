@@ -90,12 +90,15 @@ fn own_answer<S: 'static>(t: &Tokens, q: &PendingQuestion, host: DockHost<S>) ->
         .width(None)
         .disabled(q.phase.in_flight())
         .on_edit(move |state: &mut S| lens(state).text_mut(&edit_call))
-        .on_key(move |state: &mut S, ev: &KeyEvent, _: &mut Tx| {
-            if ev.key == Key::Enter {
-                send(state, DockIntent::Answer(key_call.clone()));
-                return true;
+        // Why: a held Enter never answers.
+        .on_key(move |state: &mut S, ev: &KeyEvent, tx: &mut Tx| {
+            if ev.key != Key::Enter {
+                return false;
             }
-            false
+            if !tx.key_repeat() {
+                send(state, DockIntent::Answer(key_call.clone()));
+            }
+            true
         })
         .build(&t.kit)
         .key(format!("dock-own-{}", q.call))

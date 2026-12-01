@@ -7,9 +7,12 @@
 //! (widening, a reason); with none to back out of it lowers the request
 //! where lowering keeps the person writing (a notice, a review, the Compact
 //! sheet). Escape never denies and never skips. A text field (the reason, a
-//! question's own answer) takes its own keys first, so these never fire
-//! while one is being typed in. Once nothing else asks, focus goes back to
-//! the composer.
+//! question's own answer) keeps its keys: Rune skips every element `on_key`
+//! while a text field has focus, and on top of that the reason stage and a
+//! started own answer leave letters, digits and brackets alone here. An
+//! auto-repeat never decides: holding a key cannot allow, deny, confirm or
+//! answer the request behind the one it was held for. Once nothing else
+//! asks, focus goes back to the composer.
 
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::rune::{Key, KeyEvent, Tx};
@@ -25,6 +28,36 @@ const fn modded(ev: &KeyEvent) -> bool {
 
 fn letter(ev: &KeyEvent, c: &str) -> bool {
     matches!(&ev.key, Key::Text(t) if t.eq_ignore_ascii_case(c))
+}
+
+// Why: Rune already skips this handler while a text field has focus (rune
+// runtime/input/keys.rs, `element_key`), but focus can sit on the region
+// itself mid stage (a click on the frame, a host refocusing DOCK_FOCUS).
+// The model says when words are being written, so a typed E, [ or digit is
+// never read as a dock command then, whatever holds focus.
+fn writing(head: &DockRequest, ev: &KeyEvent) -> bool {
+    match head {
+        DockRequest::Approval(a) => {
+            a.phase == ApprovalPhase::GivingReason && !matches!(ev.key, Key::Enter | Key::Escape)
+        },
+        DockRequest::Question(q) => matches!(ev.key, Key::Text(_)) && !q.text.text.is_empty(),
+        DockRequest::Review(_) | DockRequest::Notice(_) => false,
+    }
+}
+
+// Why: an OS auto-repeat is the same press held on; a deciding intent fires
+// once, on the press the person made for this request, never on a repeat
+// that may run on after the head changed under it.
+const fn decides(intent: &DockIntent) -> bool {
+    matches!(
+        intent,
+        DockIntent::Approve(_)
+            | DockIntent::Deny { .. }
+            | DockIntent::ConfirmWiden(_)
+            | DockIntent::Answer(_)
+            | DockIntent::ToggleOption(_)
+            | DockIntent::Restore(_)
+    )
 }
 
 fn approval_intent(a: &PendingApproval, call: RowRef, ev: &KeyEvent) -> Option<DockIntent> {
@@ -102,9 +135,23 @@ pub(super) fn intent_for(
     tx: &mut Tx,
 ) -> Option<Vec<DockIntent>> {
     let head = dock.head()?;
-    if modded(ev) {
+    if modded(ev) || writing(head, ev) {
         return None;
     }
+    let intents = route(dock, head, ev, size, tx)?;
+    if tx.key_repeat() && intents.iter().any(decides) {
+        return Some(Vec::new());
+    }
+    Some(intents)
+}
+
+fn route(
+    dock: &DockState,
+    head: &DockRequest,
+    ev: &KeyEvent,
+    size: SizeClass,
+    tx: &mut Tx,
+) -> Option<Vec<DockIntent>> {
     let call = head.row();
     let own = match head {
         DockRequest::Approval(a) => approval_intent(a, call, ev).map(|i| vec![i]),

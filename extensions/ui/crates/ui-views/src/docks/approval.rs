@@ -56,9 +56,9 @@ fn preview(t: &Tokens, size: SizeClass, a: &PendingApproval) -> El {
         .child(mono(t, size, "always-root", a.root().unwrap_or_default()))
 }
 
-// Why: the reason field answers Enter itself, so the reason goes with the
-// deny without a reach for the pointer; Escape bubbles to the dock, which
-// backs out of the stage.
+// Why: a focused field keeps its keys from the dock's region, so the field
+// answers both itself: Enter sends the deny with the reason, Escape backs
+// out of the stage. A held Enter never decides.
 fn reason<S: 'static>(t: &Tokens, a: &PendingApproval, host: DockHost<S>) -> El {
     let (lens, send) = (host.state, host.send);
     let (edit_call, key_call) = (a.call.clone(), a.call.clone());
@@ -68,15 +68,19 @@ fn reason<S: 'static>(t: &Tokens, a: &PendingApproval, host: DockHost<S>) -> El 
         .width(None)
         .disabled(a.phase.in_flight())
         .on_edit(move |state: &mut S| lens(state).text_mut(&edit_call))
-        .on_key(move |state: &mut S, ev: &KeyEvent, _: &mut Tx| {
-            if ev.key != Key::Enter {
-                return false;
-            }
-            let feedback = lens(state)
-                .approval(&key_call)
-                .and_then(PendingApproval::feedback);
+        .on_key(move |state: &mut S, ev: &KeyEvent, tx: &mut Tx| {
             let row = RowRef(key_call.clone());
-            send(state, DockIntent::Deny { row, feedback });
+            match ev.key {
+                Key::Escape => send(state, DockIntent::CancelReason(row)),
+                Key::Enter if tx.key_repeat() => {},
+                Key::Enter => {
+                    let feedback = lens(state)
+                        .approval(&key_call)
+                        .and_then(PendingApproval::feedback);
+                    send(state, DockIntent::Deny { row, feedback });
+                },
+                _ => return false,
+            }
             true
         })
         .build(&t.kit)
