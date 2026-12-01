@@ -1,6 +1,7 @@
-//! The session menu on a session's row, its header and its tab: the kit's
-//! menu, anchored to its trigger and kept inside the window (N8), with
-//! Rename, Compact and Delete, and on a tab Close and Close others above them.
+//! The session menu on a session's row, its header and its row among the
+//! sidebar's open sessions: the kit's menu, anchored to its trigger and kept
+//! inside the window (N8), with Rename, Compact and Delete, and on an open
+//! session Close and Close others above them.
 //! Delete asks first in the kit's dialog, naming the session; the host
 //! holds which menu is open and which session waits on the confirmation.
 
@@ -44,13 +45,13 @@ impl<S> Clone for SessionMenu<'_, S> {
 impl<S> Copy for SessionMenu<'_, S> {}
 
 /// Where a session menu is anchored: its key names the place and the
-/// session, so the row's, the header's and the tab's menus open one at a
-/// time.
+/// session, so the row's, the header's and the open session's menus open
+/// one at a time.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MenuPlace {
     Row,
     Header,
-    Tab,
+    Open,
 }
 
 impl MenuPlace {
@@ -59,7 +60,7 @@ impl MenuPlace {
         let place = match self {
             Self::Row => "row",
             Self::Header => "header",
-            Self::Tab => "tab",
+            Self::Open => "open",
         };
         format!("session-menu-{place}-{}", id.as_ref())
     }
@@ -78,8 +79,8 @@ pub(crate) fn menu_choice<S: 'static>(
     })
 }
 
-// Why: a `quiet` trigger shows on hover and focus of its row as the tab's
-// close does, and stays shown while its menu is open.
+// Why: a `quiet` trigger shows on hover and focus of its row as an open
+// session's close does, and stays shown while its menu is open.
 pub(crate) fn menu_trigger<S: 'static>(
     t: &Tokens,
     key: &str,
@@ -115,8 +116,8 @@ pub(crate) fn toggle_menu(slot: &mut Option<String>, key: &str) {
     };
 }
 
-// Why: `lead` carries the items a place adds above the session's own (the
-// tab's Close and Close others).
+// Why: `lead` carries the items a place adds above the session's own (an
+// open session's Close and Close others).
 pub(crate) fn session_menu_at<S: 'static>(
     t: &Tokens,
     (place, id): (MenuPlace, &SessionId),
@@ -169,22 +170,22 @@ pub(crate) fn session_menu_at<S: 'static>(
         .build(t, layer)
 }
 
-// Why: a tab's menu opens on a secondary press over the tab itself, with
-// Close and, beside other tabs, Close others above the session's own items;
-// the anchor takes the tab's own give so the strip still shares its row.
-pub(crate) fn tab_menu<S: 'static>(
+// Why: an open session's menu opens on a secondary press over its row in
+// the sidebar, with Close and, beside other open sessions, Close others
+// above the session's own items.
+pub(crate) fn open_menu<S: 'static>(
     t: &Tokens,
     id: &SessionId,
-    tab: El,
+    open: El,
     others: bool,
     menu: SessionMenu<'_, S>,
     send: Dispatch<S>,
     layer: &mut Vec<El>,
 ) -> El {
-    let key = MenuPlace::Tab.key(id);
+    let key = MenuPlace::Open.key(id);
     let access = menu.access;
     let own = key.clone();
-    let tab = tab.on_secondary_press(move |state: &mut S, _, _| toggle_menu(access(state), &own));
+    let open = open.on_secondary_press(move |state: &mut S, _, _| toggle_menu(access(state), &own));
     let mut lead = vec![menu_choice(
         format!("{key}-close"),
         strings::MENU_CLOSE,
@@ -201,7 +202,7 @@ pub(crate) fn tab_menu<S: 'static>(
             send,
         ));
     }
-    session_menu_at(t, (MenuPlace::Tab, id), tab, lead, menu, send, layer)
+    session_menu_at(t, (MenuPlace::Open, id), open, lead, menu, send, layer)
 }
 
 // Why: Cancel takes focus first, as a destructive confirm's does, so a

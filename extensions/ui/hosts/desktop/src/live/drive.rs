@@ -22,7 +22,7 @@ use systemprompt_ui_views::components::theme::rune::{AppHandle, Cx};
 use super::LiveApp;
 
 mod command;
-mod keys;
+mod part_list;
 mod parts;
 
 pub use command::keys_of;

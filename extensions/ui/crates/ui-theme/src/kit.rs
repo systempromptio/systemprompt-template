@@ -12,6 +12,7 @@ use systemprompt_theme::{
     TypeStep, WeightStep,
 };
 
+use crate::chart::chart_colors;
 use crate::ext::{Headings, Icons, Tokens};
 use crate::fixed::CONTROL_RADIUS;
 use crate::kit_groups::{density, diff, extra_colors, layout, shapes, syntax};
@@ -59,12 +60,15 @@ pub(crate) fn build(
     kit.metrics = metrics(r, &kit);
     let material = materials(&kit);
     let effects = effects(&kit);
+    let syntax = syntax(r);
+    let chart = chart_colors(&kit, &syntax);
     Tokens {
         kit,
         material,
         effects,
         diff: diff(r),
-        syntax: syntax(r),
+        syntax,
+        chart,
         colors: extra_colors(r),
         motion: motion(r),
         headings,

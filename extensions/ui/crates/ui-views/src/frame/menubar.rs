@@ -10,7 +10,7 @@ use systemprompt_screens::store::SessionId;
 use systemprompt_ui_components::shortcut::{self, Platform};
 
 use super::menubar_items::{MenuRow, resolve};
-use super::{Destination, FrameIntent, FrameOffers, TabLayout, menubar_strings as words};
+use super::{Destination, FrameIntent, FrameOffers, menubar_strings as words};
 
 /// The menus, in the order the bar sets them out. `App` is the macOS
 /// application menu, which only the Mac bar has.
@@ -58,22 +58,22 @@ pub struct History {
     pub reopen: bool,
 }
 
-/// Which side panels are open, for their check marks.
+/// Which sides are open, the sidebar and the working pane, for their
+/// check marks.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Panels {
     pub sidebar: bool,
-    pub inspector: bool,
+    pub pane: bool,
 }
 
-/// What the menus read of the window: its history, its panels, where the
-/// tabs sit, whether anyone is signed in, the open tab (Close tab acts on
+/// What the menus read of the window: its history, its sides, whether
+/// anyone is signed in, the open tab (Close tab acts on
 /// it) and the destinations listed (Go lists them, Settings goes where the
 /// platform keeps it).
 #[derive(Debug, Clone, Copy)]
 pub struct MenuBarState<'a> {
     pub history: History,
     pub panels: Panels,
-    pub tab_layout: TabLayout,
     pub signed_in: bool,
     pub open_tab: Option<&'a SessionId>,
     pub destinations: &'a [Destination],
@@ -82,7 +82,7 @@ pub struct MenuBarState<'a> {
 /// One command in a menu. `key` is the element's key and the native
 /// item's id: `menu-<id>`, with the destination or layout after it where
 /// one command has several items.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct MenuBarItem {
     pub id: &'static str,
     pub key: String,
@@ -101,13 +101,13 @@ impl MenuBarItem {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum MenuBarEntry {
     Item(MenuBarItem),
     Separator(String),
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct MenuBarMenu {
     pub id: MenuId,
     pub entries: Vec<MenuBarEntry>,
@@ -122,7 +122,7 @@ impl MenuBarMenu {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct MenuBarModel {
     pub menus: Vec<MenuBarMenu>,
 }
@@ -170,7 +170,7 @@ impl MenuBarModel {
 // host no edit command to send to the focused field elsewhere. Minimise and
 // Maximise are the system's too.
 fn rows(menu: MenuId, mac: bool) -> Vec<MenuRow> {
-    use MenuRow::{Cmd, Destinations, Layout, Sep, Settings};
+    use MenuRow::{Cmd, Destinations, Sep, Settings};
     match menu {
         MenuId::App if mac => vec![
             Cmd("About", words::ABOUT),
@@ -197,10 +197,7 @@ fn rows(menu: MenuId, mac: bool) -> Vec<MenuRow> {
             Cmd("OpenPalette", words::COMMAND_PALETTE),
             Sep,
             Cmd("ToggleSidebar", words::TOGGLE_SIDEBAR),
-            Cmd("ToggleInspector", words::TOGGLE_DETAILS),
-            Sep,
-            Layout(TabLayout::TopTabs, words::TABS_ON_TOP),
-            Layout(TabLayout::SideTabs, words::TABS_ON_SIDE),
+            Cmd("ToggleInspector", words::TOGGLE_PANE),
             Sep,
             Cmd("ZoomIn", words::ZOOM_IN),
             Cmd("ZoomOut", words::ZOOM_OUT),

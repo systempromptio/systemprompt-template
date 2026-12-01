@@ -12,12 +12,22 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, row, text};
 use systemprompt_ui_components::typography::TextRole;
 
-use super::menubar::{MenuBarEntry, MenuBarItem, MenuBarMenu, MenuId};
-use super::tabs::StripMenuBar;
+use super::menubar::{MenuBarEntry, MenuBarItem, MenuBarMenu, MenuBarModel, MenuId};
 use super::{Dispatch, SizeClass, hit_target, menubar_strings as words, title_bar_height};
 
 /// How the bar reaches the open menu's key in the host's state.
 pub type MenuBarAccess<S> = fn(&mut S) -> &mut Option<String>;
+
+/// The menu bar as the window carries it: its titles in the title bar's
+/// row where `titles` (a Wide window), otherwise its menus cascading from
+/// the app menu in the sidebar's head. `open` is the open menu's key,
+/// reached through `access`.
+pub struct WindowMenuBar<S> {
+    pub model: MenuBarModel,
+    pub open: Option<String>,
+    pub access: MenuBarAccess<S>,
+    pub titles: bool,
+}
 
 fn item<S: 'static>(i: &MenuBarItem, access: MenuBarAccess<S>, send: Dispatch<S>) -> MenuItem {
     let mut entry = MenuItem::new(i.key.clone(), i.label.clone()).disabled(!i.enabled);
@@ -78,12 +88,12 @@ fn title<S: 'static>(
 fn menu<S: 'static>(
     t: &Tokens,
     m: &MenuBarMenu,
-    bar: &StripMenuBar<'_, S>,
+    bar: &WindowMenuBar<S>,
     (size, send): (SizeClass, Dispatch<S>),
     layer: &mut Vec<El>,
 ) -> El {
     let access = bar.access;
-    let is_open = bar.open == Some(m.id.key());
+    let is_open = bar.open.as_deref() == Some(m.id.key());
     let trigger = title(t, m.id, is_open, size, access);
     let mut list = Menu::new(
         format!("menubar-{}-list", m.id.key()),
@@ -106,7 +116,7 @@ fn menu<S: 'static>(
 /// key.
 pub fn menu_bar<S: 'static>(
     t: &Tokens,
-    bar: &StripMenuBar<'_, S>,
+    bar: &WindowMenuBar<S>,
     size: SizeClass,
     send: Dispatch<S>,
     layer: &mut Vec<El>,

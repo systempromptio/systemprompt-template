@@ -11,6 +11,7 @@
 //! stack, and at home the key goes unhandled so the system leaves the app.
 
 pub mod approvals;
+mod approvals_answers;
 mod approvals_card;
 mod approvals_model;
 #[cfg(test)]
@@ -68,6 +69,7 @@ use systemprompt_ui_components::drawer::DrawerState;
 use systemprompt_ui_components::theme::rune::{Key, KeyEvent, TextEdit, Tx};
 
 use crate::frame::FrameIntent;
+use crate::frame::work::{ColumnDrag, WorkIntent};
 
 /// The shell's state: where it is, what the session admits, what the
 /// destinations read, and what it has asked the host to do.
@@ -76,7 +78,7 @@ use crate::frame::FrameIntent;
 pub struct PhoneShell {
     pub stack: RouteStack,
     pub drawer: DrawerState,
-    pub inspector_drawer: DrawerState,
+    pub columns: ColumnDrag,
     pub session: PhoneSession,
     pub slots: Slots,
     pub platform: Platform,
@@ -139,7 +141,7 @@ impl PhoneShell {
 
 pub fn apply(shell: &mut PhoneShell, intent: FrameIntent) {
     match intent {
-        FrameIntent::ToggleSidebar => shell.drawer.toggle(),
+        FrameIntent::Work(WorkIntent::ToggleSidebar) => shell.drawer.toggle(),
         // Why: the status dot is all the compact bar shows of the sync; the
         // drawer's account line carries its words and its fix.
         FrameIntent::ShowStatus => shell.drawer.open(),
@@ -159,13 +161,13 @@ pub fn apply(shell: &mut PhoneShell, intent: FrameIntent) {
         })),
         FrameIntent::SelectSession(id) => sessions::select(shell, &id),
         FrameIntent::RetrySessions => sessions::retry(shell),
-        // Why: the phone has no project, palette or details panel, no
-        // search over its sessions, no subagent rows and no instance page,
-        // so these name nothing to open here.
-        FrameIntent::OpenProjectSwitcher
+        // Why: the phone has no project, palette or working pane, no search
+        // over its sessions, no subagent rows and no instance page, so these
+        // name nothing to open here.
+        FrameIntent::Work(_)
+        | FrameIntent::OpenProjectSwitcher
         | FrameIntent::OpenInstance
         | FrameIntent::OpenPalette
-        | FrameIntent::ToggleInspector
         | FrameIntent::ClearSearch
         | FrameIntent::ToggleExpanded(_)
         | FrameIntent::OpenHome
@@ -198,7 +200,6 @@ pub fn apply(shell: &mut PhoneShell, intent: FrameIntent) {
         | FrameIntent::About
         | FrameIntent::ExportLogs
         | FrameIntent::Quit
-        | FrameIntent::SetTabLayout(_)
         | FrameIntent::ZoomIn
         | FrameIntent::ZoomOut
         | FrameIntent::ZoomReset => {},

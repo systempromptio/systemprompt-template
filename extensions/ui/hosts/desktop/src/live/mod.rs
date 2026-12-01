@@ -28,7 +28,6 @@ pub mod follow;
 pub mod frame_intents;
 pub mod gate;
 pub mod history;
-pub mod inspector;
 pub mod intents;
 pub mod key_trust;
 pub mod launch;
@@ -59,7 +58,7 @@ pub mod settings_intents;
 pub mod settings_page;
 pub mod settings_servers;
 pub mod shell;
-pub mod shell_compact;
+pub mod slot;
 pub mod start;
 pub mod stream;
 pub mod sync_wait;
@@ -71,6 +70,7 @@ pub mod tour;
 pub mod tour_pages;
 pub mod tour_reading;
 pub mod view;
+pub mod work;
 
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
@@ -123,17 +123,12 @@ pub struct LiveApp {
     pub transcript: TranscriptState,
     pub composer: ComposerState,
     pub dock: DockState,
-    // Why: the calls in the dock (approvals and questions), and those this
-    // window answered and awaits the engine's word on.
-    pub docked: HashSet<String>,
-    pub answering: HashSet<String>,
     pub picker: PickerState,
     pub models: Vec<ModelSpec>,
     pub models_loaded: bool,
     pub model: Option<String>,
     pub recent_models: Vec<String>,
     pub drawer: DrawerState,
-    pub inspector_drawer: DrawerState,
     pub search: TextEdit,
     pub window: WindowRestore,
     pub trusting: bool,
@@ -142,8 +137,8 @@ pub struct LiveApp {
     // Why: the session the last window had open, selected once the list
     // that holds it arrives.
     pub restore: Option<SessionId>,
-    // Why: the open tabs in the strip's order, the page under the strip,
-    // and whether the app menu is open.
+    // Why: the open sessions in the order Ctrl+Tab walks them (the
+    // sidebar's head lists them), and the page the centre shows.
     pub tabs: Vec<SessionId>,
     pub page: Page,
     pub app_menu: bool,
@@ -169,8 +164,9 @@ pub struct LiveApp {
     // first) that the project switcher lists.
     pub palette: PaletteState,
     pub recent_projects: Vec<PathBuf>,
-    // Why: the details panel (saved), the account menu and the toasts.
-    pub inspector: bool,
+    // Why: the working pane beside the conversation and the two sides'
+    // widths (saved), the account menu and the toasts.
+    pub work: work::WorkState,
     pub account_menu: bool,
     // Why: the key of the session menu that is open (a row's, the
     // header's or a tab's), one at a time.
@@ -199,6 +195,7 @@ impl LiveApp {
             default_instance,
         } = start;
         let window = prefs.window.clone().unwrap_or_else(prefs::first_window);
+        let work = work::WorkState::restore(&prefs);
         let restore = window
             .route
             .as_deref()
@@ -234,15 +231,12 @@ impl LiveApp {
                 ..ComposerState::default()
             },
             dock: DockState::default(),
-            docked: HashSet::new(),
-            answering: HashSet::new(),
             picker: PickerState::default(),
             models: Vec::new(),
             models_loaded: false,
             model: prefs.model,
             recent_models: prefs.recent_models,
             drawer,
-            inspector_drawer: DrawerState::default(),
             search: TextEdit::default(),
             window,
             trusting: false,
@@ -262,7 +256,7 @@ impl LiveApp {
             drive: destinations::drive::DriveState::default(),
             palette: PaletteState::default(),
             recent_projects: prefs.recent_projects,
-            inspector: prefs.inspector,
+            work,
             account_menu: false,
             session_menu: None,
             toasts: toasts::Toasts::default(),
@@ -283,7 +277,9 @@ impl LiveApp {
     }
 
     pub fn take_effects(&mut self) -> Vec<Effect> {
+        work::follow(self);
         self.follow_publishing();
+        self.sync_dock();
         self.follow_route();
         std::mem::take(&mut self.outbox)
     }

@@ -1,12 +1,16 @@
-//! The requests the docks hold: a pending approval (the transcript's own
-//! type) or the assistant's questions with the options picked, where an
-//! answer stands, and the haptic each step raises.
+//! The requests that hold the composer's place: a pending approval, the
+//! assistant's questions with the options picked, the review of a reverted
+//! session, or a notice; where an answer stands, and the haptic each step
+//! raises.
 
 use std::collections::BTreeSet;
 
 use systemprompt_screens::run::{Question, QuestionAsk};
 use systemprompt_ui_components::theme::rune::{Haptic, HapticOutcome, ImpactStrength, TextEdit};
 
+use super::order::Rank;
+use super::request_notice::DockNotice;
+use super::request_review::PendingReview;
 use crate::transcript::{PendingApproval, RowRef};
 
 /// Where an answer to a question stands.
@@ -108,27 +112,46 @@ impl PendingQuestion {
     }
 }
 
-/// A request at the docks.
+/// A request holding the composer's place.
 #[derive(Debug, Clone, PartialEq)]
 pub enum DockRequest {
     Approval(Box<PendingApproval>),
     Question(Box<PendingQuestion>),
+    Review(PendingReview),
+    Notice(DockNotice),
 }
 
 impl DockRequest {
+    // Why: the stable id a request is found, keyed and pressed by: an
+    // approval's or question's tool call, a review's session, a notice's
+    // kind.
     #[must_use]
-    pub fn call(&self) -> &str {
+    pub fn id(&self) -> &str {
         match self {
             Self::Approval(a) => &a.call,
             Self::Question(q) => &q.call,
+            Self::Review(r) => &r.id,
+            Self::Notice(n) => n.kind().id(),
         }
     }
 
     #[must_use]
-    pub const fn in_flight(&self) -> bool {
+    pub fn row(&self) -> RowRef {
+        RowRef(self.id().to_owned())
+    }
+
+    #[must_use]
+    pub const fn rank(&self) -> Rank {
+        Rank::of(self)
+    }
+
+    #[must_use]
+    pub fn in_flight(&self) -> bool {
         match self {
             Self::Approval(a) => a.phase.in_flight(),
             Self::Question(q) => q.phase.in_flight(),
+            Self::Review(r) => r.in_flight(),
+            Self::Notice(n) => n.attempt() == super::request_notice::Attempt::Retrying,
         }
     }
 }

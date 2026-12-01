@@ -1,14 +1,15 @@
-//! The destinations' own keys and their palette entries: each optional
-//! destination's id, the words the shortcuts sheet lists it under, and the
-//! chord that opens it.
+//! Each destination's own key: the chord that opens the Inbox, Drive,
+//! Brain, Governance or Settings from anywhere in the window, for the
+//! window's chords, the shortcuts sheet and the palette's destination
+//! entries.
 
 use systemprompt_ui_components::palette::PaletteEntry;
 use systemprompt_ui_components::shortcut::{self, Platform};
 
 use super::strings;
 
-// Why: the inbox's page id, which the tab strip's inbox button opens.
-pub(super) const INBOX_ID: &str = "notifications";
+// Why: the inbox's page id, which its destination key opens.
+const INBOX_ID: &str = "notifications";
 
 /// A destination's own key: the destination's id as the host names its
 /// page, the words the shortcuts sheet lists it under, and the chord.
@@ -22,9 +23,9 @@ pub struct DestinationKey {
 // Why: every optional destination has a key of its own, chosen against the
 // whole key table. The window previews these before any row, so
 // Mod+Shift+A would take the dock's Always allow from it, and Mod+Shift+G
-// is the pickers'; Governance takes L. A destination the instance refuses keeps
-// its key, which then does nothing, as its row takes no press.
-pub(super) const DESTINATION_KEYS: &[DestinationKey] = &[
+// is the pickers'; Governance takes L. A destination the instance refuses
+// keeps its key, which then does nothing, as its row takes no press.
+const DESTINATION_KEYS: &[DestinationKey] = &[
     DestinationKey {
         id: INBOX_ID,
         label: strings::CMD_GO_INBOX,

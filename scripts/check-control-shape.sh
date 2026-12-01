@@ -43,8 +43,6 @@ extensions/ui/crates/ui-views/src/frame/sidebar/new.rs
 extensions/ui/crates/ui-views/src/frame/titlebar.rs
 extensions/ui/crates/ui-views/src/frame/header.rs
 extensions/ui/crates/ui-views/src/frame/status.rs
-extensions/ui/crates/ui-views/src/frame/tabs.rs
-extensions/ui/crates/ui-views/src/frame/side_tabs.rs
 extensions/ui/crates/ui-views/src/home/row.rs
 extensions/ui/crates/ui-views/src/pickers/row.rs
 extensions/ui/crates/ui-views/src/settings/nav.rs

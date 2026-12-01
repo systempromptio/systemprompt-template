@@ -12,9 +12,12 @@ use systemprompt_screens::store::{IdClock, SessionId};
 use systemprompt_ui_views::components::drawer::DrawerState;
 use systemprompt_ui_views::components::glyphs as kit_glyphs;
 use systemprompt_ui_views::components::theme::rune::{
-    Cx, El, ElementInfo, Env, Runtime, col, text,
+    Cx, El, ElementInfo, Env, Runtime, col, row, text,
 };
 use systemprompt_ui_views::components::theme::{Embedded, Tokens, UiTheme};
+use systemprompt_ui_views::frame::work::{
+    ColumnDrag, PANE_DEFAULT, Side, SideWant, WorkIntent, fit, sidebar_default,
+};
 use systemprompt_ui_views::frame::{
     Destination, FrameEvents, FrameIntent, FrameOffers, FrameParts, HeaderParts, SidebarParts,
     SizeClass, TitleBarStatus, admission_reason, frame, session_header, sidebar, titlebar,
@@ -27,7 +30,7 @@ pub const DESKTOP: (f32, f32) = (1280.0, 800.0);
 pub const PHONE: (f32, f32) = (390.0, 800.0);
 const HOME: &str = "Home";
 const SIGN_IN: &str = "Sign in";
-const INSPECTOR: &str = "Inspector";
+const PANE: &str = "Working pane";
 const COMPOSER: &str = "Composer";
 pub const WIDE: (f32, f32) = (1440.0, 900.0);
 // The touch target a compact width takes whatever the theme declares.
@@ -53,10 +56,11 @@ pub struct Host {
     pub sync: SyncLine,
     pub instance: InstanceName,
     pub intents: Vec<FrameIntent>,
-    pub inspector: bool,
-    pub inspector_none: bool,
+    pub pane: bool,
+    pub pane_none: bool,
     pub drawer: Option<DrawerState>,
-    pub inspector_drawer: Option<DrawerState>,
+    pub columns: ColumnDrag,
+    pub full_page: bool,
     pub edge_drag: bool,
     pub destinations: Vec<Destination>,
     pub safe_area: [f32; 4],
@@ -103,10 +107,11 @@ impl Host {
             },
             instance: InstanceName::Label("Production".to_owned()),
             intents: Vec::new(),
-            inspector: false,
-            inspector_none: false,
+            pane: false,
+            pane_none: false,
             drawer: None,
-            inspector_drawer: None,
+            columns: ColumnDrag::default(),
+            full_page: false,
             edge_drag: true,
             offers: FrameOffers::ALL,
             failed: None,
@@ -257,23 +262,19 @@ pub fn drawer(host: &mut Host) -> &mut DrawerState {
     host.drawer.get_or_insert_with(|| state(open))
 }
 
-pub fn inspector_drawer(host: &mut Host) -> &mut DrawerState {
-    let open = host.inspector;
-    host.inspector_drawer.get_or_insert_with(|| state(open))
+pub fn columns(host: &mut Host) -> &mut ColumnDrag {
+    &mut host.columns
 }
 
 // The host's side of an intent: what the real host does through the harness.
 pub fn apply(host: &mut Host, intent: FrameIntent) {
     match &intent {
-        FrameIntent::ToggleSidebar => {
+        FrameIntent::Work(WorkIntent::ToggleSidebar) => {
             drawer(host).toggle();
             host.open = !host.open;
         },
+        FrameIntent::Work(WorkIntent::TogglePane) => host.pane = !host.pane,
         FrameIntent::ToggleExpanded(_) => host.expanded = !host.expanded,
-        FrameIntent::ToggleInspector => {
-            inspector_drawer(host).toggle();
-            host.inspector = !host.inspector;
-        },
         FrameIntent::SelectSession(id) => {
             host.selected = host.ids.iter().position(|known| known == id);
             host.header = host.selected.map(|i| host.ready(i));
@@ -288,7 +289,22 @@ pub fn apply(host: &mut Host, intent: FrameIntent) {
     host.intents.push(intent);
 }
 
-fn status(host: &Host) -> TitleBarStatus<'_> {
+// The frame's side and pane intents land in the same record, as the frame
+// intent that carries them.
+pub fn work(host: &mut Host, intent: WorkIntent) {
+    apply(host, FrameIntent::Work(intent));
+}
+
+// The window's width at the host's size class, as the runs draw it.
+pub const fn window(size: SizeClass) -> f32 {
+    match size {
+        SizeClass::Compact => PHONE.0,
+        SizeClass::Regular => DESKTOP.0,
+        SizeClass::Wide => WIDE.0,
+    }
+}
+
+pub fn status(host: &Host) -> TitleBarStatus<'_> {
     let o = host.offers;
     TitleBarStatus {
         instance: o.instance.then_some(&host.instance),
@@ -297,7 +313,7 @@ fn status(host: &Host) -> TitleBarStatus<'_> {
         switcher: o.project_switcher.then_some(false),
         palette: o.palette.then_some(false),
         window_controls: host.tokens().layout.row_tall,
-        inspector: (!host.inspector_none && o.inspector).then_some(host.inspector),
+        pane: (!host.pane_none && o.pane).then_some(host.pane),
         key_review: o.key_review,
     }
 }
@@ -322,7 +338,7 @@ pub fn titlebar_view(host: &Host, _: &mut Cx<Host>) -> El {
     )
 }
 
-pub fn sidebar_view(host: &Host, _: &mut Cx<Host>) -> El {
+fn sidebar_part(host: &Host) -> El {
     let parts = SidebarParts {
         destinations: &host.destinations,
         search: None,
@@ -341,6 +357,23 @@ pub fn sidebar_view(host: &Host, _: &mut Cx<Host>) -> El {
     )
 }
 
+pub fn sidebar_view(host: &Host, _: &mut Cx<Host>) -> El {
+    let drawn = sidebar_part(host);
+    // The sidebar fills the width it is given: the drawer at Compact, its
+    // column at the default width on a desktop window.
+    if host.size.is_compact() {
+        return drawn;
+    }
+    // Why: a view's root fills the window, so the column sits in a row.
+    row().w_full().h_full().child(
+        col()
+            .key("sidebar-column")
+            .w(sidebar_default(host.tokens()))
+            .h_full()
+            .child(drawn),
+    )
+}
+
 pub fn header_view(host: &Host, _: &mut Cx<Host>) -> El {
     let state = host.header.clone().unwrap_or(HeaderState::Loading);
     let parts = HeaderParts {
@@ -353,20 +386,29 @@ pub fn header_view(host: &Host, _: &mut Cx<Host>) -> El {
 pub fn frame_view(host: &Host, cx: &mut Cx<Host>) -> El {
     let t = host.tokens();
     let main = col().key("home").child(text(HOME));
-    let mut parts = FrameParts::new(titlebar_view(host, cx), sidebar_view(host, cx), main);
+    let mut parts = FrameParts::new(titlebar_view(host, cx), sidebar_part(host), main);
     parts.gate = host
         .gated
         .then(|| col().key("sign-in").child(text(SIGN_IN)));
     parts.safe_area = host.safe_area;
     parts.caption_trailing = host.caption_trailing;
-    parts.width = match host.size {
-        SizeClass::Compact => PHONE.0,
-        _ => DESKTOP.0,
-    };
+    parts.width = window(host.size);
+    let shown = host.pane && !host.pane_none;
+    parts.fit = fit(
+        parts.width,
+        SideWant {
+            open: host.open,
+            width: sidebar_default(t),
+        },
+        SideWant {
+            open: shown,
+            width: PANE_DEFAULT,
+        },
+        Side::Pane,
+    );
+    parts.columns = host.columns;
+    parts.full_page = host.full_page;
     parts.drawer = host.drawer.unwrap_or_else(|| state(host.open));
-    parts.inspector_drawer = host
-        .inspector_drawer
-        .unwrap_or_else(|| state(host.inspector));
     parts.drawer_edge_drag = host.edge_drag;
     parts.offers = host.offers;
     parts.composer = Some(
@@ -375,13 +417,12 @@ pub fn frame_view(host: &Host, cx: &mut Cx<Host>) -> El {
             .min_h(t.layout.row_tall)
             .child(text(COMPOSER)),
     );
-    parts.inspector = host
-        .inspector
-        .then(|| col().key("inspector-body").child(text(INSPECTOR)));
+    parts.pane = shown.then(|| col().key("pane-body").child(text(PANE)));
     let events = FrameEvents {
         send: apply,
         drawer,
-        inspector: inspector_drawer,
+        work,
+        columns,
     };
     frame(t, &host.frame_model(), host.size, parts, events)
 }

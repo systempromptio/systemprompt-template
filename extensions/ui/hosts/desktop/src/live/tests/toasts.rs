@@ -8,6 +8,7 @@ use systemprompt_drive::DriveStatus;
 use systemprompt_drive::sync::ConflictNotice;
 use systemprompt_harness::members::notifications::NotificationsHandle;
 use systemprompt_ui_views::composer::SendPhase;
+use systemprompt_ui_views::docks::{DockNotice, NoticeKind};
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::settings::SettingsSection;
 
@@ -63,15 +64,18 @@ fn a_send_that_failed_off_screen_is_a_toast_that_opens_its_session() {
 }
 
 #[test]
-fn a_send_that_failed_on_the_open_session_stays_in_the_composer() {
+fn a_send_that_failed_on_the_open_session_stays_in_the_composers_place() {
     let mut app = two_open();
     app.on(Event::Sent {
         id: session(2),
         result: Err("the engine stopped".to_owned()),
     });
-    assert!(
-        matches!(&app.composer.phase, SendPhase::Failed { cause } if cause.contains("stopped"))
-    );
+    // Why: the failure takes the composer's place as its notice (F-D29).
+    assert!(matches!(
+        app.dock.notice(NoticeKind::SendFailed),
+        Some(DockNotice::SendFailed(f)) if f.cause.contains("stopped")
+    ));
+    assert_eq!(app.composer.phase, SendPhase::Idle);
     assert!(app.toasts.queue.is_empty());
 }
 
@@ -164,7 +168,8 @@ fn a_drive_conflict_raises_one_toast_that_opens_the_sync_issues() {
 fn a_drive_conflict_raises_no_toast_while_the_drive_is_open() {
     let mut app = signed_in();
     app.on(Event::Enabled(Some(vec![drive::ID.to_owned()])));
-    drive::open(&mut app);
+    intents::frame(&mut app, FrameIntent::OpenDestination(drive::ID.to_owned()));
+    assert!(drive::is_open(&app));
     app.on(synced(vec![conflict("Plan.md")]));
     assert!(app.toasts.queue.is_empty());
 }

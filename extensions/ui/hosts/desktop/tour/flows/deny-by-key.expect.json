@@ -241,6 +241,11 @@
       "label": "Waiting"
     },
     {
+      "key": "new-below",
+      "role": "button",
+      "label": "Jump to the latest message"
+    },
+    {
       "key": "scroll",
       "role": "scroll-view"
     },
@@ -266,6 +271,7 @@
     }
   ],
   "focus": [
+    "toggle-prt_00000000000000000000000013",
     "input",
     "attach",
     "model-chip",

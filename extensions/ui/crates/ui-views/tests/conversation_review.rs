@@ -1,18 +1,16 @@
 // The compact review's blocking lines, held: touch targets in every brand,
-// the approval card's facts and its settled and widening cells, the policy
-// refusal that names its rule, one truth when offline, the way back down
-// clear of the text, the loading shape that the content fills, and the
-// labels a phone reads out.
+// a held call's waiting line and a settled request's record for each
+// outcome, the policy refusal that names its rule, one truth when offline,
+// the way back down clear of the text, the loading shape that the content
+// fills, and the labels a phone reads out.
 
 use systemprompt_screens::governance::{Ago, SyncFailure, SyncLine};
-use systemprompt_screens::optimistic::{ActionId, ActionKind, QueueView, QueuedItem, Target};
 use systemprompt_ui_views::components::theme::Embedded;
 use systemprompt_ui_views::components::theme::rune::{ElementInfo, Runtime};
 use systemprompt_ui_views::composer::SendPhase;
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::transcript::{
-    ApprovalDecision, ApprovalFacts, ApprovalPhase, Load, RowKind, Saved, ShapeKind, ShapeRow,
-    TranscriptState,
+    ApprovalDecision, ApprovalOutcome, Load, RowKind, ShapeKind, ShapeRow, TranscriptState,
 };
 
 use crate::conv::{BRAND, PHONE, SessionHost, TOUCH, assert_targets, find, fixture, has, run_at};
@@ -23,30 +21,9 @@ fn settle(rt: &mut Runtime<SessionHost>) {
     }
 }
 
-fn phase(phase: ApprovalPhase) -> TranscriptState {
-    let mut state = fixture::approval().1;
-    state.approvals[0].phase = phase;
-    state
-}
-
 fn offline() -> TranscriptState {
     let mut state = fixture::ready();
     state.load = Load::Offline;
-    state.saved = Some(Saved {
-        at_ms: fixture::NOW - 12 * 60_000,
-        now_ms: fixture::NOW,
-        cause: "The instance did not answer".to_owned(),
-    });
-    let item = |id, kind| QueuedItem {
-        id: ActionId(id),
-        kind,
-        target: Target("session".to_owned()),
-        age: Default::default(),
-    };
-    state.queue = Some(QueueView {
-        count: 2,
-        items: vec![item(1, ActionKind::Send), item(2, ActionKind::Approve)],
-    });
     state
 }
 
@@ -66,29 +43,21 @@ const CELLS: &[Cell] = &[
         h.transcript.following = false;
         h.transcript.unseen = 3;
     }),
-    ("approval", |h| h.transcript = phase(ApprovalPhase::Asking)),
-    ("deciding", |h| {
-        h.transcript = phase(ApprovalPhase::Approving)
-    }),
-    ("refused", |h| {
-        h.transcript = phase(ApprovalPhase::Refused {
-            cause: "The instance could not record the answer".to_owned(),
-        });
-    }),
-    ("widening", |h| {
-        h.transcript = phase(ApprovalPhase::ConfirmingAlways)
-    }),
+    ("held", |h| h.transcript = fixture::approval().1),
     ("decided", |h| {
-        h.transcript = phase(ApprovalPhase::Decided(ApprovalDecision::Allowed))
+        h.transcript = fixture::settled(ApprovalOutcome::Decided(ApprovalDecision::Allowed));
     }),
     ("elsewhere", |h| {
-        h.transcript = phase(ApprovalPhase::DecidedElsewhere {
+        h.transcript = fixture::settled(ApprovalOutcome::DecidedElsewhere {
             decision: ApprovalDecision::Denied,
             by: Some("Sam".to_owned()),
         });
     }),
     ("timed-out", |h| {
-        h.transcript = phase(ApprovalPhase::TimedOut)
+        h.transcript = fixture::settled(ApprovalOutcome::TimedOut)
+    }),
+    ("not-found", |h| {
+        h.transcript = fixture::settled(ApprovalOutcome::NotFound)
     }),
     ("policy", |h| h.transcript = fixture::policy()),
     ("offline", |h| h.transcript = offline()),
@@ -133,85 +102,51 @@ fn every_pressable_meets_the_touch_target_at_compact_in_every_brand() {
 }
 
 #[test]
-fn the_card_says_who_asked_the_rule_the_grant_and_the_lapse() {
-    let rt = cell(BRAND, false, |h| {
-        h.transcript = phase(ApprovalPhase::Asking)
-    });
-    assert!(
-        find(&rt, "approval-agent")
-            .text
-            .unwrap_or_default()
-            .contains(fixture::AGENT)
-    );
-    assert!(
-        find(&rt, "fact-rule")
-            .label
-            .unwrap_or_default()
-            .contains(fixture::ASK_RULE)
-    );
-    assert!(
-        find(&rt, "fact-grant")
-            .label
-            .unwrap_or_default()
-            .contains("once")
-    );
-    assert!(has(&rt, "fact-lapses"));
-    let mut bare = phase(ApprovalPhase::Asking);
-    bare.approvals[0].facts = ApprovalFacts::default();
-    let mut host = SessionHost::sized(BRAND, false, PHONE);
-    host.transcript = bare;
-    let rt = run_at(host, PHONE);
-    for gone in ["approval-agent", "fact-rule", "fact-lapses"] {
-        assert!(!has(&rt, gone), "{gone} drawn with no fact behind it");
+fn a_held_call_waits_quietly_on_its_row_and_draws_no_card() {
+    let mut rt = cell(BRAND, false, CELLS[4].1);
+    let marker = find(&rt, "held-marker-call_4");
+    assert_eq!(marker.role, "button");
+    assert_eq!(marker.label.as_deref(), Some("Waiting for your decision"));
+    for gone in [
+        "approval-card-call_4",
+        "approval-effect",
+        "approve-call_4",
+        "deny-call_4",
+    ] {
+        assert!(!has(&rt, gone), "{gone} drawn in the transcript");
     }
-    assert!(has(&rt, "fact-grant"));
+    let (x, y) = rt.find("held-marker-call_4").expect("laid out");
+    rt.pointer_down(x, y);
+    rt.pointer_up(x, y);
+    rt.frame(1.0 / 60.0);
+    rt.update(|h, _| {
+        assert_eq!(
+            h.t_intents,
+            [
+                systemprompt_ui_views::transcript::TranscriptIntent::FocusHeld(
+                    systemprompt_ui_views::transcript::RowRef("call_4".to_owned())
+                )
+            ]
+        );
+    });
 }
 
 #[test]
-fn deny_is_the_danger_secondary_and_approve_the_one_filled_action() {
-    for brand in Embedded::ALL {
-        for dark in [false, true] {
-            let rt = cell(brand, dark, |h| h.transcript = phase(ApprovalPhase::Asking));
-            let t = systemprompt_ui_views::components::theme::UiTheme::embedded(brand).tokens(dark);
-            let deny = find(&rt, "deny-call_4");
-            assert!(
-                deny.border_color.is_none(),
-                "{brand:?} {dark}: no button draws an outline"
-            );
-            assert_ne!(deny.fill, t.kit.c.danger.icon);
-            assert_ne!(deny.fill, find(&rt, "approve-call_4").fill);
-        }
-    }
-}
-
-#[test]
-fn deciding_disables_the_other_answer_and_settling_replaces_the_actions() {
-    let rt = cell(BRAND, false, |h| {
-        h.transcript = phase(ApprovalPhase::Approving)
-    });
-    assert!(find(&rt, "approve-call_4").label.is_some());
-    assert!(find(&rt, "deny-call_4").opacity < 0.99);
-    for (name, setup) in &CELLS[8..11] {
+fn a_settled_request_is_a_record_line_for_each_outcome() {
+    let said = [
+        "Approved once",
+        "Denied by Sam on another device",
+        "Timed out",
+        "no longer holds",
+    ];
+    for ((name, setup), words) in CELLS[5..9].iter().zip(said) {
         let rt = cell(BRAND, false, *setup);
-        assert!(has(&rt, "approval-outcome"), "{name}");
-        assert!(!has(&rt, "approve-call_4"), "{name} still offers Approve");
-        for gone in ["fact-grant", "fact-lapses"] {
-            assert!(!has(&rt, gone), "{name} keeps the pending {gone}");
-        }
-        let decided = find(&rt, "fact-decided").label.unwrap_or_default();
-        assert!(decided.contains("UTC"), "{name}: {decided}");
+        assert!(has(&rt, "approval-record-call_4"), "{name}");
+        let label = find(&rt, "approval-outcome").label.unwrap_or_default();
+        assert!(label.contains(words), "{name}: {label}");
+        assert!(!has(&rt, "held-marker-call_4"), "{name} still waits");
+        assert!(!has(&rt, "approve-call_4"), "{name} offers Approve");
     }
-    let rt = cell(BRAND, false, CELLS[7].1);
-    assert_eq!(
-        find(&rt, "always-root").text.as_deref(),
-        Some(fixture::ROOT)
-    );
-    assert!(
-        find(&rt, "approve-always-call_4")
-            .label
-            .unwrap_or_default()
-            .contains(fixture::ROOT)
-    );
 }
 
 #[test]
@@ -238,8 +173,10 @@ fn a_policy_refusal_shows_its_whole_subject_and_its_rule() {
     assert!(pad >= step - 0.5, "the cause touches the foot: {pad}");
 }
 
+// Offline is said once: by the connection dot, and by the notice the host
+// holds in the composer's place; the rows kept carry no banner of their own.
 #[test]
-fn offline_is_one_truth_with_when_why_and_what_waits() {
+fn offline_is_one_truth_and_the_rows_carry_no_banner() {
     let rt = cell(BRAND, false, |h| {
         h.transcript = offline();
         h.sync = SyncLine::Failed {
@@ -253,25 +190,15 @@ fn offline_is_one_truth_with_when_why_and_what_waits() {
             .unwrap_or_default()
             .starts_with("Offline")
     );
-    assert!(
-        find(&rt, "offline-saved")
-            .label
-            .unwrap_or_default()
-            .contains("UTC")
-    );
-    assert!(has(&rt, "offline-cause"));
-    assert!(
-        find(&rt, "offline-queue")
-            .text
-            .unwrap_or_default()
-            .starts_with('2')
-    );
-    assert!(
-        has(&rt, "queued-0") && !has(&rt, "queued-1"),
-        "a decision listed in the queue"
-    );
-    assert!(has(&rt, "offline-decisions"));
-    assert!(!has(&rt, "offline-title"), "a second connection strip");
+    for gone in [
+        "offline",
+        "offline-column",
+        "offline-saved",
+        "offline-queue",
+    ] {
+        assert!(!has(&rt, gone), "{gone} drawn over the rows");
+    }
+    assert!(has(&rt, "transcript-rows"));
 }
 
 #[test]
@@ -387,7 +314,7 @@ fn the_compact_dot_names_the_whole_state_and_opens_the_line() {
 #[test]
 fn a_long_title_cuts_at_its_end_and_the_changes_keep_their_size() {
     let short = cell(BRAND, false, |_| {});
-    let long = cell(BRAND, false, CELLS[15].1);
+    let long = cell(BRAND, false, CELLS[13].1);
     // At Compact the details toggle opens the changes, so the summary is
     // not in the bar whatever the title's length.
     assert!(!has(&short, "changes") && !has(&long, "changes"));
@@ -403,21 +330,5 @@ fn a_long_title_cuts_at_its_end_and_the_changes_keep_their_size() {
     assert!(
         title.truncate && title.text_cut,
         "the long title is not cut"
-    );
-}
-
-#[test]
-fn a_queued_decision_waits_on_its_card_and_says_what_a_lapse_does() {
-    let rt = cell(BRAND, false, |h| {
-        h.transcript = phase(ApprovalPhase::Queued(ApprovalDecision::Allowed));
-    });
-    let words = find(&rt, "approval-sending").text.unwrap_or_default();
-    assert!(
-        words.contains("Queued") && words.contains("lapses"),
-        "{words}"
-    );
-    assert!(
-        find(&rt, "deny-call_4").opacity < 0.99,
-        "the other answer stays live"
     );
 }

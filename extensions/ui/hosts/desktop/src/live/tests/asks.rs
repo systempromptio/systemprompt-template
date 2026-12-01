@@ -108,6 +108,7 @@ fn with_question(multiple: bool) -> LiveApp {
         id: session(4),
         result: Ok(loaded),
     });
+    app.take_effects();
     app
 }
 

@@ -66,6 +66,7 @@ impl ComposerState {
             text: self.draft.text.clone(),
             attachments: self.attachments.clone(),
             delivery,
+            form: None,
         }
     }
 

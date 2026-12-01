@@ -1,11 +1,11 @@
 // The transcript's intents: every variant is in the table on a key or in
-// the palette, and an approval answer is drawn in flight, confirmed, or
-// rolled back with its cause.
+// the palette, and the transcript answers no approval: a held call's line
+// asks the host for the request and changes nothing here.
 
 use std::mem::discriminant;
 
 use systemprompt_ui_views::transcript::{
-    ApprovalPhase, RowKind, RowRef, TranscriptIntent, transcript_bindings,
+    RowKind, RowRef, TranscriptIntent, TranscriptState, transcript_bindings,
 };
 
 use crate::conv::{BRAND, DESKTOP, PHONE, Run, SessionHost, fixture, has, run_at};
@@ -15,8 +15,7 @@ fn every_intent_has_a_key_or_a_palette_entry() {
     let row = || RowRef("row".to_owned());
     let all = [
         TranscriptIntent::ToggleRow(row()),
-        TranscriptIntent::Approve(row()),
-        TranscriptIntent::Deny(row()),
+        TranscriptIntent::FocusHeld(row()),
         TranscriptIntent::Retry(row()),
         TranscriptIntent::JumpToEnd,
         TranscriptIntent::LoadEarlier,
@@ -36,57 +35,26 @@ fn every_intent_has_a_key_or_a_palette_entry() {
 }
 
 #[test]
-fn an_answer_is_drawn_in_flight_and_rolls_back_on_refusal() {
+fn the_waiting_line_asks_for_the_request_and_changes_nothing_here() {
     let (_, state) = fixture::approval();
-    let call = state.approvals[0].call.clone();
-    // Why: at Regular and Wide the request is answered in the dock; the
-    // transcript keeps the card at Compact.
+    let before: TranscriptState = state.clone();
     let mut host = SessionHost::sized(BRAND, false, PHONE);
     host.transcript = state;
     let mut rt = run_at(host, PHONE);
-    Run::tap(&mut rt, &format!("approve-{call}"));
+    Run::tap(&mut rt, "held-marker-call_4");
     rt.frame(1.0 / 60.0);
-    let c = call.clone();
     rt.update(move |h, _| {
-        assert_eq!(h.t_intents, [TranscriptIntent::Approve(RowRef(c.clone()))]);
         assert_eq!(
-            h.transcript.approval(&c).map(|a| a.phase.clone()),
-            Some(ApprovalPhase::Approving)
+            h.t_intents,
+            [TranscriptIntent::FocusHeld(RowRef("call_4".to_owned()))]
         );
-    });
-    rt.frame(1.0 / 60.0);
-    assert!(
-        rt.elements()
-            .iter()
-            .any(|e| e.text.as_deref() == Some("Approving")),
-        "the answer is drawn in flight"
-    );
-    Run::tap(&mut rt, &format!("deny-{call}"));
-    rt.frame(1.0 / 60.0);
-    rt.update(|h, _| assert_eq!(h.t_intents.len(), 1, "a second answer waits for the first"));
-    let c = call.clone();
-    rt.update(move |h, tx| {
-        tx.animated();
-        h.transcript
-            .refuse(&c, "The instance could not record the answer");
-    });
-    rt.frame(1.0 / 60.0);
-    assert!(
-        has(&rt, "approval-refused"),
-        "the refusal is shown on the card"
-    );
-    for _ in 0..60 {
-        rt.frame(1.0 / 60.0);
-    }
-    Run::tap(&mut rt, &format!("approve-{call}"));
-    rt.frame(1.0 / 60.0);
-    rt.update(|h, _| {
         assert_eq!(
-            h.t_intents.len(),
-            2,
-            "after a refusal the person can answer again"
-        )
+            h.transcript.held, before.held,
+            "the transcript owns no request"
+        );
+        assert!(h.transcript.records.is_empty());
     });
+    assert!(has(&rt, "held-marker-call_4"), "the call still waits");
 }
 
 #[test]

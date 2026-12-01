@@ -1,30 +1,30 @@
-//! The app menu at the tab strip's leading edge: a new session, Home, every
-//! destination listed (one with something waiting carries its count and the
-//! waiting dot; one the instance refuses is disabled with its reason under
-//! its name), and the project switcher where the host wires one, each with
-//! its keys beside its name. Under them: Search sessions, Reopen closed tab
-//! while a closed tab waits, the menu bar's menus as cascading submenus
-//! where its titles are not drawn, then About and Quit.
+//! The app menu in the sidebar's head: Search sessions, Reopen closed tab
+//! while a closed session waits, the menu bar's menus as cascading
+//! submenus where the title bar does not carry their titles, then About
+//! and Quit, each with its keys beside its name.
 
 use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::menu::{Menu, MenuItem};
 use systemprompt_ui_components::shortcut::{self, Platform};
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, Icon, el};
+use systemprompt_ui_components::theme::rune::{El, Icon};
 use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
 
+use super::account_menu::MenuAccess;
 use super::app_menu_tree::cascade;
-use super::menubar_view::menu_bar;
-use super::tabs::{MenuAccess, TabStrip};
+use super::menubar_view::WindowMenuBar;
 use super::titlebar::{control_size, sized};
-use super::{Destination, Dispatch, FrameIntent, SizeClass, commands, nav_strings as nav, strings};
+use super::{Dispatch, FrameIntent, SizeClass, commands, nav_strings as nav};
 
-/// What the app menu lists beyond what the strip says: whether a closed
-/// tab waits to be reopened. The default lists none.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct AppMenuExtras {
+/// The app menu as the host wires it: whether it is `open` and the lens
+/// to that state, whether a closed session waits to be reopened, and the
+/// menu bar where the host draws one in the window.
+pub struct AppMenu<S> {
+    pub open: bool,
+    pub access: MenuAccess<S>,
     pub reopen_closed: bool,
+    pub bar: Option<WindowMenuBar<S>>,
 }
 
 fn keys(intent: &FrameIntent) -> Option<String> {
@@ -52,136 +52,51 @@ fn item<S: 'static>(
     }
 }
 
-// Why: the destination's row as the sidebar's foot draws it (N11): its
-// count in its name and the accent dot while something waits, and a refused
-// one present but disabled, saying why.
-fn destination<S: 'static>(
+// Why: the commands the sidebar draws no row for behind one icon; the
+// menu bar's menus cascade from here wherever their titles are not drawn.
+pub(super) fn app_menu<S: 'static>(
     t: &Tokens,
-    d: &Destination,
-    access: MenuAccess<S>,
-    send: Dispatch<S>,
-) -> MenuItem {
-    let key = format!("menu-destination-{}", d.id);
-    let off = d.unavailable.as_deref();
-    let waiting = d.count.filter(|n| *n > 0 && off.is_none());
-    let name = waiting.map_or_else(|| d.label.clone(), |n| strings::count(&d.label, n));
-    let intent = FrameIntent::OpenDestination(d.id.clone());
-    let row = match off {
-        Some(why) => MenuItem::new(key, name)
-            .icon(d.icon)
-            .description(why)
-            .disabled(true),
-        None => item((&key, &name, d.icon), intent, access, send),
-    };
-    let row = match commands::destination_key(&d.id) {
-        Some(spec) => row.shortcut(shortcut::format(spec, Platform::current())),
-        None => row,
-    };
-    if waiting.is_none() {
-        return row;
-    }
-    let s = &t.layout.space;
-    row.lead(
-        el().key("waiting")
-            .size(s.xs, s.xs)
-            .radius(t.layout.radius_full)
-            .fill(t.kit.c.icon_accent)
-            .a11y_hidden(),
-    )
-}
-
-// Why: the app menu, and at Wide the menu bar's titles right after it.
-pub(super) fn menus<S: 'static>(
-    t: &Tokens,
-    strip: &TabStrip<'_, S>,
-    size: SizeClass,
-    send: Dispatch<S>,
-    layer: &mut Vec<El>,
-) -> Vec<El> {
-    let mut lead = vec![app_menu(t, strip, size, send, layer)];
-    if let Some(bar) = strip.menu_bar.as_ref().filter(|b| b.titles) {
-        lead.push(menu_bar(t, bar, size, send, layer));
-    }
-    lead
-}
-
-// Why: the app's commands behind one icon: a new session, Home, every
-// destination listed, and the project switcher where the host wires one;
-// where the menu bar's titles are not drawn, its menus cascade from here.
-fn app_menu<S: 'static>(
-    t: &Tokens,
-    strip: &TabStrip<'_, S>,
+    menu: &AppMenu<S>,
     size: SizeClass,
     send: Dispatch<S>,
     layer: &mut Vec<El>,
 ) -> El {
-    let extras = strip.app_menu;
-    let access = strip.menu;
-    let trigger = IconButtonProps::new("app-menu", &glyphs::MENU, strings::APP_MENU)
+    let access = menu.access;
+    let trigger = IconButtonProps::new("app-menu", &glyphs::MENU, nav::APP_MENU)
         .kind(IconButtonKind::Ghost)
         .size(control_size(size))
         .view(t, move |state: &mut S| {
             let open = access(state);
             *open = !*open;
         });
-    let mut menu = Menu::new("app-menu-list", strings::APP_MENU, sized(trigger, t, size))
-        .open(strip.menu_open)
+    let mut list = Menu::new("app-menu-list", nav::APP_MENU, sized(trigger, t, size))
+        .open(menu.open)
         .on_close(move |state: &mut S| *access(state) = false)
         .item(item(
-            ("menu-new-session", strings::NEW_SESSION, &kit_glyphs::PLUS),
-            FrameIntent::NewSession,
-            access,
-            send,
-        ))
-        .item(item(
-            ("menu-home", strings::HOME, &glyphs::GRID),
-            FrameIntent::OpenHome,
-            access,
-            send,
-        ));
-    if !strip.destinations.is_empty() {
-        menu = menu.separator("menu-destinations");
-    }
-    for d in strip.destinations {
-        menu = menu.item(destination(t, d, access, send));
-    }
-    if strip.status.switcher.is_some() {
-        menu = menu.separator("menu-project").item(item(
             (
-                "menu-switch-project",
-                strings::SWITCH_PROJECT,
-                &kit_glyphs::FOLDER,
+                "app-menu-search-sessions",
+                nav::CMD_SEARCH_SESSIONS,
+                &kit_glyphs::SEARCH,
             ),
-            FrameIntent::OpenProjectSwitcher,
+            FrameIntent::SearchSessions,
             access,
             send,
         ));
-    }
-    menu = menu.separator("app-menu-sessions").item(item(
-        (
-            "app-menu-search-sessions",
-            nav::CMD_SEARCH_SESSIONS,
-            &kit_glyphs::SEARCH,
-        ),
-        FrameIntent::SearchSessions,
-        access,
-        send,
-    ));
-    if extras.reopen_closed {
-        menu = menu.item(item(
+    if menu.reopen_closed {
+        list = list.item(item(
             ("app-menu-reopen-tab", nav::CMD_REOPEN_TAB, &glyphs::REFRESH),
             FrameIntent::ReopenClosedTab,
             access,
             send,
         ));
     }
-    if let Some(bar) = strip.menu_bar.as_ref().filter(|b| !b.titles) {
-        menu = menu.separator("app-menu-bar");
-        for cascade in cascade(bar, access, send) {
-            menu = menu.item(cascade);
+    if let Some(bar) = menu.bar.as_ref().filter(|b| !b.titles) {
+        list = list.separator("app-menu-bar");
+        for entry in cascade(bar, access, send) {
+            list = list.item(entry);
         }
     }
-    menu.separator("app-menu-app")
+    list.separator("app-menu-app")
         .item(item(
             ("app-menu-about", nav::CMD_ABOUT, &glyphs::MONITOR),
             FrameIntent::About,

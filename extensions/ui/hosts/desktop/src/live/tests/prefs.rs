@@ -1,5 +1,6 @@
 //! What the window saves when it quits and reads when it opens: the frame,
-//! the sidebar, the open session, the project and the model, the minimum
+//! the sidebar and the working pane, the open session, the project and the
+//! model, the minimum
 //! size a saved frame opens at, and a missing or corrupt file read as a
 //! first launch, and the layout read back whole or, from an older file,
 //! at its defaults.
@@ -8,13 +9,15 @@ use std::path::{Path, PathBuf};
 
 use systemprompt_device::view::AccountStatus;
 use systemprompt_harness::client::screen::window_restore::{MIN_HEIGHT, MIN_WIDTH, Rect};
-use systemprompt_ui_views::frame::{FrameIntent, LayoutPrefs, TabLayout, TimelineWidth};
+use systemprompt_ui_views::frame::work::WorkIntent;
+use systemprompt_ui_views::frame::{FrameIntent, LayoutPrefs, TimelineWidth};
 use systemprompt_ui_views::pickers::PickerIntent;
 use systemprompt_ui_views::transcript::RowRef;
 
-use super::super::layout::{SavedLayout, SavedTabs, SavedWidth};
+use super::super::layout::{SavedLayout, SavedWidth};
 use super::super::paths::LivePaths;
 use super::super::prefs::{FIRST_SIZE, first_window};
+use super::super::work::WorkRestore;
 use super::super::{Event, LiveApp, Prefs, Start, intents};
 use super::{account, session, signed_in};
 
@@ -80,24 +83,24 @@ fn a_file_with_part_of_the_layout_keeps_the_rest_at_its_default() {
     let path = scratch("partial-layout").join("desktop-window.json");
     std::fs::write(
         &path,
-        br#"{"window":null,"project":null,"model":null,"layout":{"tabs":"side"}}"#,
+        br#"{"window":null,"project":null,"model":null,"layout":{"tabs":"side","wrap_code":false}}"#,
     )
     .unwrap_or_else(|e| panic!("{e}"));
+    // Why: a file from before the sidebar still names a tab layout, which is
+    // passed over; the rest of the layout reads as written or as its default.
     let layout = LayoutPrefs::from(Prefs::load(&path).layout);
-    assert_eq!(layout.tabs, TabLayout::SideTabs);
+    assert!(!layout.wrap_code);
     assert_eq!(layout.timeline, TimelineWidth::Comfortable);
-    assert!(layout.collapse_long_messages && layout.wrap_code && layout.show_agent);
+    assert!(layout.collapse_long_messages && layout.show_agent);
 }
 
 #[test]
 fn the_saved_layout_converts_both_ways_whole() {
     let chosen = LayoutPrefs {
-        tabs: TabLayout::SideTabs,
         timeline: TimelineWidth::Wide,
         collapse_long_messages: false,
         wrap_code: true,
         show_agent: false,
-        side_open: true,
     };
     assert_eq!(LayoutPrefs::from(SavedLayout::from(chosen)), chosen);
 }
@@ -117,9 +120,13 @@ fn what_is_saved_reads_back_whole_and_leaves_no_temporary_file() {
         recent_projects: Vec::new(),
         tabs: vec![session(1).as_str().to_owned()],
         scheme: super::super::prefs::SavedScheme::Dark,
-        inspector: true,
+        work: Some(WorkRestore {
+            pane_open: true,
+            pane_width: 520.0,
+            ..WorkRestore::default()
+        }),
+        inspector: false,
         layout: SavedLayout {
-            tabs: SavedTabs::Side,
             timeline: SavedWidth::Focused,
             collapse_long_messages: false,
             wrap_code: false,
@@ -173,7 +180,7 @@ fn a_saved_frame_below_the_minimum_opens_at_the_minimum() {
 #[test]
 fn a_relaunch_takes_back_the_sidebar_the_project_and_the_models() {
     let mut app = signed_in();
-    intents::frame(&mut app, FrameIntent::ToggleSidebar);
+    intents::frame(&mut app, FrameIntent::Work(WorkIntent::ToggleSidebar));
     intents::picker(
         &mut app,
         PickerIntent::Choose(RowRef("claude-haiku".to_owned())),
@@ -187,6 +194,7 @@ fn a_relaunch_takes_back_the_sidebar_the_project_and_the_models() {
     assert!(prefs.window.as_ref().is_some_and(|w| w.route.is_none()));
     let again = relaunch(prefs);
     assert!(!again.sidebar_open());
+    assert!(!again.work.sidebar.open);
     assert_eq!(again.model.as_deref(), Some("claude-sonnet"));
     assert_eq!(
         again.recent_models,

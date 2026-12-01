@@ -1,13 +1,14 @@
 //! The transcript as rows: core's messages and parts flattened, in order, into
 //! keyed rows, by a pure function the host reruns when the model changes.
 
+use std::collections::BTreeSet;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 
 use systemprompt_screens::store::{MessageWithParts, PartBody};
 use systemprompt_screens::transcript::{exit_code, metadata_text, output, summarize, todos};
 
-use super::approval_model::PendingApproval;
+use super::approval_model::ApprovalRecord;
 use super::{clock, strings};
 
 const DAY_MS: i64 = 86_400_000;
@@ -16,11 +17,16 @@ mod kinds;
 
 pub use kinds::{Row, RowKind, ToolRow};
 
-/// What the rows are built from.
+/// What the rows are built from. `records` are the settled approvals, each
+/// drawn after its call; `held` the calls whose request the docks hold
+/// (the host passes the set it writes to `TranscriptState::held`), each
+/// drawn as a waiting line on its call, or on a row of its own when the
+/// call has no row yet.
 #[derive(Debug, Clone, Copy)]
 pub struct Source<'a> {
     pub messages: &'a [MessageWithParts],
-    pub approvals: &'a [PendingApproval],
+    pub records: &'a [ApprovalRecord],
+    pub held: &'a BTreeSet<String>,
     pub now_ms: i64,
     pub earlier: usize,
 }
@@ -39,6 +45,11 @@ impl TranscriptRows {
         let mut hasher = DefaultHasher::new();
         for row in &rows {
             row.key.hash(&mut hasher);
+        }
+        // Why: a waiting line on a call's row changes that row's height, so
+        // the version moves with the held set as well as with the keys.
+        for call in source.held {
+            call.hash(&mut hasher);
         }
         Self {
             version: hasher.finish(),
@@ -106,7 +117,7 @@ pub fn rows_from(source: Source<'_>) -> Vec<Row> {
             None => rows.push(user(entry, &id, source.now_ms)),
             Some(reply) => {
                 let live = reply.completed_at.is_none() && reply.error.is_none();
-                assistant(&mut rows, entry, live, source.approvals);
+                assistant(&mut rows, entry, live, source.records);
                 if let Some(error) = &reply.error {
                     rows.push(Row {
                         key: format!("{id}-error"),
@@ -128,9 +139,17 @@ pub fn rows_from(source: Source<'_>) -> Vec<Row> {
             },
         }
     }
-    for approval in source.approvals {
-        if !rows.iter().any(|row| is_approval(row, &approval.call)) {
-            rows.push(approval_row(&approval.call));
+    for record in source.records {
+        if !rows.iter().any(|row| is_approval(row, &record.call)) {
+            rows.push(approval_row(&record.call));
+        }
+    }
+    for call in source.held {
+        if !rows.iter().any(|row| is_call(row, call)) {
+            rows.push(Row {
+                key: format!("held-{call}"),
+                kind: RowKind::Held { call: call.clone() },
+            });
         }
     }
     rows
@@ -138,6 +157,10 @@ pub fn rows_from(source: Source<'_>) -> Vec<Row> {
 
 fn is_approval(row: &Row, call: &str) -> bool {
     matches!(&row.kind, RowKind::Approval { call: c } if c == call)
+}
+
+fn is_call(row: &Row, call: &str) -> bool {
+    matches!(&row.kind, RowKind::Tool(tool) if tool.call == call)
 }
 
 fn approval_row(call: &str) -> Row {
@@ -184,7 +207,7 @@ fn assistant(
     rows: &mut Vec<Row>,
     entry: &MessageWithParts,
     live: bool,
-    approvals: &[PendingApproval],
+    records: &[ApprovalRecord],
 ) {
     let last = entry.parts.iter().rposition(|part| {
         matches!(
@@ -230,7 +253,7 @@ fn assistant(
                         call: call.clone(),
                     })),
                 });
-                if approvals.iter().any(|a| a.call == call) {
+                if records.iter().any(|r| r.call == call) {
                     rows.push(approval_row(&call));
                 }
                 continue;

@@ -146,11 +146,6 @@
       "role": "main"
     },
     {
-      "key": "greeting",
-      "role": "heading",
-      "label": "What should we work on?"
-    },
-    {
       "key": "scroll",
       "role": "scroll-view"
     },

@@ -1,39 +1,37 @@
-//! The sidebar, the one navigation surface on every size: New session (a
-//! compact row), the search field with its filter, the project's sessions
-//! grouped by day under sticky labels, and at its foot the labelled
-//! destinations and the account row. It sits on the panel surface with a
-//! hairline at its trailing edge, under the title bar's brand slot, which
-//! carries the brand mark and the toggle. At Regular and Wide it opens and
-//! closes by its width on the disclosure token, its contents held at their
-//! open width and clipped; closed, they leave the tree. At Compact it is the
-//! drawer's content, headed by the brand and the drawer's close, and the
-//! frame places it.
+//! The sidebar, the one navigation surface on every size: the brand, New
+//! session and Home (compact rows), the open sessions, the search field with
+//! its filter, the project's sessions grouped by day under sticky labels, and
+//! at its foot the labelled destinations and the account row. It sits on the
+//! panel surface and fills the width it is given: at Regular and Wide the
+//! frame's leading column, whose divider resizes it and whose toggle is the
+//! title bar's; at Compact the drawer, headed by the brand and the drawer's
+//! close.
 
 mod empty;
 mod extras;
 mod foot;
+mod head;
 mod new;
+mod open;
 mod row;
 mod search;
 mod section;
 
 pub use extras::{ListExtras, MoreRows};
 pub use foot::{Destination, admission_reason, availability_reason};
+pub use open::{OpenMenu, OpenSession};
 
 pub(crate) use empty::{empty as empty_line, failed as failed_line};
 pub(crate) use foot::destination as destination_row;
 
 use systemprompt_screens::sidebar::{DayBucket, SidebarModel, SidebarRow};
-use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
-use systemprompt_ui_components::surface::brand_mark;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, ScrollSpec, col, row, text};
-use systemprompt_ui_components::theme::rune_kit::{ScrollBar, ScrollBarStyle, shell};
-use systemprompt_ui_components::typography::TextRole;
+use systemprompt_ui_components::theme::rune::{El, ScrollSpec, col};
+use systemprompt_ui_components::theme::rune_kit::{ScrollBar, ScrollBarStyle};
 
 use super::account_menu::{AccountMenu, account_with_menu};
 use super::status::account;
-use super::{Dispatch, FrameIntent, SizeClass, TitleBarStatus, hit_target, strings, tip};
+use super::{Dispatch, SizeClass, TitleBarStatus, strings};
 
 /// What the sidebar shows beside the session list: the destinations at its
 /// foot, the caller's search field and its filter, the account row's
@@ -52,6 +50,8 @@ pub struct SidebarParts<'a> {
 
 pub(super) use row::leaf_inset;
 
+// Why: the theme's sidebar width: the docked column's default and the
+// compact drawer's width before the window is measured.
 pub(super) const fn open_width(t: &Tokens) -> f32 {
     t.layout.sidebar_width
 }
@@ -100,41 +100,18 @@ fn drawn<S: 'static>(
     send: Dispatch<S>,
     layer: Option<&mut Vec<El>>,
 ) -> El {
-    let open = parts.open;
-    let none = t.layout.space.none;
-    let width = open_width(t);
-    let slot = col()
+    // Why: the width is the column's or the drawer's; the column's divider
+    // draws the rule at its trailing edge, and a closed column draws nothing.
+    col()
         .key("sidebar")
         .role("navigation")
         .label(strings::SIDEBAR)
-        .expanded(open)
+        .expanded(parts.open)
+        .w_full()
         .h_full()
         .fill(t.kit.c.layer_01)
-        .motion(t.motion.panel)
-        .clip_soft(none);
-    if size.is_compact() {
-        return slot
-            .w_full()
-            .children(content(t, model, parts, more, size, send, layer));
-    }
-    // Why: the hairline at the trailing edge separates the panel from the
-    // main surface where the panel and the ground are close in tone.
-    let slot = slot.border_sides([none, t.layout.hairline, none, none], t.kit.c.border_muted);
-    if !open {
-        return slot.w(none).a11y_hidden();
-    }
-    // Why: pinned to the leading edge at the open width, the contents are
-    // cut by the closing slot rather than squeezed by it.
-    let body =
-        col()
-            .key("sidebar-body")
-            .w(width)
-            .h_full()
-            .pin(Some(none), Some(none), None, Some(none));
-    slot.w(width)
-        .child(systemprompt_ui_components::motion::still(
-            body.children(content(t, model, parts, more, size, send, layer)),
-        ))
+        .clip_soft(t.layout.space.none)
+        .children(content(t, model, parts, more, size, send, layer))
 }
 
 fn content<S: 'static>(
@@ -144,8 +121,22 @@ fn content<S: 'static>(
     more: &ListExtras<S>,
     size: SizeClass,
     send: Dispatch<S>,
-    layer: Option<&mut Vec<El>>,
+    mut layer: Option<&mut Vec<El>>,
 ) -> Vec<El> {
+    let top = head::top(
+        t,
+        size,
+        more.app_menu.as_ref().zip(layer.as_deref_mut()),
+        send,
+    );
+    let open = open::open_sessions(
+        t,
+        &more.open,
+        more.open_menu.as_ref(),
+        size,
+        send,
+        layer.as_deref_mut(),
+    );
     let account = parts.signed_in.then(|| match (&more.account_menu, layer) {
         (Some(menu), Some(layer)) => {
             let menu = AccountMenu {
@@ -156,10 +147,6 @@ fn content<S: 'static>(
         },
         _ => account(t, size, &parts.status, send),
     });
-    // Why: on a desktop window the brand and the toggle are the title bar's
-    // (one row across the window); the compact drawer has no bar over it,
-    // so it heads itself with the brand and its close.
-    let head = size.is_compact().then(|| top(t, size, send));
     let slot = col()
         .key("session-slot")
         .w_full()
@@ -170,59 +157,22 @@ fn content<S: 'static>(
             Some(cause) => empty::failed(t, cause, size, send),
             None => list(t, model, more, size, send),
         });
-    head.into_iter()
-        .chain([
-            new::new_session(t, size, send),
-            search::search(t, parts.search, parts.filter),
-            // Why: the list's slot takes the free height whatever it holds,
-            // so the destinations and the account row stay at the foot and
-            // nothing moves when sessions arrive.
-            slot,
-            foot::foot(t, parts.destinations, account, size, send),
-        ])
-        .collect()
-}
-
-// Why: the compact drawer's head row: the brand mark at the leaf inset
-// with the product name beside it, and the drawer's close at the trailing
-// edge. It has its own key, since the bar under the drawer keeps its toggle.
-fn top<S: 'static>(t: &Tokens, size: SizeClass, send: Dispatch<S>) -> El {
-    let k = &t.kit;
-    let s = &t.layout.space;
-    let hit = hit_target(t, size);
-    let key = "close-drawer";
-    let label = strings::CLOSE_SIDEBAR;
-    let toggle = IconButtonProps::new(key, &shell::SIDEBAR, label)
-        .kind(IconButtonKind::Ghost)
-        .view(t, move |state: &mut S| {
-            send(state, FrameIntent::ToggleSidebar)
-        })
-        .min_w(hit)
-        .min_h(hit)
-        .expanded(true)
-        .focus_ring(s.xxs, -s.xxs, k.c.border_focus);
-    let toggle = tip(toggle, label, &FrameIntent::ToggleSidebar);
-    row()
-        .key("sidebar-top")
-        .w_full()
-        .min_h(hit)
-        .pl(leaf_inset(t))
-        .pr(s.xs)
-        .gap(s.xs)
-        .center_y()
-        .child(brand_mark(t, "brand-mark", t.icons.md))
-        .child(
-            text(strings::PRODUCT)
-                .key("product-name")
-                .font(TextRole::Wordmark.style(t, size))
-                .color(k.c.text_base)
-                .grow(1.0)
-                .shrink()
-                .min_w(s.none)
-                .truncate()
-                .a11y_hidden(),
-        )
-        .child(toggle)
+    [
+        top,
+        new::new_session(t, size, send),
+        head::home(t, more.home, size, send),
+    ]
+    .into_iter()
+    .chain(open)
+    .chain([
+        search::search(t, parts.search, parts.filter),
+        // Why: the list's slot takes the free height whatever it holds, so
+        // the destinations and the account row stay at the foot and nothing
+        // moves when sessions arrive.
+        slot,
+        foot::foot(t, parts.destinations, account, size, send),
+    ])
+    .collect()
 }
 
 fn list<S: 'static>(

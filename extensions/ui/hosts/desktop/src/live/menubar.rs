@@ -1,15 +1,15 @@
 //! The menu bar from the one model in `frame`: the macOS bar's native
-//! items, the in-app titles on Windows and Linux after the app menu at
-//! Wide (cascading from the app menu when narrower), the keys that move between
-//! its menus, and a choice run as its item's intent through the same handler
-//! every control uses.
+//! items, the in-app titles on Windows and Linux in the title bar at Wide
+//! (cascading from the sidebar's app menu when narrower), the keys that move
+//! between its menus, and a choice run as its item's intent through the same
+//! handler every control uses.
 
 use systemprompt_ui_views::components::glyphs;
 use systemprompt_ui_views::components::shortcut::Platform;
 use systemprompt_ui_views::components::theme::rune::{Key, KeyEvent, MenuItem, Shortcut, Tx};
 use systemprompt_ui_views::frame::{
     self, Destination, FrameOffers, MenuBarEntry, MenuBarModel, MenuBarState, MenuId, Panels,
-    SizeClass, StripMenuBar, TabLayout, destination_keys, menu_bar_model,
+    SizeClass, WindowMenuBar, destination_keys, menu_bar_model,
 };
 
 use super::{LiveApp, intents};
@@ -28,10 +28,9 @@ fn state<'a>(app: &'a LiveApp, destinations: &'a [Destination]) -> MenuBarState<
             reopen: app.can_reopen_tab(),
         },
         panels: Panels {
-            sidebar: app.sidebar_open(),
-            inspector: app.inspector,
+            sidebar: app.work.sidebar.open,
+            pane: app.work.side.open,
         },
-        tab_layout: app.layout().tabs,
         signed_in: !app.needs_sign_in(),
         open_tab: app.current(),
         destinations,
@@ -124,7 +123,6 @@ pub fn native_items() -> Vec<MenuItem<LiveApp>> {
             reopen: true,
         },
         panels: Panels::default(),
-        tab_layout: TabLayout::default(),
         signed_in: true,
         open_tab: None,
         destinations: &listed,
@@ -136,25 +134,26 @@ pub fn native_items() -> Vec<MenuItem<LiveApp>> {
         .collect()
 }
 
-// Why: a Mac has the system's bar; elsewhere the titles share the tab
-// strip's row only at Wide, where the tabs keep their room. At Regular
-// the app menu at the strip's leading edge holds the commands instead.
+// Why: a Mac has the system's bar; elsewhere the titles share the title
+// bar's row only at Wide, where the session header keeps its room. At
+// Regular the app menu in the sidebar's head holds the commands instead.
 fn drawn(size: SizeClass) -> bool {
     Platform::current() != Platform::Mac && matches!(size, SizeClass::Wide)
 }
 
-/// The menu bar as the strip carries it, off a Mac (which has the
-/// system's): its titles after the app menu at Wide, its menus cascading
-/// from the app menu otherwise.
+/// The menu bar as the window carries it, off a Mac (which has the
+/// system's): its titles in the title bar at Wide, its menus cascading
+/// from the sidebar's app menu otherwise.
 #[must_use]
-pub fn strip<'a>(
-    app: &'a LiveApp,
-    model: &'a MenuBarModel,
+pub fn window_bar(
+    app: &LiveApp,
+    destinations: &[Destination],
+    offers: FrameOffers,
     size: SizeClass,
-) -> Option<StripMenuBar<'a, LiveApp>> {
-    (Platform::current() != Platform::Mac).then(|| StripMenuBar {
-        model,
-        open: app.menubar.as_deref(),
+) -> Option<WindowMenuBar<LiveApp>> {
+    (Platform::current() != Platform::Mac).then(|| WindowMenuBar {
+        model: model(app, destinations, offers, Platform::Other),
+        open: app.menubar.clone(),
         access: slot,
         titles: drawn(size),
     })

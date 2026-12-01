@@ -41,30 +41,9 @@ impl LiveApp {
         }
     }
 
-    // Why: Escape on a destination's page goes back where the person came
-    // from: the open session, else Home. False when no destination shows or
-    // the page has a fact, a preview or a notice open, which Escape closes
-    // first, so the key goes on to whatever else takes it.
-    pub(super) fn leave_destination(&mut self) -> bool {
-        let holds_detail = self.brain.detail.is_some()
-            || self.drive.open.is_some()
-            || self.notices.opening.is_some();
-        if holds_detail || !matches!(self.page, Page::Destination(_)) {
-            return false;
-        }
-        self.page = if self.open.is_some() {
-            Page::Session
-        } else {
-            Page::Home
-        };
-        true
-    }
-
     pub(super) fn reset_talk(&mut self) {
         self.transcript = fresh_transcript();
         self.dock = DockState::default();
-        self.docked.clear();
-        self.answering.clear();
         let draft = std::mem::take(&mut self.composer.draft);
         self.composer = ComposerState {
             draft,

@@ -56,7 +56,8 @@ pub fn refold(shell: &mut PhoneShell) {
     let load = stream_load(&runs.opening, read, now);
     let rows = TranscriptRows::build(Source {
         messages: &messages,
-        approvals: &[],
+        records: &[],
+        held: &std::collections::BTreeSet::new(),
         now_ms: ms(now),
         earlier: 0,
     });

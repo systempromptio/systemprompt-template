@@ -42,7 +42,13 @@ pub enum RowKind {
         streaming: bool,
     },
     Tool(Box<ToolRow>),
+    // Why: a settled approval's record, after its call.
     Approval {
+        call: String,
+    },
+    // Why: a call the docks hold that has no tool row yet; its waiting
+    // line stands alone until the call's row arrives.
+    Held {
         call: String,
     },
     Compacted,

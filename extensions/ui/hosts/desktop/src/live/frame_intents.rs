@@ -1,23 +1,23 @@
-//! The live app's side of the frame's intents: the tabs, the sessions, the
-//! destinations, back and forward, and the app's own commands, each
-//! answered on the state at once and carried out as an effect where the
-//! window or the services must act.
+//! The live app's side of the frame's intents: the sides and the working
+//! pane, the open sessions, the destinations, back and forward, and the app's
+//! own commands, each answered on the state at once and carried out as an
+//! effect where the window or the services must act.
 
 use systemprompt_harness::client::screen::governance::Fix;
 use systemprompt_ui_views::components::palette::open as open_palette;
 use systemprompt_ui_views::frame::FrameIntent;
+use systemprompt_ui_views::frame::work::{WorkIntent, WorkSubject};
 use systemprompt_ui_views::settings::SettingsSection;
 use systemprompt_ui_views::signin::SignInStage;
 
-use super::destinations::{brain, drive, governance, notifications};
 use super::intents::pressed;
 use super::settings::SETTINGS_ID;
-use super::{Effect, Gate, LiveApp, Page};
+use super::{Effect, Gate, LiveApp, Page, work};
 
 pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
     pressed("frame", &intent);
     match intent {
-        FrameIntent::ToggleSidebar => app.set_sidebar(!app.sidebar_open()),
+        FrameIntent::Work(intent) => work::work(app, intent),
         FrameIntent::NewSession => {
             app.stash_draft();
             app.open = None;
@@ -32,8 +32,17 @@ pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
         FrameIntent::SessionAction(id, action) => app.session_action(id, action.into()),
         FrameIntent::ConfirmDelete => app.confirm_delete(),
         FrameIntent::CancelDelete => app.cancel_delete(),
-        FrameIntent::OpenChange(path) => app.open_change(&path),
-        FrameIntent::CloseChange => app.close_change(),
+        // Why: a diff opens in the working pane, never in the centre, and
+        // its Back goes back through the pane.
+        FrameIntent::OpenChange(path) => {
+            if let Some(session) = app.current().cloned() {
+                work::work(app, WorkIntent::Open(WorkSubject::Change { session, path }));
+            }
+        },
+        FrameIntent::CloseChange => {
+            app.close_change();
+            work::leave_detail(app, |s| matches!(s, WorkSubject::Change { .. }));
+        },
         FrameIntent::ExpandFold(fold) => app.expand_fold(fold),
         FrameIntent::ConfirmRevert => app.confirm_revert(),
         FrameIntent::CancelRevert => app.cancel_revert(),
@@ -69,21 +78,17 @@ pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
         // Switch instance and Sign out (NF-27).
         FrameIntent::OpenInstance => app.open_settings(Some(SettingsSection::Account)),
         FrameIntent::OpenDestination(id) if id == SETTINGS_ID => app.open_settings(None),
-        FrameIntent::OpenDestination(id) if id == notifications::ID => notifications::open(app),
-        FrameIntent::OpenDestination(id) if id == brain::ID => brain::open(app),
-        FrameIntent::OpenDestination(id) if id == governance::ID => governance::open(app),
-        FrameIntent::OpenDestination(id) if id == drive::ID => drive::open(app),
+        FrameIntent::OpenDestination(id) => {
+            if let Some(view) = work::view_of(&id) {
+                work::open_destination(app, view);
+            }
+        },
         FrameIntent::RetrySessions => app.list_sessions(),
         FrameIntent::FixSync(Fix::ReviewKey) => app.review_key(),
         // Why: the folders opened lately, with Choose folder for another.
         FrameIntent::OpenProjectSwitcher => app.open_project_switcher(),
         FrameIntent::OpenPalette => open_palette(&mut app.palette),
         FrameIntent::SignOut => app.sign_out(),
-        FrameIntent::ToggleInspector => app.toggle_inspector(),
-        // Why: the other destinations listed are ones the instance does not
-        // admit, which take no press, so their chords are ignored as the
-        // views ask.
-        FrameIntent::OpenDestination(_) => {},
         FrameIntent::GoBack => app.go_back(),
         FrameIntent::GoForward => app.go_forward(),
         FrameIntent::PrevSession => app.step_session(false, false),
@@ -96,7 +101,6 @@ pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
         FrameIntent::About => app.about(),
         FrameIntent::ExportLogs => app.reveal_log_folder(),
         FrameIntent::Quit => app.push(Effect::Quit),
-        FrameIntent::SetTabLayout(layout) => app.set_tab_layout(layout),
         FrameIntent::ZoomIn => app.zoom_in(),
         FrameIntent::ZoomOut => app.zoom_out(),
         FrameIntent::ZoomReset => app.zoom_reset(),

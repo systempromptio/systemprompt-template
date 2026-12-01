@@ -1,9 +1,9 @@
 //! What the live window saves when it quits and reads when it opens: core's
 //! window restore (size, maximised, the sidebar, the open session as its
 //! route), the project the sessions belong to and those opened lately, the
-//! model last chosen, the open tabs, the colour scheme chosen in Settings,
-//! whether the details panel is open, the layout (`layout`) and the look
-//! (`look`).
+//! model last chosen, the open sessions, the colour scheme chosen in Settings,
+//! the two sides of the conversation (open, and how wide), the layout
+//! (`layout`) and the look (`look`).
 //! A file that is missing or unreadable opens as a first launch.
 
 use std::io;
@@ -18,6 +18,7 @@ use systemprompt_ui_views::settings::ThemeChoice;
 use super::LiveApp;
 use super::layout::SavedLayout;
 use super::look::SavedLook;
+use super::work::WorkRestore;
 
 pub const FIRST_SIZE: (f32, f32) = (1280.0, 800.0);
 const SIDEBAR_WIDTH: f32 = 280.0;
@@ -36,6 +37,10 @@ pub struct Prefs {
     #[serde(default)]
     pub scheme: SavedScheme,
     #[serde(default)]
+    pub work: Option<WorkRestore>,
+    // Why: a window file from before the working pane saved its details
+    // panel here; it is read to open the pane and never written again.
+    #[serde(default, skip_serializing)]
     pub inspector: bool,
     #[serde(default)]
     pub layout: SavedLayout,
@@ -141,7 +146,8 @@ impl LiveApp {
             recent_projects: self.recent_projects.clone(),
             tabs: self.tabs.iter().map(|id| id.as_str().to_owned()).collect(),
             scheme: self.settings.theme.into(),
-            inspector: self.inspector,
+            work: Some(self.work.save()),
+            inspector: false,
             layout: self.settings.layout.into(),
             look: self.settings.look.into(),
         }

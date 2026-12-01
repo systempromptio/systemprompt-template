@@ -4,8 +4,8 @@
 //! (core's `session_governance` reduces both). Listed in the sidebar while
 //! the instance admits the extension; one it does not admit is listed
 //! disabled with its reason by [`super::sidebar`]; absent while nothing has
-//! said. The page is the governance detail the views draw in the inspector,
-//! drawn here in the main area.
+//! said. The page is the governance detail, drawn in the working pane
+//! (`work::view`), with a decision opened alone over it.
 
 use std::path::PathBuf;
 
@@ -16,26 +16,23 @@ use systemprompt_harness::client::screen::destinations::{
     DestinationAdmission, ExtensionDestination,
 };
 use systemprompt_harness::client::screen::governance::{
-    self as screen, DecisionRecord, RuleLayer, ago, session_governance,
+    self as screen, DecisionRecord, InstanceName, RuleLayer, SyncLine, ago, session_governance,
 };
-use systemprompt_ui_views::components::theme::Tokens;
-use systemprompt_ui_views::components::theme::rune::{El, col};
-use systemprompt_ui_views::components::{glyphs as kit_glyphs, typography};
-use systemprompt_ui_views::frame::{Destination, SizeClass};
+use systemprompt_ui_views::components::glyphs as kit_glyphs;
+use systemprompt_ui_views::frame::Destination;
+use systemprompt_ui_views::frame::work::DestinationView;
 use systemprompt_ui_views::governance::{
-    AppliedRule, GovernanceDetail, GovernorDecision, LastDecision, LiveLine, PageLoad,
-    PolicySource, detail, muted_line,
+    AppliedRule, GovernanceDetail, GovernorDecision, LastDecision, LiveLine, PageLoad, PolicySource,
 };
 use systemprompt_ui_views::transcript::RowRef;
 
-use super::super::{LiveApp, Page};
-pub use super::governance_intents::{intent, open, run};
-use super::governance_line::line;
+use super::super::{LiveApp, work};
+pub use super::governance_intents::{intent, read, run};
 
 pub const ID: &str = "governance";
 const LABEL: &str = "Governance";
-const NO_SESSION: &str = "No session open";
-const UNTITLED: &str = "Untitled session";
+const SIGNED_OUT: &str = "Not signed in";
+const NO_PROJECT: &str = "No project";
 
 /// What the Governance page asks the services to read: the rules in force
 /// for the project and the governor's decisions for the open session.
@@ -216,7 +213,7 @@ impl GovernanceState {
     }
 }
 
-fn admission(app: &LiveApp) -> DestinationAdmission {
+pub(crate) fn admission(app: &LiveApp) -> DestinationAdmission {
     app.admissions
         .model()
         .entries
@@ -230,9 +227,10 @@ pub fn admitted(app: &LiveApp) -> bool {
     admission(app) == DestinationAdmission::Admitted
 }
 
+// Why: Governance shows in the working pane, its detail or a decision.
 #[must_use]
 pub fn is_open(app: &LiveApp) -> bool {
-    matches!(&app.page, Page::Destination(id) if id == ID)
+    work::shows(app, DestinationView::Governance)
 }
 
 // Why: the sidebar's entry while the instance admits governance; one it
@@ -252,50 +250,25 @@ pub fn entry(app: &LiveApp) -> Option<Destination> {
     })
 }
 
-// Why: the heading names the session the page reads; with none open it is
-// the page's own name, and a line under it says no session is open.
-#[must_use]
-pub fn heading(app: &LiveApp) -> String {
-    let Some(id) = app.governance.session.as_ref() else {
-        return LABEL.to_owned();
-    };
-    let title = app
-        .sessions
-        .get(id)
-        .map(|s| s.title.trim().to_owned())
-        .filter(|title| !title.is_empty())
-        .unwrap_or_else(|| UNTITLED.to_owned());
-    format!("{LABEL}: {title}")
-}
-
-#[must_use]
-pub fn page(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> Option<El> {
-    if !is_open(app) {
-        return None;
+pub(crate) fn line(app: &LiveApp) -> LiveLine {
+    let active = app.active_instance();
+    let scope = app.project.as_deref().map_or_else(
+        || NO_PROJECT.to_owned(),
+        |p| {
+            p.file_name().map_or_else(
+                || p.display().to_string(),
+                |n| n.to_string_lossy().into_owned(),
+            )
+        },
+    );
+    LiveLine {
+        instance: active.as_ref().map_or_else(
+            || InstanceName::Label(SIGNED_OUT.to_owned()),
+            |row| row.name.clone(),
+        ),
+        sync: active.as_ref().map_or(SyncLine::SignedOut, |row| row.sync),
+        policy: PolicySource::Instance,
+        scope,
+        last: None,
     }
-    let s = &t.layout.space;
-    let model = app.governance.model(admission(app), line(app), Utc::now());
-    let title = typography::section_title(t, size, heading(app))
-        .key("governance-title")
-        .level(1);
-    let none = app
-        .governance
-        .session
-        .is_none()
-        .then(|| muted_line(t, "governance-no-session", NO_SESSION, size));
-    let head = col()
-        .key("governance-head")
-        .w_full()
-        .px(s.md)
-        .pt(s.md)
-        .gap(s.xs)
-        .child(title)
-        .children(none);
-    Some(
-        col()
-            .key("governance-page")
-            .w_full()
-            .child(head)
-            .child(detail(t, &model, size, intent)),
-    )
 }

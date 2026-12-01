@@ -13,6 +13,7 @@ use systemprompt_engine::store::{
 use systemprompt_engine::workspace::{FileDiff, FileStatus};
 use systemprompt_ui_views::components::theme::current;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
+use systemprompt_ui_views::frame::work::WorkSubject;
 use systemprompt_ui_views::frame::{DiffRow, FrameIntent, SessionMenuAction};
 use systemprompt_ui_views::transcript::{RowRef, TranscriptIntent};
 
@@ -116,6 +117,10 @@ fn the_changed_files_are_read_once_per_summary_and_open_their_diff() {
         "a moved summary reads the files again"
     );
     intents::frame(&mut app, FrameIntent::OpenChange("src/lib.rs".to_owned()));
+    assert!(
+        matches!(app.work.pane.current(), Some(WorkSubject::Change { path, .. }) if path == "src/lib.rs")
+    );
+    assert!(app.work.side.open, "the diff opens in the working pane");
     let page = app.diff_page().cloned().unwrap_or_default();
     assert_eq!((page.added, page.removed), (1, 1));
     assert!(matches!(page.rows.first(), Some(DiffRow::Hunk(_))));
@@ -126,6 +131,10 @@ fn the_changed_files_are_read_once_per_summary_and_open_their_diff() {
     );
     intents::frame(&mut app, FrameIntent::CloseChange);
     assert!(app.diff_page().is_none());
+    assert!(
+        app.work.pane.is_empty(),
+        "Back from the only subject closes the pane"
+    );
 }
 
 #[test]

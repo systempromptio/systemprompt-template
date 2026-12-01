@@ -29,7 +29,7 @@ use super::effect::{Listed, Loaded};
 use super::prefs::FIRST_SIZE;
 use super::tour_pages::{
     brain_off, brain_page, drive_page, governance_alone, governance_page, menu_bar,
-    notifications_page, settings_page, side_tabs,
+    notifications_page, settings_page,
 };
 use super::{Event, LiveApp, Start, intents, view};
 
@@ -112,10 +112,6 @@ pub const SCENES: &[Scene] = &[
     Scene {
         name: "governance without a session",
         build: governance_alone,
-    },
-    Scene {
-        name: "side tabs",
-        build: side_tabs,
     },
     Scene {
         name: "menu bar",

@@ -8,7 +8,8 @@
 //! Browsing is core's screen machine (`Browse`, `folder_tree`,
 //! `PreviewText`, `comment_threads`); [`super::drive_model`] reduces it to
 //! the rows the page draws. The sync to disk runs only in a folder the person
-//! chose for it, never in one picked for them (`services`).
+//! chose for it, never in one picked for them (`services`). The list and a
+//! document opened from it are drawn in the working pane (`work::view`).
 
 use std::path::PathBuf;
 
@@ -25,18 +26,16 @@ use systemprompt_identifiers::DocumentId;
 use systemprompt_models::documents::client::{
     DriveDetail, DriveFolder, DriveListing, DriveRevision,
 };
-use systemprompt_ui_views::components::theme::Tokens;
-use systemprompt_ui_views::components::theme::rune::{El, TextEdit};
+use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::components::theme::rune_kit::glyphs;
-use systemprompt_ui_views::drive::{
-    DriveHost, DrivePage, DriveSort, ReplyBox, drive_page, drive_preview_replying,
-};
-use systemprompt_ui_views::frame::{Destination, SizeClass};
+use systemprompt_ui_views::drive::{DrivePage, DriveSort};
+use systemprompt_ui_views::frame::Destination;
+use systemprompt_ui_views::frame::work::DestinationView;
 
-use super::super::{LiveApp, Page};
+use super::super::{LiveApp, work};
 use super::drive_folder::FolderState;
 pub use super::drive_folder::{CHOOSE_FOLDER, folder_chosen};
-pub use super::drive_intents::{intent, open};
+pub use super::drive_intents::{intent, read};
 pub use super::drive_run::run;
 use super::drive_threads::{ThreadTarget, ThreadsState};
 
@@ -205,9 +204,10 @@ pub fn admitted(app: &LiveApp) -> bool {
     admission(app) == DestinationAdmission::Admitted
 }
 
+// Why: the Drive shows in the working pane, its list or a document.
 #[must_use]
 pub fn is_open(app: &LiveApp) -> bool {
-    matches!(&app.page, Page::Destination(id) if id == ID)
+    work::shows(app, DestinationView::Drive)
 }
 
 // Why: the sidebar's entry while the instance admits the Drive; one it does
@@ -225,44 +225,4 @@ pub fn entry(app: &LiveApp) -> Option<Destination> {
         selected: is_open(app),
         unavailable: None,
     })
-}
-
-fn search(app: &mut LiveApp) -> &mut TextEdit {
-    &mut app.drive.search
-}
-
-fn read(app: &LiveApp) -> &DrivePage {
-    &app.drive.page
-}
-
-fn reply_text(app: &mut LiveApp) -> &mut TextEdit {
-    &mut app.drive.threads.reply
-}
-
-const HOST: DriveHost<LiveApp> = DriveHost {
-    read,
-    search,
-    send: intent,
-};
-
-// Why: the page, and the open document: in the inspector at Wide, in place
-// of the page (pushed) otherwise.
-#[must_use]
-pub fn page(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> Option<(El, Option<El>)> {
-    if !is_open(app) {
-        return None;
-    }
-    let model = &app.drive.page;
-    let reply = ReplyBox {
-        text: &app.drive.threads.reply,
-        edit: reply_text,
-    };
-    let preview = model
-        .preview
-        .as_ref()
-        .map(|p| drive_preview_replying(t, p, reply, size, intent));
-    match preview {
-        Some(preview) if size != SizeClass::Wide => Some((preview, None)),
-        preview => Some((drive_page(t, model, &app.drive.search, HOST, size), preview)),
-    }
 }

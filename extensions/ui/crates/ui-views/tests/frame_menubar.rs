@@ -8,9 +8,10 @@ use systemprompt_screens::store::SessionId;
 use systemprompt_ui_views::components::glyphs as kit_glyphs;
 use systemprompt_ui_views::components::shortcut::Platform;
 use systemprompt_ui_views::components::theme::rune::{Cx, El, col};
+use systemprompt_ui_views::frame::work::WorkIntent;
 use systemprompt_ui_views::frame::{
     Destination, FrameIntent, FrameOffers, History, MenuBarEntry, MenuBarModel, MenuBarState,
-    MenuId, Panels, StripMenuBar, TabLayout, frame_commands, menu_bar, menu_bar_model,
+    MenuId, Panels, WindowMenuBar, frame_commands, menu_bar, menu_bar_model,
 };
 
 use crate::common::{BRAND, DESKTOP, Host, Run, apply, has, run};
@@ -39,9 +40,8 @@ fn state<'a>(destinations: &'a [Destination], tab: Option<&'a SessionId>) -> Men
         history: History::default(),
         panels: Panels {
             sidebar: true,
-            inspector: false,
+            pane: false,
         },
-        tab_layout: TabLayout::TopTabs,
         signed_in: true,
         open_tab: tab,
         destinations,
@@ -156,24 +156,26 @@ fn a_control_the_host_leaves_out_takes_its_item_with_it() {
 }
 
 #[test]
-fn view_lists_the_tab_layouts_as_a_checked_pair_and_the_zoom() {
+fn view_toggles_the_two_sides_and_steps_the_zoom() {
     let ds = listed();
-    let mut side = state(&ds, None);
-    side.tab_layout = TabLayout::SideTabs;
-    let model = menu_bar_model(&side, FrameOffers::ALL, Platform::Other);
+    let mut open = state(&ds, None);
+    open.panels.pane = true;
+    let model = menu_bar_model(&open, FrameOffers::ALL, Platform::Other);
     let item = |key: &str| {
         model
             .item(key)
             .cloned()
             .unwrap_or_else(|| panic!("no {key}"))
     };
-    let top = item("menu-SetTabLayout-top");
-    assert_eq!(top.checked, Some(false));
+    let sidebar = item("menu-ToggleSidebar");
+    assert_eq!(sidebar.checked, Some(true));
     assert_eq!(
-        top.intent,
-        Some(FrameIntent::SetTabLayout(TabLayout::TopTabs))
+        sidebar.intent,
+        Some(FrameIntent::Work(WorkIntent::ToggleSidebar))
     );
-    assert_eq!(item("menu-SetTabLayout-side").checked, Some(true));
+    let pane = item("menu-ToggleInspector");
+    assert_eq!(pane.checked, Some(true));
+    assert_eq!(pane.intent, Some(FrameIntent::Work(WorkIntent::TogglePane)));
     assert_eq!(item("menu-ZoomIn").intent, Some(FrameIntent::ZoomIn));
     assert_eq!(
         item("menu-ZoomOut")
@@ -185,7 +187,9 @@ fn view_lists_the_tab_layouts_as_a_checked_pair_and_the_zoom() {
     let view = keys(&model, MenuId::View);
     assert!(
         view.contains(&"menu-ZoomIn".to_owned())
-            && view.contains(&"menu-SetTabLayout-side".to_owned())
+            && view.contains(&"menu-ToggleInspector".to_owned())
+            && !view.iter().any(|k| k.contains("TabLayout")),
+        "{view:?}"
     );
 }
 
@@ -227,9 +231,9 @@ fn bar_view(host: &Host, _: &mut Cx<Host>) -> El {
     let ds = listed();
     let model = menu_bar_model(&state(&ds, None), host.offers, Platform::Other);
     let mut layer = Vec::new();
-    let bar = StripMenuBar {
-        model: &model,
-        open: host.session_menu.as_deref(),
+    let bar = WindowMenuBar {
+        model,
+        open: host.session_menu.clone(),
         access: open_slot,
         titles: true,
     };

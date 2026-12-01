@@ -1,24 +1,24 @@
-//! The live tour's pages: Settings and each destination opened as the
-//! sidebar opens them, a Brain switched off with the app menu open, and
-//! the chrome's layouts: the side tabs, and the menu bar's View menu
-//! cascading from the app menu.
+//! The live tour's pages: Settings and each destination opened in the
+//! working pane as the sidebar opens them, a Brain switched off, and the
+//! menu bar's View menu cascading from the sidebar's app menu.
 
 use systemprompt_harness::client::screen::brain::Availability;
 use systemprompt_harness::members::brain::{BrainFeed, BrainStatus};
-use systemprompt_ui_views::frame::{FrameIntent, MenuId, TabLayout};
+use systemprompt_ui_views::frame::work::DestinationView;
+use systemprompt_ui_views::frame::{FrameIntent, MenuId};
 
 use super::destinations::brain::BrainEvent;
-use super::destinations::{brain, drive, governance, notifications};
+use super::destinations::{brain, governance};
 use super::tour::{Observed, settled, signed_in};
-use super::{Event, LiveApp, Page, intents};
+use super::{Event, LiveApp, intents, work};
 
-// Why: a destination's page opened as the sidebar opens it; one the
-// instance does not admit stays shut, and the scene says so.
-fn destination(o: &Observed, id: &str, open: fn(&mut LiveApp)) -> Result<LiveApp, String> {
+// Why: a destination opened in the working pane as the sidebar opens it;
+// one the instance does not admit stays shut, and the scene says so.
+fn destination(o: &Observed, view: DestinationView) -> Result<LiveApp, String> {
     let mut app = signed_in(o)?;
-    open(&mut app);
-    if !matches!(&app.page, Page::Destination(at) if at == id) {
-        return Err(format!("the instance does not admit {id}"));
+    work::open_destination(&mut app, view);
+    if !work::shows(&app, view) {
+        return Err(format!("the instance does not admit {}", work::id_of(view)));
     }
     Ok(settled(app))
 }
@@ -33,24 +33,24 @@ pub(super) fn settings_page(o: &Observed) -> Result<LiveApp, String> {
 }
 
 pub(super) fn notifications_page(o: &Observed) -> Result<LiveApp, String> {
-    destination(o, notifications::ID, notifications::open)
+    destination(o, DestinationView::Inbox)
 }
 
 pub(super) fn brain_page(o: &Observed) -> Result<LiveApp, String> {
-    destination(o, brain::ID, brain::open)
+    destination(o, DestinationView::Brain)
 }
 
 pub(super) fn governance_page(o: &Observed) -> Result<LiveApp, String> {
-    destination(o, governance::ID, governance::open)
+    destination(o, DestinationView::Governance)
 }
 
 pub(super) fn drive_page(o: &Observed) -> Result<LiveApp, String> {
-    destination(o, drive::ID, drive::open)
+    destination(o, DestinationView::Drive)
 }
 
 // Why: a destination the instance admits but refuses to open, here a Brain
-// switched off, with the app menu open where it is listed disabled with
-// its reason.
+// switched off: the sidebar lists it disabled with its reason and the
+// working pane, opened on it, says why.
 pub(super) fn brain_off(o: &Observed) -> Result<LiveApp, String> {
     let mut app = signed_in(o)?;
     if !brain::admitted(&app) {
@@ -64,7 +64,7 @@ pub(super) fn brain_off(o: &Observed) -> Result<LiveApp, String> {
     if app.brain.availability(true) != Availability::Disabled {
         return Err("the Brain did not read as switched off".to_owned());
     }
-    app.app_menu = true;
+    work::open_destination(&mut app, DestinationView::Brain);
     Ok(settled(app))
 }
 
@@ -73,7 +73,7 @@ pub(super) fn brain_off(o: &Observed) -> Result<LiveApp, String> {
 pub(super) fn governance_alone(o: &Observed) -> Result<LiveApp, String> {
     let mut app = signed_in(o)?;
     intents::frame(&mut app, FrameIntent::OpenHome);
-    governance::open(&mut app);
+    work::open_destination(&mut app, DestinationView::Governance);
     if !governance::is_open(&app) {
         return Err(format!("the instance does not admit {}", governance::ID));
     }
@@ -83,18 +83,8 @@ pub(super) fn governance_alone(o: &Observed) -> Result<LiveApp, String> {
     Ok(settled(app))
 }
 
-// Why: the person's side tabs, the strip open at the leading edge.
-pub(super) fn side_tabs(o: &Observed) -> Result<LiveApp, String> {
-    let mut app = signed_in(o)?;
-    intents::frame(&mut app, FrameIntent::SetTabLayout(TabLayout::SideTabs));
-    if app.layout().tabs != TabLayout::SideTabs {
-        return Err("the side tabs were not chosen".to_owned());
-    }
-    Ok(settled(app))
-}
-
 // Why: at Regular the menu bar's titles are not drawn, so its View menu
-// is open where it cascades from the app menu.
+// is open where it cascades from the sidebar's app menu.
 pub(super) fn menu_bar(o: &Observed) -> Result<LiveApp, String> {
     let mut app = signed_in(o)?;
     app.app_menu = true;

@@ -24,9 +24,12 @@ use systemprompt_ui_views::components::theme::{Embedded, UiTheme, current, insta
 use systemprompt_ui_views::composer::{
     ComposerHost, EmptyParts, Placement, composer, empty_session_with,
 };
+use systemprompt_ui_views::frame::work::{
+    PANE_DEFAULT, Side, SideWant, WorkIntent, fit, sidebar_default,
+};
 use systemprompt_ui_views::frame::{
-    Destination, FrameEvents, FrameParts, HeaderParts, SidebarParts, SizeClass, TitleBarStatus,
-    admission_reason, frame, session_header, sidebar, titlebar,
+    Destination, FrameEvents, FrameIntent, FrameParts, HeaderParts, SidebarParts, SizeClass,
+    TitleBarStatus, admission_reason, frame, session_header, sidebar, titlebar,
 };
 use systemprompt_ui_views::transcript::{TranscriptHost, transcript};
 
@@ -82,7 +85,7 @@ fn view(demo: &FrameExample, cx: &mut Cx<FrameExample>) -> El {
         } else {
             cx.titlebar_inset()
         },
-        inspector: None,
+        pane: None,
         key_review: true,
     };
     let bar = TitleBarModel {
@@ -125,7 +128,6 @@ fn view(demo: &FrameExample, cx: &mut Cx<FrameExample>) -> El {
                 project: Some("workspace".to_owned()),
                 branch: Some("next".to_owned()),
                 agent: Some("developer_agent".to_owned()),
-                hint: Some("Connected to the local instance".to_owned()),
                 ..EmptyParts::default()
             };
             empty_session_with(t, &ideas, centred, size, c_apply, &around)
@@ -147,14 +149,24 @@ fn view(demo: &FrameExample, cx: &mut Cx<FrameExample>) -> El {
         parts.composer = Some(composer(t, &demo.composer, C_HOST, size, Placement::Docked));
     }
     parts.drawer = state.drawer;
-    parts.inspector_drawer = state.inspector_drawer;
     parts.reduced_motion = cx.is_reduced_motion() || demo.reduced;
     parts.safe_area = cx.safe_area();
     parts.width = WIDTH.get().copied().unwrap_or(SIZE.0);
+    let sidebar_want = SideWant {
+        open,
+        width: sidebar_default(t),
+    };
+    let pane_want = SideWant {
+        open: false,
+        width: PANE_DEFAULT,
+    };
+    parts.fit = fit(parts.width, sidebar_want, pane_want, Side::Pane);
+    parts.columns = state.columns;
     let events = FrameEvents {
         send: frame_apply,
         drawer: |s: &mut FrameExample| &mut s.frame.drawer,
-        inspector: |s: &mut FrameExample| &mut s.frame.inspector_drawer,
+        work: |s: &mut FrameExample, intent: WorkIntent| frame_apply(s, FrameIntent::Work(intent)),
+        columns: |s: &mut FrameExample| &mut s.frame.columns,
     };
     frame(t, &model, size, parts, events)
 }

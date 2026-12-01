@@ -1,6 +1,6 @@
 {
   "story": "home",
-  "purpose": "No session open: the empty session, its greeting over the real composer and the suggestions, centred in the reading column",
+  "purpose": "No session open: the empty session, the wordmark over the real composer and the suggestions, centred in the reading column",
   "nodes": [
     {
       "key": "empty-session",
@@ -148,11 +148,6 @@
     {
       "key": "main",
       "role": "main"
-    },
-    {
-      "key": "greeting",
-      "role": "heading",
-      "label": "What should we work on?"
     },
     {
       "key": "scroll",

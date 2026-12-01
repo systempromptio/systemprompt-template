@@ -1,39 +1,20 @@
-//! The person's layout (where the tabs sit, the conversation's width and
-//! which parts of a message show): its saved form in the window file, the
-//! methods that change it, and the caption row each tab layout draws. The
-//! palette, the menu bar and Settings > Appearance all change it through
-//! the same methods, so they agree, and each change is written at once.
+//! The person's layout (the conversation's width and which parts of a
+//! message show): its saved form in the window file and the methods that
+//! change it. The palette, the menu bar and Settings > Appearance all
+//! change it through the same methods, so they agree, and each change is
+//! written at once.
 
 use serde::{Deserialize, Serialize};
-use systemprompt_ui_views::components::theme::Tokens;
-use systemprompt_ui_views::components::theme::rune::El;
-use systemprompt_ui_views::frame::{
-    LayoutPrefs, SizeClass, TabLayout, TabStrip, TimelineWidth, side_caption, side_tabs, tab_strip,
-};
+use systemprompt_ui_views::frame::{LayoutPrefs, TimelineWidth};
 use systemprompt_ui_views::settings::{Pref, SaveState, SettingsSection, ThemeChoice};
 
 use super::look::LOOK_KEYS;
 use super::settings::SCHEME_KEY;
-use super::{Effect, LiveApp, intents};
+use super::{Effect, LiveApp};
 
 // Why: the save-state keys of the layout's controls, the keys Settings
 // reads them by (`Pref::key`).
-pub const LAYOUT_KEYS: [&str; 5] = [
-    "tabs",
-    "timeline",
-    "collapse-long",
-    "wrap-code",
-    "show-agent",
-];
-
-/// Where the tabs sit, as the window file writes it.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum SavedTabs {
-    #[default]
-    Top,
-    Side,
-}
+pub const LAYOUT_KEYS: [&str; 4] = ["timeline", "collapse-long", "wrap-code", "show-agent"];
 
 /// The conversation's width, as the window file writes it.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -46,12 +27,11 @@ pub enum SavedWidth {
 }
 
 /// The layout as the window file writes it; a field an older file lacks
-/// reads as its default. Whether the side strip is open is the window's
-/// sidebar, saved with the window.
+/// reads as its default, and one this window no longer reads (the tab
+/// layout) is passed over.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct SavedLayout {
-    pub tabs: SavedTabs,
     pub timeline: SavedWidth,
     pub collapse_long_messages: bool,
     pub wrap_code: bool,
@@ -67,10 +47,6 @@ impl Default for SavedLayout {
 impl From<LayoutPrefs> for SavedLayout {
     fn from(l: LayoutPrefs) -> Self {
         Self {
-            tabs: match l.tabs {
-                TabLayout::TopTabs => SavedTabs::Top,
-                TabLayout::SideTabs => SavedTabs::Side,
-            },
             timeline: match l.timeline {
                 TimelineWidth::Focused => SavedWidth::Focused,
                 TimelineWidth::Comfortable => SavedWidth::Comfortable,
@@ -86,10 +62,6 @@ impl From<LayoutPrefs> for SavedLayout {
 impl From<SavedLayout> for LayoutPrefs {
     fn from(s: SavedLayout) -> Self {
         Self {
-            tabs: match s.tabs {
-                SavedTabs::Top => TabLayout::TopTabs,
-                SavedTabs::Side => TabLayout::SideTabs,
-            },
             timeline: match s.timeline {
                 SavedWidth::Focused => TimelineWidth::Focused,
                 SavedWidth::Comfortable => TimelineWidth::Comfortable,
@@ -98,7 +70,6 @@ impl From<SavedLayout> for LayoutPrefs {
             collapse_long_messages: s.collapse_long_messages,
             wrap_code: s.wrap_code,
             show_agent: s.show_agent,
-            ..Self::default()
         }
     }
 }
@@ -108,52 +79,16 @@ pub fn set_pref(app: &mut LiveApp, pref: Pref) {
     app.set_pref(pref);
 }
 
-// Why: the caption row the person's tab layout draws, and under side tabs
-// the strip that leads the body.
-pub(super) fn caption(
-    app: &LiveApp,
-    t: &'static Tokens,
-    strip: &TabStrip<'_, LiveApp>,
-    size: SizeClass,
-    layer: &mut Vec<El>,
-) -> (El, Option<El>) {
-    match app.layout().tabs {
-        TabLayout::TopTabs => (tab_strip(t, strip, size, intents::frame, layer), None),
-        TabLayout::SideTabs => {
-            let bar = side_caption(t, strip, size, intents::frame, layer);
-            let side = side_tabs(t, strip, app.sidebar_open(), size, intents::frame, layer);
-            (bar, Some(side))
-        },
-    }
-}
-
 impl LiveApp {
     #[must_use]
     pub const fn layout(&self) -> &LayoutPrefs {
         &self.settings.layout
     }
 
-    // Why: the layout the frame draws: the person's, with the side strip
-    // open while the window's sidebar is, which the strip's toggle and the
-    // sidebar chord change and the window file keeps.
+    // Why: the layout the frame draws, the person's as saved.
     #[must_use]
-    pub fn frame_layout(&self) -> LayoutPrefs {
-        LayoutPrefs {
-            side_open: self.sidebar_open(),
-            ..self.settings.layout
-        }
-    }
-
-    pub fn set_tab_layout(&mut self, tabs: TabLayout) {
-        self.set_pref(Pref::Tabs(tabs));
-    }
-
-    pub fn toggle_tab_layout(&mut self) {
-        let next = match self.settings.layout.tabs {
-            TabLayout::TopTabs => TabLayout::SideTabs,
-            TabLayout::SideTabs => TabLayout::TopTabs,
-        };
-        self.set_tab_layout(next);
+    pub const fn frame_layout(&self) -> LayoutPrefs {
+        self.settings.layout
     }
 
     // Why: a layout or look preference is applied at once and written; a
@@ -164,7 +99,6 @@ impl LiveApp {
         let mut next = self.settings.layout;
         let mut look = self.settings.look;
         match pref {
-            Pref::Tabs(v) => next.tabs = v,
             Pref::Timeline(v) => next.timeline = v,
             Pref::CollapseLong(v) => next.collapse_long_messages = v,
             Pref::WrapCode(v) => next.wrap_code = v,
@@ -241,6 +175,5 @@ impl LiveApp {
         }
     }
 }
-
 
 const UNAPPLIED: &str = "This window does not offer this choice.";

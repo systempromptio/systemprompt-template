@@ -14,9 +14,11 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::El;
 
 use super::status::account_row;
-use super::tabs::MenuAccess;
 use super::titlebar::{control_size, sized};
 use super::{Dispatch, FrameIntent, SizeClass, TitleBarStatus, strings};
+
+/// How a menu reaches its open state in the host's state.
+pub type MenuAccess<S> = fn(&mut S) -> &mut bool;
 
 /// Whether the account menu is open, and the lens to the flag in the
 /// host's state that its trigger, its choices and Escape set.

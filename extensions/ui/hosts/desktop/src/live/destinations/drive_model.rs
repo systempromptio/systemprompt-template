@@ -1,7 +1,7 @@
 //! The Drive page's rows, reduced from core's browse state: the folder tree
 //! as core's `folder_rows` flattens it with the listed documents under the
-//! open folder, the path, the read's state, the open document and the sync's
-//! figures.
+//! open folder, the path and the read's state; the open document and the
+//! sync's figures are `drive_preview`'s.
 
 use chrono::{DateTime, Local, Utc};
 use systemprompt_drive::view::DocumentItem;

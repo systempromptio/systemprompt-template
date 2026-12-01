@@ -8,8 +8,9 @@ use systemprompt_screens::governance::Fix;
 use systemprompt_ui_components::palette::PaletteEntry;
 use systemprompt_ui_components::shortcut::{self, Platform};
 
-pub(super) use super::chords::chord_intent;
-pub(super) use super::destination_keys::{INBOX_ID, destination_key};
+pub(super) use super::chords::{chord_intent, work_chord};
+pub(super) use super::destination_keys::destination_key;
+use super::work::{self, WorkIntent};
 
 /// One intent as the palette and the keyboard reach it. `keybind` is a
 /// chord in the kit's neutral notation (`Mod+K`: Cmd on macOS, Ctrl elsewhere);
@@ -34,17 +35,25 @@ impl FrameCommand {
 }
 
 // Why: each line names its intent as `FrameIntent::Variant` so the gate can
-// read it, and the macro takes the variant's name as the command id; a test
-// holds the ids to `FrameIntent::command_id` both ways.
+// read it, and the macro takes the variant's name as the command id, or the
+// id in brackets after it where one variant carries several commands (the
+// side toggles under `Work`); a test holds the ids to
+// `FrameIntent::command_id` both ways.
 macro_rules! commands {
-    ($($kind:ident(FrameIntent::$variant:ident, $label:expr, $group:expr $(, $key:expr)?)),* $(,)?) => {
-        &[$(commands!(@entry $kind, $variant, $label, $group $(, $key)?)),*]
+    ($($kind:ident(FrameIntent::$variant:ident $([$id:ident])?, $label:expr, $group:expr $(, $key:expr)?)),* $(,)?) => {
+        &[$(commands!(@entry $kind, [$variant $(, $id)?], $label, $group $(, $key)?)),*]
     };
-    (@entry chord, $variant:ident, $label:expr, $group:expr, $key:expr) => {
-        FrameCommand { id: stringify!($variant), label: $label, group: $group, keybind: Some($key) }
+    (@id [$variant:ident]) => {
+        stringify!($variant)
     };
-    (@entry palette, $variant:ident, $label:expr, $group:expr) => {
-        FrameCommand { id: stringify!($variant), label: $label, group: $group, keybind: None }
+    (@id [$variant:ident, $id:ident]) => {
+        stringify!($id)
+    };
+    (@entry chord, $ids:tt, $label:expr, $group:expr, $key:expr) => {
+        FrameCommand { id: commands!(@id $ids), label: $label, group: $group, keybind: Some($key) }
+    };
+    (@entry palette, $ids:tt, $label:expr, $group:expr) => {
+        FrameCommand { id: commands!(@id $ids), label: $label, group: $group, keybind: None }
     };
 }
 
@@ -52,14 +61,14 @@ macro_rules! commands {
 const COMMANDS: &[FrameCommand] = commands![
     chord(FrameIntent::OpenPalette, strings::CMD_PALETTE, strings::GROUP_GENERAL, "Mod+K"),
     chord(FrameIntent::NewSession, strings::NEW_SESSION, strings::GROUP_SESSIONS, "Mod+N"),
-    chord(FrameIntent::ToggleSidebar, strings::CMD_TOGGLE_SIDEBAR, strings::GROUP_VIEW, "Mod+B"),
+    chord(FrameIntent::Work[ToggleSidebar], strings::CMD_TOGGLE_SIDEBAR, strings::GROUP_VIEW, work::SIDEBAR_CHORD),
     chord(FrameIntent::OpenProjectSwitcher, strings::SWITCH_PROJECT, strings::GROUP_GENERAL, "Mod+O"),
     chord(FrameIntent::SelectSession, strings::CMD_OPEN_SESSION, strings::GROUP_SESSIONS, "enter"),
     chord(FrameIntent::ToggleExpanded, strings::CMD_TOGGLE_SUBTASKS, strings::GROUP_SESSIONS, "right"),
     palette(FrameIntent::OpenInstance, strings::CMD_INSTANCE, strings::GROUP_GENERAL),
     palette(FrameIntent::FixSync, strings::CMD_FIX_SYNC, strings::GROUP_GENERAL),
     palette(FrameIntent::ClearSearch, strings::CLEAR_SEARCH, strings::GROUP_SESSIONS),
-    chord(FrameIntent::ToggleInspector, strings::CMD_INSPECTOR, strings::GROUP_VIEW, "Mod+I"),
+    chord(FrameIntent::Work[ToggleInspector], work::strings::CMD_TOGGLE_PANE, strings::GROUP_VIEW, work::PANE_CHORD),
     palette(FrameIntent::OpenDestination, strings::CMD_OPEN_DESTINATION, strings::GROUP_GO),
     palette(FrameIntent::ShowStatus, strings::CMD_STATUS, strings::GROUP_GENERAL),
     palette(FrameIntent::RetrySessions, strings::RETRY_SESSIONS, strings::GROUP_SESSIONS),
@@ -93,7 +102,6 @@ const COMMANDS: &[FrameCommand] = commands![
     palette(FrameIntent::About, nav::CMD_ABOUT, strings::GROUP_GENERAL),
     palette(FrameIntent::ExportLogs, nav::CMD_LOGS, strings::GROUP_GENERAL),
     palette(FrameIntent::Quit, nav::CMD_QUIT, strings::GROUP_GENERAL),
-    palette(FrameIntent::SetTabLayout, nav::CMD_TAB_LAYOUT, strings::GROUP_VIEW),
     chord(FrameIntent::ZoomIn, nav::CMD_ZOOM_IN, strings::GROUP_VIEW, "Mod+="),
     chord(FrameIntent::ZoomOut, nav::CMD_ZOOM_OUT, strings::GROUP_VIEW, "Mod+-"),
     chord(FrameIntent::ZoomReset, nav::CMD_ZOOM_RESET, strings::GROUP_VIEW, "Mod+0"),
@@ -112,16 +120,15 @@ pub(super) fn command(id: &str) -> Option<&'static FrameCommand> {
 // Why: the palette lists the commands that need no focused row (a
 // session is opened or unfolded from the list, not from the palette) and
 // whose control the host wires. A menu choice, a confirmation's answer and
-// a diff's controls act where focus is; sign-out and the two tab layouts
-// are listed by the host, which alone knows who is signed in and which
-// layout is drawn.
+// a diff's controls act where focus is; sign-out is listed by the host,
+// which alone knows whether anyone is signed in.
 #[must_use]
 pub fn palette_entries(offers: FrameOffers) -> Vec<PaletteEntry> {
     let left_out = |id: &str| {
         [
             FrameIntent::OpenProjectSwitcher,
             FrameIntent::OpenInstance,
-            FrameIntent::ToggleInspector,
+            FrameIntent::Work(WorkIntent::TogglePane),
             FrameIntent::ShowStatus,
             FrameIntent::FixSync(Fix::SyncNow),
         ]
@@ -152,7 +159,6 @@ pub fn palette_entries(offers: FrameOffers) -> Vec<PaletteEntry> {
                     | "Unrevert"
                     | "ConfirmRename"
                     | "CancelRename"
-                    | "SetTabLayout"
             ) && !left_out(c.id)
         })
         .map(|c| {

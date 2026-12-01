@@ -72,6 +72,16 @@ fn read_changes(effect: &Effect) -> bool {
     matches!(effect, Effect::Edits(EditsEffect::ReadChanges(id)) if *id == session(4))
 }
 
+// Why: the working pane follows the open session in every `take_effects`
+// (its artifacts are read, its binding sent); a stream's reads are what
+// these tests hold.
+fn taken(app: &mut LiveApp) -> Vec<Effect> {
+    app.take_effects()
+        .into_iter()
+        .filter(|e| !matches!(e, Effect::Work(_)))
+        .collect()
+}
+
 fn awaiting(app: &LiveApp) -> bool {
     app.open.as_ref().is_some_and(OpenSession::awaiting_reply)
 }
@@ -96,7 +106,7 @@ fn a_reply_is_drawn_delta_by_delta_while_the_run_goes_on() {
     assert_eq!(drawn(&app), "Hello there");
     assert_ne!(app.transcript.rows, first);
     assert!(app.open.as_ref().is_some_and(|o| !o.stale));
-    assert!(matches!(&app.take_effects()[..], [read] if read_changes(read)));
+    assert!(matches!(&taken(&mut app)[..], [read] if read_changes(read)));
 }
 
 #[test]
@@ -109,10 +119,10 @@ fn a_delta_for_a_part_not_held_reads_the_session_again_at_once_and_once() {
     ]));
     app.on(Event::Changes(vec![turn.delta("lo"), turn.delta(" th")]));
     assert!(
-        matches!(&app.take_effects()[..], [read, Effect::Load(id)] if read_changes(read) && *id == session(4))
+        matches!(&taken(&mut app)[..], [read, Effect::Load(id)] if read_changes(read) && *id == session(4))
     );
     app.on(Event::Changes(vec![turn.delta("ere")]));
-    assert!(app.take_effects().is_empty());
+    assert!(taken(&mut app).is_empty());
     let read = Loaded {
         session: None,
         messages: vec![
@@ -136,14 +146,14 @@ fn a_delta_for_a_part_not_held_reads_the_session_again_at_once_and_once() {
     assert_eq!(drawn(&app), "Hello");
     app.on(Event::Changes(vec![turn.delta(" there")]));
     assert_eq!(drawn(&app), "Hello there");
-    assert!(app.take_effects().is_empty());
+    assert!(taken(&mut app).is_empty());
     // Why: the read was taken mid-run, so the finished session is read once
     // more and whatever fell around the first read is put right.
     app.on(Event::Engine(vec![EngineEvent::Status {
         session: session(4),
         status: RunStatus::Idle,
     }]));
-    assert!(matches!(&app.take_effects()[..], [Effect::Load(id)] if *id == session(4)));
+    assert!(matches!(&taken(&mut app)[..], [Effect::Load(id)] if *id == session(4)));
 }
 
 #[test]
@@ -152,6 +162,6 @@ fn a_part_of_a_message_not_held_reads_the_session_again() {
     let turn = turn("Hello");
     app.on(Event::Changes(vec![Change::PartUpdated(turn.text.clone())]));
     assert!(
-        matches!(&app.take_effects()[..], [Effect::Load(id), read] if *id == session(4) && read_changes(read))
+        matches!(&taken(&mut app)[..], [Effect::Load(id), read] if *id == session(4) && read_changes(read))
     );
 }

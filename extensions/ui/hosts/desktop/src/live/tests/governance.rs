@@ -10,6 +10,7 @@ use systemprompt_harness::client::screen::governance::{
     DecisionRecord, InstanceName, PolicySource, Ruling, SyncLine,
 };
 use systemprompt_ui_views::frame::FrameIntent;
+use systemprompt_ui_views::frame::work::WorkSubject;
 use systemprompt_ui_views::governance::{self as views, GovernanceIntent, LiveLine, PageLoad};
 use systemprompt_ui_views::transcript::RowRef;
 
@@ -17,7 +18,7 @@ use super::super::destinations::governance::{
     self, GovernanceEffect, GovernanceEvent, GovernanceRead, GovernanceState, ID, ReadFailure,
 };
 use super::super::destinations::page_key;
-use super::super::{Effect, Event, Page, intents};
+use super::super::{Effect, Event, intents};
 use super::{session, signed_in};
 
 fn enabled(ids: &[&str]) -> Event {
@@ -61,7 +62,7 @@ fn governance_not_admitted_takes_no_press() {
     app.on(enabled(&["brain"]));
     app.take_effects();
     intents::frame(&mut app, FrameIntent::OpenDestination(ID.to_owned()));
-    assert_ne!(app.page, Page::Destination(ID.to_owned()));
+    assert!(!governance::is_open(&app));
     assert!(app.take_effects().is_empty());
 }
 
@@ -72,9 +73,13 @@ fn opening_reads_and_a_failure_before_any_answer_is_drawn_with_retry() {
     app.take_effects();
     intents::frame(&mut app, FrameIntent::OpenDestination(ID.to_owned()));
     assert!(governance::is_open(&app));
-    let effects = app.take_effects();
+    let reads: Vec<_> = app
+        .take_effects()
+        .into_iter()
+        .filter(|e| matches!(e, Effect::Governance(_)))
+        .collect();
     assert!(matches!(
-        &effects[..],
+        &reads[..],
         [Effect::Governance(GovernanceEffect::Read {
             session: None,
             project: Some(_)
@@ -154,13 +159,12 @@ fn the_session_decisions_are_drawn_newest_first_and_another_session_is_dropped()
 }
 
 #[test]
-fn with_no_session_open_the_page_says_so_under_its_heading_and_asks_for_nothing() {
+fn with_no_session_open_the_page_reads_for_none_and_asks_for_nothing() {
     let mut app = signed_in();
     app.on(enabled(&[ID]));
     intents::frame(&mut app, FrameIntent::OpenDestination(ID.to_owned()));
     app.take_effects();
     assert!(app.governance.session.is_none());
-    assert_eq!(governance::heading(&app), "Governance");
     let model = app
         .governance
         .model(DestinationAdmission::Admitted, line(), Utc::now());
@@ -170,13 +174,6 @@ fn with_no_session_open_the_page_says_so_under_its_heading_and_asks_for_nothing(
         GovernanceIntent::AskForAccess(RowRef("d1".to_owned())),
     );
     assert!(app.take_effects().is_empty());
-}
-
-#[test]
-fn the_heading_names_the_session_the_page_reads() {
-    let mut app = signed_in();
-    app.governance.begin(Some(session(1)));
-    assert!(governance::heading(&app).starts_with("Governance: "));
 }
 
 #[test]
@@ -206,5 +203,47 @@ fn the_governance_keys_act_while_its_page_is_open() {
     assert!(matches!(
         &app.take_effects()[..],
         [Effect::Governance(GovernanceEffect::Read { .. })]
+    ));
+}
+
+#[test]
+fn a_decision_row_opens_that_decision_in_the_working_pane() {
+    let mut app = signed_in();
+    app.on(enabled(&[ID]));
+    intents::frame(&mut app, FrameIntent::OpenDestination(ID.to_owned()));
+    app.take_effects();
+    let open = session(1);
+    let denied = DecisionRecord {
+        session: open.clone(),
+        call: CallId::try_new("call_1".to_owned()).unwrap_or_else(|e| panic!("{e}")),
+        tool: "bash".to_owned(),
+        subject: "rm -rf /".to_owned(),
+        ruling: Ruling::Deny {
+            reason: "blocked".to_owned(),
+        },
+        at: Utc::now(),
+    };
+    app.governance.begin(Some(open.clone()));
+    app.governance
+        .settle(Some(open), Ok(read(Vec::new(), vec![denied])));
+    let model = app
+        .governance
+        .model(DestinationAdmission::Admitted, line(), Utc::now());
+    let id = model.decisions[0].id.clone();
+    governance::intent(&mut app, GovernanceIntent::OpenDecision(id.clone()));
+    assert_eq!(
+        app.work.pane.current(),
+        Some(&WorkSubject::Decision {
+            id: id.0,
+            title: "bash rm -rf /".to_owned()
+        })
+    );
+    governance::intent(
+        &mut app,
+        GovernanceIntent::OpenDecision(RowRef("absent".to_owned())),
+    );
+    assert!(matches!(
+        app.work.pane.current(),
+        Some(WorkSubject::Decision { .. })
     ));
 }

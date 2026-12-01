@@ -2,9 +2,8 @@
 //! placeholders as the shape of the last saved transcript when the host has
 //! one (each row's kind at its measured height, bottom-aligned on the list's
 //! own insets, so nothing moves when the content arrives) and a neutral
-//! conversation otherwise; a read that failed with its cause and a retry; and
-//! offline, which says when the shown content was saved and why the session
-//! is out of reach, and what waits to send.
+//! conversation otherwise; and a read that failed with its cause and a
+//! retry.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::skeleton::Skeleton;

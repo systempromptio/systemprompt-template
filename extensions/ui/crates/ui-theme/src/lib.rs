@@ -1,7 +1,8 @@
 //! Theme layer for the native UI: a brand's declaration, resolved by core's
 //! `systemprompt-theme`, turned into Rune's `Theme` and every `rune_kit::Kit`
 //! field, plus the token groups the kit has no slot for (diff and syntax
-//! colours, the named springs, heading styles, the space scale, icon sizes).
+//! colours, the chart series palette, the named springs, heading styles, the
+//! space scale, icon sizes).
 //!
 //! The two brands under `extensions/ui/themes` are embedded at build time
 //! ([`Embedded`]); a `theme.json` on disk loads at run time through the same
@@ -14,6 +15,7 @@
 //! the toolkit crates are re-exported for the layers above.
 
 mod accent;
+mod chart;
 mod colour;
 mod colour_set;
 mod error;
@@ -33,6 +35,7 @@ mod text;
 mod theme;
 
 pub use accent::{InstallOptions, system_accent};
+pub use chart::{CHART_SERIES, ChartColors};
 pub use colour::{
     BRAND_COLOURS, ColourTheme, colour_theme, colour_themes, set_colour_theme, swatch,
 };

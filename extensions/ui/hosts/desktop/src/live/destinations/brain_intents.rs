@@ -1,4 +1,5 @@
-//! The Brain page's presses and effects: a fact opened or closed, a
+//! The Brain page's presses and effects: a fact pushed on the working pane
+//! or closed, a
 //! proposal accepted or rejected, the filters, search, Load more and Retry
 //! applied to the live state, and each effect carried out on the brain
 //! extension's service.
@@ -12,11 +13,12 @@ use systemprompt_harness::members::brain::{
 use systemprompt_models::brain::FactStatus;
 use systemprompt_ui_views::brain::BrainIntent;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
+use systemprompt_ui_views::frame::work::{WorkIntent, WorkSubject};
 use systemprompt_ui_views::settings::SettingsSection;
 use systemprompt_ui_views::transcript::RowRef;
 
-use super::super::{Effect, Event, LiveApp, Page};
-use super::brain::{BrainEffect, BrainEvent, ID, admitted, is_open};
+use super::super::{Effect, Event, LiveApp, work};
+use super::brain::{BrainEffect, BrainEvent, admitted, is_open};
 
 fn reload_facts(app: &mut LiveApp) {
     let generation = app.brain.listing.begin(false);
@@ -32,26 +34,46 @@ fn ready(app: &LiveApp) -> bool {
     admitted(app) && app.brain.feed.status == BrainStatus::Enabled
 }
 
-// Why: the page opens on what is held and reads the facts and the queue
+// Why: the list shows what is held and reads the facts and the queue
 // again; a Brain not yet confirmed reads once the feed says it is enabled.
-pub fn open(app: &mut LiveApp) {
+pub fn read(app: &mut LiveApp) {
     if !admitted(app) {
         return;
     }
-    app.page = Page::Destination(ID.to_owned());
     if ready(app) {
         reload_facts(app);
         app.push(Effect::Brain(BrainEffect::Proposals));
     }
 }
 
-fn open_fact(app: &mut LiveApp, at: &RowRef) {
+// Why: a fact the pane shows, read with its timeline.
+pub fn show_fact(app: &mut LiveApp, at: &RowRef) {
     let Some(id) = app.brain.fact_id(at) else {
         return;
     };
     app.brain.listing.selected = Some(id.clone());
     app.brain.detail = Some(FactDetail::loading(id.clone()));
     app.push(Effect::Brain(BrainEffect::Fact(id)));
+}
+
+// Why: a row opens its fact over the list in the pane, titled as the
+// listing names it.
+fn open_fact(app: &mut LiveApp, at: &RowRef) {
+    let Some(title) = app.brain.fact_id(at).and_then(|id| {
+        app.brain
+            .listing
+            .fact(&id)
+            .map(|fact| fact.subject.to_string())
+    }) else {
+        return;
+    };
+    work::work(
+        app,
+        WorkIntent::Open(WorkSubject::Fact {
+            id: at.0.clone(),
+            title,
+        }),
+    );
 }
 
 fn decide(app: &mut LiveApp, at: RowRef, decision: Decision) {
@@ -141,6 +163,7 @@ pub fn intent(app: &mut LiveApp, intent: BrainIntent) {
         BrainIntent::CloseFact => {
             app.brain.detail = None;
             app.brain.listing.selected = None;
+            work::leave_detail(app, |s| matches!(s, WorkSubject::Fact { .. }));
         },
         BrainIntent::Accept(at) => decide(app, at, Decision::Approve),
         BrainIntent::Reject(at) => decide(app, at, Decision::Reject),
@@ -201,7 +224,7 @@ impl LiveApp {
             },
             BrainEvent::Fact { id, fact, timeline } => {
                 if let Some(detail) = self.brain.detail.as_mut().filter(|d| d.id == id) {
-                    detail.fact = Load::settle(*fact);
+                    detail.fact = Load::settle(fact);
                     detail.timeline = Load::settle(timeline);
                 }
             },
@@ -231,7 +254,7 @@ pub async fn run(service: BrainService, effect: BrainEffect) -> Event {
         BrainEffect::Fact(id) => {
             let (fact, timeline) = tokio::join!(service.fact(&id), service.timeline(&id));
             BrainEvent::Fact {
-                fact: Box::new(fact.map_err(|e| failure(&e))),
+                fact: fact.map_err(|e| failure(&e)),
                 timeline: timeline.map_err(|e| failure(&e)),
                 id,
             }

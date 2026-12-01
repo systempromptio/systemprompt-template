@@ -2,6 +2,8 @@
 //! sending stands, the transcript's rows, held calls and load, what the
 //! composer shows beside the draft, and the agents page.
 
+use std::collections::BTreeSet;
+
 use systemprompt_mobile::{
     AttachmentProgress, ChatSendFault, ConversationSnapshot, FeaturePhase, Limit, StreamPhase,
 };
@@ -63,13 +65,16 @@ fn decided(sent: &Decision) -> ApprovalPhase {
     match sent {
         Decision::Allow => ApprovalPhase::Approving,
         Decision::AllowForSession => ApprovalPhase::ApprovingAlways,
-        Decision::Deny { .. } => ApprovalPhase::Denying,
+        Decision::Deny { feedback } => ApprovalPhase::Denying {
+            feedback: feedback.clone(),
+        },
     }
 }
 
 /// Folds the held conversation into the transcript again: its rows (the
-/// unseen count kept), its held calls with the answer sent from this phone,
-/// and where its read and its stream stand.
+/// unseen count kept), its held calls as waiting lines (each request is
+/// answered on its own page of the Approvals destination), and where its
+/// read and its stream stand.
 pub fn refold(shell: &mut PhoneShell) {
     let slot = approvals::slot(shell);
     let phase_of = |call: &str| -> ApprovalPhase {
@@ -77,7 +82,7 @@ pub fn refold(shell: &mut PhoneShell) {
             return ApprovalPhase::Asking;
         };
         if slot.confirming.as_deref() == Some(call) {
-            return ApprovalPhase::ConfirmingAlways;
+            return ApprovalPhase::Widening;
         }
         slot.sent.get(call).map_or(ApprovalPhase::Asking, decided)
     };
@@ -89,16 +94,18 @@ pub fn refold(shell: &mut PhoneShell) {
         .map(|snapshot| conversation(snapshot, phase_of, now));
     let read = chat.snapshot.as_ref().map(|s| (&s.phase, &s.stream));
     let load = stream_load(&chat.opening, read, now);
-    let (messages, held) = folded.unwrap_or_default();
+    let (messages, pending) = folded.unwrap_or_default();
+    let held: BTreeSet<String> = pending.into_iter().map(|a| a.call).collect();
     let rows = TranscriptRows::build(Source {
         messages: &messages,
-        approvals: &held,
+        records: &[],
+        held: &held,
         now_ms: ms(now),
         earlier: 0,
     });
     let transcript = &mut shell.chat.transcript;
     transcript.set_rows(rows);
-    transcript.approvals = held;
+    transcript.set_held(held);
     transcript.load = load;
 }
 

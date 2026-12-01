@@ -15,7 +15,7 @@ use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::destinations::brain::{self, BrainEffect, BrainEvent, ID};
 use super::super::destinations::page_key;
-use super::super::{Effect, Event, LiveApp, Page, intents};
+use super::super::{Effect, Event, LiveApp, intents};
 use super::signed_in;
 
 const PROPOSAL: &str = "0b6f2d4e-1a3c-4e5f-8a7b-9c0d1e2f3a4b";
@@ -80,7 +80,7 @@ fn a_brain_not_admitted_takes_no_press() {
     app.on(enabled(&["governance"]));
     app.take_effects();
     intents::frame(&mut app, FrameIntent::OpenDestination(ID.to_owned()));
-    assert_ne!(app.page, Page::Destination(ID.to_owned()));
+    assert!(!brain::is_open(&app));
     assert!(app.take_effects().is_empty());
     assert_eq!(
         app.brain.availability(brain::admitted(&app)),
@@ -95,7 +95,11 @@ fn the_brain_reads_once_the_service_confirms_it_is_enabled() {
     app.take_effects();
     intents::frame(&mut app, FrameIntent::OpenDestination(ID.to_owned()));
     assert!(brain::is_open(&app));
-    assert!(app.take_effects().is_empty());
+    assert!(
+        !app.take_effects()
+            .iter()
+            .any(|e| matches!(e, Effect::Brain(_)))
+    );
     app.on(feed(BrainStatus::Enabled));
     let effects = app.take_effects();
     assert!(

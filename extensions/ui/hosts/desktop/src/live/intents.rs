@@ -1,15 +1,16 @@
 //! The live app's side of every press: the frame's, the composer's, the
-//! transcript's, the dock's and the picker's intents, each answered on the
-//! state at once and carried to the services as an effect where the engine
-//! must act.
+//! transcript's, the composer's place's and the picker's intents, each
+//! answered on the state at once and carried to the services as an effect
+//! where the engine must act.
 
-use systemprompt_engine::run::Reply;
+use systemprompt_harness::client::screen::governance::Fix;
+use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::composer::{ComposerHost, ComposerIntent, SendPhase};
-use systemprompt_ui_views::docks::{DockHost, DockIntent};
+use systemprompt_ui_views::docks::{DockHost, DockIntent, NoticeKind};
+use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::pickers::{PickerHost, PickerIntent, PickerKind};
 use systemprompt_ui_views::transcript::{RowRef, TranscriptHost, TranscriptIntent};
 
-use super::approvals::ANSWER_LAPSED;
 use super::attachments::ComposerEffect;
 use super::effect::Outgoing;
 use super::{Effect, LiveApp};
@@ -108,6 +109,12 @@ pub fn transcript(app: &mut LiveApp, intent: TranscriptIntent) {
     if let TranscriptIntent::RevertTo(RowRef(message)) = &intent {
         app.ask_revert(message);
     }
+    // Why: the waiting line on a held call brings its request forward in
+    // the composer's place and focuses it.
+    if let TranscriptIntent::FocusHeld(row) = &intent {
+        dock(app, DockIntent::BringForward(row.clone()));
+        dock(app, DockIntent::FocusDock);
+    }
     if intent == TranscriptIntent::RetryLoad
         && let Some(id) = app.current().cloned()
     {
@@ -118,44 +125,44 @@ pub fn transcript(app: &mut LiveApp, intent: TranscriptIntent) {
 pub fn dock(app: &mut LiveApp, intent: DockIntent) {
     pressed("dock", &intent);
     let changed = app.dock.apply(&intent);
-    let (call, reply) = match intent {
-        DockIntent::Answer(RowRef(call)) | DockIntent::Dismiss(RowRef(call)) => {
-            if changed {
-                app.send_answer(&call);
-            }
-            return;
+    match intent {
+        DockIntent::Answer(RowRef(call)) | DockIntent::Dismiss(RowRef(call)) if changed => {
+            app.send_answer(&call);
         },
-        DockIntent::Approve(RowRef(call)) => (call, Reply::Once),
-        DockIntent::Deny(RowRef(call)) => (call, Reply::Reject { feedback: None }),
-        DockIntent::ConfirmWiden(RowRef(call)) => (call, Reply::Always),
-        _ => return,
-    };
-    let permission = app
-        .open
-        .as_ref()
-        .and_then(|o| o.permission(&call))
-        .map(|ask| ask.id.clone());
-    let Some(permission) = permission else {
-        app.dock.refuse(&call, ANSWER_LAPSED);
-        return;
-    };
-    // Why: a second press while the first answer is in flight must not
-    // send the engine a second reply.
-    if !app.answering.insert(call.clone()) {
-        return;
+        DockIntent::Approve(RowRef(call))
+        | DockIntent::Deny {
+            row: RowRef(call), ..
+        }
+        | DockIntent::ConfirmWiden(RowRef(call))
+            if changed =>
+        {
+            app.send_reply(call);
+        },
+        DockIntent::Restore(_) if changed => app.unrevert(),
+        DockIntent::Retry(NoticeKind::SendFailed) if changed => retry_send(app),
+        DockIntent::Retry(NoticeKind::Offline) if changed => app.retry_sync(),
+        DockIntent::SignIn => frame(app, FrameIntent::FixSync(Fix::SignIn)),
+        DockIntent::DiscardDraft => {
+            app.composer.draft = TextEdit::default();
+            app.composer.attachments.clear();
+            app.composer.details.clear();
+            app.composer.refused.clear();
+            app.composer.phase = SendPhase::Idle;
+        },
+        DockIntent::FocusDock => app.push(Effect::FocusDock),
+        _ => {},
     }
-    app.push(Effect::Reply {
-        call,
-        permission,
-        reply,
-    });
+    app.sync_dock();
 }
 
-// Why: the dock draws the transcript's own approval card; its buttons send
-// transcript intents, which become the dock's.
-pub fn card(app: &mut LiveApp, intent: TranscriptIntent) {
-    if let Some(intent) = DockIntent::from_card(intent) {
-        dock(app, intent);
+// Why: the failed send's draft is still the composer's; the retry is the
+// composer's own send, and one that cannot go settles the notice's retry.
+fn retry_send(app: &mut LiveApp) {
+    if app.composer.can_send() {
+        send(app);
+        app.follow_busy();
+    } else {
+        app.dock.refuse(NoticeKind::SendFailed.id(), String::new());
     }
 }
 
@@ -193,7 +200,6 @@ pub const C_HOST: ComposerHost<LiveApp> = ComposerHost {
 pub const D_HOST: DockHost<LiveApp> = DockHost {
     state: |s| &mut s.dock,
     send: dock,
-    card,
 };
 
 pub const P_HOST: PickerHost<LiveApp> = PickerHost {

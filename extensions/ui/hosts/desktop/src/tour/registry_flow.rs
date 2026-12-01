@@ -10,20 +10,20 @@ pub const STATES: &[TourState] = &[
     TourState {
         id: "approve-by-key",
         group: "flows",
-        screen: "transcript",
+        screen: "dock",
         title: "Approve by keyboard",
-        subject: "transcript",
-        purpose: "Shift+Tab to Approve and Enter: one action answers, focus returns to the composer",
+        subject: "composer-input",
+        purpose: "Enter on the held request allows it once: the composer is back with focus in it",
         script: Screen::Frame(&conversation::APPROVE_KEY),
         ..TALK
     },
     TourState {
         id: "deny-by-key",
         group: "flows",
-        screen: "transcript",
+        screen: "dock",
         title: "Deny by keyboard",
-        subject: "transcript",
-        purpose: "Shift+Tab to Deny and Enter: one action answers, focus returns to the composer",
+        subject: "composer-input",
+        purpose: "D on the held request denies it: the composer is back with focus in it",
         script: Screen::Frame(&conversation::DENY_KEY),
         ..TALK
     },

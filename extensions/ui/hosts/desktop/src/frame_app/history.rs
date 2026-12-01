@@ -8,9 +8,12 @@ use systemprompt_engine::store::{
     MessageWithParts, Part, PartBody, PartId, SessionId, ToolState, Usage, UserMessage,
 };
 use systemprompt_engine::tools::PermissionRequest;
+use systemprompt_ui_views::docks::DockState;
 use systemprompt_ui_views::transcript::{
-    ApprovalFacts, ApprovalPhase, Load, PendingApproval, Source, TranscriptRows, TranscriptState,
+    ApprovalRecord, Load, Source, TranscriptRows, TranscriptState,
 };
+
+use super::session::held_calls;
 
 // Why: midday, so a message a day and a half old falls on the day before
 // yesterday by both the calendar and the clock.
@@ -53,26 +56,29 @@ impl Answer {
     }
 }
 
-/// A session's stored messages and the approvals waiting on it.
+/// A session's stored messages, the docks holding the requests waiting on
+/// it and the records of those already settled.
 pub struct History {
     session: SessionId,
     at: i64,
     ids: u64,
     calls: usize,
     pub messages: Vec<MessageWithParts>,
-    pub approvals: Vec<PendingApproval>,
+    pub dock: DockState,
+    pub records: Vec<ApprovalRecord>,
     pub earlier: usize,
 }
 
 impl History {
-    pub const fn new(session: SessionId, start: i64) -> Self {
+    pub fn new(session: SessionId, start: i64) -> Self {
         Self {
             session,
             at: start,
             ids: 0,
             calls: 0,
             messages: Vec::new(),
-            approvals: Vec::new(),
+            dock: DockState::default(),
+            records: Vec::new(),
             earlier: 0,
         }
     }
@@ -166,26 +172,26 @@ impl History {
         CallId::try_new(format!("call_{}", self.calls)).unwrap_or_else(|e| panic!("{e}"))
     }
 
-    pub fn ask(&mut self, call: &CallId, title: &str, pattern: &str) -> &mut Self {
-        self.approvals.push(PendingApproval {
-            call: call.as_str().to_owned(),
-            request: PermissionRequest {
-                permission: "read".to_owned(),
-                patterns: vec![pattern.to_owned()],
-                always: Vec::new(),
-                title: title.to_owned(),
-                metadata: JsonMap::new().into(),
-            },
-            facts: ApprovalFacts::default(),
-            phase: ApprovalPhase::Asking,
-        });
+    // Why: a permission ask goes to the docks, the only owner of a pending
+    // request; `always` is the root an Always answer would widen to.
+    pub fn ask(&mut self, call: &CallId, title: &str, pattern: &str, always: &[&str]) -> &mut Self {
+        let request = PermissionRequest {
+            permission: "read".to_owned(),
+            patterns: vec![pattern.to_owned()],
+            always: always.iter().map(|s| (*s).to_owned()).collect(),
+            title: title.to_owned(),
+            metadata: JsonMap::new().into(),
+        };
+        self.dock.push_approval(call.as_str(), request);
         self
     }
 
     pub fn rows(&self) -> TranscriptRows {
+        let held = held_calls(&self.dock);
         TranscriptRows::build(Source {
             messages: &self.messages,
-            approvals: &self.approvals,
+            records: &self.records,
+            held: &held,
             now_ms: NOW,
             earlier: self.earlier,
         })
@@ -195,7 +201,8 @@ impl History {
         TranscriptState {
             load: Load::Ready,
             rows: self.rows(),
-            approvals: self.approvals.clone(),
+            records: self.records.clone(),
+            held: held_calls(&self.dock),
             ..TranscriptState::default()
         }
     }

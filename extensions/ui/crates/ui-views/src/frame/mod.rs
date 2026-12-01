@@ -1,12 +1,15 @@
 //! The window frame drawn from core's screen models: the one toolbar row
-//! (which carries the session header), the sidebar of sessions and the frame
-//! that lays them out.
+//! (which carries the session header and the two side toggles), the sidebar
+//! of sessions and destinations, the working pane, and the frame that lays
+//! them out as three columns at Regular and Wide.
 //!
 //! Each part is a pure function from tokens, a core model and a size class to
 //! an element. A press or a key never changes state here: it hands the host a
 //! [`FrameIntent`] through the [`Dispatch`] function the host passes in, and
 //! the host maps it to a harness action. [`commands`] is the one table of
-//! every intent with its keybinding or palette entry.
+//! every intent with its keybinding or palette entry. The working pane's
+//! own intents are [`work::WorkIntent`]s; [`FrameIntent::Work`] carries one
+//! wherever a frame control, chord or palette entry raises it.
 
 mod account_menu;
 mod app_menu;
@@ -24,7 +27,6 @@ mod drawer;
 mod edit_strings;
 mod header;
 mod header_extras;
-mod inspector;
 mod layout;
 mod menubar;
 mod menubar_items;
@@ -35,20 +37,16 @@ mod reading;
 mod rename;
 mod revert;
 mod session_menu;
-mod side_caption;
-mod side_tabs;
 mod sidebar;
 mod status;
 pub(crate) mod strings;
-mod tab;
-mod tab_tools;
-mod tabs;
 mod titlebar;
 mod titlebar_controls;
 mod window;
+pub mod work;
 
-pub use account_menu::AccountMenu;
-pub use app_menu::AppMenuExtras;
+pub use account_menu::{AccountMenu, MenuAccess};
+pub use app_menu::AppMenu;
 pub use changes::{ChangedFile, details_panel_with};
 pub use chords::{frame_key, frame_key_with, page_key};
 pub use commands::{FrameCommand, frame_commands, palette_entries};
@@ -58,28 +56,23 @@ pub use diff_page::{DiffHost, DiffPage, DiffRow, MAX_LINES, diff_page};
 pub use drawer::DrawerAccess;
 pub use header::{HeaderParts, session_header};
 pub use header_extras::{HeaderExtras, session_header_with};
-pub use layout::{
-    COMFORTABLE_COLUMN, FOCUSED_COLUMN, LayoutPrefs, TabLayout, TimelineWidth, WIDE_COLUMN,
-};
+pub use layout::{COMFORTABLE_COLUMN, FOCUSED_COLUMN, LayoutPrefs, TimelineWidth, WIDE_COLUMN};
 pub use menubar::{
     History, MenuBarEntry, MenuBarItem, MenuBarMenu, MenuBarModel, MenuBarState, MenuId, Panels,
     menu_bar_model,
 };
-pub use menubar_view::{MenuBarAccess, menu_bar};
+pub use menubar_view::{MenuBarAccess, WindowMenuBar, menu_bar};
 pub use rename::rename_dialog;
 pub use revert::{revert_dialog, reverted_strip};
 pub use session_menu::{
     MenuPlace, SessionMenu, SessionMenuAccess, SessionMenuAction, delete_dialog,
 };
-pub use side_caption::side_caption;
-pub use side_tabs::side_tabs;
 pub use sidebar::{
-    Destination, ListExtras, MoreRows, SidebarParts, admission_reason, availability_reason,
-    sidebar, sidebar_layered, sidebar_with,
+    Destination, ListExtras, MoreRows, OpenMenu, OpenSession, SidebarParts, admission_reason,
+    availability_reason, sidebar, sidebar_layered, sidebar_with,
 };
 pub use systemprompt_ui_components::size_class::SizeClass;
-pub use tabs::{MenuAccess, StripMenuBar, TabEntry, TabStrip, tab_strip};
-pub use titlebar::{TitleBarStatus, title_bar_height, titlebar};
+pub use titlebar::{TitleBarStatus, title_bar_height, titlebar, titlebar_with};
 
 pub(crate) use account_menu::account_with_menu;
 pub(crate) use badge::badge;
@@ -93,10 +86,14 @@ use systemprompt_screens::store::SessionId;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::El;
 
-/// What a press or a key in the frame asks the host to do.
-#[derive(Debug, Clone, PartialEq, Eq)]
+use work::WorkIntent;
+
+/// What a press or a key in the frame asks the host to do. `Work` is a
+/// working pane or side intent raised by a frame control (the title bar's
+/// toggles, the change summary), a chord or a palette entry.
+#[derive(Debug, Clone, PartialEq)]
 pub enum FrameIntent {
-    ToggleSidebar,
+    Work(WorkIntent),
     OpenProjectSwitcher,
     OpenInstance,
     FixSync(Fix),
@@ -105,7 +102,6 @@ pub enum FrameIntent {
     SelectSession(SessionId),
     ToggleExpanded(SessionId),
     OpenPalette,
-    ToggleInspector,
     OpenDestination(String),
     ShowStatus,
     RetrySessions,
@@ -144,20 +140,23 @@ pub enum FrameIntent {
     About,
     ExportLogs,
     Quit,
-    // Why: where the tabs sit, and the window's zoom stepped through
-    // the page-zoom levels or back to actual size.
-    SetTabLayout(TabLayout),
+    // Why: the window's zoom stepped through the page-zoom levels or back
+    // to actual size.
     ZoomIn,
     ZoomOut,
     ZoomReset,
 }
 
 impl FrameIntent {
-    // Why: the intent's id in the command table is the variant's name.
+    // Why: the intent's id in the command table is the variant's name; the
+    // two side toggles keep the ids Settings > Shortcuts and the palette
+    // have always listed them under.
     #[must_use]
     pub const fn command_id(&self) -> &'static str {
         match self {
-            Self::ToggleSidebar => "ToggleSidebar",
+            Self::Work(WorkIntent::ToggleSidebar) => "ToggleSidebar",
+            Self::Work(WorkIntent::TogglePane) => "ToggleInspector",
+            Self::Work(_) => "Work",
             Self::OpenProjectSwitcher => "OpenProjectSwitcher",
             Self::OpenInstance => "OpenInstance",
             Self::FixSync(_) => "FixSync",
@@ -166,7 +165,6 @@ impl FrameIntent {
             Self::SelectSession(_) => "SelectSession",
             Self::ToggleExpanded(_) => "ToggleExpanded",
             Self::OpenPalette => "OpenPalette",
-            Self::ToggleInspector => "ToggleInspector",
             Self::OpenDestination(_) => "OpenDestination",
             Self::ShowStatus => "ShowStatus",
             Self::RetrySessions => "RetrySessions",
@@ -200,7 +198,6 @@ impl FrameIntent {
             Self::About => "About",
             Self::ExportLogs => "ExportLogs",
             Self::Quit => "Quit",
-            Self::SetTabLayout(_) => "SetTabLayout",
             Self::ZoomIn => "ZoomIn",
             Self::ZoomOut => "ZoomOut",
             Self::ZoomReset => "ZoomReset",
@@ -240,7 +237,7 @@ pub struct FrameOffers {
     pub palette: bool,
     pub instance: bool,
     pub status: bool,
-    pub inspector: bool,
+    pub pane: bool,
     pub key_review: bool,
 }
 
@@ -250,7 +247,7 @@ impl FrameOffers {
         palette: true,
         instance: true,
         status: true,
-        inspector: true,
+        pane: true,
         key_review: true,
     };
 
@@ -262,7 +259,7 @@ impl FrameOffers {
             FrameIntent::OpenProjectSwitcher => self.project_switcher,
             FrameIntent::OpenPalette => self.palette,
             FrameIntent::OpenInstance => self.instance,
-            FrameIntent::ToggleInspector => self.inspector,
+            FrameIntent::Work(WorkIntent::TogglePane) => self.pane,
             FrameIntent::FixSync(Fix::ReviewKey) => self.status && self.key_review,
             FrameIntent::ShowStatus | FrameIntent::FixSync(_) => self.status,
             _ => true,

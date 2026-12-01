@@ -13,7 +13,7 @@ use systemprompt_screens::governance::ago;
 
 use crate::approvals::{ApprovalsModel, RecentApproval, RecentOutcome, WaitingApproval};
 use crate::governance::PageLoad;
-use crate::transcript::{ApprovalDecision, ApprovalPhase, RowRef};
+use crate::transcript::{ApprovalDecision, ApprovalOutcome as RecordOutcome, RowRef};
 
 const UNKNOWN_TOOL: &str = "A held call";
 
@@ -77,13 +77,13 @@ const fn recent_outcome(decided: &DecidedApproval) -> RecentOutcome {
 
 // Why: the decider's display name does not reach the phone (only a user
 // id does), so an outcome from elsewhere names no one.
-pub(super) const fn settled(decided: &DecidedApproval) -> ApprovalPhase {
+pub(super) const fn settled(decided: &DecidedApproval) -> RecordOutcome {
     match recent_outcome(decided) {
-        RecentOutcome::Decided(d) => ApprovalPhase::Decided(d),
+        RecentOutcome::Decided(d) => RecordOutcome::Decided(d),
         RecentOutcome::DecidedElsewhere(decision) => {
-            ApprovalPhase::DecidedElsewhere { decision, by: None }
+            RecordOutcome::DecidedElsewhere { decision, by: None }
         },
-        RecentOutcome::TimedOut => ApprovalPhase::TimedOut,
+        RecentOutcome::TimedOut => RecordOutcome::TimedOut,
     }
 }
 

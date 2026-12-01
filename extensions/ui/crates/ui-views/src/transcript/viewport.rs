@@ -11,8 +11,8 @@ use systemprompt_ui_components::typography::TextRole;
 
 use super::state::Load;
 use super::{
-    TranscriptHost, TranscriptIntent, TranscriptState, message, offline, row as entry, states,
-    stream_line, strings,
+    TranscriptHost, TranscriptIntent, TranscriptState, message, row as entry, states, stream_line,
+    strings,
 };
 use crate::governance::stale_line;
 use crate::look;
@@ -40,14 +40,13 @@ pub fn transcript<S: 'static>(
         Load::Failed { cause } if state.rows.is_empty() => {
             states::failed(t, cause, size, host.send)
         },
-        Load::Offline if state.rows.is_empty() => offline::offline_empty(t, size, state),
+        Load::Offline if state.rows.is_empty() => stream_line::offline(t, size),
         Load::Refused { cause } if state.rows.is_empty() => stream_line::refused(t, cause, size),
         _ => list(t, state, host, size),
     };
+    // Why: being offline is said once, in the composer's place (a dock
+    // notice the host holds); the rows kept are drawn with no strip.
     let pane = match &state.load {
-        Load::Offline if !state.rows.is_empty() => {
-            pane.child(offline::offline_banner(t, size, state))
-        },
         Load::Stale { since, cause } => pane.child(
             col()
                 .key("transcript-stale-column")

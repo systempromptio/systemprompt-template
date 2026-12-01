@@ -1,14 +1,15 @@
-//! The menu bar's menus under the app menu, where the window is too
-//! narrow for their titles: one cascading item per menu, opening its items
-//! beside it. A choice closes the app menu and sends the item's intent.
+//! The menu bar's menus under the app menu in the sidebar's head, where
+//! the title bar does not carry their titles: one cascading item per menu,
+//! opening its items beside it. A choice closes the app menu and sends the
+//! item's intent.
 
 use systemprompt_ui_components::menu::{MenuEntry, MenuItem};
 use systemprompt_ui_components::shortcut::Platform;
 
 use super::Dispatch;
+use super::account_menu::MenuAccess;
 use super::menubar::{MenuBarEntry, MenuBarItem, MenuId};
-use super::menubar_view::MenuBarAccess;
-use super::tabs::{MenuAccess, StripMenuBar};
+use super::menubar_view::{MenuBarAccess, WindowMenuBar};
 
 fn leaf<S: 'static>(
     i: &MenuBarItem,
@@ -36,7 +37,7 @@ fn leaf<S: 'static>(
 // Why: the open submenu is the bar's open menu, so one key says which menu
 // is open whether its title or its cascade shows it.
 pub(super) fn cascade<S: 'static>(
-    bar: &StripMenuBar<'_, S>,
+    bar: &WindowMenuBar<S>,
     menu: MenuAccess<S>,
     send: Dispatch<S>,
 ) -> Vec<MenuItem> {
@@ -56,7 +57,7 @@ pub(super) fn cascade<S: 'static>(
                 })
                 .collect();
             MenuItem::new(format!("menubar-{key}"), m.id.title())
-                .submenu(entries, bar.open == Some(key))
+                .submenu(entries, bar.open.as_deref() == Some(key))
                 .on_submenu(move |state: &mut S, open: bool| {
                     let slot = access(state);
                     if open {

@@ -29,7 +29,10 @@ use systemprompt_ui_views::components::theme::{Embedded, UiTheme, current, insta
 use systemprompt_ui_views::composer::{
     ComposerHost, ComposerIntent, ComposerState, Placement, composer,
 };
-use systemprompt_ui_views::docks::{DockHost, DockIntent, DockState, dock, with_composer};
+use systemprompt_ui_views::docks::{DockHost, DockIntent, DockState, slot_view};
+use systemprompt_ui_views::frame::work::{
+    PANE_DEFAULT, Side, SideWant, WorkIntent, fit, sidebar_default,
+};
 use systemprompt_ui_views::frame::{
     FrameEvents, FrameIntent, FrameParts, HeaderParts, SidebarParts, SizeClass, TitleBarStatus,
     frame, session_header, sidebar, titlebar,
@@ -51,7 +54,6 @@ struct DocksDemo {
     dock: DockState,
     picker: PickerState,
     list: PickerList,
-    offline: bool,
 }
 
 impl Default for DocksDemo {
@@ -63,7 +65,6 @@ impl Default for DocksDemo {
             dock: DockState::default(),
             picker: PickerState::default(),
             list: PickerList::Loading,
-            offline: false,
         }
     }
 }
@@ -80,12 +81,6 @@ fn c_apply(_: &mut DocksDemo, _: ComposerIntent) {}
 
 fn d_apply(s: &mut DocksDemo, intent: DockIntent) {
     s.dock.apply(&intent);
-}
-
-fn card(s: &mut DocksDemo, intent: TranscriptIntent) {
-    if let Some(intent) = DockIntent::from_card(intent) {
-        d_apply(s, intent);
-    }
 }
 
 fn p_apply(s: &mut DocksDemo, intent: PickerIntent) {
@@ -109,7 +104,6 @@ const C_HOST: ComposerHost<DocksDemo> = ComposerHost {
 const D_HOST: DockHost<DocksDemo> = DockHost {
     state: |s| &mut s.dock,
     send: d_apply,
-    card,
 };
 
 const P_HOST: PickerHost<DocksDemo> = PickerHost {
@@ -135,7 +129,7 @@ fn view(state: &DocksDemo, cx: &mut Cx<DocksDemo>) -> El {
         switcher: Some(false),
         palette: Some(false),
         window_controls: cx.titlebar_inset(),
-        inspector: None,
+        pane: None,
         key_review: true,
     };
     let bar = TitleBarModel {
@@ -170,19 +164,26 @@ fn view(state: &DocksDemo, cx: &mut Cx<DocksDemo>) -> El {
         transcript(t, &state.transcript, T_HOST, size),
     );
     let docked = composer(t, &state.composer, C_HOST, size, Placement::Docked);
-    parts.composer = Some(with_composer(
-        dock(t, &state.dock, size, D_HOST, state.offline),
-        docked,
-    ));
+    parts.composer = Some(slot_view(t, &state.dock, size, D_HOST, docked));
     parts.drawer = f.drawer;
-    parts.inspector_drawer = f.inspector_drawer;
     parts.reduced_motion = cx.is_reduced_motion();
     parts.safe_area = safe;
     parts.width = width;
+    let sidebar_want = SideWant {
+        open,
+        width: sidebar_default(t),
+    };
+    let pane_want = SideWant {
+        open: false,
+        width: PANE_DEFAULT,
+    };
+    parts.fit = fit(width, sidebar_want, pane_want, Side::Pane);
+    parts.columns = f.columns;
     let events = FrameEvents {
         send: frame_apply,
         drawer: |s: &mut DocksDemo| &mut s.frame.drawer,
-        inspector: |s: &mut DocksDemo| &mut s.frame.inspector_drawer,
+        work: |s: &mut DocksDemo, intent: WorkIntent| frame_apply(s, FrameIntent::Work(intent)),
+        columns: |s: &mut DocksDemo| &mut s.frame.columns,
     };
     let pick = PickerParts {
         list: &state.list,

@@ -4,13 +4,13 @@
 
 use super::commands::{command, destination_key};
 use super::menubar::{MenuBarItem, MenuBarState};
-use super::{Destination, FrameIntent, FrameOffers, TabLayout};
+use super::work::WorkIntent;
+use super::{Destination, FrameIntent, FrameOffers};
 
 /// One line of a menu's table before it is resolved against the state.
 #[derive(Debug, Clone, Copy)]
 pub(super) enum MenuRow {
     Cmd(&'static str, &'static str),
-    Layout(TabLayout, &'static str),
     Settings,
     Destinations,
     Sep,
@@ -18,7 +18,6 @@ pub(super) enum MenuRow {
 
 const SETTINGS_ID: &str = "settings";
 const OPEN_DESTINATION: &str = "OpenDestination";
-const SET_TAB_LAYOUT: &str = "SetTabLayout";
 
 /// What a command can do now: send its intent, wait for a target (Close
 /// tab with no tab open, listed but disabled), or nothing at all, as an id
@@ -36,8 +35,8 @@ fn unit(id: &str) -> Option<FrameIntent> {
     Some(match id {
         "NewSession" => FrameIntent::NewSession,
         "OpenPalette" => FrameIntent::OpenPalette,
-        "ToggleSidebar" => FrameIntent::ToggleSidebar,
-        "ToggleInspector" => FrameIntent::ToggleInspector,
+        "ToggleSidebar" => FrameIntent::Work(WorkIntent::ToggleSidebar),
+        "ToggleInspector" => FrameIntent::Work(WorkIntent::TogglePane),
         "OpenHome" => FrameIntent::OpenHome,
         "OpenProjectSwitcher" => FrameIntent::OpenProjectSwitcher,
         "NextTab" => FrameIntent::NextTab,
@@ -85,7 +84,7 @@ fn enabled(id: &str, state: &MenuBarState<'_>) -> bool {
 fn checked(id: &str, state: &MenuBarState<'_>) -> Option<bool> {
     match id {
         "ToggleSidebar" => Some(state.panels.sidebar),
-        "ToggleInspector" => Some(state.panels.inspector),
+        "ToggleInspector" => Some(state.panels.pane),
         _ => None,
     }
 }
@@ -128,26 +127,6 @@ fn destination_item(d: &Destination) -> Option<MenuBarItem> {
     })
 }
 
-// Why: the two tab layouts as a checked pair, each sending the layout
-// it names.
-fn layout_item(layout: TabLayout, label: &str, state: &MenuBarState<'_>) -> Option<MenuBarItem> {
-    let known = command(SET_TAB_LAYOUT)?;
-    let intent = FrameIntent::SetTabLayout(layout);
-    let side = match layout {
-        TabLayout::TopTabs => "top",
-        TabLayout::SideTabs => "side",
-    };
-    Some(MenuBarItem {
-        id: SET_TAB_LAYOUT,
-        key: format!("menu-{SET_TAB_LAYOUT}-{side}"),
-        label: label.to_owned(),
-        keybind: known.keybind,
-        enabled: true,
-        checked: Some(state.tab_layout == layout),
-        intent: Some(intent),
-    })
-}
-
 /// The row's lines: `None` for a separator, each item it lists, nothing
 /// for an item left out.
 pub(super) fn resolve(
@@ -158,7 +137,6 @@ pub(super) fn resolve(
     let lines: Vec<MenuBarItem> = match row {
         MenuRow::Sep => return vec![None],
         MenuRow::Cmd(id, label) => command_item(id, label, state, offers).into_iter().collect(),
-        MenuRow::Layout(layout, label) => layout_item(layout, label, state).into_iter().collect(),
         MenuRow::Settings => state
             .destinations
             .iter()

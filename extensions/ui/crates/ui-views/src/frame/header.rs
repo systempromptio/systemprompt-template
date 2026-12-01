@@ -1,11 +1,11 @@
 //! The session header, drawn in the middle of the toolbar row: the open
 //! session's title, its run state, and the change summary as a button that
-//! opens the details panel. Loading draws the title's slot as one quiet
-//! line; a session that is gone says so in one muted line beside New
-//! session. Every state lands at once; while a run is in flight the title
-//! shimmers, the one running indicator the header draws; where the signature
-//! moments are off a run dot pulses in its place. The header sits on the
-//! window's ground: no fill of its own.
+//! opens the session's details in the working pane. Loading draws the title's
+//! slot as one quiet line; a session that is gone says so in one muted line
+//! beside New session. Every state lands at once; while a run is in flight the
+//! title shimmers, the one running indicator the header draws; where the
+//! signature moments are off a run dot pulses in its place. The header sits on
+//! the window's ground: no fill of its own.
 
 use systemprompt_screens::session_header::{HeaderState, RunPhase, SessionHeader};
 use systemprompt_screens::store::SessionId;
@@ -16,7 +16,8 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, row, text};
 use systemprompt_ui_components::typography::TextRole;
 
-use super::{Dispatch, FrameIntent, SizeClass, hit_target, strings, tip};
+use super::work::{WorkIntent, WorkSubject};
+use super::{Dispatch, FrameIntent, SizeClass, hit_target, strings};
 
 /// What the header draws: core's header state and the id of the session
 /// the frame's main area holds (`MainArea::Session`).
@@ -148,10 +149,10 @@ fn ready<S: 'static>(
             size,
         ));
     }
-    // Why: at Compact the details toggle in the same bar opens the same
-    // page, so the summary leaves the row and the title keeps its room.
+    // Why: at Compact the pane toggle in the same bar opens the same page,
+    // so the summary leaves the row and the title keeps its room.
     if header.changes.files > 0 && !size.is_compact() {
-        line = line.child(changes(t, header, size, send));
+        line = line.child(changes(t, header, session, size, send));
     }
     line
 }
@@ -187,12 +188,13 @@ fn pill(t: &Tokens, key: &'static str, words: String, tone: Tone, size: SizeClas
         )
 }
 
-// Why: the change summary is the details panel's opener: the lines added
-// and removed in the diff's own inks, with the file count in its name and
-// tooltip rather than in chrome.
+// Why: the change summary opens the session's details in the working pane:
+// the lines added and removed in the diff's own inks, with the file count in
+// its name and tooltip rather than in chrome.
 fn changes<S: 'static>(
     t: &Tokens,
     header: &SessionHeader,
+    session: &SessionId,
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
@@ -207,6 +209,9 @@ fn changes<S: 'static>(
             .a11y_hidden()
     };
     let summary = strings::changes(c.files, c.additions, c.deletions);
+    let details = FrameIntent::Work(WorkIntent::Open(WorkSubject::SessionDetails {
+        session: session.clone(),
+    }));
     let el = row()
         .key("changes")
         .role("button")
@@ -219,7 +224,7 @@ fn changes<S: 'static>(
         .center_y()
         .radius(t.layout.control_radius)
         .hover_fill(k.c.hover)
-        .on_press(move |state: &mut S| send(state, FrameIntent::ToggleInspector))
+        .on_press(move |state: &mut S| send(state, details.clone()))
         .child(figure(
             "changes-added",
             strings::added(c.additions),
@@ -233,5 +238,5 @@ fn changes<S: 'static>(
     let el = k
         .interactive(el)
         .focus_ring(s.xxs, -s.xxs, k.c.border_focus);
-    tip(el, &summary, &FrameIntent::ToggleInspector)
+    crate::look::tip(el, &summary, None)
 }

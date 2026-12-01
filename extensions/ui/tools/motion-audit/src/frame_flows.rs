@@ -1,16 +1,22 @@
 //! The frame's flows, over the desktop host's own state and view: the
 //! sidebar collapsing, the compact drawer opening and released after a drag,
-//! and the inspector opening at each size class. A width change is the only
-//! motion they may show; each is reversed part of the way through.
+//! the working pane opening at each size class (pushed at Compact, floating
+//! over the conversation where it cannot dock, docked beside it at Wide), and
+//! a side column resized. A width change is the only motion they may show;
+//! each is reversed part of the way through.
 
 use systemprompt_ui_desktop::frame_app::{self, FrameApp, TourCell, apply, seed, view};
 use systemprompt_ui_tour::cell::{COMPACT, WIDE};
-use systemprompt_ui_views::components::theme::Embedded;
+use systemprompt_ui_views::components::theme::{Embedded, UiTheme};
 use systemprompt_ui_views::frame::FrameIntent;
+use systemprompt_ui_views::frame::work::{SIDEBAR_MAX, WorkIntent, sidebar_default};
 
 use crate::flow::{Act, Flow, Reversible};
 
 pub const DESKTOP: (f32, f32) = (1120.0, 720.0);
+// Why: a Regular window too narrow to dock the pane beside the conversation,
+// so the pane floats over it.
+pub const OVERLAY: (f32, f32) = (760.0, 720.0);
 
 // Why: a seed reads the cell it is drawn in; the audit names the reference
 // brand at the flow's own width.
@@ -34,20 +40,35 @@ fn opened_compact() -> FrameApp {
     at(COMPACT.0, seed::opened)
 }
 
-fn opened_desktop() -> FrameApp {
-    at(DESKTOP.0, seed::opened)
+fn opened_overlay() -> FrameApp {
+    at(OVERLAY.0, seed::opened)
 }
 
 fn opened_wide() -> FrameApp {
     at(WIDE.0, seed::opened)
 }
 
-fn toggle_sidebar(s: &mut FrameApp) {
-    apply(s, FrameIntent::ToggleSidebar);
+fn work(s: &mut FrameApp, intent: WorkIntent) {
+    apply(s, FrameIntent::Work(intent));
 }
 
-fn toggle_inspector(s: &mut FrameApp) {
-    apply(s, FrameIntent::ToggleInspector);
+fn toggle_sidebar(s: &mut FrameApp) {
+    work(s, WorkIntent::ToggleSidebar);
+}
+
+fn toggle_pane(s: &mut FrameApp) {
+    work(s, WorkIntent::TogglePane);
+}
+
+// Why: the sidebar dragged out to its widest and back to its default, as a
+// divider's release raises them.
+fn widen_sidebar(s: &mut FrameApp) {
+    work(s, WorkIntent::ResizeSidebar(SIDEBAR_MAX));
+}
+
+fn restore_sidebar(s: &mut FrameApp) {
+    let t = UiTheme::embedded(Embedded::Systemprompt).tokens(false);
+    work(s, WorkIntent::ResizeSidebar(sidebar_default(t)));
 }
 
 fn open_drawer(s: &mut FrameApp) {
@@ -124,41 +145,56 @@ pub static DRAWER: Flow<FrameApp> = Flow {
     )
 };
 
-const INSPECTOR: &[Reversible<FrameApp>] = &[Reversible {
-    name: "inspector-open",
-    forward: toggle_inspector,
-    back: toggle_inspector,
+const PANE: &[Reversible<FrameApp>] = &[Reversible {
+    name: "pane-open",
+    forward: toggle_pane,
+    back: toggle_pane,
 }];
 
-pub static INSPECTOR_COMPACT: Flow<FrameApp> = Flow {
-    acts: &[Act::Intent(toggle_inspector), Act::Intent(toggle_inspector)],
+pub static PANE_COMPACT: Flow<FrameApp> = Flow {
+    acts: &[Act::Intent(toggle_pane), Act::Intent(toggle_pane)],
     ..flow(
         "frame-inspector-compact",
-        "At Compact the inspector replaces the session and closes, with no slide",
+        "At Compact the working pane replaces the conversation and closes, with no slide",
         opened_compact,
         COMPACT,
-        INSPECTOR,
+        PANE,
     )
 };
 
-pub static INSPECTOR_REGULAR: Flow<FrameApp> = Flow {
-    acts: &[Act::Intent(toggle_inspector), Act::Intent(toggle_inspector)],
+pub static PANE_OVERLAY: Flow<FrameApp> = Flow {
+    acts: &[Act::Intent(toggle_pane), Act::Intent(toggle_pane)],
     ..flow(
-        "frame-inspector-regular",
-        "At Regular the inspector opens over the session and closes again",
-        opened_desktop,
-        DESKTOP,
-        INSPECTOR,
+        "frame-pane-overlay",
+        "Where it cannot dock the working pane floats over the conversation and closes again",
+        opened_overlay,
+        OVERLAY,
+        PANE,
     )
 };
 
-pub static INSPECTOR_WIDE: Flow<FrameApp> = Flow {
-    acts: &[Act::Intent(toggle_inspector), Act::Intent(toggle_inspector)],
+pub static PANE_DOCKED: Flow<FrameApp> = Flow {
+    acts: &[Act::Intent(toggle_pane), Act::Intent(toggle_pane)],
     ..flow(
-        "frame-inspector-wide",
-        "At Wide the inspector opens as a pane beside the session: a width change",
+        "frame-pane-docked",
+        "At Wide the working pane docks beside the conversation: a width change",
         opened_wide,
         WIDE,
-        INSPECTOR,
+        PANE,
+    )
+};
+
+pub static COLUMNS_RESIZE: Flow<FrameApp> = Flow {
+    acts: &[Act::Intent(widen_sidebar), Act::Intent(restore_sidebar)],
+    ..flow(
+        "frame-columns-resize",
+        "The sidebar's column widens and narrows again: a width change, no bounce",
+        desktop,
+        DESKTOP,
+        &[Reversible {
+            name: "sidebar-resize",
+            forward: widen_sidebar,
+            back: restore_sidebar,
+        }],
     )
 };

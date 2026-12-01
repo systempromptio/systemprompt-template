@@ -7,6 +7,7 @@ use systemprompt_ui_views::components::drawer::DrawerState;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::drive::{DrivePage, DriveRead, PreviewBody, SyncProgress};
 use systemprompt_ui_views::frame::SizeClass;
+use systemprompt_ui_views::frame::work::ColumnDrag;
 use systemprompt_ui_views::transcript::RowRef;
 
 use crate::fixture;
@@ -26,7 +27,8 @@ pub(crate) struct LibraryDemo {
     pub(crate) brain: BrainPage,
     pub(crate) brain_search: TextEdit,
     pub(crate) drawer: DrawerState,
-    pub(crate) inspector_drawer: DrawerState,
+    pub(crate) pane: bool,
+    pub(crate) columns: ColumnDrag,
     pub(crate) frame: FrameDemo,
 }
 
@@ -39,14 +41,15 @@ impl Default for LibraryDemo {
             brain: fixture::brain(Load::Ready(fixture::facts())),
             brain_search: TextEdit::default(),
             drawer: DrawerState::default(),
-            inspector_drawer: DrawerState::default(),
+            pane: false,
+            columns: ColumnDrag::default(),
             frame: FrameDemo::default(),
         }
     }
 }
 
 // Why: at Wide the open document stands beside the tree in the frame's
-// inspector pane, so a ready Drive opens its first document there.
+// working pane, so a ready Drive opens its first document there.
 fn wide() -> bool {
     CLASS.get().is_some_and(|c| *c == SizeClass::Wide)
 }
@@ -62,7 +65,7 @@ fn tree(s: &mut LibraryDemo, read: DriveRead) {
     if wide() {
         s.drive.selected = Some(RowRef("msa".to_owned()));
         s.drive.preview = Some(fixture::preview("msa", fixture::markdown()));
-        s.inspector_drawer.open();
+        s.pane = true;
     }
 }
 
@@ -70,7 +73,7 @@ fn preview(s: &mut LibraryDemo, id: &str, body: PreviewBody) {
     drive(s, DriveRead::Ready);
     s.drive.selected = Some(RowRef(id.to_owned()));
     s.drive.preview = Some(fixture::preview(id, body));
-    s.inspector_drawer.open();
+    s.pane = true;
 }
 
 fn brain(s: &mut LibraryDemo, facts: Load<Vec<systemprompt_ui_views::brain::FactRow>>) {
@@ -197,6 +200,6 @@ pub(crate) const SCENES: &[Scene] = &[
         brain(s, Load::Ready(fixture::facts()));
         s.brain.selected = Some(RowRef("f1".to_owned()));
         s.brain.open = Some(fixture::fact_open("f1", Load::Ready(fixture::fact_body())));
-        s.inspector_drawer.open();
+        s.pane = true;
     }),
 ];

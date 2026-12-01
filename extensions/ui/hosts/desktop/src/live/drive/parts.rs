@@ -1,7 +1,7 @@
 //! What the driven window reports in `state.json`: the rectangle of each
 //! part a walk presses or waits for, and the facts a step waits on (the
 //! page, the open destination and Settings section, the overlays, the
-//! menus, the tab layout, the zoom and the history).
+//! menus, the zoom and the history).
 
 use std::collections::BTreeMap;
 
@@ -11,8 +11,8 @@ use systemprompt_ui_views::components::theme::rune::Cx;
 use systemprompt_ui_views::drive::{EntryKind, entry_key};
 use systemprompt_ui_views::pickers::PickerList;
 
-use super::super::{LiveApp, OpenSession, Page};
-use super::keys::{MENU_ITEMS, MENUS, PALETTE_ENTRIES, PARTS, SECTIONS};
+use super::super::{LiveApp, OpenSession, Page, work};
+use super::part_list::{MENU_ITEMS, MENUS, PALETTE_ENTRIES, PARTS, SECTIONS};
 
 // Why: the keys of the rows a destination draws from what the window
 // holds, so a step can press the first of them by its stem.
@@ -66,13 +66,6 @@ fn row_keys(app: &LiveApp) -> Vec<String> {
                 .map(|item| format!("picker-option-{}", item.id)),
         );
     }
-    if let PickerList::Ready(items) = app.session_list() {
-        keys.extend(
-            items
-                .iter()
-                .map(|item| format!("picker-option-{}", item.id)),
-        );
-    }
     for menu in MENUS {
         keys.push(format!("menubar-{menu}"));
         keys.push(format!("menubar-{menu}-list-menu"));
@@ -97,7 +90,7 @@ pub fn unavailable(app: &LiveApp) -> Vec<String> {
 // Why: a destination drawn disabled is reported twice: as its own part and
 // as `unavailable-<id>`, which a segment waits on to capture the reason
 // and pass instead of pressing a control that takes no press; the newest
-// tab is reported again as `tab-last`.
+// open session is reported again as `tab-last`.
 pub fn drive_rects(app: &LiveApp, cx: &Cx<LiveApp>, off: &[String]) -> BTreeMap<String, [f32; 4]> {
     let mut rects: BTreeMap<String, [f32; 4]> = BTreeMap::new();
     let mut read = |key: String| {
@@ -114,15 +107,21 @@ pub fn drive_rects(app: &LiveApp, cx: &Cx<LiveApp>, off: &[String]) -> BTreeMap<
     for destination in app.destinations() {
         read(format!("destination-{}", destination.id));
     }
-    let mut docked: Vec<&String> = app.docked.iter().collect();
-    docked.sort();
-    for call in docked {
-        read(format!("approve-{call}"));
-        read(format!("deny-{call}"));
+    // Why: the calls the docks hold, as the transcript is told them.
+    for call in &app.transcript.held {
+        for stem in ["approve", "deny", "dock-reason", "deny-reason", "dock-held"] {
+            read(format!("{stem}-{call}"));
+        }
     }
     for tab in &app.tabs {
-        read(format!("tab-{}", tab.as_str()));
-        read(format!("tab-close-{}", tab.as_str()));
+        read(format!("open-{}", tab.as_str()));
+    }
+    // Why: a proposal's buttons carry its id, which a step presses by stem.
+    for held in app.work.proposals.values() {
+        for card in &held.cards {
+            read(format!("proposal-accept-{}", card.id));
+            read(format!("proposal-reject-{}", card.id));
+        }
     }
     for model in &app.models {
         read(format!("picker-option-{}", model.id));
@@ -147,12 +146,19 @@ pub fn drive_rects(app: &LiveApp, cx: &Cx<LiveApp>, off: &[String]) -> BTreeMap<
     if let Some(rect) = document {
         rects.insert("document-first".to_owned(), rect);
     }
-    // Why: the strip keeps tabs in the order they were opened, so the last
-    // is the session the latest segment worked in.
+    // Why: a row's key is its id, which a step cannot know; the row is
+    // reported again under its name.
+    for entry in &app.drive.page.entries {
+        if let Some(rect) = rects.get(&entry_key(entry.id.as_str())).copied() {
+            rects.insert(format!("entry-name-{}", entry.name), rect);
+        }
+    }
+    // Why: the sidebar lists the open sessions in the order they were
+    // opened, so the last is the session the latest segment worked in.
     let last = app
         .tabs
         .last()
-        .and_then(|tab| rects.get(&format!("tab-{}", tab.as_str())).copied());
+        .and_then(|tab| rects.get(&format!("open-{}", tab.as_str())).copied());
     if let Some(rect) = last {
         rects.insert("tab-last".to_owned(), rect);
     }
@@ -168,12 +174,10 @@ pub fn drive_facts(
     off: &[String],
     rects: &BTreeMap<String, [f32; 4]>,
 ) -> serde_json::Value {
-    let mut docked: Vec<&String> = app.docked.iter().collect();
-    docked.sort();
-    let destination = if let Page::Destination(id) = &app.page {
-        Some(id.as_str())
-    } else {
-        None
+    let docked = &app.transcript.held;
+    let destination = match &app.page {
+        Page::Destination(id) => Some(id.as_str()),
+        Page::Home | Page::Session => work::shown_destination(app).map(work::id_of),
     };
     serde_json::json!({
         "rects": rects,
@@ -188,11 +192,11 @@ pub fn drive_facts(
         "picker": app.picker.kind().is_some(),
         "overlay": app.picker.kind().map(|kind| format!("{kind:?}")),
         "palette": app.palette.is_open(),
-        "inspector": app.inspector,
+        "pane": app.work.side.open,
+        "sidebar": app.work.sidebar.open,
         "account_menu": app.account_menu,
         "app_menu": app.app_menu,
         "menubar": app.menubar,
-        "tab_layout": format!("{:?}", app.layout().tabs),
         "zoom": app.look().zoom,
         "behind": app.history.behind(),
         "ahead": app.history.ahead(),

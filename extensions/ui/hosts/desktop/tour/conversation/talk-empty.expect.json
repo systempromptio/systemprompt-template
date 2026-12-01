@@ -1,6 +1,6 @@
 {
   "story": "talk-empty",
-  "purpose": "No session open: the greeting over the centred composer and suggestions",
+  "purpose": "No session open: the wordmark over the centred composer and suggestions",
   "nodes": [
     {
       "key": "empty-session",
@@ -148,11 +148,6 @@
     {
       "key": "main",
       "role": "main"
-    },
-    {
-      "key": "greeting",
-      "role": "heading",
-      "label": "What should we work on?"
     },
     {
       "key": "scroll",

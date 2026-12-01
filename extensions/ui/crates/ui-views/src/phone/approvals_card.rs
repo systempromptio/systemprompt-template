@@ -1,5 +1,5 @@
-//! One request of the Approvals destination: the request as the approval
-//! card reads it ([`card`]), and its page drawn from that.
+//! One request of the Approvals destination: the request as its page reads
+//! it ([`card`]), pending or settled, and its page drawn from that.
 //!
 //! A waiting request is asking, or in flight with the answer this phone
 //! sent, or rolled back with the cause the instance gave; one decided is
@@ -12,17 +12,16 @@ use systemprompt_mobile::{ApprovalView, FeatureFault, FeaturePhase, PathAccess, 
 use systemprompt_screens::tools::PermissionRequest;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, TextEdit, col};
+use systemprompt_ui_components::theme::rune::{El, col};
 
 use super::PhoneShell;
-use super::approvals::{ApprovalsAsk, ApprovalsSlot, Decision, REASON, answer, reason, slot};
+use super::approvals::{ApprovalsAsk, ApprovalsSlot, Decision, slot};
+use super::approvals_answers::{request_card, settled_card};
 use super::approvals_model::{cause, settled, subject, utc};
 use crate::frame::SizeClass;
-use crate::governance::{
-    Failure, PageLoad, failed, skeleton_rows, stale_line, touch_height, two_line_height,
-};
+use crate::governance::{Failure, failed, skeleton_rows, touch_height, two_line_height};
 use crate::transcript::{
-    ApprovalFacts, ApprovalPhase, CardFrame, DenyFeedback, PendingApproval, approval_card_with,
+    ApprovalFacts, ApprovalOutcome as RecordOutcome, ApprovalPhase, ApprovalRecord, PendingApproval,
 };
 
 const OFFLINE: &str = "The instance could not be reached, so nothing was decided";
@@ -48,9 +47,9 @@ fn widening(widening: &PolicyWidening) -> String {
 
 fn request(call: &str, view: Option<&ApprovalView>, now: DateTime<Utc>) -> PendingApproval {
     let (title, summary) = subject(view);
-    PendingApproval {
-        call: call.to_owned(),
-        request: PermissionRequest {
+    PendingApproval::new(
+        call,
+        PermissionRequest {
             permission: title.clone(),
             patterns: (!summary.is_empty())
                 .then_some(summary)
@@ -64,35 +63,36 @@ fn request(call: &str, view: Option<&ApprovalView>, now: DateTime<Utc>) -> Pendi
             title,
             metadata: Default::default(),
         },
-        facts: ApprovalFacts {
+        ApprovalFacts {
             agent: view.map(|v| v.agent.as_str().to_owned()),
             rule: None,
             lapses_in_ms: view.map(|v| (v.expires_at - now).num_milliseconds()),
             decided_at_ms: None,
         },
-        phase: ApprovalPhase::Asking,
-    }
+    )
 }
 
 // Why: what the instance said of the last answer to this call: a call it
 // does not know is no longer held; any other refusal rolls the request back
 // to asking with its cause.
-fn rolled_back(fault: &FeatureFault) -> ApprovalPhase {
+fn rolled_back(fault: &FeatureFault) -> Option<ApprovalPhase> {
     let words = match fault {
-        FeatureFault::NotFound { .. } => return ApprovalPhase::NotFound,
+        FeatureFault::NotFound { .. } => return None,
         FeatureFault::PolicyDenied | FeatureFault::Forbidden { .. } => POLICY,
         FeatureFault::Network { .. } => OFFLINE,
         FeatureFault::Protocol { .. } => DROPPED,
         other => cause(other),
     };
-    ApprovalPhase::Refused {
+    Some(ApprovalPhase::Refused {
         cause: words.to_owned(),
-    }
+    })
 }
 
-const fn in_flight(sent: Option<&Decision>) -> ApprovalPhase {
+fn in_flight(sent: Option<&Decision>) -> ApprovalPhase {
     match sent {
-        Some(Decision::Deny { .. }) => ApprovalPhase::Denying,
+        Some(Decision::Deny { feedback }) => ApprovalPhase::Denying {
+            feedback: feedback.clone(),
+        },
         Some(Decision::AllowForSession) => ApprovalPhase::ApprovingAlways,
         Some(Decision::Allow) | None => ApprovalPhase::Approving,
     }
@@ -103,7 +103,8 @@ const fn in_flight(sent: Option<&Decision>) -> ApprovalPhase {
 pub(super) enum CardPage {
     Loading,
     Failed(String),
-    Card(Box<PendingApproval>),
+    Asking(Box<PendingApproval>),
+    Settled(Box<ApprovalRecord>),
 }
 
 #[must_use]
@@ -117,29 +118,32 @@ pub(super) fn card(slot: &ApprovalsSlot, call: &str) -> CardPage {
         .map(|f| &f.fault);
     if let Some(view) = snapshot.pending.iter().find(|v| v.call_id.as_str() == call) {
         let mut held = request(call, Some(view), now);
-        held.phase = if snapshot.deciding.iter().any(|c| c.as_str() == call) {
+        let deciding = snapshot.deciding.iter().any(|c| c.as_str() == call);
+        let refused = fault.map(rolled_back);
+        if !deciding && refused == Some(None) {
+            return CardPage::Settled(Box::new(held.settle(RecordOutcome::NotFound)));
+        }
+        held.phase = if deciding {
             in_flight(slot.sent.get(call))
-        } else if let Some(fault) = fault {
-            rolled_back(fault)
+        } else if let Some(Some(phase)) = refused {
+            phase
         } else if slot.confirming.as_deref() == Some(call) {
-            ApprovalPhase::ConfirmingAlways
+            ApprovalPhase::Widening
         } else {
             ApprovalPhase::Asking
         };
-        return CardPage::Card(Box::new(held));
+        return CardPage::Asking(Box::new(held));
     }
     if let Some(done) = snapshot.decided.iter().find(|d| d.call_id.as_str() == call) {
         let mut held = request(call, done.view.as_ref(), now);
         held.facts.lapses_in_ms = None;
         held.facts.decided_at_ms = Some(done.decided_at.timestamp_millis());
-        held.phase = settled(done);
-        return CardPage::Card(Box::new(held));
+        return CardPage::Settled(Box::new(held.settle(settled(done))));
     }
     match (fault, &snapshot.phase) {
         (Some(FeatureFault::NotFound { .. }), _) => {
-            let mut gone = request(call, None, now);
-            gone.phase = ApprovalPhase::NotFound;
-            CardPage::Card(Box::new(gone))
+            let gone = request(call, None, now);
+            CardPage::Settled(Box::new(gone.settle(RecordOutcome::NotFound)))
         },
         (Some(fault), _) | (None, FeaturePhase::Error { fault }) => {
             CardPage::Failed(cause(fault).to_owned())
@@ -179,20 +183,8 @@ pub(super) fn card_page(t: &Tokens, shell: &PhoneShell, call: &str, size: SizeCl
             };
             failed(t, &failure, size, retry)
         },
-        CardPage::Card(approval) => {
-            let mut frame = CardFrame::default();
-            if let Some(PageLoad::Stale { since, cause }) = held.map(|slot| &slot.list.load) {
-                frame
-                    .top
-                    .push(stale_line(t, "approval-stale", *since, cause, size));
-            }
-            let empty = TextEdit::default();
-            let feedback = DenyFeedback {
-                draft: shell.drafts.get(REASON).unwrap_or(&empty),
-                edit: reason,
-            };
-            approval_card_with(t, &approval, size, answer, frame, Some(feedback))
-        },
+        CardPage::Asking(approval) => request_card(t, shell, held, &approval, size),
+        CardPage::Settled(record) => settled_card(t, held, &record, size),
     };
     col()
         .key("approval-request")

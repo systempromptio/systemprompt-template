@@ -112,6 +112,21 @@ fn a_denial_names_its_rule_and_scope_and_asks_for_access() {
 }
 
 #[test]
+fn a_decision_row_asks_to_open_that_decision() {
+    let mut rt = run(
+        GovernanceApp::new(BRAND, false, SizeClass::Regular),
+        view,
+        REGULAR,
+        false,
+    );
+    Run::tap(&mut rt, "decision-d2-head");
+    rt.frame(0.0);
+    assert!(read(&mut rt, |a| a.intents.contains(
+        &GovernanceIntent::OpenDecision(RowRef("d2".to_owned()))
+    )));
+}
+
+#[test]
 fn the_live_line_says_every_sync_state_and_offers_the_fix() {
     let states = [
         SyncLine::SignedOut,

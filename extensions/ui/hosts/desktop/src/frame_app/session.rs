@@ -1,7 +1,11 @@
 //! The open session's state the conversation views draw: the transcript,
-//! the composer and the suggestions the home page offers, with the host's
-//! side of every transcript and composer intent.
+//! the composer, the docks holding what waits in the composer's place and
+//! the suggestions the home page offers, with the host's side of every
+//! transcript, composer and dock intent.
 
+use std::collections::BTreeSet;
+
+use systemprompt_engine::store::MessageWithParts;
 use systemprompt_harness::client::screen::frame::MainArea;
 use systemprompt_harness::client::screen::session_header::{HeaderState, RunPhase};
 use systemprompt_harness::client::screen::sidebar::DayBucket;
@@ -9,11 +13,12 @@ use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::composer::{
     ComposerHost, ComposerIntent, ComposerOffers, ComposerState, SendPhase,
 };
+use systemprompt_ui_views::docks::{DockHost, DockIntent, DockRequest, DockState};
 use systemprompt_ui_views::transcript::{
-    RowRef, TranscriptHost, TranscriptIntent, TranscriptState,
+    RowRef, Source, TranscriptHost, TranscriptIntent, TranscriptRows, TranscriptState,
 };
 
-use super::history::MODEL;
+use super::history::{History, MODEL, NOW};
 use super::seed::{known, session_id};
 use super::{FrameApp, talks};
 
@@ -27,13 +32,19 @@ const SUGGESTIONS: [&str; 3] = [
 // project lists.
 const FIRST_SEND: u64 = 5;
 
-/// The conversation in the reading column. Pending approvals are the
-/// transcript's own list, answered inline.
+/// The conversation in the reading column. `dock` is the only owner of a
+/// pending request, drawn in the composer's place; the transcript holds the
+/// records and the held set derived from it. `messages` are the stored
+/// messages the rows are built from, kept so the rows can be built again
+/// when a request settles; a conversation seeded from rows alone has none.
 #[derive(Clone)]
 pub struct Conversation {
     pub transcript: TranscriptState,
     pub composer: ComposerState,
+    pub dock: DockState,
     pub suggestions: Vec<String>,
+    pub messages: Vec<MessageWithParts>,
+    pub earlier: usize,
 }
 
 impl Default for Conversation {
@@ -41,9 +52,77 @@ impl Default for Conversation {
         Self {
             transcript: TranscriptState::default(),
             composer: idle(),
+            dock: DockState::default(),
             suggestions: SUGGESTIONS.map(str::to_owned).to_vec(),
+            messages: Vec::new(),
+            earlier: 0,
         }
     }
+}
+
+impl Conversation {
+    pub fn open(history: &History) -> Self {
+        Self {
+            transcript: history.state(),
+            dock: history.dock.clone(),
+            messages: history.messages.clone(),
+            earlier: history.earlier,
+            ..Self::default()
+        }
+    }
+
+    // Why: the transcript's held set is derived from the docks after every
+    // change, never kept apart, and the rows are built again so a settled
+    // request's record lands on its call.
+    pub fn sync(&mut self) {
+        self.transcript.set_held(held_calls(&self.dock));
+        // Why: discard-ok: the tour has no window to move focus in; the
+        // dock's own keys move it as a press lands.
+        self.dock.take_focus();
+        if self.messages.is_empty() {
+            return;
+        }
+        let rows = TranscriptRows::build(Source {
+            messages: &self.messages,
+            records: &self.transcript.records,
+            held: &self.transcript.held,
+            now_ms: NOW,
+            earlier: self.earlier,
+        });
+        self.transcript.set_rows(rows);
+    }
+
+    // Why: the server's side of an answer, which no key reaches: it takes
+    // the first answer in flight, the request leaves the docks and an
+    // approval's record joins the transcript.
+    pub fn confirm(&mut self) {
+        let sent = self
+            .dock
+            .requests()
+            .iter()
+            .find(|r| r.in_flight())
+            .map(|r| r.id().to_owned());
+        let Some(id) = sent else {
+            return;
+        };
+        if let Some(record) = self.dock.confirm(&id) {
+            self.transcript.record_outcome(record);
+        }
+        self.sync();
+    }
+}
+
+// Why: the calls whose request the docks hold, as the transcript marks
+// them; a review or a notice belongs to no call.
+pub fn held_calls(dock: &DockState) -> BTreeSet<String> {
+    dock.requests()
+        .iter()
+        .filter_map(|r| match r {
+            DockRequest::Approval(a) => Some(a.call.clone()),
+            DockRequest::Question(q) => Some(q.call.clone()),
+            DockRequest::Review(_) | DockRequest::Notice(_) => None,
+        })
+        .collect()
 }
 
 pub fn idle() -> ComposerState {
@@ -66,10 +145,25 @@ fn draft(app: &mut FrameApp) -> &mut ComposerState {
     &mut app.talk.composer
 }
 
-// Why: the view's own state answers the press (a row opened, an answer in
-// flight, the end followed); the harness would carry the rest.
+// Why: the view's own state answers the press (a row opened, the end
+// followed); the waiting line on a held call brings its request forward in
+// the composer's place. The harness would carry the rest.
 pub fn apply_t(app: &mut FrameApp, intent: TranscriptIntent) {
+    if let TranscriptIntent::FocusHeld(row) = &intent {
+        apply_d(app, DockIntent::BringForward(row.clone()));
+        apply_d(app, DockIntent::FocusDock);
+    }
     app.talk.transcript.apply(&intent);
+}
+
+// Why: the docks draw the press at once (an answer in flight, a stage, the
+// queue stepped); the server's confirmation is a step of its own.
+pub fn apply_d(app: &mut FrameApp, intent: DockIntent) {
+    app.talk.dock.apply(&intent);
+    if intent == DockIntent::DiscardDraft {
+        app.talk.composer.draft = TextEdit::default();
+    }
+    app.talk.sync();
 }
 
 fn send(app: &mut FrameApp) {
@@ -123,6 +217,11 @@ pub const T_HOST: TranscriptHost<FrameApp> = TranscriptHost {
     read,
     write,
     send: apply_t,
+};
+
+pub const D_HOST: DockHost<FrameApp> = DockHost {
+    state: |app| &mut app.talk.dock,
+    send: apply_d,
 };
 
 pub const C_HOST: ComposerHost<FrameApp> = ComposerHost {

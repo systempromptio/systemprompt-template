@@ -56,37 +56,37 @@ pub const STATES: &[TourState] = &[
     },
     TourState {
         id: "approval-pending",
-        screen: "transcript",
+        screen: "dock",
         title: "Approval pending",
-        subject: "approve-call_4",
-        purpose: "The request under its tool call says what approving will do, with Deny and Approve",
+        subject: "dock-held-call_4",
+        purpose: "The request in the composer's place says what allowing will do; its call waits in the transcript",
         script: Screen::Frame(&conversation::APPROVAL),
         ..TALK
     },
     TourState {
         id: "approval-in-flight",
-        screen: "transcript",
+        screen: "dock",
         title: "Approval in flight",
         subject: "approve-call_4",
-        purpose: "The chosen answer busy, both buttons at their size, until the server confirms",
+        purpose: "Allow once busy, every action at its size, until the server confirms",
         script: Screen::Frame(&conversation::APPROVING),
         ..TALK
     },
     TourState {
         id: "approval-confirmed",
-        screen: "transcript",
+        screen: "dock",
         title: "Approval confirmed",
         subject: "transcript",
-        purpose: "The confirmed request leaves the list and the call runs on",
+        purpose: "The confirmed request leaves for its record on the call, and the composer is back",
         script: Screen::Frame(&conversation::CONFIRMED),
         ..TALK
     },
     TourState {
         id: "approval-refused",
-        screen: "transcript",
+        screen: "dock",
         title: "Approval refused",
-        subject: "approval-refused",
-        purpose: "The server refused the answer: the card rolls back to asking with the cause",
+        subject: "dock-held-call_4",
+        purpose: "The server refused the answer: the request rolls back to asking with the cause",
         script: Screen::Frame(&conversation::REFUSED),
         ..TALK
     },
@@ -162,7 +162,7 @@ pub const STATES: &[TourState] = &[
         screen: "composer",
         title: "Empty session",
         subject: "empty-session",
-        purpose: "No session open: the greeting over the centred composer and suggestions",
+        purpose: "No session open: the wordmark over the centred composer and suggestions",
         script: Screen::Frame(&conversation::EMPTY),
         ..TALK
     },

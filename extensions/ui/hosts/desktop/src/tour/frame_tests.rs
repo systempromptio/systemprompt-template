@@ -23,8 +23,15 @@ fn rect(got: &Capture, chain: &[String]) -> [f32; 4] {
 // Why: the parts of the window in reading order. The transcript opens at
 // its end, so its earlier rows are above the view until Tab scrolls them in,
 // and their boxes cannot be ordered; over a session the stops are held to
-// the order of the parts that hold them instead.
-const PARTS: [&str; 4] = ["titlebar", "sidebar", "transcript", "composer"];
+// the order of the parts that hold them instead. The sidebar's divider
+// is read after the sidebar, before the conversation.
+const PARTS: [&str; 5] = [
+    "titlebar",
+    "sidebar",
+    "divider-sidebar",
+    "transcript",
+    "composer",
+];
 
 fn part(chain: &[String]) -> usize {
     PARTS
@@ -43,7 +50,7 @@ fn tab_walks_a_session_part_by_part() {
         got.focus
     );
     assert!(
-        parts.contains(&2),
+        parts.contains(&3),
         "Tab reaches the transcript: {:?}",
         got.focus
     );

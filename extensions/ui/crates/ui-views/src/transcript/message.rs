@@ -1,5 +1,5 @@
 //! The two voices of the conversation and the reasoning between them: the
-//! person's message on one quiet fill at the control radius, a long one
+//! person's message on one quiet fill at the surface radius, a long one
 //! folded at a bound under Show more where the reader asked for that,
 //! its time shown on hover or focus on a desktop and always on a phone, the
 //! assistant's reply as markdown across the column under the agent's name
@@ -47,7 +47,7 @@ pub fn user<S: 'static>(
         .py(s.sm)
         .gap(s.xs)
         .fill(k.c.layer_02)
-        .radius(t.layout.control_radius);
+        .radius(t.layout.surface_radius);
     if !text_body.is_empty() {
         let body = TextRole::Body.style(t, size);
         let words = text(text_body.to_owned())

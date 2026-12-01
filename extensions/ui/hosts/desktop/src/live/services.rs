@@ -2,7 +2,7 @@
 //! runtime: the session store, the accounts (the sign-in and its sealed
 //! credential), governance installed as the engine's governor, the
 //! instance-side extensions this host wires (governance, notifications,
-//! the brain and the Drive)
+//! the brain, the Drive and the working pane's bindings)
 //! with their engine halves, the engine, the live sync that hands every
 //! applied instance to the extensions, and the extensions' services while
 //! the instance admits them. Shutdown runs in the reverse order of
@@ -29,6 +29,7 @@ use systemprompt_harness::governance::{Governance, GovernanceExtension};
 use systemprompt_harness::members::brain::{BRAIN_EXTENSION, BrainExtension, BrainService};
 use systemprompt_harness::members::drive::{DriveExtension, DriveHandle};
 use systemprompt_harness::members::notifications::{NotificationsExtension, NotificationsHandle};
+use systemprompt_harness::members::work::{WorkBindings, WorkExtension};
 use systemprompt_harness::projection::Applier;
 use systemprompt_harness::sync::{SyncDeps, SyncEngine};
 use systemprompt_harness_brand::Identity;
@@ -41,11 +42,12 @@ use super::paths::LivePaths;
 use super::publishing_run::DevicePublishing;
 
 // Why: only the extensions this window wires end to end (N13).
-const WIRED: [SpExtensionRegistration; 4] = [
+const WIRED: [SpExtensionRegistration; 5] = [
     SpExtensionRegistration::of::<GovernanceExtension>(GovernanceExtension::ID),
     SpExtensionRegistration::of::<NotificationsExtension>(NotificationsExtension::ID),
     SpExtensionRegistration::of::<BrainExtension>(BRAIN_EXTENSION),
     SpExtensionRegistration::of::<DriveExtension>(DriveExtension::ID),
+    SpExtensionRegistration::of::<WorkExtension>(WorkExtension::ID),
 ];
 
 // Why: the name the engine and the instance know this host by; core's
@@ -98,6 +100,8 @@ pub struct Services {
     pub notifications: NotificationsHandle,
     pub brain: BrainService,
     pub drive: DriveHandle,
+    // Why: what each session is bound to in the working pane.
+    pub work: WorkBindings,
     pub drive_settings: ExtensionSettings,
     pub layout: Layout,
     pub governance: Arc<Governance>,
@@ -186,6 +190,13 @@ impl Services {
             .ok_or_else(|| {
                 StartError::Extensions("the Drive extension shared no handle".to_owned())
             })?;
+        let work = context
+            .handles
+            .get::<WorkBindings>()
+            .map(|bindings| WorkBindings::clone(&bindings))
+            .ok_or_else(|| {
+                StartError::Extensions("the work extension shared no bindings".to_owned())
+            })?;
         let drive_settings = context.settings_for(&DriveExtension::ID);
         let engine_extensions = extensions
             .engine_set(&context)
@@ -244,6 +255,7 @@ impl Services {
             notifications,
             brain,
             drive,
+            work,
             drive_settings,
             layout,
             governance,

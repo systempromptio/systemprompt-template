@@ -4,7 +4,7 @@
 
 use systemprompt_ui_components::theme::rune::Chord;
 
-use super::destination_keys::DESTINATION_KEYS;
+use super::destination_keys::destination_keys;
 use super::{FrameIntent, FrameOffers, frame_commands, palette_entries};
 
 const SPINE: [FrameIntent; 12] = [
@@ -44,7 +44,7 @@ fn every_window_wide_chord_parses_and_none_is_shared() {
         .iter()
         .filter_map(|c| c.keybind)
         .filter(|spec| !ROW_KEYS.contains(spec))
-        .chain(DESTINATION_KEYS.iter().map(|d| d.keybind));
+        .chain(destination_keys().iter().map(|d| d.keybind));
     for spec in specs {
         let chord = Chord::parse(spec).unwrap_or_else(|why| panic!("{spec} does not parse: {why}"));
         if let Some((_, other)) = seen.iter().find(|(c, _)| *c == chord) {

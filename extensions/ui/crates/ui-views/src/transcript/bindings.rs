@@ -66,21 +66,11 @@ pub fn palette<I>(make: impl IntoMake<I>, title: &'static str) -> Binding<I> {
     }
 }
 
-// Why: the card names these in its buttons' tooltips, so the table and
-// the card name one binding.
-pub const APPROVE_KEYS: &str = "Mod+Enter";
-pub const DENY_KEYS: &str = "Mod+Backspace";
-pub const ALWAYS_KEYS: &str = "A";
-
 #[must_use]
 pub fn transcript_bindings() -> Vec<Binding<TranscriptIntent>> {
     vec![
         chord(TranscriptIntent::ToggleRow, "Space"),
-        chord(TranscriptIntent::Approve, APPROVE_KEYS),
-        chord(TranscriptIntent::Deny, DENY_KEYS),
-        chord(TranscriptIntent::AlwaysAllow, ALWAYS_KEYS),
-        chord(TranscriptIntent::CancelAlways, "Escape"),
-        palette(TranscriptIntent::ApproveAlways, "Confirm always allow"),
+        palette(TranscriptIntent::FocusHeld, "Go to the waiting request"),
         chord(TranscriptIntent::Retry, "Mod+R"),
         chord(TranscriptIntent::JumpToEnd, "Mod+Down"),
         palette(TranscriptIntent::JumpToEnd, "Jump to the latest message"),

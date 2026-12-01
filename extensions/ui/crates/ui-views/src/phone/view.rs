@@ -12,9 +12,10 @@ use systemprompt_ui_components::theme::rune::{Cx, El, col};
 use super::{
     PhoneShell, Route, apply, destinations, gate, gate_intents, home, sessions, sessions_filter,
 };
+use crate::frame::work::WorkIntent;
 use crate::frame::{
-    Destination, FrameEvents, FrameParts, SidebarParts, SizeClass, TitleBarStatus, frame,
-    sidebar_with, titlebar,
+    Destination, FrameEvents, FrameIntent, FrameParts, SidebarParts, SizeClass, TitleBarStatus,
+    frame, sidebar_with, titlebar,
 };
 use crate::signin::Insets;
 
@@ -38,7 +39,7 @@ pub fn view(shell: &PhoneShell, cx: &mut Cx<PhoneShell>) -> El {
     let open = shell.drawer.is_open();
     let session = &shell.session;
     // Why: the shell draws only what it wires. The phone has no project,
-    // palette or details panel, and no instance page yet, so those controls
+    // palette or working pane, and no instance page yet, so those controls
     // are left out; the sync dot opens the drawer, whose account row holds
     // the sync line and its Retry, so no status popup is ever open.
     let status = TitleBarStatus {
@@ -48,7 +49,7 @@ pub fn view(shell: &PhoneShell, cx: &mut Cx<PhoneShell>) -> El {
         switcher: None,
         palette: None,
         window_controls: 0.0,
-        inspector: None,
+        pane: None,
         key_review: false,
     };
     let bar = TitleBarModel {
@@ -113,7 +114,7 @@ pub fn view(shell: &PhoneShell, cx: &mut Cx<PhoneShell>) -> El {
     );
     parts.composer = docked;
     parts.drawer = shell.drawer;
-    parts.inspector_drawer = shell.inspector_drawer;
+    parts.columns = shell.columns;
     parts.safe_area = insets(cx.safe_area(), cx.keyboard_inset());
     // Why: the gate lifts its own actions over the keyboard and the safe
     // area's foot, so the frame pads only the other three edges under it.
@@ -136,7 +137,8 @@ pub fn view(shell: &PhoneShell, cx: &mut Cx<PhoneShell>) -> El {
     let events = FrameEvents {
         send: apply,
         drawer: |s: &mut PhoneShell| &mut s.drawer,
-        inspector: |s: &mut PhoneShell| &mut s.inspector_drawer,
+        work: |s: &mut PhoneShell, intent: WorkIntent| apply(s, FrameIntent::Work(intent)),
+        columns: |s: &mut PhoneShell| &mut s.columns,
     };
     frame(t, &model, size, parts, events)
 }

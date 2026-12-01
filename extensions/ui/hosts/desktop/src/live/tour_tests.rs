@@ -14,6 +14,7 @@ use systemprompt_ui_tour::cell::{Motion, SizeClass};
 use systemprompt_ui_views::components::theme::Embedded;
 
 use super::super::LiveApp;
+use super::super::destinations::brain;
 use super::super::effect::Listed;
 use super::super::tests::{account, session};
 use super::{Observed, SCENES, cells, hold};
@@ -131,9 +132,9 @@ fn scene(observed: &Observed, name: &str) -> LiveApp {
 }
 
 #[test]
-fn the_brain_off_scene_shows_the_menu_with_the_brain_refused() {
+fn the_brain_off_scene_shows_the_pane_with_the_brain_refused() {
     let app = scene(&signed_in(), "brain off");
-    assert!(app.app_menu);
+    assert!(brain::is_open(&app));
     assert_eq!(app.brain.availability(true), Availability::Disabled);
 }
 

@@ -118,7 +118,8 @@ impl LiveApp {
         };
         let rows = TranscriptRows::build(Source {
             messages: open.visible(),
-            approvals: &self.transcript.approvals,
+            records: &self.transcript.records,
+            held: &self.transcript.held,
             now_ms: now_ms(),
             earlier: 0,
         });

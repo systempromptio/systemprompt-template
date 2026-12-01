@@ -1,8 +1,10 @@
 //! The conversation's flows, over the desktop host's own state and view: a
-//! streamed reply's rows appended, a tool row disclosed and an approval
-//! resolved. Each is reversed part of the way through.
+//! streamed reply's rows appended, a tool row disclosed and a held call's
+//! request answered. Each is reversed part of the way through.
 
-use systemprompt_ui_desktop::frame_app::{FrameApp, seed_talk, talks, view};
+use systemprompt_ui_desktop::frame_app::session::apply_d;
+use systemprompt_ui_desktop::frame_app::{Conversation, FrameApp, seed_talk, talks, view};
+use systemprompt_ui_views::docks::{DockIntent, DockRequest};
 use systemprompt_ui_views::transcript::{RowRef, TranscriptIntent};
 
 use crate::flow::{Act, Flow, Reversible};
@@ -38,14 +40,17 @@ fn toggle_tool(s: &mut FrameApp) {
         .apply(&TranscriptIntent::ToggleRow(RowRef(key)));
 }
 
-// Why: the server's confirmation, which takes the request off the list.
+// Why: the request allowed and the server's confirmation: the docks let
+// it go, so the call's waiting line leaves the transcript for its record.
 fn resolve(s: &mut FrameApp) {
-    let call = talks::approval_call(&s.talk.transcript);
-    s.talk.transcript.confirm(&call);
+    if let Some(row) = s.talk.dock.head().map(DockRequest::row) {
+        apply_d(s, DockIntent::Approve(row));
+    }
+    s.talk.confirm();
 }
 
 fn ask_again(s: &mut FrameApp) {
-    s.talk.transcript = talks::approval();
+    s.talk = Conversation::open(&talks::approval());
 }
 
 const fn flow(
@@ -92,7 +97,7 @@ pub static TOOL_EXPAND: Flow<FrameApp> = flow(
 
 pub static APPROVAL_RESOLVE: Flow<FrameApp> = flow(
     "talk-approval-resolve",
-    "A confirmed approval leaves the transcript at once and the call runs on",
+    "A confirmed approval takes the waiting line off its call at once and the call runs on",
     approval,
     &[Act::Intent(resolve)],
     &[Reversible {

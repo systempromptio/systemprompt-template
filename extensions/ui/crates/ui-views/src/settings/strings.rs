@@ -2,7 +2,7 @@
 
 use super::prefs::{FollowUp, MotionPref};
 use super::{CatalogSource, ServerState, SettingsSection, ThemeChoice};
-use crate::frame::{TabLayout, TimelineWidth};
+use crate::frame::TimelineWidth;
 use crate::governance::PolicySource;
 
 pub const SETTINGS: &str = "Settings";
@@ -46,7 +46,6 @@ pub const GROUP_CONVERSATION: &str = "Conversation";
 pub const GROUP_TEXT: &str = "Text";
 pub const GROUP_MOTION: &str = "Motion";
 
-pub const TABS: &str = "Interface layout";
 pub const TIMELINE: &str = "Timeline width";
 pub const FOLLOW_UP: &str = "Follow-up";
 pub const COLLAPSE_LONG: (&str, &str) = (
@@ -67,20 +66,6 @@ pub const THEME_FONT: &str = "Theme font";
 pub const FONT_SIZE: &str = "Font size";
 pub const ZOOM: &str = "Zoom";
 pub const REDUCE_MOTION: &str = "Reduce motion";
-
-#[must_use]
-pub const fn tabs(layout: TabLayout) -> (&'static str, &'static str) {
-    match layout {
-        TabLayout::TopTabs => (
-            "Top tabs",
-            "Open sessions sit in a row above the conversation",
-        ),
-        TabLayout::SideTabs => (
-            "Side tabs",
-            "Open sessions sit in a column beside the conversation",
-        ),
-    }
-}
 
 #[must_use]
 pub const fn timeline(width: TimelineWidth) -> (&'static str, &'static str) {

@@ -1,18 +1,19 @@
-//! The open tabs and the page the window shows. A session opened from
-//! Home, from a link or by a send gets a tab; closing the open tab moves to
-//! its neighbour, or Home when it was the last. A new session has no tab
-//! until its first send starts it. A closed tab is kept (`closed_tabs`) so
-//! it can be reopened. Core's route has no Home, so the page is
-//! the host's.
+//! The open sessions and the page the centre shows. A session opened from
+//! the sidebar, Home, a link or a send joins the open sessions the sidebar
+//! lists at its head; closing the one in view moves to its neighbour, or
+//! Home when it was the last. A new session is not listed until its first
+//! send starts it. A closed one is kept (`closed_tabs`) so it can be
+//! reopened. Core's route has no Home, so the page is the host's.
 
 use systemprompt_engine::run::RunStatus;
 use systemprompt_engine::store::SessionId;
-use systemprompt_ui_views::frame::TabEntry;
+use systemprompt_ui_views::frame::OpenSession;
 
 use super::LiveApp;
 
-/// What the window shows under the tab strip: Home, a session (the open
-/// one, or a new empty session), or a destination by its id.
+/// What the centre shows: Home, a session (the open one, or a new empty
+/// session), or Settings by its destination id, a whole page beside the
+/// sidebar.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub enum Page {
     Home,
@@ -90,13 +91,15 @@ impl LiveApp {
         }
     }
 
-    // Why: the strip's tabs as the views draw them: the saved title, the
-    // project's name for the badge and whether a run is going.
+    // Why: the open sessions as the sidebar draws them: the saved title, the
+    // project's name for the badge, whether a run is going and whether it is
+    // the session in view.
     #[must_use]
-    pub fn tab_entries(&self, project: Option<&str>) -> Vec<TabEntry> {
+    pub fn open_sessions(&self, project: Option<&str>) -> Vec<OpenSession> {
+        let shown = self.current().filter(|_| self.page == Page::Session);
         self.tabs
             .iter()
-            .map(|id| TabEntry {
+            .map(|id| OpenSession {
                 id: id.clone(),
                 title: self
                     .sessions
@@ -108,6 +111,7 @@ impl LiveApp {
                     self.statuses.get(id),
                     Some(RunStatus::Busy | RunStatus::Retry { .. })
                 ),
+                selected: shown == Some(id),
             })
             .collect()
     }

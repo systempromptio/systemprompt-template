@@ -12,7 +12,7 @@ use systemprompt_engine::run::{
 };
 use systemprompt_engine::store::SessionId;
 use systemprompt_ui_views::frame::FrameIntent;
-use systemprompt_ui_views::transcript::{ApprovalDecision, ApprovalPhase};
+use systemprompt_ui_views::transcript::{ApprovalDecision, ApprovalOutcome};
 
 use super::super::effect::Loaded;
 use super::super::publishing::{PublishingEffect, PublishingEvent};
@@ -198,10 +198,10 @@ fn an_approval_answered_by_the_engine_for_another_device_clears_the_dock() {
             .iter()
             .all(|e| !matches!(e, Effect::Reply { .. }))
     );
-    let decided = app.transcript.approvals.last().map(|a| a.phase.clone());
+    let decided = app.transcript.record("call_9").map(|r| r.outcome.clone());
     assert_eq!(
         decided,
-        Some(ApprovalPhase::DecidedElsewhere {
+        Some(ApprovalOutcome::DecidedElsewhere {
             decision: ApprovalDecision::Allowed,
             by: None
         })

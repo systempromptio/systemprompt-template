@@ -6,12 +6,19 @@ use systemprompt_screens::store::SessionId;
 use systemprompt_ui_components::theme::rune::{Chord, KeyEvent};
 
 use super::commands::command;
-use super::destination_keys::DESTINATION_KEYS;
+use super::destination_keys::destination_keys;
+use super::work::{self, WorkIntent};
 use super::{Dispatch, FrameIntent, FrameOffers};
 
+// Why: the side a window-wide chord toggles, if `ev` is one and the
+// side's control is wired. The window asks this before [`chord_intent`].
+pub(super) fn work_chord(ev: &KeyEvent, offers: FrameOffers) -> Option<WorkIntent> {
+    work::chord_for(ev).filter(|intent| offers.admits(&FrameIntent::Work(intent.clone())))
+}
+
 // Why: the frame intent a window-wide chord asks for, if `ev` is one.
-// `tab` is the open tab, which the close chord acts on; with none it does
-// nothing.
+// `tab` is the open session, which the close chord acts on; with none it
+// does nothing.
 pub(super) fn chord_intent(
     ev: &KeyEvent,
     offers: FrameOffers,
@@ -20,9 +27,7 @@ pub(super) fn chord_intent(
     let global = [
         FrameIntent::OpenPalette,
         FrameIntent::NewSession,
-        FrameIntent::ToggleSidebar,
         FrameIntent::OpenProjectSwitcher,
-        FrameIntent::ToggleInspector,
         FrameIntent::OpenHome,
         FrameIntent::PreviousTab,
         FrameIntent::NextTab,
@@ -55,7 +60,7 @@ pub(super) fn chord_intent(
                 .is_some_and(matches)
         })
         .or_else(|| {
-            DESTINATION_KEYS
+            destination_keys()
                 .iter()
                 .find(|d| matches(d.keybind))
                 .map(|d| FrameIntent::OpenDestination(d.id.to_owned()))
@@ -70,8 +75,9 @@ pub fn frame_key<S>(state: &mut S, ev: &KeyEvent, offers: FrameOffers, send: Dis
     frame_key_with(state, ev, offers, None, send)
 }
 
-// Why: as [`frame_key`], for a window with tabs: `tab` is the open tab, so
-// the close chord reaches it with nothing focused.
+// Why: as [`frame_key`], with the open session: `tab` is the one the close
+// chord reaches with nothing focused. A side's chord arrives as
+// `FrameIntent::Work`.
 pub fn frame_key_with<S>(
     state: &mut S,
     ev: &KeyEvent,
@@ -79,7 +85,10 @@ pub fn frame_key_with<S>(
     tab: Option<&SessionId>,
     send: Dispatch<S>,
 ) -> bool {
-    chord_intent(ev, offers, tab).is_some_and(|intent| {
+    let intent = work_chord(ev, offers)
+        .map(FrameIntent::Work)
+        .or_else(|| chord_intent(ev, offers, tab));
+    intent.is_some_and(|intent| {
         send(state, intent);
         true
     })

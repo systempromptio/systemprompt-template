@@ -14,6 +14,7 @@ use systemprompt_engine::run::EngineError;
 use systemprompt_engine::store::SessionId;
 use systemprompt_ui_views::components::theme::rune::{AppHandle, Tx};
 use systemprompt_ui_views::composer::INPUT_KEY;
+use systemprompt_ui_views::docks::DOCK_FOCUS;
 use tokio::runtime::Handle;
 
 use super::composer::deliver;
@@ -97,6 +98,7 @@ impl ServiceLink {
         tracing::debug!(effect = ?std::mem::discriminant(&effect), "an effect leaves the window");
         let s = &self.services;
         match effect {
+            Effect::Work(effect) => super::work::effects::run(self, effect),
             Effect::Notifications(effect) => {
                 self.spawn(notifications::run(s.notifications.clone(), effect));
             },
@@ -179,6 +181,9 @@ impl ServiceLink {
             }),
             Effect::FocusInput => self.handle.update(|_: &mut LiveApp, tx: &mut Tx| {
                 tx.focus_when_shown(INPUT_KEY, false);
+            }),
+            Effect::FocusDock => self.handle.update(|_: &mut LiveApp, tx: &mut Tx| {
+                tx.focus_when_shown(DOCK_FOCUS, false);
             }),
             Effect::LoadModels => self.spawn(async move { Event::Models(s.engine.models()) }),
             Effect::Start {

@@ -19,9 +19,7 @@ pub const CLOSE_TAB: &str = "Close tab";
 
 pub const COMMAND_PALETTE: &str = "Command palette";
 pub const TOGGLE_SIDEBAR: &str = "Sidebar";
-pub const TOGGLE_DETAILS: &str = "Details panel";
-pub const TABS_ON_TOP: &str = "Tabs on top";
-pub const TABS_ON_SIDE: &str = "Tabs on the side";
+pub const TOGGLE_PANE: &str = "Working pane";
 pub const ZOOM_IN: &str = "Zoom in";
 pub const ZOOM_OUT: &str = "Zoom out";
 pub const ACTUAL_SIZE: &str = "Actual size";

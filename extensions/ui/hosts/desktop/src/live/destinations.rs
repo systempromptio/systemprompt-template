@@ -3,9 +3,9 @@
 //! list for this host once a sync applies one, as core's
 //! `destinations_model` reads them. One the instance states it does not
 //! admit is listed here disabled with its reason (N11); one it admits is
-//! listed by its own page ([`drive`], [`brain`], [`governance`]), and an
-//! unstated one is absent (N13). Notifications, which the manifest alone
-//! admits, is in [`notifications`].
+//! listed by its own module ([`drive`], [`brain`], [`governance`]), each
+//! drawn in the working pane, and an unstated one is absent (N13).
+//! Notifications, which the manifest alone admits, is in [`notifications`].
 
 pub mod brain;
 pub mod brain_intents;
@@ -19,7 +19,6 @@ pub mod drive_run;
 pub mod drive_threads;
 pub mod governance;
 pub mod governance_intents;
-pub mod governance_line;
 pub mod notice_intents;
 pub mod notice_rows;
 pub mod notifications;
@@ -29,7 +28,7 @@ use systemprompt_harness::client::screen::destinations::{
 };
 use systemprompt_ui_views::brain::brain_bindings;
 use systemprompt_ui_views::components::glyphs as kit_glyphs;
-use systemprompt_ui_views::components::theme::rune::{Icon, Key, KeyEvent};
+use systemprompt_ui_views::components::theme::rune::{Icon, KeyEvent};
 use systemprompt_ui_views::components::theme::rune_kit::glyphs;
 use systemprompt_ui_views::drive::drive_bindings;
 use systemprompt_ui_views::frame::{Destination, admission_reason, page_key as table_key};
@@ -115,12 +114,11 @@ pub fn sidebar(model: &DestinationsModel) -> Vec<Destination> {
         .collect()
 }
 
-// Why: the open page's own keys, from the table Settings > Shortcuts lists
-// for it, so a key listed there acts while its page is open.
+// Why: the shown destination's own keys, from the table Settings >
+// Shortcuts lists for it, so a key listed there acts while the working
+// pane shows it.
 pub fn page_key(app: &mut LiveApp, ev: &KeyEvent) -> bool {
-    if matches!(ev.key, Key::Escape) && app.leave_destination() {
-        true
-    } else if brain::is_open(app) {
+    if brain::is_open(app) {
         table_key(app, ev, &brain_bindings(), brain::intent)
     } else if drive::is_open(app) {
         table_key(app, ev, &drive_bindings(), drive::intent)
