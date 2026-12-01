@@ -1,8 +1,8 @@
 //! The multi-line text field: rune-kit's plain `TextArea` in the same shell
 //! as the single-line field, so a draft reads as a field on every ground
-//! (NF-49): the control fill, the hairline edge that reaches the non-text
-//! contrast with its heavier bottom edge, and the focus ring just inside the
-//! box. It draws no visible label (its place names it); the label still
+//! (NF-49): the control fill, the quiet resting hairline with its heavier
+//! bottom edge, and the focus ring, which carries the contrast, just inside
+//! the box. It draws no visible label (its place names it); the label still
 //! names it to a reader. The caller owns the `TextEdit` and lends it each
 //! frame.
 

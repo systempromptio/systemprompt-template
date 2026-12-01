@@ -1,10 +1,11 @@
 //! A single-line text field: the kit's own shell around rune-kit's plain
 //! `TextInput`, under rune-kit's `Field` for the visible label, the hint and
 //! the error that replaces it. The shell is what makes a field read as a
-//! field on every ground (NF-49): a control fill, a hairline edge that
-//! reaches the non-text contrast with a heavier bottom edge, and a ring just
-//! inside the box in the focus colour while focus is within, in the danger
-//! colour while invalid. Typing, selection and composition are Rune's own
+//! field on every ground (NF-49): a control fill and, at rest, a quiet
+//! hairline in the control stroke with a heavier bottom edge, as a Fluent text
+//! box has; the non-text contrast is the focus ring's, drawn just inside the
+//! box in the focus colour while focus is within, in the danger colour while
+//! invalid. Typing, selection and composition are Rune's own
 //! field; the caller owns the `TextEdit` and lends it each frame.
 
 mod area;
@@ -15,7 +16,6 @@ use systemprompt_ui_theme::Tokens;
 use systemprompt_ui_theme::rune::{Color, El, Icon, TextEdit, row};
 
 use crate::button::Glyph;
-use crate::contrast::{self, ratio};
 use systemprompt_ui_theme::rune_kit::{Field, State, TextInput};
 
 /// What a text field shows besides its text.
@@ -236,20 +236,10 @@ pub const fn grounds(t: &Tokens) -> [Color; 4] {
     [c.page, c.bg_base, c.layer_01, fill(t)]
 }
 
-// Why: the edge's colour: the first of the theme's strong border, control
-// border and muted inks that reaches the non-text contrast on every ground,
-// else the base text colour, which always does.
+// Why: the resting edge is the control stroke, a quiet hairline (NF-48);
+// the 3:1 edge is the focus ring's alone, so a field at rest never reads as
+// a heavy dark box on the material.
 #[must_use]
-pub fn edge(t: &Tokens) -> Color {
-    let c = &t.kit.c;
-    let weakest = |ink: Color| {
-        grounds(t)
-            .into_iter()
-            .map(|g| ratio(ink, g))
-            .fold(f32::INFINITY, f32::min)
-    };
-    [c.border_strong, c.std_border, c.icon_muted, c.text_muted]
-        .into_iter()
-        .find(|ink| weakest(*ink) >= contrast::NON_TEXT)
-        .unwrap_or(c.text_base)
+pub const fn edge(t: &Tokens) -> Color {
+    t.kit.c.std_border
 }
