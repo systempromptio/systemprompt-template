@@ -39,6 +39,10 @@ name = "artifacts"
 path = "tests/artifacts.rs"
 
 [[test]]
+name = "frame_columns"
+path = "tests/frame_columns.rs"
+
+[[test]]
 name = "frame_fit"
 path = "tests/frame_fit.rs"
 
