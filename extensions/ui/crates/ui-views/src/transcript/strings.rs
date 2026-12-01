@@ -119,6 +119,11 @@ pub const fn decision(decision: super::ApprovalDecision) -> &'static str {
 }
 
 #[must_use]
+pub fn denied_because(reason: &str) -> String {
+    format!("Denied: {reason}")
+}
+
+#[must_use]
 pub fn decided(d: super::ApprovalDecision) -> String {
     format!("{} by you", decision(d))
 }

@@ -3,7 +3,7 @@
 // the first frame, and the words each state owes the reader.
 
 use systemprompt_screens::store::MessageErrorKind;
-use systemprompt_ui_views::transcript::Load;
+use systemprompt_ui_views::transcript::{ApprovalDecision, ApprovalOutcome, ApprovalPhase, Load};
 
 use crate::conv::{
     BRAND, SessionHost, assert_labelled, assert_still, assert_targets, find, fixture, has, matrix,
@@ -153,4 +153,36 @@ fn loading_holds_the_final_layout() {
             "the column moves on reveal: {a:?} then {b:?}"
         );
     }
+}
+
+// The approval's conversation denied here, with `feedback` as the reason
+// the person gave, settled into the transcript's record.
+fn denied_with(feedback: Option<&str>) -> (String, SessionHost) {
+    let (mut c, _) = fixture::approval();
+    let call = c.approvals[0].call.clone();
+    c.approvals[0].phase = ApprovalPhase::Denying {
+        feedback: feedback.map(str::to_owned),
+    };
+    c.settle(ApprovalOutcome::Decided(ApprovalDecision::Denied));
+    assert_eq!(c.records[0].reason.as_deref(), feedback);
+    let mut host = SessionHost::new(BRAND, false);
+    host.transcript = c.state();
+    (call, host)
+}
+
+#[test]
+fn a_deny_with_a_reason_shows_the_reason() {
+    let (_, host) = denied_with(Some("Read .env.example instead"));
+    let rt = run_at(host, crate::conv::DESKTOP);
+    let line = find(&rt, "approval-reason");
+    let words = line.text.unwrap_or_default();
+    assert_eq!(words, "Denied: Read .env.example instead");
+}
+
+#[test]
+fn a_deny_without_a_reason_draws_no_extra_line() {
+    let (call, host) = denied_with(None);
+    let rt = run_at(host, crate::conv::DESKTOP);
+    assert!(!has(&rt, "approval-reason"));
+    assert!(!has(&rt, &format!("approval-record-{call}")));
 }

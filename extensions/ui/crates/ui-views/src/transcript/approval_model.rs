@@ -127,25 +127,38 @@ impl PendingApproval {
         (!typed.is_empty()).then(|| typed.to_owned())
     }
 
+    // Why: a deny this window sent keeps the reason it carried; an outcome
+    // decided anywhere else, or any other answer, has none of ours.
     #[must_use]
     pub fn settle(self, outcome: ApprovalOutcome) -> ApprovalRecord {
+        let reason = match (&outcome, self.phase) {
+            (
+                ApprovalOutcome::Decided(ApprovalDecision::Denied),
+                ApprovalPhase::Denying { feedback },
+            ) => feedback,
+            _ => None,
+        };
         ApprovalRecord {
             call: self.call,
             request: self.request,
             facts: self.facts,
             outcome,
+            reason,
         }
     }
 }
 
 /// A request whose outcome is known, as the transcript records it on its
-/// tool row.
+/// tool row. `reason` is what the person said when they denied it here
+/// (deny with a reason); the decision itself stays a plain
+/// [`ApprovalDecision::Denied`].
 #[derive(Debug, Clone, PartialEq)]
 pub struct ApprovalRecord {
     pub call: String,
     pub request: PermissionRequest,
     pub facts: ApprovalFacts,
     pub outcome: ApprovalOutcome,
+    pub reason: Option<String>,
 }
 
 impl ApprovalRecord {
@@ -157,5 +170,13 @@ impl ApprovalRecord {
             },
             ApprovalOutcome::TimedOut | ApprovalOutcome::NotFound => None,
         }
+    }
+
+    // Why: whether the record has a line of its own on the conversation:
+    // every outcome but a deny decided here, which the tool's row already
+    // says, unless it carries the reason the person gave.
+    #[must_use]
+    pub fn has_line(&self) -> bool {
+        self.outcome != ApprovalOutcome::Decided(ApprovalDecision::Denied) || self.reason.is_some()
     }
 }

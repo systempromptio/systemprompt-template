@@ -6,8 +6,8 @@
 //! refresh is drawn under one quiet line saying when and why.
 //!
 //! The host reads its approvals into an [`ApprovalsModel`]; a press hands it
-//! an [`ApprovalsIntent`]. The request itself is the transcript's approval
-//! card (`crate::transcript::approval_card_with`).
+//! an [`ApprovalsIntent`]. The request itself is answered in the composer's
+//! place (`crate::docks::slot_view`).
 
 mod row;
 mod strings;

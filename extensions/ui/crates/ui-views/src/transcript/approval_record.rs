@@ -2,11 +2,13 @@
 //! call's place (the glyph, the outcome and the exact subject), and the
 //! outcome as a request's own page shows it where its answers stood. The
 //! outcome reads decided, decided elsewhere, timed out or no longer held.
+//! A deny is said on the tool's own row, so its record draws a line only
+//! when the person gave a reason, and then only the reason.
 
 use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{Color, El, Icon, icon, row, text};
+use systemprompt_ui_components::theme::rune::{Color, El, Icon, col, icon, row, text};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography::TextRole;
 
@@ -44,6 +46,12 @@ fn ink(t: &Tokens, tone: Tone) -> Color {
 // card: the glyph, the decision and the exact subject, in the meta role,
 // so the record is there to read and never competes with the replies.
 pub(super) fn record(t: &Tokens, record: &ApprovalRecord, size: SizeClass) -> El {
+    if record.outcome == ApprovalOutcome::Decided(ApprovalDecision::Denied) {
+        return record
+            .reason
+            .as_deref()
+            .map_or_else(col, |reason| denial(t, &record.call, reason, size));
+    }
     let k = &t.kit;
     let s = &t.layout.space;
     let (tone, glyph, words) = match &record.outcome {
@@ -84,6 +92,25 @@ pub(super) fn record(t: &Tokens, record: &ApprovalRecord, size: SizeClass) -> El
                         .min_w(s.none)
                         .a11y_hidden(),
                 ),
+        )
+}
+
+// Why: the person's own words for a deny, one quiet line under the tool's
+// row; the reason wraps rather than hides, as it is the point of the line.
+fn denial(t: &Tokens, call: &str, reason: &str, size: SizeClass) -> El {
+    let words = strings::denied_because(reason);
+    row()
+        .key(format!("approval-record-{call}"))
+        .w_full()
+        .child(
+            text(words.clone())
+                .key("approval-reason")
+                .role("status")
+                .label(words)
+                .font(TextRole::Meta.style(t, size))
+                .color(t.kit.c.text_muted)
+                .wrap()
+                .w_full(),
         )
 }
 

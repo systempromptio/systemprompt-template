@@ -119,8 +119,11 @@ impl FrameAction {
         if size.is_compact() {
             el = el.min_h(size.rows(t).hit);
         }
+        // Why: a focused action takes Return as its own press (Space already
+        // is), so Enter never falls through to the dock's region and its
+        // primary while focus sits on, say, Deny.
         match self.press.filter(|_| !off) {
-            Some(press) => motion::pressable(t, press(el)),
+            Some(press) => motion::pressable(t, press(el).press_on_return()),
             None => el,
         }
     }

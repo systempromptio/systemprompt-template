@@ -9,7 +9,6 @@ use std::cell::Cell;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col};
 
-use super::approval_model::{ApprovalDecision, ApprovalOutcome};
 use super::rows::RowKind;
 use super::tool::Run;
 use super::{Dispatch, TranscriptState, actions, approval_record, held, message, meta, tool};
@@ -195,11 +194,10 @@ pub fn row<S: 'static>(
             (drawn, top, bottom)
         },
         // Why: a denial is already said on the tool's own row, with what to
-        // do next; a record line would repeat it.
+        // do next; a record line would repeat it unless it carries the
+        // person's reason.
         RowKind::Approval { call } => match state.record(call) {
-            Some(r) if r.outcome != ApprovalOutcome::Decided(ApprovalDecision::Denied) => {
-                (approval_record::record(t, r, size), s.sm, s.sm)
-            },
+            Some(r) if r.has_line() => (approval_record::record(t, r, size), s.sm, s.sm),
             _ => (col(), s.none, s.none),
         },
         RowKind::Held { call } => (held::waiting(t, call, size, send), s.xs, s.xs),

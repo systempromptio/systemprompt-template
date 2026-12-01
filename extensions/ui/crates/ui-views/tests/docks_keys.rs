@@ -6,14 +6,17 @@
 // composer once nothing waits, every intent has a binding, and every
 // binding is in the kit's platform notation. While words are being written
 // (a reason, a question's own answer) the dock's letter, digit and bracket
-// keys do nothing, and an auto-repeat never decides a request.
+// keys do nothing, and an auto-repeat never decides a request. Only the
+// region decides: Enter on one of the frame's buttons presses that button,
+// never the region's primary.
 
 use std::mem::discriminant;
 
 use systemprompt_ui_views::components::theme::rune::{Key, KeyEvent, Mods, Runtime};
 use systemprompt_ui_views::composer::INPUT_KEY;
 use systemprompt_ui_views::docks::{
-    DOCK_FOCUS, DockIntent, DockRequest, NoticeKind, dock_bindings, option_ref,
+    DOCK_FOCUS, DockIntent, DockNotice, DockRequest, NoticeKind, PendingReview, SendFailure,
+    dock_bindings, option_ref,
 };
 use systemprompt_ui_views::transcript::{ApprovalPhase, RowRef};
 
@@ -397,4 +400,137 @@ fn every_chord_is_in_platform_notation() {
             );
         }
     }
+}
+
+// Focus put on the frame's button keyed `key`, as Tab would.
+fn on_button(rt: &mut Runtime<DpHost>, key: &str) {
+    let key = key.to_owned();
+    rt.update(move |_, tx| tx.focus(&key, true));
+    settle(rt);
+}
+
+fn approved(host: &DpHost) -> bool {
+    host.d_intents
+        .iter()
+        .any(|i| matches!(i, DockIntent::Approve(_) | DockIntent::ConfirmWiden(_)))
+}
+
+#[test]
+fn enter_on_the_focused_deny_button_denies_and_never_approves() {
+    let (host, call) = DpHost::approval(BRAND, false, DESKTOP);
+    let mut rt = run_at(host, DESKTOP);
+    arrive(&mut rt);
+    on_button(&mut rt, &format!("deny-{call}"));
+    press(&mut rt, Key::Enter);
+    rt.update(|h, _| {
+        assert!(!approved(h), "Enter on Deny approved: {:?}", h.d_intents);
+        assert_eq!(h.d_intents, [DockIntent::deny(RowRef(call.clone()))]);
+    });
+}
+
+#[test]
+fn space_on_the_focused_deny_button_denies() {
+    let (host, call) = DpHost::approval(BRAND, false, DESKTOP);
+    let mut rt = run_at(host, DESKTOP);
+    arrive(&mut rt);
+    on_button(&mut rt, &format!("deny-{call}"));
+    letter(&mut rt, " ");
+    rt.update(|h, _| assert_eq!(h.d_intents, [DockIntent::deny(RowRef(call.clone()))]));
+}
+
+#[test]
+fn enter_on_the_focused_always_allow_button_widens() {
+    let (host, call) = DpHost::approval(BRAND, false, DESKTOP);
+    let mut rt = run_at(host, DESKTOP);
+    arrive(&mut rt);
+    on_button(&mut rt, &format!("approval-always-{call}"));
+    press(&mut rt, Key::Enter);
+    rt.update(|h, _| {
+        assert_eq!(h.d_intents, [DockIntent::Widen(RowRef(call.clone()))]);
+        assert_eq!(phase(h), Some(ApprovalPhase::Widening));
+    });
+}
+
+#[test]
+fn enter_on_cancel_while_widening_cancels_and_never_confirms() {
+    let (host, call) = DpHost::approval(BRAND, false, DESKTOP);
+    let mut rt = run_at(host, DESKTOP);
+    arrive(&mut rt);
+    letter(&mut rt, "a");
+    settle(&mut rt);
+    rt.update(|h, _| h.d_intents.clear());
+    on_button(&mut rt, &format!("cancel-always-{call}"));
+    press(&mut rt, Key::Enter);
+    rt.update(|h, _| {
+        assert!(!approved(h), "Enter on Cancel confirmed: {:?}", h.d_intents);
+        assert_eq!(h.d_intents, [DockIntent::CancelWiden(RowRef(call.clone()))]);
+        assert_eq!(phase(h), Some(ApprovalPhase::Asking));
+    });
+}
+
+#[test]
+fn letters_on_a_focused_button_decide_nothing() {
+    let (host, call) = DpHost::approval(BRAND, false, DESKTOP);
+    let mut rt = run_at(host, DESKTOP);
+    arrive(&mut rt);
+    on_button(&mut rt, &format!("deny-reason-{call}"));
+    for c in ["a", "d", "e"] {
+        letter(&mut rt, c);
+    }
+    rt.update(|h, _| {
+        assert!(h.d_intents.is_empty(), "{:?}", h.d_intents);
+        assert_eq!(phase(h), Some(ApprovalPhase::Asking));
+    });
+}
+
+#[test]
+fn enter_on_the_focused_region_still_approves() {
+    let (host, call) = DpHost::approval(BRAND, false, DESKTOP);
+    let mut rt = run_at(host, DESKTOP);
+    arrive(&mut rt);
+    press(&mut rt, Key::Enter);
+    rt.update(|h, _| assert_eq!(h.d_intents, [DockIntent::Approve(RowRef(call.clone()))]));
+}
+
+#[test]
+fn enter_on_a_failed_sends_discard_discards_and_never_retries() {
+    let mut host = DpHost::new(BRAND, false, DESKTOP);
+    host.dock
+        .set_notice(DockNotice::SendFailed(SendFailure::new(
+            "The instance did not answer",
+        )));
+    let mut rt = run_at(host, DESKTOP);
+    arrive(&mut rt);
+    on_button(&mut rt, "notice-discard");
+    press(&mut rt, Key::Enter);
+    rt.update(|h, _| {
+        assert!(
+            !h.d_intents
+                .iter()
+                .any(|i| matches!(i, DockIntent::Retry(_))),
+            "Enter on Discard retried: {:?}",
+            h.d_intents
+        );
+        assert_eq!(h.d_intents, [DockIntent::DiscardDraft]);
+    });
+}
+
+#[test]
+fn enter_on_a_reviews_write_anyway_never_restores() {
+    let mut host = DpHost::new(BRAND, false, DESKTOP);
+    host.dock.set_review(PendingReview::new("session_1", None));
+    let mut rt = run_at(host, DESKTOP);
+    arrive(&mut rt);
+    on_button(&mut rt, "review-keep-writing");
+    press(&mut rt, Key::Enter);
+    rt.update(|h, _| {
+        assert!(
+            !h.d_intents
+                .iter()
+                .any(|i| matches!(i, DockIntent::Restore(_))),
+            "Enter on Write anyway restored: {:?}",
+            h.d_intents
+        );
+        assert_eq!(h.d_intents, [DockIntent::Collapse]);
+    });
 }

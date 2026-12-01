@@ -11,13 +11,17 @@
 //! while a text field has focus, and on top of that the reason stage and a
 //! started own answer leave letters, digits and brackets alone here. An
 //! auto-repeat never decides: holding a key cannot allow, deny, confirm or
-//! answer the request behind the one it was held for. Once nothing else
+//! answer the request behind the one it was held for. Only the region
+//! itself decides: with focus on one of the frame's buttons, Enter and
+//! Space press that button and no letter or digit acts here; Escape and
+//! the queue's brackets still do. Once nothing else
 //! asks, focus goes back to the composer.
 
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::rune::{Key, KeyEvent, Tx};
 
 use super::request_notice::{DockNotice, NoticeKind};
+use super::view::DOCK_FOCUS;
 use super::{DockHost, DockIntent, DockRequest, DockState, PendingQuestion, option_ref};
 use crate::composer::INPUT_KEY;
 use crate::transcript::{ApprovalPhase, PendingApproval, RowRef};
@@ -128,6 +132,21 @@ fn queue_intent(ev: &KeyEvent) -> Option<DockIntent> {
     }
 }
 
+// Why: Rune runs an ancestor's `on_key` before a focused button's own
+// press (rune runtime/input/keys.rs `route_key`: `element_key` at line 25
+// walks the focused element's ancestors before `focus_key` presses at line
+// 56), so a region reading Enter as Allow once would approve the call with
+// focus on Deny. The region decides only while it holds focus itself.
+fn on_region(tx: &Tx) -> bool {
+    tx.focused() == Some(DOCK_FOCUS)
+}
+
+// Why: Escape and the queue's brackets never decide, and no frame button
+// uses them, so they act wherever focus sits inside the dock.
+fn passes_through(ev: &KeyEvent) -> bool {
+    ev.key == Key::Escape || matches!(&ev.key, Key::Text(c) if c == "[" || c == "]")
+}
+
 pub(super) fn intent_for(
     dock: &DockState,
     ev: &KeyEvent,
@@ -135,7 +154,7 @@ pub(super) fn intent_for(
     tx: &mut Tx,
 ) -> Option<Vec<DockIntent>> {
     let head = dock.head()?;
-    if modded(ev) || writing(head, ev) {
+    if modded(ev) || writing(head, ev) || (!on_region(tx) && !passes_through(ev)) {
         return None;
     }
     let intents = route(dock, head, ev, size, tx)?;

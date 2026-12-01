@@ -359,3 +359,46 @@ fn the_queue_shows_its_place_and_steps() {
         rt.update(|h, _| assert_eq!(h.dock.head().map(DockRequest::id), Some("call_9")));
     }
 }
+
+#[test]
+fn a_deny_with_a_reason_settles_into_a_record_carrying_it() {
+    let (mut host, call) = DpHost::approval(BRAND, false, DESKTOP);
+    let row = RowRef(call.clone());
+    apply_d(&mut host, DockIntent::OpenReason(row.clone()));
+    host.dock.text_mut(&call).text = "Read .env.example instead".to_owned();
+    apply_d(
+        &mut host,
+        DockIntent::Deny {
+            row,
+            feedback: Some("Read .env.example instead".to_owned()),
+        },
+    );
+    let record = host.dock.confirm(&call).expect("a record for the transcript");
+    assert_eq!(
+        record.outcome,
+        ApprovalOutcome::Decided(ApprovalDecision::Denied)
+    );
+    assert_eq!(record.reason.as_deref(), Some("Read .env.example instead"));
+    assert!(record.has_line());
+}
+
+#[test]
+fn a_plain_deny_or_an_outcome_from_elsewhere_carries_no_reason() {
+    let (mut host, call) = DpHost::approval(BRAND, false, DESKTOP);
+    apply_d(&mut host, DockIntent::deny(RowRef(call.clone())));
+    let record = host.dock.confirm(&call).expect("a record for the transcript");
+    assert_eq!(record.reason, None);
+    assert!(!record.has_line(), "the tool's row already says it was denied");
+    let (mut host, call) = DpHost::approval(BRAND, false, DESKTOP);
+    let record = host
+        .dock
+        .settle(
+            &call,
+            ApprovalOutcome::DecidedElsewhere {
+                decision: ApprovalDecision::Denied,
+                by: None,
+            },
+        )
+        .expect("a record");
+    assert_eq!(record.reason, None);
+}
