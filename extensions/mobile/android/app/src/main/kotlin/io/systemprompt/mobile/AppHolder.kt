@@ -17,27 +17,20 @@ import java.lang.ref.WeakReference
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
 import uniffi.systemprompt_mobile.App
 import uniffi.systemprompt_mobile.AppFacts
-import uniffi.systemprompt_mobile.BrowserLauncher
 import uniffi.systemprompt_mobile.CleartextPolicy
-import uniffi.systemprompt_mobile.FeatureWatch
 import uniffi.systemprompt_mobile.ManagedConfig
-import uniffi.systemprompt_mobile.MobileException
 import uniffi.systemprompt_mobile.MobilePlatform
-import uniffi.systemprompt_mobile.SignIn
-import uniffi.systemprompt_mobile.SignInListener
 import uniffi.systemprompt_mobile.SignInOptions
-import uniffi.systemprompt_mobile.SignInSnapshot
-import uniffi.systemprompt_mobile.SignInStep
 import uniffi.systemprompt_mobile_app.openApp
-import uniffi.systemprompt_mobile_app.openSignIn
+import uniffi.systemprompt_mobile_app.setSignInOptions
 
 /**
- * The one place the shared library is held on the Kotlin side: the process's one [App] and [SignIn], opened
- * through the binding library so the Rune shell reads the same two, the process lifecycle driving the app's
- * foreground and background, the browser sheet the sign-in opens, and the last instance a relaunch restores.
+ * The one place the shared library is held on the Kotlin side: the process's one [App], opened through the
+ * binding library so the Rune shell reads the same one, the sign-in options the shell's one sign-in is built
+ * from, the process lifecycle driving the app's foreground and background, and the Custom Tab the shell's
+ * addresses open in.
  */
 class AppHolder(private val context: Context) {
     private var appVersion: String = BuildConfig.VERSION_NAME
@@ -76,75 +69,28 @@ class AppHolder(private val context: Context) {
         )
     }
 
-    /** Work that outlives an activity: the sign-in's first step, the browser's redirect. */
+    /** Work that outlives an activity: the first manifest key a debug launch trusts, a push token's fetch. */
     val processScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     private var started = false
 
-    /** True the first time it is asked in this process: the sign-in is started (restored) once. */
+    /** True the first time it is asked in this process: the launch arguments are applied once. */
     fun claimStart(): Boolean = !started.also { started = true }
 
-    private var watching = false
-
-    // Why: the watch lives as long as the process; dropping it would end it.
-    private var watch: FeatureWatch? = null
-
     /**
-     * The one sign-in of the process, under [managed] when a console manages the app (core enforces it), or
-     * null when that configuration cannot be applied: the app then signs in to nothing rather than ignore it.
+     * Records the options the shell's one sign-in is built from, under [managed] when a console manages the
+     * app (core enforces it, and a configuration it refuses is the shell's sign-in fault).
      */
-    fun signIn(managed: ManagedConfig?): SignIn? {
-        val signIn = try {
-            // Why: the library opens the sign-in on the process's app, which is built here on first use.
-            app.run {
-                openSignIn(SignInOptions(redirect = redirect, deviceName = Build.MODEL, managed = managed), browser)
-            }
-        } catch (error: MobileException.ManagedConfigurationInvalid) {
-            Log.e(TAG, "the managed configuration cannot be applied: ${error.fault}")
-            return null
+    fun recordSignInOptions(managed: ManagedConfig?) {
+        // Why: the shell waits for both the app and the options; touching it opens the one App.
+        app.run {
+            setSignInOptions(SignInOptions(redirect = redirect, deviceName = Build.MODEL, managed = managed))
         }
-        if (!watching) {
-            watching = true
-            processScope.launch {
-                watch = try {
-                    signIn.watch(remember)
-                } catch (error: MobileException) {
-                    Log.w(TAG, "the sign-in could not be watched: $error")
-                    null
-                }
-            }
-        }
-        return signIn
     }
 
     /** The browser sign-in's redirect: the app id as a scheme, caught by MainActivity's intent filter. */
     // Why: the host is what the manifest's intent filter names; MainActivity checks the same one.
     val redirect: String get() = context.packageName + "://" + REDIRECT_HOST
-
-    private val preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
-
-    /** The address of the instance the last session was signed in to: what a relaunch restores. Not a secret. */
-    var lastInstance: String?
-        get() = preferences.getString(LAST_INSTANCE, null)
-        set(value) {
-            val editor = preferences.edit()
-            if (value == null) editor.remove(LAST_INSTANCE) else editor.putString(LAST_INSTANCE, value)
-            editor.apply()
-        }
-
-    private val main = Handler(Looper.getMainLooper())
-
-    // Why: a session the person or the instance ended is not restored on the next launch.
-    private val remember = object : SignInListener {
-        override fun changed(state: SignInSnapshot) {
-            main.post {
-                when {
-                    state.step == SignInStep.SignedIn -> state.instance?.address?.let { lastInstance = it }
-                    state.signedOut != null -> lastInstance = null
-                }
-            }
-        }
-    }
 
     /**
      * The managed configuration an EMM's app restrictions (res/xml/app_restrictions.xml) set, passed to core as
@@ -160,33 +106,39 @@ class AppHolder(private val context: Context) {
         )
     }
 
+    private val main = Handler(Looper.getMainLooper())
+
     private var activity = WeakReference<Activity>(null)
 
-    /** The activity the browser sheet opens over; MainActivity attaches itself while it is resumed. */
+    /** The activity the Custom Tab opens over; MainActivity attaches itself while it is resumed. */
     fun attach(activity: Activity?) {
         this.activity = WeakReference(activity)
     }
 
-    // Why: the shared library calls this on a runtime worker thread; the sheet opens on the main thread. A
-    // device with no browser at all has nothing to open the address in, which is logged rather than a crash.
-    private val browser = object : BrowserLauncher {
-        override fun open(url: String) {
-            main.post {
-                val host = activity.get() ?: return@post
-                try {
-                    CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(host, Uri.parse(url))
-                } catch (error: ActivityNotFoundException) {
-                    Log.w(TAG, "no app opens the address: $error")
-                }
+    /**
+     * Opens [url] (the browser sign-in's page, a download address) in a Custom Tab over the attached activity.
+     * Callable from any thread; the tab opens on the main thread.
+     */
+    // Why: the address can carry a sign-in state or a signed download, so neither log line names it; a device
+    // with no browser, or no activity in front, is logged rather than a crash.
+    fun openInBrowser(url: String) {
+        main.post {
+            val host = activity.get()
+            if (host == null) {
+                Log.w(TAG, "no activity is in front to open an address over")
+                return@post
+            }
+            try {
+                CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(host, Uri.parse(url))
+            } catch (_: ActivityNotFoundException) {
+                Log.w(TAG, "no app on the device opens the address")
             }
         }
     }
 
     private companion object {
         const val TAG = "MobileHost"
-        const val PREFERENCES = "shell"
         const val REDIRECT_HOST = "sign-in"
-        const val LAST_INSTANCE = "last_instance"
         const val MANAGED_INSTANCE = "instance_address"
         const val MANIFEST_KEY = "manifest_key"
         const val OTHER_INSTANCES_ALLOWED = "other_instances_allowed"

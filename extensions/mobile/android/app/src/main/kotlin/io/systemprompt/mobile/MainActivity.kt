@@ -7,21 +7,20 @@ import android.database.ContentObserver
 import android.os.Bundle
 import android.os.SystemClock
 import android.system.Os
-import android.util.Log
 import dev.rune.RuneActivity
 import kotlinx.coroutines.launch
-import uniffi.systemprompt_mobile.ManagedConfig
-import uniffi.systemprompt_mobile.MobileException
-import uniffi.systemprompt_mobile.SignInStep
+import uniffi.systemprompt_mobile_app.browserReturned
 import uniffi.systemprompt_mobile_app.installPhoneServices
+import uniffi.systemprompt_mobile_app.launchSignIn
 import uniffi.systemprompt_mobile_app.routeOpened
 
 /**
  * The single activity: Rune's own, drawing the phone shell from the one native library, plus what the shell
  * needs that Rune's activity does not do at its pin.
  *
- * - The sign-in is opened, and on a first start restored or signed in from the debug launch arguments, before
- *   the shell starts, so the shell watches it from its first frame.
+ * - The sign-in options are recorded before the shell starts; the shell runs the one sign-in and restores the
+ *   last session from the Keystore-sealed store itself. On a first start a debug build's launch arguments sign
+ *   in through the shell's own steps.
  * - The platform services ([HostServices]) are handed to the library; a notification's route and the browser
  *   sign-in's redirect are passed on from every intent.
  * - Reduce motion and the font scale: Rune reads neither on Android, so the activity reports them through the
@@ -38,7 +37,6 @@ class MainActivity : RuneActivity() {
     private val createdAt = SystemClock.uptimeMillis()
     private var resumed = false
     private lateinit var services: HostServices
-    private var managed: ManagedConfig? = null
     private var motion: ContentObserver? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -46,8 +44,7 @@ class MainActivity : RuneActivity() {
         Os.setenv(TEXT_SCALE_ENV, resources.configuration.fontScale.toString(), true)
         val arguments = readLaunchArguments { intent.getStringExtra(it) }
         arguments?.appVersion?.let { holder.reportVersion(it) }
-        managed = arguments?.managed() ?: holder.managedConfiguration()
-        holder.signIn(managed)
+        holder.recordSignInOptions(arguments?.managed() ?: holder.managedConfiguration())
         if (holder.claimStart()) start(arguments)
         services = HostServices(this)
         installPhoneServices(services)
@@ -105,43 +102,18 @@ class MainActivity : RuneActivity() {
 
     private fun receive(intent: Intent) {
         val data = intent.data?.toString()
-        if (data != null && data.startsWith(holder.redirect)) {
-            val signIn = holder.signIn(managed) ?: return
-            holder.processScope.launch {
-                try {
-                    signIn.browserRedirect(data)
-                } catch (error: MobileException) {
-                    Log.w(TAG, "the browser sign-in's redirect was refused: $error")
-                }
-            }
-        }
+        if (data != null && data.startsWith(holder.redirect)) browserReturned(data)
         intent.getStringExtra(EXTRA_ROUTE)?.let { routeOpened(it) }
     }
 
     /**
-     * The first thing the sign-in does in this process (once, however often the activity is created):
-     * restore the sealed credential of the last instance, or, when a debug build was started with launch
-     * arguments, sign in with them, or start signed out when they ask for that.
+     * What a debug build's launch arguments ask of the process once, however often the activity is created:
+     * sign in to their instance through the shell's own steps, and trust the first manifest key when asked.
      */
     private fun start(arguments: LaunchArguments?) {
-        val machine = holder.signIn(managed) ?: return
-        if (machine.state().step != SignInStep.EnterAddress) return
-        if (arguments?.signedOut == true) holder.lastInstance = null
-        val last = holder.lastInstance
-        holder.processScope.launch {
-            try {
-                when {
-                    arguments?.instance != null -> {
-                        signInWith(machine, arguments)
-                        if (arguments.trustFirstKey) trustFirstKey(holder.app)
-                    }
-                    last != null -> machine.restore(last)
-                }
-            } catch (error: MobileException) {
-                // Why: a refused plain-HTTP address is thrown, not reported in the sign-in state.
-                Log.w(TAG, "the sign-in could not start: $error")
-            }
-        }
+        val instance = arguments?.instance ?: return
+        launchSignIn(instance, arguments.pairing, arguments.pairingCode)
+        if (arguments.trustFirstKey) holder.processScope.launch { trustFirstKey(holder.app) }
     }
 
     private external fun nativeReducedMotion(reduced: Boolean)

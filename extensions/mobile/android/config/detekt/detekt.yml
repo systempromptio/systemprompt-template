@@ -5,11 +5,6 @@ config:
   validation: true
   warningsAsErrors: true
 
-naming:
-  FunctionNaming:
-    ignoreAnnotated:
-      - Composable
-
 complexity:
   # Routes is the navigation contract: one builder per route with an argument.
   TooManyFunctions:

@@ -47,8 +47,10 @@
 
         <!-- Rune's activity over the one native library. singleTask: the browser sheet's redirect and a
              notification come back to this one activity (onNewIntent). The keyboard is reported to Rune as an
-             inset (adjustNothing), and a rotation or a change of appearance keeps the activity; a font scale
-             change makes it again, so the new view reads the new scale. -->
+             inset (adjustNothing), and a rotation or a change of appearance keeps the activity. fontScale is
+             left out of configChanges on purpose: a font scale change recreates the activity so the new view
+             reads the new scale, while the Rust host keeps its one process-wide client and resumes the shell's
+             state, and the one App and the sign-in options outlive the activity in AppHolder. -->
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode|keyboard|keyboardHidden|navigation|density"

@@ -14,8 +14,7 @@ class LaunchArgumentsReleaseTest {
             LaunchArguments.LOCKED_INSTANCE to "http://127.0.0.1:8765",
             LaunchArguments.APP_VERSION to "0.0.1",
             LaunchArguments.PATH to LaunchArguments.PATH_PAIRING,
-            LaunchArguments.TRUST_FIRST_KEY to "true",
-            LaunchArguments.SIGNED_OUT to "true"
+            LaunchArguments.TRUST_FIRST_KEY to "true"
         )
         assertFalse(READS_LAUNCH_ARGUMENTS)
         assertNull(readLaunchArguments { extras[it] })
