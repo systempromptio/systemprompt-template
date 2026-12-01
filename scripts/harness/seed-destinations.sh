@@ -182,7 +182,8 @@ fi
 # ensure_folder NAME PARENT LABEL: sets $got to the folder's id, seeding it when absent.
 ensure_folder() {
     local name="$1" parent="$2" label="$3" body
-    api GET /api/v1/document-folders
+    # Why: a listing holds one level, the folders under ?folder=.
+    api GET "/api/v1/document-folders?folder=$parent"
     got="$(json 'next((f["id"] for f in doc["folders"] if f["name"] == arg[0] and (f.get("parent_id") or "") == arg[1]), None)' "$name" "$parent")"
     if [ -n "$got" ]; then
         row found "folder $label"
@@ -302,15 +303,34 @@ text = sys.stdin.read()
 rows = json.loads(text[text.index("{"):]).get("items", []) if "{" in text else []
 print(",".join(sorted({str(r.get("decision", "")) for r in rows})))'
 }
+# Why: the govern hook takes a hook token (audience hook), never a session
+# token; it is minted as the harness mints it: a hook client provisioned
+# with the session token, then a client-credentials grant for the plugin.
+api POST /v1/auth/bridge/oauth-client -H 'Content-Type: application/json' --data-binary '{}'
+hook_client="$(json 'doc["client_id"]')"
+hook_secret="$(json 'doc["client_secret"]')"
+hook_path="$(json '__import__("urllib.parse").parse.urlsplit(doc.get("token_endpoint") or "/oauth/token").path')"
+status="$(curl -sS -o "$work/hook.json" -w '%{http_code}' -X POST \
+    --data-urlencode grant_type=client_credentials --data-urlencode "client_id=$hook_client" \
+    --data-urlencode "client_secret=$hook_secret" --data-urlencode "scope=hook:govern hook:track" \
+    --data-urlencode audience=hook --data-urlencode "plugin_id=$plugin" \
+    "$instance$hook_path")" || fail "POST $hook_path did not answer"
+[ "$status" = 200 ] || fail "POST $hook_path answered $status: $(head -c 300 "$work/hook.json")"
+hook_token="$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["access_token"])' "$work/hook.json")"
 govern() {
-    local tool="$1" input="$2" label="$3" want="$4" have answer
+    local tool="$1" input="$2" label="$3" want="$4" have answer status
     have="$(decisions "$tool")" || fail "reading governance_decisions failed"
-    if [ -n "$have" ]; then
-        row found "governance decision $label ($have)"
-        return
-    fi
-    post_json "/api/public/hooks/govern?plugin_id=$plugin" \
-        "{\"hook_event_name\": \"PreToolUse\", \"tool_name\": $(str "$tool"), \"agent_id\": \"harness\", \"session_id\": \"$gov_session\", \"cwd\": $(str "$repo"), \"tool_input\": $input}"
+    case ",$have," in
+        *",$want,"* | *",warn,"*)
+            row found "governance decision $label ($have)"
+            return
+            ;;
+    esac
+    status="$(curl -sS -o "$work/body" -w '%{http_code}' -X POST \
+        -H "Authorization: Bearer $hook_token" -H 'Content-Type: application/json' \
+        --data-binary "{\"hook_event_name\": \"PreToolUse\", \"tool_name\": $(str "$tool"), \"tool_use_id\": \"toolu_seed_$tool\", \"agent_id\": \"harness\", \"session_id\": \"$gov_session\", \"cwd\": $(str "$repo"), \"tool_input\": $input}" \
+        "$instance/api/public/hooks/govern?plugin_id=$plugin")" || fail "the govern hook did not answer"
+    case "$status" in 2??) ;; *) fail "the govern hook answered $status: $(head -c 300 "$work/body")" ;; esac
     answer="$(json '(doc.get("hookSpecificOutput") or {}).get("permissionDecision") or ""')"
     case "$want:$answer" in
         allow:allow | deny:deny) row seeded "governance decision $label ($answer)" ;;
@@ -319,7 +339,7 @@ govern() {
                 || fail "the govern hook answered '$answer' for $label, not deny (set secret_scan to mode: enforce)"
             row seeded "governance decision $label ($answer: governance runs in warn mode)"
             ;;
-        *) fail "the govern hook answered '$answer' for $label, not $want" ;;
+        *) fail "the govern hook answered '$answer' for $label, not $want: $(head -c 400 "$work/body")" ;;
     esac
 }
 govern Read '{"file_path": "README.md"}' "allowed Read" allow
