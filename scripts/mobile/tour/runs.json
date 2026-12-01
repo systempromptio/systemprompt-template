@@ -52,7 +52,7 @@
       ],
       "absent": [
         {
-          "label": "I will tidy",
+          "label": "Tidy the docs",
           "match": "contains"
         }
       ]

@@ -10,8 +10,8 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 source "$root/extensions/mobile/shared/env.sh"
 case "${1:-}" in
-    android) targets="$MOBILE_RUST_TARGETS_ANDROID" ;;
-    ios) targets="$MOBILE_RUST_TARGETS_IOS" ;;
+    android) wanted="$MOBILE_RUST_TARGETS_ANDROID" ;;
+    ios) wanted="$MOBILE_RUST_TARGETS_IOS" ;;
     *)
         echo "usage: rust-targets.sh android|ios" >&2
         exit 2
@@ -21,9 +21,9 @@ esac
 # toolchain and not to whichever one is the machine's default.
 cd "$root"
 # shellcheck disable=SC2046
-rustup target add $(printf '%s' "$targets" | tr ',' ' ')
+rustup target add $(printf '%s' "$wanted" | tr ',' ' ')
 if [ "$1" = android ]; then
     cd "$root/extensions/ui"
     # shellcheck disable=SC2046
-    rustup target add $(printf '%s' "$targets" | tr ',' ' ')
+    rustup target add $(printf '%s' "$wanted" | tr ',' ' ')
 fi

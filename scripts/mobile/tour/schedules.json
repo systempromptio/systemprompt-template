@@ -30,6 +30,14 @@
         },
         {
           "label": "New schedule"
+        },
+        {
+          "label": "runs scripted-agent every day at 02:00 utc",
+          "match": "contains"
+        },
+        {
+          "label": "Paused after repeated failures",
+          "match": "contains"
         }
       ]
     },

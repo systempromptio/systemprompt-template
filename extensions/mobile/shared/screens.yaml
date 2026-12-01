@@ -205,7 +205,7 @@ screens:
       - { id: address_fault, title: "A start refused for its workspace address" }
   - id: runs.schedules
     feature: runs
-    title: Schedules (create, pause, run now)
+    title: Schedules, each with its cadence in words (pause, run now; a create is the pushed runs.new_schedule)
     states:
       - { id: list, title: "Schedules", tour: 23, themes: [light] }
       - { id: empty, title: "No schedules" }
