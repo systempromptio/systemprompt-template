@@ -15,10 +15,10 @@
  {"wait":"decision-*","timeout":15},
  {"shot":"02-decisions"},
  {"tap":"decision-*"},
- {"wait":"pane-page","timeout":10},
+ {"wait":"work-chip","timeout":10},
  {"sleep":1},
  {"shot":"03-decision-open"},
- {"tap":"pane-back"},
+ {"tap":"work-back"},
  {"wait":"governance-detail","timeout":10},
  {"if":"rule-*","timeout":3,"then":[{"tap":"rule-*"},{"until":"destination","is":"settings","timeout":15},{"until":"section","is":"permissions","timeout":10},{"wait":"rules"},{"sleep":0.8},{"shot":"04-rule-in-settings"},{"tap":"home"},{"wait":"home-page"}],"else":[{"shot":"04-no-rules-in-this-workspace"},{"tap":"work-close"},{"gone":"work-pane"}]}
 ]
