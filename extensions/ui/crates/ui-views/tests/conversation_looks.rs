@@ -364,7 +364,11 @@ fn more(rt: &Runtime<SessionHost>) -> Option<ElementInfo> {
 #[test]
 fn a_long_message_folds_under_show_more_and_opens_in_place() {
     set_reading(Reading::default());
-    let rt = run_at(long_message(), DESKTOP);
+    // Why: the fixture mints its ids from the clock, so the opened run
+    // takes this run's transcript, where the toggle's key names the row.
+    let first = long_message();
+    let rows = first.transcript.clone();
+    let rt = run_at(first, DESKTOP);
     let toggle = more(&rt).expect("a long message offers Show more");
     assert_eq!(toggle.label.as_deref(), Some("Show more"));
     let folded = find(&rt, "user-text-fold").rect[3];
@@ -372,6 +376,7 @@ fn a_long_message_folds_under_show_more_and_opens_in_place() {
     assert!(folded < line * 14.0, "the fold is {folded} tall");
 
     let mut host = long_message();
+    host.transcript = rows;
     let key = toggle.key.clone().unwrap_or_default();
     crate::conv::apply_t(&mut host, TranscriptIntent::ToggleRow(RowRef(key)));
     let mut rt = run_at(host, DESKTOP);
