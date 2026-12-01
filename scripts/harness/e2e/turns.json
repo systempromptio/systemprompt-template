@@ -3,7 +3,9 @@
     {
       "expect": {
         "tools_include": [
-          "read"
+          "read",
+          "drive_create",
+          "drive_propose_edit"
         ],
         "tool_results": []
       },
@@ -61,12 +63,73 @@
       },
       "respond": [
         {
+          "text": "Creating a Drive document."
+        },
+        {
+          "tool_call": {
+            "id": "e2e-create",
+            "name": "drive_create",
+            "input": {
+              "name": "@CREATED_NAME@",
+              "kind": "markdown"
+            }
+          }
+        }
+      ],
+      "stop": "tool_use",
+      "usage": {
+        "input": 200,
+        "output": 20
+      }
+    },
+    {
+      "expect": {
+        "tool_results": [
+          "e2e-create"
+        ]
+      },
+      "respond": [
+        {
+          "text": "Proposing an edit to the target document."
+        },
+        {
+          "tool_call": {
+            "id": "e2e-propose",
+            "name": "drive_propose_edit",
+            "input": {
+              "document_id": "@TARGET_DOCUMENT@",
+              "base_revision": "@TARGET_REVISION@",
+              "ops": [
+                {
+                  "op": "append_markdown",
+                  "markdown": "Proposed by the harness e2e run."
+                }
+              ],
+              "message": "Add a closing line"
+            }
+          }
+        }
+      ],
+      "stop": "tool_use",
+      "usage": {
+        "input": 240,
+        "output": 30
+      }
+    },
+    {
+      "expect": {
+        "tool_results": [
+          "e2e-propose"
+        ]
+      },
+      "respond": [
+        {
           "text": "harness e2e finished"
         }
       ],
       "stop": "end",
       "usage": {
-        "input": 200,
+        "input": 280,
         "output": 10
       }
     }

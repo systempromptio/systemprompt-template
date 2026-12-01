@@ -1,9 +1,23 @@
 [
  {"wait":"new-session","timeout":30},
  {"sleep":2},
- {"shot":"00-sidebar"},
- {"tap":"home"},
- {"wait":"home-page"},
- {"sleep":0.8},
- {"if":"destination-notifications","timeout":5,"then":[{"if":"unavailable-notifications","then":[{"shot":"01-unavailable"}],"else":[{"tap":"destination-notifications"},{"wait":"work-pane","timeout":15},{"wait":"inbox"},{"sleep":1.5},{"if":"notice-*","timeout":5,"then":[{"shot":"02-inbox"},{"tap":"notice-*"},{"sleep":1.5},{"shot":"02b-notice-pressed"},{"if":"inbox","then":[{"chord":"Mod+Alt+A"},{"sleep":1.5},{"shot":"03-after-mark-all-key"}]},{"if":"mark-all","then":[{"tap":"mark-all"},{"sleep":1.2},{"shot":"03-marked-read"}]}],"else":[{"shot":"02-inbox-empty"}]},{"key":"Escape"},{"sleep":1},{"if":"inbox","then":[{"shot":"04-escape-stayed"}],"else":[{"shot":"04-escape-left"}]},{"if":"work-close","then":[{"tap":"work-close"},{"gone":"work-pane"}]}]}],"else":[{"wait":"destination-notifications","timeout":1}]}
+ {"shot":"00-start"},
+ {"chord":"Mod+Shift+I"},
+ {"wait":"work-pane","timeout":15},
+ {"wait":"layer-pane.notifications","timeout":10},
+ {"wait":"inbox","timeout":15},
+ {"sleep":1.5},
+ {"wait":"notice-*","timeout":15},
+ {"shot":"01-inbox"},
+ {"if":"mark-all","timeout":2,"then":[{"shot":"02-unread"},{"tap":"mark-all"},{"sleep":1.2},{"shot":"03-marked-read"}],"else":[{"shot":"02-all-read"}]},
+ {"tap":"notice-*"},
+ {"sleep":1.5},
+ {"shot":"04-notice-pressed"},
+ {"key":"Escape"},
+ {"sleep":1},
+ {"shot":"05-after-escape"},
+ {"chord":"Mod+Shift+I"},
+ {"wait":"inbox","timeout":10},
+ {"tap":"work-close"},
+ {"gone":"work-pane"}
 ]

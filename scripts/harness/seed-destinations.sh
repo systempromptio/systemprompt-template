@@ -6,9 +6,12 @@
 #   scripts/harness/seed-destinations.sh
 #
 # Drive: a folder "Harness walk" and three Markdown documents in it, the first
-# carrying a comment and a reply. Brain: four facts of the first fact kind
-# declared under services/brain/kinds/ whose fields are all text. Inbox: three
-# notices on the "instance-updates" stream, one about a session.
+# carrying a comment and a reply, and a tree under it (Plans/Roadmap.md,
+# Plans/Archive/Retrospective.md). Brain: four facts of the first fact kind
+# declared under services/brain/kinds/ whose fields are all text, and an open
+# proposal (the brain_analysis job runs when none is open). Governance: an
+# allowed and a denied tool call through the govern hook. Inbox: three notices
+# on the "instance-updates" stream, one about a session.
 #
 # Every row is looked up by its title or name first, so a second run seeds
 # nothing it already finds. Brain facts and notices are written through an
@@ -18,7 +21,9 @@
 # localhost or 127.0.0.1), HARNESS_WALK_PROFILE (default full),
 # HARNESS_WALK_ADMIN (a user id; default the instance's first admin), and
 # HARNESS_SEED_SESSION (a harness session id, ses_..., for the notice about a
-# session; without it that notice is published with no subject).
+# session; without it that notice is published with no subject),
+# HARNESS_SEED_PLUGIN (the govern hook's plugin_id, default enterprise-demo) and
+# HARNESS_SEED_REQUIRE_DENY (1: the denied call must answer deny, not warn).
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -172,6 +177,46 @@ else
     row seeded "reply on Launch plan"
 fi
 
+# Drive, the folder tree: "Plans" under the walk's folder and "Archive" under
+# "Plans", each with a document, so the Drive draws nested folders.
+# ensure_folder NAME PARENT LABEL: sets $got to the folder's id, seeding it when absent.
+ensure_folder() {
+    local name="$1" parent="$2" label="$3" body
+    api GET /api/v1/document-folders
+    got="$(json 'next((f["id"] for f in doc["folders"] if f["name"] == arg[0] and (f.get("parent_id") or "") == arg[1]), None)' "$name" "$parent")"
+    if [ -n "$got" ]; then
+        row found "folder $label"
+        return
+    fi
+    body="{\"name\": $(str "$name"), \"parent_id\": $(str "$parent")}"
+    post_json /api/v1/document-folders "$body"
+    got="$(json 'doc["id"]')"
+    row seeded "folder $label"
+}
+# ensure_document NAME FOLDER LABEL: seeds a Markdown document in FOLDER when absent.
+ensure_document() {
+    local name="$1" in="$2" label="$3" have
+    api GET "/api/v1/documents?folder=$in&limit=200"
+    have="$(json 'next((d["id"] for d in doc["documents"] if d["name"] == arg[0]), None)' "$name")"
+    if [ -n "$have" ]; then
+        row found "document $label"
+        return
+    fi
+    printf '# %s\n\nSeeded for the harness walk, inside a nested folder.\n' "${name%.md}" >"$work/doc.md"
+    api POST /api/v1/documents \
+        -F "file=@$work/doc.md;type=text/markdown" \
+        --form-string "name=$name" \
+        --form-string "folder_id=$in"
+    row seeded "document $label"
+}
+got=""
+ensure_folder "Plans" "$folder" "$folder_name/Plans"
+plans="$got"
+ensure_document "Roadmap.md" "$plans" "$folder_name/Plans/Roadmap.md"
+ensure_folder "Archive" "$plans" "$folder_name/Plans/Archive"
+archive="$got"
+ensure_document "Retrospective.md" "$archive" "$folder_name/Plans/Archive/Retrospective.md"
+
 # Brain
 api GET "/api/v1/brain/facts?limit=1"
 kinds_dir="$repo/services/brain/kinds"
@@ -220,8 +265,65 @@ print(json.dumps({
         row seeded "fact $text"
     done
 fi
-# Why: proposals come only from the brain's analyses; no route creates one.
-row skipped "brain proposals: only the brain's analyses create them, and no route does"
+# Brain proposals: only the brain's analyses create one, so the analysis job
+# runs once when none is open, and the queue is read again.
+# Why: the read runs in this shell, not in a substitution, so a refused read
+# ends the run instead of reading as an empty queue.
+open_proposals() {
+    api GET "/api/v1/brain/proposals?limit=100"
+    open_count="$(json 'sum(1 for p in (doc if isinstance(doc, list) else doc.get("proposals", [])) if p.get("status") == "open")')"
+}
+open_proposals
+if [ "${open_count:-0}" -gt 0 ]; then
+    row found "brain proposal ($open_count open)"
+else
+    "$server" --json infra jobs run brain_analysis >"$work/analysis.json" 2>&1 \
+        || fail "running brain_analysis failed: $(tail -c 300 "$work/analysis.json")"
+    open_proposals
+    if [ "${open_count:-0}" -gt 0 ]; then
+        row seeded "brain proposal ($open_count open, from brain_analysis)"
+    else
+        row skipped "brain proposal: brain_analysis drafted none from this instance's history"
+    fi
+fi
+
+# Governance: one allowed call and one carrying an AWS key signature, sent to
+# the govern hook the harness itself calls, under one session id so a second
+# run finds them. The second is a deny when secret_scan enforces and a warn in
+# the shipped warn mode; HARNESS_SEED_REQUIRE_DENY=1 makes a warn a failure.
+gov_session="harness-walk-governance"
+plugin="${HARNESS_SEED_PLUGIN:-enterprise-demo}"
+decisions() {
+    "$server" --json infra db query \
+        "SELECT decision FROM governance_decisions WHERE session_id = '$gov_session' AND tool_name = '$1'" \
+        2>/dev/null | python3 -I -c '
+import json, sys
+text = sys.stdin.read()
+rows = json.loads(text[text.index("{"):]).get("items", []) if "{" in text else []
+print(",".join(sorted({str(r.get("decision", "")) for r in rows})))'
+}
+govern() {
+    local tool="$1" input="$2" label="$3" want="$4" have answer
+    have="$(decisions "$tool")" || fail "reading governance_decisions failed"
+    if [ -n "$have" ]; then
+        row found "governance decision $label ($have)"
+        return
+    fi
+    post_json "/api/public/hooks/govern?plugin_id=$plugin" \
+        "{\"hook_event_name\": \"PreToolUse\", \"tool_name\": $(str "$tool"), \"agent_id\": \"harness\", \"session_id\": \"$gov_session\", \"cwd\": $(str "$repo"), \"tool_input\": $input}"
+    answer="$(json '(doc.get("hookSpecificOutput") or {}).get("permissionDecision") or ""')"
+    case "$want:$answer" in
+        allow:allow | deny:deny) row seeded "governance decision $label ($answer)" ;;
+        deny:*)
+            [ "${HARNESS_SEED_REQUIRE_DENY:-0}" != 1 ] \
+                || fail "the govern hook answered '$answer' for $label, not deny (set secret_scan to mode: enforce)"
+            row seeded "governance decision $label ($answer: governance runs in warn mode)"
+            ;;
+        *) fail "the govern hook answered '$answer' for $label, not $want" ;;
+    esac
+}
+govern Read '{"file_path": "README.md"}' "allowed Read" allow
+govern Bash '{"command": "echo AKIAIOSFODNN7EXAMPLE"}' "denied Bash with an AWS key" deny
 
 # Inbox
 api GET "/api/v1/notifications?limit=200"

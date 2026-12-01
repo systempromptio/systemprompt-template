@@ -275,7 +275,7 @@ pub fn cells(brand: Embedded) -> Vec<Cell> {
 #[must_use]
 pub fn hold(observed: &Observed, brand: Embedded) -> Vec<String> {
     let mut broken = Vec::new();
-    for scene in SCENES {
+    for scene in SCENES.iter().chain(super::tour_states::SCENES) {
         for at in cells(brand) {
             let app = match (scene.build)(observed) {
                 Ok(app) => app,
