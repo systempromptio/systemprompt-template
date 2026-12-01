@@ -184,21 +184,45 @@ fn the_title_has_a_title_weight_at_body_size() {
     );
 }
 
-// While the run is busy the run dot is the header's running indicator:
-// it loops, and nothing else in the header does.
+// Where the signature moments run, the title's shimmer is the one running
+// indicator: the header draws no run dot beside the title, and no strip
+// under it.
 #[test]
-fn a_busy_run_pulses_the_run_dot_and_only_it() {
+fn a_busy_run_draws_no_dot_beside_the_title() {
+    systemprompt_ui_components::environment::set(
+        systemprompt_ui_components::environment::Environment {
+            material: false,
+            translucent: true,
+            effects: true,
+        },
+    );
     let mut host = Host::new(BRAND, false);
     host.selected = Some(1);
     host.header = Some(host.ready(1));
     let mut rt = run(host, header_view, DESKTOP);
     rt.frame(0.25);
+    assert!(!has(&rt, "run"), "a dot beside the title");
     let loops: Vec<_> = rt
         .elements()
         .into_iter()
-        .filter(|e| e.loop_phase.is_some() && !e.exiting)
+        .filter(|e| e.loop_phase.is_some() && !e.exiting && e.key.as_deref() != Some("shimmer"))
         .collect();
-    assert_eq!(loops.len(), 1, "one loop in the header");
-    assert_eq!(loops[0].key.as_deref(), Some("run"));
-    assert!(loops[0].moving, "the run dot runs");
+    assert!(loops.is_empty(), "only the shimmer may loop");
+    let header = find(&rt, "session-header");
+    assert_eq!(header.fill.a, 0.0, "the header sits on the ground");
+    systemprompt_ui_components::environment::set(
+        systemprompt_ui_components::environment::Environment::default(),
+    );
+}
+
+// Where the signature moments are off (the CPU renderer, reduced
+// transparency) the run dot is the running indicator in the shimmer's place.
+#[test]
+fn a_busy_run_pulses_a_dot_where_the_shimmer_cannot_run() {
+    let mut host = Host::new(BRAND, false);
+    host.selected = Some(1);
+    host.header = Some(host.ready(1));
+    let mut rt = run(host, header_view, DESKTOP);
+    rt.frame(0.25);
+    assert!(has(&rt, "run"), "no running indicator without the shimmer");
 }

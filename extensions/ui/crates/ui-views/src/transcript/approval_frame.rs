@@ -9,7 +9,7 @@ use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, TextEdit};
 
-use super::approval::ApprovalPhase;
+use super::approval_model::ApprovalPhase;
 use super::strings;
 
 /// Where a card is drawn: its surface's elevation and notch, the lines a

@@ -3,14 +3,15 @@
 //! title, a running dot, and a close shown on the open tab and on hover),
 //! New session, the empty space that moves the window, and the sync dot at
 //! the trailing edge. Tabs share the row evenly and truncate; the open one
-//! sits on the selection fill at the control radius. Compact keeps the
+//! sits on the selection fill at the control radius. A secondary press on a
+//! tab opens its session menu where the host wires one. Compact keeps the
 //! title bar and the drawer.
 
 use systemprompt_screens::store::SessionId;
 use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, el, icon, row, text};
+use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, el, row, text};
 use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
 use systemprompt_ui_components::typography::TextRole;
 
@@ -18,6 +19,8 @@ use systemprompt_ui_components::motion;
 use systemprompt_ui_components::surface::{self, Material};
 
 use super::app_menu::app_menu;
+use super::badge::badge;
+use super::session_menu::{SessionMenu, tab_menu};
 use super::status::{retry, status_button};
 use super::titlebar::{control_size, sized};
 use super::{
@@ -58,6 +61,7 @@ pub struct TabStrip<'a, S> {
     pub destinations: &'a [Destination],
     pub status: TitleBarStatus<'a>,
     pub signed_in: bool,
+    pub session_menu: Option<SessionMenu<'a, S>>,
 }
 
 // Why: the strip's overlays (the app menu's list) go to `layer`, which the
@@ -88,15 +92,7 @@ pub fn tab_strip<S: 'static>(
         .gap(s.xxs)
         .center_y()
         .focus_group()
-        .children(strip.tabs.iter().map(|entry| {
-            let selected = strip.selected == Some(&entry.id) && !strip.home;
-            let slot = row()
-                .key(format!("tab-slot-{}", entry.id.as_ref()))
-                .shrink()
-                .min_w(t.layout.row * TAB_MIN_ROWS)
-                .child(motion::still(tab(t, entry, selected, size, send)));
-            motion::overlay(t, slot)
-        }));
+        .children(tab_slots(t, strip, size, send, layer));
     let mut bar = row()
         .key("titlebar")
         .role("banner")
@@ -131,6 +127,36 @@ pub fn tab_strip<S: 'static>(
     surface::material(t, bar, Material::Chrome)
 }
 
+// Why: each tab in its slot; where the host wires the session menu the tab
+// is its anchor, opened by a secondary press.
+fn tab_slots<S: 'static>(
+    t: &Tokens,
+    strip: &TabStrip<'_, S>,
+    size: SizeClass,
+    send: Dispatch<S>,
+    layer: &mut Vec<El>,
+) -> Vec<El> {
+    let min = t.layout.row * TAB_MIN_ROWS;
+    let others = strip.tabs.len() > 1;
+    let mut slots = Vec::with_capacity(strip.tabs.len());
+    for entry in strip.tabs {
+        let selected = strip.selected == Some(&entry.id) && !strip.home;
+        let mut drawn = tab(t, entry, selected, size, send);
+        if let Some(menu) = strip.session_menu {
+            drawn = tab_menu(t, &entry.id, drawn, others, menu, send, layer)
+                .shrink()
+                .min_w(min);
+        }
+        let slot = row()
+            .key(format!("tab-slot-{}", entry.id.as_ref()))
+            .shrink()
+            .min_w(min)
+            .child(motion::still(drawn));
+        slots.push(motion::overlay(t, slot));
+    }
+    slots
+}
+
 fn home<S: 'static>(t: &Tokens, open: bool, size: SizeClass, send: Dispatch<S>) -> El {
     let button = IconButtonProps::new("home", &glyphs::GRID, strings::HOME)
         .kind(IconButtonKind::Ghost)
@@ -156,29 +182,6 @@ fn new_session<S: 'static>(t: &Tokens, size: SizeClass, send: Dispatch<S>) -> El
         strings::NEW_SESSION,
         &FrameIntent::NewSession,
     )
-}
-
-// Why: the project's first letter in a small square on a quiet fill, the
-// one mark that tells two projects' sessions apart at a glance; a session
-// with no project shows the folder.
-pub(crate) fn badge(t: &Tokens, project: Option<&str>, size: SizeClass) -> El {
-    let k = &t.kit;
-    let side = t.icons.md + t.layout.space.xxs;
-    let tile = el()
-        .key("badge")
-        .size(side, side)
-        .center()
-        .radius(t.layout.control_radius)
-        .fill(k.c.layer_02)
-        .a11y_hidden();
-    match project.and_then(|p| p.chars().next()) {
-        Some(first) => tile.child(
-            text(first.to_uppercase().collect::<String>())
-                .font(TextRole::Caption.style(t, size))
-                .color(k.c.text_muted),
-        ),
-        None => tile.child(icon(&kit_glyphs::FOLDER, t.icons.sm).color(k.c.icon_muted)),
-    }
 }
 
 fn tab<S: 'static>(

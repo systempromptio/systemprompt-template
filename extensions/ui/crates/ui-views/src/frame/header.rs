@@ -2,8 +2,10 @@
 //! session's title, its run state, and the change summary as a button that
 //! opens the details panel. Loading draws the title's slot as one quiet
 //! line; a session that is gone says so in one muted line beside New
-//! session. Every state lands at once; while a run is in flight the run
-//! dot pulses, the one running indicator the view draws.
+//! session. Every state lands at once; while a run is in flight the title
+//! shimmers, the one running indicator the header draws; where the signature
+//! moments are off a run dot pulses in its place. The header sits on the
+//! window's ground: no fill of its own.
 
 use systemprompt_screens::session_header::{HeaderState, RunPhase, SessionHeader};
 use systemprompt_screens::store::SessionId;
@@ -113,15 +115,19 @@ fn ready<S: 'static>(
     ));
     match header.run {
         RunPhase::Idle => {},
-        // Why: the native bar allows one running indicator per view: the
-        // thinking shimmer (S1) where the signature moments run, and this
-        // dot's pulse where they do not. Reduce Motion stills the loop.
+        // Why: one running indicator per view. Where the signature moments
+        // run it is the title's shimmer and no dot stands beside it; where
+        // they do not (the CPU renderer, reduced transparency) it is this
+        // dot's pulse, which Reduce Motion stills.
         RunPhase::Busy => {
-            line = line.child(
-                StatusDot::new("run", Tone::Info, strings::RUNNING)
-                    .pulse(!systemprompt_ui_components::effects::on())
-                    .build(t),
-            );
+            line = line.busy(true).description(strings::RUNNING);
+            if !systemprompt_ui_components::effects::on() {
+                line = line.child(
+                    StatusDot::new("run", Tone::Info, strings::RUNNING)
+                        .pulse(true)
+                        .build(t),
+                );
+            }
         },
         RunPhase::Retry { attempt, .. } => {
             line = line.child(pill(

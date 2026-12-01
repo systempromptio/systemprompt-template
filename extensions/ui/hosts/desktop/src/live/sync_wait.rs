@@ -4,8 +4,9 @@
 //! has not answered, with Retry (which asks for the sync again and waits
 //! again) and the instance's address in the account line it opens; the model
 //! picker says the same instead of an empty list. A sync that lands later
-//! takes the words away. The bound is kept on the runtime's timer, so the
-//! reducer only hears that a given round's time is up.
+//! takes the words away, and a key awaiting review is never read as an
+//! instance that has not answered. The bound is kept on the runtime's
+//! timer, so the reducer only hears that a given round's time is up.
 
 use std::time::Duration;
 
@@ -70,7 +71,11 @@ impl LiveApp {
     }
 
     pub(super) fn sync_wait_elapsed(&mut self, round: u64) {
-        if round == self.sync_wait.round && self.live && !self.sync_applied() {
+        if round == self.sync_wait.round
+            && self.live
+            && !self.sync_applied()
+            && !self.key_awaits_review()
+        {
             self.sync_wait.overdue = true;
         }
     }
@@ -85,10 +90,11 @@ impl LiveApp {
 
     // Why: a sync that never answered reads as unreachable, whose fix is
     // Retry; a line that already says more (a failure, a sync landed, signed
-    // out) is left as it is.
+    // out) is left as it is, and a key awaiting review is not unreachable.
     #[must_use]
     pub fn unanswered(&self, line: SyncLine) -> SyncLine {
-        let Some(since) = self.sync_wait.since.filter(|_| self.sync_wait.overdue) else {
+        let overdue = self.sync_wait.overdue && !self.key_awaits_review();
+        let Some(since) = self.sync_wait.since.filter(|_| overdue) else {
             return line;
         };
         match line {
@@ -102,7 +108,7 @@ impl LiveApp {
 
     #[must_use]
     pub fn unanswered_cause(&self) -> Option<String> {
-        if !self.sync_wait.overdue || self.sync_applied() {
+        if !self.sync_wait.overdue || self.sync_applied() || self.key_awaits_review() {
             return None;
         }
         let address = self.accounts.active_account().map(|a| a.url.clone())?;

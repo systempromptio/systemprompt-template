@@ -22,6 +22,9 @@ use super::destinations::drive::{DriveEffect, DriveEvent};
 use super::destinations::governance::{GovernanceEffect, GovernanceEvent};
 use super::destinations::notifications::{NoticeEffect, NoticeEvent};
 use super::rules::{RulesEffect, RulesEvent};
+use super::settings_agents::{CatalogEffect, CatalogEvent};
+use super::settings_servers::{ServersEffect, ServersEvent};
+use super::attachments::{ComposerEffect, ComposerEvent};
 
 use super::Prefs;
 
@@ -53,6 +56,8 @@ pub struct Outgoing {
 
 #[derive(Debug, Clone)]
 pub enum Effect {
+    // Why: the composer's files, paste and lists.
+    Composer(ComposerEffect),
     // Why: the notifications inbox's reads and marks.
     Notifications(NoticeEffect),
     // Why: the Brain page's reads and decisions.
@@ -63,6 +68,10 @@ pub enum Effect {
     Drive(DriveEffect),
     // Why: Settings' read and writes of the permission rules.
     Rules(RulesEffect),
+    // Why: Settings' read of the MCP servers the engine runs.
+    Servers(ServersEffect),
+    // Why: Settings' read of the agents and skills and its default agent's save.
+    Catalog(CatalogEffect),
     // Why: the bound on the first sync after sign-in, by its round.
     SyncWait(u64),
     Probe(String),
@@ -103,15 +112,21 @@ pub enum Effect {
     // Why: the toast queue keeps no clock; the window is woken when the
     // next shown toast's time is up.
     WakeToasts(Duration),
+    // Why: a message's Copy reads Copied for a moment; the window is woken
+    // to clear it.
+    ForgetCopied(String),
 }
 
 #[derive(Debug, Clone)]
 pub enum Event {
+    Composer(ComposerEvent),
     Notifications(NoticeEvent),
     Brain(BrainEvent),
     Governance(GovernanceEvent),
     Drive(DriveEvent),
     Rules(RulesEvent),
+    Servers(ServersEvent),
+    Catalog(CatalogEvent),
     // Why: the bound of that round of the first-sync wait has passed.
     SyncWaitElapsed(u64),
     Accounts(AccountsSnapshot),
@@ -145,4 +160,5 @@ pub enum Event {
     SignedOut(Result<(), String>),
     PrefsSaved(Result<(), String>),
     ToastsDue,
+    CopiedElapsed(String),
 }

@@ -26,7 +26,7 @@ use systemprompt_ui_views::transcript::RowRef;
 
 pub use super::settings_intents::{S_HOST, apply, governance};
 use super::rules::RulesState;
-use super::{Effect, LiveApp, Page};
+use super::{Effect, LiveApp, Page, settings_agents::CatalogState, settings_servers::ServersState};
 
 pub const SETTINGS_ID: &str = "settings";
 const SETTINGS: &str = "Settings";
@@ -61,6 +61,8 @@ pub struct SettingsState {
     pub saves: SaveBook,
     pub draft: RuleDraft,
     pub rules: RulesState,
+    pub servers: ServersState,
+    pub catalog: CatalogState,
     pub search: TextEdit,
     pub failure: Option<String>,
 }
@@ -155,6 +157,7 @@ impl LiveApp {
         self.page = Page::Destination(SETTINGS_ID.to_owned());
         self.settings.section = section;
         self.read_rules();
+        self.read_section();
         if self.drawer.is_open() && SizeClass::from_width(self.window.frame.width).is_compact() {
             self.drawer.close();
         }
@@ -271,8 +274,11 @@ pub fn page(app: &LiveApp, t: &'static Tokens, size: SizeClass, reduced_motion: 
         .failure
         .clone()
         .or(rules_failed)
-        .map_or(PageLoad::Ready, |cause| PageLoad::Failed { cause });
+        .map(|cause| PageLoad::Failed { cause })
+        .or_else(|| app.section_load())
+        .unwrap_or(PageLoad::Ready);
     let rules = app.settings.rules.rows();
+    let catalog = app.settings_catalog();
     let model = SettingsModel {
         offers: OFFERS,
         section: app.settings.section,
@@ -281,6 +287,7 @@ pub fn page(app: &LiveApp, t: &'static Tokens, size: SizeClass, reduced_motion: 
         models: &models,
         default_model: app.model.clone().map(RowRef),
         rules: &rules,
+        catalog: &catalog,
         draft: &app.settings.draft,
         theme: app.settings.theme,
         brand: installed_brand(),

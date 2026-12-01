@@ -102,7 +102,9 @@ const PARTS: &[&str] = &[
     "signin-column",
 ];
 
-const SECTIONS: [&str; 6] = ["account", "models", "permissions", "appearance", "shortcuts", "about"];
+const SECTIONS: [&str; 8] = [
+    "account", "models", "agents", "servers", "permissions", "appearance", "shortcuts", "about",
+];
 
 // Why: the palette entries a walk runs, by the ids the palette lists them
 // under.

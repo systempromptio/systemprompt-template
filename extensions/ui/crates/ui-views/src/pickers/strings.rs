@@ -22,6 +22,9 @@ pub const CURRENT: &str = "Current";
 pub const MODEL_TITLE: &str = "Select model";
 pub const CLOSE: &str = "Close";
 pub const FREE: &str = "Free";
+pub const REASONING: &str = "Reasoning";
+pub const VISION: &str = "Vision";
+pub const OTHER: &str = "Other";
 pub const DETAILS: &str = "Details";
 pub const RETRY: &str = "Try again";
 pub const OFFLINE: &str = "You are offline. The list loads when the connection returns.";
@@ -29,6 +32,31 @@ pub const POLICY_TITLE: &str = "Blocked by policy";
 pub const NEXT_LOAD: &str = "Check the connection, then try again.";
 pub const NEXT_POLICY: &str = "Ask an administrator for access.";
 pub const LIST_FAILED: &str = "List unavailable";
+
+// Why: a provider's display name: the known catalog ids by their brand,
+// then the name the instance gives, then the id title-cased.
+#[must_use]
+pub fn provider(id: &str, name: Option<&str>) -> String {
+    match id.to_ascii_lowercase().as_str() {
+        "anthropic" => "Anthropic".to_owned(),
+        "openai" => "OpenAI".to_owned(),
+        "google" | "gemini" => "Google".to_owned(),
+        _ => name.map_or_else(|| title_case(id), str::to_owned),
+    }
+}
+
+fn title_case(id: &str) -> String {
+    id.split(['-', '_', ' '])
+        .filter(|w| !w.is_empty())
+        .map(|w| {
+            let mut c = w.chars();
+            c.next()
+                .map(|f| f.to_uppercase().chain(c).collect::<String>())
+                .unwrap_or_default()
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
 
 #[must_use]
 pub fn thousand(n: u32) -> String {

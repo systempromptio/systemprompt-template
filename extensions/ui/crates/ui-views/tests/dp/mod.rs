@@ -10,7 +10,7 @@
 )]
 pub mod fixture;
 
-use systemprompt_screens::run::{ModelCost, ModelSpec, Protocol};
+use systemprompt_screens::run::{ModelCost, ModelProvider, ModelSpec, Protocol, Supports};
 use systemprompt_ui_views::components::size_class::SizeClass;
 use systemprompt_ui_views::components::theme::rune::{
     Cx, El, ElementInfo, Env, Key, KeyEvent, Mods, Runtime, col,
@@ -51,9 +51,17 @@ pub struct DpHost {
     pub c_intents: Vec<ComposerIntent>,
 }
 
+// Two providers and a model with none: Anthropic by its catalog id,
+// OpenAI under the instance's own name, and a local model in "Other".
 pub fn models() -> Vec<ModelSpec> {
+    let by = |id: &str, name: Option<&str>| {
+        Some(ModelProvider {
+            id: id.into(),
+            name: name.map(str::to_owned),
+        })
+    };
     let spec = |id: &str, name: &str, context: u32, output: u32| ModelSpec {
-        provider: None,
+        provider: by("anthropic", None),
         id: id.to_owned(),
         name: name.to_owned(),
         protocol: Protocol::Messages,
@@ -63,10 +71,23 @@ pub fn models() -> Vec<ModelSpec> {
         cost: None,
     };
     vec![
-        spec("claude-sonnet", "Claude Sonnet", 200_000, 64_000),
+        ModelSpec {
+            supports: Supports {
+                images: true,
+                reasoning: true,
+                ..Supports::default()
+            },
+            ..spec("claude-sonnet", "Claude Sonnet", 200_000, 64_000)
+        },
         spec("claude-opus", "Claude Opus", 200_000, 32_000),
+        ModelSpec {
+            provider: by("openai", Some("Open AI Platform")),
+            protocol: Protocol::ChatCompletions,
+            ..spec("gpt-mini", "GPT Mini", 128_000, 16_000)
+        },
         spec("claude-haiku", "Claude Haiku", 200_000, 8_000),
         ModelSpec {
+            provider: None,
             protocol: Protocol::ChatCompletions,
             cost: Some(ModelCost::default()),
             ..spec("local-qwen", "Local Qwen", 32_000, 4_000)
@@ -303,10 +324,12 @@ pub fn assert_still(rt: &Runtime<DpHost>) {
     let moving: Vec<_> = rt
         .elements()
         .into_iter()
-        .filter(|e| e.moving && e.loop_phase.is_none() && !e.path.contains("/sheen")
+        .filter(|e| {
+            e.moving && e.loop_phase.is_none() && !e.path.contains("/sheen")
             // The ambient wash of the splash and the empty session drifts
             // by design (05-native-feel section 4).
-            && !e.path.contains("ambient-wash"))
+            && !e.path.contains("ambient-wash")
+        })
         .map(|e| e.path)
         .collect();
     assert!(moving.is_empty(), "moving on the first frame: {moving:?}");

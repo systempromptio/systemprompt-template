@@ -9,7 +9,7 @@ use systemprompt_screens::config::{Action, Rule};
 use systemprompt_ui_components::theme::Embedded;
 use systemprompt_ui_components::theme::rune::TextEdit;
 
-use super::{SettingsSection, ThemeChoice};
+use super::{SettingsCatalog, SettingsSection, ThemeChoice};
 use crate::governance::{LiveLine, PageLoad, PolicySource};
 use crate::transcript::RowRef;
 
@@ -132,6 +132,7 @@ pub struct SettingsModel<'a> {
     pub models: &'a [ModelChoice],
     pub default_model: Option<RowRef>,
     pub rules: &'a [RuleRow],
+    pub catalog: &'a SettingsCatalog,
     pub draft: &'a RuleDraft,
     pub theme: ThemeChoice,
     pub brand: Embedded,

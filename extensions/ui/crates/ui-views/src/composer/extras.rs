@@ -52,6 +52,9 @@ pub struct ComposerExtras {
     pub mic: bool,
     pub model_chip: bool,
     pub control_fault: Option<String>,
+    // Why: files are dragged over the window, so the composer shows it
+    // takes them (the drop target, native bar 4.2).
+    pub dropping: bool,
 }
 
 impl Default for ComposerExtras {
@@ -62,6 +65,7 @@ impl Default for ComposerExtras {
             mic: false,
             model_chip: true,
             control_fault: None,
+            dropping: false,
         }
     }
 }

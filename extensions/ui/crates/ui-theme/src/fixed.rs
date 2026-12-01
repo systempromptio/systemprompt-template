@@ -53,8 +53,25 @@ pub(crate) const DIM_FALLOFF: f32 = 1.3;
 // keeps its contrast. Dark surfaces let less through, as Windows' own do.
 pub(crate) const MATERIAL_SURFACE_LIGHT: f32 = 0.70;
 pub(crate) const MATERIAL_SURFACE_DARK: f32 = 0.55;
-pub(crate) const MATERIAL_OVERLAY_LIGHT: f32 = 0.72;
-pub(crate) const MATERIAL_OVERLAY_DARK: f32 = 0.62;
+// Why: a transient surface keeps this much of its fill over the blur, and
+// blurs what lies behind by this sigma in points: enough that no text behind
+// a flyout or a dialog stays legible (NF Acrylic), in either scheme.
+pub(crate) const MATERIAL_OVERLAY_LIGHT: f32 = 0.92;
+pub(crate) const MATERIAL_OVERLAY_DARK: f32 = 0.90;
+pub(crate) const MATERIAL_BLUR: f32 = 30.0;
+// Why: the signature moments' strengths per scheme (native bar section
+// 4.2). The sheen adds light, so over a dark ground it is kept far lower or
+// it reads as a block; the wash is a whisper of colour, dimmer in dark,
+// where an accent wash reads as fire; the arrival glow is a tight edge.
+pub(crate) const SHEEN_LIGHT: f32 = 0.30;
+pub(crate) const SHEEN_DARK: f32 = 0.08;
+pub(crate) const SHEEN_PERIOD: f32 = 1.6;
+pub(crate) const SHEEN_BAND: f32 = 20.0;
+pub(crate) const WASH_LIGHT: f32 = 0.07;
+pub(crate) const WASH_DARK: f32 = 0.035;
+pub(crate) const GLOW_LIGHT: f32 = 0.5;
+pub(crate) const GLOW_DARK: f32 = 0.4;
+pub(crate) const GLOW_REACH: f32 = 5.0;
 // Why: Fluent's overlay radius (flyouts, dialogs, the picker), in points;
 // controls keep `CONTROL_RADIUS`.
 pub(crate) const OVERLAY_RADIUS: f32 = 8.0;
@@ -69,8 +86,8 @@ pub(crate) const LANDING: f32 = 0.001;
 pub(crate) const NOTCHED_SURFACES: bool = false;
 // Why: the one corner radius every native control and row draws with
 // (button, icon button, chip, text field, select, list row), Fluent's 4,
-// native bar N5, in points. The theme's `radius.sm` sets the web console's controls and
-// stays as it is there.
+// native bar N5, in points. The theme's `radius.sm` sets the web console's
+// controls and stays as it is there.
 pub(crate) const CONTROL_RADIUS: f32 = 4.0;
 // Why: a desktop (Regular and Wide) row, bar and control is a tool's height,
 // 28 to 32 points (native bar N9); the theme's row is clamped into it.

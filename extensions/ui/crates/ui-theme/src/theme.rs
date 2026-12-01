@@ -8,6 +8,7 @@ use std::sync::OnceLock;
 use rune::Family;
 use systemprompt_theme::{FontRole, ResolvedTheme, ThemeDecl, resolve, validate};
 
+use crate::accent::{self, InstallOptions};
 use crate::error::ThemeError;
 use crate::ext::Tokens;
 use crate::fixed::INTERFACE_FAMILIES;
@@ -29,6 +30,7 @@ pub struct UiTheme {
     brand_family: String,
     schemes: [rune::Theme; 2],
     tokens: [[OnceLock<Tokens>; 2]; 2],
+    follows_accent: bool,
 }
 
 /// Which declared tokens the mapping read, over both schemes (gate G8).
@@ -60,6 +62,13 @@ pub fn install(theme: &'static UiTheme) -> bool {
     INSTALLED.set(theme).is_ok()
 }
 
+// Why: `install` with what the host knows of the system, the accent first:
+// set before the first tokens are built, which read it once per scheme.
+pub fn install_with(theme: &'static UiTheme, options: &InstallOptions) -> bool {
+    let accent = accent::set(options.system_accent);
+    install(theme) && accent
+}
+
 pub fn current() -> &'static UiTheme {
     INSTALLED
         .get()
@@ -89,6 +98,9 @@ impl UiTheme {
         } else {
             declared
         };
+        let follows_accent = brand
+            .or_else(|| Embedded::from_id(resolved.id.as_str()))
+            .is_some_and(Embedded::follows_system_accent);
         Ok(Self {
             fonts: faces.files,
             ui_family,
@@ -96,6 +108,7 @@ impl UiTheme {
             schemes: [rune_theme(&resolved, false)?, rune_theme(&resolved, true)?],
             resolved,
             tokens: Default::default(),
+            follows_accent,
         })
     }
 
@@ -170,16 +183,26 @@ impl UiTheme {
         self.tokens[usize::from(dark)][usize::from(srgb)].get_or_init(|| {
             rune::theme::with_blend(srgb, || {
                 let reader = Reader::new(&self.resolved, self.toolkit_theme(dark), dark);
-                kit::build(&reader, self.family_slots(), dark)
+                kit::build(&reader, self.family_slots(), dark, self.accent())
             })
         })
+    }
+
+    // Why: whether this theme takes the system's accent, and the accent it
+    // takes: none unless both the theme follows and the host handed one.
+    pub const fn follows_system_accent(&self) -> bool {
+        self.follows_accent
+    }
+
+    fn accent(&self) -> Option<rune::Color> {
+        accent::system_accent().filter(|_| self.follows_accent)
     }
 
     pub fn coverage(&'static self) -> Coverage {
         let mut used = BTreeSet::new();
         for dark in [false, true] {
             let reader = Reader::new(&self.resolved, self.toolkit_theme(dark), dark);
-            kit::build(&reader, self.family_slots(), dark);
+            kit::build(&reader, self.family_slots(), dark, None);
             used.extend(reader.into_used());
         }
         Coverage {

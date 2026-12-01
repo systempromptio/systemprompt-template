@@ -33,6 +33,8 @@ const COMPOSER: ComposerHost<PhoneShell> = ComposerHost {
     offers: ComposerOffers {
         attach: true,
         edit_last: false,
+        commands: false,
+        mentions: false,
     },
 };
 
@@ -52,7 +54,9 @@ fn on_transcript(shell: &mut PhoneShell, intent: TranscriptIntent) {
             shell.chat.transcript.apply(&intent);
         },
         // Why: the library hands the whole conversation; nothing is earlier.
-        TranscriptIntent::LoadEarlier => {},
+        // Why: the phone draws no message actions (`message_actions` stays
+        // off), so nothing asks it to copy.
+        TranscriptIntent::LoadEarlier | TranscriptIntent::CopyMessage(_) => {},
     }
 }
 
@@ -89,7 +93,14 @@ fn on_composer(shell: &mut PhoneShell, intent: ComposerIntent) {
         },
         // Why: a phone conversation has no last message to edit here and
         // no suggestions under it.
-        ComposerIntent::EditLast | ComposerIntent::UseSuggestion(_) => {},
+        // Why: nor commands, mentions or a pasted image (none offered).
+        ComposerIntent::EditLast
+        | ComposerIntent::UseSuggestion(_)
+        | ComposerIntent::Commands
+        | ComposerIntent::Mentions
+        | ComposerIntent::Command(_)
+        | ComposerIntent::Mention(_)
+        | ComposerIntent::PasteImage => {},
     }
 }
 

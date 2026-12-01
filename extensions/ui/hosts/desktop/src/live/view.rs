@@ -133,7 +133,7 @@ impl LiveApp {
     pub fn picker_list(&self) -> PickerList {
         match self.picker.kind() {
             Some(PickerKind::Project) => self.project_list(),
-            _ => self.model_list(),
+            _ => self.suggestion_list().unwrap_or_else(|| self.model_list()),
         }
     }
 
@@ -210,7 +210,7 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
         palette: Some(app.palette.is_open()),
         window_controls,
         inspector: app.inspector_offered().then_some(app.inspector),
-        key_review: false,
+        key_review: app.key_awaits_review(),
     };
     let needs = app.needs_sign_in();
     let name = app.project.as_deref().map(projects::folder_name);
@@ -234,6 +234,7 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
     parts.offers = status.offers();
     let entries = palette::entries(app, parts.offers, &listed);
     palette::layer(app, t, &entries, &mut layer);
+    super::session_menu::delete_confirmation(app, t, &mut layer);
     layer.extend(super::toasts::region(app, t));
     let events = FrameEvents {
         send: intents::frame,
@@ -249,7 +250,7 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
         width,
         inset: safe[2].max(cx.keyboard_inset()),
     };
-    still_root(col())
+    still_root(super::attachments::drop_zone(col()))
         .key("window")
         .w_full()
         .h_full()

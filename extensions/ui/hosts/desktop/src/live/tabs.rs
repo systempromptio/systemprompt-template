@@ -50,6 +50,18 @@ impl LiveApp {
         }
     }
 
+    // Why: Close others keeps the tab it was asked from and opens it, as the
+    // one left.
+    pub(super) fn close_other_tabs(&mut self, id: &SessionId) {
+        if !self.tabs.contains(id) {
+            return;
+        }
+        self.tabs.retain(|t| t == id);
+        if self.current() != Some(id) || self.page != Page::Session {
+            self.select(id.clone());
+        }
+    }
+
     // Why: Ctrl+Tab and Ctrl+Shift+Tab step through the tabs and wrap; from
     // Home or a new session they start at the first or the last.
     pub(super) fn step_tab(&mut self, forward: bool) {

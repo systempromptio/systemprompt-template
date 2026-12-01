@@ -1,9 +1,8 @@
 //! Copying a message to the system clipboard through Rune: the message's
 //! own text, its parts joined by a blank line, with no tool output and no
 //! text the engine added itself. A message with no text copies nothing.
-//!
-//! The views offer no copy action on a message yet; the request for its
-//! intent is in the lane report.
+//! The transcript's Copy on a message reaches it through
+//! `TranscriptIntent::CopyMessage`.
 
 use systemprompt_engine::store::PartBody;
 use systemprompt_ui_views::components::theme::rune::Tx;

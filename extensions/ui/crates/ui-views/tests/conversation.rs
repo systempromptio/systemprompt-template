@@ -6,6 +6,7 @@
 mod composer_keys;
 mod composer_offers;
 mod composer_states;
+mod composer_suggest;
 mod conv;
 mod conversation_focus;
 mod conversation_layout;

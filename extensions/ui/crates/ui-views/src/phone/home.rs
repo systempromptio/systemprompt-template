@@ -97,7 +97,12 @@ fn send(shell: &mut PhoneShell, intent: ComposerIntent) {
         | ComposerIntent::Attach
         | ComposerIntent::RemoveAttachment(_)
         | ComposerIntent::PickModel
-        | ComposerIntent::Dictate => {},
+        | ComposerIntent::Dictate
+        | ComposerIntent::Commands
+        | ComposerIntent::Mentions
+        | ComposerIntent::Command(_)
+        | ComposerIntent::Mention(_)
+        | ComposerIntent::PasteImage => {},
     }
 }
 
@@ -107,6 +112,8 @@ pub const HOST: ComposerHost<PhoneShell> = ComposerHost {
     offers: ComposerOffers {
         attach: false,
         edit_last: false,
+        commands: false,
+        mentions: false,
     },
 };
 

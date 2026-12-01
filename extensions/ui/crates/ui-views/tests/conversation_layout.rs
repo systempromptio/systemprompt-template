@@ -6,7 +6,7 @@
 
 use systemprompt_ui_views::components::theme::rune::{ElementInfo, Key, KeyEvent, Mods, Runtime};
 use systemprompt_ui_views::composer::{INPUT_KEY, WASH_KEY};
-use systemprompt_ui_views::frame::SizeClass;
+use systemprompt_ui_views::frame::{COMFORTABLE_COLUMN, SizeClass, TimelineWidth};
 
 use crate::conv::{BRAND, DESKTOP, PHONE, SessionHost, WIDE, find, has, matrix, run_at};
 
@@ -60,9 +60,7 @@ fn transcript_and_composer_share_both_edges_at_every_size() {
 
 #[test]
 fn the_frame_owns_the_one_measure() {
-    let host = SessionHost::sized(BRAND, false, WIDE);
-    let t = host.tokens();
-    let rt = run_at(host, WIDE);
+    let rt = run_at(SessionHost::sized(BRAND, false, WIDE), WIDE);
     let reading = find(&rt, "reading");
     let list = find(&rt, "transcript-rows");
     assert!(
@@ -71,7 +69,11 @@ fn the_frame_owns_the_one_measure() {
         list.rect[2],
         reading.rect[2]
     );
-    assert!((reading.rect[2] - t.layout.row * 22.5).abs() < EPS);
+    assert!(
+        (reading.rect[2] - TimelineWidth::default().column()).abs() < EPS,
+        "the column is the comfortable width, not {}",
+        reading.rect[2]
+    );
     let host = SessionHost::sized(BRAND, false, PHONE);
     let gutter = host.tokens().layout.space.md;
     let rt = run_at(host, PHONE);
@@ -289,5 +291,34 @@ fn send_stays_inside_the_composer_when_the_row_is_tight() {
                 "{size:?}: the token figure runs into Send"
             );
         }
+    }
+}
+
+#[test]
+fn the_timeline_widths_are_named_and_comfortable_by_default() {
+    assert_eq!(TimelineWidth::default(), TimelineWidth::Comfortable);
+    assert!((TimelineWidth::Comfortable.column() - COMFORTABLE_COLUMN).abs() < EPS);
+    assert!(TimelineWidth::Focused.column() < TimelineWidth::Comfortable.column());
+    assert!(TimelineWidth::Comfortable.column() < TimelineWidth::Wide.column());
+}
+
+#[test]
+fn the_composer_has_a_hairline_edge_at_the_overlay_radius() {
+    for (brand, dark, size) in matrix() {
+        let host = SessionHost::sized(brand, dark, size);
+        let t = host.tokens();
+        let (radius, base) = (t.material.overlay_radius, t.kit.c.border_base);
+        let rt = run_at(host, size);
+        let surface = find(&rt, "composer-surface");
+        assert!(
+            (surface.radius - radius).abs() < EPS,
+            "{size:?}: {}",
+            surface.radius
+        );
+        assert_eq!(
+            surface.border_color,
+            Some(base),
+            "{size:?}: focus colour at rest"
+        );
     }
 }

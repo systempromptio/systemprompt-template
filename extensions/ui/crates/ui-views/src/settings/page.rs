@@ -15,8 +15,8 @@ use systemprompt_ui_components::typography;
 use super::nav::{list, offered_in, tabs};
 use super::push::{heading, pushed};
 use super::{
-    SettingsHost, SettingsIntent, SettingsModel, SettingsSection, about, account, appearance,
-    rules, shortcuts, strings,
+    SettingsHost, SettingsIntent, SettingsModel, SettingsSection, about, account, agents,
+    appearance, rules, servers, shortcuts, strings,
 };
 use crate::governance::{
     ASK_ACCESS, Failure, GovernanceIntent, PageLoad, failed, refused, skeleton_rows, stale_line,
@@ -45,6 +45,8 @@ pub(super) fn body<S: 'static>(
     let content = || match section {
         SettingsSection::Account => account::account(t, model, size, host),
         SettingsSection::Models => account::models(t, model, size, host),
+        SettingsSection::Agents => agents::agents(t, model, size, host),
+        SettingsSection::Servers => servers::servers(t, model, size),
         SettingsSection::Permissions => rules::rules(t, model, size, host),
         SettingsSection::Appearance => appearance::appearance(t, model, size, host),
         SettingsSection::Shortcuts => shortcuts::shortcuts(t, model, size, host),

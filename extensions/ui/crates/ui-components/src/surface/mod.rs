@@ -172,11 +172,11 @@ pub enum Material {
     Dialog,
 }
 
-// Why: the blur behind a transient surface is the space scale's large
-// step, one level for every surface, so two flyouts never read as two
-// materials.
+// Why: the blur behind a transient surface is one level for every surface,
+// so two flyouts never read as two materials, and with the tint it leaves
+// nothing behind legible.
 fn frosted(t: &Tokens, el: El, fill: Color) -> El {
-    el.backdrop_blur(t.layout.space.lg)
+    el.backdrop_blur(t.material.overlay_blur)
         .fill(t.kit.alpha(fill, t.material.overlay_tint))
 }
 

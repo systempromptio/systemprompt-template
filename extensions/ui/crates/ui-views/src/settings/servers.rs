@@ -1,0 +1,91 @@
+//! The MCP servers section: every server the engine runs for the project,
+//! each a row with its state as a dot, its name, where it is configured and
+//! how it stands (its tool count once connected), and a failure's cause on
+//! one line under it. The list follows the engine as a server's state
+//! changes; the engine offers no reconnect or sign-in of its own, so the
+//! rows are read only.
+
+use systemprompt_ui_components::feedback::Tone;
+use systemprompt_ui_components::indicators::StatusDot;
+use systemprompt_ui_components::size_class::SizeClass;
+use systemprompt_ui_components::theme::Tokens;
+use systemprompt_ui_components::theme::rune::{El, col, row};
+use systemprompt_ui_components::typography;
+
+use super::{ServerRow, ServerState, SettingsModel, strings};
+use crate::governance::{muted_line, touch_height};
+
+const fn tone(state: &ServerState) -> Tone {
+    match state {
+        ServerState::Connecting => Tone::Info,
+        ServerState::Connected { .. } => Tone::Success,
+        ServerState::Failed { .. } => Tone::Danger,
+        ServerState::NeedsSignIn => Tone::Warning,
+        ServerState::Disabled => Tone::Neutral,
+    }
+}
+
+fn server_row(t: &Tokens, model: &SettingsModel<'_>, r: &ServerRow, size: SizeClass) -> El {
+    let s = &t.layout.space;
+    let key = format!("server-{}", r.id.as_str());
+    let words = strings::server_state(&r.state);
+    let live = matches!(r.state, ServerState::Connecting) && !model.reduced_motion;
+    let line = row()
+        .key(format!("{key}-line"))
+        .w_full()
+        .min_h(touch_height(t, size))
+        .gap(s.sm)
+        .center_y()
+        .a11y_hidden()
+        .child(
+            StatusDot::new(format!("{key}-state"), tone(&r.state), words.clone())
+                .pulse(live)
+                .build(t),
+        )
+        .child(
+            typography::body_strong(t, size, r.name.clone())
+                .key(format!("{key}-name"))
+                .grow(1.0)
+                .shrink()
+                .min_w(s.none)
+                .truncate(),
+        )
+        .child(typography::meta(t, size, strings::source_word(r.source)).key(format!("{key}-source")))
+        .child(typography::meta(t, size, words.clone()).key(format!("{key}-words")));
+    let cause = match &r.state {
+        ServerState::Failed { cause } => Some(
+            typography::meta(t, size, cause.clone())
+                .key(format!("{key}-cause"))
+                .w_full()
+                .truncate()
+                .a11y_hidden(),
+        ),
+        _ => None,
+    };
+    let said = match &r.state {
+        ServerState::Failed { cause } => format!("{words}: {cause}"),
+        _ => words,
+    };
+    col()
+        .key(key)
+        .role("listitem")
+        .label(strings::listed(&r.name, r.source, &said))
+        .w_full()
+        .px(s.sm)
+        .child(line)
+        .children(cause)
+}
+
+pub(super) fn servers(t: &Tokens, model: &SettingsModel<'_>, size: SizeClass) -> El {
+    let list = &model.catalog.servers;
+    if list.is_empty() {
+        return muted_line(t, "servers-empty", strings::NO_SERVERS, size);
+    }
+    col()
+        .key("servers")
+        .role("list")
+        .label(strings::SERVERS)
+        .w_full()
+        .gap(t.layout.space.xxs)
+        .children(list.iter().map(|r| server_row(t, model, r, size)))
+}

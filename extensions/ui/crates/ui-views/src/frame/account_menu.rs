@@ -41,7 +41,7 @@ fn choice<S: 'static>(
 // Why: Settings opens the account section, as the instance control did;
 // Switch instance is the sign-in at the instance step, as Settings' own
 // Switch instance is.
-pub(super) fn account_with_menu<S: 'static>(
+pub(crate) fn account_with_menu<S: 'static>(
     t: &Tokens,
     size: SizeClass,
     status: &TitleBarStatus<'_>,

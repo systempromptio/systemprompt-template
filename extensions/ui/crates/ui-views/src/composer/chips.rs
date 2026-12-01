@@ -1,21 +1,49 @@
 //! The chips along the composer's top: each attached file, and the model
 //! chip that opens the model picker. Adding or removing one is instant.
 
-use systemprompt_screens::run::AttachmentInput;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, icon, row, text};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography::TextRole;
 
+use super::held::{Refusal, attachment_words};
 use super::state::attachment_name;
 use super::{ComposerIntent, ComposerState, Dispatch, strings};
+use systemprompt_ui_components::feedback::Tone;
 use crate::look;
 use crate::transcript::RowRef;
 use systemprompt_ui_components::size_class::SizeClass;
 
-fn chip<S: 'static>(t: &Tokens, i: usize, name: String, size: SizeClass, send: Dispatch<S>) -> El {
+// Why: `words` is the file's kind and size, or why it was refused, in one
+// line after its name; a refused file's words are in the danger ink.
+fn chip<S: 'static>(
+    t: &Tokens,
+    i: usize,
+    name: String,
+    words: Option<(String, bool)>,
+    size: SizeClass,
+    send: Dispatch<S>,
+) -> El {
     let k = &t.kit;
+    let label = match &words {
+        Some((said, _)) => format!("{name}, {said}"),
+        None => name.clone(),
+    };
+    let note = words.map(|(said, refused)| {
+        let ink = if refused {
+            Tone::Danger.colors(t).fg
+        } else {
+            k.c.text_muted
+        };
+        text(said)
+            .key("chip-note")
+            .font(TextRole::Meta.style(t, size))
+            .color(ink)
+            .truncate()
+            .shrink()
+            .a11y_hidden()
+    });
     let s = &t.layout.space;
     let target = RowRef(name.clone());
     let remove = IconButtonProps::new("remove", k.glyph.close, strings::remove(&name))
@@ -28,7 +56,7 @@ fn chip<S: 'static>(t: &Tokens, i: usize, name: String, size: SizeClass, send: D
     row()
         .key(format!("chip-{i}-{name}"))
         .role("group")
-        .label(name.clone())
+        .label(label)
         .gap(s.xxs)
         .pl(s.sm)
         .center_y()
@@ -47,15 +75,28 @@ fn chip<S: 'static>(t: &Tokens, i: usize, name: String, size: SizeClass, send: D
                 .shrink()
                 .a11y_hidden(),
         )
+        .children(note)
         .child(remove)
 }
 
 pub fn attachments<S: 'static>(
     t: &Tokens,
-    files: &[AttachmentInput],
+    composer: &ComposerState,
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
+    let held = composer.attachments.iter().map(|file| {
+        let name = attachment_name(file);
+        let words = composer
+            .details
+            .get(&name)
+            .map(|detail| (attachment_words(*detail), false));
+        (name, words)
+    });
+    let refused = composer
+        .refused
+        .iter()
+        .map(|Refusal { name, cause }| (name.clone(), Some((cause.clone(), true))));
     row()
         .key("composer-chips")
         .role("list")
@@ -64,10 +105,9 @@ pub fn attachments<S: 'static>(
         .gap(t.layout.space.xs)
         .flex_wrap()
         .children(
-            files
-                .iter()
+            held.chain(refused)
                 .enumerate()
-                .map(|(i, file)| chip(t, i, attachment_name(file), size, send)),
+                .map(|(i, (name, words))| chip(t, i, name, words, size, send)),
         )
 }
 

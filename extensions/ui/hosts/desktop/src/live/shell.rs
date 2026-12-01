@@ -8,11 +8,12 @@ use systemprompt_harness::client::screen::frame::TitleBarModel;
 use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::{El, col, row};
 use systemprompt_harness::client::screen::governance::InstanceName;
-use systemprompt_ui_views::composer::{EmptyParts, Placement, composer, empty_session_with};
+use systemprompt_ui_views::composer::{EmptyParts, Placement, composer_with, empty_session_with};
 use systemprompt_ui_views::docks::{dock, with_composer};
 use systemprompt_ui_views::frame::{
-    AccountMenu, Destination, FrameParts, HeaderParts, ListExtras, SidebarParts, SizeClass,
-    TabStrip, TitleBarStatus, session_header, sidebar_layered, tab_strip, titlebar,
+    AccountMenu, Destination, FrameParts, HeaderExtras, HeaderParts, ListExtras, SidebarParts,
+    SizeClass, TabStrip, TitleBarStatus, session_header, session_header_with, sidebar_layered,
+    tab_strip, titlebar,
 };
 use systemprompt_ui_views::home::{HomeParts, home_page};
 use systemprompt_ui_views::pickers::PickerKind;
@@ -70,6 +71,7 @@ pub(super) fn tabbed(
         destinations: shell.destinations,
         status: shell.status,
         signed_in: shell.signed_in,
+        session_menu: Some(super::session_menu::menu_lens(app)),
     };
     let bar = tab_strip(t, &strip, size, intents::frame, layer);
     let mut parts = if app.settings_open() {
@@ -103,9 +105,14 @@ pub(super) fn tabbed(
             status: shell.status,
             signed_in: shell.signed_in,
             failed: app.list_failed.as_deref(),
+            account_menu: Some(AccountMenu {
+                open: app.account_menu,
+                access: account_menu,
+            }),
+            session_menu: Some(super::session_menu::menu_lens(app)),
         };
-        let mut parts =
-            FrameParts::tabbed(bar, home_page(t, &app.sidebar_rows(), page, size, intents::frame));
+        let drawn = home_page(t, &app.sidebar_rows(), page, size, intents::frame, layer);
+        let mut parts = FrameParts::tabbed(bar, drawn);
         parts.full_page = true;
         parts
     } else {
@@ -113,7 +120,7 @@ pub(super) fn tabbed(
         // Why: with the title in its tab, the session's header (its state,
         // its model, its changes) heads the conversation instead of the bar.
         let s = &t.layout.space;
-        let main = match header(app, t, size) {
+        let main = match extended_header(app, t, size, layer) {
             // Why: the header is its own band on the ground over the
             // conversation, and the conversation is cut at its top edge, so
             // a scrolled reply passes under the band and never through it.
@@ -155,11 +162,11 @@ fn reading(app: &LiveApp, t: &'static Tokens, size: SizeClass, shell: &Shell<'_>
     chips.model = app.model_name().map(str::to_owned);
     chips.picking_model = app.picker.kind() == Some(PickerKind::Model);
     if app.open.is_some() {
-        let docked = composer(t, &chips, C_HOST, size, Placement::Docked);
+        let docked = composer_with(t, &chips, C_HOST, size, Placement::Docked, &app.composer_extras());
         let stacked = with_composer(dock(t, &app.dock, size, D_HOST, false), docked);
         return (transcript(t, &app.transcript, T_HOST, size), Some(stacked));
     }
-    let centred = composer(t, &chips, C_HOST, size, Placement::Centred);
+    let centred = composer_with(t, &chips, C_HOST, size, Placement::Centred, &app.composer_extras());
     // Why: the empty page names where a send would go: the project, and the
     // instance in the foot line; the wash behind it stills under reduced
     // motion and while a run starts.
@@ -183,6 +190,23 @@ fn header(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> Option<El> {
         };
         session_header(t, &head, size, intents::frame)
     })
+}
+
+// Why: under the tab strip the header also carries the todo progress and
+// the session menu, its popup in the window's layer.
+fn extended_header(app: &LiveApp, t: &'static Tokens, size: SizeClass, layer: &mut Vec<El>) -> Option<El> {
+    let o = app.open.as_ref()?;
+    let state = o.header();
+    let head = HeaderParts {
+        state: &state,
+        session: &o.id,
+    };
+    let todos = app.todo_lines();
+    let extras = HeaderExtras {
+        todos: &todos,
+        menu: Some(super::session_menu::menu_lens(app)),
+    };
+    Some(session_header_with(t, &head, extras, size, intents::frame, layer))
 }
 
 // Why: a phone-narrow window keeps the title bar (the session header in it)

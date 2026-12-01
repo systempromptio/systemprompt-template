@@ -32,6 +32,7 @@ pub fn settings_bindings() -> Vec<Binding<SettingsIntent>> {
         palette(SettingsIntent::SignOut, strings::CMD_SIGN_OUT),
         chord(SettingsIntent::SetDefaultModel, "Enter"),
         palette(SettingsIntent::SetDefaultModel, strings::CMD_MODEL),
+        palette(SettingsIntent::SetDefaultAgent, strings::CMD_AGENT),
         palette(SettingsIntent::SetDraftAction(ACTION), strings::CMD_ACTION),
         chord(SettingsIntent::AddRule, "Mod+Enter"),
         palette(SettingsIntent::AddRule, strings::CMD_ADD),

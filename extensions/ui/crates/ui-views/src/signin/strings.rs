@@ -2,7 +2,9 @@
 
 use super::{AddressProblem, PairingFault, SignInProblem, SyncCause};
 
+mod key;
 mod splash;
+pub use key::{CANCEL, grouped};
 pub use splash::{PITCH_HEAD, PITCH_LINES, brand_foot};
 
 pub const FLOW: &str = "Sign in";
@@ -176,11 +178,11 @@ pub const CHECKING_CODE: &str = "Checking the code";
 pub const KEY_TITLE: &str = "Trust this instance";
 pub const KEY_CHANGED: &str = "The instance's key changed";
 pub const KEY_CHANGED_CAUSE: &str =
-    "The policy now arrives signed by a key this device has not trusted";
+    "This instance's signing key has changed, which can mean the instance was reinstalled or that something is intercepting it";
 pub const KEY_CHANGED_NEXT: &str = "Trust it only if your administrator says the key was replaced.";
 pub const OFFERED: &str = "Offered key";
 pub const PINNED: &str = "Trusted key";
-pub const TRUST: &str = "Trust the key";
+pub const TRUST: &str = "Trust";
 pub const TRUST_NEW: &str = "Trust the new key";
 pub const SIGN_OUT: &str = "Sign out";
 pub const SYNC: &str = "Getting your policy";
@@ -224,7 +226,7 @@ pub fn key_body(instance: &str) -> String {
 
 #[must_use]
 pub fn key_line(which: &str, fingerprint: &str) -> String {
-    format!("{which}: {fingerprint}")
+    format!("{which}: {}", grouped(fingerprint))
 }
 
 #[must_use]

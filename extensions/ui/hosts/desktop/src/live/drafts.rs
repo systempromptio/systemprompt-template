@@ -91,6 +91,7 @@ impl LiveApp {
         let id = self.current().cloned();
         let text = self.composer.draft.text.clone();
         self.drafts.set(id.as_ref(), &text);
+        self.park_attachments();
     }
 
     // Why: called once the open session has changed, so the composer shows
@@ -98,6 +99,7 @@ impl LiveApp {
     pub(super) fn take_draft(&mut self) {
         let id = self.current().cloned();
         self.composer.draft = TextEdit::new(self.drafts.take(id.as_ref()));
+        self.unpark_attachments();
     }
 
     // Why: what is saved on quit: the drafts waiting here and the one in the

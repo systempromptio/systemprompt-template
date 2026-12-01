@@ -1,6 +1,7 @@
 //! One session on the Home page: the project's letter, the title in the
 //! strong body weight, the project's name muted after it and, while a run
-//! goes, the running dot. A press opens the session in its tab.
+//! goes, the running dot. A press opens the session in its tab; the session
+//! menu opens from its trigger on hover or focus, or a secondary press.
 
 use systemprompt_screens::sidebar::SessionEntry;
 use systemprompt_ui_components::motion;
@@ -9,7 +10,10 @@ use systemprompt_ui_components::theme::rune::{El, el, row, text};
 use systemprompt_ui_components::typography::TextRole;
 
 use crate::frame::strings::{RUNNING, UNTITLED};
-use crate::frame::{Dispatch, FrameIntent, SizeClass, badge, row_height};
+use crate::frame::{
+    Dispatch, FrameIntent, MenuPlace, SessionMenu, SizeClass, badge, menu_trigger, row_height,
+    session_menu_at, toggle_menu,
+};
 
 pub(super) fn session<S: 'static>(
     t: &Tokens,
@@ -17,6 +21,8 @@ pub(super) fn session<S: 'static>(
     project: Option<&str>,
     size: SizeClass,
     send: Dispatch<S>,
+    menu: Option<SessionMenu<'_, S>>,
+    layer: &mut Vec<El>,
 ) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
@@ -72,6 +78,15 @@ pub(super) fn session<S: 'static>(
     }
     if entry.selected {
         root = root.fill(t.colors.interaction_selected);
+    }
+    if let Some(menu) = menu {
+        let key = MenuPlace::Row.key(&entry.id);
+        let trigger = menu_trigger(t, &key, menu, size, true);
+        let access = menu.access;
+        root = root
+            .hover_group()
+            .child(session_menu_at(t, (MenuPlace::Row, &entry.id), trigger, Vec::new(), menu, send, layer))
+            .on_secondary_press(move |state: &mut S, _, _| toggle_menu(access(state), &key));
     }
     let id = entry.id.clone();
     k.interactive(root.focusable(true))

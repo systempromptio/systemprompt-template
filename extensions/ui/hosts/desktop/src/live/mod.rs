@@ -17,20 +17,25 @@
 
 pub mod account;
 pub mod approvals;
+pub mod attachments;
 pub mod clipboard;
+pub mod composer;
 pub mod destinations;
 pub mod drafts;
 pub mod drive;
 pub mod effect;
 pub mod extension_prefs;
 pub mod extension_services;
+pub mod feeds;
 pub mod follow;
 pub mod gate;
 pub mod inspector;
 pub mod intents;
+pub mod key_trust;
 pub mod launch;
 pub mod links;
 pub mod navigation;
+pub mod offers;
 pub mod listing;
 pub mod open;
 pub mod palette;
@@ -44,8 +49,11 @@ pub mod runner;
 pub mod services;
 pub mod session_menu;
 pub mod settings;
+pub mod settings_agents;
 pub mod settings_intents;
+pub mod settings_servers;
 pub mod shell;
+pub mod stream;
 pub mod sync_wait;
 pub mod tabs;
 pub mod toasts;
@@ -165,7 +173,12 @@ pub struct LiveApp {
     // Why: the details panel (saved), the account menu and the toasts.
     pub inspector: bool,
     pub account_menu: bool,
+    // Why: the key of the session menu that is open (a row's, the
+    // header's or a tab's), one at a time.
+    pub session_menu: Option<String>,
     pub toasts: toasts::Toasts,
+    // Why: the composer's lists, the drag over the window, waiting files.
+    pub composing: composer::Composing,
     outbox: Vec<Effect>,
 }
 
@@ -205,7 +218,7 @@ impl LiveApp {
             expanded: HashSet::new(),
             statuses: HashMap::new(),
             open: None,
-            transcript: TranscriptState::default(),
+            transcript: navigation::fresh_transcript(),
             composer: ComposerState {
                 model: None,
                 draft: TextEdit::new(drafts.take(None)),
@@ -240,7 +253,9 @@ impl LiveApp {
             recent_projects: prefs.recent_projects,
             inspector: prefs.inspector,
             account_menu: false,
+            session_menu: None,
             toasts: toasts::Toasts::default(),
+            composing: composer::Composing::default(),
             outbox: Vec::new(),
             accounts: AccountsSnapshot::default(),
         };
