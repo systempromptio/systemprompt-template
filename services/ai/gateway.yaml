@@ -1,22 +1,72 @@
 gateway:
   enabled: true
   routes:
+  - id: claude-haiku-4-5-alias
+    label: claude-haiku-4-5 (retired; served by claude-haiku-5-5)
+    alias:
+      requested: claude-haiku-4-5
+      model: claude-haiku-5-5
   - id: claude-haiku-4-5-20251001-alias
-    label: claude-haiku-4-5-20251001 (alias of claude-haiku-4-5)
+    label: claude-haiku-4-5-20251001 (retired; served by claude-haiku-5-5)
     alias:
       requested: claude-haiku-4-5-20251001
-      model: claude-haiku-4-5
-  - id: claude-opus-4-5-20251101-alias
-    label: claude-opus-4-5-20251101 (alias of claude-opus-4-5)
+      model: claude-haiku-5-5
+  - id: claude-sonnet-4-5-alias
+    label: claude-sonnet-4-5 (retired; served by claude-sonnet-5-5)
     alias:
-      requested: claude-opus-4-5-20251101
-      model: claude-opus-4-5
+      requested: claude-sonnet-4-5
+      model: claude-sonnet-5-5
   - id: claude-sonnet-4-5-20250929-alias
-    label: claude-sonnet-4-5-20250929 (alias of claude-sonnet-4-5)
+    label: claude-sonnet-4-5-20250929 (retired; served by claude-sonnet-5-5)
     alias:
       requested: claude-sonnet-4-5-20250929
-      model: claude-sonnet-4-5
-  default_model: claude-sonnet-5
+      model: claude-sonnet-5-5
+  - id: claude-sonnet-4-6-alias
+    label: claude-sonnet-4-6 (retired; served by claude-sonnet-5-5)
+    alias:
+      requested: claude-sonnet-4-6
+      model: claude-sonnet-5-5
+  - id: claude-sonnet-4-20250514-alias
+    label: claude-sonnet-4-20250514 (retired; served by claude-sonnet-5-5)
+    alias:
+      requested: claude-sonnet-4-20250514
+      model: claude-sonnet-5-5
+  - id: claude-opus-4-5-alias
+    label: claude-opus-4-5 (retired; served by claude-opus-5-5)
+    alias:
+      requested: claude-opus-4-5
+      model: claude-opus-5-5
+  - id: claude-opus-4-5-20251101-alias
+    label: claude-opus-4-5-20251101 (retired; served by claude-opus-5-5)
+    alias:
+      requested: claude-opus-4-5-20251101
+      model: claude-opus-5-5
+  - id: claude-opus-4-6-alias
+    label: claude-opus-4-6 (retired; served by claude-opus-5-5)
+    alias:
+      requested: claude-opus-4-6
+      model: claude-opus-5-5
+  - id: claude-opus-4-7-alias
+    label: claude-opus-4-7 (retired; served by claude-opus-5-5)
+    alias:
+      requested: claude-opus-4-7
+      model: claude-opus-5-5
+  - id: claude-opus-4-8-alias
+    label: claude-opus-4-8 (retired; served by claude-opus-5-5)
+    alias:
+      requested: claude-opus-4-8
+      model: claude-opus-5-5
+  - id: claude-opus-4-1-20250805-alias
+    label: claude-opus-4-1-20250805 (retired; served by claude-opus-5-5)
+    alias:
+      requested: claude-opus-4-1-20250805
+      model: claude-opus-5-5
+  - id: claude-opus-4-20250514-alias
+    label: claude-opus-4-20250514 (retired; served by claude-opus-5-5)
+    alias:
+      requested: claude-opus-4-20250514
+      model: claude-opus-5-5
+  default_model: claude-opus-5-5
   quota_fault_mode: closed
   automatic_prompt_caching: true
   auth_scheme: bearer
