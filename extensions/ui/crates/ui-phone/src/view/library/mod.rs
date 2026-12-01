@@ -14,7 +14,7 @@ use systemprompt_ui_components::avatar::Avatar;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::grouped::{self, GroupedRow};
 use systemprompt_ui_components::notice::InlineNotice;
-use systemprompt_ui_components::theme::rune::{El, row};
+use systemprompt_ui_components::theme::rune::El;
 use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
 
 use super::Ctx;
@@ -23,34 +23,7 @@ use super::states::{Empty, carded, grouped_page};
 use crate::clock::{absolute, relative};
 use crate::model::{InboxRow, ListPhase, PushLine};
 use crate::route::Screen;
-use crate::state::{Intent, PhoneState};
-
-/// The list's header: how many are unread, leading, and Mark all as read as
-/// its trailing action.
-fn unread_header(c: &Ctx<'_>, unread: u32) -> El {
-    let words = if unread == 1 {
-        "1 unread".to_owned()
-    } else {
-        format!("{unread} unread")
-    };
-    row()
-        .key("inbox-header")
-        .w_full()
-        .center_y()
-        .gap(c.t.layout.space.sm)
-        .child(
-            grouped::section_label(c.t, "unread-heading", words)
-                .grow(1.0)
-                .shrink(),
-        )
-        .child(super::touch(
-            ButtonProps::new("mark-all-read", "Mark all as read")
-                .size(super::control(c.size))
-                .kind(ButtonKind::Ghost)
-                .view(c.t, |s: &mut PhoneState| s.send(Intent::MarkAllRead)),
-            c,
-        ))
-}
+use crate::state::PhoneState;
 
 fn note_row(c: &Ctx<'_>, item: &InboxRow, marking: bool) -> El {
     let id = item.id.clone();
@@ -97,9 +70,6 @@ pub fn inbox(c: &Ctx<'_>, s: &PhoneState) -> El {
     let mut children = Vec::new();
     if let Some(line) = PushLine::of(s.push_permission, &model.push) {
         children.push(push::line(c, &line));
-    }
-    if model.unread > 0 && model.phase.shows_rows() {
-        children.push(unread_header(c, model.unread));
     }
     if let Some(why) = &model.fault {
         children.push(

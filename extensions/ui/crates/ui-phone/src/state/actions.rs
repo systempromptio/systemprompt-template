@@ -14,8 +14,8 @@ fn take_text(edit: &mut TextEdit) -> Option<String> {
 }
 
 impl PhoneState {
-    /// Back: closes the drawer, then a confirm step, then pops a pushed
-    /// page. False when there was nothing to go back from.
+    // Why: back: closes the drawer, then a confirm step, then pops a pushed
+    // page. False when there was nothing to go back from.
     pub fn back(&mut self) -> bool {
         if self.drawer.is_open() {
             self.drawer.close();
@@ -52,7 +52,7 @@ impl PhoneState {
         self.drawer.toggle();
     }
 
-    /// Chooses a destination: the stack starts again from it.
+    // Why: chooses a destination: the stack starts again from it.
     pub fn go(&mut self, destination: Destination) {
         let screen = destination.screen();
         self.routes.reset(screen.clone());
@@ -92,8 +92,8 @@ impl PhoneState {
         self.send(Intent::OpenApproval(id));
     }
 
-    /// Allow or deny. An allow that widens the sandbox asks once more, with
-    /// the root it grants named, before it is sent (two actions, X12).
+    // Why: allow or deny. An allow that widens the sandbox asks once more, with
+    // the root it grants named, before it is sent (two actions, X12).
     pub fn decide(&mut self, id: String, allow: bool) {
         let widens = self
             .approvals
@@ -124,8 +124,8 @@ impl PhoneState {
         self.send(Intent::OpenRun(id));
     }
 
-    /// Cancel asks once, then is sent and shown in flight until the
-    /// instance confirms.
+    // Why: cancel asks once, then is sent and shown in flight until the
+    // instance confirms.
     pub fn cancel_run(&mut self) {
         if self.confirm_cancel {
             self.confirm_cancel = false;
@@ -148,8 +148,8 @@ impl PhoneState {
         self.send(Intent::StartChat(agent));
     }
 
-    /// Sends the composer's text; the draft stays until the instance has
-    /// taken it, so a failed send keeps it.
+    // Why: sends the composer's text; the draft stays until the instance has
+    // taken it, so a failed send keeps it.
     pub fn chat_send(&mut self) {
         if let Some(text) = take_text(&mut self.composer) {
             self.platform.haptic(HapticKind::Commit);
@@ -157,8 +157,8 @@ impl PhoneState {
         }
     }
 
-    /// Home's composer: the first send starts a conversation with the
-    /// first agent and moves to it.
+    // Why: home's composer: the first send starts a conversation with the
+    // first agent and moves to it.
     pub fn home_send(&mut self) {
         let Some(agent) = self.chat.agents.first().cloned() else {
             return;
@@ -188,7 +188,7 @@ impl PhoneState {
         self.send(Intent::OpenDocument(id));
     }
 
-    /// Posts the comment; a refused one keeps its draft.
+    // Why: posts the comment; a refused one keeps its draft.
     pub fn post_comment(&mut self) {
         if let Some(body) = take_text(&mut self.comment) {
             self.send(Intent::Comment(body));

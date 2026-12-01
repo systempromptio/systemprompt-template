@@ -5,10 +5,14 @@
 // group with varied durations; the approval card's sentence, subject,
 // keys in tooltips only, in-flight sizes and refusal at Compact; and at
 // Regular and Wide no pending card (the dock floats over the conversation)
-// and one quiet line once the request is answered.
+// and one quiet line once the request is answered. The reader's switches:
+// a long message folds under Show more, and the agent's name sits over a
+// reply, each only while its switch is on.
 
 use systemprompt_ui_views::components::theme::rune::{ElementInfo, Runtime};
-use systemprompt_ui_views::transcript::{ApprovalPhase, TranscriptState};
+use systemprompt_ui_views::transcript::{
+    ApprovalPhase, Reading, RowRef, TranscriptIntent, TranscriptState, set_reading,
+};
 
 use crate::conv::{BRAND, DESKTOP, PHONE, SessionHost, find, fixture, has, matrix, run_at};
 
@@ -332,5 +336,82 @@ fn loading_bars_share_one_tone() {
         user.iter().all(|c| *c == reply[0]),
         "the bubble's bar {user:?} is not the reply's tone {:?}",
         reply[0]
+    );
+}
+
+fn long_message() -> SessionHost {
+    let mut convo = fixture::Convo::new(fixture::NOW - 3_600_000);
+    let body = (1..=30)
+        .map(|i| format!("Line {i} of a long question about the module."))
+        .collect::<Vec<_>>()
+        .join("\n");
+    convo.user(&body, &[]);
+    convo.reply(fixture::Reply::done(
+        vec![fixture::text("A short answer.")],
+        0,
+    ));
+    let mut host = SessionHost::sized(BRAND, false, DESKTOP);
+    host.transcript = convo.state();
+    host
+}
+
+fn more(rt: &Runtime<SessionHost>) -> Option<ElementInfo> {
+    rt.elements().into_iter().find(|e| {
+        !e.exiting && e.role == "button" && e.key.as_deref().is_some_and(|k| k.ends_with("-more"))
+    })
+}
+
+#[test]
+fn a_long_message_folds_under_show_more_and_opens_in_place() {
+    set_reading(Reading::default());
+    let rt = run_at(long_message(), DESKTOP);
+    let toggle = more(&rt).expect("a long message offers Show more");
+    assert_eq!(toggle.label.as_deref(), Some("Show more"));
+    let folded = find(&rt, "user-text-fold").rect[3];
+    let line = long_message().tokens().kit.ty.body.line_height;
+    assert!(folded < line * 14.0, "the fold is {folded} tall");
+
+    let mut host = long_message();
+    let key = toggle.key.clone().unwrap_or_default();
+    crate::conv::apply_t(&mut host, TranscriptIntent::ToggleRow(RowRef(key)));
+    let mut rt = run_at(host, DESKTOP);
+    for _ in 0..60 {
+        rt.frame(1.0 / 60.0);
+    }
+    let open = more(&rt).expect("an open message offers Show less");
+    assert_eq!(open.label.as_deref(), Some("Show less"));
+    assert!(
+        find(&rt, "user-text-fold").rect[3] > folded,
+        "Show more does not open it"
+    );
+}
+
+#[test]
+fn with_folding_off_a_long_message_draws_whole() {
+    set_reading(Reading {
+        collapse_long: false,
+        ..Reading::default()
+    });
+    let rt = run_at(long_message(), DESKTOP);
+    set_reading(Reading::default());
+    assert!(more(&rt).is_none(), "Show more with folding off");
+    assert!(!has(&rt, "user-text-fold"));
+}
+
+#[test]
+fn the_agents_name_sits_over_a_reply_only_while_asked_for() {
+    set_reading(Reading::default());
+    let rt = run_at(long_message(), DESKTOP);
+    let name = find(&rt, "reply-agent");
+    assert_eq!(name.text.as_deref(), Some("build"));
+    set_reading(Reading {
+        show_agent: false,
+        ..Reading::default()
+    });
+    let rt = run_at(long_message(), DESKTOP);
+    set_reading(Reading::default());
+    assert!(
+        !has(&rt, "reply-agent"),
+        "the agent named with the switch off"
     );
 }

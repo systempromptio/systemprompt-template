@@ -1,7 +1,8 @@
 //! Opening the client's surfaces: the sign-in (or the session the app
 //! already holds), then the session, then every feature the applied manifest
-//! admits. No lock is held across an await: a watch delivers the current
-//! state at once, and the callback takes the same lock.
+//! admits, each feature on its own task. No lock is held across an await:
+//! a watch delivers the current state at once, and the callback takes the
+//! same lock.
 
 use std::sync::Arc;
 
@@ -53,15 +54,15 @@ pub(super) async fn features(inner: Arc<Inner>) -> Result<(), MobileError> {
         surfaces.session.clone()
     };
     let admission = inner.app.feature_admission()?;
-    if let Some(session) = session
-        && let Err(error) = home(&inner, &session).await
-    {
-        inner.push(Update::Failed(error_words(&error)));
+    // Why: each surface opens as its own task so a slow refresh on one never
+    // holds the rows of another; no surface reads another's while opening.
+    if let Some(session) = session {
+        let task = Arc::clone(&inner);
+        super::spawn(&inner, async move { home(&task, &session).await });
     }
     for feature in admission.admitted {
-        if let Err(error) = feature_surface(&inner, feature).await {
-            inner.push(Update::Failed(error_words(&error)));
-        }
+        let task = Arc::clone(&inner);
+        super::spawn(&inner, async move { feature_surface(&task, feature).await });
     }
     Ok(())
 }

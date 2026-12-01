@@ -10,7 +10,9 @@ use systemprompt_ui_components::theme::rune::{Drag, El, Phase, SwipeEdge, Tx, co
 use systemprompt_ui_components::{glyphs as kit_glyphs, typography};
 
 use super::page::{SECTION_HEADING, body, row_key};
-use super::{SettingsHost, SettingsIntent, SettingsModel, SettingsSection, strings};
+use super::{
+    SettingsExtras, SettingsHost, SettingsIntent, SettingsModel, SettingsSection, strings,
+};
 use crate::governance::touch_height;
 
 // Why: a swipe back counts once the finger has crossed a third of the page.
@@ -44,6 +46,7 @@ pub(super) fn pushed<S: 'static>(
     section: SettingsSection,
     model: &SettingsModel<'_>,
     host: SettingsHost<S>,
+    extras: &SettingsExtras<'_, S>,
 ) -> El {
     let s = &t.layout.space;
     let size = SizeClass::Compact;
@@ -82,7 +85,7 @@ pub(super) fn pushed<S: 'static>(
                 .w_full()
                 .px(s.md)
                 .py(s.md)
-                .child(body(t, section, model, size, host)),
+                .child(body(t, section, model, size, host, extras)),
         )
         .on_edge_drag(
             SwipeEdge::Left,

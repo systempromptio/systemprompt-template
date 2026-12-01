@@ -1,79 +1,20 @@
 //! The transcript as rows: core's messages and parts flattened, in order, into
-//! the rows the list draws, each with a key that stays the same while the row
-//! lives. Built by a pure function, so the host rebuilds it when the model
-//! changes and the list reads it by index.
+//! keyed rows, by a pure function the host reruns when the model changes.
 
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 
-use systemprompt_screens::store::{MessageError, MessageWithParts, PartBody};
-use systemprompt_screens::transcript::{
-    TodoLine, ToolSummary, exit_code, metadata_text, output, summarize, todos,
-};
+use systemprompt_screens::store::{MessageWithParts, PartBody};
+use systemprompt_screens::transcript::{exit_code, metadata_text, output, summarize, todos};
 
 use super::approval_model::PendingApproval;
 use super::{clock, strings};
 
 const DAY_MS: i64 = 86_400_000;
 
-/// A tool call's row: what core says about it and what its body can show.
-#[derive(Debug, Clone, PartialEq)]
-pub struct ToolRow {
-    pub call: String,
-    pub summary: ToolSummary,
-    pub input: String,
-    pub output: Option<String>,
-    pub diff: Option<String>,
-    pub exit: Option<i64>,
-    pub todos: Vec<TodoLine>,
-}
+mod kinds;
 
-/// What one row of the transcript shows.
-#[derive(Debug, Clone, PartialEq)]
-pub enum RowKind {
-    Earlier {
-        more: usize,
-    },
-    Day {
-        label: String,
-    },
-    User {
-        text: String,
-        files: Vec<String>,
-        ago: String,
-        at: String,
-    },
-    Assistant {
-        message: String,
-        text: String,
-        streaming: bool,
-    },
-    Reasoning {
-        text: String,
-        streaming: bool,
-    },
-    Tool(Box<ToolRow>),
-    Approval {
-        call: String,
-    },
-    Compacted,
-    Error {
-        message: String,
-        error: MessageError,
-    },
-    Usage {
-        message: String,
-        total: u64,
-        streaming: bool,
-    },
-}
-
-/// One row and the key it keeps for its whole life.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Row {
-    pub key: String,
-    pub kind: RowKind,
-}
+pub use kinds::{Row, RowKind, ToolRow};
 
 /// What the rows are built from.
 #[derive(Debug, Clone, Copy)]
@@ -251,6 +192,7 @@ fn assistant(
             PartBody::Text { .. } | PartBody::Reasoning { .. }
         )
     });
+    let mut agent = Some(entry.message.agent().to_owned()).filter(|a| !a.trim().is_empty());
     for (i, part) in entry.parts.iter().enumerate() {
         let key = part.id.as_str().to_owned();
         let streaming = live && Some(i) == last;
@@ -262,6 +204,7 @@ fn assistant(
                 message: entry.message.id().as_str().to_owned(),
                 text: text.clone(),
                 streaming,
+                agent: agent.take(),
             },
             PartBody::Reasoning { text, .. } if !text.trim().is_empty() || streaming => {
                 RowKind::Reasoning {

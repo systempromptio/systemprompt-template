@@ -34,11 +34,12 @@ pub(super) fn history(s: &mut PhoneState, snapshot: &ChatHistorySnapshot) {
         .iter()
         .map(|past| SessionRow {
             id: past.context_id.to_string(),
-            title: super::session_title(&past.title, past.agent.as_str()),
-            mode: format!("Chat with {}", past.agent),
+            title: past.title.clone(),
+            mode: "Chat".to_owned(),
             tone: status_tone(&past.status),
             run: false,
             updated_at: past.updated_at,
+            agent: past.agent.to_string(),
         })
         .collect();
 }

@@ -8,13 +8,19 @@
 # cubic-bezier() outside the theme source, a spring,
 # curve or animation constructed in Rust outside extensions/ui/crates/ui-theme,
 # and an inline tween, spring or easing in Kotlin or Swift. It also holds the
-# native bar's source half (05-native-feel N1, N3): no Rust under
-# extensions/ui names a removed motion token (morph, stagger, page_slide,
-# dock_resolve, press_scale, overlay_scale, overlay_travel, backdrop_blur),
-# flies a shared element (.matched), holds an entrance back (.enter_delay,
-# Stagger), rolls a figure (RollingText), or draws keycaps (Keycaps, or
-# keycaps() outside the palette). The proof's own tour rules and audit
-# fixtures name them to refuse them and are left out. The allowed-motion
+# native bar's source half (05-native-feel N1, N3, N5, the Fluent bar): no
+# Rust under extensions/ui names a removed motion token (morph, stagger,
+# page_slide, dock_resolve, press_scale, overlay_scale, overlay_travel,
+# layout.backdrop_blur), flies a shared element (.matched) or holds an
+# entrance back (.enter_delay) anywhere but the kit's motion helpers (the
+# connected animation and the list stagger, ui-components motion/mod.rs),
+# blurs a backdrop anywhere but the kit's Acrylic material (ui-components
+# surface/mod.rs), names Stagger, rolls a figure (RollingText), or draws
+# keycaps (Keycaps, or keycaps() outside the palette). The proof's own
+# tour rules and audit fixtures name them to refuse them and are left out.
+# Durations themselves are the theme's four Fluent tokens (fast 83, normal
+# 167, slow 250, emphasis 333 ms), which only ui-theme writes; every Rust
+# curve or spring outside it fails above. The allowed-motion
 # audit (extensions/ui/tools/motion-audit) is the other half.
 #   scripts/check-motion-tokens.sh              check the repository
 #   scripts/check-motion-tokens.sh --self-test  run the gate over fixture cases
@@ -112,9 +118,13 @@ js_waapi='(^|[^0-9A-Za-z_])(duration|delay|endDelay|easing)[[:space:]]*:[[:space
 js_style='\.style\.(transition|animation)[A-Za-z]*[[:space:]]*='
 # Why: the proof names what it refuses; the palette is where keycaps belong.
 native_allow='^extensions/ui/(crates/ui-tour|tools/motion-audit)/'
-# Why: glass is allowed on overlays only (05-native-feel N5, amended
-# 2026-11-30), and every blur goes through the one glass helper.
-glass_allow='^extensions/ui/crates/ui-views/src/pickers/glass\.rs$'
+# Why: Fluent's connected animation and list stagger are the kit's helpers
+# (motion::connected, motion::staggered); a view calls them, never .matched
+# or .enter_delay itself.
+flight_allow='^extensions/ui/crates/ui-components/src/motion/mod\.rs$'
+# Why: Acrylic is on transient surfaces only (05-native-feel N5), and every
+# blur goes through the kit's one material (surface::material).
+glass_allow='^extensions/ui/crates/ui-components/src/surface/mod\.rs$'
 keycaps_allow='^extensions/ui/(crates/ui-tour|tools/motion-audit|crates/ui-components/src/palette)/'
 native_motion='((\.|::)(morph|stagger|page_slide|dock_resolve|press_scale|overlay_scale|overlay_travel)|layout\.backdrop_blur)([^0-9A-Za-z_]|$)|\.backdrop_blur\('
 native_flight='\.(matched|matched_motion|matched_crop|matched_in_place|enter_delay)\('
@@ -165,7 +175,9 @@ check() {
         hits "$list" "$allow" '^storage/files/js/admin/.*\.js$' "$js_css_decl" "$js_waapi" "$js_style"
         hits "$list" "$allow" '^storage/files/css/.*\.css$' 'cubic-bezier\(' 'steps\([0-9]'
         hits "$list" "$allow" '^extensions/.*\.rs$' '(^|[^0-9A-Za-z_])Spring::(new|default)\(' '(^|[^0-9A-Za-z_])Animation::new\(' '\.with_animation\(' '(^|[^0-9A-Za-z_])(cubic_bezier|bezier|ease_in_out|ease_out_quint|ease_in|ease_out)\(' '(^|[^0-9A-Za-z_])pulsating_between\('
-        hits "$list" "$native_allow|$glass_allow" '^extensions/ui/.*\.rs$' "$native_motion" "$native_flight" "$native_types"
+        hits "$list" "$native_allow|$glass_allow" '^extensions/ui/.*\.rs$' "$native_motion"
+        hits "$list" "$native_allow|$flight_allow" '^extensions/ui/.*\.rs$' "$native_flight"
+        hits "$list" "$native_allow" '^extensions/ui/.*\.rs$' "$native_types"
         hits "$list" "$keycaps_allow" '^extensions/ui/.*\.rs$' "$native_keycaps"
         hits "$list" "$allow" '^extensions/mobile/.*\.kt$' '(^|[^0-9A-Za-z_])(tween|spring|keyframes|infiniteRepeatable)\(' 'durationMillis[[:space:]]*='
         hits "$list" "$allow" '^extensions/mobile/.*\.swift$' '\.(easeIn|easeOut|easeInOut|linear|spring|interpolatingSpring|bouncy|snappy|smooth)(\(|([^0-9A-Za-z_-]|$))' 'withAnimation\(\.'
@@ -225,6 +237,11 @@ self_test() {
     case_ ui-keycaps-type fail "printf 'Keycaps::new(\"Ctrl+N\")\n' > extensions/ui/crates/ui-views/src/m.rs"
     case_ ui-keycaps-in-view fail "printf 'row().child(keycaps(t, \"Ctrl+N\"))\n' > extensions/ui/crates/ui-views/src/m.rs"
     case_ ui-keycaps-in-palette pass "printf 'row().child(keycaps(t, binding))\n' > extensions/ui/crates/ui-components/src/palette/view.rs"
+    mkdir -p "$base/extensions/ui/crates/ui-components/src/motion" "$base/extensions/ui/crates/ui-components/src/surface"
+    case_ ui-kit-connected pass "printf 'row().matched(id).matched_motion(m)\nentrance(t, el).enter_delay(d)\n' > extensions/ui/crates/ui-components/src/motion/mod.rs"
+    case_ ui-kit-acrylic pass "printf 'el.backdrop_blur(t.material.overlay_blur)\n' > extensions/ui/crates/ui-components/src/surface/mod.rs"
+    case_ ui-view-acrylic fail "printf 'el.backdrop_blur(t.material.overlay_blur)\n' > extensions/ui/crates/ui-views/src/m.rs"
+    case_ ui-kit-stagger-type fail "printf 'let s = Stagger::new(0.02);\n' > extensions/ui/crates/ui-components/src/motion/mod.rs"
     case_ ui-proof-names-them pass "printf 'el.matched(\"card\").enter_delay(0.1) // RollingText\n' > extensions/ui/crates/ui-tour/src/m.rs"
     case_ kotlin-tween fail "printf 'animateFloatAsState(1f, tween(durationMillis = 200))\n' > extensions/mobile/android/a/M.kt"
     case_ swift-ease fail "printf 'withAnimation(.easeInOut(duration: 0.2)) { }\n' > extensions/mobile/ios/M.swift"

@@ -109,11 +109,7 @@ screens:
       - { id: large_text, title: "Large text size", tour: 19, variant: presentation, themes: [light] }
       - { id: second_brand, title: "A second brand and theme", tour: 20, themes: [light, dark] }
       - { id: cutout, title: "Under a tall display cutout", variant: presentation, themes: [light, dark] }
-  - id: shell.feature_disabled
-    feature: shell
-    title: A feature the instance has disabled
-    states:
-      - { id: disabled, title: "Feature disabled by the instance", tour: 16, themes: [light] }
+  # An unadmitted feature is absent (native bar N4), so it has no page here.
 
   - id: chat.agents
     feature: chat

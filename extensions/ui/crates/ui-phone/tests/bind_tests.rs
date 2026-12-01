@@ -30,6 +30,8 @@ fn view(call: &CallId) -> ApprovalView {
         agent: AgentName::try_new("builder").expect("an agent name"),
         mode: ExecutionMode::Remote,
         provenance: SessionProvenance::Instance,
+        input_hash: String::new(),
+        rule: None,
         tool: "edit".to_owned(),
         summary: "Edit src/lib.rs".to_owned(),
         widening: None,
@@ -197,6 +199,8 @@ fn a_route_names_a_destination_and_the_page_over_it() {
         parse_route("runs/ctx-1"),
         Some((Screen::Runs, Some(Screen::Run("ctx-1".to_owned()))))
     );
+    assert_eq!(parse_route("schedules"), Some((Screen::Schedules, None)));
+    assert_eq!(parse_route("schedules/s1"), None);
     assert_eq!(
         parse_route("inbox/notification/n1"),
         Some((Screen::Inbox, None))

@@ -1,15 +1,18 @@
 //! The platform services the activity implements for the shell, and the
-//! events it hands back. The shell asks through [`PhoneServices`] on the UI
-//! thread; the activity answers by calling the exported functions below,
-//! which reach the host's sink, or wait in order until the host installs one
-//! (a notification can open the app before the shell is running).
+//! events it hands back. The shell asks through [`PhoneServices`] from Rune's
+//! thread or the client's runtime threads, never the activity's main thread,
+//! so the activity posts each call to its main thread. It answers by calling
+//! the exported functions below, which reach the host's sink, or wait in
+//! order until the host installs one (a notification can open the app
+//! before the shell is running).
 
 use std::sync::{Arc, Mutex, PoisonError};
 
 /// What the activity does for the shell: scan a pairing code with the
 /// camera, run the platform recogniser (text only), fetch a push token from
 /// the provider this build links, if any, show the system's prompt to allow
-/// notifications, and open the system's notification settings for the app.
+/// notifications, open the system's notification settings for the app, and
+/// open an address (the browser sign-in) in a Custom Tab.
 #[uniffi::export(with_foreign)]
 pub trait PhoneServices: Send + Sync {
     fn scan_pairing_code(&self);
@@ -18,6 +21,7 @@ pub trait PhoneServices: Send + Sync {
     fn request_push_token(&self);
     fn request_push_permission(&self);
     fn open_notification_settings(&self);
+    fn open_url(&self, url: String);
 }
 
 /// Whether the app may post notifications: allowed, not asked yet, or
@@ -49,7 +53,12 @@ pub enum DictationReport {
 /// An event from the activity, in the order it was delivered.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PhoneEvent {
-    SignInOpened,
+    BrowserReturned(String),
+    LaunchSignIn {
+        instance: String,
+        pairing: bool,
+        pairing_code: Option<String>,
+    },
     PairingCode(Option<String>),
     CameraRefused,
     Dictation(DictationReport),
@@ -138,6 +147,26 @@ pub fn push_token_issued(token: Option<String>) {
 #[uniffi::export]
 pub fn push_permission_changed(permission: PushPermission) {
     emit(PhoneEvent::PushPermission(permission));
+}
+
+// Why: the browser sign-in's redirect, caught by the activity's intent
+// filter; the shell's sign-in, which opened the browser, takes it.
+#[uniffi::export]
+pub fn browser_returned(url: String) {
+    emit(PhoneEvent::BrowserReturned(url));
+}
+
+// Why: a debug build's launch arguments sign in through the shell's own
+// steps (the address, the pairing path, the code) in place of typing, so a
+// test or the tour reaches the same machine a person does. A release build
+// never calls it.
+#[uniffi::export]
+pub fn launch_sign_in(instance: String, pairing: bool, pairing_code: Option<String>) {
+    emit(PhoneEvent::LaunchSignIn {
+        instance,
+        pairing,
+        pairing_code,
+    });
 }
 
 #[uniffi::export]

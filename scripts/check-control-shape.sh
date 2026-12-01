@@ -7,7 +7,9 @@
 #     anything but the control radius token (CONTROL_RADIUS) or the full
 #     round of a dot or pill (radius_full);
 #   - a .border( or .hover_border( call inside a "Secondary =>" match arm in
-#     either crate.
+#     either crate;
+#   - a path in CONTROL_LIST that does not exist, so a renamed or split
+#     control file cannot leave the gate silently.
 # Surfaces (dialogs, popovers, the palette, cards, code blocks) keep their own
 # radius steps and are not control files.
 #   scripts/check-control-shape.sh              check the repository
@@ -23,13 +25,61 @@ CONTROL_RADIUS='(control_radius|radius[.]control)'
 ROUND='radius_full'
 
 CRATES='extensions/ui/crates/ui-components/src extensions/ui/crates/ui-views/src'
-# Controls and rows, relative to the repository root (ERE over the path).
-CONTROL_FILES='^extensions/ui/crates/(ui-components/src/(button|icon_button|chip|list_row|select|text_field|tabs|checkbox|radio)/|ui-views/src/(composer/chips\.rs|composer/dock\.rs|frame/sidebar/(row|new)\.rs|frame/(titlebar|header|status|tabs)\.rs|home/row\.rs|pickers/row\.rs|settings/(nav|choice)\.rs|drive/(row|crumbs)\.rs|governance/rows\.rs|notifications/row\.rs|approvals/row\.rs|docks/queue\.rs))'
+# Controls and rows, one per line, relative to the repository root; a
+# trailing / names a component's directory. Every entry must exist.
+CONTROL_LIST='extensions/ui/crates/ui-components/src/button/
+extensions/ui/crates/ui-components/src/icon_button/
+extensions/ui/crates/ui-components/src/chip/
+extensions/ui/crates/ui-components/src/list_row/
+extensions/ui/crates/ui-components/src/select/
+extensions/ui/crates/ui-components/src/text_field/
+extensions/ui/crates/ui-components/src/tabs/
+extensions/ui/crates/ui-components/src/checkbox/
+extensions/ui/crates/ui-components/src/radio/
+extensions/ui/crates/ui-views/src/composer/chips.rs
+extensions/ui/crates/ui-views/src/composer/dock.rs
+extensions/ui/crates/ui-views/src/frame/sidebar/row.rs
+extensions/ui/crates/ui-views/src/frame/sidebar/new.rs
+extensions/ui/crates/ui-views/src/frame/titlebar.rs
+extensions/ui/crates/ui-views/src/frame/header.rs
+extensions/ui/crates/ui-views/src/frame/status.rs
+extensions/ui/crates/ui-views/src/frame/tabs.rs
+extensions/ui/crates/ui-views/src/frame/side_tabs.rs
+extensions/ui/crates/ui-views/src/home/row.rs
+extensions/ui/crates/ui-views/src/pickers/row.rs
+extensions/ui/crates/ui-views/src/settings/nav.rs
+extensions/ui/crates/ui-views/src/settings/choice.rs
+extensions/ui/crates/ui-views/src/drive/row.rs
+extensions/ui/crates/ui-views/src/drive/crumbs.rs
+extensions/ui/crates/ui-views/src/governance/rows.rs
+extensions/ui/crates/ui-views/src/notifications/row.rs
+extensions/ui/crates/ui-views/src/approvals/row.rs
+extensions/ui/crates/ui-views/src/docks/queue.rs'
+
+# control_ere: CONTROL_LIST as one ERE over a path; a file is anchored at
+# its end, a directory holds everything under it.
+control_ere() {
+    printf '%s\n' "$CONTROL_LIST" | sed -e '/^$/d' -e 's/[.]/[.]/g' -e 's/^/^/' -e 's/\([^/]\)$/\1$/' | paste -sd'|' -
+}
+
+# missing ROOT: every CONTROL_LIST entry absent under ROOT.
+missing() {
+    printf '%s\n' "$CONTROL_LIST" | while IFS= read -r p; do
+        if [ -n "$p" ] && [ ! -e "$1/$p" ]; then echo "$p"; fi
+    done
+}
 # Why: bracket classes, not backslashes; awk -v expands escapes in a value.
 RADIUS_CALL='[.](radius|rounded|corner_radius|clip_rounded)[(]'
 
 check() {
-    local root="$1" files out rc=0
+    local root="$1" files out gone rc=0 CONTROL_FILES
+    CONTROL_FILES="$(control_ere)"
+    gone="$(missing "$root")"
+    if [ -n "$gone" ]; then
+        echo "check-control-shape: listed control file(s) missing; follow the rename in CONTROL_LIST:"
+        printf '%s\n' "$gone"
+        rc=1
+    fi
     files="$(cd "$root" && for d in $CRATES; do [ -d "$d" ] && find "$d" -name '*.rs' -type f; done | sort || true)"
     [ -n "$files" ] || { echo "check-control-shape: no sources under $CRATES" >&2; return 1; }
     out="$(cd "$root" && printf '%s\n' "$files" | while IFS= read -r f; do
@@ -75,7 +125,7 @@ check() {
         echo "check-control-shape: $(printf '%s\n' "$out" | wc -l | tr -d ' ') offender(s):"
         printf '%s\n' "$out"
         rc=1
-    else
+    elif [ "$rc" -eq 0 ]; then
         echo "check-control-shape: OK, every control reads the control radius and no secondary button is outlined"
     fi
     return "$rc"
@@ -94,6 +144,9 @@ case_() {
 
 self_test() {
     local b=extensions/ui/crates/ui-components/src/button v=extensions/ui/crates/ui-views/src
+    # Why: the fixture tree holds two controls, so the list names those.
+    CONTROL_LIST="$b/
+$v/frame/sidebar/row.rs"
     mkdir -p "$base/$b" "$base/$v/frame/sidebar" "$base/extensions/ui/crates/ui-components/src/dialog"
     printf '%s\n' 'el.radius(t.layout.control_radius)' > "$base/$b/mod.rs"
     printf '%s\n' 'el.radius(k.radius.lg)' > "$base/extensions/ui/crates/ui-components/src/dialog/mod.rs"
@@ -110,6 +163,10 @@ self_test() {
     case_ control-variable fail "printf 'el.radius(r)\n' >> $v/frame/sidebar/row.rs"
     case_ secondary-border fail "printf 'match kind {\n    ButtonKind::Secondary => el\n        .fill(f)\n        .border(e, c.border_strong),\n    ButtonKind::Ghost => el,\n}\n' >> $b/mod.rs"
     case_ secondary-hover-border fail "printf 'match kind {\n    Secondary => el.fill(f).hover_border(c.text_base),\n}\n' >> $b/mod.rs"
+    case_ missing-listed-file fail "rm $v/frame/sidebar/row.rs"
+    case_ missing-listed-dir fail "rm -r $b"
+    case_ unlisted-sibling pass "printf 'el.radius(k.radius.md)\n' > $v/frame/sidebar/other.rs"
+    case_ listed-prefix-only fail "printf 'el.radius(k.radius.md)\n' >> $v/frame/sidebar/row.rs"
     case_ secondary-fill pass "printf 'match kind {\n    ButtonKind::Secondary => el.fill(f),\n    ButtonKind::Primary => el.border(e, c.bg_accent),\n}\n' >> $b/mod.rs"
 }
 

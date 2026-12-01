@@ -4,6 +4,7 @@ use systemprompt_ui_phone::components::theme::rune::TextEdit;
 use systemprompt_ui_phone::model::{
     CommentLine, DocRow, InboxRow, ListPhase, PushRegistration, ThemeWord,
 };
+use systemprompt_ui_phone::view::{MARK_ALL_READ_KEY, PAGE_TITLE_KEY};
 use systemprompt_ui_phone::{Effect, Intent, PushPermission, Screen};
 
 use crate::support::{COMPACT, find, has, minutes_ago, run, settle, signed_in, tap, words};
@@ -28,6 +29,12 @@ fn the_inbox_marks_unread_and_reads_them() {
         "{label}"
     );
     assert!(words(&rt).contains("New"));
+    let mark = find(&rt, MARK_ALL_READ_KEY).rect;
+    let title = find(&rt, PAGE_TITLE_KEY).rect;
+    assert!(
+        mark[1] < find(&rt, "note-n1").rect[1] && mark[0] > title[0],
+        "mark all as read is the header's trailing action: {mark:?}"
+    );
     tap(&mut rt, "note-n1");
     tap(&mut rt, "mark-all-read");
     assert_eq!(
@@ -236,34 +243,5 @@ fn a_document_shows_its_body_and_settles_its_comments() {
             Intent::ResolveComment("c1".to_owned()),
             Intent::ReopenComment("c2".to_owned())
         ]
-    );
-}
-
-#[test]
-fn mark_all_as_read_is_the_trailing_action_of_the_unread_header() {
-    let (mut state, _) = signed_in(COMPACT);
-    state.routes.reset(Screen::Inbox);
-    state.inbox.phase = ListPhase::Content;
-    state.inbox.unread = 2;
-    state.inbox.rows = vec![InboxRow {
-        id: "n1".to_owned(),
-        title: "Run finished".to_owned(),
-        body: "Fix the build finished".to_owned(),
-        at: minutes_ago(3),
-        unread: true,
-    }];
-    let rt = run(state, COMPACT, false);
-    let header = find(&rt, "inbox-header").rect;
-    let heading = find(&rt, "unread-heading");
-    let action = find(&rt, "mark-all-read").rect;
-    assert_eq!(heading.text.as_deref(), Some("2 unread"));
-    assert!(
-        (action[0] + action[2] - (header[0] + header[2])).abs() < 0.5,
-        "the action ends at the header's trailing edge: {action:?} in {header:?}"
-    );
-    assert!(heading.rect[0] < action[0], "the count leads");
-    assert!(
-        (heading.rect[0] - header[0]).abs() < 0.5,
-        "the count is leading-aligned"
     );
 }

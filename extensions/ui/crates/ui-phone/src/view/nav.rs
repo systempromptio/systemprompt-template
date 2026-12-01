@@ -15,9 +15,8 @@ use systemprompt_ui_components::theme::rune::{El, Haptic, Icon, col, el, icon};
 use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
 
 use super::Ctx;
-use crate::bind::session_title;
 use crate::clock::absolute;
-use crate::model::{ChatLine, SessionRow, Tone, UNTITLED_SESSION};
+use crate::model::{SessionRow, Tone};
 use crate::route::{Destination, Screen};
 use crate::state::PhoneState;
 
@@ -81,36 +80,16 @@ pub fn sessions(s: &PhoneState) -> Vec<SessionRow> {
         .filter(|run| !chats(&run.id))
         .map(|run| SessionRow {
             id: run.id.clone(),
-            title: session_title(&run.title, &run.agent),
-            mode: format!("{} run by {}", run.mode, run.agent),
+            title: run.title.clone(),
+            mode: run.mode.clone(),
             tone: run.tone,
             run: true,
             updated_at: run.updated_at,
+            agent: run.agent.clone(),
         });
     let mut all: Vec<SessionRow> = runs.chain(s.sessions.iter().cloned()).collect();
-    for row in &mut all {
-        if let Some(first) = first_line(s, row) {
-            row.title = first;
-        }
-    }
     all.sort_by_key(|row| std::cmp::Reverse(row.updated_at));
     all
-}
-
-/// The first line I sent in the open conversation, for its row while the
-/// instance's record names no title of its own.
-fn first_line(s: &PhoneState, row: &SessionRow) -> Option<String> {
-    if row.title != UNTITLED_SESSION || s.chat.session.as_deref() != Some(row.id.as_str()) {
-        return None;
-    }
-    s.chat.lines.iter().find_map(|line| match line {
-        ChatLine::Me { text, .. } => text
-            .lines()
-            .map(str::trim)
-            .find(|words| !words.is_empty())
-            .map(str::to_owned),
-        _ => None,
-    })
 }
 
 #[must_use]
@@ -152,27 +131,26 @@ pub fn is_current(s: &PhoneState, row: &SessionRow) -> bool {
     }
 }
 
-/// One session as an avatar row; `detailed` adds its mode and agent under
-/// the title (Home's recent list).
-pub fn session_row(
-    c: &Ctx<'_>,
-    s: &PhoneState,
-    (prefix, detailed): (&str, bool),
-    row: SessionRow,
-    pulse: bool,
-) -> El {
-    let words = format!(
-        "{}, {}, updated {}",
-        row.title,
-        row.mode,
-        absolute(row.updated_at)
-    );
-    let mut item = GroupedRow::new(format!("{prefix}-{}", row.id), row.title.clone())
-        .leading(Avatar::new(row.id.clone(), row.title.clone()).build(c.t))
+pub fn session_row(c: &Ctx<'_>, s: &PhoneState, prefix: &str, row: SessionRow, pulse: bool) -> El {
+    let (title, agent) = row.heading();
+    let words = match agent {
+        Some(agent) => format!(
+            "{title}, {agent}, {}, updated {}",
+            row.mode,
+            absolute(row.updated_at)
+        ),
+        None => format!(
+            "{title}, {}, updated {}",
+            row.mode,
+            absolute(row.updated_at)
+        ),
+    };
+    let mut item = GroupedRow::new(format!("{prefix}-{}", row.id), title)
+        .leading(Avatar::new(row.id.clone(), title).build(c.t))
         .selected(is_current(s, &row))
         .label(words);
-    if detailed {
-        item = item.subtitle(row.mode.clone());
+    if let Some(agent) = agent {
+        item = item.subtitle(agent);
     }
     if let Some(mark) = session_mark(c, row.tone, pulse) {
         item = item.trailing(mark);
@@ -237,7 +215,7 @@ pub fn nav(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
         }
         let pulse = row.tone == Tone::Active && !pulsed;
         pulsed |= pulse;
-        list = list.child(session_row(c, s, ("session", false), row, pulse));
+        list = list.child(session_row(c, s, "session", row, pulse));
     }
     let destinations = s
         .admitted

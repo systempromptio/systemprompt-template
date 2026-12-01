@@ -1,0 +1,43 @@
+{
+  "id": "tokyonight",
+  "name": "Tokyonight",
+  "source": "opencode packages/ui/src/theme/themes/tokyonight.json",
+  "light": {
+    "neutral": "#e1e2e7",
+    "ink": "#273153",
+    "primary": "#2e7de9",
+    "accent": "#b15c00",
+    "success": "#587539",
+    "warning": "#8c6c3e",
+    "error": "#c94060",
+    "info": "#007197",
+    "diff_add": "#4f8f7b",
+    "diff_delete": "#d05f7c",
+    "syntax": {
+      "comment": "#6b6f7a",
+      "constant": "#b15c00",
+      "keyword": "#9854f1",
+      "primitive": "#1f6fd4",
+      "property": "#007197"
+    }
+  },
+  "dark": {
+    "neutral": "#1a1b26",
+    "ink": "#c0caf5",
+    "primary": "#7aa2f7",
+    "accent": "#ff9e64",
+    "success": "#9ece6a",
+    "warning": "#e0af68",
+    "error": "#f7768e",
+    "info": "#7dcfff",
+    "diff_add": "#41a6b5",
+    "diff_delete": "#c34043",
+    "syntax": {
+      "comment": "#565f89",
+      "constant": "#ff9e64",
+      "keyword": "#bb9af7",
+      "primitive": "#7aa2f7",
+      "property": "#7dcfff"
+    }
+  }
+}

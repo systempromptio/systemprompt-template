@@ -24,7 +24,9 @@ use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::rune::{Cx, El, ScrollPos, Spring, col};
 use systemprompt_ui_components::theme::{Tokens, current};
 
-pub use chrome::{BACK_KEY, CONNECTION_DOT_KEY, HEADER_RULE_KEY, PAGE_TITLE_KEY, TOGGLE_KEY};
+pub use chrome::{
+    BACK_KEY, CONNECTION_DOT_KEY, HEADER_RULE_KEY, MARK_ALL_READ_KEY, PAGE_TITLE_KEY, TOGGLE_KEY,
+};
 pub use shell::DRAWER_KEY;
 pub use stack::{KEYBOARD_LIFT_KEY, layer_key};
 
@@ -37,13 +39,13 @@ pub struct Insets {
     pub right: f32,
     pub bottom: f32,
     pub left: f32,
-    /// The on-screen keyboard's height (0 when hidden).
+    // Why: The on-screen keyboard's height (0 when hidden).
     pub keyboard: f32,
 }
 
 impl Insets {
-    /// What the foot of the page keeps clear: the keyboard when shown,
-    /// otherwise the home indicator's area.
+    // Why: What the foot of the page keeps clear: the keyboard when shown,
+    // otherwise the home indicator's area.
     #[must_use]
     pub fn lift(self) -> f32 {
         self.bottom.max(self.keyboard)
@@ -58,12 +60,12 @@ pub struct Ctx<'a> {
     pub now: DateTime<Utc>,
     pub reduced: bool,
     pub insets: Insets,
-    /// The spring a docked bottom follows the keyboard on (none under
-    /// reduced motion); [`keyboard_lift`] applies it.
+    // Why: The spring a docked bottom follows the keyboard on (none under
+    // reduced motion); [`keyboard_lift`] applies it.
     pub keyboard: Spring,
 }
 
-/// The button height for the size class: a touch target at Compact.
+// Why: The button height for the size class: a touch target at Compact.
 #[must_use]
 pub const fn control(size: SizeClass) -> ButtonSize {
     if size.is_compact() {
@@ -73,21 +75,21 @@ pub const fn control(size: SizeClass) -> ButtonSize {
     }
 }
 
-/// A control held to the size class's touch target: the kit sizes a
-/// button's box for the desktop's dense rows, and a phone holds everything
-/// pressable to the touch minimum (NF-28).
+// Why: A control held to the size class's touch target: the kit sizes a
+// button's box for the desktop's dense rows, and a phone holds everything
+// pressable to the touch minimum (NF-28).
 #[must_use]
 pub fn touch(el: El, c: &Ctx<'_>) -> El {
     let hit = c.size.hit_target(c.t);
     el.min_h(hit).min_w(hit)
 }
 
-/// A docked bottom (the composer, sign-in's actions) held clear of the
-/// keyboard: its foot keeps [`Insets::lift`] free, and when that changes the
-/// dock moves with the keyboard, on the duration the host reported
-/// (`PhoneState::set_keyboard_motion`), rather than jumping. Under reduced
-/// motion it lands at once. Changes inside the dock ride the same spring, so
-/// its content should not wrap itself in `motion::still`.
+// Why: A docked bottom (the composer, sign-in's actions) held clear of the
+// keyboard: its foot keeps [`Insets::lift`] free, and when that changes the
+// dock moves with the keyboard, on the duration the host reported
+// (`PhoneState::set_keyboard_motion`), rather than jumping. Under reduced
+// motion it lands at once. Changes inside the dock ride the same spring, so
+// its content should not wrap itself in `motion::still`.
 #[must_use]
 pub fn keyboard_lift(el: El, c: &Ctx<'_>) -> El {
     motion::moving(
@@ -100,8 +102,8 @@ pub fn keyboard_lift(el: El, c: &Ctx<'_>) -> El {
     )
 }
 
-/// A screen's scroll view that tells the header when its content is under
-/// it: the header then draws its hairline, and drops it back at the top.
+// Why: A screen's scroll view that tells the header when its content is under
+// it: the header then draws its hairline, and drops it back at the top.
 #[must_use]
 pub fn scrolled_under(scroll: El, s: &PhoneState) -> El {
     let scrolled = s.scrolled.clone();
@@ -110,7 +112,7 @@ pub fn scrolled_under(scroll: El, s: &PhoneState) -> El {
     })
 }
 
-/// The root view: the shell around the screen on top of the route stack.
+// Why: The root view: the shell around the screen on top of the route stack.
 pub fn view(s: &PhoneState, cx: &mut Cx<PhoneState>) -> El {
     if s.reduced_motion {
         cx.reduced_motion(true);

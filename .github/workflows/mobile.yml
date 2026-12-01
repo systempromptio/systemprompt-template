@@ -34,8 +34,15 @@ on:
   pull_request:
     paths:
       - "extensions/mobile/**"
-      - "extensions/ui/hosts/ios/**"
+      # The Android native library is the Rune host drawing the ui-phone shell,
+      # whose destination registry the parity step reads.
       - "extensions/ui/crates/ui-phone/**"
+      - "extensions/ui/crates/ui-components/**"
+      - "extensions/ui/crates/ui-theme/**"
+      - "extensions/ui/generated/android/**"
+      - "extensions/ui/hosts/android/**"
+      - "extensions/ui/hosts/ios/**"
+      - "extensions/ui/Cargo.lock"
       - "flavours/mobile/**"
       - "packaging/mobile/**"
       - "scripts/mobile/**"

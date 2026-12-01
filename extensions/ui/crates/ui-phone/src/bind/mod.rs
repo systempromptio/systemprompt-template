@@ -14,7 +14,7 @@ pub use library::{document, documents, inbox, preferences};
 pub use queue::{approvals, run, run_row, runs};
 pub use schedules::schedules;
 pub use talk::sign_in_stage;
-pub use words::{error_words, fault_words, phase, session_title, sign_in_fault_words};
+pub use words::{error_words, fault_words, phase, sign_in_fault_words};
 
 use systemprompt_ui_components::theme::rune::TextEdit;
 
@@ -24,7 +24,6 @@ use crate::platform::HapticKind;
 use crate::route::Screen;
 use crate::state::PhoneState;
 
-/// Applies one update to the state.
 pub fn apply(s: &mut PhoneState, update: Update) {
     match update {
         Update::SignIn(snapshot) => {
@@ -102,7 +101,7 @@ pub fn apply(s: &mut PhoneState, update: Update) {
     }
 }
 
-/// Back to the sign-in, with nothing of the session kept on screen.
+// Why: back to the sign-in, with nothing of the session kept on screen.
 pub fn signed_out(s: &mut PhoneState) {
     let viewport = s.viewport;
     s.routes.reset(Screen::SignIn);

@@ -14,6 +14,8 @@
 //! the toolkit crates are re-exported for the layers above.
 
 mod accent;
+mod colour;
+mod colour_set;
 mod error;
 mod ext;
 mod fixed;
@@ -26,10 +28,15 @@ mod materials;
 mod phone;
 mod reader;
 mod rune_doc;
+mod strings;
+mod text;
 mod theme;
 
 pub use error::ThemeError;
 pub use accent::{InstallOptions, system_accent};
+pub use colour::{
+    BRAND_COLOURS, ColourTheme, colour_theme, colour_themes, set_colour_theme, swatch,
+};
 pub use ext::{
     Materials,
     Effects,
@@ -42,4 +49,5 @@ pub use phone::{AVATAR_TINTS, PhoneColors};
 pub use rune;
 pub use rune_kit;
 pub use systemprompt_theme as source;
+pub use text::{TextPrefs, set_text, text};
 pub use theme::{Coverage, MONO_SLOT, UiTheme, current, install, install_with};

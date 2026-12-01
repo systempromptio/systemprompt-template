@@ -1,0 +1,57 @@
+{
+  "id": "everforest",
+  "name": "Everforest",
+  "source": "opencode packages/ui/src/theme/themes/everforest.json",
+  "light": {
+    "neutral": "#fdf6e3",
+    "ink": "#5c6a72",
+    "primary": "#8da101",
+    "accent": "#df69ba",
+    "success": "#8da101",
+    "warning": "#f57d26",
+    "error": "#f85552",
+    "info": "#35a77c",
+    "diff_add": "#4db380",
+    "diff_delete": "#f52a65",
+    "text_weak": "#a6b0a0",
+    "syntax": {
+      "comment": "#a6b0a0",
+      "constant": "#f57d26",
+      "keyword": "#df69ba",
+      "object": "#f85552",
+      "operator": "#35a77c",
+      "primitive": "#8da101",
+      "property": "#35a77c",
+      "punctuation": "#5c6a72",
+      "string": "#8da101",
+      "type": "#dfa000",
+      "variable": "#f85552"
+    }
+  },
+  "dark": {
+    "neutral": "#2d353b",
+    "ink": "#d3c6aa",
+    "primary": "#a7c080",
+    "accent": "#d699b6",
+    "success": "#a7c080",
+    "warning": "#e69875",
+    "error": "#e67e80",
+    "info": "#83c092",
+    "diff_add": "#b8db87",
+    "diff_delete": "#e26a75",
+    "text_weak": "#7a8478",
+    "syntax": {
+      "comment": "#7a8478",
+      "constant": "#e69875",
+      "keyword": "#d699b6",
+      "object": "#e67e80",
+      "operator": "#83c092",
+      "primitive": "#a7c080",
+      "property": "#83c092",
+      "punctuation": "#d3c6aa",
+      "string": "#a7c080",
+      "type": "#dbbc7f",
+      "variable": "#e67e80"
+    }
+  }
+}

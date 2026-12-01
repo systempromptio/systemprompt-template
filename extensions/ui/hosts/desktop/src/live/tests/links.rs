@@ -104,18 +104,13 @@ fn the_model_picker_link_opens_the_picker_once_signed_in() {
 #[test]
 fn a_link_to_what_the_window_lacks_changes_nothing() {
     let mut app = signed_in();
-    for link in [
-        Link::OpenSettings { page: None },
-        Link::OpenPicker { picker: Picker::Agent },
-        Link::ConfirmRevert { session: session(7), prompt: None },
-    ] {
+    for link in [Link::OpenSettings { page: None }, Link::OpenPicker { picker: Picker::Agent }] {
         apply(&mut app, link, true);
     }
     assert!(app.open.is_none());
     assert!(!app.picker.is_open());
     assert!(app.take_effects().is_empty());
 }
-
 #[test]
 fn a_failed_session_list_names_its_cause_and_retries() {
     let mut app = signed_in();

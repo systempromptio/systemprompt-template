@@ -47,6 +47,7 @@ fn the_instance_button_opens_the_account_and_sign_out_reaches_the_accounts() {
     intents::frame(&mut app, FrameIntent::OpenInstance);
     assert_eq!(app.page, Page::Destination(SETTINGS_ID.to_owned()));
     assert_eq!(app.settings.section, Some(SettingsSection::Account));
+    assert!(matches!(&app.take_effects()[..], [Effect::Rules(_)]));
     assert_eq!(app.account_facts().host, "https://acme.example");
     apply(&mut app, SettingsIntent::SignOut);
     assert!(matches!(&app.take_effects()[..], [Effect::SignOut(id)] if id.as_str() == "acct-1"));

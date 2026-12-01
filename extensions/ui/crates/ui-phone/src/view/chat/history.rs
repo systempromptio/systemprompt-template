@@ -53,15 +53,21 @@ pub(super) fn past(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
         .filter(|session| !session.run)
         .map(|session| {
             let open = session.clone();
-            GroupedRow::new(format!("past-{}", session.id), session.title.clone())
+            let (title, agent) = session.heading();
+            let words = match agent {
+                Some(agent) => {
+                    format!("{title}, {agent}, updated {}", absolute(session.updated_at))
+                },
+                None => format!("{title}, updated {}", absolute(session.updated_at)),
+            };
+            let mut item = GroupedRow::new(format!("past-{}", session.id), title)
                 .meta(relative(c.now, session.updated_at))
-                .label(format!(
-                    "{}, updated {}",
-                    session.title,
-                    absolute(session.updated_at)
-                ))
-                .chevron()
-                .on_press(move |s: &mut PhoneState| s.open_session(&open))
+                .label(words)
+                .chevron();
+            if let Some(agent) = agent {
+                item = item.subtitle(agent);
+            }
+            item.on_press(move |s: &mut PhoneState| s.open_session(&open))
                 .build(c.t)
         })
         .collect();

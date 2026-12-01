@@ -1,6 +1,8 @@
 //! Deliberately broken flows the self-test runs; each must fail the audit:
-//! a list whose rows fade in one after another (a stagger) and a card that
-//! flies between two places (a shared-element flight).
+//! a list whose rows fade in one after another past Fluent's bound (a
+//! stagger) and a card that flies between two places outside a connected
+//! animation (a shared-element flight). The Fluent table's own breaches
+//! are in `fixtures_fluent`.
 
 use systemprompt_ui_components::theme::current;
 use systemprompt_ui_components::theme::rune::{Cx, El, Transition, col, el, row};
@@ -15,16 +17,16 @@ pub struct Toggle {
     pub on: bool,
 }
 
-fn on(s: &mut Toggle) {
+pub(crate) fn on(s: &mut Toggle) {
     s.on = true;
 }
 
-fn off(s: &mut Toggle) {
+pub(crate) fn off(s: &mut Toggle) {
     s.on = false;
 }
 
 // Why: rows sliding up and fading in, each held back further than the one
-// before: the stagger N1 refuses.
+// before, 100 ms apart where Fluent allows 20: the stagger N1 refuses.
 fn staggered(s: &Toggle, cx: &mut Cx<Toggle>) -> El {
     let t = current().tokens(cx.system_dark());
     let mut list = col().key("list").w_full().fill(t.kit.c.page);
@@ -35,7 +37,7 @@ fn staggered(s: &Toggle, cx: &mut Cx<Toggle>) -> El {
                 .w_full()
                 .fill(t.kit.c.layer_01)
                 .transition(Transition::offset(0.0, 12.0).combined(Transition::opacity()))
-                .enter_delay(0.06 * f32::from(i))
+                .enter_delay(0.1 * f32::from(i))
         }));
     }
     list
@@ -96,6 +98,12 @@ pub static FLOWN_CARD: Flow<Toggle> = Flow {
     }],
 };
 
-pub fn all() -> [&'static dyn Audit; 2] {
-    [&STAGGERED_LIST, &FLOWN_CARD]
+pub fn all() -> [&'static dyn Audit; 5] {
+    [
+        &STAGGERED_LIST,
+        &FLOWN_CARD,
+        &crate::fixtures_fluent::OFF_TOKEN_MENU,
+        &crate::fixtures_fluent::SCALED_MENU,
+        &crate::fixtures_fluent::SIGNATURE_OFF,
+    ]
 }

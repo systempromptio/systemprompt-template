@@ -63,6 +63,23 @@ pub struct SessionRow {
     pub tone: Tone,
     pub run: bool,
     pub updated_at: DateTime<Utc>,
+    pub agent: String,
+}
+
+impl SessionRow {
+    // Why: the row's heading and, under it, the agent; a title that is empty
+    // or is the agent's name shows the agent once.
+    #[must_use]
+    pub fn heading(&self) -> (&str, Option<&str>) {
+        let title = self.title.trim();
+        if title.is_empty() || title == self.agent {
+            (self.agent.as_str(), None)
+        } else if self.agent.is_empty() {
+            (title, None)
+        } else {
+            (title, Some(self.agent.as_str()))
+        }
+    }
 }
 
 /// A chip on home, built from an admitted feature.

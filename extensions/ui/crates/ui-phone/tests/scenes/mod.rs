@@ -21,10 +21,11 @@ fn session(id: &str, title: &str, tone: Tone, minutes: i64) -> SessionRow {
     SessionRow {
         id: id.to_owned(),
         title: title.to_owned(),
-        mode: "Chat with builder".to_owned(),
+        mode: "Chat".to_owned(),
         tone,
         run: false,
         updated_at: minutes_ago(minutes),
+        agent: "builder".to_owned(),
     }
 }
 
@@ -64,12 +65,7 @@ pub fn home() -> PhoneState {
             Tone::Good,
             60 * 20,
         ),
-        session(
-            "c3",
-            &systemprompt_ui_phone::bind::session_title("builder", "builder"),
-            Tone::Neutral,
-            60 * 50,
-        ),
+        session("c3", "Migrate config loader", Tone::Neutral, 60 * 50),
     ];
     state
 }

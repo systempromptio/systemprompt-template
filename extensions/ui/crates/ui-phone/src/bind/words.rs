@@ -3,9 +3,9 @@
 use systemprompt_mobile::{FeatureFault, FeaturePhase, MobileError, SignInFault};
 
 use crate::clock::of_system;
-use crate::model::{ListPhase, UNTITLED_SESSION};
+use crate::model::ListPhase;
 
-/// A feature fault as the sentence a screen shows.
+// Why: A feature fault as the sentence a screen shows.
 #[must_use]
 pub fn fault_words(fault: &FeatureFault) -> String {
     match fault {
@@ -40,27 +40,7 @@ pub const fn is_network(fault: &FeatureFault) -> bool {
     matches!(fault, FeatureFault::Network { .. })
 }
 
-/// A session's title as a row shows it: the instance's title, unless it is
-/// empty or only names the agent (what an untitled session's record
-/// holds), when it reads as a new session and the agent goes beside it.
-#[must_use]
-pub fn session_title(title: &str, agent: &str) -> String {
-    let plain = |words: &str| -> String {
-        words
-            .chars()
-            .filter(|c| c.is_alphanumeric())
-            .flat_map(char::to_lowercase)
-            .collect()
-    };
-    let title = title.trim();
-    if title.is_empty() || plain(title) == plain(agent) {
-        UNTITLED_SESSION.to_owned()
-    } else {
-        title.to_owned()
-    }
-}
-
-/// A machine's phase as the list phase a screen draws.
+// Why: A machine's phase as the list phase a screen draws.
 #[must_use]
 pub fn phase(phase: &FeaturePhase) -> ListPhase {
     match phase {
@@ -79,7 +59,7 @@ pub fn phase(phase: &FeaturePhase) -> ListPhase {
     }
 }
 
-/// An exported call's error as a sentence.
+// Why: An exported call's error as a sentence.
 #[must_use]
 pub fn error_words(error: &MobileError) -> String {
     match error {
@@ -102,7 +82,7 @@ pub fn error_words(error: &MobileError) -> String {
     }
 }
 
-/// Why a sign-in step failed, and what to do.
+// Why: Why a sign-in step failed, and what to do.
 #[must_use]
 pub fn sign_in_fault_words(fault: &SignInFault) -> String {
     let words = match fault {

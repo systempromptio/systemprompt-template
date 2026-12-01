@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use systemprompt_ui_components::theme::INTERFACE_FAMILIES;
 
-use super::{check, chrome, fonts, loops, popups, still};
+use super::{check, chrome, fonts, popups, still};
 use crate::capture::Capture;
 use crate::drawn::Drawn;
 use crate::witness::Witness;
@@ -80,7 +80,9 @@ fn a_loose_flight_or_a_long_stagger_fails_n1() {
         .push("list enters over 20 frames".to_owned());
     assert!(check(&got).is_err_and(|e| e.starts_with("N1")));
     let mut got = capture(Vec::new());
-    got.witness.slow.push("panel took 40 frames to enter".to_owned());
+    got.witness
+        .off_token
+        .push("\"panel\" enters over 217 ms, not a motion token".to_owned());
     assert!(check(&got).is_err_and(|e| e.starts_with("N1")));
 }
 
@@ -251,57 +253,4 @@ fn interface_text_outside_the_platform_stack_fails_n6() {
     assert!(
         check(&capture(page("product-name", "Comic Neue"))).is_err_and(|e| e.starts_with("N6"))
     );
-}
-
-fn running(busy: bool, looping: &[&str], reduced: bool) -> Capture {
-    let mut drawn = vec![d("session-header", None, "banner", [0.0, 0.0, 800.0, 32.0])];
-    if busy {
-        drawn.push(d(
-            "session-header/run",
-            Some(0),
-            "status",
-            [700.0, 10.0, 8.0, 8.0],
-        ));
-    }
-    let mut got = capture(drawn);
-    // Why: a loading placeholder is busy too, and asks for no loop.
-    got.busy.insert("transcript-loading".to_owned());
-    got.witness.looping = looping.iter().map(|&l| l.to_owned()).collect();
-    got.witness.reduced = reduced;
-    got
-}
-
-#[test]
-fn one_loop_runs_while_busy_and_none_when_idle() {
-    assert!(loops::check(&running(true, &["header/run"], false)).is_ok());
-    assert!(loops::check(&running(false, &[], false)).is_ok());
-    assert!(
-        loops::check(&running(true, &[], false)).is_err(),
-        "busy and still"
-    );
-    assert!(
-        loops::check(&running(true, &["header/run", "composer/stop"], false)).is_err(),
-        "two indicators"
-    );
-    assert!(
-        loops::check(&running(false, &["header/run"], false)).is_err(),
-        "idle and moving"
-    );
-    assert!(check(&running(false, &["header/run"], false)).is_err_and(|e| e.starts_with("N1")));
-}
-
-// Why: the ambient wash on the splash and the empty session page is the one
-// loop the bar allows with no run (section 4), and only one of it.
-#[test]
-fn the_ambient_wash_alone_may_loop_with_no_run() {
-    assert!(loops::check(&running(false, &["empty/ambient-wash"], false)).is_ok());
-    assert!(loops::check(&running(false, &["a/ambient-wash", "b/ambient-wash"], false)).is_err());
-    assert!(loops::check(&running(false, &["empty/ambient-wash"], true)).is_err());
-    assert!(loops::check(&running(true, &["header/run", "empty/ambient-wash"], false)).is_err());
-}
-
-#[test]
-fn nothing_loops_under_reduced_motion() {
-    assert!(loops::check(&running(true, &[], true)).is_ok());
-    assert!(loops::check(&running(true, &["header/run"], true)).is_err());
 }

@@ -16,7 +16,6 @@ use systemprompt_mobile::{
 
 use super::{Inner, Update, open, spawn};
 
-/// Queues what a surface reports.
 pub(crate) struct Sink(pub(crate) Weak<Inner>);
 
 impl Sink {

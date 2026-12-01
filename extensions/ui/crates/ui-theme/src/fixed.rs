@@ -105,6 +105,12 @@ pub(crate) const SIDEBAR_WIDTH_IN_ROWS: f32 = 7.0;
 // Why: a box's outline is half a rule's weight, one device pixel at 2x, so a
 // box reads as outlined rather than framed.
 pub(crate) const EDGE_OF_HAIRLINE: f32 = 0.5;
+// Why: the reader's size step (Settings, Text size) moves every type role by
+// this factor per step, about a point at the body sizes, so the ramp keeps
+// its proportions; one step down and three up keep the layout's rows whole.
+pub(crate) const TEXT_STEP_RATIO: f32 = 1.0625;
+pub(crate) const TEXT_STEP_MIN: i8 = -1;
+pub(crate) const TEXT_STEP_MAX: i8 = 3;
 // Why: decision 18, interface text draws in each platform's own face and the
 // brand face is kept for the wordmark beside the brand mark. Rune queries only
 // named families (a generic such as `system-ui` or `sans-serif` is dropped

@@ -1,0 +1,53 @@
+{
+  "id": "rosepine",
+  "name": "Rose Pine",
+  "source": "opencode packages/ui/src/theme/themes/rosepine.json",
+  "light": {
+    "neutral": "#faf4ed",
+    "ink": "#575279",
+    "primary": "#31748f",
+    "accent": "#d7827e",
+    "success": "#286983",
+    "warning": "#ea9d34",
+    "error": "#b4637a",
+    "info": "#56949f",
+    "text_weak": "#9893a5",
+    "syntax": {
+      "comment": "#9893a5",
+      "constant": "#907aa9",
+      "keyword": "#286983",
+      "object": "#575279",
+      "operator": "#797593",
+      "primitive": "#d7827e",
+      "property": "#d7827e",
+      "punctuation": "#797593",
+      "string": "#ea9d34",
+      "type": "#56949f",
+      "variable": "#575279"
+    }
+  },
+  "dark": {
+    "neutral": "#191724",
+    "ink": "#e0def4",
+    "primary": "#9ccfd8",
+    "accent": "#ebbcba",
+    "success": "#31748f",
+    "warning": "#f6c177",
+    "error": "#eb6f92",
+    "info": "#9ccfd8",
+    "text_weak": "#6e6a86",
+    "syntax": {
+      "comment": "#6e6a86",
+      "constant": "#c4a7e7",
+      "keyword": "#31748f",
+      "object": "#e0def4",
+      "operator": "#908caa",
+      "primitive": "#ebbcba",
+      "property": "#ebbcba",
+      "punctuation": "#908caa",
+      "string": "#f6c177",
+      "type": "#9ccfd8",
+      "variable": "#e0def4"
+    }
+  }
+}

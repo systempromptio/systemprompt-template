@@ -1,0 +1,47 @@
+{
+  "id": "shadesofpurple",
+  "name": "Shades of Purple",
+  "source": "opencode packages/ui/src/theme/themes/shadesofpurple.json",
+  "light": {
+    "neutral": "#f7ebff",
+    "ink": "#3b2c59",
+    "primary": "#7a5af8",
+    "accent": "#ff6bd5",
+    "success": "#3dd598",
+    "warning": "#f7c948",
+    "error": "#ff6bd5",
+    "info": "#62d4ff",
+    "diff_add": "#c8f8da",
+    "diff_delete": "#ffc3ef",
+    "syntax": {
+      "comment": "#8e4be3",
+      "constant": "#e04d7a",
+      "keyword": "#c45f00",
+      "primitive": "#a13bd6",
+      "property": "#008fb8",
+      "string": "#2f8b32",
+      "type": "#9d7a00"
+    }
+  },
+  "dark": {
+    "neutral": "#1a102b",
+    "ink": "#f5f0ff",
+    "primary": "#c792ff",
+    "accent": "#ff7ac6",
+    "success": "#7be0b0",
+    "warning": "#ffd580",
+    "error": "#ff7ac6",
+    "info": "#7dd4ff",
+    "diff_add": "#53c39f",
+    "diff_delete": "#d85aa0",
+    "syntax": {
+      "comment": "#b362ff",
+      "constant": "#ff628c",
+      "keyword": "#ff9d00",
+      "primitive": "#fb94ff",
+      "property": "#9effff",
+      "string": "#a5ff90",
+      "type": "#fad000"
+    }
+  }
+}

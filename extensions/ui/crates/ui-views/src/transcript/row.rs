@@ -4,13 +4,64 @@
 //! consecutive tool calls joins into one group, so its rows take no padding
 //! between them.
 
+use std::cell::Cell;
+
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col};
 
 use super::rows::RowKind;
 use super::tool::Run;
 use super::{Dispatch, TranscriptState, actions, approval, message, meta, tool};
+use crate::frame::LayoutPrefs;
 use systemprompt_ui_components::size_class::SizeClass;
+
+/// How the reader asked the conversation to read (Settings, Conversation):
+/// long messages of theirs folded, code wrapped, the replying agent named.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Reading {
+    pub collapse_long: bool,
+    pub wrap_code: bool,
+    pub show_agent: bool,
+}
+
+impl Default for Reading {
+    fn default() -> Self {
+        Self {
+            collapse_long: true,
+            wrap_code: true,
+            show_agent: true,
+        }
+    }
+}
+
+impl From<&LayoutPrefs> for Reading {
+    fn from(prefs: &LayoutPrefs) -> Self {
+        Self {
+            collapse_long: prefs.collapse_long_messages,
+            wrap_code: prefs.wrap_code,
+            show_agent: prefs.show_agent,
+        }
+    }
+}
+
+thread_local! {
+    static READING: Cell<Reading> = const { Cell::new(Reading {
+        collapse_long: true,
+        wrap_code: true,
+        show_agent: true,
+    }) };
+}
+
+// Why: the host sets the reader's choice before it builds the view, as it
+// sets the environment, so the rows read it without a signature changing.
+pub fn set_reading(reading: Reading) {
+    READING.with(|r| r.set(reading));
+}
+
+#[must_use]
+pub fn reading() -> Reading {
+    READING.with(Cell::get)
+}
 
 // Why: what a row that opens in place needs besides its own part.
 pub struct Ctx<'a, S> {
@@ -38,15 +89,23 @@ fn with_actions<S: 'static>(
     body: El,
     send: Dispatch<S>,
 ) -> El {
-    let later = state.rows.rows.iter().skip(i + 1).any(|r| {
-        matches!(&r.kind, RowKind::Assistant { message: m, .. } if m == message)
-    });
+    let later = state
+        .rows
+        .rows
+        .iter()
+        .skip(i + 1)
+        .any(|r| matches!(&r.kind, RowKind::Assistant { message: m, .. } if m == message));
     if !state.message_actions || streaming || later {
         return body;
     }
     let copied = state.copied.as_deref() == Some(message);
     let revertible = user && !state.busy;
-    body.child(actions::message_actions(t, message, (copied, revertible), send))
+    body.child(actions::message_actions(
+        t,
+        message,
+        (copied, revertible),
+        send,
+    ))
 }
 
 pub fn row<S: 'static>(
@@ -61,6 +120,7 @@ pub fn row<S: 'static>(
     };
     let s = &t.layout.space;
     let key = entry.key.as_str();
+    let read = reading();
     let ctx = Ctx {
         t,
         key,
@@ -77,14 +137,20 @@ pub fn row<S: 'static>(
             ago,
             at,
         } => {
-            let user = message::user(t, text, files, (ago, at), size);
+            let fold = message::Fold::of(state, key, text, read.collapse_long);
+            let user = message::user(&ctx, text, files, (ago, at), fold);
             let blank = text.trim().is_empty();
-            (with_actions(t, state, (i, key, true), blank, user, send), s.md, s.md)
+            (
+                with_actions(t, state, (i, key, true), blank, user, send),
+                s.md,
+                s.md,
+            )
         },
         RowKind::Assistant {
             message: id,
             text,
             streaming,
+            agent,
         } => {
             let reply = message::assistant::<S>(
                 t,
@@ -94,9 +160,14 @@ pub fn row<S: 'static>(
                     message: id,
                     source: text,
                     streaming: *streaming,
+                    agent: agent.as_deref().filter(|_| read.show_agent),
                 },
             );
-            (with_actions(t, state, (i, id, false), *streaming, reply, send), s.sm, s.sm)
+            (
+                with_actions(t, state, (i, id, false), *streaming, reply, send),
+                s.sm,
+                s.sm,
+            )
         },
         RowKind::Reasoning { text, streaming } => {
             (message::reasoning(&ctx, text, *streaming), s.xxs, s.xxs)

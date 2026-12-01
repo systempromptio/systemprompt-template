@@ -33,6 +33,7 @@ pub use approval::{approval_card, approval_card_in, approval_card_with};
 pub use approval_model::{ApprovalDecision, ApprovalFacts, ApprovalPhase, PendingApproval};
 pub use approval_frame::{CardFrame, DenyFeedback};
 pub use bindings::{Binding, IntoMake, Make, Reach, chord, palette, transcript_bindings};
+pub use row::{Reading, reading, set_reading};
 pub use rows::{Row, RowKind, Source, ToolRow, TranscriptRows, rows_from};
 pub use state::{Load, Saved, ShapeKind, ShapeRow, TranscriptState};
 pub use strings::{explain, tokens as tokens_words};

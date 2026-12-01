@@ -15,8 +15,8 @@ use systemprompt_ui_components::typography;
 use super::nav::{list, offered_in, tabs};
 use super::push::{heading, pushed};
 use super::{
-    SettingsHost, SettingsIntent, SettingsModel, SettingsSection, about, account, agents,
-    appearance, rules, servers, shortcuts, strings,
+    SettingsExtras, SettingsHost, SettingsIntent, SettingsModel, SettingsSection, about, account,
+    agents, appearance, rules, servers, shortcuts, strings,
 };
 use crate::governance::{
     ASK_ACCESS, Failure, GovernanceIntent, PageLoad, failed, refused, skeleton_rows, stale_line,
@@ -39,6 +39,7 @@ pub(super) fn body<S: 'static>(
     model: &SettingsModel<'_>,
     size: SizeClass,
     host: SettingsHost<S>,
+    extras: &SettingsExtras<'_, S>,
 ) -> El {
     let send = host.send;
     let governance = host.governance;
@@ -48,7 +49,7 @@ pub(super) fn body<S: 'static>(
         SettingsSection::Agents => agents::agents(t, model, size, host),
         SettingsSection::Servers => servers::servers(t, model, size),
         SettingsSection::Permissions => rules::rules(t, model, size, host),
-        SettingsSection::Appearance => appearance::appearance(t, model, size, host),
+        SettingsSection::Appearance => appearance::appearance_with(t, model, size, host, extras),
         SettingsSection::Shortcuts => shortcuts::shortcuts(t, model, size, host),
         SettingsSection::About => about::about(t, model, size, host),
     };
@@ -113,6 +114,18 @@ pub fn settings<S: 'static>(
     size: SizeClass,
     host: SettingsHost<S>,
 ) -> El {
+    settings_with(t, model, size, host, &SettingsExtras::default())
+}
+
+// Why: the page with what a host adds to it: its preferences draw the
+// Appearance groups; with none the page is as `settings` draws it.
+pub fn settings_with<S: 'static>(
+    t: &Tokens,
+    model: &SettingsModel<'_>,
+    size: SizeClass,
+    host: SettingsHost<S>,
+    extras: &SettingsExtras<'_, S>,
+) -> El {
     let s = &t.layout.space;
     let root = col()
         .key(SETTINGS_KEY)
@@ -143,7 +156,7 @@ pub fn settings<S: 'static>(
                 .child(list(t, &model.offers, host))
         });
         let page = open.map(|section| {
-            pushed(t, section, model, host).pin(
+            pushed(t, section, model, host, extras).pin(
                 Some(s.none),
                 Some(s.none),
                 Some(s.none),
@@ -162,7 +175,7 @@ pub fn settings<S: 'static>(
         .w_full()
         .gap(s.md)
         .child(heading(t, section, size, false))
-        .child(body(t, section, model, size, host));
+        .child(body(t, section, model, size, host, extras));
     root.py(s.lg).child(crate::look::column(
         "settings-column",
         col()

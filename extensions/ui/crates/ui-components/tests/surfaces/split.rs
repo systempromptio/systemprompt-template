@@ -1,3 +1,4 @@
+use systemprompt_ui_components::pointer;
 use systemprompt_ui_components::split::{PaneState, SplitPane};
 use systemprompt_ui_components::theme::rune::{Cx, El, text};
 
@@ -83,4 +84,17 @@ fn the_panes_are_inset_and_on_different_surfaces() {
         "the title sits off the pane's edge"
     );
     assert_ne!(element(&rt, "sidebar").fill, element(&rt, "main-pane").fill);
+}
+
+#[test]
+fn the_divider_shows_the_column_resize_shape() {
+    let mut rt = runtime(
+        State {
+            sidebar: PaneState::new(240.0),
+        },
+        view,
+    );
+    let (x, y) = rt.find("sidebar-divider").expect("the divider is laid out");
+    rt.pointer_move(x, y);
+    assert_eq!(rt.cursor(), pointer::RESIZE_COLUMN);
 }

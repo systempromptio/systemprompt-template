@@ -11,7 +11,6 @@ use super::PhoneState;
 use crate::{bind, clock};
 
 impl PhoneState {
-    /// Returns true when anything the views draw changed.
     pub fn poll(&mut self, tx: &mut Tx) -> bool {
         let mut changed = false;
         if !self.fixed_clock {

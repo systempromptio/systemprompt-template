@@ -15,7 +15,7 @@ use crate::state::PhoneState;
 use crate::view;
 
 pub const TITLE: &str = "systemprompt";
-/// A phone's viewport in points, for the placeholder state and pictures.
+// Why: A phone's viewport in points, for the placeholder state and pictures.
 pub const SIZE: (f32, f32) = (390.0, 844.0);
 
 fn setup(state: &mut PhoneState, waker: Waker) {
@@ -26,20 +26,19 @@ fn poll(state: &mut PhoneState, _seconds: f64, tx: &mut Tx) -> bool {
     state.poll(tx)
 }
 
-// Why: Rune hands the system back gesture and the back key to the app as
+// Why: rune hands the system back gesture and the back key to the app as
 // Escape (its Android platform does); the drawer's own modal takes it first.
 fn on_key(state: &mut PhoneState, key: &KeyEvent, _tx: &mut Tx) -> bool {
     key.key == Key::Escape && state.back()
 }
 
-/// Installs the embedded systemprompt theme, once, before the first frame.
+// Why: installs the embedded systemprompt theme, once, before the first frame.
 pub fn install_theme() -> &'static UiTheme {
     let theme = UiTheme::embedded(Embedded::Systemprompt);
     install(theme);
     theme
 }
 
-/// The phone app's spec.
 #[must_use]
 pub fn spec() -> AppSpec<PhoneState> {
     let theme = install_theme();

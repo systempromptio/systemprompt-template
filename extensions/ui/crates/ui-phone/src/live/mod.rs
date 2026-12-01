@@ -53,11 +53,11 @@ pub enum Update {
     Documents(DocumentListSnapshot),
     Document(Box<DocumentSnapshot>),
     Preferences(PreferencesSnapshot),
-    /// No sign-in can start on this device (no secure storage), and why.
+    // Why: no sign-in can start on this device (no secure storage), and why.
     SignInUnavailable(String),
     // Why: the address was refused before any connection (plain HTTP).
     CleartextRefused(String),
-    /// The session ended; the sign-in starts again.
+    // Why: the session ended; the sign-in starts again.
     SignedOut,
     Failed(String),
 }
@@ -85,8 +85,8 @@ pub(crate) struct Surfaces {
     features_open: bool,
 }
 
-/// The watches of the one run, conversation and document open now, each
-/// cancelled when another replaces it.
+// Why: the watches of the one run, conversation and document open now, each
+// cancelled when another replaces it.
 #[derive(Default)]
 pub(crate) struct DetailWatches {
     run: Option<Arc<FeatureWatch>>,
@@ -94,7 +94,7 @@ pub(crate) struct DetailWatches {
     document: Option<Arc<FeatureWatch>>,
 }
 
-/// Intents waiting for the one worker that runs them in order.
+// Why: intents waiting for the one worker that runs them in order.
 #[derive(Default)]
 pub(crate) struct Intents {
     queued: std::collections::VecDeque<crate::state::Intent>,
@@ -147,8 +147,8 @@ impl std::fmt::Debug for Client {
 }
 
 impl Client {
-    /// A client over `app`. `options` are how it signs in: the redirect the
-    /// browser sheet returns to, the device name, a managed lock.
+    // Why: A client over `app`. `options` are how it signs in: the redirect the
+    // browser sheet returns to, the device name, a managed lock.
     #[must_use]
     pub fn new(app: Arc<App>, platform: Arc<dyn DevicePlatform>, options: SignInOptions) -> Self {
         Self {
@@ -179,14 +179,13 @@ impl Client {
         *locked(&self.inner.waker) = Some(waker);
     }
 
-    /// Every update queued since the last drain, oldest first.
     #[must_use]
     pub fn drain(&self) -> Vec<Update> {
         std::mem::take(&mut *locked(&self.inner.queue))
     }
 
-    /// Brings the app to the foreground and opens the session it already
-    /// holds, or a sign-in.
+    // Why: brings the app to the foreground and opens the session it already
+    // holds, or a sign-in.
     pub fn start(&self) {
         self.inner.app.foreground();
         let inner = Arc::clone(&self.inner);
@@ -200,8 +199,59 @@ impl Client {
         spawn(&self.inner, work);
     }
 
-    /// Queues `intent` behind those already sent and starts the worker when
-    /// none runs.
+    // Why: the launch sign-in sends its first step only once the sign-in
+    // exists, or the step races the start task and fails.
+    #[must_use]
+    pub fn sign_in_open(&self) -> bool {
+        self.inner.surfaces().sign_in.is_some()
+    }
+
+    // Why: a state made again around this client (the activity recreated)
+    // starts empty; every surface's current state is queued as its watch
+    // would have, sign-in before session so the later one wins.
+    pub fn replay(&self) {
+        let updates = {
+            let s = self.inner.surfaces();
+            let mut updates = Vec::new();
+            updates.extend(s.sign_in.as_ref().map(|v| Update::SignIn(v.state())));
+            updates.extend(s.session.as_ref().map(|v| Update::Session(v.state())));
+            updates.extend(s.home.as_ref().map(|v| Update::Home(v.state())));
+            updates.extend(s.approvals.as_ref().map(|v| Update::Approvals(v.state())));
+            updates.extend(s.run_list.as_ref().map(|v| Update::Runs(v.state())));
+            updates.extend(s.run.as_ref().map(|v| Update::Run(v.state())));
+            updates.extend(s.schedules.as_ref().map(|v| Update::Schedules(v.state())));
+            updates.extend(s.history.as_ref().map(|v| Update::History(v.state())));
+            updates.extend(s.agents.as_ref().map(|v| Update::Agents(v.state())));
+            updates.extend(
+                s.conversation
+                    .as_ref()
+                    .map(|v| Update::Conversation(v.state())),
+            );
+            updates.extend(s.inbox.as_ref().map(|v| Update::Inbox(v.state())));
+            updates.extend(
+                s.document_list
+                    .as_ref()
+                    .map(|v| Update::Documents(v.state())),
+            );
+            updates.extend(
+                s.document
+                    .as_ref()
+                    .map(|v| Update::Document(Box::new(v.state()))),
+            );
+            updates.extend(
+                s.preferences
+                    .as_ref()
+                    .map(|v| Update::Preferences(v.state())),
+            );
+            updates
+        };
+        updates
+            .into_iter()
+            .for_each(|update| self.inner.push(update));
+    }
+
+    // Why: queues `intent` behind those already sent and starts the worker when
+    // none runs.
     pub fn act(&self, intent: crate::state::Intent) {
         let start = {
             let mut intents = locked(&self.inner.intents);
@@ -225,6 +275,8 @@ where
     let weak = Arc::downgrade(inner);
     match systemprompt_mobile::runtime::runtime() {
         Ok(runtime) => {
+            // Why: discard-ok: the task reports its own failure through
+            // `Inner::push`; dropping the handle only detaches it.
             drop(runtime.spawn(async move {
                 if let Err(error) = work.await
                     && let Some(inner) = weak.upgrade()

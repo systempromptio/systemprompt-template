@@ -23,6 +23,7 @@ pub struct MinSize {
 // is for controls, not words. Rendered markdown is keyed `…-md`.
 const PROSE: &[&str] = &["paragraph", "text", "article", "blockquote"];
 const MARKDOWN_SUFFIX: &str = "-md";
+const TEXT_FIELDS: &[&str] = &["textbox", "searchbox"];
 
 fn inline_link(got: &Capture, stop: &[String]) -> bool {
     let Some(last) = stop.last() else {
@@ -34,6 +35,24 @@ fn inline_link(got: &Capture, stop: &[String]) -> bool {
         d.role == "link"
             && d.key.as_deref() == Some(last.as_str())
             && (in_markdown || ancestors(all, i).any(|(_, a)| PROSE.contains(&a.role.as_str())))
+    })
+}
+
+fn text_field(got: &Capture, stop: &[String]) -> bool {
+    let Some(last) = stop.last() else {
+        return false;
+    };
+    got.drawn
+        .iter()
+        .any(|d| d.key.as_deref() == Some(last.as_str()) && TEXT_FIELDS.contains(&d.role.as_str()))
+}
+
+// Why: the native bar's Compact minimum (`native::metrics`) over every
+// stop, but a link in prose and a text field, whose height follows what is
+// typed (rune-kit's TextArea input, request R6).
+pub(crate) fn touch_minimum(got: &Capture, min: f32) -> Result<(), String> {
+    touch_targets(got, None, min, |stop| {
+        inline_link(got, stop) || text_field(got, stop)
     })
 }
 

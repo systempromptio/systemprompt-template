@@ -1,6 +1,7 @@
 //! The shell's chrome: one compact header row on the canvas (the drawer
 //! toggle at a root, back on a pushed page, both icon-only with no box
-//! around them; the title in one truncated line; a trailing connection dot;
+//! around them; the title in one truncated line; a screen's own action as a
+//! trailing icon (the inbox's mark all as read); a trailing connection dot;
 //! a hairline under it only while content is scrolled beneath) and the one
 //! connection strip, in the warning tone while it retries and the danger
 //! tone while offline.
@@ -10,20 +11,21 @@ use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::layout::hairline;
 use systemprompt_ui_components::notice::CONNECTION_STRIP_KEY;
 use systemprompt_ui_components::theme::rune::{Color, El, col, el, row, text};
-use systemprompt_ui_components::theme::rune_kit::shell as kit_shell;
+use systemprompt_ui_components::theme::rune_kit::{glyphs as kit_glyphs, shell as kit_shell};
 use systemprompt_ui_components::typography::{TextRole, role};
 
 use super::Ctx;
 use crate::clock::relative;
 use crate::model::Connection;
 use crate::route::Screen;
-use crate::state::PhoneState;
+use crate::state::{Intent, PhoneState};
 
 pub const TOGGLE_KEY: &str = "toggle-drawer";
 pub const BACK_KEY: &str = "back";
 pub const PAGE_TITLE_KEY: &str = "page-title";
 pub const CONNECTION_DOT_KEY: &str = "connection-dot";
 pub const HEADER_RULE_KEY: &str = "header-rule";
+pub const MARK_ALL_READ_KEY: &str = "mark-all-read";
 
 fn title(screen: &Screen, s: &PhoneState) -> String {
     match screen {
@@ -78,6 +80,17 @@ fn leading(c: &Ctx<'_>, s: &PhoneState, screen: &Screen) -> Option<El> {
     Some(super::touch(button, c))
 }
 
+fn action(c: &Ctx<'_>, s: &PhoneState, screen: &Screen) -> Option<El> {
+    if *screen != Screen::Inbox || s.inbox.unread == 0 {
+        return None;
+    }
+    let button = IconButtonProps::new(MARK_ALL_READ_KEY, &kit_glyphs::CHECK, "Mark all as read")
+        .kind(IconButtonKind::Ghost)
+        .size(super::control(c.size))
+        .view(c.t, |s: &mut PhoneState| s.send(Intent::MarkAllRead));
+    Some(super::touch(button, c))
+}
+
 fn dot(c: &Ctx<'_>, connection: &Connection) -> El {
     let k = &c.t.kit.c;
     let fill = match connection {
@@ -102,9 +115,9 @@ fn dot(c: &Ctx<'_>, connection: &Connection) -> El {
         )
 }
 
-/// The ground a screen is drawn on, which the header continues: grouped
-/// screens sit on the grouped canvas, the conversation and Home on the plain
-/// one.
+// Why: The ground a screen is drawn on, which the header continues: grouped
+// screens sit on the grouped canvas, the conversation and Home on the plain
+// one.
 pub(super) fn ground(c: &Ctx<'_>, screen: &Screen) -> Color {
     let p = &c.t.phone;
     match screen {
@@ -135,20 +148,22 @@ pub(super) fn header(c: &Ctx<'_>, s: &PhoneState, screen: &Screen) -> El {
     } else {
         words.clone()
     };
-    bar = bar
-        .child(
-            text(shown)
-                .key(PAGE_TITLE_KEY)
-                .font(c.t.headings.title)
-                .color(p.text_strong)
-                .role("heading")
-                .level(1)
-                .label(words)
-                .truncate()
-                .grow(1.0)
-                .shrink(),
-        )
-        .child(dot(c, connection(s, screen)));
+    bar = bar.child(
+        text(shown)
+            .key(PAGE_TITLE_KEY)
+            .font(c.t.headings.title)
+            .color(p.text_strong)
+            .role("heading")
+            .level(1)
+            .label(words)
+            .truncate()
+            .grow(1.0)
+            .shrink(),
+    );
+    if let Some(button) = action(c, s, screen) {
+        bar = bar.child(button);
+    }
+    bar = bar.child(dot(c, connection(s, screen)));
     col()
         .key("header")
         .w_full()

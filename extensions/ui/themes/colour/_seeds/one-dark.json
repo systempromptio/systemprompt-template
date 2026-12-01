@@ -1,0 +1,57 @@
+{
+  "id": "one-dark",
+  "name": "One Dark",
+  "source": "opencode packages/ui/src/theme/themes/one-dark.json",
+  "light": {
+    "neutral": "#fafafa",
+    "ink": "#383a42",
+    "primary": "#4078f2",
+    "accent": "#0184bc",
+    "success": "#50a14f",
+    "warning": "#c18401",
+    "error": "#e45649",
+    "info": "#986801",
+    "diff_add": "#489447",
+    "diff_delete": "#d65145",
+    "text_weak": "#a0a1a7",
+    "syntax": {
+      "comment": "#a0a1a7",
+      "constant": "#986801",
+      "keyword": "#a626a4",
+      "object": "#e45649",
+      "operator": "#0184bc",
+      "primitive": "#4078f2",
+      "property": "#0184bc",
+      "punctuation": "#383a42",
+      "string": "#50a14f",
+      "type": "#c18401",
+      "variable": "#e45649"
+    }
+  },
+  "dark": {
+    "neutral": "#282c34",
+    "ink": "#abb2bf",
+    "primary": "#61afef",
+    "accent": "#56b6c2",
+    "success": "#98c379",
+    "warning": "#e5c07b",
+    "error": "#e06c75",
+    "info": "#d19a66",
+    "diff_add": "#aad482",
+    "diff_delete": "#e8828b",
+    "text_weak": "#5c6370",
+    "syntax": {
+      "comment": "#5c6370",
+      "constant": "#d19a66",
+      "keyword": "#c678dd",
+      "object": "#e06c75",
+      "operator": "#56b6c2",
+      "primitive": "#61afef",
+      "property": "#56b6c2",
+      "punctuation": "#abb2bf",
+      "string": "#98c379",
+      "type": "#e5c07b",
+      "variable": "#e06c75"
+    }
+  }
+}

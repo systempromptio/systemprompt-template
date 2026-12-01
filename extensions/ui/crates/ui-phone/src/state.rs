@@ -126,18 +126,18 @@ pub struct PhoneState {
     pub document: DocumentModel,
     pub comment: TextEdit,
     pub preferences: PreferencesModel,
-    /// Intents not yet handed to the client.
+    // Why: intents not yet handed to the client.
     pub outbox: Vec<Intent>,
-    /// Every intent sent, kept when no client is attached, for tests.
+    // Why: every intent sent, kept when no client is attached, for tests.
     pub sent: Vec<Intent>,
     pub announcements: Vec<String>,
-    /// The last call that failed outside any screen's own state, shown once.
+    // Why: the last call that failed outside any screen's own state, shown once.
     pub notice: Option<String>,
-    /// The keyboard's last animation as the host reported it: its duration
-    /// in seconds and its UIKit curve. None until the host reports one.
+    // Why: the keyboard's last animation as the host reported it: its duration
+    // in seconds and its UIKit curve. None until the host reports one.
     pub keyboard_motion: Option<(f32, u32)>,
-    /// 1 while the page's content is scrolled under the header, else 0; the
-    /// scroll view sets it as it moves (`view::scrolled_under`).
+    // Why: 1 while the page's content is scrolled under the header, else 0; the
+    // scroll view sets it as it moves (`view::scrolled_under`).
     pub scrolled: Live<f32>,
     platform: Arc<dyn DevicePlatform>,
     client: Option<Client>,
@@ -154,8 +154,8 @@ impl std::fmt::Debug for PhoneState {
 }
 
 impl PhoneState {
-    /// A phone with no client: it draws what it is given and records the
-    /// intents a press sends in [`Self::sent`].
+    // Why: A phone with no client: it draws what it is given and records the
+    // intents a press sends in `Self::sent`.
     #[must_use]
     pub fn offline(viewport: (f32, f32), platform: Arc<dyn DevicePlatform>) -> Self {
         Self {
@@ -206,7 +206,7 @@ impl PhoneState {
         }
     }
 
-    /// A phone driven by `client`, which it starts.
+    // Why: A phone driven by `client`, which it starts.
     #[must_use]
     pub fn new(viewport: (f32, f32), client: Client) -> Self {
         let mut state = Self::offline(viewport, client.platform());
@@ -215,14 +215,25 @@ impl PhoneState {
         state
     }
 
-    /// The state an [`crate::entry::spec`] starts with before a host hands it
-    /// a real one: offline, phone sized, with a device in memory.
+    // Why: a phone made again around a `client` already started (the activity
+    // recreated in the same process): starting it twice would open a second
+    // sign-in, so its surfaces' current states are replayed instead.
+    #[must_use]
+    pub fn resume(viewport: (f32, f32), client: Client) -> Self {
+        let mut state = Self::offline(viewport, client.platform());
+        client.replay();
+        state.client = Some(client);
+        state
+    }
+
+    // Why: the state an `crate::entry::spec` starts with before a host hands it
+    // a real one: offline, phone sized, with a device in memory.
     #[must_use]
     pub fn placeholder() -> Self {
         Self::offline(crate::entry::SIZE, Arc::new(MemoryPlatform::default()))
     }
 
-    /// Fixes the clock the views read (tests, pictures).
+    // Why: fixes the clock the views read (tests, pictures).
     #[must_use]
     pub const fn at(mut self, now: DateTime<Utc>) -> Self {
         self.now = now;
@@ -234,9 +245,9 @@ impl PhoneState {
         self.viewport = viewport;
     }
 
-    /// The keyboard's next animation as the host reports it before the
-    /// inset moves: `duration` in seconds and UIKit's `curve` raw value.
-    /// Docked bottoms then follow the keyboard on it.
+    // Why: the keyboard's next animation as the host reports it before the
+    // inset moves: `duration` in seconds and UIKit's `curve` raw value.
+    // Docked bottoms then follow the keyboard on it.
     pub fn set_keyboard_motion(&mut self, duration: f32, curve: u32) {
         let duration = if duration.is_finite() {
             duration.max(0.0)
@@ -262,24 +273,20 @@ impl PhoneState {
         }
     }
 
-    /// Queues an intent for the client.
     pub fn send(&mut self, intent: Intent) {
         self.outbox.push(intent);
     }
 
-    /// The browser sheet returned to the app's redirect address.
     pub fn browser_returned(&mut self, redirect: String) {
         self.send(Intent::BrowserReturned(redirect));
     }
 
-    /// The camera read a pairing code.
     pub fn pairing_scanned(&mut self, code: String) {
         self.pairing = TextEdit::new(code.clone());
         self.camera = crate::model::Camera::Off;
         self.send(Intent::PairingCode(code));
     }
 
-    /// The device handed over its push token.
     pub fn push_token(&mut self, token: String) {
         self.send(Intent::PushToken(token));
     }

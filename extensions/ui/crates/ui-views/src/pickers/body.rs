@@ -222,9 +222,9 @@ pub fn list<S: 'static>(
         // the fade at the edge it scrolls past and the overlay bar say more
         // rows lie beyond it.
         .scroll_edge_fade(s.lg)
+        .child(rows)
         .scroll_bar_styled(ScrollBarStyle::native(
             t.colors.scrollbar_thumb,
             t.colors.scrollbar_thumb_hover,
         ))
-        .child(rows)
 }

@@ -189,6 +189,7 @@ fn a_chat_that_is_also_a_run_is_listed_once() {
         tone: Tone::Good,
         run: false,
         updated_at: now(),
+        agent: "builder".to_owned(),
     }];
     let rt = run(state, COMPACT, false);
     let rows = rt

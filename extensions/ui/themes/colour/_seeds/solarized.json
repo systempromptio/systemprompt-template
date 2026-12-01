@@ -1,0 +1,45 @@
+{
+  "id": "solarized",
+  "name": "Solarized",
+  "source": "opencode packages/ui/src/theme/themes/solarized.json",
+  "light": {
+    "neutral": "#fdf6e3",
+    "ink": "#586e75",
+    "primary": "#268bd2",
+    "accent": "#d33682",
+    "success": "#859900",
+    "warning": "#b58900",
+    "error": "#dc322f",
+    "info": "#2aa198",
+    "diff_add": "#c6dc7a",
+    "diff_delete": "#f2a1a1",
+    "syntax": {
+      "comment": "#657b83",
+      "constant": "#d33682",
+      "keyword": "#728600",
+      "primitive": "#268bd2",
+      "property": "#268bd2",
+      "string": "#1f8f88"
+    }
+  },
+  "dark": {
+    "neutral": "#002b36",
+    "ink": "#93a1a1",
+    "primary": "#6c71c4",
+    "accent": "#d33682",
+    "success": "#859900",
+    "warning": "#b58900",
+    "error": "#dc322f",
+    "info": "#2aa198",
+    "diff_add": "#4c7654",
+    "diff_delete": "#c34b4b",
+    "syntax": {
+      "comment": "#586e75",
+      "constant": "#d33682",
+      "keyword": "#859900",
+      "primitive": "#268bd2",
+      "property": "#268bd2",
+      "string": "#2aa198"
+    }
+  }
+}

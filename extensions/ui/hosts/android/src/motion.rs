@@ -6,15 +6,15 @@
 //! device says. The activity (`io.systemprompt.mobile.MainActivity`) reads
 //! `ValueAnimator.areAnimatorsEnabled()` (off when the animator duration scale
 //! is 0, which "Remove animations" sets) and puts it in the process environment
-//! before the library loads, then sends it on every resume through
-//! `nativeReducedMotion`, which stores it in the shell's state so the view
-//! runs again and a live change is followed.
+//! before the library loads, which the host's setup reads, then sends it on
+//! every resume through `nativeReducedMotion`, which lands in
+//! `PhoneState::set_reduced_motion` so the view runs again and a live change
+//! is followed.
 
-use std::sync::atomic::{AtomicU8, Ordering};
+use std::sync::{Mutex, PoisonError};
 
-use systemprompt_ui_components::theme::rune::{AppHandle, Cx};
-
-use systemprompt_ui_views::phone::PhoneShell;
+use systemprompt_ui_components::theme::rune::AppHandle;
+use systemprompt_ui_phone::PhoneState;
 
 pub const ENV: &str = "SYSTEMPROMPT_UI_REDUCED_MOTION";
 
@@ -30,47 +30,31 @@ pub fn reported() -> Option<bool> {
     parse(std::env::var(ENV).ok().as_deref())
 }
 
-// Why: `live` is what the activity last sent on resume through
-// `nativeReducedMotion`; before the first resume the environment holds it.
-pub fn follow_host<S: 'static>(cx: &mut Cx<S>, live: Option<bool>) {
-    static LAST: AtomicU8 = AtomicU8::new(u8::MAX);
-    let rune_said = cx.is_reduced_motion();
-    let host = live.or_else(reported);
-    if host == Some(true) {
-        cx.reduced_motion(true);
-    }
-    let now = u8::from(rune_said) | (u8::from(host == Some(true)) << 1);
-    if LAST.swap(now, Ordering::Relaxed) != now {
-        eprintln!(
-            "systemprompt-ui: reduced motion: rune {rune_said}, device {host:?}, applied {}",
-            cx.is_reduced_motion()
-        );
-    }
-}
-
-/// The last setting the activity sent, kept per process so the JNI entry can
-/// reach the running app.
+/// The running app's handle, kept per process so the JNI entry, which the
+/// activity calls on its own main thread, can reach the state; a view made
+/// again replaces it.
+#[derive(Debug, Clone, Copy)]
 pub struct Live;
 
-thread_local! {
-    static HANDLE: std::cell::RefCell<Option<AppHandle<PhoneShell>>> = const { std::cell::RefCell::new(None) };
-}
+static HANDLE: Mutex<Option<AppHandle<PhoneState>>> = Mutex::new(None);
 
 impl Live {
-    pub fn install(handle: AppHandle<PhoneShell>) {
-        HANDLE.with(|slot| *slot.borrow_mut() = Some(handle));
+    pub fn install(handle: AppHandle<PhoneState>) {
+        *HANDLE.lock().unwrap_or_else(PoisonError::into_inner) = Some(handle);
     }
 
     pub fn send(reduced: bool) -> bool {
-        HANDLE.with(|slot| {
-            slot.borrow().as_ref().is_some_and(|handle| {
-                handle.update_if(move |s: &mut PhoneShell, _| {
-                    let changed = s.reduced_motion != Some(reduced);
-                    s.reduced_motion = Some(reduced);
-                    changed
-                });
-                true
-            })
+        let handle = HANDLE
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone();
+        handle.is_some_and(|handle| {
+            handle.update_if(move |s: &mut PhoneState, _| {
+                let changed = s.reduced_motion != reduced;
+                s.set_reduced_motion(reduced);
+                changed
+            });
+            true
         })
     }
 }
