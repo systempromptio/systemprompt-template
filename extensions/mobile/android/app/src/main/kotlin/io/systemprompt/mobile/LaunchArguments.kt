@@ -5,12 +5,12 @@ import uniffi.systemprompt_mobile.App
 import uniffi.systemprompt_mobile.KeyTrust
 import uniffi.systemprompt_mobile.ManagedConfig
 import uniffi.systemprompt_mobile.MobileException
-import uniffi.systemprompt_mobile.SignInInterface
-import uniffi.systemprompt_mobile.SignInPath
 
 /**
  * What a test or the screenshot tour starts the app with, so it signs in without typing: the instance, a
- * pairing code, a managed lock, a reported version, and whether the first manifest key is trusted unasked.
+ * pairing code, a managed lock, a reported version, and whether the first manifest key is trusted unasked. A
+ * signed-out start is the app without its data (`pm clear`): the sealed credential the shell restores from
+ * goes only with it.
  * Only the debug build reads them (src/debug's [readLaunchArguments]); the release build's reader returns
  * null whatever the intent holds.
  */
@@ -49,17 +49,6 @@ data class LaunchArguments(
             return arguments.takeIf { it != LaunchArguments() }
         }
     }
-}
-
-/**
- * Drives the sign-in the way a person would, with the launch arguments in place of typing: the address, then
- * the pairing-code path, then the code. Each step is the library's action; nothing is decided here.
- */
-suspend fun signInWith(signIn: SignInInterface, arguments: LaunchArguments) {
-    val instance = arguments.instance ?: return
-    signIn.enterAddress(instance)
-    if (arguments.pairing || arguments.pairingCode != null) signIn.choosePath(SignInPath.PAIRING_CODE)
-    arguments.pairingCode?.let { signIn.pairingCode(it) }
 }
 
 /**

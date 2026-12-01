@@ -1,14 +1,16 @@
 //! The splash's warm wash: two wide, faint lights in the brand's accent
 //! from the brand panel's top leading corner, as the bridge's sign-in
-//! draws them. It drifts on the kit's one ambient loop, and holds still
-//! under reduced motion.
+//! draws them. Where the signature moments run it is the aurora on the
+//! kit's one ambient loop; under reduced motion, reduced transparency and
+//! on the CPU renderer it is a still wash and nothing loops.
 
+use systemprompt_ui_components::effects::{Extras, aurora_with};
 use systemprompt_ui_components::feedback::Tone;
-use systemprompt_ui_components::motion::{ambient, still};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, el};
 
 pub const AMBIENT_WASH_KEY: &str = "ambient-wash";
+pub const STILL_WASH_KEY: &str = "still-wash";
 
 // Why: the two lights: a broad one from the corner and a tighter, brighter
 // one inside it. Centres are fractions of the panel, radii in tall rows,
@@ -33,18 +35,25 @@ fn light(t: &Tokens, key: &str, centre: [f32; 2], radius: [f32; 2], strength: f3
         )
 }
 
-// Why: exactly one element loops, the one keyed `ambient-wash`; the inner
-// light rides on it and lands at once itself. Hidden from readers.
 pub(super) fn wash(t: &Tokens, reduced: bool) -> El {
-    // Why: the aurora (S2) where the signature moments run.
-    if !reduced
-        && let Some(aurora) = systemprompt_ui_components::effects::aurora(t, AMBIENT_WASH_KEY)
-    {
+    wash_with(t, reduced, false)
+}
+
+// Why: the aurora (S2), keyed `ambient-wash`, where the signature moments
+// run and no scrim is up; otherwise the two lights, still and hidden from
+// readers.
+pub(super) fn wash_with(t: &Tokens, reduced: bool, scrim: bool) -> El {
+    if !reduced && let Some(aurora) = aurora_with(t, AMBIENT_WASH_KEY, &Extras { scrim }) {
         return aurora;
     }
-    let near = light(t, "ambient-wash-near", NEAR_CENTRE, NEAR_RADIUS, NEAR_STRENGTH);
-    let far = light(t, AMBIENT_WASH_KEY, FAR_CENTRE, FAR_RADIUS, FAR_STRENGTH)
+    let near = light(
+        t,
+        "still-wash-near",
+        NEAR_CENTRE,
+        NEAR_RADIUS,
+        NEAR_STRENGTH,
+    );
+    light(t, STILL_WASH_KEY, FAR_CENTRE, FAR_RADIUS, FAR_STRENGTH)
         .a11y_hidden()
-        .child(still(near));
-    ambient(far, reduced)
+        .child(near)
 }

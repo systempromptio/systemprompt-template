@@ -11,8 +11,7 @@ use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::layout::hairline;
 use systemprompt_ui_components::notice::CONNECTION_STRIP_KEY;
 use systemprompt_ui_components::theme::rune::{Color, El, col, el, row, text};
-use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
-use systemprompt_ui_components::theme::rune_kit::shell as kit_shell;
+use systemprompt_ui_components::theme::rune_kit::{glyphs as kit_glyphs, shell as kit_shell};
 use systemprompt_ui_components::typography::{TextRole, role};
 
 use super::Ctx;
@@ -149,19 +148,18 @@ pub(super) fn header(c: &Ctx<'_>, s: &PhoneState, screen: &Screen) -> El {
     } else {
         words.clone()
     };
-    bar = bar
-        .child(
-            text(shown)
-                .key(PAGE_TITLE_KEY)
-                .font(c.t.headings.title)
-                .color(p.text_strong)
-                .role("heading")
-                .level(1)
-                .label(words)
-                .truncate()
-                .grow(1.0)
-                .shrink(),
-        );
+    bar = bar.child(
+        text(shown)
+            .key(PAGE_TITLE_KEY)
+            .font(c.t.headings.title)
+            .color(p.text_strong)
+            .role("heading")
+            .level(1)
+            .label(words)
+            .truncate()
+            .grow(1.0)
+            .shrink(),
+    );
     if let Some(button) = action(c, s, screen) {
         bar = bar.child(button);
     }

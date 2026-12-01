@@ -1,12 +1,13 @@
 //! [`AndroidDevice`]: the phone shell's device services on Android.
 //!
-//! The camera scan, dictation, the push token and permission and the
-//! notification settings are the activity's (`HostServices` in Kotlin,
-//! installed through the binding library's `install_phone_services`). An
-//! address to open and a haptic are asked for on whichever thread the shell or
-//! its client is on, so they wait here and the next frame's poll hands them to
-//! Rune's `Tx`, which opens the address in the system's browser and plays the
-//! haptic through `View.performHapticFeedback`.
+//! The camera scan, dictation, the push token and permission, the
+//! notification settings and the Custom Tab an address opens in are the
+//! activity's (`HostServices` in Kotlin, installed through the binding
+//! library's `install_phone_services`). An address to open before those
+//! services exist, and a haptic, are asked for on whichever thread the shell
+//! or its client is on, so they wait here and the next frame's poll hands
+//! them to Rune's `Tx`, which opens the address in the system's browser and
+//! plays the haptic through `View.performHapticFeedback`.
 //!
 //! What the shell keeps (the last instance address and the preferences) is
 //! sealed under a Keystore key of its own and kept in core's sealed-file store
@@ -144,7 +145,13 @@ impl DevicePlatform for AndroidDevice {
         }
     }
 
+    // Why: the activity opens the browser sign-in in a Custom Tab; Rune's
+    // plain view intent is only the fallback before services are installed.
     fn open_url(&self, url: &str) {
+        if let Some(s) = bridge::services() {
+            s.open_url(url.to_owned());
+            return;
+        }
         locked(&URLS).push(url.to_owned());
         crate::live::wake();
     }

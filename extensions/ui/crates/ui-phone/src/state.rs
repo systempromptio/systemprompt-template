@@ -215,6 +215,17 @@ impl PhoneState {
         state
     }
 
+    // Why: a phone made again around a `client` already started (the activity
+    // recreated in the same process): starting it twice would open a second
+    // sign-in, so its surfaces' current states are replayed instead.
+    #[must_use]
+    pub fn resume(viewport: (f32, f32), client: Client) -> Self {
+        let mut state = Self::offline(viewport, client.platform());
+        client.replay();
+        state.client = Some(client);
+        state
+    }
+
     // Why: the state an `crate::entry::spec` starts with before a host hands it
     // a real one: offline, phone sized, with a device in memory.
     #[must_use]

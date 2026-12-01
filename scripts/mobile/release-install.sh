@@ -1,16 +1,20 @@
 #!/usr/bin/env bash
-# Install the release APK on a wiped emulator the way a person would: from the
-# instance's download route, checksum verified, then launch it and sign in by
-# pairing code, and assert the signed-in state from the device's own
-# accessibility tree.
+# Install the release APK on a wiped app state the way a person would: from
+# the instance's download route, checksum verified, then launch it, sign in by
+# pairing code through the phone shell's screens, and assert the signed-in
+# shell from the device's own accessibility tree.
 #   release-install.sh [APK]
 # APK is the signed release build (default: what shared/build-android.sh
-# release left under android/app/build/outputs/apk/release/). The device is
-# the one adb sees (scripts/mobile/android-emulator.sh starts and wipes it); it
-# must not have the app installed, and it must allow adb root (the emulator's
-# system images do), because the instance's test certificate authority is put
-# in the system trust store for this boot: the release build trusts nothing
-# else and reaches no plain-HTTP origin.
+# release left under android/app/build/outputs/apk/release/). This script
+# builds nothing. The device is the one adb sees (ANDROID_SERIAL picks one;
+# the container emulator of scripts/mobile/android-emulator.sh is
+# 127.0.0.1:5655). An app already installed under the app id is uninstalled
+# first, which wipes its data and its Keystore keys without root.
+# One step needs adb root: the release build trusts only the system's
+# certificate authorities and reaches no plain-HTTP origin, so the run's
+# throwaway authority is mounted into the system trust store for this boot.
+# The emulator's google_apis images allow it; a device or image that refuses
+# adb root fails there, naming it.
 # 1. Serves the APK from core's scripted instance (scripts/mobile/scripted-instance.sh)
 #    with shared/phone-script.json, behind a TLS front (socat) on
 #    MOBILE_RELEASE_TLS_PORT (8767) with a certificate for 10.0.2.2, 127.0.0.1
@@ -18,16 +22,21 @@
 # 2. Reads the discovery document and the release feed over TLS, downloads the
 #    APK from the download route the document names, and fails unless its
 #    SHA-256 and size match the feed and its app id is the app's.
-# 3. Trusts the authority on the device, installs the downloaded APK, launches it.
-# 4. Signs in through the screens by their accessible labels: the address
-#    https://<device host>:<port>, then the pairing code MOBILE_RELEASE_PAIRING_CODE
-#    (PAIR-PROOF, one of the script's), trusting the instance's key if asked.
-# 5. Passes when the tree shows the "Signed in" step; the last tree and a
+# 3. Trusts the authority on the device (root), installs the downloaded APK.
+# 4. Drives the screens with the device tour's driver (tour/drive.py: system
+#    animations off for the run, a settle after every action, nodes found by
+#    the labels extensions/ui/crates/ui-phone draws): the address
+#    https://<device host>:<port>, "Use a pairing code", the pairing code
+#    MOBILE_RELEASE_PAIRING_CODE (PAIR-PROOF, one of the script's), "Sign in",
+#    and "Trust" when the instance's key is offered.
+# 5. Passes when the drawer control the shell's registry names
+#    (ui-phone/src/destinations.tsv) is on the screen; the last tree and a
 #    screenshot are kept under target/mobile-release-install/.
 # MOBILE_RELEASE_DEVICE_HOST is the host the device reaches this machine at:
-# 10.0.2.2 (an emulator here), or 127.0.0.1 over adb reverse (an emulator in a
-# container, or a device on a cable). Works with macOS and Linux tools; needs
-# adb, curl, openssl, socat, python3, and a running emulator.
+# 10.0.2.2 (an emulator here), or 127.0.0.1 over adb reverse (the container
+# emulator, whose serial starts 127.0.0.1:, which is the default for it, or a
+# device on a cable). Works with macOS and Linux tools; needs adb, curl,
+# openssl, socat, python3, and a running device.
 set -euo pipefail
 source "$(dirname "$0")/../../extensions/mobile/shared/env.sh"
 repo="$(cd "$MOBILE_ROOT/../.." && pwd)"
@@ -36,7 +45,11 @@ work="$repo/target/mobile-release-install"
 port="$MOBILE_INSTANCE_PORT"
 tls_port="${MOBILE_RELEASE_TLS_PORT:-8767}"
 bind="${MOBILE_INSTANCE_BIND:-127.0.0.1}"
-device_host="${MOBILE_RELEASE_DEVICE_HOST:-10.0.2.2}"
+case "${ANDROID_SERIAL:-}" in
+    127.0.0.1:*) default_host=127.0.0.1 ;;
+    *) default_host=10.0.2.2 ;;
+esac
+device_host="${MOBILE_RELEASE_DEVICE_HOST:-$default_host}"
 code="${MOBILE_RELEASE_PAIRING_CODE:-PAIR-PROOF}"
 origin="https://$device_host:$tls_port"
 local_origin="https://127.0.0.1:$tls_port"
@@ -48,9 +61,9 @@ for tool in curl openssl socat python3; do
 done
 command -v "$adb" > /dev/null || mobile_fail "adb is not installed (ANDROID_HOME/platform-tools)"
 [ -f "$apk" ] || mobile_fail "no release APK at $apk (extensions/mobile/shared/build-android.sh release)"
-[ "$("$adb" get-state 2> /dev/null)" = device ] || mobile_fail "no device attached (scripts/mobile/android-emulator.sh start)"
+[ "$("$adb" get-state 2> /dev/null)" = device ] || mobile_fail "no device attached (scripts/mobile/android-emulator.sh start; ANDROID_SERIAL with more than one)"
 if "$adb" shell pm list packages "$MOBILE_APP_ID" | tr -d '\r' | grep -qx "package:$MOBILE_APP_ID"; then
-    mobile_fail "$MOBILE_APP_ID is already on the device; start from a wiped emulator"
+    "$adb" uninstall "$MOBILE_APP_ID" > /dev/null || mobile_fail "adb could not uninstall the $MOBILE_APP_ID already on the device"
 fi
 
 rm -rf "$work"
@@ -140,7 +153,7 @@ echo "mobile: downloaded $download_path from the instance ($got_size bytes, sha2
 # through zygote's).
 "$adb" root > /dev/null 2>&1 || true
 "$adb" wait-for-device
-[ "$("$adb" shell id -u | tr -d '\r')" = 0 ] || mobile_fail "adb root is refused on this device; use an emulator system image that allows it"
+[ "$("$adb" shell id -u | tr -d '\r')" = 0 ] || mobile_fail "adb root is refused on this device, and the release build trusts no authority but the system's; use an emulator system image that allows it"
 hash="$(openssl x509 -in "$work/ca.pem" -noout -subject_hash_old)"
 "$adb" push "$work/ca.pem" "/data/local/tmp/$hash.0" > /dev/null
 "$adb" shell "set -e
@@ -161,70 +174,47 @@ if [ "$device_host" = 127.0.0.1 ]; then
 fi
 
 "$adb" install "$work/downloaded.apk" > /dev/null || mobile_fail "adb could not install the downloaded APK"
-activity="$("$adb" shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER "$MOBILE_APP_ID" | tr -d '\r' | tail -n 1)"
-case "$activity" in
-    "$MOBILE_APP_ID"/*) ;;
-    *) mobile_fail "the installed app has no launcher activity ($activity)" ;;
-esac
-"$adb" shell am start -W -n "$activity" > /dev/null
 
-# node LABEL: the centre ("x y") of the node whose text, content description or
-# hint is LABEL in a fresh dump of the device's accessibility tree; fails when
-# there is none. The dump is kept as tree.xml.
-node() {
-    "$adb" exec-out uiautomator dump /dev/tty > "$work/dump.txt" 2> /dev/null || true
-    python3 -I - "$work/dump.txt" "$work/tree.xml" "$1" << 'EOF'
-import re, sys
-import xml.etree.ElementTree as ET
-raw = open(sys.argv[1], encoding="utf-8", errors="replace").read()
-end = raw.rfind("</hierarchy>")
-if end < 0:
+python3 -I - "$repo/scripts/mobile/tour" "$adb" "$MOBILE_APP_ID" "$origin" "$code" "$work" << 'EOF' \
+    || mobile_fail "the release APK did not sign in (last tree: $work/tree.xml)"
+import os, sys
+tour, adb, app_id, origin, code, work = sys.argv[1:7]
+sys.path.insert(0, tour)
+import drive, parity
+
+findings = []
+registry = parity.load_registry(parity.REPO, findings)
+if findings or not registry:
+    print("mobile: " + "; ".join(findings or ["no phone destination registry"]), file=sys.stderr)
     sys.exit(1)
-tree = raw[raw.find("<?xml"):end + len("</hierarchy>")]
-open(sys.argv[2], "w", encoding="utf-8").write(tree)
-for n in ET.fromstring(tree).iter("node"):
-    if sys.argv[3] in (n.get("text"), n.get("content-desc"), n.get("hint")):
-        x1, y1, x2, y2 = map(int, re.findall(r"-?\d+", n.get("bounds", "")))
-        print((x1 + x2) // 2, (y1 + y2) // 2)
-        sys.exit(0)
-sys.exit(1)
+shell = {"label": registry["drawer"]["label"], "match": "counted"}
+device = drive.Device(adb, app_id)
+status = 1
+try:
+    device.still()
+    device.launch({})
+    device.tap({"label": "Instance address"})
+    device.act("input", "text", origin)
+    device.tap({"label": "Continue"})
+    device.wait({"label": "Use a pairing code"})
+    device.tap({"label": "Use a pairing code"})
+    device.tap({"label": "Pairing code"})
+    device.act("input", "text", code)
+    device.tap({"label": "Sign in", "last": True})
+    try:
+        device.wait({"label": "Trust this instance"}, 20)
+        device.tap({"label": "Trust"})
+    except drive.Failed:
+        pass
+    device.wait(shell)
+    status = 0
+except drive.Failed as error:
+    print("mobile: %s" % error, file=sys.stderr)
+finally:
+    with open(os.path.join(work, "tree.xml"), "w", encoding="utf-8") as handle:
+        handle.write(device.window)
+    device.unstill()
+sys.exit(status)
 EOF
-}
-# appears LABEL SECONDS: node LABEL, retried once a second until it shows;
-# status 1 when it has not shown within SECONDS.
-appears() {
-    local deadline=$((SECONDS + $2)) at
-    while :; do
-        if at="$(node "$1")"; then
-            printf '%s\n' "$at"
-            return 0
-        fi
-        [ "$SECONDS" -lt "$deadline" ] || return 1
-        sleep 1
-    done
-}
-# wait_for LABEL [SECONDS]: appears, or the run fails naming the label.
-wait_for() {
-    appears "$1" "${2:-30}" || mobile_fail "no \"$1\" on screen within ${2:-30} s (last tree: $work/tree.xml)"
-}
-tap() {
-    local at
-    at="$(wait_for "$1" "${2:-30}")"
-    # shellcheck disable=SC2086
-    "$adb" shell input tap $at
-}
-type_into() {
-    tap "$1"
-    "$adb" shell input text "$2"
-}
-
-if node "Get started" > /dev/null; then tap "Get started"; fi
-type_into "Instance address" "$origin"
-tap "Continue"
-tap "Use a pairing code" 60
-type_into "Pairing code" "$code"
-tap "Sign in"
-if appears "Trust this instance" 15 > /dev/null; then tap "Trust this instance"; fi
-wait_for "Signed in" 60 > /dev/null
 "$adb" exec-out screencap -p > "$work/signed-in.png" || true
 echo "mobile: the release APK from $origin$download_path installed, launched and signed in by pairing code (tree $work/tree.xml)"

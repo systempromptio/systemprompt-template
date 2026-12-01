@@ -11,7 +11,8 @@
 //! (`extensions/ui/hosts/android`), whose shared library is the one the app
 //! loads: the shell and the Kotlin it reaches through this surface then hold
 //! one copy of the shared state. [`phone`] is that meeting point: the
-//! process's one app and sign-in, the platform services the activity
+//! process's one app, the options the shell's one sign-in is opened with, the
+//! platform services the activity
 //! implements (the camera's pairing-code scan, dictation, the push token)
 //! and the events it hands back (a notification's route among them).
 //!

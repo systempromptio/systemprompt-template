@@ -170,3 +170,55 @@ fn a_disabled_copy_does_nothing_and_is_not_a_tab_stop() {
         "the only stop wraps to itself"
     );
 }
+
+const LONG: &str = "let a_rather_long_name = some_function(with_many, arguments, that_run, well_past, the_width, of_the_block, at_this_size, and_more, and_more_again);";
+
+fn wraps(_: &(), cx: &mut Cx<()>) -> El {
+    let t = tokens(cx);
+    col()
+        .child(
+            CodeBlock::new("wrapped", LONG)
+                .wrap(true)
+                .view(t, |_: &mut ()| {}),
+        )
+        .child(
+            CodeBlock::new("unwrapped", LONG)
+                .wrap(false)
+                .view(t, |_: &mut ()| {}),
+        )
+}
+
+fn rect(rt: &Runtime<()>, key: &str) -> [f32; 4] {
+    rt.elements()
+        .into_iter()
+        .find(|e| e.key.as_deref() == Some(key))
+        .unwrap_or_else(|| panic!("nothing keyed {key}"))
+        .rect
+}
+
+#[test]
+fn a_wrapped_block_fits_its_width_and_an_unwrapped_one_scrolls_sideways() {
+    let rt = runtime(false, (), wraps);
+    let block = rect(&rt, "wrapped");
+    let lines = rect(&rt, "wrapped-source");
+    assert!(
+        lines[2] <= block[2] + 0.5,
+        "wrapped lines run past the block"
+    );
+    let block = rect(&rt, "unwrapped");
+    let line = rect(&rt, "unwrapped-source");
+    assert!(line[2] > block[2], "an unwrapped line wraps");
+    assert!(
+        line[3] < rect(&rt, "wrapped-source")[3],
+        "an unwrapped line takes rows"
+    );
+    let tree = rt.accessibility_json();
+    fn count(v: &Value) -> usize {
+        let own = usize::from(field(v, "role") == Some("scroll-view"));
+        own + v
+            .get("children")
+            .and_then(Value::as_array)
+            .map_or(0, |c| c.iter().map(count).sum())
+    }
+    assert_eq!(count(&tree), 1, "only the unwrapped block scrolls");
+}

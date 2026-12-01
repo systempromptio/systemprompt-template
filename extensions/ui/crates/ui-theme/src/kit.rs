@@ -25,6 +25,8 @@ use crate::reader::{PAGE, Reader};
 pub(crate) struct Families {
     pub(crate) ui: Family,
     pub(crate) brand: Family,
+    pub(crate) mono: Family,
+    pub(crate) scale: f32,
 }
 
 pub(crate) fn build(
@@ -51,6 +53,9 @@ pub(crate) fn build(
     if let Some(accent) = accent {
         crate::accent::follow(&mut kit, accent);
     }
+    crate::text::scale_type(&mut kit.ty, families.scale);
+    let mut headings = headings(r, families);
+    crate::text::scale_headings(&mut headings, families.scale);
     kit.metrics = metrics(r, &kit);
     let material = materials(&kit);
     let effects = effects(&kit);
@@ -62,7 +67,7 @@ pub(crate) fn build(
         syntax: syntax(r),
         colors: extra_colors(r),
         motion: motion(r),
-        headings: headings(r, families),
+        headings,
         layout: layout(r),
         density: density(r),
         icons: Icons {
@@ -219,7 +224,7 @@ fn type_scale(r: &Reader<'_>, families: Families) -> Type {
         text_small_medium: ui(TypeStep::Small, medium, LeadingStep::Normal),
         text_xsmall: ui(TypeStep::Caption, normal, LeadingStep::Normal),
         text_xsmall_medium: ui(TypeStep::Caption, medium, LeadingStep::Normal),
-        mono: style(r, TypeStep::Mono, normal, LeadingStep::Normal).family(Family::SystemMono),
+        mono: style(r, TypeStep::Mono, normal, LeadingStep::Normal).family(families.mono),
     }
 }
 

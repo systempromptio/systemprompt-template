@@ -2,12 +2,18 @@
 
 use systemprompt_screens::store::MessageErrorKind;
 
+mod counts;
+
+pub use counts::{thousands_of_tokens, tokens};
+
 pub const TRANSCRIPT: &str = "Conversation";
 pub const LOADING: &str = "Loading the conversation";
 pub const YOU: &str = "You";
 pub const ASSISTANT: &str = "Assistant";
 pub const COPY: &str = "Copy";
 pub const COPIED: &str = "Copied";
+pub const SHOW_MORE: &str = "Show more";
+pub const SHOW_LESS: &str = "Show less";
 pub const MESSAGE_ACTIONS: &str = "Message actions";
 pub const REASONING: &str = "Reasoning";
 pub const REASONING_LIVE: &str = "Reasoning now";
@@ -176,7 +182,6 @@ pub const fn action(kind: systemprompt_screens::optimistic::ActionKind) -> &'sta
     }
 }
 
-
 #[must_use]
 pub const fn message_error(kind: MessageErrorKind) -> (&'static str, &'static str) {
     match kind {
@@ -215,27 +220,6 @@ pub fn ago(ms: i64) -> String {
         1..=59 => format!("{minutes} min ago"),
         60..=1439 => format!("{} h ago", minutes / 60),
         _ => format!("{} d ago", minutes / 1440),
-    }
-}
-
-#[must_use]
-pub fn thousands_of_tokens(n: u64) -> String {
-    format!("{}k tokens", n / 1_000)
-}
-#[must_use]
-pub fn tokens(n: u64) -> String {
-    let digits = n.to_string();
-    let mut out = String::new();
-    for (i, c) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i).is_multiple_of(3) {
-            out.push(',');
-        }
-        out.push(c);
-    }
-    if n == 1 {
-        format!("{out} token")
-    } else {
-        format!("{out} tokens")
     }
 }
 

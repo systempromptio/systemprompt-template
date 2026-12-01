@@ -130,7 +130,11 @@ pub fn session_row(c: &Ctx<'_>, s: &PhoneState, prefix: &str, row: SessionRow, p
             row.mode,
             absolute(row.updated_at)
         ),
-        None => format!("{title}, {}, updated {}", row.mode, absolute(row.updated_at)),
+        None => format!(
+            "{title}, {}, updated {}",
+            row.mode,
+            absolute(row.updated_at)
+        ),
     };
     let mut item = GroupedRow::new(format!("{prefix}-{}", row.id), title)
         .leading(Avatar::new(row.id.clone(), title).build(c.t))

@@ -12,7 +12,8 @@ It holds three things:
 - the binding library `systemprompt-mobile-app` (`extensions/mobile/core`),
   linked in as a Rust library, so the UniFFI surface the Kotlin calls and the
   shell share one copy of the shared state: the one `App` Kotlin opens;
-- the seams between them (`lib.rs`, `live.rs`, `device.rs`, `motion.rs`).
+- the seams between them (`lib.rs`, `live.rs`, `launch.rs`, `device.rs`,
+  `motion.rs`).
 
 ## How the shell is mounted
 
@@ -26,11 +27,21 @@ It holds three things:
 
 The live state is a `systemprompt_ui_phone::Client` over the `App` the
 binding library holds (`systemprompt_mobile_app::phone::app()`), with the
-sign-in options the Kotlin side recorded. Until both are there, the poll asks
-again a moment later. The activity's events (a scanned pairing code, a refused
-camera, dictation, a push token, the notification permission, a
-notification's route) wait in the binding library until the live state sets
-its sink, then arrive in order.
+sign-in options the Kotlin side recorded (`set_sign_in_options`: the
+redirect, the device name, a managed lock). Until both are there, the poll
+asks again a moment later. The client owns the process's one sign-in machine
+(it restores the last instance from the sealed store itself); Kotlin opens
+none. The client is kept for the process: an activity made again gets a new
+state around the same client (`PhoneState::resume`), which replays the
+current snapshots, so no second sign-in or set of watches is opened. The
+activity's events (the browser sign-in's redirect, a launch sign-in, a
+scanned pairing code, a refused camera, dictation, a push token, the
+notification permission, a notification's route) wait in the binding library
+until the live state sets its sink, then arrive in order.
+
+The `PhoneServices` calls arrive on Rune's thread or the client's runtime
+threads, never Android's main thread; `HostServices` posts each to the main
+thread.
 
 ## The device
 
@@ -66,4 +77,11 @@ anything. The shell labels what it draws; its destinations are listed in
 Debug builds only (`src/debug`'s `readLaunchArguments`; the release reader
 ignores every one), passed as `--es` string extras: `debug.instance`,
 `debug.pairing_code`, `debug.locked_instance`, `debug.app_version`,
-`debug.path=pairing` and `debug.trust_first_key=true`.
+`debug.path=pairing` and `debug.trust_first_key=true`. They reach the
+shell's own sign-in, not a second one: the locked instance is the managed
+lock in the recorded sign-in options, the version is the `AppFacts` the app
+is opened with, and the instance, path and code are sent once per process
+through `launch_sign_in`, which `launch.rs` turns into the intents a
+person's presses send (the address, the pairing path, the code), each when
+the sign-in shows the step it answers. Trusting the first key stays in
+Kotlin, over the shared `App`'s session.

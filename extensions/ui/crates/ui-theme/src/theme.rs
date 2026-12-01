@@ -17,6 +17,7 @@ use crate::fonts::{Embedded, Faces};
 use crate::kit::{self, Families};
 use crate::reader::{Reader, declared};
 use crate::rune_doc::rune_theme;
+use crate::text::{self, TextPrefs};
 
 // Why: Rune's name for the mono slot that loads the platform's monospaced
 // font on first use (`Family::SystemMono`), for `AppSpec::families`.
@@ -217,16 +218,28 @@ impl UiTheme {
         Families {
             ui: Family::Named(&self.ui_family),
             brand: Family::Named(&self.brand_family),
+            mono: Family::SystemMono,
+            scale: 1.0,
         }
     }
 
+    // Why: the reader's text choice (`set_text`) builds beside the brand's
+    // cache; with none, the brand's own tokens.
     pub fn tokens(&'static self, dark: bool) -> &'static Tokens {
         let srgb = rune::theme::blends_srgb();
-        self.tokens[usize::from(dark)][usize::from(srgb)].get_or_init(|| {
-            rune::theme::with_blend(srgb, || {
-                let reader = Reader::new(&self.resolved, self.toolkit_theme(dark), dark);
-                kit::build(&reader, self.family_slots(), dark, self.accent())
-            })
+        let prefs = text::text();
+        if prefs != TextPrefs::default() {
+            let slots = text::families(&prefs, &self.ui_family, &self.brand_family);
+            return text::cached(self, (dark, srgb), &prefs, || self.build(dark, srgb, slots));
+        }
+        self.tokens[usize::from(dark)][usize::from(srgb)]
+            .get_or_init(|| self.build(dark, srgb, self.family_slots()))
+    }
+
+    fn build(&self, dark: bool, srgb: bool, families: Families) -> Tokens {
+        rune::theme::with_blend(srgb, || {
+            let reader = Reader::new(&self.resolved, self.toolkit_theme(dark), dark);
+            kit::build(&reader, families, dark, self.accent())
         })
     }
 

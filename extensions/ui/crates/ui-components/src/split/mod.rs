@@ -12,8 +12,9 @@ pub use crate::theme::rune_kit::PaneState;
 use std::rc::Rc;
 
 use crate::layout::hairline;
+use crate::pointer;
 use crate::theme::Tokens;
-use crate::theme::rune::{Cursor, Drag, El, Key, KeyEvent, Phase, col, el, row};
+use crate::theme::rune::{Drag, El, Key, KeyEvent, Phase, col, el, row};
 
 type Access<S> = Rc<dyn for<'a> Fn(&'a mut S) -> &'a mut PaneState>;
 type Pane = Box<dyn FnOnce(&Tokens) -> (El, El)>;
@@ -164,7 +165,7 @@ fn divider<S: 'static>(t: &Tokens, state: &PaneState, access: Access<S>, side: S
         .w(s.xs)
         .h_full()
         .center()
-        .cursor(Cursor::ResizeColumn)
+        .cursor(pointer::RESIZE_COLUMN)
         .focusable(true)
         .focus_fill(t.colors.selection)
         .focus_ring(hairline(t) * 2.0, -hairline(t), k.c.border_focus)

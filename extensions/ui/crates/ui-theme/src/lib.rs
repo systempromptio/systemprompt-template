@@ -29,6 +29,7 @@ mod phone;
 mod reader;
 mod rune_doc;
 mod strings;
+mod text;
 mod theme;
 
 pub use error::ThemeError;
@@ -48,4 +49,5 @@ pub use phone::{AVATAR_TINTS, PhoneColors};
 pub use rune;
 pub use rune_kit;
 pub use systemprompt_theme as source;
+pub use text::{TextPrefs, set_text, text};
 pub use theme::{Coverage, MONO_SLOT, UiTheme, current, install, install_with};
