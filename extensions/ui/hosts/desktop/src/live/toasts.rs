@@ -165,11 +165,11 @@ impl LiveApp {
         }
     }
 
-    // Why: a send that failed on the open session is the composer's to say;
-    // one on a session not on screen would otherwise go unseen.
+    // Why: a send that failed on the open session takes the composer's
+    // place; one on a session not on screen would otherwise go unseen.
     pub(super) fn send_failed(&mut self, id: &SessionId, cause: String) {
         if self.current() == Some(id) {
-            self.composer.failed(cause);
+            self.hold_send_failure(cause);
         } else {
             self.toast_failure(SEND_FAILED, cause, Some(ToastSubject::Session(id.clone())));
         }

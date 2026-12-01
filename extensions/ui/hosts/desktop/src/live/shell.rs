@@ -9,7 +9,7 @@ use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::{El, Key, KeyEvent, col, row};
 use systemprompt_harness::client::screen::governance::InstanceName;
 use systemprompt_ui_views::composer::{EmptyParts, Placement, composer_with, empty_session_with};
-use systemprompt_ui_views::docks::{dock, with_composer};
+use systemprompt_ui_views::docks::slot_view;
 use systemprompt_ui_views::frame::{
     AccountMenu, Destination, FrameParts, HeaderExtras, HeaderParts, ListExtras, SidebarParts,
     SizeClass, TabStrip, TitleBarStatus, session_header, session_header_with, sidebar_layered,
@@ -182,9 +182,9 @@ fn reading(app: &LiveApp, t: &'static Tokens, size: SizeClass, shell: &Shell<'_>
     chips.picking_model = app.picker.kind() == Some(PickerKind::Model);
     if app.open.is_some() {
         let docked = composer_with(t, &chips, C_HOST, size, Placement::Docked, &app.composer_extras());
-        let stacked = with_composer(dock(t, &app.dock, size, D_HOST, false), docked);
-        let stacked = super::edits::view::with_strip(app, t, size, stacked);
-        return (transcript(t, &app.transcript, T_HOST, size), Some(stacked));
+        // Why: whatever blocks the conversation takes the composer's place.
+        let slot = slot_view(t, &app.dock, size, D_HOST, docked);
+        return (transcript(t, &app.transcript, T_HOST, size), Some(slot));
     }
     let centred = composer_with(t, &chips, C_HOST, size, Placement::Centred, &app.composer_extras());
     // Why: the empty page names where a send would go: the project, and the

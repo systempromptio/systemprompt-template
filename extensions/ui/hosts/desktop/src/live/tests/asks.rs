@@ -96,6 +96,7 @@ fn with_question(multiple: bool) -> LiveApp {
         status: RunStatus::Busy,
     };
     app.on(Event::Loaded { id: session(4), result: Ok(loaded) });
+    app.take_effects();
     app
 }
 

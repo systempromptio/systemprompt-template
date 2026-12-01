@@ -62,8 +62,6 @@ impl LiveApp {
     pub(super) fn reset_talk(&mut self) {
         self.transcript = fresh_transcript();
         self.dock = DockState::default();
-        self.docked.clear();
-        self.answering.clear();
         let draft = std::mem::take(&mut self.composer.draft);
         self.composer = ComposerState {
             draft,

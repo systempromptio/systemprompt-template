@@ -95,6 +95,8 @@ pub enum Effect {
     // Why: focus goes to the composer's input, with no ring, when the window
     // opens and on an empty session (NF-29).
     FocusInput,
+    // Why: focus goes to the request that took the composer's place.
+    FocusDock,
     Load(SessionId),
     LoadModels,
     // Why: a send from the home page creates the session, then sends to it.

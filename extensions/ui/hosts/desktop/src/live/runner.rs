@@ -14,6 +14,7 @@ use systemprompt_engine::run::EngineError;
 use systemprompt_engine::store::SessionId;
 use systemprompt_ui_views::components::theme::rune::{AppHandle, Tx};
 use systemprompt_ui_views::composer::INPUT_KEY;
+use systemprompt_ui_views::docks::DOCK_FOCUS;
 use tokio::runtime::Handle;
 
 use super::destinations::{brain, drive, governance, notifications};
@@ -167,6 +168,9 @@ impl ServiceLink {
             }),
             Effect::FocusInput => self.handle.update(|_: &mut LiveApp, tx: &mut Tx| {
                 tx.focus_when_shown(INPUT_KEY, false);
+            }),
+            Effect::FocusDock => self.handle.update(|_: &mut LiveApp, tx: &mut Tx| {
+                tx.focus_when_shown(DOCK_FOCUS, false);
             }),
             Effect::LoadModels => self.spawn(async move { Event::Models(s.engine.models()) }),
             Effect::Start { directory, outgoing } => self.spawn(async move {

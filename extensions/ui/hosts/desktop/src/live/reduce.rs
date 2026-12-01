@@ -33,6 +33,7 @@ impl LiveApp {
                 }
                 self.sync_heard(&status);
                 self.sync = Some(status);
+                self.settle_offline_retry();
             },
             Event::Probed {
                 address,
@@ -106,6 +107,7 @@ impl LiveApp {
             },
         }
         self.follow_busy();
+        self.sync_dock();
     }
 
     // Why: the gate follows the accounts: it opens on a launch already signed

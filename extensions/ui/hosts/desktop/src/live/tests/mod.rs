@@ -13,7 +13,8 @@
 //! the sidebar foot's account menu; `toasts` the window's toasts;
 //! `key_trust` the manifest signing key's review; `edits` a session's
 //! changed files, revert and rename; `motion` the reduced-motion override;
-//! `publishing` a local session's record on the instance.
+//! `publishing` a local session's record on the instance; `slot` the
+//! composer's place given to a held request or a failed send.
 
 mod account;
 mod account_menu;
@@ -42,6 +43,7 @@ mod sessions;
 mod settings;
 mod settings_agents;
 mod settings_servers;
+mod slot;
 mod stream;
 mod sync_wait;
 mod tabs;
@@ -234,11 +236,13 @@ fn an_approval_waits_in_the_dock_and_its_answer_goes_to_the_engine() {
     };
     app.on(Event::Loaded { id: session(2), result: Ok(loaded) });
     assert!(app.dock.head().is_some());
+    assert!(matches!(&app.take_effects()[..], [Effect::FocusDock]));
     intents::dock(&mut app, DockIntent::Approve(RowRef("call_1".to_owned())));
     assert!(matches!(&app.take_effects()[..], [Effect::Reply { reply: Reply::Once, .. }]));
     app.on(Event::Replied { call: "call_1".to_owned(), accepted: true });
     assert!(app.dock.head().is_none());
-    assert_eq!(app.transcript.approvals.len(), 1);
+    assert_eq!(app.transcript.records.len(), 1);
+    assert!(matches!(&app.take_effects()[..], [Effect::FocusInput]));
 }
 
 #[test]

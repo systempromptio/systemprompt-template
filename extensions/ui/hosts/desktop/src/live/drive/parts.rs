@@ -175,9 +175,8 @@ pub fn drive_rects(app: &LiveApp, cx: &Cx<LiveApp>, off: &[String]) -> BTreeMap<
     for destination in app.destinations() {
         read(format!("destination-{}", destination.id));
     }
-    let mut docked: Vec<&String> = app.docked.iter().collect();
-    docked.sort();
-    for call in docked {
+    // Why: the calls the docks hold, as the transcript is told them.
+    for call in &app.transcript.held {
         read(format!("approve-{call}"));
         read(format!("deny-{call}"));
     }
@@ -229,8 +228,7 @@ pub fn drive_rects(app: &LiveApp, cx: &Cx<LiveApp>, off: &[String]) -> BTreeMap<
 // Rust type to share.
 #[must_use]
 pub fn drive_facts(app: &LiveApp, off: &[String], rects: &BTreeMap<String, [f32; 4]>) -> serde_json::Value {
-    let mut docked: Vec<&String> = app.docked.iter().collect();
-    docked.sort();
+    let docked = &app.transcript.held;
     let destination = if let Page::Destination(id) = &app.page { Some(id.as_str()) } else { None };
     serde_json::json!({
         "rects": rects,
