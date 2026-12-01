@@ -1,5 +1,6 @@
-// Settings' sections at every size class, brand and scheme: the two panes
-// at Regular and Wide and the list at Compact, the rule list and its
+// Settings' sections at every size class, brand and scheme: the sidebar of
+// pages beside the open page at Regular and Wide and the list at Compact,
+// each page under its header with its groups in cards, the rule list and its
 // editor's validation, the shortcut sheet and its search, and each
 // control's save in flight and its rollback.
 
@@ -7,8 +8,7 @@ use systemprompt_screens::config::Action;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::settings::{
-    RuleDraft, SECTION_HEADING, SaveState, SettingsOffers, SettingsSection, layer_tabs,
-    shortcut_groups, validate,
+    RuleDraft, SECTION_HEADING, SaveState, SettingsSection, shortcut_groups, validate,
 };
 
 use crate::settings_host::{SettingsApp, view};
@@ -36,6 +36,16 @@ fn every_section_draws_at_every_size_brand_and_scheme() {
                 let heading = find(&rt, SECTION_HEADING);
                 assert_eq!(heading.role, "heading");
                 assert!(heading.label.is_some(), "{section:?}");
+                assert!(
+                    has(&rt, "settings-description"),
+                    "{section:?} says what the page holds under its title"
+                );
+                assert!(
+                    !keys_with(&rt, "group-").is_empty()
+                        || has(&rt, "servers-empty")
+                        || has(&rt, "models-empty"),
+                    "{section:?} draws its groups in cards"
+                );
                 if size.is_compact() {
                     assert!(
                         has(&rt, "settings-page-header"),
@@ -43,13 +53,10 @@ fn every_section_draws_at_every_size_brand_and_scheme() {
                     );
                 } else {
                     assert!(
-                        !has(&rt, "settings-nav"),
-                        "no second navigation column beside the sidebar"
+                        has(&rt, "settings-nav"),
+                        "the pages are a sidebar beside the open page"
                     );
-                    assert!(
-                        !has(&rt, "settings-sections"),
-                        "the sections are the header's layer, not the page's"
-                    );
+                    assert_eq!(find(&rt, "settings-sections").role, "tablist");
                     assert_eq!(find(&rt, "settings-section").role, "tabpanel");
                 }
             }
@@ -71,61 +78,27 @@ fn only_the_sections_and_controls_the_host_offers_are_drawn() {
         let mut app = SettingsApp::new(BRAND, false, size);
         app.sections = vec![SettingsSection::Account, SettingsSection::Appearance];
         app.section = None;
-        let offers = SettingsOffers {
-            sections: &app.sections,
-            brand: false,
-        };
-        let keys: Vec<String> = layer_tabs(None, &offers, size)
-            .into_iter()
-            .map(|tab| tab.key)
-            .collect();
-        assert_eq!(keys, ["settings.account", "settings.appearance"]);
         let rt = run(app, view, window, false);
-        if size.is_compact() {
-            assert!(!has(&rt, "section-models") && !has(&rt, "section-about"));
-            assert!(has(&rt, "section-account") && has(&rt, "section-appearance"));
-        }
+        assert!(!has(&rt, "section-models") && !has(&rt, "section-about"));
+        assert!(has(&rt, "section-account") && has(&rt, "section-appearance"));
     }
 }
 
 #[test]
-fn the_sections_are_the_header_layer_at_regular_and_in_the_page_at_compact() {
+fn the_pages_are_a_sidebar_at_regular_and_a_list_at_compact() {
     for (size, window) in sizes() {
         let mut app = SettingsApp::new(BRAND, false, size);
         app.section = None;
         let rt = run(app, view, window, false);
+        assert!(has(&rt, "section-account"), "{size:?}");
         if size.is_compact() {
             assert_eq!(find(&rt, "settings-sections").role, "list");
-            assert!(has(&rt, "section-account"));
         } else {
-            assert!(!has(&rt, "settings-sections"), "{size:?}");
-            assert!(keys_with(&rt, "section-").is_empty(), "{size:?}");
+            assert_eq!(find(&rt, "settings-sections").role, "tablist");
+            assert_eq!(find(&rt, "section-account").role, "tab");
             assert!(has(&rt, "settings-section"));
         }
     }
-    let offers = SettingsOffers {
-        sections: &SettingsSection::ALL,
-        brand: true,
-    };
-    let tabs = layer_tabs(
-        Some(SettingsSection::Appearance),
-        &offers,
-        SizeClass::Regular,
-    );
-    assert_eq!(tabs.len(), SettingsSection::ALL.len());
-    assert_eq!(
-        tabs.first().map(|tab| tab.key.as_str()),
-        Some("settings.account")
-    );
-    let selected: Vec<&str> = tabs
-        .iter()
-        .filter(|tab| tab.selected)
-        .map(|tab| tab.key.as_str())
-        .collect();
-    assert_eq!(selected, ["settings.appearance"]);
-    let compact = layer_tabs(None, &offers, SizeClass::Compact);
-    assert!(compact.iter().all(|tab| tab.key != "settings.shortcuts"));
-    assert!(compact.first().is_some_and(|tab| tab.selected));
 }
 
 #[test]

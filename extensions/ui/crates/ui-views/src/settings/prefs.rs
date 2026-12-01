@@ -171,6 +171,7 @@ impl<S> PrefsAccess<'_, S> {
 pub struct SettingsExtras<'a, S> {
     pub prefs: Option<PrefsAccess<'a, S>>,
     pub updates: Option<super::UpdatesAccess<'a, S>>,
+    pub notifications: Option<Notifications<S>>,
 }
 
 impl<S> Default for SettingsExtras<'_, S> {
@@ -178,6 +179,14 @@ impl<S> Default for SettingsExtras<'_, S> {
         Self {
             prefs: None,
             updates: None,
+            notifications: None,
         }
     }
+}
+
+/// The device's notification switch, for a host that takes them: whether
+/// they are on and what a flip asks the host to do.
+pub struct Notifications<S> {
+    pub on: bool,
+    pub set: fn(&mut S, bool),
 }

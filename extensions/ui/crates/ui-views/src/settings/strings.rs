@@ -127,6 +127,12 @@ pub const fn zoom(percent: u16) -> (&'static str, &'static str) {
     }
 }
 
+pub const PUSH: (&str, &str) = (
+    "Push notifications",
+    "Approvals waiting for you, replies and runs that finish",
+);
+pub const NO_PUSH: &str = "This device does not take notifications from the app.";
+
 pub const SEARCH: &str = "Search shortcuts";
 pub const SEARCH_HINT: &str = "Filter by action or key";
 pub const NO_MATCH: &str = "No shortcut matches.";
@@ -145,13 +151,43 @@ pub const fn section(section: SettingsSection) -> &'static str {
         SettingsSection::Servers => "MCP servers",
         SettingsSection::Permissions => "Permission rules",
         SettingsSection::Appearance => "Appearance",
+        SettingsSection::Notifications => "Notifications",
         SettingsSection::Shortcuts => "Keyboard shortcuts",
         SettingsSection::Updates => "Updates",
         SettingsSection::About => "About",
     }
 }
 
-// Why: a tab's short name; the section's heading says it in full.
+// Why: the one line under a page's title saying what the page holds.
+#[must_use]
+pub const fn about_section(section: SettingsSection) -> &'static str {
+    match section {
+        SettingsSection::Account => {
+            "Who is signed in, to which instance, and the policy this window works under."
+        },
+        SettingsSection::Models => {
+            "The models this instance offers you; the default starts every new session."
+        },
+        SettingsSection::Agents => {
+            "The agent each session starts with, the subagents it can call and your skills."
+        },
+        SettingsSection::Servers => "The MCP servers this project starts and the tools they add.",
+        SettingsSection::Permissions => {
+            "What a tool may do without asking: each rule allows, asks or denies."
+        },
+        SettingsSection::Appearance => {
+            "The colour scheme and theme, the conversation's layout, text and motion."
+        },
+        SettingsSection::Notifications => {
+            "What reaches this device when the app is not in front of you."
+        },
+        SettingsSection::Shortcuts => "Every keyboard shortcut, found by action or by key.",
+        SettingsSection::Updates => "The version running, its channel and how new versions arrive.",
+        SettingsSection::About => "The version, the build and the core this app runs on.",
+    }
+}
+
+// Why: a page's short name in the settings sidebar; its heading says it in full.
 #[must_use]
 pub const fn tab(section: SettingsSection) -> &'static str {
     match section {
@@ -161,6 +197,7 @@ pub const fn tab(section: SettingsSection) -> &'static str {
         SettingsSection::Servers => "Servers",
         SettingsSection::Permissions => "Permissions",
         SettingsSection::Appearance => "Appearance",
+        SettingsSection::Notifications => "Notifications",
         SettingsSection::Shortcuts => "Shortcuts",
         SettingsSection::Updates => "Updates",
         SettingsSection::About => "About",

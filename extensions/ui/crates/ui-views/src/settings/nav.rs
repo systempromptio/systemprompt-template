@@ -1,19 +1,20 @@
-//! The two ways settings lists its sections. At Compact a list of rows in
-//! the page, each opening its section as a page at once. At Regular and
-//! Wide the sections are tabs in the header's centre layer, over the page,
-//! so the page holds only the open section and the sidebar stays the one
-//! column of navigation. The shortcuts section is not offered at Compact: a
-//! phone has no keyboard.
+//! The two ways settings lists its pages, one row anatomy for both: the
+//! page's glyph and short name. At Regular and Wide a sidebar beside the
+//! open page, the open one filled, so a page is one press away from every
+//! other. At Compact the same rows in a card, each opening its page at
+//! once. The shortcuts page is not offered at Compact: a phone has no
+//! keyboard.
 
+use systemprompt_ui_components::glyphs as kit_glyphs;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, Tx, col, icon, row};
+use systemprompt_ui_components::theme::rune::{El, Icon, Tx, col, icon, row};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography;
 
+use super::layout::divided;
 use super::page::{SECTION_HEADING, row_key};
 use super::{SettingsHost, SettingsIntent, SettingsOffers, SettingsSection, strings};
-use crate::frame::{LayerTab, SETTINGS_LAYER};
 use crate::governance::touch_height;
 
 #[must_use]
@@ -32,25 +33,58 @@ pub fn offered_in(offers: &SettingsOffers<'_>, size: SizeClass) -> Vec<SettingsS
         .collect()
 }
 
-fn list_row<S: 'static>(t: &Tokens, section: SettingsSection, host: SettingsHost<S>) -> El {
+const fn glyph(section: SettingsSection) -> &'static Icon {
+    match section {
+        SettingsSection::Account => &kit_glyphs::INSTANCE,
+        SettingsSection::Models => &glyphs::SPARKLE,
+        SettingsSection::Agents => &kit_glyphs::AGENT,
+        SettingsSection::Servers => &kit_glyphs::TERMINAL,
+        SettingsSection::Permissions => &kit_glyphs::SHIELD_CHECK,
+        SettingsSection::Appearance => &kit_glyphs::MONITOR,
+        SettingsSection::Notifications => &kit_glyphs::INBOX,
+        SettingsSection::Shortcuts => &glyphs::KEYBOARD,
+        SettingsSection::Updates => &kit_glyphs::UPDATE,
+        SettingsSection::About => &glyphs::FILE_TEXT,
+    }
+}
+
+// Why: one row for both lists; `current` is the open page in the sidebar
+// and None in the Compact list, where a row opens its page instead.
+fn page_row<S: 'static>(
+    t: &Tokens,
+    section: SettingsSection,
+    current: Option<SettingsSection>,
+    size: SizeClass,
+    host: SettingsHost<S>,
+) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
-    let size = SizeClass::Compact;
     let send = host.send;
-    let title = typography::body(t, size, strings::section(section))
-        .key(format!("{}-title", row_key(section)))
-        .grow(1.0)
-        .truncate()
-        .a11y_hidden();
-    let item = row()
+    let compact = current.is_none();
+    let selected = current == Some(section);
+    let words = if compact {
+        strings::section(section)
+    } else {
+        strings::tab(section)
+    };
+    let title = if selected {
+        typography::body_strong(t, size, words)
+    } else {
+        typography::body(t, size, words)
+    }
+    .key(format!("{}-title", row_key(section)))
+    .grow(1.0)
+    .truncate()
+    .a11y_hidden();
+    let mut item = row()
         .key(row_key(section))
-        .role("link")
+        .role(if compact { "link" } else { "tab" })
         .label(strings::section(section))
         .focusable(true)
         .w_full()
         .min_h(touch_height(t, size))
         .px(s.sm)
-        .gap(s.xs)
+        .gap(s.sm)
         .center_y()
         .radius(t.layout.control_radius)
         .hover_fill(k.c.hover)
@@ -58,12 +92,28 @@ fn list_row<S: 'static>(t: &Tokens, section: SettingsSection, host: SettingsHost
             send(st, SettingsIntent::OpenSection(section));
             tx.focus_when_shown(SECTION_HEADING, true);
         })
-        .child(title)
         .child(
+            icon(glyph(section), t.icons.md)
+                .color(if selected {
+                    k.c.text_base
+                } else {
+                    k.c.icon_muted
+                })
+                .a11y_hidden(),
+        )
+        .child(title);
+    if selected {
+        item = item
+            .fill(t.colors.interaction_selected)
+            .focus_selected(true);
+    }
+    if compact {
+        item = item.child(
             icon(&glyphs::CARET_RIGHT, t.icons.sm)
                 .color(k.c.icon_muted)
                 .a11y_hidden(),
         );
+    }
     k.interactive(item)
         .focus_ring(s.xxs, s.none, k.c.border_focus)
 }
@@ -73,41 +123,38 @@ pub(super) fn list<S: 'static>(
     offers: &SettingsOffers<'_>,
     host: SettingsHost<S>,
 ) -> El {
-    col()
+    let size = SizeClass::Compact;
+    let rows = offered_in(offers, size)
+        .into_iter()
+        .map(|section| page_row(t, section, None, size, host))
+        .collect();
+    let list = col()
         .key("settings-sections")
         .role("list")
+        .label(strings::SECTIONS)
+        .w_full()
+        .focus_group()
+        .children(divided(t, "settings-sections", rows));
+    super::layout::card(t, "sections", None, vec![list])
+}
+
+pub(super) fn sidebar<S: 'static>(
+    t: &Tokens,
+    current: SettingsSection,
+    offers: &SettingsOffers<'_>,
+    size: SizeClass,
+    host: SettingsHost<S>,
+) -> El {
+    col()
+        .key("settings-sections")
+        .role("tablist")
         .label(strings::SECTIONS)
         .w_full()
         .gap(t.layout.space.xxs)
         .focus_group()
         .children(
-            offered_in(offers, SizeClass::Compact)
+            offered_in(offers, size)
                 .into_iter()
-                .map(|section| list_row(t, section, host)),
+                .map(|section| page_row(t, section, Some(current), size, host)),
         )
-}
-
-// Why: the sections as the header's centre layer at Regular and Wide, the
-// one shown selected: the one asked for when offered, else the first, as
-// the page picks it.
-#[must_use]
-pub fn layer_tabs(
-    current: Option<SettingsSection>,
-    offers: &SettingsOffers<'_>,
-    size: SizeClass,
-) -> Vec<LayerTab> {
-    let offered = offered_in(offers, size);
-    let shown = current
-        .filter(|s| offered.contains(s))
-        .or_else(|| offered.first().copied());
-    offered
-        .into_iter()
-        .map(|section| {
-            LayerTab::new(
-                format!("{SETTINGS_LAYER}{}", section.id()),
-                strings::tab(section),
-            )
-            .selected(Some(section) == shown)
-        })
-        .collect()
 }

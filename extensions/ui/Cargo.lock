@@ -6002,8 +6002,10 @@ dependencies = [
  "systemprompt-identifiers",
  "systemprompt-mobile",
  "systemprompt-models",
+ "systemprompt-screens",
  "systemprompt-scripted-instance",
  "systemprompt-ui-components",
+ "systemprompt-ui-views",
  "tokio",
 ]
 

@@ -1,17 +1,14 @@
 //! The header's page layers: the pane layer lists the admitted destinations
 //! and Details with the current one selected and the inbox's unread badge,
-//! Back and Forward lead it and Close trails it; Settings' sections are the
-//! centre layer at Regular only; and a tab's key opens its destination in
-//! the pane or changes the settings section.
+//! Back and Forward lead it and Close trails it; and a tab's key opens its
+//! destination in the pane.
 
 use systemprompt_ui_views::components::theme::current;
 use systemprompt_ui_views::frame::work::{DestinationView, WorkSubject};
 use systemprompt_ui_views::frame::{FrameIntent, PANE_DETAILS, SizeClass};
-use systemprompt_ui_views::settings::SettingsSection;
 
 use super::super::destinations::notifications::NoticeEvent;
 use super::super::destinations::{brain, drive, notifications, unread_count};
-use super::super::settings::SETTINGS_ID;
 use super::super::tour_states_inbox::{inbox_of, notice};
 use super::super::work::shows;
 use super::super::{Event, LiveApp, intents, layers};
@@ -101,43 +98,6 @@ fn selecting_a_pane_tab_opens_it_in_the_pane() {
         !shows(&app, DestinationView::Governance),
         "an unadmitted destination takes no press"
     );
-}
-
-#[test]
-fn the_settings_sections_are_the_centre_layer_and_a_tab_changes_the_section() {
-    let mut app = admitting();
-    let t = current().tokens(false);
-    assert!(layers::centre(&app, t, SizeClass::Regular).is_none());
-    intents::frame(
-        &mut app,
-        FrameIntent::OpenDestination(SETTINGS_ID.to_owned()),
-    );
-    assert!(layers::centre(&app, t, SizeClass::Compact).is_none());
-    let Some(layer) = layers::centre(&app, t, SizeClass::Regular) else {
-        panic!("Settings has a centre layer at Regular");
-    };
-    assert_eq!(
-        layer
-            .tabs
-            .first()
-            .map(|tab| (tab.key.as_str(), tab.selected)),
-        Some(("settings.account", true))
-    );
-    layers::select(&mut app, "settings.appearance");
-    assert!(app.settings_open());
-    assert_eq!(app.settings.section, Some(SettingsSection::Appearance));
-    let Some(layer) = layers::centre(&app, t, SizeClass::Regular) else {
-        panic!("Settings has a centre layer at Regular");
-    };
-    let selected: Vec<_> = layer
-        .tabs
-        .iter()
-        .filter(|tab| tab.selected)
-        .map(|tab| tab.key.clone())
-        .collect();
-    assert_eq!(selected, ["settings.appearance"]);
-    layers::select(&mut app, "settings.nothing");
-    assert_eq!(app.settings.section, Some(SettingsSection::Appearance));
 }
 
 fn inbox_badge(app: &LiveApp) -> Option<Option<usize>> {
