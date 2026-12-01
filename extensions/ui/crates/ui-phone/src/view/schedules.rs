@@ -1,8 +1,9 @@
 //! The schedules destination on the grouped ground: what the last change
-//! came to, the form that creates a schedule or the press that opens it,
-//! and each schedule as a row with its agent, cadence and next run, and a
-//! pause or resume and a run-now under it, each in flight until the instance
-//! answers.
+//! came to, the press that pushes the form that creates a schedule, and
+//! each schedule as a row with its cadence in words and its agent (or why
+//! it is paused, in words beside its mark) and next run, and a pause or
+//! resume and a run-now under it, each in flight until the instance
+//! answers. The form is [`new_schedule`], its own pushed page.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::feedback::Tone as Status;
@@ -13,6 +14,7 @@ use systemprompt_ui_components::theme::rune::{El, col, row};
 
 use super::states::{Empty, carded, grouped_page};
 use super::{Ctx, control, runs, touch};
+use crate::bind::cadence_words;
 use crate::clock::{absolute, relative};
 use crate::model::{ScheduleNote, ScheduleRow};
 use crate::route::Screen;
@@ -44,14 +46,20 @@ fn schedule_row(c: &Ctx<'_>, schedule: &ScheduleRow) -> El {
         (None, None) => "no run planned".to_owned(),
     };
     let mut words = format!(
-        "{}, runs {} on {}, {when}",
-        schedule.name, schedule.agent, schedule.cadence
+        "{}, runs {} {} ({}), {when}",
+        schedule.name,
+        schedule.agent,
+        schedule.every.to_lowercase(),
+        schedule.cadence
     );
     if let Some(last) = schedule.last_at {
         words.push_str(&format!(", last ran {}", absolute(last)));
     }
     let mut entry = GroupedRow::new(format!("schedule-{}", schedule.id), schedule.name.clone())
-        .subtitle(format!("{} · {}", schedule.agent, schedule.cadence))
+        .subtitle(match &schedule.paused {
+            Some(paused) => paused.clone(),
+            None => format!("{} · {}", schedule.every, schedule.agent),
+        })
         .label(words);
     entry = match (&schedule.paused, schedule.next_at) {
         (Some(paused), _) => entry.trailing(grouped::mark(
@@ -131,7 +139,7 @@ fn note(c: &Ctx<'_>, note: &ScheduleNote) -> El {
                 })
                 .build(c.t)
         },
-        ScheduleNote::Refused { why } => Callout::new(
+        ScheduleNote::Refused { why, .. } => Callout::new(
             "schedule-refused",
             CalloutTone::Danger,
             "The instance refused that",
@@ -142,17 +150,23 @@ fn note(c: &Ctx<'_>, note: &ScheduleNote) -> El {
     }
 }
 
-fn form(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
+// Why: the form's page; a refusal of the create is said over the draft it
+// kept, and a saved one pops back to the list, which says so.
+pub fn new_schedule(c: &Ctx<'_>, s: &PhoneState) -> El {
     let t = c.t;
     let draft = &s.schedule_draft;
     let sending = draft.sent || s.schedules.creating;
-    vec![
-        grouped::section_label(t, "schedule-form-heading", "New schedule"),
+    let mut children = Vec::new();
+    if let Some(refused @ ScheduleNote::Refused { create: true, .. }) = &s.schedules.note {
+        children.push(note(c, refused));
+    }
+    children.extend([
         TextFieldProps::new("schedule-name", "Name")
             .placeholder("Nightly dependency check")
             .view(t, &draft.name, |s: &mut PhoneState| {
                 &mut s.schedule_draft.name
             }),
+        grouped::section_label(t, "schedule-agent-heading", "Agent"),
         runs::agents(
             c,
             s,
@@ -167,48 +181,47 @@ fn form(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
             }),
         TextFieldProps::new("schedule-cron", "Cadence")
             .placeholder("0 6 * * *")
-            .hint("A cron expression in UTC: minute, hour, day, month, weekday.")
+            .hint(cadence_hint(&draft.cron.text))
             .view(t, &draft.cron, |s: &mut PhoneState| {
                 &mut s.schedule_draft.cron
             }),
-        row()
-            .key("schedule-form-actions")
-            .w_full()
-            .gap(t.layout.space.sm)
-            .child(touch(
-                ButtonProps::new("schedule-create", "Create schedule")
-                    .size(control(c.size))
-                    .kind(ButtonKind::Primary)
-                    .busy(sending)
-                    .disabled(sending)
-                    .view(t, PhoneState::create_schedule),
-                c,
-            ))
-            .child(touch(
-                ButtonProps::new("schedule-close", "Close")
-                    .size(control(c.size))
-                    .kind(ButtonKind::Ghost)
-                    .view(t, PhoneState::close_schedule_form),
-                c,
-            )),
-    ]
+        touch(
+            ButtonProps::new("schedule-create", "Create schedule")
+                .size(control(c.size))
+                .kind(ButtonKind::Primary)
+                .busy(sending)
+                .disabled(sending)
+                .view(t, PhoneState::create_schedule),
+            c,
+        ),
+    ]);
+    grouped_page(c, s, "new-schedule", "New schedule", children)
+}
+
+// Why: the hint reads back what is typed in words, so the person sees the
+// cadence they asked for before they create it.
+fn cadence_hint(typed: &str) -> String {
+    const HOW: &str = "A cron expression in UTC: minute, hour, day, month, weekday.";
+    let typed = typed.trim();
+    let every = cadence_words(typed);
+    if typed.is_empty() || every == typed {
+        HOW.to_owned()
+    } else {
+        format!("{every}. {HOW}")
+    }
 }
 
 pub fn page(c: &Ctx<'_>, s: &PhoneState) -> El {
     let model = &s.schedules;
     let mut children = Vec::new();
     children.extend(model.note.as_ref().map(|n| note(c, n)));
-    if s.schedule_draft.open {
-        children.extend(form(c, s));
-    } else {
-        children.push(touch(
-            ButtonProps::new("new-schedule", "New schedule")
-                .size(control(c.size))
-                .kind(ButtonKind::Secondary)
-                .view(c.t, PhoneState::open_schedule_form),
-            c,
-        ));
-    }
+    children.push(touch(
+        ButtonProps::new("new-schedule", "New schedule")
+            .size(control(c.size))
+            .kind(ButtonKind::Secondary)
+            .view(c.t, PhoneState::open_schedule_form),
+        c,
+    ));
     let rows = model.rows.iter().map(|row| schedule_row(c, row)).collect();
     let empty = Empty {
         what: "schedules",

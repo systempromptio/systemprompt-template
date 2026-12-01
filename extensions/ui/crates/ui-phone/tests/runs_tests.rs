@@ -1,6 +1,7 @@
-// The runs list and one run: rows with their state, the filter, the start
-// form and what a start came to, the log in order, outputs, a cancel that
-// asks once and shows in flight, steering, a finished run.
+// The runs list and one run: rows with their state in words and whole, the
+// filter, the start form on its own pushed page (its draft kept when backed
+// out of) and what a start came to, the log in order, outputs, a quiet
+// cancel that asks once and shows in flight, steering, a finished run.
 
 use systemprompt_ui_phone::components::theme::rune::TextEdit;
 use systemprompt_ui_phone::model::{Connection, EventLine, ListPhase, RunScope, StartOutcome};
@@ -50,7 +51,19 @@ fn rows_show_their_state_and_open_the_run() {
         label.contains("Running") && label.contains("updated 30 Nov 2026, 08:58 UTC"),
         "{label}"
     );
-    assert!(words(&rt).contains("2 min ago"));
+    let shown = words(&rt);
+    assert!(shown.contains("2 min ago"));
+    assert!(
+        shown.contains("Running · builder") && !shown.contains("builder · Remote"),
+        "a Remote run's row names its state and agent, not its mode: {shown}"
+    );
+    assert!(
+        rt.elements()
+            .iter()
+            .filter(|e| e.text.as_deref().is_some_and(|t| t.contains("builder")))
+            .all(|e| !e.text_cut),
+        "no row's secondary text is cut at 390 pt"
+    );
     assert!(has(&rt, "more-runs"));
     tap(&mut rt, "run-r1");
     settle(&mut rt);
@@ -75,8 +88,15 @@ fn the_log_lists_events_in_order_with_absolute_time_in_labels() {
 }
 
 #[test]
-fn cancel_asks_once_then_shows_in_flight() {
+fn cancel_is_quiet_apart_from_send_asks_once_then_shows_in_flight() {
     let mut rt = run(opened(), COMPACT, false);
+    let send = find(&rt, "steer-send");
+    let cancel = find(&rt, "cancel-run");
+    assert!(
+        cancel.rect[1] >= send.rect[1] + send.rect[3] + 1.0,
+        "cancel sits apart, below Send"
+    );
+    assert!(has(&rt, "cancel-heading"));
     tap(&mut rt, "cancel-run");
     assert!(has(&rt, "cancel-confirm"));
     assert!(!rt.state.sent.contains(&Intent::CancelRun));
@@ -161,6 +181,9 @@ fn the_start_form_starts_a_run_once_and_is_felt() {
     state.chat.agents = vec!["builder".to_owned()];
     let mut rt = run(state, COMPACT, false);
     tap(&mut rt, "start-run");
+    settle(&mut rt);
+    assert_eq!(rt.state.routes.top(), &Screen::StartRun);
+    assert_eq!(Screen::StartRun.key(), "screen-start-run");
     assert!(has(&rt, "start-agent-builder") && has(&rt, "start-mode"));
     rt.update(|s, _| s.start_draft.prompt = TextEdit::new("Upgrade the lockfile"));
     rt.frame(1.0 / 60.0);
@@ -181,6 +204,24 @@ fn the_start_form_starts_a_run_once_and_is_felt() {
         before,
         "a start in flight is not sent again"
     );
+}
+
+#[test]
+fn backing_out_of_the_start_form_keeps_its_draft() {
+    let mut state = listed();
+    state.chat.agents = vec!["builder".to_owned(), "writer".to_owned()];
+    let mut rt = run(state, COMPACT, false);
+    tap(&mut rt, "start-run");
+    settle(&mut rt);
+    tap(&mut rt, "start-agent-writer");
+    rt.update(|s, _| s.start_draft.prompt = TextEdit::new("Tidy the docs"));
+    assert!(rt.state.back(), "back pops the form's page");
+    assert_eq!(rt.state.routes.top(), &Screen::Runs);
+    settle(&mut rt);
+    tap(&mut rt, "start-run");
+    settle(&mut rt);
+    assert_eq!(rt.state.start_draft.prompt.text, "Tidy the docs");
+    assert_eq!(rt.state.start_draft.agent.as_deref(), Some("writer"));
 }
 
 #[test]
@@ -207,18 +248,14 @@ fn an_address_fault_is_said_on_the_form_and_a_start_links_to_its_run() {
     let rt = run(state, COMPACT, false);
     assert!(words(&rt).contains("Remove the user name or password"));
     let mut state = listed();
-    state.chat.agents = vec!["builder".to_owned()];
-    state.open_start();
-    state.start_draft.asked = true;
     state.runs.started = Some(StartOutcome::Started {
         run: "r9".to_owned(),
     });
     let mut rt = run(state, COMPACT, false);
-    assert!(has(&rt, "start-started"));
+    assert!(has(&rt, "start-started"), "the list shows a start it took");
     rt.update(|s, _| s.open_started());
     settle(&mut rt);
     assert_eq!(rt.state.routes.top(), &Screen::Run("r9".to_owned()));
-    assert!(!rt.state.start_draft.open);
 }
 
 #[test]

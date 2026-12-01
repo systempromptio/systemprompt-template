@@ -1,14 +1,16 @@
-//! The start form on the runs list: the agent, the mode with why it is
-//! unavailable when it is, the prompt, and a repository to check out. A
-//! repository address with a credential in it is refused on the form; the
-//! instance's answer shows under it, with the started run one press away.
+//! The start form, its own page pushed over the runs list: the agent, the
+//! mode with why it is unavailable when it is, the prompt, and a repository
+//! to check out. A repository address with a credential in it is refused on
+//! the form, and so is a start the instance refuses, the draft kept; a start
+//! the instance takes pops back to the list, which shows it.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::grouped::{self, GroupedCard, GroupedRow};
 use systemprompt_ui_components::notice::{Callout, CalloutTone};
 use systemprompt_ui_components::text_field::TextFieldProps;
-use systemprompt_ui_components::theme::rune::{El, row};
+use systemprompt_ui_components::theme::rune::El;
 
+use super::super::states::grouped_page;
 use super::super::{Ctx, control, touch};
 use super::form;
 use crate::model::StartOutcome;
@@ -39,66 +41,47 @@ fn mode(c: &Ctx<'_>, s: &PhoneState) -> El {
         .build(c.t)
 }
 
+// Why: the list shows a start the instance took (the form has popped by
+// then); only a refusal is said here, over the draft it kept.
 fn outcome(c: &Ctx<'_>, s: &PhoneState) -> Option<El> {
     if !s.start_draft.asked || s.runs.starting {
         return None;
     }
-    match s.runs.started.as_ref()? {
-        StartOutcome::Started { .. } => Some(
-            Callout::new(
-                "start-started",
-                CalloutTone::Info,
-                "The run started",
-                "It runs on the instance; its log streams as it goes.",
-            )
-            .action("Open run", PhoneState::open_started)
-            .size_class(c.size)
-            .build(c.t),
-        ),
-        StartOutcome::Refused { why } => Some(
-            Callout::new(
-                "start-refused",
-                CalloutTone::Danger,
-                "The instance refused the run",
-                why.clone(),
-            )
-            .size_class(c.size)
-            .build(c.t),
-        ),
-    }
+    let Some(StartOutcome::Refused { why }) = s.runs.started.as_ref() else {
+        return None;
+    };
+    Some(
+        Callout::new(
+            "start-refused",
+            CalloutTone::Danger,
+            "The instance refused the run",
+            why.clone(),
+        )
+        .size_class(c.size)
+        .build(c.t),
+    )
 }
 
-fn actions(c: &Ctx<'_>, s: &PhoneState) -> El {
+fn send(c: &Ctx<'_>, s: &PhoneState) -> El {
     let sending = s.start_draft.asked && s.runs.starting;
     let blocked = s.runs.start_blocked.is_some();
-    row()
-        .key("start-actions")
-        .w_full()
-        .gap(c.t.layout.space.sm)
-        .child(touch(
-            ButtonProps::new("start-send", "Start run")
-                .size(control(c.size))
-                .kind(ButtonKind::Primary)
-                .busy(sending)
-                .disabled(sending || blocked)
-                .view(c.t, PhoneState::start_run),
-            c,
-        ))
-        .child(touch(
-            ButtonProps::new("start-close", "Close")
-                .size(control(c.size))
-                .kind(ButtonKind::Ghost)
-                .view(c.t, PhoneState::close_start),
-            c,
-        ))
+    touch(
+        ButtonProps::new("start-send", "Start run")
+            .size(control(c.size))
+            .kind(ButtonKind::Primary)
+            .busy(sending)
+            .disabled(sending || blocked)
+            .view(c.t, PhoneState::start_run),
+        c,
+    )
 }
 
-pub fn start_form(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
+pub fn start(c: &Ctx<'_>, s: &PhoneState) -> El {
     let t = c.t;
     let draft = &s.start_draft;
     let fault = draft.address_fault.then(|| ADDRESS_FAULT.to_owned());
-    let mut out = vec![
-        grouped::section_label(t, "start-heading", "Start a run"),
+    let mut children = vec![
+        grouped::section_label(t, "start-agent-heading", "Agent"),
         form::agents(
             c,
             s,
@@ -125,7 +108,7 @@ pub fn start_form(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
                 &mut s.start_draft.git_ref
             }),
     ];
-    out.extend(outcome(c, s));
-    out.push(actions(c, s));
-    out
+    children.extend(outcome(c, s));
+    children.push(send(c, s));
+    grouped_page(c, s, "start-run", "Start a run", children)
 }

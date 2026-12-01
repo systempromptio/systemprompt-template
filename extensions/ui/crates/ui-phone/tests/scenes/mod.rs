@@ -194,6 +194,7 @@ pub fn schedule_row(id: &str, name: &str, paused: Option<&str>) -> ScheduleRow {
         name: name.to_owned(),
         agent: "builder".to_owned(),
         cadence: "0 6 * * *".to_owned(),
+        every: "Every day at 06:00 UTC".to_owned(),
         paused: paused.map(str::to_owned),
         next_at: Some(now() + TimeDelta::hours(21)),
         last_at: Some(minutes_ago(60 * 3)),
@@ -217,6 +218,15 @@ pub fn schedules() -> PhoneState {
         name: "Nightly dependency check".to_owned(),
         run: "r1".to_owned(),
     });
+    state
+}
+
+pub fn new_schedule() -> PhoneState {
+    let mut state = schedules();
+    state.schedules.note = None;
+    state.open_schedule_form();
+    state.schedule_draft.name = TextEdit::new("Weekday triage");
+    state.schedule_draft.cron = TextEdit::new("0 9 * * 1-5");
     state
 }
 
@@ -311,6 +321,7 @@ pub const ALL: &[(&str, Scene)] = &[
     ("run", run),
     ("start", start),
     ("schedules", schedules),
+    ("new-schedule", new_schedule),
     ("inbox", inbox),
     ("documents", documents),
     ("document", document),

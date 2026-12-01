@@ -126,6 +126,7 @@ pub struct PhoneState {
     pub document: DocumentModel,
     pub comment: TextEdit,
     pub preferences: PreferencesModel,
+    pub confirm_sign_out: bool,
     // Why: intents not yet handed to the client.
     pub outbox: Vec<Intent>,
     // Why: every intent sent, kept when no client is attached, for tests.
@@ -195,6 +196,7 @@ impl PhoneState {
             document: DocumentModel::default(),
             comment: TextEdit::new(""),
             preferences: PreferencesModel::default(),
+            confirm_sign_out: false,
             outbox: Vec::new(),
             sent: Vec::new(),
             announcements: Vec::new(),

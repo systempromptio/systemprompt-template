@@ -1,12 +1,14 @@
 //! The schedules: rows with their cadence and state, what the last change
-//! came to, and the form cleared once a create is saved.
+//! came to, and the form cleared and closed once a create is saved.
 
 use systemprompt_mobile::{RunSchedulesSnapshot, ScheduleOutcome, ScheduledJobId};
 use systemprompt_models::sessions::{SchedulePauseReason, ScheduleState, ScheduleSummary};
 
+use super::cadence::cadence_words;
 use super::words::{fault_words, phase};
 use crate::model::{ScheduleDraft, ScheduleNote, ScheduleRow, SchedulesModel};
 use crate::platform::HapticKind;
+use crate::route::Screen;
 use crate::state::PhoneState;
 
 const fn paused_words(state: &ScheduleState) -> Option<&'static str> {
@@ -27,6 +29,7 @@ fn row(summary: &ScheduleSummary, snapshot: &RunSchedulesSnapshot) -> ScheduleRo
         name: summary.name.clone(),
         agent: summary.agent.to_string(),
         cadence: summary.cadence.cron.clone(),
+        every: cadence_words(&summary.cadence.cron),
         paused: paused_words(&summary.state).map(str::to_owned),
         next_at: summary.next_fire_at,
         last_at: summary.last_fired_at,
@@ -55,8 +58,9 @@ fn note(snapshot: &RunSchedulesSnapshot, outcome: &ScheduleOutcome) -> ScheduleN
             name: name_of(snapshot, schedule),
             run: run.context_id.to_string(),
         },
-        ScheduleOutcome::Refused { fault, .. } => ScheduleNote::Refused {
+        ScheduleOutcome::Refused { schedule, fault } => ScheduleNote::Refused {
             why: fault_words(fault),
+            create: schedule.is_none(),
         },
     }
 }
@@ -82,12 +86,13 @@ fn said(note: &ScheduleNote) -> String {
     match note {
         ScheduleNote::Saved { name } => format!("{name} is saved."),
         ScheduleNote::Fired { name, .. } => format!("{name} started a run."),
-        ScheduleNote::Refused { why } => why.clone(),
+        ScheduleNote::Refused { why, .. } => why.clone(),
     }
 }
 
 // Why: a changed outcome is said (and a refusal felt), and a create the
-// form sent clears the form once saved, or hands it back once refused.
+// form sent clears the form and pops it once saved, back to the list that
+// shows the outcome, or hands it back once refused.
 pub(crate) fn changed(s: &mut PhoneState, snapshot: &RunSchedulesSnapshot) {
     let next = schedules(snapshot);
     if next.note != s.schedules.note
@@ -101,6 +106,9 @@ pub(crate) fn changed(s: &mut PhoneState, snapshot: &RunSchedulesSnapshot) {
     if s.schedule_draft.sent && !next.creating {
         if matches!(next.note, Some(ScheduleNote::Saved { .. })) {
             s.schedule_draft = ScheduleDraft::default();
+            if s.routes.top() == &Screen::NewSchedule {
+                s.routes.back();
+            }
         } else {
             s.schedule_draft.sent = false;
         }

@@ -1,8 +1,9 @@
 // The schedules destination: in the drawer after Runs, its rows with the
-// next run and a paused mark, pause, resume and run now each sent once, the
-// form that creates one, what the last change came to, an empty list as
-// one line, stale rows with when they are from, and the binding from the
-// client.
+// cadence in words, the next run and why one is paused in words beside its
+// mark, pause, resume and run now each sent once, the form that creates one
+// on its own pushed page (its draft kept when backed out of, popped once
+// saved), what the last change came to, an empty list as one line, stale
+// rows with when they are from, and the binding from the client.
 
 use chrono::TimeDelta;
 use systemprompt_identifiers::{AgentName, ScheduledJobId};
@@ -11,8 +12,9 @@ use systemprompt_mobile::{
     ScheduleState, ScheduleSummary, WorkspaceSource,
 };
 use systemprompt_models::sessions::ScheduleCadence;
-use systemprompt_ui_phone::bind::schedules;
+use systemprompt_ui_phone::bind::{self, schedules};
 use systemprompt_ui_phone::components::theme::rune::TextEdit;
+use systemprompt_ui_phone::live::Update;
 use systemprompt_ui_phone::model::{ListPhase, ScheduleNote};
 use systemprompt_ui_phone::view::TOGGLE_KEY;
 use systemprompt_ui_phone::{Destination, HapticKind, Intent, Screen};
@@ -53,7 +55,16 @@ fn rows_show_the_cadence_the_next_run_and_a_paused_mark() {
         first.contains("0 6 * * *") && first.contains("next run 1 Dec 2026, 06:00 UTC"),
         "{first}"
     );
-    assert!(words(&rt).contains("in 21 h"));
+    let shown = words(&rt);
+    assert!(shown.contains("in 21 h"));
+    assert!(
+        shown.contains("Every day at 06:00 UTC · builder") && !shown.contains("builder · 0 6"),
+        "the cadence is in words: {shown}"
+    );
+    assert!(
+        shown.contains("Paused after repeated failures"),
+        "why a schedule is paused is in its row's text, not only its mark"
+    );
     let second = find(&rt, "schedule-s2").label.unwrap_or_default();
     assert!(
         second.contains("Paused after repeated failures"),
@@ -99,6 +110,9 @@ fn the_form_creates_a_schedule_once_and_is_felt() {
     let mut rt = run(state, COMPACT, false);
     assert!(has(&rt, "empty"), "an empty list is one line");
     tap(&mut rt, "new-schedule");
+    settle(&mut rt);
+    assert_eq!(rt.state.routes.top(), &Screen::NewSchedule);
+    assert_eq!(Screen::NewSchedule.key(), "screen-new-schedule");
     assert!(has(&rt, "schedule-create") && has(&rt, "schedule-agent-writer"));
     tap(&mut rt, "schedule-agent-writer");
     rt.update(|s, _| {
@@ -123,8 +137,52 @@ fn the_form_creates_a_schedule_once_and_is_felt() {
         before,
         "a create in flight is not sent again"
     );
-    assert!(rt.state.back(), "back puts the form away");
-    assert!(!rt.state.schedule_draft.open);
+    assert!(rt.state.back(), "back pops the form's page");
+    assert_eq!(rt.state.routes.top(), &Screen::Schedules);
+    rt.update(|s, _| s.open_schedule_form());
+    assert_eq!(
+        rt.state.schedule_draft.name.text, "Nightly check",
+        "the draft is kept for the next visit"
+    );
+}
+
+#[test]
+fn a_saved_create_pops_back_to_the_list_that_says_so() {
+    let (mut state, _) = signed_in(COMPACT);
+    state.chat.agents = vec!["builder".to_owned()];
+    state.routes.reset(Screen::Schedules);
+    state.open_schedule_form();
+    state.schedule_draft.name = TextEdit::new("Nightly check");
+    state.schedule_draft.sent = true;
+    let id = ScheduledJobId::try_new(ID).expect("a schedule id");
+    let snapshot = RunSchedulesSnapshot {
+        phase: FeaturePhase::Content,
+        schedules: vec![summary(ScheduleState::Active)],
+        changing: Vec::new(),
+        last_change: Some(ScheduleOutcome::Saved { schedule: id }),
+        refreshed_at: None,
+    };
+    bind::apply(&mut state, Update::Schedules(snapshot));
+    assert_eq!(state.routes.top(), &Screen::Schedules);
+    assert!(
+        state.schedule_draft.name.text.is_empty(),
+        "a saved form is cleared"
+    );
+    let rt = run(state, COMPACT, false);
+    assert!(words(&rt).contains("Nightly check is saved."));
+}
+
+#[test]
+fn a_refused_create_is_said_on_the_form_over_the_kept_draft() {
+    let mut state = scenes::new_schedule();
+    state.schedules.note = Some(ScheduleNote::Refused {
+        why: "A limit of the instance refused this.".to_owned(),
+        create: true,
+    });
+    let rt = run(state, COMPACT, false);
+    assert!(has(&rt, "schedule-refused") && has(&rt, "schedule-create"));
+    let hint = words(&rt);
+    assert!(hint.contains("Weekdays at 09:00 UTC"), "{hint}");
 }
 
 #[test]
@@ -141,6 +199,7 @@ fn what_the_last_change_came_to_is_shown() {
     rt.update(|s, _| {
         s.schedules.note = Some(ScheduleNote::Refused {
             why: "A limit of the instance refused this.".to_owned(),
+            create: false,
         });
     });
     rt.frame(1.0 / 60.0);
@@ -198,5 +257,9 @@ fn the_binding_reads_state_changes_in_flight_and_the_last_change() {
     assert!(row.changing);
     assert_eq!(row.paused.as_deref(), Some("Paused"));
     assert_eq!(row.agent, "builder");
-    assert!(matches!(model.note, Some(ScheduleNote::Refused { .. })));
+    assert_eq!(row.every, "Every day at 06:00 UTC");
+    assert!(matches!(
+        model.note,
+        Some(ScheduleNote::Refused { create: false, .. })
+    ));
 }

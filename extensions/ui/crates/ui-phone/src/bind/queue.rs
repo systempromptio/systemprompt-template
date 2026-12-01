@@ -18,9 +18,10 @@ use super::words::{fault_words, is_network, phase};
 use crate::clock::of_system;
 use crate::model::{
     ApprovalRow, ApprovalsModel, Connection, DecidedRow, EventLine, RunDetailModel, RunRow,
-    RunScope, RunsModel, StartOutcome, Tone,
+    RunScope, RunsModel, StartDraft, StartOutcome, Tone,
 };
 use crate::platform::HapticKind;
+use crate::route::Screen;
 use crate::state::PhoneState;
 
 fn widening(widening: &PolicyWidening) -> String {
@@ -188,7 +189,8 @@ pub fn runs(snapshot: &RunListSnapshot) -> RunsModel {
 }
 
 // Why: a start the form asked for is answered on the list's snapshot, so
-// the answer is said here and a refusal felt.
+// the answer is said here and a refusal felt; a started run clears the form
+// and pops it, back to the list that shows the outcome.
 pub(crate) fn runs_changed(s: &mut PhoneState, snapshot: &RunListSnapshot) {
     let next = runs(snapshot);
     let answered = (s.runs.starting && !next.starting) || next.started != s.runs.started;
@@ -200,6 +202,10 @@ pub(crate) fn runs_changed(s: &mut PhoneState, snapshot: &RunListSnapshot) {
             },
             Some(StartOutcome::Started { .. }) => {
                 s.announcements.push("The run started.".to_owned());
+                s.start_draft = StartDraft::default();
+                if s.routes.top() == &Screen::StartRun {
+                    s.routes.back();
+                }
             },
             None => {},
         }

@@ -230,7 +230,11 @@ async fn refresh(inner: &Arc<Inner>, screen: &Screen) -> Result<(), MobileError>
         Screen::Run(_) => surface(inner, |s| s.run.as_ref())?.refresh().await,
         Screen::Document(_) => surface(inner, |s| s.document.as_ref())?.refresh().await,
         Screen::Chat => surface(inner, |s| s.history.as_ref())?.refresh().await,
-        Screen::SignIn | Screen::Approval(_) | Screen::Preferences => Ok(()),
+        Screen::SignIn
+        | Screen::Approval(_)
+        | Screen::StartRun
+        | Screen::NewSchedule
+        | Screen::Preferences => Ok(()),
     }
 }
 

@@ -4,6 +4,7 @@
 
 mod approvals_tests;
 mod bind_tests;
+mod cadence_tests;
 mod chat_tests;
 mod clock_tests;
 mod library_tests;

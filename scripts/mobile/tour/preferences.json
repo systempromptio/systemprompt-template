@@ -50,14 +50,28 @@
           "label": "Sign out"
         }
       ]
-    }
-  ],
-  "unreached": [
+    },
     {
       "screen": "preferences.settings",
       "state": "confirm_sign_out",
-      "why": "the phone shell signs out on one press of Sign out (view/library/preferences.rs) and draws no confirmation"
-    },
+      "scenario": 22,
+      "steps": [
+        {
+          "open": "preferences.settings"
+        },
+        {
+          "tap": "Sign out"
+        }
+      ],
+      "expect": [
+        {
+          "label": "Sign out of ",
+          "match": "contains"
+        }
+      ]
+    }
+  ],
+  "unreached": [
     {
       "screen": "preferences.settings",
       "state": "signing_out",

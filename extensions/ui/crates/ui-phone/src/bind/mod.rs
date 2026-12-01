@@ -2,6 +2,7 @@
 //! words, rows with string ids, and the navigation a snapshot implies (a
 //! completed sign-in goes home, a sign-out returns to the sign-in).
 
+mod cadence;
 mod chat;
 mod library;
 mod queue;
@@ -9,6 +10,7 @@ mod schedules;
 mod talk;
 mod words;
 
+pub use cadence::cadence_words;
 pub use chat::conversation;
 pub use library::{document, documents, inbox, preferences};
 pub use queue::{approvals, run, run_row, runs};

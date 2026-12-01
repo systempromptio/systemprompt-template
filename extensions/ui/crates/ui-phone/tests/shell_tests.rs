@@ -7,9 +7,10 @@ use systemprompt_ui_phone::model::{Admitted, Connection};
 use systemprompt_ui_phone::view::{BACK_KEY, PAGE_TITLE_KEY, TOGGLE_KEY};
 use systemprompt_ui_phone::{Intent, PhoneState, Screen};
 
+use crate::scenes;
 use crate::support::{
     COMPACT, REGULAR, approval, assert_labelled, assert_touch, find, has, run, settle, signed_in,
-    tap, with_approvals,
+    tap, with_approvals, words,
 };
 
 #[test]
@@ -219,4 +220,12 @@ fn a_route_waits_for_a_sign_in_and_reduced_motion_and_keyboard_come_from_the_hos
         state.keyboard_motion.map(|(duration, _)| duration),
         Some(0.0)
     );
+}
+
+#[test]
+fn a_sessions_state_is_in_its_rows_words_as_well_as_its_mark() {
+    let mut rt = run(scenes::drawer(), COMPACT, false);
+    settle(&mut rt);
+    let shown = words(&rt);
+    assert!(shown.contains("Waiting for you · builder"), "{shown}");
 }
