@@ -5,7 +5,7 @@
 use systemprompt_harness::client::screen::frame::TitleBarModel;
 use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::El;
-use systemprompt_ui_views::frame::work::Fit;
+use systemprompt_ui_views::frame::work::{ColumnDrag, Fit};
 use systemprompt_ui_views::frame::{
     AppMenu, BarExtras, HeaderLayers, SizeClass, TitleBarStatus, UpdateBar, UpdateLine,
     UpdateView, WhatsNewHost, titlebar_updating, whats_new_dialog,
@@ -18,7 +18,9 @@ use super::Disabled;
 
 /// The header row's inputs beside the update: its model, the status, the
 /// session header, the app menu, the page's and the working pane's layers,
-/// the columns' fit its zones line up with, and whether motion is reduced.
+/// the columns' fit its zones line up with and the divider the pointer
+/// holds, what the window's own buttons take at the trailing edge, and
+/// whether motion is reduced.
 pub struct BarParts<'a> {
     pub model: &'a TitleBarModel,
     pub status: &'a TitleBarStatus<'a>,
@@ -27,6 +29,8 @@ pub struct BarParts<'a> {
     pub centre: Option<HeaderLayers>,
     pub pane: Option<HeaderLayers>,
     pub fit: Option<Fit>,
+    pub drag: ColumnDrag,
+    pub caption_trailing: f32,
     pub reduced_motion: bool,
 }
 
@@ -105,6 +109,8 @@ pub fn titlebar(
         centre: parts.centre,
         pane: parts.pane,
         fit: parts.fit,
+        drag: parts.drag,
+        caption_trailing: parts.caption_trailing,
         layer,
     };
     titlebar_updating(

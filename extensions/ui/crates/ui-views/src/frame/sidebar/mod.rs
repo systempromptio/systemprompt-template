@@ -1,11 +1,11 @@
-//! The sidebar, the one navigation surface on every size: the brand, New
-//! session and Home (compact rows), the open sessions, the search field with
-//! its filter, the project's sessions grouped by day under sticky labels, and
-//! at its foot the labelled destinations and the account row. It sits on the
-//! window's material and fills the width it is given: at Regular and Wide the
-//! frame's leading column, whose divider resizes it and whose toggle is the
-//! title bar's; at Compact the drawer, headed by the brand and the drawer's
-//! close.
+//! The sidebar, the one navigation surface on every size: New session and
+//! Home (compact rows), the open sessions, the search field with its filter,
+//! the project's sessions grouped by day under sticky labels, and at its
+//! foot the labelled destinations and the account row. It sits on the
+//! window's material and fills the width it is given: at Regular and Wide
+//! the frame's leading column under the header row, which carries the brand,
+//! the app menu, the sync state and its toggle, so it has no head row of its
+//! own; at Compact the drawer, headed by the brand and the drawer's close.
 
 mod empty;
 mod extras;

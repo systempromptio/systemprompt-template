@@ -206,6 +206,7 @@ fn settings_is_a_whole_page_with_no_pane() {
         signed_in: true,
         reduced_motion: true,
         width: 1400.0,
+        caption_trailing: 0.0,
     };
     let mut layer = Vec::new();
     let drawn = parts(&app, t, SizeClass::from_width(1400.0), shell, &mut layer);

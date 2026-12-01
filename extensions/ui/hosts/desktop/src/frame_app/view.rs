@@ -1,5 +1,6 @@
-//! The frame drawn from the host's state on the frame's layout: the title
-//! bar with its two side toggles, the sidebar with the open sessions, Home
+//! The frame drawn from the host's state on the frame's layout: the one
+//! header row (its side toggles, the app menu, the session header and the
+//! working pane's layer in its zones over the columns), the sidebar with the open sessions, Home
 //! and the destinations, the session header over the transcript with the
 //! composer docked under it (the subject chip over it while the
 //! conversation is bound), or the empty session with the composer centred,
@@ -14,8 +15,9 @@ use systemprompt_ui_views::components::theme::rune_kit::glyphs;
 use systemprompt_ui_views::composer::{Placement, composer, empty_session};
 use systemprompt_ui_views::docks::slot_view;
 use systemprompt_ui_views::frame::{
-    Destination, FrameEvents, FrameParts, HeaderParts, ListExtras, SidebarParts, SizeClass,
-    TitleBarStatus, frame, session_header, sidebar_layered, titlebar,
+    AppMenu, BarExtras, Destination, FrameEvents, FrameParts, HeaderParts, ListExtras,
+    SidebarParts, SizeClass, TitleBarStatus, frame, session_header, sidebar_layered,
+    titlebar_updating,
 };
 use systemprompt_ui_views::transcript::transcript;
 
@@ -25,6 +27,21 @@ use super::{FrameApp, apply, work_view};
 
 const SEARCH: &str = "Search sessions";
 const SEARCH_HINT: &str = "Search";
+
+fn app_menu(app: &mut FrameApp) -> &mut bool {
+    &mut app.app_menu
+}
+
+// Why: the one app menu: in the header row's lead zone, or in the drawer's
+// head at Compact. The fixture has no menu bar of its own to cascade.
+fn menu(app: &FrameApp) -> AppMenu<FrameApp> {
+    AppMenu {
+        open: app.app_menu,
+        access: app_menu,
+        reopen_closed: false,
+        bar: None,
+    }
+}
 
 fn destinations(app: &FrameApp) -> Vec<Destination> {
     let d = |id: &str, label: &str, icon, count| Destination {
@@ -130,6 +147,7 @@ pub fn view(app: &FrameApp, cx: &mut Cx<FrameApp>) -> El {
     let extras = ListExtras {
         open: app.open_sessions(),
         home: matches!(app.frame.main, MainArea::Home),
+        app_menu: size.is_compact().then(|| menu(app)),
         ..ListExtras::default()
     };
     let mut layer = Vec::new();
@@ -144,7 +162,27 @@ pub fn view(app: &FrameApp, cx: &mut Cx<FrameApp>) -> El {
         };
         session_header(t, &head, size, apply)
     });
-    let mut parts = FrameParts::new(titlebar(t, &bar, &status, header, size, apply), drawn, main);
+    // Why: what the window's own buttons take at the bar's trailing edge;
+    // a compact window stands for a phone, which has none.
+    let caption_trailing = if size.is_compact() {
+        0.0
+    } else {
+        cx.chrome_insets().trailing
+    };
+    let lead = (!size.is_compact()).then(|| menu(app));
+    let fit = work_view::fitted(app, width, open);
+    let bar_extras = BarExtras {
+        menu: lead.as_ref(),
+        update: None,
+        centre: None,
+        pane: work_view::layers(app, t, size),
+        fit: (!size.is_compact()).then_some(fit),
+        drag: app.work.columns,
+        caption_trailing,
+        layer: &mut layer,
+    };
+    let top = titlebar_updating(t, &bar, &status, header, bar_extras, size, apply);
+    let mut parts = FrameParts::new(top, drawn, main);
     parts.offers = status.offers();
     parts.composer = docked;
     parts.pane = work_view::pane(app, t, size, &mut layer);
@@ -152,7 +190,8 @@ pub fn view(app: &FrameApp, cx: &mut Cx<FrameApp>) -> El {
     parts.reduced_motion = cx.is_reduced_motion();
     parts.safe_area = cx.safe_area();
     parts.width = width;
-    parts.fit = work_view::fitted(app, width, open);
+    parts.fit = fit;
+    parts.caption_trailing = caption_trailing;
     parts.columns = app.work.columns;
     parts.layer = layer;
     let events = FrameEvents {

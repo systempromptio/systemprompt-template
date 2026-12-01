@@ -1,8 +1,7 @@
 //! The live governance state: the sync dot (its words in its tooltip and in
-//! one polite live region), the Retry a failure offers, and the sidebar
-//! foot's account row (the instance, and the sync dot with its short words
-//! beside it). The toolbar draws the dot alone; the foot, which has the
-//! room, says the state in words so it never reads as a lone dot.
+//! one polite live region) and the Retry a failure offers, both drawn once,
+//! in the header row's status control, and the account row at the sidebar's
+//! foot and on Home: the instance's control with its name beside it.
 
 use systemprompt_screens::governance::{Fix, SyncLine, fix};
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
@@ -73,12 +72,10 @@ pub(super) fn fix_button<S: 'static>(
 // in full. A failure's dot is the danger tone, so it is seen without words.
 // It holds still while syncing: the open session's run dot is the window's
 // one loop (section 4), and the state is in the tone and the words.
-// With `words` (the sidebar foot) the short line sits beside it.
 pub(super) fn status_button<S: 'static>(
     t: &Tokens,
     line: SyncLine,
     open: bool,
-    words_shown: bool,
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
@@ -104,32 +101,14 @@ pub(super) fn status_button<S: 'static>(
                 .build(t)
                 .a11y_hidden(),
         );
-    let el = if words_shown {
-        // Why: the words give way (an ellipsis, the whole line in the
-        // tooltip) before the Retry beside them is cut.
-        el.justify_start().shrink().px(s.xs).gap(s.xs).child(
-            text(strings::sync_short(line))
-                .key("sync-words")
-                .font(TextRole::Body.style(t, size))
-                .color(k.c.text_muted)
-                .shrink()
-                .min_w(s.none)
-                .truncate()
-                .a11y_hidden(),
-        )
-    } else {
-        el
-    };
     let el = k
         .interactive(el)
         .focus_ring(s.xxs, -s.xxs, k.c.border_focus);
     tip(el, &words, &FrameIntent::ShowStatus)
 }
 
-// Why: the sidebar foot's account row: the instance as an icon named with
-// its keys in its tooltip, the sync dot with its short words and, on a
-// failure, its Retry (a word, since an icon alone would not say what it
-// repairs).
+// Why: the account row: the instance as an icon named with its keys in its
+// tooltip. The sync state is the header's status control alone.
 pub(crate) fn account<S: 'static>(
     t: &Tokens,
     size: SizeClass,
@@ -146,30 +125,38 @@ pub(crate) fn account<S: 'static>(
             });
         tip(sized(button, t, size), &name, &FrameIntent::OpenInstance)
     });
-    account_row(t, size, status, instance, send)
+    account_row(t, size, status, instance)
 }
 
 // Why: the account row around the control that leads it: the instance's
-// own button, or the account menu's trigger where the host wires the menu.
-pub(super) fn account_row<S: 'static>(
+// own button, or the account menu's trigger where the host wires the menu,
+// with the instance's name in words beside it, so the row says whose
+// window this is and never reads as a lone icon.
+pub(super) fn account_row(
     t: &Tokens,
     size: SizeClass,
     status: &TitleBarStatus<'_>,
     instance: Option<El>,
-    send: Dispatch<S>,
 ) -> El {
+    let k = &t.kit;
     let s = &t.layout.space;
-    let mut line = row()
+    let name = status.instance.map(|name| {
+        text(strings::instance(name))
+            .key("account-name")
+            .font(TextRole::Body.style(t, size))
+            .color(k.c.text_muted)
+            .shrink()
+            .min_w(s.none)
+            .truncate()
+            .a11y_hidden()
+    });
+    row()
         .key("account")
         .role("toolbar")
         .label(strings::ACCOUNT)
         .w_full()
         .gap(s.xxs)
         .center_y()
-        .children(instance);
-    let Some(sync) = status.sync else {
-        return line;
-    };
-    line = line.child(status_button(t, sync, status.status_open, true, size, send));
-    line.children(retry(t, sync, status.key_review, size, send))
+        .children(instance)
+        .children(name)
 }

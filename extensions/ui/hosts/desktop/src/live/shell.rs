@@ -29,7 +29,8 @@ use super::{LiveApp, Page, session_menu, settings, work};
 
 /// What the view hands the shell: the bar's status, the project's name, the
 /// search field, the destinations, whether an account is signed in, reduced
-/// motion and the window's width, which the fit shares out.
+/// motion, the window's width, which the fit shares out, and what the
+/// window's own buttons take at the header row's trailing edge.
 pub struct Shell<'a> {
     pub status: TitleBarStatus<'a>,
     pub project: Option<&'a str>,
@@ -38,6 +39,7 @@ pub struct Shell<'a> {
     pub signed_in: bool,
     pub reduced_motion: bool,
     pub width: f32,
+    pub caption_trailing: f32,
 }
 
 fn switch_project(s: &mut LiveApp) {
@@ -243,6 +245,7 @@ pub(super) fn parts(
     };
     let status = shell.status;
     let width = shell.width;
+    let caption_trailing = shell.caption_trailing;
     let lead = (!compact).then(|| menu(app, shell.destinations, status.offers()));
     let reduced_motion = shell.reduced_motion;
     let drawn = sidebar(app, t, size, shell, open, layer);
@@ -255,6 +258,8 @@ pub(super) fn parts(
         centre: super::layers::centre(app, t, size),
         pane: super::layers::pane(app, t, size).filter(|_| !whole),
         fit: (!compact).then(|| bar_fit(fit, whole || !app.work.side.open)),
+        drag: app.work.columns,
+        caption_trailing,
         reduced_motion,
     };
     let top = super::update::view::titlebar(app, t, parts, size, layer);

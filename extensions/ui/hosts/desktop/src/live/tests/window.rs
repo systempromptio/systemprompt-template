@@ -222,8 +222,8 @@ fn the_home_page_keeps_the_native_rules_and_lists_the_sessions() {
     assert!(within(&got, &format!("session-{}", session(1).as_str())) > 0);
 }
 
-// Why: NF-27. Home says whose window this is: the account row draws words,
-// not only the sync dot.
+// Why: NF-27. Home says whose window this is: the account row draws the
+// instance's name in words, not only an icon.
 #[test]
 fn the_home_page_says_whose_window_this_is() {
     let got = HOME_PAGE.capture(BRAND_SCHEME[0]);
@@ -235,12 +235,14 @@ fn the_home_page_says_whose_window_this_is() {
         .count();
     assert!(
         words > 0,
-        "NF-27: Home's account row draws no words, only its sync dot"
+        "NF-27: Home's account row draws no words, only an icon"
     );
 }
 
 // Why: NF-23. Until the host hands the system the height of the view's own
 // bar, Windows draws its caption over it and the window has two header rows.
+// The one header row spans the window (N5, F-D30): neither the sidebar nor
+// the working pane lays a banner, a brand row or a bar of its own.
 #[test]
 fn the_host_draws_one_header_row() {
     let theme = systemprompt_ui_views::components::theme::current();
@@ -248,6 +250,29 @@ fn the_host_draws_one_header_row() {
         view::title_bar(theme).is_some(),
         "NF-23: the host passes no title bar, so the system caption stays above the app's own"
     );
+    let got = INBOX_BESIDE.capture(BRAND_SCHEME[0]);
+    let nodes = systemprompt_ui_tour::tree::keyed(&got.tree);
+    let banners = nodes
+        .iter()
+        .filter(|k| k.node.get("role").and_then(|r| r.as_str()) == Some("banner"))
+        .count();
+    assert_eq!(banners, 1, "the window lays {banners} banners");
+    for column in ["column-sidebar", "column-pane"] {
+        let inside: Vec<_> = nodes
+            .iter()
+            .filter(|k| k.chain.iter().rev().skip(1).any(|c| *c == column))
+            .collect();
+        assert!(!inside.is_empty(), "the live window draws no {column}");
+        for k in inside {
+            let role = k.node.get("role").and_then(|r| r.as_str());
+            assert_ne!(role, Some("banner"), "{column} lays a banner: {:?}", k.chain);
+            let last = k.chain.last().copied().unwrap_or_default();
+            assert!(
+                !["work-bar", "sidebar-top", "titlebar"].contains(&last),
+                "{column} draws a header row of its own: {last}"
+            );
+        }
+    }
 }
 
 // Why: NF-27. Settings is a page in the window, held to the same rules,
@@ -276,7 +301,8 @@ fn the_sidebar_lists_the_inbox_admitted_or_refused() {
 }
 
 // Why: F-D30. A destination opens in the working pane; the conversation
-// stays in the centre column.
+// stays in the centre column, and the header row's trail zone carries the
+// pane's layer with the destination's tab selected.
 #[test]
 fn a_destination_opens_in_the_pane_beside_the_conversation() {
     let got = held("inbox beside a session", &INBOX_BESIDE);
@@ -289,4 +315,21 @@ fn a_destination_opens_in_the_pane_beside_the_conversation() {
     ] {
         assert!(within(&got, part) > 0, "the live window draws no {part}");
     }
+    let tab = format!("layer-pane.{}", notifications::ID);
+    let nodes = systemprompt_ui_tour::tree::keyed(&got.tree);
+    let drawn = nodes
+        .iter()
+        .find(|k| k.chain.last().copied() == Some(tab.as_str()))
+        .unwrap_or_else(|| panic!("the header draws no {tab}"));
+    assert!(
+        drawn.chain.contains(&"bar-trail"),
+        "{tab} is not in the trail zone: {:?}",
+        drawn.chain
+    );
+    let checked = drawn
+        .node
+        .get("states")
+        .and_then(|s| s.as_array())
+        .is_some_and(|s| s.iter().any(|v| v.as_str() == Some("checked")));
+    assert!(checked, "the inbox's tab is not selected in the header");
 }

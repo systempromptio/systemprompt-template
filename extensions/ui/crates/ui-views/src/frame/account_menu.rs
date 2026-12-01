@@ -96,5 +96,5 @@ pub(crate) fn account_with_menu<S: 'static>(
         )
         .build(t, layer)
     });
-    account_row(t, size, status, instance, send)
+    account_row(t, size, status, instance)
 }

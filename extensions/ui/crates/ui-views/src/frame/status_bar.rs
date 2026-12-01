@@ -150,7 +150,7 @@ pub(super) fn slot<S: 'static>(
     let urgent = StatusMark::urgent(status.sync, bar.view);
     let trigger = match (urgent, status.sync) {
         (true, _) => mark_control(t, SYNC_KEY, status.sync, bar, size, send),
-        (false, Some(sync)) => status_button(t, sync, bar.open, false, size, send),
+        (false, Some(sync)) => status_button(t, sync, bar.open, size, send),
         (false, None) => el().key(ANCHOR_KEY).a11y_hidden(),
     };
     let mut flyout = Popover::new(FLYOUT_KEY, trigger)

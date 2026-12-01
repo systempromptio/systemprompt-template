@@ -138,6 +138,7 @@ pub fn project() -> FrameApp {
         approvals: Some(2),
         inbox: Some(5),
         talk: Conversation::default(),
+        app_menu: false,
     };
     app.sidebar = app.rows();
     // Why: on a phone the session list is a drawer that starts shut.

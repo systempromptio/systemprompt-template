@@ -6,7 +6,7 @@
 // in its name, and a press sends SelectLayer with its key.
 
 use systemprompt_ui_views::components::theme::rune::{Cx, El, col};
-use systemprompt_ui_views::frame::work::{Fit, Shown};
+use systemprompt_ui_views::frame::work::{ColumnDrag, Fit, Shown};
 use systemprompt_ui_views::frame::{
     BarExtras, FrameIntent, HeaderLayers, LayerTab, titlebar_updating,
 };
@@ -46,6 +46,8 @@ fn bar(host: &Host, layers: Option<(HeaderLayers, HeaderLayers)>) -> El {
         update: None,
         centre,
         pane,
+        drag: ColumnDrag::default(),
+        caption_trailing: 0.0,
         fit: Some(fit(host)),
         layer: &mut layer,
     };

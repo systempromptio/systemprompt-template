@@ -209,6 +209,7 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
         signed_in: !needs,
         reduced_motion: cx.is_reduced_motion(),
         width,
+        caption_trailing,
     };
     let mut layer = Vec::new();
     let parts = shell::parts(app, t, size, inputs, &mut layer);

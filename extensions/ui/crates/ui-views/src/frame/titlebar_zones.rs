@@ -19,7 +19,7 @@ use super::status::{retry, status_button};
 use super::status_bar::{UpdateBar, slot};
 use super::titlebar::TitleBarStatus;
 use super::titlebar_controls::{palette, project};
-use super::work::{Fit, Shown, WorkIntent, pane_toggle, sidebar_toggle};
+use super::work::{ColumnDrag, Fit, Shown, Side, WorkIntent, pane_toggle, sidebar_toggle};
 use super::{Dispatch, FrameIntent, SizeClass, header_strings as words, strings};
 
 /// How wide each zone is drawn: `lead` and `centre` fixed where their
@@ -31,11 +31,29 @@ pub(super) struct ZoneWidths {
     pub trail: Option<f32>,
 }
 
+// Why: a held divider moves its column before the release raises its
+// intent; the zones follow the width the columns draw now, and the
+// conversation gives or takes the difference, as it does in the columns.
+pub(super) fn live(fit: Fit, drag: &ColumnDrag) -> Fit {
+    let held = |side: Side, shown: Shown| match (shown, drag.width(side)) {
+        (Shown::Docked(_), Some(width)) => Shown::Docked(width),
+        _ => shown,
+    };
+    let sidebar = held(Side::Sidebar, fit.sidebar);
+    let pane = held(Side::Pane, fit.pane);
+    let moved = fit.sidebar.taken() - sidebar.taken() + fit.pane.taken() - pane.taken();
+    Fit {
+        sidebar,
+        pane,
+        chat: fit.chat + moved,
+    }
+}
+
 // Why: with both sides docked the centre takes the conversation's width and
-// the trail the rest, so the trail starts at the pane's edge whatever the
-// window's own buttons take at the trailing end; with the sidebar closed the
-// trail takes the pane's width.
-pub(super) fn widths(fit: Option<Fit>) -> ZoneWidths {
+// the trail the rest, so the trail starts at the pane's edge; with the
+// sidebar closed the trail takes the pane's width less what the window's own
+// buttons take at the trailing end, which the row leaves beside it.
+pub(super) fn widths(fit: Option<Fit>, caption_trailing: f32) -> ZoneWidths {
     let Some(fit) = fit else {
         return ZoneWidths::default();
     };
@@ -45,7 +63,9 @@ pub(super) fn widths(fit: Option<Fit>) -> ZoneWidths {
     ZoneWidths {
         lead,
         centre: lead.and(pane).map(|_| fit.chat),
-        trail: pane.filter(|_| lead.is_none()),
+        trail: pane
+            .filter(|_| lead.is_none())
+            .map(|w| (w - caption_trailing).max(0.0)),
     }
 }
 
@@ -143,7 +163,6 @@ pub(super) fn status_controls<S: 'static>(
             t,
             sync,
             status.status_open,
-            false,
             size,
             send,
         )),

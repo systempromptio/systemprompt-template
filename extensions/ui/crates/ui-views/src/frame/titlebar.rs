@@ -25,8 +25,8 @@ use super::app_menu::AppMenu;
 use super::layers::HeaderLayers;
 use super::status_bar::UpdateBar;
 use super::titlebar_controls::{palette, project};
-use super::titlebar_zones::{centre, lead, status_controls, trail, widths};
-use super::work::{Fit, WorkIntent, pane_toggle, sidebar_toggle};
+use super::titlebar_zones::{centre, lead, live, status_controls, trail, widths};
+use super::work::{ColumnDrag, Fit, WorkIntent, pane_toggle, sidebar_toggle};
 use super::{Dispatch, FrameIntent, FrameOffers, SizeClass, hit_target, strings};
 
 pub(super) use super::titlebar_controls::{control_size, sized};
@@ -106,14 +106,18 @@ pub fn titlebar<S: 'static>(
 /// What the bar adds beside its models: the app menu in the lead zone, the
 /// update beside the sync, the page's layer for the centre zone and the
 /// working pane's for the trail, the columns' [`Fit`] the zones line up
-/// with (`None` lets each zone take its controls' width), and the window's
-/// layer the menus and the status flyout open into.
+/// with (`None` lets each zone take its controls' width) with the divider
+/// the pointer holds (`drag`), what the window's own buttons take at the
+/// trailing edge (`caption_trailing`, which the row leaves clear), and the
+/// window's layer the menus and the status flyout open into.
 pub struct BarExtras<'a, 'l, S> {
     pub menu: Option<&'a AppMenu<S>>,
     pub update: Option<&'a UpdateBar<'a, S>>,
     pub centre: Option<HeaderLayers>,
     pub pane: Option<HeaderLayers>,
     pub fit: Option<Fit>,
+    pub drag: ColumnDrag,
+    pub caption_trailing: f32,
     pub layer: &'l mut Vec<El>,
 }
 
@@ -139,6 +143,8 @@ pub fn titlebar_with<S: 'static>(
         centre: None,
         pane: None,
         fit: None,
+        drag: ColumnDrag::default(),
+        caption_trailing: 0.0,
         layer,
     };
     compose(t, model, status, header, extras, size, send)
@@ -171,9 +177,11 @@ pub(super) fn compose<S: 'static>(
         centre: page,
         pane,
         fit,
+        drag,
+        caption_trailing,
         layer,
     } = extras;
-    let w = widths(fit);
+    let w = widths(fit.map(|fit| live(fit, &drag)), caption_trailing);
     let both = (model, status);
     bar.h(title_bar_height(t))
         .pr(t.layout.space.xs)

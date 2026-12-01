@@ -9,6 +9,7 @@
 use systemprompt_screens::governance::{Ago, SyncFailure, SyncLine};
 use systemprompt_ui_views::components::feedback::Tone;
 use systemprompt_ui_views::components::theme::rune::{Cx, El, ElementInfo, Env, Runtime, col};
+use systemprompt_ui_views::frame::work::ColumnDrag;
 use systemprompt_ui_views::frame::{
     BarExtras, FrameIntent, StatusMark, UpdateBar, UpdateLine, UpdateView, titlebar_updating,
 };
@@ -47,6 +48,8 @@ fn view(bar: &Bar, _: &mut Cx<Bar>) -> El {
         update: Some(&update),
         centre: None,
         pane: None,
+        drag: ColumnDrag::default(),
+        caption_trailing: 0.0,
         fit: None,
         layer: &mut layer,
     };

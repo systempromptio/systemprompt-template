@@ -1,7 +1,7 @@
 //! The sidebar's foot: the destinations the caller admits, in its order,
 //! each an icon and its name in the muted ink (a dot marks one with
-//! something waiting), and under them the account row: the instance and
-//! the sync state in words beside its dot. At
+//! something waiting), and under them the account row: the instance's
+//! control and its name (the sync state is the header row's). At
 //! Compact the destinations are one row of icons, so on a phone's height
 //! the foot takes two lines and the list keeps the rest.
 

@@ -71,7 +71,7 @@ pub use menubar::{
     History, MenuBarEntry, MenuBarItem, MenuBarMenu, MenuBarModel, MenuBarState, MenuId, Panels,
     menu_bar_model,
 };
-pub use menubar_view::{MenuBarAccess, WindowMenuBar, menu_bar};
+pub use menubar_view::{MenuBarAccess, WindowMenuBar};
 pub use rename::rename_dialog;
 pub use revert::{revert_dialog, reverted_strip};
 pub use session_menu::{
