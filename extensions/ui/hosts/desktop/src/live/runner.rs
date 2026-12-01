@@ -19,7 +19,7 @@ use tokio::runtime::Handle;
 use tokio::sync::broadcast::{self, error::RecvError, error::TryRecvError};
 use tokio::sync::watch;
 
-use super::destinations::{brain, notifications};
+use super::destinations::{brain, drive, governance, notifications};
 use super::effect::{Loaded, Outgoing};
 use super::listing::{discover, list};
 use super::services::Services;
@@ -110,6 +110,10 @@ impl ServiceLink {
                 self.spawn(notifications::run(s.notifications.clone(), effect));
             },
             Effect::Brain(effect) => self.spawn(brain::run(s.brain.clone(), effect)),
+            Effect::Governance(effect) => self.spawn(async move {
+                governance::run(&s.governance, &s.layout, &s.paths.engine(), effect)
+            }),
+            Effect::Drive(effect) => self.spawn(drive::run(s.drive.clone(), effect)),
             Effect::Probe(address) => self.spawn(async move {
                 let result = s.accounts.probe(&address).await;
                 let offer = discover(s, &address).await;
@@ -241,6 +245,7 @@ impl ServiceLink {
             Event::Notifications(notifications::NoticeEvent::Inbox(held))
         });
         self.watched(s.brain.subscribe(), |held| Event::Brain(brain::BrainEvent::Feed(held)));
+        self.watched(s.drive.sync().subscribe(), |held| Event::Drive(drive::DriveEvent::Sync(held)));
         self.batched(s.store.subscribe(), Event::Changes);
         self.batched(s.engine.subscribe(), Event::Engine);
     }

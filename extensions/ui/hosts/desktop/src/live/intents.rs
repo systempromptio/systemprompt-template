@@ -15,7 +15,7 @@ use systemprompt_ui_views::signin::SignInStage;
 use systemprompt_ui_views::transcript::{RowRef, TranscriptHost, TranscriptIntent};
 
 use super::approvals::ANSWER_LAPSED;
-use super::destinations::{brain, notifications};
+use super::destinations::{brain, drive, governance, notifications};
 use super::settings::SETTINGS_ID;
 use super::effect::Outgoing;
 use super::{Effect, Gate, LiveApp, Page};
@@ -76,6 +76,8 @@ pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
         FrameIntent::OpenDestination(id) if id == SETTINGS_ID => app.open_settings(None),
         FrameIntent::OpenDestination(id) if id == notifications::ID => notifications::open(app),
         FrameIntent::OpenDestination(id) if id == brain::ID => brain::open(app),
+        FrameIntent::OpenDestination(id) if id == governance::ID => governance::open(app),
+        FrameIntent::OpenDestination(id) if id == drive::ID => drive::open(app),
         FrameIntent::RetrySessions => app.list_sessions(),
         // Why: the window has no key review and says so (`key_review: false`),
         // so the views neither draw the control nor admit this intent.
@@ -85,6 +87,7 @@ pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
         // Why: the folders opened lately, with Choose folder for another.
         FrameIntent::OpenProjectSwitcher => app.open_project_switcher(),
         FrameIntent::OpenPalette => open_palette(&mut app.palette),
+        FrameIntent::SignOut => app.sign_out(),
         // Why: none of these is drawn. The inspector toggle is left out and
         // has no details to show; the other destinations listed are ones the
         // instance does not admit, which take no press, so their chords are

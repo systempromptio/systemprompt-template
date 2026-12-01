@@ -148,6 +148,10 @@ pub struct LiveApp {
     pub notices: destinations::notifications::Notices,
     // Why: the Brain's facts, review queue and open fact.
     pub brain: destinations::brain::BrainState,
+    // Why: the open session's rules in force and the governor's decisions.
+    pub governance: destinations::governance::GovernanceState,
+    // Why: the Drive's browse, open document and sync status.
+    pub drive: destinations::drive::DriveState,
     // Why: the command palette, and the folders opened lately (most recent
     // first) that the project switcher lists.
     pub palette: PaletteState,
@@ -219,6 +223,8 @@ impl LiveApp {
             settings: SettingsState::new(prefs.scheme.into()),
             notices: destinations::notifications::Notices::default(),
             brain: destinations::brain::BrainState::default(),
+            governance: destinations::governance::GovernanceState::default(),
+            drive: destinations::drive::DriveState::default(),
             palette: PaletteState::default(),
             recent_projects: prefs.recent_projects,
             outbox: Vec::new(),

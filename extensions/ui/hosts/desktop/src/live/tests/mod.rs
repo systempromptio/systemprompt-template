@@ -14,6 +14,8 @@ mod asks;
 mod brain;
 mod docks;
 mod drafts;
+mod drive;
+mod governance;
 mod links;
 mod notifications;
 mod palette;

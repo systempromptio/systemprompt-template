@@ -1,0 +1,113 @@
+//! The Governance destination: listed only while the instance admits it,
+//! opened only when admitted, reading the rules and decisions on open and on
+//! Retry, and its page loading, empty, failed and stale as the reads answer.
+
+use chrono::Utc;
+use systemprompt_engine::config::{Action, Rule};
+use systemprompt_engine::run::CallId;
+use systemprompt_harness::client::screen::destinations::DestinationAdmission;
+use systemprompt_harness::client::screen::governance::{
+    DecisionRecord, InstanceName, PolicySource, Ruling, SyncLine,
+};
+use systemprompt_ui_views::frame::FrameIntent;
+use systemprompt_ui_views::governance::{self as views, GovernanceIntent, LiveLine, PageLoad};
+
+use super::super::destinations::governance::{
+    self, GovernanceEffect, GovernanceEvent, GovernanceRead, GovernanceState, ID, ReadFailure,
+};
+use super::super::{Effect, Event, Page, intents};
+use super::{session, signed_in};
+
+fn enabled(ids: &[&str]) -> Event {
+    Event::Enabled(Some(ids.iter().map(|id| (*id).to_owned()).collect()))
+}
+
+fn read(rules: Vec<Rule>, decisions: Vec<DecisionRecord>) -> GovernanceRead {
+    GovernanceRead { layers: vec![(PolicySource::User, rules)], decisions, at: Utc::now() }
+}
+
+fn line() -> LiveLine {
+    LiveLine {
+        instance: InstanceName::Label("Acme".to_owned()),
+        sync: SyncLine::NoSync,
+        policy: views::PolicySource::Instance,
+        scope: "acme".to_owned(),
+        last: None,
+    }
+}
+
+#[test]
+fn governance_is_listed_only_when_admitted_and_disabled_otherwise() {
+    let mut app = signed_in();
+    assert!(governance::entry(&app).is_none());
+    app.on(enabled(&["brain"]));
+    assert!(governance::entry(&app).is_none());
+    let row = app.destinations().into_iter().find(|d| d.id == ID);
+    assert!(row.is_some_and(|d| d.unavailable.is_some()));
+    app.on(enabled(&[ID]));
+    assert!(governance::entry(&app).is_some_and(|d| d.unavailable.is_none()));
+    assert_eq!(app.destinations().iter().filter(|d| d.id == ID).count(), 1);
+}
+
+#[test]
+fn governance_not_admitted_takes_no_press() {
+    let mut app = signed_in();
+    app.on(enabled(&["brain"]));
+    app.take_effects();
+    intents::frame(&mut app, FrameIntent::OpenDestination(ID.to_owned()));
+    assert_ne!(app.page, Page::Destination(ID.to_owned()));
+    assert!(app.take_effects().is_empty());
+}
+
+#[test]
+fn opening_reads_and_a_failure_before_any_answer_is_drawn_with_retry() {
+    let mut app = signed_in();
+    app.on(enabled(&[ID]));
+    app.take_effects();
+    intents::frame(&mut app, FrameIntent::OpenDestination(ID.to_owned()));
+    assert!(governance::is_open(&app));
+    let effects = app.take_effects();
+    assert!(matches!(&effects[..], [Effect::Governance(GovernanceEffect::Read { session: None, project: Some(_) })]));
+    assert_eq!(app.governance.load(Utc::now()), PageLoad::Loading);
+    let failure = ReadFailure::Invalid("settings.json".to_owned());
+    app.on(Event::Governance(GovernanceEvent::Read { session: None, result: Err(failure) }));
+    assert!(matches!(app.governance.load(Utc::now()), PageLoad::Failed { .. }));
+    governance::intent(&mut app, GovernanceIntent::RetryLoad);
+    assert!(matches!(&app.take_effects()[..], [Effect::Governance(GovernanceEffect::Read { .. })]));
+    assert_eq!(app.governance.load(Utc::now()), PageLoad::Loading);
+}
+
+#[test]
+fn an_empty_read_is_empty_and_a_later_failure_keeps_it_stale() {
+    let mut state = GovernanceState::default();
+    state.begin(None);
+    state.settle(None, Ok(read(Vec::new(), Vec::new())));
+    assert_eq!(state.load(Utc::now()), PageLoad::Empty);
+    state.settle(None, Ok(read(vec![Rule::new("bash", "git *", Action::Allow)], Vec::new())));
+    assert_eq!(state.load(Utc::now()), PageLoad::Ready);
+    state.settle(None, Err(ReadFailure::Unreadable("settings.json".to_owned())));
+    assert!(matches!(state.load(Utc::now()), PageLoad::Stale { .. }));
+}
+
+#[test]
+fn the_session_decisions_are_drawn_newest_first_and_another_session_is_dropped() {
+    let mut state = GovernanceState::default();
+    let open = session(1);
+    state.begin(Some(open.clone()));
+    let denied = DecisionRecord {
+        session: open.clone(),
+        call: CallId::try_new("call_1".to_owned()).unwrap_or_else(|e| panic!("{e}")),
+        tool: "bash".to_owned(),
+        subject: "rm -rf /".to_owned(),
+        ruling: Ruling::Deny { reason: "blocked".to_owned() },
+        at: Utc::now(),
+    };
+    state.settle(Some(session(2)), Ok(read(Vec::new(), vec![denied.clone()])));
+    assert_eq!(state.load(Utc::now()), PageLoad::Loading);
+    state.settle(Some(open), Ok(read(vec![Rule::new("read", "*", Action::Allow)], vec![denied])));
+    let model = state.model(DestinationAdmission::Admitted, line(), Utc::now());
+    assert_eq!(model.applied.len(), 1);
+    assert_eq!(model.decisions.len(), 1);
+    assert_eq!(model.decisions[0].rule.action, Action::Deny);
+    assert_eq!(model.line.last.as_ref().map(|l| l.action), Some(Action::Deny));
+}

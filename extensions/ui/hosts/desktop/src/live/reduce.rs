@@ -27,6 +27,8 @@ impl LiveApp {
         match event {
             Event::Notifications(heard) => self.on_notices(heard),
             Event::Brain(heard) => self.on_brain(heard),
+            Event::Governance(heard) => self.on_governance(heard),
+            Event::Drive(heard) => self.on_drive(heard),
             Event::Accounts(snapshot) => self.on_accounts(snapshot),
             Event::Sync(status) => {
                 if matches!(status, SyncStatus::Synced { .. }) {

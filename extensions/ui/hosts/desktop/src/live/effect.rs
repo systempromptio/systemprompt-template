@@ -17,6 +17,8 @@ use systemprompt_harness::client::screen::composer::Submission;
 use systemprompt_harness::client::screen::destinations::DestinationsModel;
 
 use super::destinations::brain::{BrainEffect, BrainEvent};
+use super::destinations::drive::{DriveEffect, DriveEvent};
+use super::destinations::governance::{GovernanceEffect, GovernanceEvent};
 use super::destinations::notifications::{NoticeEffect, NoticeEvent};
 
 use super::Prefs;
@@ -53,6 +55,10 @@ pub enum Effect {
     Notifications(NoticeEffect),
     // Why: the Brain page's reads and decisions.
     Brain(BrainEffect),
+    // Why: the Governance page's read of the rules and decisions.
+    Governance(GovernanceEffect),
+    // Why: the Drive page's reads, links and sync.
+    Drive(DriveEffect),
     Probe(String),
     SignIn(String),
     CancelSignIn,
@@ -92,6 +98,8 @@ pub enum Effect {
 pub enum Event {
     Notifications(NoticeEvent),
     Brain(BrainEvent),
+    Governance(GovernanceEvent),
+    Drive(DriveEvent),
     Accounts(AccountsSnapshot),
     Sync(SyncStatus),
     // Why: `offer` is the address's discovery read as destinations, so an

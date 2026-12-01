@@ -113,7 +113,9 @@ impl LiveApp {
     #[must_use]
     pub fn destinations(&self) -> Vec<Destination> {
         let mut listed = destinations::sidebar(&self.admissions.model());
+        listed.extend(destinations::drive::entry(self));
         listed.extend(destinations::brain::entry(self));
+        listed.extend(destinations::governance::entry(self));
         listed.extend(destinations::notifications::entry(self));
         if !self.needs_sign_in() {
             listed.push(self.settings_row());
@@ -174,6 +176,7 @@ fn environment(cx: &Cx<LiveApp>) {
 
 pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
     environment(cx);
+    crate::platform::show_tray(app.tray_status());
     let t = current().tokens(app.dark(cx.system_dark()));
     let width = cx
         .layout_with("frame", |r| r[2])
