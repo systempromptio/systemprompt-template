@@ -1,11 +1,10 @@
 {
   "story": "approval-refused",
-  "purpose": "The server refused the answer: the card rolls back to asking with the cause",
+  "purpose": "The server refused the answer: the request rolls back to asking with the cause",
   "nodes": [
     {
-      "key": "approval-refused",
-      "role": "status",
-      "label": "The instance could not record the answer. Approve or deny it again.",
+      "key": "dock-held-call_4",
+      "role": "group",
       "states": {
         "disabled": false,
         "checked": false,
@@ -28,6 +27,11 @@
       "states": {
         "expanded": true
       }
+    },
+    {
+      "key": "app-menu",
+      "role": "button",
+      "label": "Menu"
     },
     {
       "key": "project-switcher",
@@ -58,9 +62,14 @@
       "label": "Command palette"
     },
     {
-      "key": "toggle-inspector",
+      "key": "sync",
       "role": "button",
-      "label": "Show details"
+      "label": "Synced 5 min ago"
+    },
+    {
+      "key": "toggle-pane",
+      "role": "button",
+      "label": "Show the working pane"
     },
     {
       "key": "sidebar",
@@ -76,12 +85,45 @@
       "label": "New session"
     },
     {
+      "key": "home",
+      "role": "button",
+      "label": "Home"
+    },
+    {
+      "key": "open-sessions",
+      "role": "list-box",
+      "label": "Open sessions"
+    },
+    {
+      "key": "open-ses_00000000000000000000000001",
+      "role": "list-box-option",
+      "label": "Fix the login flow",
+      "states": {
+        "selected": true
+      }
+    },
+    {
+      "key": "open-close-ses_00000000000000000000000001",
+      "role": "button",
+      "label": "Close session"
+    },
+    {
+      "key": "open-ses_00000000000000000000000003",
+      "role": "list-box-option",
+      "label": "Write the release notes"
+    },
+    {
+      "key": "open-close-ses_00000000000000000000000003",
+      "role": "button",
+      "label": "Close session"
+    },
+    {
       "key": "search",
       "role": "search",
       "label": "Search"
     },
     {
-      "key": "value/input",
+      "key": "input",
       "role": "text-input",
       "label": "Search sessions"
     },
@@ -168,9 +210,9 @@
       "label": "Production"
     },
     {
-      "key": "sync",
-      "role": "button",
-      "label": "Synced 5 min ago"
+      "key": "divider-sidebar",
+      "role": "splitter",
+      "label": "Resize the sidebar"
     },
     {
       "key": "main",
@@ -246,9 +288,38 @@
       "label": "Waiting"
     },
     {
+      "key": "held-marker-call_4",
+      "role": "button",
+      "label": "Waiting for your decision"
+    },
+    {
+      "key": "dock-region",
+      "role": "region",
+      "label": "Waiting for you"
+    },
+    {
+      "key": "dock-held-call_4-title",
+      "role": "heading",
+      "label": "Permission required"
+    },
+    {
+      "key": "dock-expand",
+      "role": "button",
+      "label": "Show more or less of the waiting request"
+    },
+    {
+      "key": "dock-held-call_4-scroll",
+      "role": "scroll-view"
+    },
+    {
       "key": "approval-heading",
       "role": "heading",
       "label": "Approval request"
+    },
+    {
+      "key": "approval-refused",
+      "role": "status",
+      "label": "The instance could not record the answer. Approve or deny it again."
     },
     {
       "key": "deny-call_4",
@@ -256,52 +327,33 @@
       "label": "Deny: Read .env"
     },
     {
+      "key": "deny-reason-call_4",
+      "role": "button",
+      "label": "Deny with reason"
+    },
+    {
       "key": "approve-call_4",
       "role": "button",
-      "label": "Approve: Read .env"
-    },
-    {
-      "key": "scroll",
-      "role": "scroll-view"
-    },
-    {
-      "key": "scroll/input",
-      "role": "multiline-text-input",
-      "label": "Message"
-    },
-    {
-      "key": "attach",
-      "role": "button",
-      "label": "Attach files"
-    },
-    {
-      "key": "model-chip",
-      "role": "button",
-      "label": "Model: claude-sonnet, change model"
-    },
-    {
-      "key": "send",
-      "role": "button",
-      "label": "Stop"
+      "label": "Allow once: Read .env"
     }
   ],
   "focus": [
     "toggle-sidebar",
+    "app-menu",
     "project-switcher",
     "changes",
     "open-palette",
-    "toggle-inspector",
+    "sync",
+    "toggle-pane",
     "new-session",
+    "home",
+    "open-ses_00000000000000000000000001",
     "input",
     "session-ses_00000000000000000000000001",
     "destination-approvals",
     "instance",
-    "sync",
-    "toggle-prt_00000000000000000000000005",
-    "toggle-prt_00000000000000000000000007",
-    "toggle-prt_00000000000000000000000008",
-    "toggle-prt_00000000000000000000000009",
-    "toggle-prt_00000000000000000000000013"
+    "divider-sidebar",
+    "toggle-prt_00000000000000000000000005"
   ],
   "layout": [
     {

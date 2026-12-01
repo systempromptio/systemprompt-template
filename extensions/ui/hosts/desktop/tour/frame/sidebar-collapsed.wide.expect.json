@@ -22,9 +22,19 @@
       "label": "Title bar"
     },
     {
+      "key": "app-menu",
+      "role": "button",
+      "label": "Menu"
+    },
+    {
       "key": "project-switcher",
       "role": "button",
       "label": "enterprise-demo"
+    },
+    {
+      "key": "open-palette",
+      "role": "button",
+      "label": "Command palette"
     },
     {
       "key": "sync",
@@ -32,9 +42,9 @@
       "label": "Synced 5 min ago"
     },
     {
-      "key": "open-palette",
+      "key": "toggle-pane",
       "role": "button",
-      "label": "Command palette"
+      "label": "Show the working pane"
     },
     {
       "key": "main",
@@ -90,9 +100,11 @@
   ],
   "focus": [
     "toggle-sidebar",
+    "app-menu",
     "project-switcher",
-    "sync",
     "open-palette",
+    "sync",
+    "toggle-pane",
     "input",
     "attach",
     "model-chip",

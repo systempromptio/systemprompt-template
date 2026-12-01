@@ -1,0 +1,105 @@
+{
+  "story": "artifact-list",
+  "purpose": "A checklist with its done marks and details",
+  "nodes": [
+    {
+      "key": "artifact-list",
+      "role": "list",
+      "label": "Launch checklist",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "pane-page",
+      "role": "complementary",
+      "label": "Working pane"
+    },
+    {
+      "key": "pane-back",
+      "role": "button",
+      "label": "Back to the conversation"
+    },
+    {
+      "key": "pane-page-title",
+      "role": "heading",
+      "label": "Working pane"
+    },
+    {
+      "key": "work-pane",
+      "role": "complementary",
+      "label": "Working pane"
+    },
+    {
+      "key": "work-back",
+      "role": "button",
+      "label": "Back",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "work-forward",
+      "role": "button",
+      "label": "Forward",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "work-ask",
+      "role": "button",
+      "label": "Ask about this"
+    },
+    {
+      "key": "work-close",
+      "role": "button",
+      "label": "Close the working pane"
+    },
+    {
+      "key": "artifact",
+      "role": "region",
+      "label": "Launch checklist"
+    },
+    {
+      "key": "artifact-title",
+      "role": "heading",
+      "label": "Launch checklist"
+    },
+    {
+      "key": "artifact-scroll",
+      "role": "scroll-view"
+    },
+    {
+      "key": "artifact-list-item-0",
+      "role": "list-item",
+      "label": "Sign the order form, done. Legal has the final copy"
+    },
+    {
+      "key": "artifact-list-item-1",
+      "role": "list-item",
+      "label": "Provision the tenant, done"
+    },
+    {
+      "key": "artifact-list-item-2",
+      "role": "list-item",
+      "label": "Run the upgrade ladder, not done. Every rung from 0.61.0"
+    },
+    {
+      "key": "artifact-list-item-3",
+      "role": "list-item",
+      "label": "Send the welcome note, not done"
+    }
+  ],
+  "focus": [
+    "work-ask",
+    "work-close",
+    "pane-back"
+  ]
+}

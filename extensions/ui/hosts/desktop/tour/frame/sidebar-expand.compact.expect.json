@@ -5,7 +5,7 @@
     {
       "key": "toggle-sidebar",
       "role": "button",
-      "label": "Show sidebar",
+      "label": "Hide sidebar",
       "states": {
         "disabled": false,
         "checked": false,
@@ -14,96 +14,57 @@
         "expanded": false,
         "invalid": false,
         "busy": false
+      },
+      "outside_tree": true
+    },
+    {
+      "key": "nav-drawer",
+      "role": "dialog",
+      "label": "Sidebar"
+    },
+    {
+      "key": "sidebar",
+      "role": "navigation",
+      "label": "Sidebar",
+      "states": {
+        "expanded": true
       }
     },
     {
-      "key": "main",
-      "role": "main"
-    },
-    {
-      "key": "titlebar",
-      "role": "banner",
-      "label": "Title bar"
-    },
-    {
-      "key": "project-switcher",
+      "key": "app-menu",
       "role": "button",
-      "label": "enterprise-demo"
+      "label": "Menu",
+      "states": {
+        "expanded": true
+      }
     },
     {
-      "key": "sync",
-      "role": "button",
-      "label": "Synced 5 min ago"
-    },
-    {
-      "key": "open-palette",
-      "role": "button",
-      "label": "Command palette"
-    },
-    {
-      "key": "greeting",
-      "role": "heading",
-      "label": "What should we work on?"
+      "key": "app-menu-list-menu",
+      "role": "menu",
+      "label": "Menu"
     },
     {
       "key": "scroll",
       "role": "scroll-view"
     },
     {
-      "key": "input",
-      "role": "multiline-text-input",
-      "label": "Message"
+      "key": "app-menu-search-sessions",
+      "role": "menu-item",
+      "label": "Search sessions"
     },
     {
-      "key": "attach",
-      "role": "button",
-      "label": "Attach files"
+      "key": "app-menu-about",
+      "role": "menu-item",
+      "label": "About"
     },
     {
-      "key": "model-chip",
-      "role": "button",
-      "label": "Model: claude-sonnet, change model"
-    },
-    {
-      "key": "send",
-      "role": "button",
-      "label": "Send",
-      "states": {
-        "disabled": true
-      }
-    },
-    {
-      "key": "suggestions",
-      "role": "list",
-      "label": "Suggestions"
-    },
-    {
-      "key": "suggestion-0",
-      "role": "button",
-      "label": "Review the open pull request"
-    },
-    {
-      "key": "suggestion-1",
-      "role": "button",
-      "label": "Explain this project"
-    },
-    {
-      "key": "suggestion-2",
-      "role": "button",
-      "label": "Fix the failing test"
+      "key": "app-menu-quit",
+      "role": "menu-item",
+      "label": "Quit"
     }
   ],
   "focus": [
-    "project-switcher",
-    "sync",
-    "open-palette",
-    "input",
-    "attach",
-    "model-chip",
-    "suggestion-0",
-    "suggestion-1",
-    "suggestion-2",
-    "toggle-sidebar"
+    "app-menu-search-sessions"
   ],
   "layout": [
     {

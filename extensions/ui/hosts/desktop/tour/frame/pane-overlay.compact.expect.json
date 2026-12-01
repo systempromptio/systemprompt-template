@@ -1,0 +1,191 @@
+{
+  "story": "pane-overlay",
+  "purpose": "At 800 points the pane cannot dock beside the conversation, so it floats over it with a scrim and the sidebar gives way",
+  "nodes": [
+    {
+      "key": "work-pane",
+      "role": "complementary",
+      "label": "Working pane",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "pane-page",
+      "role": "complementary",
+      "label": "Working pane"
+    },
+    {
+      "key": "pane-back",
+      "role": "button",
+      "label": "Back to the conversation"
+    },
+    {
+      "key": "pane-page-title",
+      "role": "heading",
+      "label": "Working pane"
+    },
+    {
+      "key": "work-back",
+      "role": "button",
+      "label": "Back",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "work-forward",
+      "role": "button",
+      "label": "Forward",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "work-ask",
+      "role": "button",
+      "label": "Ask about this"
+    },
+    {
+      "key": "work-close",
+      "role": "button",
+      "label": "Close the working pane"
+    },
+    {
+      "key": "proposals-count",
+      "role": "heading",
+      "label": "2 proposed changes"
+    },
+    {
+      "key": "proposal-accept-all",
+      "role": "button",
+      "label": "Accept all 2 proposed changes"
+    },
+    {
+      "key": "proposal-prop-summary/proposal-lines",
+      "role": "list",
+      "label": "Changed lines"
+    },
+    {
+      "key": "proposal-prop-summary/proposal-lines/line-0",
+      "role": "list-item",
+      "label": "Unchanged: # Launch plan"
+    },
+    {
+      "key": "proposal-prop-summary/proposal-lines/line-1",
+      "role": "list-item",
+      "label": "Added: The enterprise tier opens to ten customers on 14 August."
+    },
+    {
+      "key": "proposal-accept-prop-summary",
+      "role": "button",
+      "label": "Accept the change from Planner"
+    },
+    {
+      "key": "proposal-reject-prop-summary",
+      "role": "button",
+      "label": "Reject the change from Planner"
+    },
+    {
+      "key": "proposal-prop-date/proposal-lines",
+      "role": "list",
+      "label": "Changed lines"
+    },
+    {
+      "key": "proposal-prop-date/proposal-lines/line-0",
+      "role": "list-item",
+      "label": "Unchanged: ## Launch"
+    },
+    {
+      "key": "proposal-prop-date/proposal-lines/line-1",
+      "role": "list-item",
+      "label": "Removed: Ships in Q3."
+    },
+    {
+      "key": "line-2",
+      "role": "list-item",
+      "label": "Added: Ships on 14 August."
+    },
+    {
+      "key": "proposal-accept-prop-date",
+      "role": "button",
+      "label": "Accept the change from Planner"
+    },
+    {
+      "key": "proposal-reject-prop-date",
+      "role": "button",
+      "label": "Reject the change from Planner"
+    },
+    {
+      "key": "drive-preview",
+      "role": "document",
+      "label": "Launch plan.md"
+    },
+    {
+      "key": "drive-preview-heading",
+      "role": "heading",
+      "label": "Launch plan.md"
+    },
+    {
+      "key": "preview-open",
+      "role": "button",
+      "label": "Open in the browser"
+    },
+    {
+      "key": "preview-scroll",
+      "role": "scroll-view"
+    },
+    {
+      "key": "preview-markdown/b0",
+      "role": "heading",
+      "label": "Launch plan"
+    },
+    {
+      "key": "b1",
+      "role": "heading",
+      "label": "Scope"
+    },
+    {
+      "key": "b3",
+      "role": "heading",
+      "label": "Launch"
+    },
+    {
+      "key": "b5",
+      "role": "heading",
+      "label": "Owners"
+    },
+    {
+      "key": "b6",
+      "role": "list"
+    },
+    {
+      "key": "i0",
+      "role": "list-item",
+      "label": "Dana Whitfield, product"
+    },
+    {
+      "key": "i1",
+      "role": "list-item",
+      "label": "Sam Okafor, engineering"
+    }
+  ],
+  "focus": [
+    "work-ask",
+    "work-close",
+    "proposal-accept-all",
+    "proposal-accept-prop-summary",
+    "proposal-reject-prop-summary",
+    "proposal-accept-prop-date",
+    "proposal-reject-prop-date",
+    "drive-preview-heading",
+    "preview-open",
+    "pane-back"
+  ]
+}

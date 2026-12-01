@@ -30,6 +30,11 @@
       }
     },
     {
+      "key": "app-menu",
+      "role": "button",
+      "label": "Menu"
+    },
+    {
       "key": "close-drawer",
       "role": "button",
       "label": "Close sidebar",
@@ -41,6 +46,39 @@
       "key": "new-session",
       "role": "button",
       "label": "New session"
+    },
+    {
+      "key": "home",
+      "role": "button",
+      "label": "Home",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "open-sessions",
+      "role": "list-box",
+      "label": "Open sessions"
+    },
+    {
+      "key": "open-ses_00000000000000000000000001",
+      "role": "list-box-option",
+      "label": "Fix the login flow"
+    },
+    {
+      "key": "open-close-ses_00000000000000000000000001",
+      "role": "button",
+      "label": "Close session"
+    },
+    {
+      "key": "open-ses_00000000000000000000000003",
+      "role": "list-box-option",
+      "label": "Write the release notes"
+    },
+    {
+      "key": "open-close-ses_00000000000000000000000003",
+      "role": "button",
+      "label": "Close session"
     },
     {
       "key": "search",
@@ -125,21 +163,18 @@
       "key": "instance",
       "role": "button",
       "label": "Production"
-    },
-    {
-      "key": "sync",
-      "role": "button",
-      "label": "Synced 5 min ago"
     }
   ],
   "focus": [
-    "close-drawer",
-    "new-session",
+    "home",
+    "open-ses_00000000000000000000000001",
     "input",
     "session-ses_00000000000000000000000001",
     "destination-approvals",
     "instance",
-    "sync"
+    "app-menu",
+    "close-drawer",
+    "new-session"
   ],
   "layout": [
     {

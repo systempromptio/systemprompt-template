@@ -45,6 +45,11 @@
       "label": "Command palette"
     },
     {
+      "key": "toggle-pane",
+      "role": "button",
+      "label": "Show the working pane"
+    },
+    {
       "key": "greeting",
       "role": "heading",
       "label": "What should we work on?"
@@ -102,6 +107,7 @@
     "project-switcher",
     "sync",
     "open-palette",
+    "toggle-pane",
     "input",
     "attach",
     "model-chip",

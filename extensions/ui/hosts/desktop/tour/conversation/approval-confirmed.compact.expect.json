@@ -1,6 +1,6 @@
 {
   "story": "approval-confirmed",
-  "purpose": "The confirmed request leaves the list and the call runs on",
+  "purpose": "The confirmed request leaves for its record on the call, and the composer is back",
   "nodes": [
     {
       "key": "transcript",
@@ -49,9 +49,9 @@
       "label": "Synced 5 min ago"
     },
     {
-      "key": "toggle-inspector",
+      "key": "toggle-pane",
       "role": "button",
-      "label": "Show details"
+      "label": "Show the working pane"
     },
     {
       "key": "toggle-prt_00000000000000000000000005",
@@ -118,6 +118,11 @@
       "label": "Waiting"
     },
     {
+      "key": "approval-outcome",
+      "role": "status",
+      "label": "Approved once: .env"
+    },
+    {
       "key": "scroll",
       "role": "scroll-view"
     },
@@ -145,12 +150,13 @@
   "focus": [
     "toggle-sidebar",
     "sync",
-    "toggle-inspector",
+    "toggle-pane",
     "toggle-prt_00000000000000000000000005",
     "toggle-prt_00000000000000000000000007",
     "toggle-prt_00000000000000000000000008",
     "toggle-prt_00000000000000000000000009",
     "toggle-prt_00000000000000000000000013",
+    "new-below",
     "input",
     "attach",
     "model-chip",

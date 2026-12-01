@@ -1,0 +1,155 @@
+{
+  "story": "artifact-table",
+  "purpose": "Three rows under their headings, the figures aligned to the end, with Copy in the header",
+  "nodes": [
+    {
+      "key": "artifact-table",
+      "role": "table",
+      "label": "Revenue by region",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "pane-page",
+      "role": "complementary",
+      "label": "Working pane"
+    },
+    {
+      "key": "pane-back",
+      "role": "button",
+      "label": "Back to the conversation"
+    },
+    {
+      "key": "pane-page-title",
+      "role": "heading",
+      "label": "Working pane"
+    },
+    {
+      "key": "work-pane",
+      "role": "complementary",
+      "label": "Working pane"
+    },
+    {
+      "key": "work-back",
+      "role": "button",
+      "label": "Back",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "work-forward",
+      "role": "button",
+      "label": "Forward",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "work-ask",
+      "role": "button",
+      "label": "Ask about this"
+    },
+    {
+      "key": "work-close",
+      "role": "button",
+      "label": "Close the working pane"
+    },
+    {
+      "key": "artifact",
+      "role": "region",
+      "label": "Revenue by region"
+    },
+    {
+      "key": "artifact-title",
+      "role": "heading",
+      "label": "Revenue by region"
+    },
+    {
+      "key": "artifact-copy",
+      "role": "button",
+      "label": "Copy table"
+    },
+    {
+      "key": "artifact-scroll",
+      "role": "scroll-view"
+    },
+    {
+      "key": "artifact-table-scroll",
+      "role": "scroll-view"
+    },
+    {
+      "key": "artifact-table-header",
+      "role": "row",
+      "label": "Region Revenue (k)"
+    },
+    {
+      "key": "artifact-table-head-0",
+      "role": "column-header",
+      "label": "Region"
+    },
+    {
+      "key": "artifact-table-head-1",
+      "role": "column-header",
+      "label": "Revenue (k)"
+    },
+    {
+      "key": "artifact-table-row-0",
+      "role": "row",
+      "label": "North 1240"
+    },
+    {
+      "key": "artifact-table-cell-0-0",
+      "role": "cell",
+      "label": "North"
+    },
+    {
+      "key": "artifact-table-cell-0-1",
+      "role": "cell",
+      "label": "1240"
+    },
+    {
+      "key": "artifact-table-row-1",
+      "role": "row",
+      "label": "South 875.5"
+    },
+    {
+      "key": "artifact-table-cell-1-0",
+      "role": "cell",
+      "label": "South"
+    },
+    {
+      "key": "artifact-table-cell-1-1",
+      "role": "cell",
+      "label": "875.5"
+    },
+    {
+      "key": "artifact-table-row-2",
+      "role": "row",
+      "label": "West 1032"
+    },
+    {
+      "key": "artifact-table-cell-2-0",
+      "role": "cell",
+      "label": "West"
+    },
+    {
+      "key": "artifact-table-cell-2-1",
+      "role": "cell",
+      "label": "1032"
+    }
+  ],
+  "focus": [
+    "work-ask",
+    "work-close",
+    "artifact-copy",
+    "pane-back"
+  ]
+}

@@ -1,0 +1,127 @@
+{
+  "story": "subject-chip",
+  "purpose": "The conversation is bound to the document in the pane: the chip over the composer names it and offers Clear",
+  "nodes": [
+    {
+      "key": "work-chip",
+      "role": "button",
+      "label": "Working on Launch plan.md",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      },
+      "outside_tree": true
+    },
+    {
+      "key": "pane-page",
+      "role": "complementary",
+      "label": "Working pane"
+    },
+    {
+      "key": "pane-back",
+      "role": "button",
+      "label": "Back to the conversation"
+    },
+    {
+      "key": "pane-page-title",
+      "role": "heading",
+      "label": "Working pane"
+    },
+    {
+      "key": "work-pane",
+      "role": "complementary",
+      "label": "Working pane"
+    },
+    {
+      "key": "work-back",
+      "role": "button",
+      "label": "Back",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "work-forward",
+      "role": "button",
+      "label": "Forward",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "work-ask",
+      "role": "button",
+      "label": "Ask about this"
+    },
+    {
+      "key": "work-close",
+      "role": "button",
+      "label": "Close the working pane"
+    },
+    {
+      "key": "drive-preview",
+      "role": "document",
+      "label": "Launch plan.md"
+    },
+    {
+      "key": "drive-preview-heading",
+      "role": "heading",
+      "label": "Launch plan.md"
+    },
+    {
+      "key": "preview-open",
+      "role": "button",
+      "label": "Open in the browser"
+    },
+    {
+      "key": "preview-scroll",
+      "role": "scroll-view"
+    },
+    {
+      "key": "preview-markdown/b0",
+      "role": "heading",
+      "label": "Launch plan"
+    },
+    {
+      "key": "b1",
+      "role": "heading",
+      "label": "Scope"
+    },
+    {
+      "key": "b3",
+      "role": "heading",
+      "label": "Launch"
+    },
+    {
+      "key": "b5",
+      "role": "heading",
+      "label": "Owners"
+    },
+    {
+      "key": "b6",
+      "role": "list"
+    },
+    {
+      "key": "i0",
+      "role": "list-item",
+      "label": "Dana Whitfield, product"
+    },
+    {
+      "key": "i1",
+      "role": "list-item",
+      "label": "Sam Okafor, engineering"
+    }
+  ],
+  "focus": [
+    "work-ask",
+    "work-close",
+    "drive-preview-heading",
+    "preview-open",
+    "pane-back"
+  ]
+}

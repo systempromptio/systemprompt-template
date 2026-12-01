@@ -73,15 +73,22 @@ const ENTER: Step<FrameApp> = Step::Press(Press::Enter);
 // Why: the Tab order is the bar left to right (sidebar toggle, project,
 // palette), then the sidebar top to bottom (new session, search, then the
 // session list as one stop), so the sixth Tab reaches the list.
+// Why: the header row's lead, centre and trail stops (toggle, app menu,
+// project, palette, status, pane toggle) come first, then New session, Home,
+// the open session's tab and the draft, and the eleventh stop is the list.
 pub const ROWS: Script<FrameApp> = at(
     seed::keyboard_list,
     DESKTOP,
-    &[TAB, TAB, TAB, TAB, TAB, TAB, DOWN, DOWN],
+    &[
+        TAB, TAB, TAB, TAB, TAB, TAB, TAB, TAB, TAB, TAB, TAB, DOWN, DOWN,
+    ],
 );
 pub const SPACE_SELECTS: Script<FrameApp> = at(
     seed::keyboard,
     DESKTOP,
-    &[TAB, TAB, TAB, TAB, TAB, TAB, DOWN, DOWN, ENTER],
+    &[
+        TAB, TAB, TAB, TAB, TAB, TAB, TAB, TAB, TAB, TAB, TAB, DOWN, DOWN, ENTER,
+    ],
 );
 pub const COLLAPSE_KEY: Script<FrameApp> = at(seed::keyboard, DESKTOP, &[TAB, SPACE]);
 // Why: the title bar's toggle is the sidebar toggle in both states, so focus

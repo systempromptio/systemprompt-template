@@ -1,11 +1,10 @@
 {
   "story": "approve-by-key",
-  "purpose": "Shift+Tab to Approve and Enter: one action answers, focus returns to the composer",
+  "purpose": "Enter on the held request allows it once: the composer is back with focus in it",
   "nodes": [
     {
-      "key": "transcript",
-      "role": "log",
-      "label": "Conversation",
+      "key": "composer-input",
+      "role": "group",
       "states": {
         "disabled": false,
         "checked": false,
@@ -49,9 +48,14 @@
       "label": "Synced 5 min ago"
     },
     {
-      "key": "toggle-inspector",
+      "key": "toggle-pane",
       "role": "button",
-      "label": "Show details"
+      "label": "Show the working pane"
+    },
+    {
+      "key": "transcript",
+      "role": "log",
+      "label": "Conversation"
     },
     {
       "key": "toggle-prt_00000000000000000000000005",
@@ -118,6 +122,11 @@
       "label": "Waiting"
     },
     {
+      "key": "approval-outcome",
+      "role": "status",
+      "label": "Approved once: .env"
+    },
+    {
       "key": "scroll",
       "role": "scroll-view"
     },
@@ -143,18 +152,19 @@
     }
   ],
   "focus": [
-    "input",
     "attach",
     "model-chip",
     "send",
     "toggle-sidebar",
     "sync",
-    "toggle-inspector",
+    "toggle-pane",
     "toggle-prt_00000000000000000000000005",
     "toggle-prt_00000000000000000000000007",
     "toggle-prt_00000000000000000000000008",
     "toggle-prt_00000000000000000000000009",
-    "toggle-prt_00000000000000000000000013"
+    "toggle-prt_00000000000000000000000013",
+    "new-below",
+    "input"
   ],
   "layout": [
     {
