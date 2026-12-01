@@ -141,6 +141,7 @@ impl ServiceLink {
                 Event::Loaded { id, result }
             }),
             Effect::Composer(effect) => super::attachments::run(self, effect),
+            Effect::Edits(effect) => self.spawn(super::edits::run::run(s, effect)),
             // Why: a dialog is asked for through the window's own `Tx`, and
             // its answer comes back as an event like any other.
             Effect::ChooseProject => self.handle.update(|_: &mut LiveApp, tx: &mut Tx| {

@@ -158,12 +158,18 @@ pub(super) fn tabbed(
 }
 
 fn reading(app: &LiveApp, t: &'static Tokens, size: SizeClass, shell: &Shell<'_>) -> (El, Option<El>) {
+    // Why: a changed file's diff stands in for the conversation, under the
+    // same header and tab strip, until Back.
+    if let Some(page) = super::edits::view::page(app, t, size) {
+        return (page, None);
+    }
     let mut chips = app.composer.clone();
     chips.model = app.model_name().map(str::to_owned);
     chips.picking_model = app.picker.kind() == Some(PickerKind::Model);
     if app.open.is_some() {
         let docked = composer_with(t, &chips, C_HOST, size, Placement::Docked, &app.composer_extras());
         let stacked = with_composer(dock(t, &app.dock, size, D_HOST, false), docked);
+        let stacked = super::edits::view::with_strip(app, t, size, stacked);
         return (transcript(t, &app.transcript, T_HOST, size), Some(stacked));
     }
     let centred = composer_with(t, &chips, C_HOST, size, Placement::Centred, &app.composer_extras());

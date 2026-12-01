@@ -55,8 +55,10 @@ fn on_transcript(shell: &mut PhoneShell, intent: TranscriptIntent) {
         },
         // Why: the library hands the whole conversation; nothing is earlier.
         // Why: the phone draws no message actions (`message_actions` stays
-        // off), so nothing asks it to copy.
-        TranscriptIntent::LoadEarlier | TranscriptIntent::CopyMessage(_) => {},
+        // off), so nothing asks it to copy or revert.
+        TranscriptIntent::LoadEarlier
+        | TranscriptIntent::CopyMessage(_)
+        | TranscriptIntent::RevertTo(_) => {},
     }
 }
 

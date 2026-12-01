@@ -1,7 +1,7 @@
 //! The details panel for the open session: its facts read from what the
 //! window holds (the project, the model and mode, the tokens and cost the
 //! store recorded, the todo list the session last wrote, the governance
-//! line), drawn by the frame as a pane at Wide, the trailing drawer at
+//! line, and the files it changed, each opening its diff), drawn by the frame as a pane at Wide, the trailing drawer at
 //! Regular and a pushed page at Compact. Whether it is open is saved with
 //! the window.
 
@@ -9,9 +9,9 @@ use systemprompt_engine::store::PartBody;
 use systemprompt_harness::client::screen::transcript::{TodoLine, ToolKind, todos};
 use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::El;
-use systemprompt_ui_views::frame::{DetailFacts, SizeClass, details_panel};
+use systemprompt_ui_views::frame::{DetailFacts, SizeClass, details_panel_with};
 
-use super::{Effect, LiveApp, Page, projects};
+use super::{Effect, LiveApp, Page, intents, projects};
 
 impl LiveApp {
     // Why: the panel has something to show only on an open session's page.
@@ -92,5 +92,7 @@ pub fn content(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> Option<El>
     if !app.inspector || !app.inspector_offered() {
         return None;
     }
-    app.detail_facts().map(|facts| details_panel(t, &facts, size))
+    let changes = app.changed_files();
+    app.detail_facts()
+        .map(|facts| details_panel_with(t, &facts, changes.as_deref(), size, intents::frame))
 }

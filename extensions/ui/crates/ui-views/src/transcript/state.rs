@@ -160,7 +160,8 @@ impl TranscriptState {
             },
             TranscriptIntent::Retry(_)
             | TranscriptIntent::LoadEarlier
-            | TranscriptIntent::RetryLoad => false,
+            | TranscriptIntent::RetryLoad
+            | TranscriptIntent::RevertTo(_) => false,
         }
     }
 

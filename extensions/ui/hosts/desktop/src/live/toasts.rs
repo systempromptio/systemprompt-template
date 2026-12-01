@@ -26,6 +26,9 @@ const OPEN: &str = "Open";
 pub const SEND_FAILED: &str = "A message was not sent";
 pub const COMPACT_FAILED: &str = "The session was not compacted";
 pub const DELETE_FAILED: &str = "The session was not deleted";
+pub const REVERT_FAILED: &str = "The session was not reverted";
+pub const RESTORE_FAILED: &str = "The session was not restored";
+pub const RENAME_FAILED: &str = "The session was not renamed";
 pub const SIGN_OUT_FAILED: &str = "Sign out did not finish";
 pub const PREFS_NOT_SAVED: &str = "Your window settings were not saved";
 

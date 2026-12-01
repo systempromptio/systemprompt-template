@@ -1,9 +1,10 @@
 //! Links into the app (`headless::deeplink`) acted on in the live window.
 //! What the live app has is opened: a directory as the project, a new
 //! session with an optional draft, a saved session, the sign-in at an
-//! address, the model picker and a prompt. A link to something this window
-//! does not have (Settings, an extension's screen, the agent picker, a
-//! revert) is logged and ignored, never half-opened (N13).
+//! address, the model picker, a prompt and a revert, which opens the session
+//! and asks to confirm as Revert to here does. A link to something this
+//! window does not have (Settings, an extension's screen, the agent picker)
+//! is logged and ignored, never half-opened (N13).
 
 use std::path::PathBuf;
 
@@ -49,6 +50,7 @@ pub fn apply(app: &mut LiveApp, link: Link, submits: bool) {
             picker: Picker::Model,
         } if !app.needs_sign_in() => app.picker.open(PickerKind::Model, MODEL_CHIP),
         Link::SubmitPrompt { text } => prompt(app, &text, submits),
+        Link::ConfirmRevert { session, prompt } => app.revert_link(session, prompt),
         other => tracing::info!(link = ?other, "a link to something this window does not have was ignored"),
     }
 }

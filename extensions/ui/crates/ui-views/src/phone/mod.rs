@@ -177,7 +177,15 @@ pub fn apply(shell: &mut PhoneShell, intent: FrameIntent) {
         | FrameIntent::CloseOtherTabs(_)
         | FrameIntent::SessionAction(..)
         | FrameIntent::ConfirmDelete
-        | FrameIntent::CancelDelete => {},
+        | FrameIntent::CancelDelete
+        | FrameIntent::OpenChange(_)
+        | FrameIntent::CloseChange
+        | FrameIntent::ExpandFold(_)
+        | FrameIntent::ConfirmRevert
+        | FrameIntent::CancelRevert
+        | FrameIntent::Unrevert
+        | FrameIntent::ConfirmRename
+        | FrameIntent::CancelRename => {},
     }
 }
 

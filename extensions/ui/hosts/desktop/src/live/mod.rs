@@ -1,19 +1,13 @@
-//! The live app: the desktop host's default run mode, against a real
-//! instance. The sign-in gate until an account is signed in, then the
-//! project's sessions in the sidebar, the open session's transcript kept
-//! current as the reply streams in, the composer, the approval dock and the
-//! model picker and the question dock. Links into the app (`links`) open
-//! a project, a new or saved session, or the sign-in at an address.
-//! Settings (`settings`) is a working destination. Destinations this host
-//! does not drive live (Drive, Governance) are absent
-//! rather than drawn from fixtures, except that one the instance does not
-//! admit is listed disabled with its reason.
+//! The live app: the desktop host's default run mode against a real
+//! instance: the sign-in gate, then the project's sessions, the open
+//! session's transcript as the reply streams in, the composer, the docks,
+//! the pickers and the destinations the instance admits (one it does not is
+//! listed disabled with its reason). Links into the app are `links`.
 //!
 //! The state is plain data with a reducer: a press calls an intent handler
 //! (`intents`, `gate`), a result from the tokio side arrives as an
-//! [`Event`] (`reduce`), and anything that needs the services is queued as
-//! an [`Effect`] that `runner` carries out. Nothing here needs a window or
-//! a runtime, so the reducer is tested on its own.
+//! [`Event`] (`reduce`), anything that needs the services is queued as an
+//! [`Effect`] that `runner` carries out, so the reducer is tested alone.
 
 pub mod account;
 pub mod approvals;
@@ -23,6 +17,7 @@ pub mod composer;
 pub mod destinations;
 pub mod drafts;
 pub mod drive;
+pub mod edits;
 pub mod effect;
 pub mod extension_prefs;
 pub mod extension_services;
@@ -37,6 +32,7 @@ pub mod links;
 pub mod navigation;
 pub mod offers;
 pub mod listing;
+pub mod motion;
 pub mod open;
 pub mod palette;
 pub mod paths;
@@ -179,6 +175,7 @@ pub struct LiveApp {
     pub toasts: toasts::Toasts,
     // Why: the composer's lists, the drag over the window, waiting files.
     pub composing: composer::Composing,
+    pub edits: edits::Edits,
     outbox: Vec<Effect>,
 }
 
@@ -256,6 +253,7 @@ impl LiveApp {
             session_menu: None,
             toasts: toasts::Toasts::default(),
             composing: composer::Composing::default(),
+            edits: edits::Edits::default(),
             outbox: Vec::new(),
             accounts: AccountsSnapshot::default(),
         };

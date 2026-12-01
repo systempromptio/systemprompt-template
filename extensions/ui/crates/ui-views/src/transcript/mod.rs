@@ -66,6 +66,9 @@ pub enum TranscriptIntent {
     RetryLoad,
     // Why: copy a message's text to the clipboard, by the message's id.
     CopyMessage(RowRef),
+    // Why: revert the session to before a user message, by its id; the
+    // host asks the person to confirm first.
+    RevertTo(RowRef),
 }
 
 /// How the transcript hands an intent to the host's state.

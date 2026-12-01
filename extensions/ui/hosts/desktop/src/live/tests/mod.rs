@@ -11,7 +11,8 @@
 //! and `settings_agents` its MCP servers and its agents and skills; `sync_wait` a first
 //! sync that does not land; `inspector` the details panel; `account_menu`
 //! the sidebar foot's account menu; `toasts` the window's toasts;
-//! `key_trust` the manifest signing key's review.
+//! `key_trust` the manifest signing key's review; `edits` a session's
+//! changed files, revert and rename; `motion` the reduced-motion override.
 
 mod account;
 mod account_menu;
@@ -21,10 +22,12 @@ mod composer;
 mod docks;
 mod drafts;
 mod drive;
+mod edits;
 mod governance;
 mod inspector;
 mod key_trust;
 mod links;
+mod motion;
 mod notifications;
 mod palette;
 mod pickers;
