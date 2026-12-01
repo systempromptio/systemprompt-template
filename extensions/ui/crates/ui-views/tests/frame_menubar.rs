@@ -235,7 +235,6 @@ fn bar_view(host: &Host, _: &mut Cx<Host>) -> El {
         model,
         open: host.session_menu.clone(),
         access: open_slot,
-        titles: true,
     };
     let drawn = menu_bar(t, &bar, host.size, apply, &mut layer);
     col()

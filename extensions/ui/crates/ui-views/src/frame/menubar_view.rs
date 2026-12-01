@@ -1,9 +1,11 @@
-//! The in-app menu bar on Windows and Linux, drawn from the one
-//! menu bar model: a row of menu titles, each opening its menu on the
-//! kit's menu with every item's keys right-aligned, its check mark where it
-//! has one, and a disabled item inert. A choice sends the item's intent
-//! through the host's [`Dispatch`] and closes the menu. The open menu's
-//! key (`file`, `view`, ...) is the host's, reached through a lens.
+//! The in-app menu bar on Windows and Linux, drawn from the one menu bar
+//! model. The window carries it as the app menu's cascade
+//! ([`WindowMenuBar`]); [`menu_bar`] draws the same menus as a row of
+//! titles, each opening its menu on the kit's menu with every item's keys
+//! right-aligned, its check mark where it has one, and a disabled item
+//! inert. A choice sends the item's intent through the host's [`Dispatch`]
+//! and closes the menu. The open menu's key (`file`, `view`, ...) is the
+//! host's, reached through a lens.
 
 use systemprompt_ui_components::menu::{Menu, MenuItem};
 use systemprompt_ui_components::shortcut::Platform;
@@ -18,15 +20,13 @@ use super::{Dispatch, SizeClass, hit_target, menubar_strings as words, title_bar
 /// How the bar reaches the open menu's key in the host's state.
 pub type MenuBarAccess<S> = fn(&mut S) -> &mut Option<String>;
 
-/// The menu bar as the window carries it: its titles in the title bar's
-/// row where `titles` (a Wide window), otherwise its menus cascading from
-/// the app menu in the sidebar's head. `open` is the open menu's key,
+/// The menu bar as the window carries it: its menus cascading from the app
+/// menu in the header row's lead zone. `open` is the open menu's key,
 /// reached through `access`.
 pub struct WindowMenuBar<S> {
     pub model: MenuBarModel,
     pub open: Option<String>,
     pub access: MenuBarAccess<S>,
-    pub titles: bool,
 }
 
 fn item<S: 'static>(i: &MenuBarItem, access: MenuBarAccess<S>, send: Dispatch<S>) -> MenuItem {
@@ -134,6 +134,6 @@ pub fn menu_bar<S: 'static>(
     for m in bar.model.menus.iter().filter(|m| m.id != MenuId::App) {
         titles = titles.child(menu(t, m, bar, (size, send), layer));
     }
-    // Why: the titles sit in the title bar's row, on its material (N5).
+    // Why: the titles sit on the window's material (N5).
     surface::material(t, titles, Material::Chrome)
 }

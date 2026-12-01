@@ -32,6 +32,7 @@ pub mod intents;
 pub mod key_trust;
 pub mod launch;
 pub mod layers;
+mod shell_head;
 pub mod layout;
 pub mod links;
 pub mod listing;

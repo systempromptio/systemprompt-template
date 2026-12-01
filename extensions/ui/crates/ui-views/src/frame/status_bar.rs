@@ -1,11 +1,11 @@
-//! The title bar's status control with the desktop update beside the sync:
-//! the sync dot as before while the update is quiet; a small progress bar
-//! while it downloads; the accent Update pill once it is ready (busy while it
-//! installs); the warning dot when a step failed. A sync failure always wins.
-//! The control opens the status flyout, anchored to it, in the window's
-//! layer; with the sidebar open (its foot carries the sync dot) the bar draws
-//! only an urgent update mark, and the flyout anchors to an empty point where
-//! the control would be.
+//! The header row's status control with the desktop update beside the sync,
+//! in the trail zone whether the sidebar is open or not: the sync dot while
+//! the update is quiet; a small progress bar while it downloads; the accent
+//! Update pill once it is ready (busy while it installs); the warning dot
+//! when a step failed. A sync failure always wins. The control opens the
+//! status flyout, anchored to it, in the window's layer; signed out, with no
+//! sync line, the flyout anchors to an empty point where the control would
+//! be.
 
 use systemprompt_screens::governance::SyncLine;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
@@ -26,7 +26,6 @@ use systemprompt_screens::frame::TitleBarModel;
 pub const FLYOUT_KEY: &str = "status-flyout";
 const PILL_KEY: &str = "update-pill";
 const SYNC_KEY: &str = "sync";
-const UPDATE_KEY: &str = "update-status";
 const ANCHOR_KEY: &str = "status-anchor";
 
 /// The update as the bar carries it: what it shows, whether the status
@@ -138,24 +137,21 @@ fn mark_control<S: 'static>(
     }
 }
 
-// Why: the control the flyout hangs from: the whole status control where
-// the bar carries the sync, an urgent update mark alone where the foot does,
-// else an empty point at the same place.
+// Why: the control the flyout hangs from: the update's mark while it is
+// urgent, else the sync dot, else an empty point at the same place.
 pub(super) fn slot<S: 'static>(
     t: &Tokens,
     status: &TitleBarStatus<'_>,
     bar: &UpdateBar<'_, S>,
-    hidden: bool,
     size: SizeClass,
     send: Dispatch<S>,
     layer: &mut Vec<El>,
 ) -> El {
     let urgent = StatusMark::urgent(status.sync, bar.view);
-    let trigger = match (urgent, hidden, status.sync) {
-        (false, true, Some(sync)) => status_button(t, sync, bar.open, false, size, send),
-        (true, true, _) => mark_control(t, SYNC_KEY, status.sync, bar, size, send),
-        (true, false, _) => mark_control(t, UPDATE_KEY, status.sync, bar, size, send),
-        _ => el().key(ANCHOR_KEY).a11y_hidden(),
+    let trigger = match (urgent, status.sync) {
+        (true, _) => mark_control(t, SYNC_KEY, status.sync, bar, size, send),
+        (false, Some(sync)) => status_button(t, sync, bar.open, false, size, send),
+        (false, None) => el().key(ANCHOR_KEY).a11y_hidden(),
     };
     let mut flyout = Popover::new(FLYOUT_KEY, trigger)
         .label(words::FLYOUT)

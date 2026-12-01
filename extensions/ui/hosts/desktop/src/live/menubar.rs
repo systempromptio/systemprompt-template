@@ -1,8 +1,8 @@
 //! The menu bar from the one model in `frame`: the macOS bar's native
-//! items, the in-app titles on Windows and Linux in the title bar at Wide
-//! (cascading from the sidebar's app menu when narrower), the keys that move
-//! between its menus, and a choice run as its item's intent through the same
-//! handler every control uses.
+//! items, on Windows and Linux the menus cascading from the one app menu in
+//! the header row's lead zone (no row of titles at any width), the keys that
+//! open and move between its menus, and a choice run as its item's intent
+//! through the same handler every control uses.
 
 use systemprompt_ui_views::components::glyphs;
 use systemprompt_ui_views::components::shortcut::Platform;
@@ -134,28 +134,24 @@ pub fn native_items() -> Vec<MenuItem<LiveApp>> {
         .collect()
 }
 
-// Why: a Mac has the system's bar; elsewhere the titles share the title
-// bar's row only at Wide, where the session header keeps its room. At
-// Regular the app menu in the sidebar's head holds the commands instead.
+// Why: a Mac has the system's bar; elsewhere the app menu in the header
+// row's lead zone holds the menus, which a phone-width window does not draw.
 fn drawn(size: SizeClass) -> bool {
-    Platform::current() != Platform::Mac && matches!(size, SizeClass::Wide)
+    Platform::current() != Platform::Mac && !size.is_compact()
 }
 
 /// The menu bar as the window carries it, off a Mac (which has the
-/// system's): its titles in the title bar at Wide, its menus cascading
-/// from the sidebar's app menu otherwise.
+/// system's): its menus cascading from the app menu in the header row.
 #[must_use]
 pub fn window_bar(
     app: &LiveApp,
     destinations: &[Destination],
     offers: FrameOffers,
-    size: SizeClass,
 ) -> Option<WindowMenuBar<LiveApp>> {
     (Platform::current() != Platform::Mac).then(|| WindowMenuBar {
         model: model(app, destinations, offers, Platform::Other),
         open: app.menubar.clone(),
         access: slot,
-        titles: drawn(size),
     })
 }
 
@@ -171,17 +167,19 @@ fn step(app: &mut LiveApp, forward: bool) -> bool {
     })
 }
 
-// Why: the bar's keys, as a Windows menu bar takes them: F10 opens File
-// and closes the bar again, Left and Right move between open menus, and
-// Escape closes the one open.
+// Why: the bar's keys, as a Windows menu bar takes them: F10 opens the app
+// menu with File open in it and closes it again, Left and Right move
+// between open menus, and Escape closes the one open.
 pub fn key(app: &mut LiveApp, ev: &KeyEvent) -> bool {
     let m = &ev.mods;
     let plain = !(m.cmd || m.ctrl || m.alt || m.shift);
     match &ev.key {
         Key::Function(10) if plain && drawn(SizeClass::from_width(app.window.frame.width)) => {
-            if app.menubar.take().is_none() {
+            let opening = app.menubar.take().is_none();
+            if opening {
                 app.menubar = Some(MenuId::File.key().to_owned());
             }
+            app.app_menu = opening;
             true
         },
         Key::Left if plain => step(app, false),

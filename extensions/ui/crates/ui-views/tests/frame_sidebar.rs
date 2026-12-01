@@ -307,16 +307,19 @@ fn compact_takes_the_touch_target_over_a_dense_theme() {
     }
 }
 
-// The sidebar heads itself with the brand mark and the product's name on
-// every size; its toggle is the title bar's on a desktop window, and the
-// compact drawer ends its head with its close at the trailing edge.
+// A docked sidebar has no head row: the brand and its toggle are the
+// header row's. The compact drawer heads itself with the brand mark and the
+// product's name and ends its head with its close at the trailing edge.
 #[test]
-fn the_head_row_carries_the_brand_and_only_the_drawer_a_close() {
+fn only_the_drawer_has_a_head_row_with_the_brand_and_a_close() {
     let rt = run(Host::new(BRAND, false), sidebar_view, DESKTOP);
-    for key in ["sidebar-top", "brand-mark", "product-name"] {
-        assert!(has(&rt, key), "{key} missing from the desktop sidebar");
-    }
-    for gone in ["close-drawer", "toggle-sidebar"] {
+    for gone in [
+        "sidebar-top",
+        "brand-mark",
+        "product-name",
+        "close-drawer",
+        "toggle-sidebar",
+    ] {
         assert!(!has(&rt, gone), "{gone} in the desktop sidebar");
     }
     let mut host = Host::new(BRAND, false);

@@ -2,8 +2,8 @@
 // phase: the green dot while synced and quiet (a check changes nothing), a
 // determinate bar while it downloads with the percent in its name, the
 // Update pill once ready and busy while it installs, the warning dot on a
-// failed step, a sync failure always winning; with the sidebar open only an
-// urgent mark joins the bar. The flyout it opens holds the sync and the
+// failed step, a sync failure always winning; the control shows whether the
+// sidebar is open or not. The flyout it opens holds the sync and the
 // update sections with each phase's controls under their keys.
 
 use systemprompt_screens::governance::{Ago, SyncFailure, SyncLine};
@@ -43,8 +43,11 @@ fn view(bar: &Bar, _: &mut Cx<Bar>) -> El {
         reduced_motion: true,
     };
     let extras = BarExtras {
-        menus: None,
+        menu: None,
         update: Some(&update),
+        centre: None,
+        pane: None,
+        fit: None,
         layer: &mut layer,
     };
     let top = titlebar_updating(
@@ -191,14 +194,17 @@ fn with_the_sidebar_hidden_the_control_carries_each_phase() {
 }
 
 #[test]
-fn with_the_sidebar_open_only_an_urgent_mark_joins_the_bar() {
+fn with_the_sidebar_open_the_bar_still_carries_the_control() {
     let rt = shown(true, line(UpdateLine::UpToDate), false);
-    assert!(!has(&rt, "sync") && !has(&rt, "update-status") && !has(&rt, "update-pill"));
-    assert!(has(&rt, "status-anchor"), "the flyout keeps a place to open from");
+    assert_eq!(find(&rt, "sync").label.as_deref(), Some("Synced 5 min ago"));
+    assert!(!has(&rt, "status-anchor"), "the dot itself anchors the flyout");
     let rt = shown(true, line(ready()), false);
-    assert!(has(&rt, "update-pill"));
+    assert!(has(&rt, "update-pill") && !has(&rt, "sync"));
     let rt = shown(true, line(downloading()), false);
-    assert!(has(&rt, "update-status"));
+    assert_eq!(
+        find(&rt, "sync").label.as_deref(),
+        Some("Downloading 0.87.1: 25%")
+    );
 }
 
 #[test]

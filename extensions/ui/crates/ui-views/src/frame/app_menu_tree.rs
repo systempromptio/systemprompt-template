@@ -1,5 +1,5 @@
-//! The menu bar's menus under the app menu in the sidebar's head, where
-//! the title bar does not carry their titles: one cascading item per menu,
+//! The menu bar's menus under the app menu in the header's lead zone, off
+//! a Mac, which keeps its own menu bar: one cascading item per menu,
 //! opening its items beside it. A choice closes the app menu and sends the
 //! item's intent.
 

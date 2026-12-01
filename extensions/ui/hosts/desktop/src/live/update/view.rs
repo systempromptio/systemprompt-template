@@ -5,9 +5,10 @@
 use systemprompt_harness::client::screen::frame::TitleBarModel;
 use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::El;
+use systemprompt_ui_views::frame::work::Fit;
 use systemprompt_ui_views::frame::{
-    BarExtras, SizeClass, TitleBarStatus, UpdateBar, UpdateLine, UpdateView, WhatsNewHost,
-    WindowMenuBar, titlebar_updating, whats_new_dialog,
+    AppMenu, BarExtras, HeaderLayers, SizeClass, TitleBarStatus, UpdateBar, UpdateLine,
+    UpdateView, WhatsNewHost, titlebar_updating, whats_new_dialog,
 };
 use systemprompt_ui_views::settings::UpdatesAccess;
 use systemprompt_update::UpdatePhase;
@@ -15,13 +16,17 @@ use systemprompt_update::UpdatePhase;
 use super::super::{LiveApp, intents};
 use super::Disabled;
 
-/// The title bar's inputs beside the update: its model, the status, the
-/// session header, the menu bar and whether motion is reduced.
+/// The header row's inputs beside the update: its model, the status, the
+/// session header, the app menu, the page's and the working pane's layers,
+/// the columns' fit its zones line up with, and whether motion is reduced.
 pub struct BarParts<'a> {
     pub model: &'a TitleBarModel,
     pub status: &'a TitleBarStatus<'a>,
     pub header: Option<El>,
-    pub menus: Option<&'a WindowMenuBar<LiveApp>>,
+    pub menu: Option<&'a AppMenu<LiveApp>>,
+    pub centre: Option<HeaderLayers>,
+    pub pane: Option<HeaderLayers>,
+    pub fit: Option<Fit>,
     pub reduced_motion: bool,
 }
 
@@ -95,8 +100,11 @@ pub fn titlebar(
         reduced_motion: parts.reduced_motion,
     };
     let extras = BarExtras {
-        menus: parts.menus,
+        menu: parts.menu,
         update: Some(&bar),
+        centre: parts.centre,
+        pane: parts.pane,
+        fit: parts.fit,
         layer,
     };
     titlebar_updating(

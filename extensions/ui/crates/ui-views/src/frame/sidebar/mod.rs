@@ -160,13 +160,12 @@ fn content<S: 'static>(
             Some(cause) => empty::failed(t, cause, size, send),
             None => list(t, model, more, size, send),
         });
-    [
-        top,
-        new::new_session(t, size, send),
-        head::home(t, more.home, size, send),
-    ]
-    .into_iter()
-    .chain(open)
+    top.into_iter()
+        .chain([
+            new::new_session(t, size, send),
+            head::home(t, more.home, size, send),
+        ])
+        .chain(open)
     .chain([
         search::search(t, parts.search, parts.filter),
         // Why: the list's slot takes the free height whatever it holds, so

@@ -15,3 +15,4 @@ mod frame_still;
 mod frame_three_columns;
 mod frame_titlebar;
 mod frame_tour;
+mod frame_zones;
