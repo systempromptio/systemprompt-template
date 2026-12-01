@@ -15,6 +15,7 @@
 
 pub mod device;
 pub mod gpu;
+pub mod launch;
 pub mod live;
 pub mod motion;
 
