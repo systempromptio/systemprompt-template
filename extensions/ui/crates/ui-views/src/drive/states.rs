@@ -64,7 +64,13 @@ pub(crate) fn button<S: 'static>(
 
 // Why: a blocking state as the kit's callout: the title, the cause, the
 // next step, and the one action under them in its touch-sized box.
-fn callout(t: &Tokens, words: &StateWords, tone: CalloutTone, size: SizeClass, action: El) -> El {
+fn callout(
+    t: &Tokens,
+    words: &StateWords,
+    tone: CalloutTone,
+    size: SizeClass,
+    action: Option<El>,
+) -> El {
     let StateWords {
         key,
         title,
@@ -78,11 +84,11 @@ fn callout(t: &Tokens, words: &StateWords, tone: CalloutTone, size: SizeClass, a
     col()
         .key(key.to_owned())
         .w_full()
-        .child(block.build(t).child(row().child(action)))
+        .child(block.build(t).children(action.map(|action| row().child(action))))
 }
 
 pub(crate) fn failed(t: &Tokens, words: &StateWords, size: SizeClass, retry: El) -> El {
-    callout(t, words, CalloutTone::Danger, size, retry).live_region(LiveRegion::Assertive)
+    callout(t, words, CalloutTone::Danger, size, Some(retry)).live_region(LiveRegion::Assertive)
 }
 
 // Why: offline is the kit's one amber strip, saying what is shown and from
@@ -101,8 +107,8 @@ pub(crate) fn offline(t: &Tokens, key: &str, title: &str, saved: &str, size: Siz
 }
 
 // Why: a refusal is a state of the page, drawn calm: what the rule says
-// and the one way forward as the action.
-pub(crate) fn denied(t: &Tokens, words: &StateWords, size: SizeClass, ask: El) -> El {
+// and the one way forward as the action, where the host can ask at all.
+pub(crate) fn denied(t: &Tokens, words: &StateWords, size: SizeClass, ask: Option<El>) -> El {
     callout(t, words, CalloutTone::Info, size, ask)
         .role("group")
         .label(words.title.to_owned())

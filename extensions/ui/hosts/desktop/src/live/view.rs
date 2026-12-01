@@ -12,7 +12,7 @@ use systemprompt_harness::client::screen::governance::{
 };
 use systemprompt_harness::client::screen::sidebar::{SidebarInput, SidebarModel, sidebar_model};
 use systemprompt_ui_views::components::drawer::DrawerState;
-use systemprompt_ui_views::components::theme::rune::{Cx, El, TextEdit, col};
+use systemprompt_ui_views::components::theme::rune::{Cx, El, KeyEvent, TextEdit, col};
 use systemprompt_ui_views::components::theme::{Tokens, UiTheme, current};
 use systemprompt_ui_views::components::theme::rune_kit::TextInput;
 use systemprompt_ui_views::frame::{
@@ -238,6 +238,7 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
         .key("window")
         .w_full()
         .h_full()
+        .on_key(|app: &mut LiveApp, ev: &KeyEvent, _| destinations::page_key(app, ev))
         .child(frame(t, &model, size, parts, events))
         .children(picker(t, &app.picker, pick, P_HOST))
         .children(layer)

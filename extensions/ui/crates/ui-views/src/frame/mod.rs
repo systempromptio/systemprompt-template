@@ -36,7 +36,8 @@ mod titlebar_controls;
 mod window;
 
 pub use commands::{
-    FrameCommand, destination_entries, frame_commands, frame_key, frame_key_with, palette_entries,
+    DestinationKey, FrameCommand, destination_entries, destination_keys, frame_commands, frame_key,
+    frame_key_with, page_key, palette_entries,
 };
 pub use account_menu::AccountMenu;
 pub use changes::{ChangedFile, details_panel_with};

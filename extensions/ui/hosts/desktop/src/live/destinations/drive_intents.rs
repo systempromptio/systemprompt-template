@@ -189,9 +189,9 @@ pub fn intent(app: &mut LiveApp, intent: DriveIntent) {
             };
             app.push(Effect::Drive(DriveEffect::OpenInBrowser(id)));
         },
-        // Why: the instance offers no access request route this host can
-        // call; the press is logged so it is not silently lost.
-        DriveIntent::AskForAccess => tracing::info!("Drive access is granted on the instance; this window cannot ask for it"),
+        // Why: the instance offers no access request route, so the page
+        // draws no Ask for access and no key reaches it (N13).
+        DriveIntent::AskForAccess => {},
         DriveIntent::ChooseSyncFolder => choose_folder(app),
         DriveIntent::StopSync => stop_sync(app),
         DriveIntent::ReplyTo(row) => reply_to(app, &row),

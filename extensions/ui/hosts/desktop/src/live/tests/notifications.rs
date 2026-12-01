@@ -3,12 +3,22 @@
 //! refused mark drawn refused with a retry.
 
 use systemprompt_harness::members::notifications::NotificationsHandle;
-use systemprompt_ui_views::frame::FrameIntent;
-use systemprompt_ui_views::governance::PageLoad;
-use systemprompt_ui_views::notifications::{NoticeMark, NotificationIntent};
-use systemprompt_ui_views::transcript::RowRef;
+use systemprompt_ui_views::brain::brain_bindings;
+use systemprompt_ui_views::components::theme::rune::edit::Mods;
+use systemprompt_ui_views::components::theme::rune::{Key, KeyEvent};
+use systemprompt_ui_views::drive::drive_bindings;
+use systemprompt_ui_views::frame::{FrameIntent, frame_commands};
+use systemprompt_ui_views::governance::{PageLoad, governance_bindings};
+use systemprompt_ui_views::notifications::{
+    NoticeMark, NotificationIntent, NotificationOpening, notification_bindings,
+};
+use systemprompt_ui_views::settings::shortcut_groups;
+use systemprompt_ui_views::transcript::{Binding, Reach, RowRef};
 
-use super::super::destinations::notifications::{self, ID, NoticeEffect, NoticeEvent};
+use super::super::destinations::{
+    self,
+    notifications::{self, ID, NoticeEffect, NoticeEvent, Retry},
+};
 use super::super::{Effect, Event, Page, intents};
 use super::signed_in;
 
@@ -91,4 +101,92 @@ fn mark_all_with_nothing_unread_sends_nothing() {
     let mut app = signed_in();
     notifications::intent(&mut app, NotificationIntent::MarkAllRead);
     assert!(app.take_effects().is_empty());
+}
+
+fn press(key: Key) -> KeyEvent {
+    KeyEvent { key, mods: Mods::default() }
+}
+
+// Why: "Mod" is the platform's shortcut key, as the chord tables write it.
+fn with_mod(letter: &str) -> KeyEvent {
+    let mut mods = Mods::default();
+    mods.cmd = true;
+    if cfg!(target_os = "macos") {
+        mods.logo = true;
+    } else {
+        mods.ctrl = true;
+    }
+    KeyEvent { key: Key::Text(letter.to_owned()), mods }
+}
+
+fn chords<I>(table: &[Binding<I>]) -> Vec<&'static str> {
+    table
+        .iter()
+        .filter_map(|b| match b.reach {
+            Reach::Chord(keys) => Some(keys),
+            Reach::Palette(_) => None,
+        })
+        .collect()
+}
+
+#[test]
+fn the_inbox_keys_act_only_while_it_is_open() {
+    let mut app = signed_in();
+    app.on(enabled(&[ID]));
+    app.take_effects();
+    assert!(!destinations::page_key(&mut app, &with_mod("r")));
+    intents::frame(&mut app, FrameIntent::OpenDestination(ID.to_owned()));
+    app.take_effects();
+    assert!(destinations::page_key(&mut app, &with_mod("r")));
+    assert!(matches!(&app.take_effects()[..], [Effect::Notifications(NoticeEffect::Refresh)]));
+    app.notices.opening = Some(RowRef("ntf_9".to_owned()));
+    assert!(destinations::page_key(&mut app, &press(Key::Escape)));
+    assert!(app.notices.opening.is_none());
+}
+
+#[test]
+fn a_failed_read_of_older_notices_is_drawn_and_retry_reads_again() {
+    let mut app = signed_in();
+    app.on(Event::Notifications(NoticeEvent::Older(Err("the instance could not be reached".to_owned()))));
+    assert!(app.notices.action_failed.as_deref().is_some_and(|c| c.contains("reached")));
+    assert_eq!(app.notices.retry, Some(Retry::Older));
+    notifications::intent(&mut app, NotificationIntent::RetryMark);
+    assert!(matches!(&app.take_effects()[..], [Effect::Notifications(NoticeEffect::LoadOlder)]));
+    app.notices.retry = Some(Retry::Older);
+    app.on(Event::Notifications(NoticeEvent::Older(Ok(()))));
+    assert!(app.notices.action_failed.is_none());
+    assert!(app.notices.retry.is_none());
+}
+
+#[test]
+fn an_opening_for_a_notice_the_feed_no_longer_holds_says_so_and_closes() {
+    let mut app = signed_in();
+    assert_eq!(app.notices.opening(), None);
+    app.notices.opening = Some(RowRef("ntf_gone".to_owned()));
+    assert_eq!(app.notices.opening(), Some(NotificationOpening::Unknown));
+    notifications::intent(&mut app, NotificationIntent::RetryOpening);
+    assert!(app.take_effects().is_empty());
+    notifications::intent(&mut app, NotificationIntent::CloseOpening);
+    assert_eq!(app.notices.opening(), None);
+}
+
+#[test]
+fn no_page_key_takes_a_window_chord_and_drive_shares_only_like_keys_with_the_inbox() {
+    let window: Vec<&str> = frame_commands().iter().filter_map(|c| c.keybind).collect();
+    let pages = [
+        chords(&brain_bindings()),
+        chords(&drive_bindings()),
+        chords(&governance_bindings()),
+        chords(&notification_bindings()),
+    ];
+    for keys in pages.iter().flatten() {
+        assert!(!window.contains(keys), "{keys} is a window chord");
+        assert!(!keys.starts_with("Mod+Shift+"), "{keys} is kept for the window's destinations");
+    }
+    let inbox = chords(&notification_bindings());
+    let mut shared: Vec<&str> = chords(&drive_bindings()).into_iter().filter(|k| inbox.contains(k)).collect();
+    shared.sort_unstable();
+    assert_eq!(shared, vec!["Enter", "Escape", "Mod+R"]);
+    let listed: Vec<&str> = shortcut_groups().iter().map(|g| g.title).collect();
+    assert!(listed.contains(&"Brain") && listed.contains(&"Drive"));
 }

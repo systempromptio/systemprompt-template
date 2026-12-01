@@ -11,10 +11,12 @@ use systemprompt_harness::client::screen::governance::{
 };
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::governance::{self as views, GovernanceIntent, LiveLine, PageLoad};
+use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::destinations::governance::{
     self, GovernanceEffect, GovernanceEvent, GovernanceRead, GovernanceState, ID, ReadFailure,
 };
+use super::super::destinations::page_key;
 use super::super::{Effect, Event, Page, intents};
 use super::{session, signed_in};
 
@@ -110,4 +112,44 @@ fn the_session_decisions_are_drawn_newest_first_and_another_session_is_dropped()
     assert_eq!(model.decisions.len(), 1);
     assert_eq!(model.decisions[0].rule.action, Action::Deny);
     assert_eq!(model.line.last.as_ref().map(|l| l.action), Some(Action::Deny));
+}
+
+#[test]
+fn with_no_session_open_the_page_says_so_under_its_heading_and_asks_for_nothing() {
+    let mut app = signed_in();
+    app.on(enabled(&[ID]));
+    intents::frame(&mut app, FrameIntent::OpenDestination(ID.to_owned()));
+    app.take_effects();
+    assert!(app.governance.session.is_none());
+    assert_eq!(governance::heading(&app), "Governance");
+    let model = app.governance.model(DestinationAdmission::Admitted, line(), Utc::now());
+    assert!(!model.ask);
+    governance::intent(&mut app, GovernanceIntent::AskForAccess(RowRef("d1".to_owned())));
+    assert!(app.take_effects().is_empty());
+}
+
+#[test]
+fn the_heading_names_the_session_the_page_reads() {
+    let mut app = signed_in();
+    app.governance.begin(Some(session(1)));
+    assert!(governance::heading(&app).starts_with("Governance: "));
+}
+
+#[test]
+fn the_governance_keys_act_while_its_page_is_open() {
+    use systemprompt_ui_views::components::theme::rune::edit::Mods;
+    use systemprompt_ui_views::components::theme::rune::{Key, KeyEvent};
+    let mut app = signed_in();
+    app.on(enabled(&[ID]));
+    intents::frame(&mut app, FrameIntent::OpenDestination(ID.to_owned()));
+    app.take_effects();
+    let mut mods = Mods::default();
+    mods.cmd = true;
+    if cfg!(target_os = "macos") {
+        mods.logo = true;
+    } else {
+        mods.ctrl = true;
+    }
+    assert!(page_key(&mut app, &KeyEvent { key: Key::Text("r".to_owned()), mods }));
+    assert!(matches!(&app.take_effects()[..], [Effect::Governance(GovernanceEffect::Read { .. })]));
 }

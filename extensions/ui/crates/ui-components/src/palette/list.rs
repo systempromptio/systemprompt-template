@@ -27,11 +27,13 @@ pub struct Ctx<S> {
 
 // Why: The search field, focused when the palette opens. Up and Down move
 // the active row (wrapping), Return runs it, Escape closes the palette.
+// `ids` pairs each row's id with whether it may run; Return on one that
+// may not leaves the palette open on its reason.
 pub fn field<S: 'static>(
     ctx: &Ctx<S>,
     state: &PaletteState,
     placeholder: &str,
-    ids: Rc<Vec<String>>,
+    ids: Rc<Vec<(String, bool)>>,
 ) -> El {
     let t = &ctx.t;
     let (access, intent, key) = (ctx.access, ctx.intent.clone(), ctx.key.clone());
@@ -55,16 +57,16 @@ pub fn field<S: 'static>(
                 },
                 Key::Down if n > 0 => {
                     p.active = (p.active + 1) % n;
-                    tx.scroll_into_view(option_key(&key, &ids[p.active]));
+                    tx.scroll_into_view(option_key(&key, &ids[p.active].0));
                 },
                 Key::Up if n > 0 => {
                     p.active = (p.active + n - 1) % n;
-                    tx.scroll_into_view(option_key(&key, &ids[p.active]));
+                    tx.scroll_into_view(option_key(&key, &ids[p.active].0));
                 },
                 Key::Enter => {
-                    let chosen = ids.get(p.active).cloned();
-                    p.close();
+                    let chosen = ids.get(p.active).filter(|(_, runs)| *runs).map(|(id, _)| id.clone());
                     if let Some(id) = chosen {
+                        p.close();
                         intent(s, &id);
                     }
                 },
@@ -138,12 +140,15 @@ pub fn results<S: 'static>(
                     let entry = &entries[hit.index];
                     let at = positions[i].unwrap_or_default();
                     let (id, intent) = (entry.id.clone(), intent.clone());
-                    view::option(&row_t, entry, &hit.matched, at == active)
-                        .key(option_key(&palette, &entry.id))
-                        .on_press(move |s: &mut S| {
-                            access(s).close();
-                            intent(s, &id);
-                        })
+                    let drawn = view::option(&row_t, entry, &hit.matched, at == active)
+                        .key(option_key(&palette, &entry.id));
+                    if entry.unavailable.is_some() {
+                        return drawn;
+                    }
+                    drawn.on_press(move |s: &mut S| {
+                        access(s).close();
+                        intent(s, &id);
+                    })
                 },
             },
         )

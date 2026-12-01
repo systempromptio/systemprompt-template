@@ -69,7 +69,7 @@ pub fn push_registered(provider: &str, when: &str) -> String {
 
 #[must_use]
 pub fn open_unavailable(destination: &str) -> String {
-    format!("This notification leads to {destination}, which this phone does not offer.")
+    format!("This notification leads to {destination}, which this device does not offer.")
 }
 
 #[must_use]

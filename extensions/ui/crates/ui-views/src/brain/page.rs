@@ -8,7 +8,7 @@ use systemprompt_screens::brain::{Availability, BrainFailure, Load};
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, ScrollSpec, TextEdit, col, row};
+use systemprompt_ui_components::theme::rune::{El, LiveRegion, ScrollSpec, TextEdit, col, row};
 use systemprompt_ui_components::typography;
 
 use super::facts::{frame, list, search};
@@ -120,13 +120,15 @@ fn facts<S: 'static>(t: &Tokens, page: &BrainPage, size: SizeClass, send: Dispat
     match &page.facts {
         Load::Idle | Load::Loading => loading(t, size),
         Load::Failed(BrainFailure::Forbidden) => {
-            let ask = act(
-                t,
-                ("brain-ask", strings::ASK_ACCESS),
-                ButtonKind::Secondary,
-                size,
-                (send, BrainIntent::AskForAccess),
-            );
+            let ask = page.ask.then(|| {
+                act(
+                    t,
+                    ("brain-ask", strings::ASK_ACCESS),
+                    ButtonKind::Secondary,
+                    size,
+                    (send, BrainIntent::AskForAccess),
+                )
+            });
             denied(
                 t,
                 &words(
@@ -190,6 +192,12 @@ fn ready<S: 'static>(
     // where the first placeholder stood.
     if page.facts.ready().is_some() || page.facts.is_loading() {
         list.push(search(t, edit, &page.filters, host, size));
+    }
+    if let Some(cause) = &page.invalid_search {
+        list.push(
+            muted_line(t, "brain-search-invalid", &strings::invalid_search(cause), size)
+                .live_region(LiveRegion::Polite),
+        );
     }
     list.push(facts(t, page, size, send));
     if page.more && page.facts.ready().is_some_and(|f| !f.is_empty()) {

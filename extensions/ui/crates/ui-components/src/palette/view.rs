@@ -35,7 +35,7 @@ pub fn keycaps(t: &Tokens, binding: &str) -> El {
 
 // Why: The label in runs, the characters the query matched in the accent's
 // text colour at the medium weight.
-fn label(t: &Tokens, entry: &str, matched: &[usize]) -> El {
+fn label(t: &Tokens, entry: &str, matched: &[usize], off: bool) -> El {
     let k = &t.kit;
     let mut runs: Vec<(String, bool)> = Vec::new();
     for (i, c) in entry.chars().enumerate() {
@@ -50,7 +50,9 @@ fn label(t: &Tokens, entry: &str, matched: &[usize]) -> El {
         .shrink()
         .a11y_hidden()
         .children(runs.into_iter().map(|(run, hit)| {
-            let (font, ink) = if hit {
+            let (font, ink) = if off {
+                (k.ty.ui, k.c.text_faint)
+            } else if hit {
                 (k.ty.ui_medium, k.c.text_accent)
             } else {
                 (k.ty.ui, k.c.text_base)
@@ -77,9 +79,14 @@ pub fn option(t: &Tokens, entry: &PaletteEntry, matched: &[usize], active: bool)
         .center_y()
         .radius(k.radius.md)
         .hover(k.c.hover)
-        .child(label(t, &entry.label, matched));
+        .child(label(t, &entry.label, matched, entry.unavailable.is_some()));
     if let Some(binding) = &entry.keybind {
         r = r.child(keycaps(t, binding));
+    }
+    // Why: a row that cannot run here stays listed with its reason (N11)
+    // and is read as disabled.
+    if entry.unavailable.is_some() {
+        r = r.disabled(true);
     }
     if active {
         r = r.fill(t.colors.accent_subtle).child(
@@ -94,11 +101,16 @@ pub fn option(t: &Tokens, entry: &PaletteEntry, matched: &[usize], active: bool)
     r
 }
 
-// Why: what a reader hears after the label: the group and the binding.
+// Why: what a reader hears after the label: the group, the binding and,
+// for a row that cannot run here, why.
 pub fn description(entry: &PaletteEntry) -> String {
-    match &entry.keybind {
+    let said = match &entry.keybind {
         Some(bind) => format!("{} \u{b7} {bind}", entry.group),
         None => entry.group.clone(),
+    };
+    match &entry.unavailable {
+        Some(why) => format!("{said} \u{b7} {why}"),
+        None => said,
     }
 }
 

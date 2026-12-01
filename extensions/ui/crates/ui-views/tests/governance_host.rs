@@ -41,6 +41,7 @@ pub fn line(sync: SyncLine) -> LiveLine {
 pub fn detail(load: PageLoad) -> GovernanceDetail {
     GovernanceDetail {
         admission: DestinationAdmission::Admitted,
+        ask: true,
         load,
         line: line(SyncLine::Synced {
             ago: Ago::Minutes(2),

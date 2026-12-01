@@ -14,6 +14,8 @@ pub struct MenuItem {
     key: String,
     label: String,
     icon: Option<&'static Icon>,
+    lead: Option<El>,
+    description: Option<String>,
     shortcut: Option<String>,
     checked: Option<bool>,
     disabled: bool,
@@ -27,6 +29,8 @@ impl MenuItem {
             key: key.into(),
             label: label.into(),
             icon: None,
+            lead: None,
+            description: None,
             shortcut: None,
             checked: None,
             disabled: false,
@@ -38,6 +42,20 @@ impl MenuItem {
     #[must_use]
     pub const fn icon(mut self, glyph: &'static Icon) -> Self {
         self.icon = Some(glyph);
+        self
+    }
+
+    // Why: a mark before the icon, such as the dot of something waiting.
+    #[must_use]
+    pub fn lead(mut self, lead: El) -> Self {
+        self.lead = Some(lead);
+        self
+    }
+
+    // Why: a second line under the label, such as why the item is disabled.
+    #[must_use]
+    pub fn description(mut self, description: impl Into<String>) -> Self {
+        self.description = Some(description.into());
         self
     }
 
@@ -78,6 +96,12 @@ impl MenuItem {
             .danger(self.danger);
         if let Some(glyph) = self.icon {
             item = item.icon(glyph);
+        }
+        if let Some(lead) = self.lead {
+            item = item.lead(lead);
+        }
+        if let Some(description) = self.description {
+            item = item.description(description);
         }
         if let Some(shortcut) = self.shortcut {
             item = item.shortcut(shortcut);

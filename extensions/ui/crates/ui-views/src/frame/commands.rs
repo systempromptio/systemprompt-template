@@ -83,37 +83,83 @@ const COMMANDS: &[FrameCommand] = commands![
     chord(FrameIntent::CancelRename, edits::CMD_CANCEL_RENAME, strings::GROUP_SESSIONS, "Escape"),
 ];
 
-// Why: the destinations a person opens most have a key of their own; the
-// rest are reached from the palette, one entry per admitted destination.
-const DESTINATION_KEYS: &[(&str, &str)] = &[
-    ("approvals", "Mod+Shift+A"),
-    ("inbox", "Mod+Shift+I"),
-    ("settings", "Mod+,"),
-];
+// Why: the inbox's page id, which the tab strip's inbox button opens.
+pub(super) const INBOX_ID: &str = "notifications";
 
-fn destination_key(id: &str) -> Option<&'static str> {
-    DESTINATION_KEYS
-        .iter()
-        .find(|(d, _)| *d == id)
-        .map(|(_, k)| *k)
+/// A destination's own key: the destination's id as the host names its
+/// page, the words the shortcuts sheet lists it under, and the chord.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DestinationKey {
+    pub id: &'static str,
+    pub label: &'static str,
+    pub keybind: &'static str,
 }
 
-// Why: one palette entry per destination the instance admits, in its order,
-// with the destination's key where it has one. The entry id is
+// Why: every optional destination has a key of its own, chosen against the
+// whole key table. The window previews these before any row, so
+// Mod+Shift+A would take the dock's Always allow from it, and Mod+Shift+G
+// is the pickers'; Governance takes L. A destination the instance refuses keeps its key, which then
+// does nothing, as its row takes no press.
+const DESTINATION_KEYS: &[DestinationKey] = &[
+    DestinationKey {
+        id: INBOX_ID,
+        label: strings::CMD_GO_INBOX,
+        keybind: "Mod+Shift+I",
+    },
+    DestinationKey {
+        id: "drive",
+        label: strings::CMD_GO_DRIVE,
+        keybind: "Mod+Shift+D",
+    },
+    DestinationKey {
+        id: "brain",
+        label: strings::CMD_GO_BRAIN,
+        keybind: "Mod+Shift+B",
+    },
+    DestinationKey {
+        id: "governance",
+        label: strings::CMD_GO_GOVERNANCE,
+        keybind: "Mod+Shift+L",
+    },
+    DestinationKey {
+        id: "settings",
+        label: strings::CMD_GO_SETTINGS,
+        keybind: "Mod+,",
+    },
+];
+
+// Why: the destinations' keys, for the shortcuts sheet.
+#[must_use]
+pub const fn destination_keys() -> &'static [DestinationKey] {
+    DESTINATION_KEYS
+}
+
+pub(super) fn destination_key(id: &str) -> Option<&'static str> {
+    DESTINATION_KEYS
+        .iter()
+        .find(|d| d.id == id)
+        .map(|d| d.keybind)
+}
+
+// Why: one palette entry per destination listed, in its order, with the
+// destination's key where it has one; one the instance refuses is listed
+// with its reason and takes no choice (N11). The entry id is
 // `OpenDestination:<id>`.
 #[must_use]
 pub fn destination_entries(destinations: &[super::Destination]) -> Vec<PaletteEntry> {
     destinations
         .iter()
-        .filter(|d| d.unavailable.is_none())
         .map(|d| {
-            let entry = PaletteEntry::new(
+            let mut entry = PaletteEntry::new(
                 format!("OpenDestination:{}", d.id),
                 d.label.clone(),
                 strings::GROUP_GO,
             );
-            match destination_key(&d.id) {
-                Some(spec) => entry.keybind(shortcut::format(spec, Platform::current())),
+            if let Some(spec) = destination_key(&d.id) {
+                entry = entry.keybind(shortcut::format(spec, Platform::current()));
+            }
+            match &d.unavailable {
+                Some(why) => entry.unavailable(why.clone()),
                 None => entry,
             }
         })
@@ -220,8 +266,8 @@ pub(super) fn chord_intent(
         .or_else(|| {
             DESTINATION_KEYS
                 .iter()
-                .find(|(_, spec)| matches(spec))
-                .map(|(id, _)| FrameIntent::OpenDestination((*id).to_owned()))
+                .find(|d| matches(d.keybind))
+                .map(|d| FrameIntent::OpenDestination(d.id.to_owned()))
         })
 }
 
@@ -243,6 +289,28 @@ pub fn frame_key_with<S>(
     send: Dispatch<S>,
 ) -> bool {
     chord_intent(ev, offers, tab).is_some_and(|intent| {
+        send(state, intent);
+        true
+    })
+}
+
+// Why: the open page's own chords, from its binding table. Only an intent
+// that needs no row is reached here; a row's keys are its own to take.
+pub fn page_key<S, I: Clone>(
+    state: &mut S,
+    ev: &KeyEvent,
+    table: &[crate::transcript::Binding<I>],
+    send: fn(&mut S, I),
+) -> bool {
+    let intent = table.iter().find_map(|binding| match binding.reach {
+        crate::transcript::Reach::Chord(spec)
+            if Chord::parse(spec).is_ok_and(|chord| chord.matches(ev)) =>
+        {
+            binding.intent(None)
+        },
+        crate::transcript::Reach::Chord(_) | crate::transcript::Reach::Palette(_) => None,
+    });
+    intent.is_some_and(|intent| {
         send(state, intent);
         true
     })

@@ -27,7 +27,7 @@ use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::{El, TextEdit};
 use systemprompt_ui_views::components::theme::rune_kit::glyphs;
 use systemprompt_ui_views::drive::When;
-use systemprompt_ui_views::frame::{Destination, SizeClass};
+use systemprompt_ui_views::frame::{Destination, SizeClass, availability_reason};
 use systemprompt_ui_views::transcript::RowRef;
 
 pub use super::brain_intents::{intent, open, run};
@@ -70,6 +70,9 @@ pub struct BrainState {
     // Why: core's inbox keeps how the last decision ended but not on which
     // proposal; the queue draws the outcome on its card.
     pub decided: Option<RowRef>,
+    // Why: why the last search was not taken as a filter, drawn in place
+    // under the field until a search is taken or the filters are cleared.
+    pub invalid_search: Option<String>,
 }
 
 pub(super) fn row<T: AsRef<str>>(id: T) -> RowRef {
@@ -197,12 +200,32 @@ impl BrainState {
         })
     }
 
+    // Why: the page is offline while the instance cannot be reached on the
+    // last read of the facts or the queue; any other answer means it can.
+    #[must_use]
+    pub fn link(&self) -> BrainLink {
+        let unreachable = |failure: Option<&BrainFailure>| failure == Some(&BrainFailure::Unreachable);
+        let facts = match &self.listing.facts {
+            Load::Failed(failure) => Some(failure),
+            _ => None,
+        };
+        let proposals = match &self.inbox.proposals {
+            Load::Failed(failure) => Some(failure),
+            _ => None,
+        };
+        if unreachable(facts) || unreachable(proposals) {
+            BrainLink::Offline { saved: None }
+        } else {
+            BrainLink::Online
+        }
+    }
+
     #[must_use]
     pub fn model(&self, admitted: bool, now: DateTime<Utc>) -> BrainPage {
         let filter = &self.listing.filter;
         BrainPage {
             availability: self.availability(admitted),
-            link: BrainLink::Online,
+            link: self.link(),
             facts: map_load(&self.listing.facts, |facts| facts.iter().map(|f| fact_row(f, now)).collect()),
             filters: FactStatus::ALL
                 .into_iter()
@@ -213,6 +236,10 @@ impl BrainState {
             selected: self.listing.selected.as_ref().map(|id| row(id.as_str())),
             queue: self.queue(now),
             open: self.open_fact(now),
+            invalid_search: self.invalid_search.clone(),
+            // Why: the instance offers no route to ask for access, so the
+            // denial says who to ask and draws no button (N13).
+            ask: false,
         }
     }
 }
@@ -232,7 +259,7 @@ pub fn entry(app: &LiveApp) -> Option<Destination> {
         icon: &glyphs::SPARKLE,
         count: (open > 0).then_some(open),
         selected: is_open(app),
-        unavailable: None,
+        unavailable: availability_reason(app.brain.availability(true)),
     })
 }
 

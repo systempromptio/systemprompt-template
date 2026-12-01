@@ -1,12 +1,15 @@
 //! The command palette: it opens on its chord, lists the frame's commands
 //! with the host's own entries, and a choice runs its action and closes it.
+//! A destination the instance refuses is listed with its reason and opens
+//! nothing.
 
 use systemprompt_device::accounts::AccountsSnapshot;
 use systemprompt_ui_views::frame::{FrameIntent, FrameOffers};
 use systemprompt_ui_views::pickers::PickerKind;
 use systemprompt_ui_views::settings::{SettingsSection, ThemeChoice};
 
-use super::super::{Effect, intents, palette};
+use super::super::destinations::notifications;
+use super::super::{Effect, Event, Page, intents, palette};
 use super::{app, signed_in};
 
 fn ids(app: &super::super::LiveApp) -> Vec<String> {
@@ -37,6 +40,32 @@ fn the_palette_opens_on_its_intent_and_lists_the_window_s_actions() {
     ] {
         assert!(listed.iter().any(|l| l == id), "{id} is not listed");
     }
+}
+
+#[test]
+fn a_refused_destination_is_listed_with_its_reason_and_opens_nothing() {
+    let mut app = signed_in();
+    app.on(Event::Enabled(Some(vec!["governance".to_owned()])));
+    app.take_effects();
+    let id = format!("OpenDestination:{}", notifications::ID);
+    let entries = palette::entries(&app, FrameOffers::ALL, &app.destinations());
+    let inbox = entries.iter().find(|e| e.id == id);
+    assert!(
+        inbox.is_some_and(|e| e.unavailable.as_deref().is_some_and(|why| !why.is_empty())),
+        "{entries:?}"
+    );
+    palette::run(&mut app, &id);
+    assert_ne!(app.page, Page::Destination(notifications::ID.to_owned()));
+}
+
+#[test]
+fn an_admitted_destination_is_listed_with_its_chord() {
+    let mut app = signed_in();
+    app.on(Event::Enabled(Some(vec![notifications::ID.to_owned()])));
+    let id = format!("OpenDestination:{}", notifications::ID);
+    let entries = palette::entries(&app, FrameOffers::ALL, &app.destinations());
+    let inbox = entries.iter().find(|e| e.id == id);
+    assert!(inbox.is_some_and(|e| e.unavailable.is_none() && e.keybind.is_some()), "{entries:?}");
 }
 
 #[test]

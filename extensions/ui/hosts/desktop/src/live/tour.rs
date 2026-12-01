@@ -19,13 +19,16 @@ use systemprompt_engine::store::{
     AssistantMessage, Change, IdClock, MessageId, Part, PartBody, Session, SessionId,
     UserMessage,
 };
+use systemprompt_harness::client::screen::brain::Availability;
 use systemprompt_harness::client::screen::destinations::DestinationsModel;
+use systemprompt_harness::members::brain::{BrainFeed, BrainStatus};
 use systemprompt_ui_tour::cell::{self, Cell, Motion, SizeClass};
 use systemprompt_ui_tour::{capture, native};
 use systemprompt_ui_views::components::theme::Embedded;
 use systemprompt_ui_views::composer::ComposerIntent;
 use systemprompt_ui_views::frame::FrameIntent;
 
+use super::destinations::brain::BrainEvent;
 use super::destinations::{brain, drive, governance, notifications};
 use super::effect::{Listed, Loaded};
 use super::prefs::FIRST_SIZE;
@@ -73,6 +76,8 @@ pub const SCENES: &[Scene] = &[
     Scene { name: "brain", build: brain_page },
     Scene { name: "governance", build: governance_page },
     Scene { name: "drive", build: drive_page },
+    Scene { name: "brain off", build: brain_off },
+    Scene { name: "governance without a session", build: governance_alone },
 ];
 
 fn start(o: &Observed, accounts: AccountsSnapshot) -> LiveApp {
@@ -233,6 +238,38 @@ fn governance_page(o: &Observed) -> Result<LiveApp, String> {
 
 fn drive_page(o: &Observed) -> Result<LiveApp, String> {
     destination(o, drive::ID, drive::open)
+}
+
+// Why: a destination the instance admits but refuses to open, here a Brain
+// switched off, with the app menu open where it is listed disabled with
+// its reason.
+fn brain_off(o: &Observed) -> Result<LiveApp, String> {
+    let mut app = signed_in(o)?;
+    if !brain::admitted(&app) {
+        return Err(format!("the instance does not admit {}", brain::ID));
+    }
+    let feed = BrainFeed { status: BrainStatus::Disabled, ..app.brain.feed };
+    app.on(Event::Brain(BrainEvent::Feed(feed)));
+    if app.brain.availability(true) != Availability::Disabled {
+        return Err("the Brain did not read as switched off".to_owned());
+    }
+    app.app_menu = true;
+    Ok(settled(app))
+}
+
+// Why: Governance opened from home, where no session is open, so the page
+// has no session's rules to show.
+fn governance_alone(o: &Observed) -> Result<LiveApp, String> {
+    let mut app = signed_in(o)?;
+    intents::frame(&mut app, FrameIntent::OpenHome);
+    governance::open(&mut app);
+    if !governance::is_open(&app) {
+        return Err(format!("the instance does not admit {}", governance::ID));
+    }
+    if app.current().is_some() || app.governance.session.is_some() {
+        return Err("a session is open".to_owned());
+    }
+    Ok(settled(app))
 }
 
 // Why: the first run's gate, before any account is saved.

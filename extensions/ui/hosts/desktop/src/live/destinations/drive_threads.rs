@@ -38,7 +38,7 @@ pub struct ThreadTarget {
 fn comment_line(comment: &DriveComment, now: DateTime<Utc>) -> CommentLine {
     CommentLine {
         id: RowRef(comment.id.to_string()),
-        author: comment.author_user_id.to_string(),
+        author: comment.author_name.clone().unwrap_or_else(|| comment.author_user_id.to_string()),
         body: comment.body.clone(),
         when: when(&comment.created_at, now),
     }

@@ -1,7 +1,8 @@
 //! The Drive destination: listed only while the instance admits it, opened
 //! only when admitted, its listing settled by generation, a failure drawn
 //! failed and then stale over what was held, a document opened to its
-//! preview and closed, its comment threads answered and resolved, the sync
+//! preview and closed, its comment authors named, its comment threads
+//! answered and resolved, the sync
 //! folder chosen and cleared, and the page following the admission.
 
 use systemprompt_harness::client::screen::destinations::DestinationAdmission;
@@ -145,6 +146,10 @@ fn comment() -> DriveComment {
 }
 
 fn previewed() -> LiveApp {
+    previewed_with(comment())
+}
+
+fn previewed_with(root: DriveComment) -> LiveApp {
     let (mut app, generation) = opened();
     app.on(Event::Drive(DriveEvent::Documents { generation, result: Ok(listing()) }));
     drive::intent(&mut app, DriveIntent::Open(RowRef(format!("doc:{DOCUMENT}"))));
@@ -154,7 +159,7 @@ fn previewed() -> LiveApp {
         detail: Err(DriveProblem::Withheld),
         text: Err(DriveProblem::Withheld),
         revisions: Err(DriveProblem::Withheld),
-        threads: Ok(vec![CommentThread { root: comment(), replies: Vec::new() }]),
+        threads: Ok(vec![CommentThread { root, replies: Vec::new() }]),
     };
     app.on(Event::Drive(DriveEvent::Preview { id, read: Box::new(read) }));
     app
@@ -165,6 +170,20 @@ fn thread_act(app: &LiveApp, resolve: bool) -> ThreadAct {
         panic!("the threads are read");
     };
     threads.first().map(|t| if resolve { t.resolve.clone() } else { t.reply.clone() }).unwrap_or_default()
+}
+
+fn first_author(app: &LiveApp) -> String {
+    let Some(PreviewThreads::Ready(threads)) = app.drive.page.preview.as_ref().map(|p| p.threads.clone()) else {
+        panic!("the threads are read");
+    };
+    threads.first().and_then(|t| t.comments.first()).map(|c| c.author.clone()).unwrap_or_else(|| panic!("a comment is drawn"))
+}
+
+#[test]
+fn a_comment_names_its_author_and_an_unnamed_one_shows_the_id() {
+    assert_eq!(first_author(&previewed()), "2d3e4f5a-6b7c-4d8e-9f0a-1b2c3d4e5f6a");
+    let named = DriveComment { author_name: Some("Dana Reyes".to_owned()), ..comment() };
+    assert_eq!(first_author(&previewed_with(named)), "Dana Reyes");
 }
 
 #[test]

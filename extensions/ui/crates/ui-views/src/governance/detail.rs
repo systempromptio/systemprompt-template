@@ -66,7 +66,7 @@ fn decisions<S: 'static>(
             model
                 .decisions
                 .iter()
-                .map(|d| decision_row(t, d, size, send)),
+                .map(|d| decision_row(t, d, size, model.ask, send)),
         )
     };
     section(t, "governance-decisions", strings::DECISIONS, body)

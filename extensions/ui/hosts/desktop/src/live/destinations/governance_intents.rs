@@ -51,11 +51,9 @@ pub fn intent(app: &mut LiveApp, intent: GovernanceIntent) {
         GovernanceIntent::OpenRule(_) | GovernanceIntent::OpenRules => {
             app.open_settings(Some(SettingsSection::Permissions));
         },
-        // Why: the instance offers no access request route this host can
-        // call; the press is logged so it is not silently lost.
-        GovernanceIntent::AskForAccess(_) => {
-            tracing::info!("access is granted on the instance; this window cannot ask for it");
-        },
+        // Why: the instance offers no access request route, so the page
+        // draws no Ask for access and no key reaches it (N13).
+        GovernanceIntent::AskForAccess(_) => {},
     }
 }
 

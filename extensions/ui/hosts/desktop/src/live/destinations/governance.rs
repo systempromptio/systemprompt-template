@@ -18,10 +18,12 @@ use systemprompt_harness::client::screen::governance::{
 };
 use systemprompt_ui_views::components::glyphs as kit_glyphs;
 use systemprompt_ui_views::components::theme::Tokens;
-use systemprompt_ui_views::components::theme::rune::El;
+use systemprompt_ui_views::components::theme::rune::{El, col};
+use systemprompt_ui_views::components::typography;
 use systemprompt_ui_views::frame::{Destination, SizeClass};
 use systemprompt_ui_views::governance::{
     AppliedRule, GovernanceDetail, GovernorDecision, LastDecision, LiveLine, PageLoad, PolicySource, detail,
+    muted_line,
 };
 use systemprompt_ui_views::transcript::RowRef;
 
@@ -32,6 +34,8 @@ pub const ID: &str = "governance";
 const LABEL: &str = "Governance";
 const SIGNED_OUT: &str = "Not signed in";
 const NO_PROJECT: &str = "No project";
+const NO_SESSION: &str = "No session open";
+const UNTITLED: &str = "Untitled session";
 
 /// What the Governance page asks the services to read: the rules in force
 /// for the project and the governor's decisions for the open session.
@@ -124,6 +128,9 @@ impl GovernanceState {
             line,
             applied: Vec::new(),
             decisions: Vec::new(),
+            // Why: the instance offers no route to ask for access, so a
+            // denial draws no Ask for access button (N13).
+            ask: false,
         };
         let Some(read) = &self.read else {
             return detail;
@@ -223,11 +230,35 @@ fn line(app: &LiveApp) -> LiveLine {
     }
 }
 
+// Why: the heading names the session the page reads; with none open it is
+// the page's own name, and a line under it says no session is open.
+#[must_use]
+pub fn heading(app: &LiveApp) -> String {
+    let Some(id) = app.governance.session.as_ref() else {
+        return LABEL.to_owned();
+    };
+    let title = app
+        .sessions
+        .get(id)
+        .map(|s| s.title.trim().to_owned())
+        .filter(|title| !title.is_empty())
+        .unwrap_or_else(|| UNTITLED.to_owned());
+    format!("{LABEL}: {title}")
+}
+
 #[must_use]
 pub fn page(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> Option<El> {
     if !is_open(app) {
         return None;
     }
+    let s = &t.layout.space;
     let model = app.governance.model(admission(app), line(app), Utc::now());
-    Some(detail(t, &model, size, intent))
+    let title = typography::section_title(t, size, heading(app)).key("governance-title").level(1);
+    let none = app
+        .governance
+        .session
+        .is_none()
+        .then(|| muted_line(t, "governance-no-session", NO_SESSION, size));
+    let head = col().key("governance-head").w_full().px(s.md).pt(s.md).gap(s.xs).child(title).children(none);
+    Some(col().key("governance-page").w_full().child(head).child(detail(t, &model, size, intent)))
 }

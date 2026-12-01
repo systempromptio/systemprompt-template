@@ -172,15 +172,17 @@ fn body<S: 'static>(
             )
         },
         DriveRead::Denied { rule } => {
-            let ask = act(
-                t,
-                ("drive-ask", strings::ASK_ACCESS),
-                ButtonKind::Secondary,
-                size,
-                move |s: &mut S| {
-                    send(s, DriveIntent::AskForAccess);
-                },
-            );
+            let ask = page.ask.then(|| {
+                act(
+                    t,
+                    ("drive-ask", strings::ASK_ACCESS),
+                    ButtonKind::Secondary,
+                    size,
+                    move |s: &mut S| {
+                        send(s, DriveIntent::AskForAccess);
+                    },
+                )
+            });
             let cause = strings::denied(rule.as_deref());
             denied(
                 t,

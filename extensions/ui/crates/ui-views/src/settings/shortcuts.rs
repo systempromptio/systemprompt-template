@@ -15,8 +15,10 @@ use systemprompt_ui_components::theme::rune::{El, col, row};
 use systemprompt_ui_components::typography;
 
 use super::{SettingsHost, SettingsModel, strings};
+use crate::brain::brain_bindings;
 use crate::composer::composer_bindings;
-use crate::frame::frame_commands;
+use crate::drive::drive_bindings;
+use crate::frame::{destination_keys, frame_commands};
 use crate::governance::{governance_bindings, muted_line, touch_height};
 use crate::notifications::notification_bindings;
 use crate::signin::signin_bindings;
@@ -120,12 +122,18 @@ pub fn shortcut_groups() -> Vec<ShortcutGroup> {
                 action: c.label.to_owned(),
                 keys: c.keybind.map(str::to_owned),
             })
+            .chain(destination_keys().iter().map(|d| ShortcutRow {
+                action: d.label.to_owned(),
+                keys: Some(d.keybind.to_owned()),
+            }))
             .collect(),
     };
     vec![
         frame,
         from_table("Conversation", &transcript_bindings()),
         from_table("Composer", &composer_bindings()),
+        from_table("Brain", &brain_bindings()),
+        from_table("Drive", &drive_bindings()),
         from_table("Governance", &governance_bindings()),
         from_table("Inbox", &notification_bindings()),
         from_table("Settings", &super::settings_bindings()),

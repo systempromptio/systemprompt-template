@@ -24,6 +24,11 @@ pub const DENIED: &str = "Your account may not read the Brain on this instance";
 pub const NEXT_DENIED: &str = "Ask an administrator for access.";
 pub const ASK_ACCESS: &str = "Ask for access";
 
+#[must_use]
+pub fn invalid_search(cause: &str) -> String {
+    format!("That search is not a filter the Brain takes: {cause}")
+}
+
 pub const WITHHELD: &str =
     "This instance does not admit the Brain for this app; an administrator can enable it.";
 pub const DETACHED: &str = "The Brain shows once this app is connected to an instance.";

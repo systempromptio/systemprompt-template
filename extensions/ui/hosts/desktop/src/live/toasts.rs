@@ -3,13 +3,15 @@
 //! the window would otherwise only log (a send to a session not on screen, a
 //! compact or delete of one, a refused sign-out or an unsaved window file
 //! while Settings is closed). Drawn with the notifications views' toast region in
-//! the window's layer; each leaves at the kit's timeout on the wall clock
+//! the window's layer. A Drive sync conflict raises one toast when it first
+//! appears while the Drive is not open. Each leaves at the kit's timeout on the wall clock
 //! the reducer reads, Open goes to its subject, and the close dismisses it.
 
 use std::collections::HashSet;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use chrono::{Local, Utc};
+use systemprompt_drive::sync::ConflictNotice;
 use systemprompt_engine::store::SessionId;
 use systemprompt_ui_views::components::feedback::Tone;
 use systemprompt_ui_views::components::theme::Tokens;
@@ -19,7 +21,7 @@ use systemprompt_ui_views::notifications::{NotificationIntent, Subject, notice_t
 use systemprompt_ui_views::settings::SettingsSection;
 use systemprompt_ui_views::transcript::RowRef;
 
-use super::destinations::notifications;
+use super::destinations::{drive, notifications};
 use super::{Effect, Event, LiveApp};
 
 const OPEN: &str = "Open";
@@ -31,6 +33,11 @@ pub const RESTORE_FAILED: &str = "The session was not restored";
 pub const RENAME_FAILED: &str = "The session was not renamed";
 pub const SIGN_OUT_FAILED: &str = "Sign out did not finish";
 pub const PREFS_NOT_SAVED: &str = "Your window settings were not saved";
+pub const DRIVE_CONFLICT: &str = "A Drive file changed in two places";
+
+fn conflict_words(conflict: &ConflictNotice) -> String {
+    format!("{} changed here and on the instance. The other copy is kept as {}.", conflict.path, conflict.sibling)
+}
 
 /// Where a toast's Open goes.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -38,6 +45,7 @@ pub enum ToastSubject {
     Notice { row: RowRef, session: bool },
     Session(SessionId),
     Settings(SettingsSection),
+    DriveIssues,
 }
 
 /// The queue the region draws, and each toast's subject by its id.
@@ -136,6 +144,27 @@ impl LiveApp {
         }
     }
 
+    // Why: a conflict is news once, when a sync status first names it; the
+    // Drive page draws it in its sync row, so none is raised while it is open.
+    pub(super) fn toast_conflicts(&mut self, before: &[ConflictNotice]) {
+        if drive::is_open(self) {
+            return;
+        }
+        let fresh: Vec<String> = self
+            .drive
+            .sync
+            .conflicts
+            .iter()
+            .filter(|c| !before.iter().any(|b| b.path == c.path && b.sibling == c.sibling))
+            .map(conflict_words)
+            .collect();
+        let now = now_s();
+        for words in fresh {
+            let spec = ToastSpec::new(Tone::Warning, DRIVE_CONFLICT).description(words).undo(OPEN);
+            self.toast_at(spec, Some(ToastSubject::DriveIssues), now);
+        }
+    }
+
     // Why: a send that failed on the open session is the composer's to say;
     // one on a session not on screen would otherwise go unseen.
     pub(super) fn send_failed(&mut self, id: &SessionId, cause: String) {
@@ -162,6 +191,10 @@ pub fn open(app: &mut LiveApp, id: u64) {
         },
         Some(ToastSubject::Session(id)) => app.select(id),
         Some(ToastSubject::Settings(section)) => app.open_settings(Some(section)),
+        Some(ToastSubject::DriveIssues) => {
+            app.drive.issues_open = true;
+            drive::open(app);
+        },
         None => {},
     }
 }

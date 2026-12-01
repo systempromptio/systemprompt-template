@@ -1,13 +1,15 @@
 //! The app menu at the tab strip's leading edge: a new session, Home, every
-//! destination the instance admits, and the project switcher where the host
-//! wires one, each with its keys beside its name.
+//! destination listed (one with something waiting carries its count and the
+//! waiting dot; one the instance refuses is disabled with its reason under
+//! its name), and the project switcher where the host wires one, each with
+//! its keys beside its name.
 
 use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::menu::{Menu, MenuItem};
 use systemprompt_ui_components::shortcut::{self, Platform};
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, Icon};
+use systemprompt_ui_components::theme::rune::{El, Icon, el};
 use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
 
 use super::tabs::{MenuAccess, TabStrip};
@@ -41,9 +43,46 @@ fn item<S: 'static>(
     }
 }
 
+// Why: the destination's row as the sidebar's foot draws it (N11): its
+// count in its name and the accent dot while something waits, and a refused
+// one present but disabled, saying why.
+fn destination<S: 'static>(
+    t: &Tokens,
+    d: &Destination,
+    access: MenuAccess<S>,
+    send: Dispatch<S>,
+) -> MenuItem {
+    let key = format!("menu-destination-{}", d.id);
+    let off = d.unavailable.as_deref();
+    let waiting = d.count.filter(|n| *n > 0 && off.is_none());
+    let name = waiting.map_or_else(|| d.label.clone(), |n| strings::count(&d.label, n));
+    let intent = FrameIntent::OpenDestination(d.id.clone());
+    let row = match off {
+        Some(why) => MenuItem::new(key, name)
+            .icon(d.icon)
+            .description(why)
+            .disabled(true),
+        None => item(&key, &name, d.icon, intent, access, send),
+    };
+    let row = match commands::destination_key(&d.id) {
+        Some(spec) => row.shortcut(shortcut::format(spec, Platform::current())),
+        None => row,
+    };
+    if waiting.is_none() {
+        return row;
+    }
+    let s = &t.layout.space;
+    row.lead(
+        el().key("waiting")
+            .size(s.xs, s.xs)
+            .radius(t.layout.radius_full)
+            .fill(t.kit.c.icon_accent)
+            .a11y_hidden(),
+    )
+}
+
 // Why: the app's commands behind one icon: a new session, Home, every
-// destination the instance admits, and the project switcher where the host
-// wires one.
+// destination listed, and the project switcher where the host wires one.
 pub(super) fn app_menu<S: 'static>(
     t: &Tokens,
     strip: &TabStrip<'_, S>,
@@ -78,18 +117,11 @@ pub(super) fn app_menu<S: 'static>(
             access,
             send,
         ));
-    let open: Vec<&Destination> = strip
-        .destinations
-        .iter()
-        .filter(|d| d.unavailable.is_none())
-        .collect();
-    if !open.is_empty() {
+    if !strip.destinations.is_empty() {
         menu = menu.separator("menu-destinations");
     }
-    for d in open {
-        let intent = FrameIntent::OpenDestination(d.id.clone());
-        let key = format!("menu-destination-{}", d.id);
-        menu = menu.item(item(&key, &d.label, d.icon, intent, access, send));
+    for d in strip.destinations {
+        menu = menu.item(destination(t, d, access, send));
     }
     if strip.status.switcher.is_some() {
         menu = menu.separator("menu-project").item(item(

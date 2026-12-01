@@ -11,6 +11,7 @@ use systemprompt_engine::store::{
 use systemprompt_ui_tour::cell::BRAND_SCHEME;
 use systemprompt_ui_tour::{Capture, Script, native};
 
+use super::super::destinations::notifications;
 use super::super::effect::Listed;
 use super::super::prefs::FIRST_SIZE;
 use super::super::settings::SETTINGS_ID;
@@ -59,6 +60,36 @@ fn replying() -> LiveApp {
     app.take_effects();
     app
 }
+
+fn inbox_admitted() -> LiveApp {
+    let mut app = home();
+    app.on(Event::Enabled(Some(vec![notifications::ID.to_owned()])));
+    app.take_effects();
+    app
+}
+
+// Why: the instance refuses the inbox, and the app menu is open over it.
+fn inbox_refused_menu() -> LiveApp {
+    let mut app = home();
+    app.on(Event::Enabled(Some(vec!["governance".to_owned()])));
+    app.take_effects();
+    app.app_menu = true;
+    app
+}
+
+const INBOX_ADMITTED: Script<LiveApp> = Script {
+    seed: inbox_admitted,
+    view: view::view,
+    regular: FIRST_SIZE,
+    steps: &[],
+};
+
+const INBOX_REFUSED_MENU: Script<LiveApp> = Script {
+    seed: inbox_refused_menu,
+    view: view::view,
+    regular: FIRST_SIZE,
+    steps: &[],
+};
 
 fn home_page() -> LiveApp {
     let mut app = home();
@@ -178,4 +209,23 @@ fn the_settings_page_keeps_the_native_rules() {
     for part in [SETTINGS_KEY, "settings-sections", "account", "sign-out"] {
         assert!(within(&got, part) > 0, "the settings page draws no {part}");
     }
+}
+
+// Why: NF-27. The strip's trailing end carries the inbox beside the sync
+// control while the instance admits notifications, and not otherwise.
+#[test]
+fn the_tab_strip_carries_the_inbox_only_where_it_is_admitted() {
+    let got = INBOX_ADMITTED.capture(BRAND_SCHEME[0]);
+    assert!(within(&got, "inbox-button") > 0, "the strip draws no inbox");
+    let refused = INBOX_REFUSED_MENU.capture(BRAND_SCHEME[0]);
+    assert_eq!(within(&refused, "inbox-button"), 0, "a refused inbox has no button");
+}
+
+// Why: N11. The app menu lists a refused destination, disabled, rather than
+// hiding it.
+#[test]
+fn the_app_menu_lists_a_refused_destination() {
+    let got = INBOX_REFUSED_MENU.capture(BRAND_SCHEME[0]);
+    let row = format!("menu-destination-{}", notifications::ID);
+    assert!(within(&got, &row) > 0, "the app menu hides the refused inbox");
 }

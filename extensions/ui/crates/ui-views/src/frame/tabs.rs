@@ -1,8 +1,9 @@
 //! The tab strip, the one title-bar row of a desktop window with tabs: the
 //! app menu, Home, one tab per open session (the project's letter, the
 //! title, a running dot, and a close shown on the open tab and on hover),
-//! New session, the empty space that moves the window, and the sync dot at
-//! the trailing edge. Tabs share the row evenly and truncate; the open one
+//! New session, the empty space that moves the window, and at the trailing
+//! edge the inbox (with its unread dot, where the instance admits it) beside
+//! the sync dot. Tabs share the row evenly and truncate; the open one
 //! sits on the selection fill at the control radius. A secondary press on a
 //! tab opens its session menu where the host wires one. Compact keeps the
 //! title bar and the drawer.
@@ -19,6 +20,7 @@ use systemprompt_ui_components::motion;
 use systemprompt_ui_components::surface::{self, Material};
 
 use super::app_menu::app_menu;
+use super::commands::{INBOX_ID, destination_key};
 use super::badge::badge;
 use super::session_menu::{SessionMenu, tab_menu};
 use super::status::{retry, status_button};
@@ -115,6 +117,14 @@ pub fn tab_strip<S: 'static>(
         .child(list)
         .child(new_session(t, size, send))
         .child(el().key("spacer").grow(1.0));
+    if strip.signed_in
+        && let Some(inbox) = strip
+            .destinations
+            .iter()
+            .find(|d| d.id == INBOX_ID && d.unavailable.is_none())
+    {
+        bar = bar.child(inbox_button(t, inbox, size, send));
+    }
     if let Some(sync) = strip.status.sync
         && strip.signed_in
     {
@@ -138,9 +148,12 @@ fn tab_slots<S: 'static>(
 ) -> Vec<El> {
     let min = t.layout.row * TAB_MIN_ROWS;
     let others = strip.tabs.len() > 1;
+    // Why: while Home or a destination's page shows, no session tab is the
+    // page, so none is drawn as selected.
+    let elsewhere = strip.home || strip.destinations.iter().any(|d| d.selected);
     let mut slots = Vec::with_capacity(strip.tabs.len());
     for entry in strip.tabs {
-        let selected = strip.selected == Some(&entry.id) && !strip.home;
+        let selected = strip.selected == Some(&entry.id) && !elsewhere;
         let mut drawn = tab(t, entry, selected, size, send);
         if let Some(menu) = strip.session_menu {
             drawn = tab_menu(t, &entry.id, drawn, others, menu, send, layer)
@@ -164,6 +177,44 @@ fn home<S: 'static>(t: &Tokens, open: bool, size: SizeClass, send: Dispatch<S>) 
         .expanded(open)
         .view(t, move |state: &mut S| send(state, FrameIntent::OpenHome));
     tip(sized(button, t, size), strings::HOME, &FrameIntent::OpenHome)
+}
+
+// Why: the inbox at the strip's trailing end (NF-27): its unread count in
+// its name and the accent dot while something is unread, as the sidebar's
+// foot shows them; pressed, it opens the inbox's page.
+fn inbox_button<S: 'static>(
+    t: &Tokens,
+    inbox: &Destination,
+    size: SizeClass,
+    send: Dispatch<S>,
+) -> El {
+    let s = &t.layout.space;
+    let unread = inbox.count.filter(|n| *n > 0);
+    let name = unread.map_or_else(|| inbox.label.clone(), |n| strings::count(&inbox.label, n));
+    let id = inbox.id.clone();
+    let button = IconButtonProps::new("inbox-button", &glyphs::INBOX, name.clone())
+        .kind(IconButtonKind::Ghost)
+        .size(control_size(size))
+        .expanded(inbox.selected)
+        .view(t, move |state: &mut S| send(state, FrameIntent::OpenDestination(id.clone())));
+    let mut slot = row()
+        .key("inbox-slot")
+        .center_y()
+        .child(crate::look::tip(
+            sized(button, t, size),
+            &name,
+            destination_key(INBOX_ID),
+        ));
+    if unread.is_some() {
+        slot = slot.child(
+            el().key("unread")
+                .size(s.xs, s.xs)
+                .radius(t.layout.radius_full)
+                .fill(t.kit.c.icon_accent)
+                .a11y_hidden(),
+        );
+    }
+    slot
 }
 
 fn new_session<S: 'static>(t: &Tokens, size: SizeClass, send: Dispatch<S>) -> El {

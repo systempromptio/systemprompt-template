@@ -41,6 +41,21 @@ impl LiveApp {
         }
     }
 
+    // Why: Escape on a destination's page goes back where the person came
+    // from: the open session, else Home. False when no destination shows,
+    // so the key goes on to whatever else takes it.
+    pub(super) fn leave_destination(&mut self) -> bool {
+        if !matches!(self.page, Page::Destination(_)) {
+            return false;
+        }
+        self.page = if self.open.is_some() {
+            Page::Session
+        } else {
+            Page::Home
+        };
+        true
+    }
+
     pub(super) fn reset_talk(&mut self) {
         self.transcript = fresh_transcript();
         self.dock = DockState::default();

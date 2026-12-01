@@ -1,6 +1,6 @@
 //! The command palette: the kit's palette over the window, listing the
-//! frame's commands as the bar offers them, one entry per admitted
-//! destination, the sessions in the list, each Settings section, the model
+//! frame's commands as the bar offers them, one entry per destination (one
+//! the instance refuses listed with its reason, taking no choice), the sessions in the list, each Settings section, the model
 //! and project pickers, the colour scheme, signing out and quitting. A
 //! choice runs the same handler its own control does.
 

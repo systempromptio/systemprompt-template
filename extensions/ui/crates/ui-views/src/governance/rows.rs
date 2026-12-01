@@ -118,6 +118,7 @@ pub(super) fn decision_row<S: 'static>(
     t: &Tokens,
     d: &GovernorDecision,
     size: SizeClass,
+    offer_ask: bool,
     send: Dispatch<S>,
 ) -> El {
     let s = &t.layout.space;
@@ -166,11 +167,11 @@ pub(super) fn decision_row<S: 'static>(
                     .w_full()
                     .a11y_hidden(),
             )
-            .child(
+            .children(offer_ask.then(|| {
                 row()
                     .pb(s.xs)
-                    .child(ask(t, format!("{key}-ask"), d, size, send)),
-            );
+                    .child(ask(t, format!("{key}-ask"), d, size, send))
+            }));
     }
     el
 }

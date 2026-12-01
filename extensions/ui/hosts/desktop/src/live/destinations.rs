@@ -24,9 +24,15 @@ use systemprompt_harness::client::screen::destinations::{
     DestinationAdmission, DestinationsModel, ExtensionDestination, NotAdmittedReason,
 };
 use systemprompt_ui_views::components::glyphs as kit_glyphs;
-use systemprompt_ui_views::components::theme::rune::Icon;
+use systemprompt_ui_views::brain::brain_bindings;
+use systemprompt_ui_views::components::theme::rune::{Icon, KeyEvent};
 use systemprompt_ui_views::components::theme::rune_kit::glyphs;
-use systemprompt_ui_views::frame::{Destination, admission_reason};
+use systemprompt_ui_views::drive::drive_bindings;
+use systemprompt_ui_views::frame::{Destination, admission_reason, page_key as table_key};
+use systemprompt_ui_views::governance::governance_bindings;
+use systemprompt_ui_views::notifications::notification_bindings;
+
+use super::LiveApp;
 
 const DRIVE: &str = "Drive";
 const BRAIN: &str = "Brain";
@@ -103,4 +109,20 @@ pub fn sidebar(model: &DestinationsModel) -> Vec<Destination> {
             DestinationAdmission::Admitted | DestinationAdmission::Unstated => None,
         })
         .collect()
+}
+
+// Why: the open page's own keys, from the table Settings > Shortcuts lists
+// for it, so a key listed there acts while its page is open.
+pub fn page_key(app: &mut LiveApp, ev: &KeyEvent) -> bool {
+    if brain::is_open(app) {
+        table_key(app, ev, &brain_bindings(), brain::intent)
+    } else if drive::is_open(app) {
+        table_key(app, ev, &drive_bindings(), drive::intent)
+    } else if governance::is_open(app) {
+        table_key(app, ev, &governance_bindings(), governance::intent)
+    } else if notifications::is_open(app) {
+        table_key(app, ev, &notification_bindings(), notifications::intent)
+    } else {
+        false
+    }
 }

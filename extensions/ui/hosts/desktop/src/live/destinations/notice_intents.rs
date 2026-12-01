@@ -1,5 +1,5 @@
 //! The inbox's presses and effects: a notice opened or marked, Mark all
-//! read, Retry and Load more applied to the live state, and each effect
+//! read, Retry, Load more and the opening page applied to the live state, and each effect
 //! carried out on the notifications extension's handle.
 
 use systemprompt_harness::members::notifications::{Inbox, NotificationsHandle};
@@ -16,6 +16,7 @@ pub fn open(app: &mut LiveApp) {
         return;
     }
     app.page = Page::Destination(ID.to_owned());
+    app.notices.opening = None;
     app.push(Effect::Notifications(NoticeEffect::Refresh));
 }
 
@@ -54,14 +55,29 @@ fn mark_all(app: &mut LiveApp) {
     }));
 }
 
+// Why: the opening page's Retry sends its notice's refused mark again.
+fn retry_opening(app: &mut LiveApp) {
+    let Some(row) = app.notices.opening.clone() else {
+        return;
+    };
+    if app.notices.mark(&row) != NoticeMark::Refused {
+        return;
+    }
+    app.notices.set_mark(&row, NoticeMark::Settled);
+    app.notices.retry = None;
+    mark(app, &row);
+}
+
 pub fn intent(app: &mut LiveApp, intent: NotificationIntent) {
     tracing::debug!(surface = "notifications", intent = ?std::mem::discriminant(&intent), "a press reaches the host");
     match intent {
         NotificationIntent::Open(row) => {
             let target = app.notices.find(&row).map(|n| subject(n, &app.sessions));
             mark(app, &row);
-            if let Some(Subject::Session(id)) = target {
-                app.select(id);
+            match target {
+                Some(Subject::Session(id)) => app.select(id),
+                Some(Subject::Approval(_) | Subject::Document(_) | Subject::Feed) => app.notices.opening = Some(row),
+                None => {},
             }
         },
         NotificationIntent::MarkRead(row) => mark(app, &row),
@@ -74,18 +90,19 @@ pub fn intent(app: &mut LiveApp, intent: NotificationIntent) {
                 mark(app, &row);
             },
             Some(Retry::All) => mark_all(app),
+            Some(Retry::Older) => app.push(Effect::Notifications(NoticeEffect::LoadOlder)),
             None => {},
         },
+        NotificationIntent::RetryOpening => retry_opening(app),
+        NotificationIntent::CloseOpening => app.notices.opening = None,
         // Why: none is drawn: the load is never a refusal by policy (a
-        // withheld feed says so in words), this host has no push banner, and
-        // no notification is opened by its id.
+        // withheld feed says so in words, and the instance offers no route
+        // to ask for access) and this host has no push banner.
         NotificationIntent::AskForAccess
         | NotificationIntent::AllowPush
         | NotificationIntent::OpenPushSettings
         | NotificationIntent::RegisterPush
-        | NotificationIntent::RevokePush
-        | NotificationIntent::RetryOpening
-        | NotificationIntent::CloseOpening => {},
+        | NotificationIntent::RevokePush => {},
     }
 }
 
@@ -98,9 +115,15 @@ impl LiveApp {
                 self.toast_arrivals(known);
             },
             NoticeEvent::Marked { row, result } => self.notices.marked(row, result),
-            NoticeEvent::Older(Ok(())) => {},
+            NoticeEvent::Older(Ok(())) => {
+                if self.notices.retry == Some(Retry::Older) {
+                    self.notices.retry = None;
+                    self.notices.action_failed = None;
+                }
+            },
             NoticeEvent::Older(Err(cause)) => {
-                tracing::warn!(%cause, "older notifications could not be read");
+                self.notices.action_failed = Some(cause);
+                self.notices.retry = Some(Retry::Older);
             },
         }
     }

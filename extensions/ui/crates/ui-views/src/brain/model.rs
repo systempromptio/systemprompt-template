@@ -126,6 +126,11 @@ pub struct BrainPage {
     pub selected: Option<RowRef>,
     pub queue: ProposalQueue,
     pub open: Option<FactOpen>,
+    // Why: why the last search was not taken as a filter, drawn under the
+    // field; `None` while the search stands.
+    pub invalid_search: Option<String>,
+    // Why: Ask for access is drawn only where the host can send the ask.
+    pub ask: bool,
 }
 
 impl Default for BrainPage {
@@ -140,6 +145,8 @@ impl Default for BrainPage {
             selected: None,
             queue: ProposalQueue::default(),
             open: None,
+            invalid_search: None,
+            ask: true,
         }
     }
 }

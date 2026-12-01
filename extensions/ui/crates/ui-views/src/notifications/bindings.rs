@@ -15,9 +15,9 @@ pub fn notification_bindings() -> Vec<Binding<NotificationIntent>> {
     vec![
         chord(NotificationIntent::Open, "Enter"),
         palette(NotificationIntent::Open, strings::CMD_OPEN),
-        chord(NotificationIntent::MarkRead, "Mod+Shift+U"),
+        chord(NotificationIntent::MarkRead, "Mod+Alt+U"),
         palette(NotificationIntent::MarkRead, strings::CMD_READ),
-        chord(NotificationIntent::MarkAllRead, "Mod+Shift+R"),
+        chord(NotificationIntent::MarkAllRead, "Mod+Alt+A"),
         palette(NotificationIntent::MarkAllRead, strings::CMD_ALL),
         chord(NotificationIntent::Refresh, "Mod+R"),
         palette(NotificationIntent::Refresh, strings::CMD_REFRESH),

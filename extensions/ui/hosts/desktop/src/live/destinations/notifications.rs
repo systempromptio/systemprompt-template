@@ -5,10 +5,10 @@
 //! the unread count; disabled with its reason when the manifest leaves it
 //! out; absent while no manifest has said.
 //!
-//! This host has no push, so no push banner is drawn, and no notification is
-//! opened by its id, so no opening is drawn either. A notification about a
-//! session this window lists opens that session; any other is marked read
-//! where it stands.
+//! This host has no push, so no push banner is drawn. A notification about a
+//! session this window lists opens that session; any other opens its
+//! opening page in the inbox's place, which marks it read and says this
+//! window offers nothing for it to lead to.
 
 use chrono::{DateTime, Local, NaiveDate, Utc};
 use systemprompt_device::view::SyncErrorKind;
@@ -24,7 +24,9 @@ use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::El;
 use systemprompt_ui_views::frame::{Destination, SizeClass, admission_reason};
 use systemprompt_ui_views::governance::PageLoad;
-use systemprompt_ui_views::notifications::{InboxModel, Notice, NoticeMark, Subject, inbox};
+use systemprompt_ui_views::notifications::{
+    InboxModel, Notice, NoticeMark, NotificationOpening, Subject, inbox, opening,
+};
 use systemprompt_ui_views::transcript::RowRef;
 
 pub use super::notice_intents::{intent, open, run};
@@ -35,6 +37,7 @@ const LABEL: &str = "Notifications";
 const NOT_SERVED: &str = "This instance has no notifications feed.";
 const WITHHELD: &str = "Notifications are not enabled for this device.";
 const SESSION_SUBJECTS: [&str; 2] = ["session", "run"];
+const ELSEWHERE: &str = "a page on the instance";
 
 /// What the inbox asks the services to do.
 #[derive(Debug, Clone)]
@@ -54,11 +57,13 @@ pub enum NoticeEvent {
     Older(Result<(), String>),
 }
 
-/// The mark Retry sends again: one notice's, or Mark all read.
+/// What Retry sends again: one notice's mark, Mark all read, or the read
+/// of older notices.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Retry {
     One(RowRef),
     All,
+    Older,
 }
 
 /// The inbox as this window holds it.
@@ -71,6 +76,9 @@ pub struct Notices {
     pub retry: Option<Retry>,
     // Why: when the feed last answered, for the stale line after a failure.
     pub fresh: Option<DateTime<Utc>>,
+    // Why: the notice opened in the inbox's place, one that is not about a
+    // session this window lists.
+    pub opening: Option<RowRef>,
 }
 
 fn failing_words(kind: SyncErrorKind) -> &'static str {
@@ -123,6 +131,25 @@ impl Notices {
 
     pub(super) fn find(&self, row: &RowRef) -> Option<&Notification> {
         self.inbox.as_ref()?.items().iter().find(|n| n.id.as_str() == row.0)
+    }
+
+    // Why: the opening page follows the notice's mark: in flight while it
+    // is marked, failed with the instance's cause when the mark is refused,
+    // unknown once the feed no longer holds it, and otherwise it says this
+    // window offers nothing for it to lead to.
+    #[must_use]
+    pub fn opening(&self) -> Option<NotificationOpening> {
+        let row = self.opening.as_ref()?;
+        if self.find(row).is_none() {
+            return Some(NotificationOpening::Unknown);
+        }
+        Some(match self.mark(row) {
+            NoticeMark::Marking => NotificationOpening::Resolving,
+            NoticeMark::Refused => NotificationOpening::Failed {
+                cause: self.action_failed.clone().unwrap_or_default(),
+            },
+            NoticeMark::Settled => NotificationOpening::Unavailable { destination: ELSEWHERE.to_owned() },
+        })
     }
 
     #[must_use]
@@ -180,7 +207,7 @@ impl Notices {
             marks: self.marks.clone(),
             action_failed: self.action_failed.clone(),
             push: None,
-            opening: None,
+            opening: self.opening(),
         }
     }
 
@@ -269,5 +296,8 @@ pub fn page(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> Option<El> {
     }
     let now = Utc::now();
     let model = app.notices.model(&app.sessions, now, Local::now().date_naive());
+    if let Some(state) = &model.opening {
+        return Some(opening(t, state, size, intent));
+    }
     Some(inbox(t, &model, size, intent))
 }

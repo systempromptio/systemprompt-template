@@ -1,18 +1,21 @@
 //! The live tour's scenes over a reading made by hand: each reaches the
 //! state it names, the sign-in needs no account, a reading that needs a
-//! sign-in stops the signed-in scenes, and every scene holds to the native
+//! sign-in stops the signed-in scenes, a refused Brain and a Governance
+//! page with no session reach their states, and every scene holds to the native
 //! bar in the brand's cells.
 
 use systemprompt_device::accounts::AccountsSnapshot;
 use systemprompt_device::view::AccountStatus;
 use systemprompt_engine::run::ModelSpec;
 use systemprompt_engine::store::{DiffSummary, JsonMap, ProjectId, Session};
+use systemprompt_harness::client::screen::brain::Availability;
 use systemprompt_harness::client::screen::destinations::DestinationsModel;
 use systemprompt_ui_tour::cell::{Motion, SizeClass};
 use systemprompt_ui_views::components::theme::Embedded;
 
 use super::super::effect::Listed;
 use super::super::tests::{account, session};
+use super::super::LiveApp;
 use super::{Observed, SCENES, cells, hold};
 
 fn row(n: u64) -> Session {
@@ -89,7 +92,7 @@ fn the_sign_in_needs_no_account_and_the_rest_need_one() {
 fn a_destination_the_instance_does_not_admit_stops_its_scene() {
     let mut observed = signed_in();
     observed.enabled = Some(Vec::new());
-    for name in ["notifications", "brain", "governance", "drive"] {
+    for name in ["notifications", "brain", "governance", "drive", "brain off", "governance without a session"] {
         let scene = SCENES.iter().find(|s| s.name == name).unwrap_or_else(|| panic!("no {name} scene"));
         assert!((scene.build)(&observed).is_err(), "{name}");
     }
@@ -100,6 +103,25 @@ fn every_page_has_a_scene() {
     for name in ["home", "settings", "notifications", "brain", "governance", "drive"] {
         assert!(SCENES.iter().any(|s| s.name == name), "{name}");
     }
+}
+
+fn scene(observed: &Observed, name: &str) -> LiveApp {
+    let scene = SCENES.iter().find(|s| s.name == name).unwrap_or_else(|| panic!("no {name} scene"));
+    (scene.build)(observed).unwrap_or_else(|cause| panic!("{name}: {cause}"))
+}
+
+#[test]
+fn the_brain_off_scene_shows_the_menu_with_the_brain_refused() {
+    let app = scene(&signed_in(), "brain off");
+    assert!(app.app_menu);
+    assert_eq!(app.brain.availability(true), Availability::Disabled);
+}
+
+#[test]
+fn the_governance_scene_without_a_session_has_none_open() {
+    let app = scene(&signed_in(), "governance without a session");
+    assert!(app.current().is_none());
+    assert!(app.governance.session.is_none());
 }
 
 #[test]

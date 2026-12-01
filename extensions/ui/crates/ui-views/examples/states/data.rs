@@ -157,6 +157,7 @@ pub(crate) fn governance(load: PageLoad) -> GovernanceDetail {
     };
     GovernanceDetail {
         admission: DestinationAdmission::Admitted,
+        ask: true,
         load,
         line: line(SyncLine::Synced {
             ago: Ago::Minutes(5),

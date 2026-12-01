@@ -81,4 +81,6 @@ pub struct GovernanceDetail {
     pub line: LiveLine,
     pub applied: Vec<AppliedRule>,
     pub decisions: Vec<GovernorDecision>,
+    // Why: Ask for access is drawn only where the host can send the ask.
+    pub ask: bool,
 }

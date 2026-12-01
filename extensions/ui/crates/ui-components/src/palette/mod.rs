@@ -28,13 +28,15 @@ const MEASURE: f32 = 46.0;
 
 /// One intent the palette lists. `keybind` is the binding's display text
 /// (`Ctrl+K`) when it has one; `group` heads the row's section and is
-/// searched too.
+/// searched too. `unavailable` is why the entry cannot run here: the row
+/// is listed muted with that reason and takes no choice (N11).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PaletteEntry {
     pub id: String,
     pub label: String,
     pub keybind: Option<String>,
     pub group: String,
+    pub unavailable: Option<String>,
 }
 
 impl PaletteEntry {
@@ -44,12 +46,19 @@ impl PaletteEntry {
             label: label.into(),
             keybind: None,
             group: group.into(),
+            unavailable: None,
         }
     }
 
     #[must_use]
     pub fn keybind(mut self, keybind: impl Into<String>) -> Self {
         self.keybind = Some(keybind.into());
+        self
+    }
+
+    #[must_use]
+    pub fn unavailable(mut self, reason: impl Into<String>) -> Self {
+        self.unavailable = Some(reason.into());
         self
     }
 }
@@ -218,11 +227,14 @@ impl<'a> CommandPalette<'a> {
         let s = &t.layout.space;
         let width = t.kit.ty.ui.size * MEASURE;
         let lines = lines(self.entries, rank(self.entries, state.query()));
-        let ids: Rc<Vec<String>> = Rc::new(
+        let ids: Rc<Vec<(String, bool)>> = Rc::new(
             lines
                 .iter()
                 .filter_map(|l| match l {
-                    Line::Row(h) => Some(self.entries[h.index].id.clone()),
+                    Line::Row(h) => {
+                        let entry = &self.entries[h.index];
+                        Some((entry.id.clone(), entry.unavailable.is_none()))
+                    },
                     Line::Header(_) => None,
                 })
                 .collect(),

@@ -235,6 +235,8 @@ pub struct DrivePage {
     pub issues_open: bool,
     pub preview: Option<DrivePreview>,
     pub folder: SyncFolder,
+    // Why: Ask for access is drawn only where the host can send the ask.
+    pub ask: bool,
 }
 
 // Why: an instance that has said nothing yet opens the Drive as before.
@@ -254,6 +256,7 @@ impl Default for DrivePage {
             issues_open: false,
             preview: None,
             folder: SyncFolder::default(),
+            ask: true,
         }
     }
 }

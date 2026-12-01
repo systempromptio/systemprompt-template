@@ -6,7 +6,7 @@
 
 use systemprompt_harness::client::screen::frame::TitleBarModel;
 use systemprompt_ui_views::components::theme::Tokens;
-use systemprompt_ui_views::components::theme::rune::{El, col, row};
+use systemprompt_ui_views::components::theme::rune::{El, Key, KeyEvent, col, row};
 use systemprompt_harness::client::screen::governance::InstanceName;
 use systemprompt_ui_views::composer::{EmptyParts, Placement, composer_with, empty_session_with};
 use systemprompt_ui_views::docks::{dock, with_composer};
@@ -32,6 +32,20 @@ pub struct Shell<'a> {
     pub destinations: &'a [Destination],
     pub signed_in: bool,
     pub reduced_motion: bool,
+}
+
+// Why: a destination's page answers Escape that nothing inside it took by
+// going back to the open session, else Home. The page is wrapped so a key
+// handler of its own stays its own.
+fn leaves(page: El) -> El {
+    col()
+        .key("destination-page")
+        .w_full()
+        .h_full()
+        .child(page)
+        .on_key(|s: &mut LiveApp, ev: &KeyEvent, _| {
+            matches!(ev.key, Key::Escape) && s.leave_destination()
+        })
 }
 
 fn switch_project(s: &mut LiveApp) {
@@ -80,21 +94,21 @@ pub(super) fn tabbed(
         parts.full_page = true;
         parts
     } else if let Some((page, inspector)) = drive::page(app, t, size) {
-        let mut parts = FrameParts::tabbed(bar, page);
+        let mut parts = FrameParts::tabbed(bar, leaves(page));
         parts.full_page = true;
         parts.inspector = inspector;
         parts
     } else if let Some(page) = governance::page(app, t, size) {
-        let mut parts = FrameParts::tabbed(bar, page);
+        let mut parts = FrameParts::tabbed(bar, leaves(page));
         parts.full_page = true;
         parts
     } else if let Some((page, inspector)) = brain::page(app, t, size) {
-        let mut parts = FrameParts::tabbed(bar, page);
+        let mut parts = FrameParts::tabbed(bar, leaves(page));
         parts.full_page = true;
         parts.inspector = inspector;
         parts
     } else if let Some(page) = notifications::page(app, t, size) {
-        let mut parts = FrameParts::tabbed(bar, page);
+        let mut parts = FrameParts::tabbed(bar, leaves(page));
         parts.full_page = true;
         parts
     } else if home {
@@ -222,13 +236,13 @@ pub(super) fn drawer_parts(app: &LiveApp, t: &'static Tokens, size: SizeClass, s
     let (main, docked) = if app.settings_open() {
         (settings::page(app, t, size, shell.reduced_motion), None)
     } else if let Some((page, _)) = drive::page(app, t, size) {
-        (page, None)
+        (leaves(page), None)
     } else if let Some(page) = governance::page(app, t, size) {
-        (page, None)
+        (leaves(page), None)
     } else if let Some((page, _)) = brain::page(app, t, size) {
-        (page, None)
+        (leaves(page), None)
     } else if let Some(page) = notifications::page(app, t, size) {
-        (page, None)
+        (leaves(page), None)
     } else {
         reading(app, t, size, &shell)
     };

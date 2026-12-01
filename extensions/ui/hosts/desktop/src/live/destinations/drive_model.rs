@@ -271,5 +271,6 @@ pub fn build(state: &DriveState, admission: DestinationAdmission, now: DateTime<
         issues_open: state.issues_open,
         preview: state.open.as_ref().map(|open| preview(state, open, now)),
         folder: sync_folder(state.folder, state.sync.root.as_deref()),
+        ask: false,
     }
 }

@@ -1,16 +1,20 @@
 //! The toasts: a failure the window would only have logged becomes a toast
 //! whose Open goes to its subject, a failure on what is on screen stays
-//! where it is drawn, a toast leaves at its timeout, and an inbox with
-//! nothing new raises none.
+//! where it is drawn, a toast leaves at its timeout, an inbox with
+//! nothing new raises none, and a Drive sync conflict raises one toast when
+//! it first appears.
 
+use systemprompt_drive::DriveStatus;
+use systemprompt_drive::sync::ConflictNotice;
 use systemprompt_harness::members::notifications::NotificationsHandle;
 use systemprompt_ui_views::composer::SendPhase;
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::settings::SettingsSection;
 
+use super::super::destinations::drive::{self, DriveEvent};
 use super::super::destinations::notifications::NoticeEvent;
 use super::super::effect::Listed;
-use super::super::toasts::{self, DELETE_FAILED, SEND_FAILED, SIGN_OUT_FAILED, ToastSubject};
+use super::super::toasts::{self, DELETE_FAILED, DRIVE_CONFLICT, SEND_FAILED, SIGN_OUT_FAILED, ToastSubject};
 use super::super::{Effect, Event, LiveApp, intents};
 use super::sessions::row;
 use super::{session, signed_in};
@@ -100,5 +104,44 @@ fn an_inbox_with_nothing_new_raises_no_toast() {
     let held = NotificationsHandle::new().snapshot();
     app.on(Event::Notifications(NoticeEvent::Inbox(held.clone())));
     app.on(Event::Notifications(NoticeEvent::Inbox(held)));
+    assert!(app.toasts.queue.is_empty());
+}
+
+fn conflict(path: &str) -> ConflictNotice {
+    serde_json::from_value(serde_json::json!({
+        "path": path,
+        "sibling": format!("{path} (conflict)"),
+        "head_revision_id": "1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
+        "detected_at": "2026-01-01T00:00:00Z"
+    }))
+    .unwrap_or_else(|e| panic!("{e}"))
+}
+
+fn synced(conflicts: Vec<ConflictNotice>) -> Event {
+    Event::Drive(DriveEvent::Sync(DriveStatus { conflicts, ..DriveStatus::default() }))
+}
+
+#[test]
+fn a_drive_conflict_raises_one_toast_that_opens_the_sync_issues() {
+    let mut app = signed_in();
+    app.on(Event::Enabled(Some(vec![drive::ID.to_owned()])));
+    app.on(synced(vec![conflict("Plan.md")]));
+    let (id, title) = first_toast(&app);
+    assert_eq!(title, DRIVE_CONFLICT);
+    assert_eq!(app.toasts.subject(id), Some(&ToastSubject::DriveIssues));
+    app.on(synced(vec![conflict("Plan.md")]));
+    assert_eq!(app.toasts.queue.len(), 1);
+    toasts::open(&mut app, id);
+    assert!(drive::is_open(&app));
+    assert!(app.drive.issues_open);
+    assert!(app.toasts.queue.is_empty());
+}
+
+#[test]
+fn a_drive_conflict_raises_no_toast_while_the_drive_is_open() {
+    let mut app = signed_in();
+    app.on(Event::Enabled(Some(vec![drive::ID.to_owned()])));
+    drive::open(&mut app);
+    app.on(synced(vec![conflict("Plan.md")]));
     assert!(app.toasts.queue.is_empty());
 }

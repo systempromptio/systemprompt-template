@@ -81,8 +81,11 @@ fn search(app: &mut LiveApp) {
         })
     };
     match parsed {
-        Ok(()) => refilter(app, filter),
-        Err(error) => tracing::info!(%error, "the Brain search is not a filter the instance accepts"),
+        Ok(()) => {
+            app.brain.invalid_search = None;
+            refilter(app, filter);
+        },
+        Err(error) => app.brain.invalid_search = Some(error.to_string()),
     }
 }
 
@@ -129,15 +132,16 @@ pub fn intent(app: &mut LiveApp, intent: BrainIntent) {
         BrainIntent::ToggleFilter(at) => toggle(app, &at),
         BrainIntent::ClearFilters => {
             app.brain.search = TextEdit::default();
+            app.brain.invalid_search = None;
             refilter(app, FactFilter::default());
         },
         BrainIntent::Search => search(app),
         BrainIntent::LoadMore => more(app),
         BrainIntent::RetryLoad => retry(app),
         BrainIntent::OpenInstance => app.open_settings(Some(SettingsSection::Account)),
-        // Why: the instance offers no access request route this host can
-        // call; the press is logged so it is not silently lost.
-        BrainIntent::AskForAccess => tracing::info!("Brain access is granted on the instance; this window cannot ask for it"),
+        // Why: the instance offers no access request route, so the page
+        // draws no Ask for access and no key reaches it (N13).
+        BrainIntent::AskForAccess => {},
     }
 }
 

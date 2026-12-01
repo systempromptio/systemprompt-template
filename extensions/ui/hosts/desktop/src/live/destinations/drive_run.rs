@@ -52,7 +52,10 @@ impl LiveApp {
                     open.read = Some(*read);
                 }
             },
-            DriveEvent::Sync(status) => self.drive.sync = status,
+            DriveEvent::Sync(status) => {
+                let before = std::mem::replace(&mut self.drive.sync, status);
+                self.toast_conflicts(&before.conflicts);
+            },
             // Why: an opened link needs nothing more from the window.
             DriveEvent::Opened(Ok(())) => {},
             DriveEvent::Opened(Err(problem)) => {

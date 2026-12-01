@@ -8,11 +8,13 @@ use systemprompt_harness::client::screen::brain::{
 };
 use systemprompt_harness::members::brain::{BrainFeed, BrainStatus};
 use systemprompt_models::brain::BrainProposal;
-use systemprompt_ui_views::brain::BrainIntent;
+use systemprompt_ui_views::brain::{BrainIntent, BrainLink};
+use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::destinations::brain::{self, BrainEffect, BrainEvent, ID};
+use super::super::destinations::page_key;
 use super::super::{Effect, Event, LiveApp, Page, intents};
 use super::signed_in;
 
@@ -58,6 +60,9 @@ fn the_brain_is_listed_only_when_admitted_and_disabled_otherwise() {
     let row = app.destinations().into_iter().find(|d| d.id == ID);
     assert!(row.is_some_and(|d| d.unavailable.is_some()));
     app.on(enabled(&[ID]));
+    let detached = brain::entry(&app).unwrap_or_else(|| panic!("listed"));
+    assert!(detached.unavailable.is_some(), "a Brain not yet attached says why on its row");
+    app.on(feed(BrainStatus::Enabled));
     let open = brain::entry(&app).unwrap_or_else(|| panic!("listed"));
     assert!(open.unavailable.is_none());
     assert_eq!(app.destinations().iter().filter(|d| d.id == ID).count(), 1);
@@ -113,4 +118,55 @@ fn a_disabled_brain_drops_what_it_held() {
     assert_eq!(app.brain.inbox.proposals, Load::Idle);
     assert_eq!(app.brain.availability(true), Availability::Disabled);
     assert!(brain::entry(&app).is_some_and(|d| d.count.is_none()));
+}
+
+#[test]
+fn a_brain_turned_off_says_so_on_its_row() {
+    let mut app = admitted_and_ready();
+    app.on(feed(BrainStatus::Disabled));
+    assert!(brain::entry(&app).is_some_and(|d| d.unavailable.is_some()));
+}
+
+#[test]
+fn a_search_that_is_not_a_filter_says_why_in_place_until_cleared() {
+    let mut app = admitted_and_ready();
+    app.brain.search = TextEdit::new(":");
+    brain::intent(&mut app, BrainIntent::Search);
+    assert!(app.take_effects().is_empty());
+    assert!(app.brain.model(true, chrono::Utc::now()).invalid_search.is_some());
+    brain::intent(&mut app, BrainIntent::ClearFilters);
+    assert!(app.brain.model(true, chrono::Utc::now()).invalid_search.is_none());
+}
+
+#[test]
+fn the_page_is_offline_while_the_instance_cannot_be_reached_and_asks_for_nothing() {
+    let mut app = admitted_and_ready();
+    assert_eq!(app.brain.model(true, chrono::Utc::now()).link, BrainLink::Online);
+    app.on(Event::Brain(BrainEvent::Proposals(Err(BrainFailure::Unreachable))));
+    let model = app.brain.model(true, chrono::Utc::now());
+    assert_eq!(model.link, BrainLink::Offline { saved: None });
+    assert!(!model.ask);
+    app.on(Event::Brain(BrainEvent::Proposals(Ok(Vec::new()))));
+    assert_eq!(app.brain.model(true, chrono::Utc::now()).link, BrainLink::Online);
+    brain::intent(&mut app, BrainIntent::AskForAccess);
+    assert!(app.take_effects().is_empty());
+}
+
+#[test]
+fn the_brain_keys_act_while_its_page_is_open() {
+    use systemprompt_ui_views::components::theme::rune::edit::Mods;
+    use systemprompt_ui_views::components::theme::rune::{Key, KeyEvent};
+    let mut app = admitted_and_ready();
+    intents::frame(&mut app, FrameIntent::OpenDestination(ID.to_owned()));
+    app.take_effects();
+    let mut mods = Mods::default();
+    mods.cmd = true;
+    if cfg!(target_os = "macos") {
+        mods.logo = true;
+    } else {
+        mods.ctrl = true;
+    }
+    assert!(page_key(&mut app, &KeyEvent { key: Key::Text("r".to_owned()), mods }));
+    let effects = app.take_effects();
+    assert!(effects.iter().any(|e| matches!(e, Effect::Brain(BrainEffect::Proposals))));
 }
