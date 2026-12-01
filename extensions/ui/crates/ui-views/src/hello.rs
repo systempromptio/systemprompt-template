@@ -2,7 +2,9 @@
 //! scheme the system asks for.
 
 use systemprompt_ui_components::theme::current;
+use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::rune::{Cx, El, col, text};
+use systemprompt_ui_components::typography::TextRole;
 
 pub const TITLE: &str = "Enterprise Demo";
 pub const GREETING: &str = "Hello from Enterprise Demo";
@@ -23,7 +25,9 @@ pub fn view(_: &State, cx: &mut Cx<State>) -> El {
     let label = text(GREETING)
         .key("greeting")
         .label(GREETING_LABEL)
-        .font(tokens.headings.title)
+        // Why: a page title is set at its own size in every size class, so the
+        // window's class does not change it.
+        .font(TextRole::PageTitle.style(&tokens, SizeClass::Regular))
         .color(tokens.kit.c.text_base);
     col()
         .w_full()

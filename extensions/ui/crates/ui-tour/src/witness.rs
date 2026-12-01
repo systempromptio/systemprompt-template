@@ -1,6 +1,6 @@
 //! What a state's frames showed while it was reached: `El::matched`
 //! handovers (a connected animation's, onto an element keyed
-//! `session:...`, apart from any other), siblings mounted together that
+//! `session:...` or `instance:...`, apart from any other), siblings mounted together that
 //! finished entering on different frames (an `enter_delay` stagger, within
 //! Fluent's bound or past it), every timed entrance and exit with whether
 //! its duration is one of the motion tokens (`timing`), the loops still
@@ -28,9 +28,17 @@ const STAGGER_FRAMES: usize = 2;
 // first to the last, which is 9 frames at the tour's 60 a second; the
 // rounding allowance on top.
 const STAGGER_LIMIT: usize = 9 + STAGGER_FRAMES;
-// Why: the key prefix a connected animation's elements carry
-// (ui-components `motion::connected`).
-const CONNECTED: &str = systemprompt_ui_components::motion::CONNECTED;
+// Why: the key prefixes a connected animation's elements carry: a
+// session's title (ui-components `motion::connected`) and the gate's chosen
+// instance (`motion::connected_instance`).
+const CONNECTED: [&str; 2] = [
+    systemprompt_ui_components::motion::CONNECTED,
+    systemprompt_ui_components::motion::INSTANCE,
+];
+
+fn lands_connected(key: &str) -> bool {
+    CONNECTED.iter().any(|prefix| key.starts_with(prefix))
+}
 
 #[derive(Default)]
 struct Watch {
@@ -114,7 +122,7 @@ pub fn observe<S: 'static>(rt: &Runtime<S>) {
             let onto = seen.iter().find(|e| e.path == h.to && !e.exiting);
             let connected = onto
                 .and_then(|e| e.key.as_deref())
-                .is_some_and(|k| k.starts_with(CONNECTED));
+                .is_some_and(lands_connected);
             let list = if connected {
                 &mut w.connected
             } else {

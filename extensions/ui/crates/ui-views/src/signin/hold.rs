@@ -1,13 +1,15 @@
 //! The steps that hold the person on the gate while the phone is busy or
 //! waits on them outside a sign-in: a saved session restoring, an app below
-//! the instance's minimum version (with the update offer), the manifest key
+//! the instance's minimum version (the two versions side by side, with the
+//! update offer or who to ask for it), the manifest key
 //! to trust (and a changed key, both fingerprints shown), and the first
 //! sync with each way it can stop.
 
 use systemprompt_ui_components::button::ButtonKind;
+use systemprompt_ui_components::glyphs as marks;
 use systemprompt_ui_components::indicators::ProgressBar;
 use systemprompt_ui_components::notice::{Callout, CalloutTone};
-use systemprompt_ui_components::theme::rune::{El, LiveRegion, col};
+use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, icon, row};
 use systemprompt_ui_components::typography;
 
 use super::steps::{Step, StepCx, button, words};
@@ -67,14 +69,24 @@ pub(super) fn below_minimum<S: 'static>(
     floor: &str,
     update: bool,
 ) -> Step {
-    let (title, _, _) = strings::problem(&super::SignInProblem::Incompatible);
-    let body = callout(
-        c,
-        CalloutTone::Warning,
-        title,
-        strings::below_minimum(running, floor),
-        strings::update_next(update),
-    );
+    let (t, size) = (c.t, c.size);
+    let s = &t.layout.space;
+    let mark = icon(&marks::UPDATE, t.icons.lg)
+        .key("update-mark")
+        .color(t.kit.c.icon_muted)
+        .a11y_hidden();
+    let facts = row()
+        .key("versions")
+        .w_full()
+        .gap(s.xl)
+        .child(fact(c, "this-app", strings::THIS_APP, running.to_owned()))
+        .child(fact(
+            c,
+            "instance-accepts",
+            strings::INSTANCE_ACCEPTS,
+            strings::or_later(floor),
+        ));
+    let mut body = vec![mark, facts];
     let mut actions = Vec::new();
     if update {
         actions.push(button(
@@ -83,6 +95,17 @@ pub(super) fn below_minimum<S: 'static>(
             strings::UPDATE,
             ButtonKind::Primary,
             SignInIntent::OpenUpdate,
+        ));
+    } else {
+        body.push(
+            words(t, size, "ask-admin", strings::ASK_ADMIN).live_region(LiveRegion::Polite),
+        );
+        actions.push(button(
+            c,
+            "retry",
+            strings::CHECK_AGAIN,
+            ButtonKind::Secondary,
+            SignInIntent::Retry,
         ));
     }
     actions.push(button(
@@ -93,10 +116,23 @@ pub(super) fn below_minimum<S: 'static>(
         SignInIntent::Back,
     ));
     Step {
-        heading: strings::FLOW.to_owned(),
-        body: vec![body],
+        heading: strings::UPDATE_TITLE.to_owned(),
+        body,
         actions,
     }
+}
+
+// Why: one version fact, its label in meta over its value as a figure, read
+// as one line.
+fn fact<S>(c: StepCx<'_, S>, key: &str, label: &str, value: String) -> El {
+    let (t, size) = (c.t, c.size);
+    col()
+        .key(key.to_owned())
+        .role("group")
+        .label(strings::fact(label, &value))
+        .gap(t.layout.space.xxs)
+        .child(typography::meta(t, size, label.to_owned()).a11y_hidden())
+        .child(typography::figure(t, size, value).a11y_hidden())
 }
 
 fn fingerprint<S>(c: StepCx<'_, S>, key: &str, which: &str, value: &str) -> El {

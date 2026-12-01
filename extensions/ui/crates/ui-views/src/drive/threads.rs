@@ -11,7 +11,7 @@ use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::skeleton::Skeleton;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, TextEdit, col, row};
-use systemprompt_ui_components::theme::rune_kit::TextInput;
+use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::typography;
 
 use super::marks::chip;
@@ -101,14 +101,12 @@ fn reply_field<S: 'static>(
     let s = &t.layout.space;
     let id = thread.id.as_str();
     let sending = thread.reply == ThreadAct::Sending;
-    let field = TextInput::new(reply.text)
-        .label(strings::REPLY_FIELD)
+    let field = TextFieldProps::new(REPLY_KEY, strings::REPLY_FIELD)
         .placeholder(strings::REPLY_FIELD)
-        .width(None)
-        .on_edit(reply.edit)
-        .on_submit(move |state: &mut S, _| send(state, DriveIntent::SendReply))
-        .build(&t.kit)
-        .key(REPLY_KEY)
+        .labelless()
+        .view_with(t, reply.text, reply.edit, |input| {
+            input.on_submit(move |state: &mut S, _| send(state, DriveIntent::SendReply))
+        })
         .w_full();
     let buttons = row()
         .gap(s.xs)

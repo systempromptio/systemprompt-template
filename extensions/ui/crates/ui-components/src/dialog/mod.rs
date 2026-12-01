@@ -10,6 +10,8 @@ use crate::surface::{self, Elevation};
 use crate::theme::Tokens;
 use crate::theme::rune::{El, col, el, row, text};
 use crate::theme::rune_kit::{ControlSize, IconButton, IconButtonVariant};
+use crate::size_class::SizeClass;
+use crate::typography::TextRole;
 
 mod action;
 
@@ -178,7 +180,9 @@ fn header(t: &Tokens, d: &Dialog, press: Option<Attach<El>>) -> El {
     let mut copy = col().grow(1.0).shrink().gap(s.xxs).child(
         text(d.title.clone())
             .key("title")
-            .font(t.headings.title)
+            // Why: a dialog's title is the page title role, which sits above
+            // every class's floor, so the size class leaves it unchanged.
+            .font(TextRole::PageTitle.style(t, SizeClass::Regular))
             .color(k.c.text_base)
             .a11y_hidden(),
     );
@@ -186,7 +190,7 @@ fn header(t: &Tokens, d: &Dialog, press: Option<Attach<El>>) -> El {
         copy = copy.child(
             text(description.clone())
                 .key("description")
-                .font(k.ty.ui)
+                .font(TextRole::Body.style(t, SizeClass::Regular))
                 .color(k.c.text_muted)
                 .wrap()
                 .w_full()

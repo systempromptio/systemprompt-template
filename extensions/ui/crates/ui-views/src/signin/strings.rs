@@ -13,14 +13,15 @@ pub const WELCOME_BODY: &str =
     "Sign in to your organisation's instance to start a governed session.";
 pub const BEGIN: &str = "Get started";
 pub const INSTANCE: &str = "Your instance";
-pub const INSTANCE_BODY: &str =
-    "Enter the address your administrator gave you, or pick one you used before.";
 pub const ADDRESS: &str = "Instance address";
 pub const ADDRESS_HINT: &str = "acme.systemprompt.io";
 pub const ADDRESS_HELP: &str =
     "The web address of your organisation's instance, as your administrator gave it.";
 pub const KNOWN: &str = "Used on this device";
 pub const CONTINUE: &str = "Continue";
+// Why: the key that submits the address, read after the button's name in
+// its tooltip and told to readers.
+pub const SUBMIT_KEYS: [&str; 1] = ["Enter"];
 pub const CHECKING: &str = "Checking the instance";
 pub const BROWSER: &str = "Sign in with your browser";
 pub const OPEN_BROWSER: &str = "Open the browser";
@@ -156,6 +157,11 @@ pub const MANAGED_BODY: &str =
 pub const RESTORING: &str = "Signing you back in";
 pub const OPENING: &str = "Opening the sign-in";
 pub const UPDATE: &str = "Get the update";
+pub const UPDATE_TITLE: &str = "Update this app to sign in";
+pub const THIS_APP: &str = "This app";
+pub const INSTANCE_ACCEPTS: &str = "Instance accepts";
+pub const CHECK_AGAIN: &str = "Check again";
+pub const ASK_ADMIN: &str = "Ask your administrator for the update.";
 pub const OPTIONS_BODY: &str =
     "Choose how to sign in. Your password never passes through this app.";
 pub const PASSKEY: &str = "Use a passkey";
@@ -204,17 +210,14 @@ pub fn restoring(instance: &str) -> String {
 }
 
 #[must_use]
-pub fn below_minimum(running: &str, floor: &str) -> String {
-    format!("This app is version {running}; the instance accepts {floor} or later")
+pub fn or_later(floor: &str) -> String {
+    format!("{floor} or later")
 }
 
+// Why: a version fact is read as one line, its label then its value.
 #[must_use]
-pub const fn update_next(offered: bool) -> &'static str {
-    if offered {
-        "Get the update, then sign in."
-    } else {
-        "Ask your administrator for the update, then sign in."
-    }
+pub fn fact(label: &str, value: &str) -> String {
+    format!("{label}: {value}")
 }
 
 #[must_use]

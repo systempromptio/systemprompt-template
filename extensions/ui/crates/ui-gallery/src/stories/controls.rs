@@ -145,6 +145,13 @@ pub const STORIES: &[Story] = &[
         |t, _| button(t, &save().size(ButtonSize::Large))
     ),
     story!(
+        "button/default-action",
+        "Button, default action",
+        "save",
+        "The window's default button: Return presses it; still one named, enabled button.",
+        |t, _| button(t, &save().default_action())
+    ),
+    story!(
         "icon-button/default",
         "Icon button",
         "more",
@@ -229,6 +236,25 @@ pub const STORIES: &[Story] = &[
         "name",
         "A disabled field says so and takes no focus.",
         |t, g| field(t, &name().disabled(true), g, Value::Filled)
+    ),
+    story!(
+        "text-field/hover",
+        "Text field, hover",
+        "name",
+        "The hover look forced on a filled field; the tree is the rest state's.",
+        |t, g| field(t, &name().shown(State::Hover), g, Value::Filled)
+    ),
+    story!(
+        "text-field/labelless",
+        "Text field, labelless",
+        "name",
+        "A field with no visible label keeps its name for readers.",
+        |t, g| field(
+            t,
+            &name().labelless().placeholder("Your name"),
+            g,
+            Value::Empty
+        )
     ),
     story!(
         "text-field/focused",

@@ -5,13 +5,13 @@
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::indicators::Spinner;
 use systemprompt_ui_components::notice::{Callout, CalloutTone};
-use systemprompt_ui_components::theme::rune::El;
+use systemprompt_ui_components::text_field::TextFieldProps;
+use systemprompt_ui_components::theme::rune::{El, InputMode, Tx};
 
-use super::field::Field;
-use super::{Step, back, button, words};
+use super::{Step, action, back, button, words};
 use crate::model::{Camera, SignInStage};
 use crate::state::{Intent, PhoneState};
-use crate::view::{Ctx, control, touch};
+use crate::view::{Ctx, control};
 
 fn primary(
     c: &Ctx<'_>,
@@ -19,14 +19,15 @@ fn primary(
     checking: bool,
     press: fn(&mut PhoneState),
 ) -> El {
-    touch(
+    action(
+        c,
         ButtonProps::new(key, label)
             .size(control(c.size))
             .kind(ButtonKind::Primary)
+            .default_action()
             .busy(checking)
             .disabled(checking)
             .view(c.t, press),
-        c,
     )
 }
 
@@ -38,10 +39,19 @@ fn address(c: &Ctx<'_>, s: &PhoneState, checking: bool, problem: Option<&String>
                 c,
                 "Type the address of your organisation's instance.".to_owned(),
             ),
-            Field::new("address", "Instance address")
+            TextFieldProps::new("address", "Instance address")
                 .placeholder("acme.systemprompt.io")
-                .problem(problem.cloned())
-                .view(c, &s.address, |s: &mut PhoneState| &mut s.address),
+                .error(problem.cloned())
+                .view_with(
+                    c.t,
+                    &s.address,
+                    |s: &mut PhoneState| &mut s.address,
+                    |input| {
+                        input
+                            .input_mode(InputMode::Url)
+                            .on_submit(|s: &mut PhoneState, _: &mut Tx| s.submit_address())
+                    },
+                ),
         ],
         actions: vec![primary(
             c,
@@ -73,16 +83,17 @@ fn managed(c: &Ctx<'_>, address: &str, checking: bool, problem: Option<&String>)
     Step {
         heading: "Sign in".to_owned(),
         body,
-        actions: vec![touch(
+        actions: vec![action(
+            c,
             ButtonProps::new("continue", "Continue")
                 .size(control(c.size))
                 .kind(ButtonKind::Primary)
+                .default_action()
                 .busy(checking)
                 .disabled(checking)
                 .view(c.t, move |s: &mut PhoneState| {
                     s.send(Intent::SubmitAddress(locked.clone()));
                 }),
-            c,
         )],
     }
 }
@@ -90,10 +101,15 @@ fn managed(c: &Ctx<'_>, address: &str, checking: bool, problem: Option<&String>)
 fn pairing(c: &Ctx<'_>, s: &PhoneState, checking: bool, problem: Option<&String>) -> Step {
     let heading = "Enter the pairing code".to_owned();
     let typed = || {
-        Field::new("pairing-code", "Pairing code")
+        TextFieldProps::new("pairing-code", "Pairing code")
             .placeholder("KQ7-4MZ")
-            .problem(problem.cloned())
-            .view(c, &s.pairing, |s: &mut PhoneState| &mut s.pairing)
+            .error(problem.cloned())
+            .view_with(
+                c.t,
+                &s.pairing,
+                |s: &mut PhoneState| &mut s.pairing,
+                |input| input.on_submit(|s: &mut PhoneState, _: &mut Tx| s.submit_pairing()),
+            )
     };
     let type_instead = || {
         button(

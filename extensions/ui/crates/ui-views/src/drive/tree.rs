@@ -9,7 +9,7 @@ use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, GrowthSpec, ScrollSpec, col, row};
-use systemprompt_ui_components::theme::rune_kit::TextInput;
+use systemprompt_ui_components::text_field::TextFieldProps;
 
 use super::model::DrivePage;
 use super::{DriveHost, DriveIntent, row as entry, strings};
@@ -32,14 +32,12 @@ pub(super) fn toolbar<S: 'static>(
 ) -> El {
     let s = &t.layout.space;
     let send = host.send;
-    let field = TextInput::new(search)
-        .label(strings::SEARCH)
+    let field = TextFieldProps::new(SEARCH_KEY, strings::SEARCH)
         .placeholder(strings::SEARCH_HINT)
-        .width(None)
-        .on_edit(host.search)
-        .on_submit(move |state: &mut S, _| send(state, DriveIntent::Search))
-        .build(&t.kit)
-        .key(SEARCH_KEY)
+        .labelless()
+        .view_with(t, search, host.search, |input| {
+            input.on_submit(move |state: &mut S, _| send(state, DriveIntent::Search))
+        })
         .grow(1.0)
         .min_h(entry::height(t, size));
     let sort = ButtonProps::new("drive-sort", strings::sort_label(page.sort))

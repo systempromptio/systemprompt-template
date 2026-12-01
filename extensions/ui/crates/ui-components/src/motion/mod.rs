@@ -12,6 +12,8 @@
 //! | [`entrance`] | a new message | 4 pt rise plus fade, `normal`, once |
 //! | [`staggered`] | a list's rows on its first showing | [`entrance`] 20 ms apart, at most 8 |
 //! | [`connected`] | a session's title: Home row, tab, header | a matched flight on `slow` |
+//! | [`connected_instance`] | the chosen instance: its row on the gate, the next step's head | a matched flight on `slow`, once |
+//! | [`step_swap`] | a sign-in step's body and actions | a cross-fade in place on `fast` |
 //! | [`ambient`] | the signed-out splash's and the empty session's wash | a slow drift, stopped while a run is in flight and under reduced motion |
 //!
 //! A running indicator is [`crate::indicators`]' shimmer or spinner. The
@@ -130,6 +132,36 @@ pub fn connected(t: &Tokens, el: El, place: &str, id: &str) -> El {
 /// The key prefix of every element a connected animation flies between;
 /// the tour's motion rule admits a flight only onto one.
 pub const CONNECTED: &str = "session:";
+
+/// The key prefix of the gate's one flight: the instance a person chose.
+pub const INSTANCE: &str = "instance:";
+
+// Why: the gate's connected animation (section 4.1): the instance a person
+// chose flies from its row to the head of the step that follows, on
+// `slow`, once. `id` is the instance's host, the same on both ends, and
+// `place` tells the two apart (`row`, `head`).
+#[must_use]
+pub fn connected_instance(t: &Tokens, el: El, place: &str, id: &str) -> El {
+    row()
+        .key(format!("{INSTANCE}{place}:{id}"))
+        .matched(format!("{INSTANCE}{id}"))
+        .matched_motion(enter(t, t.motion.slow))
+        .shrink()
+        .min_w(t.layout.space.none)
+        .center_y()
+        .child(el)
+}
+
+// Why: a sign-in step replaces the one before it in place (section 4.1):
+// the keyed step fades in on `fast` as the old one fades out, with no
+// travel and no scale. The caller keys `el` by the step and passes its
+// content through [`still`], so nothing inside fades on its own.
+#[must_use]
+pub fn step_swap(t: &Tokens, el: El) -> El {
+    el.animated_changes()
+        .transition(Transition::opacity())
+        .transition_motion(enter(t, t.motion.fast), leave(t))
+}
 
 // Why: the element whose width or edge moves on [`panel`]: only it moves
 // inside a still window.

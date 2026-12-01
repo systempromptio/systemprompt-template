@@ -52,7 +52,6 @@ fn unfocused_key(app: &mut LiveApp, ev: &KeyEvent, _: &mut Tx) -> bool {
     }
     let offers = FrameOffers {
         instance: app.active_instance().is_some(),
-        inspector: app.inspector_offered(),
         key_review: app.key_awaits_review(),
         ..FrameOffers::ALL
     };

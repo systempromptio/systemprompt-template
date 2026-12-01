@@ -114,3 +114,49 @@ pub static FOLDER_PLUS: Icon = Icon {
     body: r#"<path d="M1.5 4V12.5H14.5V5.5H7.5L6 3.5H2C1.7 3.5 1.5 3.7 1.5 4Z" stroke="currentColor" stroke-linejoin="round" fill="none"/><path d="M8 7.25V10.75M6.25 9H9.75" stroke="currentColor" stroke-linecap="round" fill="none"/>"#,
 };
 
+// Why: a phone is the handset with its home bar; the kit has none.
+pub static PHONE: Icon = Icon {
+    name: "sp-phone",
+    view: 16.0,
+    body: r#"<rect x="4.5" y="1.5" width="7" height="13" rx="1.5" stroke="currentColor" fill="none"/><path d="M7 12.25H9" stroke="currentColor" stroke-linecap="round" fill="none"/>"#,
+};
+
+// Why: a terminal is a window with a prompt and a cursor line; the kit's
+// file marks read as documents.
+pub static TERMINAL: Icon = Icon {
+    name: "sp-terminal",
+    view: 16.0,
+    body: r#"<rect x="1.5" y="2.5" width="13" height="11" rx="1.5" stroke="currentColor" fill="none"/><path d="M4.5 6L6.75 8L4.5 10M8.5 10.5H11.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none"/>"#,
+};
+
+// Why: the web is the globe with its equator and one meridian; the kit
+// has none.
+pub static GLOBE: Icon = Icon {
+    name: "sp-globe",
+    view: 16.0,
+    body: r#"<circle cx="8" cy="8" r="6.5" stroke="currentColor" fill="none"/><path d="M1.5 8H14.5M8 1.5C10 3.5 10.5 5.75 10.5 8C10.5 10.25 10 12.5 8 14.5C6 12.5 5.5 10.25 5.5 8C5.5 5.75 6 3.5 8 1.5Z" stroke="currentColor" stroke-linejoin="round" fill="none"/>"#,
+};
+
+// Why: an instance is a server, two units with their status lights; a
+// cloud would say someone else's machine.
+pub static INSTANCE: Icon = Icon {
+    name: "sp-instance",
+    view: 16.0,
+    body: r#"<rect x="2" y="2.5" width="12" height="4.5" rx="1" stroke="currentColor" fill="none"/><rect x="2" y="9" width="12" height="4.5" rx="1" stroke="currentColor" fill="none"/><circle cx="4.75" cy="4.75" r="0.75" fill="currentColor"/><circle cx="4.75" cy="11.25" r="0.75" fill="currentColor"/>"#,
+};
+
+// Why: an update is an arrow up in a ring, something to install; a circled
+// cross beside a title reads as dismiss, and an update is not a failure.
+pub static UPDATE: Icon = Icon {
+    name: "sp-update",
+    view: 16.0,
+    body: r#"<circle cx="8" cy="8" r="6.5" stroke="currentColor" fill="none"/><path d="M8 11V5.25M5.5 7.5L8 5L10.5 7.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none"/>"#,
+};
+
+// Why: Back is an arrow to the leading edge, a step returned to; the
+// chevron alone is a pushed page's.
+pub static ARROW_LEFT: Icon = Icon {
+    name: "sp-arrow-left",
+    view: 16.0,
+    body: r#"<path d="M13 8H3M7.25 3.75L3 8L7.25 12.25" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none"/>"#,
+};

@@ -26,6 +26,8 @@ pub struct ListRow {
     selected: bool,
     disabled: bool,
     tall: bool,
+    flush: bool,
+    middle: bool,
     class: SizeClass,
     press: Option<Attach<El>>,
 }
@@ -42,6 +44,8 @@ impl ListRow {
             selected: false,
             disabled: false,
             tall: false,
+            flush: false,
+            middle: false,
             class: SizeClass::Regular,
             press: None,
         }
@@ -91,6 +95,22 @@ impl ListRow {
         self
     }
 
+    // Why: a list under a field or a heading starts its rows at that edge:
+    // the row keeps its height and gap and drops its side insets.
+    #[must_use]
+    pub const fn flush(mut self) -> Self {
+        self.flush = true;
+        self
+    }
+
+    // Why: a subtitle that is an address or a path keeps its start and its
+    // end and loses its middle when it does not fit.
+    #[must_use]
+    pub const fn subtitle_middle(mut self) -> Self {
+        self.middle = true;
+        self
+    }
+
     #[must_use]
     pub const fn size_class(mut self, class: SizeClass) -> Self {
         self.class = class;
@@ -126,15 +146,19 @@ impl ListRow {
         let mut description = String::new();
         if let Some(subtitle) = self.subtitle {
             description.clone_from(&subtitle);
+            let line = text(subtitle).key("subtitle");
+            let line = if self.middle {
+                line.max_lines(1).elide_middle()
+            } else {
+                line.truncate()
+            };
             copy = copy.child(
-                text(subtitle)
-                    .key("subtitle")
+                line
                     // Why: the skeleton row's subtitle bar is sized from the
                     // kit's small style (skeleton/rows.rs, held by another
                     // lane); both move to the meta role together.
                     .font(k.ty.small)
-                    .color(detail_ink)
-                    .truncate(),
+                    .color(detail_ink),
             );
         }
         let mut root = frame(t, self.key, self.tall)
@@ -145,6 +169,9 @@ impl ListRow {
             .disabled(self.disabled);
         if self.class.is_compact() {
             root = root.min_h(self.class.hit_target(t));
+        }
+        if self.flush {
+            root = root.px(s.none);
         }
         if self.selected {
             root = root.fill(t.colors.interaction_selected);

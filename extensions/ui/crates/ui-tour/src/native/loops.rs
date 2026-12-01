@@ -8,6 +8,8 @@
 //! is busy but still by design (N1), so busy alone asks for no loop. A loop
 //! is read from the frames (`witness`), since a loop at rest keeps a phase.
 
+use std::collections::BTreeSet;
+
 // Why: the one ambient loop the bar allows (section 4), on the signed-out
 // splash and the empty session page; never while a run is in flight. Where
 // the signature moments run, the running indicator is the thinking shimmer
@@ -69,6 +71,24 @@ pub(super) fn indicator(got: &Capture) -> Result<(), String> {
     }
 }
 
+// Why: the ambient moment may be several loops under its one key (the
+// Surfaces figure's eight travelling marks, keyed `ambient-wash-request-*`
+// and `ambient-wash-decision-*` under the figure keyed `ambient-wash`).
+// A loop belongs to the moment whose path segment is the key itself, and
+// that moment is its path up to that segment, so two washes are two moments
+// and a mark that only borrows the key's spelling is none.
+fn moment(path: &str) -> Option<&str> {
+    let mut end = 0;
+    for segment in path.split('/') {
+        end += segment.len();
+        if segment == AMBIENT {
+            return Some(&path[..end]);
+        }
+        end += 1;
+    }
+    None
+}
+
 pub(super) fn check(got: &Capture) -> Result<(), String> {
     indicator(got)?;
     let loops = &got.witness.looping;
@@ -78,10 +98,10 @@ pub(super) fn check(got: &Capture) -> Result<(), String> {
             None => Ok(()),
         };
     }
-    let ambient = |l: &String| l.contains(AMBIENT);
     if !run_in_flight(&got.drawn) {
-        let other: Vec<&String> = loops.iter().filter(|l| !ambient(l)).collect();
-        if loops.len() - other.len() > 1 {
+        let other: Vec<&String> = loops.iter().filter(|l| moment(l).is_none()).collect();
+        let washes: BTreeSet<&str> = loops.iter().filter_map(|l| moment(l)).collect();
+        if washes.len() > 1 {
             return Err("more than one ambient wash loops".to_owned());
         }
         return match other.first() {

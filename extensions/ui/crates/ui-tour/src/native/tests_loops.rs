@@ -59,6 +59,53 @@ fn the_ambient_wash_alone_may_loop_with_no_run() {
     assert!(loops::check(&running(true, &["header/run", "empty/ambient-wash"], false)).is_err());
 }
 
+// Why: the Surfaces figure's eight travelling marks loop under its one
+// `ambient-wash` key and are the one moment; two figures are two.
+const MARKS: [&str; 8] = [
+    "request-desktop",
+    "decision-desktop",
+    "request-phone",
+    "decision-phone",
+    "request-terminal",
+    "decision-terminal",
+    "request-web",
+    "decision-web",
+];
+
+fn marks(figures: &[&str]) -> Vec<String> {
+    figures
+        .iter()
+        .flat_map(|f| MARKS.iter().map(move |m| format!("{f}/ambient-wash/ambient-wash-{m}")))
+        .collect()
+}
+
+fn looping_marks(figures: &[&str], busy: bool, reduced: bool) -> Capture {
+    let mut got = running(busy, &[], reduced);
+    got.witness.looping = marks(figures);
+    got
+}
+
+#[test]
+fn the_surfaces_figure_is_one_ambient_moment() {
+    assert!(loops::check(&looping_marks(&["signin"], false, false)).is_ok());
+    assert!(
+        loops::check(&looping_marks(&["signin", "empty-session"], false, false)).is_err(),
+        "two figures"
+    );
+    assert!(
+        loops::check(&looping_marks(&["signin"], true, false)).is_err(),
+        "marks while a run is in flight"
+    );
+    assert!(
+        loops::check(&looping_marks(&["signin"], false, true)).is_err(),
+        "marks under reduced motion"
+    );
+    assert!(
+        loops::check(&running(false, &["signin/ambient-wash-request-web"], false)).is_err(),
+        "a loop that only borrows the key"
+    );
+}
+
 #[test]
 fn nothing_loops_under_reduced_motion() {
     assert!(loops::check(&running(true, &[], true)).is_ok());
@@ -124,7 +171,7 @@ fn page(under: &str, moment: &str, effects: bool) -> Capture {
 
 #[test]
 fn no_signature_moment_is_drawn_with_effects_off_or_reduced_motion() {
-    for moment in ["shimmer", "ambient-wash", "arrival-glow", "drop-glow"] {
+    for moment in ["shimmer", "arrival-glow", "drop-glow"] {
         assert!(
             signature::check(&page("empty-session", moment, false)).is_err(),
             "{moment}"
@@ -136,15 +183,36 @@ fn no_signature_moment_is_drawn_with_effects_off_or_reduced_motion() {
     let mut still = capture(Vec::new());
     still.witness.looping = vec!["splash/ambient-wash".to_owned()];
     assert!(signature::check(&still).is_err(), "a loop with effects off");
-    let wash = page("empty-session", "ambient-wash", false);
-    assert!(check(&wash).is_err_and(|e| e.starts_with("N1")));
+    let glow = page("dock-card", "arrival-glow", false);
+    assert!(check(&glow).is_err_and(|e| e.starts_with("N1")));
+}
+
+// Why: the Surfaces figure stands still with effects off or under reduced
+// motion, keyed as the moment, on the splash and the empty session page
+// only; nothing under it travels.
+#[test]
+fn the_still_figure_may_stand_where_its_wash_lies() {
+    assert!(signature::check(&page("signin", "ambient-wash", false)).is_ok());
+    assert!(signature::check(&page("empty-session", "ambient-wash", false)).is_ok());
+    assert!(signature::check(&page("transcript", "ambient-wash", false)).is_err());
+    let mut reduced = page("signin", "ambient-wash", true);
+    reduced.witness.reduced = true;
+    assert!(signature::check(&reduced).is_ok(), "still under reduced motion");
+    reduced.witness.looping = marks(&["page/signin"]);
+    assert!(signature::check(&reduced).is_err(), "marks travel under reduced motion");
+    let mut off = page("signin", "ambient-wash", false);
+    off.witness.looping = marks(&["page/signin"]);
+    assert!(signature::check(&off).is_err(), "marks travel with effects off");
 }
 
 #[test]
 fn each_moment_is_drawn_only_where_section_4_2_lists_it() {
     assert!(signature::check(&page("empty-session", "ambient-wash", true)).is_ok());
-    assert!(signature::check(&page("signin-brand", "ambient-wash", true)).is_ok());
+    assert!(signature::check(&page("signin", "ambient-wash", true)).is_ok());
     assert!(signature::check(&page("transcript", "ambient-wash", true)).is_err());
+    let mut live = page("signin", "ambient-wash", true);
+    live.witness.looping = marks(&["page/signin"]);
+    assert!(signature::check(&live).is_ok(), "the figure's marks travel");
     assert!(signature::check(&page("dock-card", "arrival-glow", true)).is_ok());
     assert!(signature::check(&page("toast", "arrival-glow", true)).is_err());
     assert!(signature::check(&page("composer-footer", "drop-glow", true)).is_ok());

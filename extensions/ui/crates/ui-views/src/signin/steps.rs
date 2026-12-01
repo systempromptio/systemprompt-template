@@ -1,13 +1,17 @@
 //! The body of each sign-in step: its heading, what it says and shows, and
 //! its actions, primary first. The view places them; the step decides them.
 
-use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
+use systemprompt_ui_components::button::{ButtonKind, ButtonProps, fit};
+use systemprompt_ui_components::glyphs as marks;
 use systemprompt_ui_components::list_row::ListRow;
+use systemprompt_ui_components::motion;
 use systemprompt_ui_components::notice::ConnectionStrip;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, LiveRegion, TextEdit, col, icon, row};
+use systemprompt_ui_components::theme::rune::{
+    El, Icon, InputMode, LiveRegion, TextEdit, col, el, icon, row,
+};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography;
 
@@ -43,12 +47,6 @@ impl<S> Clone for StepCx<'_, S> {
 
 impl<S> Copy for StepCx<'_, S> {}
 
-// Why: at Regular an action is as wide as its label, as in a native
-// dialog; at Compact it spans the page as a touch target.
-pub(super) fn fit(size: SizeClass, el: El) -> El {
-    if size.is_compact() { el.w_full() } else { el }
-}
-
 pub(super) fn button<S: 'static>(
     c: StepCx<'_, S>,
     key: &str,
@@ -66,6 +64,35 @@ pub(super) fn button<S: 'static>(
     )
 }
 
+// Why: a saved instance's leading tile: the instance glyph in the muted
+// icon ink on a small rounded fill, so the list reads as places, not text.
+fn tile(t: &Tokens) -> El {
+    let side = t.icons.lg;
+    el().key("instance-tile")
+        .size(side, side)
+        .radius(t.layout.control_radius)
+        .fill(t.kit.c.layer_02)
+        .center()
+        .a11y_hidden()
+        .child(icon(&marks::INSTANCE, t.icons.sm).color(t.kit.c.icon_muted))
+}
+
+// Why: the instance a step is about, at its head: the tile and the name
+// its saved row drew, so a chosen row flies here once (section 4.1).
+pub(super) fn instance_head(t: &Tokens, size: SizeClass, name: &str) -> El {
+    let line = row()
+        .key("instance-head")
+        .gap(t.layout.space.sm)
+        .center_y()
+        .child(tile(t))
+        .child(
+            typography::body_strong(t, size, name.to_owned())
+                .key("instance-name")
+                .truncate(),
+        );
+    motion::connected_instance(t, line, "head", name)
+}
+
 fn known<S: 'static>(c: StepCx<'_, S>, model: &SignInModel<'_>) -> Option<El> {
     let (t, size, send) = (c.t, c.size, c.send);
     if model.known.is_empty() {
@@ -73,11 +100,17 @@ fn known<S: 'static>(c: StepCx<'_, S>, model: &SignInModel<'_>) -> Option<El> {
     }
     let rows = model.known.iter().map(|k| {
         let id = k.id.clone();
-        ListRow::new(format!("known-{}", k.id.as_str()), k.name.clone())
+        let row = ListRow::new(format!("known-{}", k.id.as_str()), k.name.clone())
             .subtitle(k.host.clone())
+            .subtitle_middle()
+            .leading(tile(t))
+            .flush()
             .on_press(move |state: &mut S| send(state, SignInIntent::ChooseInstance(id.clone())))
             .build(t)
-            .min_h(touch_height(t, size))
+            .min_h(touch_height(t, size));
+        // Why: keyed by the instance's name, the one thing the step that
+        // follows also knows it by.
+        motion::connected_instance(t, row, "row", &k.name).w_full()
     });
     Some(
         col()
@@ -108,8 +141,12 @@ fn instance<S: 'static>(
         .hint(strings::ADDRESS_HELP)
         .error(problem.map(|p| strings::address_problem(p).to_owned()))
         .disabled(checking)
-        .view(t, model.address, address);
-    let mut body = vec![words(t, size, "step-body", strings::INSTANCE_BODY), field];
+        .view_with(t, model.address, address, |input| {
+            input
+                .input_mode(InputMode::Url)
+                .on_submit(move |state: &mut S, _| send(state, SignInIntent::SubmitAddress))
+        });
+    let mut body = vec![field];
     body.extend(known(c, model));
     let label = if checking {
         strings::CHECKING
@@ -118,8 +155,13 @@ fn instance<S: 'static>(
     };
     let primary = fit(
         size,
+        // Why: Return in the field submits through its own on_submit, which
+        // takes Return before the default button sees it; anywhere else on
+        // the step Return presses this, so it fires once either way.
         ButtonProps::new("submit-address", label)
             .kind(ButtonKind::Primary)
+            .default_action()
+            .tooltip(strings::CONTINUE, strings::SUBMIT_KEYS)
             .busy(checking)
             .disabled(checking)
             .view(t, move |state: &mut S| {
@@ -150,17 +192,41 @@ fn instance<S: 'static>(
 fn problem<S: 'static>(c: StepCx<'_, S>, problem: &SignInProblem) -> Step {
     let (t, size) = (c.t, c.size);
     let (title, cause, next) = strings::problem(problem);
+    let incompatible = *problem == SignInProblem::Incompatible;
     let body = if *problem == SignInProblem::Offline {
         ConnectionStrip::new(format!("{cause}. {next}"))
             .size_class(size)
             .build(t)
     } else {
-        quiet_notice(t, size, title, &format!("{cause}. {next}"))
+        let glyph = if incompatible {
+            &marks::UPDATE
+        } else {
+            &glyphs::CIRCLE_X
+        };
+        quiet_notice(t, size, glyph, title, &format!("{cause}. {next}"))
     };
-    Step {
-        heading: strings::FLOW.to_owned(),
-        body: vec![body],
-        actions: vec![
+    // Why: trying again cannot cure a version the instance refuses, so an
+    // incompatible instance leads with another instance and only offers a
+    // second look; every other failure leads with trying again.
+    let actions = if incompatible {
+        vec![
+            button(
+                c,
+                "other-instance",
+                strings::OTHER,
+                ButtonKind::Primary,
+                SignInIntent::Back,
+            ),
+            button(
+                c,
+                "retry",
+                strings::CHECK_AGAIN,
+                ButtonKind::Secondary,
+                SignInIntent::Retry,
+            ),
+        ]
+    } else {
+        vec![
             button(
                 c,
                 "retry",
@@ -175,11 +241,16 @@ fn problem<S: 'static>(c: StepCx<'_, S>, problem: &SignInProblem) -> Step {
                 ButtonKind::Ghost,
                 SignInIntent::Back,
             ),
-        ],
+        ]
+    };
+    Step {
+        heading: strings::FLOW.to_owned(),
+        body: vec![body],
+        actions,
     }
 }
 
-fn quiet_notice(t: &Tokens, size: SizeClass, title: &str, said: &str) -> El {
+fn quiet_notice(t: &Tokens, size: SizeClass, glyph: &'static Icon, title: &str, said: &str) -> El {
     let s = &t.layout.space;
     row()
         .key("problem")
@@ -190,7 +261,7 @@ fn quiet_notice(t: &Tokens, size: SizeClass, title: &str, said: &str) -> El {
         .w_full()
         .gap(s.sm)
         .child(
-            icon(&glyphs::CIRCLE_X, t.icons.sm)
+            icon(glyph, t.icons.sm)
                 .color(t.kit.c.icon_muted)
                 .a11y_hidden(),
         )
