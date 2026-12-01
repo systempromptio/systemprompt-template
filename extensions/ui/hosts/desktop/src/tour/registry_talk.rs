@@ -162,7 +162,7 @@ pub const STATES: &[TourState] = &[
         screen: "composer",
         title: "Empty session",
         subject: "empty-session",
-        purpose: "No session open: the greeting over the centred composer and suggestions",
+        purpose: "No session open: the wordmark over the centred composer and suggestions",
         script: Screen::Frame(&conversation::EMPTY),
         ..TALK
     },

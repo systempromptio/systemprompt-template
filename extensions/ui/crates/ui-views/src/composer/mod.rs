@@ -2,8 +2,8 @@
 //! column, above the keyboard and the safe area, holding the draft, its
 //! attachments, the model and the one filled send action. In an empty
 //! session it sits centred under a greeting and is docked from the first
-//! send. On a desktop the empty session sets it under a faint wordmark
-//! over a slow ambient wash, with a quiet row of context under it.
+//! send. On a desktop the empty session sets it under the wordmark and its
+//! one still glow, with a quiet row of context under it.
 
 mod ambient;
 mod bindings;
@@ -21,7 +21,7 @@ mod suggest;
 pub use bindings::composer_bindings;
 pub use chips::MODEL_CHIP_KEY;
 pub use dock::{COMPOSER_KEY, COMPOSER_SURFACE_KEY, Placement, composer, composer_with};
-pub use ambient::{STILL_WASH_KEY, WASH_KEY, wash_with};
+pub use ambient::{HALO_KEY, MARK_KEY};
 pub use empty::{EmptyParts, empty_session, empty_session_with};
 pub use extras::{ComposerExtras, Dictating, Upload, UploadPhase};
 pub use held::{AttachmentDetail, AttachmentKind, Refusal, attachment_size};

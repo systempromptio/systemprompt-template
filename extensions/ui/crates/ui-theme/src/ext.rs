@@ -161,7 +161,8 @@ pub struct Materials {
 /// The signature moments for one scheme (native bar section 4.2): the
 /// thinking shimmer's sheen colour, strength, period in seconds and band in
 /// points; the ambient wash's three colours and its strength at a light's
-/// centre; the arrival glow's colour, strength and reach in points.
+/// centre; the arrival glow's colour, strength and reach in points; the
+/// strength at its centre of the still glow behind the wordmark.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Effects {
     pub sheen: Color,
@@ -173,6 +174,7 @@ pub struct Effects {
     pub glow: Color,
     pub glow_strength: f32,
     pub glow_reach: f32,
+    pub halo_strength: f32,
 }
 
 /// The four radii (top left, top right, bottom right, bottom left) each
@@ -222,6 +224,7 @@ pub struct Layout {
     pub min_hit_target: f32,
     pub sidebar_width: f32,
     pub control_radius: f32,
+    pub surface_radius: f32,
     pub hairline: f32,
     pub edge: f32,
 }
