@@ -35,7 +35,10 @@ fn a_manual_check_asks_afresh_and_reports_its_outcome_while_the_flyout_is_closed
     assert!(app.update.flyout);
     intents::frame(&mut app, FrameIntent::CheckForUpdates);
     app.on(current());
-    assert!(app.toasts.queue.is_empty(), "the open flyout shows the outcome");
+    assert!(
+        app.toasts.queue.is_empty(),
+        "the open flyout shows the outcome"
+    );
     intents::frame(&mut app, FrameIntent::ShowStatus);
     assert!(!app.update.flyout);
 }
@@ -72,14 +75,19 @@ fn download_and_cancel_reach_the_tokio_side_with_their_release() {
     app.on(found(None));
     intents::frame(&mut app, FrameIntent::UpdateDownload);
     let cancel = match &update_effects(&mut app)[..] {
-        [UpdateEffect::Download { manifest, cancel }] if manifest.version == NEWER => cancel.clone(),
+        [UpdateEffect::Download { manifest, cancel }] if manifest.version == NEWER => {
+            cancel.clone()
+        },
         other => panic!("{other:?}"),
     };
     intents::frame(&mut app, FrameIntent::UpdateCancel);
     match &update_effects(&mut app)[..] {
         [UpdateEffect::Cancel(sent)] => {
             sent.cancel();
-            assert!(cancel.is_cancelled(), "the download's own flag is cancelled");
+            assert!(
+                cancel.is_cancelled(),
+                "the download's own flag is cancelled"
+            );
         },
         other => panic!("{other:?}"),
     }
@@ -89,7 +97,10 @@ fn download_and_cancel_reach_the_tokio_side_with_their_release() {
 fn restart_installs_the_verified_download_and_later_snoozes_the_pill() {
     let mut app = ready();
     let view = app.update_view();
-    assert_eq!(StatusMark::of(None, &view), StatusMark::Pill { busy: false });
+    assert_eq!(
+        StatusMark::of(None, &view),
+        StatusMark::Pill { busy: false }
+    );
     app.update.flyout = true;
     intents::frame(&mut app, FrameIntent::UpdateLater);
     assert!(app.update.snoozed && !app.update.flyout);
@@ -115,7 +126,11 @@ fn restart_installs_the_verified_download_and_later_snoozes_the_pill() {
 fn the_release_notes_open_in_whats_new_or_at_their_address() {
     let mut app = ready();
     intents::frame(&mut app, FrameIntent::ShowReleaseNotes);
-    let shown = app.update.whats_new.clone().unwrap_or_else(|| panic!("notes"));
+    let shown = app
+        .update
+        .whats_new
+        .clone()
+        .unwrap_or_else(|| panic!("notes"));
     assert_eq!(shown.version, NEWER);
     app.whats_new_done();
     app.update.manifest = Some(ReleaseManifest {

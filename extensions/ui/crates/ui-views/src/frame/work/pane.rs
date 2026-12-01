@@ -4,17 +4,17 @@
 //! "Ask about this" when the subject binds the conversation, and Close) are
 //! built here for the header's pane layer, which places them; the pane has
 //! no header row of its own; at Compact, where the header has no pane
-//! layer, they sit in a row at the top of the pushed page. An empty pane says what it is for and offers
-//! each destination the host admits, each opening it here.
+//! layer, they sit in a row at the top of the pushed page. An empty pane says
+//! what it is for and offers each destination the host admits, each opening it
+//! here.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
 use systemprompt_ui_components::empty_state::EmptyState;
-use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
-use systemprompt_ui_components::surface;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Icon, col, el, row};
 use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
+use systemprompt_ui_components::{glyphs, surface};
 
 use super::super::titlebar::{control_size, sized};
 use super::super::{SizeClass, hit_target};

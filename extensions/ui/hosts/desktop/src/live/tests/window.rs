@@ -265,7 +265,12 @@ fn the_host_draws_one_header_row() {
         assert!(!inside.is_empty(), "the live window draws no {column}");
         for k in inside {
             let role = k.node.get("role").and_then(|r| r.as_str());
-            assert_ne!(role, Some("banner"), "{column} lays a banner: {:?}", k.chain);
+            assert_ne!(
+                role,
+                Some("banner"),
+                "{column} lays a banner: {:?}",
+                k.chain
+            );
             let last = k.chain.last().copied().unwrap_or_default();
             assert!(
                 !["work-bar", "sidebar-top", "titlebar"].contains(&last),

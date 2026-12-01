@@ -15,7 +15,8 @@ use super::strings;
 
 pub const ENABLE_VAR: &str = "SYSTEMPROMPT_HARNESS_UPDATE";
 pub const FEED_VAR: &str = "SYSTEMPROMPT_HARNESS_UPDATE_FEED";
-// Why: the file NSIS writes into the install directory (packaging/harness/windows/harness.nsi).
+// Why: the file NSIS writes into the install directory
+// (packaging/harness/windows/harness.nsi).
 const UNINSTALLER: &str = "uninstall.exe";
 
 /// Why this build does not update itself.
@@ -101,7 +102,12 @@ pub fn packaged(exe: &Path) -> bool {
 }
 
 #[must_use]
-pub fn decide(forced: Option<bool>, debug: bool, supported: bool, packaged: bool) -> Option<Disabled> {
+pub fn decide(
+    forced: Option<bool>,
+    debug: bool,
+    supported: bool,
+    packaged: bool,
+) -> Option<Disabled> {
     match forced {
         Some(false) => Some(Disabled::TurnedOff),
         _ if !supported => Some(Disabled::Unsupported),

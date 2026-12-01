@@ -310,8 +310,13 @@ fn a_denied_call_is_listed_with_its_rule() {
     assert_eq!(listed, vec![("bash", "curl evil.example", Action::Deny)]);
 }
 
-fn tool_change(call: &str, state: systemprompt_engine::store::ToolState) -> systemprompt_engine::store::Change {
-    use systemprompt_engine::store::{CallId as PartCallId, Change, IdClock, Part, PartBody, UserMessage};
+fn tool_change(
+    call: &str,
+    state: systemprompt_engine::store::ToolState,
+) -> systemprompt_engine::store::Change {
+    use systemprompt_engine::store::{
+        CallId as PartCallId, Change, IdClock, Part, PartBody, UserMessage,
+    };
     let clock = IdClock::new();
     let message = UserMessage::new(&clock, session(1), "build", "scripted-model");
     let body = PartBody::Tool {
@@ -346,11 +351,17 @@ fn a_decided_call_reads_the_open_page_once() {
 
     intents::frame(&mut app, FrameIntent::OpenDestination(ID.to_owned()));
     app.take_effects();
-    governance::follow_decided(&mut app, &[tool_change("call_b", ToolState::Pending { input: input() })]);
+    governance::follow_decided(
+        &mut app,
+        &[tool_change("call_b", ToolState::Pending { input: input() })],
+    );
     assert_eq!(reads(&mut app), 0, "a call not yet decided reads nothing");
     governance::follow_decided(
         &mut app,
-        &[tool_change("call_b", running()), tool_change("call_b", running())],
+        &[
+            tool_change("call_b", running()),
+            tool_change("call_b", running()),
+        ],
     );
     assert_eq!(reads(&mut app), 1, "a decided call reads once");
     governance::follow_decided(&mut app, &[tool_change("call_b", running())]);

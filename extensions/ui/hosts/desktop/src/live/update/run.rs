@@ -206,11 +206,10 @@ pub fn run(link: &'static ServiceLink, effect: UpdateEffect) {
         UpdateEffect::Cancel(cancel) => cancel.cancel(),
         UpdateEffect::Install { artifact, manifest } => {
             link.runtime.spawn(async move {
-                let result = tokio::task::spawn_blocking(move || {
-                    run_install(link, &artifact, &manifest)
-                })
-                .await
-                .unwrap_or_else(|e| Err(Failure::Message(e.to_string())));
+                let result =
+                    tokio::task::spawn_blocking(move || run_install(link, &artifact, &manifest))
+                        .await
+                        .unwrap_or_else(|e| Err(Failure::Message(e.to_string())));
                 post(link, UpdateEvent::Installed(result));
             });
         },

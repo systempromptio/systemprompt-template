@@ -159,7 +159,10 @@ fn drive_tree(o: &Observed) -> Result<LiveApp, String> {
 
 fn drive_document(o: &Observed) -> Result<LiveApp, String> {
     let mut app = tree(o)?;
-    drive::intent(&mut app, DriveIntent::Open(RowRef(format!("doc:{DOCUMENT}"))));
+    drive::intent(
+        &mut app,
+        DriveIntent::Open(RowRef(format!("doc:{DOCUMENT}"))),
+    );
     let id = app
         .drive
         .open

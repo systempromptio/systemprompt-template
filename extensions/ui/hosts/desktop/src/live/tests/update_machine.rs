@@ -126,7 +126,10 @@ fn a_signed_in_launch_arms_the_first_check_and_each_round_arms_the_next() {
         UpdateEffect::Wake { round: 2, after } if after == CHECK_EVERY
     ));
     app.on(Event::Update(UpdateEvent::Due(1)));
-    assert!(update_effects(&mut app).is_empty(), "a stale round does nothing");
+    assert!(
+        update_effects(&mut app).is_empty(),
+        "a stale round does nothing"
+    );
 }
 
 #[test]
@@ -139,7 +142,9 @@ fn a_found_update_downloads_by_itself_and_ends_ready() {
         UpdatePhase::Downloading { version, received: 0, total: 2048 } if version == NEWER
     ));
     let effects = update_effects(&mut app);
-    assert!(matches!(&effects[..], [UpdateEffect::Download { manifest, .. }] if manifest.version == NEWER));
+    assert!(
+        matches!(&effects[..], [UpdateEffect::Download { manifest, .. }] if manifest.version == NEWER)
+    );
     app.on(Event::Update(UpdateEvent::Progress(DownloadProgress {
         received: 1024,
         total: 2048,
@@ -177,7 +182,10 @@ fn a_download_verified_on_an_earlier_run_is_ready_at_once() {
     checking(&mut app);
     app.on(found(Some(PathBuf::from("/cache/updates/update-0.87.1"))));
     assert!(app.update.phase.can_restart());
-    assert!(update_effects(&mut app).is_empty(), "nothing is downloaded again");
+    assert!(
+        update_effects(&mut app).is_empty(),
+        "nothing is downloaded again"
+    );
 }
 
 #[test]
@@ -186,7 +194,9 @@ fn a_cancelled_download_goes_back_to_available_without_a_cause() {
     checking(&mut app);
     app.on(found(None));
     app.take_effects();
-    app.on(Event::Update(UpdateEvent::Downloaded(Err(Failure::Cancelled))));
+    app.on(Event::Update(UpdateEvent::Downloaded(Err(
+        Failure::Cancelled,
+    ))));
     assert!(app.update.phase.can_install());
     assert_eq!(app.update.error, None);
 }
@@ -231,9 +241,9 @@ fn an_install_hands_off_by_quitting_and_a_failed_one_stays_ready() {
         systemprompt_ui_views::frame::FrameIntent::UpdateRestart,
     );
     app.take_effects();
-    app.on(Event::Update(UpdateEvent::Installed(Err(Failure::Message(
-        "locked".to_owned(),
-    )))));
+    app.on(Event::Update(UpdateEvent::Installed(Err(
+        Failure::Message("locked".to_owned()),
+    ))));
     assert!(app.update.phase.can_restart());
     assert_eq!(app.update.error.as_deref(), Some("locked"));
     app.on(Event::Update(UpdateEvent::Installed(Ok(()))));

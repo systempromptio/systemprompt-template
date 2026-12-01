@@ -7,11 +7,11 @@ use std::path::{Path, PathBuf};
 
 use systemprompt_update::UpdatePhase;
 
+use super::super::Event;
 use super::super::update::marker::{
     self, Marker, PENDING_FILE, Pending, RESULT_FILE, keep_pending,
 };
 use super::super::update::{SavedUpdate, UpdateEvent, strings};
-use super::super::Event;
 use super::update_machine::{NEWER, RUNNING, app_with, policy};
 
 fn scratch(name: &str) -> PathBuf {
@@ -71,7 +71,11 @@ fn a_relaunch_on_the_pending_version_reads_as_installed_and_an_older_one_does_no
     let read = marker::take(&dir, NEWER).unwrap_or_else(|| panic!("the pending release"));
     assert!(read.ok && read.notes.is_some());
     kept(&dir, NEWER);
-    assert_eq!(marker::take(&dir, RUNNING), None, "the install did not take");
+    assert_eq!(
+        marker::take(&dir, RUNNING),
+        None,
+        "the install did not take"
+    );
     assert!(!dir.join(PENDING_FILE).exists());
 }
 

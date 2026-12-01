@@ -129,9 +129,12 @@ pub fn layers(app: &FrameApp, t: &Tokens, size: SizeClass) -> Option<HeaderLayer
     );
     let details = matches!(current, Some(WorkSubject::SessionDetails { .. }));
     let mut tabs = vec![
-        LayerTab::new(format!("{PANE_LAYER}{DRIVE_ID}"), DestinationView::Drive.name())
-            .glyph(&glyphs::FOLDER)
-            .selected(drive),
+        LayerTab::new(
+            format!("{PANE_LAYER}{DRIVE_ID}"),
+            DestinationView::Drive.name(),
+        )
+        .glyph(&glyphs::FOLDER)
+        .selected(drive),
     ];
     if details || app.current().is_some() {
         tabs.push(
@@ -157,7 +160,10 @@ pub fn layers(app: &FrameApp, t: &Tokens, size: SizeClass) -> Option<HeaderLayer
 pub fn select(app: &mut FrameApp, key: &str) {
     if key == PANE_DETAILS {
         if let Some(session) = app.current().cloned() {
-            apply_w(app, WorkIntent::Open(WorkSubject::SessionDetails { session }));
+            apply_w(
+                app,
+                WorkIntent::Open(WorkSubject::SessionDetails { session }),
+            );
         }
         return;
     }

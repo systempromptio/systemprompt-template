@@ -134,7 +134,11 @@ fn the_switches_hand_their_new_value_to_the_host() {
 #[test]
 fn the_button_follows_the_phase() {
     let cases = [
-        (UpdateLine::Idle, "Check now", Some(FrameIntent::CheckForUpdates)),
+        (
+            UpdateLine::Idle,
+            "Check now",
+            Some(FrameIntent::CheckForUpdates),
+        ),
         (
             UpdateLine::Available {
                 version: "0.87.1".to_owned(),
@@ -158,7 +162,11 @@ fn the_button_follows_the_phase() {
             "Restart to update",
             Some(FrameIntent::UpdateRestart),
         ),
-        (UpdateLine::Disabled("off".to_owned()), "Updates unavailable", None),
+        (
+            UpdateLine::Disabled("off".to_owned()),
+            "Updates unavailable",
+            None,
+        ),
     ];
     for (line, words, intent) in cases {
         let mut rt = open(line.clone());

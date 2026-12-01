@@ -98,7 +98,10 @@ fn a_notice_about_a_listed_session_opens_it_in_the_centre() {
 
 #[test]
 fn a_notice_about_a_document_opens_it_in_the_pane() {
-    for n in [about("document", DOCUMENT), notice(serde_json::json!([]), Some(DOCUMENT))] {
+    for n in [
+        about("document", DOCUMENT),
+        notice(serde_json::json!([]), Some(DOCUMENT)),
+    ] {
         let mut app = everything();
         assert_eq!(lead(&app, &n), Lead::Document(DOCUMENT.to_owned()));
         open_notice(&mut app, &row_ref(), &n);
@@ -189,7 +192,10 @@ fn the_unread_figure_is_the_sidebar_s_and_none_until_admitted() {
 fn toast(app: &LiveApp) -> (String, Option<String>) {
     let shown = app.toasts.queue.shown();
     assert_eq!(shown.len(), 1, "one toast says why");
-    (shown[0].spec.title.clone(), shown[0].spec.description.clone())
+    (
+        shown[0].spec.title.clone(),
+        shown[0].spec.description.clone(),
+    )
 }
 
 #[test]
@@ -220,7 +226,10 @@ fn an_admitted_destination_opens_without_a_toast() {
     intents::frame(&mut app, FrameIntent::OpenDestination(drive::ID.to_owned()));
     assert!(drive::is_open(&app));
     assert!(app.toasts.queue.is_empty());
-    assert_eq!(destinations::refusal(&app, DestinationView::Governance), None);
+    assert_eq!(
+        destinations::refusal(&app, DestinationView::Governance),
+        None
+    );
 }
 
 #[test]

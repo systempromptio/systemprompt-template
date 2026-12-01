@@ -158,13 +158,7 @@ pub(super) fn slot<S: 'static>(
         .open(bar.open)
         .on_close(bar.close);
     if bar.open {
-        flyout = flyout.child(super::status_flyout::body(
-            t,
-            status,
-            bar,
-            size,
-            send,
-        ));
+        flyout = flyout.child(super::status_flyout::body(t, status, bar, size, send));
     }
     flyout.build(t, layer)
 }

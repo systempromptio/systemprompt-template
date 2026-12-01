@@ -87,7 +87,8 @@ pub const AUTO_DOWNLOAD: &str = "Download updates automatically";
 pub const AUTO_DOWNLOAD_HELP: &str =
     "A new version downloads in the background; it installs when you restart.";
 pub const RELEASE_NOTES: &str = "Show release notes after an update";
-pub const RELEASE_NOTES_HELP: &str = "What changed, shown once on the first launch of a new version.";
+pub const RELEASE_NOTES_HELP: &str =
+    "What changed, shown once on the first launch of a new version.";
 pub const ACTION_CHECKING: &str = "Checking";
 pub const ACTION_INSTALLING: &str = "Installing";
 pub const NOT_UPDATING: &str = "This build does not update itself.";

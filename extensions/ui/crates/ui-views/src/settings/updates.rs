@@ -11,8 +11,8 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col};
 use systemprompt_ui_components::typography;
 
-use super::account::fact;
 use super::SettingsExtras;
+use super::account::fact;
 use crate::frame::{Dispatch, FrameIntent, UpdateLine, UpdateView, update_strings as words};
 
 /// What the section reads and how its controls reach the host: the update
@@ -44,10 +44,7 @@ fn action(line: &UpdateLine) -> (String, Option<FrameIntent>) {
             words::action_downloading(line.percent().unwrap_or_default()),
             None,
         ),
-        UpdateLine::Ready { .. } => (
-            words::RESTART.to_owned(),
-            Some(FrameIntent::UpdateRestart),
-        ),
+        UpdateLine::Ready { .. } => (words::RESTART.to_owned(), Some(FrameIntent::UpdateRestart)),
         UpdateLine::Installing { .. } => (words::ACTION_INSTALLING.to_owned(), None),
         UpdateLine::Disabled(_) => (words::UNAVAILABLE.to_owned(), None),
     }
@@ -115,8 +112,20 @@ pub(super) fn updates<S: 'static>(
         .child(
             col()
                 .w_full()
-                .child(fact(t, "fact-update-version", words::SETTINGS_VERSION, &view.current, size))
-                .child(fact(t, "fact-update-channel", words::SETTINGS_CHANNEL, &view.channel, size)),
+                .child(fact(
+                    t,
+                    "fact-update-version",
+                    words::SETTINGS_VERSION,
+                    &view.current,
+                    size,
+                ))
+                .child(fact(
+                    t,
+                    "fact-update-channel",
+                    words::SETTINGS_CHANNEL,
+                    &view.channel,
+                    size,
+                )),
         )
         .children(switches(t, access))
         .child(button(t, access))

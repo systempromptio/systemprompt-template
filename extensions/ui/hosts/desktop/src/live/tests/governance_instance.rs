@@ -15,16 +15,20 @@ use systemprompt_models::bridge::governance_decisions::{DecisionVerdict, Governa
 use systemprompt_scripted_instance::ScriptedInstance;
 use systemprompt_ui_views::frame::FrameIntent;
 
-use super::super::destinations::governance::{
-    self, GovernanceEvent, GovernanceRead, ID, merged,
-};
+use super::super::destinations::governance::{self, GovernanceEvent, GovernanceRead, ID, merged};
 use super::super::{Event, LiveApp, intents};
 use super::brain_instance::session as session_jwt;
 use super::{session, signed_in};
 
 const LIMIT: u32 = 100;
 
-fn row(id: &str, tool: &str, verdict: DecisionVerdict, reason: &str, ago: i64) -> GovernanceDecisionView {
+fn row(
+    id: &str,
+    tool: &str,
+    verdict: DecisionVerdict,
+    reason: &str,
+    ago: i64,
+) -> GovernanceDecisionView {
     GovernanceDecisionView {
         id: id.to_owned(),
         session_id: native_session_id(session(1).as_str()).as_str().to_owned(),
@@ -41,7 +45,8 @@ fn row(id: &str, tool: &str, verdict: DecisionVerdict, reason: &str, ago: i64) -
 fn fresh_window(runtime: &tokio::runtime::Runtime, instance: &ScriptedInstance) -> LiveApp {
     let remote = runtime.block_on(async {
         let jwt = session_jwt(instance).await;
-        let http = HttpClient::new("harness-governance-tests/0.0.0").unwrap_or_else(|e| panic!("{e}"));
+        let http =
+            HttpClient::new("harness-governance-tests/0.0.0").unwrap_or_else(|e| panic!("{e}"));
         let client = SpClient::new(instance.base_url(), http).unwrap_or_else(|e| panic!("{e}"));
         instance_decisions(&client, &jwt, &session(1), LIMIT)
             .await
@@ -75,7 +80,11 @@ fn runtime() -> tokio::runtime::Runtime {
 
 fn listed(app: &LiveApp) -> Vec<(String, Action)> {
     app.governance
-        .model(DestinationAdmission::Admitted, governance::line(app), Utc::now())
+        .model(
+            DestinationAdmission::Admitted,
+            governance::line(app),
+            Utc::now(),
+        )
         .decisions
         .into_iter()
         .map(|d| (d.tool, d.rule.action))
@@ -89,7 +98,13 @@ fn decisions_are_listed_after_a_reload() {
         .block_on(
             ScriptedInstance::builder()
                 .governance_decision(row("gd_1", "read", DecisionVerdict::Allow, "", 30))
-                .governance_decision(row("gd_2", "bash", DecisionVerdict::Deny, "rm is blocked", 10))
+                .governance_decision(row(
+                    "gd_2",
+                    "bash",
+                    DecisionVerdict::Deny,
+                    "rm is blocked",
+                    10,
+                ))
                 .start(),
         )
         .unwrap_or_else(|e| panic!("{e}"));
@@ -98,7 +113,11 @@ fn decisions_are_listed_after_a_reload() {
     assert_eq!(before.len(), 2, "{before:?}");
     drop(first);
     let relaunched = fresh_window(&runtime, &instance);
-    assert_eq!(listed(&relaunched), before, "a fresh window lists the same decisions");
+    assert_eq!(
+        listed(&relaunched),
+        before,
+        "a fresh window lists the same decisions"
+    );
 }
 
 #[test]
@@ -107,14 +126,29 @@ fn a_denied_call_from_the_instance_is_listed() {
     let instance = runtime
         .block_on(
             ScriptedInstance::builder()
-                .governance_decision(row("gd_9", "bash", DecisionVerdict::Deny, "network is blocked", 5))
+                .governance_decision(row(
+                    "gd_9",
+                    "bash",
+                    DecisionVerdict::Deny,
+                    "network is blocked",
+                    5,
+                ))
                 .start(),
         )
         .unwrap_or_else(|e| panic!("{e}"));
     let app = fresh_window(&runtime, &instance);
     assert_eq!(listed(&app), vec![("bash".to_owned(), Action::Deny)]);
-    let held = app.governance.read.as_ref().map(|r| r.decisions.clone()).unwrap_or_default();
-    assert!(held.iter().any(|d| matches!(&d.ruling, Ruling::Deny { reason } if reason == "network is blocked")));
+    let held = app
+        .governance
+        .read
+        .as_ref()
+        .map(|r| r.decisions.clone())
+        .unwrap_or_default();
+    assert!(
+        held.iter().any(
+            |d| matches!(&d.ruling, Ruling::Deny { reason } if reason == "network is blocked")
+        )
+    );
 }
 
 #[test]
@@ -132,8 +166,16 @@ fn the_local_log_is_merged_without_a_decision_twice() {
     let remote = vec![record(shared.clone(), 20)];
     let older = CallId::try_new("call_old").unwrap_or_else(|e| panic!("{e}"));
     let newer = CallId::try_new("call_new").unwrap_or_else(|e| panic!("{e}"));
-    let local = vec![record(shared, 20), record(older, 30), record(newer.clone(), 1)];
+    let local = vec![
+        record(shared, 20),
+        record(older, 30),
+        record(newer.clone(), 1),
+    ];
     let calls: Vec<CallId> = merged(remote, local).into_iter().map(|r| r.call).collect();
     assert_eq!(calls.len(), 2, "{calls:?}");
-    assert_eq!(calls.last(), Some(&newer), "a decision newer than the record is kept");
+    assert_eq!(
+        calls.last(),
+        Some(&newer),
+        "a decision newer than the record is kept"
+    );
 }

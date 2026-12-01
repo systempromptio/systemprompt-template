@@ -56,7 +56,12 @@ impl LiveApp {
         if !self.update_enabled() {
             if manual {
                 let why = self.update.policy.off.map_or("", Disabled::reason);
-                self.update_toast(Tone::Info, strings::CHECK_FAILED, Some(why.to_owned()), None);
+                self.update_toast(
+                    Tone::Info,
+                    strings::CHECK_FAILED,
+                    Some(why.to_owned()),
+                    None,
+                );
             }
             return;
         }
@@ -111,7 +116,11 @@ impl LiveApp {
             UpdateEvent::Installed(Ok(())) => self.push(Effect::Quit),
             UpdateEvent::Installed(Err(failure)) => {
                 self.update.phase = self.update.settled.clone();
-                self.update_failed(strings::INSTALL_FAILED, failure, Some(UpdateAction::Restart));
+                self.update_failed(
+                    strings::INSTALL_FAILED,
+                    failure,
+                    Some(UpdateAction::Restart),
+                );
             },
         }
     }
@@ -128,7 +137,11 @@ impl LiveApp {
                     },
                     settled => settled.clone(),
                 };
-                return self.update_failed(strings::CHECK_FAILED, failure, Some(UpdateAction::Retry));
+                return self.update_failed(
+                    strings::CHECK_FAILED,
+                    failure,
+                    Some(UpdateAction::Retry),
+                );
             },
         };
         self.update.error = None;
@@ -179,7 +192,11 @@ impl LiveApp {
             },
             Err(failure) => {
                 self.update.phase = available(&manifest);
-                self.update_failed(strings::DOWNLOAD_FAILED, failure, Some(UpdateAction::Download));
+                self.update_failed(
+                    strings::DOWNLOAD_FAILED,
+                    failure,
+                    Some(UpdateAction::Download),
+                );
             },
         }
     }
@@ -240,7 +257,12 @@ impl LiveApp {
                     message: cause.clone(),
                 };
                 self.update.settled = self.update.phase.clone();
-                self.update_toast(Tone::Danger, strings::INSTALL_FAILED, Some(cause), Some(UpdateAction::Retry));
+                self.update_toast(
+                    Tone::Danger,
+                    strings::INSTALL_FAILED,
+                    Some(cause),
+                    Some(UpdateAction::Retry),
+                );
             }
         }
         if first {

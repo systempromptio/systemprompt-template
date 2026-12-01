@@ -137,7 +137,14 @@ pub(super) fn centre<S: 'static>(
             .child(inner)
     };
     centre.child(match (page, header) {
-        (Some(page), _) => held(layers(t, "page-layers", words::PAGE_LAYERS, page, size, send)),
+        (Some(page), _) => held(layers(
+            t,
+            "page-layers",
+            words::PAGE_LAYERS,
+            page,
+            size,
+            send,
+        )),
         (None, Some(header)) => held(header),
         (None, None) => col().key("spacer").grow(1.0),
     })
@@ -159,13 +166,7 @@ pub(super) fn status_controls<S: 'static>(
     let mut out = Vec::new();
     match (update, status.sync) {
         (Some(update), _) => out.push(slot(t, status, update, size, send, layer)),
-        (None, Some(sync)) => out.push(status_button(
-            t,
-            sync,
-            status.status_open,
-            size,
-            send,
-        )),
+        (None, Some(sync)) => out.push(status_button(t, sync, status.status_open, size, send)),
         (None, None) => {},
     }
     if let Some(sync) = status.sync.filter(|_| !size.is_compact()) {
@@ -192,13 +193,27 @@ pub(super) fn trail<S: 'static>(
         (None, None) => trail,
     };
     if let Some(pane) = pane {
-        trail = trail.child(layers(t, "pane-layers", words::PANE_LAYERS, pane, size, send));
+        trail = trail.child(layers(
+            t,
+            "pane-layers",
+            words::PANE_LAYERS,
+            pane,
+            size,
+            send,
+        ));
     }
     trail = trail.child(col().key("trail-spacer").grow(1.0));
     if let Some(open) = status.palette {
         trail = trail.child(palette(t, open, size, send));
     }
-    trail = trail.children(status_controls(t, (model, status), update, size, send, layer));
+    trail = trail.children(status_controls(
+        t,
+        (model, status),
+        update,
+        size,
+        send,
+        layer,
+    ));
     if let Some(open) = status.pane {
         trail = trail.child(pane_toggle(t, open, size, work));
     }

@@ -117,10 +117,16 @@ fn the_decisions_are_icon_buttons_with_no_keycaps() {
 fn the_queue_leads_the_facts_in_one_column_at_every_size() {
     for (size, window) in [(SizeClass::Wide, WIDE), (SizeClass::Regular, REGULAR)] {
         let rt = run(BrainApp::new(BRAND, false, size), view, window, false);
-        assert!(!has(&rt, "brain-columns"), "{size:?}: one column in the pane");
+        assert!(
+            !has(&rt, "brain-columns"),
+            "{size:?}: one column in the pane"
+        );
         let queue = find(&rt, QUEUE_KEY).rect;
         let facts = find(&rt, FACTS_KEY).rect;
-        assert!(queue[1] + queue[3] <= facts[1] + 0.5, "{size:?}: queue above");
+        assert!(
+            queue[1] + queue[3] <= facts[1] + 0.5,
+            "{size:?}: queue above"
+        );
     }
 }
 
@@ -135,7 +141,10 @@ fn the_page_fits_the_working_pane() {
         assert!(page[2] <= PANE.0 + 0.5, "{size:?}: page {page:?}");
         for key in [QUEUE_KEY, FACTS_KEY] {
             let r = find(&rt, key).rect;
-            assert!(r[0] >= -0.5 && r[0] + r[2] <= PANE.0 + 0.5, "{size:?}: {key} {r:?}");
+            assert!(
+                r[0] >= -0.5 && r[0] + r[2] <= PANE.0 + 0.5,
+                "{size:?}: {key} {r:?}"
+            );
         }
     }
 }

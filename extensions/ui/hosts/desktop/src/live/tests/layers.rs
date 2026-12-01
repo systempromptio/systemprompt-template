@@ -9,12 +9,12 @@ use systemprompt_ui_views::frame::work::{DestinationView, WorkSubject};
 use systemprompt_ui_views::frame::{FrameIntent, PANE_DETAILS, SizeClass};
 use systemprompt_ui_views::settings::SettingsSection;
 
+use super::super::destinations::notifications::NoticeEvent;
 use super::super::destinations::{brain, drive, notifications, unread_count};
 use super::super::settings::SETTINGS_ID;
+use super::super::tour_states_inbox::{inbox_of, notice};
 use super::super::work::shows;
 use super::super::{Event, LiveApp, intents, layers};
-use super::super::destinations::notifications::NoticeEvent;
-use super::super::tour_states_inbox::{inbox_of, notice};
 use super::work_pane::open_session;
 
 fn admitting() -> LiveApp {
@@ -117,7 +117,10 @@ fn the_settings_sections_are_the_centre_layer_and_a_tab_changes_the_section() {
         panic!("Settings has a centre layer at Regular");
     };
     assert_eq!(
-        layer.tabs.first().map(|tab| (tab.key.as_str(), tab.selected)),
+        layer
+            .tabs
+            .first()
+            .map(|tab| (tab.key.as_str(), tab.selected)),
         Some(("settings.account", true))
     );
     layers::select(&mut app, "settings.appearance");

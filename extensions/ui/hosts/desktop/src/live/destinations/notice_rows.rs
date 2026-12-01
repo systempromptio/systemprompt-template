@@ -68,11 +68,8 @@ fn ids<'a>(
 // Why: an instance's session or run is opened here only when it is one of
 // the sessions this window lists.
 fn listed_session(notification: &Notification, sessions: &SessionList) -> Option<SessionId> {
-    ids(notification, &SESSION_SUBJECTS).find_map(|id| {
-        SessionId::parse(id)
-            .ok()
-            .filter(|id| sessions.contains(id))
-    })
+    ids(notification, &SESSION_SUBJECTS)
+        .find_map(|id| SessionId::parse(id).ok().filter(|id| sessions.contains(id)))
 }
 
 // Why: the action's document wins over the subjects, as core's inbox reads
@@ -83,7 +80,11 @@ fn document(notification: &Notification) -> Option<String> {
         .document_id
         .as_ref()
         .map(|d| d.as_str().to_owned())
-        .or_else(|| ids(notification, &[DOCUMENT_SUBJECT]).next().map(str::to_owned))
+        .or_else(|| {
+            ids(notification, &[DOCUMENT_SUBJECT])
+                .next()
+                .map(str::to_owned)
+        })
         .filter(|id| DocumentId::try_new(id.clone()).is_ok())
 }
 
@@ -105,7 +106,11 @@ fn decision_held(app: &LiveApp, id: &str) -> bool {
     governance::admitted(app)
         && app
             .governance
-            .model(governance::admission(app), governance::line(app), Utc::now())
+            .model(
+                governance::admission(app),
+                governance::line(app),
+                Utc::now(),
+            )
             .decisions
             .iter()
             .any(|d| d.id.0 == id)

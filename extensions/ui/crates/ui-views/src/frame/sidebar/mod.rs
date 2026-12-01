@@ -166,15 +166,15 @@ fn content<S: 'static>(
             head::home(t, more.home, size, send),
         ])
         .chain(open)
-    .chain([
-        search::search(t, parts.search, parts.filter),
-        // Why: the list's slot takes the free height whatever it holds, so
-        // the destinations and the account row stay at the foot and nothing
-        // moves when sessions arrive.
-        slot,
-        foot::foot(t, parts.destinations, account, size, send),
-    ])
-    .collect()
+        .chain([
+            search::search(t, parts.search, parts.filter),
+            // Why: the list's slot takes the free height whatever it holds, so
+            // the destinations and the account row stay at the foot and nothing
+            // moves when sessions arrive.
+            slot,
+            foot::foot(t, parts.destinations, account, size, send),
+        ])
+        .collect()
 }
 
 fn list<S: 'static>(

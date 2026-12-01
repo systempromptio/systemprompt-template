@@ -9,9 +9,9 @@ use std::path::PathBuf;
 use systemprompt_scripted_instance::{HarnessRelease, ScriptedInstance};
 use systemprompt_update::{BearerAuth, Cancel, UpdateTarget, Watch, download_verified};
 
+use super::super::Event;
 use super::super::update::run::checked;
 use super::super::update::{UpdateEffect, UpdateEvent};
-use super::super::Event;
 use super::update_machine::{NEWER, RUNNING, checking, enabled, update_effects};
 
 const ARTIFACT: &[u8] = b"a scripted harness build";
@@ -39,8 +39,9 @@ fn a_check_downloads_the_served_release_and_the_next_run_finds_it_ready() {
             .start()
             .await
             .unwrap_or_else(|e| panic!("{e}"));
-        let target = UpdateTarget::harness(RUNNING, instance.base_url(), None, scratch(), "harness")
-            .unwrap_or_else(|e| panic!("{e}"));
+        let target =
+            UpdateTarget::harness(RUNNING, instance.base_url(), None, scratch(), "harness")
+                .unwrap_or_else(|e| panic!("{e}"));
         let http = reqwest::Client::new();
         let auth = BearerAuth::new(instance.pat().as_str());
 

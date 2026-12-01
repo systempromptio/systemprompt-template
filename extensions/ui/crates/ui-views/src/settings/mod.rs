@@ -33,8 +33,7 @@ pub use model::{
     AboutFacts, AccountFacts, ModelChoice, RuleDraft, RuleRow, SaveBook, SaveState, SettingsModel,
     SettingsOffers,
 };
-pub use nav::{offered, offered_in};
-pub use nav::layer_tabs;
+pub use nav::{layer_tabs, offered, offered_in};
 pub use page::{SECTION_HEADING, SETTINGS_KEY, settings, settings_with};
 pub use prefs::{
     ColourTheme, DEFAULT_COLOUR_THEME, DEFAULT_ZOOM, FONT_STEPS, FollowUp, FontFields, MotionPref,

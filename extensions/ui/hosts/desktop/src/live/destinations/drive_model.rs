@@ -133,9 +133,7 @@ pub(super) fn listed(state: &DriveState) -> &[DocumentItem] {
 }
 
 fn known(nodes: &[FolderNode], id: &DocumentFolderId) -> bool {
-    nodes
-        .iter()
-        .any(|n| &n.id == id || known(&n.children, id))
+    nodes.iter().any(|n| &n.id == id || known(&n.children, id))
 }
 
 // Why: the folder a listed document is drawn under: its own folder when the

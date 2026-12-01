@@ -42,14 +42,14 @@ mod revert;
 mod session_menu;
 mod sidebar;
 mod status;
+mod status_bar;
+mod status_flyout;
 pub(crate) mod strings;
 mod titlebar;
 mod titlebar_controls;
 mod titlebar_zones;
 mod update;
 pub(crate) mod update_strings;
-mod status_bar;
-mod status_flyout;
 mod whats_new;
 mod window;
 pub mod work;
@@ -81,8 +81,8 @@ pub use sidebar::{
     Destination, ListExtras, MoreRows, OpenMenu, OpenSession, SidebarParts, admission_reason,
     availability_reason, sidebar, sidebar_layered, sidebar_with,
 };
-pub use systemprompt_ui_components::size_class::SizeClass;
 pub use status_bar::{UpdateBar, titlebar_updating};
+pub use systemprompt_ui_components::size_class::SizeClass;
 pub use titlebar::{BarExtras, TitleBarStatus, title_bar_height, titlebar, titlebar_with};
 pub use update::{StatusMark, UpdateLine, UpdateView};
 pub use whats_new::{WhatsNew, WhatsNewHost, whats_new_dialog};

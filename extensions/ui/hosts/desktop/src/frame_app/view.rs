@@ -1,16 +1,16 @@
 //! The frame drawn from the host's state on the frame's layout: the one
 //! header row (its side toggles, the app menu, the session header and the
-//! working pane's layer in its zones over the columns), the sidebar with the open sessions, Home
-//! and the destinations, the session header over the transcript with the
-//! composer docked under it (the subject chip over it while the
-//! conversation is bound), or the empty session with the composer centred,
+//! working pane's layer in its zones over the columns), the sidebar with the
+//! open sessions, Home and the destinations, the session header over the
+//! transcript with the composer docked under it (the subject chip over it while
+//! the conversation is bound), or the empty session with the composer centred,
 //! and the working pane on the right, shared out by the fit rule.
 
 use systemprompt_harness::client::screen::frame::MainArea;
 use systemprompt_ui_views::components::glyphs as kit_glyphs;
+use systemprompt_ui_views::components::text_field::TextFieldProps;
 use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::{Cx, El, col};
-use systemprompt_ui_views::components::text_field::TextFieldProps;
 use systemprompt_ui_views::components::theme::rune_kit::glyphs;
 use systemprompt_ui_views::composer::{Placement, composer, empty_session};
 use systemprompt_ui_views::docks::slot_view;

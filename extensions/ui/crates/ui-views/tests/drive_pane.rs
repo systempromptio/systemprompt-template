@@ -12,11 +12,13 @@ use crate::library_support::{BRAND, find, run};
 const PANE: f32 = 320.0;
 
 fn pane(app: &DriveApp, _: &mut Cx<DriveApp>) -> El {
-    col()
-        .key("pane")
-        .w_full()
-        .h_full()
-        .child(drive_page(app.tokens(), &app.page, &app.search, HOST, app.size))
+    col().key("pane").w_full().h_full().child(drive_page(
+        app.tokens(),
+        &app.page,
+        &app.search,
+        HOST,
+        app.size,
+    ))
 }
 
 fn ident(rt: &Runtime<DriveApp>, id: &str) -> ElementInfo {
@@ -36,7 +38,10 @@ fn the_tree_nests_documents_under_their_folders_at_the_pane_width() {
         false,
     );
     let order = ["contracts", "archive", "msa", "renewal", "design", "notes"];
-    let tops: Vec<f32> = order.iter().map(|id| find(&rt, &entry_key(id)).rect[1]).collect();
+    let tops: Vec<f32> = order
+        .iter()
+        .map(|id| find(&rt, &entry_key(id)).rect[1])
+        .collect();
     assert!(
         tops.windows(2).all(|pair| pair[0] < pair[1]),
         "folders lead and documents follow their folder: {tops:?}"
@@ -51,13 +56,25 @@ fn the_tree_nests_documents_under_their_folders_at_the_pane_width() {
     let inside = ident(&rt, "msa").rect[0];
     let root = ident(&rt, "notes").rect[0];
     assert!(inside > folder + 0.5, "a document sits one level in");
-    assert!((root - folder).abs() < 0.5, "a root document sits with the root folders");
+    assert!(
+        (root - folder).abs() < 0.5,
+        "a root document sits with the root folders"
+    );
     for id in order {
         let row = find(&rt, &entry_key(id)).rect;
-        assert!(row[0] >= -0.5 && row[0] + row[2] <= PANE + 0.5, "{id} fits: {row:?}");
+        assert!(
+            row[0] >= -0.5 && row[0] + row[2] <= PANE + 0.5,
+            "{id} fits: {row:?}"
+        );
         let name = ident(&rt, id).rect;
-        assert!(name[2] > 0.0 && name[0] + name[2] <= row[0] + row[2] + 0.5, "{id}'s name fits");
+        assert!(
+            name[2] > 0.0 && name[0] + name[2] <= row[0] + row[2] + 0.5,
+            "{id}'s name fits"
+        );
     }
     let bar = find(&rt, "drive-toolbar").rect;
-    assert!(bar[0] + bar[2] <= PANE + 0.5, "the search and sort fit: {bar:?}");
+    assert!(
+        bar[0] + bar[2] <= PANE + 0.5,
+        "the search and sort fit: {bar:?}"
+    );
 }

@@ -6,9 +6,9 @@
 //! Rune's own field.
 
 use systemprompt_ui_components::size_class::SizeClass;
+use systemprompt_ui_components::text_field::TextAreaProps;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, TextStyle, Tx};
-use systemprompt_ui_components::text_field::TextAreaProps;
 use systemprompt_ui_components::theme::rune_kit::{Kit, TextAreaMetrics};
 
 use super::suggest::{Trigger, trigger};

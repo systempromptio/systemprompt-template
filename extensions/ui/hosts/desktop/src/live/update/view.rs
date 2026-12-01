@@ -7,8 +7,8 @@ use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::El;
 use systemprompt_ui_views::frame::work::{ColumnDrag, Fit};
 use systemprompt_ui_views::frame::{
-    AppMenu, BarExtras, HeaderLayers, SizeClass, TitleBarStatus, UpdateBar, UpdateLine,
-    UpdateView, WhatsNewHost, titlebar_updating, whats_new_dialog,
+    AppMenu, BarExtras, HeaderLayers, SizeClass, TitleBarStatus, UpdateBar, UpdateLine, UpdateView,
+    WhatsNewHost, titlebar_updating, whats_new_dialog,
 };
 use systemprompt_ui_views::settings::UpdatesAccess;
 use systemprompt_update::UpdatePhase;

@@ -60,7 +60,8 @@ pub(super) fn inbox_of(notices: Vec<Notification>) -> Inbox {
         unread: i64::try_from(unread).unwrap_or(i64::MAX),
         unread_capped: false,
     };
-    let at = DateTime::parse_from_rfc3339(WHEN).map_or_else(|_| Utc::now(), |t| t.with_timezone(&Utc));
+    let at =
+        DateTime::parse_from_rfc3339(WHEN).map_or_else(|_| Utc::now(), |t| t.with_timezone(&Utc));
     Inbox::from_page(page, at)
 }
 

@@ -19,7 +19,9 @@ const PROPOSAL: &str = "11111111-1111-4111-8111-111111111111";
 
 fn admitted() -> LiveApp {
     let mut app = open_session();
-    app.on(Event::Enabled(Some([ID].iter().map(|id| (*id).to_owned()).collect())));
+    app.on(Event::Enabled(Some(
+        [ID].iter().map(|id| (*id).to_owned()).collect(),
+    )));
     app.take_effects();
     app
 }

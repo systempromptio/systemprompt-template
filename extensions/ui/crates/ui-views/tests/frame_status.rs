@@ -62,7 +62,12 @@ fn view(bar: &Bar, _: &mut Cx<Bar>) -> El {
         bar.host.size,
         send,
     );
-    col().key("root").w_full().h_full().child(top).children(layer)
+    col()
+        .key("root")
+        .w_full()
+        .h_full()
+        .child(top)
+        .children(layer)
 }
 
 fn line(line: UpdateLine) -> UpdateView {
@@ -129,14 +134,19 @@ fn ready() -> UpdateLine {
 
 #[test]
 fn the_mark_is_the_more_urgent_of_the_sync_and_the_update() {
-    let synced = Some(SyncLine::Synced { ago: Ago::Minutes(5) });
+    let synced = Some(SyncLine::Synced {
+        ago: Ago::Minutes(5),
+    });
     let failed = Some(SyncLine::Failed {
         kind: SyncFailure::Unreachable,
         ago: Ago::Minutes(1),
     });
     let quiet = [UpdateLine::Idle, UpdateLine::Checking, UpdateLine::UpToDate];
     for quiet in quiet {
-        assert_eq!(StatusMark::of(synced, &line(quiet)), StatusMark::Dot(Tone::Success));
+        assert_eq!(
+            StatusMark::of(synced, &line(quiet)),
+            StatusMark::Dot(Tone::Success)
+        );
     }
     assert_eq!(
         StatusMark::of(synced, &line(downloading())),
@@ -145,19 +155,34 @@ fn the_mark_is_the_more_urgent_of_the_sync_and_the_update() {
             percent: 25
         }
     );
-    assert_eq!(StatusMark::of(synced, &line(ready())), StatusMark::Pill { busy: false });
+    assert_eq!(
+        StatusMark::of(synced, &line(ready())),
+        StatusMark::Pill { busy: false }
+    );
     let installing = UpdateLine::Installing {
         version: "0.87.1".to_owned(),
     };
-    assert_eq!(StatusMark::of(synced, &line(installing)), StatusMark::Pill { busy: true });
+    assert_eq!(
+        StatusMark::of(synced, &line(installing)),
+        StatusMark::Pill { busy: true }
+    );
     let broken = UpdateLine::Failed("offline".to_owned());
-    assert_eq!(StatusMark::of(synced, &line(broken)), StatusMark::Dot(Tone::Warning));
-    assert_eq!(StatusMark::of(failed, &line(ready())), StatusMark::Dot(Tone::Danger));
+    assert_eq!(
+        StatusMark::of(synced, &line(broken)),
+        StatusMark::Dot(Tone::Warning)
+    );
+    assert_eq!(
+        StatusMark::of(failed, &line(ready())),
+        StatusMark::Dot(Tone::Danger)
+    );
     let snoozed = UpdateView {
         snoozed: true,
         ..line(ready())
     };
-    assert_eq!(StatusMark::of(synced, &snoozed), StatusMark::Dot(Tone::Success));
+    assert_eq!(
+        StatusMark::of(synced, &snoozed),
+        StatusMark::Dot(Tone::Success)
+    );
 }
 
 #[test]
@@ -200,7 +225,10 @@ fn with_the_sidebar_hidden_the_control_carries_each_phase() {
 fn with_the_sidebar_open_the_bar_still_carries_the_control() {
     let rt = shown(true, line(UpdateLine::UpToDate), false);
     assert_eq!(find(&rt, "sync").label.as_deref(), Some("Synced 5 min ago"));
-    assert!(!has(&rt, "status-anchor"), "the dot itself anchors the flyout");
+    assert!(
+        !has(&rt, "status-anchor"),
+        "the dot itself anchors the flyout"
+    );
     let rt = shown(true, line(ready()), false);
     assert!(has(&rt, "update-pill") && !has(&rt, "sync"));
     let rt = shown(true, line(downloading()), false);
@@ -235,7 +263,11 @@ fn pressing_the_pill_opens_the_flyout_with_both_sections() {
 #[test]
 fn the_flyout_offers_each_phase_its_controls() {
     let cases = [
-        (UpdateLine::UpToDate, "update-check", FrameIntent::CheckForUpdates),
+        (
+            UpdateLine::UpToDate,
+            "update-check",
+            FrameIntent::CheckForUpdates,
+        ),
         (
             UpdateLine::Available {
                 version: "0.87.1".to_owned(),
@@ -260,10 +292,17 @@ fn the_flyout_offers_each_phase_its_controls() {
     }
     let rt = shown(true, line(downloading()), true);
     assert!(has(&rt, "update-progress-bar"));
-    let rt = shown(true, line(UpdateLine::Disabled("a development build".to_owned())), true);
+    let rt = shown(
+        true,
+        line(UpdateLine::Disabled("a development build".to_owned())),
+        true,
+    );
     assert_eq!(
         find(&rt, "update-line").label.as_deref(),
         Some("a development build")
     );
-    assert!(!has(&rt, "update-check"), "a disabled build offers no check");
+    assert!(
+        !has(&rt, "update-check"),
+        "a disabled build offers no check"
+    );
 }

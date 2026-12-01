@@ -37,10 +37,8 @@ pub const DETACHED_TITLE: &str = "No instance connected";
 pub const DETACHED: &str = "The Brain shows once this app is connected to an instance.";
 pub const NEXT_DETACHED: &str = "Sign in to an instance in Settings, Account.";
 pub const DISABLED_TITLE: &str = "Brain turned off";
-pub const DISABLED: &str =
-    "This instance answers that its Brain is turned off, so there are no facts or proposals to show.";
-pub const NEXT_DISABLED: &str =
-    "Ask an administrator to set brain.enabled to true in the instance's profile and restart the instance.";
+pub const DISABLED: &str = "This instance answers that its Brain is turned off, so there are no facts or proposals to show.";
+pub const NEXT_DISABLED: &str = "Ask an administrator to set brain.enabled to true in the instance's profile and restart the instance.";
 
 pub const FACT: &str = "Fact";
 pub const FACT_LOADING: &str = "Loading the fact";

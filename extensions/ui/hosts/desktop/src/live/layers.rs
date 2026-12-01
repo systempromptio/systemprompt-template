@@ -121,7 +121,10 @@ pub fn select(app: &mut LiveApp, key: &str) {
     }
     if key == PANE_DETAILS {
         if let Some(session) = app.current().cloned() {
-            work::work(app, WorkIntent::Open(WorkSubject::SessionDetails { session }));
+            work::work(
+                app,
+                WorkIntent::Open(WorkSubject::SessionDetails { session }),
+            );
         }
         return;
     }

@@ -94,7 +94,9 @@ fn phase<S: 'static>(
         )
     };
     match &bar.view.line {
-        UpdateLine::Idle | UpdateLine::UpToDate => (body(words::UP_TO_DATE.to_owned()), vec![check()]),
+        UpdateLine::Idle | UpdateLine::UpToDate => {
+            (body(words::UP_TO_DATE.to_owned()), vec![check()])
+        },
         UpdateLine::Checking => (
             row()
                 .key("update-line")
@@ -145,7 +147,11 @@ fn phase<S: 'static>(
                 .child(typography::meta(
                     t,
                     size,
-                    format!("{}, {}", words::percent(percent), words::bytes(*received, *total)),
+                    format!(
+                        "{}, {}",
+                        words::percent(percent),
+                        words::bytes(*received, *total)
+                    ),
                 ));
             let cancel = b(
                 "update-cancel",
@@ -178,7 +184,9 @@ fn phase<S: 'static>(
                 .kind(ButtonKind::Primary)
                 .size(control_size(size))
                 .busy(true)
-                .view(t, move |state: &mut S| send(state, FrameIntent::UpdateRestart));
+                .view(t, move |state: &mut S| {
+                    send(state, FrameIntent::UpdateRestart)
+                });
             (body(words::installing(version)), vec![busy])
         },
         UpdateLine::Failed(message) => {
@@ -221,7 +229,12 @@ fn update_section<S: 'static>(
         .label(words::UPDATE_HEADING)
         .w_full()
         .gap(s.xs)
-        .child(heading(t, "status-update-heading", words::UPDATE_HEADING, size))
+        .child(heading(
+            t,
+            "status-update-heading",
+            words::UPDATE_HEADING,
+            size,
+        ))
         .child(typography::meta(t, size, words::current(&bar.view.current)).key("update-current"))
         .child(line)
         .children(error)

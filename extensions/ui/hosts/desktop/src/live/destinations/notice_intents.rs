@@ -175,7 +175,10 @@ pub fn intent(app: &mut LiveApp, intent: NotificationIntent) {
         | NotificationIntent::OpenPushSettings
         | NotificationIntent::RegisterPush
         | NotificationIntent::RevokePush => {
-            tracing::warn!(surface = "notifications", "a phone's push press reached the desktop");
+            tracing::warn!(
+                surface = "notifications",
+                "a phone's push press reached the desktop"
+            );
         },
     }
 }

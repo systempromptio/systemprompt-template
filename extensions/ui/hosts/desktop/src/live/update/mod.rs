@@ -78,8 +78,13 @@ pub struct Checked {
 pub enum UpdateEffect {
     // Why: the next scheduled check, by its round, so a re-armed timer
     // leaves the earlier one without effect.
-    Wake { round: u64, after: Duration },
-    Check { fresh: bool },
+    Wake {
+        round: u64,
+        after: Duration,
+    },
+    Check {
+        fresh: bool,
+    },
     Download {
         manifest: ReleaseManifest,
         cancel: Cancel,

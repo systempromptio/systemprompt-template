@@ -9,12 +9,11 @@
 use std::path::PathBuf;
 use std::sync::OnceLock;
 
-use systemprompt_ui_views::components::surface;
 use systemprompt_ui_views::components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_views::components::size_class::SizeClass;
 use systemprompt_ui_views::components::theme::rune::{App, AppSpec, Cx, El, Tx, col, row};
 use systemprompt_ui_views::components::theme::{UiTheme, current};
-use systemprompt_ui_views::components::typography;
+use systemprompt_ui_views::components::{surface, typography};
 
 use systemprompt_ui_desktop::platform;
 

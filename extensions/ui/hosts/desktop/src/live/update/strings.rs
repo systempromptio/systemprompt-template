@@ -18,8 +18,7 @@ pub const CHECK_FAILED: &str = "The update check did not finish";
 pub const DOWNLOAD_FAILED: &str = "The update did not download";
 pub const INSTALL_FAILED: &str = "The update was not installed";
 
-pub const RESULT_FAILED: &str =
-    "The installer could not finish. Download the latest version from your administrator and run the installer.";
+pub const RESULT_FAILED: &str = "The installer could not finish. Download the latest version from your administrator and run the installer.";
 pub const RESULT_RUNNING: &str =
     "The app was still running when the installer tried to replace it. Try the update again.";
 
