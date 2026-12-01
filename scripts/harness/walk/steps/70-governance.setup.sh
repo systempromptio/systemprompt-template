@@ -8,9 +8,15 @@ set -euo pipefail
 captures="${WALK_CAPTURES:?the walk names its captures folder}"
 state="$(ls -t "$captures"/*/drive/state.json 2>/dev/null | head -n 1 || true)"
 [ -n "$state" ] || { echo "70-governance.setup.sh: no segment before this one left a drive/state.json under $captures" >&2; exit 1; }
+# Why: the app reads a session's decisions under its native id, the v5 UUID
+# of the local id in the device protocol's session namespace
+# (systemprompt_device::protocol::names::native_session_id), as its own
+# govern hook calls record them.
 sessions="$(python3 -I -c '
-import json, sys
-print(" ".join(t for t in json.load(open(sys.argv[1])).get("tabs", []) if t.startswith("ses_")))' "$state")"
+import json, sys, uuid
+space = uuid.UUID("7c1f5b6e-3a2d-4e8f-9b0c-2d6a1e4f8c73")
+tabs = json.load(open(sys.argv[1], encoding="utf-8-sig")).get("tabs", [])
+print(" ".join(str(uuid.uuid5(space, t)) for t in tabs if t.startswith("ses_")))' "$state")"
 [ -n "$sessions" ] || { echo "70-governance.setup.sh: $state lists no open session" >&2; exit 1; }
 echo "governance decisions under: $sessions (from $state)"
 HARNESS_SEED_ONLY="governance" HARNESS_SEED_GOV_SESSIONS="$sessions" bash "$(cd "$(dirname "$0")/../.." && pwd)/seed-destinations.sh"

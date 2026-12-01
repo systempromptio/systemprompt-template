@@ -9,6 +9,8 @@
  {"wait":"entry-name-Launch plan.md","timeout":15},
  {"tap":"entry-name-Launch plan.md"},
  {"wait":"drive-preview-heading","timeout":15},
+ {"wait":"work-ask","timeout":15},
+ {"tap":"work-ask"},
  {"wait":"work-chip","timeout":15},
  {"gone":"work-bar","timeout":1},
  {"sleep":1.5},

@@ -181,7 +181,7 @@ guard() {
 
 upstream="${HARNESS_WALK_UPSTREAM:-}"
 scripted="${HARNESS_WALK_SCRIPTED_INSTANCE:-$repo/target-core/debug/systemprompt-scripted-instance}"
-run_tag="$(date +%s)-$"
+run_tag="$(date +%s)-$$"
 model_pid=""
 held=""
 fifo=""
