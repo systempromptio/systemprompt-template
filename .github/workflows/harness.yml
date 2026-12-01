@@ -10,15 +10,28 @@ name: Harness
 #            icon and version resources were embedded)
 #   macOS    release build and the ad-hoc signed app bundle
 #            (packaging/harness/macos/bundle.sh), its Info.plist linted
-#   Linux    release build; the Info.plist the binary prints is checked
+#   Linux    release build; the Info.plist the binary prints is checked and
+#            the tarball the updater unpacks (packaging/harness/linux) packed
+#   release  tags harness-v<version> only: the three platforms' artefacts,
+#            their release-manifest.json files and one SHA256SUMS, published
+#            as a GitHub release of this repository with the notes of that
+#            version from extensions/harness/CHANGELOG.md
+#            (scripts/harness/release/README.md)
 #
 # Check, tests, clippy and the UI gates run in the UI workflow (ui.yml) over
-# the same workspace. No job reads a secret, names an instance or a model, or
-# stores an artefact; what is built is exercised and dropped with the runner.
+# the same workspace. No job names an instance or a model. Branch and pull
+# request runs store no artefact; what is built is exercised and dropped with
+# the runner. Only a harness-v tag uploads the packed files for the release
+# job, and only the signing steps read a secret.
+#
+# Builds are unsigned until the owner supplies signing identities: the
+# Authenticode and Developer ID steps below are skipped while their secrets
+# are absent.
 
 on:
   push:
     branches: [future, future-harness]
+    tags: ["harness-v*"]
   pull_request:
     paths:
       - "extensions/ui/**"
@@ -50,6 +63,10 @@ jobs:
       # sources Rune links are built with MSVC here, as in the UI workflow.
       CC_x86_64_pc_windows_msvc: cl.exe
       CXX_x86_64_pc_windows_msvc: cl.exe
+      # Authenticode: a base64 PFX and its password. Absent today, so the
+      # installer ships unsigned and the signing step is skipped.
+      WINDOWS_SIGN_CERT: ${{ secrets.WINDOWS_SIGN_CERT }}
+      WINDOWS_SIGN_PASSWORD: ${{ secrets.WINDOWS_SIGN_PASSWORD }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -87,11 +104,54 @@ jobs:
           Add-Type -AssemblyName System.Drawing
           if (-not [System.Drawing.Icon]::ExtractAssociatedIcon($exe.FullName)) { throw "harness.exe carries no icon" }
           Write-Host "$($installer[0].Name) and harness.exe report $expected"
+      # Why: the app is signed before it is packed and the installer after, so
+      # both carry the signature; the manifest's digest is then recomputed.
+      - name: Authenticode signing (skipped without WINDOWS_SIGN_CERT)
+        if: env.WINDOWS_SIGN_CERT != ''
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $pfx = Join-Path $env:RUNNER_TEMP "sign.pfx"
+          [System.IO.File]::WriteAllBytes($pfx, [System.Convert]::FromBase64String($env:WINDOWS_SIGN_CERT))
+          try {
+            $sign = @("sign", "/f", $pfx, "/p", $env:WINDOWS_SIGN_PASSWORD, "/fd", "sha256", "/tr", "http://timestamp.digicert.com", "/td", "sha256")
+            & signtool @sign extensions/ui/target/release/harness.exe
+            if ($LASTEXITCODE -ne 0) { throw "signtool failed on harness.exe" }
+            ./packaging/harness/windows/package.ps1 -SkipBuild
+            $installer = (Get-ChildItem dist -Filter "*-windows-x64-setup.exe" | Select-Object -First 1).FullName
+            & signtool @sign $installer
+            if ($LASTEXITCODE -ne 0) { throw "signtool failed on $installer" }
+          } finally {
+            Remove-Item -Force $pfx
+          }
+      - name: The manifest records the signed installer
+        if: env.WINDOWS_SIGN_CERT != ''
+        run: bash scripts/harness/release/refresh-manifest.sh dist/release-manifest.json
+      - name: Keep the installer for the release
+        if: startsWith(github.ref, 'refs/tags/harness-v')
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: harness-windows
+          path: |
+            dist/*-windows-x64-setup.exe
+            dist/release-manifest.json
+          if-no-files-found: error
+          retention-days: 7
 
   macos:
     name: macOS (release build, app bundle)
     runs-on: macos-latest
     timeout-minutes: 90
+    env:
+      # Developer ID: a base64 .p12, its password and the identity name, and
+      # the notary service's Apple ID, app-specific password and team. Absent
+      # today, so the bundle stays ad-hoc signed and these steps are skipped.
+      MACOS_SIGN_CERT: ${{ secrets.MACOS_SIGN_CERT }}
+      MACOS_SIGN_PASSWORD: ${{ secrets.MACOS_SIGN_PASSWORD }}
+      MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+      MACOS_NOTARY_APPLE_ID: ${{ secrets.MACOS_NOTARY_APPLE_ID }}
+      MACOS_NOTARY_PASSWORD: ${{ secrets.MACOS_NOTARY_PASSWORD }}
+      MACOS_NOTARY_TEAM_ID: ${{ secrets.MACOS_NOTARY_TEAM_ID }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -103,6 +163,43 @@ jobs:
       - name: Release build and the ad-hoc signed bundle
         run: bash packaging/harness/macos/bundle.sh
         timeout-minutes: 60
+      - name: Developer ID signing and notarisation (skipped without MACOS_SIGN_CERT)
+        if: env.MACOS_SIGN_CERT != ''
+        timeout-minutes: 30
+        run: |
+          keychain="$RUNNER_TEMP/sign.keychain-db"
+          p12="$RUNNER_TEMP/sign.p12"
+          trap 'rm -f "$p12"; security delete-keychain "$keychain" || true' EXIT
+          printf '%s' "$MACOS_SIGN_CERT" | base64 --decode >"$p12"
+          security create-keychain -p "" "$keychain"
+          security set-keychain-settings "$keychain"
+          security unlock-keychain -p "" "$keychain"
+          security import "$p12" -k "$keychain" -P "$MACOS_SIGN_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "" "$keychain" >/dev/null
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          bundle="$(ls -d dist/*.app)"
+          zip_name="$(jq -er '.file' dist/release-manifest.json)"
+          codesign --force --sign "$MACOS_SIGN_IDENTITY" --keychain "$keychain" --timestamp --options runtime \
+            --entitlements packaging/harness/macos/harness.entitlements "$bundle"
+          codesign --verify --strict --verbose=2 "$bundle"
+          rm -f "dist/$zip_name"
+          ditto -c -k --sequesterRsrc --keepParent "$bundle" "dist/$zip_name"
+          xcrun notarytool submit "dist/$zip_name" --wait \
+            --apple-id "$MACOS_NOTARY_APPLE_ID" --password "$MACOS_NOTARY_PASSWORD" --team-id "$MACOS_NOTARY_TEAM_ID"
+          xcrun stapler staple "$bundle"
+          rm -f "dist/$zip_name"
+          ditto -c -k --sequesterRsrc --keepParent "$bundle" "dist/$zip_name"
+          bash scripts/harness/release/refresh-manifest.sh dist/release-manifest.json
+      - name: Keep the bundle for the release
+        if: startsWith(github.ref, 'refs/tags/harness-v')
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: harness-macos
+          path: |
+            dist/*-macos-*.zip
+            dist/release-manifest.json
+          if-no-files-found: error
+          retention-days: 7
 
   linux:
     name: Linux (release build)
@@ -131,3 +228,75 @@ jobs:
         run: |
           target/release/harness --info-plist > target/Info.plist
           grep -q "<string>harness</string>" target/Info.plist
+      - name: The tarball the updater unpacks
+        run: |
+          bash packaging/harness/linux/package.sh --skip-build
+          archive="$(jq -er '.file' dist/release-manifest.json)"
+          tar -tzf "dist/$archive" | grep -q '/harness$'
+      - name: Keep the tarball for the release
+        if: startsWith(github.ref, 'refs/tags/harness-v')
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: harness-linux
+          path: |
+            dist/*-linux-*.tar.gz
+            dist/release-manifest.json
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    name: Release (harness-v tags)
+    if: startsWith(github.ref, 'refs/tags/harness-v')
+    needs: [windows, macos, linux]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The tag names the harness version
+        run: |
+          version="${GITHUB_REF_NAME#harness-v}"
+          echo "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error::$GITHUB_REF_NAME is not harness-v<MAJOR.MINOR.PATCH>"; exit 1; }
+          for manifest in extensions/ui/Cargo.toml extensions/harness/Cargo.toml; do
+            declared="$(awk '/^\[workspace\.package\]/{p=1;next} /^\[/{p=0} p && /^version = /{gsub(/"/,"",$3); print $3; exit}' "$manifest")"
+            [ "$declared" = "$version" ] || { echo "::error::$GITHUB_REF_NAME, but $manifest declares $declared"; exit 1; }
+          done
+          echo "VERSION=$version" >>"$GITHUB_ENV"
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          pattern: harness-*
+          path: artifacts
+      # Why: each platform's file is published under the fixed asset name its
+      # manifest records, the name gateway.harness_releases.assets maps the
+      # platform slug to; SHA256SUMS lists those names for the update feed.
+      - name: Assets, manifests and SHA256SUMS
+        run: |
+          mkdir publish
+          : >publish/SHA256SUMS
+          for manifest in artifacts/harness-*/release-manifest.json; do
+            dir="$(dirname "$manifest")"
+            platform="$(jq -er '.platform' "$manifest")"
+            [ "$(jq -er '.version' "$manifest")" = "$VERSION" ] || { echo "::error::$platform was packed as $(jq -r '.version' "$manifest"), not $VERSION"; exit 1; }
+            file="$(jq -er '.file' "$manifest")"
+            asset="$(jq -er '.asset' "$manifest")"
+            sha256="$(sha256sum "$dir/$file" | cut -d' ' -f1)"
+            [ "$sha256" = "$(jq -er '.sha256' "$manifest")" ] || { echo "::error::$file does not match its manifest's sha256"; exit 1; }
+            cp "$dir/$file" "publish/$asset"
+            jq '.' "$manifest" >"publish/release-manifest-$platform.json"
+            printf '%s  %s\n' "$sha256" "$asset" >>publish/SHA256SUMS
+          done
+          for platform in windows macos linux-x86_64; do
+            [ -f "publish/release-manifest-$platform.json" ] || { echo "::error::no $platform artefact"; exit 1; }
+          done
+          cat publish/SHA256SUMS
+      - name: Release notes
+        run: bash scripts/harness/release/notes.sh "$VERSION" >notes.md
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Harness $VERSION" --notes-file notes.md publish/*

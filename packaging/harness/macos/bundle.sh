@@ -4,6 +4,11 @@
 #   dist/<Display name>.app                         the bundle, ad-hoc signed with the hardened runtime
 #   dist/<scheme>-<version>-macos-<arch>.zip        the bundle, zipped with ditto (resource forks and signature kept)
 #   dist/SHA256SUMS                                 the zip's SHA-256, in sha256sum format
+#   dist/release-manifest.json                      version, channel, platform slug, release asset name, sha256, size
+#
+# The release asset name is <scheme>-macos.zip, without the version: gateway.harness_releases.assets maps the update
+# feed's platform slug ("macos") to one fixed file name, and .github/workflows/harness.yml publishes the zip under it.
+# The updater unpacks the zip with ditto and takes the .app inside it (core's systemprompt-update, install/bundle.rs).
 #
 # The binary is the Rune desktop host (crate systemprompt-ui-desktop in the extensions/ui workspace, binary harness).
 # The cargo build turns on the systemprompt-ui-desktop feature of the channel, and the built binary
@@ -149,4 +154,17 @@ codesign --verify --strict --verbose=2 "$bundle"
 rm -f "$dist/$zip_name"
 ditto -c -k --sequesterRsrc --keepParent "$bundle" "$dist/$zip_name"
 (cd "$dist" && shasum -a 256 "$zip_name" >SHA256SUMS)
-echo "$(basename "$bundle")  $zip_name  $(cut -d' ' -f1 "$dist/SHA256SUMS")"
+sha256="$(cut -d' ' -f1 "$dist/SHA256SUMS")"
+size="$(wc -c <"$dist/$zip_name" | tr -d ' ')"
+cat >"$dist/release-manifest.json" <<EOF
+{
+  "version": "$version",
+  "channel": "$channel",
+  "platform": "macos",
+  "file": "$zip_name",
+  "asset": "$scheme-macos.zip",
+  "sha256": "$sha256",
+  "size": $size
+}
+EOF
+echo "$(basename "$bundle")  $zip_name  $sha256"

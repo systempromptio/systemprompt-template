@@ -3,6 +3,12 @@
 #
 #   dist/<scheme>-<version>-windows-x64-setup.exe   the installer (packaging/harness/windows/harness.nsi)
 #   dist/SHA256SUMS                                 its SHA-256, in sha256sum format
+#   dist/release-manifest.json                      version, channel, platform slug, release asset name, sha256, size
+#
+# The release asset name is the installer's name on a harness-v<version> GitHub release: <scheme>-windows-setup.exe,
+# without the version, because gateway.harness_releases.assets maps the update feed's platform slug ("windows", see
+# platform_slug() in core's systemprompt-update) to one fixed file name. .github/workflows/harness.yml publishes the
+# installer under that name (scripts/harness/release/README.md).
 #
 # The identity table below is the packaging side of HARNESS in extensions/ui/hosts/desktop/src/platform/mod.rs: display name,
 # vendor, app id and URL scheme per brand and channel. The two change together; the version is the UI workspace's. The cargo build
@@ -195,4 +201,14 @@ if ($TestInstall) {
 
 $hash = (Get-FileHash -Algorithm SHA256 $installer).Hash.ToLower()
 Write-Utf8NoBom (Join-Path $dist "SHA256SUMS") ("{0}  {1}`n" -f $hash, $installerName)
+$releaseManifest = [ordered]@{
+    version  = $Version
+    channel  = $Channel
+    platform = "windows"
+    file     = $installerName
+    asset    = "$scheme-windows-setup.exe"
+    sha256   = $hash
+    size     = (Get-Item $installer).Length
+}
+Write-Utf8NoBom (Join-Path $dist "release-manifest.json") (($releaseManifest | ConvertTo-Json) + "`n")
 "{0}  {1:N1} MB  sha256 {2}" -f $installerName, ((Get-Item $installer).Length / 1MB), $hash
