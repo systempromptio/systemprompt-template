@@ -4,7 +4,7 @@ use systemprompt_mobile::{
     ChatHistorySnapshot, ChatSendFault, ConversationSnapshot, ConversationStatus, StreamPhase,
     TranscriptItem,
 };
-use systemprompt_models::agui::MessageRole;
+use systemprompt_models::agui::{AgUiEvent, MessageRole};
 
 use super::queue::stream_connection;
 use super::words::{fault_words, phase};
@@ -38,28 +38,65 @@ pub(super) fn history(s: &mut PhoneState, snapshot: &ChatHistorySnapshot) {
         .collect();
 }
 
-fn line(snapshot: &ConversationSnapshot, item: TranscriptItem) -> Option<ChatLine> {
-    let at = |index: u32| usize::try_from(index).unwrap_or(usize::MAX);
-    match item {
-        TranscriptItem::Sent { index } => snapshot.sent.get(at(index)).map(|sent| ChatLine::Me {
-            text: sent.text.clone(),
-            at: sent.at,
-        }),
-        TranscriptItem::Message { index } => snapshot
-            .messages
-            .get(at(index))
-            .filter(|message| message.role != MessageRole::User)
-            .map(|message| ChatLine::Agent {
-                text: message.text.clone(),
-                complete: message.complete,
-            }),
-        TranscriptItem::Tool { index } => {
-            snapshot.tools.get(at(index)).map(|tool| ChatLine::Tool {
-                name: tool.name.clone(),
-                finished: tool.finished,
-            })
-        },
-    }
+fn at(index: u32) -> usize {
+    usize::try_from(index).unwrap_or(usize::MAX)
+}
+
+// Why: core's session stream opens with a MESSAGES_SNAPSHOT that holds what
+// this device sent as the session's own user messages, and core then drops
+// its sent entries from the transcript; a stream opened before the prompt
+// was recorded carries it again as a live user message beside the sent
+// entry. A user message is my line unless a sent entry already drew it.
+fn lines(snapshot: &ConversationSnapshot) -> Vec<ChatLine> {
+    let mut drawn: Vec<&str> = snapshot
+        .transcript
+        .iter()
+        .filter_map(|item| match item {
+            TranscriptItem::Sent { index } => snapshot.sent.get(at(*index)),
+            _ => None,
+        })
+        .map(|sent| sent.text.trim())
+        .collect();
+    snapshot
+        .transcript
+        .iter()
+        .filter_map(|item| match *item {
+            TranscriptItem::Sent { index } => {
+                snapshot.sent.get(at(index)).map(|sent| ChatLine::Me {
+                    text: sent.text.clone(),
+                    at: Some(sent.at),
+                })
+            },
+            TranscriptItem::Message { index } => {
+                let message = snapshot.messages.get(at(index))?;
+                if message.role != MessageRole::User {
+                    return Some(ChatLine::Agent {
+                        text: message.text.clone(),
+                        complete: message.complete,
+                    });
+                }
+                let text = message.text.trim();
+                if let Some(seen) = drawn.iter().position(|sent| *sent == text) {
+                    drawn.remove(seen);
+                    return None;
+                }
+                Some(ChatLine::Me {
+                    text: message.text.clone(),
+                    at: snapshot
+                        .sent
+                        .iter()
+                        .find(|sent| sent.text.trim() == text)
+                        .map(|sent| sent.at),
+                })
+            },
+            TranscriptItem::Tool { index } => {
+                snapshot.tools.get(at(index)).map(|tool| ChatLine::Tool {
+                    name: tool.name.clone(),
+                    finished: tool.finished,
+                })
+            },
+        })
+        .collect()
 }
 
 fn send_fault(fault: &ChatSendFault) -> Option<String> {
@@ -78,19 +115,48 @@ fn send_fault(fault: &ChatSendFault) -> Option<String> {
     }
 }
 
+fn run_error_words(code: Option<&str>) -> String {
+    match code {
+        Some("role_failed") => "The agent stopped before it finished.",
+        Some("role_refused") => "The instance could not start the agent in its sandbox.",
+        Some("role_timed_out") => "The agent did not answer in time.",
+        Some("written_bytes_exceeded") => "The agent wrote more than the session allows.",
+        _ => "The session stopped with an error.",
+    }
+    .to_owned()
+}
+
+// Why: core's session stream ends at the session's end without saying how it
+// ended; a RUN_ERROR in the log says why, and a log that ends on my line was
+// never answered (a session swept after its server stopped records no event).
+fn ended(snapshot: &ConversationSnapshot, lines: &[ChatLine]) -> Option<String> {
+    let error = snapshot
+        .events
+        .iter()
+        .rev()
+        .find_map(|event| match event.agui() {
+            Some(AgUiEvent::RunError { payload, .. }) => Some(payload.code),
+            _ => None,
+        });
+    if let Some(code) = error {
+        return Some(run_error_words(code.as_deref()));
+    }
+    let unanswered = matches!(lines.last(), Some(ChatLine::Me { .. }));
+    (snapshot.stream == StreamPhase::Finished && unanswered)
+        .then(|| "The session ended without a reply.".to_owned())
+}
+
 /// The conversation as the chat screen draws it.
 #[must_use]
 pub fn conversation(snapshot: &ConversationSnapshot, agents: &[String]) -> ChatModel {
+    let lines = lines(snapshot);
     ChatModel {
+        ended: ended(snapshot, &lines),
         agent: snapshot.agent.to_string(),
         agents: agents.to_vec(),
         open: true,
         phase: phase(&snapshot.phase),
-        lines: snapshot
-            .transcript
-            .iter()
-            .filter_map(|item| line(snapshot, *item))
-            .collect(),
+        lines,
         held: snapshot
             .held
             .iter()

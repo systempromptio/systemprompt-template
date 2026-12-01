@@ -224,6 +224,20 @@ pub fn chat(c: &Ctx<'_>, s: &PhoneState) -> El {
             .build(c.t),
         );
     }
+    if let Some(why) = &model.ended {
+        transcript = transcript.child(
+            Callout::new(
+                "chat-ended",
+                CalloutTone::Danger,
+                "The session stopped",
+                why.clone(),
+            )
+            .next_step("Start a new chat to try again.")
+            .size_class(c.size)
+            .action("New chat", |s: &mut PhoneState| s.new_chat())
+            .build(c.t),
+        );
+    }
     col()
         .key("chat")
         .w_full()

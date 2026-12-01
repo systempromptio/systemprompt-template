@@ -68,16 +68,25 @@ fn day(now: DateTime<Utc>, at: DateTime<Utc>) -> &'static str {
     }
 }
 
+/// Runs and past conversations, newest first. Every phone chat is a
+/// `Remote` session, so it is listed by both; it is shown once, as the
+/// conversation, which opens its transcript.
 #[must_use]
 pub fn sessions(s: &PhoneState) -> Vec<SessionRow> {
-    let runs = s.runs.rows.iter().map(|run| SessionRow {
-        id: run.id.clone(),
-        title: session_title(&run.title, &run.agent),
-        mode: format!("{} run by {}", run.mode, run.agent),
-        tone: run.tone,
-        run: true,
-        updated_at: run.updated_at,
-    });
+    let chats = |id: &str| s.sessions.iter().any(|chat| chat.id == id);
+    let runs = s
+        .runs
+        .rows
+        .iter()
+        .filter(|run| !chats(&run.id))
+        .map(|run| SessionRow {
+            id: run.id.clone(),
+            title: session_title(&run.title, &run.agent),
+            mode: format!("{} run by {}", run.mode, run.agent),
+            tone: run.tone,
+            run: true,
+            updated_at: run.updated_at,
+        });
     let mut all: Vec<SessionRow> = runs.chain(s.sessions.iter().cloned()).collect();
     for row in &mut all {
         if let Some(first) = first_line(s, row) {

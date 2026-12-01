@@ -16,3 +16,4 @@ mod schedules_tests;
 mod shell_tests;
 mod signin_tests;
 mod support;
+mod transcript_tests;
