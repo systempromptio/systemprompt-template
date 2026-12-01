@@ -173,6 +173,10 @@ pub(super) fn status_controls<S: 'static>(
     out
 }
 
+// Why: the centre keeps room for about this many hit targets (the project
+// chip, the session title and its menu) before the trail may use the rest.
+const CENTRE_KEEPS: f32 = 10.0;
+
 // Why: the pane's tabs come first in the trail: every admitted tab is
 // drawn whole, glyph alone with its name in its tooltip when the zone is
 // tight; Back and Forward lead them only when they fit beside, and the
@@ -181,7 +185,7 @@ pub(super) fn status_controls<S: 'static>(
 fn pane_fit(
     t: &Tokens,
     pane: &HeaderLayers,
-    (fixed, room): (usize, Option<f32>),
+    (fixed, room, centre): (usize, Option<f32>, Option<f32>),
     size: SizeClass,
 ) -> LayerFit {
     let Some(room) = room else {
@@ -189,6 +193,11 @@ fn pane_fit(
     };
     let s = &t.layout.space;
     let hit = hit_target(t, size);
+    // Why: the trail reaches over the centre's free space, so what the
+    // centre does not need for its project chip, title and session menu is
+    // the pane layer's too.
+    let spare = centre.map_or(s.none, |c| (c - hit * CENTRE_KEEPS).max(s.none));
+    let room = room + spare;
     let controls: f32 = (0..pane.trail.len() + fixed).map(|_| hit + s.xs).sum();
     let history: f32 = pane.lead.iter().map(|_| hit + s.xxs).sum();
     let room = room - s.xs;
@@ -234,7 +243,7 @@ pub(super) fn trail<S: 'static>(
     let fixed =
         controls.len() + usize::from(status.palette.is_some()) + usize::from(status.pane.is_some());
     if let Some(pane) = pane {
-        let fit = pane_fit(t, &pane, (fixed, widths.pane), size);
+        let fit = pane_fit(t, &pane, (fixed, widths.pane, widths.centre), size);
         trail = trail.child(layers(
             t,
             (PANE_LAYERS_KEY, words::PANE_LAYERS),
