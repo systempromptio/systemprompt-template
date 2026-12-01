@@ -12,7 +12,7 @@ use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::prefs::SavedScheme;
 use super::super::settings::{
-    BRAND_FIXED, SCHEME_KEY, BRAND_KEY, SETTINGS_ID, about_facts, apply,
+    BRAND_FIXED, SCHEME_KEY, BRAND_KEY, OFFERS, SETTINGS_ID, about_facts, apply,
     installed_brand,
 };
 use super::super::{Effect, Event, LiveApp, Page, Prefs, Start, intents};
@@ -124,6 +124,12 @@ fn what_this_window_cannot_change_is_refused_with_its_cause() {
     apply(&mut app, SettingsIntent::SetBrand(installed_brand()));
     assert_eq!(app.settings.saves.get(BRAND_KEY), SaveState::Saved);
     assert!(app.take_effects().is_empty());
+}
+
+#[test]
+fn the_window_offers_every_section_and_no_brand_chooser() {
+    assert_eq!(OFFERS.sections, &SettingsSection::ALL);
+    assert!(!OFFERS.brand, "the brand is fixed for the process");
 }
 
 #[test]

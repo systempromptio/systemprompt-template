@@ -10,7 +10,7 @@ use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::governance::{GovernanceIntent, LiveLine, PageLoad, PolicySource};
 use systemprompt_ui_views::settings::{
     AboutFacts, AccountFacts, ModelChoice, RuleDraft, RuleRow, SaveBook, SettingsHost,
-    SettingsIntent, SettingsModel, SettingsSection, ThemeChoice, settings,
+    SettingsIntent, SettingsModel, SettingsOffers, SettingsSection, ThemeChoice, settings,
 };
 use systemprompt_ui_views::transcript::RowRef;
 
@@ -20,6 +20,8 @@ pub struct SettingsApp {
     pub brand: Embedded,
     pub dark: bool,
     pub size: SizeClass,
+    pub sections: Vec<SettingsSection>,
+    pub offer_brand: bool,
     pub section: Option<SettingsSection>,
     pub load: PageLoad,
     pub account: AccountFacts,
@@ -50,6 +52,8 @@ impl SettingsApp {
             brand,
             dark,
             size,
+            sections: SettingsSection::ALL.to_vec(),
+            offer_brand: true,
             section: (!size.is_compact()).then_some(SettingsSection::Account),
             load: PageLoad::Ready,
             account: AccountFacts {
@@ -144,6 +148,10 @@ pub fn host() -> SettingsHost<SettingsApp> {
 pub fn view(app: &SettingsApp, cx: &mut Cx<SettingsApp>) -> El {
     cx.reduced_motion(app.reduced);
     let model = SettingsModel {
+        offers: SettingsOffers {
+            sections: &app.sections,
+            brand: app.offer_brand,
+        },
         section: app.section,
         load: app.load.clone(),
         account: &app.account,

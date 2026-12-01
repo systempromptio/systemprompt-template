@@ -56,6 +56,26 @@ fn every_section_draws_at_every_size_brand_and_scheme() {
 }
 
 #[test]
+fn only_the_sections_and_controls_the_host_offers_are_drawn() {
+    for (size, window) in sizes() {
+        let mut app = SettingsApp::new(BRAND, false, size);
+        app.sections = vec![SettingsSection::Account, SettingsSection::Appearance];
+        app.offer_brand = false;
+        app.section = Some(SettingsSection::Appearance);
+        let rt = run(app, view, window, false);
+        assert_still(&rt);
+        assert!(has(&rt, "scheme-control"), "the scheme is always offered");
+        assert!(!has(&rt, "brand-control"), "a fixed brand has no chooser");
+        let mut app = SettingsApp::new(BRAND, false, size);
+        app.sections = vec![SettingsSection::Account, SettingsSection::Appearance];
+        app.section = None;
+        let rt = run(app, view, window, false);
+        assert!(!has(&rt, "section-models") && !has(&rt, "section-about"));
+        assert!(has(&rt, "section-account") && has(&rt, "section-appearance"));
+    }
+}
+
+#[test]
 fn at_compact_settings_opens_on_its_list() {
     for (brand, dark) in matrix() {
         let rt = run(
