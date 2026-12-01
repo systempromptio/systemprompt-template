@@ -1,9 +1,12 @@
 //! Every dock intent on a key or in the command palette, in the table shape
-//! the transcript's uses, written in the kit's platform notation. An
-//! approval answers on the approval card's own keys (Mod+Enter, Mod+Backspace,
-//! A, then Escape to back out of widening); digits pick a question's
-//! options and Enter answers it.
+//! the transcript's uses, written in the kit's platform notation. The held
+//! request answers on plain keys while the dock has focus: Enter gives the
+//! primary answer (Allow once, Confirm, Answer, Restore, Retry), A always
+//! allows (then Enter confirms), D denies, R denies with a reason, [ and ]
+//! step through the queue and E shows more or less. Escape backs out of a
+//! stage, or lowers the request; it never denies.
 
+use super::request_notice::NoticeKind;
 use super::{DockIntent, strings};
 use crate::transcript::{Binding, IntoMake, Make, chord, palette};
 
@@ -13,28 +16,53 @@ impl IntoMake<Self> for DockIntent {
     }
 }
 
-pub const APPROVE_KEYS: &str = "Mod+Enter";
-pub const DENY_KEYS: &str = "Mod+Backspace";
+pub const APPROVE_KEYS: &str = "Enter";
+pub const DENY_KEYS: &str = "D";
 pub const ALWAYS_KEYS: &str = "A";
+pub const REASON_KEYS: &str = "R";
+pub const PREVIOUS_KEYS: &str = "[";
+pub const NEXT_KEYS: &str = "]";
+pub const EXPAND_KEYS: &str = "E";
 
 #[must_use]
 pub fn dock_bindings() -> Vec<Binding<DockIntent>> {
     vec![
         chord(DockIntent::Approve, APPROVE_KEYS),
-        chord(DockIntent::Deny, DENY_KEYS),
+        chord(DockIntent::deny, DENY_KEYS),
         chord(DockIntent::Widen, ALWAYS_KEYS),
         chord(DockIntent::ConfirmWiden, APPROVE_KEYS),
         chord(DockIntent::CancelWiden, "Escape"),
+        chord(DockIntent::OpenReason, REASON_KEYS),
+        chord(DockIntent::CancelReason, "Escape"),
         chord(DockIntent::ToggleOption, "1"),
         chord(DockIntent::Answer, "Enter"),
-        chord(DockIntent::Dismiss, "Escape"),
+        chord(DockIntent::Restore, "Enter"),
+        chord(DockIntent::Previous, PREVIOUS_KEYS),
+        chord(DockIntent::Next, NEXT_KEYS),
+        chord(DockIntent::ToggleExpand, EXPAND_KEYS),
         chord(DockIntent::Collapse, "Escape"),
         chord(DockIntent::FocusDock, "Mod+Shift+A"),
+        palette(DockIntent::Dismiss, strings::SKIP_PALETTE),
         palette(DockIntent::BringForward, strings::BRING_FORWARD),
         palette(DockIntent::Collapse, strings::HIDE),
         palette(DockIntent::Expand, strings::UNHIDE),
         palette(DockIntent::FocusDock, strings::FOCUS),
         palette(DockIntent::Approve, strings::APPROVE_HEAD),
-        palette(DockIntent::Deny, strings::DENY_HEAD),
+        palette(DockIntent::deny, strings::DENY_HEAD),
+        palette(DockIntent::Widen, strings::WIDEN_PALETTE),
+        palette(DockIntent::OpenReason, strings::REASON_PALETTE),
+        palette(DockIntent::Restore, strings::RESTORE_PALETTE),
+        palette(
+            DockIntent::Retry(NoticeKind::Offline),
+            strings::RETRY_CONNECTION,
+        ),
+        palette(
+            DockIntent::Retry(NoticeKind::SendFailed),
+            strings::RETRY_SEND,
+        ),
+        palette(DockIntent::SignIn, strings::SIGN_IN_PALETTE),
+        palette(DockIntent::EditDraft, strings::EDIT_DRAFT_PALETTE),
+        palette(DockIntent::DiscardDraft, strings::DISCARD_DRAFT),
+        palette(DockIntent::ToggleExpand, strings::TOGGLE_EXPAND),
     ]
 }

@@ -1,0 +1,170 @@
+//! A notice in the composer's place. Sign-in expired asks the person to
+//! sign in again. No connection says what is saved and what waits to send,
+//! offers Retry, and Keep writing, which lowers it to one line over the
+//! composer so drafting goes on. A failed send gives the cause and offers
+//! Retry (the primary), Edit draft and Discard.
+
+use systemprompt_ui_components::dock_frame::FrameActionKind;
+use systemprompt_ui_components::size_class::SizeClass;
+use systemprompt_ui_components::theme::Tokens;
+use systemprompt_ui_components::theme::rune::El;
+use systemprompt_ui_components::typography;
+
+use super::frame::{Held, act, hint};
+use super::request_notice::{Attempt, DockNotice, NoticeKind, SendFailure};
+use super::{DockHost, DockIntent, strings};
+use crate::transcript::explain;
+
+fn line(t: &Tokens, size: SizeClass, key: &str, words: String) -> El {
+    typography::body(t, size, words)
+        .key(key.to_owned())
+        .wrap()
+        .w_full()
+}
+
+pub(super) const fn title(notice: &DockNotice) -> &'static str {
+    match notice {
+        DockNotice::SignInExpired { .. } => strings::SIGN_IN_TITLE,
+        DockNotice::Offline { .. } => strings::OFFLINE_TITLE,
+        DockNotice::SendFailed(_) => strings::SEND_FAILED_TITLE,
+    }
+}
+
+fn retry<S: 'static>(
+    kind: NoticeKind,
+    attempt: Attempt,
+    name: &str,
+    host: DockHost<S>,
+    held: &mut Held,
+) {
+    let retrying = attempt == Attempt::Retrying;
+    let label = if retrying {
+        strings::RETRYING
+    } else {
+        strings::RETRY
+    };
+    held.actions.push(
+        act(
+            format!("retry-{}", kind.id()),
+            label,
+            FrameActionKind::Primary,
+            host,
+            DockIntent::Retry(kind),
+        )
+        .name(name)
+        .keys("Enter")
+        .busy(retrying),
+    );
+    held.hints.push(hint("Enter", strings::RETRY));
+    held.busy = retrying;
+}
+
+pub(super) fn held<S: 'static>(
+    t: &Tokens,
+    notice: &DockNotice,
+    size: SizeClass,
+    host: DockHost<S>,
+) -> Held {
+    let mut held = Held::new(title(notice));
+    match notice {
+        DockNotice::SignInExpired { instance } => {
+            held.body.push(line(
+                t,
+                size,
+                "notice-sign-in-body",
+                strings::sign_in_body(instance.as_deref()),
+            ));
+            held.actions.push(
+                act(
+                    "notice-sign-in",
+                    strings::SIGN_IN,
+                    FrameActionKind::Primary,
+                    host,
+                    DockIntent::SignIn,
+                )
+                .keys("Enter"),
+            );
+            held.hints.push(hint("Enter", strings::SIGN_IN));
+        },
+        DockNotice::Offline {
+            saved_at_ms,
+            queued,
+            attempt,
+        } => {
+            let saved = if saved_at_ms.is_some() {
+                strings::OFFLINE_SAVED
+            } else {
+                strings::OFFLINE_UNSAVED
+            };
+            held.body
+                .push(line(t, size, "notice-offline-saved", saved.to_owned()));
+            if let Some(words) = strings::queued_actions(*queued) {
+                held.body
+                    .push(line(t, size, "notice-offline-queued", words));
+            }
+            retry(
+                NoticeKind::Offline,
+                *attempt,
+                strings::RETRY_CONNECTION,
+                host,
+                &mut held,
+            );
+            held.actions.push(
+                act(
+                    "notice-keep-writing",
+                    strings::KEEP_WRITING,
+                    FrameActionKind::Quiet,
+                    host,
+                    DockIntent::Collapse,
+                )
+                .keys("Escape"),
+            );
+            held.hints.push(hint("Escape", strings::KEEP_WRITING));
+        },
+        DockNotice::SendFailed(SendFailure { cause, attempt }) => {
+            held.body.push(line(
+                t,
+                size,
+                "notice-send-cause",
+                explain(cause, strings::NEXT_SEND),
+            ));
+            retry(
+                NoticeKind::SendFailed,
+                *attempt,
+                strings::RETRY_SEND,
+                host,
+                &mut held,
+            );
+            held.actions.push(
+                act(
+                    "notice-edit-draft",
+                    strings::EDIT_DRAFT,
+                    FrameActionKind::Secondary,
+                    host,
+                    DockIntent::EditDraft,
+                )
+                .disabled(*attempt == Attempt::Retrying),
+            );
+            held.actions.push(
+                act(
+                    "notice-discard",
+                    strings::DISCARD,
+                    FrameActionKind::Quiet,
+                    host,
+                    DockIntent::DiscardDraft,
+                )
+                .name(strings::DISCARD_DRAFT)
+                .disabled(*attempt == Attempt::Retrying),
+            );
+        },
+    }
+    held
+}
+
+// Why: the one line a lowered notice keeps over the composer.
+pub(super) fn lowered_words(notice: &DockNotice) -> String {
+    match notice {
+        DockNotice::Offline { queued, .. } => strings::lowered_offline(*queued),
+        other => title(other).to_owned(),
+    }
+}

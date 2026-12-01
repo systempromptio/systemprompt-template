@@ -1,166 +1,28 @@
-//! The permission request at Regular and Wide: an Acrylic dialog over the
-//! conversation, pinned above the composer. A warning glyph and its title,
-//! the reason the call gives, the exact path or command in mono, and on one
-//! row at the trailing edge Deny (quiet), Allow always and Allow once (the
-//! one filled action). Allow always asks again, naming the exact root,
-//! before it grants it. Its buttons send the transcript card's intents
-//! through the host's card handler, so keys and answers are the card's.
+//! A permission request in the composer's place. The body is the
+//! transcript's facts (what asks, the patterns, the rule, a refusal's
+//! cause); the dock adds only the stage the person is in and the actions.
+//! Asking offers Allow once (the primary), Always allow, Deny and Deny with
+//! reason. Always allow is a stage: it previews the rule it would add and
+//! waits for Confirm. Deny with reason is a stage too: a field for the
+//! reason, with Deny as the primary and Back. An answer in flight holds the
+//! buttons, with the pressed one busy.
 
-use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
-use systemprompt_ui_components::glyphs::TRIANGLE_ALERT;
+use systemprompt_ui_components::dock_frame::{FrameAction, FrameActionKind};
 use systemprompt_ui_components::notice::InlineNotice;
 use systemprompt_ui_components::size_class::SizeClass;
-use systemprompt_ui_components::surface::{self, Material};
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, LiveRegion, Tx, col, icon, row, text};
+use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, LiveRegion, Tx, col, text};
+use systemprompt_ui_components::theme::rune_kit::TextInput;
 use systemprompt_ui_components::typography::{self, TextRole};
 
-use super::{DockHost, strings};
-use crate::composer::INPUT_KEY;
+use super::bindings::{ALWAYS_KEYS, APPROVE_KEYS, DENY_KEYS, REASON_KEYS};
+use super::frame::{Held, act, hint};
+use super::{DockHost, DockIntent, strings};
 use crate::look;
-use crate::transcript::{ApprovalPhase, PendingApproval, RowRef, TranscriptIntent, explain};
+use crate::transcript::{ApprovalPhase, PendingApproval, RowRef, approval_facts_body};
 
-// Why: the card's own key scheme (docks/keys.rs), named in each tooltip.
-const APPROVE_KEYS: &str = "Mod+Enter";
-const DENY_KEYS: &str = "Mod+Backspace";
-const ALWAYS_KEYS: &str = "A";
-
-// Why: one answer button's key, words, accessible name, keys, look, the
-// intent it sends, and whether an answer is already in flight.
-struct Answer {
-    key: String,
-    label: &'static str,
-    name: String,
-    keys: Option<&'static str>,
-    kind: ButtonKind,
-    intent: TranscriptIntent,
-    busy: bool,
-}
-
-fn ask(call: &str, make: fn(RowRef) -> TranscriptIntent) -> TranscriptIntent {
-    make(RowRef(call.to_owned()))
-}
-
-// Why: an answer in flight disables every button and names itself on the
-// one pressed, with no spinner (N1); Deny and Allow once hand focus on to
-// the composer, since the widget leaves once the answer lands.
-fn button<S: 'static>(t: &Tokens, size: SizeClass, a: Answer, host: DockHost<S>) -> El {
-    let send = host.card;
-    let busy = a.busy;
-    let intent = a.intent;
-    let again = intent.clone();
-    let hands_on = !matches!(intent, TranscriptIntent::AlwaysAllow(_));
-    let b = ButtonProps::new(a.key, a.label)
-        .kind(a.kind)
-        .disabled(busy)
-        .view(t, move |s: &mut S| send(s, intent.clone()))
-        .min_h(look::control_height(t, size))
-        .label(a.name);
-    let b = if busy || !hands_on {
-        b
-    } else {
-        b.on_press_tx(move |s: &mut S, tx: &mut Tx| {
-            send(s, again.clone());
-            let ring = tx.focus_visible();
-            tx.focus_when_shown(INPUT_KEY, ring);
-        })
-    };
-    look::tip(b, a.label, a.keys)
-}
-
-fn actions<S: 'static>(t: &Tokens, size: SizeClass, a: &PendingApproval, host: DockHost<S>) -> El {
-    let call = a.call.as_str();
-    let title = a.request.title.trim();
-    let busy = a.phase.in_flight();
-    let deny = Answer {
-        key: format!("deny-{call}"),
-        label: if matches!(a.phase, ApprovalPhase::Denying) {
-            strings::DENYING
-        } else {
-            strings::DENY
-        },
-        name: strings::deny_named(title),
-        keys: Some(DENY_KEYS),
-        kind: ButtonKind::Ghost,
-        intent: ask(call, TranscriptIntent::Deny),
-        busy,
-    };
-    let always = a.root().map(|_| Answer {
-        key: format!("approval-always-{call}"),
-        label: strings::ALLOW_ALWAYS,
-        name: strings::ALWAYS_NAMED.to_owned(),
-        keys: Some(ALWAYS_KEYS),
-        kind: ButtonKind::Secondary,
-        intent: ask(call, TranscriptIntent::AlwaysAllow),
-        busy,
-    });
-    let once = Answer {
-        key: format!("approve-{call}"),
-        // Why: the label holds while the answer is in flight (the busy
-        // state says so), so the row does not shift under the pointer.
-        label: strings::ALLOW_ONCE,
-        name: strings::allow_named(title),
-        keys: Some(APPROVE_KEYS),
-        kind: ButtonKind::Primary,
-        intent: ask(call, TranscriptIntent::Approve),
-        busy,
-    };
-    row()
-        .key("approval-actions")
-        .w_full()
-        .gap(t.layout.space.sm)
-        .center_y()
-        .justify_end()
-        .child(button(t, size, deny, host))
-        .children(always.map(|x| button(t, size, x, host)))
-        .child(button(t, size, once, host))
-}
-
-// Why: Allow always names the exact root it grants before it grants it.
-fn widen<S: 'static>(t: &Tokens, size: SizeClass, a: &PendingApproval, host: DockHost<S>) -> El {
-    let call = a.call.as_str();
-    let busy = matches!(a.phase, ApprovalPhase::ApprovingAlways);
-    let root = a.root().unwrap_or_default();
-    let cancel = Answer {
-        key: format!("cancel-always-{call}"),
-        label: strings::CANCEL,
-        name: strings::CANCEL.to_owned(),
-        keys: None,
-        kind: ButtonKind::Ghost,
-        intent: ask(call, TranscriptIntent::CancelAlways),
-        busy,
-    };
-    let confirm = Answer {
-        key: format!("approve-always-{call}"),
-        label: strings::ALLOW_ALWAYS,
-        name: strings::always_named(&root),
-        keys: Some(APPROVE_KEYS),
-        kind: ButtonKind::Primary,
-        intent: ask(call, TranscriptIntent::ApproveAlways),
-        busy,
-    };
-    col()
-        .key("always-confirm")
-        .role("group")
-        .label(strings::ALLOW_ALWAYS)
-        .w_full()
-        .gap(t.layout.space.xs)
-        .child(
-            typography::body(t, size, strings::widens(&a.request.permission))
-                .key("always-question")
-                .wrap()
-                .w_full(),
-        )
-        .child(mono(t, size, "always-root", root))
-        .child(
-            row()
-                .key("always-actions")
-                .w_full()
-                .gap(t.layout.space.sm)
-                .justify_end()
-                .child(button(t, size, cancel, host))
-                .child(button(t, size, confirm, host)),
-        )
+fn row_of(a: &PendingApproval) -> RowRef {
+    RowRef(a.call.clone())
 }
 
 fn mono(t: &Tokens, size: SizeClass, key: &str, words: String) -> El {
@@ -177,47 +39,58 @@ fn mono(t: &Tokens, size: SizeClass, key: &str, words: String) -> El {
         .fill(look::quiet_fill(t))
 }
 
-fn head(t: &Tokens, size: SizeClass, a: &PendingApproval) -> El {
-    let k = &t.kit;
-    row()
-        .key("approval-head")
+// Why: Always allow names the exact rule it adds before it adds it.
+fn preview(t: &Tokens, size: SizeClass, a: &PendingApproval) -> El {
+    col()
+        .key("always-confirm")
+        .role("group")
+        .label(strings::ALLOW_ALWAYS)
         .w_full()
         .gap(t.layout.space.xs)
-        .center_y()
         .child(
-            icon(&TRIANGLE_ALERT, t.icons.sm)
-                .color(k.c.warning.icon)
-                .a11y_hidden(),
+            typography::body(t, size, strings::widens(&a.request.permission))
+                .key("always-question")
+                .wrap()
+                .w_full(),
         )
-        .child(
-            text(strings::PERMISSION_TITLE)
-                .key("approval-heading")
-                .role("heading")
-                .level(3)
-                .font(TextRole::BodyStrong.style(t, size))
-                .color(k.c.text_base)
-                .grow(1.0),
-        )
-        .children(
-            a.facts.agent.as_ref().map(|agent| {
-                typography::meta(t, size, strings::asked_by(agent)).key("approval-agent")
-            }),
-        )
+        .child(mono(t, size, "always-root", a.root().unwrap_or_default()))
+}
+
+// Why: the reason field answers Enter itself, so the reason goes with the
+// deny without a reach for the pointer; Escape bubbles to the dock, which
+// backs out of the stage.
+fn reason<S: 'static>(t: &Tokens, a: &PendingApproval, host: DockHost<S>) -> El {
+    let (lens, send) = (host.state, host.send);
+    let (edit_call, key_call) = (a.call.clone(), a.call.clone());
+    TextInput::new(&a.reason)
+        .placeholder(strings::REASON_PLACEHOLDER)
+        .label(strings::REASON)
+        .width(None)
+        .disabled(a.phase.in_flight())
+        .on_edit(move |state: &mut S| lens(state).text_mut(&edit_call))
+        .on_key(move |state: &mut S, ev: &KeyEvent, _: &mut Tx| {
+            if ev.key != Key::Enter {
+                return false;
+            }
+            let feedback = lens(state)
+                .approval(&key_call)
+                .and_then(PendingApproval::feedback);
+            let row = RowRef(key_call.clone());
+            send(state, DockIntent::Deny { row, feedback });
+            true
+        })
+        .build(&t.kit)
+        .key(format!("dock-reason-{}", a.call))
+        .w_full()
+        .autofocus()
 }
 
 fn status(t: &Tokens, size: SizeClass, phase: &ApprovalPhase) -> Option<El> {
     let words = match phase {
         ApprovalPhase::Queued(_) => strings::QUEUED,
-        ApprovalPhase::Approving | ApprovalPhase::Denying | ApprovalPhase::ApprovingAlways => {
-            strings::SENDING
-        },
-        ApprovalPhase::Refused { cause } => {
-            return Some(
-                InlineNotice::new("approval-refused", explain(cause, strings::NEXT_APPROVAL))
-                    .size_class(size)
-                    .build(t),
-            );
-        },
+        ApprovalPhase::Approving
+        | ApprovalPhase::Denying { .. }
+        | ApprovalPhase::ApprovingAlways => strings::SENDING,
         _ => return None,
     };
     Some(
@@ -228,42 +101,173 @@ fn status(t: &Tokens, size: SizeClass, phase: &ApprovalPhase) -> Option<El> {
     )
 }
 
-// Why: `lines` are what the dock adds above (the count, the offline line)
-// and below (the queue) the request, inside the one Acrylic surface.
-pub(super) fn approval_widget<S: 'static>(
+fn asking<S: 'static>(a: &PendingApproval, host: DockHost<S>, held: &mut Held) {
+    let row = row_of(a);
+    let title = a.request.title.trim();
+    let busy = a.phase.in_flight();
+    let call = &a.call;
+    held.actions.push(
+        act(
+            format!("approve-{call}"),
+            strings::ALLOW_ONCE,
+            FrameActionKind::Primary,
+            host,
+            DockIntent::Approve(row.clone()),
+        )
+        .name(strings::allow_named(title))
+        .keys(APPROVE_KEYS)
+        .busy(a.phase == ApprovalPhase::Approving)
+        .disabled(busy),
+    );
+    if a.root().is_some() {
+        held.actions.push(
+            act(
+                format!("approval-always-{call}"),
+                strings::ALLOW_ALWAYS,
+                FrameActionKind::Secondary,
+                host,
+                DockIntent::Widen(row.clone()),
+            )
+            .keys(ALWAYS_KEYS)
+            .disabled(busy),
+        );
+        held.hints.push(hint(ALWAYS_KEYS, strings::ALLOW_ALWAYS));
+    }
+    held.actions.push(
+        act(
+            format!("deny-{call}"),
+            strings::DENY,
+            FrameActionKind::Quiet,
+            host,
+            DockIntent::deny(row.clone()),
+        )
+        .name(strings::deny_named(title))
+        .keys(DENY_KEYS)
+        .busy(matches!(a.phase, ApprovalPhase::Denying { .. }))
+        .disabled(busy),
+    );
+    held.actions.push(
+        act(
+            format!("deny-reason-{call}"),
+            strings::DENY_WITH_REASON,
+            FrameActionKind::Quiet,
+            host,
+            DockIntent::OpenReason(row),
+        )
+        .keys(REASON_KEYS)
+        .disabled(busy),
+    );
+    held.hints
+        .insert(0, hint(APPROVE_KEYS, strings::ALLOW_ONCE));
+    held.hints.push(hint(DENY_KEYS, strings::DENY));
+    held.hints
+        .push(hint(REASON_KEYS, strings::DENY_WITH_REASON));
+}
+
+fn widening<S: 'static>(
+    t: &Tokens,
+    size: SizeClass,
+    a: &PendingApproval,
+    host: DockHost<S>,
+    held: &mut Held,
+) {
+    let row = row_of(a);
+    let busy = a.phase == ApprovalPhase::ApprovingAlways;
+    let root = a.root().unwrap_or_default();
+    held.body.push(preview(t, size, a));
+    held.actions.push(
+        act(
+            format!("approve-always-{}", a.call),
+            strings::CONFIRM_ALWAYS,
+            FrameActionKind::Primary,
+            host,
+            DockIntent::ConfirmWiden(row.clone()),
+        )
+        .name(strings::always_named(&root))
+        .keys(APPROVE_KEYS)
+        .busy(busy),
+    );
+    held.actions.push(
+        act(
+            format!("cancel-always-{}", a.call),
+            strings::CANCEL,
+            FrameActionKind::Quiet,
+            host,
+            DockIntent::CancelWiden(row),
+        )
+        .keys("Escape")
+        .disabled(busy),
+    );
+    held.hints.push(hint(APPROVE_KEYS, strings::CONFIRM_ALWAYS));
+    held.hints.push(hint("Escape", strings::CANCEL));
+}
+
+// Why: the primary reads the typed reason as it is pressed, so the intent
+// itself carries it to the host.
+fn giving_reason<S: 'static>(t: &Tokens, a: &PendingApproval, host: DockHost<S>, held: &mut Held) {
+    let (lens, send) = (host.state, host.send);
+    let call = a.call.clone();
+    held.body.push(reason(t, a, host));
+    held.actions.push(
+        FrameAction::new(format!("deny-{call}"), strings::DENY)
+            .kind(FrameActionKind::Primary)
+            .name(strings::deny_named(a.request.title.trim()))
+            .keys(APPROVE_KEYS)
+            .on_press(move |state: &mut S| {
+                let feedback = lens(state)
+                    .approval(&call)
+                    .and_then(PendingApproval::feedback);
+                send(
+                    state,
+                    DockIntent::Deny {
+                        row: RowRef(call.clone()),
+                        feedback,
+                    },
+                );
+            }),
+    );
+    held.actions.push(
+        act(
+            format!("reason-back-{}", a.call),
+            strings::BACK,
+            FrameActionKind::Quiet,
+            host,
+            DockIntent::CancelReason(row_of(a)),
+        )
+        .keys("Escape"),
+    );
+    held.hints.push(hint(APPROVE_KEYS, strings::DENY));
+    held.hints.push(hint("Escape", strings::BACK));
+}
+
+pub(super) fn held<S: 'static>(
     t: &Tokens,
     a: &PendingApproval,
+    offline: bool,
     size: SizeClass,
     host: DockHost<S>,
-    lines: (Vec<El>, Vec<El>),
-) -> El {
-    let s = &t.layout.space;
-    let (top, foot) = lines;
-    let answer = match a.phase {
-        ApprovalPhase::ConfirmingAlways | ApprovalPhase::ApprovingAlways => widen(t, size, a, host),
-        _ => actions(t, size, a, host),
-    };
-    let patterns = (!a.request.patterns.is_empty())
-        .then(|| mono(t, size, "approval-patterns", a.request.patterns.join("\n")));
-    let body = col()
-        .key(format!("approval-card-{}", a.call))
-        .role("group")
-        .label(strings::PERMISSION_TITLE)
-        .w_full()
-        .padding(s.md)
-        .gap(s.sm)
-        .busy(a.phase.in_flight())
-        .children(top)
-        .child(head(t, size, a))
-        .child(
-            typography::body(t, size, a.request.title.trim().to_owned())
-                .key("approval-title")
-                .wrap()
-                .w_full(),
-        )
-        .children(patterns)
-        .children(status(t, size, &a.phase))
-        .child(answer)
-        .children(foot);
-    surface::material(t, body, Material::Dialog)
+) -> Held {
+    let mut held = Held::new(strings::PERMISSION_TITLE);
+    held.busy = a.phase.in_flight();
+    held.body.push(approval_facts_body(t, a, size));
+    match &a.phase {
+        ApprovalPhase::Widening | ApprovalPhase::ApprovingAlways => {
+            widening(t, size, a, host, &mut held)
+        },
+        ApprovalPhase::GivingReason => giving_reason(t, a, host, &mut held),
+        _ => asking(a, host, &mut held),
+    }
+    held.body.extend(status(t, size, &a.phase));
+    if matches!(a.phase, ApprovalPhase::Refused { .. }) {
+        held.body
+            .push(typography::meta(t, size, strings::NEXT_APPROVAL).key("approval-next"));
+    }
+    if offline {
+        held.body.push(
+            InlineNotice::new("dock-offline", strings::OFFLINE)
+                .size_class(size)
+                .build(t),
+        );
+    }
+    held
 }

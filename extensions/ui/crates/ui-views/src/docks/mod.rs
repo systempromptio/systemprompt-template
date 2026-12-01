@@ -13,13 +13,16 @@
 
 mod approval;
 mod bindings;
+mod frame;
 mod keys;
+mod notice;
 mod order;
 mod question;
 mod queue;
 mod request;
 mod request_notice;
 mod request_review;
+mod review;
 mod slot;
 mod state;
 mod state_apply;
@@ -33,7 +36,7 @@ pub use request_notice::{Attempt, DockNotice, NoticeKind, SendFailure};
 pub use request_review::{PendingReview, ReviewPhase};
 pub use slot::{ComposerSlot, SlotFocus, composer_slot};
 pub use state::DockState;
-pub use view::{DOCK_FOCUS, DOCK_KEY, dock, with_composer};
+pub use view::{DOCK_FOCUS, DOCK_KEY, slot_view};
 
 use crate::transcript::RowRef;
 

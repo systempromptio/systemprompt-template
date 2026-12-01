@@ -10,6 +10,7 @@ pub mod composer;
 pub mod contrast;
 pub mod dialog;
 pub mod diff;
+pub mod dock_frame;
 pub mod drawer;
 pub mod effects;
 pub mod empty_state;

@@ -5,7 +5,9 @@ use std::path::PathBuf;
 
 use systemprompt_screens::frame::ProjectEntry;
 use systemprompt_screens::run::{CommandInfo, Question, QuestionOption};
-use systemprompt_ui_views::docks::{DockIntent, PendingQuestion, option_ref};
+use systemprompt_ui_views::docks::{
+    Attempt, DockIntent, DockNotice, PendingQuestion, PendingReview, SendFailure, option_ref,
+};
 use systemprompt_ui_views::pickers::{
     PickerKind, PickerList, agent_items, command_items, file_items, project_items, session_items,
 };
@@ -19,8 +21,7 @@ type Scene = (&'static str, fn(&mut DocksDemo));
 fn session(s: &mut DocksDemo) {
     s.frame.select(0);
     s.composer.model = Some("claude-sonnet".to_owned());
-    let (_, mut state) = fixture::approval();
-    state.approvals.clear();
+    let (_, state) = fixture::approval();
     s.transcript = state;
 }
 
@@ -28,6 +29,14 @@ fn approval(s: &mut DocksDemo) {
     session(s);
     s.dock
         .push_approval("call_1", request("Read .env", ".env", &[".env", "*.env"]));
+}
+
+fn offline(queued: usize) -> DockNotice {
+    DockNotice::Offline {
+        saved_at_ms: Some(0),
+        queued,
+        attempt: Attempt::Idle,
+    }
 }
 
 fn decide(s: &mut DocksDemo, intent: DockIntent) {
@@ -85,7 +94,44 @@ pub(crate) const SCENES: &[Scene] = &[
     }),
     ("approval-offline", |s| {
         approval(s);
-        s.offline = true;
+        s.dock.set_notice(offline(2));
+    }),
+    ("approval-reason", |s| {
+        approval(s);
+        decide(s, DockIntent::OpenReason(RowRef("call_1".to_owned())));
+        s.dock.text_mut("call_1").text = "Read .env.example instead".to_owned();
+    }),
+    ("approval-expanded", |s| {
+        approval(s);
+        decide(s, DockIntent::ToggleExpand);
+    }),
+    ("offline", |s| {
+        session(s);
+        s.dock.set_notice(offline(2));
+    }),
+    ("offline-lowered", |s| {
+        session(s);
+        s.dock.set_notice(offline(2));
+        decide(s, DockIntent::Collapse);
+    }),
+    ("sign-in-expired", |s| {
+        session(s);
+        s.dock.set_notice(DockNotice::SignInExpired {
+            instance: Some("Production".to_owned()),
+        });
+    }),
+    ("send-failed", |s| {
+        session(s);
+        s.dock.set_notice(DockNotice::SendFailed(SendFailure::new(
+            "The instance did not answer",
+        )));
+    }),
+    ("review", |s| {
+        session(s);
+        s.dock.set_review(PendingReview::new(
+            "session_1",
+            Some("Add a login page".to_owned()),
+        ));
     }),
     ("approval-widen", |s| {
         approval(s);
