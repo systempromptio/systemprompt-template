@@ -35,6 +35,10 @@ name = "signin"
 path = "tests/signin.rs"
 
 [[test]]
+name = "artifacts"
+path = "tests/artifacts.rs"
+
+[[test]]
 name = "frame_fit"
 path = "tests/frame_fit.rs"
 

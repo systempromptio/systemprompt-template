@@ -31,6 +31,7 @@ macro_rules! story {
     };
 }
 
+mod artifacts;
 mod choices;
 mod controls;
 mod feedback;
@@ -58,6 +59,7 @@ pub fn all() -> &'static [Story] {
             marks::STORIES,
             fluent_motion::STORIES,
             fluent_effects::STORIES,
+            artifacts::STORIES,
         ]
         .concat()
     })

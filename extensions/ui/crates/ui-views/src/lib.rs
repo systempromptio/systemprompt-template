@@ -2,6 +2,7 @@
 //! window frame drawn from core's screen models.
 
 pub mod approvals;
+pub mod artifact;
 pub mod brain;
 pub mod composer;
 pub mod docks;
