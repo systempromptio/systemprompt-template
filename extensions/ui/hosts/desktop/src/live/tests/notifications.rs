@@ -179,7 +179,9 @@ fn no_page_key_takes_a_window_chord_and_drive_shares_only_like_keys_with_the_inb
         chords(&governance_bindings()),
         chords(&notification_bindings()),
     ];
-    for keys in pages.iter().flatten() {
+    // Why: Escape and Enter act on whatever is open, in the window and on
+    // every page alike; only a chord of a page's own can collide.
+    for keys in pages.iter().flatten().filter(|k| !matches!(**k, "Escape" | "Enter")) {
         assert!(!window.contains(keys), "{keys} is a window chord");
         assert!(!keys.starts_with("Mod+Shift+"), "{keys} is kept for the window's destinations");
     }

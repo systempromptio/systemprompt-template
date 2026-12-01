@@ -42,10 +42,13 @@ impl LiveApp {
     }
 
     // Why: Escape on a destination's page goes back where the person came
-    // from: the open session, else Home. False when no destination shows,
-    // so the key goes on to whatever else takes it.
+    // from: the open session, else Home. False when no destination shows or
+    // the page has a fact, a preview or a notice open, which Escape closes
+    // first, so the key goes on to whatever else takes it.
     pub(super) fn leave_destination(&mut self) -> bool {
-        if !matches!(self.page, Page::Destination(_)) {
+        let holds_detail =
+            self.brain.detail.is_some() || self.drive.open.is_some() || self.notices.opening.is_some();
+        if holds_detail || !matches!(self.page, Page::Destination(_)) {
             return false;
         }
         self.page = if self.open.is_some() {
