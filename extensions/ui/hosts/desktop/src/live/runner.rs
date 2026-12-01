@@ -20,6 +20,7 @@ use tokio::sync::broadcast::{self, error::RecvError, error::TryRecvError};
 use tokio::sync::watch;
 
 use super::destinations::{brain, drive, governance, notifications};
+use super::{rules, sync_wait};
 use super::effect::{Loaded, Outgoing};
 use super::listing::{discover, list};
 use super::services::Services;
@@ -113,7 +114,12 @@ impl ServiceLink {
             Effect::Governance(effect) => self.spawn(async move {
                 governance::run(&s.governance, &s.layout, &s.paths.engine(), effect)
             }),
-            Effect::Drive(effect) => self.spawn(drive::run(s.drive.clone(), effect)),
+            Effect::Drive(effect) => self.spawn(drive::run(s.drive.clone(), s.drive_settings.clone(), effect)),
+            Effect::Rules(effect) => self.spawn(async move { rules::run(&s.layout, &s.paths.engine(), effect) }),
+            Effect::SyncWait(round) => self.spawn(async move {
+                tokio::time::sleep(sync_wait::BOUND).await;
+                Event::SyncWaitElapsed(round)
+            }),
             Effect::Probe(address) => self.spawn(async move {
                 let result = s.accounts.probe(&address).await;
                 let offer = discover(s, &address).await;
@@ -150,6 +156,16 @@ impl ServiceLink {
                 };
                 tx.open_folder(options, |app: &mut LiveApp, result, _: &mut Tx| {
                     app.on(Event::ProjectChosen(result.map_err(|e| e.to_string())));
+                    settle(app);
+                });
+            }),
+            Effect::ChooseDriveFolder => self.handle.update(|_: &mut LiveApp, tx: &mut Tx| {
+                let options = FileDialogOptions {
+                    title: drive::CHOOSE_FOLDER.to_owned(),
+                    ..FileDialogOptions::default()
+                };
+                tx.open_folder(options, |app: &mut LiveApp, result, _: &mut Tx| {
+                    app.on(Event::Drive(drive::DriveEvent::FolderChosen(drive::folder_chosen(result))));
                     settle(app);
                 });
             }),
@@ -218,6 +234,10 @@ impl ServiceLink {
                 tx.copy(text);
             }),
             Effect::Quit => self.handle.update(|_: &mut LiveApp, tx: &mut Tx| tx.quit()),
+            Effect::WakeToasts(after) => self.spawn(async move {
+                tokio::time::sleep(after).await;
+                Event::ToastsDue
+            }),
         }
     }
 

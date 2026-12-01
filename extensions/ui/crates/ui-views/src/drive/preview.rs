@@ -16,6 +16,7 @@ use systemprompt_ui_components::typography::{self, TextRole};
 
 use super::model::{DrivePreview, PreviewBody, RevisionLine};
 use super::row::{entry_key, ident, target};
+use super::threads::{ReplyBox, threads};
 use super::{Dispatch, DriveIntent, strings};
 use crate::look;
 use crate::transcript::explain;
@@ -35,6 +36,18 @@ pub const MEASURE: f32 = 640.0;
 pub fn drive_preview<S: 'static>(
     t: &Tokens,
     preview: &DrivePreview,
+    size: SizeClass,
+    send: Dispatch<S>,
+) -> El {
+    preview_with(t, preview, None, size, send)
+}
+
+// Why: a host that lends a reply field gets the threads' Reply; without
+// one the threads are read only.
+pub(super) fn preview_with<S: 'static>(
+    t: &Tokens,
+    preview: &DrivePreview,
+    reply: Option<ReplyBox<'_, S>>,
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
@@ -76,7 +89,8 @@ pub fn drive_preview<S: 'static>(
                 .gap(s.lg)
                 .child(body::<S>(t, &preview.body, size))
                 .child(details(t, &preview.facts, size))
-                .child(revisions(t, &preview.revisions, size)),
+                .child(revisions(t, &preview.revisions, size))
+                .child(threads(t, &preview.threads, reply, size, send)),
         );
     root.child(body)
 }
@@ -178,11 +192,11 @@ fn body<S: 'static>(t: &Tokens, body: &PreviewBody, size: SizeClass) -> El {
     }
 }
 
-fn muted(t: &Tokens, key: &str, words: &str, size: SizeClass) -> El {
+pub(super) fn muted(t: &Tokens, key: &str, words: &str, size: SizeClass) -> El {
     typography::meta(t, size, words).key(key.to_owned()).wrap()
 }
 
-fn section(t: &Tokens, key: &str, title: &str, size: SizeClass) -> El {
+pub(super) fn section(t: &Tokens, key: &str, title: &str, size: SizeClass) -> El {
     col()
         .key(key.to_owned())
         .role("group")

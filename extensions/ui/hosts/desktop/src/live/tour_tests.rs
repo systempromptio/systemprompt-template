@@ -49,7 +49,7 @@ fn reading(accounts: AccountsSnapshot) -> Observed {
         default_instance: Some("https://systemprompt.io".to_owned()),
         project: "/work/acme/project".into(),
         sync: None,
-        enabled: None,
+        enabled: Some(ADMITTED.iter().map(|id| (*id).to_owned()).collect()),
         offer: DestinationsModel::unstated(),
         listed: Listed {
             roots: vec![row(1), row(2)],
@@ -59,6 +59,8 @@ fn reading(accounts: AccountsSnapshot) -> Observed {
         session: row(1),
     }
 }
+
+const ADMITTED: [&str; 4] = ["notifications", "brain", "governance", "drive"];
 
 fn signed_in() -> Observed {
     reading(account(AccountStatus::SignedIn))
@@ -80,6 +82,23 @@ fn the_sign_in_needs_no_account_and_the_rest_need_one() {
     for scene in SCENES {
         let built = (scene.build)(&observed);
         assert_eq!(built.is_ok(), scene.name == "sign-in", "{}", scene.name);
+    }
+}
+
+#[test]
+fn a_destination_the_instance_does_not_admit_stops_its_scene() {
+    let mut observed = signed_in();
+    observed.enabled = Some(Vec::new());
+    for name in ["notifications", "brain", "governance", "drive"] {
+        let scene = SCENES.iter().find(|s| s.name == name).unwrap_or_else(|| panic!("no {name} scene"));
+        assert!((scene.build)(&observed).is_err(), "{name}");
+    }
+}
+
+#[test]
+fn every_page_has_a_scene() {
+    for name in ["home", "settings", "notifications", "brain", "governance", "drive"] {
+        assert!(SCENES.iter().any(|s| s.name == name), "{name}");
     }
 }
 

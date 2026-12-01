@@ -14,7 +14,7 @@ use systemprompt_ui_views::governance::GovernanceIntent;
 use systemprompt_ui_views::settings::SettingsSection;
 
 use super::super::{Effect, Event, LiveApp, Page, intents};
-use super::governance::{GovernanceEffect, GovernanceEvent, GovernanceRead, ID, ReadFailure, admitted};
+use super::governance::{GovernanceEffect, GovernanceEvent, GovernanceRead, ID, ReadFailure, admitted, is_open};
 
 fn read(app: &mut LiveApp) {
     let session = app.current().cloned();
@@ -31,6 +31,14 @@ pub fn open(app: &mut LiveApp) {
     }
     app.page = Page::Destination(ID.to_owned());
     read(app);
+}
+
+// Why: an open page admitted again reads the rules afresh; one withdrawn
+// draws why from the admission as it draws.
+pub fn follow_admission(app: &mut LiveApp) {
+    if is_open(app) && admitted(app) {
+        read(app);
+    }
 }
 
 pub fn intent(app: &mut LiveApp, intent: GovernanceIntent) {

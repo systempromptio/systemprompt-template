@@ -1,5 +1,6 @@
 //! The Drive page in the main area: its heading and path, the search and
-//! sort, the tree in whichever state the read is in, and the sync line.
+//! sort, the tree in whichever state the read is in, the sync line and the
+//! sync folder.
 //! Offline, the connection strip leads the page. At Wide the open document
 //! stands beside the tree in the frame's inspector pane.
 
@@ -10,6 +11,7 @@ use systemprompt_ui_components::theme::rune::{El, TextEdit, col};
 use systemprompt_ui_components::typography;
 
 use super::crumbs::crumbs;
+use super::folder::folder_line;
 use super::model::{DrivePage, DriveRead};
 use super::row::{frame, height};
 use super::states::{StateWords, button, denied, failed, more, offline, placeholder_rows};
@@ -81,6 +83,9 @@ pub fn drive_page<S: 'static>(
             open: page.issues_open,
         };
         column = column.child(sync_line(t, &page.sync, tray, size, send));
+    }
+    if content {
+        column = column.child(folder_line(t, &page.folder, size, send));
     }
     let mut region = region(t);
     if let DriveRead::Offline { saved } = &page.read {

@@ -5,19 +5,35 @@
 
 use chrono::Utc;
 use systemprompt_drive::view::DocumentItem;
+use systemprompt_harness::client::screen::destinations::DestinationAdmission;
 use systemprompt_harness::client::screen::drive::{FolderNode, local_path};
 use systemprompt_identifiers::DocumentFolderId;
 use systemprompt_ui_views::drive::DriveIntent;
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::{Effect, LiveApp, Page};
-use super::drive::{DriveEffect, ID, OpenDocument, admission, admitted, key_of, sort_of};
+use super::drive::{DriveEffect, ID, OpenDocument, admission, admitted, is_open, key_of, sort_of};
+use super::drive_folder::{choose_folder, stop_sync};
+use super::governance_intents::follow_admission;
 use super::drive_model::{Picked, build, picked};
+use super::drive_threads::{cancel_reply, reply_to, resolve_thread, send_reply};
 
 impl LiveApp {
     pub(in super::super) fn rebuild_drive(&mut self) {
         self.drive.changed();
         self.drive.page = build(&self.drive, admission(self), Utc::now());
+    }
+
+    // Why: an open Drive or Governance page follows what the instance
+    // admits: admitted again it reads afresh, withdrawn it says why at once.
+    pub(in super::super) fn follow_admissions(&mut self) {
+        let was = self.drive.page.admission;
+        if is_open(self) && admitted(self) && was != DestinationAdmission::Admitted {
+            open(self);
+        } else {
+            self.rebuild_drive();
+        }
+        follow_admission(self);
     }
 }
 
@@ -176,6 +192,12 @@ pub fn intent(app: &mut LiveApp, intent: DriveIntent) {
         // Why: the instance offers no access request route this host can
         // call; the press is logged so it is not silently lost.
         DriveIntent::AskForAccess => tracing::info!("Drive access is granted on the instance; this window cannot ask for it"),
+        DriveIntent::ChooseSyncFolder => choose_folder(app),
+        DriveIntent::StopSync => stop_sync(app),
+        DriveIntent::ReplyTo(row) => reply_to(app, &row),
+        DriveIntent::CancelReply => cancel_reply(app),
+        DriveIntent::SendReply => send_reply(app),
+        DriveIntent::ResolveThread(row) => resolve_thread(app, &row),
     }
     app.rebuild_drive();
 }

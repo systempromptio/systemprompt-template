@@ -24,11 +24,14 @@ use systemprompt_models::documents::client::{DriveDetail, DriveFolder, DriveList
 use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::{El, TextEdit};
 use systemprompt_ui_views::components::theme::rune_kit::glyphs;
-use systemprompt_ui_views::drive::{DriveHost, DrivePage, DriveSort, drive_page, drive_preview};
+use systemprompt_ui_views::drive::{DriveHost, DrivePage, DriveSort, ReplyBox, drive_page, drive_preview_replying};
 use systemprompt_ui_views::frame::{Destination, SizeClass};
 
+pub use super::drive_folder::{CHOOSE_FOLDER, folder_chosen};
 pub use super::drive_intents::{intent, open};
 pub use super::drive_run::run;
+use super::drive_folder::FolderState;
+use super::drive_threads::{ThreadTarget, ThreadsState};
 use super::super::{LiveApp, Page};
 
 pub const ID: &str = "drive";
@@ -42,6 +45,8 @@ pub enum DriveProblem {
     Failed(DriveFailure),
     // Why: the system had nothing to open a link or a folder with.
     NoOpener,
+    // Why: the chosen sync folder could not be written to the preferences.
+    Unsaved,
 }
 
 /// What the Drive page asks the services to do.
@@ -58,6 +63,11 @@ pub enum DriveEffect {
     // system's file manager.
     Reveal(PathBuf),
     SyncNow,
+    // Why: the sync folder the person chose, written to the Drive's
+    // preferences; `None` clears it and the sync stops.
+    SetFolder(Option<PathBuf>),
+    Reply { target: ThreadTarget, body: String },
+    ResolveThread(ThreadTarget),
 }
 
 /// The open document's reads, each settled on its own.
@@ -78,6 +88,12 @@ pub enum DriveEvent {
     Preview { id: DocumentId, read: Box<PreviewRead> },
     Sync(DriveStatus),
     Opened(Result<(), DriveProblem>),
+    // Why: the folder dialog's answer: a folder, `None` when the person
+    // closed it, or why no dialog could show.
+    FolderChosen(Result<Option<PathBuf>, DriveProblem>),
+    FolderSet(Result<(), DriveProblem>),
+    Replied { target: ThreadTarget, result: Result<(), DriveProblem> },
+    Resolved { target: ThreadTarget, result: Result<(), DriveProblem> },
 }
 
 /// The open document as this window holds it.
@@ -96,6 +112,8 @@ pub struct DriveState {
     pub open: Option<OpenDocument>,
     pub sync: DriveStatus,
     pub issues_open: bool,
+    pub folder: FolderState,
+    pub threads: ThreadsState,
     // Why: the documents of the last listing that answered, and when, drawn
     // marked stale after a later read failed.
     pub held: Vec<DocumentItem>,
@@ -139,6 +157,7 @@ pub const fn words(problem: DriveProblem) -> &'static str {
     match problem {
         DriveProblem::Withheld => "No instance that enables the Drive is applied to this device.",
         DriveProblem::NoOpener => "This device has nothing to open it with.",
+        DriveProblem::Unsaved => "The sync folder could not be saved on this device.",
         DriveProblem::Failed(failure) => match failure {
             DriveFailure::SignedOut => "Sign in again to read the Drive.",
             DriveFailure::Unreachable => "The instance cannot be reached.",
@@ -198,6 +217,10 @@ fn read(app: &LiveApp) -> &DrivePage {
     &app.drive.page
 }
 
+fn reply_text(app: &mut LiveApp) -> &mut TextEdit {
+    &mut app.drive.threads.reply
+}
+
 const HOST: DriveHost<LiveApp> = DriveHost { read, search, send: intent };
 
 // Why: the page, and the open document: in the inspector at Wide, in place
@@ -208,7 +231,8 @@ pub fn page(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> Option<(El, O
         return None;
     }
     let model = &app.drive.page;
-    let preview = model.preview.as_ref().map(|p| drive_preview(t, p, size, intent));
+    let reply = ReplyBox { text: &app.drive.threads.reply, edit: reply_text };
+    let preview = model.preview.as_ref().map(|p| drive_preview_replying(t, p, reply, size, intent));
     match preview {
         Some(preview) if size != SizeClass::Wide => Some((preview, None)),
         preview => Some((drive_page(t, model, &app.drive.search, HOST, size), preview)),

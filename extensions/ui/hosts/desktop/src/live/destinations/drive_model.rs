@@ -18,6 +18,8 @@ use systemprompt_ui_views::drive::{
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::drive::{DriveProblem, DriveState, OpenDocument, sort_of, words};
+use super::drive_folder::sync_folder;
+use super::drive_threads::preview_threads;
 
 pub const ROOT: &str = "drive-root";
 const ROOT_NAME: &str = "Drive";
@@ -57,7 +59,7 @@ fn absolute(at: DateTime<Utc>) -> String {
     at.with_timezone(&Local).format("%e %b %Y, %H:%M").to_string()
 }
 
-fn when(raw: &str, now: DateTime<Utc>) -> When {
+pub(super) fn when(raw: &str, now: DateTime<Utc>) -> When {
     DateTime::parse_from_rfc3339(raw).map_or_else(
         |_| When { ago_ms: 0, absolute: raw.to_owned() },
         |at| {
@@ -229,7 +231,8 @@ fn preview(state: &DriveState, open: &OpenDocument, now: DateTime<Utc>) -> Drive
                 .collect()
         })
         .unwrap_or_default();
-    DrivePreview { id: document_row(&open.id), name: open.name.clone(), kind, body, facts: facts(open, now), revisions }
+    let threads = preview_threads(open.read.as_ref().map(|r| &r.threads), &state.threads, now);
+    DrivePreview { id: document_row(&open.id), name: open.name.clone(), kind, body, facts: facts(open, now), revisions, threads }
 }
 
 fn progress(status: &DriveStatus) -> SyncProgress {
@@ -267,5 +270,6 @@ pub fn build(state: &DriveState, admission: DestinationAdmission, now: DateTime<
         sync: progress(&state.sync),
         issues_open: state.issues_open,
         preview: state.open.as_ref().map(|open| preview(state, open, now)),
+        folder: sync_folder(state.folder, state.sync.root.as_deref()),
     }
 }

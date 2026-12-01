@@ -29,11 +29,14 @@ impl LiveApp {
             Event::Brain(heard) => self.on_brain(heard),
             Event::Governance(heard) => self.on_governance(heard),
             Event::Drive(heard) => self.on_drive(heard),
+            Event::Rules(heard) => self.on_rules(heard),
+            Event::SyncWaitElapsed(round) => self.sync_wait_elapsed(round),
             Event::Accounts(snapshot) => self.on_accounts(snapshot),
             Event::Sync(status) => {
                 if matches!(status, SyncStatus::Synced { .. }) {
                     self.push(Effect::LoadModels);
                 }
+                self.sync_heard(&status);
                 self.sync = Some(status);
             },
             Event::Probed {
@@ -43,8 +46,14 @@ impl LiveApp {
             } => gate::probed(self, &address, result, &offer),
             Event::SignInEnded(outcome) => gate::ended(self, outcome),
             Event::Trusted(_) => self.trusting = false,
-            Event::Discovered(offer) => self.admissions.offer = offer,
-            Event::Enabled(enabled) => self.admissions.enabled = enabled,
+            Event::Discovered(offer) => {
+                self.admissions.offer = offer;
+                self.follow_admissions();
+            },
+            Event::Enabled(enabled) => {
+                self.admissions.enabled = enabled;
+                self.follow_admissions();
+            },
             Event::Sessions(result) => self.listed(result),
             Event::ProjectChosen(Ok(Some(directory))) => {
                 if links::open_project(self, directory.clone()) {
@@ -81,9 +90,8 @@ impl LiveApp {
                 self.models = models;
             },
             Event::Started(Ok(session)) => self.started(session),
-            Event::Started(Err(cause)) | Event::Sent { result: Err(cause), .. } => {
-                self.composer.failed(cause);
-            },
+            Event::Started(Err(cause)) => self.composer.failed(cause),
+            Event::Sent { id, result: Err(cause) } => self.send_failed(&id, cause),
             Event::Sent { result: Ok(()), .. } => self.composer.accepted(),
             Event::Replied { call, accepted } => self.replied(&call, accepted),
             Event::Answered { call, accepted } => self.answered(&call, accepted),
@@ -91,6 +99,7 @@ impl LiveApp {
             Event::Deleted { id, result } => self.deleted(&id, result),
             Event::SignedOut(result) => self.signed_out(result),
             Event::PrefsSaved(result) => self.prefs_saved(result),
+            Event::ToastsDue => self.toasts_due(),
         }
         self.follow_busy();
     }
@@ -136,6 +145,7 @@ impl LiveApp {
             self.push(Effect::Discover(account.url.clone()));
         }
         self.push(Effect::FocusInput);
+        self.begin_sync_wait();
     }
 
     // Why: the list is read again from the open project, its failure

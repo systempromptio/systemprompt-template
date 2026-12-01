@@ -4,6 +4,7 @@
 //! tested without a runtime or a window.
 
 use std::path::PathBuf;
+use std::time::Duration;
 
 use systemprompt_device::accounts::{AccountsSnapshot, ProbeResult};
 use systemprompt_device::protocol::ids::AccountId;
@@ -20,6 +21,7 @@ use super::destinations::brain::{BrainEffect, BrainEvent};
 use super::destinations::drive::{DriveEffect, DriveEvent};
 use super::destinations::governance::{GovernanceEffect, GovernanceEvent};
 use super::destinations::notifications::{NoticeEffect, NoticeEvent};
+use super::rules::{RulesEffect, RulesEvent};
 
 use super::Prefs;
 
@@ -59,6 +61,10 @@ pub enum Effect {
     Governance(GovernanceEffect),
     // Why: the Drive page's reads, links and sync.
     Drive(DriveEffect),
+    // Why: Settings' read and writes of the permission rules.
+    Rules(RulesEffect),
+    // Why: the bound on the first sync after sign-in, by its round.
+    SyncWait(u64),
     Probe(String),
     SignIn(String),
     CancelSignIn,
@@ -69,6 +75,8 @@ pub enum Effect {
     ListSessions(PathBuf),
     // Why: the system's folder dialog, for the project the sessions belong to.
     ChooseProject,
+    // Why: the system's folder dialog, for the folder the Drive syncs into.
+    ChooseDriveFolder,
     // Why: focus goes to the composer's input, with no ring, when the window
     // opens and on an empty session (NF-29).
     FocusInput,
@@ -92,6 +100,9 @@ pub enum Effect {
     Copy(String),
     // Why: the palette's Quit, which ends the app as its menu would.
     Quit,
+    // Why: the toast queue keeps no clock; the window is woken when the
+    // next shown toast's time is up.
+    WakeToasts(Duration),
 }
 
 #[derive(Debug, Clone)]
@@ -100,6 +111,9 @@ pub enum Event {
     Brain(BrainEvent),
     Governance(GovernanceEvent),
     Drive(DriveEvent),
+    Rules(RulesEvent),
+    // Why: the bound of that round of the first-sync wait has passed.
+    SyncWaitElapsed(u64),
     Accounts(AccountsSnapshot),
     Sync(SyncStatus),
     // Why: `offer` is the address's discovery read as destinations, so an
@@ -130,4 +144,5 @@ pub enum Event {
     Deleted { id: SessionId, result: Result<bool, String> },
     SignedOut(Result<(), String>),
     PrefsSaved(Result<(), String>),
+    ToastsDue,
 }

@@ -10,9 +10,11 @@
 pub mod brain;
 pub mod brain_intents;
 pub mod drive;
+pub mod drive_folder;
 pub mod drive_intents;
 pub mod drive_model;
 pub mod drive_run;
+pub mod drive_threads;
 pub mod governance;
 pub mod governance_intents;
 pub mod notice_intents;

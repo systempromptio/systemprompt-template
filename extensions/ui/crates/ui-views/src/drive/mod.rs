@@ -10,6 +10,7 @@
 
 mod bindings;
 mod crumbs;
+mod folder;
 mod marks;
 mod model;
 mod page;
@@ -18,13 +19,17 @@ mod row;
 pub(crate) mod states;
 mod strings;
 mod sync;
+mod threads;
 mod tree;
 
 pub use bindings::drive_bindings;
 pub use model::{
-    Crumb, DriveEntry, DrivePage, DrivePreview, DriveRead, DriveSort, EntryKind, EntrySync,
-    PreviewBody, RevisionLine, SyncIssue, SyncProgress, When,
+    CommentLine, Crumb, DriveEntry, DrivePage, DrivePreview, DriveRead, DriveSort, EntryKind,
+    EntrySync, PreviewBody, PreviewThreads, RevisionLine, SyncFolder, SyncIssue, SyncProgress,
+    ThreadAct, ThreadLine, When,
 };
+pub use folder::FOLDER_KEY;
+pub use threads::{REPLY_KEY, ReplyBox, THREADS_KEY, drive_preview_replying};
 pub use page::{DRIVE_KEY, drive_page};
 pub use preview::{MEASURE as PREVIEW_MEASURE, PREVIEW_HEADING_KEY, drive_preview};
 pub(crate) use preview::{dated, pair};
@@ -54,6 +59,12 @@ pub enum DriveIntent {
     Resolve(RowRef),
     OpenInBrowser(RowRef),
     AskForAccess,
+    ChooseSyncFolder,
+    StopSync,
+    ReplyTo(RowRef),
+    SendReply,
+    CancelReply,
+    ResolveThread(RowRef),
 }
 
 /// How a Drive view hands an intent to the host's state.

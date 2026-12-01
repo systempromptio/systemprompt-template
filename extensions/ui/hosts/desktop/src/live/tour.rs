@@ -26,9 +26,10 @@ use systemprompt_ui_views::components::theme::Embedded;
 use systemprompt_ui_views::composer::ComposerIntent;
 use systemprompt_ui_views::frame::FrameIntent;
 
+use super::destinations::{brain, drive, governance, notifications};
 use super::effect::{Listed, Loaded};
 use super::prefs::FIRST_SIZE;
-use super::{Event, LiveApp, Start, intents, view};
+use super::{Event, LiveApp, Page, Start, intents, view};
 
 pub use super::tour_reading::observe;
 use super::tour_reading::NOT_SIGNED_IN;
@@ -67,6 +68,11 @@ pub const SCENES: &[Scene] = &[
     Scene { name: "model picker", build: picker },
     Scene { name: "approval", build: approval },
     Scene { name: "sign-in", build: sign_in },
+    Scene { name: "settings", build: settings_page },
+    Scene { name: "notifications", build: notifications_page },
+    Scene { name: "brain", build: brain_page },
+    Scene { name: "governance", build: governance_page },
+    Scene { name: "drive", build: drive_page },
 ];
 
 fn start(o: &Observed, accounts: AccountsSnapshot) -> LiveApp {
@@ -191,6 +197,42 @@ fn approval(o: &Observed) -> Result<LiveApp, String> {
         return Err("the approval did not reach the dock".to_owned());
     }
     Ok(app)
+}
+
+// Why: a destination's page opened as the sidebar opens it; one the
+// instance does not admit stays shut, and the scene says so.
+fn destination(o: &Observed, id: &str, open: fn(&mut LiveApp)) -> Result<LiveApp, String> {
+    let mut app = signed_in(o)?;
+    open(&mut app);
+    if !matches!(&app.page, Page::Destination(at) if at == id) {
+        return Err(format!("the instance does not admit {id}"));
+    }
+    Ok(settled(app))
+}
+
+fn settings_page(o: &Observed) -> Result<LiveApp, String> {
+    let mut app = signed_in(o)?;
+    app.open_settings(None);
+    if !app.settings_open() {
+        return Err("Settings did not open".to_owned());
+    }
+    Ok(settled(app))
+}
+
+fn notifications_page(o: &Observed) -> Result<LiveApp, String> {
+    destination(o, notifications::ID, notifications::open)
+}
+
+fn brain_page(o: &Observed) -> Result<LiveApp, String> {
+    destination(o, brain::ID, brain::open)
+}
+
+fn governance_page(o: &Observed) -> Result<LiveApp, String> {
+    destination(o, governance::ID, governance::open)
+}
+
+fn drive_page(o: &Observed) -> Result<LiveApp, String> {
+    destination(o, drive::ID, drive::open)
 }
 
 // Why: the first run's gate, before any account is saved.

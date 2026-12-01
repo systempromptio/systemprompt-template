@@ -10,15 +10,19 @@ use systemprompt_drive::view::DocumentItem;
 use systemprompt_harness::client::screen::drive::{
     DriveFailure, DriveLoad, PreviewText, comment_threads, folder_tree, web_link,
 };
+use systemprompt_harness::extension::ExtensionSettings;
 use systemprompt_harness::members::drive::{DriveHandle, DriveWithheld};
+use systemprompt_models::documents::client::CommentRequest;
 
 use super::super::{Event, LiveApp};
 use super::drive::{DriveEffect, DriveEvent, DriveProblem, PreviewRead};
+use super::drive_folder::save_folder;
+use super::drive_threads::ThreadTarget;
 
 const fn failure_of(problem: DriveProblem) -> DriveFailure {
     match problem {
         DriveProblem::Failed(failure) => failure,
-        DriveProblem::Withheld | DriveProblem::NoOpener => DriveFailure::Failed,
+        DriveProblem::Withheld | DriveProblem::NoOpener | DriveProblem::Unsaved => DriveFailure::Failed,
     }
 }
 
@@ -54,6 +58,10 @@ impl LiveApp {
             DriveEvent::Opened(Err(problem)) => {
                 tracing::warn!(?problem, "a Drive link could not be opened");
             },
+            DriveEvent::FolderChosen(result) => self.on_folder_chosen(result),
+            DriveEvent::FolderSet(result) => self.on_folder_set(result),
+            DriveEvent::Replied { target, result } => self.on_thread_answer(target, false, result),
+            DriveEvent::Resolved { target, result } => self.on_thread_answer(target, true, result),
         }
         self.rebuild_drive();
     }
@@ -82,6 +90,17 @@ async fn preview(client: &DriveClient, id: &systemprompt_identifiers::DocumentId
     }
 }
 
+async fn post_reply(handle: &DriveHandle, target: &ThreadTarget, body: String) -> Result<(), DriveProblem> {
+    let request = CommentRequest { body, anchor: None, parent_id: Some(target.thread.clone()), mention_options: Vec::new() };
+    let drive = client(handle)?;
+    drive.create_comment(&target.document, &request, None).await.map(drop).map_err(|e| problem(&e))
+}
+
+async fn post_resolve(handle: &DriveHandle, target: &ThreadTarget) -> Result<(), DriveProblem> {
+    let drive = client(handle)?;
+    drive.resolve_comment(&target.document, &target.thread).await.map(drop).map_err(|e| problem(&e))
+}
+
 fn reveal(target: &str) -> Result<(), DriveProblem> {
     open::that_detached(target).map_err(|error| {
         tracing::warn!(%error, "the system could not open a Drive link");
@@ -89,7 +108,7 @@ fn reveal(target: &str) -> Result<(), DriveProblem> {
     })
 }
 
-pub async fn run(handle: DriveHandle, effect: DriveEffect) -> Event {
+pub async fn run(handle: DriveHandle, settings: ExtensionSettings, effect: DriveEffect) -> Event {
     let heard = match effect {
         DriveEffect::Folders => DriveEvent::Folders(match client(&handle) {
             Ok(drive) => drive.folders(None).await.map_err(|e| problem(&e)),
@@ -121,6 +140,15 @@ pub async fn run(handle: DriveHandle, effect: DriveEffect) -> Event {
         DriveEffect::SyncNow => {
             handle.sync().sync_now();
             DriveEvent::Sync(handle.sync().status())
+        },
+        DriveEffect::SetFolder(folder) => DriveEvent::FolderSet(save_folder(&settings, folder)),
+        DriveEffect::Reply { target, body } => {
+            let result = post_reply(&handle, &target, body).await;
+            DriveEvent::Replied { target, result }
+        },
+        DriveEffect::ResolveThread(target) => {
+            let result = post_resolve(&handle, &target).await;
+            DriveEvent::Resolved { target, result }
         },
     };
     Event::Drive(heard)

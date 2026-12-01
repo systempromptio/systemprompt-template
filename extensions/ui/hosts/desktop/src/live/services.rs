@@ -20,8 +20,8 @@ use systemprompt_engine::mcp::ClientInfo;
 use systemprompt_engine::run::{Engine, EngineOptions, Governor};
 use systemprompt_engine::store::Store;
 use systemprompt_harness::extension::{
-    Enablement, Handles, HostInfo, SettingsAccess, SpContext, SpExtensionRegistration, SpExtensions,
-    SpPaths,
+    Enablement, ExtensionSettings, Handles, HostInfo, SettingsAccess, SpContext,
+    SpExtensionRegistration, SpExtensions, SpPaths,
 };
 use systemprompt_harness::governance::{Governance, GovernanceExtension};
 use systemprompt_harness::members::brain::{BRAIN_EXTENSION, BrainExtension, BrainService};
@@ -95,6 +95,7 @@ pub struct Services {
     pub notifications: NotificationsHandle,
     pub brain: BrainService,
     pub drive: DriveHandle,
+    pub drive_settings: ExtensionSettings,
     pub layout: Layout,
     pub governance: Arc<Governance>,
     tasks: BackgroundTasks,
@@ -174,6 +175,7 @@ impl Services {
             .get::<DriveHandle>()
             .map(|handle| DriveHandle::clone(&handle))
             .ok_or_else(|| StartError::Extensions("the Drive extension shared no handle".to_owned()))?;
+        let drive_settings = context.settings_for(&DriveExtension::ID);
         let engine_extensions =
             extensions.engine_set(&context).map_err(|e| StartError::Extensions(e.to_string()))?;
         let transport = HttpTransport::new().map_err(|e| StartError::Transport(e.to_string()))?;
@@ -221,6 +223,7 @@ impl Services {
             notifications,
             brain,
             drive,
+            drive_settings,
             layout,
             governance,
             tasks,
