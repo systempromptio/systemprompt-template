@@ -38,10 +38,7 @@ pub fn push_bindings() -> Vec<Binding<NotificationIntent>> {
     vec![
         palette(NotificationIntent::AskForAccess, strings::CMD_ASK),
         palette(NotificationIntent::AllowPush, strings::CMD_ALLOW_PUSH),
-        palette(
-            NotificationIntent::OpenPushSettings,
-            strings::CMD_PUSH_SETTINGS,
-        ),
+        palette(NotificationIntent::OpenPushSettings, strings::CMD_OS_PUSH),
         palette(NotificationIntent::RegisterPush, strings::CMD_REGISTER_PUSH),
         palette(NotificationIntent::RevokePush, strings::CMD_REVOKE_PUSH),
     ]
