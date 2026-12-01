@@ -75,7 +75,11 @@ const MARKS: [&str; 8] = [
 fn marks(figures: &[&str]) -> Vec<String> {
     figures
         .iter()
-        .flat_map(|f| MARKS.iter().map(move |m| format!("{f}/ambient-wash/ambient-wash-{m}")))
+        .flat_map(|f| {
+            MARKS
+                .iter()
+                .map(move |m| format!("{f}/ambient-wash/ambient-wash-{m}"))
+        })
         .collect()
 }
 
@@ -197,12 +201,21 @@ fn the_still_figure_may_stand_where_its_wash_lies() {
     assert!(signature::check(&page("transcript", "ambient-wash", false)).is_err());
     let mut reduced = page("signin", "ambient-wash", true);
     reduced.witness.reduced = true;
-    assert!(signature::check(&reduced).is_ok(), "still under reduced motion");
+    assert!(
+        signature::check(&reduced).is_ok(),
+        "still under reduced motion"
+    );
     reduced.witness.looping = marks(&["page/signin"]);
-    assert!(signature::check(&reduced).is_err(), "marks travel under reduced motion");
+    assert!(
+        signature::check(&reduced).is_err(),
+        "marks travel under reduced motion"
+    );
     let mut off = page("signin", "ambient-wash", false);
     off.witness.looping = marks(&["page/signin"]);
-    assert!(signature::check(&off).is_err(), "marks travel with effects off");
+    assert!(
+        signature::check(&off).is_err(),
+        "marks travel with effects off"
+    );
 }
 
 #[test]

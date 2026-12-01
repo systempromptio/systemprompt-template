@@ -2,9 +2,7 @@
 //! its actions, primary first. The view places them; the step decides them.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, fit};
-use systemprompt_ui_components::glyphs as marks;
 use systemprompt_ui_components::list_row::ListRow;
-use systemprompt_ui_components::motion;
 use systemprompt_ui_components::notice::ConnectionStrip;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::text_field::TextFieldProps;
@@ -13,7 +11,7 @@ use systemprompt_ui_components::theme::rune::{
     El, Icon, InputMode, LiveRegion, TextEdit, col, el, icon, row,
 };
 use systemprompt_ui_components::theme::rune_kit::glyphs;
-use systemprompt_ui_components::typography;
+use systemprompt_ui_components::{glyphs as marks, motion, typography};
 
 use super::{Dispatch, SignInIntent, SignInModel, SignInProblem, SignInStage, strings};
 use crate::governance::touch_height;

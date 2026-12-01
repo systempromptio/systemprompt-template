@@ -58,7 +58,10 @@ fn with_effects_off_the_figure_is_still_and_nothing_loops() {
         false,
     );
     settle(&mut rt);
-    assert!(has(&rt, STILL_WASH_KEY), "the glow behind the wordmark draws");
+    assert!(
+        has(&rt, STILL_WASH_KEY),
+        "the glow behind the wordmark draws"
+    );
     assert!(has(&rt, AMBIENT_WASH_KEY), "the figure draws, still");
     assert!(looping(&rt).is_empty(), "{:?} loops", looping(&rt));
 }

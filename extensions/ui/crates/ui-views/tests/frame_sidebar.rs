@@ -498,7 +498,8 @@ fn the_foot_stays_at_the_bottom_in_every_list_state() {
 }
 
 // The sticky day label shares the rows' inset: its fill ends where the
-// rows' fills do, inside the sidebar and clear of its trailing hairline.
+// rows' fills do, inside the sidebar by the rows' inset (the rule at the
+// column's trailing edge is the divider's, outside the sidebar).
 #[test]
 fn the_day_label_ends_at_the_rows_edge_inside_the_sidebar() {
     for (brand, dark) in matrix() {
@@ -515,8 +516,8 @@ fn the_day_label_ends_at_the_rows_edge_inside_the_sidebar() {
             "the label {label:?} and the row {row:?} share an inset"
         );
         assert!(
-            end(label) <= end(side) - t.layout.hairline - t.layout.space.xs + 0.5,
-            "the label's fill reaches the hairline: {label:?} in {side:?}"
+            end(label) <= end(side) - t.layout.space.xs + 0.5,
+            "the label's fill reaches the sidebar's edge: {label:?} in {side:?}"
         );
     }
 }

@@ -54,7 +54,9 @@ const fn trip(lead: f64, dx: f32, dy: f32) -> [Beat; 6] {
         Beat::new(0.0).opacity(0.0),
         Beat::new(lead).opacity(0.0),
         Beat::new(lead + FADE).opacity(1.0),
-        Beat::new(lead + FADE + TRAVEL).translate(dx, dy).opacity(1.0),
+        Beat::new(lead + FADE + TRAVEL)
+            .translate(dx, dy)
+            .opacity(1.0),
         Beat::new(lead + FADE * 2.0 + TRAVEL)
             .translate(dx, dy)
             .opacity(0.0),
@@ -72,7 +74,8 @@ static IN_WEB: [Beat; 6] = trip(9.0, 0.0, -RUN_Y);
 static OUT_WEB: [Beat; 6] = trip(9.0 + BACK, 0.0, RUN_Y);
 
 // Why: one surface: its glyph, which way its centre lies from the hub's
-// (and whether that is across or down), and its two trips. `refused` marks the one whose decision is the accent.
+// (and whether that is across or down), and its two trips. `refused` marks the
+// one whose decision is the accent.
 struct Spoke {
     name: &'static str,
     glyph: &'static Icon,

@@ -56,8 +56,18 @@ fn update(
         .key("update-facts")
         .w_full()
         .gap(sp.lg)
-        .child(fact(c, "update-running", strings::THIS_APP, running.to_owned()))
-        .child(fact(c, "update-floor", strings::ACCEPTS, strings::floor(floor)));
+        .child(fact(
+            c,
+            "update-running",
+            strings::THIS_APP,
+            running.to_owned(),
+        ))
+        .child(fact(
+            c,
+            "update-floor",
+            strings::ACCEPTS,
+            strings::floor(floor),
+        ));
     let mut body = vec![mark, words(c, strings::update_body(instance)), facts];
     let mut actions = Vec::new();
     // Why: with no update on offer the next step is the administrator's,

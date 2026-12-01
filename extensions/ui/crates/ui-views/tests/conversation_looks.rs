@@ -344,12 +344,3 @@ fn the_agents_name_sits_over_a_reply_only_while_asked_for() {
         "the agent named with the switch off"
     );
 }
-
-fn bordered_under(rt: &Runtime<SessionHost>, key: &str) -> Vec<String> {
-    let root = find(rt, key);
-    rt.elements()
-        .into_iter()
-        .filter(|e| !e.exiting && e.path.starts_with(&root.path) && e.border_color.is_some())
-        .map(|e| e.path)
-        .collect()
-}

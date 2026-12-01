@@ -7,7 +7,8 @@
 //! in the brand face. The scale is Fluent's ramp: Caption 12, Body 14, Body
 //! Strong 14 semibold, Subtitle 20 for a page title (a page's, a dialog's
 //! and a sign-in step's alike), and nothing larger inside the app; the
-//! splash's pitch is the one display line, outside it; figures (costs, tokens, times) take tabular digits.
+//! splash's pitch is the one display line, outside it; figures (costs, tokens,
+//! times) take tabular digits.
 
 use crate::size_class::SizeClass;
 use crate::theme::Tokens;

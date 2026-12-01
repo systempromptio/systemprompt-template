@@ -3,8 +3,9 @@
 //! narrow column whose top holds one line across every step, a little above
 //! the window's middle, so a taller step grows downward and nothing above
 //! it moves. The actions sit in one row under the copy, each as wide as its
-//! label: the way back at the leading end, the primary at the trailing end. A band across the top is the window's caption: it moves
-//! the window and keeps clear of the system's caption buttons.
+//! label: the way back at the leading end, the primary at the trailing end. A
+//! band across the top is the window's caption: it moves the window and keeps
+//! clear of the system's caption buttons.
 
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
