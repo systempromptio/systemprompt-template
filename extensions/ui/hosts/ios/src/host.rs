@@ -12,6 +12,7 @@ use systemprompt_ui_components::theme::rune::{
 
 use crate::a11y::{self, Act, Snapshot};
 use crate::focus::{self, Field, Focus, Tracker};
+use crate::keyboard::KeyboardMotion;
 use crate::text;
 
 /// Where and how to draw: the layer (a `CAMetalLayer *`), its size in points,
@@ -51,6 +52,10 @@ pub enum Setting {
     ReducedMotion(bool),
     SafeArea([f32; 4]),
     KeyboardInset(f32),
+    /// The duration and curve of the keyboard animation the next inset
+    /// belongs to. Kept by the host (`Driver::keyboard_motion`) and passed to
+    /// the phone state on its next poll: Rune has no setting for it at the pin.
+    KeyboardMotion(KeyboardMotion),
 }
 
 pub trait Driver {
@@ -58,6 +63,8 @@ pub trait Driver {
     fn resize(&mut self, viewport: (f32, f32), scale: f32);
     fn input(&mut self, input: Input);
     fn setting(&mut self, setting: Setting);
+    /// The last keyboard animation the shell reported, if any.
+    fn keyboard_motion(&self) -> Option<KeyboardMotion>;
     fn focus(&self) -> (&Focus, u32);
     fn field(&self) -> Option<Field>;
     fn accessibility(&mut self) -> (String, bool);
@@ -70,6 +77,7 @@ struct Host<S: 'static> {
     layer: LayerHost<S>,
     focus: Tracker,
     a11y: Snapshot,
+    keyboard_motion: Option<KeyboardMotion>,
 }
 
 impl<S: 'static> Host<S> {
@@ -108,13 +116,20 @@ impl<S: 'static> Driver for Host<S> {
     }
 
     fn setting(&mut self, setting: Setting) {
-        let rt = self.rt();
         match setting {
-            Setting::Dark(dark) => rt.set_system_dark(dark),
-            Setting::ReducedMotion(on) => rt.set_system_reduced_motion(on),
-            Setting::SafeArea(insets) => rt.set_safe_area(insets),
-            Setting::KeyboardInset(points) => rt.set_keyboard_inset(points),
+            Setting::Dark(dark) => self.rt().set_system_dark(dark),
+            Setting::ReducedMotion(on) => self.rt().set_system_reduced_motion(on),
+            Setting::SafeArea(insets) => self.rt().set_safe_area(insets),
+            Setting::KeyboardInset(points) => self.rt().set_keyboard_inset(points),
+            Setting::KeyboardMotion(motion) => {
+                self.keyboard_motion = Some(motion);
+                crate::phone::note_keyboard_motion(motion);
+            },
         }
+    }
+
+    fn keyboard_motion(&self) -> Option<KeyboardMotion> {
+        self.keyboard_motion
     }
 
     fn focus(&self) -> (&Focus, u32) {
@@ -138,11 +153,14 @@ impl<S: 'static> Driver for Host<S> {
     }
 
     fn take_haptics(&mut self) -> Vec<u8> {
-        self.layer
+        let mut codes: Vec<u8> = self
+            .layer
             .take_haptics()
             .into_iter()
             .map(crate::haptics::code)
-            .collect()
+            .collect();
+        codes.extend(crate::phone::take_haptics());
+        codes
     }
 
     fn take_urls(&mut self) -> Vec<String> {
@@ -178,6 +196,7 @@ pub unsafe fn mount<S: 'static>(
         layer,
         focus: Tracker::default(),
         a11y: Snapshot::default(),
+        keyboard_motion: None,
     };
     host.focus.update(host.layer.runtime());
     Ok(Box::new(host))

@@ -89,7 +89,7 @@ Each template flavour mirrors core's line of the same name in
 |---|---|---|---|
 | `gateway` | `flavour-gateway` | `core,runtime,identity,ai,analytics,cloud,otel,bridge` | `ai`, `analytics`, `gateway`, `analytics-http`, `gateway-http`, `identity-http`, `cloud` |
 | `mcp` | `flavour-mcp` | gateway's + `mcp-servers`, `marketplace` | gateway's + `mcp`, `managed_resources`, `marketplace-http`, `mcp-http` |
-| `agents` | `flavour-agents` | mcp's + `agents`, `agent-runs`, `notifications`, `brain` | mcp's + `agent`, `brain`, `notifications`, `agent_runs`, `notifications-http`, `agent_runs_api`, `agent-http`, `brain-http` |
+| `agents` | `flavour-agents` | mcp's + `agents`, `agent-runs`, `remote-runtime`, `notifications`, `brain` | mcp's + `agent`, `brain`, `notifications`, `agent_runs`, `remote_runtime`, `notifications-http`, `agent_runs_api`, `agent-http`, `brain-http` |
 | `site` | `flavour-site` | `core,runtime,identity,analytics,content,files,files-pdf` | `analytics`, `documents`, `files`, `content`, `issues`, `generator`, `content-http`, `files-http`, `analytics-http`, `identity-http` |
 | `full` | `flavour-full` | core's `reference` composition + `slack` | every member of `reference`, plus `slack` |
 

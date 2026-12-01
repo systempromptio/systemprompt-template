@@ -20,6 +20,7 @@ mod fonts;
 mod kit;
 mod kit_groups;
 mod kit_metrics;
+mod phone;
 mod reader;
 mod rune_doc;
 mod theme;
@@ -31,6 +32,7 @@ pub use ext::{
 };
 pub use fixed::INTERFACE_FAMILIES;
 pub use fonts::Embedded;
+pub use phone::{AVATAR_TINTS, PhoneColors};
 pub use rune;
 pub use rune_kit;
 pub use systemprompt_theme as source;

@@ -4,6 +4,13 @@
 //! (an approval, a run, a document) is pushed on it. Back pops a pushed page;
 //! at the root it does nothing, and the shell opens the drawer instead, so one
 //! gesture always means "toward where I came from".
+//!
+//! The stack keeps the page a pushed page covers drawn under it, so a push
+//! slides over it and a pop reveals it, and it holds the back drag: how far
+//! the finger has pulled the top page off, with the clocked samples a
+//! release reads the finger's velocity from.
+
+use systemprompt_ui_components::motion::Flick;
 
 /// One screen of the phone.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -89,16 +96,67 @@ impl Destination {
     }
 }
 
-/// The screens open now, the root first.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// The screens open now, the root first, and the back drag in progress.
+#[derive(Debug, Clone, PartialEq)]
 pub struct RouteStack {
     stack: Vec<Screen>,
+    back_drag: Option<Flick>,
 }
 
 impl RouteStack {
     #[must_use]
     pub fn new(root: Screen) -> Self {
-        Self { stack: vec![root] }
+        Self {
+            stack: vec![root],
+            back_drag: None,
+        }
+    }
+
+    /// The page the top one covers, while the top one is pushed.
+    #[must_use]
+    pub fn below(&self) -> Option<&Screen> {
+        if self.top().is_pushed() {
+            self.stack.iter().rev().nth(1)
+        } else {
+            None
+        }
+    }
+
+    /// How far the top page is in: 1 in place, less while a back drag pulls
+    /// it toward the trailing edge.
+    #[must_use]
+    pub fn shown(&self) -> f32 {
+        1.0 - self.back_drag.and_then(|f| f.at()).unwrap_or(0.0)
+    }
+
+    #[must_use]
+    pub const fn is_dragging_back(&self) -> bool {
+        self.back_drag.is_some()
+    }
+
+    /// The back drag holds the top page `pulled` of the way off (a fraction
+    /// of the page's width, clamped) at the window clock `clock`.
+    pub fn drag_back(&mut self, pulled: f32, clock: f64) {
+        if self.top().is_pushed() {
+            self.back_drag
+                .get_or_insert_with(Flick::default)
+                .sample(clock, pulled.clamp(0.0, 1.0));
+        }
+    }
+
+    /// Lets the back drag go at `pulled` and `clock`: true when it completes
+    /// (where it would be `lookahead` seconds on at its velocity is past
+    /// halfway), and the caller then pops; false puts the page back.
+    pub fn release_back(&mut self, pulled: f32, clock: f64, lookahead: f32) -> bool {
+        self.drag_back(pulled, clock);
+        self.back_drag
+            .take()
+            .is_some_and(|flick| flick.completes(lookahead))
+    }
+
+    /// Ends a back drag without going back (the gesture was taken away).
+    pub fn cancel_back(&mut self) {
+        self.back_drag = None;
     }
 
     #[must_use]
@@ -119,6 +177,7 @@ impl RouteStack {
     /// Pushes a detail; opening the page already on top does nothing.
     pub fn push(&mut self, screen: Screen) {
         if self.top() != &screen {
+            self.back_drag = None;
             self.stack.push(screen);
         }
     }
@@ -126,6 +185,7 @@ impl RouteStack {
     /// Pops a pushed page; false at the root.
     pub fn back(&mut self) -> bool {
         if self.stack.len() > 1 {
+            self.back_drag = None;
             self.stack.pop();
             true
         } else {
@@ -136,5 +196,6 @@ impl RouteStack {
     /// Starts again from `root`, as choosing a destination does.
     pub fn reset(&mut self, root: Screen) {
         self.stack = vec![root];
+        self.back_drag = None;
     }
 }

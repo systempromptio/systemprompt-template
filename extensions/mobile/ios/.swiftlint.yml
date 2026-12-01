@@ -2,8 +2,7 @@
 # Formatting is swift-format's job (.swift-format); the rules it owns are off here.
 included:
   - App
-  - Design
-  - Features
+  - Rune
   - Tests
   - UITests
 

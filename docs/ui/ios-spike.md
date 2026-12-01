@@ -1,5 +1,13 @@
 # iOS spike: a Rune surface in a UIKit app
 
+> The spike's shell is the iOS app now (`extensions/mobile/ios`, see
+> `docs/ui/ios-app.md`): the files named below under `extensions/ui/spikes/ios`
+> moved there (`RuneSpike/*.swift` to `App/` and `Rune/`, the header to
+> `Rune/RuneHost.h`, the tests to `Tests/MarkedTextTests.swift` and
+> `UITests/RuneUITests.swift`), the spike's view is behind the app's `-spike`
+> launch argument, and `scripts/ui/ios-spike.sh` wraps
+> `extensions/mobile/shared/build-ios.sh`. The record below is as of the gate.
+
 Stage F7 is gated on whether iPhone screens can be drawn by Rune with a
 working keyboard (including input-method composition) and a tree VoiceOver can
 read. Rune at our pin (`7b4354bb`) has `embed::LayerHost` on a

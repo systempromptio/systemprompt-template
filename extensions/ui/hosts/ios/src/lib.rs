@@ -1,17 +1,18 @@
 //! iOS host: a Rune runtime on a UIKit view's Metal layer, with touch, the
 //! on-screen keyboard and VoiceOver bridged from the Swift shell.
 //!
-//! The Swift shell (`extensions/ui/spikes/ios`) owns the `UIView`, its
-//! `CAMetalLayer`, the display link, the text responders and the
+//! The Swift shell (the iOS app, `extensions/mobile/ios`) owns the `UIView`,
+//! its `CAMetalLayer`, the display link, the text responders and the
 //! `UIAccessibility` elements; this crate owns the Rune runtime and answers
 //! the shell through the C ABI in `abi` (declared for Swift in
-//! `spikes/ios/RuneSpike/RuneHost.h`). `host::mount` puts any Rune app state
-//! and view on a layer; the spike view is one such app, and the phone shell
-//! mounts the same way from its own entry.
+//! `extensions/mobile/ios/Rune/RuneHost.h`). `host::mount` puts any Rune app
+//! state and view on a layer: the phone shell (`phone`) is the app, and the
+//! gate spike's view (`spike`, behind the `-spike` launch argument) mounts
+//! the same way.
 //!
-//! `text`, `focus` and `a11y` work on a plain `Runtime`, so they build and
-//! are tested on every target; `host` and `abi` need the Metal layer and
-//! build on Apple targets only.
+//! `text`, `focus`, `a11y` and `keyboard` work without a layer, so they
+//! build and are tested on every target; `host` and `abi` need the Metal
+//! layer and build on Apple targets only.
 
 pub mod a11y;
 #[cfg(target_vendor = "apple")]
@@ -24,6 +25,9 @@ pub mod focus;
 pub mod haptics;
 #[cfg(target_vendor = "apple")]
 pub mod host;
+pub mod keyboard;
+#[cfg(test)]
+mod keyboard_tests;
 #[cfg(target_vendor = "apple")]
 pub mod phone;
 pub mod spike;

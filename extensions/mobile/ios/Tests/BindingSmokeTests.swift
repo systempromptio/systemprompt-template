@@ -2,8 +2,9 @@ import Foundation
 import SystempromptMobile
 import XCTest
 
-/// Calls the Swift generated from the shared Rust library, linked into the app
-/// this bundle runs in: the free functions, the app's construction on iOS, the
+/// Calls the Swift generated from the Rune host library (core's
+/// systemprompt-mobile, every feature slice), linked into the app this bundle
+/// runs in: the free functions, the app's construction on iOS, the
 /// Keychain, and discovery and sign-in against core's scripted instance, whose
 /// address the test run passes as MOBILE_INSTANCE (shared/build-ios.sh test).
 final class BindingSmokeTests: XCTestCase {
@@ -26,7 +27,7 @@ final class BindingSmokeTests: XCTestCase {
     }
 
     private func signIn(_ app: App) throws -> SignIn {
-        let options = SignInOptions(redirect: Self.redirect, deviceName: "simulator", lockedInstance: nil)
+        let options = SignInOptions(redirect: Self.redirect, deviceName: "simulator", managed: nil)
         return try app.signIn(options: options, browser: NoBrowser())
     }
 
@@ -47,8 +48,7 @@ final class BindingSmokeTests: XCTestCase {
         return try app.session()
     }
 
-    func testTheLibraryReportsItsVersionsAndEveryFeature() {
-        XCTAssertFalse(libraryVersion().isEmpty)
+    func testTheLibraryReportsItsCoreVersionAndEveryFeature() {
         XCTAssertFalse(diagnostics().coreVersion.isEmpty)
         XCTAssertEqual(compiledFeatures().count, 6)
     }

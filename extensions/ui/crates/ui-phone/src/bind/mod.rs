@@ -49,10 +49,15 @@ pub fn apply(s: &mut PhoneState, update: Update) {
             s.chat.agents = snapshot.agents.iter().map(|a| a.name.clone()).collect();
         },
         Update::Conversation(snapshot) => {
-            let next = conversation(&snapshot, &s.chat.agents);
+            let mut next = conversation(&snapshot, &s.chat.agents);
             if next.sent > s.chat.sent && next.fault.is_none() {
                 s.composer = TextEdit::new("");
             }
+            if next.fault.is_some() && next.fault != s.chat.fault {
+                s.platform().haptic(HapticKind::Refused);
+            }
+            next.tools_open = std::mem::take(&mut s.chat.tools_open);
+            next.session = s.chat.session.take();
             s.chat = next;
         },
         Update::Inbox(snapshot) => s.inbox = inbox(&snapshot),

@@ -10,6 +10,25 @@ pub(crate) const OVERLAY_OUT: f32 = 0.08;
 pub(crate) const DISCLOSURE: f32 = 0.12;
 pub(crate) const REFLOW: f32 = 0.12;
 pub(crate) const PANEL_DURATION: f32 = 0.15;
+// Why: the phone's finger-driven motion (05-native-feel.md section 7.1), in
+// seconds, none with bounce. UIKit's navigation push lasts about 0.35 s; the
+// drawer is a panel spring sized for its longer travel; a sheet takes the
+// system's presentation time; the keyboard's default is UIKit's usual 0.25 s
+// until the host reports the keyboard's own duration.
+pub(crate) const NAV: f32 = 0.35;
+pub(crate) const DRAWER: f32 = 0.28;
+pub(crate) const SHEET: f32 = 0.40;
+pub(crate) const KEYBOARD: f32 = 0.25;
+// Why: a released drag settles where it would be this many seconds later at
+// the finger's last speed, so a flick decides the side as well as the
+// position does (UIKit's interactive pop projects the same way).
+pub(crate) const RELEASE_LOOKAHEAD: f32 = 0.15;
+// Why: the page a pushed page or the drawer covers slides this share of the
+// covering travel toward the leading edge, as UIKit's push does.
+pub(crate) const DRIFT: f32 = 0.3;
+// Why: OpenCode's scrim falloff: the dim is the scrim's alpha times the
+// progress raised to this power, so it stays light early in a drag.
+pub(crate) const DIM_FALLOFF: f32 = 1.3;
 // Why: Rune measures a virtual list only on a growth stack, but the native
 // bar wants rows to land at once, so the growth spring is shorter than one
 // frame and a height change has landed by the next frame.

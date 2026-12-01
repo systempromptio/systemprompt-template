@@ -4,21 +4,26 @@
 
 mod approvals;
 mod chat;
+mod chrome;
 mod home;
 mod library;
 mod nav;
 mod runs;
 mod shell;
 mod signin;
+mod stack;
 mod states;
 
 use chrono::{DateTime, Utc};
 use systemprompt_ui_components::button::ButtonSize;
+use systemprompt_ui_components::motion;
 use systemprompt_ui_components::size_class::SizeClass;
-use systemprompt_ui_components::theme::rune::{Cx, El};
+use systemprompt_ui_components::theme::rune::{Cx, El, ScrollPos, Spring, col};
 use systemprompt_ui_components::theme::{Tokens, current};
 
-pub use shell::{BACK_KEY, DRAWER_KEY, PAGE_TITLE_KEY, TOGGLE_KEY};
+pub use chrome::{BACK_KEY, CONNECTION_DOT_KEY, HEADER_RULE_KEY, PAGE_TITLE_KEY, TOGGLE_KEY};
+pub use shell::DRAWER_KEY;
+pub use stack::{KEYBOARD_LIFT_KEY, layer_key};
 
 use crate::state::PhoneState;
 
@@ -50,6 +55,9 @@ pub struct Ctx<'a> {
     pub now: DateTime<Utc>,
     pub reduced: bool,
     pub insets: Insets,
+    /// The spring a docked bottom follows the keyboard on (none under
+    /// reduced motion); [`keyboard_lift`] applies it.
+    pub keyboard: Spring,
 }
 
 /// The button height for the size class: a touch target at Compact.
@@ -71,6 +79,34 @@ pub fn touch(el: El, c: &Ctx<'_>) -> El {
     el.min_h(hit).min_w(hit)
 }
 
+/// A docked bottom (the composer, sign-in's actions) held clear of the
+/// keyboard: its foot keeps [`Insets::lift`] free, and when that changes the
+/// dock moves with the keyboard, on the duration the host reported
+/// (`PhoneState::set_keyboard_motion`), rather than jumping. Under reduced
+/// motion it lands at once. Changes inside the dock ride the same spring, so
+/// its content should not wrap itself in `motion::still`.
+#[must_use]
+pub fn keyboard_lift(el: El, c: &Ctx<'_>) -> El {
+    motion::moving(
+        col()
+            .key(KEYBOARD_LIFT_KEY)
+            .w_full()
+            .pb(c.insets.lift())
+            .token_motion(c.keyboard)
+            .child(el),
+    )
+}
+
+/// A screen's scroll view that tells the header when its content is under
+/// it: the header then draws its hairline, and drops it back at the top.
+#[must_use]
+pub fn scrolled_under(scroll: El, s: &PhoneState) -> El {
+    let scrolled = s.scrolled.clone();
+    scroll.on_scroll_offset(move |at: ScrollPos| {
+        scrolled.set(if at.offset[1] > 0.0 { 1.0 } else { 0.0 });
+    })
+}
+
 /// The root view: the shell around the screen on top of the route stack.
 pub fn view(s: &PhoneState, cx: &mut Cx<PhoneState>) -> El {
     if s.reduced_motion {
@@ -80,11 +116,12 @@ pub fn view(s: &PhoneState, cx: &mut Cx<PhoneState>) -> El {
     let theme = current();
     let t = theme.tokens(dark);
     let [top, right, bottom, left] = cx.safe_area();
+    let reduced = cx.is_reduced_motion();
     let ctx = Ctx {
         t,
         size: SizeClass::from_width(s.viewport.0),
         now: s.now,
-        reduced: cx.is_reduced_motion(),
+        reduced,
         insets: Insets {
             top,
             right,
@@ -92,6 +129,7 @@ pub fn view(s: &PhoneState, cx: &mut Cx<PhoneState>) -> El {
             left,
             keyboard: cx.keyboard_inset(),
         },
+        keyboard: motion::keyboard_spring(t, s.keyboard_motion, reduced),
     };
     shell::frame(&ctx, s)
 }

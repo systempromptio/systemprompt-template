@@ -59,6 +59,8 @@ impl PhoneState {
 
     pub fn new_chat(&mut self) {
         self.chat.open = false;
+        self.chat.session = None;
+        self.chat.tools_open.clear();
         self.routes.reset(Screen::Chat);
         self.drawer.close();
     }
@@ -70,6 +72,8 @@ impl PhoneState {
             self.open_run(row.id.clone());
         } else {
             self.routes.reset(Screen::Chat);
+            self.chat.session = Some(row.id.clone());
+            self.chat.tools_open.clear();
             self.send(Intent::OpenChat(row.id.clone()));
         }
     }
@@ -130,6 +134,8 @@ impl PhoneState {
     }
 
     pub fn start_chat(&mut self, agent: String) {
+        self.chat.session = None;
+        self.chat.tools_open.clear();
         self.routes.reset(Screen::Chat);
         self.send(Intent::StartChat(agent));
     }
@@ -138,6 +144,7 @@ impl PhoneState {
     /// taken it, so a failed send keeps it.
     pub fn chat_send(&mut self) {
         if let Some(text) = take_text(&mut self.composer) {
+            self.platform.haptic(HapticKind::Commit);
             self.send(Intent::ChatSend(text));
         }
     }
@@ -151,6 +158,7 @@ impl PhoneState {
         let Some(text) = take_text(&mut self.composer) else {
             return;
         };
+        self.platform.haptic(HapticKind::Commit);
         self.start_chat(agent);
         self.send(Intent::ChatSend(text));
     }

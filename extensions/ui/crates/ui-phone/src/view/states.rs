@@ -1,13 +1,13 @@
-//! What every list and detail shares: the scrolling page, and its phase
-//! drawn the same way everywhere (a skeleton with the rows' geometry, an
-//! empty state with the next action, stale content with when and why, an
-//! error or offline state with a retry).
+//! What every list and detail shares: the scrolling page on the plain or
+//! the grouped ground, and its phase drawn the same way everywhere: a
+//! skeleton card with the rows' geometry, an empty list as one muted line
+//! (N4), stale content with when and why, an error or offline state with a
+//! retry.
 
-use systemprompt_ui_components::empty_state::EmptyState;
+use systemprompt_ui_components::grouped::{self, GroupedCard};
 use systemprompt_ui_components::notice::{Callout, CalloutTone, InlineNotice};
 use systemprompt_ui_components::scroll::ScrollArea;
-use systemprompt_ui_components::skeleton::{RowKind, skeleton_row};
-use systemprompt_ui_components::theme::rune::{El, col};
+use systemprompt_ui_components::theme::rune::{Color, El, TextStyle, col, el, row, text};
 
 use super::Ctx;
 use crate::clock::relative;
@@ -15,19 +15,24 @@ use crate::model::ListPhase;
 use crate::route::Screen;
 use crate::state::{Intent, PhoneState};
 
-// Why: enough skeleton rows to fill a phone's first screen of tall rows.
+// Why: Enough skeleton rows to fill a phone's first screen of rows.
 const SKELETON_ROWS: usize = 6;
 
 /// An empty state's words.
 pub struct Empty {
-    /// What the list holds, for the skeleton's label ("approvals").
     pub what: &'static str,
     pub title: &'static str,
     pub next: &'static str,
+    pub leading: Option<f32>,
 }
 
-/// A scrolling page of `children` with the page's inset.
-pub fn page(c: &Ctx<'_>, key: &str, label: &str, children: Vec<El>) -> El {
+fn scroll(
+    c: &Ctx<'_>,
+    s: &PhoneState,
+    (key, label): (&str, &str),
+    children: Vec<El>,
+    ground: Color,
+) -> El {
     let sp = &c.t.layout.space;
     let inset = if c.size.is_compact() { sp.md } else { sp.xl };
     let body = col()
@@ -36,9 +41,24 @@ pub fn page(c: &Ctx<'_>, key: &str, label: &str, children: Vec<El>) -> El {
         .px(inset)
         .pt(sp.sm)
         .pb(c.insets.lift() + sp.lg)
-        .gap(sp.sm)
+        .gap(sp.md)
         .children(children);
-    ScrollArea::new(key).label(label).child(body).build(c.t)
+    super::scrolled_under(
+        ScrollArea::new(key)
+            .label(label)
+            .child(body)
+            .build(c.t)
+            .fill(ground),
+        s,
+    )
+}
+
+pub fn page(c: &Ctx<'_>, s: &PhoneState, key: &str, label: &str, children: Vec<El>) -> El {
+    scroll(c, s, (key, label), children, c.t.phone.canvas)
+}
+
+pub fn grouped_page(c: &Ctx<'_>, s: &PhoneState, key: &str, label: &str, children: Vec<El>) -> El {
+    scroll(c, s, (key, label), children, c.t.phone.grouped_canvas)
 }
 
 fn retry(screen: &Screen) -> impl Fn(&mut PhoneState) + 'static {
@@ -46,20 +66,68 @@ fn retry(screen: &Screen) -> impl Fn(&mut PhoneState) + 'static {
     move |s: &mut PhoneState| s.send(Intent::Refresh(screen.clone()))
 }
 
-// Why: the kit's skeleton list draws its rows at the kit's tall row height,
-// which is under the 44 pt touch target at Compact; the rows here take the
-// size class's hit target as their floor, so the skeleton is built the same
-// way to keep the loaded rows' geometry (X15).
+fn line(c: &Ctx<'_>, key: &str, font: TextStyle, share: f32) -> El {
+    let fill = c.t.phone.pressed;
+    row()
+        .key(key.to_owned())
+        .w_full()
+        .h(font.line_height)
+        .center_y()
+        .child(
+            el().h(font.size)
+                .radius(c.t.kit.radius.xs)
+                .fill(fill)
+                .grow(share),
+        )
+        .child(el().grow(1.0))
+}
 
-/// The list's phase around its rows.
-pub fn listed(
+const TITLE_SHARE: f32 = 2.0;
+const SUBTITLE_SHARE: f32 = 0.5;
+
+pub fn skeleton_row(c: &Ctx<'_>, key: String, leading: Option<f32>) -> El {
+    let t = c.t;
+    let mut root = grouped::frame(t, key).a11y_hidden();
+    if let Some(side) = leading {
+        root = root.child(
+            el().size(side, side)
+                .radius(t.layout.control_radius)
+                .fill(t.phone.pressed),
+        );
+    }
+    root.child(
+        col()
+            .key("copy")
+            .grow(1.0)
+            .shrink()
+            .min_w(t.layout.space.none)
+            .child(line(c, "title", t.kit.ty.body, TITLE_SHARE))
+            .child(line(c, "subtitle", t.kit.ty.text_small, SUBTITLE_SHARE)),
+    )
+}
+
+pub fn empty_line(c: &Ctx<'_>, empty: &Empty) -> El {
+    let words = format!("{} {}", empty.title, empty.next);
+    text(words.clone())
+        .key("empty")
+        .role("status")
+        .label(words)
+        .font(c.t.kit.ty.ui)
+        .color(c.t.phone.text_tertiary)
+        .wrap()
+        .w_full()
+        .px(c.t.layout.space.md)
+}
+
+fn phased(
     c: &Ctx<'_>,
     phase: &ListPhase,
-    rows: Vec<El>,
     empty: &Empty,
     screen: &Screen,
+    content: impl FnOnce() -> Vec<El>,
 ) -> Vec<El> {
     let what = empty.what;
+    let leading = empty.leading;
     match phase {
         ListPhase::Loading => vec![
             col()
@@ -67,14 +135,16 @@ pub fn listed(
                 .label(format!("Loading {what}"))
                 .busy(true)
                 .w_full()
-                .children((0..SKELETON_ROWS).map(|i| {
-                    skeleton_row(c.t, format!("row-{i}"), RowKind::Tall, None)
-                        .min_h(c.size.hit_target(c.t))
-                })),
+                .child(
+                    GroupedCard::new("skeleton-card", grouped::inset(c.t, leading))
+                        .rows(
+                            (0..SKELETON_ROWS)
+                                .map(|i| skeleton_row(c, format!("row-{i}"), leading)),
+                        )
+                        .build(c.t),
+                ),
         ],
-        ListPhase::Empty => {
-            vec![EmptyState::new("empty", format!("{} {}", empty.title, empty.next)).build(c.t)]
-        },
+        ListPhase::Empty => vec![empty_line(c, empty)],
         ListPhase::Error { cause, offline } => {
             let (tone, title) = if *offline {
                 (CalloutTone::Warning, "You are offline")
@@ -99,9 +169,40 @@ pub fn listed(
                 .action("Refresh", retry(screen))
                 .build(c.t),
             ];
-            out.extend(rows);
+            out.extend(content());
             out
         },
-        ListPhase::Content | ListPhase::Waiting => rows,
+        ListPhase::Content | ListPhase::Waiting => content(),
     }
+}
+
+pub fn listed(
+    c: &Ctx<'_>,
+    phase: &ListPhase,
+    rows: Vec<El>,
+    empty: &Empty,
+    screen: &Screen,
+) -> Vec<El> {
+    phased(c, phase, empty, screen, || rows)
+}
+
+pub fn carded(
+    c: &Ctx<'_>,
+    phase: &ListPhase,
+    rows: Vec<El>,
+    empty: &Empty,
+    screen: &Screen,
+) -> Vec<El> {
+    let leading = empty.leading;
+    phased(c, phase, empty, screen, || {
+        if rows.is_empty() {
+            Vec::new()
+        } else {
+            vec![
+                GroupedCard::new("rows", grouped::inset(c.t, leading))
+                    .rows(rows)
+                    .build(c.t),
+            ]
+        }
+    })
 }

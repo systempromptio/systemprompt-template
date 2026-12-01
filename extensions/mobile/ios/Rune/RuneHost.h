@@ -1,0 +1,84 @@
+// The C ABI of extensions/ui/hosts/ios (crate systemprompt-ui-ios), as the
+// Swift shell calls it. Hand-written to match src/abi.rs, src/abi_text.rs,
+// src/abi_out.rs, src/phone.rs and src/spike.rs; every call is made on the
+// main thread.
+
+#ifndef RUNE_HOST_H
+#define RUNE_HOST_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+typedef struct SpHost SpHost;
+
+typedef struct SpHostConfig {
+    void *layer;            // CAMetalLayer *
+    float width;            // points
+    float height;           // points
+    float scale;            // screen scale
+    bool dark;
+    void (*wake)(void *ctx); // called from any thread when Rune wants a frame
+    void *wake_ctx;
+} SpHostConfig;
+
+typedef struct SpFrame {
+    bool drew;
+    bool animating;
+    double wake_after;      // seconds to the next timer, negative for none
+    uint64_t cpu_us;
+    uint32_t focus_generation;
+    bool focus_moved;
+    bool editable;
+    bool secure;
+    bool multiline;
+    bool search;
+} SpFrame;
+
+typedef struct SpTouch {
+    uint64_t id;
+    uint8_t phase;          // 0 began, 1 moved, 2 ended, 3 cancelled
+    float x;
+    float y;
+    double time;            // UITouch.timestamp
+} SpTouch;
+
+typedef struct SpRect {
+    float x;
+    float y;
+    float width;
+    float height;
+} SpRect;
+
+void sp_ui_prewarm(bool metal);
+SpHost *sp_ui_spike_create(const SpHostConfig *config);
+SpHost *sp_ui_phone_create(const SpHostConfig *config, const char *data_dir);
+void sp_ui_phone_open_url(const char *url);
+char *sp_ui_last_error(void);
+void sp_ui_string_free(char *text);
+void sp_ui_host_free(SpHost *host);
+
+void sp_ui_frame(SpHost *host, SpFrame *out);
+void sp_ui_resize(SpHost *host, float width, float height, float scale);
+void sp_ui_touch(SpHost *host, const SpTouch *touch);
+void sp_ui_insert_text(SpHost *host, const char *text);
+void sp_ui_delete_backward(SpHost *host);
+void sp_ui_set_marked_text(SpHost *host, const char *text, uint32_t location, uint32_t length);
+void sp_ui_unmark_text(SpHost *host);
+void sp_ui_paste(SpHost *host, const char *text);
+
+char *sp_ui_focus_key(SpHost *host);
+char *sp_ui_focused_text(SpHost *host, uint32_t *selection);
+bool sp_ui_focus_rects(SpHost *host, SpRect *field, SpRect *caret);
+char *sp_ui_a11y_snapshot(SpHost *host, bool *changed);
+bool sp_ui_a11y_action(SpHost *host, uint32_t index, uint8_t action, const char *value);
+
+void sp_ui_set_dark(SpHost *host, bool dark);
+void sp_ui_set_reduced_motion(SpHost *host, bool reduced);
+void sp_ui_set_safe_area(SpHost *host, float top, float right, float bottom, float left);
+void sp_ui_set_keyboard_inset(SpHost *host, float points);
+void sp_ui_set_keyboard_motion(SpHost *host, double duration, int64_t curve);
+bool sp_ui_keyboard_motion(SpHost *host, double *duration, int64_t *curve);
+uint32_t sp_ui_take_haptics(SpHost *host, uint8_t *out, uint32_t capacity);
+char *sp_ui_take_urls(SpHost *host);
+
+#endif

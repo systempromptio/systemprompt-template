@@ -1,0 +1,37 @@
+// Pictures of every scene at Compact in both schemes, drawn headless by
+// Rune's own snapshot path. Ignored by default: it needs a GPU adapter.
+// Run with:
+//   PHONE_PICTURES=/some/dir cargo test --locked -p systemprompt-ui-phone \
+//     --test phone pictures -- --ignored
+
+use systemprompt_ui_phone::components::theme::rune::App;
+use systemprompt_ui_phone::entry::spec;
+
+use crate::scenes;
+use crate::support::COMPACT;
+
+#[test]
+#[ignore = "draws with the GPU; run on demand to look at the screens"]
+fn pictures() {
+    let dir =
+        std::env::var("PHONE_PICTURES").unwrap_or_else(|_| "target/phone-pictures".to_owned());
+    std::fs::create_dir_all(&dir).expect("a picture folder");
+    let size = format!("{}x{}", COMPACT.0, COMPACT.1);
+    for (name, scene) in scenes::ALL {
+        for theme in ["dark", "light"] {
+            let path = format!("{dir}/{name}-{theme}.png");
+            let state = scene();
+            App::new(spec())
+                .init(move || state)
+                .args(
+                    [
+                        "--snap", &path, "--size", &size, "--theme", theme, "--settle", "--scale",
+                        "2",
+                    ]
+                    .map(String::from),
+                )
+                .try_run()
+                .expect("a picture");
+        }
+    }
+}
