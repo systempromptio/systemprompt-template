@@ -76,6 +76,7 @@ pub fn sessions(s: &PhoneState) -> Vec<SessionRow> {
         tone: run.tone,
         run: true,
         updated_at: run.updated_at,
+        agent: run.agent.clone(),
     });
     let mut all: Vec<SessionRow> = runs.chain(s.sessions.iter().cloned()).collect();
     all.sort_by_key(|row| std::cmp::Reverse(row.updated_at));
@@ -122,16 +123,22 @@ pub fn is_current(s: &PhoneState, row: &SessionRow) -> bool {
 }
 
 pub fn session_row(c: &Ctx<'_>, s: &PhoneState, prefix: &str, row: SessionRow, pulse: bool) -> El {
-    let words = format!(
-        "{}, {}, updated {}",
-        row.title,
-        row.mode,
-        absolute(row.updated_at)
-    );
-    let mut item = GroupedRow::new(format!("{prefix}-{}", row.id), row.title.clone())
-        .leading(Avatar::new(row.id.clone(), row.title.clone()).build(c.t))
+    let (title, agent) = row.heading();
+    let words = match agent {
+        Some(agent) => format!(
+            "{title}, {agent}, {}, updated {}",
+            row.mode,
+            absolute(row.updated_at)
+        ),
+        None => format!("{title}, {}, updated {}", row.mode, absolute(row.updated_at)),
+    };
+    let mut item = GroupedRow::new(format!("{prefix}-{}", row.id), title)
+        .leading(Avatar::new(row.id.clone(), title).build(c.t))
         .selected(is_current(s, &row))
         .label(words);
+    if let Some(agent) = agent {
+        item = item.subtitle(agent);
+    }
     if let Some(mark) = session_mark(c, row.tone, pulse) {
         item = item.trailing(mark);
     }

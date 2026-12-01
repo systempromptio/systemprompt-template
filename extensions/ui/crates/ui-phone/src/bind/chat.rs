@@ -39,6 +39,7 @@ pub(super) fn history(s: &mut PhoneState, snapshot: &ChatHistorySnapshot) {
             tone: status_tone(&past.status),
             run: false,
             updated_at: past.updated_at,
+            agent: past.agent.to_string(),
         })
         .collect();
 }
