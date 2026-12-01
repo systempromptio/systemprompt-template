@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use systemprompt_models::brain::FactStatus;
 use systemprompt_ui_views::brain::fact_key;
 use systemprompt_ui_views::components::theme::rune::Cx;
-use systemprompt_ui_views::drive::{EntryKind, entry_key};
+use systemprompt_ui_views::drive::{EntryKind, PreviewThreads, entry_key};
 use systemprompt_ui_views::pickers::PickerList;
 
 use super::super::{LiveApp, OpenSession, Page};
@@ -78,6 +78,11 @@ const PARTS: &[&str] = &[
     "about",
     "inbox",
     "inbox-button",
+    "inbox-count",
+    "fact-header",
+    "thread-reply",
+    "always-confirm",
+    "preview-title",
     "inbox-heading",
     "inbox-body",
     "inbox-failed",
@@ -136,6 +141,12 @@ fn row_keys(app: &LiveApp) -> Vec<String> {
         }
     }
     keys.extend(app.drive.page.entries.iter().map(|e| entry_key(e.id.as_str())));
+    if let Some(PreviewThreads::Ready(threads)) = app.drive.page.preview.as_ref().map(|p| &p.threads) {
+        for thread in threads {
+            let id = thread.id.as_str();
+            keys.extend([format!("thread-reply-{id}"), format!("thread-resolve-{id}"), format!("reply-send-{id}")]);
+        }
+    }
     keys.extend(PALETTE_ENTRIES.iter().map(|id| format!("palette-option-{id}")));
     if let PickerList::Ready(items) = app.project_list() {
         keys.extend(items.iter().map(|item| format!("picker-option-{}", item.id)));
@@ -179,6 +190,8 @@ pub fn drive_rects(app: &LiveApp, cx: &Cx<LiveApp>, off: &[String]) -> BTreeMap<
     docked.sort();
     for call in docked {
         read(format!("approve-{call}"));
+        read(format!("approval-always-{call}"));
+        read(format!("approve-always-{call}"));
         read(format!("deny-{call}"));
     }
     for tab in &app.tabs {
