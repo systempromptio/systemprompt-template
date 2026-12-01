@@ -266,6 +266,7 @@
     }
   ],
   "focus": [
+    "toggle-prt_00000000000000000000000013",
     "input",
     "attach",
     "model-chip",

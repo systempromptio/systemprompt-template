@@ -11,7 +11,7 @@ use systemprompt_ui_components::typography;
 
 use super::chat::{AGENTS, ChatAsk, ChatPage, ID, NEW, page_of};
 use super::chat_flow::{ask, retry};
-use super::chat_model::{agents, extras, refold};
+use super::chat_model::{agents, extras};
 use super::{HostAction, PhoneShell, Route, approvals};
 use crate::composer::{ComposerHost, ComposerIntent, ComposerOffers, Placement, composer_with};
 use crate::governance::touch_height;
@@ -40,14 +40,9 @@ const COMPOSER: ComposerHost<PhoneShell> = ComposerHost {
 
 fn on_transcript(shell: &mut PhoneShell, intent: TranscriptIntent) {
     match intent {
-        TranscriptIntent::Approve(_)
-        | TranscriptIntent::Deny(_)
-        | TranscriptIntent::DenyWithFeedback(..)
-        | TranscriptIntent::AlwaysAllow(_)
-        | TranscriptIntent::CancelAlways(_)
-        | TranscriptIntent::ApproveAlways(_) => {
-            approvals::answer(shell, intent);
-            refold(shell);
+        // Why: a held call's request is answered on its own page.
+        TranscriptIntent::FocusHeld(RowRef(call)) => {
+            shell.stack.push(approvals::request_route(&call));
         },
         TranscriptIntent::Retry(_) | TranscriptIntent::RetryLoad => retry(shell),
         TranscriptIntent::ToggleRow(_) | TranscriptIntent::JumpToEnd => {

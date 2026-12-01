@@ -1,5 +1,5 @@
 //! The account menu at the sidebar's foot: closed at launch, drawn into the
-//! frame's layer from the compact sidebar while open, and each choice routed
+//! window's layer from the compact sidebar while open, and each choice routed
 //! as its own control is: Settings to the account section, Switch instance
 //! to the sign-in's instance step, Sign out to the harness client.
 
@@ -10,7 +10,7 @@ use systemprompt_ui_views::frame::{FrameIntent, SizeClass, TitleBarStatus};
 use systemprompt_ui_views::settings::SettingsSection;
 use systemprompt_ui_views::signin::SignInStage;
 
-use super::super::shell::{Shell, drawer_parts};
+use super::super::shell::{Shell, parts};
 use super::super::{Effect, intents};
 use super::signed_in;
 
@@ -48,7 +48,7 @@ fn an_open_menu_is_drawn_into_the_frame_s_layer() {
         switcher: None,
         palette: None,
         window_controls: 0.0,
-        inspector: None,
+        pane: None,
         key_review: false,
     };
     let shell = Shell {
@@ -58,7 +58,10 @@ fn an_open_menu_is_drawn_into_the_frame_s_layer() {
         destinations: &listed,
         signed_in: true,
         reduced_motion: true,
+        width: 400.0,
     };
-    let parts = drawer_parts(&app, t, SizeClass::Compact, shell);
-    assert!(!parts.layer.is_empty());
+    let mut layer = Vec::new();
+    let drawn = parts(&app, t, SizeClass::Compact, shell, &mut layer);
+    assert!(drawn.pane.is_none(), "the pane is closed");
+    assert!(!layer.is_empty());
 }

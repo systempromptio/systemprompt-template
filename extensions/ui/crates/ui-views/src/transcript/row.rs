@@ -11,7 +11,7 @@ use systemprompt_ui_components::theme::rune::{El, col};
 
 use super::rows::RowKind;
 use super::tool::Run;
-use super::{Dispatch, TranscriptState, actions, approval, message, meta, tool};
+use super::{Dispatch, TranscriptState, actions, approval_record, held, message, meta, tool};
 use crate::frame::LayoutPrefs;
 use systemprompt_ui_components::size_class::SizeClass;
 
@@ -180,12 +180,27 @@ pub fn row<S: 'static>(
             let top = if run.first { s.xs } else { s.none };
             let bottom = if run.last { s.xs } else { s.none };
             let rule = state.denial_rules.get(&call.call).map(String::as_str);
-            (tool::tool(&ctx, call, run, rule), top, bottom)
+            let drawn = tool::tool(&ctx, call, run, rule);
+            let drawn = if state.is_held(&call.call) {
+                col()
+                    .key("tool-held")
+                    .w_full()
+                    .gap(s.xxs)
+                    .child(drawn)
+                    .child(held::waiting(t, &call.call, size, send))
+            } else {
+                drawn
+            };
+            (drawn, top, bottom)
         },
-        RowKind::Approval { call } => match state.approval(call) {
-            Some(pending) => (approval::approval_card(t, pending, size, send), s.sm, s.sm),
-            None => (col(), s.none, s.none),
+        // Why: a denial is already said on the tool's own row, with what to
+        // do next; a record line would repeat it unless it carries the
+        // person's reason.
+        RowKind::Approval { call } => match state.record(call) {
+            Some(r) if r.has_line() => (approval_record::record(t, r, size), s.sm, s.sm),
+            _ => (col(), s.none, s.none),
         },
+        RowKind::Held { call } => (held::waiting(t, call, size, send), s.xs, s.xs),
         RowKind::Compacted => (meta::compacted(t, size), s.sm, s.sm),
         RowKind::Error { message, error } => {
             (meta::error(t, message, error, size, send), s.sm, s.sm)

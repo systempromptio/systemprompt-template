@@ -6,7 +6,7 @@ use rune_kit::Kit;
 
 use crate::ext::{Effects, Materials};
 use crate::fixed::{
-    GLOW_DARK, GLOW_LIGHT, GLOW_REACH, MATERIAL_BLUR, MATERIAL_OVERLAY_DARK,
+    GLOW_DARK, GLOW_LIGHT, GLOW_REACH, HALO_DARK, HALO_LIGHT, MATERIAL_BLUR, MATERIAL_OVERLAY_DARK,
     MATERIAL_OVERLAY_LIGHT, MATERIAL_SURFACE_DARK, MATERIAL_SURFACE_LIGHT, OVERLAY_RADIUS,
     SHEEN_BAND, SHEEN_DARK, SHEEN_LIGHT, SHEEN_PERIOD, WASH_DARK, WASH_LIGHT,
 };
@@ -46,5 +46,6 @@ pub(crate) fn effects(kit: &Kit) -> Effects {
         glow: c.bg_accent,
         glow_strength: per_scheme(dark, GLOW_LIGHT, GLOW_DARK),
         glow_reach: GLOW_REACH,
+        halo_strength: per_scheme(dark, HALO_LIGHT, HALO_DARK),
     }
 }

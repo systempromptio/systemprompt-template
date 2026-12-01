@@ -1,25 +1,25 @@
 //! The live app's side of every press: the frame's, the composer's, the
-//! transcript's, the dock's and the picker's intents, each answered on the
-//! state at once and carried to the services as an effect where the engine
-//! must act.
+//! transcript's, the composer's place's and the picker's intents, each
+//! answered on the state at once and carried to the services as an effect
+//! where the engine must act.
 
-use systemprompt_engine::run::{Delivery, Reply};
+use systemprompt_engine::run::Delivery;
 use systemprompt_harness::client::screen::governance::Fix;
 use systemprompt_ui_views::components::palette::open as open_palette;
 use systemprompt_ui_views::composer::{ComposerHost, ComposerIntent, SendPhase};
-use systemprompt_ui_views::docks::{DockHost, DockIntent};
+use systemprompt_ui_views::components::theme::rune::TextEdit;
+use systemprompt_ui_views::docks::{DockHost, DockIntent, NoticeKind};
 use systemprompt_ui_views::frame::FrameIntent;
+use systemprompt_ui_views::frame::work::{WorkIntent, WorkSubject};
 use systemprompt_ui_views::pickers::{PickerHost, PickerIntent, PickerKind};
 use systemprompt_ui_views::settings::SettingsSection;
 use systemprompt_ui_views::signin::SignInStage;
 use systemprompt_ui_views::transcript::{RowRef, TranscriptHost, TranscriptIntent};
 
-use super::approvals::ANSWER_LAPSED;
 use super::attachments::ComposerEffect;
-use super::destinations::{brain, drive, governance, notifications};
 use super::settings::SETTINGS_ID;
 use super::effect::Outgoing;
-use super::{Effect, Gate, LiveApp, Page};
+use super::{Effect, Gate, LiveApp, Page, work};
 
 // Why: the composer's model chip, which opens the model picker and takes
 // focus back when it closes.
@@ -35,7 +35,7 @@ fn pressed<T>(surface: &'static str, intent: &T) {
 pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
     pressed("frame", &intent);
     match intent {
-        FrameIntent::ToggleSidebar => app.set_sidebar(!app.sidebar_open()),
+        FrameIntent::Work(intent) => work::work(app, intent),
         FrameIntent::NewSession => {
             app.stash_draft();
             app.open = None;
@@ -50,8 +50,17 @@ pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
         FrameIntent::SessionAction(id, action) => app.session_action(id, action.into()),
         FrameIntent::ConfirmDelete => app.confirm_delete(),
         FrameIntent::CancelDelete => app.cancel_delete(),
-        FrameIntent::OpenChange(path) => app.open_change(&path),
-        FrameIntent::CloseChange => app.close_change(),
+        // Why: a diff opens in the working pane, never in the centre, and
+        // its Back goes back through the pane.
+        FrameIntent::OpenChange(path) => {
+            if let Some(session) = app.current().cloned() {
+                work::work(app, WorkIntent::Open(WorkSubject::Change { session, path }));
+            }
+        },
+        FrameIntent::CloseChange => {
+            app.close_change();
+            work::leave_detail(app, |s| matches!(s, WorkSubject::Change { .. }));
+        },
         FrameIntent::ExpandFold(fold) => app.expand_fold(fold),
         FrameIntent::ConfirmRevert => app.confirm_revert(),
         FrameIntent::CancelRevert => app.cancel_revert(),
@@ -87,21 +96,17 @@ pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
         // Switch instance and Sign out (NF-27).
         FrameIntent::OpenInstance => app.open_settings(Some(SettingsSection::Account)),
         FrameIntent::OpenDestination(id) if id == SETTINGS_ID => app.open_settings(None),
-        FrameIntent::OpenDestination(id) if id == notifications::ID => notifications::open(app),
-        FrameIntent::OpenDestination(id) if id == brain::ID => brain::open(app),
-        FrameIntent::OpenDestination(id) if id == governance::ID => governance::open(app),
-        FrameIntent::OpenDestination(id) if id == drive::ID => drive::open(app),
+        FrameIntent::OpenDestination(id) => {
+            if let Some(view) = work::view_of(&id) {
+                work::open_destination(app, view);
+            }
+        },
         FrameIntent::RetrySessions => app.list_sessions(),
         FrameIntent::FixSync(Fix::ReviewKey) => app.review_key(),
         // Why: the folders opened lately, with Choose folder for another.
         FrameIntent::OpenProjectSwitcher => app.open_project_switcher(),
         FrameIntent::OpenPalette => open_palette(&mut app.palette),
         FrameIntent::SignOut => app.sign_out(),
-        FrameIntent::ToggleInspector => app.toggle_inspector(),
-        // Why: the other destinations listed are ones the instance does not
-        // admit, which take no press, so their chords are ignored as the
-        // views ask.
-        FrameIntent::OpenDestination(_) => {},
     }
 }
 
@@ -186,6 +191,12 @@ pub fn transcript(app: &mut LiveApp, intent: TranscriptIntent) {
     if let TranscriptIntent::RevertTo(RowRef(message)) = &intent {
         app.ask_revert(message);
     }
+    // Why: the waiting line on a held call brings its request forward in
+    // the composer's place and focuses it.
+    if let TranscriptIntent::FocusHeld(row) = &intent {
+        dock(app, DockIntent::BringForward(row.clone()));
+        dock(app, DockIntent::FocusDock);
+    }
     if intent == TranscriptIntent::RetryLoad
         && let Some(id) = app.current().cloned()
     {
@@ -196,44 +207,44 @@ pub fn transcript(app: &mut LiveApp, intent: TranscriptIntent) {
 pub fn dock(app: &mut LiveApp, intent: DockIntent) {
     pressed("dock", &intent);
     let changed = app.dock.apply(&intent);
-    let (call, reply) = match intent {
-        DockIntent::Answer(RowRef(call)) | DockIntent::Dismiss(RowRef(call)) => {
-            if changed {
-                app.send_answer(&call);
-            }
-            return;
+    match intent {
+        DockIntent::Answer(RowRef(call)) | DockIntent::Dismiss(RowRef(call)) if changed => {
+            app.send_answer(&call);
         },
-        DockIntent::Approve(RowRef(call)) => (call, Reply::Once),
-        DockIntent::Deny(RowRef(call)) => (call, Reply::Reject { feedback: None }),
-        DockIntent::ConfirmWiden(RowRef(call)) => (call, Reply::Always),
-        _ => return,
-    };
-    let permission = app
-        .open
-        .as_ref()
-        .and_then(|o| o.permission(&call))
-        .map(|ask| ask.id.clone());
-    let Some(permission) = permission else {
-        app.dock.refuse(&call, ANSWER_LAPSED);
-        return;
-    };
-    // Why: a second press while the first answer is in flight must not
-    // send the engine a second reply.
-    if !app.answering.insert(call.clone()) {
-        return;
+        DockIntent::Approve(RowRef(call))
+        | DockIntent::Deny {
+            row: RowRef(call), ..
+        }
+        | DockIntent::ConfirmWiden(RowRef(call))
+            if changed =>
+        {
+            app.send_reply(call);
+        },
+        DockIntent::Restore(_) if changed => app.unrevert(),
+        DockIntent::Retry(NoticeKind::SendFailed) if changed => retry_send(app),
+        DockIntent::Retry(NoticeKind::Offline) if changed => app.retry_sync(),
+        DockIntent::SignIn => frame(app, FrameIntent::FixSync(Fix::SignIn)),
+        DockIntent::DiscardDraft => {
+            app.composer.draft = TextEdit::default();
+            app.composer.attachments.clear();
+            app.composer.details.clear();
+            app.composer.refused.clear();
+            app.composer.phase = SendPhase::Idle;
+        },
+        DockIntent::FocusDock => app.push(Effect::FocusDock),
+        _ => {},
     }
-    app.push(Effect::Reply {
-        call,
-        permission,
-        reply,
-    });
+    app.sync_dock();
 }
 
-// Why: the dock draws the transcript's own approval card; its buttons send
-// transcript intents, which become the dock's.
-pub fn card(app: &mut LiveApp, intent: TranscriptIntent) {
-    if let Some(intent) = DockIntent::from_card(intent) {
-        dock(app, intent);
+// Why: the failed send's draft is still the composer's; the retry is the
+// composer's own send, and one that cannot go settles the notice's retry.
+fn retry_send(app: &mut LiveApp) {
+    if app.composer.can_send() {
+        send(app);
+        app.follow_busy();
+    } else {
+        app.dock.refuse(NoticeKind::SendFailed.id(), String::new());
     }
 }
 
@@ -269,7 +280,6 @@ pub const C_HOST: ComposerHost<LiveApp> = ComposerHost {
 pub const D_HOST: DockHost<LiveApp> = DockHost {
     state: |s| &mut s.dock,
     send: dock,
-    card,
 };
 
 pub const P_HOST: PickerHost<LiveApp> = PickerHost {

@@ -1,18 +1,27 @@
 //! The desktop host's frame state: core's frame, title bar, sidebar and
 //! header models with the sync line and the active instance, and the reducer
-//! that applies a [`FrameIntent`] to them as the harness would. The views
-//! only draw it; every press comes back here through [`apply`].
+//! that applies a [`FrameIntent`] to them as the harness would, with the
+//! working pane's state beside it. The views only draw it; every press
+//! comes back here through [`apply`].
 
+pub mod fixtures;
 pub mod history;
+mod open;
 pub mod seed;
+pub mod seed_dock;
 pub mod seed_list;
 pub mod seed_sync;
 pub mod seed_talk;
+pub mod seed_work;
 pub mod session;
 pub mod talks;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod work_tests;
 mod view;
+pub mod work;
+mod work_view;
 
 use std::cell::Cell;
 
@@ -26,10 +35,12 @@ use systemprompt_harness::client::screen::sidebar::{
 use systemprompt_ui_views::components::drawer::DrawerState;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::components::theme::{Embedded, Tokens, UiTheme, current};
+use systemprompt_ui_views::frame::work::{Side, WorkIntent, WorkSubject};
 use systemprompt_ui_views::frame::{FrameIntent, SizeClass};
 
 pub use session::Conversation;
 pub use view::view;
+pub use work::Work;
 
 /// One session the open project holds: its sidebar entry, its parent when it
 /// is a subagent's, the day it falls in and the header it opens with.
@@ -44,6 +55,8 @@ pub struct Known {
 /// The frame's state. `brand`, `size` and `width` come from the tour cell;
 /// a window leaves them unset and draws with the installed theme at the
 /// width it is given. On a compact window the sidebar is the `drawer`.
+/// `open` is the open sessions in the order the sidebar lists them, and
+/// `work` the two sides and the working pane.
 /// `talk` is the open session's conversation, or the home page's composer.
 /// `list_failed` is why the session list did not load, when it did not.
 #[derive(Clone)]
@@ -60,8 +73,8 @@ pub struct FrameApp {
     pub size: Option<SizeClass>,
     pub width: Option<f32>,
     pub drawer: DrawerState,
-    pub inspector: bool,
-    pub inspector_drawer: DrawerState,
+    pub open: Vec<SessionId>,
+    pub work: Work,
     pub search: TextEdit,
     pub destination: Option<String>,
     pub approvals: Option<u64>,
@@ -147,9 +160,24 @@ impl FrameApp {
         self.size.is_some_and(SizeClass::is_compact)
     }
 
+    // Why: at Compact the sidebar is the drawer, which Escape and its scrim
+    // close on their own, so its state is the truth there.
+    #[must_use]
+    pub fn sidebar_shown(&self) -> bool {
+        if self.compact() {
+            self.drawer.is_open()
+        } else {
+            self.frame.sidebar_open
+        }
+    }
+
     fn set_open(&mut self, open: bool) {
         self.frame.sidebar_open = open;
         self.titlebar.sidebar_open = open;
+        self.work.sidebar.open = open;
+        if open {
+            self.work.last_opened = Side::Sidebar;
+        }
         if open {
             self.drawer.open();
         } else {
@@ -160,25 +188,26 @@ impl FrameApp {
 
 pub fn apply(app: &mut FrameApp, intent: FrameIntent) {
     match intent {
-        FrameIntent::ToggleSidebar => app.set_open(!app.frame.sidebar_open),
-        FrameIntent::ToggleInspector => {
-            app.inspector = !app.inspector;
-            app.inspector_drawer.toggle();
+        FrameIntent::Work(intent) => work::apply_w(app, intent),
+        FrameIntent::OpenDestination(id) => {
+            if let Some(view) = work::destination_view(&id) {
+                work::apply_w(app, WorkIntent::Open(WorkSubject::Destination(view)));
+            }
+            app.destination = Some(id);
         },
-        FrameIntent::OpenDestination(id) => app.destination = Some(id),
+        FrameIntent::OpenHome => open::home(app),
+        FrameIntent::SelectTab(id) => apply(app, FrameIntent::SelectSession(id)),
+        FrameIntent::CloseTab(id) => open::close(app, &id),
+        FrameIntent::CloseOtherTabs(id) => open::keep_only(app, &id),
+        FrameIntent::NextTab => open::step(app, true),
+        FrameIntent::PreviousTab => open::step(app, false),
         // Why: the switcher, the instance page and the palette are other
         // groups' screens; the frame has nothing of its own to change.
         FrameIntent::OpenProjectSwitcher
         | FrameIntent::OpenInstance
         | FrameIntent::OpenPalette
         | FrameIntent::ShowStatus
-        | FrameIntent::OpenHome
-        | FrameIntent::SelectTab(_)
-        | FrameIntent::CloseTab(_)
-        | FrameIntent::NextTab
-        | FrameIntent::PreviousTab
         | FrameIntent::SignOut
-        | FrameIntent::CloseOtherTabs(_)
         | FrameIntent::SessionAction(..)
         | FrameIntent::ConfirmDelete
         | FrameIntent::CancelDelete
@@ -191,11 +220,7 @@ pub fn apply(app: &mut FrameApp, intent: FrameIntent) {
         | FrameIntent::ConfirmRename
         | FrameIntent::CancelRename => {},
         FrameIntent::FixSync(_) => app.sync = SyncLine::Syncing,
-        FrameIntent::NewSession => {
-            app.frame.main = MainArea::Home;
-            app.talk = Conversation::default();
-            app.refresh();
-        },
+        FrameIntent::NewSession => open::home(app),
         FrameIntent::ClearSearch => app.sidebar = app.rows(),
         FrameIntent::RetrySessions => {
             app.list_failed = None;
@@ -209,8 +234,11 @@ pub fn apply(app: &mut FrameApp, intent: FrameIntent) {
                 .map_or(HeaderState::Missing, |k| {
                     HeaderState::Ready(k.header.clone())
                 });
-            app.talk.transcript = talks::ready();
-            app.talk.composer = session::idle();
+            app.talk = Conversation {
+                transcript: talks::ready(),
+                ..Conversation::default()
+            };
+            app.keep_open(&id);
             app.frame.main = MainArea::Session(id);
             // Why: on a phone-narrow window the open session replaces the
             // list, as a phone's detail does.

@@ -6,7 +6,7 @@
 
 use systemprompt_ui_views::components::environment::{self, Environment};
 use systemprompt_ui_views::components::theme::rune::{ElementInfo, Key, KeyEvent, Mods, Runtime};
-use systemprompt_ui_views::composer::{INPUT_KEY, STILL_WASH_KEY, WASH_KEY};
+use systemprompt_ui_views::composer::{HALO_KEY, INPUT_KEY, MARK_KEY};
 use systemprompt_ui_views::frame::{COMFORTABLE_COLUMN, SizeClass, TimelineWidth};
 
 use crate::conv::{BRAND, DESKTOP, PHONE, SessionHost, WIDE, find, has, matrix, run_at};
@@ -111,12 +111,17 @@ fn the_empty_session_is_the_frames_home() {
         host.empty = true;
         let t = host.tokens();
         let rt = run_at(host, size);
-        let greeting = find(&rt, "greeting");
-        assert_eq!(greeting.role, "heading");
-        assert!(
-            greeting.text_style.unwrap().size <= t.headings.heading.size + 0.01,
-            "no oversized heading in the app"
-        );
+        let compact = SizeClass::from_width(size.0).is_compact();
+        // A phone greets in one line; a desktop's wordmark stands in for it.
+        assert_eq!(has(&rt, "greeting"), compact, "{size:?}: greeting");
+        if compact {
+            let greeting = find(&rt, "greeting");
+            assert_eq!(greeting.role, "heading");
+            assert!(
+                greeting.text_style.unwrap().size <= t.headings.heading.size + 0.01,
+                "no oversized heading in the app"
+            );
+        }
         let surface = find(&rt, "composer-surface");
         assert!(surface.path.contains("/reading/"), "{}", surface.path);
         assert!(!has(&rt, "composer-dock"), "one composer, centred");
@@ -128,18 +133,20 @@ fn the_empty_session_is_the_frames_home() {
             (centre_y(&body) - middle).abs() < reading.rect[3] / 6.0,
             "{size:?}: the empty session is not centred"
         );
-        let compact = SizeClass::from_width(size.0).is_compact();
-        for key in [
-            STILL_WASH_KEY,
-            "watermark",
-            "empty-project",
-            "empty-branch",
-            "empty-hint",
-        ] {
+        for key in [MARK_KEY, HALO_KEY, "watermark", "empty-project", "empty-branch"] {
             assert_eq!(has(&rt, key), !compact, "{size:?}: {key}");
         }
+        assert!(!has(&rt, "empty-hint"), "{size:?}: a foot line under the context row");
         if !compact {
-            assert!(!has(&rt, WASH_KEY), "{size:?}: the aurora with effects off");
+            // The glow lights the mark and stays near it: no wider than the
+            // reading column, so it is never a wash across the page.
+            let (halo, reading) = (find(&rt, HALO_KEY), find(&rt, "reading"));
+            assert!(
+                halo.rect[2] <= reading.rect[2] + EPS,
+                "{size:?}: the glow is {} wide in a column of {}",
+                halo.rect[2],
+                reading.rect[2]
+            );
             assert!(
                 rt.elements()
                     .iter()
@@ -160,7 +167,7 @@ fn looping(rt: &Runtime<SessionHost>) -> Vec<String> {
 }
 
 #[test]
-fn where_effects_run_the_aurora_is_the_one_loop() {
+fn where_effects_run_the_home_page_still_holds_nothing_that_loops() {
     environment::set(Environment {
         material: false,
         translucent: true,
@@ -170,32 +177,8 @@ fn where_effects_run_the_aurora_is_the_one_loop() {
     host.empty = true;
     let rt = run_at(host, DESKTOP);
     environment::set(Environment::default());
-    assert_eq!(looping(&rt), vec![WASH_KEY.to_owned()]);
-    assert!(!has(&rt, STILL_WASH_KEY), "the still wash under the aurora");
-}
-
-#[test]
-fn the_wash_holds_still_while_a_run_is_in_flight() {
-    environment::set(Environment {
-        material: false,
-        translucent: true,
-        effects: true,
-    });
-    let mut host = SessionHost::sized(BRAND, false, DESKTOP);
-    host.empty = true;
-    host.empty_running = true;
-    let rt = run_at(host, DESKTOP);
-    environment::set(Environment::default());
-    assert!(!has(&rt, WASH_KEY), "the aurora drifts beside a run");
-    assert!(
-        has(&rt, STILL_WASH_KEY),
-        "the still wash draws beside a run"
-    );
-    assert!(
-        looping(&rt).is_empty(),
-        "{:?} loops beside a run",
-        looping(&rt)
-    );
+    assert!(has(&rt, HALO_KEY), "the glow behind the mark");
+    assert!(looping(&rt).is_empty(), "{:?} loops on Home", looping(&rt));
 }
 
 #[test]
@@ -344,11 +327,11 @@ fn the_timeline_widths_are_named_and_comfortable_by_default() {
 }
 
 #[test]
-fn the_composer_has_a_hairline_edge_at_the_control_radius() {
+fn the_composer_has_a_hairline_edge_at_the_surface_radius() {
     for (brand, dark, size) in matrix() {
         let host = SessionHost::sized(brand, dark, size);
         let t = host.tokens();
-        let (radius, base) = (t.layout.control_radius, t.kit.c.border_base);
+        let (radius, base) = (t.layout.surface_radius, t.kit.c.border_base);
         let rt = run_at(host, size);
         let surface = find(&rt, "composer-surface");
         assert!(

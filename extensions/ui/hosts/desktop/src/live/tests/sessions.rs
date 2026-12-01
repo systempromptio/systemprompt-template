@@ -9,6 +9,7 @@ use systemprompt_ui_views::frame::FrameIntent;
 
 use super::super::effect::Listed;
 use super::super::prefs::first_window;
+use super::super::work::WorkEffect;
 use super::super::{Effect, Event, LiveApp, Prefs, Start, intents};
 use super::{account, session, signed_in};
 
@@ -104,10 +105,10 @@ fn selecting_a_session_loads_it_once() {
     intents::frame(&mut app, FrameIntent::SelectSession(session(1)));
     intents::frame(&mut app, FrameIntent::SelectSession(session(1)));
     assert_eq!(app.current(), Some(&session(1)));
-    assert!(matches!(&app.take_effects()[..], [Effect::Load(id)] if *id == session(1)));
+    assert!(matches!(&app.take_effects()[..], [Effect::Load(id), Effect::Work(WorkEffect::LoadArtifacts(of))] if *id == session(1) && *of == session(1)));
     intents::frame(&mut app, FrameIntent::SelectSession(session(2)));
     assert_eq!(app.current(), Some(&session(2)));
-    assert!(matches!(&app.take_effects()[..], [Effect::Load(id)] if *id == session(2)));
+    assert!(matches!(&app.take_effects()[..], [Effect::Load(id), Effect::Work(WorkEffect::LoadArtifacts(of))] if *id == session(2) && *of == session(2)));
 }
 
 #[test]
@@ -152,7 +153,7 @@ fn a_relaunch_reopens_the_saved_session_once_the_list_holds_it() {
     app.on(listed(vec![row(5, 10), row(6, 20)]));
     assert!(app.restore.is_none());
     assert_eq!(app.current(), Some(&session(5)));
-    assert!(matches!(&app.take_effects()[..], [Effect::Load(id)] if *id == session(5)));
+    assert!(matches!(&app.take_effects()[..], [Effect::Load(id), Effect::Work(WorkEffect::LoadArtifacts(_))] if *id == session(5)));
 }
 
 #[test]

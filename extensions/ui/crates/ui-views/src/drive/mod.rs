@@ -15,6 +15,7 @@ mod marks;
 mod model;
 mod page;
 mod preview;
+mod proposal;
 mod row;
 pub(crate) mod states;
 mod strings;
@@ -31,6 +32,7 @@ pub use model::{
 pub use folder::FOLDER_KEY;
 pub use threads::{REPLY_KEY, ReplyBox, THREADS_KEY, drive_preview_replying};
 pub use page::{DRIVE_KEY, drive_page};
+pub use proposal::{ProposalCard, ProposalLine, ProposalLineKind, ProposalState, proposals};
 pub use preview::{MEASURE as PREVIEW_MEASURE, PREVIEW_HEADING_KEY, drive_preview};
 pub(crate) use preview::{dated, pair};
 pub use row::{entry_key, height as row_height, target as touch_target};

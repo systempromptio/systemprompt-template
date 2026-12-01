@@ -1,45 +1,45 @@
 //! The window frame drawn from core's screen models: the one toolbar row
-//! (which carries the session header), the sidebar of sessions and the frame
-//! that lays them out.
+//! (which carries the session header and the two side toggles), the sidebar
+//! of sessions and destinations, the working pane, and the frame that lays
+//! them out as three columns at Regular and Wide.
 //!
 //! Each part is a pure function from tokens, a core model and a size class to
 //! an element. A press or a key never changes state here: it hands the host a
 //! [`FrameIntent`] through the [`Dispatch`] function the host passes in, and
 //! the host maps it to a harness action. [`commands`] is the one table of
-//! every intent with its keybinding or palette entry.
+//! every intent with its keybinding or palette entry. The working pane's
+//! own intents are [`work::WorkIntent`]s; [`FrameIntent::Work`] carries one
+//! wherever a frame control, chord or palette entry raises it.
 
 mod account_menu;
-mod app_menu;
 mod badge;
 mod changes;
 mod commands;
+mod destination_keys;
 mod details;
 mod diff_page;
 mod drawer;
 mod edit_strings;
 mod header;
 mod header_extras;
-mod inspector;
 mod layout;
 mod reading;
 mod rename;
 mod revert;
 mod session_menu;
-mod side_caption;
-mod side_tabs;
 mod sidebar;
 mod status;
 pub(crate) mod strings;
-mod tabs;
 mod titlebar;
 mod titlebar_controls;
 mod window;
+pub mod work;
 
 pub use commands::{
-    DestinationKey, FrameCommand, destination_entries, destination_keys, frame_commands, frame_key,
-    frame_key_with, page_key, palette_entries,
+    FrameCommand, frame_commands, frame_key, frame_key_with, page_key, palette_entries,
 };
-pub use account_menu::AccountMenu;
+pub use destination_keys::{DestinationKey, destination_entries, destination_keys};
+pub use account_menu::{AccountMenu, MenuAccess};
 pub use changes::{ChangedFile, details_panel_with};
 pub use details::{DetailFacts, details_panel};
 pub use diff_page::{DiffHost, DiffPage, DiffRow, MAX_LINES, diff_page};
@@ -51,17 +51,12 @@ pub use revert::{revert_dialog, reverted_strip};
 pub use session_menu::{
     MenuPlace, SessionMenu, SessionMenuAccess, SessionMenuAction, delete_dialog,
 };
-pub use layout::{
-    COMFORTABLE_COLUMN, FOCUSED_COLUMN, LayoutPrefs, TabLayout, TimelineWidth, WIDE_COLUMN,
-};
+pub use layout::{COMFORTABLE_COLUMN, FOCUSED_COLUMN, LayoutPrefs, TimelineWidth, WIDE_COLUMN};
 pub use sidebar::{
-    Destination, ListExtras, MoreRows, SidebarParts, admission_reason, availability_reason,
-    sidebar, sidebar_layered, sidebar_with,
+    Destination, ListExtras, MoreRows, OpenMenu, OpenSession, SidebarParts, admission_reason,
+    availability_reason, sidebar, sidebar_layered, sidebar_with,
 };
 pub use systemprompt_ui_components::size_class::SizeClass;
-pub use side_caption::side_caption;
-pub use side_tabs::side_tabs;
-pub use tabs::{MenuAccess, TabEntry, TabStrip, tab_strip};
 pub use titlebar::{TitleBarStatus, title_bar_height, titlebar};
 
 pub(crate) use sidebar::{destination_row, empty_line, failed_line};
@@ -76,10 +71,14 @@ use systemprompt_screens::store::SessionId;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::El;
 
-/// What a press or a key in the frame asks the host to do.
-#[derive(Debug, Clone, PartialEq, Eq)]
+use work::WorkIntent;
+
+/// What a press or a key in the frame asks the host to do. `Work` is a
+/// working pane or side intent raised by a frame control (the title bar's
+/// toggles, the change summary), a chord or a palette entry.
+#[derive(Debug, Clone, PartialEq)]
 pub enum FrameIntent {
-    ToggleSidebar,
+    Work(WorkIntent),
     OpenProjectSwitcher,
     OpenInstance,
     FixSync(Fix),
@@ -88,7 +87,6 @@ pub enum FrameIntent {
     SelectSession(SessionId),
     ToggleExpanded(SessionId),
     OpenPalette,
-    ToggleInspector,
     OpenDestination(String),
     ShowStatus,
     RetrySessions,
@@ -116,11 +114,15 @@ pub enum FrameIntent {
 }
 
 impl FrameIntent {
-    // Why: the intent's id in the command table is the variant's name.
+    // Why: the intent's id in the command table is the variant's name; the
+    // two side toggles keep the ids Settings > Shortcuts and the palette
+    // have always listed them under.
     #[must_use]
     pub const fn command_id(&self) -> &'static str {
         match self {
-            Self::ToggleSidebar => "ToggleSidebar",
+            Self::Work(WorkIntent::ToggleSidebar) => "ToggleSidebar",
+            Self::Work(WorkIntent::TogglePane) => "ToggleInspector",
+            Self::Work(_) => "Work",
             Self::OpenProjectSwitcher => "OpenProjectSwitcher",
             Self::OpenInstance => "OpenInstance",
             Self::FixSync(_) => "FixSync",
@@ -129,7 +131,6 @@ impl FrameIntent {
             Self::SelectSession(_) => "SelectSession",
             Self::ToggleExpanded(_) => "ToggleExpanded",
             Self::OpenPalette => "OpenPalette",
-            Self::ToggleInspector => "ToggleInspector",
             Self::OpenDestination(_) => "OpenDestination",
             Self::ShowStatus => "ShowStatus",
             Self::RetrySessions => "RetrySessions",
@@ -187,7 +188,7 @@ pub struct FrameOffers {
     pub palette: bool,
     pub instance: bool,
     pub status: bool,
-    pub inspector: bool,
+    pub pane: bool,
     pub key_review: bool,
 }
 
@@ -197,7 +198,7 @@ impl FrameOffers {
         palette: true,
         instance: true,
         status: true,
-        inspector: true,
+        pane: true,
         key_review: true,
     };
 
@@ -209,7 +210,7 @@ impl FrameOffers {
             FrameIntent::OpenProjectSwitcher => self.project_switcher,
             FrameIntent::OpenPalette => self.palette,
             FrameIntent::OpenInstance => self.instance,
-            FrameIntent::ToggleInspector => self.inspector,
+            FrameIntent::Work(WorkIntent::TogglePane) => self.pane,
             FrameIntent::FixSync(Fix::ReviewKey) => self.status && self.key_review,
             FrameIntent::ShowStatus | FrameIntent::FixSync(_) => self.status,
             _ => true,

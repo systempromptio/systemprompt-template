@@ -1,5 +1,5 @@
-//! The layout and conversation groups of the appearance section: where
-//! the tabs sit, how wide the conversation runs, which parts of a message
+//! The layout and conversation groups of the appearance section: how wide
+//! the conversation runs, which parts of a message
 //! show, and what a follow-up does while a run is going.
 
 use systemprompt_ui_components::size_class::SizeClass;
@@ -11,9 +11,8 @@ use super::appearance::{control, group};
 use super::choice::{Choices, described};
 use super::prefs::{FollowUp, Pref, PrefsAccess};
 use super::{SettingsModel, strings};
-use crate::frame::{TabLayout, TimelineWidth};
+use crate::frame::TimelineWidth;
 
-const TABS: [TabLayout; 2] = [TabLayout::TopTabs, TabLayout::SideTabs];
 const WIDTHS: [TimelineWidth; 3] = [
     TimelineWidth::Focused,
     TimelineWidth::Comfortable,
@@ -77,15 +76,6 @@ pub(super) fn layout<S: 'static>(
     size: SizeClass,
 ) -> El {
     let l = access.prefs.layout;
-    let tabs = segmented(
-        t,
-        model,
-        access,
-        size,
-        ("tabs", strings::TABS, &TABS[..], l.tabs),
-        strings::tabs,
-        Pref::Tabs,
-    );
     let width = segmented(
         t,
         model,
@@ -95,7 +85,7 @@ pub(super) fn layout<S: 'static>(
         strings::timeline,
         Pref::Timeline,
     );
-    group(t, "layout", strings::GROUP_LAYOUT, size, vec![tabs, width])
+    group(t, "layout", strings::GROUP_LAYOUT, size, vec![width])
 }
 
 pub(super) fn conversation<S: 'static>(

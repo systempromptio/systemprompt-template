@@ -1,8 +1,8 @@
-//! The tabs: a session opened gets a tab and the page, a started session
-//! takes its tab, closing the open tab moves to its neighbour or Home, the
-//! tab chords step and wrap, and the tabs survive a relaunch. Each optional
-//! destination has its chord, Escape on its page goes back where the
-//! person came from, and no tab is the page while a destination shows.
+//! The open sessions: a session opened joins them and is the page, a
+//! started session joins them, closing the one in view moves to its
+//! neighbour or Home, Ctrl+Tab steps and wraps, and they survive a
+//! relaunch. Each optional destination has its chord, which opens it in the
+//! working pane beside the session in view.
 
 use systemprompt_device::view::AccountStatus;
 use systemprompt_engine::store::SessionId;
@@ -67,38 +67,28 @@ fn no_chord_targets_a_destination_that_does_not_exist() {
 }
 
 #[test]
-fn the_inbox_chord_opens_the_inbox_and_escape_returns_to_the_open_session() {
+fn the_inbox_chord_opens_the_inbox_beside_the_open_session() {
     let mut app = with_inbox();
     open(&mut app, 1);
     for intent in chorded("Mod+Shift+I") {
         intents::frame(&mut app, intent);
     }
     assert!(notifications::is_open(&app));
-    assert!(app.leave_destination());
     assert_eq!(app.page, Page::Session);
     assert_eq!(app.current(), Some(&session(1)));
-    assert!(!app.leave_destination(), "Escape off a destination is left to others");
 }
 
+// Why: the session stays the one in view while a destination shows, so its
+// row in the sidebar stays selected beside the destination's.
 #[test]
-fn escape_on_a_destination_with_no_session_open_returns_home() {
-    let mut app = with_inbox();
-    intents::frame(&mut app, FrameIntent::OpenDestination(notifications::ID.to_owned()));
-    assert!(notifications::is_open(&app));
-    assert!(app.leave_destination());
-    assert_eq!(app.page, Page::Home);
-}
-
-// Why: the strip draws a tab selected only while no destination is the
-// selected page, so the open session's tab is not drawn as the page here.
-#[test]
-fn no_tab_is_the_page_while_a_destination_shows() {
+fn the_session_stays_selected_while_a_destination_shows() {
     let mut app = with_inbox();
     open(&mut app, 1);
     assert!(!app.destinations().iter().any(|d| d.selected));
     intents::frame(&mut app, FrameIntent::OpenDestination(notifications::ID.to_owned()));
     assert_eq!(app.current(), Some(&session(1)));
     assert!(app.destinations().iter().any(|d| d.id == notifications::ID && d.selected));
+    assert!(app.open_sessions(None).iter().any(|o| o.id == session(1) && o.selected));
 }
 
 #[test]
@@ -139,6 +129,17 @@ fn closing_the_open_tab_moves_to_its_neighbour_then_home() {
     assert!(app.tabs.is_empty());
     assert!(app.open.is_none());
     assert_eq!(app.page, Page::Home);
+}
+
+#[test]
+fn the_open_sessions_are_listed_in_the_order_ctrl_tab_walks() {
+    let mut app = listed();
+    open(&mut app, 2);
+    open(&mut app, 1);
+    let listed: Vec<SessionId> = app.open_sessions(Some("acme")).into_iter().map(|o| o.id).collect();
+    assert_eq!(listed, vec![session(2), session(1)]);
+    intents::frame(&mut app, FrameIntent::OpenHome);
+    assert!(app.open_sessions(None).iter().all(|o| !o.selected), "Home is the page");
 }
 
 #[test]

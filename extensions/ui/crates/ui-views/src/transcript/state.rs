@@ -1,13 +1,12 @@
 //! What the host holds for one open transcript: where loading stands, core's
-//! rows, the approvals awaiting an answer, the rows the reader opened, and
-//! whether the reader is at the end.
+//! rows, the records of settled approvals and the calls the docks hold, the
+//! rows the reader opened, and whether the reader is at the end.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use systemprompt_screens::governance::Ago;
-use systemprompt_screens::optimistic::QueueView;
 
-use super::approval_model::{ApprovalPhase, PendingApproval};
+use super::approval_model::ApprovalRecord;
 use super::rows::{RowKind, TranscriptRows};
 use super::{RowRef, TranscriptIntent};
 
@@ -48,15 +47,6 @@ pub enum Load {
     },
 }
 
-/// When the content shown offline was saved, the clock it is read against,
-/// and why the live session is out of reach.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Saved {
-    pub at_ms: i64,
-    pub now_ms: i64,
-    pub cause: String,
-}
-
 /// What a row of a saved transcript was, for the loading shape.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ShapeKind {
@@ -76,19 +66,21 @@ pub struct ShapeRow {
 
 /// One open transcript's state. `denial_rules` names, by call, the rule
 /// that held a refused call where the host knows it (core's refusal carries
-/// the reason only); `queue` is core's offline outbox as data; `busy` is
-/// true while the session's run is in flight (core's `RunPhase::Busy`).
+/// the reason only); `busy` is true while the session's run is in flight
+/// (core's `RunPhase::Busy`). `records` are settled approvals, drawn on
+/// their calls. `held` names the calls whose request the docks hold: it is
+/// derived, written by the host from its `DockState` on every change, and
+/// never a second owner of a pending request (the docks are the only one).
 #[derive(Debug, Clone, PartialEq)]
 pub struct TranscriptState {
     pub load: Load,
     pub rows: TranscriptRows,
-    pub approvals: Vec<PendingApproval>,
+    pub records: Vec<ApprovalRecord>,
+    pub held: BTreeSet<String>,
     pub expanded: BTreeSet<String>,
     pub following: bool,
     pub unseen: usize,
     pub denial_rules: BTreeMap<String, String>,
-    pub saved: Option<Saved>,
-    pub queue: Option<QueueView>,
     pub shape: Vec<ShapeRow>,
     pub busy: bool,
     // Why: a host that offers message actions draws them, and the row
@@ -102,13 +94,12 @@ impl Default for TranscriptState {
         Self {
             load: Load::Loading,
             rows: TranscriptRows::default(),
-            approvals: Vec::new(),
+            records: Vec::new(),
+            held: BTreeSet::new(),
             expanded: BTreeSet::new(),
             following: true,
             unseen: 0,
             denial_rules: BTreeMap::new(),
-            saved: None,
-            queue: None,
             shape: Vec::new(),
             busy: false,
             message_actions: false,
@@ -119,7 +110,7 @@ impl Default for TranscriptState {
 
 impl TranscriptState {
     // Why: the part of an intent the view's own state answers (a row opened,
-    // an answer drawn in flight, the end followed again); the host still
+    // a message copied, the end followed again); the host still
     // carries the intent to the session. True when anything changed.
     pub fn apply(&mut self, intent: &TranscriptIntent) -> bool {
         match intent {
@@ -128,26 +119,6 @@ impl TranscriptState {
                     self.expanded.insert(key.clone());
                 }
                 true
-            },
-            TranscriptIntent::Approve(RowRef(call)) => self.answer(call, ApprovalPhase::Approving),
-            TranscriptIntent::Deny(RowRef(call))
-            | TranscriptIntent::DenyWithFeedback(RowRef(call), _) => {
-                self.answer(call, ApprovalPhase::Denying)
-            },
-            TranscriptIntent::AlwaysAllow(RowRef(call)) => {
-                self.step(call, ApprovalPhase::ConfirmingAlways, |p| {
-                    matches!(p, ApprovalPhase::Asking | ApprovalPhase::Refused { .. })
-                })
-            },
-            TranscriptIntent::CancelAlways(RowRef(call)) => {
-                self.step(call, ApprovalPhase::Asking, |p| {
-                    matches!(p, ApprovalPhase::ConfirmingAlways)
-                })
-            },
-            TranscriptIntent::ApproveAlways(RowRef(call)) => {
-                self.step(call, ApprovalPhase::ApprovingAlways, |p| {
-                    matches!(p, ApprovalPhase::ConfirmingAlways)
-                })
             },
             TranscriptIntent::JumpToEnd => {
                 self.following = true;
@@ -158,28 +129,11 @@ impl TranscriptState {
                 self.copied = Some(message.clone());
                 true
             },
-            TranscriptIntent::Retry(_)
+            TranscriptIntent::FocusHeld(_)
+            | TranscriptIntent::Retry(_)
             | TranscriptIntent::LoadEarlier
             | TranscriptIntent::RetryLoad
             | TranscriptIntent::RevertTo(_) => false,
-        }
-    }
-
-    fn answer(&mut self, call: &str, phase: ApprovalPhase) -> bool {
-        self.step(call, phase, |p| {
-            matches!(p, ApprovalPhase::Asking | ApprovalPhase::Refused { .. })
-        })
-    }
-
-    // Why: a request moves only from the phases that offer the press, so a
-    // second press on an answer in flight or settled sends nothing new.
-    fn step(&mut self, call: &str, to: ApprovalPhase, from: fn(&ApprovalPhase) -> bool) -> bool {
-        match self.approvals.iter_mut().find(|a| a.call == call) {
-            Some(approval) if from(&approval.phase) => {
-                approval.phase = to;
-                true
-            },
-            _ => false,
         }
     }
 
@@ -199,32 +153,31 @@ impl TranscriptState {
         }
     }
 
-    // Why: the server confirmed the answer; the request leaves the list.
-    pub fn confirm(&mut self, call: &str) {
-        self.approvals.retain(|a| a.call != call);
+    // Why: the docks settled a request; its record replaces any earlier
+    // one for the call, so a call keeps one record.
+    pub fn record_outcome(&mut self, record: ApprovalRecord) {
+        self.records.retain(|r| r.call != record.call);
+        self.records.push(record);
     }
 
-    // Why: the instance recorded an outcome (here, on another client, or a
-    // timeout); the card stays, settled, until the host drops it.
-    pub fn settle(&mut self, call: &str, phase: ApprovalPhase) {
-        if let Some(approval) = self.approvals.iter_mut().find(|a| a.call == call) {
-            approval.phase = phase;
+    // Why: the host writes the calls its docks hold after every change;
+    // true when the set moved, so the host knows to rebuild the rows.
+    pub fn set_held(&mut self, held: BTreeSet<String>) -> bool {
+        if self.held == held {
+            return false;
         }
-    }
-
-    // Why: the server refused the answer; the request rolls back to asking,
-    // with the cause shown on it.
-    pub fn refuse(&mut self, call: &str, cause: impl Into<String>) {
-        if let Some(approval) = self.approvals.iter_mut().find(|a| a.call == call) {
-            approval.phase = ApprovalPhase::Refused {
-                cause: cause.into(),
-            };
-        }
+        self.held = held;
+        true
     }
 
     #[must_use]
-    pub fn approval(&self, call: &str) -> Option<&PendingApproval> {
-        self.approvals.iter().find(|a| a.call == call)
+    pub fn record(&self, call: &str) -> Option<&ApprovalRecord> {
+        self.records.iter().find(|r| r.call == call)
+    }
+
+    #[must_use]
+    pub fn is_held(&self, call: &str) -> bool {
+        self.held.contains(call)
     }
 
     // Why: a run is in flight and nothing of its reply has arrived since

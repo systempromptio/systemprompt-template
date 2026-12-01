@@ -10,11 +10,12 @@ use systemprompt_ui_views::transcript::Load;
 
 use super::effect::{Listed, Loaded};
 use super::publishing::PublishingEffect;
-use super::{Admissions, Effect, Event, Gate, LiveApp, gate, links};
+use super::{Admissions, Effect, Event, Gate, LiveApp, gate, links, work};
 
 impl LiveApp {
     pub fn on(&mut self, event: Event) {
         match event {
+            Event::Work(heard) => work::work_event(self, heard),
             Event::Notifications(heard) => self.on_notices(heard),
             Event::Brain(heard) => self.on_brain(heard),
             Event::Governance(heard) => self.on_governance(heard),
@@ -33,6 +34,7 @@ impl LiveApp {
                 }
                 self.sync_heard(&status);
                 self.sync = Some(status);
+                self.settle_offline_retry();
             },
             Event::Probed {
                 address,
@@ -63,7 +65,12 @@ impl LiveApp {
                     self.loaded(result);
                 }
             },
-            Event::Changes(changes) => self.on_changes(&changes),
+            Event::Changes(changes) => {
+                self.on_changes(&changes);
+                for change in &changes {
+                    work::on_change(self, change);
+                }
+            },
             Event::Engine(events) => {
                 self.follow_servers(&events);
                 self.on_events(&events);
@@ -106,6 +113,7 @@ impl LiveApp {
             },
         }
         self.follow_busy();
+        self.sync_dock();
     }
 
     // Why: the gate follows the accounts: it opens on a launch already signed

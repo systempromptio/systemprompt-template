@@ -5,10 +5,11 @@
 //! the unread count; disabled with its reason when the manifest leaves it
 //! out; absent while no manifest has said.
 //!
-//! This host has no push, so no push banner is drawn. A notification about a
-//! session this window lists opens that session; any other opens its
-//! opening page in the inbox's place, which marks it read and says this
-//! window offers nothing for it to lead to.
+//! This host has no push, so no push banner is drawn. The inbox is drawn in
+//! the working pane (`work::view`). A notification about a session this
+//! window lists opens that session in the centre; any other is pushed on
+//! the pane over the inbox, which marks it read and says this window offers
+//! nothing for it to lead to.
 
 use chrono::{DateTime, Local, NaiveDate, Utc};
 use systemprompt_device::view::SyncErrorKind;
@@ -20,17 +21,16 @@ use systemprompt_harness::members::notifications::{
     FeedStatus, Inbox, Notification, NotificationId,
 };
 use systemprompt_ui_views::components::glyphs as kit_glyphs;
-use systemprompt_ui_views::components::theme::Tokens;
-use systemprompt_ui_views::components::theme::rune::El;
-use systemprompt_ui_views::frame::{Destination, SizeClass, admission_reason};
+use systemprompt_ui_views::frame::work::DestinationView;
+use systemprompt_ui_views::frame::{Destination, admission_reason};
 use systemprompt_ui_views::governance::PageLoad;
 use systemprompt_ui_views::notifications::{
-    InboxModel, Notice, NoticeMark, NotificationOpening, Subject, inbox, opening,
+    InboxModel, Notice, NoticeMark, NotificationOpening, Subject,
 };
 use systemprompt_ui_views::transcript::RowRef;
 
-pub use super::notice_intents::{intent, open, run};
-use super::super::{LiveApp, Page};
+pub use super::notice_intents::{intent, read, run, show};
+use super::super::{LiveApp, work};
 
 pub const ID: &str = "notifications";
 const LABEL: &str = "Notifications";
@@ -76,8 +76,8 @@ pub struct Notices {
     pub retry: Option<Retry>,
     // Why: when the feed last answered, for the stale line after a failure.
     pub fresh: Option<DateTime<Utc>>,
-    // Why: the notice opened in the inbox's place, one that is not about a
-    // session this window lists.
+    // Why: the notice the pane shows, one that is not about a session this
+    // window lists.
     pub opening: Option<RowRef>,
 }
 
@@ -284,20 +284,8 @@ pub fn admitted(app: &LiveApp) -> bool {
     entry(app).is_some_and(|d| d.unavailable.is_none())
 }
 
+// Why: the inbox shows in the working pane, its list or a notice.
 #[must_use]
 pub fn is_open(app: &LiveApp) -> bool {
-    matches!(&app.page, Page::Destination(id) if id == ID)
-}
-
-#[must_use]
-pub fn page(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> Option<El> {
-    if !is_open(app) {
-        return None;
-    }
-    let now = Utc::now();
-    let model = app.notices.model(&app.sessions, now, Local::now().date_naive());
-    if let Some(state) = &model.opening {
-        return Some(opening(t, state, size, intent));
-    }
-    Some(inbox(t, &model, size, intent))
+    work::shows(app, DestinationView::Inbox)
 }

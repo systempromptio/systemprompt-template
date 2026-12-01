@@ -1,28 +1,25 @@
 //! The one toolbar row across the top of the window, which is also the
 //! window's caption: the host drops the system's title bar and passes this
-//! row's height ([`title_bar_height`]) to Rune. Over the sidebar's column it
-//! carries the brand mark, the product's name and the sidebar toggle; over
-//! the content the project switcher (its name only), the session header
-//! filling the middle, the sync dot while the sidebar (which carries it at
-//! its foot) is out of view, and the details toggle when the main area has
-//! details to show. Every empty part of the row moves the window; every
-//! control keeps clear of the window's own buttons at either edge. Every
-//! control is an icon whose tooltip carries its name and keys. At Compact
-//! the row is the drawer toggle, the session's title (or the project's name
-//! on the home page), the sync dot and the details toggle.
+//! row's height ([`title_bar_height`]) to Rune. At its leading edge the
+//! sidebar's toggle; then the project switcher (its name only), the session
+//! header filling the middle, the sync dot while the sidebar (which carries
+//! it at its foot) is out of view, the palette opener, and at its trailing
+//! edge the working pane's toggle. Every empty part of the row moves the
+//! window; every control keeps clear of the window's own buttons at either
+//! edge. Every control is an icon whose tooltip carries its name and keys.
+//! At Compact the row is the drawer toggle, the session's title (or the
+//! project's name on the home page), the sync dot and the pane toggle.
 
 use systemprompt_screens::frame::TitleBarModel;
 use systemprompt_screens::governance::{InstanceName, SyncLine};
-use systemprompt_ui_components::motion::{moving, still};
-use systemprompt_ui_components::surface::brand_mark;
+use systemprompt_ui_components::motion::still;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, col, el, row, text};
-use systemprompt_ui_components::typography::TextRole;
+use systemprompt_ui_components::theme::rune::{El, col, el, row};
 
-use super::sidebar::{leaf_inset, open_width};
 use super::status::{retry, status_button};
-use super::titlebar_controls::{details, palette, project, toggle};
-use super::{Dispatch, FrameOffers, SizeClass, hit_target, strings};
+use super::titlebar_controls::{palette, project};
+use super::work::{WorkIntent, pane_toggle, sidebar_toggle};
+use super::{Dispatch, FrameIntent, FrameOffers, SizeClass, hit_target, strings};
 
 pub(super) use super::titlebar_controls::{control_size, sized};
 
@@ -36,8 +33,8 @@ pub(super) use super::titlebar_controls::{control_size, sized};
 /// - `switcher`: the project switcher; `Some(open)` while its picker is open,
 ///   which marks it expanded.
 /// - `palette`: the palette opener; `Some(open)` while the palette shows.
-/// - `inspector`: the details toggle; `Some(open)` only when the main area has
-///   real details to show.
+/// - `pane`: the working pane's toggle; `Some(open)` where the host draws a
+///   working pane, with whether it is open.
 /// - `key_review`: whether the host can review a changed signing key; when
 ///   false a failure that needs one shows its line without the Review key
 ///   control.
@@ -53,7 +50,7 @@ pub struct TitleBarStatus<'a> {
     pub switcher: Option<bool>,
     pub palette: Option<bool>,
     pub window_controls: f32,
-    pub inspector: Option<bool>,
+    pub pane: Option<bool>,
     pub key_review: bool,
 }
 
@@ -67,7 +64,7 @@ impl TitleBarStatus<'_> {
             palette: self.palette.is_some(),
             instance: self.instance.is_some(),
             status: self.sync.is_some(),
-            inspector: self.inspector.is_some(),
+            pane: self.pane.is_some(),
             key_review: self.key_review,
         }
     }
@@ -85,6 +82,8 @@ pub fn title_bar_height(t: &Tokens) -> f32 {
 // Why: The toolbar row. `header` is the open session's
 // [`session_header`](super::session_header), drawn in the row's middle;
 // `None` on the home page and on every destination that is not a session.
+// The side toggles raise their intents as `FrameIntent::Work` through
+// `send`.
 pub fn titlebar<S: 'static>(
     t: &Tokens,
     model: &TitleBarModel,
@@ -95,12 +94,12 @@ pub fn titlebar<S: 'static>(
 ) -> El {
     let s = &t.layout.space;
     let compact = size.is_compact();
-    // Why: the brand slot carries the toggle while the sidebar shows; the
-    // bar's leading edge takes it over when it does not, so it is never out
-    // of reach.
+    let work = move |state: &mut S, intent: WorkIntent| send(state, FrameIntent::Work(intent));
+    // Why: the sync dot is the sidebar's foot's while the sidebar shows; the
+    // bar carries it while the sidebar is closed or a drawer.
     let hidden = compact || !model.sidebar_open;
     // Why: a phone's bar with a session open holds the toggle, the title
-    // and two trailing icons (the sync dot and the details toggle), as a
+    // and two trailing icons (the sync dot and the pane toggle), as a
     // native top bar does; the palette, which a phone reaches without a
     // keyboard through the drawer, leaves it so the title keeps its words.
     let paged = compact && header.is_some();
@@ -117,21 +116,17 @@ pub fn titlebar<S: 'static>(
     bar = if compact {
         bar.min_h(hit_target(t, size)).px(s.xs)
     } else {
-        bar.h(title_bar_height(t))
-            .pr(s.xs)
-            .child(brand(t, model.sidebar_open, status, size, send))
+        bar.h(title_bar_height(t)).pr(s.xs).child(
+            el().key("window-controls")
+                .role("group")
+                .label(strings::WINDOW_CONTROLS)
+                .w(status.window_controls)
+                .a11y_hidden(),
+        )
     };
-    if hidden {
-        bar = bar
-            .child(
-                el().key("window-controls")
-                    .role("group")
-                    .label(strings::WINDOW_CONTROLS)
-                    .w(status.window_controls)
-                    .a11y_hidden(),
-            )
-            .child(toggle(t, model.sidebar_open, size, send));
-    }
+    // Why: the sidebar's toggle leads the bar on every size, where it docks
+    // the sidebar or, at Compact, opens the drawer.
+    bar = bar.child(sidebar_toggle(t, model.sidebar_open, size, work));
     // Why: a phone's row has room for one name: the session's when one is
     // open, else the project's.
     if let Some(open) = status.switcher
@@ -171,71 +166,11 @@ pub fn titlebar<S: 'static>(
     {
         bar = bar.child(palette(t, open, size, send));
     }
-    if let Some(open) = status.inspector {
-        bar = bar.child(details(t, open, size, send));
+    // Why: the working pane's toggle ends the bar, over the pane's column.
+    if let Some(open) = status.pane {
+        bar = bar.child(pane_toggle(t, open, size, work));
     }
     bar
-}
-
-// Why: over the sidebar's column the bar carries the brand mark, the
-// product's name and the toggle, on the sidebar's fill with its trailing
-// hairline, so the column reads from the window's top edge as one panel.
-// Its width moves with the sidebar's on the panel token; its contents are
-// held at the open width and cut by the closing slot, as the sidebar's are.
-fn brand<S: 'static>(
-    t: &Tokens,
-    open: bool,
-    status: &TitleBarStatus<'_>,
-    size: SizeClass,
-    send: Dispatch<S>,
-) -> El {
-    let k = &t.kit;
-    let s = &t.layout.space;
-    let width = open_width(t);
-    let slot = moving(row())
-        .key("titlebar-brand")
-        .h_full()
-        .fill(k.c.layer_01)
-        .border_sides(
-            [s.none, t.layout.hairline, s.none, s.none],
-            k.c.border_muted,
-        )
-        .motion(t.motion.panel)
-        .clip_soft(s.none);
-    if !open {
-        return slot.w(s.none).a11y_hidden();
-    }
-    // Why: the window's buttons at the leading edge (macOS) end at
-    // `window_controls`; the mark keeps a step of the space scale clear of
-    // them, and starts at the rows' leaf inset where there are none.
-    let inset = if status.window_controls <= s.none {
-        leaf_inset(t)
-    } else {
-        status.window_controls + s.sm
-    };
-    let body = row()
-        .key("brand")
-        .w(width)
-        .h_full()
-        .pin(Some(s.none), Some(s.none), None, Some(s.none))
-        .pl(inset)
-        .pr(s.xs)
-        .gap(s.xs)
-        .center_y()
-        .child(brand_mark(t, "brand-mark", t.icons.md))
-        .child(
-            text(strings::PRODUCT)
-                .key("product-name")
-                .font(TextRole::Wordmark.style(t, size))
-                .color(k.c.text_base)
-                .grow(1.0)
-                .shrink()
-                .min_w(s.none)
-                .truncate()
-                .a11y_hidden(),
-        )
-        .child(toggle(t, true, size, send));
-    slot.w(width).child(still(body))
 }
 
 // Why: the bar spans the window and is its caption; the window's own buttons

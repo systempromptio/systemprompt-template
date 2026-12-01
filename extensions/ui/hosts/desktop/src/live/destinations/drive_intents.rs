@@ -1,5 +1,5 @@
 //! The Drive page's presses and effects: a folder or a crumb opened, a
-//! document previewed and closed, the order, search, Load more and Retry
+//! document pushed on the working pane and closed, the order, search, Load more and Retry
 //! applied to the live state, and each effect carried out on the Drive
 //! extension's handle.
 
@@ -9,10 +9,11 @@ use systemprompt_harness::client::screen::destinations::DestinationAdmission;
 use systemprompt_harness::client::screen::drive::{FolderNode, local_path};
 use systemprompt_identifiers::DocumentFolderId;
 use systemprompt_ui_views::drive::DriveIntent;
+use systemprompt_ui_views::frame::work::{WorkIntent, WorkSubject};
 use systemprompt_ui_views::transcript::RowRef;
 
-use super::super::{Effect, LiveApp, Page};
-use super::drive::{DriveEffect, ID, OpenDocument, admission, admitted, is_open, key_of, sort_of};
+use super::super::{Effect, LiveApp, work};
+use super::drive::{DriveEffect, admission, admitted, is_open, key_of, sort_of};
 use super::drive_folder::{choose_folder, stop_sync};
 use super::governance_intents::follow_admission;
 use super::drive_model::{Picked, build, picked};
@@ -29,7 +30,7 @@ impl LiveApp {
     pub(in super::super) fn follow_admissions(&mut self) {
         let was = self.drive.page.admission;
         if is_open(self) && admitted(self) && was != DestinationAdmission::Admitted {
-            open(self);
+            read(self);
         } else {
             self.rebuild_drive();
         }
@@ -44,13 +45,12 @@ fn reload(app: &mut LiveApp) {
     app.push(Effect::Drive(DriveEffect::Documents { generation, query }));
 }
 
-// Why: the page opens on what is held and reads the folders and the list
-// again.
-pub fn open(app: &mut LiveApp) {
+// Why: the list shows what is held and reads the folders and the list
+// again; where it is drawn is the working pane's.
+pub fn read(app: &mut LiveApp) {
     if !admitted(app) {
         return;
     }
-    app.page = Page::Destination(ID.to_owned());
     app.push(Effect::Drive(DriveEffect::Folders));
     reload(app);
     app.rebuild_drive();
@@ -69,12 +69,6 @@ fn folder_id(app: &LiveApp, id: &str) -> Option<DocumentFolderId> {
 fn document(app: &LiveApp, id: &str) -> Option<DocumentItem> {
     let listed = app.drive.browse.documents.ready().unwrap_or(&app.drive.held);
     listed.iter().find(|item| item.id.to_string() == id).cloned()
-}
-
-fn preview(app: &mut LiveApp, item: DocumentItem) {
-    app.drive.browse.selected = Some(item.id.clone());
-    app.drive.open = Some(OpenDocument { id: item.id.clone(), name: item.name, read: None });
-    app.push(Effect::Drive(DriveEffect::Preview(item.id)));
 }
 
 fn enter(app: &mut LiveApp, row: &RowRef) {
@@ -96,7 +90,8 @@ fn enter(app: &mut LiveApp, row: &RowRef) {
         },
         Picked::Document(id) => {
             if let Some(item) = document(app, id) {
-                preview(app, item);
+                let subject = WorkSubject::Document { id: item.id.to_string(), title: item.name };
+                work::work(app, WorkIntent::Open(subject));
             }
         },
     }
@@ -163,6 +158,7 @@ pub fn intent(app: &mut LiveApp, intent: DriveIntent) {
         DriveIntent::ClosePreview => {
             app.drive.open = None;
             app.drive.browse.selected = None;
+            work::leave_detail(app, |s| matches!(s, WorkSubject::Document { .. }));
         },
         DriveIntent::CycleSort => {
             let next = sort_of(app.drive.browse.sort).next();

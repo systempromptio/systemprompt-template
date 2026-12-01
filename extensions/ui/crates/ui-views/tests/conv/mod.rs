@@ -19,6 +19,9 @@ use systemprompt_ui_views::composer::{
     ComposerHost, ComposerIntent, ComposerOffers, ComposerState, EmptyParts, Placement, composer,
     empty_session_with,
 };
+use systemprompt_ui_views::frame::work::{
+    ColumnDrag, PANE_DEFAULT, Side, SideWant, WorkIntent, fit, sidebar_default,
+};
 use systemprompt_ui_views::frame::{
     FrameEvents, FrameIntent, FrameParts, HeaderParts, SidebarParts, TitleBarStatus, frame,
     session_header, sidebar, titlebar,
@@ -50,10 +53,10 @@ pub struct SessionHost {
     pub transcript: TranscriptState,
     pub composer: ComposerState,
     pub empty: bool,
-    pub empty_running: bool,
     pub safe_area: [f32; 4],
     pub drawer: DrawerState,
-    pub inspector: DrawerState,
+    pub pane: bool,
+    pub columns: ColumnDrag,
     pub suggestions: Vec<String>,
     pub sync: SyncLine,
     pub title: String,
@@ -78,10 +81,10 @@ impl SessionHost {
                 ..ComposerState::default()
             },
             empty: false,
-            empty_running: false,
             safe_area: [0.0; 4],
             drawer: DrawerState::default(),
-            inspector: DrawerState::default(),
+            pane: false,
+            columns: ColumnDrag::default(),
             suggestions: vec![
                 "Review the open pull request".to_owned(),
                 "Explain this project".to_owned(),
@@ -126,13 +129,13 @@ pub fn apply_c(host: &mut SessionHost, intent: ComposerIntent) {
 }
 
 // The host's side of a frame intent: a pick in the compact drawer closes
-// it, a new session is the empty home, and the details toggle flips the
-// panel.
+// it, a new session is the empty home, and the pane's toggle flips the
+// working pane.
 pub fn apply_f(host: &mut SessionHost, intent: FrameIntent) {
     match intent {
         FrameIntent::SelectSession(_) => host.drawer.close(),
         FrameIntent::NewSession => host.empty = true,
-        FrameIntent::ToggleInspector => host.inspector.toggle(),
+        FrameIntent::Work(WorkIntent::TogglePane) => host.pane = !host.pane,
         _ => {},
     }
     host.f_intents.push(intent);
@@ -219,7 +222,7 @@ pub fn session_view(host: &SessionHost, _: &mut Cx<SessionHost>) -> El {
         switcher: Some(false),
         palette: Some(false),
         window_controls: 0.0,
-        inspector: (!host.empty).then_some(host.inspector.is_open()),
+        pane: (!host.empty).then_some(host.pane),
         key_review: true,
     };
     let bar = TitleBarModel {
@@ -256,8 +259,6 @@ pub fn session_view(host: &SessionHost, _: &mut Cx<SessionHost>) -> El {
         );
         let around = EmptyParts {
             project: Some("workspace".to_owned()),
-            hint: Some("Connected to the local instance".to_owned()),
-            running: host.empty_running,
             ..EmptyParts::default()
         };
         empty_session_with(t, &host.suggestions, centred, host.size, apply_c, &around)
@@ -289,13 +290,27 @@ pub fn session_view(host: &SessionHost, _: &mut Cx<SessionHost>) -> El {
     frame_parts.safe_area = host.safe_area;
     frame_parts.width = host.width;
     frame_parts.drawer = host.drawer;
-    frame_parts.inspector_drawer = host.inspector;
-    frame_parts.inspector = (!host.empty && host.inspector.is_open())
-        .then(|| systemprompt_ui_views::components::theme::rune::col().key("inspector-body"));
+    let shown = !host.empty && host.pane;
+    frame_parts.fit = fit(
+        host.width,
+        SideWant {
+            open,
+            width: sidebar_default(t),
+        },
+        SideWant {
+            open: shown,
+            width: PANE_DEFAULT,
+        },
+        Side::Pane,
+    );
+    frame_parts.columns = host.columns;
+    frame_parts.pane =
+        shown.then(|| systemprompt_ui_views::components::theme::rune::col().key("pane-body"));
     let events = FrameEvents {
         send: apply_f,
         drawer: |h: &mut SessionHost| &mut h.drawer,
-        inspector: |h: &mut SessionHost| &mut h.inspector,
+        work: |h: &mut SessionHost, intent: WorkIntent| apply_f(h, FrameIntent::Work(intent)),
+        columns: |h: &mut SessionHost| &mut h.columns,
     };
     frame(t, &model, host.size, frame_parts, events)
 }

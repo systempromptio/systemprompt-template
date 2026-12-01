@@ -54,6 +54,7 @@ pub struct Gallery {
     pub palette: PaletteState,
     pub toasts: ToastQueue,
     pub pane: PaneState,
+    pub form: systemprompt_ui_components::form::FormDraft,
 }
 
 impl Gallery {
@@ -69,6 +70,7 @@ impl Gallery {
             palette: crate::stories::kit::palette_open(),
             toasts: crate::stories::kit::toasts_seeded(),
             pane: crate::stories::kit::pane(),
+            form: systemprompt_ui_components::form::FormDraft::default(),
         }
     }
 

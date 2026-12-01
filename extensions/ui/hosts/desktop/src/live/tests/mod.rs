@@ -5,27 +5,32 @@
 //! `links` the links into the window and a failed session list; `stream`
 //! a reply as it streams in; `project` the window with no folder chosen;
 //! `window` the live view held to the native bar's tree rules; `tabs` the
-//! open tabs and the page; `drafts` the per-session drafts; `session_menu`
+//! open sessions and the page; `columns` the three columns (the pane
+//! beside the conversation, the side toggles, the fit); `drafts` the per-session drafts; `session_menu`
 //! compact, delete with confirmation and copying a message; `settings` the
 //! Settings destination; `rules` its permission rules; `settings_servers`
 //! and `settings_agents` its MCP servers and its agents and skills; `sync_wait` a first
-//! sync that does not land; `inspector` the details panel; `account_menu`
+//! sync that does not land; `details` the session's details in the pane;
+//! `work_pane`, `work_proposals` and `work_artifacts` the working pane's
+//! binding, a document's proposals and the session's artifacts; `account_menu`
 //! the sidebar foot's account menu; `toasts` the window's toasts;
 //! `key_trust` the manifest signing key's review; `edits` a session's
 //! changed files, revert and rename; `motion` the reduced-motion override;
-//! `publishing` a local session's record on the instance.
+//! `publishing` a local session's record on the instance; `slot` the
+//! composer's place given to a held request or a failed send.
 
 mod account;
 mod account_menu;
 mod asks;
 mod brain;
+mod columns;
 mod composer;
 mod docks;
 mod drafts;
 mod drive;
+mod details;
 mod edits;
 mod governance;
-mod inspector;
 mod key_trust;
 mod links;
 mod motion;
@@ -42,11 +47,15 @@ mod sessions;
 mod settings;
 mod settings_agents;
 mod settings_servers;
+mod slot;
 mod stream;
 mod sync_wait;
 mod tabs;
 mod toasts;
 mod window;
+mod work_artifacts;
+mod work_pane;
+mod work_proposals;
 
 use systemprompt_device::accounts::{AccountsSnapshot, ProbeResult, ProbedInstance};
 use systemprompt_device::protocol::ids::AccountId;
@@ -62,6 +71,7 @@ use systemprompt_ui_views::signin::{AddressProblem, SignInIntent, SignInProblem,
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::effect::Loaded;
+use super::work::WorkEffect;
 use super::{Effect, Event, LiveApp, Start, gate, intents};
 
 pub(super) fn account(status: AccountStatus) -> AccountsSnapshot {
@@ -224,7 +234,7 @@ fn ask(id: &SessionId) -> PermissionAsk {
 fn an_approval_waits_in_the_dock_and_its_answer_goes_to_the_engine() {
     let mut app = signed_in();
     intents::frame(&mut app, systemprompt_ui_views::frame::FrameIntent::SelectSession(session(2)));
-    assert!(matches!(&app.take_effects()[..], [Effect::Load(_)]));
+    assert!(matches!(&app.take_effects()[..], [Effect::Load(_), Effect::Work(WorkEffect::LoadArtifacts(_))]));
     let loaded = Loaded {
         session: None,
         messages: Vec::new(),
@@ -234,11 +244,13 @@ fn an_approval_waits_in_the_dock_and_its_answer_goes_to_the_engine() {
     };
     app.on(Event::Loaded { id: session(2), result: Ok(loaded) });
     assert!(app.dock.head().is_some());
+    assert!(matches!(&app.take_effects()[..], [Effect::FocusDock]));
     intents::dock(&mut app, DockIntent::Approve(RowRef("call_1".to_owned())));
     assert!(matches!(&app.take_effects()[..], [Effect::Reply { reply: Reply::Once, .. }]));
     app.on(Event::Replied { call: "call_1".to_owned(), accepted: true });
     assert!(app.dock.head().is_none());
-    assert_eq!(app.transcript.approvals.len(), 1);
+    assert_eq!(app.transcript.records.len(), 1);
+    assert!(matches!(&app.take_effects()[..], [Effect::FocusInput]));
 }
 
 #[test]

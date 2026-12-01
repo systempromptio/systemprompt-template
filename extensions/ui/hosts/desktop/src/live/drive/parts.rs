@@ -10,115 +10,8 @@ use systemprompt_ui_views::components::theme::rune::Cx;
 use systemprompt_ui_views::drive::{EntryKind, PreviewThreads, entry_key};
 use systemprompt_ui_views::pickers::PickerList;
 
-use super::super::{LiveApp, OpenSession, Page};
-
-// Why: the parts a walk presses or waits for, by the keys the views give
-// them. A part that is not drawn is left out of the state.
-const PARTS: &[&str] = &[
-    "window",
-    "frame",
-    "titlebar",
-    "app-menu",
-    "app-menu-list-menu",
-    "home",
-    "tabs",
-    "toggle-sidebar",
-    "project-switcher",
-    "open-palette",
-    "toggle-inspector",
-    "sidebar",
-    "search-field",
-    "new-session",
-    "sessions-failed",
-    "sidebar-foot",
-    "destination-settings",
-    "destinations",
-    "instance",
-    "account-menu",
-    "account-settings",
-    "account-switch",
-    "account-sign-out",
-    "home-page",
-    "home-search",
-    "home-projects",
-    "home-sessions",
-    "home-new-session",
-    "add-project",
-    "sync",
-    "account",
-    "session-header",
-    "transcript",
-    "reply-pending",
-    "new-below",
-    "empty-session",
-    "composer",
-    "composer-input",
-    "model-chip",
-    "send",
-    "dock",
-    "picker-panel",
-    "picker-search",
-    "palette-panel",
-    "palette-search",
-    "palette-empty",
-    "inspector",
-    "inspector-close",
-    "details",
-    "settings-title",
-    "settings-sections",
-    "settings-heading",
-    "models",
-    "rules",
-    "rules-list",
-    "appearance",
-    "scheme-0",
-    "scheme-1",
-    "scheme-2",
-    "shortcut-sheet",
-    "about",
-    "inbox",
-    "inbox-button",
-    "inbox-count",
-    "fact-header",
-    "thread-reply",
-    "always-confirm",
-    "rule-editor",
-    "rule-permission",
-    "rule-pattern",
-    "rule-add",
-    "preview-title",
-    "inbox-heading",
-    "inbox-body",
-    "inbox-failed",
-    "mark-all",
-    "brain",
-    "brain-title",
-    "brain-search",
-    "brain-filters",
-    "brain-facts",
-    "brain-queue",
-    "governance-detail",
-    "governance-line",
-    "drive",
-    "drive-title",
-    "drive-search",
-    "drive-tree",
-    "drive-sync",
-    "drive-sync-folder",
-    "sync-folder-line",
-    "drive-preview-heading",
-    "preview-body",
-    "signin",
-    "signin-column",
-];
-
-const SECTIONS: [&str; 8] = [
-    "account", "models", "agents", "servers", "permissions", "appearance", "shortcuts", "about",
-];
-
-// Why: the palette entries a walk runs, by the ids the palette lists them
-// under.
-const PALETTE_ENTRIES: [&str; 5] = ["NewSession", "ToggleInspector", "OpenProjectSwitcher", "OpenHome", "SignOut"];
+use super::super::{LiveApp, OpenSession, Page, work};
+use super::part_list::{PALETTE_ENTRIES, PARTS, SECTIONS};
 
 // Why: the keys of the rows a destination draws from what the window
 // holds, so a step can press the first of them by its stem.
@@ -173,7 +66,7 @@ pub fn unavailable(app: &LiveApp) -> Vec<String> {
 // Why: a destination drawn disabled is reported twice: as its own part and
 // as `unavailable-<id>`, which a segment waits on to capture the reason
 // and pass instead of pressing a control that takes no press; the newest
-// tab is reported again as `tab-last`.
+// open session is reported again as `tab-last`.
 pub fn drive_rects(app: &LiveApp, cx: &Cx<LiveApp>, off: &[String]) -> BTreeMap<String, [f32; 4]> {
     let mut rects: BTreeMap<String, [f32; 4]> = BTreeMap::new();
     let mut read = |key: String| {
@@ -190,17 +83,21 @@ pub fn drive_rects(app: &LiveApp, cx: &Cx<LiveApp>, off: &[String]) -> BTreeMap<
     for destination in app.destinations() {
         read(format!("destination-{}", destination.id));
     }
-    let mut docked: Vec<&String> = app.docked.iter().collect();
-    docked.sort();
-    for call in docked {
-        read(format!("approve-{call}"));
-        read(format!("approval-always-{call}"));
-        read(format!("approve-always-{call}"));
-        read(format!("deny-{call}"));
+    // Why: the calls the docks hold, as the transcript is told them.
+    for call in &app.transcript.held {
+        for stem in ["approve", "approval-always", "approve-always", "deny", "dock-reason", "deny-reason", "dock-held"] {
+            read(format!("{stem}-{call}"));
+        }
     }
     for tab in &app.tabs {
-        read(format!("tab-{}", tab.as_str()));
-        read(format!("tab-close-{}", tab.as_str()));
+        read(format!("open-{}", tab.as_str()));
+    }
+    // Why: a proposal's buttons carry its id, which a step presses by stem.
+    for held in app.work.proposals.values() {
+        for card in &held.cards {
+            read(format!("proposal-accept-{}", card.id));
+            read(format!("proposal-reject-{}", card.id));
+        }
     }
     for model in &app.models {
         read(format!("picker-option-{}", model.id));
@@ -232,9 +129,9 @@ pub fn drive_rects(app: &LiveApp, cx: &Cx<LiveApp>, off: &[String]) -> BTreeMap<
             rects.insert(format!("entry-name-{}", entry.name), rect);
         }
     }
-    // Why: the strip keeps tabs in the order they were opened, so the last
-    // is the session the latest segment worked in.
-    let last = app.tabs.last().and_then(|tab| rects.get(&format!("tab-{}", tab.as_str())).copied());
+    // Why: the sidebar lists the open sessions in the order they were
+    // opened, so the last is the session the latest segment worked in.
+    let last = app.tabs.last().and_then(|tab| rects.get(&format!("open-{}", tab.as_str())).copied());
     if let Some(rect) = last {
         rects.insert("tab-last".to_owned(), rect);
     }
@@ -246,9 +143,11 @@ pub fn drive_rects(app: &LiveApp, cx: &Cx<LiveApp>, off: &[String]) -> BTreeMap<
 // Rust type to share.
 #[must_use]
 pub fn drive_facts(app: &LiveApp, off: &[String], rects: &BTreeMap<String, [f32; 4]>) -> serde_json::Value {
-    let mut docked: Vec<&String> = app.docked.iter().collect();
-    docked.sort();
-    let destination = if let Page::Destination(id) = &app.page { Some(id.as_str()) } else { None };
+    let docked = &app.transcript.held;
+    let destination = match &app.page {
+        Page::Destination(id) => Some(id.as_str()),
+        Page::Home | Page::Session => work::shown_destination(app).map(work::id_of),
+    };
     serde_json::json!({
         "rects": rects,
         "busy": app.open.as_ref().is_some_and(OpenSession::is_busy),
@@ -262,7 +161,8 @@ pub fn drive_facts(app: &LiveApp, off: &[String], rects: &BTreeMap<String, [f32;
         "picker": app.picker.kind().is_some(),
         "overlay": app.picker.kind().map(|kind| format!("{kind:?}")),
         "palette": app.palette.is_open(),
-        "inspector": app.inspector,
+        "pane": app.work.side.open,
+        "sidebar": app.work.sidebar.open,
         "account_menu": app.account_menu,
         "unavailable": off,
         "docked": docked,

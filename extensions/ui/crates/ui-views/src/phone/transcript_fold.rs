@@ -5,8 +5,8 @@
 //! `MessageWithParts`. Nothing is dropped: text, reasoning (a custom
 //! reasoning event), attachments, each tool call with its arguments, whether
 //! it finished and what it returned, and a run's failure as the reply's
-//! error. A call held for approval becomes a pending approval, drawn under
-//! the tool it holds when the tool is in the transcript.
+//! error. A call held for approval becomes a pending approval; the
+//! transcript draws it as a waiting line on the tool it holds.
 //!
 //! The store's ids are minted shapes; here they are made from what they
 //! stand for (the session, the source id and the position), so a row keeps
@@ -156,8 +156,9 @@ fn held(
         .iter()
         .map(|call| {
             let id = call.call_id.as_str().to_owned();
-            PendingApproval {
-                request: PermissionRequest {
+            let mut held = PendingApproval::new(
+                id.as_str(),
+                PermissionRequest {
                     permission: call.tool.clone(),
                     patterns: (!call.summary.is_empty())
                         .then(|| call.summary.clone())
@@ -167,15 +168,15 @@ fn held(
                     title: call.tool.clone(),
                     metadata: Default::default(),
                 },
-                facts: ApprovalFacts {
+                ApprovalFacts {
                     agent: None,
                     rule: None,
                     lapses_in_ms: Some((call.expires_at - now).num_milliseconds()),
                     decided_at_ms: None,
                 },
-                phase: phase_of(&id),
-                call: id,
-            }
+            );
+            held.phase = phase_of(&id);
+            held
         })
         .collect()
 }

@@ -1,7 +1,7 @@
 //! The Drive destination: listed only while the instance admits it, opened
 //! only when admitted, its listing settled by generation, a failure drawn
-//! failed and then stale over what was held, a document opened to its
-//! preview and closed, its comment authors named, its comment threads
+//! failed and then stale over what was held, a document pushed on the
+//! working pane to its preview and closed back to the list, its comment authors named, its comment threads
 //! answered and resolved, the sync
 //! folder chosen and cleared, and the page following the admission.
 
@@ -11,11 +11,12 @@ use systemprompt_models::documents::client::{DriveComment, DriveListing};
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::drive::{DriveIntent, DriveRead, PreviewBody, PreviewThreads, ThreadAct};
 use systemprompt_ui_views::frame::FrameIntent;
+use systemprompt_ui_views::frame::work::{DestinationView, WorkSubject};
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::destinations::drive::{self, DriveEffect, DriveEvent, DriveProblem, ID, PreviewRead};
 use super::super::destinations::drive_threads::ThreadTarget;
-use super::super::{Effect, Event, LiveApp, Page, intents};
+use super::super::{Effect, Event, LiveApp, intents};
 use super::signed_in;
 
 const DOCUMENT: &str = "7d1c2b3a-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
@@ -79,7 +80,8 @@ fn a_drive_not_admitted_takes_no_press() {
     app.on(enabled(&["brain"]));
     app.take_effects();
     intents::frame(&mut app, FrameIntent::OpenDestination(ID.to_owned()));
-    assert_ne!(app.page, Page::Destination(ID.to_owned()));
+    assert!(!drive::is_open(&app));
+    assert!(app.work.pane.is_empty());
     assert!(app.take_effects().is_empty());
 }
 
@@ -125,12 +127,14 @@ fn a_document_opens_to_its_preview_and_closes() {
     app.on(Event::Drive(DriveEvent::Documents { generation, result: Ok(listing()) }));
     let row = RowRef(format!("doc:{DOCUMENT}"));
     drive::intent(&mut app, DriveIntent::Open(row.clone()));
-    assert!(matches!(&app.take_effects()[..], [Effect::Drive(DriveEffect::Preview(_))]));
+    assert!(app.take_effects().iter().any(|e| matches!(e, Effect::Drive(DriveEffect::Preview(_)))));
+    assert!(matches!(app.work.pane.current(), Some(WorkSubject::Document { id, .. }) if id == DOCUMENT));
     let preview = app.drive.page.preview.clone().unwrap_or_else(|| panic!("a preview is open"));
     assert_eq!(preview.body, PreviewBody::Loading);
     assert_eq!(app.drive.page.selected, Some(row));
     drive::intent(&mut app, DriveIntent::ClosePreview);
     assert!(app.drive.page.preview.is_none());
+    assert_eq!(app.work.pane.current(), Some(&WorkSubject::Destination(DestinationView::Drive)));
 }
 
 const COMMENT: &str = "3a4b5c6d-7e8f-4a9b-8c0d-1e2f3a4b5c6d";

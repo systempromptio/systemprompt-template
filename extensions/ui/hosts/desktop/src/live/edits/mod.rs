@@ -2,8 +2,8 @@
 //! `Engine::diff` whenever the store's diff summary for the open session
 //! moves, are listed in the details panel, each opening its diff as a page.
 //! A settled user message can be reverted to after a confirmation; while
-//! the session stays reverted the strip above the composer offers Restore
-//! (`Engine::unrevert`), and the engine makes the revert final on the next
+//! the session stays reverted its review takes the composer's place and
+//! offers Restore (`Engine::unrevert`), and the engine makes the revert final on the next
 //! prompt. The revert link (`headless::deeplink`) takes the same path. A
 //! session is renamed through `Store::set_title`; the engine's generated
 //! title only fills a title that is still empty, so a person's name stands.
@@ -18,7 +18,7 @@ use systemprompt_engine::workspace::FileDiff;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::frame::{ChangedFile, DiffPage};
 
-use super::{Effect, LiveApp, Page, toasts};
+use super::{Effect, LiveApp, toasts};
 
 pub use run::{EditKind, EditsEffect, EditsEvent};
 
@@ -102,12 +102,12 @@ impl LiveApp {
         }
     }
 
-    // Why: the diff page stands in for the conversation only on the session
-    // it was opened from.
+    // Why: the working pane draws the diff only on the session it was
+    // opened from.
     #[must_use]
     pub fn diff_page(&self) -> Option<&DiffPage> {
         let (id, page) = self.edits.diff.as_ref()?;
-        (self.page == Page::Session && self.current() == Some(id)).then_some(page)
+        (self.current() == Some(id)).then_some(page)
     }
 
     #[must_use]
@@ -230,6 +230,17 @@ impl LiveApp {
             },
             EditsEvent::Changes { id, result: Err(cause) } => {
                 tracing::debug!(session = ?id, %cause, "the session's changed files were not read");
+            },
+            // Why: a restore the engine refused rolls the review back with
+            // its cause, where the person pressed it.
+            EditsEvent::Done { id, kind: EditKind::Unrevert, result: Err(cause) } => {
+                let review = self.dock.review().filter(|r| r.session == id.as_str()).map(|r| r.id.clone());
+                match review {
+                    Some(review) => {
+                        self.dock.refuse(&review, cause);
+                    },
+                    None => self.session_failed(&id, toasts::RESTORE_FAILED, cause),
+                }
             },
             EditsEvent::Done { id, kind, result: Err(cause) } => {
                 let title = match kind {

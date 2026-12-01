@@ -11,6 +11,7 @@ use systemprompt_screens::sidebar::{DayBucket, EmptyList, SessionEntry, SidebarM
 use systemprompt_screens::store::{IdClock, SessionId};
 use systemprompt_ui_views::components::drawer::DrawerState;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
+use systemprompt_ui_views::frame::work::{ColumnDrag, WorkIntent};
 use systemprompt_ui_views::frame::{FrameIntent, SizeClass};
 
 pub(crate) const TITLES: &[&str] = &[
@@ -50,7 +51,7 @@ pub(crate) struct FrameDemo {
     pub(crate) sync: SyncLine,
     pub(crate) compact: bool,
     pub(crate) drawer: DrawerState,
-    pub(crate) inspector_drawer: DrawerState,
+    pub(crate) columns: ColumnDrag,
     pub(crate) search: TextEdit,
 }
 
@@ -82,7 +83,7 @@ impl Default for FrameDemo {
             },
             compact: false,
             drawer: DrawerState::default(),
-            inspector_drawer: DrawerState::default(),
+            columns: ColumnDrag::default(),
             search: TextEdit::default(),
         }
     }
@@ -140,7 +141,7 @@ impl FrameDemo {
 
 pub(crate) fn apply(state: &mut FrameDemo, intent: FrameIntent) {
     match intent {
-        FrameIntent::ToggleSidebar => {
+        FrameIntent::Work(WorkIntent::ToggleSidebar) => {
             state.open = !state.open;
             state.drawer.toggle();
         },

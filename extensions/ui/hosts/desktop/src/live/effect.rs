@@ -27,6 +27,7 @@ use super::settings_servers::{ServersEffect, ServersEvent};
 use super::attachments::{ComposerEffect, ComposerEvent};
 use super::edits::{EditsEffect, EditsEvent};
 use super::publishing::{PublishingEffect, PublishingEvent};
+use super::work::{WorkEffect, WorkEvent};
 
 use super::Prefs;
 
@@ -58,6 +59,8 @@ pub struct Outgoing {
 
 #[derive(Debug, Clone)]
 pub enum Effect {
+    // Why: the working pane's binding, documents, proposals, artifacts and forms.
+    Work(WorkEffect),
     // Why: the open session's changed files, revert, restore and rename.
     Edits(EditsEffect),
     // Why: the composer's files, paste and lists.
@@ -95,6 +98,8 @@ pub enum Effect {
     // Why: focus goes to the composer's input, with no ring, when the window
     // opens and on an empty session (NF-29).
     FocusInput,
+    // Why: focus goes to the request that took the composer's place.
+    FocusDock,
     Load(SessionId),
     LoadModels,
     // Why: a send from the home page creates the session, then sends to it.
@@ -125,6 +130,7 @@ pub enum Effect {
 
 #[derive(Debug, Clone)]
 pub enum Event {
+    Work(WorkEvent),
     Edits(EditsEvent),
     Publishing(PublishingEvent),
     Composer(ComposerEvent),

@@ -1,21 +1,21 @@
-//! The inbox's presses and effects: a notice opened or marked, Mark all
-//! read, Retry, Load more and the opening page applied to the live state, and each effect
-//! carried out on the notifications extension's handle.
+//! The inbox's presses and effects: a notice opened (its session in the
+//! centre, anything else pushed on the working pane) or marked, Mark all
+//! read, Retry, Load more and the opening applied to the live state, and
+//! each effect carried out on the notifications extension's handle.
 
 use systemprompt_harness::members::notifications::{Inbox, NotificationsHandle};
+use systemprompt_ui_views::frame::work::{WorkIntent, WorkSubject};
 use systemprompt_ui_views::notifications::{NoticeMark, NotificationIntent, Subject};
 use systemprompt_ui_views::transcript::RowRef;
 
-use super::super::{Effect, Event, LiveApp, Page};
-use super::notifications::{ID, NoticeEffect, NoticeEvent, Retry, admitted, row_of, subject};
+use super::super::{Effect, Event, LiveApp, work};
+use super::notifications::{NoticeEffect, NoticeEvent, Retry, admitted, row_of, subject};
 
-// Why: the page opens on the inbox as last held and asks the feed for what
-// is new.
-pub fn open(app: &mut LiveApp) {
+// Why: the inbox shows as last held and asks the feed for what is new.
+pub fn read(app: &mut LiveApp) {
     if !admitted(app) {
         return;
     }
-    app.page = Page::Destination(ID.to_owned());
     app.notices.opening = None;
     app.push(Effect::Notifications(NoticeEffect::Refresh));
 }
@@ -55,6 +55,13 @@ fn mark_all(app: &mut LiveApp) {
     }));
 }
 
+// Why: a notice the pane shows is marked read and opened, which says
+// where it leads.
+pub fn show(app: &mut LiveApp, row: &RowRef) {
+    mark(app, row);
+    app.notices.opening = Some(row.clone());
+}
+
 // Why: the opening page's Retry sends its notice's refused mark again.
 fn retry_opening(app: &mut LiveApp) {
     let Some(row) = app.notices.opening.clone() else {
@@ -76,12 +83,16 @@ pub fn intent(app: &mut LiveApp, intent: NotificationIntent) {
             // Why: a notice about nothing has nowhere to lead; pressing it
             // marks it read and the inbox stays.
             let plain = notice.is_some_and(|n| n.subjects.is_empty());
-            let target = notice.map(|n| subject(n, &app.sessions));
-            mark(app, &row);
+            let target = notice.map(|n| (subject(n, &app.sessions), n.title.clone()));
             match target {
-                Some(Subject::Session(id)) => app.select(id),
-                Some(Subject::Feed) if plain => {},
-                Some(Subject::Approval(_) | Subject::Document(_) | Subject::Feed) => app.notices.opening = Some(row),
+                Some((Subject::Session(id), _)) => {
+                    mark(app, &row);
+                    app.select(id);
+                },
+                Some((Subject::Feed, _)) if plain => mark(app, &row),
+                Some((Subject::Approval(_) | Subject::Document(_) | Subject::Feed, title)) => {
+                    work::work(app, WorkIntent::Open(WorkSubject::Notice { id: row.0, title }));
+                },
                 None => {},
             }
         },
@@ -99,7 +110,10 @@ pub fn intent(app: &mut LiveApp, intent: NotificationIntent) {
             None => {},
         },
         NotificationIntent::RetryOpening => retry_opening(app),
-        NotificationIntent::CloseOpening => app.notices.opening = None,
+        NotificationIntent::CloseOpening => {
+            app.notices.opening = None;
+            work::leave_detail(app, |s| matches!(s, WorkSubject::Notice { .. }));
+        },
         // Why: none is drawn: the load is never a refusal by policy (a
         // withheld feed says so in words, and the instance offers no route
         // to ask for access) and this host has no push banner.

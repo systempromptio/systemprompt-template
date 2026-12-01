@@ -7,6 +7,7 @@ use systemprompt_ui_views::settings::{SaveState, SettingsHost, SettingsIntent, S
 use systemprompt_ui_views::signin::SignInStage;
 use systemprompt_ui_views::transcript::RowRef;
 
+use super::destinations::governance_intents;
 use super::settings::{BRAND_FIXED, BRAND_KEY, installed_brand};
 use super::{Effect, Gate, LiveApp, intents};
 
@@ -60,6 +61,7 @@ pub fn governance(app: &mut LiveApp, intent: GovernanceIntent) {
         GovernanceIntent::OpenRule(_) | GovernanceIntent::OpenRules => {
             app.open_settings(Some(SettingsSection::Permissions));
         },
+        GovernanceIntent::OpenDecision(id) => governance_intents::open_decision(app, &id),
         // Why: the instance offers no access request route this host can
         // call; the press is logged so it is not silently lost.
         GovernanceIntent::AskForAccess(_) => {

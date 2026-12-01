@@ -1,0 +1,108 @@
+//! The sidebar's head: the brand mark and the product's name over the list,
+//! with the drawer's close at Compact (on a desktop window the title bar
+//! carries the sidebar's toggle), and Home under New session.
+
+use systemprompt_ui_components::glyphs;
+use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
+use systemprompt_ui_components::surface::brand_mark;
+use systemprompt_ui_components::theme::Tokens;
+use systemprompt_ui_components::theme::rune::{El, icon, row, text};
+use systemprompt_ui_components::theme::rune_kit::shell;
+use systemprompt_ui_components::typography::TextRole;
+
+use super::super::work::WorkIntent;
+use super::super::{Dispatch, FrameIntent, SizeClass, hit_target, row_height, strings, tip};
+use super::leaf_inset;
+
+// Why: the head row: the brand mark at the leaf inset with the product name
+// beside it. The compact drawer has no bar over it, so it ends with the
+// drawer's close, under its own key, since the bar under the drawer keeps
+// its toggle.
+pub(super) fn top<S: 'static>(t: &Tokens, size: SizeClass, send: Dispatch<S>) -> El {
+    let k = &t.kit;
+    let s = &t.layout.space;
+    let hit = hit_target(t, size);
+    let head = row()
+        .key("sidebar-top")
+        .w_full()
+        .min_h(hit)
+        .pl(leaf_inset(t))
+        .pr(s.xs)
+        .gap(s.xs)
+        .center_y()
+        .child(brand_mark(t, "brand-mark", t.icons.md))
+        .child(
+            text(strings::PRODUCT)
+                .key("product-name")
+                .font(TextRole::Wordmark.style(t, size))
+                .color(k.c.text_base)
+                .grow(1.0)
+                .shrink()
+                .min_w(s.none)
+                .truncate()
+                .a11y_hidden(),
+        );
+    if !size.is_compact() {
+        return head;
+    }
+    let label = strings::CLOSE_SIDEBAR;
+    let intent = FrameIntent::Work(WorkIntent::ToggleSidebar);
+    let pressed = intent.clone();
+    let close = IconButtonProps::new("close-drawer", &shell::SIDEBAR, label)
+        .kind(IconButtonKind::Ghost)
+        .view(t, move |state: &mut S| send(state, pressed.clone()))
+        .min_w(hit)
+        .min_h(hit)
+        .expanded(true)
+        .focus_ring(s.xxs, -s.xxs, k.c.border_focus);
+    head.child(tip(close, label, &intent))
+}
+
+// Why: Home is a row like New session above it, its glyph on the session
+// titles' edge, drawn selected while Home is the page.
+pub(super) fn home<S: 'static>(t: &Tokens, here: bool, size: SizeClass, send: Dispatch<S>) -> El {
+    let k = &t.kit;
+    let s = &t.layout.space;
+    let item = row()
+        .key("home")
+        .role("button")
+        .label(strings::HOME)
+        .expanded(here)
+        .w_full()
+        .min_h(row_height(t, size))
+        .pl(leaf_inset(t) - s.xs)
+        .pr(s.xs)
+        .gap(s.xs)
+        .center_y()
+        .radius(t.layout.control_radius)
+        .child(
+            icon(&glyphs::GRID, t.icons.md)
+                .color(k.c.icon_muted)
+                .a11y_hidden(),
+        )
+        .child(
+            text(strings::HOME)
+                .key("label")
+                .font(TextRole::Body.style(t, size))
+                .color(k.c.text_base)
+                .grow(1.0)
+                .shrink()
+                .min_w(s.none)
+                .truncate()
+                .a11y_hidden(),
+        );
+    let item = if here {
+        item.fill(t.colors.interaction_selected)
+    } else {
+        item
+    };
+    let item = k
+        .interactive(item.focusable(true))
+        .focus_ring(s.xxs, -s.xxs, k.c.border_focus)
+        .on_press(move |state: &mut S| send(state, FrameIntent::OpenHome));
+    row()
+        .key("home-row")
+        .w_full()
+        .px(s.xs)
+        .child(tip(item, strings::HOME, &FrameIntent::OpenHome))
+}

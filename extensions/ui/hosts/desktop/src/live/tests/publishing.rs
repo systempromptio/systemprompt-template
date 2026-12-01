@@ -10,7 +10,7 @@ use systemprompt_engine::run::publish::{PublishRefusal, PublishState};
 use systemprompt_engine::run::{CallId, EngineEvent, PermissionAsk, PermissionId, Reply, RunStatus};
 use systemprompt_engine::store::SessionId;
 use systemprompt_ui_views::frame::FrameIntent;
-use systemprompt_ui_views::transcript::{ApprovalDecision, ApprovalPhase};
+use systemprompt_ui_views::transcript::{ApprovalDecision, ApprovalOutcome};
 
 use super::super::effect::Loaded;
 use super::super::publishing::{PublishingEffect, PublishingEvent};
@@ -149,6 +149,6 @@ fn an_approval_answered_by_the_engine_for_another_device_clears_the_dock() {
     app.on(Event::Engine(vec![EngineEvent::PermissionResolved { id: ask.id, session: id, reply: Reply::Once }]));
     assert!(app.dock.head().is_none());
     assert!(app.take_effects().iter().all(|e| !matches!(e, Effect::Reply { .. })));
-    let decided = app.transcript.approvals.last().map(|a| a.phase.clone());
-    assert_eq!(decided, Some(ApprovalPhase::DecidedElsewhere { decision: ApprovalDecision::Allowed, by: None }));
+    let decided = app.transcript.record("call_9").map(|r| r.outcome.clone());
+    assert_eq!(decided, Some(ApprovalOutcome::DecidedElsewhere { decision: ApprovalDecision::Allowed, by: None }));
 }

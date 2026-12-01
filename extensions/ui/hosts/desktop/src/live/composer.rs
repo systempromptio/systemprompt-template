@@ -235,6 +235,7 @@ pub async fn deliver(
                 agent: None,
                 model,
                 delivery: submission.delivery,
+                form: submission.form,
             })
             .await
             .map(drop),

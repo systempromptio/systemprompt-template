@@ -1,9 +1,9 @@
 //! The Approvals destination: the shared approvals page fed from the
 //! library's approval queue, the number waiting beside it in the drawer,
 //! and each request on its own page (`approvals/request/<call>`) drawn as
-//! the transcript's approval card with a reason for Deny. The host puts an
-//! [`ApprovalsSlot`] under [`ID`] and keeps it, refreshing it in place
-//! ([`ApprovalsSlot::refresh`]) so what the person started (an answer in
+//! a card of the request's facts with its answers and a reason for Deny. The
+//! host puts an [`ApprovalsSlot`] under [`ID`] and keeps it, refreshing it in
+//! place ([`ApprovalsSlot::refresh`]) so what the person started (an answer in
 //! flight, the confirm step) survives each new snapshot.
 
 use std::collections::BTreeMap;
@@ -19,7 +19,7 @@ use super::approvals_model::model;
 use super::{Destination, HostAction, PhoneShell, Route};
 use crate::approvals::{ApprovalsIntent, ApprovalsModel, approvals};
 use crate::frame::SizeClass;
-use crate::transcript::{RowRef, TranscriptIntent};
+use crate::transcript::RowRef;
 
 pub const ID: &str = "approvals";
 pub const LABEL: &str = "Approvals";
@@ -34,6 +34,22 @@ pub enum Decision {
     Allow,
     AllowForSession,
     Deny { feedback: Option<String> },
+}
+
+/// What a press on a request's page asks: an answer, the confirm step
+/// before an allow for the session, or a fresh read. A call is named by
+/// its id as the snapshot spells it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CardIntent {
+    Approve(String),
+    Deny {
+        call: String,
+        feedback: Option<String>,
+    },
+    Widen(String),
+    CancelWiden,
+    ConfirmWiden(String),
+    Refresh,
 }
 
 /// What the Approvals destination asks the host to do with the library's
@@ -184,31 +200,16 @@ fn confirm(shell: &mut PhoneShell, call: Option<String>) {
     }
 }
 
-/// What a press on a request's card asks: its answers go to the queue, and
-/// the confirm step before an allow for the session is the shell's own.
-pub(super) fn answer(shell: &mut PhoneShell, intent: TranscriptIntent) {
+// Why: a request page's answers go to the queue; the confirm step before
+// an allow for the session is the shell's own.
+pub(super) fn answer(shell: &mut PhoneShell, intent: CardIntent) {
     match intent {
-        TranscriptIntent::Approve(RowRef(call)) => decide(shell, call, Decision::Allow),
-        TranscriptIntent::Deny(RowRef(call)) => {
-            decide(shell, call, Decision::Deny { feedback: None });
-        },
-        TranscriptIntent::DenyWithFeedback(RowRef(call), feedback) => {
-            decide(shell, call, Decision::Deny { feedback });
-        },
-        TranscriptIntent::AlwaysAllow(RowRef(call)) => confirm(shell, Some(call)),
-        TranscriptIntent::CancelAlways(_) => confirm(shell, None),
-        TranscriptIntent::ApproveAlways(RowRef(call)) => {
-            decide(shell, call, Decision::AllowForSession);
-        },
-        TranscriptIntent::RetryLoad => ask(shell, ApprovalsAsk::Refresh),
-        // Why: a card has no rows to open, no message to retry and no
-        // history to page through.
-        TranscriptIntent::ToggleRow(_)
-        | TranscriptIntent::Retry(_)
-        | TranscriptIntent::JumpToEnd
-        | TranscriptIntent::LoadEarlier
-        | TranscriptIntent::CopyMessage(_)
-        | TranscriptIntent::RevertTo(_) => {},
+        CardIntent::Approve(call) => decide(shell, call, Decision::Allow),
+        CardIntent::Deny { call, feedback } => decide(shell, call, Decision::Deny { feedback }),
+        CardIntent::Widen(call) => confirm(shell, Some(call)),
+        CardIntent::CancelWiden => confirm(shell, None),
+        CardIntent::ConfirmWiden(call) => decide(shell, call, Decision::AllowForSession),
+        CardIntent::Refresh => ask(shell, ApprovalsAsk::Refresh),
     }
 }
 

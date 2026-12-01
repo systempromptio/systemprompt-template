@@ -44,13 +44,15 @@ impl DpHost {
     // A session waiting on one approval: the transcript holds its rows and
     // the dock holds the request.
     pub fn approval(brand: Embedded, dark: bool, size: (f32, f32)) -> (Self, String) {
-        let (_, mut state) = fixture::approval();
-        let mut pending = state.approvals.remove(0);
-        pending.request.always = vec![".env".to_owned(), "*.env".to_owned()];
+        let (convo, state) = fixture::approval();
+        let pending = &convo.approvals[0];
+        let mut request = pending.request.clone();
+        request.always = vec![".env".to_owned(), "*.env".to_owned()];
         let call = pending.call.clone();
         let mut host = Self::new(brand, dark, size);
         host.transcript = state;
-        host.dock.push_approval(call.clone(), pending.request);
+        host.dock.push_approval(call.clone(), request);
+        crate::dp::sync_held(&mut host);
         (host, call)
     }
 }

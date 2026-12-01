@@ -1,17 +1,12 @@
-//! The requests behind the head (counted in the dock's heading): each
-//! waiting request as a row that brings it forward. Rows land at once as
-//! the head resolves.
+//! The queue as the frame shows it: the held request's place ("2 of 3")
+//! with Previous and Next, which step through the queue without reordering
+//! it, and the words that name and announce a request.
 
-use systemprompt_ui_components::size_class::SizeClass;
-use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, col, row};
-use systemprompt_ui_components::typography;
+use systemprompt_ui_components::dock_frame::{FrameActionKind, FrameQueue};
 
-use super::{DockHost, DockIntent, DockRequest, DockState, strings};
-use crate::transcript::RowRef;
-
-// Why: how many waiting requests are listed as rows under the count.
-const NAMED: usize = 3;
+use super::bindings::{NEXT_KEYS, PREVIOUS_KEYS};
+use super::frame::act;
+use super::{DockHost, DockIntent, DockRequest, notice, strings};
 
 pub(super) fn title(request: &DockRequest) -> String {
     match request {
@@ -20,83 +15,44 @@ pub(super) fn title(request: &DockRequest) -> String {
             .current()
             .map(|x| x.question.trim().to_owned())
             .unwrap_or_default(),
+        DockRequest::Review(_) => strings::REVIEW_TITLE.to_owned(),
+        DockRequest::Notice(n) => notice::title(n).to_owned(),
     }
 }
 
-// Why: a waiting request is one pressable line (its title, then whether it
-// is an approval or a question); at Compact the line is a touch target.
-fn waiting_row<S: 'static>(
-    t: &Tokens,
-    request: &DockRequest,
-    size: SizeClass,
-    host: DockHost<S>,
-) -> El {
-    let k = &t.kit;
-    let s = &t.layout.space;
-    let call = request.call().to_owned();
-    let send = host.send;
-    let pressed = RowRef(call.clone());
-    let title = title(request);
-    let mut el = row()
-        .key(format!("dock-next-{call}"))
-        .role("button")
-        .label(strings::bring(&title))
-        .focusable(true)
-        .w_full()
-        .gap(s.sm)
-        .px(s.xs)
-        .center_y()
-        .radius(t.layout.control_radius)
-        .hover_fill(k.c.hover)
-        .on_press(move |state: &mut S| send(state, DockIntent::BringForward(pressed.clone())))
-        .child(
-            typography::body(t, size, title)
-                .truncate()
-                .grow(1.0)
-                .shrink()
-                .min_w(s.none)
-                .a11y_hidden(),
+pub(super) fn announce(request: &DockRequest) -> String {
+    let named = title(request);
+    match request {
+        DockRequest::Approval(_) => strings::announce_approval(&named),
+        DockRequest::Question(_) => strings::announce_question(&named),
+        DockRequest::Review(_) | DockRequest::Notice(_) => strings::announce_notice(&named),
+    }
+}
+
+// Why: `at` is from 0 as the slot gives it; the frame counts from 1. With
+// one request there is no queue to show.
+pub(super) fn queue<S: 'static>(at: usize, of: usize, host: DockHost<S>) -> Option<FrameQueue> {
+    (of > 1).then(|| FrameQueue {
+        at: at + 1,
+        of,
+        words: strings::place(at + 1, of),
+        previous: act(
+            "dock-previous",
+            strings::PREVIOUS,
+            FrameActionKind::Quiet,
+            host,
+            DockIntent::Previous,
         )
-        .child(
-            typography::meta(
-                t,
-                size,
-                strings::kind(matches!(request, DockRequest::Approval(_))),
-            )
-            .a11y_hidden(),
-        );
-    if size.is_compact() {
-        el = el.min_h(crate::frame::hit_target(t, size));
-    }
-    el
-}
-
-pub(super) fn queue<S: 'static>(
-    t: &Tokens,
-    state: &DockState,
-    size: SizeClass,
-    host: DockHost<S>,
-) -> El {
-    let s = &t.layout.space;
-    let behind = state.waiting();
-    let mut el = col()
-        .key("dock-queue")
-        .role("list")
-        .label(strings::WAITING)
-        .w_full()
-        .gap(s.xxs)
-        .children(
-            state
-                .requests
-                .iter()
-                .skip(1)
-                .take(NAMED)
-                .map(|r| waiting_row(t, r, size, host)),
-        );
-    if behind > NAMED {
-        el = el.child(
-            typography::meta(t, size, strings::and_more(behind - NAMED)).key("dock-queue-more"),
-        );
-    }
-    el
+        .name(strings::PREVIOUS_NAMED)
+        .keys(PREVIOUS_KEYS),
+        next: act(
+            "dock-next",
+            strings::NEXT,
+            FrameActionKind::Quiet,
+            host,
+            DockIntent::Next,
+        )
+        .name(strings::NEXT_NAMED)
+        .keys(NEXT_KEYS),
+    })
 }

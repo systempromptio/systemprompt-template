@@ -45,7 +45,7 @@ fn a_destination_not_admitted_takes_no_press() {
     app.on(enabled(&["governance"]));
     app.take_effects();
     intents::frame(&mut app, FrameIntent::OpenDestination(ID.to_owned()));
-    assert_ne!(app.page, Page::Destination(ID.to_owned()));
+    assert!(!notifications::is_open(&app));
     assert!(app.take_effects().is_empty());
 }
 
@@ -56,7 +56,9 @@ fn opening_the_inbox_shows_it_and_asks_the_feed_for_what_is_new() {
     app.take_effects();
     intents::frame(&mut app, FrameIntent::OpenDestination(ID.to_owned()));
     assert!(notifications::is_open(&app));
-    assert!(matches!(&app.take_effects()[..], [Effect::Notifications(NoticeEffect::Refresh)]));
+    assert_eq!(app.page, Page::Session, "the conversation stays in the centre");
+    let effects = app.take_effects();
+    assert!(effects.iter().any(|e| matches!(e, Effect::Notifications(NoticeEffect::Refresh))));
     assert!(notifications::entry(&app).is_some_and(|d| d.selected));
 }
 

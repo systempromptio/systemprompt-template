@@ -17,6 +17,7 @@ use systemprompt_ui_views::components::theme::rune::{App, AppSpec, Cx, El, TextE
 use systemprompt_ui_views::components::theme::rune_kit::glyphs;
 use systemprompt_ui_views::components::theme::{Embedded, UiTheme, current, install};
 use systemprompt_ui_views::composer::{ComposerHost, ComposerIntent, Placement, composer};
+use systemprompt_ui_views::frame::work;
 use systemprompt_ui_views::frame::{
     Destination, FrameEvents, FrameIntent, FrameParts, HeaderParts, SidebarParts, SizeClass,
     TitleBarStatus, frame, session_header, sidebar, titlebar,
@@ -127,7 +128,7 @@ fn view(state: &Demo, cx: &mut Cx<Demo>) -> El {
         } else {
             cx.titlebar_inset()
         },
-        inspector: (state.page == Page::Governance).then_some(true),
+        pane: (state.page == Page::Governance).then_some(true),
         key_review: true,
     };
     let signed_in = state.page != Page::SignIn;
@@ -233,14 +234,17 @@ fn view(state: &Demo, cx: &mut Cx<Demo>) -> El {
             size,
             Placement::Docked,
         ));
-        parts.inspector = Some(detail(t, &state.governance, size, governance_send));
+        parts.pane = Some(detail(t, &state.governance, size, governance_send));
     }
     parts.offers = status.offers();
     parts.drawer = state.drawer;
-    parts.inspector_drawer = state.inspector_drawer;
     parts.reduced_motion = cx.is_reduced_motion();
     parts.safe_area = cx.safe_area();
     parts.width = width;
+    let want = |open, width| work::SideWant { open, width };
+    let pane = want(state.page == Page::Governance, work::PANE_DEFAULT);
+    parts.fit = work::fit(width, want(open, work::sidebar_default(t)), pane, work::Side::Pane);
+    parts.columns = state.columns;
     let model = FrameModel::<()> {
         gated: state.page == Page::SignIn,
         sidebar_open: open,
@@ -253,7 +257,8 @@ fn view(state: &Demo, cx: &mut Cx<Demo>) -> El {
     let events = FrameEvents {
         send: frame_send,
         drawer: |s: &mut Demo| &mut s.drawer,
-        inspector: |s: &mut Demo| &mut s.inspector_drawer,
+        work: |_: &mut Demo, _: work::WorkIntent| {},
+        columns: |s: &mut Demo| &mut s.columns,
     };
     frame(t, &model, size, parts, events)
 }

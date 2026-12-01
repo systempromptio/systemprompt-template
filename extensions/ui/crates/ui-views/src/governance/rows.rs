@@ -144,9 +144,14 @@ pub(super) fn decision_row<S: 'static>(
             format!("{} {}", d.tool, d.subject),
             when.clone(),
         ));
+    let id = d.id.clone();
     let mut el = col()
         .key(key.clone())
         .role("listitem")
+        .focusable(true)
+        .radius(t.layout.control_radius)
+        .hover_fill(t.kit.c.hover)
+        .on_press(move |state: &mut S| send(state, GovernanceIntent::OpenDecision(id.clone())))
         .label(format!(
             "{} {} {}, {when}",
             strings::decided(d.rule.action),

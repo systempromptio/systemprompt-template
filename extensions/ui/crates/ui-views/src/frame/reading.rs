@@ -5,13 +5,15 @@
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, el, row};
 
-use super::{SizeClass, TimelineWidth, strings};
+use super::{TimelineWidth, strings};
 
 // Why: at Regular and Wide the column takes the person's timeline width
-// (`LayoutPrefs::timeline`), centred; at Compact it is the whole width
-// inside the phone gutter.
-pub(super) fn measure(size: SizeClass, timeline: TimelineWidth) -> Option<f32> {
-    (!size.is_compact()).then(|| timeline.column())
+// (`LayoutPrefs::timeline`), centred, clamped to `room`: what the
+// conversation's own column leaves inside its gutters, so a docked sidebar
+// or pane narrows the measure rather than pushing it past the column. At
+// Compact the column is the whole width inside the phone gutter.
+pub(super) fn measure(timeline: TimelineWidth, room: f32) -> f32 {
+    timeline.column().min(room.max(0.0))
 }
 
 // Why: a phone's reading column keeps at least 16 pt from the screen's

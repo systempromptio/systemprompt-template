@@ -1,14 +1,17 @@
 // A conversation built from core's own message and part types, the way the
 // engine stores one, at a fixed clock so every run draws the same rows.
 
+use std::collections::BTreeSet;
 use systemprompt_screens::run::denied;
 use systemprompt_screens::store::{
     AssistantMessage, CallId, IdClock, JsonMap, Message, MessageError, MessageErrorKind,
     MessageWithParts, Part, PartBody, SessionId, ToolState, Usage, UserMessage,
 };
 use systemprompt_screens::tools::PermissionRequest;
+
 use systemprompt_ui_views::transcript::{
-    ApprovalFacts, ApprovalPhase, Load, PendingApproval, Source, TranscriptRows, TranscriptState,
+    ApprovalFacts, ApprovalOutcome, ApprovalRecord, Load, PendingApproval, Source, TranscriptRows,
+    TranscriptState,
 };
 
 // Why: midday, so a message a day and a half old falls on the day before
@@ -30,7 +33,10 @@ pub struct Convo {
     at: i64,
     calls: usize,
     pub messages: Vec<MessageWithParts>,
+    // Why: the requests a host's docks would hold; the transcript sees only
+    // their calls, as its held set.
     pub approvals: Vec<PendingApproval>,
+    pub records: Vec<ApprovalRecord>,
     pub earlier: usize,
 }
 
@@ -72,6 +78,7 @@ impl Convo {
             calls: 0,
             messages: Vec::new(),
             approvals: Vec::new(),
+            records: Vec::new(),
             earlier: 0,
         }
     }
@@ -149,30 +156,44 @@ impl Convo {
     }
 
     pub fn ask(&mut self, call: &CallId, title: &str, pattern: &str) -> &mut Self {
-        self.approvals.push(PendingApproval {
-            call: call.as_str().to_owned(),
-            request: PermissionRequest {
+        self.approvals.push(PendingApproval::new(
+            call.as_str(),
+            PermissionRequest {
                 permission: "read".to_owned(),
                 patterns: vec![pattern.to_owned()],
                 always: vec![ROOT.to_owned()],
                 title: title.to_owned(),
                 metadata: JsonMap::new().into(),
             },
-            facts: ApprovalFacts {
+            ApprovalFacts {
                 agent: Some(AGENT.to_owned()),
                 rule: Some(ASK_RULE.to_owned()),
                 lapses_in_ms: Some(4 * MINUTE),
                 decided_at_ms: Some(NOW - MINUTE),
             },
-            phase: ApprovalPhase::Asking,
-        });
+        ));
         self
+    }
+
+    // Every request the docks hold settles with `outcome` and becomes the
+    // transcript's record.
+    pub fn settle(&mut self, outcome: ApprovalOutcome) -> &mut Self {
+        for mut pending in std::mem::take(&mut self.approvals) {
+            pending.facts.lapses_in_ms = None;
+            self.records.push(pending.settle(outcome.clone()));
+        }
+        self
+    }
+
+    pub fn held(&self) -> BTreeSet<String> {
+        self.approvals.iter().map(|a| a.call.clone()).collect()
     }
 
     pub fn rows(&self) -> TranscriptRows {
         TranscriptRows::build(Source {
             messages: &self.messages,
-            approvals: &self.approvals,
+            records: &self.records,
+            held: &self.held(),
             now_ms: NOW,
             earlier: self.earlier,
         })
@@ -182,7 +203,8 @@ impl Convo {
         TranscriptState {
             load: Load::Ready,
             rows: self.rows(),
-            approvals: self.approvals.clone(),
+            records: self.records.clone(),
+            held: self.held(),
             ..TranscriptState::default()
         }
     }
@@ -330,6 +352,13 @@ pub fn approval() -> (Convo, TranscriptState) {
     c.ask(&read, "Read .env", ".env");
     let state = c.state();
     (c, state)
+}
+
+// The approval's conversation once the request settled with `outcome`.
+pub fn settled(outcome: ApprovalOutcome) -> TranscriptState {
+    let (mut c, _) = approval();
+    c.settle(outcome);
+    c.state()
 }
 
 pub fn policy() -> TranscriptState {

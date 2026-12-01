@@ -5,7 +5,6 @@
 use std::path::PathBuf;
 
 use systemprompt_screens::governance::{Ago, SyncFailure, SyncLine};
-use systemprompt_screens::optimistic::{ActionId, ActionKind, QueueView, QueuedItem, Target};
 use systemprompt_screens::run::AttachmentInput;
 use systemprompt_screens::session_header::HeaderState;
 use systemprompt_screens::sidebar::EmptyList;
@@ -14,7 +13,7 @@ use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::composer::{ComposerIntent, ComposerState, SendPhase};
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::transcript::{
-    ApprovalDecision, ApprovalPhase, Load, RowKind, Saved, ShapeKind, ShapeRow, TranscriptIntent,
+    ApprovalDecision, ApprovalOutcome, Load, RowKind, ShapeKind, ShapeRow, TranscriptIntent,
     TranscriptState,
 };
 
@@ -69,10 +68,10 @@ fn session(s: &mut FrameExample, transcript: TranscriptState) {
     s.transcript = transcript;
 }
 
-fn asking(s: &mut FrameExample, phase: ApprovalPhase) {
-    let mut state = fixture::approval().1;
-    state.approvals[0].phase = phase;
-    session(s, state);
+// Why: this example draws no docks, so a held request shows only its
+// waiting line; once settled its call keeps the record.
+fn settled(s: &mut FrameExample, outcome: ApprovalOutcome) {
+    session(s, fixture::settled(outcome));
 }
 
 // Why: the shape of the ready conversation's last screen, as a host would
@@ -94,21 +93,6 @@ fn shaped() -> TranscriptState {
 fn offline() -> TranscriptState {
     let mut state = fixture::ready();
     state.load = Load::Offline;
-    state.saved = Some(Saved {
-        at_ms: fixture::NOW - 12 * 60_000,
-        now_ms: fixture::NOW,
-        cause: "The instance did not answer".to_owned(),
-    });
-    let item = |id, kind| QueuedItem {
-        id: ActionId(id),
-        kind,
-        target: Target("session".to_owned()),
-        age: Default::default(),
-    };
-    state.queue = Some(QueueView {
-        count: 2,
-        items: vec![item(1, ActionKind::Send), item(2, ActionKind::Approve)],
-    });
     state
 }
 
@@ -192,28 +176,20 @@ pub(crate) const SCENES: &[Scene] = &[
         s.reduced = true;
         session(s, fixture::approval().1);
     }),
-    ("approval-deciding", |s| asking(s, ApprovalPhase::Approving)),
     ("approval-decided", |s| {
-        asking(s, ApprovalPhase::Decided(ApprovalDecision::Allowed));
+        settled(s, ApprovalOutcome::Decided(ApprovalDecision::Allowed));
     }),
     ("approval-elsewhere", |s| {
-        asking(
+        settled(
             s,
-            ApprovalPhase::DecidedElsewhere {
+            ApprovalOutcome::DecidedElsewhere {
                 decision: ApprovalDecision::Denied,
                 by: Some("Sam".to_owned()),
             },
         );
     }),
-    ("approval-timed-out", |s| asking(s, ApprovalPhase::TimedOut)),
-    ("approval-widen", |s| {
-        asking(s, ApprovalPhase::ConfirmingAlways)
-    }),
-    ("approval-refused", |s| {
-        let mut state = fixture::approval().1;
-        let call = state.approvals[0].call.clone();
-        state.refuse(&call, "The instance could not record the answer");
-        session(s, state);
+    ("approval-timed-out", |s| {
+        settled(s, ApprovalOutcome::TimedOut)
     }),
     ("policy", |s| session(s, fixture::policy())),
     ("error", |s| {

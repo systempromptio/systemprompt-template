@@ -2,7 +2,7 @@
 // layout the frame draws today, each change lands on its own field, and
 // every change names the save key its control shows Saving under.
 
-use systemprompt_ui_views::frame::{LayoutPrefs, TabLayout, TimelineWidth};
+use systemprompt_ui_views::frame::{LayoutPrefs, TimelineWidth};
 use systemprompt_ui_views::settings::{
     DEFAULT_COLOUR_THEME, DEFAULT_ZOOM, FONT_STEPS, FollowUp, MotionPref, Pref, Prefs,
     SettingsExtras, ZOOM_STEPS,
@@ -12,7 +12,6 @@ use crate::settings_host::SettingsApp;
 
 fn every() -> Vec<Pref> {
     vec![
-        Pref::Tabs(TabLayout::SideTabs),
         Pref::Timeline(TimelineWidth::Wide),
         Pref::CollapseLong(false),
         Pref::WrapCode(false),
@@ -48,7 +47,6 @@ fn each_change_lands_on_its_own_field() {
     for pref in every() {
         prefs.apply(pref);
     }
-    assert_eq!(prefs.layout.tabs, TabLayout::SideTabs);
     assert_eq!(prefs.layout.timeline, TimelineWidth::Wide);
     assert!(!prefs.layout.collapse_long_messages);
     assert!(!prefs.layout.wrap_code);

@@ -1,5 +1,5 @@
 //! The frame's flows and sidebar states: selection, Tab order, collapse,
-//! the drawer, the inspector and the home page. scripts/check-tour-ledger.sh
+//! the drawer and the home page. scripts/check-tour-ledger.sh
 //! reads the `id` and `screen` fields of every registry file, so each stays
 //! a string literal; an entry without `screen` takes the frame screen from
 //! `frame::FRAME`.
@@ -86,18 +86,10 @@ pub const STATES: &[TourState] = &[
         ..FRAME
     },
     TourState {
-        id: "inspector-open",
-        title: "Inspector open",
-        subject: "inspector-empty",
-        purpose: "The inspector beside, over or instead of the session, by size class",
-        script: Screen::Frame(&frame::INSPECTOR),
-        ..FRAME
-    },
-    TourState {
         id: "collapsed-reading",
-        title: "Sidebar collapsed over a session",
+        title: "Neither side open over a session",
         subject: "main",
-        purpose: "With the sidebar collapsed the reading column re-centres in the window",
+        purpose: "With the sidebar and the working pane closed the conversation takes the window and the reading column re-centres in it",
         script: Screen::Frame(&frame::COLLAPSED_READING),
         ..FRAME
     },
@@ -105,7 +97,7 @@ pub const STATES: &[TourState] = &[
         id: "home",
         title: "Home",
         subject: "empty-session",
-        purpose: "No session open: the empty session, its greeting over the real composer and the suggestions, centred in the reading column",
+        purpose: "No session open: the empty session, the wordmark over the real composer and the suggestions, centred in the reading column",
         script: Screen::Frame(&frame::HOME),
         ..FRAME
     },

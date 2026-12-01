@@ -10,34 +10,37 @@ use systemprompt_harness::client::screen::governance::PolicySource;
 use systemprompt_harness::client::screen::settings::parse_file;
 use systemprompt_harness::governance::Governance;
 use systemprompt_ui_views::frame::FrameIntent;
+use systemprompt_ui_views::frame::work::{WorkIntent, WorkSubject};
 use systemprompt_ui_views::governance::GovernanceIntent;
 use systemprompt_ui_views::settings::SettingsSection;
+use systemprompt_ui_views::transcript::RowRef;
 
-use super::super::{Effect, Event, LiveApp, Page, intents};
-use super::governance::{GovernanceEffect, GovernanceEvent, GovernanceRead, ID, ReadFailure, admitted, is_open};
+use super::super::{Effect, Event, LiveApp, intents, work};
+use super::governance::{
+    GovernanceEffect, GovernanceEvent, GovernanceRead, ReadFailure, admission, admitted, is_open, line,
+};
 
-fn read(app: &mut LiveApp) {
+fn reread(app: &mut LiveApp) {
     let session = app.current().cloned();
     app.governance.begin(session.clone());
     let project = app.project.clone();
     app.push(Effect::Governance(GovernanceEffect::Read { session, project }));
 }
 
-// Why: the page opens on the last read for the same session and reads
+// Why: the detail shows the last read for the same session and reads
 // again, so a decision taken since is drawn.
-pub fn open(app: &mut LiveApp) {
+pub fn read(app: &mut LiveApp) {
     if !admitted(app) {
         return;
     }
-    app.page = Page::Destination(ID.to_owned());
-    read(app);
+    reread(app);
 }
 
 // Why: an open page admitted again reads the rules afresh; one withdrawn
 // draws why from the admission as it draws.
 pub fn follow_admission(app: &mut LiveApp) {
     if is_open(app) && admitted(app) {
-        read(app);
+        reread(app);
     }
 }
 
@@ -46,7 +49,8 @@ pub fn intent(app: &mut LiveApp, intent: GovernanceIntent) {
     match intent {
         GovernanceIntent::FixSync(fix) => intents::frame(app, FrameIntent::FixSync(fix)),
         GovernanceIntent::OpenInstance => app.open_settings(Some(SettingsSection::Account)),
-        GovernanceIntent::RetryLoad => read(app),
+        GovernanceIntent::RetryLoad => reread(app),
+        GovernanceIntent::OpenDecision(id) => open_decision(app, &id),
         // Why: a rule is written where Settings lists the permission rules.
         GovernanceIntent::OpenRule(_) | GovernanceIntent::OpenRules => {
             app.open_settings(Some(SettingsSection::Permissions));
@@ -55,6 +59,16 @@ pub fn intent(app: &mut LiveApp, intent: GovernanceIntent) {
         // draws no Ask for access and no key reaches it (N13).
         GovernanceIntent::AskForAccess(_) => {},
     }
+}
+
+// Why: a decision row opens that decision in the working pane, titled by
+// the tool and what it was asked to do, as the row names it.
+pub fn open_decision(app: &mut LiveApp, id: &RowRef) {
+    let model = app.governance.model(admission(app), line(app), Utc::now());
+    let Some(title) = model.decisions.iter().find(|d| &d.id == id).map(|d| format!("{} {}", d.tool, d.subject)) else {
+        return;
+    };
+    work::work(app, WorkIntent::Open(WorkSubject::Decision { id: id.0.clone(), title }));
 }
 
 impl LiveApp {
