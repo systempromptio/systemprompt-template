@@ -1,0 +1,148 @@
+//! The routine form's words in Spanish.
+
+use super::RoutineFormWords;
+
+#[expect(
+    clippy::too_many_lines,
+    reason = "one arm per key of the catalogue, read top to bottom"
+)]
+#[must_use]
+pub(super) const fn text(key: RoutineFormWords) -> &'static str {
+    match key {
+        RoutineFormWords::TitleCreate => "Nueva rutina",
+        RoutineFormWords::TitleEdit => "Editar rutina",
+        RoutineFormWords::Description => {
+            "El mismo formulario dondequiera que se ejecute una rutina: lo que cambia es dónde se ejecuta."
+        },
+        RoutineFormWords::Name => "Nombre",
+        RoutineFormWords::NamePlaceholder => "Resumen semanal de tickets",
+        RoutineFormWords::Prompt => "Instrucciones",
+        RoutineFormWords::PromptPlaceholder => "Di al agente qué hacer y qué no tocar.",
+        RoutineFormWords::Agent => "Agente",
+        RoutineFormWords::AgentDefault => "Agente predeterminado",
+        RoutineFormWords::Model => "Modelo",
+        RoutineFormWords::ModelDefault => "Modelo predeterminado",
+        RoutineFormWords::When => "Cuándo se ejecuta",
+        RoutineFormWords::TriggerManual => "Solo cuando la ejecuto",
+        RoutineFormWords::TriggerDaily => "Cada día",
+        RoutineFormWords::TriggerWeekdays => "Días laborables",
+        RoutineFormWords::TriggerWeekly => "Semanal",
+        RoutineFormWords::TriggerMonthly => "Mensual",
+        RoutineFormWords::TriggerInterval => "Cada pocos minutos u horas",
+        RoutineFormWords::TriggerCron => "Cron personalizado",
+        RoutineFormWords::TriggerOnce => "Una vez",
+        RoutineFormWords::Time => "Hora",
+        RoutineFormWords::TimeHint => "Reloj de 24 horas, como 09:07.",
+        RoutineFormWords::Days => "Días",
+        RoutineFormWords::Sunday => "Domingo",
+        RoutineFormWords::Monday => "Lunes",
+        RoutineFormWords::Tuesday => "Martes",
+        RoutineFormWords::Wednesday => "Miércoles",
+        RoutineFormWords::Thursday => "Jueves",
+        RoutineFormWords::Friday => "Viernes",
+        RoutineFormWords::Saturday => "Sábado",
+        RoutineFormWords::Day => "Día del mes",
+        RoutineFormWords::Every => "Cada",
+        RoutineFormWords::Minutes => "Minutos",
+        RoutineFormWords::Hours => "Horas",
+        RoutineFormWords::Cron => "Cron",
+        RoutineFormWords::CronHint => "Cinco campos: minuto, hora, día, mes, día de la semana.",
+        RoutineFormWords::CronEquivalent => "Cron: {{cron}}",
+        RoutineFormWords::Zone => "Zona horaria",
+        RoutineFormWords::OnceAt => "Se ejecuta el",
+        RoutineFormWords::Next => "Próximas ejecuciones",
+        RoutineFormWords::NextNone => "Aún no hay nada que mostrar.",
+        RoutineFormWords::NextAt => "{{date}} a las {{time}}",
+        RoutineFormWords::Late => {
+            "Las ejecuciones en punto pueden empezar algo tarde cuando muchas programaciones coinciden."
+        },
+        RoutineFormWords::Where => "Dónde se ejecuta",
+        RoutineFormWords::Local => "Este ordenador",
+        RoutineFormWords::LocalText => {
+            "Con tus carpetas, habilidades y conectores. Solo mientras la aplicación esté abierta."
+        },
+        RoutineFormWords::Cloud => "Nube",
+        RoutineFormWords::CloudText => "Se ejecuta en la nube, aunque este ordenador esté apagado.",
+        RoutineFormWords::CloudChecking => "Comprobando si la nube puede ejecutarla.",
+        RoutineFormWords::CloudUnavailable => "La nube no puede ejecutarla: {{reason}}",
+        RoutineFormWords::Inputs => "Entradas",
+        RoutineFormWords::Outputs => "Salidas",
+        RoutineFormWords::Credentials => "Credenciales",
+        RoutineFormWords::CredentialsEmpty => {
+            "Aún no tienes credenciales. Añade una en Credenciales."
+        },
+        RoutineFormWords::CredentialExpired => "Caducada",
+        RoutineFormWords::CredentialMissing => "Falta",
+        RoutineFormWords::ManageCredentials => "Gestionar credenciales",
+        RoutineFormWords::Active => "Activa",
+        RoutineFormWords::ActiveHint => "Desactívala para guardar la rutina sin ejecutarla.",
+        RoutineFormWords::Attention => "Algunos campos necesitan atención.",
+        RoutineFormWords::Cancel => "Cancelar",
+        RoutineFormWords::Save => "Guardar rutina",
+        RoutineFormWords::Saving => "Guardando",
+        RoutineFormWords::Dirty => "Cambios sin guardar",
+        RoutineFormWords::DiscardTitle => "¿Descartar los cambios?",
+        RoutineFormWords::DiscardText => "Lo que cambiaste en esta rutina se perderá.",
+        RoutineFormWords::DiscardConfirm => "Descartar",
+        RoutineFormWords::DiscardKeep => "Seguir editando",
+        RoutineFormWords::Loading => "Leyendo agentes, modelos y credenciales.",
+        RoutineFormWords::Offline => {
+            "Estás sin conexión. Tus cambios se quedan aquí hasta que vuelvas."
+        },
+        RoutineFormWords::Refused => "No permitido: {{reason}}",
+        RoutineFormWords::Failed => "No se pudo leer el formulario: {{cause}}",
+        RoutineFormWords::Retry => "Reintentar",
+        RoutineFormWords::SaveFailed => "No guardada: {{cause}}",
+        RoutineFormWords::ErrName => "El nombre es obligatorio.",
+        RoutineFormWords::ErrPrompt => "Escribe las instrucciones.",
+        RoutineFormWords::ErrAgent => "Se necesita un agente.",
+        RoutineFormWords::ErrTime => "Elige una hora.",
+        RoutineFormWords::ErrDays => "Elige al menos un día.",
+        RoutineFormWords::ErrDay => "Elige un día del 1 al 31.",
+        RoutineFormWords::ErrCronEmpty => "Escribe un cron: cinco campos, primero el minuto.",
+        RoutineFormWords::ErrCronCount => {
+            "Un cron tiene cinco campos: minuto, hora, día, mes, día de la semana."
+        },
+        RoutineFormWords::ErrCronMinute => "El minuto debe estar entre 0 y 59.",
+        RoutineFormWords::ErrCronHour => "La hora debe estar entre 0 y 23.",
+        RoutineFormWords::ErrCronDay => "El día del mes debe estar entre 1 y 31.",
+        RoutineFormWords::ErrCronMonth => "El mes debe estar entre 1 y 12.",
+        RoutineFormWords::ErrCronWeekday => "El día de la semana debe estar entre 0 y 7.",
+        RoutineFormWords::ErrCronNever => "Esta programación nunca se ejecuta.",
+        RoutineFormWords::ErrInterval => "Cada 1 a 59 minutos, o 1 a 23 horas.",
+        RoutineFormWords::ErrZone => "Se necesita una zona horaria.",
+        RoutineFormWords::ErrOncePast => "Elige una hora que no haya pasado.",
+        RoutineFormWords::ErrCloud => {
+            "La nube no puede ejecutar esta rutina ahora: elige este ordenador."
+        },
+        RoutineFormWords::ErrRowName => "Cada fila con un valor necesita un nombre.",
+        RoutineFormWords::ErrRows => "{{rows}}: más de una fila tiene este nombre.",
+        RoutineFormWords::ErrCredentials => {
+            "{{names}}: caducada o ausente. Guárdala de nuevo en Credenciales."
+        },
+        RoutineFormWords::CmdSave => "Guardar la rutina",
+        RoutineFormWords::CmdCancel => "Cerrar el formulario de la rutina",
+        RoutineFormWords::CmdDiscard => "Descartar los cambios de la rutina",
+        RoutineFormWords::CmdKeep => "Seguir editando la rutina",
+        RoutineFormWords::CmdManual => "Ejecutar la rutina solo cuando la inicie",
+        RoutineFormWords::CmdDaily => "Ejecutar la rutina cada día",
+        RoutineFormWords::CmdCron => "Escribir el cron de la rutina",
+        RoutineFormWords::CmdOnce => "Ejecutar la rutina una vez",
+        RoutineFormWords::CmdMonday => "Alternar lunes",
+        RoutineFormWords::CmdHours => "Contar la cadencia en horas",
+        RoutineFormWords::CmdAgents => "Elegir el agente de la rutina",
+        RoutineFormWords::CmdDefaultAgent => "Usar el agente predeterminado",
+        RoutineFormWords::CmdModels => "Elegir el modelo de la rutina",
+        RoutineFormWords::CmdDefaultModel => "Usar el modelo predeterminado",
+        RoutineFormWords::CmdUtc => "Usar UTC como zona horaria",
+        RoutineFormWords::CmdCloud => "Ejecutar la rutina en la nube",
+        RoutineFormWords::CmdFirstCredential => "Adjuntar o quitar la primera credencial",
+        RoutineFormWords::CmdActive => "Activar o desactivar la rutina",
+        RoutineFormWords::CmdAddInput => "Añadir una entrada",
+        RoutineFormWords::CmdRemoveInput => "Quitar la primera entrada",
+        RoutineFormWords::CmdAddOutput => "Añadir una salida",
+        RoutineFormWords::CmdRemoveOutput => "Quitar la primera salida",
+        RoutineFormWords::CmdManage => "Abrir Credenciales",
+        RoutineFormWords::CmdRetry => "Volver a leer el formulario de la rutina",
+    }
+}
