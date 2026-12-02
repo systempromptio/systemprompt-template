@@ -21,7 +21,6 @@ pub(crate) use say::{
 };
 
 systemprompt_ui_components::catalogue_keys! {
-    /// The words the governance views draw.
     pub(crate) enum GovernanceWords {
         Line,
         Detail,

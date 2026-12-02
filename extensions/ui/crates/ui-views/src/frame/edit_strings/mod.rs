@@ -13,7 +13,6 @@ mod fr;
 mod nl;
 
 systemprompt_ui_components::catalogue_keys! {
-    /// A word a session's edits show.
     pub(crate) enum EditWords {
         Changes,
         ChangedFiles,

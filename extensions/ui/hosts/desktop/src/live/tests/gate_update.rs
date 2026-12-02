@@ -1,9 +1,12 @@
+use std::sync::Arc;
+
 use systemprompt_device::accounts::{AccountsSnapshot, ProbeResult};
 use systemprompt_harness::client::screen::destinations::DestinationsModel;
 use systemprompt_models::bridge::clients::{DesktopClient, DiscoveryClients};
 use systemprompt_models::devices::{AppIdentifier, DevicePlatform};
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::signin::{SignInIntent, SignInProblem, SignInStage};
+use systemprompt_update::UpdateError;
 
 use super::super::update::floor::RUNNING;
 use super::super::{Effect, Event, LiveApp, gate, gate_floor};
@@ -105,12 +108,11 @@ fn an_update_that_stops_says_why_and_checking_again_probes_the_address() {
     });
     gate::apply(&mut app, SignInIntent::OpenUpdate);
     app.take_effects();
-    let reason = "The update could not be downloaded. Check your connection and try again.";
-    app.on(Event::FloorUpdated(Err(reason.to_owned())));
+    app.on(Event::FloorUpdated(Err(Arc::new(UpdateError::Cancelled))));
     assert_eq!(
         stage(&app),
         Some(SignInStage::Problem(SignInProblem::UpdateFailed {
-            reason: reason.to_owned()
+            reason: "The update was cancelled.".to_owned()
         }))
     );
     gate::apply(&mut app, SignInIntent::Retry);

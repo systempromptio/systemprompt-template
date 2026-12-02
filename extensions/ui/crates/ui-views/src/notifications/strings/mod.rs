@@ -10,7 +10,6 @@ mod fr;
 mod nl;
 
 systemprompt_ui_components::catalogue_keys! {
-    /// The words the inbox and its toasts draw.
     pub(crate) enum NoticeWords {
         Inbox,
         List,

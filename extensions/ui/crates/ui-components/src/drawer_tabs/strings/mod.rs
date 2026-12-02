@@ -8,7 +8,6 @@ mod fr;
 mod nl;
 
 crate::catalogue_keys! {
-    /// The words a tabbed side drawer names its tabs and itself with.
     pub(crate) enum DrawerWords {
         Info,
         Comments,

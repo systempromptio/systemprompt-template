@@ -12,6 +12,14 @@
 //! the Android surface to the runtime and not to the app. The safe area and the
 //! keyboard inset need no seam: Rune's Android platform sets both on the
 //! runtime, and the shell reads them from `Cx`.
+// Why: Java reaches this library through a JNI export found by its unmangled
+// name, and the GPU choice reads bionic's system properties and writes the
+// environment before Rune starts: an FFI boundary Rust cannot express safely.
+// Each block names its SAFETY.
+#![cfg_attr(
+    target_os = "android",
+    expect(unsafe_code, reason = "the JNI export and bionic calls are an FFI boundary")
+)]
 
 pub mod device;
 pub mod gpu;

@@ -2,7 +2,7 @@
 //! piece's handlers are bound to.
 
 use systemprompt_ui_components::anchored_popover::AnchoredState;
-use systemprompt_ui_components::date_time::{DateTimeState, parse};
+use systemprompt_ui_components::date_time::DateTimeState;
 use systemprompt_ui_components::drag_list::DragState;
 use systemprompt_ui_components::drawer_tabs::{DrawerTabsHost, DrawerTabsState};
 use systemprompt_ui_components::mention_field::MentionState;
@@ -36,7 +36,10 @@ impl Default for Port {
         let edits = |list: &[&str]| list.iter().map(|s| TextEdit::new(*s)).collect();
         Self {
             mention: MentionState::default(),
-            when: DateTimeState::new(parse("2026-12-02 09:30").unwrap_or_default(), "UTC"),
+            when: DateTimeState {
+                zone: "UTC".to_owned(),
+                ..DateTimeState::default()
+            },
             names: edits(&["API_KEY", "REGION", "API_KEY"]),
             values: edits(&["sk-live", "eu-west-1", "sk-test"]),
             zone: ZoneState::default(),

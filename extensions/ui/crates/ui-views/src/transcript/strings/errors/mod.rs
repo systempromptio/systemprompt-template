@@ -10,7 +10,6 @@ mod fr;
 mod nl;
 
 systemprompt_ui_components::catalogue_keys! {
-    /// The words a reply's error and a failed send draw.
     pub(crate) enum ErrorWords {
         Details,
         HideDetails,

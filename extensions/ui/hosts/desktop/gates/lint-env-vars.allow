@@ -1,6 +1,7 @@
 # OS probes and the launch switches the walk and the release scripts set.
 src/headless/command.rs  # OS probe: PATH and PATHEXT, the tool search path the engine runs commands with
 src/live/motion.rs  # launch switch: HARNESS_REDUCE_MOTION, set by the scripted walk before the window exists
+src/live/prefs.rs  # OS probe: LANG, the system language a first launch speaks
 src/live/services.rs  # OS probe: PATH and PATHEXT, the tool search path the engine runs commands with
 src/live/update/policy.rs  # launch switch: the update override a packager or the e2e test sets
 src/live/update/run.rs  # launch switch: the update feed the e2e test points the window at

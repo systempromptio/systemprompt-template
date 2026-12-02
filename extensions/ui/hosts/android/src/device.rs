@@ -113,7 +113,14 @@ impl AndroidDevice {
     // Why: the store needs core's platform start-up, which the application
     // class ran before the activity made its view; without it nothing is kept.
     #[must_use]
-    pub const fn open() -> Self {
+    #[cfg_attr(
+        not(target_os = "android"),
+        expect(
+            clippy::missing_const_for_fn,
+            reason = "opening the store is not const on Android"
+        )
+    )]
+    pub fn open() -> Self {
         Self {
             sealed: open_sealed(),
         }

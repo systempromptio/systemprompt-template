@@ -6,7 +6,7 @@
 //! thread and wakes the window. Feeds are drained in batches at most once a
 //! frame, so a streaming reply costs one update per frame, not one per token.
 
-use std::sync::OnceLock;
+use std::sync::{Mutex, OnceLock};
 use std::time::Duration;
 
 use rune::FileDialogOptions;
@@ -26,6 +26,7 @@ use super::effect::Loaded;
 use super::listing::{discover, list};
 use super::services::Services;
 use super::{Effect, Event, LiveApp, rules, settings_agents, settings_servers, sync_wait};
+use crate::platform::keep_awake::Hold;
 
 const CHOOSE_PROJECT: &str = "Choose a folder";
 // Why: how long a message's Copy reads Copied.
@@ -37,6 +38,7 @@ pub struct ServiceLink {
     pub services: Services,
     pub(super) runtime: Handle,
     pub(super) handle: AppHandle<LiveApp>,
+    pub(super) hold: Mutex<Hold>,
 }
 
 static LINK: OnceLock<ServiceLink> = OnceLock::new();
@@ -50,6 +52,7 @@ pub fn connect(
         services,
         runtime,
         handle,
+        hold: Mutex::new(Hold::default()),
     };
     if LINK.set(link).is_err() {
         return Err(LaunchError::Twice);

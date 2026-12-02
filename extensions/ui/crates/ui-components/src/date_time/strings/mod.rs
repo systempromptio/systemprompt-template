@@ -8,7 +8,6 @@ mod fr;
 mod nl;
 
 crate::catalogue_keys! {
-    /// The words a date-time input names its parts and problems with.
     pub(crate) enum DateWords {
         Year,
         Month,

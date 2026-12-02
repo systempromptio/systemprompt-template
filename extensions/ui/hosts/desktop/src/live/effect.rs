@@ -5,6 +5,7 @@
 //! Both are plain data, so the reducer is tested without a runtime or a window.
 
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::time::Duration;
 
 use systemprompt_device::accounts::{AccountsSnapshot, ProbeResult};
@@ -17,6 +18,7 @@ use systemprompt_engine::store::{Change, MessageWithParts, Session, SessionId};
 use systemprompt_harness::client::screen::composer::Submission;
 use systemprompt_harness::client::screen::destinations::DestinationsModel;
 use systemprompt_models::bridge::clients::DiscoveryClients;
+use systemprompt_update::UpdateError;
 
 use super::attachments::{ComposerEffect, ComposerEvent};
 use super::destinations::brain::{BrainEffect, BrainEvent};
@@ -195,7 +197,7 @@ pub enum Event {
     FloorUpdateProgress(u8),
     // Why: the installer has the update and the app must quit, or why the
     // update stopped.
-    FloorUpdated(Result<(), String>),
+    FloorUpdated(Result<(), Arc<UpdateError>>),
     SignInEnded(SignInOutcome),
     Trusted(Result<(), LiveError>),
     Discovered(DestinationsModel),

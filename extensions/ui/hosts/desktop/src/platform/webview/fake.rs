@@ -4,7 +4,6 @@
 use super::driver::{DriverFault, PaneDriver, PaneEvent};
 use super::pane::Bounds;
 
-/// One call the host made of the driver.
 #[derive(Clone, Debug, PartialEq)]
 pub(super) enum DriverCall {
     Create {
@@ -30,7 +29,6 @@ pub(super) enum DriverCall {
     },
 }
 
-/// The driver tests use: calls recorded, events queued, a failure on demand.
 #[derive(Debug, Default)]
 pub(super) struct RecordingDriver {
     pub(super) calls: Vec<DriverCall>,

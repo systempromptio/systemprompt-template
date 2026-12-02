@@ -9,6 +9,9 @@ use pdfium_render::prelude::{
 
 use super::zoom::raster_size;
 
+// Why: pdfium's library state is per process (FPDF_InitLibrary on bind,
+// FPDF_DestroyLibrary on drop), and every open document borrows it for its
+// whole life, so it is bound once and never dropped.
 static LIBRARY: OnceLock<Option<Pdfium>> = OnceLock::new();
 
 /// Whether this process could load the pdfium library.

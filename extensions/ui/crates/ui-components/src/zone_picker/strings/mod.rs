@@ -8,7 +8,6 @@ mod fr;
 mod nl;
 
 crate::catalogue_keys! {
-    /// The words a zone picker draws and names its list with.
     pub(crate) enum ZoneWords {
         Search,
         List,

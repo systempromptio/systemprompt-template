@@ -20,7 +20,6 @@ pub(crate) use say::{
 };
 
 systemprompt_ui_components::catalogue_keys! {
-    /// The words the transcript draws.
     pub(crate) enum TranscriptWords {
         Transcript,
         Loading,

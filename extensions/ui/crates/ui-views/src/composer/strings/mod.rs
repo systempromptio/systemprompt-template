@@ -9,7 +9,6 @@ mod fr;
 mod nl;
 
 systemprompt_ui_components::catalogue_keys! {
-    /// The words the composer draws.
     pub(crate) enum ComposerWords {
         Composer,
         Message,

@@ -12,7 +12,6 @@ mod fr;
 mod nl;
 
 systemprompt_ui_components::catalogue_keys! {
-    /// The words a picker draws.
     pub(crate) enum PickWords {
         Recent,
         Messages,
