@@ -198,6 +198,7 @@ impl LiveApp {
         self.dock.locale = self.locale;
         self.picker.locale = self.locale;
         self.drive.page.locale = self.locale;
+        self.desks.set_locale(self.locale);
         if let Some(preview) = self.drive.page.preview.as_mut() {
             preview.locale = self.locale;
         }

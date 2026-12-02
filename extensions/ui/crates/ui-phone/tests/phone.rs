@@ -20,6 +20,7 @@ mod pictures;
 mod registry_tests;
 mod runs_tests;
 mod scenes;
+mod schedule_detail_tests;
 mod schedules_tests;
 mod shell_tests;
 mod signin_tests;

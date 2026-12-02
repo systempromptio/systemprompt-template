@@ -25,6 +25,8 @@ impl LiveApp {
             Event::Brain(heard) => self.on_brain(heard),
             Event::Governance(heard) => self.on_governance(heard),
             Event::Drive(heard) => self.on_drive(heard),
+            Event::Scheduled(heard) => super::scheduled::on_event(self, heard),
+            Event::Desks(heard) => super::scheduled::desks::on_event(self, heard),
             Event::DriveAction(answer) => super::drive::ui::answered(self, answer),
             Event::DriveUi(heard) => super::drive::ui::on_event(self, &heard),
             Event::DriveEdit(heard) => super::drive::edit::on_event(self, heard),
@@ -48,10 +50,7 @@ impl LiveApp {
             Event::FloorUpdated(result) => gate_floor::updated(self, result),
             Event::SignInEnded(outcome) => gate::ended(self, outcome),
             Event::Trusted(result) => self.key_trusted(result),
-            Event::Discovered(offer) => {
-                self.admissions.offer = offer;
-                self.follow_admissions();
-            },
+            Event::Discovered(offer) => self.on_discovered(offer),
             Event::Enabled(enabled) => self.on_enabled(enabled),
             Event::Sessions(result) => self.listed(result),
             Event::ProjectChosen(Ok(Some(directory))) => {
@@ -93,6 +92,14 @@ impl LiveApp {
         }
         self.follow_busy();
         self.sync_dock();
+    }
+
+    fn on_discovered(
+        &mut self,
+        offer: systemprompt_harness::client::screen::destinations::DestinationsModel,
+    ) {
+        self.admissions.offer = offer;
+        self.follow_admissions();
     }
 
     fn on_enabled(&mut self, enabled: Option<Vec<String>>) {

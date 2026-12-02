@@ -22,7 +22,7 @@ pub use inbox::{INBOX_HEADING, INBOX_KEY, inbox};
 pub use model::{InboxModel, Notice, NoticeMark, NotificationOpening, PushBanner, Subject};
 pub use opening::{OPENING_KEY, opening, opening_in};
 pub use strings::{NOT_STATED, closed, closed_in};
-pub use toasts::{notice_toast, notice_toast_in, toasts, toasts_in};
+pub use toasts::{notice_toast_in, toasts, toasts_in};
 
 use crate::transcript::RowRef;
 

@@ -15,11 +15,6 @@ impl IntoMake<Self> for CredentialsIntent {
 }
 
 #[must_use]
-pub fn credentials_bindings() -> Vec<Binding<CredentialsIntent>> {
-    credentials_bindings_in(Locale::En)
-}
-
-#[must_use]
 pub fn credentials_bindings_in(locale: Locale) -> Vec<Binding<CredentialsIntent>> {
     let say = |key: W| key.text(locale);
     vec![

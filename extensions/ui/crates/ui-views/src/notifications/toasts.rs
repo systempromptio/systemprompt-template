@@ -17,11 +17,6 @@ use super::{Notice, Subject};
 const SECONDS: f64 = 6.0;
 
 #[must_use]
-pub fn notice_toast(notice: &Notice) -> ToastSpec {
-    notice_toast_in(notice, Locale::En)
-}
-
-#[must_use]
 pub fn notice_toast_in(notice: &Notice, locale: Locale) -> ToastSpec {
     let tone = match notice.subject {
         Subject::Approval(_) => Tone::Warning,

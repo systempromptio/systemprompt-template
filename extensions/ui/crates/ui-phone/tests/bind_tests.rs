@@ -5,7 +5,7 @@ use std::time::{Duration, SystemTime};
 
 use chrono::TimeDelta;
 use systemprompt_client::TransportFailure;
-use systemprompt_identifiers::{AgentName, CallId, ContextId};
+use systemprompt_identifiers::{AgentName, CallId, ContextId, ScheduledJobId};
 use systemprompt_mobile::{
     ApprovalsSnapshot, DecisionFault, FeatureFault, FeaturePhase, InstanceFacts, RunDetailSnapshot,
     SessionEvent, SignInFault, SignInPath, SignInPhase, SignInSnapshot, SignInStep, StreamPhase,
@@ -202,7 +202,13 @@ fn a_route_names_a_destination_and_the_page_over_it() {
     );
     assert_eq!(parse_route("runs/ctx-1"), None);
     assert_eq!(parse_route("schedules"), Some((Screen::Schedules, None)));
-    assert_eq!(parse_route("schedules/s1"), None);
+    assert_eq!(
+        parse_route("schedules/s1"),
+        Some((
+            Screen::Schedules,
+            Some(Screen::Schedule(ScheduledJobId::new("s1")))
+        ))
+    );
     assert_eq!(
         parse_route("inbox/notification/n1"),
         Some((Screen::Inbox, None))

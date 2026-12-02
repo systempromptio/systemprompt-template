@@ -146,7 +146,8 @@ impl PhoneState {
             | Screen::Run(_)
             | Screen::StartRun
             | Screen::Schedules
-            | Screen::NewSchedule => self.admitted.runs,
+            | Screen::NewSchedule
+            | Screen::Schedule(_) => self.admitted.runs,
             Screen::Inbox => self.admitted.inbox,
             Screen::Documents
             | Screen::Document(_)
@@ -172,6 +173,7 @@ impl PhoneState {
             Some(Screen::Approval(id)) => self.open_approval(id),
             Some(Screen::Run(id)) => self.open_run(id),
             Some(Screen::Document(id)) => self.open_document(id),
+            Some(Screen::Schedule(id)) => self.open_schedule(id),
             _ => {},
         }
         true

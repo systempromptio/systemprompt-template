@@ -1,3 +1,6 @@
+//! A deck joined to the collab transport: slides and shapes reach the
+//! replica, Present takes the window and pictures go to it.
+
 use systemprompt_drive::collab::LiveReplica;
 use systemprompt_identifiers::DocumentEditSessionId;
 use systemprompt_ui_views::components::locale::Locale;

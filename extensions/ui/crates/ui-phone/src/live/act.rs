@@ -229,7 +229,9 @@ async fn refresh(inner: &Arc<Inner>, screen: &Screen) -> Result<(), MobileError>
     match screen {
         Screen::Approvals => surface(inner, |s| s.approvals.as_ref())?.refresh().await,
         Screen::Runs => surface(inner, |s| s.run_list.as_ref())?.refresh().await,
-        Screen::Schedules => surface(inner, |s| s.schedules.as_ref())?.refresh().await,
+        Screen::Schedules | Screen::Schedule(_) => {
+            surface(inner, |s| s.schedules.as_ref())?.refresh().await
+        },
         Screen::Inbox => surface(inner, |s| s.inbox.as_ref())?.refresh().await,
         Screen::Documents => {
             surface(inner, |s| s.document_list.as_ref())?

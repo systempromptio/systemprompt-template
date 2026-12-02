@@ -11,6 +11,9 @@ use std::path::PathBuf;
 use systemprompt_ui_views::frame::{FrameIntent, StatusMark};
 use systemprompt_update::{ReleaseManifest, UpdatePhase};
 
+use systemprompt_ui_views::components::locale::{Catalogue, Locale};
+
+use super::super::toasts::words::HostWords;
 use super::super::update::{SavedUpdate, UpdateEffect, strings};
 use super::super::{Effect, intents, toasts};
 use super::update_machine::{
@@ -51,7 +54,10 @@ fn a_manual_check_that_ends_ready_offers_restart_in_its_toast() {
     let id = {
         let shown = app.toasts.queue.shown();
         assert_eq!(shown[0].spec.title, strings::ready(NEWER));
-        assert_eq!(shown[0].spec.undo.as_deref(), Some(strings::RESTART));
+        assert_eq!(
+            shown[0].spec.undo.as_deref(),
+            Some(HostWords::Restart.text(Locale::En))
+        );
         shown[0].id
     };
     app.take_effects();

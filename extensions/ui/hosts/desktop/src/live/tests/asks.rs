@@ -179,17 +179,24 @@ fn a_question_answered_elsewhere_leaves_the_dock() {
 #[test]
 fn only_destinations_the_instance_does_not_admit_are_listed_disabled() {
     let mut app = signed_in();
-    // Why: Settings is listed for a signed-in person and works.
+    // Why: Scheduled and Settings are listed for a signed-in person and work.
     let ids =
         |app: &LiveApp| -> Vec<String> { app.destinations().into_iter().map(|d| d.id).collect() };
-    assert_eq!(ids(&app), ["settings"]);
+    assert_eq!(ids(&app), ["scheduled", "settings"]);
     app.on(Event::Enabled(Some(vec!["drive".to_owned()])));
     let listed = app.destinations();
     assert_eq!(
         ids(&app),
-        ["brain", "governance", "drive", "notifications", "settings"]
+        [
+            "brain",
+            "governance",
+            "drive",
+            "scheduled",
+            "notifications",
+            "settings"
+        ]
     );
-    let working = |id: &str| id == "drive" || id == "settings";
+    let working = |id: &str| matches!(id, "drive" | "scheduled" | "settings");
     assert!(
         listed
             .iter()
@@ -205,7 +212,7 @@ fn only_destinations_the_instance_does_not_admit_are_listed_disabled() {
         },
     });
     app.on(Event::Discovered(drive));
-    assert_eq!(ids(&app), ["drive", "settings"]);
+    assert_eq!(ids(&app), ["drive", "scheduled", "settings"]);
     app.on(Event::Accounts(account(AccountStatus::SignedOut)));
     assert!(app.destinations().is_empty());
 }

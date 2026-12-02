@@ -8,7 +8,7 @@ use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::scheduled::form::{
     FormLoad, ROUTINE_FORM_KEY, RoutineFormIntent as I, RoutineFormRequest, RoutineTrigger,
-    dispatch, routine_form_bindings, routine_form_bindings_in,
+    dispatch, routine_form_bindings_in,
 };
 
 use crate::scheduled_form_support::{FormApp, app, fresh, view};
@@ -141,12 +141,12 @@ fn a_save_with_problems_marks_the_fields_and_a_changed_form_asks_to_discard() {
 #[test]
 fn every_intent_is_bound_in_every_language() {
     let names = |bindings: Vec<_>| bindings.len();
-    let en = names(routine_form_bindings());
+    let en = names(routine_form_bindings_in(Locale::En));
     for locale in [Locale::Es, Locale::Fr, Locale::Nl] {
         assert_eq!(names(routine_form_bindings_in(locale)), en);
     }
     let mut host: FormApp = app(fresh(), SizeClass::Regular);
-    for binding in routine_form_bindings() {
+    for binding in routine_form_bindings_in(Locale::En) {
         if let Some(intent) = binding.intent(None) {
             dispatch(&mut host, intent);
         }

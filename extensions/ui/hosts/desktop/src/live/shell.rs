@@ -149,6 +149,13 @@ fn centre(
             whole: true,
         };
     }
+    if super::scheduled::is_open(app) {
+        return Centre {
+            main: super::scheduled::page(app, t, size, layer),
+            composer: None,
+            whole: true,
+        };
+    }
     if let Page::Section(view) = &app.page {
         return Centre {
             main: work::view::section_body(t, app, size, *view),

@@ -16,11 +16,6 @@ impl IntoMake<Self> for RoutineFormIntent {
 }
 
 #[must_use]
-pub fn routine_form_bindings() -> Vec<Binding<RoutineFormIntent>> {
-    routine_form_bindings_in(Locale::En)
-}
-
-#[must_use]
 pub fn routine_form_bindings_in(locale: Locale) -> Vec<Binding<RoutineFormIntent>> {
     let say = |key: W| key.text(locale);
     vec![

@@ -7,7 +7,6 @@
 use systemprompt_harness::client::screen::governance::Ago;
 
 pub const DOCUMENT: &str = "Document";
-pub const FORM_FAILED: &str = "The form was not sent";
 pub const DOCUMENT_LOADING: &str = "Reading the document.";
 pub const ARTIFACT_MISSING: &str = "This artifact is not in the open session.";
 pub const NO_SESSION: &str = "No session is open.";
@@ -16,9 +15,6 @@ pub const JUST_NOW: &str = "just now";
 pub const EMPTY_VALUE: &str = "(empty)";
 pub const YES: &str = "yes";
 pub const NO: &str = "no";
-pub const PANE_BACK: &str = "Working pane: Back";
-pub const PANE_FORWARD: &str = "Working pane: Forward";
-pub const PANE_CLOSE: &str = "Working pane: Close";
 pub const DETAILS: &str = "Details";
 
 #[must_use]

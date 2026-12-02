@@ -1,0 +1,194 @@
+//! The routine proposal card in the conversation dock, driven by the desk.
+//!
+//! [`ProposalCards`] holds one card per request the harness's
+//! [`ProposalDesk`] waits on; a press answers the desk at once and, for an
+//! accepted change, returns the [`LocalEdit`] the host applies to the store.
+
+use std::collections::BTreeMap;
+
+use systemprompt_routines::model::{ChatRequest, ChatRequestId, ChatRequestKind, RoutineId};
+use systemprompt_routines::proposals::{
+    DeskEvent, ProposalDesk, SETTINGS_CONFIRMED, cancelled_text, changed_text, created_text,
+    deleted_text,
+};
+use systemprompt_routines::store::LocalEdit;
+use systemprompt_ui_views::components::locale::Locale;
+use systemprompt_ui_views::components::theme::rune::TextEdit;
+use systemprompt_ui_views::scheduled::proposals::{
+    ProposalStage, RoutineProposal, RoutineProposalIntent,
+};
+use systemprompt_ui_views::transcript::RowRef;
+
+use super::proposals_map::{card_of, definition_of};
+
+/// The cards the dock draws, with the requests behind them.
+#[derive(Debug, Default)]
+pub struct ProposalCards {
+    pub cards: Vec<RoutineProposal>,
+    pub name: TextEdit,
+    pub instructions: TextEdit,
+    pub reason: TextEdit,
+    requests: BTreeMap<ChatRequestId, ChatRequest>,
+    locale: Locale,
+}
+
+impl ProposalCards {
+    pub fn set_locale(&mut self, locale: Locale) {
+        self.locale = locale;
+        for card in &mut self.cards {
+            card.locale = locale;
+        }
+    }
+
+    // Why: a window that opens late reads what already waits.
+    pub fn seed(&mut self, desk: &ProposalDesk) {
+        for request in desk.pending().requests {
+            self.heard(DeskEvent::Request(Box::new(request)));
+        }
+    }
+
+    pub fn heard(&mut self, event: DeskEvent) {
+        match event {
+            DeskEvent::Request(request) => {
+                if self.requests.contains_key(&request.id) {
+                    return;
+                }
+                if let Some(card) = card_of(&request, self.locale) {
+                    self.cards.push(card);
+                    self.requests.insert(request.id.clone(), *request);
+                }
+            },
+            DeskEvent::Withdraw(gone) => {
+                self.requests.remove(&gone.id);
+                self.cards
+                    .retain(|card| card.id.as_str() != gone.id.as_str());
+            },
+        }
+    }
+
+    #[must_use]
+    pub fn waiting(&self) -> Option<&RoutineProposal> {
+        self.cards.iter().find(|card| {
+            !matches!(
+                card.stage,
+                ProposalStage::Accepted | ProposalStage::Rejected { .. }
+            )
+        })
+    }
+
+    fn card(&mut self, row: &RowRef) -> Option<&mut RoutineProposal> {
+        self.cards.iter_mut().find(|card| &card.id == row)
+    }
+
+    fn stage(&mut self, row: &RowRef, stage: ProposalStage) {
+        if let Some(card) = self.card(row) {
+            card.stage = stage;
+        }
+    }
+
+    // Why: `fresh` names a routine the accepted proposal creates.
+    pub fn on_intent(
+        &mut self,
+        desk: &ProposalDesk,
+        intent: RoutineProposalIntent,
+        fresh: RoutineId,
+    ) -> Option<LocalEdit> {
+        match intent {
+            RoutineProposalIntent::Accept(row) => self.accept(desk, &row, fresh),
+            RoutineProposalIntent::Edit(row) => {
+                let (name, text) = self
+                    .card(&row)
+                    .map(|c| (c.name.clone(), c.instructions.clone().unwrap_or_default()))
+                    .unwrap_or_default();
+                self.name = TextEdit::new(name);
+                self.instructions = TextEdit::new(text);
+                self.stage(&row, ProposalStage::Editing);
+                None
+            },
+            RoutineProposalIntent::CancelEdit(row) | RoutineProposalIntent::CancelReject(row) => {
+                self.stage(&row, ProposalStage::Asking);
+                None
+            },
+            RoutineProposalIntent::OpenReject(row) => {
+                self.reason = TextEdit::default();
+                self.stage(&row, ProposalStage::Rejecting);
+                None
+            },
+            RoutineProposalIntent::Reject { row, reason } => {
+                self.reject(desk, &row, reason);
+                None
+            },
+            RoutineProposalIntent::ToggleInput(row) => {
+                if let Some(card) = self.card(&row) {
+                    card.input_open = !card.input_open;
+                }
+                None
+            },
+            RoutineProposalIntent::OpenCredentials(_) => None,
+        }
+    }
+
+    fn reject(&mut self, desk: &ProposalDesk, row: &RowRef, reason: Option<String>) {
+        let typed = Some(self.reason.text.trim().to_owned()).filter(|r| !r.is_empty());
+        let reason = reason.or(typed);
+        let Some(request) = self.take(row) else {
+            return;
+        };
+        let mut text = cancelled_text(request.kind).to_owned();
+        if let Some(why) = &reason {
+            text = format!("{text} {why}");
+        }
+        desk.reject(request.id, text);
+        self.stage(row, ProposalStage::Rejected { reason });
+    }
+
+    fn take(&mut self, row: &RowRef) -> Option<ChatRequest> {
+        let id = ChatRequestId::try_new(row.as_str()).ok()?;
+        self.requests.remove(&id)
+    }
+
+    fn accept(&mut self, desk: &ProposalDesk, row: &RowRef, fresh: RoutineId) -> Option<LocalEdit> {
+        let editing = self.card(row).map(|c| c.stage == ProposalStage::Editing)?;
+        let request = self.take(row)?;
+        let edited = |field: &TextEdit| {
+            Some(field.text.trim().to_owned()).filter(|t| editing && !t.is_empty())
+        };
+        let (name, text) = (edited(&self.name), edited(&self.instructions));
+        let named = request.routine.clone().flatten();
+        let routine = named.as_deref().and_then(|r| RoutineId::try_new(r).ok());
+        let definition = request
+            .proposal
+            .clone()
+            .flatten()
+            .map(|p| definition_of(&p, name, text));
+        let shown = definition.as_ref().map(|d| d.name.clone()).or(named);
+        let shown = shown.unwrap_or_default();
+        let (edit, answer) = match (request.kind, definition, routine) {
+            (ChatRequestKind::Propose, Some(definition), _) => (
+                Some(LocalEdit::Create {
+                    id: fresh,
+                    definition,
+                }),
+                created_text(&shown),
+            ),
+            (ChatRequestKind::Update, Some(definition), Some(id)) => (
+                Some(LocalEdit::Update { id, definition }),
+                changed_text(&shown, &[]),
+            ),
+            (ChatRequestKind::Delete, _, Some(id)) => {
+                (Some(LocalEdit::Remove { id }), deleted_text(&shown))
+            },
+            (ChatRequestKind::Pause, _, Some(id)) => {
+                (Some(LocalEdit::Pause { id }), changed_text(&shown, &[]))
+            },
+            (ChatRequestKind::Resume, _, Some(id)) => {
+                (Some(LocalEdit::Resume { id }), changed_text(&shown, &[]))
+            },
+            (ChatRequestKind::Settings, _, _) => (None, SETTINGS_CONFIRMED.to_owned()),
+            _ => (None, created_text(&shown)),
+        };
+        desk.accept(request.id, answer);
+        self.stage(row, ProposalStage::Accepted);
+        edit
+    }
+}

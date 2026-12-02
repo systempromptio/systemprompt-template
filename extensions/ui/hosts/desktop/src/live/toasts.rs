@@ -17,33 +17,44 @@ use chrono::{Local, Utc};
 use systemprompt_drive::sync::ConflictNotice;
 use systemprompt_engine::store::SessionId;
 use systemprompt_ui_views::components::feedback::Tone;
+use systemprompt_ui_views::components::locale::{Catalogue, Locale};
 use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::El;
 use systemprompt_ui_views::components::toast::{ToastQueue, ToastSpec};
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::frame::work::DestinationView;
-use systemprompt_ui_views::notifications::{NotificationIntent, Subject, notice_toast, toasts};
+use systemprompt_ui_views::notifications::{
+    NotificationIntent, Subject, notice_toast_in, toasts_in,
+};
 use systemprompt_ui_views::settings::SettingsSection;
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::destinations::{drive, notifications};
 use super::{Effect, Event, LiveApp, work};
+use words::HostWords;
 
-const OPEN: &str = "Open";
-pub const SEND_FAILED: &str = "A message was not sent";
-pub const COMPACT_FAILED: &str = "The session was not compacted";
-pub const DELETE_FAILED: &str = "The session was not deleted";
-pub const REVERT_FAILED: &str = "The session was not reverted";
-pub const RESTORE_FAILED: &str = "The session was not restored";
-pub const RENAME_FAILED: &str = "The session was not renamed";
-pub const SIGN_OUT_FAILED: &str = "Sign out did not finish";
-pub const PREFS_NOT_SAVED: &str = "Your window settings were not saved";
-pub const DRIVE_CONFLICT: &str = "A Drive file changed in two places";
+// Why: the window's own catalogue sits under live/words; it is reached
+// through this module so the toasts, the palette and the commands share it.
+#[path = "words/mod.rs"]
+pub mod words;
 
-fn conflict_words(conflict: &ConflictNotice) -> String {
-    format!(
-        "{} changed here and on the instance. The other copy is kept as {}.",
-        conflict.path, conflict.sibling
+pub const SEND_FAILED: HostWords = HostWords::SendFailed;
+pub const COMPACT_FAILED: HostWords = HostWords::CompactFailed;
+pub const DELETE_FAILED: HostWords = HostWords::DeleteFailed;
+pub const REVERT_FAILED: HostWords = HostWords::RevertFailed;
+pub const RESTORE_FAILED: HostWords = HostWords::RestoreFailed;
+pub const RENAME_FAILED: HostWords = HostWords::RenameFailed;
+pub const SIGN_OUT_FAILED: HostWords = HostWords::SignOutFailed;
+pub const PREFS_NOT_SAVED: HostWords = HostWords::PrefsNotSaved;
+pub const DRIVE_CONFLICT: HostWords = HostWords::DriveConflict;
+
+fn conflict_words(conflict: &ConflictNotice, locale: Locale) -> String {
+    HostWords::ConflictWords.say(
+        locale,
+        &[
+            ("path", conflict.path.as_str()),
+            ("sibling", conflict.sibling.as_str()),
+        ],
     )
 }
 
@@ -75,11 +86,11 @@ impl UpdateAction {
         }
     }
 
-    const fn label(self) -> &'static str {
+    const fn word(self) -> HostWords {
         match self {
-            Self::Restart => super::update::strings::RESTART,
-            Self::Download => super::update::strings::DOWNLOAD,
-            Self::Retry => super::update::strings::TRY_AGAIN,
+            Self::Restart => HostWords::Restart,
+            Self::Download => HostWords::Download,
+            Self::Retry => HostWords::TryAgain,
         }
     }
 }
@@ -133,20 +144,20 @@ impl LiveApp {
 
     pub(super) fn toast_failure(
         &mut self,
-        title: &str,
+        title: HostWords,
         cause: String,
         subject: Option<ToastSubject>,
     ) {
-        let mut spec = ToastSpec::new(Tone::Danger, title).description(cause);
+        let mut spec = ToastSpec::new(Tone::Danger, title.text(self.locale)).description(cause);
         if subject.is_some() {
-            spec = spec.undo(OPEN);
+            spec = spec.undo(HostWords::Open.text(self.locale));
         }
         self.toast_at(spec, subject, now_s());
     }
 
     pub(super) fn toast_update(&mut self, spec: ToastSpec, action: Option<UpdateAction>) {
         let spec = match action {
-            Some(action) => spec.undo(action.label()),
+            Some(action) => spec.undo(action.word().text(self.locale)),
             None => spec,
         };
         self.toast_at(spec, action.map(ToastSubject::Update), now_s());
@@ -204,7 +215,7 @@ impl LiveApp {
                 row: notice.id.clone(),
                 session: matches!(notice.subject, Subject::Session(_)),
             };
-            self.toast_at(notice_toast(notice), Some(subject), now);
+            self.toast_at(notice_toast_in(notice, self.locale), Some(subject), now);
         }
     }
 
@@ -224,13 +235,13 @@ impl LiveApp {
                     .iter()
                     .any(|b| b.path == c.path && b.sibling == c.sibling)
             })
-            .map(conflict_words)
+            .map(|c| conflict_words(c, self.locale))
             .collect();
         let now = now_s();
         for words in fresh {
-            let spec = ToastSpec::new(Tone::Warning, DRIVE_CONFLICT)
+            let spec = ToastSpec::new(Tone::Warning, DRIVE_CONFLICT.text(self.locale))
                 .description(words)
-                .undo(OPEN);
+                .undo(HostWords::Open.text(self.locale));
             self.toast_at(spec, Some(ToastSubject::DriveIssues), now);
         }
     }
@@ -279,5 +290,6 @@ pub async fn wake(after: Duration) -> Event {
 
 #[must_use]
 pub fn region(app: &LiveApp, t: &'static Tokens) -> Option<El> {
-    (!app.toasts.queue.is_empty()).then(|| toasts(t, &app.toasts.queue, queue_of, open))
+    (!app.toasts.queue.is_empty())
+        .then(|| toasts_in(t, &app.toasts.queue, queue_of, open, app.locale))
 }

@@ -10,9 +10,11 @@ use tokio::sync::broadcast::error::{RecvError, TryRecvError};
 use tokio::sync::broadcast::{self};
 use tokio::sync::watch;
 
-use super::Event;
 use super::destinations::{brain, drive, notifications};
 use super::runner::ServiceLink;
+use super::scheduled::desks;
+use super::{Event, LiveApp};
+use systemprompt_ui_views::components::theme::rune::Tx;
 
 const FRAME: Duration = Duration::from_millis(16);
 
@@ -48,6 +50,12 @@ impl ServiceLink {
         });
         self.batched(s.store.subscribe(), Event::Changes);
         self.batched(s.engine.subscribe(), Event::Engine);
+        self.batched(s.routines.desk().subscribe(), |heard| {
+            Event::Desks(desks::DesksEvent::Heard(heard))
+        });
+        self.handle.update(move |app: &mut LiveApp, _: &mut Tx| {
+            app.desks.cards.seed(self.services.routines.desk());
+        });
     }
 
     fn watched<T: Clone + Send + Sync + 'static>(

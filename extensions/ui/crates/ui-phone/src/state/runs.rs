@@ -127,6 +127,12 @@ impl PhoneState {
         }
     }
 
+    // Why: pushes one schedule's page over the list; the list's snapshot
+    // already holds what it shows, so nothing is asked of the client.
+    pub fn open_schedule(&mut self, id: ScheduledJobId) {
+        self.routes.push(Screen::Schedule(id));
+    }
+
     pub fn open_fired(&mut self, run: ContextId) {
         self.routes.reset(Screen::Runs);
         self.open_run(run);

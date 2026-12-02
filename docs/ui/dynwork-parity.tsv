@@ -226,7 +226,7 @@ source	dynwork-desktop@conversation-plans:dynwork/packages/gui/src/plans/actions
 source	dynwork-desktop@conversation-plans:dynwork/packages/gui/src/plans/changes.tsx	plans	4	todo	
 source	dynwork-desktop@conversation-plans:dynwork/packages/gui/src/plans/controls.tsx	plans	4	todo	
 source	dynwork-desktop@conversation-plans:dynwork/packages/gui/src/plans/dock.tsx	plans	4	todo	
-source	dynwork-desktop@conversation-plans:dynwork/packages/gui/src/plans/look.ts	plans	4	todo	
+source	dynwork-desktop@conversation-plans:dynwork/packages/gui/src/plans/look.ts	plans	4	done	extensions/ui/crates/ui-views/src/plans/look.rs
 source	dynwork-desktop@conversation-plans:dynwork/packages/gui/src/plans/messages.ts	plans	4	todo	
 source	dynwork-desktop@conversation-plans:dynwork/packages/gui/src/plans/model-select.tsx	plans	4	todo	
 source	dynwork-desktop@conversation-plans:dynwork/packages/gui/src/plans/panel.tsx	plans	4	todo	
@@ -247,14 +247,14 @@ source	dynwork-desktop@conversation-plans:dynwork/packages/server-plugin/src/pla
 source	dynwork-desktop@conversation-plans:dynwork/packages/server-plugin/src/plans/store.ts	plans	4	todo	
 source	dynwork-desktop@conversation-plans:dynwork/packages/server-plugin/src/plans/tools.ts	plans	4	todo	
 source	dynwork-desktop@conversation-plans:dynwork/packages/server-plugin/src/plans/verify.ts	plans	4	todo	
-strings	dynwork-desktop@conversation-plans:dynwork/packages/gui/src/plans/i18n/en.ts	plans	4	todo	
+strings	dynwork-desktop@conversation-plans:dynwork/packages/gui/src/plans/i18n/en.ts	plans	4	done	extensions/ui/crates/ui-views/src/plans/words
 test	dynwork-desktop@conversation-plans:dynwork/packages/gui/test/plans/actions.test.tsx	plans	4	todo	
 test	dynwork-desktop@conversation-plans:dynwork/packages/gui/test/plans/changes.test.tsx	plans	4	todo	
 test	dynwork-desktop@conversation-plans:dynwork/packages/gui/test/plans/dock.test.tsx	plans	4	todo	
 test	dynwork-desktop@conversation-plans:dynwork/packages/gui/test/plans/flag.test.ts	plans	4	todo	
 test	dynwork-desktop@conversation-plans:dynwork/packages/gui/test/plans/look.test.ts	plans	4	todo	
 test	dynwork-desktop@conversation-plans:dynwork/packages/gui/test/plans/messages.test.tsx	plans	4	todo	
-test	dynwork-desktop@conversation-plans:dynwork/packages/gui/test/plans/panel.test.tsx	plans	4	todo	
+test	dynwork-desktop@conversation-plans:dynwork/packages/gui/test/plans/panel.test.tsx	plans	4	done	extensions/ui/crates/ui-views/tests/plans_views.rs
 test	dynwork-desktop@conversation-plans:dynwork/packages/server-plugin/test/plans/decisions.test.ts	plans	4	todo	
 test	dynwork-desktop@conversation-plans:dynwork/packages/server-plugin/test/plans/files.test.ts	plans	4	todo	
 test	dynwork-desktop@conversation-plans:dynwork/packages/server-plugin/test/plans/machine.test.ts	plans	4	todo	
@@ -279,36 +279,36 @@ source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/backend-choice
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/choose.tsx	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/cloud-chat.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/cloud.tsx	scheduled	4	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/credentials-form.ts	scheduled	4	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/credentials.tsx	scheduled	4	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/detail.tsx	scheduled	4	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/credentials-form.ts	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/credentials extensions/ui/hosts/desktop/src/live/scheduled/credentials.rs
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/credentials.tsx	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/credentials extensions/ui/hosts/desktop/src/live/scheduled/credentials.rs
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/detail.tsx	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/detail extensions/ui/hosts/desktop/src/live/scheduled/rows.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/editor.css	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/editor.tsx	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/escape.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/fields.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/focus.ts	scheduled	4	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/form.ts	scheduled	4	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/form.ts	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/form extensions/ui/hosts/desktop/src/live/scheduled/forms.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/format.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/guard.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/index.tsx	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/intent.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/keys.ts	scheduled	4	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/list.tsx	scheduled	4	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/list.tsx	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/list extensions/ui/hosts/desktop/src/live/scheduled/intents.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/model.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/new-menu.tsx	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/parts.tsx	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/prompt-select.tsx	scheduled	4	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/proposal-rows.ts	scheduled	4	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/proposal-rows.ts	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/proposals extensions/ui/hosts/desktop/src/live/scheduled/runs/proposals.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/proposal.css	scheduled	4	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/proposal.tsx	scheduled	4	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/routine.ts	scheduled	4	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/proposal.tsx	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/proposals/card.rs extensions/ui/hosts/desktop/src/live/scheduled/runs/proposals.rs
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/routine.ts	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/list extensions/ui/hosts/desktop/src/live/scheduled/rows.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/schedule.ts	scheduled	4	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/viewer.tsx	scheduled	4	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/routines/index.tsx	scheduled	4	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/viewer.tsx	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/runs/viewer.rs extensions/ui/hosts/desktop/src/live/scheduled/runs/desk.rs
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/routines/index.tsx	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/list extensions/ui/hosts/desktop/src/live/scheduled/draw.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/runs/enter.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/runs/model.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/runs/open.ts	scheduled	4	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/runs/panel.tsx	scheduled	4	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/runs/panel.tsx	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/runs/panel.rs extensions/ui/hosts/desktop/src/live/scheduled/runs/desk.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/runs/runs.css	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/cloud.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/backend.ts	scheduled	4	todo	
@@ -322,7 +322,7 @@ source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/farm/age
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/farm/backend.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/farm/client.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/farm/cloud.ts	scheduled	4	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/farm/credential-rules.ts	scheduled	4	todo	
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/farm/credential-rules.ts	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/credentials extensions/ui/hosts/desktop/src/live/scheduled/credentials.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/farm/credentials.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/farm/errors.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/farm/fields.ts	scheduled	4	todo	

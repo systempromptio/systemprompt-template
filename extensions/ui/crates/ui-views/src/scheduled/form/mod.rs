@@ -17,7 +17,7 @@ mod schedule;
 mod validate;
 mod words;
 
-pub use bindings::{routine_form_bindings, routine_form_bindings_in};
+pub use bindings::routine_form_bindings_in;
 pub use draw::{ROUTINE_FORM_KEY, routine_form};
 pub use intent::{RoutineFormHost, RoutineFormIntent, RoutineFormRequest, dispatch};
 pub use model::{

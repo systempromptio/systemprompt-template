@@ -11,6 +11,9 @@ use super::super::Event;
 use super::super::update::marker::{
     self, Marker, PENDING_FILE, Pending, RESULT_FILE, keep_pending,
 };
+use systemprompt_ui_views::components::locale::{Catalogue, Locale};
+
+use super::super::toasts::words::HostWords;
 use super::super::update::{SavedUpdate, UpdateEvent, strings};
 use super::update_machine::{NEWER, RUNNING, app_with, policy};
 
@@ -108,5 +111,8 @@ fn an_installed_marker_says_updated_and_a_failed_one_offers_try_again() {
         }
     );
     let shown = app.toasts.queue.shown();
-    assert_eq!(shown[0].spec.undo.as_deref(), Some(strings::TRY_AGAIN));
+    assert_eq!(
+        shown[0].spec.undo.as_deref(),
+        Some(HostWords::TryAgain.text(Locale::En))
+    );
 }

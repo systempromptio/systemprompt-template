@@ -11,12 +11,13 @@ use systemprompt_ui_views::settings::SettingsSection;
 
 use super::error::LiveError;
 use super::paths::LivePaths;
+use super::toasts::words::HostWords;
 use super::{Effect, LiveApp, Page};
 
 // Why: the Home search field, which takes focus back when the session
 // picker closes.
 pub const SEARCH_OPENER: &str = "search-field";
-pub const LOGS_NOT_SHOWN: &str = "The log folder did not open";
+pub const LOGS_NOT_SHOWN: HostWords = HostWords::LogsNotShown;
 
 // Why: the next row from `current` in the list's order, wrapping as
 // OpenCode does; with `active_only` only a row with activity is taken.

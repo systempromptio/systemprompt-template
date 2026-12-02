@@ -1,3 +1,6 @@
+//! A workbook joined to the collab transport: cell edits, sheets and the
+//! clipboard reach the replica and remote changes reach the grid.
+
 use systemprompt_drive::collab::LiveReplica;
 use systemprompt_drive::collab::sheet::LiveCellWrite;
 use systemprompt_identifiers::{DocumentEditSessionId, DocumentNodeId};

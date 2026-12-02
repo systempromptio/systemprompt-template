@@ -11,7 +11,7 @@
 //! the finger has pulled the top page off, with the clocked samples a
 //! release reads the finger's velocity from.
 
-use systemprompt_identifiers::{CallId, ContextId};
+use systemprompt_identifiers::{CallId, ContextId, ScheduledJobId};
 use systemprompt_ui_components::motion::Flick;
 use systemprompt_ui_views::settings::SettingsSection;
 
@@ -27,6 +27,8 @@ pub enum Screen {
     StartRun,
     Schedules,
     NewSchedule,
+    // Why: one schedule, pushed over the list.
+    Schedule(ScheduledJobId),
     Chat,
     Inbox,
     Documents,
@@ -48,6 +50,7 @@ impl Screen {
                 | Self::Run(_)
                 | Self::StartRun
                 | Self::NewSchedule
+                | Self::Schedule(_)
                 | Self::Document(_)
                 | Self::Library
                 | Self::LibraryDocument(_)
@@ -68,6 +71,7 @@ impl Screen {
             Self::StartRun => "screen-start-run",
             Self::Schedules => "screen-schedules",
             Self::NewSchedule => "screen-new-schedule",
+            Self::Schedule(_) => "screen-schedule",
             Self::Chat => "screen-chat",
             Self::Inbox => "screen-inbox",
             Self::Documents => "screen-documents",
@@ -263,6 +267,7 @@ pub fn parse_route(text: &str) -> Option<(Screen, Option<Screen>)> {
     let top = match root {
         Screen::Approvals => Some(Screen::Approval(CallId::new(id))),
         Screen::Runs => Some(Screen::Run(ContextId::try_new(id).ok()?)),
+        Screen::Schedules => Some(Screen::Schedule(ScheduledJobId::new(id))),
         Screen::Documents => Some(Screen::Document(id.to_owned())),
         Screen::Inbox => None,
         _ => return None,

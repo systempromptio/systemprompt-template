@@ -123,7 +123,12 @@ impl LiveApp {
         self.drafts.forget(id);
     }
 
-    pub(super) fn session_failed(&mut self, id: &SessionId, title: &str, cause: String) {
+    pub(super) fn session_failed(
+        &mut self,
+        id: &SessionId,
+        title: super::toasts::words::HostWords,
+        cause: String,
+    ) {
         if self.current() == Some(id) {
             self.composer.failed(cause);
         } else {

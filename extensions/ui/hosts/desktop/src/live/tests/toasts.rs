@@ -7,6 +7,7 @@
 use systemprompt_drive::DriveStatus;
 use systemprompt_drive::sync::ConflictNotice;
 use systemprompt_harness::members::notifications::NotificationsHandle;
+use systemprompt_ui_views::components::locale::{Catalogue, Locale};
 use systemprompt_ui_views::composer::SendPhase;
 use systemprompt_ui_views::docks::{DockNotice, NoticeKind};
 use systemprompt_ui_views::frame::FrameIntent;
@@ -48,7 +49,7 @@ fn a_send_that_failed_off_screen_is_a_toast_that_opens_its_session() {
         result: Err(failed("the engine stopped")),
     });
     let (id, title) = first_toast(&app);
-    assert_eq!(title, SEND_FAILED);
+    assert_eq!(title, SEND_FAILED.text(Locale::En));
     assert_eq!(
         app.toasts.subject(id),
         Some(&ToastSubject::Session(session(1)))
@@ -87,7 +88,7 @@ fn a_delete_that_failed_off_screen_is_a_toast() {
         result: Err(failed("locked")),
     });
     let (id, title) = first_toast(&app);
-    assert_eq!(title, DELETE_FAILED);
+    assert_eq!(title, DELETE_FAILED.text(Locale::En));
     assert_eq!(
         app.toasts.subject(id),
         Some(&ToastSubject::Session(session(1)))
@@ -101,7 +102,7 @@ fn a_refused_sign_out_away_from_settings_opens_the_account_section() {
         "the credential store is locked",
     ))));
     let (id, title) = first_toast(&app);
-    assert_eq!(title, SIGN_OUT_FAILED);
+    assert_eq!(title, SIGN_OUT_FAILED.text(Locale::En));
     toasts::open(&mut app, id);
     assert!(app.settings_open());
     assert_eq!(app.settings.section, Some(SettingsSection::Account));
@@ -154,7 +155,7 @@ fn a_drive_conflict_raises_one_toast_that_opens_the_sync_issues() {
     app.on(Event::Enabled(Some(vec![drive::ID.to_owned()])));
     app.on(synced(vec![conflict("Plan.md")]));
     let (id, title) = first_toast(&app);
-    assert_eq!(title, DRIVE_CONFLICT);
+    assert_eq!(title, DRIVE_CONFLICT.text(Locale::En));
     assert_eq!(app.toasts.subject(id), Some(&ToastSubject::DriveIssues));
     app.on(synced(vec![conflict("Plan.md")]));
     assert_eq!(app.toasts.queue.len(), 1);

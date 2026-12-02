@@ -16,7 +16,7 @@ mod model;
 mod rules;
 mod words;
 
-pub use bindings::{credentials_bindings, credentials_bindings_in};
+pub use bindings::credentials_bindings_in;
 pub use draw::{CREDENTIALS_KEY, credentials_pane, kind_word};
 pub use intent::{CredentialsHost, CredentialsIntent, CredentialsRequest, credentials_dispatch};
 pub use model::{

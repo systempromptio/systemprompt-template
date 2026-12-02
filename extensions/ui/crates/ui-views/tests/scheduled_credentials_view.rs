@@ -6,8 +6,8 @@ use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::scheduled::credentials::{
-    CREDENTIALS_KEY, CredentialsIntent as I, CredentialsLoad, credentials_bindings,
-    credentials_bindings_in, credentials_dispatch,
+    CREDENTIALS_KEY, CredentialsIntent as I, CredentialsLoad, credentials_bindings_in,
+    credentials_dispatch,
 };
 use systemprompt_ui_views::transcript::RowRef;
 
@@ -103,12 +103,12 @@ fn each_question_draws_as_a_dialog() {
 
 #[test]
 fn every_intent_is_bound_in_every_language() {
-    let en = credentials_bindings().len();
+    let en = credentials_bindings_in(Locale::En).len();
     for locale in [Locale::Es, Locale::Fr, Locale::Nl] {
         assert_eq!(credentials_bindings_in(locale).len(), en);
     }
     let mut host = app(pane(), SizeClass::Regular);
-    for binding in credentials_bindings() {
+    for binding in credentials_bindings_in(Locale::En) {
         if let Some(intent) = binding.intent(Some(RowRef("c1".to_owned()))) {
             credentials_dispatch(&mut host, intent);
         }

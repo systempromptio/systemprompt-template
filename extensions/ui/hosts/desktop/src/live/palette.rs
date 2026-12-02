@@ -9,6 +9,7 @@
 //! A choice runs the same handler its own control does.
 
 use systemprompt_engine::store::SessionId;
+use systemprompt_ui_views::components::locale::Catalogue;
 use systemprompt_ui_views::components::palette::{
     CommandPalette, PaletteEntry, PaletteEvents, PaletteState,
 };
@@ -16,17 +17,17 @@ use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::El;
 use systemprompt_ui_views::frame::work::WorkIntent;
 use systemprompt_ui_views::frame::{
-    Destination, FrameIntent, FrameOffers, destination_entries, frame_commands, palette_entries,
+    Destination, FrameIntent, FrameOffers, destination_entries_in, frame_commands,
+    palette_entries_in,
 };
 use systemprompt_ui_views::pickers::{PickerKind, session_items};
 use systemprompt_ui_views::settings::{SettingsSection, ThemeChoice};
 
 use super::intents::{self, MODEL_CHIP};
-use super::work::strings as work_strings;
+use super::toasts::words::HostWords;
 use super::{Effect, LiveApp, work};
 
 pub const PALETTE_KEY: &str = "palette";
-const PALETTE: &str = "Command palette";
 const DESTINATION: &str = "OpenDestination:";
 const SESSION: &str = "Session:";
 const SECTION: &str = "Settings:";
@@ -38,20 +39,16 @@ const PANE_BACK: &str = "Work:Back";
 const PANE_FORWARD: &str = "Work:Forward";
 const PANE_CLOSE: &str = "Work:Close";
 
-const GROUP_GENERAL: &str = "General";
-const GROUP_SETTINGS: &str = "Settings";
-const GROUP_VIEW: &str = "View";
-
-const SECTIONS: [(SettingsSection, &str); 9] = [
-    (SettingsSection::Account, "Settings: Account"),
-    (SettingsSection::Models, "Settings: Models"),
-    (SettingsSection::Agents, "Settings: Agents and skills"),
-    (SettingsSection::Servers, "Settings: MCP servers"),
-    (SettingsSection::Permissions, "Settings: Permissions"),
-    (SettingsSection::Appearance, "Settings: Appearance"),
-    (SettingsSection::Shortcuts, "Settings: Shortcuts"),
-    (SettingsSection::Updates, "Settings: Updates"),
-    (SettingsSection::About, "Settings: About"),
+const SECTIONS: [SettingsSection; 9] = [
+    SettingsSection::Account,
+    SettingsSection::Models,
+    SettingsSection::Agents,
+    SettingsSection::Servers,
+    SettingsSection::Permissions,
+    SettingsSection::Appearance,
+    SettingsSection::Shortcuts,
+    SettingsSection::Updates,
+    SettingsSection::About,
 ];
 
 const fn state(s: &mut LiveApp) -> &mut PaletteState {
@@ -59,27 +56,22 @@ const fn state(s: &mut LiveApp) -> &mut PaletteState {
 }
 
 // Why: every entry the palette lists, in the order it groups them: the
-// frame's own commands, the destinations, the sessions, then the host's.
+// frame's own commands, the destinations, the sessions, then the host's,
+// each in the language chosen in Settings.
 #[must_use]
 pub fn entries(app: &LiveApp, offers: FrameOffers, listed: &[Destination]) -> Vec<PaletteEntry> {
-    let mut all = palette_entries(offers);
-    all.extend(destination_entries(listed));
+    let locale = app.locale;
+    let say = |word: HostWords| word.text(locale);
+    let mut all = palette_entries_in(offers, locale);
+    all.extend(destination_entries_in(listed, locale));
     if !app.work.pane.is_empty() {
-        all.push(PaletteEntry::new(
-            PANE_BACK,
-            work_strings::PANE_BACK,
-            GROUP_VIEW,
-        ));
-        all.push(PaletteEntry::new(
-            PANE_FORWARD,
-            work_strings::PANE_FORWARD,
-            GROUP_VIEW,
-        ));
-        all.push(PaletteEntry::new(
-            PANE_CLOSE,
-            work_strings::PANE_CLOSE,
-            GROUP_VIEW,
-        ));
+        for (id, word) in [
+            (PANE_BACK, HostWords::PaneBack),
+            (PANE_FORWARD, HostWords::PaneForward),
+            (PANE_CLOSE, HostWords::PaneClose),
+        ] {
+            all.push(PaletteEntry::new(id, say(word), say(HostWords::GroupView)));
+        }
     }
     all.extend(
         session_items(&app.sidebar_rows())
@@ -88,16 +80,39 @@ pub fn entries(app: &LiveApp, offers: FrameOffers, listed: &[Destination]) -> Ve
     );
     let signed_in = !app.needs_sign_in();
     all.extend(update_entries(app));
+    let general = say(HostWords::GroupGeneral);
     if signed_in {
-        all.push(PaletteEntry::new(PICK_MODEL, "Choose model", GROUP_GENERAL));
-        all.extend(SECTIONS.iter().map(|(section, label)| {
-            PaletteEntry::new(format!("{SECTION}{}", section.id()), *label, GROUP_SETTINGS)
+        all.push(PaletteEntry::new(
+            PICK_MODEL,
+            say(HostWords::ChooseModel),
+            general,
+        ));
+        all.extend(SECTIONS.iter().map(|section| {
+            let label =
+                HostWords::SettingsSection.say(locale, &[("section", section.title_in(locale))]);
+            PaletteEntry::new(
+                format!("{SECTION}{}", section.id()),
+                label,
+                say(HostWords::GroupSettings),
+            )
         }));
     }
-    all.push(PaletteEntry::new(LIGHT, "Use the light scheme", GROUP_VIEW));
-    all.push(PaletteEntry::new(DARK, "Use the dark scheme", GROUP_VIEW));
+    all.push(PaletteEntry::new(
+        LIGHT,
+        say(HostWords::LightScheme),
+        say(HostWords::GroupView),
+    ));
+    all.push(PaletteEntry::new(
+        DARK,
+        say(HostWords::DarkScheme),
+        say(HostWords::GroupView),
+    ));
     if signed_in {
-        all.push(PaletteEntry::new(SIGN_OUT, "Sign out", GROUP_GENERAL));
+        all.push(PaletteEntry::new(
+            SIGN_OUT,
+            say(HostWords::SignOut),
+            general,
+        ));
     }
     all
 }
@@ -115,11 +130,11 @@ fn update_entries(app: &LiveApp) -> Option<PaletteEntry> {
     frame_commands()
         .iter()
         .find(|c| c.id == intent.command_id())
-        .map(|c| PaletteEntry::new(c.id, c.label, c.group))
+        .map(|c| PaletteEntry::new(c.id, c.label_in(app.locale), c.group_in(app.locale)))
 }
 
 fn section(id: &str) -> Option<SettingsSection> {
-    SECTIONS.iter().map(|(s, _)| *s).find(|s| s.id() == id)
+    SECTIONS.into_iter().find(|s| s.id() == id)
 }
 
 // Why: the chosen entry, run as its own control would run it; the palette
@@ -168,6 +183,6 @@ pub fn layer(app: &LiveApp, t: &Tokens, entries: &[PaletteEntry], layer: &mut Ve
     }
     let events = PaletteEvents::new(state, Box::new(run)).on_close(dismissed);
     // Why: discard-ok: the trigger is the title bar's own palette button.
-    let _trigger =
-        CommandPalette::new(PALETTE_KEY, PALETTE, entries).build(t, &app.palette, events, layer);
+    let _trigger = CommandPalette::new(PALETTE_KEY, HostWords::Palette.text(app.locale), entries)
+        .build(t, &app.palette, events, layer);
 }

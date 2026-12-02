@@ -10,6 +10,7 @@ mod home;
 mod library;
 mod nav;
 mod runs;
+mod schedule;
 mod schedules;
 mod shell;
 mod signin;

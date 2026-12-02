@@ -30,6 +30,7 @@ use systemprompt_harness::governance::{Governance, GovernanceExtension};
 use systemprompt_harness::members::brain::{BRAIN_EXTENSION, BrainExtension, BrainService};
 use systemprompt_harness::members::drive::{DriveExtension, DriveHandle};
 use systemprompt_harness::members::notifications::{NotificationsExtension, NotificationsHandle};
+use systemprompt_harness::members::routines::{RoutinesExtension, RoutinesHandle};
 use systemprompt_harness::members::work::{WorkBindings, WorkExtension};
 use systemprompt_harness::projection::Applier;
 use systemprompt_harness::sync::{SyncDeps, SyncEngine, SyncError};
@@ -44,12 +45,13 @@ use super::publishing_run::DevicePublishing;
 
 // Why: only the extensions this window wires end to end (N13); a headless
 // command links the same set, so a run offers the tools the window does.
-pub(crate) const WIRED: [SpExtensionRegistration; 5] = [
+pub(crate) const WIRED: [SpExtensionRegistration; 6] = [
     SpExtensionRegistration::of::<GovernanceExtension>(GovernanceExtension::ID),
     SpExtensionRegistration::of::<NotificationsExtension>(NotificationsExtension::ID),
     SpExtensionRegistration::of::<BrainExtension>(BRAIN_EXTENSION),
     SpExtensionRegistration::of::<DriveExtension>(DriveExtension::ID),
     SpExtensionRegistration::of::<WorkExtension>(WorkExtension::ID),
+    SpExtensionRegistration::of::<RoutinesExtension>(RoutinesExtension::ID),
 ];
 
 // Why: the name the engine and the instance know this host by; core's
@@ -106,6 +108,8 @@ pub struct Services {
     pub notifications: NotificationsHandle,
     pub brain: BrainService,
     pub drive: DriveHandle,
+    // Why: the routines store, the clock's due runs and the farm client.
+    pub routines: RoutinesHandle,
     // Why: what each session is bound to in the working pane.
     pub work: WorkBindings,
     pub drive_settings: ExtensionSettings,
@@ -198,6 +202,11 @@ impl Services {
             .get::<WorkBindings>()
             .map(|bindings| WorkBindings::clone(&bindings))
             .ok_or(StartError::Unshared("work"))?;
+        let routines = context
+            .handles
+            .get::<RoutinesHandle>()
+            .map(|handle| RoutinesHandle::clone(&handle))
+            .ok_or(StartError::Unshared("routines"))?;
         let drive_settings = context.settings_for(&DriveExtension::ID);
         let engine_extensions = extensions
             .engine_set(&context)
@@ -256,6 +265,7 @@ impl Services {
             notifications,
             brain,
             drive,
+            routines,
             work,
             drive_settings,
             layout,

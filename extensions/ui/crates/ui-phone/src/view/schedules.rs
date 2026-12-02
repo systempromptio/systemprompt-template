@@ -20,7 +20,7 @@ use crate::model::{ScheduleNote, ScheduleRow};
 use crate::route::Screen;
 use crate::state::PhoneState;
 
-fn button(
+pub(super) fn button(
     c: &Ctx<'_>,
     key: String,
     words: &str,
@@ -77,6 +77,8 @@ fn schedule_row(c: &Ctx<'_>, schedule: &ScheduleRow) -> El {
         (None, Some(next)) => entry.meta(relative(c.now, next)),
         (None, None) => entry,
     };
+    let opened = schedule.id.clone();
+    entry = entry.on_press(move |s: &mut PhoneState| s.open_schedule(opened.clone()));
     let (id, busy) = (schedule.id.clone(), schedule.changing);
     let toggled = id.clone();
     let toggle = if schedule.paused.is_some() {
@@ -127,7 +129,7 @@ fn schedule_row(c: &Ctx<'_>, schedule: &ScheduleRow) -> El {
         )
 }
 
-fn note(c: &Ctx<'_>, note: &ScheduleNote) -> El {
+pub(super) fn note(c: &Ctx<'_>, note: &ScheduleNote) -> El {
     match note {
         ScheduleNote::Saved { name } => {
             InlineNotice::new("schedule-saved", format!("{name} is saved."))

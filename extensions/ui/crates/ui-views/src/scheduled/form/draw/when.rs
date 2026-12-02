@@ -149,15 +149,18 @@ fn detail<S: RoutineFormHost>(t: &Tokens, form: &RoutineForm, size: SizeClass) -
             .disabled(form.saving)
             .view(t, &form.day, |s: &mut S| &mut s.routine_form().day)
     };
-    match form.trigger {
-        RoutineTrigger::Manual => Vec::new(),
-        RoutineTrigger::Daily | RoutineTrigger::Weekdays => vec![time::<S>(t, form)],
-        RoutineTrigger::Weekly => vec![days::<S>(t, form, size), time::<S>(t, form)],
-        RoutineTrigger::Monthly => vec![day(), time::<S>(t, form)],
+    let mut fields = match form.trigger {
+        RoutineTrigger::Manual | RoutineTrigger::Daily | RoutineTrigger::Weekdays => Vec::new(),
+        RoutineTrigger::Weekly => vec![days::<S>(t, form, size)],
+        RoutineTrigger::Monthly => vec![day()],
         RoutineTrigger::Interval => vec![interval::<S>(t, form, size)],
         RoutineTrigger::Cron => vec![cron::<S>(t, form)],
         RoutineTrigger::Once => vec![super::zone::once::<S>(t, form, size)],
+    };
+    if form.trigger.at_a_time() {
+        fields.push(time::<S>(t, form));
     }
+    fields
 }
 
 fn equivalent(t: &Tokens, form: &RoutineForm, size: SizeClass, l: Locale) -> Option<El> {

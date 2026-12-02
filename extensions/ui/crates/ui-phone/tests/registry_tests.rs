@@ -5,7 +5,7 @@
 
 use std::collections::{BTreeSet, HashSet};
 
-use systemprompt_identifiers::CallId;
+use systemprompt_identifiers::{CallId, ScheduledJobId};
 use systemprompt_ui_phone::registry::{self, DRAWER, NO_ENTRY};
 use systemprompt_ui_phone::view::TOGGLE_KEY;
 use systemprompt_ui_phone::{Destination, Screen, parse_route};
@@ -23,6 +23,7 @@ fn every_screen() -> Vec<Screen> {
         Screen::StartRun,
         Screen::Schedules,
         Screen::NewSchedule,
+        Screen::Schedule(ScheduledJobId::new("s1")),
         Screen::Chat,
         Screen::Inbox,
         Screen::Documents,

@@ -1,6 +1,8 @@
 //! The live app's window run: the platform layer around the live app.
 
 use systemprompt_ui_desktop::live::launch as live_app;
+use systemprompt_ui_desktop::live::paths::LivePaths;
+use systemprompt_ui_desktop::live::prefs::Prefs;
 use systemprompt_ui_desktop::live::view::title_bar;
 use systemprompt_ui_desktop::platform;
 use systemprompt_ui_views::components::theme::UiTheme;
@@ -39,7 +41,10 @@ pub(crate) fn live(
                 .map_err(StartFailure::Driver)?,
         );
     }
-    let menus = systemprompt_ui_desktop::live::menubar::native_items();
+    let home = dirs::home_dir().unwrap_or_else(|| identity.data_root());
+    let window_file = LivePaths::under(frames_root.clone(), home).window_file();
+    let menus =
+        systemprompt_ui_desktop::live::menubar::native_items(Prefs::load(&window_file).locale());
     let app = platform::window(app, theme, title_bar(theme), menus);
     let app = platform::window_frame::remember(app, &frames_root, &mut session);
     let (app, tray) = if own_root {

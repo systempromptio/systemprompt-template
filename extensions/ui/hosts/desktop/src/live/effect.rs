@@ -90,6 +90,10 @@ pub enum Effect {
     Governance(GovernanceEffect),
     // Why: the Drive page's reads, links and sync.
     Drive(DriveEffect),
+    // Why: the Scheduled page's reads and writes of the routines store.
+    Scheduled(super::scheduled::ScheduledEffect),
+    // Why: the runs views' farm calls and the plans' file changes.
+    Desks(super::scheduled::desks::DesksEffect),
     // Why: Settings' read and writes of the permission rules.
     Rules(RulesEffect),
     // Why: Settings' read of the MCP servers the engine runs.
@@ -187,6 +191,8 @@ pub enum Event {
     Brain(BrainEvent),
     Governance(GovernanceEvent),
     Drive(DriveEvent),
+    Scheduled(super::scheduled::ScheduledEvent),
+    Desks(super::scheduled::desks::DesksEvent),
     Rules(RulesEvent),
     Servers(ServersEvent),
     Catalog(CatalogEvent),

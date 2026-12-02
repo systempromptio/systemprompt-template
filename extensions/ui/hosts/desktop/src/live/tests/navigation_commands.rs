@@ -4,6 +4,7 @@
 //! reach them.
 
 use systemprompt_engine::run::RunStatus;
+use systemprompt_ui_views::components::locale::{Catalogue, Locale};
 use systemprompt_ui_views::frame::{FrameIntent, FrameOffers, frame_key};
 use systemprompt_ui_views::pickers::{PickerIntent, PickerKind, PickerList};
 use systemprompt_ui_views::settings::SettingsSection;
@@ -129,7 +130,7 @@ fn a_log_folder_that_did_not_open_says_so() {
     app.on(Event::LogsRevealed(Err(failed("no file manager"))));
     let shown = app.toasts.queue.shown();
     assert_eq!(shown.len(), 1);
-    assert_eq!(shown[0].spec.title, LOGS_NOT_SHOWN);
+    assert_eq!(shown[0].spec.title, LOGS_NOT_SHOWN.text(Locale::En));
 }
 
 #[test]

@@ -20,6 +20,7 @@ use systemprompt_ui_views::frame::work::WorkSubject;
 
 use super::super::destinations::drive::{DriveEffect, DriveProblem, read as read_drive};
 use super::super::edits::proposals::{OPEN, settle};
+use super::super::toasts::words::HostWords;
 use super::super::{Effect, LiveApp, OpenSession};
 use super::intents::{load_proposals, open};
 use super::state::ProposalsLoad;
@@ -246,7 +247,7 @@ pub fn work_event(app: &mut LiveApp, event: WorkEvent) {
                 drafted.draft.set_submitting(false);
             }
             if let Err(cause) = result {
-                app.toast_failure(strings::FORM_FAILED, cause.to_string(), None);
+                app.toast_failure(HostWords::FormFailed, cause.to_string(), None);
             }
         },
     }

@@ -11,9 +11,6 @@ pub const OFF_NOT_PUBLISHED: &str = "Your instance does not publish updates for 
 pub const OFF_TURNED_OFF: &str = "Updates are turned off for this copy.";
 
 pub const UP_TO_DATE: &str = "You're up to date";
-pub const RESTART: &str = "Restart";
-pub const DOWNLOAD: &str = "Download";
-pub const TRY_AGAIN: &str = "Try again";
 pub const CHECK_FAILED: &str = "The update check did not finish";
 pub const DOWNLOAD_FAILED: &str = "The update did not download";
 pub const INSTALL_FAILED: &str = "The update was not installed";

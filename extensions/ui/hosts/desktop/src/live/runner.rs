@@ -10,11 +10,9 @@ use std::sync::{Mutex, OnceLock};
 use std::time::Duration;
 
 use rune::FileDialogOptions;
-use systemprompt_engine::run::EngineError;
 
 use super::error::LiveError;
 use super::launch::LaunchError;
-use systemprompt_engine::store::SessionId;
 use systemprompt_ui_views::components::theme::rune::{AppHandle, Tx};
 use systemprompt_ui_views::composer::INPUT_KEY;
 use systemprompt_ui_views::docks::DOCK_FOCUS;
@@ -22,8 +20,7 @@ use tokio::runtime::Handle;
 
 use super::composer::deliver;
 use super::destinations::{brain, drive, governance, notifications};
-use super::effect::Loaded;
-use super::listing::{discover, list};
+use super::listing::{discover, list, load};
 use super::services::Services;
 use super::{Effect, Event, LiveApp, rules, settings_agents, settings_servers, sync_wait};
 use crate::platform::keep_awake::Hold;
@@ -78,18 +75,6 @@ pub fn settle(app: &mut LiveApp) {
     }
 }
 
-async fn load(s: &Services, id: &SessionId) -> Result<Loaded, EngineError> {
-    let session = s.engine.get(id).await?;
-    let messages = s.engine.messages(id).await?;
-    Ok(Loaded {
-        session,
-        messages,
-        permissions: s.engine.pending_permissions(),
-        questions: s.engine.pending_questions(),
-        status: s.engine.status(id),
-    })
-}
-
 impl ServiceLink {
     pub fn post(&'static self, event: Event) {
         let kind = std::mem::discriminant(&event);
@@ -126,6 +111,8 @@ impl ServiceLink {
                 s.drive_settings.clone(),
                 effect,
             )),
+            Effect::Scheduled(effect) => self.spawn(super::scheduled::run_on(s, effect)),
+            Effect::Desks(effect) => super::scheduled::desks::run(self, effect),
             Effect::DriveAction(request) => {
                 self.spawn(super::drive::actions::answered(s.drive.clone(), request));
             },

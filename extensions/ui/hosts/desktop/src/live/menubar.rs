@@ -6,6 +6,7 @@
 //! its item's intent through the same handler every control uses.
 
 use systemprompt_ui_views::components::glyphs;
+use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::components::shortcut::Platform;
 use systemprompt_ui_views::components::theme::rune::{Key, KeyEvent, MenuItem, Shortcut, Tx};
 use systemprompt_ui_views::frame::{
@@ -23,7 +24,7 @@ const fn slot(app: &mut LiveApp) -> &mut Option<String> {
 
 fn state<'a>(app: &'a LiveApp, destinations: &'a [Destination]) -> MenuBarState<'a> {
     MenuBarState {
-        locale: systemprompt_ui_views::components::locale::Locale::En,
+        locale: app.locale,
         history: frame::History {
             back: app.history.behind() > 0,
             forward: app.history.ahead() > 0,
@@ -73,12 +74,12 @@ fn about(app: &mut LiveApp, _: &mut Tx) {
 // Why: the native bar is made once at launch, before any destination is
 // listed, so it names every destination that has a key; a press reads the
 // window again (`choose`), and one the instance refuses does nothing.
-fn launch_destinations() -> Vec<Destination> {
+fn launch_destinations(locale: Locale) -> Vec<Destination> {
     destination_keys()
         .iter()
         .map(|d| Destination {
             id: d.id.to_owned(),
-            label: d.label.to_owned(),
+            label: d.label_in(locale).to_owned(),
             icon: &glyphs::GRID,
             count: None,
             selected: false,
@@ -87,7 +88,7 @@ fn launch_destinations() -> Vec<Destination> {
         .collect()
 }
 
-fn native(menu: MenuId, entry: &MenuBarEntry) -> MenuItem<LiveApp> {
+fn native(menu: MenuId, entry: &MenuBarEntry, locale: Locale) -> MenuItem<LiveApp> {
     let item = match entry {
         MenuBarEntry::Separator(_) => MenuItem::separator(),
         MenuBarEntry::Item(i) if i.key == ABOUT && menu == MenuId::App => {
@@ -108,18 +109,19 @@ fn native(menu: MenuId, entry: &MenuBarEntry) -> MenuItem<LiveApp> {
     };
     match menu {
         MenuId::App => item,
-        other => item.menu(other.title()),
+        other => item.menu(other.title_in(locale)),
     }
 }
 
 // Why: the macOS bar, each item with its id `menu-<command>`, in its
 // menu with its key as the equivalent; the application menu's items go
-// where Rune puts app items, About in place of the system's.
+// where Rune puts app items, About in place of the system's. The bar is made
+// once, in the language the window file holds at launch.
 #[must_use]
-pub fn native_items() -> Vec<MenuItem<LiveApp>> {
-    let listed = launch_destinations();
+pub fn native_items(locale: Locale) -> Vec<MenuItem<LiveApp>> {
+    let listed = launch_destinations(locale);
     let launch = MenuBarState {
-        locale: systemprompt_ui_views::components::locale::Locale::En,
+        locale,
         history: frame::History {
             back: true,
             forward: true,
@@ -133,7 +135,11 @@ pub fn native_items() -> Vec<MenuItem<LiveApp>> {
     let bar = menu_bar_model(&launch, FrameOffers::ALL, Platform::Mac);
     bar.menus
         .iter()
-        .flat_map(|menu| menu.entries.iter().map(|entry| native(menu.id, entry)))
+        .flat_map(|menu| {
+            menu.entries
+                .iter()
+                .map(move |entry| native(menu.id, entry, locale))
+        })
         .collect()
 }
 

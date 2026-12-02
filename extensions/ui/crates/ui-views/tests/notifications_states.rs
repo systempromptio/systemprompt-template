@@ -6,10 +6,11 @@
 
 use systemprompt_screens::config::{Action, Rule};
 use systemprompt_screens::governance::Ago;
+use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::components::theme::rune::Key;
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::governance::{PageLoad, PolicyRefusal, PolicySource, two_line_height};
-use systemprompt_ui_views::notifications::{INBOX_KEY, NotificationIntent, notice_toast};
+use systemprompt_ui_views::notifications::{INBOX_KEY, NotificationIntent, notice_toast_in};
 use systemprompt_ui_views::transcript::RowRef;
 
 use crate::notifications_host::{InboxApp, model, view};
@@ -145,7 +146,7 @@ fn loading_rows_stand_where_the_notices_land() {
 fn a_toast_arrives_in_a_polite_live_region() {
     let mut app = InboxApp::new(BRAND, false, SizeClass::Regular);
     let notice = app.model.notices[1].clone();
-    app.queue.push(notice_toast(&notice), 0.0);
+    app.queue.push(notice_toast_in(&notice, Locale::En), 0.0);
     let rt = run(app, view, REGULAR, false);
     let region = find(&rt, "toast-region");
     assert_eq!(region.role, "region");

@@ -39,6 +39,7 @@ pub mod motion;
 pub mod navigation;
 pub mod offers;
 pub mod open;
+mod outbox;
 pub mod palette;
 pub mod paths;
 pub mod platform_requests;
@@ -50,6 +51,7 @@ pub mod questions;
 pub mod reduce;
 pub mod rules;
 pub mod runner;
+pub mod scheduled;
 pub mod services;
 pub mod session_menu;
 pub mod settings;
@@ -168,6 +170,8 @@ pub struct LiveApp {
     pub governance: destinations::governance::GovernanceState,
     // Why: the Drive's browse, open document and sync status.
     pub drive: destinations::drive::DriveState,
+    pub scheduled: scheduled::ScheduledState,
+    pub desks: scheduled::desks::ScheduledDesks,
     // Why: the palette, and the project switcher's recent folders.
     pub palette: PaletteState,
     pub recent_projects: Vec<PathBuf>,
@@ -270,6 +274,8 @@ impl LiveApp {
             brain: destinations::brain::BrainState::default(),
             governance: destinations::governance::GovernanceState::default(),
             drive: destinations::drive::DriveState::default(),
+            scheduled: scheduled::ScheduledState::default(),
+            desks: scheduled::desks::ScheduledDesks::default(),
             palette: PaletteState::default(),
             recent_projects: prefs.recent_projects,
             work,
@@ -289,18 +295,5 @@ impl LiveApp {
         app.on_accounts(accounts);
         app.spread_locale();
         app
-    }
-
-    pub fn push(&mut self, effect: Effect) {
-        self.outbox.push(effect);
-    }
-
-    pub fn take_effects(&mut self) -> Vec<Effect> {
-        self.spread_locale();
-        work::follow(self);
-        self.follow_publishing();
-        self.sync_dock();
-        self.follow_route();
-        std::mem::take(&mut self.outbox)
     }
 }
