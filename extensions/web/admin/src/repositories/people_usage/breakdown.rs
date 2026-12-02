@@ -58,7 +58,8 @@ impl PeopleUsageRepository {
         &self,
         q: &ScopeQuery<'_>,
         limit: i64,
-    ) -> Result<Vec<ModelUsageRow>, sqlx::Error> {
+    ) -> Result<Vec<ModelUsageRow>, crate::repositories::RepoError> {
+        let people = self.core.person_ids(None).await?;
         let rows = crate::scoped_query!(
             r#"SELECT COALESCE(r.model, 'unknown') AS "model!",
                   COALESCE(r.provider, 'unknown') AS "provider!",
@@ -68,13 +69,14 @@ impl PeopleUsageRepository {
                   COALESCE(SUM(r.cost_microdollars), 0)::BIGINT AS "cost_microdollars!"
            FROM membership m
            JOIN ai_requests r ON r.user_id = m.user_id
-           WHERE m.scope_id = $3
-             AND r.created_at >= NOW() - make_interval(days => $4)
+           WHERE m.scope_id = $4
+             AND r.created_at >= NOW() - make_interval(days => $5)
            GROUP BY 1, 2
            ORDER BY 3 DESC, 1
-           LIMIT $5"#,
+           LIMIT $6"#,
             q.kind().as_str(),
             q.attribution.is_exclusive(),
+            &people,
             q.id(),
             q.window_days,
             limit
@@ -98,21 +100,23 @@ impl PeopleUsageRepository {
         &self,
         q: &ScopeQuery<'_>,
         limit: i64,
-    ) -> Result<Vec<SkillUsageRow>, sqlx::Error> {
+    ) -> Result<Vec<SkillUsageRow>, crate::repositories::RepoError> {
+        let people = self.core.person_ids(None).await?;
         let rows = crate::scoped_query!(
             r#"SELECT e.skill AS "skill!",
                   COUNT(*)::BIGINT AS "invocations!",
                   COUNT(DISTINCT e.user_id)::BIGINT AS "users!"
            FROM membership m
            JOIN skill_invocation_events e ON e.user_id = m.user_id
-           WHERE m.scope_id = $3
+           WHERE m.scope_id = $4
              AND e.skill IS NOT NULL
-             AND e.invoked_at >= NOW() - make_interval(days => $4)
+             AND e.invoked_at >= NOW() - make_interval(days => $5)
            GROUP BY 1
            ORDER BY 2 DESC, 1
-           LIMIT $5"#,
+           LIMIT $6"#,
             q.kind().as_str(),
             q.attribution.is_exclusive(),
+            &people,
             q.id(),
             q.window_days,
             limit
@@ -134,7 +138,8 @@ impl PeopleUsageRepository {
         &self,
         q: &ScopeQuery<'_>,
         limit: i64,
-    ) -> Result<Vec<ToolUsageRow>, sqlx::Error> {
+    ) -> Result<Vec<ToolUsageRow>, crate::repositories::RepoError> {
+        let people = self.core.person_ids(None).await?;
         let rows = crate::scoped_query!(
             r#"SELECT x.server_name AS "server_name!",
                   x.tool_name AS "tool_name!",
@@ -142,13 +147,14 @@ impl PeopleUsageRepository {
                   COUNT(DISTINCT x.user_id)::BIGINT AS "users!"
            FROM membership m
            JOIN mcp_tool_executions x ON x.user_id = m.user_id
-           WHERE m.scope_id = $3
-             AND x.started_at >= NOW() - make_interval(days => $4)
+           WHERE m.scope_id = $4
+             AND x.started_at >= NOW() - make_interval(days => $5)
            GROUP BY 1, 2
            ORDER BY 3 DESC, 2
-           LIMIT $5"#,
+           LIMIT $6"#,
             q.kind().as_str(),
             q.attribution.is_exclusive(),
+            &people,
             q.id(),
             q.window_days,
             limit
@@ -169,11 +175,12 @@ impl PeopleUsageRepository {
     pub async fn list_linked_scopes(
         &self,
         q: &ScopeQuery<'_>,
-    ) -> Result<Vec<LinkedScopeRow>, sqlx::Error> {
+    ) -> Result<Vec<LinkedScopeRow>, crate::repositories::RepoError> {
+        let people = self.core.person_ids(None).await?;
         let rows = crate::scoped_query!(
             r#", linked AS (
                SELECT ug.user_id, g.id, g.name, g.description
-               FROM user_groups ug JOIN groups g ON g.id = ug.group_id
+               FROM user_groups_of($3) ug JOIN groups g ON g.id = ug.group_id
                WHERE $1::TEXT = 'project'
                UNION
                SELECT pm.user_id, p.id, p.name, p.description
@@ -185,11 +192,12 @@ impl PeopleUsageRepository {
                   linked.description AS "description?",
                   COUNT(DISTINCT linked.user_id)::BIGINT AS "member_count!"
            FROM linked
-           WHERE linked.user_id IN (SELECT m.user_id FROM membership m WHERE m.scope_id = $3)
+           WHERE linked.user_id IN (SELECT m.user_id FROM membership m WHERE m.scope_id = $4)
            GROUP BY 1, 2, 3
            ORDER BY 4 DESC, 2"#,
             q.kind().as_str(),
             q.attribution.is_exclusive(),
+            &people,
             q.id()
         )
         .fetch_all(&self.pool)

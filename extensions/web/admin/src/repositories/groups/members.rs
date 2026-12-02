@@ -7,8 +7,8 @@
 //! hold the same pair and a member row reports the set of sources behind it.
 //!
 //! Every read here is windowed: a row outside its `valid_from`/`valid_until`
-//! or stamped `revoked_at` is not a membership. The `user_groups` view carries
-//! the same predicate, so the two never disagree about who is in a group.
+//! or stamped `revoked_at` is not a membership. `user_groups_of` carries the
+//! same predicate, so the two never disagree about who is in a group.
 
 use crate::ids::GroupId;
 use chrono::{DateTime, Utc};
@@ -48,10 +48,11 @@ impl GroupsRepository {
             (SELECT gm.valid_until FROM group_members gm
               WHERE gm.group_id = ug.group_id AND gm.user_id = ug.user_id
                 AND gm.source = 'manual' AND gm.revoked_at IS NULL) AS "valid_until?"
-        FROM user_groups ug
+        FROM user_groups_of($2) ug
         WHERE ug.group_id = $1
         "#,
-            group_id.as_str()
+            group_id.as_str(),
+            &self.core.person_ids(None).await?
         )
         .fetch_all(&self.pool)
         .await?;
@@ -68,19 +69,20 @@ impl GroupsRepository {
         Ok(rows)
     }
 
-    // Why: reads the `user_groups` view, not the table, so a user with no rows
+    // Why: reads `user_groups_of`, not the table, so a user with no rows
     // resolves to `unassigned` here exactly as they do in a listing. The
     // `group` authz dimension binds to this, so the two cannot disagree.
     pub async fn list_group_ids_for_user(
         &self,
         user_id: &UserId,
-    ) -> Result<Vec<GroupId>, sqlx::Error> {
-        sqlx::query_scalar!(
-        r#"SELECT group_id AS "group_id!: GroupId" FROM user_groups WHERE user_id = $1 ORDER BY group_id"#,
-        user_id.as_str()
-    )
-    .fetch_all(&self.pool)
-    .await
+    ) -> Result<Vec<GroupId>, crate::repositories::RepoError> {
+        Ok(sqlx::query_scalar!(
+            r#"SELECT group_id AS "group_id!: GroupId" FROM user_groups_of($2) WHERE user_id = $1 ORDER BY group_id"#,
+            user_id.as_str(),
+            &self.core.person_ids(Some(std::slice::from_ref(user_id))).await?
+        )
+        .fetch_all(&self.pool)
+        .await?)
     }
 
     // Why: the AD groups that produced this user's directory memberships, read
@@ -97,17 +99,6 @@ impl GroupsRepository {
             user_id.as_str()
         )
         .fetch_all(&self.pool)
-        .await
-    }
-
-
-    pub async fn count_group_members(&self, group_id: &GroupId) -> Result<i64, sqlx::Error> {
-        sqlx::query_scalar!(
-            r#"SELECT COUNT(DISTINCT user_id)::BIGINT AS "count!"
-           FROM user_groups WHERE group_id = $1"#,
-            group_id.as_str()
-        )
-        .fetch_one(&self.pool)
         .await
     }
 

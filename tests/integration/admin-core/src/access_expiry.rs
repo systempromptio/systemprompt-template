@@ -1,6 +1,6 @@
 //! A membership past its `valid_until` is not a membership.
 //!
-//! The predicate lives in the `user_groups` view and the member queries, so
+//! The predicate lives in `user_groups_of` and the member queries, so
 //! one expired row must vanish from the resolver's `group` dimension, from
 //! the group's member list, and from the person's group ids — while the row
 //! itself stays until the sweep stamps it revoked.

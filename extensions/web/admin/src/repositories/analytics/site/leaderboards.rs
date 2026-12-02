@@ -98,8 +98,9 @@ impl AnalyticsRepository {
         let raw: Vec<String> = page_groups.iter().map(|g| g.key.clone()).collect();
         let groups_of: HashMap<String, Vec<String>> = sqlx::query!(
             r#"SELECT user_id AS "user_id!", array_agg(group_id) AS "groups!: Vec<String>"
-                 FROM user_groups WHERE user_id = ANY($1) GROUP BY user_id"#,
+                 FROM user_groups_of($2) WHERE user_id = ANY($1) GROUP BY user_id"#,
             &raw,
+            &self.core.person_ids(Some(ids.as_slice())).await?,
         )
         .fetch_all(&self.pool)
         .await?

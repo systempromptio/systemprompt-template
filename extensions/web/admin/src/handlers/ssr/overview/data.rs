@@ -55,8 +55,8 @@ pub(super) struct OverviewUsageData {
     pub kpis: Result<OverviewKpis, crate::repositories::RepoError>,
     pub buckets: Result<Vec<i64>, crate::repositories::RepoError>,
     pub anomalies: Loaded<Vec<UsageAnomalyRow>>,
-    pub projects: Loaded<Vec<ScopeCostRow>>,
-    pub groups: Loaded<Vec<ScopeCostRow>>,
+    pub projects: Result<Vec<ScopeCostRow>, crate::repositories::RepoError>,
+    pub groups: Result<Vec<ScopeCostRow>, crate::repositories::RepoError>,
     pub models: Result<Vec<ModelStatsRow>, crate::repositories::RepoError>,
 }
 

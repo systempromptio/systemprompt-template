@@ -1,7 +1,7 @@
 //! `/groups/{id}/members` — who is in a group, and the manual half of it.
 //!
-//! Reading works for every group including `unassigned`, whose membership the
-//! `user_groups` view derives. Writing does not: a derived member has no row
+//! Reading works for every group including `unassigned`, whose membership
+//! `user_groups_of` derives. Writing does not: a derived member has no row
 //! to add or remove, and a directory-sourced one would reappear at the next
 //! sign-in, so both are refused with a 409 that says which.
 

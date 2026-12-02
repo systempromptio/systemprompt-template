@@ -85,21 +85,16 @@ impl ScopeRepository {
     }
 
     async fn recompute(&self, user_id: Option<&UserId>) -> Result<u64, RepoError> {
-        let people: Vec<String> = self
+        let people = self
             .core
-            .users
-            .list_all()
-            .await?
-            .into_iter()
-            .filter(|u| user_id.is_none_or(|id| *id == u.id))
-            .map(|u| u.id.to_string())
-            .collect();
+            .person_ids(user_id.map(std::slice::from_ref))
+            .await?;
         let written = sqlx::query!(
             r"INSERT INTO user_scope_defaults
               (user_id, primary_group_id, primary_project_id, source, updated_at)
           SELECT u.id,
                  (SELECT ug.group_id
-                    FROM user_groups ug
+                    FROM user_groups_of($1) ug
                    WHERE ug.user_id = u.id
                    ORDER BY EXISTS (
                                 SELECT 1 FROM group_members gm
@@ -107,7 +102,7 @@ impl ScopeRepository {
                                   AND gm.user_id = ug.user_id
                                   AND gm.source = 'adfs') DESC,
                             (SELECT COUNT(DISTINCT x.user_id)
-                               FROM user_groups x
+                               FROM user_groups_of($1) x
                               WHERE x.group_id = ug.group_id) DESC,
                             ug.group_id
                    LIMIT 1),
@@ -138,14 +133,7 @@ impl ScopeRepository {
 
 impl ScopeRepository {
     pub async fn count_unkeyed_people(&self) -> Result<i64, RepoError> {
-        let people: Vec<String> = self
-            .core
-            .users
-            .list_all()
-            .await?
-            .into_iter()
-            .map(|u| u.id.to_string())
-            .collect();
+        let people = self.core.person_ids(None).await?;
         Ok(sqlx::query_scalar!(
             r#"SELECT COUNT(*)::BIGINT AS "count!"
            FROM UNNEST($1::TEXT[]) AS u(id)

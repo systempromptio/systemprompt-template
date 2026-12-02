@@ -65,8 +65,6 @@ pub fn schema_definitions() -> Vec<SchemaDefinition> {
         SchemaDefinition::sql_only(include_str!("../schema/46_tool_artifacts.sql")),
         #[cfg(feature = "agents")]
         SchemaDefinition::sql_only(include_str!("../schema/45_conversation_facts.sql")),
-        #[cfg(feature = "mcp")]
-        SchemaDefinition::sql_only(include_str!("../schema/47_user_last_seen.sql")),
         SchemaDefinition::sql_only(include_str!("../schema/48_retention.sql")),
     ]
 }

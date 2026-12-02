@@ -108,10 +108,11 @@ impl DataSet for Projects {
         // Why: the rollup stops at `LISTING_CAP` projects by name; the plain
         // project list is what says how many the search matched, so a cut
         // file reads as capped rather than complete.
-        let (rows, all) = tokio::try_join!(
+        let (rows, all) = tokio::join!(
             ctx.repos.projects.list_project_rollups(days, LISTING_CAP),
             ctx.repos.projects.list_projects(),
-        )?;
+        );
+        let (rows, all) = (rows?, all?);
         let total = all
             .iter()
             .filter(|p| matches_search(&needle, p.id.as_str(), &p.name))

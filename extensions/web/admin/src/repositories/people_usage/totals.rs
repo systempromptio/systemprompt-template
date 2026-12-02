@@ -29,20 +29,22 @@ impl PeopleUsageRepository {
         kind: ScopeKind,
         attribution: Attribution,
         window_days: i32,
-    ) -> Result<Vec<ScopeTotalRow>, sqlx::Error> {
+    ) -> Result<Vec<ScopeTotalRow>, crate::repositories::RepoError> {
+        let people = self.core.person_ids(None).await?;
         let rows = crate::scoped_query!(
-        r#"SELECT COALESCE(m.scope_id, $3) AS "scope_id!",
+        r#"SELECT COALESCE(m.scope_id, $4) AS "scope_id!",
                   COUNT(*)::BIGINT AS "requests!",
                   COALESCE(SUM(COALESCE(r.input_tokens, 0) + COALESCE(r.output_tokens, 0)), 0)::BIGINT AS "tokens!",
                   COALESCE(SUM(r.cost_microdollars), 0)::BIGINT AS "cost_microdollars!"
            FROM ai_requests r
            LEFT JOIN membership m
              ON m.user_id = r.user_id AND r.actor_kind = 'user'
-           WHERE r.created_at >= NOW() - make_interval(days => $4)
+           WHERE r.created_at >= NOW() - make_interval(days => $5)
            GROUP BY 1
            ORDER BY 2 DESC, 1"#,
         kind.as_str(),
         attribution.is_exclusive(),
+        &people,
         UNATTRIBUTED,
         window_days
     )

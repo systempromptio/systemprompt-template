@@ -13,6 +13,7 @@ use systemprompt::database::{Database, DbPool};
 use systemprompt::governance::authz::AccessControlRepository;
 
 use systemprompt::identifiers::UserId;
+use systemprompt::models::auth::UserRole;
 use systemprompt::users::User;
 
 /// The core repositories, built once per
@@ -248,6 +249,21 @@ impl CoreRepositories {
             .into_iter()
             .filter(|u| !u.email.ends_with("@anonymous.local"))
             .map(|u| (u.id.clone(), u))
+            .collect())
+    }
+
+    // Why: `user_groups_of` derives `unassigned` from the people passed in,
+    // because core owns the users table: its non-anonymous users, or those of
+    // `among` that are.
+    pub async fn person_ids(&self, among: Option<&[UserId]>) -> Result<Vec<String>, RepoError> {
+        let users = match among {
+            Some(ids) => self.users.find_by_ids(ids).await?,
+            None => self.users.list_all().await?,
+        };
+        Ok(users
+            .into_iter()
+            .filter(|u| !u.has_role(UserRole::Anonymous))
+            .map(|u| u.id.to_string())
             .collect())
     }
 

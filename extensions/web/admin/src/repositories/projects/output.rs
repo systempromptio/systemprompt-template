@@ -37,7 +37,8 @@ impl ProjectsRepository {
     pub async fn list_project_agents(
         &self,
         q: &ScopeQuery<'_>,
-    ) -> Result<Vec<ProjectAgentRow>, sqlx::Error> {
+    ) -> Result<Vec<ProjectAgentRow>, crate::repositories::RepoError> {
+        let people = self.core.person_ids(None).await?;
         let rows = crate::scoped_query!(
         r#"SELECT x.client_kind AS "client_kind!",
                   COUNT(x.id)::BIGINT AS "requests!",
@@ -47,12 +48,13 @@ impl ProjectsRepository {
                   COUNT(DISTINCT x.model)::BIGINT AS "models!"
            FROM membership m
            JOIN ai_requests x ON x.user_id = m.user_id
-            AND x.created_at >= NOW() - make_interval(days => $4)
-           WHERE m.scope_id = $3
+            AND x.created_at >= NOW() - make_interval(days => $5)
+           WHERE m.scope_id = $4
            GROUP BY x.client_kind
            ORDER BY COUNT(x.id) DESC, x.client_kind"#,
         q.kind().as_str(),
         q.attribution.is_exclusive(),
+        &people,
         q.id(),
         q.window_days
     )
@@ -75,7 +77,8 @@ impl ProjectsRepository {
         &self,
         q: &ScopeQuery<'_>,
         limit: i64,
-    ) -> Result<Vec<ProjectArtifactRow>, sqlx::Error> {
+    ) -> Result<Vec<ProjectArtifactRow>, crate::repositories::RepoError> {
+        let people = self.core.person_ids(None).await?;
         let rows = crate::scoped_query!(
             r#"SELECT x.server_name AS "server_name!",
                   x.artifact_type AS "artifact_type!",
@@ -85,13 +88,14 @@ impl ProjectsRepository {
                   MAX(x.created_at) AS "last_created_at!"
            FROM membership m
            JOIN mcp_artifacts x ON x.user_id = m.user_id
-            AND x.created_at >= NOW() - make_interval(days => $4)
-           WHERE m.scope_id = $3
+            AND x.created_at >= NOW() - make_interval(days => $5)
+           WHERE m.scope_id = $4
            GROUP BY x.server_name, x.artifact_type
            ORDER BY COUNT(*) DESC, x.server_name, x.artifact_type
-           LIMIT $5"#,
+           LIMIT $6"#,
             q.kind().as_str(),
             q.attribution.is_exclusive(),
+            &people,
             q.id(),
             q.window_days,
             limit

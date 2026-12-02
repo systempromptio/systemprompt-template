@@ -154,7 +154,10 @@ impl AdminRepositories {
                 pool: pool.clone(),
                 core: Arc::clone(&core),
             },
-            people_usage: PeopleUsageRepository { pool: pool.clone() },
+            people_usage: PeopleUsageRepository {
+                pool: pool.clone(),
+                core: Arc::clone(&core),
+            },
             projects: ProjectsRepository {
                 pool: pool.clone(),
                 core: Arc::clone(&core),

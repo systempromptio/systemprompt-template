@@ -38,13 +38,14 @@ impl OverviewRepository {
         kind: ScopeKind,
         range: TimeRange,
         limit: i64,
-    ) -> Result<Vec<ScopeCostRow>, sqlx::Error> {
+    ) -> Result<Vec<ScopeCostRow>, crate::repositories::RepoError> {
+        let people = self.core.person_ids(None).await?;
         // Why: the flag is derived outside the statement so the attribution mode
         // is named once, in code, rather than buried in a macro argument list.
         let exclusive = Attribution::Exclusive.is_exclusive();
         let rows = crate::scoped_query!(
-            r#"SELECT COALESCE(m.scope_id, $3) AS "scope_id!",
-                  COALESCE(g.name, p.name, m.scope_id, $3) AS "label!",
+            r#"SELECT COALESCE(m.scope_id, $4) AS "scope_id!",
+                  COALESCE(g.name, p.name, m.scope_id, $4) AS "label!",
                   COUNT(*)::BIGINT AS "requests!",
                   COALESCE(SUM(r.cost_microdollars), 0)::BIGINT AS "cost_microdollars!"
            FROM ai_requests r
@@ -53,13 +54,14 @@ impl OverviewRepository {
            LEFT JOIN groups g ON g.id = m.scope_id AND $1 = 'group'
            LEFT JOIN projects p ON p.id = m.scope_id AND $1 = 'project'
            WHERE r.traffic = 'production'
-             AND r.created_at >= $4
-             AND r.created_at < $5
+             AND r.created_at >= $5
+             AND r.created_at < $6
            GROUP BY 1, 2
            ORDER BY 4 DESC, 3 DESC, 1
-           LIMIT $6"#,
+           LIMIT $7"#,
             kind.as_str(),
             exclusive,
+            &people,
             UNATTRIBUTED,
             range.from,
             range.to,

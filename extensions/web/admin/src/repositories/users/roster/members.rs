@@ -146,7 +146,7 @@ impl UsersRepository {
         Ok(sqlx::query_as!(
             MemberFacts,
             r#"SELECT u.id AS "user_id!: UserId",
-                  COALESCE((SELECT array_agg(DISTINCT ug.group_id) FROM user_groups ug
+                  COALESCE((SELECT array_agg(DISTINCT ug.group_id) FROM user_groups_of($1) ug
                              WHERE ug.user_id = u.id), ARRAY[]::TEXT[]) AS "group_ids!: Vec<String>",
                   COALESCE((SELECT array_agg(DISTINCT pm.project_id) FROM project_members pm
                              WHERE pm.user_id = u.id), ARRAY[]::TEXT[]) AS "project_ids!: Vec<String>",

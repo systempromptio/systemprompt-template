@@ -90,6 +90,7 @@ pub struct OverviewRepository {
 #[derive(Clone, Debug)]
 pub struct PeopleUsageRepository {
     pub(super) pool: PgPool,
+    pub(super) core: Arc<CoreRepositories>,
 }
 #[derive(Clone, Debug)]
 pub struct ProjectsRepository {

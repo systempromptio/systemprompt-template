@@ -56,9 +56,10 @@ impl GroupsRepository {
     pub async fn list_groups_with_usage(
         &self,
         window_days: i32,
-    ) -> Result<Vec<GroupUsageRow>, sqlx::Error> {
+    ) -> Result<Vec<GroupUsageRow>, crate::repositories::RepoError> {
         let totals = crate::repositories::PeopleUsageRepository {
             pool: self.pool.clone(),
+            core: std::sync::Arc::clone(&self.core),
         }
         .list_scope_totals(ScopeKind::Group, Attribution::Exclusive, window_days)
         .await?
@@ -101,7 +102,7 @@ impl GroupsRepository {
 
     // Why: two attributions, one row, on purpose.
     //
-    // `member_count` and `project_count` read `user_groups`, which is full
+    // `member_count` and `project_count` read `user_groups_of`, which is full
     // membership — a person in two groups is in both, because that is what "who is
     // in this group" means. `active_members` and the busiest model read the
     // exclusive membership instead, so that they describe the same traffic as the
@@ -110,12 +111,13 @@ impl GroupsRepository {
     async fn list_group_metadata(
         &self,
         window_days: i32,
-    ) -> Result<Vec<GroupUsageRow>, sqlx::Error> {
+    ) -> Result<Vec<GroupUsageRow>, crate::repositories::RepoError> {
+        let people = self.core.person_ids(None).await?;
         let rows = crate::scoped_query!(
             r#", win AS (
                SELECT w.user_id, w.model
                FROM ai_requests w
-               WHERE w.created_at >= NOW() - make_interval(days => $3)
+               WHERE w.created_at >= NOW() - make_interval(days => $4)
                  AND w.actor_kind = 'user'
            ), act AS (
                SELECT m.scope_id, COUNT(DISTINCT w.user_id) AS active_members
@@ -146,20 +148,21 @@ impl GroupsRepository {
            FROM groups g
            LEFT JOIN (
                SELECT ug.group_id, COUNT(DISTINCT ug.user_id) AS member_count
-               FROM user_groups ug GROUP BY 1
+               FROM user_groups_of($3) ug GROUP BY 1
            ) mc ON mc.group_id = g.id
            LEFT JOIN (
                SELECT ug.group_id, COUNT(DISTINCT pm.project_id) AS project_count
-               FROM user_groups ug
+               FROM user_groups_of($3) ug
                JOIN project_members pm ON pm.user_id = ug.user_id
                GROUP BY 1
            ) pc ON pc.group_id = g.id
            LEFT JOIN act ON act.scope_id = g.id
            LEFT JOIN model_rank ON model_rank.scope_id = g.id AND model_rank.rn = 1
            ORDER BY g.is_system, g.name
-           LIMIT $4"#,
+           LIMIT $5"#,
             ScopeKind::Group.as_str(),
             Attribution::Exclusive.is_exclusive(),
+            &people,
             window_days,
             MAX_GROUPS
         )

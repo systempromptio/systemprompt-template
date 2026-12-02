@@ -24,4 +24,5 @@ pub mod groups_yaml_loader;
 pub mod groups_yaml_types;
 pub mod rules_yaml_loader;
 pub mod rules_yaml_types;
+mod rules_yaml_validate;
 pub mod slack_acl;

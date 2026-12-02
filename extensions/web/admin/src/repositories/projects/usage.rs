@@ -53,8 +53,9 @@ impl ProjectsRepository {
         &self,
         window_days: i32,
         limit: i64,
-    ) -> Result<Vec<ProjectRollup>, sqlx::Error> {
-        crate::scoped_query!(@as ProjectRollup,
+    ) -> Result<Vec<ProjectRollup>, crate::repositories::RepoError> {
+        let people = self.core.person_ids(None).await?;
+        Ok(crate::scoped_query!(@as ProjectRollup,
         r#"SELECT p.id AS "id!: ProjectId",
                   p.name AS "name!",
                   p.description AS "description?",
@@ -62,7 +63,7 @@ impl ProjectsRepository {
                     WHERE pm.project_id = p.id)::BIGINT AS "member_count!",
                   (SELECT COUNT(DISTINCT ug.group_id)
                      FROM project_members pm
-                     JOIN user_groups ug ON ug.user_id = pm.user_id
+                     JOIN user_groups_of($3) ug ON ug.user_id = pm.user_id
                     WHERE pm.project_id = p.id)::BIGINT AS "group_count!",
                   (SELECT COUNT(DISTINCT m.user_id) FROM membership m
                     WHERE m.scope_id = p.id)::BIGINT AS "attributed_members!",
@@ -90,7 +91,7 @@ impl ProjectsRepository {
                       MODE() WITHIN GROUP (ORDER BY x.client_kind) FILTER (WHERE x.client_kind NOT IN ('unknown', 'internal')) AS top_client
                FROM membership m
                JOIN ai_requests x ON x.user_id = m.user_id
-                AND x.created_at >= NOW() - make_interval(days => $3)
+                AND x.created_at >= NOW() - make_interval(days => $4)
                GROUP BY m.scope_id
            ) r ON r.scope_id = p.id
            LEFT JOIN (
@@ -98,31 +99,32 @@ impl ProjectsRepository {
                       COUNT(*) FILTER (WHERE x.status = 'success') AS ok
                FROM membership m
                JOIN mcp_tool_executions x ON x.user_id = m.user_id
-                AND x.started_at >= NOW() - make_interval(days => $3)
+                AND x.started_at >= NOW() - make_interval(days => $4)
                GROUP BY m.scope_id
            ) t ON t.scope_id = p.id
            LEFT JOIN (
                SELECT m.scope_id, COUNT(DISTINCT e.skill) AS skills
                FROM membership m
                JOIN skill_invocation_events e ON e.user_id = m.user_id
-                AND e.invoked_at >= NOW() - make_interval(days => $3)
+                AND e.invoked_at >= NOW() - make_interval(days => $4)
                WHERE e.skill IS NOT NULL GROUP BY m.scope_id
            ) s ON s.scope_id = p.id
            LEFT JOIN (
                SELECT m.scope_id, COUNT(*) AS artifacts
                FROM membership m
                JOIN mcp_artifacts x ON x.user_id = m.user_id
-                AND x.created_at >= NOW() - make_interval(days => $3)
+                AND x.created_at >= NOW() - make_interval(days => $4)
                GROUP BY m.scope_id
            ) a ON a.scope_id = p.id
            ORDER BY p.name
-           LIMIT $4"#,
+           LIMIT $5"#,
         ScopeKind::Project.as_str(),
         Attribution::Exclusive.is_exclusive(),
+        &people,
         window_days,
         limit
     )
     .fetch_all(&self.pool)
-    .await
+    .await?)
     }
 }

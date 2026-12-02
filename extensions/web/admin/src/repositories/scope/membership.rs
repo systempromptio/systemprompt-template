@@ -1,10 +1,11 @@
 //! The one membership CTE every scoped query is built on.
 //!
-//! Two bound parameters decide it: `$1` is the container kind (`'group'` or
-//! `'project'`) and `$2` is whether attribution is exclusive. Nothing is
+//! Three bound parameters decide it: `$1` is the container kind (`'group'` or
+//! `'project'`), `$2` is whether attribution is exclusive and `$3` is core's
+//! people, from which `user_groups_of` derives `unassigned`. Nothing is
 //! interpolated, so every statement built through `scoped_query` and
 //! `scoped_query_as` is a static string the `sqlx` macros verify against the
-//! live schema, and a caller's tail starts its own placeholders at `$3`.
+//! live schema, and a caller's tail starts its own placeholders at `$4`.
 //!
 //! Member attribution reads full membership: a person in two groups appears
 //! under both, so the group totals overlap and deliberately do not sum to the
@@ -37,7 +38,7 @@ macro_rules! scoped_query {
             $($row)*
             "WITH membership AS (
                  SELECT ug.user_id, ug.group_id AS scope_id
-                   FROM user_groups ug
+                   FROM user_groups_of($3) ug
                   WHERE $1::TEXT = 'group' AND NOT $2::BOOLEAN
                  UNION
                  SELECT pm.user_id, pm.project_id AS scope_id
@@ -64,11 +65,13 @@ impl ScopeRepository {
         &self,
         target: ScopeTarget<'_>,
         attribution: Attribution,
-    ) -> Result<Vec<UserId>, sqlx::Error> {
+    ) -> Result<Vec<UserId>, crate::repositories::RepoError> {
+        let people = self.core.person_ids(None).await?;
         let rows = scoped_query!(
-            r#"SELECT m.user_id AS "user_id!: UserId" FROM membership m WHERE m.scope_id = $3"#,
+            r#"SELECT m.user_id AS "user_id!: UserId" FROM membership m WHERE m.scope_id = $4"#,
             target.kind().as_str(),
             attribution.is_exclusive(),
+            &people,
             target.id()
         )
         .fetch_all(&self.pool)
@@ -98,19 +101,12 @@ impl ScopeRepository {
             return Ok(super::SubjectScope::All);
         }
 
-        let people: Vec<String> = self
-            .core
-            .users
-            .list_all()
-            .await?
-            .into_iter()
-            .map(|u| u.id.to_string())
-            .collect();
+        let people = self.core.person_ids(None).await?;
         let ids = sqlx::query_scalar!(
             r#"SELECT u.id AS "id!"
            FROM UNNEST($3::TEXT[]) AS u(id)
            WHERE ($1::TEXT[] IS NULL OR EXISTS (
-                     SELECT 1 FROM user_groups ug
+                     SELECT 1 FROM user_groups_of($3) ug
                      WHERE ug.user_id = u.id AND ug.group_id = ANY($1)))
              AND ($2::TEXT IS NULL OR EXISTS (
                      SELECT 1 FROM project_members pm
