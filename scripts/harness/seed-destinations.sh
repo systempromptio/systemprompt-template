@@ -163,7 +163,17 @@ folder_name="Harness walk"
 if [ -n "$run" ]; then
     # Why: earlier runs' own documents leave the walk's folder and the root,
     # so the Drive reads as a person's; drive-tidy.py finds or makes the folder.
-    folder="$(python3 -I "$here/drive-tidy.py" --base "$instance" --token-file "$work/session.json" \
+    # Why: only a person may move or trash what a person owns, so earlier
+    # runs' documents are tidied as the user signed in with a passkey
+    # (walk/person-token.sh); without one the key's session leaves them.
+    tidy_token="$work/session.json"
+    if person="$(bash "$here/walk/person-token.sh" "$server" "$user" "$instance" 2>"$work/person.log")"; then
+        printf '{"token": "%s"}' "$person" >"$work/person.json"
+        tidy_token="$work/person.json"
+    else
+        row skipped "a person session ($(tail -c 200 "$work/person.log"))"
+    fi
+    folder="$(python3 -I "$here/drive-tidy.py" --base "$instance" --token-file "$tidy_token" \
         --folder "$folder_name" --earlier "Earlier walks" --keep "$run" \
         --pattern '^(Reply|Proposal|Walk) (?P<tag>[0-9]+-[0-9]+)\.md$' 2>"$work/tidy.log")" \
         || fail "tidying the Drive failed: $(tail -c 300 "$work/tidy.log")"

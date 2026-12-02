@@ -18,23 +18,11 @@ shot="${1:?the capture to wait for}"
 document="${2:?the document whose proposals to accept}"
 instance="${HARNESS_WALK_INSTANCE:-http://localhost:8080}"
 here="$(cd "$(dirname "$0")" && pwd)"
-# Why: the person signs in with a passkey of their own, linked through a
-# setup token the CLI issues for the walk user's email.
+# Why: the person signs in with a passkey of their own (walk/person-token.sh).
 if [ -z "${HARNESS_WALK_PERSON_TOKEN:-}" ]; then
-    email="$("$WALK_SERVER" --json admin users show "$HARNESS_WALK_ADMIN" 2>/dev/null | python3 -I -c '
-import json, sys
-text = sys.stdin.read()
-doc, _ = json.JSONDecoder().raw_decode(text[text.index("{"):])
-print(doc.get("email") or doc.get("user", {}).get("email", ""))')"
-    setup="$("$WALK_SERVER" --json admin users webauthn generate-setup-token --email "$email" 2>/dev/null | python3 -I -c '
-import json, sys
-text = sys.stdin.read()
-doc, _ = json.JSONDecoder().raw_decode(text[text.index("{"):])
-print(doc["content"].split("token=")[1])')"
-    HARNESS_WALK_PERSON_TOKEN="$(python3 -I "$here/../../person-login.py" --instance "$HARNESS_WALK_INSTANCE" \
-        --email "$email" --setup-token "$setup")"
+    HARNESS_WALK_PERSON_TOKEN="$(bash "$here/../person-token.sh" "$WALK_SERVER" "$HARNESS_WALK_ADMIN" "$instance")"
     export HARNESS_WALK_PERSON_TOKEN
-    echo "the person signed in as $email with a passkey of the walk's own"
+    echo "the person signed in with a passkey of the walk's own"
 fi
 token="${HARNESS_WALK_PERSON_TOKEN:-}"
 say() { printf '82-drive-agent.accept: %s\n' "$*"; }

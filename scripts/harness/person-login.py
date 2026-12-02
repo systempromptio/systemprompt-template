@@ -104,9 +104,6 @@ def main():
     parser.add_argument("--redirect-uri", default="http://127.0.0.1/harness-walk")
     args = parser.parse_args()
     base = args.instance.rstrip("/")
-    origin = base
-    rp_id = urllib.parse.urlparse(base).hostname
-    rp_hash = hashlib.sha256(rp_id.encode()).digest()
 
     key = ec.generate_private_key(ec.SECP256R1())
     numbers = key.public_key().public_numbers()
@@ -119,6 +116,13 @@ def main():
     if "challenge" not in options:
         sys.exit("link/start returned no challenge: %s" % json.dumps(start)[:400])
     challenge = options["challenge"]
+    # Why: the instance signs for its own relying party (its external host,
+    # e.g. localhost) whatever address the rig reaches it on, so the passkey
+    # and the client data name that host and the port the rig uses.
+    parsed = urllib.parse.urlparse(base)
+    rp_id = (options.get("rp") or {}).get("id") or parsed.hostname
+    origin = "%s://%s%s" % (parsed.scheme, rp_id, ":%d" % parsed.port if parsed.port else "")
+    rp_hash = hashlib.sha256(rp_id.encode()).digest()
     auth_data = rp_hash + bytes([0x45]) + (0).to_bytes(4, "big") + bytes(16) + len(cred_id).to_bytes(2, "big") + cred_id + cose
     attestation = cbor({"fmt": "none", "attStmt": {}, "authData": auth_data})
     created = client_data("webauthn.create", challenge, origin)
