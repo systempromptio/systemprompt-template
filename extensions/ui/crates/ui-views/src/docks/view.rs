@@ -150,8 +150,10 @@ fn framed<S: 'static>(
         .expand(FrameExpand { expanded, toggle })
         .size_class(size)
         .busy(parts.busy)
-        .cap(t.layout.row_tall * CAP_ROWS)
         .arrival(state.is_arrival(head.id()));
+    if !parts.uncapped {
+        frame = frame.cap(t.layout.row_tall * CAP_ROWS);
+    }
     if let Some(lead) = parts.lead {
         frame = frame.lead(lead);
     }

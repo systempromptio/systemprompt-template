@@ -48,7 +48,7 @@ pub(super) fn rule_row<S: 'static>(
         .focusable(true)
         .w_full()
         .min_h(two_line_height(t, size))
-        .px(s.sm)
+        .px(s.md)
         .gap(s.sm)
         .center_y()
         .radius(t.layout.control_radius)
@@ -145,7 +145,7 @@ pub(super) fn decision_row<S: 'static>(
             when.clone(),
         ));
     let id = d.id.clone();
-    let mut el = col()
+    let el = col()
         .key(key.clone())
         .role("listitem")
         .focusable(true)
@@ -159,24 +159,32 @@ pub(super) fn decision_row<S: 'static>(
             d.subject
         ))
         .w_full()
-        .px(s.sm)
+        .px(s.md)
         .gap(s.xxs)
         .child(head.a11y_hidden());
-    if d.rule.action == Action::Deny {
-        el = el
-            .description(strings::denial(&d.rule, d.source))
-            .child(
-                typography::meta(t, size, strings::denial(&d.rule, d.source))
-                    .key(format!("{key}-why"))
-                    .wrap()
-                    .w_full()
-                    .a11y_hidden(),
-            )
-            .children(offer_ask.then(|| {
-                row()
-                    .pb(s.xs)
-                    .child(ask(t, format!("{key}-ask"), d, size, send))
-            }));
+    if d.rule.action != Action::Deny {
+        return el;
     }
-    el
+    // Why: the denial's sentence is read, not pressed, so it stands as its
+    // own line under the row and wraps whole; the row stays one target.
+    let el = el.description(strings::denial(&d.rule, d.source));
+    col()
+        .key(format!("{key}-group"))
+        .w_full()
+        .gap(s.xxs)
+        .child(el)
+        .child(
+            typography::meta(t, size, strings::denial(&d.rule, d.source))
+                .key(format!("{key}-why"))
+                .wrap()
+                .w_full()
+                .px(s.md)
+                .a11y_hidden(),
+        )
+        .children(offer_ask.then(|| {
+            row()
+                .px(s.md)
+                .pb(s.xs)
+                .child(ask(t, format!("{key}-ask"), d, size, send))
+        }))
 }

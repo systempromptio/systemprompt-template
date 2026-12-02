@@ -85,6 +85,7 @@ fn every_intent_has_a_key_or_a_palette_entry() {
         DriveIntent::ToggleSyncIssues,
         DriveIntent::Resolve(RowRef("x".to_owned())),
         DriveIntent::OpenInBrowser(RowRef("x".to_owned())),
+        DriveIntent::ReviewInBrowser(RowRef("x".to_owned())),
         DriveIntent::AskForAccess,
     ];
     for want in sample {

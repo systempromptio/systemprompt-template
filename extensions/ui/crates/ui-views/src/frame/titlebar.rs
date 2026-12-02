@@ -92,16 +92,14 @@ pub const fn title_bar_height(t: &Tokens) -> f32 {
 // `None` on the home page and on every destination that is not a session.
 // The side toggles raise their intents as `FrameIntent::Work` through
 // `send`.
-#[expect(clippy::too_many_arguments, reason = "view parameters, to bundle")]
 pub fn titlebar<S: 'static>(
     t: &Tokens,
-    model: &TitleBarModel,
-    status: &TitleBarStatus<'_>,
+    bar: (&TitleBarModel, &TitleBarStatus<'_>),
     header: Option<El>,
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
-    titlebar_with(t, model, status, header, None, size, send)
+    titlebar_with(t, bar, header, None, (size, send))
 }
 
 /// What the bar adds beside its models:
@@ -129,15 +127,12 @@ pub struct BarExtras<'a, 'l, S> {
 
 // Why: as [`titlebar`], with the app menu in the lead zone, its menus
 // opening into `layer`.
-#[expect(clippy::too_many_arguments, reason = "view parameters, to bundle")]
 pub fn titlebar_with<S: 'static>(
     t: &Tokens,
-    model: &TitleBarModel,
-    status: &TitleBarStatus<'_>,
+    bar: (&TitleBarModel, &TitleBarStatus<'_>),
     header: Option<El>,
     menu: Option<(&AppMenu<S>, &mut Vec<El>)>,
-    size: SizeClass,
-    send: Dispatch<S>,
+    at: (SizeClass, Dispatch<S>),
 ) -> El {
     let mut no_layer = Vec::new();
     let (menu, layer) = match menu {
@@ -154,7 +149,7 @@ pub fn titlebar_with<S: 'static>(
         caption_trailing: 0.0,
         layer,
     };
-    compose(t, (model, status), header, extras, (size, send))
+    compose(t, bar, header, extras, at)
 }
 
 pub(super) fn compose<S: 'static>(

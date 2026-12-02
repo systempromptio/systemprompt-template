@@ -26,8 +26,11 @@ use super::LiveApp;
 mod command;
 mod part_list;
 mod parts;
+mod row_keys;
 
 pub use command::keys_of;
+#[cfg(test)]
+pub(super) use row_keys::row_keys;
 
 #[derive(Debug, thiserror::Error)]
 pub enum DriveError {
@@ -50,6 +53,39 @@ const POLL: Duration = Duration::from_millis(40);
 struct Drive {
     state: PathBuf,
     last: Mutex<String>,
+    // Why: a state the window could not write (the driver held the file
+    // open as it read it) is written again by the follower thread; the
+    // view may not run again until something else changes, and a row
+    // drawn last would otherwise never be reported.
+    pending: Mutex<Option<String>>,
+}
+
+// Why: the driver never reads half a file: the state is written beside its
+// place and moved over it.
+fn put(drive: &Drive, state: &str) -> bool {
+    let fresh = drive.state.with_extension("json.new");
+    std::fs::write(&fresh, state).is_ok() && std::fs::rename(&fresh, &drive.state).is_ok()
+}
+
+fn retry_pending() {
+    let Some(drive) = DRIVE.get() else {
+        return;
+    };
+    let Ok(mut pending) = drive.pending.lock() else {
+        return;
+    };
+    let Some(state) = pending.take() else {
+        return;
+    };
+    let Ok(mut last) = drive.last.lock() else {
+        *pending = Some(state);
+        return;
+    };
+    if put(drive, &state) {
+        *last = state;
+    } else {
+        *pending = Some(state);
+    }
 }
 
 static DRIVE: OnceLock<Drive> = OnceLock::new();
@@ -60,6 +96,7 @@ fn follow(commands: &Path, handle: &AppHandle<LiveApp>) {
     let mut pending = String::new();
     loop {
         std::thread::sleep(POLL);
+        retry_pending();
         let Ok(mut file) = std::fs::File::open(commands) else {
             continue;
         };
@@ -108,6 +145,7 @@ pub fn start(dir: &Path, handle: AppHandle<LiveApp>) -> Result<(), DriveError> {
         .set(Drive {
             state: dir.join(STATE_FILE),
             last: Mutex::new(String::new()),
+            pending: Mutex::new(None),
         })
         .map_err(|_| DriveError::StartedTwice)?;
     std::thread::Builder::new()
@@ -126,16 +164,20 @@ pub fn observe(app: &LiveApp, cx: &Cx<LiveApp>) {
     let off = parts::unavailable(app);
     let rects = parts::drive_rects(app, cx, &off);
     let state = parts::drive_facts(app, &off, &rects).to_string();
+    let Ok(mut pending) = drive.pending.lock() else {
+        return;
+    };
     let Ok(mut last) = drive.last.lock() else {
         return;
     };
     if *last == state {
+        *pending = None;
         return;
     }
-    // Why: the driver never reads half a file: the state is written beside
-    // its place and moved over it.
-    let fresh = drive.state.with_extension("json.new");
-    if std::fs::write(&fresh, &state).is_ok() && std::fs::rename(&fresh, &drive.state).is_ok() {
+    if put(drive, &state) {
         *last = state;
+        *pending = None;
+    } else {
+        *pending = Some(state);
     }
 }

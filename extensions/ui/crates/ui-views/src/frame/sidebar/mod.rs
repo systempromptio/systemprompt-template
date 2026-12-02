@@ -69,46 +69,39 @@ pub fn sidebar<S: 'static>(
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
-    sidebar_with(t, model, parts, &ListExtras::default(), size, send)
+    sidebar_with(t, (model, parts), &ListExtras::default(), size, send)
 }
 
-#[expect(clippy::too_many_arguments, reason = "view parameters, to bundle")]
 pub fn sidebar_with<S: 'static>(
     t: &Tokens,
-    model: &SidebarModel,
-    parts: SidebarParts<'_>,
+    shown: (&SidebarModel, SidebarParts<'_>),
     more: &ListExtras<S>,
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
-    drawn(t, model, parts, more, size, send, None)
+    drawn(t, shown, more, (size, send), None)
 }
 
 // Why: the sidebar with the overlay layer its account menu opens into;
 // the menu is drawn only here, where the popup has a layer to go to.
-#[expect(clippy::too_many_arguments, reason = "view parameters, to bundle")]
 pub fn sidebar_layered<S: 'static>(
     t: &Tokens,
-    model: &SidebarModel,
-    parts: SidebarParts<'_>,
+    shown: (&SidebarModel, SidebarParts<'_>),
     more: &ListExtras<S>,
-    size: SizeClass,
-    send: Dispatch<S>,
+    (size, send): (SizeClass, Dispatch<S>),
     layer: &mut Vec<El>,
 ) -> El {
-    drawn(t, model, parts, more, size, send, Some(layer))
+    drawn(t, shown, more, (size, send), Some(layer))
 }
 
-#[expect(clippy::too_many_arguments, reason = "view parameters, to bundle")]
 fn drawn<S: 'static>(
     t: &Tokens,
-    model: &SidebarModel,
-    parts: SidebarParts<'_>,
+    shown: (&SidebarModel, SidebarParts<'_>),
     more: &ListExtras<S>,
-    size: SizeClass,
-    send: Dispatch<S>,
+    at: (SizeClass, Dispatch<S>),
     layer: Option<&mut Vec<El>>,
 ) -> El {
+    let open = shown.1.open;
     // Why: the width is the column's or the drawer's; the column's divider
     // draws the rule at its trailing edge, and a closed column draws nothing.
     // The sidebar is chrome: it sits on the window's material, not on an
@@ -117,22 +110,18 @@ fn drawn<S: 'static>(
         .key("sidebar")
         .role("navigation")
         .label(strings::SIDEBAR)
-        .expanded(parts.open)
+        .expanded(open)
         .w_full()
         .h_full()
         .clip_soft(t.layout.space.none);
-    surface::material(t, column, Material::Chrome)
-        .children(content(t, model, parts, more, size, send, layer))
+    surface::material(t, column, Material::Chrome).children(content(t, shown, more, at, layer))
 }
 
-#[expect(clippy::too_many_arguments, reason = "view parameters, to bundle")]
 fn content<S: 'static>(
     t: &Tokens,
-    model: &SidebarModel,
-    parts: SidebarParts<'_>,
+    (model, parts): (&SidebarModel, SidebarParts<'_>),
     more: &ListExtras<S>,
-    size: SizeClass,
-    send: Dispatch<S>,
+    (size, send): (SizeClass, Dispatch<S>),
     mut layer: Option<&mut Vec<El>>,
 ) -> Vec<El> {
     let top = head::top(
@@ -145,8 +134,7 @@ fn content<S: 'static>(
         t,
         &more.open,
         more.open_menu.as_ref(),
-        size,
-        send,
+        (size, send),
         layer.as_deref_mut(),
     );
     let account = parts.signed_in.then(|| match (&more.account_menu, layer) {
@@ -155,7 +143,7 @@ fn content<S: 'static>(
                 open: menu.open,
                 access: menu.access,
             };
-            account_with_menu(t, size, &parts.status, menu, send, layer)
+            account_with_menu(t, &parts.status, menu, (size, send), layer)
         },
         _ => account(t, size, &parts.status, send),
     });

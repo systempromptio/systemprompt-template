@@ -17,14 +17,12 @@ use systemprompt_ui_components::size_class::SizeClass;
 
 // Why: `words` is the file's kind and size, or why it was refused, in one
 // line after its name; a refused file's words are in the danger ink.
-#[expect(clippy::too_many_arguments, reason = "view parameters, to bundle")]
 fn chip<S: 'static>(
     t: &Tokens,
     i: usize,
     name: String,
     words: Option<(String, bool)>,
-    size: SizeClass,
-    send: Dispatch<S>,
+    (size, send): (SizeClass, Dispatch<S>),
 ) -> El {
     let k = &t.kit;
     let label = match &words {
@@ -108,7 +106,7 @@ pub(crate) fn attachments<S: 'static>(
         .children(
             held.chain(refused)
                 .enumerate()
-                .map(|(i, (name, words))| chip(t, i, name, words, size, send)),
+                .map(|(i, (name, words))| chip(t, i, name, words, (size, send))),
         )
 }
 

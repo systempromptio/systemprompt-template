@@ -29,12 +29,10 @@ pub(super) const fn phone_gutter(t: &Tokens) -> f32 {
 // composer docked at its foot; on the home state `main` is the empty
 // session (the greeting, the composer and its suggestions), centred in the
 // page. `gutter` keeps the column off the surface's edges.
-#[expect(clippy::too_many_arguments, reason = "view parameters, to bundle")]
 pub(super) fn reading(
     t: &Tokens,
     home: bool,
-    main: El,
-    composer: Option<El>,
+    (main, composer): (El, Option<El>),
     gutter: f32,
     width: Option<f32>,
 ) -> El {

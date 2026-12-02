@@ -9,19 +9,17 @@ use systemprompt_ui_components::theme::rune::{El, TextEdit};
 
 use super::{Dispatch, FrameIntent, edit_strings as words, strings};
 
-// Why: the rename dialog, drawn while `asking`, over the host's field.
-#[expect(clippy::too_many_arguments, reason = "view parameters, to bundle")]
+// Why: the rename dialog, drawn while `asking` holds the host's field.
 pub fn rename_dialog<S: 'static>(
     t: &Tokens,
-    asking: bool,
-    name: &TextEdit,
+    asking: Option<&TextEdit>,
     field: fn(&mut S) -> &mut TextEdit,
     send: Dispatch<S>,
     layer: &mut Vec<El>,
 ) {
-    if !asking {
+    let Some(name) = asking else {
         return;
-    }
+    };
     let input = TextFieldProps::new("rename-field", words::RENAME_FIELD)
         .labelless()
         .autofocus()

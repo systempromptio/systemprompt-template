@@ -12,6 +12,7 @@ use systemprompt_ui_components::layout::SectionHeader;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col};
+use systemprompt_ui_components::typography;
 
 use super::rows::{decision_row, rule_row};
 use super::states::{
@@ -62,12 +63,22 @@ fn decisions<S: 'static>(
     let body = if model.decisions.is_empty() {
         muted_line(t, "decisions-empty", strings::NO_DECISIONS, size)
     } else {
-        col().w_full().children(
-            model
-                .decisions
-                .iter()
-                .map(|d| decision_row(t, d, size, model.ask, send)),
-        )
+        let mut rows = Vec::with_capacity(model.decisions.len());
+        let mut last: Option<&str> = None;
+        for d in &model.decisions {
+            if let Some(group) = d.group.as_deref().filter(|g| last != Some(*g)) {
+                rows.push(
+                    typography::meta(t, size, group.to_owned())
+                        .key(format!("decisions-group-{}", rows.len()))
+                        .w_full()
+                        .px(t.layout.space.md)
+                        .pt(t.layout.space.sm),
+                );
+            }
+            last = d.group.as_deref();
+            rows.push(decision_row(t, d, size, model.ask, send));
+        }
+        col().w_full().children(rows)
     };
     section(t, "governance-decisions", strings::DECISIONS, body)
 }
@@ -97,12 +108,17 @@ pub fn detail<S: 'static>(
     send: Dispatch<S>,
 ) -> El {
     let s = &t.layout.space;
+    // Why: the pane's standard inset (Drive's and the Brain's gutter), so
+    // this page's headings and rows line up with theirs; the rows inset
+    // their content as far as the section headings do.
+    let gutter = if size.is_compact() { s.md } else { s.lg };
     let mut el = col()
         .key(GOVERNANCE_KEY)
         .role("region")
         .label(strings::DETAIL)
         .w_full()
-        .padding(s.md)
+        .px(gutter)
+        .py(s.md)
         .gap(s.lg);
     if let Some(why) = strings::not_admitted(model.admission) {
         return el.child(muted_line(t, "governance-not-admitted", why, size));

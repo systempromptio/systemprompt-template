@@ -4,6 +4,7 @@
 //! ground. Its words are the product's sign-in pitch, adapted to the
 //! harness.
 
+use systemprompt_screens::size_class::COMPACT_BELOW;
 use systemprompt_ui_components::effects::Extras;
 use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::size_class::SizeClass;
@@ -46,9 +47,22 @@ fn pitch(t: &Tokens, size: SizeClass) -> El {
         .children(lines)
 }
 
-fn logo(t: &Tokens) -> El {
+// Why: the wordmark is drawn at one width, so at Regular it takes the width
+// the panel's content has at the narrowest Regular window (the panel's
+// share less its insets), where seven rows clipped it at 800 wide; at Wide
+// the panel always holds the full seven rows.
+fn logo_width(t: &Tokens, size: SizeClass) -> f32 {
+    let full = t.layout.row_tall * LOGO_IN_ROWS;
+    if size.is_wide() {
+        return full;
+    }
+    let s = &t.layout.space;
+    full.min(COMPACT_BELOW.mul_add(BRAND_SHARE, -s.xxl) - s.xxl)
+}
+
+fn logo(t: &Tokens, size: SizeClass) -> El {
     let c = &t.kit.c;
-    let wide = t.layout.row_tall * LOGO_IN_ROWS;
+    let wide = logo_width(t, size);
     // Why: the column is the wordmark's width, so the glow pinned to it is
     // centred on the wordmark and not on the panel.
     col()
@@ -85,7 +99,7 @@ pub(super) fn panel(t: &Tokens, size: SizeClass, reduced: bool) -> El {
         .px(s.xxl)
         .pb(s.xxl)
         .justify_between()
-        .child(logo(t))
+        .child(logo(t, size))
         .child(middle)
         .child(foot);
     col()

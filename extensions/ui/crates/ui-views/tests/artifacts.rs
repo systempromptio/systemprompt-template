@@ -38,8 +38,7 @@ fn view(app: &App, _: &mut Cx<App>) -> El {
     let host = ArtifactHost { draft, send: apply };
     let pane = artifact(
         tokens(Embedded::Systemprompt, false),
-        &app.view,
-        &app.draft,
+        (&app.view, &app.draft),
         &mut layer,
         host,
         SizeClass::Regular,

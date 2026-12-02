@@ -33,11 +33,26 @@ use super::governance::{
 fn reread(app: &mut LiveApp) {
     let session = app.current().cloned();
     app.governance.begin(session.clone());
-    let project = app.project.clone();
-    app.push(Effect::Governance(GovernanceEffect::Read {
+    let effect = read_effect(app, session);
+    app.push(effect);
+}
+
+// Why: the read names the window's sessions, root and child, so the
+// user's decisions are listed across them and not the open one's alone.
+#[must_use]
+pub fn read_effect(app: &LiveApp, session: Option<SessionId>) -> Effect {
+    let known = app
+        .sessions
+        .roots()
+        .iter()
+        .flat_map(|root| std::iter::once(root).chain(app.sessions.children(&root.id)))
+        .map(|s| s.id.clone())
+        .collect();
+    Effect::Governance(GovernanceEffect::Read {
         session,
-        project,
-    }));
+        project: app.project.clone(),
+        known,
+    })
 }
 
 // Why: the detail shows the last read for the same session and reads
@@ -175,7 +190,12 @@ fn layers(
 #[must_use]
 pub fn merged(remote: Vec<DecisionRecord>, local: Vec<DecisionRecord>) -> Vec<DecisionRecord> {
     let newest = remote.iter().map(|r| r.at).max();
-    let calls: HashSet<CallId> = remote.iter().map(|r| r.call.clone()).collect();
+    let mut calls: HashSet<CallId> = HashSet::new();
+    // Why: the instance can answer one call twice (read for two sessions, or
+    // a retried hook); a call is listed once, at its newest decision.
+    let mut remote = remote;
+    remote.sort_by_key(|r| std::cmp::Reverse(r.at));
+    remote.retain(|r| calls.insert(r.call.clone()));
     let mut all = remote;
     all.extend(
         local
@@ -186,9 +206,23 @@ pub fn merged(remote: Vec<DecisionRecord>, local: Vec<DecisionRecord>) -> Vec<De
     all
 }
 
-async fn decisions(governance: &Governance, session: &SessionId) -> Vec<DecisionRecord> {
-    let local = governance.decisions(session);
-    match governance.instance_decisions(session, DECISIONS_READ).await {
+async fn decisions(
+    governance: &Governance,
+    open: Option<&SessionId>,
+    known: &[SessionId],
+) -> Vec<DecisionRecord> {
+    let mut sessions = known.to_vec();
+    if let Some(id) = open.filter(|id| !known.contains(id)) {
+        sessions.push(id.clone());
+    }
+    let local: Vec<DecisionRecord> = sessions
+        .iter()
+        .flat_map(|id| governance.decisions(id))
+        .collect();
+    match governance
+        .instance_user_decisions(&sessions, DECISIONS_READ)
+        .await
+    {
         Ok(remote) => merged(remote, local),
         Err(error) => {
             tracing::warn!(%error, "the instance's decisions could not be read; the local log stands");
@@ -205,11 +239,12 @@ pub async fn run(
     paths: &Paths,
     effect: GovernanceEffect,
 ) -> Event {
-    let GovernanceEffect::Read { session, project } = effect;
-    let held = match session.as_ref() {
-        Some(id) => decisions(governance, id).await,
-        None => Vec::new(),
-    };
+    let GovernanceEffect::Read {
+        session,
+        project,
+        known,
+    } = effect;
+    let held = decisions(governance, session.as_ref(), &known).await;
     let result = layers(layout, paths, project.as_deref()).map(|layers| GovernanceRead {
         layers,
         decisions: held,

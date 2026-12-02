@@ -209,7 +209,7 @@ fn view(state: &Demo, cx: &mut Cx<Demo>) -> El {
         session_header(t, &head, size, frame_send)
     });
     let mut parts = FrameParts::new(
-        titlebar(t, &bar, &status, head, size, frame_send),
+        titlebar(t, (&bar, &status), head, size, frame_send),
         sidebar(t, &rows, extent, size, frame_send),
         main,
     );

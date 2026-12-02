@@ -224,7 +224,7 @@ impl LiveApp {
             },
             BrainEvent::Fact { id, fact, timeline } => {
                 if let Some(detail) = self.brain.detail.as_mut().filter(|d| d.id == id) {
-                    detail.fact = Load::settle(fact);
+                    detail.fact = Load::settle(*fact);
                     detail.timeline = Load::settle(timeline);
                 }
             },
@@ -262,7 +262,7 @@ pub async fn run(service: BrainService, effect: BrainEffect) -> Event {
         BrainEffect::Fact(id) => {
             let (fact, timeline) = tokio::join!(service.fact(&id), service.timeline(&id));
             BrainEvent::Fact {
-                fact: fact.map_err(|e| failure(&e)),
+                fact: Box::new(fact.map_err(|e| failure(&e))),
                 timeline: timeline.map_err(|e| failure(&e)),
                 id,
             }

@@ -135,3 +135,21 @@ fn a_drawer_open_on_the_first_frame_does_not_animate() {
     let e = info(&rt, "sidebar-drawer").expect("the panel is mounted");
     assert!(e.rect[0].abs() < 0.5, "{:?}", e.rect);
 }
+
+// Why: the panel's opacity rides the drawer's spring with its edge, never a
+// timed fade (N1), and it is opaque once open.
+#[test]
+fn the_panel_arrives_opaque_on_the_drawers_spring() {
+    let mut rt = runtime(State::default(), view);
+    set(&mut rt, DrawerState::open);
+    let path = track(&mut rt, "sidebar-drawer", 30);
+    assert!(
+        !path.is_empty() && path.iter().all(Option::is_some),
+        "{path:?}"
+    );
+    let last = path.iter().flatten().last().map_or(0.0, |(_, op)| *op);
+    assert!(
+        (last - 1.0).abs() < 1e-3,
+        "the open panel is not opaque: {path:?}"
+    );
+}

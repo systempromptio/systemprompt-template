@@ -81,12 +81,10 @@ fn is_tool(state: &TranscriptState, i: Option<usize>) -> bool {
 // the message, once under it: a reply's under its last text. A streaming
 // reply has nothing settled to act on yet. A user message can be reverted
 // to while no run is going, which the engine refuses otherwise.
-#[expect(clippy::too_many_arguments, reason = "view parameters, to bundle")]
 fn with_actions<S: 'static>(
     t: &Tokens,
     state: &TranscriptState,
-    (i, message, user): (usize, &str, bool),
-    streaming: bool,
+    (i, message, user, streaming): (usize, &str, bool, bool),
     body: El,
     send: Dispatch<S>,
 ) -> El {
@@ -146,7 +144,7 @@ pub(crate) fn row<S: 'static>(
             let user = message::user(&ctx, text, files, (ago, at), fold);
             let blank = text.trim().is_empty();
             (
-                with_actions(t, state, (i, key, true), blank, user, send),
+                with_actions(t, state, (i, key, true, blank), user, send),
                 s.md,
                 s.md,
             )
@@ -169,7 +167,7 @@ pub(crate) fn row<S: 'static>(
                 },
             );
             (
-                with_actions(t, state, (i, id, false), *streaming, reply, send),
+                with_actions(t, state, (i, id, false, *streaming), reply, send),
                 s.sm,
                 s.sm,
             )
@@ -208,7 +206,8 @@ pub(crate) fn row<S: 'static>(
         RowKind::Held { call } => (held::waiting(t, call, size, send), s.xs, s.xs),
         RowKind::Compacted => (meta::compacted(t, size), s.sm, s.sm),
         RowKind::Error { message, error } => {
-            (meta::error(t, message, error, size, send), s.sm, s.sm)
+            let at = (key, ctx.open);
+            (meta::error(t, at, (message, error), size, send), s.sm, s.sm)
         },
         RowKind::Usage {
             message: id, total, ..

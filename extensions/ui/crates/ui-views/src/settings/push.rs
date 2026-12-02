@@ -90,7 +90,7 @@ pub(super) fn pushed<S: 'static>(
                         .w_full()
                         .wrap(),
                 )
-                .child(body(t, section, model, size, host, extras)),
+                .child(body(t, (section, model), size, host, extras)),
         )
         .on_edge_drag(
             SwipeEdge::Left,

@@ -19,12 +19,10 @@ pub(super) struct LineAction {
     pub intent: NotificationIntent,
 }
 
-#[expect(clippy::too_many_arguments, reason = "view parameters, to bundle")]
 pub(super) fn quiet_line<S: 'static>(
     t: &Tokens,
     size: SizeClass,
-    key: &str,
-    words: String,
+    (key, words): (&str, String),
     action: Option<LineAction>,
     send: Dispatch<S>,
 ) -> El {
@@ -166,7 +164,7 @@ pub(super) fn push_banner<S: 'static>(
     send: Dispatch<S>,
 ) -> El {
     let (key, words, action) = parts(banner);
-    quiet_line(t, size, key, words, action, send)
+    quiet_line(t, size, (key, words), action, send)
 }
 
 pub(super) fn action_failed<S: 'static>(
@@ -178,8 +176,7 @@ pub(super) fn action_failed<S: 'static>(
     quiet_line(
         t,
         size,
-        "inbox-action-failed",
-        strings::action_failed(cause),
+        ("inbox-action-failed", strings::action_failed(cause)),
         act(
             "inbox-retry-mark",
             strings::RETRY,

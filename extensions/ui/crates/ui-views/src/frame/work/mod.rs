@@ -57,9 +57,6 @@ pub enum WorkIntent {
     Close,
     ClearBinding,
     AskAbout,
-    AcceptProposal(String),
-    RejectProposal(String),
-    AcceptAllProposals { document: String },
     // Why: a proposal in conflict is reviewed again against the document as
     // it now stands, so its Reload asks the host to read the document anew.
     ReloadProposals { document: String },

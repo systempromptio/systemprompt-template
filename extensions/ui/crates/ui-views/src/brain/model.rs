@@ -24,6 +24,19 @@ pub struct FactRow {
     pub when: When,
 }
 
+/// Where a fact came from, as its row names it: the class of its source
+/// without the ids, which the detail keeps.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum FactOrigin {
+    Entered,
+    Session,
+    Document,
+    Comment,
+    Run,
+    Aggregate,
+    External(String),
+}
+
 /// A filter the list can be narrowed by (a status, a kind), on or off.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FilterChip {

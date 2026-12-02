@@ -208,7 +208,7 @@ pub(super) fn on_key<S: 'static>(
     if let Some(DockRequest::Approval(a)) = dock.head()
         && a.phase == ApprovalPhase::GivingReason
     {
-        tx.focus_when_shown(format!("dock-reason-{}", a.call), true);
+        tx.focus_when_shown(format!("dock-reason-{}-input", a.call), true);
         return true;
     }
     let asking = dock.requests().iter().any(|r| !r.in_flight());

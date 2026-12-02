@@ -193,7 +193,6 @@ fn regular<K, S: 'static>(
         layout,
         ..
     } = parts;
-    let pane = pane.filter(|_| !full_page);
     let fit = if pane.is_some() {
         fit
     } else {
@@ -203,7 +202,7 @@ fn regular<K, S: 'static>(
     let content = if full_page {
         col().key("page").w_full().h_full().child(main)
     } else {
-        let column = reading(t, home, main, composer, s.lg, Some(width));
+        let column = reading(t, home, (main, composer), s.lg, Some(width));
         systemprompt_ui_components::surface::content(
             t,
             headed(t, session_head, column, s.lg, Some(width)),
@@ -224,7 +223,7 @@ fn regular<K, S: 'static>(
         send: events.work,
         drag: events.columns,
     };
-    let body = columns(t, &c, sidebar, chat, pane.unwrap_or_else(col), on);
+    let body = columns(t, &c, [sidebar, chat, pane.unwrap_or_else(col)], on);
     root.child(caption(t, titlebar, caption_trailing))
         .child(body)
 }
@@ -251,11 +250,9 @@ fn compact<K, S: 'static>(
         drawer: state,
         drawer_edge_drag,
         reduced_motion,
-        full_page,
         head: session_head,
         ..
     } = parts;
-    let pane = pane.filter(|_| !full_page);
     let gutter = phone_gutter(t);
     let column = col()
         .key("main")
@@ -265,7 +262,7 @@ fn compact<K, S: 'static>(
         .fill(t.kit.c.bg_base)
         .child(titlebar)
         .children(session_head.map(|h| head(t, h, gutter, None)))
-        .child(reading(t, home, main, composer, gutter, None));
+        .child(reading(t, home, (main, composer), gutter, None));
     let d = Compact {
         state,
         access: events.drawer,

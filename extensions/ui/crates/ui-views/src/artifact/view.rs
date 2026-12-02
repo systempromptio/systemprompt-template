@@ -24,11 +24,9 @@ pub fn body_key(kind: ArtifactKind) -> String {
 
 // Why: the select listboxes of a form mount in `layer`, which the host
 // places at its root with `rune_kit::root`.
-#[expect(clippy::too_many_arguments, reason = "view parameters, to bundle")]
 pub fn artifact<S: 'static>(
     t: &Tokens,
-    view: &ArtifactView,
-    draft: &FormDraft,
+    (view, draft): (&ArtifactView, &FormDraft),
     layer: &mut Vec<El>,
     host: ArtifactHost<S>,
     size: SizeClass,
@@ -86,7 +84,8 @@ fn header<S: 'static>(
                 .size(ButtonSize::Small)
                 .view(t, move |state: &mut S| {
                     send(state, ArtifactIntent::CopyTable);
-                }),
+                })
+                .min_h(crate::look::hit(t, size)),
         );
     }
     col()

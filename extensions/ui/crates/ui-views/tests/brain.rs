@@ -4,6 +4,7 @@
 mod brain_design;
 mod brain_host;
 mod brain_keys;
+mod brain_rows;
 mod brain_states;
 #[expect(
     dead_code,

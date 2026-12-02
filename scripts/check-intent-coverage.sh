@@ -45,7 +45,9 @@ variants() {
     done
 }
 
-# bound ROOT: "Enum::Variant" for each chord( or palette( registration.
+# bound ROOT: "Enum::Variant" for each chord( or palette( registration. A
+# registration through the enum's snake_case constructor (`DockIntent::deny`,
+# a `const fn` that builds `Self::Deny { .. }`) binds the variant of that name.
 bound() {
     local dir="$1/$views"
     [ -d "$dir" ] || return 0

@@ -84,7 +84,7 @@ pub fn transcript_bindings() -> Vec<Binding<TranscriptIntent>> {
         palette(TranscriptIntent::JumpToEnd, "Jump to the latest message"),
         palette(TranscriptIntent::LoadEarlier, "Load earlier messages"),
         palette(TranscriptIntent::RetryLoad, "Reload the conversation"),
-        palette(TranscriptIntent::CopyMessage, "Copy this message"),
-        palette(TranscriptIntent::RevertTo, "Revert to before this message"),
+        palette(TranscriptIntent::CopyMessage, "Copy the focused message"),
+        palette(TranscriptIntent::RevertTo, "Revert to the focused message"),
     ]
 }

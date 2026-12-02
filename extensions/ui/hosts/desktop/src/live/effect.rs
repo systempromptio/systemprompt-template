@@ -106,6 +106,9 @@ pub enum Effect {
     FocusInput,
     // Why: focus goes to the request that took the composer's place.
     FocusDock,
+    // Why: focus goes to the deny reason's field as its stage opens, by a
+    // press as by a key, so typing lands in it.
+    FocusReason(String),
     Load(SessionId),
     LoadModels,
     // Why: a send from the home page creates the session, then sends to it.

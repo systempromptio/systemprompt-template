@@ -3,20 +3,22 @@
 //! for reads and links, and the local folder sync.
 
 use chrono::Utc;
-use systemprompt_drive::ReadView;
 use systemprompt_drive::client::DriveClient;
 use systemprompt_drive::error::DriveError;
 use systemprompt_drive::view::DocumentItem;
+use systemprompt_drive::{ListQuery, ReadView};
 use systemprompt_harness::client::screen::drive::{
-    DriveFailure, DriveLoad, PreviewText, comment_threads, folder_tree, web_link,
+    DriveFailure, DriveLoad, PreviewText, comment_threads, web_link,
 };
 use systemprompt_harness::extension::ExtensionSettings;
 use systemprompt_harness::members::drive::{DriveHandle, DriveWithheld};
-use systemprompt_models::documents::client::CommentRequest;
+use systemprompt_identifiers::DocumentFolderId;
+use systemprompt_models::documents::client::{CommentRequest, DriveScope};
 
 use super::super::{Event, LiveApp};
 use super::drive::{DriveEffect, DriveEvent, DriveProblem, PreviewRead};
 use super::drive_folder::save_folder;
+use super::drive_levels::LevelRead;
 use super::drive_threads::ThreadTarget;
 
 const fn failure_of(problem: DriveProblem) -> DriveFailure {
@@ -32,8 +34,10 @@ impl LiveApp {
     pub(in super::super) fn on_drive(&mut self, event: DriveEvent) {
         match event {
             DriveEvent::Folders(Ok(folders)) => {
-                self.drive.browse.folders = DriveLoad::Ready(folder_tree(&folders));
+                self.drive.levels.folders.insert(None, folders);
+                self.drive.refold();
             },
+            DriveEvent::Level { folder, read } => self.on_level(folder, *read),
             DriveEvent::Folders(Err(problem)) => {
                 self.drive.browse.folders = DriveLoad::Failed(failure_of(problem));
                 self.drive.problem = Some(problem);
@@ -58,6 +62,15 @@ impl LiveApp {
                         .unwrap_or_default();
                     self.drive.saved = Some(Utc::now());
                     self.drive.problem = None;
+                    let names: Vec<(String, String)> = self
+                        .drive
+                        .held
+                        .iter()
+                        .map(|d| (d.id.to_string(), d.name.clone()))
+                        .collect();
+                    for (id, name) in names {
+                        self.work.pane.retitle(&id, &name);
+                    }
                 }
             },
             DriveEvent::Documents {
@@ -146,6 +159,36 @@ async fn post_resolve(handle: &DriveHandle, target: &ThreadTarget) -> Result<(),
         .map_err(|e| problem(&e))
 }
 
+// Why: one page of a folder's documents is what a level shows; the open
+// folder's own listing pages further.
+const LEVEL_PAGE: u32 = 100;
+
+async fn level(handle: &DriveHandle, folder: &DocumentFolderId) -> LevelRead {
+    let drive = match client(handle) {
+        Ok(drive) => drive,
+        Err(withheld) => {
+            return LevelRead {
+                folders: Err(withheld),
+                documents: Err(withheld),
+            };
+        },
+    };
+    let query = ListQuery {
+        scope: DriveScope::Folder,
+        folder: Some(folder.clone()),
+        limit: Some(LEVEL_PAGE),
+        ..ListQuery::default()
+    };
+    let (folders, listing) =
+        tokio::join!(drive.folders(Some(folder)), drive.list_documents(&query));
+    LevelRead {
+        folders: folders.map_err(|e| problem(&e)),
+        documents: listing
+            .map(|l| l.documents.iter().map(DocumentItem::from).collect())
+            .map_err(|e| problem(&e)),
+    }
+}
+
 fn reveal(target: &str) -> Result<(), DriveProblem> {
     open::that_detached(target).map_err(|error| {
         tracing::warn!(%error, "the system could not open a Drive link");
@@ -159,6 +202,13 @@ pub async fn run(handle: DriveHandle, settings: ExtensionSettings, effect: Drive
             Ok(drive) => drive.folders(None).await.map_err(|e| problem(&e)),
             Err(withheld) => Err(withheld),
         }),
+        DriveEffect::Level(folder) => {
+            let read = level(&handle, &folder).await;
+            DriveEvent::Level {
+                folder,
+                read: Box::new(read),
+            }
+        },
         DriveEffect::Documents { generation, query } => {
             let result = match client(&handle) {
                 Ok(drive) => drive.list_documents(&query).await.map_err(|e| problem(&e)),

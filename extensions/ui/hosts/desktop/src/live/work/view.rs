@@ -87,11 +87,19 @@ fn brain_body(app: &LiveApp, t: &'static Tokens, size: SizeClass, fact: bool) ->
 }
 
 fn governance_body(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> El {
-    let model = app.governance.model(
+    let mut model = app.governance.model(
         governance::admission(app),
         governance::line(app),
         Utc::now(),
     );
+    // Why: a group is named by its session's title, as the sidebar names it.
+    for d in &mut model.decisions {
+        d.group = d
+            .group
+            .as_deref()
+            .and_then(|id| systemprompt_engine::store::SessionId::parse(id).ok())
+            .and_then(|id| app.sessions.get(&id).map(|s| s.title.clone()));
+    }
     detail(t, &model, size, governance::intent)
 }
 
@@ -157,7 +165,7 @@ fn document_body(app: &LiveApp, t: &'static Tokens, id: &str, size: SizeClass) -
         .key("work-document")
         .w_full()
         .gap(t.layout.space.sm)
-        .child(proposals(t, id, cards, size, intents::work))
+        .child(proposals(t, id, cards, size, drive::intent))
         .child(preview)
 }
 
@@ -173,7 +181,7 @@ fn artifact_body(
     };
     let empty = FormDraft::default();
     let held = app.work.drafts.get(id).map_or(&empty, |d| &d.draft);
-    artifact(t, view, held, layer, ARTIFACT_HOST, size)
+    artifact(t, (view, held), layer, ARTIFACT_HOST, size)
 }
 
 fn details_body(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> El {

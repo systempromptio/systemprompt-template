@@ -231,7 +231,7 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
         &Route::Session,
         app.current(),
     );
-    let mut parts = finish(app, cx, t, size, parts, [width, caption_trailing]);
+    let mut parts = finish(app, cx, (t, size), parts, [width, caption_trailing]);
     parts.offers = status.offers();
     parts.layout = app.frame_layout();
     let entries = palette::entries(app, parts.offers, &listed);
@@ -260,7 +260,9 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
         .w_full()
         .h_full()
         .on_key(|app: &mut LiveApp, ev: &KeyEvent, _| {
-            super::menubar::key(app, ev) || destinations::page_key(app, ev)
+            super::menubar::key(app, ev)
+                || app.escape_status_flyout(&ev.key)
+                || destinations::page_key(app, ev)
         })
         .child(frame(t, &model, size, parts, events))
         .children(picker(t, &app.picker, pick, P_HOST))
@@ -270,12 +272,10 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
 // Why: what every shell shares: the sign-in gate over it, the drawers' states,
 // motion, the safe area and the caption. `edges` is the window's width and what
 // its own buttons take at the trailing edge.
-#[expect(clippy::too_many_arguments, reason = "view parameters, to bundle")]
 fn finish(
     app: &LiveApp,
     cx: &Cx<LiveApp>,
-    t: &'static Tokens,
-    size: SizeClass,
+    (t, size): (&'static Tokens, SizeClass),
     mut parts: FrameParts,
     edges: [f32; 2],
 ) -> FrameParts {

@@ -26,13 +26,6 @@ pub fn page(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> Option<El> {
 
 pub fn dialogs(app: &LiveApp, t: &Tokens, layer: &mut Vec<El>) {
     revert_dialog(t, app.edits.confirm_revert.is_some(), intents::frame, layer);
-    let renaming = app.edits.renaming.is_some();
-    rename_dialog(
-        t,
-        renaming,
-        &app.edits.name,
-        name_field,
-        intents::frame,
-        layer,
-    );
+    let renaming = app.edits.renaming.is_some().then_some(&app.edits.name);
+    rename_dialog(t, renaming, name_field, intents::frame, layer);
 }

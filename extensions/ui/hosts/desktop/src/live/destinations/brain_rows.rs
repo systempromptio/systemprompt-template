@@ -3,8 +3,12 @@
 
 use chrono::{DateTime, Local, Utc};
 use systemprompt_harness::client::screen::brain::Load;
-use systemprompt_models::brain::{BrainFact, BrainProposal, FactRevision, ProposalKind};
-use systemprompt_ui_views::brain::{FactBody, FactRow, MemoryProposal, TimelineLine};
+use systemprompt_models::brain::{
+    BrainFact, BrainProposal, FactRevision, FactSource, ProposalKind,
+};
+use systemprompt_ui_views::brain::{
+    FactBody, FactOrigin, FactRow, MemoryProposal, TimelineLine, origin_words,
+};
 use systemprompt_ui_views::drive::When;
 
 use super::brain::row;
@@ -36,10 +40,24 @@ pub(super) fn fact_row(fact: &BrainFact, now: DateTime<Utc>) -> FactRow {
         statement: fact.statement.clone(),
         kind: fact.kind.as_str().to_owned(),
         subject: fact.subject.to_string(),
-        source: fact.source.label(),
+        source: origin_words(&origin(&fact.source)),
         status: fact.status.as_str().to_owned(),
         pinned: fact.pinned,
         when: when(fact.observed_at, now),
+    }
+}
+
+// Why: a row names where a fact came from in words; the source's ids and
+// keys stay in the detail, which shows the source's own label.
+fn origin(source: &FactSource) -> FactOrigin {
+    match source {
+        FactSource::Document { .. } => FactOrigin::Document,
+        FactSource::Comment { .. } => FactOrigin::Comment,
+        FactSource::Session { .. } => FactOrigin::Session,
+        FactSource::EnteredBy { .. } => FactOrigin::Entered,
+        FactSource::External { system, .. } => FactOrigin::External(system.clone()),
+        FactSource::Run { .. } => FactOrigin::Run,
+        FactSource::Aggregate { .. } => FactOrigin::Aggregate,
     }
 }
 

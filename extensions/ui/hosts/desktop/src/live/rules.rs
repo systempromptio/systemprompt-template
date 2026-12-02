@@ -19,7 +19,6 @@ use systemprompt_ui_views::governance::PolicySource;
 use systemprompt_ui_views::settings::{RuleRow, SaveState, validate};
 use systemprompt_ui_views::transcript::RowRef;
 
-use super::destinations::governance::GovernanceEffect;
 use super::settings::RULE_KEY;
 use super::{Effect, Event, LiveApp};
 
@@ -187,11 +186,8 @@ impl LiveApp {
         }
         let session = self.current().cloned();
         self.governance.begin(session.clone());
-        let project = self.project.clone();
-        self.push(Effect::Governance(GovernanceEffect::Read {
-            session,
-            project,
-        }));
+        let effect = super::destinations::governance_intents::read_effect(self, session);
+        self.push(effect);
     }
 }
 

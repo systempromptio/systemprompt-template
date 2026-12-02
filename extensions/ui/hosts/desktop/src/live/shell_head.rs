@@ -79,8 +79,7 @@ pub(super) fn extended_header(
         t,
         &head,
         extras,
-        size,
-        intents::frame,
+        (size, intents::frame),
         layer,
     ))
 }

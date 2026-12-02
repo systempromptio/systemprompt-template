@@ -420,3 +420,24 @@ fn the_chip_focuses_the_pane_and_its_button_clears() {
         );
     });
 }
+
+// Why: a document a drive_create receipt opened takes its name from the
+// listing that follows, in the pane and in its history.
+#[test]
+fn a_document_opened_by_id_takes_its_name_once_listed() {
+    let mut pane = WorkPane::new();
+    pane.open(WorkSubject::Document {
+        id: "doc-1".to_owned(),
+        title: "Document".to_owned(),
+    });
+    pane.retitle("doc-1", "Walk notes.md");
+    assert_eq!(
+        pane.current().map(WorkSubject::title),
+        Some("Walk notes.md")
+    );
+    pane.retitle("doc-2", "Other.md");
+    assert_eq!(
+        pane.current().map(WorkSubject::title),
+        Some("Walk notes.md")
+    );
+}

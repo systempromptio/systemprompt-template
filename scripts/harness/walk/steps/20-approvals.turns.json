@@ -1,0 +1,127 @@
+{
+ "turns": [
+  {
+   "expect": {
+    "tool_results": []
+   },
+   "respond": [
+    {
+     "text": "Reading settings.env."
+    },
+    {
+     "tool_call": {
+      "id": "walk-read-@RUN@",
+      "name": "read",
+      "input": {
+       "path": "settings.env"
+      }
+     }
+    }
+   ],
+   "stop": "tool_use",
+   "usage": {
+    "input": 100,
+    "output": 20
+   }
+  },
+  {
+   "expect": {
+    "tool_results": [
+     "walk-read-@RUN@"
+    ]
+   },
+   "respond": [
+    {
+     "text": "settings.env holds one line: MODE=walk."
+    }
+   ],
+   "stop": "end",
+   "usage": {
+    "input": 100,
+    "output": 20
+   }
+  },
+  {
+   "expect": {
+    "tool_results": []
+   },
+   "respond": [
+    {
+     "text": "Reading local.env."
+    },
+    {
+     "tool_call": {
+      "id": "walk-local-@RUN@",
+      "name": "read",
+      "input": {
+       "path": "local.env"
+      }
+     }
+    }
+   ],
+   "stop": "tool_use",
+   "usage": {
+    "input": 100,
+    "output": 20
+   }
+  },
+  {
+   "expect": {
+    "tool_results": [
+     "walk-local-@RUN@"
+    ]
+   },
+   "respond": [
+    {
+     "text": "Understood, I will use local.env.example instead and leave local.env unread."
+    }
+   ],
+   "stop": "end",
+   "usage": {
+    "input": 100,
+    "output": 20
+   }
+  },
+  {
+   "expect": {
+    "tool_results": []
+   },
+   "respond": [
+    {
+     "text": "Reading settings.env again."
+    },
+    {
+     "tool_call": {
+      "id": "walk-again-@RUN@",
+      "name": "read",
+      "input": {
+       "path": "settings.env"
+      }
+     }
+    }
+   ],
+   "stop": "tool_use",
+   "usage": {
+    "input": 100,
+    "output": 20
+   }
+  },
+  {
+   "expect": {
+    "tool_results": [
+     "walk-again-@RUN@"
+    ]
+   },
+   "respond": [
+    {
+     "text": "MODE=walk"
+    }
+   ],
+   "stop": "end",
+   "usage": {
+    "input": 100,
+    "output": 20
+   }
+  }
+ ]
+}

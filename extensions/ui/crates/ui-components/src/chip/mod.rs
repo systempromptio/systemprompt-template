@@ -97,6 +97,7 @@ pub struct Chip {
     count: Option<u32>,
     selected: bool,
     glyph_only: bool,
+    quiet: bool,
     class: SizeClass,
     press: Option<Attach>,
 }
@@ -112,6 +113,7 @@ impl Chip {
             count: None,
             selected: false,
             glyph_only: false,
+            quiet: false,
             class: SizeClass::Regular,
             press: None,
         }
@@ -155,6 +157,16 @@ impl Chip {
         self
     }
 
+    // Why: a tab in a strip on the glass (the pane's layers in the header):
+    // unchosen it is a ghost, no fill and its ink in the secondary text
+    // colour, and only the hover fills it; chosen it takes the selection
+    // tint as any chosen chip does.
+    #[must_use]
+    pub const fn quiet(mut self, quiet: bool) -> Self {
+        self.quiet = quiet;
+        self
+    }
+
     #[must_use]
     pub const fn size_class(mut self, class: SizeClass) -> Self {
         self.class = class;
@@ -175,16 +187,19 @@ impl Chip {
         // Why: a status chip always wears its tone; a filter chip is quiet
         // until it is chosen, then takes the tone's subtle fill.
         let filled = !pressable || self.selected;
-        // Why: a fill and no outline (native bar N5); a quiet filter chip
-        // takes the secondary button's fill so it still reads off its row.
+        // Why: a fill and no outline (native bar N5); an unchosen filter chip
+        // takes the secondary button's fill, the subtle control fill over the
+        // material, so it still reads off its row without a white box.
         // Why: a chosen filter stands off an unchosen one by the shared
         // selection tint, never the accent fill.
         let (fill, ink) = if pressable && self.selected {
-            (t.colors.interaction_selected, tone.fg)
+            (Some(t.colors.interaction_selected), tone.fg)
         } else if filled {
-            (tone.bg, tone.fg)
+            (Some(tone.bg), tone.fg)
+        } else if self.quiet {
+            (None, k.c.text_muted)
         } else {
-            (crate::button::secondary_fill(t), k.c.text_base)
+            (Some(crate::button::control_fill(t)), k.c.text_base)
         };
         let height = self.size.height(t);
         let font = match self.size {
@@ -203,8 +218,10 @@ impl Chip {
             .gap(s.xxs)
             .center_y()
             .radius(t.layout.control_radius)
-            .fill(fill)
             .a11y_hidden();
+        if let Some(fill) = fill {
+            pill = pill.fill(fill);
+        }
         // Why: a pressable chip is a control and keeps the control radius; a
         // static status mark is a label of state and stays a pill.
         if !pressable {

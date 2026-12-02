@@ -133,6 +133,20 @@ impl WorkPane {
         self.stack.get(self.cursor)
     }
 
+    // Why: a document opened from a tool's receipt is known by id before its
+    // name; once a listing names it, every place it holds in the history
+    // takes that name.
+    pub fn retitle(&mut self, document: &str, name: &str) {
+        for subject in &mut self.stack {
+            if let WorkSubject::Document { id, title } = subject
+                && id == document
+                && title != name
+            {
+                name.clone_into(title);
+            }
+        }
+    }
+
     // Why: Empties the pane and forgets its history.
     pub fn close(&mut self) {
         self.stack.clear();

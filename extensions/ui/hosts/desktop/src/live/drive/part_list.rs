@@ -59,7 +59,6 @@ pub(super) const PARTS: &[&str] = &[
     "work-chip",
     "work-chip-clear",
     "proposals",
-    "proposal-accept-all",
     "artifact",
     "artifact-submit",
     "artifact-version",
@@ -132,6 +131,7 @@ pub(super) const PARTS: &[&str] = &[
     "drive",
     "drive-title",
     "drive-search",
+    "drive-sort",
     "drive-tree",
     "drive-sync",
     "drive-sync-folder",
@@ -140,6 +140,14 @@ pub(super) const PARTS: &[&str] = &[
     "preview-body",
     "signin",
     "signin-column",
+    "begin",
+    "signin-step-welcome",
+    "signin-step-instance",
+    "signin-step-browser",
+    "queue-cards",
+    "address",
+    "submit-address",
+    "device-code",
     "app-menu",
     "app-menu-list-menu",
     "app-menu-search-sessions",
@@ -174,8 +182,10 @@ pub(super) const SECTIONS: [&str; 8] = [
 
 // Why: the palette entries a walk runs, by the ids the palette lists them
 // under.
-pub(super) const PALETTE_ENTRIES: [&str; 8] = [
+pub(super) const PALETTE_ENTRIES: [&str; 10] = [
     "NewSession",
+    "Work:Back",
+    "Work:Forward",
     "ToggleSidebar",
     "ToggleInspector",
     "OpenProjectSwitcher",
