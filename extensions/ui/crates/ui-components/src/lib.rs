@@ -20,8 +20,7 @@ pub mod dock_frame;
 pub mod drag_list;
 pub mod drawer;
 pub mod drawer_tabs;
-#[cfg(test)]
-mod editor;
+pub mod editor;
 pub mod effects;
 pub mod empty_state;
 pub mod environment;

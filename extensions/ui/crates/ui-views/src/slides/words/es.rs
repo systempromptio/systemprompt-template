@@ -1,0 +1,70 @@
+//! The deck's words in Spanish.
+
+use super::SlidesWords;
+
+#[must_use]
+pub(super) const fn text(key: SlidesWords) -> &'static str {
+    match key {
+        SlidesWords::Deck => "Presentación",
+        SlidesWords::Bar => "Herramientas de diapositivas",
+        SlidesWords::Filmstrip => "Diapositivas",
+        SlidesWords::Slide => "Diapositiva {{number}}",
+        SlidesWords::Position => "{{number}} / {{count}}",
+        SlidesWords::AddSlide => "Añadir diapositiva",
+        SlidesWords::Duplicate => "Duplicar",
+        SlidesWords::Delete => "Eliminar",
+        SlidesWords::AddText => "Añadir texto",
+        SlidesWords::AddImage => "Añadir imagen",
+        SlidesWords::Present => "Presentar",
+        SlidesWords::ExitPresent => "Salir de la presentación",
+        SlidesWords::NewSlideTitle => "Nueva diapositiva",
+        SlidesWords::NewSlideBody => "Primer punto",
+        SlidesWords::NewText => "Texto",
+        SlidesWords::Stage => "Diapositiva {{number}} de {{count}}",
+        SlidesWords::MoveGrip => "Arrastra para mover",
+        SlidesWords::ResizeGrip => "Arrastra para cambiar el tamaño",
+        SlidesWords::GripKeys => "Las flechas lo mueven; con Mayús, más lejos.",
+        SlidesWords::RemoveShape => "Eliminar esta forma",
+        SlidesWords::ShapeText => "Texto de esta forma",
+        SlidesWords::Image => "Imagen",
+        SlidesWords::Table => "Tabla",
+        SlidesWords::Embedded => "Objeto incrustado",
+        SlidesWords::Rectangle => "Rectángulo",
+        SlidesWords::Ellipse => "Elipse",
+        SlidesWords::Line => "Línea",
+        SlidesWords::Locked => {
+            "{{kind}}: arrastra para mover o cambiar el tamaño. Su contenido se edita en la aplicación original."
+        },
+        SlidesWords::Hint => {
+            "Haz clic en una forma para editar su texto; arrastra su asa para moverla y su esquina para cambiar el tamaño. Alt+Flecha reordena las diapositivas."
+        },
+        SlidesWords::Notes => "Notas del orador",
+        SlidesWords::NoNotes => "Esta diapositiva no tiene notas del orador.",
+        SlidesWords::Layout => "Diseño: {{name}}",
+        SlidesWords::LayoutTitleAndContent => "Título y contenido",
+        SlidesWords::LayoutTitle => "Solo el título",
+        SlidesWords::LayoutBlank => "En blanco",
+        SlidesWords::ReadOnly => "Puedes ver esta presentación, pero no editarla.",
+        SlidesWords::Empty => "Esta presentación aún no tiene diapositivas.",
+        SlidesWords::Peer => "{{name}} está aquí",
+        SlidesWords::CmdPick => "Ir a esta diapositiva",
+        SlidesWords::CmdPrevious => "Ir a la diapositiva anterior",
+        SlidesWords::CmdNext => "Ir a la diapositiva siguiente",
+        SlidesWords::CmdFirst => "Ir a la primera diapositiva",
+        SlidesWords::CmdLast => "Ir a la última diapositiva",
+        SlidesWords::CmdAdd => "Añadir una diapositiva después de esta",
+        SlidesWords::CmdDuplicate => "Duplicar esta diapositiva",
+        SlidesWords::CmdDelete => "Eliminar esta diapositiva",
+        SlidesWords::CmdEarlier => "Mover esta diapositiva antes",
+        SlidesWords::CmdLater => "Mover esta diapositiva después",
+        SlidesWords::CmdText => "Añadir un cuadro de texto a esta diapositiva",
+        SlidesWords::CmdImage => "Añadir una imagen a esta diapositiva",
+        SlidesWords::CmdSelect => "Seleccionar esta forma",
+        SlidesWords::CmdNextShape => "Seleccionar la forma siguiente",
+        SlidesWords::CmdClear => "Quitar la selección",
+        SlidesWords::CmdEdit => "Editar el texto de la forma seleccionada",
+        SlidesWords::CmdDeleteShape => "Eliminar la forma seleccionada",
+        SlidesWords::CmdPresent => "Presentar desde esta diapositiva",
+        SlidesWords::CmdExit => "Terminar la presentación",
+    }
+}

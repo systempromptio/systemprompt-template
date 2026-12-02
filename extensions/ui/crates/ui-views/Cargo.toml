@@ -19,6 +19,7 @@ ironcalc_base = { workspace = true }
 systemprompt-ui-components = { workspace = true }
 systemprompt-screens = { workspace = true }
 systemprompt-identifiers = { workspace = true }
+systemprompt-drive = { workspace = true, features = ["collab"] }
 
 [dev-dependencies]
 serde_json = { workspace = true }

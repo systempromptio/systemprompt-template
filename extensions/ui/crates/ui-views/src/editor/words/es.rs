@@ -1,0 +1,81 @@
+//! The document editor's words in Spanish.
+
+use super::ChromeWords;
+
+#[must_use]
+pub(super) const fn text(key: ChromeWords) -> &'static str {
+    match key {
+        ChromeWords::Editor => "Editor de documentos",
+        ChromeWords::Toolbar => "Formato",
+        ChromeWords::Style => "Estilo de párrafo",
+        ChromeWords::Paragraph => "Texto",
+        ChromeWords::Heading1 => "Título 1",
+        ChromeWords::Heading2 => "Título 2",
+        ChromeWords::Heading3 => "Título 3",
+        ChromeWords::Bulleted => "Lista con viñetas",
+        ChromeWords::Numbered => "Lista numerada",
+        ChromeWords::Quote => "Cita",
+        ChromeWords::CodeBlock => "Bloque de código",
+        ChromeWords::Divider => "Separador",
+        ChromeWords::PageBreak => "Salto de página",
+        ChromeWords::Table => "Tabla",
+        ChromeWords::Undo => "Deshacer",
+        ChromeWords::Redo => "Rehacer",
+        ChromeWords::Bold => "Negrita",
+        ChromeWords::Italic => "Cursiva",
+        ChromeWords::Underline => "Subrayado",
+        ChromeWords::Strike => "Tachado",
+        ChromeWords::InlineCode => "Código en línea",
+        ChromeWords::ClearFormat => "Quitar formato",
+        ChromeWords::Link => "Enlace",
+        ChromeWords::RemoveLink => "Quitar enlace",
+        ChromeWords::LinkTitle => "Dirección del enlace (https, mailto o la ruta de una página)",
+        ChromeWords::Indent => "Aumentar sangría",
+        ChromeWords::Outdent => "Reducir sangría",
+        ChromeWords::More => "Más herramientas",
+        ChromeWords::Comment => "Comentar",
+        ChromeWords::Bubble => "Herramientas de la selección",
+        ChromeWords::Slash => "Insertar un bloque",
+        ChromeWords::SlashEmpty => "Ningún bloque coincide con «{{query}}»",
+        ChromeWords::Mention => "Mencionar a alguien",
+        ChromeWords::MentionEmpty => "Nadie coincide con «{{query}}»",
+        ChromeWords::TableTools => "Herramientas de tabla",
+        ChromeWords::AddRow => "Añadir fila",
+        ChromeWords::RemoveRow => "Quitar fila",
+        ChromeWords::AddColumn => "Añadir columna",
+        ChromeWords::RemoveColumn => "Quitar columna",
+        ChromeWords::HeaderRow => "Fila de encabezado",
+        ChromeWords::ShowSource => "Markdown",
+        ChromeWords::ShowRich => "Texto enriquecido",
+        ChromeWords::SourceNote => {
+            "El Markdown de este documento, solo lectura. Edita en texto enriquecido."
+        },
+        ChromeWords::Words => "{{count}} palabras",
+        ChromeWords::Status => "Estado del guardado",
+        ChromeWords::Saving => "Guardando…",
+        ChromeWords::Saved => "Guardado",
+        ChromeWords::Unsaved => "Cambios sin guardar",
+        ChromeWords::Offline => "Sin conexión: {{count}} cambios esperan para enviarse",
+        ChromeWords::AccessChanged => "Tu acceso cambió; los cambios sin enviar no se guardaron",
+        ChromeWords::Retry => "Intentar ahora",
+        ChromeWords::ReadOnly => "Solo lectura",
+        ChromeWords::ReasonView => {
+            "Puedes ver este documento, no editarlo. Pide acceso de edición a su propietario."
+        },
+        ChromeWords::ReasonComment => "Puedes comentar este documento, no editarlo.",
+        ChromeWords::ReasonRevoked => {
+            "Se retiró tu acceso de edición mientras el documento estaba abierto."
+        },
+        ChromeWords::ReasonFormat => "Esta parte del documento no se puede editar aquí.",
+        ChromeWords::CmdMenuUp => "Subir en el menú abierto",
+        ChromeWords::CmdMenuDown => "Bajar en el menú abierto",
+        ChromeWords::CmdMenuPick => "Elegir la entrada resaltada",
+        ChromeWords::CmdMenuClose => "Cerrar el menú abierto",
+        ChromeWords::CmdStyles => "Mostrar los estilos de párrafo",
+        ChromeWords::CmdMore => "Mostrar más herramientas",
+        ChromeWords::CmdPerson => "Mencionar a esta persona",
+        ChromeWords::CmdSaveLink => "Aplicar el enlace",
+        ChromeWords::CmdSource => "Cambiar entre texto enriquecido y Markdown",
+        ChromeWords::CmdRetry => "Enviar ahora los cambios en espera",
+    }
+}

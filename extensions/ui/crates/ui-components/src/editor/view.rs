@@ -1,139 +1,97 @@
-//! The editor drawn: one vertical scroll whose rows are Rune virtual rows,
-//! one per block, built only inside the mounted window. The caret's block is
-//! a Rune text field (caret, typing, its own selection, IME); every other
-//! block is selectable rich text in one selection group, so a pointer drag
-//! selects across blocks and Cmd+C copies it.
+//! The editor drawn.
+//!
+//! One vertical scroll whose rows are Rune virtual rows, one per block,
+//! built only inside the mounted window. The caret's cell is a Rune text
+//! field (caret, typing, marks, input methods); every other block and cell
+//! is selectable rich text in one selection group, so a pointer drag selects
+//! across blocks. Read-only, no field is drawn.
 
 use std::borrow::Cow;
-use std::ops::Range;
 
-use super::keys::on_key;
-use super::model::{Block, Kind, Pos};
-use super::state::Editor;
+use super::keys::{on_key, on_paste};
+use super::model::{BlockKey, BlockKind, DocPos};
+use super::state::BlockEditor;
+use super::still::{atom, indent, marker, ordinal, piece};
+use super::strings::EditorWords;
+use crate::locale::Catalogue;
 use crate::size_class::SizeClass;
-use crate::theme::rune::text::{Span, TextHighlight};
 use crate::theme::rune::{
-    Cx, El, GrowthSpec, ScrollSpec, SelectionChange, Tx, col, memo, rich, row, text, text_input,
+    El, GrowthSpec, ScrollSpec, SelectionChange, Tx, col, memo, row, text_input,
 };
 use crate::theme::{Embedded, Tokens, UiTheme};
 use crate::typography::TextRole;
 
-pub(crate) const FIELD: &str = "ed-field";
-pub(crate) const SCROLL: &str = "ed-scroll";
-const CELL: char = '\t';
-
-pub(crate) fn row_key(id: u64) -> String {
-    format!("b{id}")
+/// How a view reaches its editor in the caller's state.
+pub struct EditorLens<S> {
+    pub read: fn(&S) -> &BlockEditor,
+    pub write: fn(&mut S) -> &mut BlockEditor,
 }
 
-fn cell_key(id: u64, cell: usize) -> String {
-    format!("t{id}-{cell}")
+impl<S> Clone for EditorLens<S> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<S> Copy for EditorLens<S> {}
+
+crate::opaque_debug!(EditorLens<S>; S);
+
+pub(crate) fn row_key(id: &str, key: BlockKey) -> String {
+    format!("{id}-b{}", key.0)
+}
+
+pub(crate) fn cell_key(id: &str, key: BlockKey, cell: usize) -> String {
+    format!("{id}-t{}-{cell}", key.0)
+}
+
+pub(crate) fn scroll_key(id: &str) -> String {
+    format!("{id}-scroll")
 }
 
 pub(crate) fn tokens() -> &'static Tokens {
     UiTheme::embedded(Embedded::Systemprompt).tokens(false)
 }
 
-fn role(kind: Kind) -> TextRole {
+pub(crate) const fn role(kind: &BlockKind) -> TextRole {
     match kind {
-        Kind::Heading => TextRole::PageTitle,
-        Kind::Paragraph | Kind::Bullet => TextRole::Body,
-        Kind::Row => TextRole::Meta,
+        BlockKind::Heading { level: 1 } => TextRole::PageTitle,
+        BlockKind::Heading { level: 2 } => TextRole::SectionTitle,
+        BlockKind::Heading { .. } => TextRole::ItemTitle,
+        BlockKind::Code { .. } => TextRole::Mono,
+        BlockKind::Row { header: true, .. } => TextRole::BodyStrong,
+        BlockKind::Image { .. } | BlockKind::Opaque { .. } | BlockKind::PageBreak => {
+            TextRole::Caption
+        },
+        _ => TextRole::Body,
     }
 }
 
-/// One cell of a block's text: its index, where it starts and its words.
-#[derive(Clone, Copy)]
-struct Cut<'a> {
-    cell: usize,
-    base: usize,
-    part: &'a str,
-}
-
-// Why: a text piece of a block, selectable, with the selection's part of it
-// highlighted; `base` is where the piece starts in the block's text.
-fn piece(t: &Tokens, b: &Block, cut: Cut<'_>, sel: Option<&Range<usize>>) -> El {
-    let Cut { cell, base, part } = cut;
-    let style = role(b.kind).style(t, SizeClass::Regular);
-    let spans: Vec<Span> = b
-        .bold
-        .iter()
-        .filter(|r| r.start >= base && r.end <= base + part.len())
-        .map(|r| Span::new(r.start - base, r.end - base).bold())
-        .collect();
-    let mut el = rich(part.to_owned(), spans)
-        .font(style)
-        .color(role(b.kind).ink(t))
-        .key(cell_key(b.id, cell))
-        .selectable(true)
-        .wrap()
-        .grow(1.0);
-    if let Some(r) = sel {
-        let start = r.start.clamp(base, base + part.len()) - base;
-        let end = r.end.clamp(base, base + part.len()) - base;
-        if start < end {
-            el = el.text_highlight(TextHighlight::new(start..end, t.kit.selection()));
-        }
-    }
-    el
-}
-
-fn still(t: &Tokens, b: &Block, sel: Option<&Range<usize>>) -> El {
-    let l = &t.layout;
-    let mut base = 0;
-    let pieces: Vec<El> = b
-        .text
-        .split(CELL)
-        .enumerate()
-        .map(|(cell, part)| {
-            let el = piece(t, b, Cut { cell, base, part }, sel);
-            base += part.len() + CELL.len_utf8();
-            el
-        })
-        .collect();
-    let line = row().w_full().gap(l.space.md).children(pieces);
-    match b.kind {
-        Kind::Bullet => row()
-            .w_full()
-            .gap(l.space.sm)
-            .pl(l.space.md)
-            .child(text("\u{2022}").font(TextRole::Body.style(t, SizeClass::Regular)))
-            .child(line),
-        _ => line,
-    }
-}
-
-// Why: a press on a still block puts the caret under the pointer: Rune maps
-// the window point to a byte of the piece pressed; a table row's pieces are
-// equal columns, so the press's x picks the cell.
-fn press(id: u64, cells: usize, tx: &mut Tx) {
+// Why: a press on a still cell puts the caret under the pointer: Rune maps
+// the window point to a byte of the cell pressed.
+fn press<S: 'static>(id: &str, key: BlockKey, cell: usize, tx: &mut Tx, lens: EditorLens<S>) {
     let Some(p) = tx.press_point() else { return };
-    let cell = ((p.x / p.w.max(f32::EPSILON)) * cells as f32) as usize;
-    let cell = cell.min(cells.saturating_sub(1));
     tx.text_offset_at(
-        cell_key(id, cell),
+        cell_key(id, key, cell),
         p.window_x,
         p.window_y,
-        move |s: &mut Editor, off, tx| {
-            let (Some(off), Some(block)) = (off, s.index_of(id)) else {
+        move |st: &mut S, off, tx| {
+            let s = (lens.write)(st);
+            let Some(block) = s.doc.index_of(key) else {
                 return;
             };
-            let base: usize = s.doc.blocks[block]
-                .text
-                .split(CELL)
-                .take(cell)
-                .map(|c| c.len() + 1)
-                .sum();
             s.pull();
+            s.doc.seal();
             s.doc.place(
-                Pos {
+                DocPos {
                     block,
-                    offset: base + off,
+                    cell,
+                    offset: off.unwrap_or(0),
                 },
                 false,
             );
             s.load();
-            tx.focus(FIELD, false);
+            tx.focus(s.field_key(), false);
         },
     );
 }
@@ -141,117 +99,190 @@ fn press(id: u64, cells: usize, tx: &mut Tx) {
 // Why: whether the caret is on the field's first or last visual line decides
 // if Up or Down leaves the block; Rune answers from the last layout, after
 // the handler, so the answer is kept for the next key.
-fn ask_line(s: &Editor, tx: &mut Tx) {
-    tx.text_line(FIELD, s.field.focus, |s: &mut Editor, line, _| {
-        s.line = line;
+fn ask_line<S: 'static>(s: &BlockEditor, tx: &mut Tx, lens: EditorLens<S>) {
+    tx.text_line(s.field_key(), s.field.focus, move |st: &mut S, line, _| {
+        (lens.write)(st).line = line;
     });
 }
 
-fn active(t: &Tokens, s: &Editor, b: &Block) -> El {
-    let style = role(b.kind).style(t, SizeClass::Regular);
-    let field = text_input(&s.field, style)
-        .key(FIELD)
-        .w_full()
-        .color(role(b.kind).ink(t))
-        .caret(t.kit.c.text_base, t.kit.selection())
-        .on_edit(|s: &mut Editor| &mut s.field)
-        .on_input_key(on_key)
-        .on_input_change(|s: &mut Editor, _| s.pull())
-        .on_input_selection(|s: &mut Editor, tx| {
-            s.pull();
-            ask_line(s, tx);
-        })
-        .on_layout_tx(|s: &mut Editor, _, tx| ask_line(s, tx))
-        .label("Document");
-    col()
-        .key(row_key(b.id))
-        .w_full()
-        .py(t.layout.space.xs)
-        .child(field)
+fn lend<S: 'static>(
+    lens: EditorLens<S>,
+) -> impl for<'a> Fn(&'a mut S) -> &'a mut crate::theme::rune::TextEdit + 'static {
+    move |st| &mut (lens.write)(st).field
 }
 
-fn block_row(s: &Editor, i: usize) -> El {
+fn field<S: 'static>(s: &BlockEditor, kind: &BlockKind, lens: EditorLens<S>) -> El {
     let t = tokens();
-    let b = &s.doc.blocks[i];
-    if i == s.doc.caret.block {
-        return active(t, s, b);
+    let r = role(kind);
+    let words = |w: EditorWords| w.text(s.locale).to_owned();
+    let mut input = text_input(&s.field, r.style(t, SizeClass::Regular))
+        .key(s.field_key())
+        .w_full()
+        .color(r.ink(t))
+        .caret(t.kit.c.text_base, t.kit.selection())
+        .on_edit(lend(lens))
+        .on_input_key(move |st: &mut S, ev, tx| on_key((lens.write)(st), ev, tx))
+        .on_input_paste(move |st: &mut S, content, tx| on_paste((lens.write)(st), content, tx))
+        .on_input_change(move |st: &mut S, _| (lens.write)(st).pull())
+        .on_input_selection(move |st: &mut S, tx| {
+            let s = (lens.write)(st);
+            s.pull();
+            ask_line(s, tx, lens);
+        })
+        .on_layout_tx(move |st: &mut S, _, tx| ask_line((lens.write)(st), tx, lens))
+        .label(words(EditorWords::Document));
+    if s.doc.blocks().len() == 1 && s.doc.blocks()[0].cells[0].is_empty() {
+        input = input.placeholder(words(EditorWords::Empty), t.kit.c.text_faint);
     }
-    let sel = s.doc.selection_in(i);
-    let (id, cells) = (b.id, b.text.split(CELL).count());
-    memo(row_key(id), (b.rev, sel.clone()), || {
-        col()
-            .w_full()
-            .py(t.layout.space.xs)
-            .child(still(t, b, sel.as_ref()))
-            .on_press_tx(move |_: &mut Editor, tx| press(id, cells, tx))
-    })
+    input
+}
+
+// Why: a block's cells side by side (a table row) or its one cell; the
+// caret's cell, when it is in this block, is the field.
+fn cells<S: 'static>(s: &BlockEditor, i: usize, active: Option<usize>, lens: EditorLens<S>) -> El {
+    let t = tokens();
+    let b = &s.doc.blocks()[i];
+    let pieces: Vec<El> = (0..b.cells.len())
+        .map(|cell| {
+            if active == Some(cell) {
+                return col()
+                    .grow(1.0)
+                    .min_w(t.layout.space.none)
+                    .child(field(s, &b.kind, lens));
+            }
+            let (id, key) = (s.id.clone(), b.key);
+            col()
+                .grow(1.0)
+                .min_w(t.layout.space.none)
+                .child(piece(&s.id, b, cell, s.doc.selection_in(i, cell)))
+                .on_press_tx(move |_: &mut S, tx| press(&id, key, cell, tx, lens))
+        })
+        .collect();
+    row().w_full().gap(t.layout.space.md).children(pieces)
+}
+
+fn body<S: 'static>(s: &BlockEditor, i: usize, active: bool, lens: EditorLens<S>) -> El {
+    let t = tokens();
+    let b = &s.doc.blocks()[i];
+    let field_cell = (active && !s.read_only).then_some(s.doc.caret().cell);
+    let content = if b.kind.is_atom() {
+        let mut stack = col().w_full().child(atom(s.locale, b));
+        if field_cell.is_some() {
+            stack = stack.child(field(s, &b.kind, lens));
+        }
+        stack
+    } else {
+        cells(s, i, field_cell, lens)
+    };
+    let mut line = row().w_full().gap(t.layout.space.sm).pl(indent(&b.kind));
+    if let Some(mark) = marker(s, i, lens) {
+        line = line.child(mark);
+    }
+    col()
+        .key(row_key(&s.id, b.key))
+        .w_full()
+        .py(t.layout.space.xs)
+        .child(line.child(content))
+}
+
+// Why: what a still block's drawing depends on beyond its revision: the
+// selection over its cells, its list number and the view's settings.
+type Version = (
+    u64,
+    Vec<Option<std::ops::Range<usize>>>,
+    Option<usize>,
+    crate::locale::Locale,
+    bool,
+);
+
+fn version(s: &BlockEditor, i: usize) -> Version {
+    let b = &s.doc.blocks()[i];
+    let sel = (0..b.cells.len())
+        .map(|c| s.doc.selection_in(i, c))
+        .collect();
+    let number = match b.kind {
+        BlockKind::Ordered { level } => Some(ordinal(&s.doc, i, level)),
+        _ => None,
+    };
+    (b.rev, sel, number, s.locale, s.read_only)
+}
+
+fn block_row<S: 'static>(s: &BlockEditor, i: usize, lens: EditorLens<S>) -> El {
+    if i == s.doc.caret().block && !s.read_only {
+        return body(s, i, true, lens);
+    }
+    let key = row_key(&s.id, s.doc.blocks()[i].key);
+    memo(key, version(s, i), || body(s, i, false, lens))
 }
 
 // Why: a pointer selection, read back into the model as an anchor and a
-// caret, so the keyboard and an edit continue from it.
-fn selected(s: &mut Editor, change: &SelectionChange, tx: &mut Tx) {
-    // Why: while the press is still making the selection, the model is left
-    // alone: moving the caret mid-drag would turn the block under the
-    // pointer into the field and end Rune's drag.
+// caret, so the keyboard and an edit continue from it. While the press is
+// still making it the model is left alone: moving the caret mid-drag would
+// turn the block under the pointer into the field and end Rune's drag.
+fn selected(s: &mut BlockEditor, change: &SelectionChange, tx: &mut Tx) {
     let Some(sel) = change.selection().filter(|_| !change.dragging()) else {
         return;
     };
-    let ends: Vec<Pos> = sel
+    let prefix = format!("{}-t", s.id);
+    let ends: Vec<DocPos> = sel
         .texts()
         .iter()
         .filter(|p| p.is_selected())
         .filter_map(|p| {
-            let (id, cell) = p.key()?.strip_prefix('t')?.split_once('-')?;
-            let block = s.index_of(id.parse().ok()?)?;
+            let (key, cell) = p.key()?.strip_prefix(prefix.as_str())?.split_once('-')?;
+            let block = s.doc.index_of(BlockKey(key.parse().ok()?))?;
             let cell: usize = cell.parse().ok()?;
-            let base: usize = s.doc.blocks[block]
-                .text
-                .split(CELL)
-                .take(cell)
-                .map(|c| c.len() + 1)
-                .sum();
             let r = p.range();
             Some([
-                Pos {
+                DocPos {
                     block,
-                    offset: base + r.start,
+                    cell,
+                    offset: r.start,
                 },
-                Pos {
+                DocPos {
                     block,
-                    offset: base + r.end,
+                    cell,
+                    offset: r.end,
                 },
             ])
         })
         .flatten()
         .collect();
     if let (Some(first), Some(last)) = (ends.iter().min(), ends.iter().max()) {
-        s.doc.anchor = *first;
-        s.doc.caret = *last;
-        s.load();
-        tx.focus(FIELD, false);
+        s.pull();
+        s.doc.place(*first, false);
+        s.doc.place(*last, true);
+        if !s.read_only {
+            s.load();
+            tx.focus(s.field_key(), false);
+        }
     }
 }
 
-pub(crate) fn view(s: &Editor, _: &mut Cx<Editor>) -> El {
+#[must_use]
+pub fn editor_view<S: 'static>(s: &BlockEditor, lens: EditorLens<S>) -> El {
     let t = tokens();
     let rows = col()
-        .key("ed-rows")
+        .key(format!("{}-rows", s.id))
         .w_full()
         .px(t.layout.space.lg)
         .growth(GrowthSpec::default())
         .virtual_rows(
-            s.doc.blocks.len(),
+            s.doc.blocks().len(),
             t.layout.row,
-            |s: &Editor, i| Cow::Owned(row_key(s.doc.blocks[i].id)),
-            block_row,
+            move |st: &S, i| {
+                let s = (lens.read)(st);
+                Cow::Owned(row_key(&s.id, s.doc.blocks()[i].key))
+            },
+            move |st: &S, i| block_row((lens.read)(st), i, lens),
         )
-        .virtual_rows_version(s.doc.shape)
+        .virtual_rows_version((s.doc.shape, s.read_only))
         .selection_group(true)
-        .on_selection_change(|s: &mut Editor, change: &SelectionChange, tx| {
-            selected(s, change, tx);
+        .on_selection_change(move |st: &mut S, change: &SelectionChange, tx| {
+            selected((lens.write)(st), change, tx);
         });
     col()
-        .key(SCROLL)
+        .key(scroll_key(&s.id))
         .w_full()
         .grow(1.0)
         .min_h(t.layout.space.none)

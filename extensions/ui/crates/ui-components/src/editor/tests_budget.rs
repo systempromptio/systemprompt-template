@@ -1,24 +1,25 @@
-//! The frame budget, measured: wall-clock time of a keystroke (the key, its
-//! commit, layout and scene paint in one `Runtime::frame`) in the middle of
-//! the 50-page document, of Return there, and of a scroll step, in Rune's
-//! headless runtime (no GPU: the scene is built, not rasterised), the
-//! mechanism the motion audit times. And the alternative refused: the whole
-//! document in one Rune text field. Ignored by default; run with
+//! The frame budget, measured.
+//!
+//! Wall-clock time of a keystroke (the key, its commit, layout and scene
+//! paint in one `Runtime::frame`) in the middle of the 50-page document, of
+//! Return there, and of a scroll step, in Rune's headless runtime (no GPU:
+//! the scene is built, not rasterised). And the alternative refused: the
+//! whole document in one Rune text field. Ignored by default; run with
 //! `--profile tour --ignored --nocapture`.
 
 use std::time::Instant;
 
 use super::fixture::fifty_pages;
-use super::model::Pos;
-use super::state::Editor;
-use super::tests_input::{DT, VIEWPORT, press, rig, settle};
-use super::view::{FIELD, SCROLL, row_key, tokens};
+use super::model::DocPos;
+use super::state::BlockEditor;
+use super::tests_input::{DT, FIELD, SCROLL, VIEWPORT, press, rig, settle};
+use super::view::{row_key, tokens};
 use crate::size_class::SizeClass;
 use crate::theme::rune::{Cx, El, Env, Key, Mods, Runtime, TextEdit, col, text_input};
 use crate::typography::TextRole;
 
-
-// Why: the budget numbers are the test's evidence, written where --nocapture shows them.
+// Why: the budget numbers are the test's evidence, written where --nocapture
+// shows them.
 macro_rules! report {
     ($($arg:tt)*) => {{
         use std::io::Write as _;
@@ -53,18 +54,19 @@ fn timed<S: 'static>(rt: &mut Runtime<S>, act: impl FnOnce(&mut Runtime<S>)) -> 
     )
 }
 
-fn middle() -> Runtime<Editor> {
+fn middle() -> Runtime<BlockEditor> {
     let mut rt = rig(fifty_pages());
-    rt.update(|s: &mut Editor, tx| {
+    rt.update(|s: &mut BlockEditor, tx| {
         s.doc.place(
-            Pos {
+            DocPos {
                 block: 751,
+                cell: 0,
                 offset: 12,
             },
             false,
         );
         s.load();
-        tx.scroll_into_view(row_key(s.doc.blocks[751].id));
+        tx.scroll_into_view(row_key("ed", s.doc.blocks()[751].key));
         tx.focus(FIELD, false);
     });
     settle(&mut rt);
@@ -84,7 +86,7 @@ fn a_keystroke_in_the_middle_of_fifty_pages_is_inside_the_budget() {
         assert!(committed);
         ms.push(took);
     }
-    assert_eq!(rt.state.doc.caret.block, 751);
+    assert_eq!(rt.state.doc().caret().block, 751);
     report!("elements mounted: {mounted}");
     let p95 = summary("keystroke", ms);
     let mut enter = Vec::new();
@@ -155,7 +157,11 @@ fn one_field(s: &TextEdit, _: &mut Cx<TextEdit>) -> El {
 #[ignore = "a timing run: --profile tour --ignored --nocapture"]
 fn the_whole_document_in_one_rune_field_measured_for_comparison() {
     let doc = fifty_pages();
-    let all: Vec<&str> = doc.blocks.iter().map(|b| b.text.as_str()).collect();
+    let all: Vec<String> = doc
+        .blocks()
+        .iter()
+        .map(super::model::EditBlock::plain)
+        .collect();
     let mut edit = TextEdit::new(all.join("\n"));
     edit.set_caret(edit.text.len() / 2);
     let mut rt = Runtime::new(edit, one_field, VIEWPORT, Env::new(false, 2.0));

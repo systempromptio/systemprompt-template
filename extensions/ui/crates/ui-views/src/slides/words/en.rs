@@ -1,0 +1,70 @@
+//! The deck's words in English.
+
+use super::SlidesWords;
+
+#[must_use]
+pub(super) const fn text(key: SlidesWords) -> &'static str {
+    match key {
+        SlidesWords::Deck => "Presentation",
+        SlidesWords::Bar => "Slide tools",
+        SlidesWords::Filmstrip => "Slides",
+        SlidesWords::Slide => "Slide {{number}}",
+        SlidesWords::Position => "{{number}} / {{count}}",
+        SlidesWords::AddSlide => "Add slide",
+        SlidesWords::Duplicate => "Duplicate",
+        SlidesWords::Delete => "Delete",
+        SlidesWords::AddText => "Add text",
+        SlidesWords::AddImage => "Add image",
+        SlidesWords::Present => "Present",
+        SlidesWords::ExitPresent => "Exit presentation",
+        SlidesWords::NewSlideTitle => "New slide",
+        SlidesWords::NewSlideBody => "First point",
+        SlidesWords::NewText => "Text",
+        SlidesWords::Stage => "Slide {{number}} of {{count}}",
+        SlidesWords::MoveGrip => "Drag to move",
+        SlidesWords::ResizeGrip => "Drag to resize",
+        SlidesWords::GripKeys => "Arrow keys move it; Shift moves it further.",
+        SlidesWords::RemoveShape => "Delete this shape",
+        SlidesWords::ShapeText => "Text of this shape",
+        SlidesWords::Image => "Image",
+        SlidesWords::Table => "Table",
+        SlidesWords::Embedded => "Embedded object",
+        SlidesWords::Rectangle => "Rectangle",
+        SlidesWords::Ellipse => "Ellipse",
+        SlidesWords::Line => "Line",
+        SlidesWords::Locked => {
+            "{{kind}}: drag to move or resize. Its content is edited in the original application."
+        },
+        SlidesWords::Hint => {
+            "Click a shape to edit its text; drag its grip to move, its corner to resize. Alt+Arrow reorders slides."
+        },
+        SlidesWords::Notes => "Speaker notes",
+        SlidesWords::NoNotes => "No speaker notes on this slide.",
+        SlidesWords::Layout => "Layout: {{name}}",
+        SlidesWords::LayoutTitleAndContent => "Title and content",
+        SlidesWords::LayoutTitle => "Title only",
+        SlidesWords::LayoutBlank => "Blank",
+        SlidesWords::ReadOnly => "You can view this presentation, not edit it.",
+        SlidesWords::Empty => "This presentation has no slides yet.",
+        SlidesWords::Peer => "{{name}} is here",
+        SlidesWords::CmdPick => "Go to this slide",
+        SlidesWords::CmdPrevious => "Go to the previous slide",
+        SlidesWords::CmdNext => "Go to the next slide",
+        SlidesWords::CmdFirst => "Go to the first slide",
+        SlidesWords::CmdLast => "Go to the last slide",
+        SlidesWords::CmdAdd => "Add a slide after this one",
+        SlidesWords::CmdDuplicate => "Duplicate this slide",
+        SlidesWords::CmdDelete => "Delete this slide",
+        SlidesWords::CmdEarlier => "Move this slide earlier",
+        SlidesWords::CmdLater => "Move this slide later",
+        SlidesWords::CmdText => "Add a text box to this slide",
+        SlidesWords::CmdImage => "Add a picture to this slide",
+        SlidesWords::CmdSelect => "Select this shape",
+        SlidesWords::CmdNextShape => "Select the next shape",
+        SlidesWords::CmdClear => "Clear the selection",
+        SlidesWords::CmdEdit => "Edit the text of the selected shape",
+        SlidesWords::CmdDeleteShape => "Delete the selected shape",
+        SlidesWords::CmdPresent => "Present from this slide",
+        SlidesWords::CmdExit => "Exit the presentation",
+    }
+}

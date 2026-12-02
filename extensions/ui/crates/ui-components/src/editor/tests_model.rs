@@ -1,213 +1,248 @@
-//! The document model's edits, without a runtime: typing, splitting and
-//! merging blocks, carets crossing blocks and selections that span them.
+//! The model without a runtime.
+//!
+//! Edits, marks kept through them, undo and redo across blocks, tables,
+//! motion, the clipboard, and the operation stream replayed on a second copy
+//! giving the same document.
 
-use super::fixture::{BLOCKS, fifty_pages, run, words};
-use super::model::{Dir, Doc, Kind, Pos};
+use super::fixture::{BLOCKS, fifty_pages, paragraphs, run, words};
+use super::model::{
+    BlockKey, BlockKind, CaretMove, DocPos, EditBlock, EditDoc, EditMark, Inline, MarkKind,
+    MarkSpan,
+};
 
-fn doc(texts: &[&str]) -> Doc {
-    Doc::new(
-        texts
-            .iter()
-            .map(|t| (Kind::Paragraph, (*t).to_owned(), Vec::new()))
-            .collect(),
-    )
+pub(super) fn texts(d: &EditDoc) -> Vec<String> {
+    d.blocks().iter().map(EditBlock::plain).collect()
 }
 
-fn texts(d: &Doc) -> Vec<&str> {
-    d.blocks.iter().map(|b| b.text.as_str()).collect()
+pub(super) const fn at(block: usize, offset: usize) -> DocPos {
+    DocPos {
+        block,
+        cell: 0,
+        offset,
+    }
+}
+
+// Why: the stream is lossless when a copy that only ever sees the
+// operations ends up equal to the editor's own.
+fn mirrored(start: &EditDoc, d: &mut EditDoc) {
+    let mut copy = start.clone();
+    for op in d.take_ops() {
+        assert!(copy.apply(&op).is_some(), "{op:?}");
+    }
+    assert_eq!(texts(&copy), texts(d));
+    let marks = |x: &EditDoc| {
+        x.blocks()
+            .iter()
+            .map(|b| b.cells.clone())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(marks(&copy), marks(d));
 }
 
 #[test]
 fn the_fixture_is_fifty_pages() {
     let d = fifty_pages();
-    assert_eq!(d.blocks.len(), BLOCKS);
+    assert_eq!(d.blocks().len(), BLOCKS);
     let n = words(&d);
     assert!((24_000..=26_000).contains(&n), "{n} words");
-    for kind in [Kind::Heading, Kind::Paragraph, Kind::Bullet, Kind::Row] {
-        assert!(d.blocks.iter().any(|b| b.kind == kind), "{kind:?}");
-    }
+    assert!(
+        d.blocks()
+            .iter()
+            .any(|b| b.kind.is_row() && b.cells.len() == 3)
+    );
 }
 
 #[test]
-fn typing_inserts_at_the_caret_and_grows_a_bold_run_it_is_inside() {
-    let mut d = Doc::new(vec![(
-        Kind::Paragraph,
-        "bold rest".to_owned(),
-        vec![run(0, 4)],
+fn typing_inside_a_bold_run_keeps_it_bold_and_a_link_does_not_grow_at_its_end() {
+    let mut i = Inline {
+        text: "bold link".into(),
+        marks: vec![
+            MarkSpan::new(run(0, 4), EditMark::Bold),
+            MarkSpan::new(run(5, 9), EditMark::Link("https://a.b".into())),
+        ],
+    };
+    i.insert(2, "XY", &[]);
+    i.insert(11, "!", &[]);
+    assert_eq!(i.text, "boXYld link!");
+    assert_eq!(i.marks[0], MarkSpan::new(run(0, 6), EditMark::Bold));
+    assert_eq!(i.marks[1].range, run(7, 11));
+}
+
+#[test]
+fn return_splits_marks_and_a_heading_continues_as_a_paragraph_and_undo_joins() {
+    let mut d = EditDoc::new(vec![EditBlock::new(
+        BlockKey(0),
+        BlockKind::Heading { level: 1 },
+        vec![Inline {
+            text: "one two".into(),
+            marks: vec![MarkSpan::new(run(2, 6), EditMark::Bold)],
+        }],
     )]);
-    d.place(
-        Pos {
-            block: 0,
-            offset: 2,
-        },
-        false,
-    );
-    d.insert("XY");
-    assert_eq!(texts(&d), ["boXYld rest"]);
-    assert_eq!(d.blocks[0].bold, [run(0, 6)]);
-    assert_eq!(
-        d.caret,
-        Pos {
-            block: 0,
-            offset: 4
-        }
-    );
-}
-
-#[test]
-fn enter_splits_a_block_and_its_runs_and_a_heading_continues_as_a_paragraph() {
-    let mut d = Doc::new(vec![(Kind::Heading, "one two".to_owned(), vec![run(2, 6)])]);
-    d.place(
-        Pos {
-            block: 0,
-            offset: 4,
-        },
-        false,
-    );
+    let start = d.clone();
+    d.place(at(0, 4), false);
     d.enter();
     assert_eq!(texts(&d), ["one ", "two"]);
-    assert_eq!(d.blocks[0].bold, [run(2, 4)]);
-    assert_eq!(d.blocks[1].bold, [run(0, 2)]);
-    assert_eq!(d.blocks[1].kind, Kind::Paragraph);
-    assert_ne!(d.blocks[0].id, d.blocks[1].id);
-    assert_eq!(
-        d.caret,
-        Pos {
-            block: 1,
-            offset: 0
-        }
-    );
+    assert_eq!(d.blocks()[1].kind, BlockKind::Paragraph);
+    assert_eq!(d.blocks()[1].cells[0].marks[0].range, run(0, 2));
+    assert_eq!(d.caret(), at(1, 0));
+    mirrored(&start, &mut d);
+    assert!(d.undo());
+    assert_eq!(texts(&d), ["one two"]);
+    assert_eq!(d.caret(), at(0, 4));
+    assert!(d.redo());
+    assert_eq!(texts(&d), ["one ", "two"]);
 }
 
 #[test]
-fn backspace_at_a_block_start_merges_it_into_the_one_before() {
-    let mut d = doc(&["ab", "cd"]);
-    d.place(
-        Pos {
-            block: 1,
-            offset: 0,
-        },
-        false,
-    );
-    d.backspace();
-    assert_eq!(texts(&d), ["abcd"]);
-    assert_eq!(
-        d.caret,
-        Pos {
-            block: 0,
-            offset: 2
-        }
-    );
-    d.backspace();
-    assert_eq!(texts(&d), ["acd"]);
-}
-
-#[test]
-fn arrows_cross_block_edges_on_character_boundaries() {
-    let mut d = doc(&["aé", "b"]);
-    d.place(
-        Pos {
-            block: 0,
-            offset: 1,
-        },
-        false,
-    );
-    d.step(Dir::Right, false);
-    assert_eq!(d.caret.offset, 3);
-    d.step(Dir::Right, false);
-    assert_eq!(
-        d.caret,
-        Pos {
-            block: 1,
-            offset: 0
-        }
-    );
-    d.step(Dir::Left, false);
-    assert_eq!(
-        d.caret,
-        Pos {
-            block: 0,
-            offset: 3
-        }
-    );
-    d.step(Dir::Down, false);
-    assert_eq!(
-        d.caret,
-        Pos {
-            block: 1,
-            offset: 1
-        }
-    );
-    d.step(Dir::Up, false);
-    assert_eq!(
-        d.caret,
-        Pos {
-            block: 0,
-            offset: 1
-        }
-    );
-}
-
-#[test]
-fn shift_arrows_select_across_blocks_and_copy_joins_them() {
-    let mut d = doc(&["one", "two", "three"]);
-    d.place(
-        Pos {
-            block: 0,
-            offset: 1,
-        },
-        false,
-    );
-    for _ in 0..8 {
-        d.step(Dir::Right, true);
+fn undo_survives_moving_between_blocks_and_groups_typing_by_word() {
+    let mut d = paragraphs(&["aaa", "bbb"]);
+    d.place(at(0, 3), false);
+    for c in ["x", "y", " ", "z"] {
+        d.type_text(c);
     }
+    d.move_caret(CaretMove::Down, false);
+    d.type_text("Q");
     assert_eq!(
-        d.caret,
-        Pos {
-            block: 2,
-            offset: 1
-        }
+        texts(&d),
+        ["aaaxy z", "bbbQ"],
+        "Down keeps the offset, clamped"
     );
-    assert!(d.spans_blocks());
-    assert_eq!(d.selected_text(), "ne\ntwo\nt");
-    assert_eq!(d.selection_in(1), Some(0..3));
+    assert!(d.undo());
+    assert_eq!(texts(&d), ["aaaxy z", "bbb"]);
+    assert!(d.undo());
+    assert_eq!(texts(&d), ["aaaxy ", "bbb"]);
+    assert!(d.undo());
+    assert_eq!(texts(&d), ["aaa", "bbb"]);
+    assert!(!d.undo());
+    assert!(d.redo() && d.redo() && d.redo());
+    assert_eq!(texts(&d), ["aaaxy z", "bbbQ"]);
 }
 
 #[test]
-fn typing_over_a_selection_across_blocks_joins_its_ends() {
-    let mut d = doc(&["one", "two", "three"]);
-    d.place(
-        Pos {
-            block: 2,
-            offset: 2,
-        },
-        false,
-    );
-    d.place(
-        Pos {
-            block: 0,
-            offset: 1,
-        },
-        true,
-    );
-    d.insert("-");
-    assert_eq!(texts(&d), ["o-ree"]);
-    assert_eq!(
-        d.caret,
-        Pos {
-            block: 0,
-            offset: 2
-        }
-    );
-    assert!(!d.has_selection());
+fn a_selection_across_blocks_is_cut_joined_and_undone_whole() {
+    let mut d = paragraphs(&["first block", "second", "third block"]);
+    let start = d.clone();
+    d.place(at(0, 5), false);
+    d.place(at(2, 5), true);
+    assert_eq!(d.selected_text(), " block\nsecond\nthird");
+    d.type_text("!");
+    assert_eq!(texts(&d), ["first! block"]);
+    mirrored(&start, &mut d);
+    d.undo();
+    assert_eq!(texts(&d), ["first block", "second", "third block"]);
 }
 
 #[test]
-fn every_edit_moves_the_revision_of_the_block_it_touches() {
-    let mut d = doc(&["a", "b"]);
-    let before = (d.blocks[0].rev, d.blocks[1].rev, d.shape);
-    d.insert("x");
-    assert_eq!((d.blocks[0].rev, d.blocks[1].rev), (before.0 + 1, before.1));
-    d.enter();
-    assert_eq!(d.shape, before.2 + 1);
+fn backspace_at_a_list_start_outdents_then_unwraps_then_joins() {
+    let mut d = paragraphs(&["above", "item"]);
+    d.place(at(1, 0), false);
+    assert!(d.set_kind(&BlockKind::Bullet { level: 2 }));
+    d.backspace();
+    assert_eq!(d.blocks()[1].kind, BlockKind::Bullet { level: 1 });
+    d.backspace();
+    assert_eq!(d.blocks()[1].kind, BlockKind::Paragraph);
+    d.backspace();
+    assert_eq!(texts(&d), ["aboveitem"]);
+    assert_eq!(d.caret(), at(0, 5));
+    d.delete_forward();
+    assert_eq!(texts(&d), ["abovetem"]);
+    d.move_caret(CaretMove::BlockEnd, false);
+    d.delete_forward();
+    assert_eq!(
+        texts(&d),
+        ["abovetem"],
+        "Delete at the document's end does nothing"
+    );
+}
+
+#[test]
+fn marks_toggle_over_a_selection_across_blocks_and_undo_restores_them() {
+    let mut d = paragraphs(&["alpha", "beta"]);
+    let start = d.clone();
+    d.place(at(0, 2), false);
+    d.place(at(1, 2), true);
+    assert!(d.toggle_mark(&EditMark::Italic));
+    assert!(d.mark_active(MarkKind::Italic));
+    assert!(d.toggle_mark(&EditMark::Italic));
+    assert!(!d.mark_active(MarkKind::Italic));
+    d.toggle_mark(&EditMark::Bold);
+    assert!(d.set_link(Some("https://x.y")));
+    mirrored(&start, &mut d);
+    d.undo();
+    d.undo();
+    assert!(d.blocks().iter().all(|b| b.cells[0].marks.is_empty()));
+}
+
+#[test]
+fn a_table_walks_its_cells_with_tab_and_grows_a_row_past_the_last() {
+    let mut d = paragraphs(&["before"]);
+    let start = d.clone();
+    d.insert_table(2, 2);
+    assert_eq!(d.blocks().len(), 3);
+    assert_eq!(
+        d.caret(),
+        DocPos {
+            block: 1,
+            cell: 0,
+            offset: 0
+        }
+    );
+    d.type_text("a");
+    assert!(d.tab(false));
+    d.type_text("b");
+    d.tab(false);
+    assert_eq!(
+        d.caret(),
+        DocPos {
+            block: 2,
+            cell: 0,
+            offset: 0
+        }
+    );
+    d.tab(false);
+    d.tab(false);
+    assert_eq!(d.blocks().len(), 4, "Tab past the last cell adds a row");
+    assert!(d.tab(true));
+    assert_eq!(d.caret().block, 2);
+    assert!(d.insert_column(true));
+    assert_eq!(d.blocks()[1].cells.len(), 3);
+    assert!(d.delete_column());
+    assert_eq!(texts(&d)[1], "a\tb");
+    mirrored(&start, &mut d);
+    d.undo();
+    assert_eq!(d.blocks()[1].cells.len(), 3);
+}
+
+#[test]
+fn motion_by_character_word_cell_block_and_document() {
+    let mut d = paragraphs(&["one two-three", "four"]);
+    d.move_caret(CaretMove::WordRight, false);
+    assert_eq!(d.caret(), at(0, 3));
+    d.move_caret(CaretMove::WordRight, false);
+    assert_eq!(d.caret(), at(0, 7));
+    d.move_caret(CaretMove::WordLeft, false);
+    assert_eq!(d.caret(), at(0, 4));
+    d.move_caret(CaretMove::BlockEnd, false);
+    d.move_caret(CaretMove::Right, false);
+    assert_eq!(d.caret(), at(1, 0));
+    d.move_caret(CaretMove::WordLeft, false);
+    assert_eq!(d.caret(), at(0, 13));
+    d.move_caret(CaretMove::DocEnd, true);
+    assert_eq!(d.selected_text(), "\nfour");
+    d.move_caret(CaretMove::Left, false);
+    assert_eq!(
+        d.caret(),
+        at(0, 13),
+        "a plain move collapses a selection to its start"
+    );
+    d.move_caret(CaretMove::DocStart, false);
+    assert_eq!(d.caret(), at(0, 0));
+    d.move_caret(CaretMove::Down, false);
+    assert_eq!(d.caret().block, 1);
+    d.select_all();
+    assert_eq!(d.selected_text(), "one two-three\nfour");
+    d.select_word_at(at(0, 5));
+    assert_eq!(d.selected_text(), "two");
+    d.select_block(1);
+    assert_eq!(d.selected_text(), "four");
 }

@@ -1,0 +1,70 @@
+//! The deck's words in Dutch.
+
+use super::SlidesWords;
+
+#[must_use]
+pub(super) const fn text(key: SlidesWords) -> &'static str {
+    match key {
+        SlidesWords::Deck => "Presentatie",
+        SlidesWords::Bar => "Diahulpmiddelen",
+        SlidesWords::Filmstrip => "Dia's",
+        SlidesWords::Slide => "Dia {{number}}",
+        SlidesWords::Position => "{{number}} / {{count}}",
+        SlidesWords::AddSlide => "Dia toevoegen",
+        SlidesWords::Duplicate => "Dupliceren",
+        SlidesWords::Delete => "Verwijderen",
+        SlidesWords::AddText => "Tekst toevoegen",
+        SlidesWords::AddImage => "Afbeelding toevoegen",
+        SlidesWords::Present => "Presenteren",
+        SlidesWords::ExitPresent => "Presentatie verlaten",
+        SlidesWords::NewSlideTitle => "Nieuwe dia",
+        SlidesWords::NewSlideBody => "Eerste punt",
+        SlidesWords::NewText => "Tekst",
+        SlidesWords::Stage => "Dia {{number}} van {{count}}",
+        SlidesWords::MoveGrip => "Sleep om te verplaatsen",
+        SlidesWords::ResizeGrip => "Sleep om het formaat te wijzigen",
+        SlidesWords::GripKeys => "De pijltjestoetsen verplaatsen het; met Shift verder.",
+        SlidesWords::RemoveShape => "Deze vorm verwijderen",
+        SlidesWords::ShapeText => "Tekst van deze vorm",
+        SlidesWords::Image => "Afbeelding",
+        SlidesWords::Table => "Tabel",
+        SlidesWords::Embedded => "Ingesloten object",
+        SlidesWords::Rectangle => "Rechthoek",
+        SlidesWords::Ellipse => "Ellips",
+        SlidesWords::Line => "Lijn",
+        SlidesWords::Locked => {
+            "{{kind}}: sleep om te verplaatsen of het formaat te wijzigen. De inhoud bewerk je in de oorspronkelijke toepassing."
+        },
+        SlidesWords::Hint => {
+            "Klik op een vorm om de tekst te bewerken; sleep de greep om te verplaatsen, de hoek om het formaat te wijzigen. Alt+pijl herschikt de dia's."
+        },
+        SlidesWords::Notes => "Sprekersnotities",
+        SlidesWords::NoNotes => "Geen sprekersnotities bij deze dia.",
+        SlidesWords::Layout => "Indeling: {{name}}",
+        SlidesWords::LayoutTitleAndContent => "Titel en inhoud",
+        SlidesWords::LayoutTitle => "Alleen titel",
+        SlidesWords::LayoutBlank => "Leeg",
+        SlidesWords::ReadOnly => "Je kunt deze presentatie bekijken, niet bewerken.",
+        SlidesWords::Empty => "Deze presentatie heeft nog geen dia's.",
+        SlidesWords::Peer => "{{name}} is hier",
+        SlidesWords::CmdPick => "Naar deze dia gaan",
+        SlidesWords::CmdPrevious => "Naar de vorige dia gaan",
+        SlidesWords::CmdNext => "Naar de volgende dia gaan",
+        SlidesWords::CmdFirst => "Naar de eerste dia gaan",
+        SlidesWords::CmdLast => "Naar de laatste dia gaan",
+        SlidesWords::CmdAdd => "Een dia toevoegen na deze",
+        SlidesWords::CmdDuplicate => "Deze dia dupliceren",
+        SlidesWords::CmdDelete => "Deze dia verwijderen",
+        SlidesWords::CmdEarlier => "Deze dia naar voren verplaatsen",
+        SlidesWords::CmdLater => "Deze dia naar achteren verplaatsen",
+        SlidesWords::CmdText => "Een tekstvak aan deze dia toevoegen",
+        SlidesWords::CmdImage => "Een afbeelding aan deze dia toevoegen",
+        SlidesWords::CmdSelect => "Deze vorm selecteren",
+        SlidesWords::CmdNextShape => "De volgende vorm selecteren",
+        SlidesWords::CmdClear => "De selectie opheffen",
+        SlidesWords::CmdEdit => "De tekst van de geselecteerde vorm bewerken",
+        SlidesWords::CmdDeleteShape => "De geselecteerde vorm verwijderen",
+        SlidesWords::CmdPresent => "Presenteren vanaf deze dia",
+        SlidesWords::CmdExit => "De presentatie verlaten",
+    }
+}

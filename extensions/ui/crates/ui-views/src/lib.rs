@@ -7,6 +7,7 @@ pub mod brain;
 pub mod composer;
 pub mod docks;
 pub mod drive;
+pub mod editor;
 pub mod frame;
 pub mod governance;
 pub mod hello;
@@ -16,7 +17,9 @@ pub mod notifications;
 pub mod pickers;
 pub mod runs;
 pub mod settings;
+pub mod sheet;
 pub mod signin;
+pub mod slides;
 pub mod transcript;
 
 pub use systemprompt_ui_components as components;
